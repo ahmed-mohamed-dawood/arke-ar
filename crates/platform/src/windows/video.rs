@@ -196,6 +196,11 @@ pub fn waveform(path: &Path, buckets: usize) -> Result<Waveform, String> {
     let _mf = MediaFoundation::start().map_err(|e| e.to_string())?;
     // SAFETY: the reader and the types it hands back are used within this call, and every out
     // pointer below is a valid local.
+    //
+    // One block and not fifteen: this is a single Media Foundation sequence, where each call's
+    // result is the next call's argument, and splitting it would break the one SAFETY argument
+    // that covers it into fifteen that each say less.
+    #[allow(clippy::multiple_unsafe_ops_per_block)]
     unsafe {
         let url = HSTRING::from(path.as_os_str().to_string_lossy().as_ref());
         let reader: IMFSourceReader =

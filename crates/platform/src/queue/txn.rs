@@ -231,14 +231,14 @@ impl Journal {
         self.entries
             .iter()
             .map(|entry| match entry.stage {
-                Stage::Planned => Recovery::Nothing,
+                // Nothing was written, or what was written was taken back: nothing to do.
+                Stage::Planned | Stage::RolledBack | Stage::Failed => Recovery::Nothing,
                 Stage::Written => Recovery::Check(entry.target.clone()),
                 Stage::Verified => Recovery::Commit(Commit {
                     original: entry.original.clone(),
                     target: entry.target.clone(),
                 }),
                 Stage::Committed => Recovery::Done,
-                Stage::RolledBack | Stage::Failed => Recovery::Nothing,
             })
             .collect()
     }
