@@ -11,6 +11,8 @@ extend-ignore-re = [
 ]
 
 [default.extend-words]
+# Arabic letter name used in transliteration comments
+haa = "haa"
 # Windows shell API: FOF_* flags of SHFILEOPSTRUCT, and the `fo` variable holding one
 FOF = "FOF"
 fo = "fo"
