@@ -30,19 +30,19 @@ pub enum ActionKind {
 impl ActionKind {
     pub fn as_str(self) -> &'static str {
         match self {
-            ActionKind::CreateFolder => "create_folder",
-            ActionKind::MoveFile => "move_file",
-            ActionKind::RenameFile => "rename_file",
-            ActionKind::MoveToTrash => "move_to_trash",
+            Self::CreateFolder => "create_folder",
+            Self::MoveFile => "move_file",
+            Self::RenameFile => "rename_file",
+            Self::MoveToTrash => "move_to_trash",
         }
     }
 
     pub fn parse(name: &str) -> Option<Self> {
         [
-            ActionKind::CreateFolder,
-            ActionKind::MoveFile,
-            ActionKind::RenameFile,
-            ActionKind::MoveToTrash,
+            Self::CreateFolder,
+            Self::MoveFile,
+            Self::RenameFile,
+            Self::MoveToTrash,
         ]
         .into_iter()
         .find(|kind| kind.as_str() == name)
@@ -125,10 +125,10 @@ pub enum PlanError {
 impl fmt::Display for PlanError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            PlanError::NoActions => f.write_str("the plan had no actions in it"),
-            PlanError::Refused { at, why } => write!(f, "action {} was refused: {why}", at + 1),
-            PlanError::NotAllowed(kind) => write!(f, "{kind} is switched off in Settings"),
-            PlanError::MissingTarget { at } => write!(f, "action {} has no destination", at + 1),
+            Self::NoActions => f.write_str("the plan had no actions in it"),
+            Self::Refused { at, why } => write!(f, "action {} was refused: {why}", at + 1),
+            Self::NotAllowed(kind) => write!(f, "{kind} is switched off in Settings"),
+            Self::MissingTarget { at } => write!(f, "action {} has no destination", at + 1),
         }
     }
 }

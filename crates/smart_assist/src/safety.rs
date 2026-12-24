@@ -197,11 +197,11 @@ pub enum Refusal {
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Refusal::Empty => f.write_str("no path"),
-            Refusal::ParentTraversal => f.write_str("a path with .. in it"),
-            Refusal::Windows => f.write_str("the Windows folder"),
-            Refusal::OutsideScope => f.write_str("a path outside the folder the user allowed"),
-            Refusal::Ignored(pattern) => write!(f, "an ignored item ({pattern})"),
+            Self::Empty => f.write_str("no path"),
+            Self::ParentTraversal => f.write_str("a path with .. in it"),
+            Self::Windows => f.write_str("the Windows folder"),
+            Self::OutsideScope => f.write_str("a path outside the folder the user allowed"),
+            Self::Ignored(pattern) => write!(f, "an ignored item ({pattern})"),
         }
     }
 }

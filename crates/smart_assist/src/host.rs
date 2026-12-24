@@ -62,7 +62,7 @@ impl Filter {
                 .filter(|value| !value.is_empty())
                 .map(str::to_owned)
         };
-        let number = |key: &str| args.get(key).and_then(|value| value.as_u64());
+        let number = |key: &str| args.get(key).and_then(serde_json::Value::as_u64);
         Self {
             ext: text("ext").map(|ext| ext.trim_start_matches('.').to_lowercase()),
             min_size_mb: number("min_size_mb"),
