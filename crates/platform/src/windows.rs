@@ -12,6 +12,10 @@ pub(crate) mod bin_evict;
 pub(crate) mod bin_usage;
 pub mod bitlocker;
 pub mod cloud;
+/// How fast a copy of a real folder goes, timed on the machine it runs on (#2750); run with
+/// `tools/bench/copy-speed.ps1`, or `cargo test -p arke-platform copy_speed -- --ignored`.
+#[cfg(test)]
+pub mod copy_speed;
 pub mod devnotify;
 pub mod diagnostics;
 pub mod disk_seeks;
