@@ -406,6 +406,7 @@ update.restart_after_ops:
   cs: Restartuje se po dokončení operací se soubory
 update.admin_ready:
   en: "Downloaded. Windows asks for permission once when it installs."
+  ar: اتنزّل. Windows هيطلب إذن مرة واحدة وقت التثبيت.
   zh-TW: "已經下載好，安裝時 Windows 會問一次權限。"
   zh-CN: "已经下载好，安装时 Windows 会询问一次权限。"
   de: "Heruntergeladen. Bei der Installation fragt Windows einmal nach."
@@ -424,6 +425,7 @@ update.admin_ready:
   cs: "Staženo. Při instalaci se Windows jednou zeptá na oprávnění."
 update.now:
   en: Update
+  ar: تحديث
   zh-TW: 更新
   zh-CN: 更新
   de: Aktualisieren
@@ -442,6 +444,7 @@ update.now:
   cs: Aktualizovat
 update.admin_auto:
   en: "Downloads by itself, but Atheer is in a folder that needs permission to change, so installing waits for your OK"
+  ar: بينزّل لوحده، بس Atheer في مجلد محتاج صلاحية عشان يتغيّر، فالتثبيت مستني موافقتك
   zh-TW: "會自動下載，但 Atheer 裝在需要權限的資料夾，安裝時要你同意"
   zh-CN: "会自动下载，但 Atheer 装在需要权限的文件夹，安装时要你同意"
   de: "Lädt von selbst herunter; Atheer liegt aber in einem Ordner, der Rechte verlangt, daher wartet die Installation auf Ihre Zustimmung"
@@ -460,6 +463,7 @@ update.admin_auto:
   cs: "Stahuje sama, ale Atheer je ve složce, která vyžaduje oprávnění, proto instalace čeká na váš souhlas"
 update.admin_how:
   en: How to make it fully automatic
+  ar: إزاي يبقى تلقائي بالكامل
   zh-TW: 怎麼改成全自動
   zh-CN: 怎么改成全自动
   de: So geht es ganz automatisch
@@ -478,6 +482,7 @@ update.admin_how:
   cs: Jak to nastavit zcela automaticky
 update.admin_reinstall:
   en: "To update automatically again, reinstall Atheer in its default folder (%LOCALAPPDATA%\\Programs\\Arke)."
+  ar: عشان يرجع يتحدّث تلقائي، ثبّت Atheer تاني في مجلده الافتراضي (%LOCALAPPDATA%\Programs\Arke).
   zh-TW: "若要恢復自動更新，請把 Atheer 重新安裝到預設資料夾（%LOCALAPPDATA%\\Programs\\Arke）。"
   zh-CN: "若要恢复自动更新，请将 Atheer 重新安装到默认文件夹（%LOCALAPPDATA%\\Programs\\Arke）。"
   de: "Um wieder automatisch zu aktualisieren, installieren Sie Atheer im Standardordner neu (%LOCALAPPDATA%\\Programs\\Arke)."
@@ -667,6 +672,7 @@ update.canceled:
   cs: "Verze %{version} ještě není nainstalována"
 update.declined:
   en: "Windows asked for permission and didn't get a “Yes”."
+  ar: Windows طلب إذن وماخدش «نعم».
   zh-TW: "Windows 詢問權限時沒有按「是」。"
   zh-CN: "Windows 询问权限时没有点“是”。"
   de: "Die Windows-Nachfrage wurde nicht mit „Ja“ bestätigt."
@@ -685,6 +691,7 @@ update.declined:
   cs: "Na dotaz systému Windows na oprávnění nebyla odpověď „Ano“."
 update.setup_stopped:
   en: "The installer stopped before it was done."
+  ar: المثبّت وقف قبل ما يخلّص.
   zh-TW: "安裝程式中途停了。"
   zh-CN: "安装程序中途停了。"
   de: "Das Installationsprogramm hat vorzeitig aufgehört."
@@ -703,6 +710,7 @@ update.setup_stopped:
   cs: "Instalační program se zastavil před dokončením."
 update.stays:
   en: "%{why} You still have %{version}."
+  ar: %{why} لسه عندك %{version}.
   zh-TW: "%{why}現在仍是 %{version}。"
   zh-CN: "%{why}现在仍是 %{version}。"
   de: "%{why} Sie haben weiterhin %{version}."
@@ -1101,6 +1109,7 @@ whats_new.title:
   cs: Co je nového
 whats_new.in_version:
   en: "What's new in Atheer %{version}"
+  ar: الجديد في Atheer %{version}
   zh-TW: "Atheer %{version} 的新功能"
   zh-CN: "Atheer %{version} 的新功能"
   de: "Neu in Atheer %{version}"
@@ -1119,6 +1128,7 @@ whats_new.in_version:
   cs: "Co je nového v Atheer %{version}"
 whats_new.try:
   en: "Try it"
+  ar: جرّبه
   zh-TW: "試試看"
   zh-CN: "试试看"
   de: "Ausprobieren"
@@ -1137,6 +1147,7 @@ whats_new.try:
   cs: "Vyzkoušet"
 whats_new.rest:
   en: "Everything else"
+  ar: والباقي كله
   zh-TW: "其他更新"
   zh-CN: "其他更新"
   de: "Alles Weitere"
@@ -1155,6 +1166,7 @@ whats_new.rest:
   cs: "Vše ostatní"
 whats_new.next:
   en: "Next"
+  ar: التالي
   zh-TW: "下一個"
   zh-CN: "下一个"
   de: "Weiter"
@@ -1401,6 +1413,7 @@ whats_new.star:
   cs: Pokud je Atheer užitečný, ⭐ na GitHubu pomůže ostatním ho najít.
 whats_new.highlights:
   en: Highlights of this version
+  ar: أهم حاجات الإصدار ده
   zh-TW: 這版重點
   zh-CN: 本版重点
   de: Die Höhepunkte dieser Version
@@ -1419,6 +1432,7 @@ whats_new.highlights:
   cs: To hlavní v této verzi
 whats_new.watch_again:
   en: See the introduction again
+  ar: شوف المقدمة تاني
   zh-TW: 再看一次介紹
   zh-CN: 再看一次介绍
   de: Einführung noch einmal ansehen
@@ -1952,6 +1966,7 @@ welcome.start:
   cs: Začít
 welcome.step_habits:
   en: "Habits"
+  ar: العادات
   zh-TW: "習慣"
   zh-CN: "习惯"
   de: "Arbeitsweise"
@@ -1970,6 +1985,7 @@ welcome.step_habits:
   cs: "Zvyky"
 welcome.step_know:
   en: "Get to know Atheer"
+  ar: اتعرّف على Atheer
   zh-TW: "認識 Atheer"
   zh-CN: "认识 Atheer"
   de: "Atheer kennenlernen"
@@ -1988,6 +2004,7 @@ welcome.step_know:
   cs: "Poznejte Atheer"
 welcome.next:
   en: "Next"
+  ar: التالي
   zh-TW: "下一步"
   zh-CN: "下一步"
   de: "Weiter"
@@ -2006,6 +2023,7 @@ welcome.next:
   cs: "Další"
 welcome.back:
   en: "Back"
+  ar: رجوع
   zh-TW: "上一步"
   zh-CN: "上一步"
   de: "Zurück"
@@ -2024,6 +2042,7 @@ welcome.back:
   cs: "Zpět"
 welcome.skip:
   en: "Start right away"
+  ar: ابدأ على طول
   zh-TW: "直接開始使用"
   zh-CN: "直接开始使用"
   de: "Sofort loslegen"
@@ -2042,6 +2061,7 @@ welcome.skip:
   cs: "Začít hned"
 welcome.source_arke_desc:
   en: "Tabs in the sidebar, dates like “Today” and “Yesterday”"
+  ar: تبويبات في الشريط الجانبي، وتواريخ زي «النهارده» و«إمبارح»
   zh-TW: "分頁在側邊欄，日期寫「今天」「昨天」"
   zh-CN: "标签页在侧边栏，日期写“今天”“昨天”"
   de: "Registerkarten in der Seitenleiste, Daten wie „Heute“ und „Gestern“"
@@ -2060,6 +2080,7 @@ welcome.source_arke_desc:
   cs: "Karty v bočním panelu, data jako „Dnes“ a „Včera“"
 welcome.source_explorer_desc:
   en: "Tabs on top, dates in full"
+  ar: تبويبات فوق، والتواريخ كاملة
   zh-TW: "分頁在上方，日期寫完整"
   zh-CN: "标签页在顶部，日期写完整"
   de: "Registerkarten oben, vollständige Datumsangaben"
@@ -2078,6 +2099,7 @@ welcome.source_explorer_desc:
   cs: "Karty nahoře, úplná data"
 welcome.source_commander_desc:
   en: "Columns for the extension and the attributes, and dragging copies"
+  ar: أعمدة للامتداد والخصائص، والسحب بينسخ
   zh-TW: "副檔名、屬性各自一欄，拖曳預設是複製"
   zh-CN: "扩展名、属性各占一列，拖动默认是复制"
   de: "Eigene Spalten für Erweiterung und Attribute, Ziehen kopiert"
@@ -2096,6 +2118,7 @@ welcome.source_commander_desc:
   cs: "Samostatné sloupce pro příponu a atributy, přetažení kopíruje"
 welcome.source_opus_desc:
   en: "Tabs on top, folders always first"
+  ar: تبويبات فوق، والمجلدات دايمًا الأول
   zh-TW: "分頁在上方，資料夾永遠排最前面"
   zh-CN: "标签页在顶部，文件夹始终排在最前"
   de: "Registerkarten oben, Ordner immer zuerst"
@@ -2114,6 +2137,7 @@ welcome.source_opus_desc:
   cs: "Karty nahoře, složky vždy první"
 welcome.source_finder_desc:
   en: "Large icons, folders mixed with files"
+  ar: أيقونات كبيرة، والمجلدات متخلّطة بالملفات
   zh-TW: "大圖示，資料夾和檔案混著排"
   zh-CN: "大图标，文件夹和文件混着排"
   de: "Große Symbole, Ordner zwischen den Dateien"
@@ -2132,6 +2156,7 @@ welcome.source_finder_desc:
   cs: "Velké ikony, složky mezi soubory"
 welcome.source_now:
   en: "Keep my settings"
+  ar: خلّي إعداداتي
   zh-TW: "維持現在的設定"
   zh-CN: "保持现在的设置"
   de: "Meine Einstellungen behalten"
@@ -2150,6 +2175,7 @@ welcome.source_now:
   cs: "Ponechat moje nastavení"
 welcome.connect_lead:
   en: "You can change it later in Settings; turning it off puts everything back."
+  ar: تقدر تغيّرها بعدين من الإعدادات؛ وقفلها بيرجّع كل حاجة زي ما كانت.
   zh-TW: "之後能在設定裡改，關掉就恢復原狀。"
   zh-CN: "之后能在设置里改，关掉就恢复原样。"
   de: "Später in den Einstellungen änderbar; beim Ausschalten ist alles wie zuvor."
@@ -2168,6 +2194,7 @@ welcome.connect_lead:
   cs: "Později to můžete změnit v Nastavení; po vypnutí se vše vrátí do původního stavu."
 welcome.know_lead:
   en: "The things you'll use most. This page can be opened again any time."
+  ar: الحاجات اللي هتستخدمها أكتر. الصفحة دي تفتح تاني في أي وقت.
   zh-TW: "先看幾樣最常用的，這一頁之後隨時能再打開。"
   zh-CN: "先看几样最常用的，这一页之后随时能再打开。"
   de: "Das Wichtigste zuerst. Diese Seite lässt sich jederzeit wieder öffnen."
@@ -2186,6 +2213,7 @@ welcome.know_lead:
   cs: "To, co využijete nejčastěji. Tuto stránku můžete kdykoli znovu otevřít."
 welcome.background_faster:
   en: "Opens faster next time"
+  ar: بتفتح أسرع في المرة الجاية
   zh-TW: "下次打開更快"
   zh-CN: "下次打开更快"
   de: "Öffnet sich beim nächsten Mal schneller"
@@ -2204,6 +2232,7 @@ welcome.background_faster:
   cs: "Příště se otevře rychleji"
 welcome.demo_explorer:
   en: "File Explorer"
+  ar: مستكشف الملفات
   zh-TW: "檔案總管"
   zh-CN: "文件资源管理器"
   de: "Datei-Explorer"
@@ -2222,6 +2251,7 @@ welcome.demo_explorer:
   cs: "Průzkumník souborů"
 welcome.demo_browser:
   en: "Browser"
+  ar: المتصفح
   zh-TW: "瀏覽器"
   zh-CN: "浏览器"
   de: "Browser"
@@ -2240,6 +2270,7 @@ welcome.demo_browser:
   cs: "Prohlížeč"
 welcome.demo_downloaded:
   en: "Download complete"
+  ar: التنزيل خلص
   zh-TW: "下載完成"
   zh-CN: "下载完成"
   de: "Download abgeschlossen"
@@ -2258,6 +2289,7 @@ welcome.demo_downloaded:
   cs: "Stahování dokončeno"
 welcome.demo_show:
   en: "Show in folder"
+  ar: اعرضه في المجلد
   zh-TW: "在資料夾中顯示"
   zh-CN: "在文件夹中显示"
   de: "Im Ordner anzeigen"
@@ -2276,6 +2308,7 @@ welcome.demo_show:
   cs: "Zobrazit ve složce"
 welcome.know_search:
   en: "Search the whole computer"
+  ar: دوّر في الكمبيوتر كله
   zh-TW: "搜尋整台電腦"
   zh-CN: "搜索整台电脑"
   de: "Den ganzen Computer durchsuchen"
@@ -2294,6 +2327,7 @@ welcome.know_search:
   cs: "Hledání v celém počítači"
 welcome.know_search_text:
   en: "Press %{keys} and type a few letters. No need to know which folder it's in."
+  ar: اضغط %{keys} واكتب كام حرف. مش محتاج تعرف هو في أنهي مجلد.
   zh-TW: "按 %{keys} 打幾個字，不用先找到它在哪個資料夾。"
   zh-CN: "按 %{keys} 打几个字，不用先找到它在哪个文件夹。"
   de: "Drücken Sie %{keys} und tippen Sie ein paar Buchstaben. Der Ordner spielt keine Rolle."
@@ -2312,6 +2346,7 @@ welcome.know_search_text:
   cs: "Stiskněte %{keys} a napište pár písmen. Nemusíte vědět, ve které složce to je."
 welcome.know_split:
   en: "Two folders side by side"
+  ar: مجلدين جنب بعض
   zh-TW: "兩個資料夾並排"
   zh-CN: "两个文件夹并排"
   de: "Zwei Ordner nebeneinander"
@@ -2330,6 +2365,7 @@ welcome.know_split:
   cs: "Dvě složky vedle sebe"
 welcome.know_split_text:
   en: "Drag a tab to the right half to compare folders, and drag files straight across."
+  ar: اسحب تبويب للنص اليمين عشان تقارن المجلدات، واسحب الملفات على طول من هنا لهنا.
   zh-TW: "把分頁拖到右半邊，就能對照著看、直接拖過去。"
   zh-CN: "把标签页拖到右半边，就能对照着看、直接拖过去。"
   de: "Ziehen Sie eine Registerkarte in die rechte Hälfte, vergleichen Sie und ziehen Sie Dateien direkt hinüber."
@@ -2348,6 +2384,7 @@ welcome.know_split_text:
   cs: "Přetáhněte kartu do pravé poloviny, porovnávejte a přesouvejte soubory přímo mezi složkami."
 welcome.know_tags_text:
   en: "Drag a tag from the lower right onto a file. It stays when the file is moved or renamed."
+  ar: اسحب وسم من تحت على اليمين وحطّه على ملف. بيفضل معاه لو الملف اتنقل أو اتغيّر اسمه.
   zh-TW: "從右下角把標籤拖到檔案上，搬家或改名都還在。"
   zh-CN: "从右下角把标签拖到文件上，移动或改名后都还在。"
   de: "Ziehen Sie ein Tag von unten rechts auf eine Datei. Es bleibt auch nach Verschieben oder Umbenennen."
@@ -2366,6 +2403,7 @@ welcome.know_tags_text:
   cs: "Přetáhněte štítek z pravého dolního rohu na soubor. Zůstane i po přesunutí či přejmenování."
 welcome.know_workspaces_text:
   en: "A set of tabs kept as one icon. Click to switch to another set."
+  ar: مجموعة تبويبات محفوظة كأيقونة واحدة. اضغط عليها تنتقل لمجموعة تانية.
   zh-TW: "一組分頁存成一個圖示，點一下就換一組。"
   zh-CN: "一组标签页存成一个图标，点一下就换一组。"
   de: "Mehrere Registerkarten als ein Symbol. Ein Klick wechselt zur nächsten Gruppe."
@@ -2384,6 +2422,7 @@ welcome.know_workspaces_text:
   cs: "Skupina karet pod jednou ikonou. Kliknutím přepnete na jinou skupinu."
 welcome.know_shelf_text:
   en: "Collect files from different folders, then drop them all where they belong."
+  ar: اجمع ملفات من مجلدات مختلفة، وبعدين نزّلهم كلهم مكانهم.
   zh-TW: "從不同資料夾收集檔案，到了目的地一次放下。"
   zh-CN: "从不同文件夹收集文件，到了目的地一次放下。"
   de: "Sammeln Sie Dateien aus verschiedenen Ordnern und legen Sie sie am Ziel auf einmal ab."
@@ -2402,6 +2441,7 @@ welcome.know_shelf_text:
   cs: "Posbírejte soubory z různých složek a v cíli je pusťte najednou."
 welcome.know_menu:
   en: "Your own right-click menu"
+  ar: قائمة الزر اليمين بتاعتك
   zh-TW: "自己的右鍵選單"
   zh-CN: "自己的右键菜单"
   de: "Ihr eigenes Kontextmenü"
@@ -2420,6 +2460,7 @@ welcome.know_menu:
   cs: "Vlastní místní nabídka"
 welcome.know_menu_text:
   en: "Add your own programs and scripts, and put everything in the order you like."
+  ar: ضيف برامجك وسكربتاتك، ورتّب كل حاجة بالترتيب اللي يعجبك.
   zh-TW: "加上自己的程式或指令碼，順序也能自己排。"
   zh-CN: "加上自己的程序或脚本，顺序也能自己排。"
   de: "Fügen Sie eigene Programme und Skripts hinzu und ordnen Sie alles nach Wunsch."

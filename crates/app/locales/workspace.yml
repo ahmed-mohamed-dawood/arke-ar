@@ -544,6 +544,7 @@ sidebar.move_to_list:
   cs: Přesunout do seznamu níže
 sidebar.change_icon:
   en: Change icon…
+  ar: غيّر الأيقونة…
   zh-TW: 變更圖示…
   zh-CN: 更改图标…
   de: Symbol ändern …
@@ -562,6 +563,7 @@ sidebar.change_icon:
   cs: Změnit ikonu…
 sidebar.reset_icon:
   en: Restore default icon
+  ar: رجّع الأيقونة الافتراضية
   zh-TW: 還原預設圖示
   zh-CN: 还原默认图标
   de: Standardsymbol wiederherstellen
@@ -580,6 +582,7 @@ sidebar.reset_icon:
   cs: Obnovit výchozí ikonu
 sidebar.icon_pick_title:
   en: Choose an icon
+  ar: اختار أيقونة
   zh-TW: 選擇圖示
   zh-CN: 选择图标
   de: Symbol auswählen
@@ -598,6 +601,7 @@ sidebar.icon_pick_title:
   cs: Vyberte ikonu
 sidebar.icon_filter:
   en: Icons and images
+  ar: أيقونات وصور
   zh-TW: 圖示與圖片
   zh-CN: 图标和图片
   de: Symbole und Bilder
@@ -616,6 +620,7 @@ sidebar.icon_filter:
   cs: Ikony a obrázky
 sidebar.icon_unusable:
   en: "That file can't be used as an icon. Choose an icon or image saved on this PC."
+  ar: الملف ده مينفعش يكون أيقونة. اختار أيقونة أو صورة محفوظة على الكمبيوتر ده.
   zh-TW: 這個檔案不能當圖示。請選擇存在這台電腦上的圖示或圖片。
   zh-CN: 这个文件不能用作图标。请选择保存在这台电脑上的图标或图片。
   de: "Diese Datei kann nicht als Symbol verwendet werden. Wählen Sie ein Symbol oder Bild, das auf diesem PC gespeichert ist."
@@ -653,6 +658,7 @@ sidebar.move_to_tiles:
   cs: Přesunout do dlaždic
 sidebar.move_to_group:
   en: Move to group
+  ar: انقل لمجموعة
   zh-TW: 移到分組
   zh-CN: 移到分组
   de: In Gruppe verschieben
@@ -671,6 +677,7 @@ sidebar.move_to_group:
   cs: Přesunout do skupiny
 sidebar.no_group:
   en: No group
+  ar: من غير مجموعة
   zh-TW: 不分組
   zh-CN: 不分组
   de: Keine Gruppe
@@ -689,6 +696,7 @@ sidebar.no_group:
   cs: Bez skupiny
 sidebar.new_group:
   en: New group…
+  ar: مجموعة جديدة…
   zh-TW: 新增分組…
   zh-CN: 新建分组…
   de: Neue Gruppe …
@@ -707,6 +715,7 @@ sidebar.new_group:
   cs: Nová skupina…
 sidebar.new_group_name:
   en: New group
+  ar: مجموعة جديدة
   zh-TW: 新分組
   zh-CN: 新分组
   de: Neue Gruppe
@@ -725,6 +734,7 @@ sidebar.new_group_name:
   cs: Nová skupina
 sidebar.delete_group:
   en: Delete group
+  ar: امسح المجموعة
   zh-TW: 刪除分組
   zh-CN: 删除分组
   de: Gruppe löschen
@@ -743,6 +753,7 @@ sidebar.delete_group:
   cs: Odstranit skupinu
 sidebar.group_removed:
   en: "Group “%{name}” deleted; its favorites are still in the list"
+  ar: المجموعة «%{name}» اتمسحت؛ المفضلة بتاعتها لسه في القايمة
   zh-TW: "已刪除分組「%{name}」，裡面的最愛還在清單裡"
   zh-CN: "已删除分组“%{name}”，其中的收藏仍在列表中"
   de: "Gruppe „%{name}“ gelöscht; ihre Favoriten bleiben in der Liste"
@@ -761,6 +772,7 @@ sidebar.group_removed:
   cs: "Skupina „%{name}“ byla odstraněna; její oblíbené zůstaly v seznamu"
 sidebar.group_empty:
   en: Drag favorites here
+  ar: اسحب المفضلة هنا
   zh-TW: 把最愛拖曳到這裡
   zh-CN: 将收藏拖到此处
   de: Favoriten hierher ziehen
@@ -1406,6 +1418,7 @@ sidebar.scroll_tabs_right:
   cs: Posunout karty doprava
 sidebar.tab_side:
   en: Move to the other side
+  ar: انقل للجانب التاني
   zh-TW: 移到另一側
   zh-CN: 移到另一侧
   de: Auf die andere Seite verschieben
@@ -1424,6 +1437,7 @@ sidebar.tab_side:
   cs: Přesunout na druhou stranu
 sidebar.tab_beside:
   en: Show beside the current tab
+  ar: اعرضه جنب التبويب الحالي
   zh-TW: 與目前的分頁並排
   zh-CN: 与当前标签页并排
   de: Neben der aktuellen Registerkarte anzeigen
@@ -1442,6 +1456,7 @@ sidebar.tab_beside:
   cs: Zobrazit vedle aktuální karty
 sidebar.tab_copy_side:
   en: Open on the other side too
+  ar: افتحه في الجانب التاني كمان
   zh-TW: 在另一側也開啟
   zh-CN: 在另一侧也打开
   de: Auch auf der anderen Seite öffnen
@@ -1632,6 +1647,7 @@ sidebar.disconnect_drive:
   cs: Odpojit síťovou jednotku
 sidebar.drive_unconnected:
   en: Not connected
+  ar: مش متوصّل
   zh-TW: "未連線"
   zh-CN: 未连接
   de: Nicht verbunden
@@ -1880,6 +1896,7 @@ sidebar.close_all_tabs:
   cs: Zavřít všechny karty
 workspaces.unsaved:
   en: "Unsaved tabs"
+  ar: تبويبات متحفظتش
   zh-TW: "未儲存的分頁"
   zh-CN: "未保存的标签页"
   de: "Nicht gespeicherte Registerkarten"
@@ -1898,6 +1915,7 @@ workspaces.unsaved:
   cs: "Neuložené karty"
 workspaces.delete_unsaved:
   en: "Delete unsaved tabs"
+  ar: امسح التبويبات اللي متحفظتش
   zh-TW: "刪除未儲存的分頁"
   zh-CN: "删除未保存的标签页"
   de: "Nicht gespeicherte Registerkarten löschen"
@@ -1916,6 +1934,7 @@ workspaces.delete_unsaved:
   cs: "Odstranit neuložené karty"
 workspaces.unsaved_deleted:
   en: "Deleted the unsaved tabs"
+  ar: التبويبات اللي متحفظتش اتمسحت
   zh-TW: "已刪除未儲存的分頁"
   zh-CN: "已删除未保存的标签页"
   de: "Nicht gespeicherte Registerkarten gelöscht"
@@ -1934,6 +1953,7 @@ workspaces.unsaved_deleted:
   cs: "Neuložené karty byly odstraněny"
 workspaces.save_these:
   en: "Save the open tabs as a workspace"
+  ar: احفظ التبويبات المفتوحة كمساحة عمل
   zh-TW: "把目前的分頁存成工作區"
   zh-CN: "把当前的标签页存为工作区"
   de: "Geöffnete Registerkarten als Arbeitsbereich speichern"
@@ -1952,6 +1972,7 @@ workspaces.save_these:
   cs: "Uložit otevřené karty jako pracovní prostor"
 workspaces.auto:
   en: "Remember tabs automatically"
+  ar: افتكر التبويبات تلقائي
   zh-TW: "自動記住分頁"
   zh-CN: "自动记住标签页"
   de: "Registerkarten automatisch merken"
@@ -1970,6 +1991,7 @@ workspaces.auto:
   cs: "Automaticky si pamatovat karty"
 workspaces.open_first:
   en: "Open first when Atheer starts"
+  ar: افتحها الأول لما Atheer يبدأ
   zh-TW: "開啟 Atheer 時先開這個"
   zh-CN: "打开 Atheer 时先开这个"
   de: "Beim Start von Atheer zuerst öffnen"
@@ -1988,6 +2010,7 @@ workspaces.open_first:
   cs: "Otevřít jako první při spuštění Atheer"
 workspaces.delete_this:
   en: "Delete workspace"
+  ar: امسح مساحة العمل
   zh-TW: "刪除工作區"
   zh-CN: "删除工作区"
   de: "Arbeitsbereich löschen"
@@ -2006,6 +2029,7 @@ workspaces.delete_this:
   cs: "Odstranit pracovní prostor"
 workspaces.icon_letter:
   en: "First letter of the name"
+  ar: أول حرف من الاسم
   zh-TW: "名稱的第一個字"
   zh-CN: "名称的第一个字"
   de: "Erster Buchstabe des Namens"
@@ -2024,6 +2048,7 @@ workspaces.icon_letter:
   cs: "První písmeno názvu"
 glyph.cloud:
   en: "Cloud"
+  ar: سحابة
   zh-TW: "雲"
   zh-CN: "云"
   de: "Wolke"
@@ -2042,6 +2067,7 @@ glyph.cloud:
   cs: "Mrak"
 glyph.globe:
   en: "Globe"
+  ar: كرة أرضية
   zh-TW: "地球"
   zh-CN: "地球"
   de: "Globus"
@@ -2060,6 +2086,7 @@ glyph.globe:
   cs: "Glóbus"
 glyph.terminal:
   en: "Terminal"
+  ar: طرفية
   zh-TW: "終端機"
   zh-CN: "终端"
   de: "Terminal"
@@ -2078,6 +2105,7 @@ glyph.terminal:
   cs: "Terminál"
 glyph.phone:
   en: "Phone"
+  ar: تليفون
   zh-TW: "手機"
   zh-CN: "手机"
   de: "Telefon"
@@ -2096,6 +2124,7 @@ glyph.phone:
   cs: "Telefon"
 glyph.link:
   en: "Link"
+  ar: رابط
   zh-TW: "連結"
   zh-CN: "链接"
   de: "Link"
@@ -2114,6 +2143,7 @@ glyph.link:
   cs: "Odkaz"
 glyph.calendar:
   en: "Calendar"
+  ar: تقويم
   zh-TW: "行事曆"
   zh-CN: "日历"
   de: "Kalender"
@@ -2132,6 +2162,7 @@ glyph.calendar:
   cs: "Kalendář"
 glyph.clock:
   en: "Clock"
+  ar: ساعة
   zh-TW: "時鐘"
   zh-CN: "时钟"
   de: "Uhr"
@@ -2150,6 +2181,7 @@ glyph.clock:
   cs: "Hodiny"
 glyph.tag:
   en: "Tag"
+  ar: وسم
   zh-TW: "標籤"
   zh-CN: "标签"
   de: "Etikett"
@@ -2168,6 +2200,7 @@ glyph.tag:
   cs: "Štítek"
 glyph.brush:
   en: "Brush"
+  ar: فرشاة
   zh-TW: "筆刷"
   zh-CN: "画笔"
   de: "Pinsel"
@@ -2186,6 +2219,7 @@ glyph.brush:
   cs: "Štětec"
 glyph.bolt:
   en: "Lightning"
+  ar: برق
   zh-TW: "閃電"
   zh-CN: "闪电"
   de: "Blitz"
@@ -2204,6 +2238,7 @@ glyph.bolt:
   cs: "Blesk"
 glyph.sun:
   en: "Sun"
+  ar: شمس
   zh-TW: "太陽"
   zh-CN: "太阳"
   de: "Sonne"
@@ -2222,6 +2257,7 @@ glyph.sun:
   cs: "Slunce"
 glyph.lock:
   en: "Lock"
+  ar: قفل
   zh-TW: "鎖頭"
   zh-CN: "锁"
   de: "Schloss"
@@ -2240,6 +2276,7 @@ glyph.lock:
   cs: "Zámek"
 workspaces.icon_file:
   en: "Choose a file…"
+  ar: اختار ملف…
   zh-TW: "選擇檔案…"
   zh-CN: "选择文件…"
   de: "Datei auswählen…"
@@ -2258,6 +2295,7 @@ workspaces.icon_file:
   cs: "Vybrat soubor…"
 workspaces.icon_changed:
   en: "Changed the icon of “%{name}”"
+  ar: أيقونة «%{name}» اتغيّرت
   zh-TW: "已更換「%{name}」的圖示"
   zh-CN: "已更换“%{name}”的图标"
   de: "Symbol von „%{name}“ geändert"
@@ -2447,6 +2485,7 @@ workspaces.tabs_other:
   cs: "Karty: %{count}"
 workspaces.keeps_tabs_one:
   en: Saves the tab open now
+  ar: بيحفظ التبويب المفتوح دلوقتي
   zh-TW: "會存下現在開著的 %{count} 個分頁"
   zh-CN: "会保存现在打开的 %{count} 个标签页"
   de: Speichert die geöffnete Registerkarte
@@ -2465,6 +2504,7 @@ workspaces.keeps_tabs_one:
   cs: Uloží otevřenou kartu
 workspaces.keeps_tabs_other:
   en: "Saves the %{count} tabs open now"
+  ar: بيحفظ الـ%{count} تبويبات المفتوحة دلوقتي
   zh-TW: "會存下現在開著的 %{count} 個分頁"
   zh-CN: "会保存现在打开的 %{count} 个标签页"
   de: "Speichert die %{count} geöffneten Registerkarten"
@@ -2483,6 +2523,7 @@ workspaces.keeps_tabs_other:
   cs: "Uloží otevřené karty: %{count}"
 workspaces.create:
   en: Create
+  ar: اعمل
   zh-TW: 建立
   zh-CN: 创建
   de: Erstellen
@@ -3037,6 +3078,7 @@ cmd.prev_tab:
   cs: Předchozí karta
 cmd.toggle_split:
   en: Split into two panes, or back to one
+  ar: اقسم لجانبين، أو رجّع لجانب واحد
   zh-TW: 分割成兩個窗格／取消分割
   zh-CN: 拆分为两个窗格／取消拆分
   de: In zwei Bereiche teilen oder zurück zu einem
@@ -3055,6 +3097,7 @@ cmd.toggle_split:
   cs: Rozdělit na dva panely nebo zpět na jeden
 cmd.swap_panes:
   en: Swap the two panes
+  ar: بدّل الجانبين
   zh-TW: 交換兩側窗格
   zh-CN: 交换两侧窗格
   de: Die beiden Bereiche tauschen
@@ -3073,6 +3116,7 @@ cmd.swap_panes:
   cs: Prohodit oba panely
 cmd.same_folder_in_other_pane:
   en: Open this folder in the other pane
+  ar: افتح المجلد ده في الجانب التاني
   zh-TW: 在另一側窗格開啟目前的資料夾
   zh-CN: 在另一侧窗格打开当前文件夹
   de: Diesen Ordner im anderen Bereich öffnen
@@ -3243,6 +3287,7 @@ cmd.open_setup_guide:
   cs: Uvítací stránka
 cmd.toggle_takeover:
   en: Turn “Open folders in Atheer” on or off
+  ar: شغّل أو اقفل «افتح المجلدات في Atheer»
   zh-TW: 開啟或關閉「用 Atheer 開啟資料夾」
   zh-CN: 开启或关闭“用 Atheer 打开文件夹”
   de: „Ordner in Atheer öffnen“ ein- oder ausschalten
@@ -3261,6 +3306,7 @@ cmd.toggle_takeover:
   cs: Zapnout nebo vypnout „Otevírat složky v Atheer“
 takeover.now:
   en: "Open folders in Atheer: %{state}"
+  ar: افتح المجلدات في Atheer: %{state}
   zh-TW: "用 Atheer 開啟資料夾：%{state}"
   zh-CN: "用 Atheer 打开文件夹：%{state}"
   de: "Ordner in Atheer öffnen: %{state}"
@@ -3279,6 +3325,7 @@ takeover.now:
   cs: "Otevírat složky v Atheer: %{state}"
 cmd.quit:
   en: Quit Atheer
+  ar: اقفل Atheer
   zh-TW: 結束 Atheer
   zh-CN: 退出 Atheer
   de: Atheer beenden
@@ -3316,6 +3363,7 @@ cmd.edit_layout:
   cs: Upravit rozložení
 cmd.show_shelf:
   en: Show shelf
+  ar: اعرض الرف
   zh-TW: 顯示暫存架
   zh-CN: 显示暂存架
   de: Ablage anzeigen
@@ -3334,6 +3382,7 @@ cmd.show_shelf:
   cs: Zobrazit odkládací polici
 cmd.shelf_copy_here:
   en: "Shelf: copy items here"
+  ar: الرف: انسخ العناصر هنا
   zh-TW: "暫存架：複製項目到這裡"
   zh-CN: "暂存架：将项目复制到此处"
   de: "Ablage: Elemente hierher kopieren"
@@ -3352,6 +3401,7 @@ cmd.shelf_copy_here:
   cs: "Odkládací police: kopírovat položky sem"
 cmd.shelf_move_here:
   en: "Shelf: move items here"
+  ar: الرف: انقل العناصر هنا
   zh-TW: "暫存架：移動項目到這裡"
   zh-CN: "暂存架：将项目移动到此处"
   de: "Ablage: Elemente hierher verschieben"
@@ -3370,6 +3420,7 @@ cmd.shelf_move_here:
   cs: "Odkládací police: přesunout položky sem"
 cmd.clear_shelf:
   en: Clear shelf
+  ar: فضّي الرف
   zh-TW: 清空暫存架
   zh-CN: 清空暂存架
   de: Ablage leeren
@@ -3806,6 +3857,7 @@ cmd.cut:
   cs: Vyjmout
 cmd.paste_shortcut:
   en: Paste shortcut
+  ar: لصق اختصار
   zh-TW: 貼上捷徑
   zh-CN: 粘贴快捷方式
   de: Verknüpfung einfügen
@@ -3900,6 +3952,7 @@ cmd.rename:
   cs: Přejmenovat
 cmd.properties:
   en: Properties
+  ar: الخصائص
   zh-TW: 內容
   zh-CN: 属性
   de: Eigenschaften
@@ -5402,6 +5455,7 @@ layout.to_pane_bar:
   cs: Přesunout do lišty panelu
 layout.region_foot:
   en: "Sidebar bottom row"
+  ar: الصف اللي تحت في الشريط الجانبي
   zh-TW: "側邊欄底部"
   zh-CN: "侧边栏底部"
   de: "Untere Zeile der Seitenleiste"
@@ -5420,6 +5474,7 @@ layout.region_foot:
   cs: "Spodní řádek bočního panelu"
 layout.to_foot:
   en: "Move to the bottom row"
+  ar: انقل للصف اللي تحت
   zh-TW: "移到底部"
   zh-CN: "移到底部"
   de: "In die untere Zeile verschieben"
@@ -5438,6 +5493,7 @@ layout.to_foot:
   cs: "Přesunout do spodního řádku"
 layout.to_list:
   en: "Move to the list above"
+  ar: انقل للقايمة اللي فوق
   zh-TW: "移到上面的清單"
   zh-CN: "移到上面的列表"
   de: "In die Liste darüber verschieben"

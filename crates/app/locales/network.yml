@@ -1223,6 +1223,7 @@ redirect.go:
   cs: Přejít tam
 net.old_key_title:
   en: This server proves who it is in an outdated way
+  ar: السيرفر ده بيثبت هويته بطريقة قديمة
   zh-TW: 這台伺服器用過時的方式證明身分
   zh-CN: 此服务器用过时的方式证明身份
   de: Dieser Server weist sich auf veraltete Weise aus
@@ -1241,6 +1242,7 @@ net.old_key_title:
   cs: Tento server prokazuje svou totožnost zastaralým způsobem
 net.old_key_body:
   en: "It only signs with SHA-1 (ssh-rsa), which can be forged, so another computer could pass itself off as this server. Allow this only for a server on a network you trust."
+  ar: بيوقّع بـSHA-1 بس (ssh-rsa)، وده ممكن يتزوّر، فكمبيوتر تاني يقدر ينتحل شخصية السيرفر ده. اسمح بكده بس لسيرفر على شبكة واثق فيها.
   zh-TW: 它只支援 SHA-1（ssh-rsa）簽章，這種簽章可能被偽造，別的電腦有機會冒充這台伺服器。只在你信任的網路上的伺服器才允許。
   zh-CN: 它只支持 SHA-1（ssh-rsa）签名，这种签名可能被伪造，别的电脑有机会冒充此服务器。只在你信任的网络上的服务器才允许。
   de: "Er signiert nur mit SHA-1 (ssh-rsa). Das lässt sich fälschen, sodass sich ein anderer Computer als dieser Server ausgeben könnte. Erlauben Sie dies nur für einen Server in einem Netzwerk, dem Sie vertrauen."

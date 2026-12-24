@@ -3556,6 +3556,7 @@ list.no_match:
 # The folder searched couldn't be listed at all: gone, not connected, or refused.
 list.search_failed:
   en: "Couldn't search “%{name}”"
+  ar: تعذّر البحث في «%{name}»
   zh-TW: "無法搜尋「%{name}」"
   zh-CN: "无法搜索“%{name}”"
   de: "„%{name}“ konnte nicht durchsucht werden"
@@ -3574,6 +3575,7 @@ list.search_failed:
   cs: "Nelze prohledat „%{name}“"
 list.search_failed_hint:
   en: "The folder was moved or deleted, its drive or server isn't connected, or you don't have access to it"
+  ar: المجلد اتنقل أو اتمسح، أو القرص أو السيرفر مش متوصّل، أو مالكش صلاحية عليه
   zh-TW: "資料夾已移動或刪除、所在的磁碟機或伺服器沒有連線，或你沒有存取權限"
   zh-CN: "文件夹已移动或删除、所在的驱动器或服务器没有连接，或你没有访问权限"
   de: "Der Ordner wurde verschoben oder gelöscht, sein Laufwerk oder Server ist nicht verbunden, oder Sie haben keinen Zugriff darauf"
@@ -3897,6 +3899,7 @@ list.failed_title:
 # Under why a folder couldn't be opened, in a tab that came back with a search.
 list.search_waits:
   en: "The search for “%{query}” runs once the folder opens"
+  ar: البحث عن «%{query}» هيبدأ لما المجلد يتفتح
   zh-TW: "資料夾開啟後會繼續搜尋「%{query}」"
   zh-CN: "文件夹打开后会继续搜索“%{query}”"
   de: "Die Suche nach „%{query}“ läuft, sobald sich der Ordner öffnen lässt"
@@ -5152,6 +5155,7 @@ props.change:
   cs: Změnit…
 props.network_sharing:
   en: Network sharing
+  ar: مشاركة الشبكة
   zh-TW: 網路共用
   zh-CN: 网络共享
   de: Netzwerkfreigabe
@@ -5170,6 +5174,7 @@ props.network_sharing:
   cs: Sdílení v síti
 props.shared:
   en: Shared
+  ar: مشترك
   zh-TW: 已共用
   zh-CN: 已共享
   de: Freigegeben
@@ -5188,6 +5193,7 @@ props.shared:
   cs: Sdíleno
 props.not_shared:
   en: Not shared
+  ar: مش مشترك
   zh-TW: 未共用
   zh-CN: 未共享
   de: Nicht freigegeben
@@ -5206,6 +5212,7 @@ props.not_shared:
   cs: Nesdíleno
 props.share:
   en: Share…
+  ar: مشاركة…
   zh-TW: 共用…
   zh-CN: 共享…
   de: Freigeben…
@@ -5814,6 +5821,7 @@ props.close:
 # The two sides of a split window, each with its own row of tabs (screen readers).
 split.left_side:
   en: Left side
+  ar: الجانب الأيسر
   zh-TW: 左側
   zh-CN: 左侧
   de: Linke Seite
@@ -5832,6 +5840,7 @@ split.left_side:
   cs: Levá strana
 split.right_side:
   en: Right side
+  ar: الجانب الأيمن
   zh-TW: 右側
   zh-CN: 右侧
   de: Rechte Seite
@@ -5946,6 +5955,7 @@ preview.frame_rate:
   cs: Snímková frekvence
 preview.program:
   en: Description
+  ar: الوصف
   zh-TW: 檔案描述
   zh-CN: 文件说明
   de: Beschreibung
@@ -5964,6 +5974,7 @@ preview.program:
   cs: Popis
 preview.version:
   en: Version
+  ar: الإصدار
   zh-TW: 版本
   zh-CN: 版本
   de: Version
@@ -5982,6 +5993,7 @@ preview.version:
   cs: Verze
 preview.company:
   en: Company
+  ar: الشركة
   zh-TW: 公司
   zh-CN: 公司
   de: Firma

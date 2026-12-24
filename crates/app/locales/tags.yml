@@ -6,6 +6,7 @@ _version: 2
 # ─── Marks on items
 tag.word:
   en: "tag"
+  ar: وسم
   zh-TW: "標籤"
   zh-CN: "标签"
   de: "tag"
@@ -24,6 +25,7 @@ tag.word:
   cs: štítek
 tag.between:
   en: ", "
+  ar: ، 
   zh-TW: "、"
   zh-CN: "、"
   de: ", "
@@ -42,6 +44,7 @@ tag.between:
   cs: ", "
 tag.on_item:
   en: "Tags: %{tags}"
+  ar: الوسوم: %{tags}
   zh-TW: "標籤：%{tags}"
   zh-CN: "标签：%{tags}"
   de: "Tags: %{tags}"
@@ -60,6 +63,7 @@ tag.on_item:
   cs: "Štítky: %{tags}"
 tag.holds_named:
   en: "%{count} “%{tag}” inside"
+  ar: جوّاه %{count} «%{tag}»
   zh-TW: "裡面有 %{count} 個「%{tag}」"
   zh-CN: "里面有 %{count} 个“%{tag}”"
   de: "%{count} × „%{tag}“ darin"
@@ -78,6 +82,7 @@ tag.holds_named:
   cs: "Uvnitř „%{tag}“: %{count}"
 tag.holds:
   en: "%{count} inside"
+  ar: جوّاه %{count}
   zh-TW: "內有 %{count} 個"
   zh-CN: "内有 %{count} 个"
   de: "%{count} darin"
@@ -98,6 +103,7 @@ tag.holds:
 # ─── Colors (the others are `accent.*`)
 tag.color:
   en: "Color"
+  ar: اللون
   zh-TW: "顏色"
   zh-CN: "颜色"
   de: "Farbe"
@@ -116,6 +122,7 @@ tag.color:
   cs: Barva
 tag.orange:
   en: "Orange"
+  ar: برتقالي
   zh-TW: "橘色"
   zh-CN: "橙色"
   de: "Orange"
@@ -134,6 +141,7 @@ tag.orange:
   cs: Oranžová
 tag.yellow:
   en: "Yellow"
+  ar: أصفر
   zh-TW: "黃色"
   zh-CN: "黄色"
   de: "Gelb"
@@ -152,6 +160,7 @@ tag.yellow:
   cs: Žlutá
 tag.gray:
   en: "Gray"
+  ar: رمادي
   zh-TW: "灰色"
   zh-CN: "灰色"
   de: "Grau"
@@ -172,6 +181,7 @@ tag.gray:
 # ─── The list of tags
 tag.list:
   en: "Tags"
+  ar: الوسوم
   zh-TW: "標籤"
   zh-CN: "标签"
   de: "Tags"
@@ -190,6 +200,7 @@ tag.list:
   cs: Štítky
 tag.find:
   en: "Find or add a tag"
+  ar: دوّر على وسم أو ضيفه
   zh-TW: "找或新增標籤"
   zh-CN: "查找或新建标签"
   de: "Tag suchen oder anlegen"
@@ -208,6 +219,7 @@ tag.find:
   cs: Najít nebo přidat štítek
 tag.empty:
   en: "Type a few letters to make a tag"
+  ar: اكتب كام حرف تعمل وسم
   zh-TW: "打幾個字就能建立"
   zh-CN: "打几个字就能创建"
   de: "Einfach tippen, um ein Tag anzulegen"
@@ -226,6 +238,7 @@ tag.empty:
   cs: Zadejte několik písmen pro vytvoření štítku
 tag.make:
   en: "Create “%{name}”"
+  ar: اعمل «%{name}»
   zh-TW: "建立「%{name}」"
   zh-CN: "创建“%{name}”"
   de: "„%{name}“ anlegen"
@@ -244,6 +257,7 @@ tag.make:
   cs: Vytvořit „%{name}“
 tag.made:
   en: "Created “%{name}”"
+  ar: اتعمل «%{name}»
   zh-TW: "已建立「%{name}」"
   zh-CN: "已创建“%{name}”"
   de: "„%{name}“ angelegt"
@@ -262,6 +276,7 @@ tag.made:
   cs: "Vytvořeno: „%{name}“"
 tag.taken:
   en: "There is already a tag called “%{name}”"
+  ar: فيه وسم اسمه «%{name}» خلاص
   zh-TW: "已經有叫「%{name}」的標籤"
   zh-CN: "已经有叫“%{name}”的标签"
   de: "Ein Tag „%{name}“ gibt es schon"
@@ -280,6 +295,7 @@ tag.taken:
   cs: Štítek s názvem „%{name}“ již existuje
 tag.name:
   en: "Tag name"
+  ar: اسم الوسم
   zh-TW: "標籤名稱"
   zh-CN: "标签名称"
   de: "Tag-Name"
@@ -298,6 +314,7 @@ tag.name:
   cs: Název štítku
 tag.edit:
   en: "Edit tag"
+  ar: عدّل الوسم
   zh-TW: "編輯標籤"
   zh-CN: "编辑标签"
   de: "Tag bearbeiten"
@@ -316,6 +333,7 @@ tag.edit:
   cs: Upravit štítek
 tag.delete:
   en: "Delete"
+  ar: امسح
   zh-TW: "刪除"
   zh-CN: "删除"
   de: "Löschen"
@@ -334,6 +352,7 @@ tag.delete:
   cs: Odstranit
 tag.delete_on_one:
   en: "Delete (on %{count} item)"
+  ar: امسح (من عنصر %{count})
   zh-TW: "刪除（貼了 %{count} 個）"
   zh-CN: "删除（贴了 %{count} 个）"
   de: "Löschen (an %{count} Element)"
@@ -352,6 +371,7 @@ tag.delete_on_one:
   cs: Odstranit (u %{count} položky)
 tag.delete_on_other:
   en: "Delete (on %{count} items)"
+  ar: امسح (من %{count} عناصر)
   zh-TW: "刪除（貼了 %{count} 個）"
   zh-CN: "删除（贴了 %{count} 个）"
   de: "Löschen (an %{count} Elementen)"
@@ -370,6 +390,7 @@ tag.delete_on_other:
   cs: "Odstranit (položky: %{count})"
 tag.deleted:
   en: "Deleted the tag “%{name}”"
+  ar: اتمسح الوسم «%{name}»
   zh-TW: "已刪除標籤「%{name}」"
   zh-CN: "已删除标签“%{name}”"
   de: "Tag „%{name}“ gelöscht"
@@ -388,6 +409,7 @@ tag.deleted:
   cs: Štítek „%{name}“ byl odstraněn
 tag.show_names:
   en: "Show names"
+  ar: اعرض الأسماء
   zh-TW: "顯示文字"
   zh-CN: "显示文字"
   de: "Namen anzeigen"
@@ -406,6 +428,7 @@ tag.show_names:
   cs: Zobrazit názvy
 tag.pinned:
   en: "Kept highlighted"
+  ar: مفضل مبروز
   zh-TW: "已固定亮著"
   zh-CN: "已固定高亮"
   de: "Bleibt hervorgehoben"
@@ -424,6 +447,7 @@ tag.pinned:
   cs: Zůstává zvýrazněn
 tag.matches_one:
   en: "%{count} match"
+  ar: %{count} نتيجة
   zh-TW: "%{count} 個符合"
   zh-CN: "%{count} 个符合"
   de: "%{count} Treffer"
@@ -442,6 +466,7 @@ tag.matches_one:
   cs: "%{count} shoda"
 tag.matches_other:
   en: "%{count} matches"
+  ar: %{count} نتيجة
   zh-TW: "%{count} 個符合"
   zh-CN: "%{count} 个符合"
   de: "%{count} Treffer"
@@ -460,6 +485,7 @@ tag.matches_other:
   cs: "Shody: %{count}"
 tag.several_one:
   en: "%{count} tag"
+  ar: %{count} وسم
   zh-TW: "%{count} 個標籤"
   zh-CN: "%{count} 个标签"
   de: "%{count} Tag"
@@ -478,6 +504,7 @@ tag.several_one:
   cs: "%{count} štítek"
 tag.several_other:
   en: "%{count} tags"
+  ar: %{count} وسوم
   zh-TW: "%{count} 個標籤"
   zh-CN: "%{count} 个标签"
   de: "%{count} Tags"
@@ -496,6 +523,7 @@ tag.several_other:
   cs: "Štítky: %{count}"
 tag.list_all_one:
   en: "List it"
+  ar: اعرضه
   zh-TW: "列出全部 %{count} 個"
   zh-CN: "列出全部 %{count} 个"
   de: "Auflisten"
@@ -514,6 +542,7 @@ tag.list_all_one:
   cs: Zobrazit
 tag.list_all_other:
   en: "List all %{count}"
+  ar: اعرض الـ%{count} كلهم
   zh-TW: "列出全部 %{count} 個"
   zh-CN: "列出全部 %{count} 个"
   de: "Alle %{count} auflisten"
@@ -532,6 +561,7 @@ tag.list_all_other:
   cs: "Zobrazit vše: %{count}"
 tag.unpin:
   en: "Stop highlighting %{tag}"
+  ar: بطّل بروز %{tag}
   zh-TW: "不再亮著 %{tag}"
   zh-CN: "不再高亮 %{tag}"
   de: "%{tag} nicht mehr hervorheben"
@@ -552,6 +582,7 @@ tag.unpin:
 # ─── Putting tags on items
 tag.add:
   en: "Add tag"
+  ar: ضيف وسم
   zh-TW: "貼上標籤"
   zh-CN: "贴上标签"
   de: "Tag hinzufügen"
@@ -571,6 +602,7 @@ tag.add:
 # Read out after a tag's name in the menu when the items already have it.
 tag.has:
   en: "Added"
+  ar: اتضاف
   zh-TW: "已貼上"
   zh-CN: "已贴上"
   de: "Hinzugefügt"
@@ -589,6 +621,7 @@ tag.has:
   cs: Přidáno
 tag.stick:
   en: "Tag one item after another"
+  ar: وسّم عنصر ورا التاني
   zh-TW: "連續貼"
   zh-CN: "连续贴"
   de: "Mehrere nacheinander taggen"
@@ -607,6 +640,7 @@ tag.stick:
   cs: Označovat položku po položce
 tag.sticking:
   en: "Tagging with “%{tag}” · Esc ends"
+  ar: بتوسّم بـ«%{tag}» · Esc بيوقف
   zh-TW: "正在貼「%{tag}」· Esc 結束"
   zh-CN: "正在贴“%{tag}”· Esc 结束"
   de: "„%{tag}“ wird vergeben · Esc beendet"
@@ -625,6 +659,7 @@ tag.sticking:
   cs: Označování štítkem „%{tag}“ · Esc ukončí
 tag.stuck_one:
   en: "“%{tag}”: %{count} item"
+  ar: «%{tag}»: عنصر %{count}
   zh-TW: "「%{tag}」貼了 %{count} 個"
   zh-CN: "“%{tag}”贴了 %{count} 个"
   de: "„%{tag}“: %{count} Element"
@@ -643,6 +678,7 @@ tag.stuck_one:
   cs: "„%{tag}“: %{count} položka"
 tag.stuck_other:
   en: "“%{tag}”: %{count} items"
+  ar: «%{tag}»: %{count} عناصر
   zh-TW: "「%{tag}」貼了 %{count} 個"
   zh-CN: "“%{tag}”贴了 %{count} 个"
   de: "„%{tag}“: %{count} Elemente"
@@ -661,6 +697,7 @@ tag.stuck_other:
   cs: "„%{tag}“: položky: %{count}"
 tag.unstuck_one:
   en: "“%{tag}” removed from %{count} item"
+  ar: «%{tag}» اتشال من عنصر %{count}
   zh-TW: "「%{tag}」從 %{count} 個項目拿掉了"
   zh-CN: "“%{tag}”从 %{count} 个项目去掉了"
   de: "„%{tag}“ von %{count} Element entfernt"
@@ -679,6 +716,7 @@ tag.unstuck_one:
   cs: Štítek „%{tag}“ odebrán z %{count} položky
 tag.unstuck_other:
   en: "“%{tag}” removed from %{count} items"
+  ar: «%{tag}» اتشال من %{count} عناصر
   zh-TW: "「%{tag}」從 %{count} 個項目拿掉了"
   zh-CN: "“%{tag}”从 %{count} 个项目去掉了"
   de: "„%{tag}“ von %{count} Elementen entfernt"
@@ -697,6 +735,7 @@ tag.unstuck_other:
   cs: "Štítek „%{tag}“ odebrán, položky: %{count}"
 tag.not_here:
   en: "Items here can't have tags"
+  ar: العناصر اللي هنا مينفعش يكون لها وسوم
   zh-TW: "這裡的項目不能貼標籤"
   zh-CN: "这里的项目不能贴标签"
   de: "Elemente hier können keine Tags haben"
@@ -717,6 +756,7 @@ tag.not_here:
 # ─── Turning them off and on
 tag.turn_off:
   en: "Turn off tags"
+  ar: اقفل الوسوم
   zh-TW: "關閉標籤功能"
   zh-CN: "关闭标签功能"
   de: "Tags ausschalten"
@@ -735,6 +775,7 @@ tag.turn_off:
   cs: Vypnout štítky
 tag.turn_on:
   en: "Turn on tags"
+  ar: شغّل الوسوم
   zh-TW: "開啟標籤功能"
   zh-CN: "开启标签功能"
   de: "Tags einschalten"
@@ -753,6 +794,7 @@ tag.turn_on:
   cs: Zapnout štítky
 tag.turned_off:
   en: "Tags are off. Right-click the row at the bottom to turn them on again"
+  ar: الوسوم مقفولة. اضغط بالزر اليمين على الصف اللي تحت عشان تشغّلها تاني
   zh-TW: "標籤已關閉。在底部這一列按右鍵可以再打開"
   zh-CN: "标签已关闭。在底部这一行点右键可以再打开"
   de: "Tags sind aus. Rechtsklick auf die Zeile unten schaltet sie wieder ein"
@@ -771,6 +813,7 @@ tag.turned_off:
   cs: Štítky jsou vypnuty. Chcete-li je znovu zapnout, klikněte pravým tlačítkem na řádek dole
 tag.setting_desc:
   en: "Colored marks on files and folders that you can find them by"
+  ar: علامات ملوّنة على الملفات والمجلدات تقدر تلاقيهم بيها
   zh-TW: "在檔案和資料夾貼上彩色標記，之後用它找"
   zh-CN: "在文件和文件夹上贴彩色标记，之后用它来找"
   de: "Farbige Markierungen an Dateien und Ordnern, über die Sie sie wiederfinden"

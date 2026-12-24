@@ -446,6 +446,7 @@ openwith.remove:
   cs: Odebrat
 owncmd.title:
   en: "Custom commands"
+  ar: أوامر مخصصة
   zh-TW: "自訂命令"
   zh-CN: "自定义命令"
   de: "Eigene Befehle"
@@ -464,6 +465,7 @@ owncmd.title:
   cs: Vlastní příkazy
 owncmd.add:
   en: "Add a command"
+  ar: ضيف أمر
   zh-TW: "新增命令"
   zh-CN: "添加命令"
   de: "Befehl hinzufügen"
@@ -482,6 +484,7 @@ owncmd.add:
   cs: Přidat příkaz
 owncmd.add_desc:
   en: "Runs a program or script on what is selected, from the context menu, the command palette or a shortcut"
+  ar: بيشغّل برنامج أو سكربت على اللي متحدّد، من قائمة الزر اليمين أو لوحة الأوامر أو اختصار
   zh-TW: "用程式或指令碼處理所選項目，可從右鍵選單、命令面板或快捷鍵執行"
   zh-CN: "用程序或脚本处理所选项目，可从右键菜单、命令面板或快捷键运行"
   de: "Führt ein Programm oder Skript mit der Auswahl aus: über das Kontextmenü, die Befehlspalette oder ein Tastenkürzel"
@@ -500,6 +503,7 @@ owncmd.add_desc:
   cs: "Spustí program nebo skript pro vybrané položky: z místní nabídky, palety příkazů nebo zkratkou"
 owncmd.add_button:
   en: "Add…"
+  ar: ضيف…
   zh-TW: "新增…"
   zh-CN: "添加…"
   de: "Hinzufügen…"
@@ -518,6 +522,7 @@ owncmd.add_button:
   cs: Přidat…
 owncmd.edit:
   en: "Edit"
+  ar: تعديل
   zh-TW: "編輯"
   zh-CN: "编辑"
   de: "Bearbeiten"
@@ -536,6 +541,7 @@ owncmd.edit:
   cs: Upravit
 owncmd.removed:
   en: "Removed “%{name}”"
+  ar: اتشال «%{name}»
   zh-TW: "已移除「%{name}」"
   zh-CN: "已移除“%{name}”"
   de: "„%{name}“ entfernt"
@@ -554,6 +560,7 @@ owncmd.removed:
   cs: "Odebráno: „%{name}“"
 owncmd.name:
   en: "Name"
+  ar: الاسم
   zh-TW: "名稱"
   zh-CN: "名称"
   de: "Name"
@@ -572,6 +579,7 @@ owncmd.name:
   cs: Název
 owncmd.name_hint:
   en: "What the menu shows"
+  ar: اللي القائمة بتعرضه
   zh-TW: "選單上顯示的文字"
   zh-CN: "菜单上显示的文字"
   de: "So steht er im Menü"
@@ -590,6 +598,7 @@ owncmd.name_hint:
   cs: Text zobrazený v nabídce
 owncmd.run:
   en: "Command"
+  ar: الأمر
   zh-TW: "命令"
   zh-CN: "命令"
   de: "Befehl"
@@ -608,6 +617,7 @@ owncmd.run:
   cs: Příkaz
 owncmd.run_hint:
   en: "Program and its arguments"
+  ar: البرنامج ومعاملاته
   zh-TW: "程式與參數"
   zh-CN: "程序与参数"
   de: "Programm und Argumente"
@@ -626,6 +636,7 @@ owncmd.run_hint:
   cs: Program a jeho argumenty
 owncmd.ph_sources:
   en: "All selected items"
+  ar: كل العناصر المحدّدة
   zh-TW: "所有選取的項目"
   zh-CN: "所有选中的项目"
   de: "Alle ausgewählten Elemente"
@@ -644,6 +655,7 @@ owncmd.ph_sources:
   cs: Všechny vybrané položky
 owncmd.ph_file:
   en: "One item"
+  ar: عنصر واحد
   zh-TW: "單一項目"
   zh-CN: "单个项目"
   de: "Ein Element"
@@ -662,6 +674,7 @@ owncmd.ph_file:
   cs: Jedna položka
 owncmd.ph_dir:
   en: "Folder they are in"
+  ar: المجلد اللي فيه
   zh-TW: "所在的資料夾"
   zh-CN: "所在的文件夹"
   de: "Ihr Ordner"
@@ -680,6 +693,7 @@ owncmd.ph_dir:
   cs: Složka, ve které jsou
 owncmd.ph_list:
   en: "Text file listing the items"
+  ar: ملف نصي فيه قايمة العناصر
   zh-TW: "列出項目的文字檔"
   zh-CN: "列出项目的文本文件"
   de: "Textdatei mit der Liste der Elemente"
@@ -698,6 +712,7 @@ owncmd.ph_list:
   cs: Textový soubor se seznamem položek
 owncmd.shown_on:
   en: "Show for"
+  ar: يظهر لـ
   zh-TW: "顯示在"
   zh-CN: "显示在"
   de: "Anzeigen für"
@@ -716,6 +731,7 @@ owncmd.shown_on:
   cs: Zobrazit pro
 owncmd.on_files:
   en: "Files"
+  ar: الملفات
   zh-TW: "檔案"
   zh-CN: "文件"
   de: "Dateien"
@@ -734,6 +750,7 @@ owncmd.on_files:
   cs: Soubory
 owncmd.on_folders:
   en: "Folders"
+  ar: المجلدات
   zh-TW: "資料夾"
   zh-CN: "文件夹"
   de: "Ordner"
@@ -752,6 +769,7 @@ owncmd.on_folders:
   cs: Složky
 owncmd.on_background:
   en: "Empty space in a folder"
+  ar: المساحة الفاضية في المجلد
   zh-TW: "資料夾的空白處"
   zh-CN: "文件夹的空白处"
   de: "Leerer Bereich eines Ordners"
@@ -770,6 +788,7 @@ owncmd.on_background:
   cs: Prázdné místo ve složce
 owncmd.types:
   en: "File types"
+  ar: أنواع الملفات
   zh-TW: "檔案類型"
   zh-CN: "文件类型"
   de: "Dateitypen"
@@ -788,6 +807,7 @@ owncmd.types:
   cs: Typy souborů
 owncmd.types_hint:
   en: "All types, or for example: jpg, png"
+  ar: كل الأنواع، أو مثلًا: jpg, png
   zh-TW: "所有類型，或例如：jpg, png"
   zh-CN: "所有类型，或例如：jpg, png"
   de: "Alle Typen oder zum Beispiel: jpg, png"
@@ -806,6 +826,7 @@ owncmd.types_hint:
   cs: "Všechny typy nebo například: jpg, png"
 owncmd.save:
   en: "Save"
+  ar: حفظ
   zh-TW: "儲存"
   zh-CN: "保存"
   de: "Speichern"
@@ -824,6 +845,7 @@ owncmd.save:
   cs: Uložit
 owncmd.filter:
   en: "Programs and scripts"
+  ar: البرامج والسكربتات
   zh-TW: "程式與指令碼"
   zh-CN: "程序和脚本"
   de: "Programme und Skripts"
@@ -842,6 +864,7 @@ owncmd.filter:
   cs: Programy a skripty
 owncmd.no_name:
   en: "Give the command a name."
+  ar: ادّي الأمر اسم.
   zh-TW: "請輸入命令的名稱。"
   zh-CN: "请输入命令的名称。"
   de: "Geben Sie dem Befehl einen Namen."
@@ -860,6 +883,7 @@ owncmd.no_name:
   cs: Zadejte název příkazu.
 owncmd.no_program:
   en: "Enter the program to run."
+  ar: اكتب البرنامج اللي يتشغّل.
   zh-TW: "請輸入要執行的程式。"
   zh-CN: "请输入要运行的程序。"
   de: "Geben Sie das auszuführende Programm ein."
@@ -878,6 +902,7 @@ owncmd.no_program:
   cs: Zadejte program ke spuštění.
 owncmd.nowhere:
   en: "Choose at least one thing to show it for."
+  ar: اختار حاجة واحدة على الأقل يظهر لها.
   zh-TW: "請至少選擇一種要顯示的地方。"
   zh-CN: "请至少选择一种要显示的地方。"
   de: "Wählen Sie mindestens eine Stelle, an der er angezeigt wird."
@@ -896,6 +921,7 @@ owncmd.nowhere:
   cs: Vyberte alespoň jedno místo, kde se má příkaz zobrazit.
 owncmd.unknown:
   en: "{%{name}} isn't a placeholder. For a brace itself, write it twice."
+  ar: {%{name}} مش اسم بديل. لو عايز قوس نفسه، اكتبه مرتين.
   zh-TW: "沒有 {%{name}} 這個代號。要輸入大括號本身，請連打兩個。"
   zh-CN: "没有 {%{name}} 这个占位符。要输入大括号本身，请连写两个。"
   de: "{%{name}} ist kein Platzhalter. Für eine geschweifte Klammer selbst schreiben Sie sie doppelt."
@@ -914,6 +940,7 @@ owncmd.unknown:
   cs: "{%{name}} není zástupný symbol. Samotnou složenou závorku zapište dvakrát."
 owncmd.braces:
   en: "A brace has no partner. For a brace itself, write it twice."
+  ar: في قوس من غير قوس تاني يقفله. لو عايز قوس نفسه، اكتبه مرتين.
   zh-TW: "大括號沒有成對。要輸入大括號本身，請連打兩個。"
   zh-CN: "大括号没有成对。要输入大括号本身，请连写两个。"
   de: "Eine geschweifte Klammer hat kein Gegenstück. Für die Klammer selbst schreiben Sie sie doppelt."
@@ -932,6 +959,7 @@ owncmd.braces:
   cs: Složená závorka nemá protějšek. Samotnou složenou závorku zapište dvakrát.
 owncmd.failed:
   en: "Couldn't run “%{name}”: %{error}"
+  ar: تعذّر تشغيل «%{name}»: %{error}
   zh-TW: "無法執行「%{name}」：%{error}"
   zh-CN: "无法运行“%{name}”：%{error}"
   de: "„%{name}“ konnte nicht ausgeführt werden: %{error}"
@@ -950,6 +978,7 @@ owncmd.failed:
   cs: "Nelze spustit „%{name}“: %{error}"
 owncmd.too_many:
   en: "Too many items for one command line. Select fewer, or use {list} in the command."
+  ar: العناصر كتير على سطر أوامر واحد. اختار أقل، أو استخدم {list} في الأمر.
   zh-TW: "項目太多，一行命令放不下。請少選一些，或在命令中改用 {list}。"
   zh-CN: "项目太多，一行命令放不下。请少选一些，或在命令中改用 {list}。"
   de: "Zu viele Elemente für eine Befehlszeile. Wählen Sie weniger aus oder verwenden Sie {list} im Befehl."
@@ -968,6 +997,7 @@ owncmd.too_many:
   cs: "Příliš mnoho položek na jeden příkazový řádek. Vyberte méně, nebo v příkazu použijte {list}."
 owncmd.not_for_this:
   en: "“%{name}” isn't for what is selected"
+  ar: «%{name}» مش لللي متحدّد
   zh-TW: "「%{name}」不適用於目前選取的項目"
   zh-CN: "“%{name}”不适用于当前选中的项目"
   de: "„%{name}“ ist nicht für die Auswahl gedacht"
@@ -986,6 +1016,7 @@ owncmd.not_for_this:
   cs: "„%{name}“ není určen pro vybrané položky"
 owncmd.import_title:
   en: "The file also has these commands. Each runs a program on this PC, so add them only if you trust the file."
+  ar: الملف فيه الأوامر دي كمان. كل واحد فيهم بيشغّل برنامج على الكمبيوتر ده، فضيفهم بس لو واثق في الملف.
   zh-TW: "這個檔案還帶有下列命令。每個命令都會在這台電腦執行程式，信任檔案來源再加入。"
   zh-CN: "此文件还带有下列命令。每个命令都会在这台电脑上运行程序，信任文件来源后再添加。"
   de: "Die Datei enthält auch diese Befehle. Jeder führt ein Programm auf diesem PC aus. Fügen Sie sie nur hinzu, wenn Sie der Datei vertrauen."
@@ -1004,6 +1035,7 @@ owncmd.import_title:
   cs: Soubor obsahuje také tyto příkazy. Každý spouští program v tomto počítači, proto je přidejte, pouze pokud souboru důvěřujete.
 owncmd.import_add:
   en: "Add these commands"
+  ar: ضيف الأوامر دي
   zh-TW: "加入這些命令"
   zh-CN: "添加这些命令"
   de: "Diese Befehle hinzufügen"
@@ -1156,6 +1188,7 @@ menu.group_same_as_sort:
   cs: Stejně jako řazení
 menu.group_other:
   en: Other
+  ar: أخرى
   zh-TW: 其他
   zh-CN: 其他
   de: Andere
@@ -1174,6 +1207,7 @@ menu.group_other:
   cs: Jiné
 sort.folders_follow:
   en: Follow sort
+  ar: حسب الترتيب
   zh-TW: 跟著排序
   zh-CN: 跟随排序
   de: Wie Sortierung
@@ -1192,6 +1226,7 @@ sort.folders_follow:
   cs: Podle řazení
 sort.folders_mixed:
   en: Mixed
+  ar: متخلّطة
   zh-TW: 混在一起
   zh-CN: 混在一起
   de: Gemischt
@@ -1210,6 +1245,7 @@ sort.folders_mixed:
   cs: Smíchané
 sort.subfolders:
   en: Also apply to subfolders
+  ar: طبّق على المجلدات الفرعية كمان
   zh-TW: 也套用到子資料夾
   zh-CN: 也应用到子文件夹
   de: Auch auf Unterordner anwenden
@@ -1228,6 +1264,7 @@ sort.subfolders:
   cs: Použít i na podsložky
 sort.subfolders_desc:
   en: The view, sort, grouping and columns shown here, for every folder inside that has none of its own
+  ar: العرض والترتيب والتجميع والأعمدة اللي هنا، لكل مجلد جوّاه مفيهوش حاجة خاصة بيه
   zh-TW: 裡面沒有另外設定過的資料夾，都用這裡的檢視、排序、分組與欄位
   zh-CN: 里面没有单独设置过的文件夹，都用这里的视图、排序、分组和列
   de: Ansicht, Sortierung, Gruppierung und Spalten von hier für alle Ordner darin, die keine eigenen haben
@@ -1475,6 +1512,7 @@ menu.paste:
   cs: Vložit
 menu.paste_shortcut:
   en: Paste shortcut
+  ar: لصق اختصار
   zh-TW: 貼上捷徑
   zh-CN: 粘贴快捷方式
   de: Verknüpfung einfügen
@@ -2006,6 +2044,7 @@ menu.move_to_new_folder:
   cs: Přesunout do nové složky
 menu.extract_to_other_pane:
   en: Extract to other pane
+  ar: فك الضغط في الجانب التاني
   zh-TW: 解壓縮到另一個窗格
   zh-CN: 解压到另一个窗格
   de: In anderen Bereich extrahieren
@@ -2024,6 +2063,7 @@ menu.extract_to_other_pane:
   cs: Extrahovat do druhého panelu
 menu.compress_to_other_pane:
   en: Compress to other pane
+  ar: اضغط في الجانب التاني
   zh-TW: 壓縮到另一個窗格
   zh-CN: 压缩到另一个窗格
   de: In anderen Bereich komprimieren
@@ -2918,6 +2958,7 @@ menu.disk_cleanup:
   cs: Vyčištění disku
 menu.add_to_start:
   en: Add to Start menu
+  ar: ضيف لقائمة ابدأ
   zh-TW: 加到開始功能表
   zh-CN: 添加到“开始”菜单
   de: Zum Startmenü hinzufügen
@@ -2936,6 +2977,7 @@ menu.add_to_start:
   cs: Přidat do nabídky Start
 menu.added_to_start:
   en: "It's in the Start menu now, in the list of all apps. Right-click it there to pin it."
+  ar: بقى في قائمة ابدأ دلوقتي، في قايمة كل التطبيقات. اضغط عليه بالزر اليمين هناك عشان تثبّته.
   zh-TW: 已在開始功能表的「所有應用程式」清單裡，要釘選請在那裡按右鍵
   zh-CN: 已在“开始”菜单的“所有应用”列表里，要固定请在那里右键单击
   de: "Es steht jetzt im Startmenü in der Liste aller Apps. Zum Anheften dort mit der rechten Maustaste klicken."
@@ -3050,6 +3092,7 @@ dnd.items_other:
   cs: "Položky: %{count}"
 dnd.set_icon:
   en: "Use as its icon"
+  ar: استخدمه كأيقونة
   zh-TW: "用作它的圖示"
   zh-CN: "用作它的图标"
   de: "Als Symbol verwenden"
@@ -3334,6 +3377,7 @@ dnd.reading_shortcut:
   cs: Čtení zástupce…
 dnd.open_beside:
   en: Open side by side
+  ar: افتح جنب بعض
   zh-TW: 並排開啟
   zh-CN: 并排打开
   de: Nebeneinander öffnen
@@ -4049,6 +4093,7 @@ access.choose_other:
   cs: V
 access.tags:
   en: "-"
+  ar: -
   zh-TW: "J"
   zh-CN: "J"
   de: "-"
@@ -4067,6 +4112,7 @@ access.tags:
   cs: "Y"
 access.tags_off:
   en: "T"
+  ar: T
   zh-TW: "T"
   zh-CN: "T"
   de: "T"
@@ -4085,6 +4131,7 @@ access.tags_off:
   cs: V
 access.tags_on:
   en: "T"
+  ar: T
   zh-TW: "T"
   zh-CN: "T"
   de: "T"
@@ -4393,6 +4440,7 @@ access.delete:
   cs: O
 access.paste_shortcut:
   en: "S"
+  ar: S
   zh-TW: "S"
   zh-CN: "S"
   de: "V"
@@ -5039,6 +5087,7 @@ access.move_tiles:
   cs: D
 access.move_group:
   en: "U"
+  ar: U
   zh-TW: "U"
   zh-CN: "U"
   de: "V"
@@ -5057,6 +5106,7 @@ access.move_group:
   cs: Ř
 access.change_icon:
   en: "G"
+  ar: G
   zh-TW: "G"
   zh-CN: "G"
   de: "Y"
@@ -5075,6 +5125,7 @@ access.change_icon:
   cs: I
 access.reset_icon:
   en: "F"
+  ar: F
   zh-TW: "F"
   zh-CN: "F"
   de: "H"
@@ -5416,6 +5467,7 @@ access.unsplit:
   cs: J
 access.tab_side:
   en: "S"
+  ar: S
   zh-TW: "S"
   zh-CN: "S"
   de: "V"
@@ -5434,6 +5486,7 @@ access.tab_side:
   cs: "N"
 access.tab_beside:
   en: "S"
+  ar: S
   zh-TW: "S"
   zh-CN: "S"
   de: "K"
@@ -5452,6 +5505,7 @@ access.tab_beside:
   cs: A
 access.tab_copy_side:
   en: "N"
+  ar: N
   zh-TW: "N"
   zh-CN: "N"
   de: "F"

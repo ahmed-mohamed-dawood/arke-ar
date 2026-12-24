@@ -425,6 +425,7 @@ settings.theme_gray:
   cs: Tmavě šedý
 settings.theme_pure_black:
   en: Pure black
+  ar: أسود خالص
   zh-TW: 純黑
   zh-CN: 纯黑
   de: Reines Schwarz
@@ -443,6 +444,7 @@ settings.theme_pure_black:
   cs: Čistě černá
 settings.pure_black_note:
   en: "Leaves out the window background and tint"
+  ar: بيستغنى عن خلفية النافذة والتدرّج
   zh-TW: "不套用背景質感與背景色調"
   zh-CN: "不应用背景质感与背景色调"
   de: "Ohne Fensterhintergrund und Tönung"
@@ -1031,6 +1033,7 @@ settings.browse:
   cs: Procházet…
 settings.chosen_folder:
   en: A folder you choose
+  ar: مجلد تختاره إنت
   zh-TW: 指定的資料夾
   zh-CN: 指定的文件夹
   de: Ein Ordner Ihrer Wahl
@@ -1049,6 +1052,7 @@ settings.chosen_folder:
   cs: Vámi vybraná složka
 settings.folder_to_open:
   en: Folder to open
+  ar: المجلد اللي يتفتح
   zh-TW: 要開啟的資料夾
   zh-CN: 要打开的文件夹
   de: Zu öffnender Ordner
@@ -1561,6 +1565,7 @@ menuorder.always_shown:
   cs: Tato položka je zobrazena vždy
 menuorder.icon_row:
   en: "Icon row"
+  ar: صف الأيقونات
   zh-TW: "圖示列"
   zh-CN: "图标行"
   de: "Symbolzeile"
@@ -1579,6 +1584,7 @@ menuorder.icon_row:
   cs: "Řádek ikon"
 menuorder.icons_refused:
   en: "Only items with an icon and no submenu"
+  ar: العناصر اللي لها أيقونة ومفيهاش قائمة فرعية بس
   zh-TW: "只能放有圖示、沒有子選單的項目"
   zh-CN: "只能放有图标、没有子菜单的项目"
   de: "Nur Einträge mit Symbol und ohne Untermenü"
@@ -1597,6 +1603,7 @@ menuorder.icons_refused:
   cs: "Jen položky s ikonou a bez podnabídky"
 menuorder.icons_swapped:
   en: "Swapped with %{name}"
+  ar: اتبدّل مع %{name}
   zh-TW: "已和「%{name}」對調"
   zh-CN: "已和“%{name}”对调"
   de: "Mit „%{name}“ getauscht"
@@ -1672,6 +1679,7 @@ menuorder.line:
   cs: Oddělovač
 menuorder.add_group:
   en: "Add group"
+  ar: ضيف مجموعة
   zh-TW: "新增分組"
   zh-CN: "新建分组"
   de: "Gruppe hinzufügen"
@@ -1690,6 +1698,7 @@ menuorder.add_group:
   cs: Přidat skupinu
 menuorder.group_new:
   en: "New group"
+  ar: مجموعة جديدة
   zh-TW: "新分組"
   zh-CN: "新分组"
   de: "Neue Gruppe"
@@ -1708,6 +1717,7 @@ menuorder.group_new:
   cs: Nová skupina
 menuorder.group_name:
   en: "Group name"
+  ar: اسم المجموعة
   zh-TW: "分組名稱"
   zh-CN: "分组名称"
   de: "Gruppenname"
@@ -1726,6 +1736,7 @@ menuorder.group_name:
   cs: Název skupiny
 menuorder.group_apart:
   en: "Ungroup"
+  ar: فكّ التجميع
   zh-TW: "拆開分組"
   zh-CN: "拆开分组"
   de: "Gruppe auflösen"
@@ -1744,6 +1755,7 @@ menuorder.group_apart:
   cs: Zrušit seskupení
 menuorder.group_apart_done:
   en: "%{name} ungrouped"
+  ar: %{name} اتفكّت
   zh-TW: "已拆開「%{name}」"
   zh-CN: "已拆开“%{name}”"
   de: "Gruppe „%{name}“ aufgelöst"
@@ -1762,6 +1774,7 @@ menuorder.group_apart_done:
   cs: "Seskupení zrušeno: %{name}"
 menuorder.group_row:
   en: "%{name}, group, items: %{count}"
+  ar: %{name}، مجموعة، العناصر: %{count}
   zh-TW: "%{name}，分組，%{count} 個項目"
   zh-CN: "%{name}，分组，%{count} 个项目"
   de: "%{name}, Gruppe, Einträge: %{count}"
@@ -1780,6 +1793,7 @@ menuorder.group_row:
   cs: "%{name}, skupina, položky: %{count}"
 menuorder.group_empty:
   en: "Drag items here"
+  ar: اسحب عناصر هنا
   zh-TW: "把項目拖進來"
   zh-CN: "把项目拖进来"
   de: "Einträge hierher ziehen"
@@ -1798,6 +1812,7 @@ menuorder.group_empty:
   cs: Přetáhněte sem položky
 menuorder.group_elsewhere:
   en: "Nothing in this group belongs in this kind of menu, so it isn't shown there. You can still drag items here."
+  ar: مفيش حاجة في المجموعة دي مكانها في النوع ده من القوائم، فمش بتظهر هناك. تقدر برضه تسحب عناصر هنا.
   zh-TW: "這種選單裡沒有它的項目，所以不會顯示。可以把項目拖進來。"
   zh-CN: "这种菜单里没有它的项目，所以不会显示。可以把项目拖进来。"
   de: "Kein Eintrag dieser Gruppe kommt in diesem Menü vor, daher erscheint sie dort nicht. Einträge lassen sich trotzdem hierher ziehen."
@@ -1816,6 +1831,7 @@ menuorder.group_elsewhere:
   cs: Žádná položka této skupiny do tohoto druhu nabídky nepatří, proto se v ní nezobrazuje. Položky sem můžete stále přetahovat.
 menuorder.main_only:
   en: "This one can only be in the main menu"
+  ar: ده ينفع في القائمة الرئيسية بس
   zh-TW: "這個項目只能放在主選單"
   zh-CN: "这个项目只能放在主菜单"
   de: "Dieser Eintrag kann nur im Hauptmenü stehen"
@@ -1834,6 +1850,7 @@ menuorder.main_only:
   cs: Tato položka může být pouze v hlavní nabídce
 menuorder.group_in:
   en: "Moved into %{name}"
+  ar: اتنقل جوّه %{name}
   zh-TW: "已放進「%{name}」"
   zh-CN: "已放进“%{name}”"
   de: "In „%{name}“ verschoben"
@@ -1852,6 +1869,7 @@ menuorder.group_in:
   cs: "Přesunuto do: %{name}"
 menuorder.group_out:
   en: "Moved out of %{name}"
+  ar: اتنقل برّه %{name}
   zh-TW: "已移出「%{name}」"
   zh-CN: "已移出“%{name}”"
   de: "Aus „%{name}“ herausgenommen"
@@ -1870,6 +1888,7 @@ menuorder.group_out:
   cs: "Vyjmuto z: %{name}"
 menuorder.group_keys:
   en: "Right opens a group and Left goes back; Alt+Right puts the item into a group and Alt+Left takes it out; F2 renames a group"
+  ar: اليمين بيفتح مجموعة والشمال بيرجّع؛ Alt+اليمين بيحط العنصر في مجموعة وAlt+الشمال بيطلّعه؛ F2 بيغيّر اسم المجموعة
   zh-TW: "向右鍵打開分組，向左鍵回主選單；Alt+向右鍵把項目放進分組，Alt+向左鍵移出；F2 重新命名分組"
   zh-CN: "向右键打开分组，向左键回主菜单；Alt+向右键把项目放进分组，Alt+向左键移出；F2 重命名分组"
   de: "Nach rechts öffnet eine Gruppe, nach links geht zurück; Alt+Nach rechts legt den Eintrag in eine Gruppe, Alt+Nach links nimmt ihn heraus; F2 benennt eine Gruppe um"
@@ -1888,6 +1907,7 @@ menuorder.group_keys:
   cs: Šipka vpravo otevře skupinu a šipka vlevo se vrátí; Alt+Šipka vpravo vloží položku do skupiny a Alt+Šipka vlevo ji vyjme; F2 přejmenuje skupinu
 menuorder.pin_keys:
   en: "Enter pins another program's item to the menu or unpins it"
+  ar: Enter بيثبّت عنصر برنامج تاني على القائمة أو بيشيل تثبيته
   zh-TW: "Enter 鍵把其他程式的項目釘到選單，或取消釘選"
   zh-CN: "Enter 键把其他程序的项目固定到菜单，或取消固定"
   de: "Eingabe heftet den Eintrag eines anderen Programms an das Menü an oder löst ihn"
@@ -1906,6 +1926,7 @@ menuorder.pin_keys:
   cs: "Enter připne položku jiného programu do nabídky nebo ji odepne"
 menuorder.more_empty:
   en: "Everything here is pinned to the menu or hidden"
+  ar: كل حاجة هنا مثبّتة على القائمة أو مخفية
   zh-TW: "都釘到選單或隱藏了"
   zh-CN: "都固定到菜单或隐藏了"
   de: "Alles hier ist an das Menü angeheftet oder ausgeblendet"
@@ -1924,6 +1945,7 @@ menuorder.more_empty:
   cs: "Vše odsud je připnuté v nabídce nebo skryté"
 menuorder.more_unknown:
   en: "Other programs' items show here once you have opened this kind of menu"
+  ar: عناصر البرامج التانية بتظهر هنا بعد ما تفتح النوع ده من القوائم
   zh-TW: "開過一次這種選單後，其他程式的項目就會列在這裡"
   zh-CN: "打开过一次这种菜单后，其他程序的项目就会列在这里"
   de: "Einträge anderer Programme erscheinen hier, sobald dieses Menü einmal geöffnet wurde"
@@ -3139,6 +3161,7 @@ backup.broken:
   cs: záloha je poškozená (%{error})
 settings.font_weight:
   en: Font weight
+  ar: تخانة الخط
   zh-TW: 字體粗細
   zh-CN: 字体粗细
   de: Schriftstärke
@@ -3157,6 +3180,7 @@ settings.font_weight:
   cs: Tloušťka písma
 settings.text_size:
   en: Text size
+  ar: حجم النص
   zh-TW: 文字大小
   zh-CN: 文字大小
   de: Textgröße
@@ -3175,6 +3199,7 @@ settings.text_size:
   cs: Velikost textu
 settings.text_size_system:
   en: "Same as system (%{percent}%)"
+  ar: زي النظام (%{percent}%)
   zh-TW: "跟隨系統（%{percent}%）"
   zh-CN: "跟随系统（%{percent}%）"
   de: "Wie im System (%{percent} %)"
@@ -3212,6 +3237,7 @@ settings.ui_scale:
   cs: Měřítko rozhraní
 settings.file_icons:
   en: File icons
+  ar: أيقونات الملفات
   zh-TW: 檔案圖示
   zh-CN: 文件图标
   de: Dateisymbole
@@ -3230,6 +3256,7 @@ settings.file_icons:
   cs: Ikony souborů
 settings.file_icons_desc:
   en: Files, folders and drives
+  ar: الملفات والمجلدات والأقراص
   zh-TW: 檔案、資料夾與磁碟機
   zh-CN: 文件、文件夹和驱动器
   de: Dateien, Ordner und Laufwerke
@@ -3248,6 +3275,7 @@ settings.file_icons_desc:
   cs: Soubory, složky a disky
 settings.file_icons_system:
   en: Windows
+  ar: Windows
   zh-TW: Windows
   zh-CN: Windows
   de: Windows
@@ -3266,6 +3294,7 @@ settings.file_icons_system:
   cs: Windows
 settings.file_icons_system_trash:
   en: System
+  ar: النظام
   zh-TW: 系統
   zh-CN: 系统
   de: System
@@ -5243,6 +5272,7 @@ settings.keep_running_desc:
   cs: Příště se otevře rychleji
 settings.also_keeps_running:
   en: "Also turns on “Keep running after closing windows”"
+  ar: بيشغّل كمان «يفضل شغّال بعد قفل النوافذ»
   zh-TW: "會一併開啟「關閉視窗後繼續在背景執行」"
   zh-CN: "会一并开启“关闭窗口后继续在后台运行”"
   de: "Schaltet auch „Nach dem Schließen der Fenster weiterlaufen“ ein"
@@ -5755,6 +5785,7 @@ settings.warn_extension:
   cs: Upozornit při změně přípony souboru
 settings.archives_as_folders:
   en: Open archives as folders
+  ar: افتح الأرشيفات كمجلدات
   zh-TW: 把壓縮檔當成資料夾開啟
   zh-CN: 把压缩文件作为文件夹打开
   de: Archive als Ordner öffnen
@@ -5773,6 +5804,7 @@ settings.archives_as_folders:
   cs: Otevírat archivy jako složky
 settings.archives_as_folders_desc:
   en: Even when another program is their default
+  ar: حتى لو برنامج تاني هو الافتراضي ليها
   zh-TW: 即使預設由其他程式開啟
   zh-CN: 即使默认由其他程序打开
   de: Auch wenn ein anderes Programm der Standard dafür ist
@@ -5810,6 +5842,7 @@ settings.double_click_up:
   cs: Dvojitým kliknutím na prázdné místo přejít o úroveň výš
 settings.status_marks:
   en: "Show status marks"
+  ar: اعرض علامات الحالة
   zh-TW: "顯示狀態標記"
   zh-CN: "显示状态标记"
   de: Statussymbole anzeigen
@@ -5828,6 +5861,7 @@ settings.status_marks:
   cs: Zobrazit stavové značky
 settings.status_marks_desc:
   en: "Changes in Git and Subversion, and marks from programs such as Google Drive"
+  ar: التغييرات في Git وSubversion، وعلامات من برامج زي Google Drive
   zh-TW: "Git 和 Subversion 的變更，以及 Google 雲端硬碟等程式的標記"
   zh-CN: "Git 和 Subversion 的更改，以及 Google 云端硬盘等程序的标记"
   de: Änderungen in Git und Subversion sowie Symbole von Programmen wie Google Drive
@@ -5906,6 +5940,7 @@ settings.about_author:
   ar: أحمد داود
 settings.about_author_handle:
   en: RZZX08
+  ar: RZZX08
 settings.about_tagline:
   en: A fast file explorer for Windows
   ar: "مستكشف ملفات سريع لويندوز"
@@ -8003,6 +8038,7 @@ shortcuts.press:
   cs: Stiskněte klávesu (Esc zruší)
 shortcuts.remove:
   en: "Remove %{key} from %{name}"
+  ar: شيل %{key} من %{name}
   zh-TW: 移除「%{name}」的 %{key}
   zh-CN: 移除“%{name}”的 %{key}
   de: "%{key} von %{name} entfernen"
@@ -8021,6 +8057,7 @@ shortcuts.remove:
   cs: "Odebrat %{key}: „%{name}“"
 shortcuts.change:
   en: "Change %{key}"
+  ar: غيّر %{key}
   zh-TW: "變更 %{key}"
   zh-CN: "更改 %{key}"
   de: "%{key} ändern"
@@ -8039,6 +8076,7 @@ shortcuts.change:
   cs: Změnit %{key}
 shortcuts.add:
   en: "Add another shortcut for %{name}"
+  ar: ضيف اختصار تاني لـ%{name}
   zh-TW: 為「%{name}」再加一組快速鍵
   zh-CN: 为“%{name}”再加一组快捷键
   de: "Weitere Tastenkombination für %{name} hinzufügen"
@@ -8190,6 +8228,7 @@ shortcuts.swap:
   cs: Vyměnit
 shortcuts.take:
   en: Use here
+  ar: استخدمه هنا
   zh-TW: 改用在這裡
   zh-CN: 改用在这里
   de: Hier verwenden
@@ -9407,6 +9446,7 @@ settings.index_hot_exclude_checked:
   cs: Vyloučit vybrané (%{count})
 settings.unsaved_note:
   en: "The settings file can't be read right now, so changes to the settings aren't being saved."
+  ar: ملف الإعدادات مش مقروء دلوقتي، فالتغييرات في الإعدادات مش بتتحفظ.
   zh-TW: "目前無法讀取設定檔，因此設定的變更不會儲存。"
   zh-CN: "目前无法读取设置文件，因此设置的更改不会保存。"
   de: "Die Einstellungsdatei kann gerade nicht gelesen werden. Änderungen an den Einstellungen werden daher nicht gespeichert."

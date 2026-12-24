@@ -2062,6 +2062,7 @@ ops.virtual_none:
   cs: Program, ze kterého soubory pocházejí, je nepředal
 ops.virtual_short:
   en: "Only %{got} of %{size} arrived"
+  ar: وصل %{got} بس من %{size}
   zh-TW: "只收到 %{got}，應該有 %{size}"
   zh-CN: "只收到 %{got}，应该有 %{size}"
   de: "Nur %{got} von %{size} sind angekommen"
@@ -3243,6 +3244,7 @@ op.rename:
   cs: Přejmenovat
 op.tags:
   en: Tags
+  ar: الوسوم
   zh-TW: 標籤
   zh-CN: 标签
   de: Tags
@@ -3873,6 +3875,7 @@ recycle.listing_other:
   cs: "Načítání… zatím položek: %{count}"
 recycle.unreadable_one:
   en: "1 item couldn't be read"
+  ar: عنصر واحد مش مقروء
   zh-TW: "%{count} 個項目無法讀取"
   zh-CN: "%{count} 个项目无法读取"
   de: 1 Element konnte nicht gelesen werden
@@ -3891,6 +3894,7 @@ recycle.unreadable_one:
   cs: 1 položku se nepodařilo přečíst
 recycle.unreadable_other:
   en: "%{count} items couldn't be read"
+  ar: %{count} عناصر مش مقروءة
   zh-TW: "%{count} 個項目無法讀取"
   zh-CN: "%{count} 个项目无法读取"
   de: "%{count} Elemente konnten nicht gelesen werden"
@@ -5412,6 +5416,7 @@ verify.reason_unreadable:
 # ─── What Git or Subversion says of an item (badge tooltips; a folder's tells what is in it)
 version.unchanged:
   en: "Committed, no changes"
+  ar: متعمله commit، مفيش تغييرات
   zh-TW: "已提交，沒有變更"
   zh-CN: "已提交，没有更改"
   de: Committet, keine Änderungen
@@ -5430,6 +5435,7 @@ version.unchanged:
   cs: Commitnuto, beze změn
 version.untracked:
   en: "Not under version control"
+  ar: مش تحت إدارة الإصدارات
   zh-TW: "未加入版本控制"
   zh-CN: "未纳入版本控制"
   de: Nicht unter Versionskontrolle
@@ -5448,6 +5454,7 @@ version.untracked:
   cs: Mimo správu verzí
 version.added:
   en: "Added, not committed yet"
+  ar: اتضاف، لسه متعمله commit
   zh-TW: "已加入，尚未提交"
   zh-CN: "已添加，尚未提交"
   de: Hinzugefügt, noch nicht committet
@@ -5466,6 +5473,7 @@ version.added:
   cs: Přidáno, zatím bez commitu
 version.modified:
   en: "Changed, not committed yet"
+  ar: اتغيّر، لسه متعمله commit
   zh-TW: "已變更，尚未提交"
   zh-CN: "已更改，尚未提交"
   de: Geändert, noch nicht committet
@@ -5484,6 +5492,7 @@ version.modified:
   cs: Změněno, zatím bez commitu
 version.conflicted:
   en: "Has a conflict to resolve"
+  ar: فيه تعارض لازم يتحل
   zh-TW: "有衝突要解決"
   zh-CN: "有冲突需要解决"
   de: Enthält einen zu lösenden Konflikt
@@ -5674,6 +5683,7 @@ shelf.empty:
   cs: "Přetahujte sem soubory z různých složek a pak je zkopírujte nebo přesuňte najednou. Samotné soubory zůstávají na svém místě."
 shelf.picked_one:
   en: "%{count} of %{total} selected"
+  ar: %{count} من %{total} متحدّد
   zh-TW: "已選 %{count} 個，共 %{total} 個"
   zh-CN: "已选 %{count} 个，共 %{total} 个"
   de: "%{count} von %{total} ausgewählt"
@@ -5692,6 +5702,7 @@ shelf.picked_one:
   cs: "Vybráno %{count} z %{total}"
 shelf.picked_other:
   en: "%{count} of %{total} selected"
+  ar: %{count} من %{total} متحدّد
   zh-TW: "已選 %{count} 個，共 %{total} 個"
   zh-CN: "已选 %{count} 个，共 %{total} 个"
   de: "%{count} von %{total} ausgewählt"
@@ -5710,6 +5721,7 @@ shelf.picked_other:
   cs: "Vybráno %{count} z %{total}"
 shelf.put_all:
   en: "Put them all in “%{name}”"
+  ar: حطّهم كلهم في «%{name}»
   zh-TW: "全部放到「%{name}」"
   zh-CN: "全部放到“%{name}”"
   de: "Alle in „%{name}“ ablegen"
@@ -5728,6 +5740,7 @@ shelf.put_all:
   cs: "Vše do: „%{name}“"
 shelf.put_picked_one:
   en: "Put the selected item in “%{name}”"
+  ar: حطّ العنصر المحدّد في «%{name}»
   zh-TW: "把選取的 %{count} 個放到「%{name}」"
   zh-CN: "把选中的 %{count} 个放到“%{name}”"
   de: "Das ausgewählte Element in „%{name}“ ablegen"
@@ -5746,6 +5759,7 @@ shelf.put_picked_one:
   cs: "Vybraná položka do: „%{name}“"
 shelf.put_picked_other:
   en: "Put the %{count} selected in “%{name}”"
+  ar: حطّ الـ%{count} المحدّدين في «%{name}»
   zh-TW: "把選取的 %{count} 個放到「%{name}」"
   zh-CN: "把选中的 %{count} 个放到“%{name}”"
   de: "Die %{count} ausgewählten in „%{name}“ ablegen"
@@ -5764,6 +5778,7 @@ shelf.put_picked_other:
   cs: "Vybrané (%{count}) do: „%{name}“"
 shelf.open_tab:
   en: Open in a tab
+  ar: افتح في تبويب
   zh-TW: 用分頁打開
   zh-CN: 在标签页中打开
   de: In einer Registerkarte öffnen
@@ -5782,6 +5797,7 @@ shelf.open_tab:
   cs: Otevřít na kartě
 shelf.close:
   en: Close shelf
+  ar: اقفل الرف
   zh-TW: 關閉暫存架
   zh-CN: 关闭暂存架
   de: Ablage schließen
@@ -5800,6 +5816,7 @@ shelf.close:
   cs: Zavřít odkládací polici
 shelf.drag_hint:
   en: "Drop it here for now, move it all together later"
+  ar: نزّله هنا دلوقتي، وانقله كله مع بعض بعدين
   zh-TW: "先放這裡，等等一起搬"
   zh-CN: "先放这里，等会儿一起搬"
   de: "Erst einmal hier ablegen, später alles zusammen verschieben"
@@ -5818,6 +5835,7 @@ shelf.drag_hint:
   cs: "Zatím pusťte sem, potom přesuňte vše najednou"
 shelf.taken_off_one:
   en: "Removed 1 item from the shelf. The file itself stays where it is"
+  ar: اتشال عنصر واحد من الرف. الملف نفسه فضل مكانه
   zh-TW: "已從暫存架移除 %{count} 個項目，原檔沒有動"
   zh-CN: "已从暂存架移除 %{count} 个项目，原文件没有动"
   de: "1 Element von der Ablage entfernt. Die Datei selbst bleibt, wo sie ist"
@@ -5836,6 +5854,7 @@ shelf.taken_off_one:
   cs: "Z odkládací police odebrána 1 položka. Samotný soubor zůstává na svém místě"
 shelf.taken_off_other:
   en: "Removed %{count} items from the shelf. The files themselves stay where they are"
+  ar: اتشال %{count} عناصر من الرف. الملفات نفسها فضلت مكانها
   zh-TW: "已從暫存架移除 %{count} 個項目，原檔沒有動"
   zh-CN: "已从暂存架移除 %{count} 个项目，原文件没有动"
   de: "%{count} Elemente von der Ablage entfernt. Die Dateien selbst bleiben, wo sie sind"
@@ -6139,6 +6158,7 @@ shelf.nothing_to_do:
   cs: Položky z odkládací police už v této složce jsou
 shelf.nothing_held:
   en: "The shelf is empty"
+  ar: الرف فاضي
   zh-TW: "暫存架是空的"
   zh-CN: "暂存架是空的"
   de: Die Ablage ist leer
@@ -6157,6 +6177,7 @@ shelf.nothing_held:
   cs: Odkládací police je prázdná
 shelf.cleared:
   en: "Shelf cleared"
+  ar: الرف اتفضّى
   zh-TW: "已清空暫存架"
   zh-CN: "已清空暂存架"
   de: Ablage geleert
@@ -6536,6 +6557,7 @@ elevate.title_copy:
   cs: Kopírování do „%{place}“ vyžaduje oprávnění správce
 elevate.title_compress:
   en: "Compressing into “%{place}” needs administrator permission"
+  ar: الضغط جوّه «%{place}» محتاج صلاحية مدير
   zh-TW: "壓縮到「%{place}」需要系統管理員權限"
   zh-CN: "压缩到“%{place}”需要管理员权限"
   de: "Komprimieren nach „%{place}“ erfordert Administratorrechte"
@@ -6554,6 +6576,7 @@ elevate.title_compress:
   cs: Komprimování do „%{place}“ vyžaduje oprávnění správce
 elevate.title_extract:
   en: "Extracting into “%{place}” needs administrator permission"
+  ar: فك الضغط جوّه «%{place}» محتاج صلاحية مدير
   zh-TW: "解壓縮到「%{place}」需要系統管理員權限"
   zh-CN: "解压到“%{place}”需要管理员权限"
   de: "Extrahieren nach „%{place}“ erfordert Administratorrechte"
@@ -6572,6 +6595,7 @@ elevate.title_extract:
   cs: Extrahování do „%{place}“ vyžaduje oprávnění správce
 elevate.no_room:
   en: "there isn't enough space on %{drive}, where it is put together first"
+  ar: مفيش مساحة كفاية على %{drive}، اللي بيتجمّع فيه الأول
   zh-TW: "%{drive} 空間不足，要先在那裡做好才能放過去"
   zh-CN: "%{drive} 空间不足，要先在那里做好才能放过去"
   de: "auf %{drive}, wo es zuerst zusammengestellt wird, ist nicht genug Platz"
