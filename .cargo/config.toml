@@ -3,6 +3,13 @@
 [target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = ["-C", "target-feature=+crt-static"]
 
+# The same linker CI links with (`CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER` in ci.yml and
+# release.yml): rust-lld links a debug build in a fraction of link.exe's time, and it ships
+# inside the toolchain, so nothing has to be installed. Numbers and how to measure them:
+# docs/build-speed.md.
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld"
+
 [alias]
 # The workspace has two binaries (arke, arke-indexd)
 arke = "run --bin arke"

@@ -221,6 +221,10 @@ inefficient_to_string = "warn"
 # File and line numbers are enough for panics and the log's backtraces; full debug info made
 # arke.pdb over 500 MB and most of the link time. For a debugger: cargo build --profile dbg.
 debug = "line-tables-only"
+# On MSVC the linker merges every object's debug info into one .pdb, and that merge is a large
+# part of a dev link. Unpacked leaves it in the .obj files instead. `dbg` below packs it again,
+# so a build handed to a debugger or another machine still carries its symbols.
+split-debuginfo = "unpacked"
 
 # Optimize dependencies in dev builds; unoptimized GPUI rendering is misleadingly slow
 [profile.dev.package."*"]
@@ -231,6 +235,7 @@ debug = false
 [profile.dbg]
 inherits = "dev"
 debug = "full"
+split-debuginfo = "packed"
 
 [profile.dbg.package."*"]
 debug = "full"

@@ -17,15 +17,31 @@ jobs:
   build:
     name: Windows x64 signed update
     runs-on: windows-latest
+    # Every run started from an empty target dir, so the release build below recompiled the whole
+    # dependency graph: 1459 s of the 1821 s run (2026-12-24). sccache keeps those compiles
+    # between runs, the same way the test job in ci.yml does.
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-about
+      # THIRD_PARTY_LICENSES.md depends on the dependency graph, not on the sources, but generating
+      # it took 323 s on the runner (2026-12-24). Restore it when nothing that shapes it changed.
+      - name: Restore generated license text
+        id: licenses
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: THIRD_PARTY_LICENSES.md
+          key: third-party-licenses-${{ hashFiles('Cargo.lock', 'about.toml', 'about.hbs', '**/Cargo.toml') }}
       - name: Generate third-party license text
+        if: steps.licenses.outputs.cache-hit != 'true'
         run: cargo xtask licenses
       - name: Check locale files
         run: cargo xtask i18n check
@@ -57,6 +73,11 @@ jobs:
           ARKE_RELEASES_REPO: ahmed-mohamed-dawood/arke-ar
           ARKE_VERSION: ${{ steps.version.outputs.version }}
         run: cargo build --locked --release --package arke-app --bin atheer
+      - name: sccache stats
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: sccache --show-stats
       - name: Check executable and embedded version
         shell: pwsh
         env:
