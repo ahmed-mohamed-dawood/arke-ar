@@ -98,6 +98,7 @@ pub use arke_formats::{
     text_lines,
 };
 
+pub mod arabic;
 pub mod archive;
 pub mod archive_fs;
 pub mod archive_path;

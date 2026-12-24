@@ -589,7 +589,7 @@ fn pattern_text(query: &Query) -> Cow<'_, str> {
 fn exact_first(hits: Vec<Arc<SearchHit>>, text: &str) -> (Vec<Arc<SearchHit>>, usize) {
     let path = is_path_query(text);
     let pattern = nucleo::pattern::Pattern::parse(
-        &exact_text(text),
+        &crate::arabic::fold(&exact_text(text)),
         CaseMatching::Ignore,
         Normalization::Smart,
     );
@@ -909,7 +909,7 @@ fn walk_tree(
     let name_pattern = (!spec.query.text.trim().is_empty() && !is_path_query(&spec.query.text))
         .then(|| {
             nucleo::pattern::Pattern::parse(
-                &spec.query.text,
+                &crate::arabic::fold(&spec.query.text),
                 CaseMatching::Ignore,
                 Normalization::Smart,
             )

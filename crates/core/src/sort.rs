@@ -933,7 +933,10 @@ fn name_cmp(a: &Entry, b: &Entry) -> Ordering {
     let ord = if crate::collate::available() {
         a.collation().cmp(b.collation())
     } else {
-        natural_cmp(&a.shown_key(), &b.shown_key())
+        natural_cmp(
+            &crate::collate::sort_form(&a.shown_key()),
+            &crate::collate::sort_form(&b.shown_key()),
+        )
     };
     ord.then_with(|| a.name.cmp(&b.name))
 }

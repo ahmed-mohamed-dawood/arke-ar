@@ -852,6 +852,24 @@ mod tests {
         }
     }
 
+    /// A state with `running` at work and `waiting` in the line in that order, each waiting job
+    /// also given to the scheduler, as `enter` gives it: the line the queue reads.
+    fn state(running: Vec<Runner>, waiting: Vec<Waiter>) -> State {
+        let mut state = State {
+            running,
+            ..State::default()
+        };
+        for mut waiter in waiting {
+            let job = state
+                .scheduler
+                .submit(JobSpec::new(String::new(), scheduled(&waiter.claim)))
+                .expect("the scheduler takes every job");
+            waiter.job = job;
+            state.waiting.push(waiter);
+        }
+        state
+    }
+
     /// The folders a running copy fills, and the ones around and inside them, are told from those
     /// it has nothing to do with: also one kept beside an item of its name, and a copy beside its
     /// source, which the system names.
@@ -920,11 +938,10 @@ mod tests {
 
     #[test]
     fn same_drive_waits_other_drives_run() {
-        let state = State {
-            running: vec![runner(1, heavy(&["disk1"]))],
-            waiting: vec![waiter(2, heavy(&["disk1"])), waiter(3, heavy(&["disk2"]))],
-            ..State::default()
-        };
+        let state = state(
+            vec![runner(1, heavy(&["disk1"]))],
+            vec![waiter(2, heavy(&["disk1"])), waiter(3, heavy(&["disk2"]))],
+        );
         assert!(!state.may_start(2), "disk1 is busy");
         assert!(state.may_start(3), "disk2 is free");
     }
@@ -932,27 +949,25 @@ mod tests {
     #[test]
     fn later_jobs_keep_their_place_in_line() {
         // Job 2 needs disk1 and disk2; job 3 only disk2. Job 3 must not jump ahead of 2.
-        let state = State {
-            running: vec![runner(1, heavy(&["disk1"]))],
-            waiting: vec![
+        let state = state(
+            vec![runner(1, heavy(&["disk1"]))],
+            vec![
                 waiter(2, heavy(&["disk1", "disk2"])),
                 waiter(3, heavy(&["disk2"])),
             ],
-            ..State::default()
-        };
+        );
         assert!(!state.may_start(3));
     }
 
     #[test]
     fn pause_holds_everything_and_the_setting_off_runs_side_by_side() {
-        let mut state = State {
-            running: vec![runner(1, heavy(&["disk1"]))],
-            waiting: vec![Waiter {
+        let mut state = state(
+            vec![runner(1, heavy(&["disk1"]))],
+            vec![Waiter {
                 serialize: false,
                 ..waiter(2, heavy(&["disk1"]))
             }],
-            ..State::default()
-        };
+        );
         assert!(
             state.may_start(2),
             "queue off: no waiting for the same drive"
@@ -971,12 +986,12 @@ mod tests {
             &[r"D:\src\big.iso", r"C:\backup\big.iso"],
             Load::Heavy,
         );
-        let state = State {
-            running: vec![
+        let state = state(
+            vec![
                 runner(1, copy),
                 runner(2, claim(&["disk1"], &[r"C:\work\a.txt"], Load::Light)),
             ],
-            waiting: vec![
+            vec![
                 waiter(3, claim(&["disk1"], &[r"C:\work\b.txt"], Load::Light)),
                 waiter(
                     4,
@@ -988,8 +1003,7 @@ mod tests {
                 ),
                 waiter(5, claim(&["disk1"], &[r"C:\more\big2.iso"], Load::Heavy)),
             ],
-            ..State::default()
-        };
+        );
         assert!(state.may_start(3), "a second delete in the same folder");
         assert!(state.may_start(4), "a small copy on the same disk");
         assert!(!state.may_start(5), "a second large copy takes its turn");
@@ -1009,14 +1023,8 @@ mod tests {
             serialize: false,
             ..waiter(2, claim)
         };
-        let starts = |claim: Claim| {
-            State {
-                running: vec![runner(1, copy.clone())],
-                waiting: vec![queued(claim)],
-                ..State::default()
-            }
-            .may_start(2)
-        };
+        let starts =
+            |claim: Claim| state(vec![runner(1, copy.clone())], vec![queued(claim)]).may_start(2);
         let light = |path: &str| claim(&["disk1"], &[path], Load::Light);
         assert!(!starts(light(r"C:\work\reports")), "the source itself");
         assert!(
@@ -1038,17 +1046,16 @@ mod tests {
     /// A paused job holds its items but lets the large transfer behind it on its drive start.
     #[test]
     fn a_paused_job_lets_the_next_transfer_on_its_drive_start() {
-        let mut state = State {
-            running: vec![runner(
+        let mut state = state(
+            vec![runner(
                 1,
                 claim(&["disk1"], &[r"C:\a\big.iso", r"C:\b\big.iso"], Load::Heavy),
             )],
-            waiting: vec![
+            vec![
                 waiter(2, claim(&["disk1"], &[r"C:\c\other.iso"], Load::Heavy)),
                 waiter(3, claim(&["disk1"], &[r"C:\a\big.iso"], Load::Light)),
             ],
-            ..State::default()
-        };
+        );
         assert!(!state.may_start(2));
         state.running[0].paused = true;
         assert!(state.may_start(2), "its drive is free while it is paused");
