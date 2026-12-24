@@ -255,12 +255,12 @@ mod win {
     }
 
     /// A Rust string as the wide, NUL-terminated one the API takes.
-    pub fn wide(text: &str) -> Vec<u16> {
+    pub(super) fn wide(text: &str) -> Vec<u16> {
         text.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
     /// The bytes a blob holds, copied out, with the API's own allocation freed.
-    pub fn take_blob(blob: &DataBlob) -> Vec<u8> {
+    pub(super) fn take_blob(blob: &DataBlob) -> Vec<u8> {
         if blob.data.is_null() || blob.size == 0 {
             return Vec::new();
         }
@@ -274,7 +274,7 @@ mod win {
 
     /// Wipes a buffer we no longer need, so the plain key isn't left in freed memory longer than
     /// it must be.
-    pub fn wipe(bytes: &mut [u8]) {
+    pub(super) fn wipe(bytes: &mut [u8]) {
         for byte in bytes.iter_mut() {
             // A write the optimiser may not remove.
             unsafe { ptr::write_volatile(byte, 0) };
@@ -298,7 +298,7 @@ impl WindowsVault {
     }
 
     /// DPAPI's turn: what goes into the vault is ciphertext bound to this Windows user.
-    fn seal(plain: &[u8]) -> Result<Vec<u8>, super::StoreError> {
+    fn seal(plain: &[u8]) -> Result<Vec<u8>, StoreError> {
         let input = win::DataBlob { size: plain.len() as u32, data: plain.as_ptr() as *mut u8 };
         let mut output = win::DataBlob { size: 0, data: std::ptr::null_mut() };
         // SAFETY: both blobs point at live memory for the call; the API allocates `output`.
@@ -314,13 +314,13 @@ impl WindowsVault {
             )
         };
         if ok == 0 {
-            return Err(super::StoreError::new("Windows could not encrypt the key (DPAPI)"));
+            return Err(StoreError::new("Windows could not encrypt the key (DPAPI)"));
         }
         Ok(win::take_blob(&output))
     }
 
     /// And back: only this Windows user on this machine can turn it into a key again.
-    fn open(sealed: &[u8]) -> Result<Vec<u8>, super::StoreError> {
+    fn open(sealed: &[u8]) -> Result<Vec<u8>, StoreError> {
         let input = win::DataBlob { size: sealed.len() as u32, data: sealed.as_ptr() as *mut u8 };
         let mut output = win::DataBlob { size: 0, data: std::ptr::null_mut() };
         // SAFETY: as `seal`; the description out-parameter is left null on purpose.
@@ -336,7 +336,7 @@ impl WindowsVault {
             )
         };
         if ok == 0 {
-            return Err(super::StoreError::new(
+            return Err(StoreError::new(
                 "Windows could not decrypt the saved key; paste it again",
             ));
         }
@@ -345,8 +345,8 @@ impl WindowsVault {
 }
 
 #[cfg(windows)]
-impl super::KeyStore for WindowsVault {
-    fn load(&self) -> Result<Option<super::ApiKey>, super::StoreError> {
+impl KeyStore for WindowsVault {
+    fn load(&self) -> Result<Option<ApiKey>, StoreError> {
         let mut out: *mut win::CredentialW = std::ptr::null_mut();
         // SAFETY: the target is a live wide string; `out` is filled by the API and freed below.
         let ok = unsafe {
@@ -371,14 +371,14 @@ impl super::KeyStore for WindowsVault {
         let text = String::from_utf8(plain.clone()).ok();
         win::wipe(&mut plain);
         match text {
-            Some(text) => super::ApiKey::new(text).map(Some).map_err(|err| {
-                super::StoreError::new(format!("the saved key can't be used: {err}"))
+            Some(text) => ApiKey::new(text).map(Some).map_err(|err| {
+                StoreError::new(format!("the saved key can't be used: {err}"))
             }),
-            None => Err(super::StoreError::new("the saved key isn't readable text")),
+            None => Err(StoreError::new("the saved key isn't readable text")),
         }
     }
 
-    fn save(&self, key: &super::ApiKey) -> Result<(), super::StoreError> {
+    fn save(&self, key: &ApiKey) -> Result<(), StoreError> {
         let mut plain = key.expose().as_bytes().to_vec();
         let sealed = WindowsVault::seal(&plain);
         win::wipe(&mut plain);
@@ -400,14 +400,14 @@ impl super::KeyStore for WindowsVault {
         // SAFETY: every pointer in `credential` is live for the call.
         let ok = unsafe { win::CredWriteW(&mut credential, 0) };
         if ok == 0 {
-            return Err(super::StoreError::new(
+            return Err(StoreError::new(
                 "Windows refused to save the key in the Credential Manager",
             ));
         }
         Ok(())
     }
 
-    fn delete(&self) -> Result<(), super::StoreError> {
+    fn delete(&self) -> Result<(), StoreError> {
         // SAFETY: the target is a live wide string. A missing entry is not a failure.
         unsafe {
             win::CredDeleteW(self.target.as_ptr(), win::CRED_TYPE_GENERIC, 0);
