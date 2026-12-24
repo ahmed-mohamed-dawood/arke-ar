@@ -12,7 +12,7 @@
 
 use std::borrow::Cow;
 
-use gpui::{AnyElement, ClickEvent, Context, Window};
+use gpui::{AnyElement, ClickEvent, Context, SharedString, Window};
 use rust_i18n::t;
 
 use super::rows::{self, readable};
@@ -23,13 +23,23 @@ use crate::theme;
 use arke_smart_assist::plan::ActionKind;
 use arke_smart_assist::settings::{AttachMode, HistoryMode, ModelChoice, PermissionMode};
 
+/// A translated string as the row's title wants it.
+fn title(cow: Cow<'_, str>) -> SharedString {
+    SharedString::from(cow.into_owned())
+}
+
+/// A translated string as one of a choice's labels wants it (`Cow<'static, str>`).
+fn label(cow: Cow<'_, str>) -> Cow<'static, str> {
+    Cow::Owned(cow.into_owned())
+}
+
 /// The page's first card: what the assistant is, and whether it has a key.
 pub(super) fn header(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let ready = SmartAssist::global(cx).has_key();
     let line = if ready { t!("smart.key_saved") } else { t!("smart.key_missing") };
     rows::card_surface(vec![rows::row(
         Icon::Bolt,
-        t!("smart.title").into(),
+        title(t!("smart.title")),
         Some(readable(line.into_owned())),
         rows::text_button("smart-test", t!("smart.test"), |_: &ClickEvent, _: &mut Window, cx| {
             let text = match SmartAssist::global(cx).test_connection() {
@@ -49,7 +59,7 @@ pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
     let ready = SmartAssist::global(cx).has_key();
     rows::row(
         Icon::Bolt,
-        t!("smart.key").into(),
+        title(t!("smart.key")),
         Some(readable(
             if ready { t!("smart.key_saved") } else { t!("smart.key_missing") }.into_owned(),
         )),
@@ -73,17 +83,17 @@ pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
 pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let settings = SmartAssist::global(cx).settings();
     let mut options: Vec<(PermissionMode, Cow<'static, str>)> = vec![
-        (PermissionMode::ChatOnly, t!("smart.mode_chat").into()),
-        (PermissionMode::ReadOnly, t!("smart.mode_read").into()),
-        (PermissionMode::SafeActions, t!("smart.mode_safe").into()),
+        (PermissionMode::ChatOnly, label(t!("smart.mode_chat"))),
+        (PermissionMode::ReadOnly, label(t!("smart.mode_read"))),
+        (PermissionMode::SafeActions, label(t!("smart.mode_safe"))),
     ];
     if settings.quick_apply_enabled {
-        options.push((PermissionMode::QuickApply, t!("smart.mode_quick").into()));
+        options.push((PermissionMode::QuickApply, label(t!("smart.mode_quick"))));
     }
     let current = settings.effective_mode();
     rows::row(
         Icon::Bolt,
-        t!("smart.mode").into(),
+        title(t!("smart.mode")),
         Some(readable(t!("smart.mode_note").into_owned())),
         rows::choice_with(
             "smart-mode",
@@ -101,7 +111,6 @@ pub(super) fn quick_apply(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyE
     let on = SmartAssist::global(cx).settings().quick_apply_enabled;
     on_off_row(
         p,
-        cx,
         "smart-quick-apply",
         t!("smart.quick_apply"),
         t!("smart.quick_apply_note"),
@@ -121,7 +130,6 @@ pub(super) fn trash_off(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEle
         SmartAssist::global(cx).settings().disabled_actions.contains(&ActionKind::MoveToTrash);
     on_off_row(
         p,
-        cx,
         "smart-no-trash",
         t!("smart.no_trash"),
         t!("smart.no_trash_note"),
@@ -141,13 +149,13 @@ pub(super) fn privacy(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
     let settings = SmartAssist::global(cx).settings();
     rows::row(
         Icon::Search,
-        t!("smart.attach").into(),
+        title(t!("smart.attach")),
         Some(readable(t!("smart.attach_note").into_owned())),
         rows::choice_with(
             "smart-attach",
             &[
-                (AttachMode::Ask, t!("smart.attach_ask").into()),
-                (AttachMode::Auto, t!("smart.attach_auto").into()),
+                (AttachMode::Ask, label(t!("smart.attach_ask"))),
+                (AttachMode::Auto, label(t!("smart.attach_auto"))),
             ],
             settings.attach,
             |value, cx| SmartAssist::global(cx).change(|st| st.attach = value),
@@ -161,7 +169,6 @@ pub(super) fn quick_look(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
     let on = SmartAssist::global(cx).settings().quick_look_read;
     on_off_row(
         p,
-        cx,
         "smart-quick-look",
         t!("smart.quick_look"),
         t!("smart.quick_look_note"),
@@ -175,13 +182,13 @@ pub(super) fn history(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
     let settings = SmartAssist::global(cx).settings();
     rows::row(
         Icon::Bolt,
-        t!("smart.history").into(),
+        title(t!("smart.history")),
         Some(readable(t!("smart.history_note").into_owned())),
         rows::choice_with(
             "smart-history",
             &[
-                (HistoryMode::MemoryOnly, t!("smart.history_memory").into()),
-                (HistoryMode::Keep, t!("smart.history_keep").into()),
+                (HistoryMode::MemoryOnly, label(t!("smart.history_memory"))),
+                (HistoryMode::Keep, label(t!("smart.history_keep"))),
             ],
             settings.history,
             |value, cx| SmartAssist::global(cx).change(|st| st.history = value),
@@ -196,7 +203,6 @@ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
     let manual = SmartAssist::global(cx).settings().model != ModelChoice::Auto;
     on_off_row(
         p,
-        cx,
         "smart-model-auto",
         t!("smart.model"),
         t!("smart.model_note"),
@@ -216,7 +222,7 @@ pub(super) fn rpm(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let rpm = SmartAssist::global(cx).settings().rpm;
     rows::row(
         Icon::Bolt,
-        t!("smart.rpm").into(),
+        title(t!("smart.rpm")),
         Some(readable(t!("smart.rpm_note").into_owned())),
         rows::text_button("smart-rpm", format!("{rpm}"), move |_: &ClickEvent, _: &mut Window, cx| {
             let next = if rpm >= 30 { 5 } else { rpm + 5 };
@@ -229,18 +235,17 @@ pub(super) fn rpm(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
 /// closure only the built-in `Settings`, and this one changes the assistant's.
 fn on_off_row(
     p: &Page<'_>,
-    cx: &mut Context<SettingsPanel>,
     id: &'static str,
-    title: Cow<'static, str>,
-    note: Cow<'static, str>,
+    title_text: Cow<'_, str>,
+    note: Cow<'_, str>,
     on: bool,
     toggle: impl Fn(&mut arke_smart_assist::Settings) + Clone + 'static,
 ) -> AnyElement {
     let options: Vec<(bool, Cow<'static, str>)> =
-        vec![(false, t!("smart.off").into()), (true, t!("smart.on").into())];
+        vec![(false, label(t!("smart.off"))), (true, label(t!("smart.on")))];
     rows::row(
         Icon::Bolt,
-        title.into(),
+        title(title_text),
         Some(readable(note.into_owned())),
         rows::choice_with(
             id,
