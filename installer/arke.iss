@@ -63,16 +63,16 @@
 
 [Setup]
 AppId={{3593FF9D-559F-4CAF-98F5-21A310C846D4}
-AppName=Mova
+AppName=Atheer
 AppVersion={#AppVersion}
-AppVerName=Mova {#AppVersion}
-AppPublisher=Mova contributors
+AppVerName=Atheer {#AppVersion}
+AppPublisher=Atheer contributors
 AppPublisherURL=https://github.com/ahmed-mohamed-dawood/arke-ar
 AppSupportURL=https://github.com/ahmed-mohamed-dawood/arke-ar/issues
 AppUpdatesURL=https://github.com/ahmed-mohamed-dawood/arke-ar/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
-VersionInfoProductName=Mova
-VersionInfoDescription=Mova setup
+VersionInfoProductName=Atheer
+VersionInfoDescription=Atheer setup
 DefaultDirName={autopf}\Mova
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
@@ -84,7 +84,7 @@ MinVersion=10.0.17763
 OutputBaseFilename=mova-{#AppVersion}{#ArchSuffix}-setup
 SetupIconFile=..\crates\app\assets\brand\mova.ico
 UninstallDisplayIcon={app}\atheer.exe
-UninstallDisplayName=Mova
+UninstallDisplayName=Atheer
 WizardStyle=modern {#WizardMode}
 WizardSizePercent=100
 WizardImageFile=wizard-100.bmp,wizard-125.bmp,wizard-150.bmp,wizard-175.bmp,wizard-200.bmp
@@ -116,11 +116,11 @@ en.SelectTasksLabel2=Select the additional tasks you would like Setup to perform
 #if Arch == "arm64"
 ; What Setup says on a PC `ArchitecturesAllowed` leaves out (a Windows too old has a message of its
 ; own). Its usual text blames the version of Windows (#1507).
-en.WindowsVersionNotSupported=This is the ARM64 version of Mova, for Windows PCs with an ARM processor. This PC needs the other one: mova-setup.exe, on the same download page.
+en.WindowsVersionNotSupported=This is the ARM64 version of Atheer, for Windows PCs with an ARM processor. This PC needs the other one: mova-setup.exe, on the same download page.
 #endif
 
 [CustomMessages]
-en.KeepSettings=Keep your Mova settings, pinned folders and workspaces for next time?
+en.KeepSettings=Keep your Atheer settings, pinned folders and workspaces for next time?
 
 [Tasks]
 ; Shortcuts are made on a first install only (`Updating`, #1712): Setup would otherwise tick this
@@ -157,7 +157,7 @@ Root: HKLM; Subkey: "Software\Classes\AppID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E33
 [Run]
 ; Each Mova started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
 ; again through the desktop shell, or the programs it opens stay tied to Setup (#414).
-Filename: "{app}\atheer.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Mova}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\atheer.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Atheer}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; After an update Mova reopens the tabs that were open (`--after-update`; 0: the old process is
 ; already gone, there is nothing to wait for).
 Filename: "{app}\atheer.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
@@ -359,7 +359,7 @@ begin
       Arguments := '--from-setup --background';
     ExecAsOriginalUser(Exe, Arguments, '', SW_SHOWNORMAL, ewNoWait, Code);
   end;
-  Log(Format('Mova was not installed. The version from before is there: %d', [Ord(Back)]));
+  Log(Format('Atheer was not installed. The version from before is there: %d', [Ord(Back)]));
   if DirExists(ExpandConstant('{localappdata}\Mova')) then
     FileCopy(ExpandConstant('{log}'), ExpandConstant('{localappdata}\Mova\setup-failed.log'), False);
 end;

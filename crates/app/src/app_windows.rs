@@ -515,7 +515,7 @@ fn open_workspace_window(
             // The title bar is drawn by us (the frame's top bar); the system keeps only the border
             // and snap layouts.
             titlebar: Some(TitlebarOptions {
-                title: Some("Mova".into()),
+                title: Some("Atheer".into()),
                 appears_transparent: true,
                 ..Default::default()
             }),

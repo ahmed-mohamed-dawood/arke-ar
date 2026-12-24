@@ -690,7 +690,10 @@ impl Env for NotRunning {
 
     fn search(&self, _: &str, _: usize) -> Result<Vec<Hit>, ApiError> {
         // The computer index lives in a running Mova (and `atheer.exe --api` never reads it).
-        Err(ApiError::new(ErrorCode::Unavailable, "Mova is not running"))
+        Err(ApiError::new(
+            ErrorCode::Unavailable,
+            "Atheer is not running",
+        ))
     }
 }
 
@@ -700,7 +703,7 @@ pub(crate) fn serve(request: &[u8], target: Target, queue: &flume::Sender<Action
     if let Some(action) = answer.action
         && queue.send(action).is_err()
     {
-        return error_reply(&ApiError::new(ErrorCode::Unavailable, "Mova is quitting"));
+        return error_reply(&ApiError::new(ErrorCode::Unavailable, "Atheer is quitting"));
     }
     answer.reply
 }

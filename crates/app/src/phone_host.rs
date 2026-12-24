@@ -775,7 +775,7 @@ impl Read for Pieces {
                 Err(_) => {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::BrokenPipe,
-                        "Mova stopped sending the file",
+                        "Atheer stopped sending the file",
                     ));
                 }
             }

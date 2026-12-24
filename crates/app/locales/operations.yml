@@ -339,8 +339,8 @@ ops.virtual_failed:
   en: "Couldn't get “%{name}” from the program it came from: %{error}"
   ar: "تعذّر الحصول على “%{name}” من البرنامج الذي جاء منه: %{error}"
 ops.crashed:
-  en: "Something went wrong inside Mova; nothing more was done"
-  ar: "حدث خطأ داخل Mova؛ لم يُفعل المزيد"
+  en: "Something went wrong inside Atheer; nothing more was done"
+  ar: "حدث خطأ داخل Atheer؛ لم يُفعل المزيد"
 error.command_failed:
   en: "Couldn't run “%{name}”: %{error}"
   ar: "تعذّر تشغيل “%{name}”: %{error}"
@@ -371,10 +371,10 @@ error.share_list:
 error.open_blocked:
   en: "%{error} (antivirus or company policy may be blocking it)"
   ar: "%{error} (قد يمنعه برنامج الحماية أو سياسة الشركة)"
-# A file whose type Windows opens with Mova itself (#913): opening it would only start Mova again.
+# A file whose type Windows opens with Atheer itself (#913): opening it would only start Atheer again.
 error.opens_with_arke:
-  en: "Windows opens this type of file with Mova. Choose another app under Open with"
-  ar: "يفتح Windows هذا النوع من الملفات بـMova. اختر تطبيقًا آخر من «فتح باستخدام»"
+  en: "Windows opens this type of file with Atheer. Choose another app under Open with"
+  ar: "يفتح Windows هذا النوع من الملفات بـAtheer. اختر تطبيقًا آخر من «فتح باستخدام»"
 error.no_app:
   en: "No app is set to open this type of file"
   ar: "لا يوجد تطبيق معيّن لفتح هذا النوع من الملفات"
@@ -428,8 +428,8 @@ clip.empty:
   en: There are no files on the clipboard
   ar: "لا توجد ملفات في الحافظة"
 clip.remote_too_large:
-  en: More than 512 MB can't be downloaded for the clipboard. Drag the items into a folder in Mova instead
-  ar: "لا يمكن تنزيل أكثر من 512 ميجابايت للحافظة. اسحب العناصر إلى مجلد في Mova بدلًا من ذلك"
+  en: More than 512 MB can't be downloaded for the clipboard. Drag the items into a folder in Atheer instead
+  ar: "لا يمكن تنزيل أكثر من 512 ميجابايت للحافظة. اسحب العناصر إلى مجلد في Atheer بدلًا من ذلك"
 clip.busy:
   en: The clipboard is being used by another program
   ar: "الحافظة مستخدمة بواسطة برنامج آخر"
@@ -695,8 +695,8 @@ recycle.confirm_restore_all_other:
   en: "%{count} items will go back to where they were."
   ar: "ستعود %{count} عنصر إلى مكانها."
 title.admin:
-  en: "Running as administrator: folders opened by other programs each get their own window. Start Mova normally to avoid this."
-  ar: "يعمل كمسؤول: المجلدات التي تفتحها البرامج الأخرى تحصل على نافذة خاصة بها. شغّل Mova بشكل عادي لتجنّب ذلك."
+  en: "Running as administrator: folders opened by other programs each get their own window. Start Atheer normally to avoid this."
+  ar: "يعمل كمسؤول: المجلدات التي تفتحها البرامج الأخرى تحصل على نافذة خاصة بها. شغّل Atheer بشكل عادي لتجنّب ذلك."
 ops.center_title:
   en: "File operations"
   ar: "عمليات الملفات"
@@ -1039,11 +1039,11 @@ elevate.not_here:
   en: "Administrator permission doesn't reach here: it is on a network share or a mounted remote place, or one is mounted inside it"
   ar: "إذن المسؤول لا يصل إلى هنا: الموقع على مشاركة شبكة أو موقع بعيد معيَّن، أو أحدهما معيَّن بداخله"
 elevate.abandoned:
-  en: "The operation running as administrator didn't stop when cancelled; Mova stopped waiting for it, and it may still finish"
-  ar: "العملية التي تعمل كمسؤول لم تتوقف عند الإلغاء؛ توقف Mova عن انتظارها، وقد تكتمل"
+  en: "The operation running as administrator didn't stop when cancelled; Atheer stopped waiting for it, and it may still finish"
+  ar: "العملية التي تعمل كمسؤول لم تتوقف عند الإلغاء؛ توقف Atheer عن انتظارها، وقد تكتمل"
 elevate.polkit_description:
-  en: "Change files as administrator in Mova"
-  ar: "تغيير الملفات كمسؤول في Mova"
+  en: "Change files as administrator in Atheer"
+  ar: "تغيير الملفات كمسؤول في Atheer"
 elevate.polkit_message:
-  en: "Mova needs administrator permission to change files that only an administrator may change"
-  ar: "يحتاج Mova إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
+  en: "Atheer needs administrator permission to change files that only an administrator may change"
+  ar: "يحتاج Atheer إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
