@@ -132,18 +132,15 @@ fn text_tag(id: &str, content: &[u8]) -> Option<Tag> {
         "COMM" | "COM" | "USLT" | "ULT" => comment(content),
         "TXXX" | "TXX" => {
             let (description, text) = split_text(content, encoding_of(content));
-            let text = decode_text(&text, encoding_of(content));
+            let text = decode_text(text, encoding_of(content));
             if description.is_empty() {
                 text
             } else {
-                format!(
-                    "{}: {text}",
-                    decode_text(&description, encoding_of(content))
-                )
+                format!("{}: {text}", decode_text(description, encoding_of(content)))
             }
         }
         id if id.starts_with('T') => {
-            decode_text(&content.get(1..).unwrap_or_default(), encoding_of(content))
+            decode_text(content.get(1..).unwrap_or_default(), encoding_of(content))
         }
         _ => String::new(),
     };
@@ -159,7 +156,7 @@ fn comment(content: &[u8]) -> String {
     let encoding = encoding_of(content);
     let text = content.get(4..).unwrap_or_default();
     let (_description, text) = split_text(text, encoding);
-    decode_text(&text, encoding)
+    decode_text(text, encoding)
 }
 
 /// A picture frame: its MIME type and the size of the picture, never the picture itself.
@@ -210,7 +207,7 @@ enum Encoding {
 }
 
 /// A text frame's body split at the 0 that ends its description (two bytes wide in UTF-16).
-fn split_text<'a>(bytes: &'a [u8], encoding: Encoding) -> (&'a [u8], &'a [u8]) {
+fn split_text(bytes: &[u8], encoding: Encoding) -> (&[u8], &[u8]) {
     let wide = matches!(encoding, Encoding::Utf16Bom | Encoding::Utf16Be);
     if wide {
         let mut at = 0;
@@ -250,7 +247,7 @@ fn decode_text(bytes: &[u8], encoding: Encoding) -> String {
 }
 
 fn utf16(bytes: &[u8], little_endian: bool) -> String {
-    let units = bytes.chunks_exact(2).map(|pair| {
+    let units = bytes.as_chunks::<2>().0.iter().map(|pair| {
         if little_endian {
             u16::from_le_bytes([pair[0], pair[1]])
         } else {
