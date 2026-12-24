@@ -40,6 +40,7 @@ use std::time::{Duration, SystemTime};
 use parking_lot::{Condvar, Mutex, MutexGuard};
 
 use crate::shell::{FileOp, Landing, OpProgress, SettledOp, Shell, Undo};
+use arke_platform::queue::{Id as JobId, JobSpec, Outcome as JobOutcome, Scheduler};
 
 /// How often a waiting job checks for Cancel even without a wake-up.
 const POLL: Duration = Duration::from_millis(200);
@@ -283,6 +284,8 @@ impl Lands {
 
 struct Waiter {
     ticket: u64,
+    /// Its place in [`State::scheduler`], which decides the order jobs start in.
+    job: JobId,
     claim: Claim,
     /// Large transfers on the same drives wait (the setting, read when the job started).
     serialize: bool,
@@ -291,6 +294,8 @@ struct Waiter {
 /// A running job.
 struct Runner {
     ticket: u64,
+    /// Its place in [`State::scheduler`].
+    job: JobId,
     claim: Claim,
     /// The address of the job's progress, which tells it apart when it is let go
     /// ([`Queue::let_go`]) or paused ([`Queue::set_job_paused`]).
@@ -308,11 +313,15 @@ struct State {
     /// Not started yet, in arrival order.
     waiting: Vec<Waiter>,
     running: Vec<Runner>,
+    /// Which waiting job starts next: the class a job is of (what a person asked for before what
+    /// Mova does on its own), its priority, the order it came in, and any reordering. The claims
+    /// above decide what is in the way of what; this decides the line.
+    scheduler: Scheduler,
 }
 
 impl State {
-    /// Whether the job with this ticket may start now: the queue isn't paused, and it needn't
-    /// wait for any running job nor any job that arrived earlier ([`Claim::waits_for`]). Waiting
+    /// Whether the job with this ticket may start now: the queue isn't paused, it needn't wait for
+    /// any running job nor for any job the scheduler puts before it ([`Claim::waits_for`]). Waiting
     /// behind an earlier job keeps the order fair, so a job on two drives can't be starved.
     fn may_start(&self, ticket: u64) -> bool {
         if self.paused {
@@ -323,13 +332,26 @@ impl State {
         };
         let me = &self.waiting[pos];
         let serialize = me.serialize;
-        !self
+        if self
             .running
             .iter()
             .any(|r| me.claim.waits_for(&r.claim, !r.paused, serialize))
-            && !self.waiting[..pos]
-                .iter()
-                .any(|w| me.claim.waits_for(&w.claim, true, serialize))
+        {
+            return false;
+        }
+        // Only what the scheduler puts before this job can keep it waiting: the jobs behind it
+        // are behind it whatever their claims.
+        for id in self.scheduler.order() {
+            if id == me.job {
+                break;
+            }
+            if let Some(other) = self.waiting.iter().find(|w| w.job == id)
+                && me.claim.waits_for(&other.claim, true, serialize)
+            {
+                return false;
+            }
+        }
+        true
     }
 
     fn take_waiter(&mut self, ticket: u64) -> Option<Waiter> {
@@ -353,6 +375,8 @@ pub(crate) struct Queue {
 pub(crate) struct Turn<'a> {
     queue: &'a Queue,
     ticket: u64,
+    /// Its place in the scheduler, which is told when the turn ends.
+    job: JobId,
 }
 
 impl Turn<'_> {
@@ -388,13 +412,26 @@ impl Turn<'_> {
 
 impl Drop for Turn<'_> {
     fn drop(&mut self) {
-        self.queue
-            .state
-            .lock()
-            .running
-            .retain(|r| r.ticket != self.ticket);
+        let mut state = self.queue.state.lock();
+        state.running.retain(|r| r.ticket != self.ticket);
+        state.scheduler.finish(self.job, JobOutcome::Done);
+        drop(state);
         self.queue.changed.notify_all();
     }
+}
+
+/// A claim as the scheduler reads it: the same drives and items, with a transfer of unknown size
+/// counted as a large one. What it is used for there is the order, not what is in the way of what:
+/// those rules stay the queue's own ([`State::may_start`]), which know more than a claim does (a
+/// copy that lands under a name the system picks, the one-job-at-a-time-per-drive setting).
+fn scheduled(claim: &Claim) -> arke_platform::queue::Claim {
+    use arke_platform::queue::Load as Scheduled;
+    let load = if claim.load.heavy() {
+        Scheduled::Heavy
+    } else {
+        Scheduled::Light
+    };
+    arke_platform::queue::Claim::new(claim.drives.clone(), claim.paths.clone(), load)
 }
 
 /// What tells a job's progress apart in the queue: its address, compared, never followed.
@@ -422,8 +459,17 @@ impl Queue {
         let mut state = self.state.lock();
         state.next_ticket += 1;
         let ticket = state.next_ticket;
+        // Its place in the line. Nothing depends on anything here (the engine's jobs are asked for
+        // one at a time), so the scheduler takes every job it is given.
+        let Ok(job) = state
+            .scheduler
+            .submit(JobSpec::new(String::new(), scheduled(&claim)))
+        else {
+            return None;
+        };
         state.waiting.push(Waiter {
             ticket,
+            job,
             claim,
             serialize,
         });
@@ -431,7 +477,9 @@ impl Queue {
         self.changed.notify_all();
         loop {
             if progress.cancel.load(Ordering::Relaxed) {
-                state.take_waiter(ticket);
+                if let Some(me) = state.take_waiter(ticket) {
+                    state.scheduler.cancel(me.job);
+                }
                 drop(state);
                 progress.queued.store(false, Ordering::Relaxed);
                 // Jobs behind this one may be free now.
@@ -440,8 +488,11 @@ impl Queue {
             }
             if state.may_start(ticket) {
                 let me = state.take_waiter(ticket)?;
+                // The queue's own rules let it start; the scheduler keeps the line's order.
+                state.scheduler.begin(me.job);
                 state.running.push(Runner {
                     ticket,
+                    job: me.job,
                     claim: me.claim,
                     at: address(progress),
                     paused: false,
@@ -453,6 +504,7 @@ impl Queue {
                 return Some(Turn {
                     queue: self,
                     ticket,
+                    job: me.job,
                 });
             }
             // It would wait: a transfer of unknown size is measured now, once. Small, it is light
@@ -487,7 +539,14 @@ impl Queue {
     }
 
     pub(crate) fn set_paused(&self, paused: bool) {
-        self.state.lock().paused = paused;
+        let mut state = self.state.lock();
+        state.paused = paused;
+        if paused {
+            state.scheduler.hold();
+        } else {
+            state.scheduler.release();
+        }
+        drop(state);
         self.changed.notify_all();
     }
 
@@ -501,7 +560,8 @@ impl Queue {
     }
 
     /// The running job with `progress` was paused (or resumed) on its card: while paused, the
-    /// large transfers waiting for its drives may start; its items stay held.
+    /// large transfers waiting for its drives may start; its items stay held. The scheduler keeps
+    /// it as running: a paused job still holds its place in the line.
     pub(crate) fn set_job_paused(&self, progress: &OpProgress, paused: bool) {
         let at = address(progress);
         let mut state = self.state.lock();
@@ -527,12 +587,52 @@ impl Queue {
         let at = address(progress);
         let mut state = self.state.lock();
         let before = state.running.len();
+        let gone: Vec<JobId> = state
+            .running
+            .iter()
+            .filter(|r| r.at == at)
+            .map(|r| r.job)
+            .collect();
         state.running.retain(|r| r.at != at);
+        for job in gone {
+            state.scheduler.finish(job, JobOutcome::Cancelled);
+        }
         let freed = before != state.running.len();
         drop(state);
         if freed {
             self.changed.notify_all();
         }
+    }
+
+    /// The waiting jobs in the order they will start, and every job with where it is: what the
+    /// operation center shows when it lists the queue. Reads only.
+    #[allow(
+        dead_code,
+        reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
+    )]
+    pub(crate) fn jobs(&self) -> Vec<arke_platform::queue::Job> {
+        self.state.lock().scheduler.jobs().to_vec()
+    }
+
+    /// The waiting jobs in the order they will start.
+    #[allow(
+        dead_code,
+        reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
+    )]
+    pub(crate) fn order(&self) -> Vec<JobId> {
+        self.state.lock().scheduler.order()
+    }
+
+    /// Moves a waiting job in front of another: the queue view's "move up". The classes and the
+    /// priorities still come before the order a person sets.
+    #[allow(
+        dead_code,
+        reason = "the queue view calls this; it is the builder's, and no window draws a queue yet"
+    )]
+    pub(crate) fn reorder(&self, job: JobId, before: JobId) -> bool {
+        let moved = self.state.lock().scheduler.reorder(job, before);
+        self.changed.notify_all();
+        moved
     }
 
     /// Whether a transfer is running that reads or writes items at `place`, a server or a drive
@@ -608,6 +708,33 @@ pub(crate) fn set_paused(paused: bool) {
 
 pub(crate) fn paused() -> bool {
     queue().paused()
+}
+
+/// The queue as the operation center lists it: every job, with where it is.
+#[allow(
+    dead_code,
+    reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
+)]
+pub(crate) fn jobs() -> Vec<arke_platform::queue::Job> {
+    queue().jobs()
+}
+
+/// The waiting jobs in the order they will start.
+#[allow(
+    dead_code,
+    reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
+)]
+pub(crate) fn order() -> Vec<JobId> {
+    queue().order()
+}
+
+/// Moves a waiting job in front of another (the queue view's "move up").
+#[allow(
+    dead_code,
+    reason = "the queue view calls this; it is the builder's, and no window draws a queue yet"
+)]
+pub(crate) fn reorder(job: JobId, before: JobId) -> bool {
+    queue().reorder(job, before)
 }
 
 /// Pauses or resumes the running job with `progress` (its card's Pause): its threads wait where
