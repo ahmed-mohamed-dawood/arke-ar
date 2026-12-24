@@ -1,0 +1,119 @@
+name: sa-shots2
+
+# Throwaway v2: click the app's own Smart Assist button (sidebar foot, beside Settings)
+# and open its Settings page. Fires on a push to this branch only.
+
+on:
+  push:
+    branches: [exp/sa-shots2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: smart assist shots v2 (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c79301b4349948ef4b35fe7f3c13da2d286abb91
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: smart-assist-proof
+
+      - name: Build release
+        run: cargo build --release -p arke-app
+
+      - name: Run and capture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path C:\probe\shots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; using System.Text; public static class W { [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool GetCursorPos(out System.Drawing.Point p); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint dd, IntPtr e); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, IntPtr e); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l); [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n); delegate bool Each(IntPtr h, IntPtr l); static string Class(IntPtr h){ var s=new StringBuilder(256); GetClassName(h,s,256); return s.ToString(); } public static int HideConsoles(){ int n=0; EnumWindows((h,l)=>{ if(IsWindowVisible(h) && Class(h)=="ConsoleWindowClass"){ ShowWindow(h,6); n++; } return true; }, IntPtr.Zero); return n; } public static IntPtr WindowOf(uint pid){ IntPtr best=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && IsWindowVisible(h) && Class(h)!="ConsoleWindowClass"){ best=h; } return true; }, IntPtr.Zero); return best; } public static void Key(byte vk){ keybd_event(vk,0,0,IntPtr.Zero); keybd_event(vk,0,2,IntPtr.Zero); } public static void CtrlComma(){ keybd_event(0x11,0,0,IntPtr.Zero); keybd_event(0xBC,0,0,IntPtr.Zero); keybd_event(0xBC,0,2,IntPtr.Zero); keybd_event(0x11,0,2,IntPtr.Zero); } public static void Esc(){ Key(0x1B); } public static void Down(){ Key(0x28); } public static void Enter(){ Key(0x0D); } public static void TypeUnicode(string s){ foreach(char ch in s){ keybd_event(0,(byte)ch,0x0004,IntPtr.Zero); keybd_event(0,(byte)ch,0x0006,IntPtr.Zero); } } public static string Click(int x,int y){ SetCursorPos(x,y); System.Drawing.Point p; GetCursorPos(out p); mouse_event(0x02,0,0,0,IntPtr.Zero); mouse_event(0x04,0,0,0,IntPtr.Zero); return p.X+","+p.Y; } }'
+          $t0 = Get-Date
+          function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
+          $shots = 'C:\probe\shots'
+          function Shot([string]$name) { $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save((Join-Path $shots $name)); $g.Dispose(); $bmp.Dispose(); Say "shot $name" }
+          $sp = Join-Path $env:APPDATA 'Arke\settings.json'
+          New-Item -ItemType Directory -Force -Path (Split-Path $sp -Parent) | Out-Null
+          Say ("settings_existed_before={0}" -f (Test-Path $sp))
+          @{ language = 'ar' } | ConvertTo-Json | Set-Content -Path $sp -Encoding UTF8
+          Say ("settings_language_after={0}" -f ((Get-Content $sp -Raw | ConvertFrom-Json).language))
+          $exe = 'target\release\atheer.exe'
+          if (-not (Test-Path $exe)) { Say 'MISSING EXE'; exit 1 }
+          $app = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 14
+          $app.Refresh()
+          Say "app id=$($app.Id) exited=$($app.HasExited) title='$($app.MainWindowTitle)'"
+          $h = [W]::WindowOf([uint32]$app.Id)
+          [void][W]::SetForegroundWindow($h)
+          [void][W]::HideConsoles()
+          Start-Sleep -Seconds 3
+          $r = New-Object W+RECT
+          [void][W]::GetWindowRect($h, [ref]$r)
+          Say ("window rect={0},{1},{2},{3}" -f $r.Left, $r.Top, $r.Right, $r.Bottom)
+          Shot '10-home.png'
+          [void][W]::SetForegroundWindow($h)
+          Start-Sleep -Milliseconds 700
+          Say ("foreground_is_app={0}" -f ([W]::GetForegroundWindow() -eq $h))
+          $bx = $r.Right - 96
+          $by = $r.Bottom - 24
+          $moved = [W]::Click($bx, $by)
+          Say ("assistant_click_at={0},{1} cursor={2}" -f $bx, $by, $moved)
+          Start-Sleep -Seconds 3
+          $app.Refresh()
+          Say "after_assistant_click fg_is_app=$([W]::GetForegroundWindow() -eq $h) title='$($app.MainWindowTitle)'"
+          Shot '11-assistant.png'
+          [void][W]::SetForegroundWindow($h)
+          Start-Sleep -Milliseconds 700
+          [W]::Esc()
+          Start-Sleep -Milliseconds 1200
+          [void][W]::SetForegroundWindow($h)
+          Start-Sleep -Milliseconds 700
+          [W]::CtrlComma()
+          Start-Sleep -Seconds 4
+          Say ("settings_open fg_is_app={0}" -f ([W]::GetForegroundWindow() -eq $h))
+          Shot '12-settings.png'
+          [W]::TypeUnicode([char]0x0627 + 'لمساعد')
+          Start-Sleep -Seconds 2
+          Shot '13-search.png'
+          [W]::Down()
+          Start-Sleep -Milliseconds 600
+          [W]::Enter()
+          Start-Sleep -Seconds 2
+          Shot '14-selected.png'
+          Start-Sleep -Seconds 1
+          Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String
+          Say 'done'
+
+      - name: Publish the screenshots
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if (-not (Test-Path C:\probe\shots)) { 'no screenshots'; exit 0 }
+          New-Item -ItemType Directory -Force -Path proof2 | Out-Null
+          Copy-Item C:\probe\shots\*.png proof2\
+          git checkout -b ci/sa-shots2
+          git add -f proof2
+          git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: smart assist screens v2 [skip ci]'
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote ci/sa-shots2
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots2/proof2"
+          "PROOF_BASE=$base"
+          if ($env:GITHUB_STEP_SUMMARY) {
+            $md = New-Object System.Collections.Generic.List[string]
+            $md.Add("### smart assist screens v2") | Out-Null
+            Get-ChildItem C:\probe\shots\*.png | ForEach-Object { $md.Add("- $base/$($_.Name)") | Out-Null }
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($md -join [Environment]::NewLine)
+          }
