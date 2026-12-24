@@ -44,6 +44,37 @@ pub fn is_rtl() -> bool {
     layout_direction().is_rtl()
 }
 
+/// The direction a paragraph of `text` runs in: that of its first strong character (a letter,
+/// as the bidi algorithm has it), or the interface's when it has none (spaces, digits and
+/// punctuation only). A Hebrew sentence ending with "…" or "?" keeps its punctuation at the
+/// reading end, while a path or a URL stays left to right.
+pub fn paragraph_direction(text: &str) -> LayoutDirection {
+    for c in text.chars() {
+        if c.is_alphabetic() {
+            return if is_rtl_char(c) {
+                LayoutDirection::Rtl
+            } else {
+                LayoutDirection::Ltr
+            };
+        }
+    }
+    layout_direction()
+}
+
+/// Whether `c` is a letter of a right-to-left script: Hebrew, Arabic, Syriac, Thaana, N'Ko,
+/// Samaritan, Mandaic, the Arabic presentation forms, and Adlam.
+fn is_rtl_char(c: char) -> bool {
+    matches!(
+        u32::from(c),
+        0x0590..=0x05FF
+            | 0x0600..=0x08FF
+            | 0xFB1D..=0xFDFF
+            | 0xFE70..=0xFEFF
+            | 0x10800..=0x10FFF
+            | 0x1E800..=0x1EFFF
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -57,5 +88,20 @@ mod tests {
         assert!(is_rtl());
         set_layout_direction(LayoutDirection::Ltr);
         assert_eq!(layout_direction(), LayoutDirection::Ltr);
+    }
+
+    /// A paragraph runs where its first strong character does, and with the interface when it
+    /// has none.
+    #[test]
+    fn a_paragraph_follows_its_first_strong_character() {
+        set_layout_direction(LayoutDirection::Ltr);
+        assert_eq!(paragraph_direction("הסר…"), LayoutDirection::Rtl);
+        assert_eq!(paragraph_direction("שלום abc"), LayoutDirection::Rtl);
+        assert_eq!(paragraph_direction("C:\\Windows\\System32"), LayoutDirection::Ltr);
+        assert_eq!(paragraph_direction("https://example.com/א"), LayoutDirection::Ltr);
+        assert_eq!(paragraph_direction("123 ..."), LayoutDirection::Ltr);
+        set_layout_direction(LayoutDirection::Rtl);
+        assert_eq!(paragraph_direction("123 ..."), LayoutDirection::Rtl);
+        set_layout_direction(LayoutDirection::Ltr);
     }
 }

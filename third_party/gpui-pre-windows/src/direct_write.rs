@@ -625,6 +625,14 @@ impl DirectWriteState {
                 } else if let Some(ref fallbacks) = self.symbol_fallback {
                     format.SetFontFallback(fallbacks)?;
                 }
+                // The paragraph runs with its first strong character, so a Hebrew sentence
+                // keeps its punctuation (… ? !) at its reading end, on the left, and a path or
+                // a URL stays left to right.
+                format.SetReadingDirection(if paragraph_direction(text).is_rtl() {
+                    DWRITE_READING_DIRECTION_RIGHT_TO_LEFT
+                } else {
+                    DWRITE_READING_DIRECTION_LEFT_TO_RIGHT
+                })?;
 
                 let layout = components.factory.CreateTextLayout(
                     text_wide,
@@ -2278,7 +2286,8 @@ mod tests {
         })?;
         let font_size = px(16.0);
         // Each case lists the logical character positions in left-to-right visual
-        // order. Lines have a left-to-right base direction.
+        // order. A line runs with its first strong character: Hebrew-first lines are
+        // right-to-left paragraphs.
         for (text, visual_char_order) in [
             ("abc", vec![0, 1, 2]),
             ("\u{5e9}\u{5dc}\u{5d5}\u{5dd}", vec![3, 2, 1, 0]),
@@ -2288,10 +2297,12 @@ mod tests {
             ),
             (
                 "\u{5e9}\u{5dc}\u{5d5}\u{5dd} abc",
-                vec![3, 2, 1, 0, 4, 5, 6, 7],
+                vec![5, 6, 7, 4, 3, 2, 1, 0],
             ),
             ("a\u{5d0}\u{5d1}b", vec![0, 2, 1, 3]),
             ("a\t\u{5d0}\u{5d1}\tb", vec![0, 1, 3, 2, 4, 5]),
+            // Punctuation at the end of a Hebrew sentence stays at its reading end, the left.
+            ("\u{5d4}\u{5e1}\u{5e8}\u{2026}", vec![3, 2, 1, 0]),
         ] {
             let layout = platform_text_system.layout_line(
                 text,
