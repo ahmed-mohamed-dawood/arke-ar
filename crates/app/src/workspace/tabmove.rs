@@ -336,8 +336,16 @@ impl Workspace {
             .first()
             .and_then(|t| self.tab_layout.borrow().slots.get(&t.id).copied())
             .map_or_else(|| point(px(120.), px(60.)), |b| b.center())
-            // Tabs on top, scrolled sideways: where the first tab is in the new window, unscrolled.
-            - point(self.strips[0].scroll.offset().x, px(0.));
+            // Tabs on top, scrolled sideways: where the first tab is in the new window, unscrolled
+            // (right to left the strip is offset the other way).
+            -point(
+                if arke_ui::direction::is_rtl() {
+                    -self.strips[0].scroll.offset().x
+                } else {
+                    self.strips[0].scroll.offset().x
+                },
+                px(0.),
+            );
         let screen_bounds = cx
             .displays()
             .iter()

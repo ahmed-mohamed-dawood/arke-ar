@@ -245,10 +245,16 @@ impl Explorer {
         let Some(entry) = view.get(ix) else {
             return false;
         };
-        // Rows start after the list's left inset, moved by its sideways scroll; their content
-        // after the row's padding, which is blank. In the List view each column's rows start
-        // their own cell; the gap between two columns is blank.
-        let in_list = position.x - self.marquee_origin().x - self.scroll_offset().x;
+        // Rows start after the list's inset, moved by its sideways scroll; their content after the
+        // row's padding, which is blank. In the List view each column's rows start their own cell;
+        // the gap between two columns is blank. Right to left the start is the right edge, and the
+        // scroll moves the rows the other way.
+        let local = position.x - self.marquee_origin().x;
+        let in_list = if arke_ui::direction::is_rtl() {
+            self.measured.paper_width - local + self.scroll_offset().x
+        } else {
+            local - self.scroll_offset().x
+        };
         let row_x = match flow {
             Some(flow) => match flow.in_cell(in_list) {
                 Some(x) => x,
@@ -287,8 +293,13 @@ impl Explorer {
             if x < start + width {
                 let text = self.cell_text_width(col, entry, &text_w).min(width);
                 let at = x - start;
-                // Size is aligned right, the others left.
-                return if col == Col::Size {
+                // Size is aligned right and the others left, or the other way right to left.
+                let aligned_right = if rtl {
+                    col != Col::Size
+                } else {
+                    col == Col::Size
+                };
+                return if aligned_right {
                     at < width - text
                 } else {
                     at >= text
