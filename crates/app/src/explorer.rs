@@ -598,6 +598,13 @@ pub(crate) enum AppEvent {
         generation: u64,
         details: arke_core::media_info::MediaDetails,
     },
+    /// Compare the two selected files by their content (#26): the side preview shows the diff.
+    CompareSelection,
+    /// The item's own metadata (#25): an audio file's ID3 tags, a PDF's information.
+    PreviewMeta {
+        generation: u64,
+        rows: Vec<(String, String)>,
+    },
     /// The pictures a previewed Markdown file shows from its folder (#554), by source as written.
     PreviewImages {
         generation: u64,
@@ -1123,6 +1130,8 @@ pub(crate) struct Explorer {
     list_focus: FocusHandle,
     /// The path bar: its text box, folder menus and autocomplete (`path_bar.rs` keeps it).
     path_bar: path_bar::PathBar,
+    /// The card a resting pointer shows over the list (#5), and the rest in progress.
+    pub(crate) hover: preview::HoverTip,
     /// Marquee selection in progress.
     marquee: Option<marquee::Marquee>,
     list_bounds: marquee::ListBounds,
@@ -1636,6 +1645,7 @@ impl Explorer {
             sel_totals: selection_totals::TotalsCache::default(),
             preview,
             preview_edge: preview::PaneEdge::default(),
+            hover: preview::HoverTip::default(),
             cloud: cloud::CloudStates::default(),
             measured: view::Measured::new(),
             refresh_flash: refresh_flash::RefreshFlash::default(),

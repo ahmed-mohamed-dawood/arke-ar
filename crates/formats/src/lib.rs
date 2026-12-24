@@ -16,6 +16,7 @@
     )
 )]
 
+pub mod audio_tags;
 pub mod design;
 pub mod epub;
 pub mod exif;

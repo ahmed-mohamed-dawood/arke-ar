@@ -470,9 +470,13 @@ impl Explorer {
                 // Single-click mode: resting on the item selects it (#46).
                 this.on_row_pointer_move(ix, event, window, cx);
             }))
-            .on_hover(cx.listener(move |this, hovered: &bool, _, _| {
-                if !*hovered {
+            .on_hover(cx.listener(move |this, hovered: &bool, window, cx| {
+                if *hovered {
+                    // A card of the item's details, after the pointer rested on it (#5).
+                    this.hover_rest(ix, window, cx);
+                } else {
                     this.on_row_pointer_left(ix);
+                    this.hover_left(cx);
                 }
             }))
             // Released on the item before the window-wide listener exists (a quick tap).

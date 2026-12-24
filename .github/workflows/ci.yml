@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      text: ${{ steps.diff.outputs.text }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +53,40 @@ jobs:
           else
             echo code=false >> "$GITHUB_OUTPUT"
           fi
+          # A PR whose every file is a translation, the language list or the tool that checks
+          # them: the texts job below answers it in a couple of minutes on Linux.
+          text='^(crates/[^/]+/locales/.*\.yml|crates/lang/.*|tools/xtask/.*)$'
+          if [ "$EVENT" != pull_request ] || git diff --name-only "$BASE...$HEAD" | grep -qvE "$text"; then
+            echo text=false >> "$GITHUB_OUTPUT"
+          else
+            echo text=true >> "$GITHUB_OUTPUT"
+          fi
+
+  # The translations, the language list and the checks over them are data: the checks and the
+  # tests that read them run on Linux in a couple of minutes, so a text-only PR gets its answer
+  # without waiting for the Windows jobs. Those still run: rust-i18n embeds the texts at compile
+  # time, so a broken locale file breaks the build, and only the Windows jobs compile the app.
+  texts:
+    name: texts · i18n check (linux)
+    needs: changes
+    if: needs.changes.outputs.text == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: texts
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Every text of every language: the same %{variables} as the English one, no empty text,
+      # the same line breaks, an access key that is one letter, and the places that list the
+      # languages (the READMEs, the installer, .typos.toml) in step with crates/lang.
+      - name: i18n check
+        run: cargo xtask i18n check
+      # The list itself and the checks' own tests (tools/xtask/src/i18n.rs tests every text too).
+      - name: language list and translation checks
+        run: cargo test --locked -p arke-lang -p xtask
 
   # Spelling covers the docs too, so it runs on every PR, docs-only ones included.
   typos:

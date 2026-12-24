@@ -259,7 +259,7 @@ impl RenderOnce for Dialog {
         clippy::too_many_lines,
         reason = "the dialog's tree, read in one place"
     )]
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let Self {
             title,
             alert,

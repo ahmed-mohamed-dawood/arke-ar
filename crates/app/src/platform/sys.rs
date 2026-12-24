@@ -433,6 +433,9 @@ pub(crate) use arke_platform::windows::media_info::media_details as read_media_d
 pub(crate) use super::port::sys::{close_shared_handle, precise_video_timer};
 #[cfg(all(windows, not(test)))]
 pub(crate) use arke_platform::windows::video::Player as VideoPlayer;
+/// The shape of an audio file's sound (#27), read by Media Foundation in the video host's process.
+#[cfg(all(windows, not(test)))]
+pub(crate) use arke_platform::windows::video::waveform as video_waveform;
 #[cfg(all(windows, not(test)))]
 pub(crate) use arke_platform::windows::video::{
     OpenRequest as VideoOpenRequest, PlayerEvent as VideoEvent,

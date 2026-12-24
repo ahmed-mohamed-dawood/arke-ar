@@ -68,6 +68,22 @@ pub fn decode_text(
     }
 }
 
+/// Decodes `bytes` as `encoding`, whatever they look like: the user chose it for this file (#23).
+/// Unlike [`decode_text`] it never falls back on another encoding and never refuses binary-looking
+/// bytes, since the choice is the answer.
+pub fn decode_with(
+    bytes: &[u8],
+    encoding: TextEncoding,
+    legacy: &dyn Fn(&[u8]) -> String,
+) -> String {
+    match encoding {
+        TextEncoding::Utf8 => utf8_prefix(bytes),
+        TextEncoding::Utf16Le => utf16_prefix(bytes, true),
+        TextEncoding::Utf16Be => utf16_prefix(bytes, false),
+        TextEncoding::Legacy => legacy(bytes),
+    }
+}
+
 /// Which way [`decode_text`] reached `encoding` for `bytes`, in words for the log: what told the
 /// encoding apart, or that the system's decoder was the fallback.
 pub fn decode_route(bytes: &[u8], encoding: TextEncoding) -> &'static str {

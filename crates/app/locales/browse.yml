@@ -645,12 +645,111 @@ list.access_body:
 list.cannot_show:
   en: This location can't be shown
   ar: "لا يمكن عرض هذا الموقع"
+preview.compare_files:
+  en: Compare their contents
+  ar: "قارن محتواهما"
+preview.diff_summary:
+  en: "%{first} and %{second}: %{added} added, %{removed} removed"
+  ar: "%{first} و%{second}: %{added} مضاف، %{removed} محذوف"
+preview.metadata:
+  en: Metadata
+  ar: "البيانات الوصفية"
+tag.title:
+  en: Title
+  ar: "العنوان"
+tag.artist:
+  en: Artist
+  ar: "الفنان"
+tag.album:
+  en: Album
+  ar: "الألبوم"
+tag.album_artist:
+  en: Album artist
+  ar: "فنان الألبوم"
+tag.year:
+  en: Year
+  ar: "السنة"
+tag.track:
+  en: Track
+  ar: "المقطع"
+tag.disc:
+  en: Disc
+  ar: "القرص"
+tag.genre:
+  en: Genre
+  ar: "النوع"
+tag.composer:
+  en: Composer
+  ar: "الملحّن"
+tag.bpm:
+  en: Beats per minute
+  ar: "نبضة في الدقيقة"
+tag.publisher:
+  en: Publisher
+  ar: "الناشر"
+tag.copyright:
+  en: Copyright
+  ar: "حقوق النشر"
+tag.encoder:
+  en: Encoded by
+  ar: "برنامج الترميز"
+tag.encoder_settings:
+  en: Encoder settings
+  ar: "إعدادات الترميز"
+tag.comment:
+  en: Comment
+  ar: "تعليق"
+tag.lyrics:
+  en: Lyrics
+  ar: "كلمات"
+tag.picture:
+  en: Picture
+  ar: "صورة"
+tag.custom:
+  en: Custom tag
+  ar: "وسم مخصص"
+tag.id3v1:
+  en: Old tag
+  ar: "وسم قديم"
+pdf.title:
+  en: Title
+  ar: "العنوان"
+pdf.author:
+  en: Author
+  ar: "المؤلف"
+pdf.subject:
+  en: Subject
+  ar: "الموضوع"
+pdf.keywords:
+  en: Keywords
+  ar: "كلمات مفتاحية"
+pdf.creator:
+  en: Created with
+  ar: "أُنشئ بـ"
+pdf.producer:
+  en: Produced by
+  ar: "أُنتج بـ"
+pdf.created:
+  en: Created
+  ar: "تاريخ الإنشاء"
+pdf.modified:
+  en: Modified
+  ar: "تاريخ التعديل"
+pdf.version:
+  en: PDF version
+  ar: "إصدار PDF"
+preview.go_to_page:
+  en: Go to a page (type its number)
+  ar: "الانتقال إلى صفحة (اكتب رقمها)"
 preview.encoding:
   en: Encoding
   ar: "الترميز"
 preview.encoding_legacy:
   en: System default (ANSI)
   ar: "افتراضي النظام (ANSI)"
+preview.encoding_change:
+  en: Change the encoding of the text
+  ar: "تغيير ترميز النص"
 preview.archive_summary:
   en: "%{files}, %{dirs} · %{size} unpacked"
   ar: "%{files}، %{dirs} · %{size} بعد فك الضغط"

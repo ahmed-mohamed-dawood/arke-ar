@@ -647,9 +647,15 @@ impl Explorer {
     pub(super) fn open_selected(
         &mut self,
         _: &OpenSelected,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // The keyboard repeating a held key is no new press, as Space is not (#1801, #2700):
+        // holding Enter opened the item once for every repeat, hundreds of windows from one
+        // press. Run from a menu or the command list there is no key press, so this is false.
+        if window.key_event_is_held() {
+            return;
+        }
         // "Similar results" isn't an item: Enter opens or closes them.
         if self.similar_focused() {
             self.toggle_similar(cx);
@@ -680,9 +686,13 @@ impl Explorer {
     pub(super) fn open_in_new_tab(
         &mut self,
         _: &OpenInNewTab,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // As for Enter (#2700): a held Ctrl+Enter opens one tab, not one per repeat.
+        if window.key_event_is_held() {
+            return;
+        }
         let targets = self.menu_targets();
         if Self::open_folders_in_tabs(&targets, cx) {
             return;

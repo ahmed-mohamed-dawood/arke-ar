@@ -11,6 +11,10 @@ on:
         description: Build both exes but publish nothing
         type: boolean
         default: false
+      fast:
+        description: Build the fast profile (no LTO) instead of the release one
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -49,16 +53,23 @@ jobs:
         if: steps.changed.outputs.build == 'true'
         uses: ./.github/actions/install-inno-setup # zizmor: ignore[self-repository] actionlint does not accept $/ yet; the checkout above is this commit
       # A dry run also checks the signing secret against the key built into Mova, so a wrong
-      # secret shows here rather than in the first release (signs nothing it keeps).
+      # secret shows here rather than in the first release (signs nothing it keeps). Without a
+      # secret (a fork) it builds anyway, and the upload below still gives out the exe.
       - name: build only (dry run)
         if: steps.changed.outputs.build == 'true' && inputs.dry_run
         shell: bash
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          FAST: ${{ inputs.fast }}
         run: |
-          cargo xtask sign-check
-          cargo xtask build nightly
-          ls -l dist
+          # Only a run that signs needs the secret; a fork builds unsigned and uploads below.
+          if [ -n "$MINISIGN_SECRET_KEY" ]; then cargo xtask sign-check; fi
+          if [ "$FAST" = 'true' ]; then
+            cargo xtask build nightly --fast
+          else
+            cargo xtask build nightly
+          fi
+          ls -l dist dist-fast 2>/dev/null || true
       - name: publish
         if: steps.changed.outputs.build == 'true' && !inputs.dry_run
         env:
@@ -66,3 +77,17 @@ jobs:
           # Nightly updates are signed like the others (update_sig.rs).
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: cargo xtask publish nightly # zizmor: ignore[use-trusted-publishing] publishes a GitHub release, not a package index
+      # The exes, for trying a build without a release: Actions › this run › Artifacts. A dry run
+      # publishes nothing, so this is the only way to get the exe out of it.
+      - name: upload the exes
+        if: steps.changed.outputs.build == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mova-exe-${{ github.ref_name }}-${{ github.sha }}
+          # dist/ or dist-fast/, whichever the build above filled; the .pdb is the bulk of it and
+          # is only useful to a debugger.
+          path: |
+            dist*
+            !dist*/*.pdb
+          if-no-files-found: error
+          retention-days: 14

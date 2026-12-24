@@ -527,6 +527,12 @@ settings.single_click_desc:
 settings.point_to_select:
   en: Select an item when the pointer rests on it
   ar: "تحديد العنصر عندما يستقر المؤشر عليه"
+settings.hover_preview:
+  en: Show a card of details when the pointer rests on an item
+  ar: "عرض بطاقة تفاصيل عندما يستقر المؤشر على عنصر"
+settings.hover_preview_desc:
+  en: After three seconds of resting, the item under the pointer shows its name, type, size and dates. Nothing is read before then.
+  ar: "بعد ثلاث ثوانٍ من استقرار المؤشر، يعرض العنصر الذي تحته اسمه ونوعه وحجمه وتواريخه. لا يُقرأ شيء قبل ذلك."
 settings.preview:
   en: Preview pane
   ar: "جزء المعاينة"

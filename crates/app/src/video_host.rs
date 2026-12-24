@@ -64,6 +64,8 @@ const OPEN_TIMEOUT: Duration = Duration::from_millis(1500);
 const SPAWN_COOLDOWN: Duration = Duration::from_secs(60);
 /// How long a closing video's host has to say it closed before it is ended instead of kept.
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
+/// How long a waveform is waited for: a long file's sound is decoded twice, so this is generous.
+const WAVEFORM_TIMEOUT: Duration = Duration::from_secs(20);
 /// Linux's host program, next to Mova's.
 #[cfg(target_os = "linux")]
 const HOST_PROGRAM: &str = "arke-video-host";
@@ -144,6 +146,15 @@ impl arke_video::host::Player for WindowsPlayer {
     }
     fn tick(&mut self) -> Option<(usize, f64)> {
         self.0.tick()
+    }
+    fn waveform(path: &Path, buckets: usize) -> Result<arke_video::host::Waveform, String> {
+        let wave = crate::platform::sys::video_waveform(path, buckets)?;
+        Ok(arke_video::host::Waveform {
+            peaks: wave.peaks,
+            rate: wave.rate,
+            channels: wave.channels,
+            seconds: wave.seconds,
+        })
     }
 }
 
@@ -362,6 +373,61 @@ pub(crate) fn open(path: &Path, adapter: u64, max: (u32, u32)) -> VideoSession {
         });
     });
     session
+}
+
+/// The shape of `path`'s sound, from a video host's own decoder (#27): a host is started for this
+/// alone, asked, and ended. Blocks the calling thread (the preview's reader), so it belongs on one.
+/// `None` when the decoder can't read the file, or there is no host on this system.
+pub(crate) fn waveform(path: &Path, buckets: usize) -> Option<arke_core::waveform::Waveform> {
+    let id = NEXT_SESSION.fetch_add(1, Ordering::Relaxed);
+    let ask = Command::Waveform {
+        id,
+        path: path.to_path_buf(),
+        buckets,
+    };
+    let host = match start(&ask, false) {
+        Ok(host) => host,
+        Err(StartError::Failed(text) | StartError::Unavailable(text)) => {
+            log::info!("waveform of {}: {text}", path.display());
+            return None;
+        }
+    };
+    let deadline = Instant::now() + WAVEFORM_TIMEOUT;
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        match host.reports.recv_timeout(left) {
+            Ok(Report::Waveform {
+                id: answer,
+                peaks,
+                rate,
+                channels,
+                seconds,
+            }) if answer == id => {
+                end(host);
+                return Some(arke_core::waveform::Waveform {
+                    peaks,
+                    rate,
+                    channels,
+                    seconds,
+                });
+            }
+            Ok(Report::WaveformFailed { id: answer, text }) if answer == id => {
+                log::info!("waveform of {}: {text}", path.display());
+                end(host);
+                return None;
+            }
+            // A spare host's last words about something else.
+            Ok(_) => {}
+            Err(_) => {
+                log::info!(
+                    "waveform of {}: the video host didn't answer",
+                    path.display()
+                );
+                end(host);
+                return None;
+            }
+        }
+    }
 }
 
 /// What a session's thread works with.

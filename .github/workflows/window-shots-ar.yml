@@ -1,0 +1,76 @@
+name: window-shots-ar
+
+# The same idea as window-shots.yml, in Arabic: Mova is started in Arabic (ARKE_LANG and the
+# Language setting, see tools/window-shots.ps1 -Lang) and one set of screenshots is taken per page,
+# so a layout or text change can be looked at without a Windows machine.
+#
+# Three pages: Home (no path), a folder (C:\Windows), and Settings (Ctrl+,). The PNGs are the
+# artifact of the run; they are not compared with anything yet, so a red run means a page did not
+# come up, not that the layout changed.
+#
+# Run by hand (Actions › window-shots-ar › Run workflow), on any branch.
+on:
+  workflow_dispatch:
+    inputs:
+      theme:
+        description: Theme
+        type: choice
+        options: [light, dark]
+        default: light
+      lang:
+        description: Language of the run, as arke_lang names it
+        type: string
+        default: ar
+
+permissions:
+  contents: read
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+
+jobs:
+  shots:
+    name: window shots (${{ inputs.lang }}, Server 2022)
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: window-shots
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build
+        id: build
+        run: cargo build -p arke-app
+      # A page that does not come up ends the step with exit 1, so the rest are skipped and the
+      # artifact still holds what was shot (see the upload below).
+      - name: Screenshots · home
+        if: steps.build.outcome == 'success'
+        shell: powershell
+        env:
+          THEME: ${{ inputs.theme }}
+          LANG_CODE: ${{ inputs.lang }}
+        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:LANG_CODE -Page home -WindowWidth 1280 -WindowHeight 800 -OutDir "shots/$env:LANG_CODE-home-$env:THEME"
+      - name: Screenshots · folder
+        if: steps.build.outcome == 'success'
+        shell: powershell
+        env:
+          THEME: ${{ inputs.theme }}
+          LANG_CODE: ${{ inputs.lang }}
+        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:LANG_CODE -Page folder -WindowWidth 1280 -WindowHeight 800 -OutDir "shots/$env:LANG_CODE-folder-$env:THEME"
+      - name: Screenshots · settings
+        if: steps.build.outcome == 'success'
+        shell: powershell
+        env:
+          THEME: ${{ inputs.theme }}
+          LANG_CODE: ${{ inputs.lang }}
+        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:LANG_CODE -Page settings -WindowWidth 1280 -WindowHeight 800 -OutDir "shots/$env:LANG_CODE-settings-$env:THEME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: window-shots-${{ inputs.lang }}-${{ inputs.theme }}-${{ github.sha }}
+          path: shots
+          retention-days: 14

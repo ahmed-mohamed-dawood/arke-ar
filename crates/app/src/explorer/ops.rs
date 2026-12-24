@@ -1204,14 +1204,22 @@ impl JobEnv {
         undo: Option<&Undo>,
         progress: &Arc<OpProgress>,
     ) -> Result<OpOutcome, ShellError> {
-        if self.verify
-            && !remote
+        // Servers are Mova's own and answer for their own copies; what lands on the disk is
+        // read back here.
+        if !remote
             && matches!(settled.op, FileOp::Copy { .. })
             && matches!(result, Ok(OpOutcome::Done))
             && let Some(Undo::Remove(created)) = undo
-            && let Err(failed) = verify_copies(settled_copies(settled, created), progress)
         {
-            return Err(failed);
+            let pairs = settled_copies(settled, created);
+            // Always, whatever the setting: a copy holds what its source holds, name for name
+            // and size for size, before it may be called done (#2698). A destination holding
+            // more than its source, a second copy of what was already there, is as wrong as one
+            // holding less, and saying "done" over either is what the user then has to find.
+            verify_landed(&pairs)?;
+            if self.verify {
+                verify_copies(pairs, progress)?;
+            }
         }
         result
     }
@@ -1880,6 +1888,118 @@ pub(crate) fn pair_copies(
         .collect()
 }
 
+/// How a copy and its source differ, one entry at a time ([`landed_diff`]).
+#[derive(Clone, Copy)]
+enum Landed {
+    /// The source has it and the copy doesn't.
+    Missing,
+    /// Both have it, and they are not the same size.
+    Size,
+    /// The copy has it and the source doesn't.
+    Extra,
+}
+
+/// Whether each copy holds what its source holds, name for name and size for size, no more and no
+/// less (#2698). Names and sizes only: no file is read, so a copy of any size is checked before it
+/// is called done. A source that isn't on the disk any more says nothing about its copy, and is
+/// left alone.
+fn verify_landed(pairs: &[(PathBuf, Option<PathBuf>)]) -> Result<(), ShellError> {
+    let mut failed = Vec::new();
+    for (source, copy) in pairs {
+        let name = source
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let Some(copy) = copy else {
+            failed.push(t!("verify.reason_missing", name = name).to_string());
+            continue;
+        };
+        // Gone while the copy ran: nothing here can say what became of it.
+        if std::fs::symlink_metadata(source).is_err() {
+            continue;
+        }
+        let mut differ = Vec::new();
+        landed_diff(source, copy, Path::new(&name), &mut differ);
+        for (path, how) in differ {
+            let path = path.display().to_string();
+            failed.push(
+                match how {
+                    Landed::Missing => t!("verify.reason_missing", name = path),
+                    Landed::Size => t!("verify.reason_size", name = path),
+                    // Something the source doesn't have: the copy holds more than it should,
+                    // which is what a copy that ran twice leaves behind.
+                    Landed::Extra => t!("verify.reason_content", name = path),
+                }
+                .to_string(),
+            );
+        }
+    }
+    if failed.is_empty() {
+        return Ok(());
+    }
+    log::warn!(
+        "a copy doesn't hold what its source holds: {} items",
+        failed.len()
+    );
+    Err(ShellError::Verify { failed })
+}
+
+/// What `copy` holds that `source` doesn't, and the other way round, into `out`, each with the
+/// path it is at below `rel`. Folders on both sides are looked into; a link is compared by being
+/// there, since what is copied is the link, not what it points at.
+fn landed_diff(source: &Path, copy: &Path, rel: &Path, out: &mut Vec<(PathBuf, Landed)>) {
+    let (Ok(meta), Ok(there)) = (
+        std::fs::symlink_metadata(source),
+        std::fs::symlink_metadata(copy),
+    ) else {
+        out.push((rel.to_path_buf(), Landed::Missing));
+        return;
+    };
+    if meta.is_dir() && !meta.is_symlink() {
+        if !there.is_dir() || there.is_symlink() {
+            out.push((rel.to_path_buf(), Landed::Size));
+            return;
+        }
+        let names = |dir: &Path| -> std::collections::HashMap<String, PathBuf> {
+            std::fs::read_dir(dir).map_or_default(|rd| {
+                rd.filter_map(Result::ok)
+                    .map(|e| (e.file_name().to_string_lossy().to_lowercase(), e.path()))
+                    .collect()
+            })
+        };
+        let here = names(source);
+        let at_copy = names(copy);
+        for (key, path) in &here {
+            let child = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            match at_copy.get(key) {
+                Some(copy) => landed_diff(path, copy, &rel.join(child), out),
+                None => out.push((rel.join(child), Landed::Missing)),
+            }
+        }
+        for (key, path) in &at_copy {
+            if !here.contains_key(key) {
+                let child = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                out.push((rel.join(child), Landed::Extra));
+            }
+        }
+        return;
+    }
+    // A file, or a link (copied as the link it is).
+    if there.is_dir() && !there.is_symlink() {
+        out.push((rel.to_path_buf(), Landed::Size));
+        return;
+    }
+    if !meta.is_symlink() && !there.is_symlink() && meta.len() != there.len() {
+        out.push((rel.to_path_buf(), Landed::Size));
+    }
+}
+
 /// "Verify after copy": reads each copy back and compares it with its source, reporting progress
 /// as bytes compared. Background thread.
 fn verify_copies(
@@ -2210,8 +2330,12 @@ impl Explorer {
                     verb = op.verb();
                     let result = run_pasted(op, &env, &progress, &mut follow);
                     drop(late);
-                    // Like Explorer, cut items leave the clipboard once pasted.
-                    if cut && matches!(result, Ok(OpOutcome::Done)) {
+                    // Like Explorer, cut items leave the clipboard once pasted, whether or not
+                    // every one of them moved (#2703): the ones that moved are gone from here,
+                    // and the ones that didn't stay where they are, in plain sight. Left on the
+                    // clipboard, the faded "about to move" marks stayed on the folder for good,
+                    // and a paste again asked to move items that were already gone.
+                    if cut && !matches!(result, Ok(OpOutcome::Cancelled)) {
                         shell.clear_clipboard_if(seq);
                     }
                     result

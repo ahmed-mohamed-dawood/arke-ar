@@ -204,6 +204,7 @@ impl Explorer {
                 .update(cx, |p, cx| p.render_quick_look(window, cx)),
             self.render_confirm(window, cx),
             self.render_conflicts(window, cx),
+            self.render_hover_card(cx),
         ]
         .into_iter()
         .flatten()
