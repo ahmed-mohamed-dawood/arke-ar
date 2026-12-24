@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke release tool: `cargo xtask <command>`.
+//! Atheer release tool: `cargo xtask <command>`.
 //!
 //! ```text
 //! cargo xtask change <patch|minor|major> <text> --area <area> --zh-TW <text> --zh-CN <text>
@@ -40,10 +40,10 @@
 //!                                                 build (or with --prebuilt take what is in dist/),
 //!                                                 then upload to GitHub Releases (repo from
 //!                                                 release.toml; needs GITHUB_TOKEN; curl), each
-//!                                                 file Arke downloads signed with
+//!                                                 file Atheer downloads signed with
 //!                                                 MINISIGN_SECRET_KEY (.minisig)
 //! cargo xtask sign-check                          check that MINISIGN_SECRET_KEY is the key whose
-//!                                                 public half Arke has, without releasing
+//!                                                 public half Atheer has, without releasing
 //! cargo xtask gpui-patches <export|apply|check> ...
 //!                                                 keep the GPUI changes in third_party as patch
 //!                                                 files against the crates.io packages
@@ -51,14 +51,14 @@
 //! ```
 //!
 //! On Linux `build` makes this machine's architecture (`--arch x86_64|aarch64`):
-//! `arke-<version>-linux-<arch>.tar.gz` and, with nFPM, the .deb, .rpm and Arch packages of the
+//! `atheer-<version>-linux-<arch>.tar.gz` and, with nFPM, the .deb, .rpm and Arch packages of the
 //! same program (`packaging/linux/bundle.sh`, see `packaging/linux/README.md`) with its video
 //! host `arke-video-host` beside it, and copies install.sh next to them; `publish --prebuilt`
 //! uploads the Linux files it finds in dist/.
 //!
-//! Both architectures are built unless `--arch` picks one: `arke-<version>.exe` (x64) and
-//! `arke-<version>-arm64.exe`, and with Inno Setup 6.7.4+ installed (or `ISCC` pointing at
-//! `ISCC.exe`) their installers `arke-<version>[-arm64]-setup.exe` (`installer/arke.iss`).
+//! Both architectures are built unless `--arch` picks one: `atheer-<version>.exe` (x64) and
+//! `atheer-<version>-arm64.exe`, and with Inno Setup 6.7.4+ installed (or `ISCC` pointing at
+//! `ISCC.exe`) their installers `atheer-<version>[-arm64]-setup.exe` (`installer/arke.iss`).
 //! `ARKE_REQUIRE_SETUP` makes a missing Inno Setup an error, as the release workflow wants. ARM64 needs the MSVC ARM64 build tools (Visual Studio component
 //! "MSVC ARM64/ARM64EC build tools") and `rustup target add aarch64-pc-windows-msvc`.
 //!
@@ -181,7 +181,7 @@ fn untranslated(changes: &[Change]) -> Vec<String> {
 /// Where a highlight's pictures wait for the release: `.changeset/media/<name>.webp` and
 /// `<name>-dark.webp`.
 const CHANGESET_MEDIA: &str = ".changeset/media";
-/// Where the released version's pictures are built into Arke from (`crates/app/build.rs`).
+/// Where the released version's pictures are built into Atheer from (`crates/app/build.rs`).
 const APP_MEDIA: &str = "crates/app/assets/whats_new";
 /// A highlight's picture files after its name: the light theme's and the dark theme's.
 const MEDIA_FILES: [&str; 2] = [".webp", "-dark.webp"];
@@ -500,7 +500,7 @@ fn host_only_licenses(app: &serde_json::Value, host: &serde_json::Value) -> Stri
         .map(|u| crate_of(&u))
         .collect();
     let mut out = String::from(
-        "\n# Also in arke-video-host\n\nLinux's video player (`arke-video-host`, beside `arke`) \
+        "\n# Also in arke-video-host\n\nLinux's video player (`arke-video-host`, beside `atheer`) \
          also includes these crates.\n",
     );
     let mut any = false;
@@ -791,7 +791,7 @@ fn cmd_version() -> Result<()> {
     let missing = untranslated(&changes);
     ensure!(
         missing.is_empty(),
-        "every changeset needs its zh-TW and zh-CN text (Arke shows the notes in the user's \
+        "every changeset needs its zh-TW and zh-CN text (Atheer shows the notes in the user's \
          language); missing:\n  {}",
         missing.join("\n  ")
     );
@@ -868,7 +868,7 @@ fn with_entry(changelog: &str, entry: &str, lang: &str) -> String {
     format!("{}\n\n{entry}{rest}", head.trim_end())
 }
 
-/// A Windows architecture Arke ships for.
+/// A Windows architecture Atheer ships for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Arch {
     /// `--arch` value
@@ -879,7 +879,7 @@ struct Arch {
     suffix: &'static str,
 }
 
-/// x64 first: it is uploaded first, so older x64 builds that take the first `arke-*.exe` asset
+/// x64 first: it is uploaded first, so older x64 builds that take the first `atheer-*.exe` asset
 /// keep getting theirs.
 const ARCHES: [Arch; 2] = [
     Arch {
@@ -906,7 +906,7 @@ fn arches(args: &[String]) -> Result<Vec<Arch>> {
     }
 }
 
-/// The Linux architectures Arke ships for: a tarball and packages each
+/// The Linux architectures Atheer ships for: a tarball and packages each
 /// (`packaging/linux/bundle.sh`). The updater looks for its own tarball (`update::asset_suffix`).
 const LINUX_ARCHES: [Arch; 2] = [
     Arch {
@@ -933,14 +933,14 @@ fn linux_arch(args: &[String]) -> Result<Arch> {
 }
 
 /// What a Linux release has per architecture, by the end of its name: the tarball install.sh
-/// installs and Arke updates from, then the .deb, .rpm and Arch packages (with nFPM).
+/// installs and Atheer updates from, then the .deb, .rpm and Arch packages (with nFPM).
 const LINUX_FILES: [&str; 4] = [".tar.gz", ".deb", ".rpm", ".pkg.tar.zst"];
 
 /// Release asset names of the Linux files for `arch`, the tarball first.
 fn linux_names(version: &str, arch: Arch) -> Vec<String> {
     LINUX_FILES
         .iter()
-        .map(|ext| format!("arke-{version}{}{ext}", arch.suffix))
+        .map(|ext| format!("atheer-{version}{}{ext}", arch.suffix))
         .collect()
 }
 
@@ -993,40 +993,40 @@ fn package_linux(version: &str, arch: Arch, program: &Path, dist: &Path) -> Resu
 
 /// Release asset name of the exe for `arch`.
 fn exe_name(version: &str, arch: Arch) -> String {
-    format!("arke-{version}{}.exe", arch.suffix)
+    format!("atheer-{version}{}.exe", arch.suffix)
 }
 
 /// Release asset name of the symbols (PDB) of the exe for `arch`: the function names that turn a
 /// crash log's `atheer.exe+0x…` offsets into code (#1356). Public symbols only (`strip =
 /// "debuginfo"`): names, no source lines.
 fn pdb_name(version: &str, arch: Arch) -> String {
-    format!("arke-{version}{}.pdb", arch.suffix)
+    format!("atheer-{version}{}.pdb", arch.suffix)
 }
 
 /// Release asset name of the installer for `arch`.
 fn setup_name(version: &str, arch: Arch) -> String {
-    format!("arke-{version}{}-setup.exe", arch.suffix)
+    format!("atheer-{version}{}-setup.exe", arch.suffix)
 }
 
 /// The exes and installers of a stable release by the name without a version that the README's
 /// `https://github.com/<repo>/releases/latest/download/<name>` links use: (name with the version,
-/// name without it), `arke-0.12.0-setup.exe` and `arke-setup.exe`, `arke-0.12.0-arm64.exe` and
-/// `arke-arm64.exe`. GitHub's `latest` link needs one name that stays the same from release to
-/// release. The Linux tarballs too (`arke-linux-x86_64.tar.gz`), for install.sh.
+/// name without it), `atheer-0.12.0-setup.exe` and `atheer-setup.exe`, `atheer-0.12.0-arm64.exe` and
+/// `atheer-arm64.exe`. GitHub's `latest` link needs one name that stays the same from release to
+/// release. The Linux tarballs too (`atheer-linux-x86_64.tar.gz`), for install.sh.
 fn latest_names(version: &str) -> Vec<(String, String)> {
     let windows = ARCHES.iter().flat_map(|arch| {
         [
             (
                 setup_name(version, *arch),
-                format!("arke{}-setup.exe", arch.suffix),
+                format!("atheer{}-setup.exe", arch.suffix),
             ),
-            (exe_name(version, *arch), format!("arke{}.exe", arch.suffix)),
+            (exe_name(version, *arch), format!("atheer{}.exe", arch.suffix)),
         ]
     });
     let linux = LINUX_ARCHES.iter().map(|arch| {
         (
             linux_names(version, *arch).swap_remove(0),
-            format!("arke{}.tar.gz", arch.suffix),
+            format!("atheer{}.tar.gz", arch.suffix),
         )
     });
     windows.chain(linux).collect()
@@ -1054,7 +1054,7 @@ fn make_latest_copies(packaged: &[PathBuf], version: &str) -> Result<Vec<PathBuf
     Ok(copies)
 }
 
-/// The release page: the download table, then the notes. Arke's own notes file stays the list.
+/// The release page: the download table, then the notes. Atheer's own notes file stays the list.
 /// The Linux row is there when the release has Linux files.
 fn release_page(repo: &str, version: &str, packaged: &[PathBuf], notes: &str) -> String {
     let linux = packaged
@@ -1144,12 +1144,12 @@ fn write_sha256(file: &Path) -> Result<(String, u64)> {
 
 /// The update signing key from `MINISIGN_SECRET_KEY` (an unencrypted minisign secret key, as
 /// `minisign -G -W` writes it; the release workflow passes the repository secret). The public half
-/// is built into Arke (`update_sig.rs`).
+/// is built into Atheer (`update_sig.rs`).
 fn signing_key() -> Result<minisign::SecretKey> {
     let text = std::env::var("MINISIGN_SECRET_KEY")
         .ok()
         .filter(|t| !t.trim().is_empty())
-        .context("MINISIGN_SECRET_KEY must be set: Arke only installs signed updates")?;
+        .context("MINISIGN_SECRET_KEY must be set: Atheer only installs signed updates")?;
     secret_key_from(&text)
 }
 
@@ -1184,10 +1184,10 @@ fn sign(file: &Path, asset: &str, version: &str, key: &minisign::SecretKey) -> R
         key,
         data,
         Some(&trusted_comment(asset, version)),
-        Some("arke update signature"),
+        Some("atheer update signature"),
     )
     .map_err(|e| anyhow!("signing {}: {e}", file.display()))?;
-    // A key that isn't the one built into Arke would publish a release no Arke can update to.
+    // A key that isn't the one built into Atheer would publish a release no Atheer can update to.
     let keys = arke_keys()?;
     let checks = keys.iter().any(|key| {
         std::fs::File::open(file)
@@ -1203,15 +1203,15 @@ fn sign(file: &Path, asset: &str, version: &str, key: &minisign::SecretKey) -> R
     Ok(path)
 }
 
-/// Whether `key` signs what Arke's update keys accept: signs a few bytes in memory and checks
+/// Whether `key` signs what Atheer's update keys accept: signs a few bytes in memory and checks
 /// them. The release checks every file it signs too ([`sign`]); this answers before a release.
 fn check_key(key: &minisign::SecretKey) -> Result<()> {
-    const PROBE: &[u8] = b"arke update key check";
+    const PROBE: &[u8] = b"atheer update key check";
     let signature = minisign::sign(
         None,
         key,
         std::io::Cursor::new(PROBE),
-        Some("arke key check"),
+        Some("atheer key check"),
         None,
     )
     .map_err(|e| anyhow!("signing: {e}"))?;
@@ -1233,17 +1233,17 @@ fn check_key(key: &minisign::SecretKey) -> Result<()> {
     Ok(())
 }
 
-/// `cargo xtask sign-check`: the CI secret against the keys built into Arke.
+/// `cargo xtask sign-check`: the CI secret against the keys built into Atheer.
 fn cmd_sign_check() -> Result<()> {
     check_key(&signing_key()?)?;
-    println!("MINISIGN_SECRET_KEY matches the update key built into Arke");
+    println!("MINISIGN_SECRET_KEY matches the update key built into Atheer");
     Ok(())
 }
 
-/// Where Arke's update public keys are (`KEYS`).
+/// Where Atheer's update public keys are (`KEYS`).
 const UPDATE_KEYS_FILE: &str = "crates/app/src/update_sig.rs";
 
-/// The update public keys built into Arke, read from its source.
+/// The update public keys built into Atheer, read from its source.
 fn arke_keys() -> Result<Vec<minisign::PublicKey>> {
     let source = std::fs::read_to_string(root().join(UPDATE_KEYS_FILE))
         .with_context(|| format!("reading {UPDATE_KEYS_FILE}"))?;
@@ -1260,12 +1260,12 @@ fn arke_keys() -> Result<Vec<minisign::PublicKey>> {
 }
 
 /// Release asset name of the notes in `lang`: the English release notes, or the changelog in
-/// another language (Arke shows the new version's part of it before updating).
+/// another language (Atheer shows the new version's part of it before updating).
 fn notes_asset(version: &str, lang: &str) -> String {
     if lang == "en" {
-        format!("arke-{version}-notes.md")
+        format!("atheer-{version}-notes.md")
     } else {
-        format!("arke-{version}-changelog.{lang}.md")
+        format!("atheer-{version}-changelog.{lang}.md")
     }
 }
 
@@ -1286,7 +1286,7 @@ fn build_setup(iscc: &Path, version: &str, arch: Arch, exe: &Path, dist: &Path) 
     Ok(setup)
 }
 
-/// Packages release builds as dist/arke-<version>[-arm64].exe and, with Inno Setup, the
+/// Packages release builds as dist/atheer-<version>[-arm64].exe and, with Inno Setup, the
 /// installers, each with a .sha256, plus release notes. Returns (version, file paths). On Linux
 /// it builds for this machine's architecture and packages with [`package_linux`] instead.
 fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
@@ -1296,7 +1296,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
     cmd_licenses()?;
     let commit = git(&["rev-parse", "--short=8", "HEAD"]).unwrap_or_default();
     let repo = releases_repo();
-    println!("building Arke {version} ({channel})...");
+    println!("building Atheer {version} ({channel})...");
     let linux = cfg!(target_os = "linux");
     let arches = if linux {
         vec![linux_arch(args)?]
@@ -1318,10 +1318,10 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         "-p",
         "arke-app",
         "--bin",
-        "arke",
+        "atheer",
     ]);
     // Linux plays Quick Look's videos in a program of its own, which links GStreamer and goes
-    // next to `arke` (crates/video-host).
+    // next to `atheer` (crates/video-host).
     if linux {
         command.args(["-p", "arke-video-host", "--bin", "arke-video-host"]);
     }
@@ -1343,7 +1343,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
     let mut packaged = Vec::new();
     for arch in arches {
         if linux {
-            let program = target_dir.join(arch.target).join(profile).join("arke");
+            let program = target_dir.join(arch.target).join(profile).join("atheer");
             packaged.extend(package_linux(&version, arch, &program, &dist)?);
             continue;
         }
@@ -1384,7 +1384,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
             None => println!("(Inno Setup not found: no installer)"),
         }
     }
-    let notes_path = dist.join(format!("arke-{version}.md"));
+    let notes_path = dist.join(format!("atheer-{version}.md"));
     std::fs::write(&notes_path, release_notes(channel, &version))
         .with_context(|| format!("writing {}", notes_path.display()))?;
     std::fs::copy(root().join(LICENSES), dist.join(LICENSES))
@@ -1422,7 +1422,7 @@ fn prebuilt(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
             );
         }
     }
-    // After the exes: older x64 builds take the first `arke-*.exe` asset.
+    // After the exes: older x64 builds take the first `atheer-*.exe` asset.
     packaged.extend(prebuilt_linux(&dist, &version)?);
     ensure!(
         dist.join(LICENSES).is_file(),
@@ -1504,7 +1504,7 @@ fn missing_uploads(
     Ok(missing)
 }
 
-/// Publishes to GitHub Releases: creates the v<version> release (RC and nightly marked as
+/// Publishes to GitHub Releases: creates the v<version> release (RC and nightly matheerd as
 /// pre-release) and uploads each exe with its .sha256 and .minisig, then the license texts. The
 /// page opens on the download table ([`download_table`]); a stable release also has the exes and
 /// installers under names without a version ([`make_latest_copies`]), each with its own .sha256
@@ -1536,21 +1536,21 @@ fn cmd_publish(args: &[String]) -> Result<()> {
         cmd_build(args)?
     };
     // The notes written with the build, so a prebuilt dist/ publishes what it was built with.
-    let notes_path = root().join("dist").join(format!("arke-{version}.md"));
+    let notes_path = root().join("dist").join(format!("atheer-{version}.md"));
     let notes = std::fs::read_to_string(&notes_path).unwrap_or_else(|_| {
         let notes = release_notes(&channel, &version);
         let _ = std::fs::write(&notes_path, &notes);
         notes
     });
     // The README's `latest/download` links: the same files under names without the version. Only
-    // a stable release is "latest". Arke itself takes the files with the version in their name;
+    // a stable release is "latest". Atheer itself takes the files with the version in their name;
     // these get a checksum and a signature too, so a download through the links can be verified.
     let fixed = if channel == "stable" {
         make_latest_copies(&packaged, &version)?
     } else {
         Vec::new()
     };
-    // Every file Arke downloads, with its name on the release and its signature.
+    // Every file Atheer downloads, with its name on the release and its signature.
     let mut uploads: Vec<(PathBuf, String)> = Vec::new();
     for file in packaged.iter().chain(&fixed) {
         let name = file
@@ -1572,7 +1572,7 @@ fn cmd_publish(args: &[String]) -> Result<()> {
         };
         let name = notes_asset(&version, lang);
         let file = root().join("dist").join(&name);
-        // Without the folds of the web page, which Arke up to 0.14 would show as text.
+        // Without the folds of the web page, which Atheer up to 0.14 would show as text.
         std::fs::write(&file, notes::unfolded(&text))
             .with_context(|| format!("writing {}", file.display()))?;
         let sig = sign(&file, &name, &version, &key)?;
@@ -1580,7 +1580,7 @@ fn cmd_publish(args: &[String]) -> Result<()> {
         uploads.push((sig, format!("{name}.minisig")));
     }
     uploads.push((root().join("dist").join(LICENSES), LICENSES.to_owned()));
-    // Each Windows exe's symbols, for reading crash logs (#1356). Not signed: Arke never downloads
+    // Each Windows exe's symbols, for reading crash logs (#1356). Not signed: Atheer never downloads
     // them, and a PDB that doesn't belong to the exe simply matches nothing.
     for arch in arches(args)? {
         let exe = root().join("dist").join(exe_name(&version, arch));
@@ -1634,7 +1634,7 @@ fn cmd_publish(args: &[String]) -> Result<()> {
             "releases",
             Some(&serde_json::json!({
                 "tag_name": tag,
-                "name": format!("Arke {version}"),
+                "name": format!("Atheer {version}"),
                 "body": release_page(&repo, &version, &packaged, &notes),
                 "prerelease": channel != "stable",
                 "draft": true,
@@ -1749,7 +1749,7 @@ mod tests {
         let args = |a: &[&str]| a.iter().map(ToString::to_string).collect::<Vec<_>>();
         let all = arches(&args(&["nightly"])).unwrap();
         let names: Vec<String> = all.iter().map(|a| exe_name("0.3.0-rc.1", *a)).collect();
-        assert_eq!(names, ["arke-0.3.0-rc.1.exe", "arke-0.3.0-rc.1-arm64.exe"]);
+        assert_eq!(names, ["atheer-0.3.0-rc.1.exe", "atheer-0.3.0-rc.1-arm64.exe"]);
         let arm = arches(&args(&["stable", "--arch", "arm64"])).unwrap();
         let targets: Vec<&str> = arm.iter().map(|a| a.target).collect();
         assert_eq!(targets, ["aarch64-pc-windows-msvc"]);
@@ -1764,25 +1764,25 @@ mod tests {
             latest_names("0.12.0"),
             [
                 (
-                    "arke-0.12.0-setup.exe".to_owned(),
-                    "arke-setup.exe".to_owned()
+                    "atheer-0.12.0-setup.exe".to_owned(),
+                    "atheer-setup.exe".to_owned()
                 ),
-                ("arke-0.12.0.exe".to_owned(), "atheer.exe".to_owned()),
+                ("atheer-0.12.0.exe".to_owned(), "atheer.exe".to_owned()),
                 (
-                    "arke-0.12.0-arm64-setup.exe".to_owned(),
-                    "arke-arm64-setup.exe".to_owned()
-                ),
-                (
-                    "arke-0.12.0-arm64.exe".to_owned(),
-                    "arke-arm64.exe".to_owned()
+                    "atheer-0.12.0-arm64-setup.exe".to_owned(),
+                    "atheer-arm64-setup.exe".to_owned()
                 ),
                 (
-                    "arke-0.12.0-linux-x86_64.tar.gz".to_owned(),
-                    "arke-linux-x86_64.tar.gz".to_owned()
+                    "atheer-0.12.0-arm64.exe".to_owned(),
+                    "atheer-arm64.exe".to_owned()
                 ),
                 (
-                    "arke-0.12.0-linux-aarch64.tar.gz".to_owned(),
-                    "arke-linux-aarch64.tar.gz".to_owned()
+                    "atheer-0.12.0-linux-x86_64.tar.gz".to_owned(),
+                    "atheer-linux-x86_64.tar.gz".to_owned()
+                ),
+                (
+                    "atheer-0.12.0-linux-aarch64.tar.gz".to_owned(),
+                    "atheer-linux-aarch64.tar.gz".to_owned()
                 ),
             ]
         );
@@ -1797,10 +1797,10 @@ mod tests {
         assert_eq!(
             linux_names("0.13.0-rc.1", arm),
             [
-                "arke-0.13.0-rc.1-linux-aarch64.tar.gz",
-                "arke-0.13.0-rc.1-linux-aarch64.deb",
-                "arke-0.13.0-rc.1-linux-aarch64.rpm",
-                "arke-0.13.0-rc.1-linux-aarch64.pkg.tar.zst",
+                "atheer-0.13.0-rc.1-linux-aarch64.tar.gz",
+                "atheer-0.13.0-rc.1-linux-aarch64.deb",
+                "atheer-0.13.0-rc.1-linux-aarch64.rpm",
+                "atheer-0.13.0-rc.1-linux-aarch64.pkg.tar.zst",
             ]
         );
         assert!(linux_arch(&args(&["stable", "--arch", "x64"])).is_err());
@@ -1831,10 +1831,10 @@ mod tests {
         assert_eq!(
             names,
             [
-                "arke-0.13.0-linux-x86_64.tar.gz",
-                "arke-0.13.0-linux-x86_64.deb",
-                "arke-0.13.0-linux-x86_64.rpm",
-                "arke-0.13.0-linux-x86_64.pkg.tar.zst",
+                "atheer-0.13.0-linux-x86_64.tar.gz",
+                "atheer-0.13.0-linux-x86_64.deb",
+                "atheer-0.13.0-linux-x86_64.rpm",
+                "atheer-0.13.0-linux-x86_64.pkg.tar.zst",
                 "install.sh",
             ]
         );
@@ -1913,34 +1913,34 @@ mod tests {
 
     #[test]
     fn the_release_page_opens_on_a_download_table() {
-        let table = download_table("Koimsurai/Arke", "0.12.0", false);
+        let table = download_table("Koimsurai/Atheer", "0.12.0", false);
         let lines: Vec<&str> = table.lines().collect();
         assert_eq!(lines.len(), 4);
         assert_eq!(lines[0], "| | x64 | ARM64 |");
-        let base = "https://github.com/Koimsurai/Arke/releases/download/v0.12.0";
+        let base = "https://github.com/Koimsurai/Atheer/releases/download/v0.12.0";
         assert_eq!(
             lines[2],
             format!(
-                "| **Installer** | [arke-0.12.0-setup.exe]({base}/arke-0.12.0-setup.exe) | \
-                 [arke-0.12.0-arm64-setup.exe]({base}/arke-0.12.0-arm64-setup.exe) |"
+                "| **Installer** | [atheer-0.12.0-setup.exe]({base}/atheer-0.12.0-setup.exe) | \
+                 [atheer-0.12.0-arm64-setup.exe]({base}/atheer-0.12.0-arm64-setup.exe) |"
             )
         );
-        assert!(lines[3].starts_with("| **Portable** | [arke-0.12.0.exe]("));
-        assert!(lines[3].contains("[arke-0.12.0-arm64.exe]("));
+        assert!(lines[3].starts_with("| **Portable** | [atheer-0.12.0.exe]("));
+        assert!(lines[3].contains("[atheer-0.12.0-arm64.exe]("));
         // A release with Linux files has a row for them.
-        let table = download_table("Koimsurai/Arke", "0.12.0", true);
+        let table = download_table("Koimsurai/Atheer", "0.12.0", true);
         let linux = table.lines().nth(4).unwrap();
         assert_eq!(
             linux,
             format!(
-                "| **Linux** | [tar.gz]({base}/arke-0.12.0-linux-x86_64.tar.gz) · \
-                 [.deb]({base}/arke-0.12.0-linux-x86_64.deb) · \
-                 [.rpm]({base}/arke-0.12.0-linux-x86_64.rpm) · \
-                 [Arch]({base}/arke-0.12.0-linux-x86_64.pkg.tar.zst) | \
-                 [tar.gz]({base}/arke-0.12.0-linux-aarch64.tar.gz) · \
-                 [.deb]({base}/arke-0.12.0-linux-aarch64.deb) · \
-                 [.rpm]({base}/arke-0.12.0-linux-aarch64.rpm) · \
-                 [Arch]({base}/arke-0.12.0-linux-aarch64.pkg.tar.zst) |"
+                "| **Linux** | [tar.gz]({base}/atheer-0.12.0-linux-x86_64.tar.gz) · \
+                 [.deb]({base}/atheer-0.12.0-linux-x86_64.deb) · \
+                 [.rpm]({base}/atheer-0.12.0-linux-x86_64.rpm) · \
+                 [Arch]({base}/atheer-0.12.0-linux-x86_64.pkg.tar.zst) | \
+                 [tar.gz]({base}/atheer-0.12.0-linux-aarch64.tar.gz) · \
+                 [.deb]({base}/atheer-0.12.0-linux-aarch64.deb) · \
+                 [.rpm]({base}/atheer-0.12.0-linux-aarch64.rpm) · \
+                 [Arch]({base}/atheer-0.12.0-linux-aarch64.pkg.tar.zst) |"
             )
         );
     }
@@ -2292,21 +2292,21 @@ mod tests {
     }
 
     #[test]
-    fn finds_the_update_key_built_into_arke() {
+    fn finds_the_update_key_built_into_atheer() {
         assert_eq!(arke_keys().unwrap().len(), 1);
     }
 
-    /// A key Arke doesn't know stops the release before anything is uploaded.
+    /// A key Atheer doesn't know stops the release before anything is uploaded.
     #[test]
     fn signing_with_another_key_stops_the_release() {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let file = std::env::temp_dir().join(format!("xtask-sign-{}.txt", std::process::id()));
         std::fs::write(&file, "notes").unwrap();
-        let signed = sign(&file, "arke-0.0.1-notes.md", "0.0.1", &pair.sk);
+        let signed = sign(&file, "atheer-0.0.1-notes.md", "0.0.1", &pair.sk);
         let _ = std::fs::remove_file(&file);
         let err = signed.unwrap_err().to_string();
         assert!(err.contains("doesn't match"), "{err}");
-        assert!(!root().join("dist/arke-0.0.1-notes.md.minisig").exists());
+        assert!(!root().join("dist/atheer-0.0.1-notes.md.minisig").exists());
     }
 
     /// An unencrypted key saved as text and read back (the repository secret) signs what its
@@ -2333,7 +2333,7 @@ mod tests {
         }
     }
 
-    /// The check before a release tells a key Arke doesn't know from one it does.
+    /// The check before a release tells a key Atheer doesn't know from one it does.
     #[test]
     fn key_check_needs_the_key_arke_has() {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
@@ -2343,14 +2343,14 @@ mod tests {
 
     #[test]
     fn notes_have_an_asset_per_language() {
-        assert_eq!(notes_asset("0.9.0", "en"), "arke-0.9.0-notes.md");
+        assert_eq!(notes_asset("0.9.0", "en"), "atheer-0.9.0-notes.md");
         assert_eq!(
             notes_asset("0.9.0", "zh-TW"),
-            "arke-0.9.0-changelog.zh-TW.md"
+            "atheer-0.9.0-changelog.zh-TW.md"
         );
         assert_eq!(
-            trusted_comment("arke-0.9.0.exe", "0.9.0"),
-            "file:arke-0.9.0.exe version:0.9.0"
+            trusted_comment("atheer-0.9.0.exe", "0.9.0"),
+            "file:atheer-0.9.0.exe version:0.9.0"
         );
     }
 }

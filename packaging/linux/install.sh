@@ -1,36 +1,36 @@
 #!/bin/sh
-# Installs Arke for the current user, without root:
+# Installs Atheer for the current user, without root:
 #
-#   curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/Koimsurai/Atheer/releases/latest/download/install.sh | sh
 #
-# - the program in ~/.local/arke.app, started by ~/.local/bin/arke
-# - Arke in the application menu: its entry and icons under ~/.local/share
+# - the program in ~/.local/atheer.app, started by ~/.local/bin/atheer
+# - Atheer in the application menu: its entry and icons under ~/.local/share
 #
-# Run it again to update or repair; Arke also updates itself from the same tarball (Settings ›
+# Run it again to update or repair; Atheer also updates itself from the same tarball (Settings ›
 # Updates). `sh install.sh --uninstall` takes all of it away again (settings stay).
 #
 # Or, with --package, for the whole system through its package manager (apt, dnf, zypper or
-# pacman, with sudo), which then keeps Arke up to date:
+# pacman, with sudo), which then keeps Atheer up to date:
 #
-#   curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh -s -- --package
+#   curl -fsSL https://github.com/Koimsurai/Atheer/releases/latest/download/install.sh | sh -s -- --package
 #
-# That adds Arke's signed package repository (github.com/Koimsurai/arke-packages), trusting its
-# key only if it is the one named below, and installs the package `arke`.
+# That adds Atheer's signed package repository (github.com/Koimsurai/atheer-packages), trusting its
+# key only if it is the one named below, and installs the package `atheer`.
 #
 # ARKE_VERSION=0.13.0-rc.1  install that release instead of the newest one with Linux files
-# ARKE_CHANNEL=stable|rc    with --package: the repository's channel (stable once it has Arke for
+# ARKE_CHANNEL=stable|rc    with --package: the repository's channel (stable once it has Atheer for
 #                           Linux, else rc)
-# ARKE_BUNDLE_PATH=<file>   install this tarball (arke-<version>-linux-<arch>.tar.gz) instead of
+# ARKE_BUNDLE_PATH=<file>   install this tarball (atheer-<version>-linux-<arch>.tar.gz) instead of
 #                           downloading one
 #
 # Modelled on Zed's script/install.sh.
 set -eu
 
-repo=Koimsurai/Arke
-app_id=io.github.koimsurai.Arke
-packages_site=https://koimsurai.github.io/arke-packages
-# The key the package repositories are signed with (Koimsurai/arke-packages' README), and the
-# SHA-256 of its file there (arke-packages.asc), checked before the key is trusted.
+repo=Koimsurai/Atheer
+app_id=io.github.koimsurai.Atheer
+packages_site=https://koimsurai.github.io/atheer-packages
+# The key the package repositories are signed with (Koimsurai/atheer-packages' README), and the
+# SHA-256 of its file there (atheer-packages.asc), checked before the key is trusted.
 packages_key=2FFEA06ABAA89FB7BBD3D4A1279086394A167098
 packages_key_sha256=429e128ad2ec9f062f946633089797b7e72fe87c088e31dcec64c68c1cf578b2
 
@@ -40,7 +40,7 @@ main() {
     fi
     [ -n "${HOME:-}" ] || fail "HOME is not set"
     local_dir="$HOME/.local"
-    app="$local_dir/arke.app"
+    app="$local_dir/atheer.app"
     bin_dir="$local_dir/bin"
     data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
     case "$data_home" in /*) ;; *) data_home="$HOME/.local/share" ;; esac
@@ -62,51 +62,51 @@ main() {
     case "$(uname -m)" in
         x86_64 | amd64) arch=x86_64 ;;
         aarch64 | arm64) arch=aarch64 ;;
-        *) fail "Arke isn't built for $(uname -m) yet (x86_64 and aarch64 are)" ;;
+        *) fail "Atheer isn't built for $(uname -m) yet (x86_64 and aarch64 are)" ;;
     esac
 
     mkdir -p "$local_dir"
     # Unpacked next to where it goes, so putting it in place is a rename, not a copy.
-    work=$(mktemp -d "$local_dir/.arke-install.XXXXXX")
+    work=$(mktemp -d "$local_dir/.atheer-install.XXXXXX")
     trap 'rm -rf "$work"' EXIT INT TERM
 
     if [ -n "${ARKE_BUNDLE_PATH:-}" ]; then
         tarball=$ARKE_BUNDLE_PATH
         [ -f "$tarball" ] || fail "$tarball not found"
     else
-        tarball="$work/arke.tar.gz"
+        tarball="$work/atheer.tar.gz"
         download_release
     fi
 
     mkdir "$work/unpacked"
     tar -xzf "$tarball" -C "$work/unpacked"
-    [ -x "$work/unpacked/arke.app/bin/arke" ] || fail "$tarball has no arke.app/bin/arke"
+    [ -x "$work/unpacked/atheer.app/bin/atheer" ] || fail "$tarball has no atheer.app/bin/atheer"
 
-    # The new copy goes in by two renames; the old one (Arke may be running from it) goes after.
+    # The new copy goes in by two renames; the old one (Atheer may be running from it) goes after.
     if [ -e "$app" ]; then
         mv "$app" "$work/previous"
     fi
-    if ! mv "$work/unpacked/arke.app" "$app"; then
+    if ! mv "$work/unpacked/atheer.app" "$app"; then
         [ -e "$work/previous" ] && mv "$work/previous" "$app"
-        fail "could not put Arke in $app"
+        fail "could not put Atheer in $app"
     fi
 
     mkdir -p "$bin_dir"
-    ln -sfn "$app/bin/arke" "$bin_dir/arke"
+    ln -sfn "$app/bin/atheer" "$bin_dir/atheer"
     install_menu_entry
 
-    if version=$("$app/bin/arke" --version 2>/dev/null); then
-        echo "Installed ${version#arke } in $app"
+    if version=$("$app/bin/atheer" --version 2>/dev/null); then
+        echo "Installed ${version#atheer } in $app"
     else
-        echo "Installed Arke in $app, but it doesn't start here yet: it needs libraries every" >&2
+        echo "Installed Atheer in $app, but it doesn't start here yet: it needs libraries every" >&2
         echo "desktop has (xcb, xkbcommon, xkbcommon-x11; see" >&2
         echo "https://github.com/$repo/blob/main/packaging/linux/README.md)." >&2
     fi
     case ":${PATH:-}:" in
-        *":$bin_dir:"*) echo "Start it from the application menu, or run: arke" ;;
+        *":$bin_dir:"*) echo "Start it from the application menu, or run: atheer" ;;
         *)
-            echo "Start it from the application menu, or run: $bin_dir/arke"
-            echo "($bin_dir isn't on your PATH; add it there to run plain \`arke\`.)"
+            echo "Start it from the application menu, or run: $bin_dir/atheer"
+            echo "($bin_dir isn't on your PATH; add it there to run plain \`atheer\`.)"
             ;;
     esac
 }
@@ -123,11 +123,11 @@ download_release() {
     else
         version=$(newest_linux_release) || fail "found no release with Linux files for $arch"
     fi
-    url="https://github.com/$repo/releases/download/v$version/arke-$version-linux-$arch.tar.gz"
+    url="https://github.com/$repo/releases/download/v$version/atheer-$version-linux-$arch.tar.gz"
     echo "Downloading $url"
     fetch "$url" "$tarball"
-    fetch "$url.sha256" "$work/arke.tar.gz.sha256"
-    expected=$(cut -d ' ' -f 1 <"$work/arke.tar.gz.sha256")
+    fetch "$url.sha256" "$work/atheer.tar.gz.sha256"
+    expected=$(cut -d ' ' -f 1 <"$work/atheer.tar.gz.sha256")
     [ "$expected" = "$(sha256_of "$tarball")" ] || fail "the download doesn't match its SHA-256 (try again)"
 }
 
@@ -147,7 +147,7 @@ sha256_of() {
 newest_linux_release() {
     fetch "https://api.github.com/repos/$repo/releases?per_page=100" "$work/releases.json"
     found=$(tr ',' '\n' <"$work/releases.json" |
-        sed -n "s|.*/releases/download/v\([^/\"]*\)/arke-\1-linux-$arch\.tar\.gz\".*|\1|p")
+        sed -n "s|.*/releases/download/v\([^/\"]*\)/atheer-\1-linux-$arch\.tar\.gz\".*|\1|p")
     stable=$(printf '%s\n' "$found" | grep -v -e - | head -n 1)
     rc=$(printf '%s\n' "$found" | grep -e '-rc\.[0-9][0-9]*$' | head -n 1)
     if [ -n "$stable" ]; then
@@ -166,11 +166,11 @@ fetch() {
     elif command -v wget >/dev/null 2>&1; then
         wget -q --https-only -O "$2" "$1" || fail "downloading $1 failed"
     else
-        fail "curl or wget is needed to download Arke"
+        fail "curl or wget is needed to download Atheer"
     fi
 }
 
-# The menu entry Arke ships (`arke --desktop-entry`, Exec=arke) with the full path to this copy,
+# The menu entry Atheer ships (`atheer --desktop-entry`, Exec=atheer) with the full path to this copy,
 # since ~/.local/bin is often not on the PATH a desktop session starts programs with; the icons
 # where the icon theme looks for the user's own.
 install_menu_entry() {
@@ -181,10 +181,10 @@ install_menu_entry() {
         cp -f "$icon" "$data_home/$relative"
     done
     mkdir -p "$data_home/applications"
-    program=$(exec_word "$app/bin/arke")
+    program=$(exec_word "$app/bin/atheer")
     while IFS= read -r line || [ -n "$line" ]; do
         case "$line" in
-            "Exec=arke" | "Exec=arke "*) printf 'Exec=%s%s\n' "$program" "${line#Exec=arke}" ;;
+            "Exec=atheer" | "Exec=atheer "*) printf 'Exec=%s%s\n' "$program" "${line#Exec=atheer}" ;;
             *) printf '%s\n' "$line" ;;
         esac
     done <"$app/share/applications/$app_id.desktop" >"$entry.tmp"
@@ -217,7 +217,7 @@ exec_word() {
     esac
 }
 
-# --package: adds Arke's package repository for the system's package manager and installs `arke`
+# --package: adds Atheer's package repository for the system's package manager and installs `atheer`
 # from it, so the package manager updates it from then on.
 install_package() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -230,7 +230,7 @@ install_package() {
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT INT TERM
 
-    # Which channels have Arke, before anything on the system changes.
+    # Which channels have Atheer, before anything on the system changes.
     fetch "$packages_site/state.txt" "$work/state.txt"
     channel=${ARKE_CHANNEL:-}
     case "$channel" in
@@ -247,55 +247,55 @@ install_package() {
     esac
     if ! grep -q "^$channel v" "$work/state.txt"; then
         if [ "$channel" = stable ]; then
-            fail "the stable channel has no Arke for Linux yet (it is in preview): use ARKE_CHANNEL=rc"
+            fail "the stable channel has no Atheer for Linux yet (it is in preview): use ARKE_CHANNEL=rc"
         fi
-        fail "the package repositories have no Arke for Linux yet"
+        fail "the package repositories have no Atheer for Linux yet"
     fi
 
-    key="$work/arke-packages.asc"
-    fetch "$packages_site/arke-packages.asc" "$key"
+    key="$work/atheer-packages.asc"
+    fetch "$packages_site/atheer-packages.asc" "$key"
     [ "$(sha256_of "$key")" = "$packages_key_sha256" ] ||
         fail "the repository's key isn't the one this script trusts; not adding it"
 
     if command -v apt-get >/dev/null 2>&1; then
         $sudo install -d -m 755 /etc/apt/keyrings
-        $sudo install -m 644 "$key" /etc/apt/keyrings/arke.asc
-        printf 'Types: deb\nURIs: %s/deb\nSuites: %s\nComponents: main\nSigned-By: /etc/apt/keyrings/arke.asc\n' \
-            "$packages_site" "$channel" | $sudo tee /etc/apt/sources.list.d/arke.sources >/dev/null
+        $sudo install -m 644 "$key" /etc/apt/keyrings/atheer.asc
+        printf 'Types: deb\nURIs: %s/deb\nSuites: %s\nComponents: main\nSigned-By: /etc/apt/keyrings/atheer.asc\n' \
+            "$packages_site" "$channel" | $sudo tee /etc/apt/sources.list.d/atheer.sources >/dev/null
         $sudo apt-get update
-        $sudo apt-get install -y arke
+        $sudo apt-get install -y atheer
     elif command -v zypper >/dev/null 2>&1; then
         $sudo rpm --import "$key"
-        $sudo zypper --non-interactive removerepo "arke-$channel" >/dev/null 2>&1 || true
-        $sudo zypper --non-interactive addrepo "$packages_site/rpm/arke-$channel.repo"
-        $sudo zypper --non-interactive refresh "arke-$channel"
-        $sudo zypper --non-interactive install arke
+        $sudo zypper --non-interactive removerepo "atheer-$channel" >/dev/null 2>&1 || true
+        $sudo zypper --non-interactive addrepo "$packages_site/rpm/atheer-$channel.repo"
+        $sudo zypper --non-interactive refresh "atheer-$channel"
+        $sudo zypper --non-interactive install atheer
     elif command -v dnf >/dev/null 2>&1; then
         $sudo rpm --import "$key"
-        fetch "$packages_site/rpm/arke-$channel.repo" "$work/arke.repo"
-        $sudo install -m 644 "$work/arke.repo" "/etc/yum.repos.d/arke-$channel.repo"
-        $sudo dnf install -y arke
+        fetch "$packages_site/rpm/atheer-$channel.repo" "$work/atheer.repo"
+        $sudo install -m 644 "$work/atheer.repo" "/etc/yum.repos.d/atheer-$channel.repo"
+        $sudo dnf install -y atheer
     elif command -v pacman >/dev/null 2>&1; then
         $sudo pacman-key --add "$key"
         $sudo pacman-key --lsign-key "$packages_key"
-        if ! grep -q 'arke-packages' /etc/pacman.conf; then
-            printf '\n[arke]\nServer = %s/arch/%s/$arch\n' "$packages_site" "$channel" |
+        if ! grep -q 'atheer-packages' /etc/pacman.conf; then
+            printf '\n[atheer]\nServer = %s/arch/%s/$arch\n' "$packages_site" "$channel" |
                 $sudo tee -a /etc/pacman.conf >/dev/null
         fi
-        $sudo pacman -Sy --noconfirm arke
+        $sudo pacman -Sy --noconfirm atheer
     else
         fail "found no apt, dnf, zypper or pacman; run this without --package to install for yourself"
     fi
 
-    echo "Installed Arke through the package manager, from the $channel channel; it updates Arke from now on."
-    if [ -e "$HOME/.local/arke.app" ]; then
-        echo "An Arke installed for you alone is still in ~/.local/arke.app: \`sh install.sh --uninstall\` removes it."
+    echo "Installed Atheer through the package manager, from the $channel channel; it updates Atheer from now on."
+    if [ -e "$HOME/.local/atheer.app" ]; then
+        echo "An Atheer installed for you alone is still in ~/.local/atheer.app: \`sh install.sh --uninstall\` removes it."
     fi
 }
 
 uninstall() {
-    if [ -L "$bin_dir/arke" ] && [ "$(readlink "$bin_dir/arke")" = "$app/bin/arke" ]; then
-        rm -f "$bin_dir/arke"
+    if [ -L "$bin_dir/atheer" ] && [ "$(readlink "$bin_dir/atheer")" = "$app/bin/atheer" ]; then
+        rm -f "$bin_dir/atheer"
     fi
     rm -f "$entry"
     rm -f "$data_home"/icons/hicolor/*/apps/"$app_id".*
@@ -304,7 +304,7 @@ uninstall() {
         update-desktop-database "$data_home/applications" >/dev/null 2>&1 || true
     fi
     refresh_icon_cache
-    echo "Removed Arke from $app (your settings in ~/.config/arke stay)"
+    echo "Removed Atheer from $app (your settings in ~/.config/atheer stay)"
 }
 
 main "$@"

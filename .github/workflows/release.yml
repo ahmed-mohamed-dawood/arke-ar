@@ -44,10 +44,10 @@ jobs:
       - name: test
         run: cargo nextest run --locked --workspace --profile ci
 
-  # The release has arke-<version>.exe (x64) and arke-<version>-arm64.exe, their installers
-  # arke-<version>[-arm64]-setup.exe, each with a .sha256 and a .minisig, each exe's symbols
-  # arke-<version>[-arm64].pdb (for reading crash logs), and THIRD_PARTY_LICENSES.md; a stable release also has the four under names without the version
-  # (atheer.exe, arke-arm64.exe, arke-setup.exe, arke-arm64-setup.exe), which the README's
+  # The release has atheer-<version>.exe (x64) and atheer-<version>-arm64.exe, their installers
+  # atheer-<version>[-arm64]-setup.exe, each with a .sha256 and a .minisig, each exe's symbols
+  # atheer-<version>[-arm64].pdb (for reading crash logs), and THIRD_PARTY_LICENSES.md; a stable release also has the four under names without the version
+  # (atheer.exe, atheer-arm64.exe, atheer-setup.exe, atheer-arm64-setup.exe), which the README's
   # /releases/latest/download/ links use, each with its own .sha256 and .minisig. Each
   # architecture builds in its own job, at the same time (fat LTO makes each one long); ARM64 is
   # cross-compiled (the runner image has the MSVC ARM64 build tools). Tests run on x64 only.
@@ -62,7 +62,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # The dependencies as compiled for the release build, saved from main by
-      # release-cache.yml: only Arke's own crates compile here. Restore only, like the test job.
+      # release-cache.yml: only Atheer's own crates compile here. Restore only, like the test job.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-${{ matrix.arch }}
@@ -100,7 +100,7 @@ jobs:
         shell: bash
         run: |
           budget=$(grep -E '^[0-9]+$' .github/perf/exe-size-budget | head -n 1)
-          for exe in dist/arke-*.exe; do
+          for exe in dist/atheer-*.exe; do
             case "$exe" in *-setup.exe) continue ;; esac
             size=$(stat -c %s "$exe")
             echo "$exe: $size bytes, budget $budget"
@@ -124,9 +124,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # Linux: per architecture a tarball (install.sh installs it, Arke updates itself from it) and
+  # Linux: per architecture a tarball (install.sh installs it, Atheer updates itself from it) and
   # .deb, .rpm and Arch packages of the same program (packaging/linux/README.md). Built in an
-  # AlmaLinux 9 container: glibc 2.34, the oldest of the systems Arke supports, so the program
+  # AlmaLinux 9 container: glibc 2.34, the oldest of the systems Atheer supports, so the program
   # runs on all of them. Each architecture on its own kind of runner: bundle.sh runs the program
   # it packages (for its menu entry).
   build-linux:
@@ -184,7 +184,7 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          need=$(objdump -T "target/dist/$ARCH-unknown-linux-gnu/release/arke" |
+          need=$(objdump -T "target/dist/$ARCH-unknown-linux-gnu/release/atheer" |
             grep -o 'GLIBC_[0-9][0-9.]*' | sort -uV | tail -n 1)
           echo "the program needs $need"
           if [ "$(printf '%s\nGLIBC_2.34\n' "$need" | sort -V | tail -n 1)" != GLIBC_2.34 ]; then
@@ -200,7 +200,7 @@ jobs:
 
   # Each Linux build installed where people run it: the package with the system's own tool
   # (which brings the libraries), then the tarball with install.sh as an ordinary user, each
-  # checked by `arke --version` and taken away again (packaging/linux/smoke-test.sh).
+  # checked by `atheer --version` and taken away again (packaging/linux/smoke-test.sh).
   smoke-linux:
     needs: build-linux
     strategy:
@@ -275,7 +275,7 @@ jobs:
             dist/*.deb
             dist/*.rpm
             dist/*.pkg.tar.zst
-      # Signs every file Arke downloads (update_sig.rs checks them): only this job sees the key.
+      # Signs every file Atheer downloads (update_sig.rs checks them): only this job sees the key.
       - name: publish
         shell: bash
         env:
