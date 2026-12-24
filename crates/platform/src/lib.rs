@@ -37,6 +37,7 @@ pub mod memory;
 pub mod menu_handler;
 pub mod op_summary;
 pub mod paths;
+pub mod queue;
 pub mod shell_new;
 pub mod tag_mark;
 pub mod takeover;
