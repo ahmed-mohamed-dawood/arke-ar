@@ -558,7 +558,7 @@ impl WhatsNewPage {
             .children(
                 self.area_rows(ix, section, &by_area.areas, cx)
                     .into_iter()
-                    .map(|row| row.border_t_1().border_color(theme::line())),
+                    .map(|row| row.border_t_1().border_color(theme::divider())),
             )
             .into_any_element()
     }
@@ -870,7 +870,7 @@ impl WhatsNewPage {
                 .into_iter()
                 .enumerate()
                 .map(|(n, row)| {
-                    row.when(n > 0, |row| row.border_t_1().border_color(theme::line()))
+                    row.when(n > 0, |row| row.border_t_1().border_color(theme::divider()))
                 });
             div()
                 .pt(theme::s_12())
@@ -990,9 +990,9 @@ fn tag_label(tag: String) -> Div {
 /// The frame around a version, or around the areas of the first one.
 fn frame() -> Div {
     div()
-        .rounded(theme::r_8())
-        .border_1()
-        .border_color(theme::line())
+        .rounded(theme::r_card())
+        .bg(theme::card_raised())
+        .shadow(theme::elev_card())
         .overflow_hidden()
 }
 
@@ -1104,10 +1104,9 @@ fn highlight_view(
         .relative()
         .w_full()
         .flex()
-        .rounded(theme::r_12())
-        .border_1()
-        .border_color(theme::line())
-        .bg(theme::card())
+        .rounded(theme::r_card())
+        .bg(theme::card_raised())
+        .shadow(theme::elev_card())
         .overflow_hidden()
         .children(picture)
         .map(|card| match look {
