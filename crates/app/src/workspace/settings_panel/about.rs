@@ -206,6 +206,138 @@ fn about_notices() -> AnyElement {
         .into_any_element()
 }
 
+// The sections the Settings search index still names (registry.rs): the About card no longer
+// shows them as rows, but the registry needs them to exist and to be findable by search.
+
+pub(super) fn settings_file(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::FileExt,
+        t!("settings.settings_file"),
+        crate::settings::default_path().map(|p| Cow::Owned(p.display().to_string())),
+        text_button(
+            "reveal-settings",
+            t!("settings.open_folder"),
+            cx.listener(|_, _: &ClickEvent, _, cx| {
+                if let Some(path) = crate::settings::default_path() {
+                    cx.emit(SettingsEvent::Reveal(path));
+                }
+            }),
+        ),
+    )
+}
+
+pub(super) fn update(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    super::super::update_page::update_card(
+        p.s,
+        p.panel.expanded.contains("update"),
+        p.panel
+            .expanded
+            .contains(super::super::update_page::HOW_AUTOMATIC),
+        p.panel.shell.as_ref(),
+        p.ui,
+        cx,
+    )
+}
+
+/// The download route, a row of the "Network and file locations" group (it was inside the update
+/// card). Hidden while a package manager owns the exe, as the rest of the update card is.
+pub(super) fn update_route(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let page = p.panel;
+    let focused = page.route_input.focus_handle(cx).is_focused(p.window);
+    // With an icon like the other rows of the group (the update card's own copy has none).
+    div()
+        .min_h(super::rows::card_min_h())
+        .px(theme::s_16())
+        .py(theme::s_12())
+        .flex()
+        .items_center()
+        .gap(theme::s_16())
+        .child(super::rows::row_icon(Icon::Globe, theme::text_muted()))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(super::super::update_page::route_row(
+                    &p.s.update_route,
+                    (&page.route_input, focused),
+                )),
+        )
+        .into_any_element()
+}
+
+/// "What's new in this version": a link under the update card, in its box.
+pub(super) fn whats_new(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let title = t!("whats_new.link");
+    let lit = super::search::note(&title, None);
+    let line = div()
+        .pl(under_update(p))
+        .pr(theme::s_16())
+        .pb(theme::s_12())
+        .flex()
+        .child(
+            crate::components::Link::new("whats-new-show", title.into_owned())
+                .key_stop()
+                .text_size(theme::fs_13())
+                .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                    cx.emit(SettingsEvent::WhatsNew(
+                        super::super::whats_new_page::Mode::Browse,
+                    ));
+                })),
+        );
+    super::search::light(line, lit)
+}
+
+pub(super) fn setup_guide(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Explorer,
+        t!("onboarding.settings_title"),
+        Some(t!("onboarding.settings_desc")),
+        text_button(
+            "setup-guide-open",
+            t!("onboarding.settings_open"),
+            cx.listener(|_, _: &ClickEvent, window, cx| {
+                // Closing it puts the focus back on this button (#322).
+                super::super::welcome::open_guide(window.focused(cx), window, cx);
+            }),
+        ),
+    )
+}
+
+pub(super) fn whats_new_auto(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    sub_row_from(
+        under_update(p),
+        t!("whats_new.auto"),
+        Some(t!("whats_new.auto_desc")),
+        switch("whats-new-auto", p.s.whats_new_auto, |st| {
+            st.whats_new_auto = !st.whats_new_auto;
+        }),
+    )
+}
+
+pub(super) fn report(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let page = p.panel;
+    super::super::report_page::report_card(
+        page.expanded.contains("report"),
+        &page.report_scroll,
+        &page.report_scrollbar,
+        cx,
+    )
+}
+
+/// "Remove Arke from this PC", only drawn on Windows and in a copy that isn't portable
+/// (`registry.rs`).
+pub(super) fn uninstall(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    #[cfg(windows)]
+    {
+        super::super::uninstall_page::uninstall_card(cx)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cx;
+        div().into_any_element()
+    }
+}
+
 /// "Licenses": writes the embedded license texts and notices to `%LOCALAPPDATA%\Arke` as a `.txt`,
 /// which every PC can open (Notepad by default), and opens it. Written on a background thread.
 fn open_licenses(cx: &mut gpui::App) {

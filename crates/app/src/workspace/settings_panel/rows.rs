@@ -492,7 +492,7 @@ pub(in crate::workspace) fn chevron() -> AnyElement {
         .flex_none()
         .text_size(theme::fs_20())
         .text_color(theme::text_subtle())
-        .child(chevron_char(crate::direction::is_rtl()))
+        .child(chevron_char(arke_ui::direction::is_rtl()))
         .into_any_element()
 }
 
