@@ -216,3 +216,55 @@ jobs:
         with:
           name: atheer-demo
           path: C:\\probe\\demo.mp4
+
+  smartassist:
+    name: smart assist proof (windows-latest)
+    needs: probe
+    if: always()
+    continue-on-error: true
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c79301b4349948ef4b35fe7f3c13da2d286abb91
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: smart-assist-proof
+
+      - name: Build release
+        run: cargo build --release -p arke-app
+
+      - name: Run and capture
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path C:\\probe | Out-Null
+          [IO.File]::WriteAllBytes('C:\\probe\\proof.ps1', [Convert]::FromBase64String('cGFyYW0oW3N0cmluZ10kRXhlID0gJ3RhcmdldFxyZWxlYXNlXGF0aGVlci5leGUnKQokRXJyb3JBY3Rpb25QcmVmZXJlbmNlID0gJ0NvbnRpbnVlJwpBZGQtVHlwZSAtQXNzZW1ibHlOYW1lIFN5c3RlbS5XaW5kb3dzLkZvcm1zCkFkZC1UeXBlIC1Bc3NlbWJseU5hbWUgU3lzdGVtLkRyYXdpbmcKQWRkLVR5cGUgQCcKdXNpbmcgU3lzdGVtOyB1c2luZyBTeXN0ZW0uUnVudGltZS5JbnRlcm9wU2VydmljZXM7IHVzaW5nIFN5c3RlbS5UZXh0OwpwdWJsaWMgc3RhdGljIGNsYXNzIFcgewogIFtEbGxJbXBvcnQoInVzZXIzMi5kbGwiKV0gcHVibGljIHN0YXRpYyBleHRlcm4gYm9vbCBTZXRGb3JlZ3JvdW5kV2luZG93KEludFB0ciBoKTsKICBbRGxsSW1wb3J0KCJ1c2VyMzIuZGxsIildIHB1YmxpYyBzdGF0aWMgZXh0ZXJuIHZvaWQga2V5YmRfZXZlbnQoYnl0ZSB2aywgYnl0ZSBzY2FuLCB1aW50IGYsIEludFB0ciBlKTsKICBbRGxsSW1wb3J0KCJ1c2VyMzIuZGxsIildIHB1YmxpYyBzdGF0aWMgZXh0ZXJuIGJvb2wgU2hvd1dpbmRvdyhJbnRQdHIgaCwgaW50IGMpOwogIFtEbGxJbXBvcnQoInVzZXIzMi5kbGwiKV0gc3RhdGljIGV4dGVybiBib29sIEVudW1XaW5kb3dzKEVhY2ggZiwgSW50UHRyIGwpOwogIFtEbGxJbXBvcnQoInVzZXIzMi5kbGwiKV0gc3RhdGljIGV4dGVybiB1aW50IEdldFdpbmRvd1RocmVhZFByb2Nlc3NJZChJbnRQdHIgaCwgb3V0IHVpbnQgcGlkKTsKICBbRGxsSW1wb3J0KCJ1c2VyMzIuZGxsIildIHN0YXRpYyBleHRlcm4gYm9vbCBJc1dpbmRvd1Zpc2libGUoSW50UHRyIGgpOwogIFtEbGxJbXBvcnQoInVzZXIzMi5kbGwiLCBDaGFyU2V0PUNoYXJTZXQuVW5pY29kZSldIHN0YXRpYyBleHRlcm4gaW50IEdldENsYXNzTmFtZShJbnRQdHIgaCwgU3RyaW5nQnVpbGRlciBzLCBpbnQgbik7CiAgZGVsZWdhdGUgYm9vbCBFYWNoKEludFB0ciBoLCBJbnRQdHIgbCk7CiAgc3RhdGljIHN0cmluZyBDbGFzcyhJbnRQdHIgaCl7IHZhciBzPW5ldyBTdHJpbmdCdWlsZGVyKDI1Nik7IEdldENsYXNzTmFtZShoLHMsMjU2KTsgcmV0dXJuIHMuVG9TdHJpbmcoKTsgfQogIHB1YmxpYyBzdGF0aWMgaW50IEhpZGVDb25zb2xlcygpeyBpbnQgbj0wOyBFbnVtV2luZG93cygoaCxsKT0+eyBpZihJc1dpbmRvd1Zpc2libGUoaCkgJiYgQ2xhc3MoaCk9PSJDb25zb2xlV2luZG93Q2xhc3MiKXsgU2hvd1dpbmRvdyhoLDYpOyBuKys7IH0gcmV0dXJuIHRydWU7IH0sIEludFB0ci5aZXJvKTsgcmV0dXJuIG47IH0KICBwdWJsaWMgc3RhdGljIEludFB0ciBXaW5kb3dPZih1aW50IHBpZCl7IEludFB0ciBiZXN0PUludFB0ci5aZXJvOyBFbnVtV2luZG93cygoaCxsKT0+eyB1aW50IHA7IEdldFdpbmRvd1RocmVhZFByb2Nlc3NJZChoLG91dCBwKTsgaWYocD09cGlkICYmIElzV2luZG93VmlzaWJsZShoKSAmJiBDbGFzcyhoKSE9IkNvbnNvbGVXaW5kb3dDbGFzcyIpeyBiZXN0PWg7IH0gcmV0dXJuIHRydWU7IH0sIEludFB0ci5aZXJvKTsgcmV0dXJuIGJlc3Q7IH0KICBwdWJsaWMgc3RhdGljIHZvaWQgQ3RybENvbW1hKCl7IGtleWJkX2V2ZW50KDB4MTEsMCwwLEludFB0ci5aZXJvKTsga2V5YmRfZXZlbnQoMHhCQywwLDAsSW50UHRyLlplcm8pOyBrZXliZF9ldmVudCgweEJDLDAsMixJbnRQdHIuWmVybyk7IGtleWJkX2V2ZW50KDB4MTEsMCwyLEludFB0ci5aZXJvKTsgfQogIHB1YmxpYyBzdGF0aWMgdm9pZCBFc2MoKXsga2V5YmRfZXZlbnQoMHgxQiwwLDAsSW50UHRyLlplcm8pOyBrZXliZF9ldmVudCgweDFCLDAsMixJbnRQdHIuWmVybyk7IH0KICBwdWJsaWMgc3RhdGljIHZvaWQgRG93bigpeyBrZXliZF9ldmVudCgweDI4LDAsMCxJbnRQdHIuWmVybyk7IGtleWJkX2V2ZW50KDB4MjgsMCwyLEludFB0ci5aZXJvKTsgfQogIHB1YmxpYyBzdGF0aWMgdm9pZCBFbnRlcigpeyBrZXliZF9ldmVudCgweDBELDAsMCxJbnRQdHIuWmVybyk7IGtleWJkX2V2ZW50KDB4MEQsMCwyLEludFB0ci5aZXJvKTsgfQogIHB1YmxpYyBzdGF0aWMgdm9pZCBGNigpeyBrZXliZF9ldmVudCgweDc1LDAsMCxJbnRQdHIuWmVybyk7IGtleWJkX2V2ZW50KDB4NzUsMCwyLEludFB0ci5aZXJvKTsgfQogIFtEbGxJbXBvcnQoInVzZXIzMi5kbGwiKV0gcHVibGljIHN0YXRpYyBleHRlcm4gYm9vbCBTZXRDdXJzb3JQb3MoaW50IHgsIGludCB5KTsKICBbRGxsSW1wb3J0KCJ1c2VyMzIuZGxsIildIHB1YmxpYyBzdGF0aWMgZXh0ZXJuIHZvaWQgbW91c2VfZXZlbnQodWludCBmLCB1aW50IGR4LCB1aW50IGR5LCB1aW50IGRkLCBJbnRQdHIgZSk7CiAgcHVibGljIHN0YXRpYyB2b2lkIENsaWNrKGludCB4LCBpbnQgeSl7IFNldEN1cnNvclBvcyh4LCB5KTsgbW91c2VfZXZlbnQoMHgwMiwwLDAsMCxJbnRQdHIuWmVybyk7IG1vdXNlX2V2ZW50KDB4MDQsMCwwLDAsSW50UHRyLlplcm8pOyB9Cn0KJ0AKJHQwID0gR2V0LURhdGUKZnVuY3Rpb24gU2F5KFtzdHJpbmddJHMpIHsgV3JpdGUtSG9zdCAoIlt7MCwzfXNdIHsxfSIgLWYgW2ludF0oKEdldC1EYXRlKSAtICR0MCkuVG90YWxTZWNvbmRzLCAkcykgfQokc2hvdHMgPSAnQzpccHJvYmVcc2hvdHMnCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgLUZvcmNlIC1QYXRoICRzaG90cyB8IE91dC1OdWxsCmZ1bmN0aW9uIFNob3QoW3N0cmluZ10kbmFtZSkgewogICAgJHZzID0gW1N5c3RlbS5XaW5kb3dzLkZvcm1zLlN5c3RlbUluZm9ybWF0aW9uXTo6VmlydHVhbFNjcmVlbgogICAgJGJtcCA9IE5ldy1PYmplY3QgU3lzdGVtLkRyYXdpbmcuQml0bWFwKCR2cy5XaWR0aCwgJHZzLkhlaWdodCkKICAgICRnID0gW1N5c3RlbS5EcmF3aW5nLkdyYXBoaWNzXTo6RnJvbUltYWdlKCRibXApCiAgICAkZy5Db3B5RnJvbVNjcmVlbigkdnMuWCwgJHZzLlksIDAsIDAsICRibXAuU2l6ZSkKICAgICRibXAuU2F2ZSgoSm9pbi1QYXRoICRzaG90cyAkbmFtZSkpCiAgICAkZy5EaXNwb3NlKCk7ICRibXAuRGlzcG9zZSgpCiAgICBTYXkgInNob3QgJG5hbWUiCn0KJHNwID0gSm9pbi1QYXRoICRlbnY6QVBQREFUQSAnQXJrZVxzZXR0aW5ncy5qc29uJwpOZXctSXRlbSAtSXRlbVR5cGUgRGlyZWN0b3J5IC1Gb3JjZSAtUGF0aCAoU3BsaXQtUGF0aCAkc3AgLVBhcmVudCkgfCBPdXQtTnVsbApTYXkgInNldHRpbmdzX3BhdGg9JHNwIgpTYXkgKCJzZXR0aW5nc19leGlzdGVkX2JlZm9yZT17MH0iIC1mIChUZXN0LVBhdGggJHNwKSkKJGNmZyA9ICRudWxsCmlmIChUZXN0LVBhdGggJHNwKSB7IHRyeSB7ICRjZmcgPSBHZXQtQ29udGVudCAkc3AgLVJhdyB8IENvbnZlcnRGcm9tLUpzb24gfSBjYXRjaCB7IFNheSAoInNldHRpbmdzX3BhcnNlX2ZhaWxlZD0iICsgJF8uRXhjZXB0aW9uLk1lc3NhZ2UpIH0gfQppZiAoJG51bGwgLWVxICRjZmcpIHsgJGNmZyA9IE5ldy1PYmplY3QgcHNvYmplY3QgfQpTYXkgKCJzZXR0aW5nc19sYW5ndWFnZV9iZWZvcmU9ezB9IiAtZiAkY2ZnLmxhbmd1YWdlKQokY2ZnIHwgQWRkLU1lbWJlciAtTm90ZVByb3BlcnR5TmFtZSBsYW5ndWFnZSAtTm90ZVByb3BlcnR5VmFsdWUgJ2FyJyAtRm9yY2UKJGNmZyB8IENvbnZlcnRUby1Kc29uIC1EZXB0aCA4IHwgU2V0LUNvbnRlbnQgLVBhdGggJHNwIC1FbmNvZGluZyBVVEY4ClNheSAoInNldHRpbmdzX2xhbmd1YWdlX2FmdGVyPXswfSIgLWYgKChHZXQtQ29udGVudCAkc3AgLVJhdyB8IENvbnZlcnRGcm9tLUpzb24pLmxhbmd1YWdlKSkKaWYgKC1ub3QgKFRlc3QtUGF0aCAkRXhlKSkgeyBTYXkgIm1pc3NpbmcgZXhlICRFeGUiOyBleGl0IDEgfQokYXBwID0gU3RhcnQtUHJvY2VzcyAkRXhlIC1QYXNzVGhydQpTdGFydC1TbGVlcCAtU2Vjb25kcyAxNAokYXBwLlJlZnJlc2goKQpTYXkgImFwcCBpZD0kKCRhcHAuSWQpIGV4aXRlZD0kKCRhcHAuSGFzRXhpdGVkKSB0aXRsZT0nJCgkYXBwLk1haW5XaW5kb3dUaXRsZSknIgokaCA9IFtXXTo6V2luZG93T2YoW3VpbnQzMl0kYXBwLklkKQpbdm9pZF1bV106OlNldEZvcmVncm91bmRXaW5kb3coJGgpClt2b2lkXVtXXTo6SGlkZUNvbnNvbGVzKCkKU3RhcnQtU2xlZXAgLVNlY29uZHMgMwpTaG90ICcwMC1ob21lLnBuZycKW1ddOjpDdHJsQ29tbWEoKQpTdGFydC1TbGVlcCAtU2Vjb25kcyA1ClNob3QgJzAxLXNldHRpbmdzLnBuZycKW1ddOjpGNigpClN0YXJ0LVNsZWVwIC1NaWxsaXNlY29uZHMgOTAwCmZvciAoJGkgPSAxOyAkaSAtbGUgMTI7ICRpKyspIHsKICAgIFtXXTo6RG93bigpCiAgICBTdGFydC1TbGVlcCAtTWlsbGlzZWNvbmRzIDYwMAogICAgU2hvdCAoIjAyLWxpc3QtezA6ZDJ9LnBuZyIgLWYgJGkpCn0KU2F5ICJsaXN0IHdhbGsgZG9uZSIKW1ddOjpFc2MoKQpTdGFydC1TbGVlcCAtU2Vjb25kcyAxClNob3QgJzAzLWFmdGVyLWVzYy5wbmcnClNheSAiZG9uZSIKR2V0LVByb2Nlc3MgfCBXaGVyZS1PYmplY3QgeyAkXy5NYWluV2luZG93VGl0bGUgfSB8IFNlbGVjdC1PYmplY3QgSWQsIFByb2Nlc3NOYW1lLCBNYWluV2luZG93VGl0bGUgfCBGb3JtYXQtVGFibGUgLUF1dG9TaXplIHwgT3V0LVN0cmluZwo='))
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\probe\\proof.ps1 -Exe 'target\\release\\atheer.exe'
+
+      - name: Publish the screenshots
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if (-not (Test-Path C:\\probe\\shots)) { "no screenshots"; exit 0 }
+          New-Item -ItemType Directory -Force -Path proof | Out-Null
+          Copy-Item C:\\probe\\shots\\*.png proof\\
+          git checkout -b ci/smart-assist
+          git add -f proof
+          git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: smart assist screenshots [skip ci]'
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote ci/smart-assist
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/smart-assist/proof"
+          "PROOF_BASE=$base"
+          if ($env:GITHUB_STEP_SUMMARY) {
+            $md = New-Object System.Collections.Generic.List[string]
+            $md.Add("### smart assist proof") | Out-Null
+            Get-ChildItem C:\\probe\\shots\\*.png | ForEach-Object { $md.Add("- $base/$($_.Name)") | Out-Null }
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($md -join [Environment]::NewLine)
+          }
