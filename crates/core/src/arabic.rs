@@ -13,15 +13,14 @@ fn fold_char(c: char) -> Option<char> {
     Some(match c {
         // The hamza forms of alef, and alef wasla.
         '\u{0622}' | '\u{0623}' | '\u{0625}' | '\u{0671}' => '\u{0627}',
-        // Hamza on waw, and hamza on yaa.
+        // Hamza on waw.
         '\u{0624}' => '\u{0648}',
-        '\u{0626}' => '\u{064A}',
-        // Alef maqsura, and the taa marbuta people type as a haa.
-        '\u{0649}' => '\u{064A}',
+        // Hamza on yaa, alef maqsura, and the Persian yaa: one yaa.
+        '\u{0626}' | '\u{0649}' | '\u{06CC}' => '\u{064A}',
+        // The taa marbuta people type as a haa.
         '\u{0629}' => '\u{0647}',
-        // The kaf and yaa of Persian and Urdu names.
+        // The kaf of Persian and Urdu names.
         '\u{06A9}' => '\u{0643}',
-        '\u{06CC}' => '\u{064A}',
         // The tatweel, the tashkeel, the Quranic marks and the superscript alef.
         '\u{0640}' | '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{06D6}'..='\u{06ED}' => {
             return None;
