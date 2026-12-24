@@ -554,7 +554,7 @@ mod tests {
 
     #[test]
     fn an_available_update_drops_the_virustotal_links() {
-        let body = "### Features\n\n- New thing\n\n### Fixes\n\n- A fix\n\n\nVirusTotal scans of this release:\n[mova.exe](https://www.virustotal.com/gui/file/x)";
+        let body = "### Features\n\n- New thing\n\n### Fixes\n\n- A fix\n\n\nVirusTotal scans of this release:\n[atheer.exe](https://www.virustotal.com/gui/file/x)";
         let r = available("0.4.0", body);
         assert_eq!(
             r.blocks,

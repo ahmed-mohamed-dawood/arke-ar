@@ -356,7 +356,7 @@ fn choices<T: Copy + PartialEq>(
 
 impl Explorer {
     /// Replaces the box text the way a filter does and reruns the search, keeping the panel open.
-    /// `mova.exe --search <text>`: a whole computer search for `text`, the box filled in and focused.
+    /// `atheer.exe --search <text>`: a whole computer search for `text`, the box filled in and focused.
     pub(crate) fn search_computer(
         &mut self,
         text: String,

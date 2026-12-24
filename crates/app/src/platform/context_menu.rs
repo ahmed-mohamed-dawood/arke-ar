@@ -1,5 +1,5 @@
 //! The system's context menu, read and invoked in this process. Mova itself never loads shell
-//! extensions: `shell_host.rs` calls these in its helper process (`mova.exe --shell-host`), and in
+//! extensions: `shell_host.rs` calls these in its helper process (`atheer.exe --shell-host`), and in
 //! Mova's own only when no helper can be started. Sessions, items and handlers are the menu's own
 //! numbers, which only the process that read the menu understands.
 

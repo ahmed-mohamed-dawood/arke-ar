@@ -1,4 +1,4 @@
-# Starts a built Mova (target\debug\mova.exe) with a throwaway profile and takes screenshots of its
+# Starts a built Mova (target\debug\atheer.exe) with a throwaway profile and takes screenshots of its
 # window with 24 px around it: active, then inactive (Notepad in front, out of the way), plus the
 # whole screen. Logs the pixel colours across the four edges, outside to inside, so the top edge
 # can be compared with the border DWM draws on the other three. Used by window-shots.yml, and with
@@ -96,7 +96,7 @@ if ($Lang) { $env:ARKE_LANG = $Lang } else { Remove-Item Env:\ARKE_LANG -ErrorAc
 
 # Home is the app with no path. The folder page opens C:\Windows, and Settings is that page with
 # Ctrl+, on it.
-$exe = Join-Path $PWD 'target\debug\mova.exe'
+$exe = Join-Path $PWD 'target\debug\atheer.exe'
 $proc = if ($Page -eq 'home') { Start-Process $exe -PassThru } else { Start-Process $exe 'C:\Windows' -PassThru }
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {

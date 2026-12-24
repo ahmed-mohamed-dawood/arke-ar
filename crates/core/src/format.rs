@@ -379,7 +379,7 @@ mod tests {
     /// when a text is next asked for.
     #[test]
     fn language_switch_moves_the_names_version() {
-        rust_i18n::set_locale("en");
+        let _locale = crate::locale_guard::set("en");
         language_changed();
         let before = type_names_version();
         language_changed();
@@ -391,7 +391,6 @@ mod tests {
         rust_i18n::set_locale("ar");
         language_changed();
         assert_ne!(type_names_version(), before);
-        rust_i18n::set_locale("en");
     }
 
     #[test]
@@ -411,7 +410,7 @@ mod tests {
     /// Built-in names win; others show Windows' name once known, else the built-in "XYZ File".
     #[test]
     fn type_label_decides_between_table_windows_and_fallback() {
-        rust_i18n::set_locale("en");
+        let _locale = crate::locale_guard::set("en");
         assert_eq!(type_label(&file("a.dwg")), "DWG File");
         set_type_name("dwg", Some("AutoCAD Drawing"));
         set_type_name("txt", Some("Something Else"));
@@ -425,12 +424,16 @@ mod tests {
         assert_eq!(type_label(&file("a.qqq")), "QQQ File", "ProgID rejected");
         set_type_name("rrr", None);
         assert_eq!(type_label(&file("a.rrr")), "RRR File");
+        // The table is the whole process's: give back what this test set.
+        for ext in ["dwg", "txt", "qqq", "rrr"] {
+            set_type_name(ext, None);
+        }
     }
 
     /// Windows' name wins for the built-in table only when the UI language is Windows' language.
     #[test]
     fn windows_names_replace_built_in_ones_only_in_its_language() {
-        rust_i18n::set_locale("en");
+        let _locale = crate::locale_guard::set("en");
         language_changed();
         set_type_name("iso", Some("Disc Image File"));
         set_windows_language(Some("en"));
@@ -442,6 +445,8 @@ mod tests {
         assert!(names_apply("en", Some("en")));
         assert!(!names_apply("zh-TW", Some("en")));
         assert!(!names_apply("en", None));
+        set_type_name("iso", None);
+        set_windows_language(None);
     }
 
     /// Asking for the built-in table happens once per language, only when Windows' names apply,
@@ -481,7 +486,7 @@ mod tests {
     /// until the answer arrives.
     #[test]
     fn names_are_looked_up_off_the_calling_thread() {
-        rust_i18n::set_locale("en");
+        let _locale = crate::locale_guard::set("en");
         let caller = std::thread::current().id();
         let (asked_tx, asked_rx) = flume::unbounded::<(String, bool)>();
         let (changed_tx, changed_rx) = flume::unbounded::<()>();

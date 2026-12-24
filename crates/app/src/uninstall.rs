@@ -38,7 +38,7 @@ use rust_i18n::t;
 
 use crate::update::PackageManager;
 
-/// `mova.exe --uninstall ...`
+/// `atheer.exe --uninstall ...`
 pub(crate) const ARG: &str = "--uninstall";
 const KEEP_SETTINGS: &str = "--keep-settings";
 const QUIET: &str = "--quiet";
@@ -164,11 +164,11 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         .filter_map(|root| {
             crate::platform::windows::read_reg_string(root, SETUP_UNINSTALL_KEY, "InstallLocation")
         })
-        .map(|dir| PathBuf::from(dir).join("mova.exe"))
+        .map(|dir| PathBuf::from(dir).join("atheer.exe"))
         .collect();
     if let Some(local) = env("LOCALAPPDATA") {
-        candidates.push(local.join(r"Programs\Mova\mova.exe"));
-        // winget's portable install: Packages\ahmed-mohamed-dawood.Mova_<source>\mova.exe
+        candidates.push(local.join(r"Programs\Mova\atheer.exe"));
+        // winget's portable install: Packages\ahmed-mohamed-dawood.Mova_<source>\atheer.exe
         if let Ok(dirs) = std::fs::read_dir(local.join(r"Microsoft\WinGet\Packages")) {
             candidates.extend(
                 dirs.flatten()
@@ -177,7 +177,7 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
                             .to_string_lossy()
                             .starts_with("ahmed-mohamed-dawood.Mova_")
                     })
-                    .map(|d| d.path().join("mova.exe")),
+                    .map(|d| d.path().join("atheer.exe")),
             );
         }
     }
@@ -191,7 +191,7 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         scoop_roots
             .into_iter()
             .flatten()
-            .map(|root| root.join(r"apps\arke\current\mova.exe")),
+            .map(|root| root.join(r"apps\arke\current\atheer.exe")),
     );
     candidates.extend(running_copies());
     distinct_others(exe, candidates)
@@ -821,7 +821,7 @@ mod tests {
 
     fn machine(root: &Path) -> Machine {
         Machine {
-            exe: root.join("Tools").join("mova.exe"),
+            exe: root.join("Tools").join("atheer.exe"),
             appdata: Some(root.join("Roaming")),
             local_appdata: Some(root.join("Local")),
             manager: None,
@@ -881,7 +881,7 @@ mod tests {
                 Step::ClearJumpList,
                 Step::DeleteData(PathBuf::from(r"C:\Users\me\AppData\Local\Mova")),
                 Step::DeleteSettings(PathBuf::from(r"C:\Users\me\AppData\Roaming\Mova")),
-                Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\mova.exe")),
+                Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\atheer.exe")),
             ]
         );
     }
@@ -891,7 +891,7 @@ mod tests {
     #[test]
     fn another_copy_keeps_what_is_shared() {
         let root = Path::new(r"C:\Users\me\AppData");
-        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Mova\mova.exe");
+        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Mova\atheer.exe");
         let mut m = machine(root);
         m.service = true;
         m.others = vec![other.clone()];
@@ -919,7 +919,7 @@ mod tests {
                             r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Mova.lnk"
                         )
                     ),
-                    Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\mova.exe")),
+                    Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\atheer.exe")),
                 ]
             );
         }
@@ -942,9 +942,9 @@ mod tests {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
         let (me, other, missing) = (
-            dir.join("a").join("mova.exe"),
-            dir.join("b").join("mova.exe"),
-            dir.join("c").join("mova.exe"),
+            dir.join("a").join("atheer.exe"),
+            dir.join("b").join("atheer.exe"),
+            dir.join("c").join("atheer.exe"),
         );
         for exe in [&me, &other] {
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
@@ -957,17 +957,17 @@ mod tests {
 
     #[test]
     fn matches_its_own_exe_only() {
-        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\Mova\mova.exe");
+        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\Mova\atheer.exe");
         assert!(crate::instance::same_file(
             Path::new(r"c:\users\ME\appdata\local\programs\arke\ARKE.EXE"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"D:\Mova\mova.exe"),
+            Path::new(r"D:\Mova\atheer.exe"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"C:\Users\me\AppData\Local\Programs\Mova\mova.exe.old"),
+            Path::new(r"C:\Users\me\AppData\Local\Programs\Mova\atheer.exe.old"),
             exe
         ));
     }
@@ -976,7 +976,7 @@ mod tests {
     fn leaves_an_installed_copy_to_its_uninstaller() {
         let root = Path::new(r"C:\Users\me\AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Mova\mova.exe");
+        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Mova\atheer.exe");
         m.setup = true;
         let steps = plan(&m, false);
         assert_eq!(steps.last(), Some(&Step::LeaveToSetup));
@@ -998,7 +998,7 @@ mod tests {
     fn keeps_settings_and_package_managed_exes() {
         let root = Path::new(r"C:\Users\me\AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\arke\current\mova.exe");
+        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\arke\current\atheer.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         let steps = plan(&m, true);
         assert!(
@@ -1022,14 +1022,14 @@ mod tests {
         assert_eq!(steps.last(), Some(&Step::KeepExe(PackageManager::Scoop)));
         // winget's portable folder too; a plain folder is Mova's to delete.
         let winget = PathBuf::from(
-            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\ahmed-mohamed-dawood.Mova_x\mova.exe",
+            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\ahmed-mohamed-dawood.Mova_x\atheer.exe",
         );
         m.manager = crate::update::package_manager_for(&winget, &[]);
         assert_eq!(
             plan(&m, false).last(),
             Some(&Step::KeepExe(PackageManager::Winget))
         );
-        m.exe = PathBuf::from(r"D:\Apps\Mova\mova.exe");
+        m.exe = PathBuf::from(r"D:\Apps\Mova\atheer.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         assert_eq!(
             plan(&m, false).last(),
@@ -1097,15 +1097,15 @@ mod tests {
 
     #[test]
     fn exe_deletion_quotes_the_path_and_retries() {
-        let exe = Path::new(r"C:\Program Files (x86)\My Tools & Co\mova.exe");
+        let exe = Path::new(r"C:\Program Files (x86)\My Tools & Co\atheer.exe");
         assert!(check_exe(exe).is_ok());
         let command = delete_exe_command(exe);
-        assert!(command.contains(r#"del /f /q "C:\Program Files (x86)\My Tools & Co\mova.exe""#));
-        assert!(command.contains(r#""C:\Program Files (x86)\My Tools & Co\mova.exe.old""#));
+        assert!(command.contains(r#"del /f /q "C:\Program Files (x86)\My Tools & Co\atheer.exe""#));
+        assert!(command.contains(r#""C:\Program Files (x86)\My Tools & Co\atheer.exe.old""#));
         assert!(command.contains("for /l %i in (1,1,60)"));
-        assert!(check_exe(Path::new(r"C:\x\100%\mova.exe")).is_err());
+        assert!(check_exe(Path::new(r"C:\x\100%\atheer.exe")).is_err());
         assert!(check_exe(Path::new(r"C:\x\arke.dll")).is_err());
-        assert!(check_exe(Path::new(r"mova.exe")).is_err());
+        assert!(check_exe(Path::new(r"atheer.exe")).is_err());
     }
 
     #[test]
@@ -1150,7 +1150,7 @@ mod tests {
         );
         assert!(label(&Step::KeepForRetry(settings.clone())).contains(r"Roaming\Mova"));
         assert!(matches!(
-            run_step(&Step::KeepForRetry(settings), Path::new(r"C:\x\mova.exe")),
+            run_step(&Step::KeepForRetry(settings), Path::new(r"C:\x\atheer.exe")),
             Outcome::Skipped(_)
         ));
     }

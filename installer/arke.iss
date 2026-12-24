@@ -19,17 +19,17 @@
 ; desktop shell (crates/app/src/platform/windows/redirection_guard.rs). An update is per-user and
 ; silent, so the updater turns the mitigation off for it (/NOREDIRECTIONGUARD); an install started
 ; by hand keeps it.
-; Uninstalling runs `mova.exe --uninstall --quiet` first, which undoes what Mova changed itself
+; Uninstalling runs `atheer.exe --uninstall --quiet` first, which undoes what Mova changed itself
 ; (the search service, "Open folders in Mova", saved passwords, its data folders). Settings are
 ; kept or removed as asked; /KEEPSETTINGS or /REMOVESETTINGS answer for the in-app "Remove Mova".
 ;
-; The program file goes in as mova.exe.new, is started once to see that it runs, and takes the name
-; mova.exe by two renames, the old one becoming mova.exe.kept (`PutNewIn`). Left to Inno Setup, the
+; The program file goes in as atheer.exe.new, is started once to see that it runs, and takes the name
+; atheer.exe by two renames, the old one becoming atheer.exe.kept (`PutNewIn`). Left to Inno Setup, the
 ; old file is deleted before the new one takes its name, and rolling back doesn't bring it back, so
-; a rename that failed left no Mova at all (#1723); and whatever runs from mova.exe had to be ended
+; a rename that failed left no Mova at all (#1723); and whatever runs from atheer.exe had to be ended
 ; first, with the windows of the programs in Mova's menu helper (#1739). A running program can be
 ; renamed, and goes on with the file it started from.
-; When an update fails, the old version is there or goes back, and is started again. If no mova.exe
+; When an update fails, the old version is there or goes back, and is started again. If no atheer.exe
 ; can be had at all, folders are handed back to File Explorer. Setup's log is kept as
 ; setup-failed.log beside Mova's own log, and the download's signature is renamed to .failed: no
 ; Mova runs a download without its signature, and one that knows the mark doesn't put that version
@@ -51,7 +51,7 @@
   #define WizardMode "dynamic"
 #endif
 #ifndef SourceExe
-  #error Pass /DSourceExe=<path to mova.exe>
+  #error Pass /DSourceExe=<path to atheer.exe>
 #endif
 #if Arch == "arm64"
   #define ArchSuffix "-arm64"
@@ -83,7 +83,7 @@ ArchitecturesInstallIn64BitMode={#ArchAllowed}
 MinVersion=10.0.17763
 OutputBaseFilename=mova-{#AppVersion}{#ArchSuffix}-setup
 SetupIconFile=..\crates\app\assets\brand\mova.ico
-UninstallDisplayIcon={app}\mova.exe
+UninstallDisplayIcon={app}\atheer.exe
 UninstallDisplayName=Mova
 WizardStyle=modern {#WizardMode}
 WizardSizePercent=100
@@ -128,41 +128,41 @@ en.KeepSettings=Keep your Mova settings, pinned folders and workspaces for next 
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "mova.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
+Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "atheer.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
 
 [UninstallDelete]
-; Setup only knows mova.exe.new.
-Type: files; Name: "{app}\mova.exe"
-Type: files; Name: "{app}\mova.exe.kept*"
+; Setup only knows atheer.exe.new.
+Type: files; Name: "{app}\atheer.exe"
+Type: files; Name: "{app}\atheer.exe.kept*"
 
 [Icons]
 ; The installed copy's AppUserModelID (`crates/platform/src/windows/app_id.rs`): pinned from
 ; these, Mova shares the taskbar button of its windows (#589).
 ; An update makes none (`Updating`): one the user deleted stays deleted, one they moved stays where
-; it is, and one that is there isn't touched (it points at the same mova.exe).
-Name: "{autoprograms}\Mova"; Filename: "{app}\mova.exe"; AppUserModelID: "ahmed-mohamed-dawood.Mova"; Check: IsFirstInstall
-Name: "{autodesktop}\Mova"; Filename: "{app}\mova.exe"; AppUserModelID: "ahmed-mohamed-dawood.Mova"; Tasks: desktopicon; Check: IsFirstInstall
+; it is, and one that is there isn't touched (it points at the same atheer.exe).
+Name: "{autoprograms}\Mova"; Filename: "{app}\atheer.exe"; AppUserModelID: "ahmed-mohamed-dawood.Mova"; Check: IsFirstInstall
+Name: "{autodesktop}\Mova"; Filename: "{app}\atheer.exe"; AppUserModelID: "ahmed-mohamed-dawood.Mova"; Tasks: desktopicon; Check: IsFirstInstall
 
 [Registry]
 ; All users only (#451): "Open folders in Mova" points folders at Mova's COM class from HKCU, but a
 ; program running as administrator doesn't read per-user COM classes, so it got "Class not
 ; registered". The class in HKLM lets it reach Mova; RunAs "Interactive User" makes COM start
-; mova.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
+; atheer.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
 ; it. Uninstalling deletes both keys.
 Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: ""; ValueData: "Mova"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: "AppID"; ValueData: "{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; Check: IsAdminInstallMode
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\mova.exe"""; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\atheer.exe"""; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\AppID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: "RunAs"; ValueData: "Interactive User"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 
 [Run]
 ; Each Mova started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
 ; again through the desktop shell, or the programs it opens stay tied to Setup (#414).
-Filename: "{app}\mova.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Mova}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\atheer.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Mova}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; After an update Mova reopens the tabs that were open (`--after-update`; 0: the old process is
 ; already gone, there is nothing to wait for).
-Filename: "{app}\mova.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
+Filename: "{app}\atheer.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
 ; Updated while Mova ran in the background with no window open: back in the background.
-Filename: "{app}\mova.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
+Filename: "{app}\atheer.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
 
 [Code]
 const
@@ -176,7 +176,7 @@ var
   Exe, Kept, KeptVersion: String;
   { The new program file is in place and starts. }
   Installed: Boolean;
-  { [Run] starts whatever mova.exe is there, the old one too. }
+  { [Run] starts whatever atheer.exe is there, the old one too. }
   StartedByRun: Boolean;
   { An Mova of this install mode is there already (set before anything is installed: Setup writes
     its own entry at the end). }
@@ -234,7 +234,7 @@ begin
   Log(Format('%s to %s: %d', [ExtractFileName(From), ExtractFileName(Target), Ord(Result)]));
 end;
 
-{ Frees the name mova.exe.kept. What an update before left there is deleted, or moved aside while
+{ Frees the name atheer.exe.kept. What an update before left there is deleted, or moved aside while
   something still runs from it; the next Mova that starts deletes those too
   (crates/app/src/update.rs, `clean_up_old`). }
 procedure FreeKept;
@@ -290,7 +290,7 @@ var
   Code: Integer;
 begin
   Result := '';
-  Exe := ExpandConstant('{app}\mova.exe');
+  Exe := ExpandConstant('{app}\atheer.exe');
   Kept := Exe + '.kept';
   Updating := RegKeyExists(HKA, UninstallKey);
   if not RegQueryStringValue(HKA, UninstallKey, 'DisplayVersion', KeptVersion) then
@@ -302,7 +302,7 @@ begin
   end;
 end;
 
-{ The new program file is there as mova.exe.new (before [Run]): it takes the place of the old one if
+{ The new program file is there as atheer.exe.new (before [Run]): it takes the place of the old one if
   it starts, which security software may prevent. On a first install there is nothing to lose. }
 procedure PutNewIn;
 var
@@ -410,21 +410,21 @@ begin
     Params := '--uninstall --quiet';
     if KeepSettings then
       Params := Params + ' --keep-settings';
-    Exec(ExpandConstant('{app}\mova.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exec(ExpandConstant('{app}\atheer.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
     { Mova has quit, but Windows may hold its exe a moment longer: wait until it can go. }
     for I := 1 to 30 do
     begin
-      if not FileExists(ExpandConstant('{app}\mova.exe')) then
+      if not FileExists(ExpandConstant('{app}\atheer.exe')) then
         Break;
-      if DeleteFile(ExpandConstant('{app}\mova.exe')) then
+      if DeleteFile(ExpandConstant('{app}\atheer.exe')) then
         Break;
       Sleep(500);
     end;
   end;
-  { There was no mova.exe to undo it (#1723): folders would stay with a program that is gone. }
+  { There was no atheer.exe to undo it (#1723): folders would stay with a program that is gone. }
   if CurUninstallStep = usPostUninstall then
   begin
-    Exe := ExpandConstant('{app}\mova.exe');
+    Exe := ExpandConstant('{app}\atheer.exe');
     if not FileExists(Exe) then
       HandFoldersBack;
   end;

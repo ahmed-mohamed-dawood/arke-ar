@@ -1,8 +1,8 @@
 <#
   Same machine, same files, both programs: Mova and Windows Explorer.
-  Run in PowerShell 7 as a normal user, from the folder that holds mova.exe:
+  Run in PowerShell 7 as a normal user, from the folder that holds atheer.exe:
 
-    pwsh -File tools/bench/compare-explorer.ps1 -Mova "C:\path\mova.exe" -Folder "D:\big" -CopySource "D:\src" -CopyTarget "D:\dst"
+    pwsh -File tools/bench/compare-explorer.ps1 -Mova "C:\path\atheer.exe" -Folder "D:\big" -CopySource "D:\src" -CopyTarget "D:\dst"
 
   Every number is written to bench-results.csv and printed as a table. Nothing is guessed: a
   measurement that could not be taken says so instead of a zero.

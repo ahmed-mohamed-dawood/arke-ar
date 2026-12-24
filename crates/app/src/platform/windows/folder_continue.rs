@@ -4,7 +4,7 @@
 //!
 //! - Mova itself never runs as administrator (`docs/what-arke-wont-do.md`). A separate, short run
 //!   of the same exe does the change after the system's permission prompt ([`run_cli`]):
-//!   `mova.exe --grant-folder-access <SID> "<folder>"`. It takes exactly those two arguments:
+//!   `atheer.exe --grant-folder-access <SID> "<folder>"`. It takes exactly those two arguments:
 //!   an account's SID (a local, domain or Microsoft Entra account, never a group such as
 //!   Everyone) and an absolute local folder that isn't a drive's root. It checks again that the
 //!   folder isn't one of Windows' own, changes that folder's permissions only, and exits.
@@ -20,7 +20,7 @@ use std::process::ExitCode;
 use crate::shell::{AccessGrant, ShellError};
 use arke_platform::windows::folder_access;
 
-/// `mova.exe --grant-folder-access <SID> "<folder>"`.
+/// `atheer.exe --grant-folder-access <SID> "<folder>"`.
 pub(crate) const ARG: &str = "--grant-folder-access";
 
 /// The elevated run's exit code when the folder's permissions changed.
@@ -103,7 +103,7 @@ fn perform(job: &Job) -> u8 {
     }
 }
 
-/// `mova.exe --grant-folder-access <SID> "<folder>"`, started elevated by [`grant`]; `None` for
+/// `atheer.exe --grant-folder-access <SID> "<folder>"`, started elevated by [`grant`]; `None` for
 /// any other command line.
 pub(crate) fn run_cli(args: &[String]) -> Option<ExitCode> {
     if args.get(1).map(String::as_str) != Some(ARG) {
@@ -180,29 +180,29 @@ mod tests {
     #[test]
     fn the_elevated_run_only_takes_an_account_and_a_local_folder() {
         assert_eq!(
-            parse(&args(&["mova.exe", ARG, SID, r"C:\Users\other"])),
+            parse(&args(&["atheer.exe", ARG, SID, r"C:\Users\other"])),
             Some(Job {
                 sid: SID.to_owned(),
                 folder: PathBuf::from(r"C:\Users\other"),
             })
         );
         let entra = "S-1-12-1-1234567890-1234567890-1234567890-1234567890";
-        assert!(parse(&args(&["mova.exe", ARG, entra, r"D:\Data\x"])).is_some());
+        assert!(parse(&args(&["atheer.exe", ARG, entra, r"D:\Data\x"])).is_some());
         for list in [
-            &["mova.exe", ARG, SID][..],
-            &["mova.exe", ARG, SID, r"C:\x", r"C:\y"][..],
-            &["mova.exe", "--grant", SID, r"C:\x"][..],
-            &["mova.exe", ARG, "S-1-1-0", r"C:\x"][..],
-            &["mova.exe", ARG, "S-1-5-32-545", r"C:\x"][..],
-            &["mova.exe", ARG, "S-1-5-18", r"C:\x"][..],
-            &["mova.exe", ARG, "S-1-5-21-", r"C:\x"][..],
-            &["mova.exe", ARG, "S-1-5-21-1-x-3", r"C:\x"][..],
-            &["mova.exe", ARG, SID, r"C:\"][..],
-            &["mova.exe", ARG, SID, r"x\y"][..],
-            &["mova.exe", ARG, SID, r"\\server\share\x"][..],
-            &["mova.exe", ARG, SID, r"\\?\C:\x"][..],
-            &["mova.exe", ARG, SID, r#"C:\x" --y ""#][..],
-            &["mova.exe", ARG, SID, ""][..],
+            &["atheer.exe", ARG, SID][..],
+            &["atheer.exe", ARG, SID, r"C:\x", r"C:\y"][..],
+            &["atheer.exe", "--grant", SID, r"C:\x"][..],
+            &["atheer.exe", ARG, "S-1-1-0", r"C:\x"][..],
+            &["atheer.exe", ARG, "S-1-5-32-545", r"C:\x"][..],
+            &["atheer.exe", ARG, "S-1-5-18", r"C:\x"][..],
+            &["atheer.exe", ARG, "S-1-5-21-", r"C:\x"][..],
+            &["atheer.exe", ARG, "S-1-5-21-1-x-3", r"C:\x"][..],
+            &["atheer.exe", ARG, SID, r"C:\"][..],
+            &["atheer.exe", ARG, SID, r"x\y"][..],
+            &["atheer.exe", ARG, SID, r"\\server\share\x"][..],
+            &["atheer.exe", ARG, SID, r"\\?\C:\x"][..],
+            &["atheer.exe", ARG, SID, r#"C:\x" --y ""#][..],
+            &["atheer.exe", ARG, SID, ""][..],
         ] {
             assert_eq!(parse(&args(list)), None, "{list:?}");
         }

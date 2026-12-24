@@ -18,7 +18,7 @@ BEGIN
       VALUE "FileDescription", "Mova"
       VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "arke"
-      VALUE "OriginalFilename", "mova.exe"
+      VALUE "OriginalFilename", "atheer.exe"
       VALUE "ProductName", "Mova"
       VALUE "ProductVersion", "@VERSION@"
     END

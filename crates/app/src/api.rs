@@ -6,7 +6,7 @@
 //! - A message sent to one of Mova's windows (Windows: `WM_COPYDATA` to an `MovaWindow`, see
 //!   `platform::sys::serve_window_requests`). It is answered inside the window procedure, where
 //!   GPUI may be in the middle of anything.
-//! - `mova.exe --api <json>`, through the single instance pipe (`instance.rs`), answered on the
+//! - `atheer.exe --api <json>`, through the single instance pipe (`instance.rs`), answered on the
 //!   pipe thread.
 //!
 //! Neither may touch GPUI, so both answer from a snapshot each window keeps fresh as it renders
@@ -29,10 +29,10 @@ use serde_json::{Map, Value, json};
 use crate::explorer::Explorer;
 use crate::explorer::scope::Scope;
 
-/// `mova.exe --api <json>`.
+/// `atheer.exe --api <json>`.
 pub(crate) const ARG: &str = "--api";
 
-/// The request given as `mova.exe --api <json>`: the parsed argument `arg`, or, when that isn't
+/// The request given as `atheer.exe --api <json>`: the parsed argument `arg`, or, when that isn't
 /// JSON, what follows `--api` on the raw command line `raw` (`GetCommandLineW`).
 pub(crate) fn command_line_request(arg: &str, raw: &str) -> String {
     if serde_json::from_str::<serde_json::Value>(arg).is_ok() {
@@ -61,7 +61,7 @@ pub(crate) fn command_line_request(arg: &str, raw: &str) -> String {
     }
 }
 
-/// A request piped to `mova.exe --api -` as text: UTF-8 with or without a byte order mark, or
+/// A request piped to `atheer.exe --api -` as text: UTF-8 with or without a byte order mark, or
 /// UTF-16 with one (PowerShell pipes what its `$OutputEncoding` says, which varies).
 pub(crate) fn stdin_text(bytes: &[u8]) -> String {
     let utf16 = |bytes: &[u8], little: bool| {
@@ -146,7 +146,7 @@ pub(crate) enum ErrorCode {
     NotAllowed,
     /// `open` of a path that doesn't exist
     NotFound,
-    /// `mova.exe --api`: Mova is running but didn't answer in time, or isn't running for a
+    /// `atheer.exe --api`: Mova is running but didn't answer in time, or isn't running for a
     /// request that needs it (`search`); `search`: the computer index is off or not built yet
     Unavailable,
 }
@@ -370,7 +370,7 @@ fn ok_json() -> Value {
     json!({ "v": VERSION, "ok": true })
 }
 
-/// Whether a reply is an error reply (`mova.exe --api` exits with 1 then).
+/// Whether a reply is an error reply (`atheer.exe --api` exits with 1 then).
 pub(crate) fn is_error(reply: &[u8]) -> bool {
     serde_json::from_slice::<Value>(reply)
         .ok()
@@ -556,11 +556,11 @@ fn respond(
         Request::FreshRedraw => Ok((ok_json(), Some(Action::FreshRedraw))),
         Request::Search { query, limit } => {
             // A `WM_COPYDATA` is answered in the window procedure, on the UI thread, which a
-            // query must never hold: only the pipe (`mova.exe --api`) searches.
+            // query must never hold: only the pipe (`atheer.exe --api`) searches.
             if matches!(target, Target::Window(_)) {
                 return Err(ApiError::new(
                     ErrorCode::Unavailable,
-                    "search is not answered over WM_COPYDATA, use mova.exe --api or its pipe",
+                    "search is not answered over WM_COPYDATA, use atheer.exe --api or its pipe",
                 ));
             }
             Ok((search_json(&env.search(&query, limit)?), None))
@@ -676,7 +676,7 @@ impl Env for Live {
     }
 }
 
-/// No Mova is running (`mova.exe --api` answering by itself): no windows.
+/// No Mova is running (`atheer.exe --api` answering by itself): no windows.
 pub(crate) struct NotRunning;
 
 impl Env for NotRunning {
@@ -689,7 +689,7 @@ impl Env for NotRunning {
     }
 
     fn search(&self, _: &str, _: usize) -> Result<Vec<Hit>, ApiError> {
-        // The computer index lives in a running Mova (and `mova.exe --api` never reads it).
+        // The computer index lives in a running Mova (and `atheer.exe --api` never reads it).
         Err(ApiError::new(ErrorCode::Unavailable, "Mova is not running"))
     }
 }
@@ -1171,18 +1171,18 @@ mod tests {
         let json = r#"{"v":1,"cmd":"state"}"#;
         assert_eq!(command_line_request(json, "ignored"), json);
         // Windows PowerShell 5.1: the quotes are gone from the argument, not from the line.
-        let raw = r#""C:\Program Files\Mova\mova.exe" --api {"v":1,"cmd":"state"}"#;
+        let raw = r#""C:\Program Files\Mova\atheer.exe" --api {"v":1,"cmd":"state"}"#;
         assert_eq!(command_line_request("{v:1,cmd:state}", raw), json);
         // ... and with a space in it, the whole request is wrapped in one more pair.
         let open = r#"{"v":1,"cmd":"open","path":"S:\\Studio\\Client work","new_tab":true}"#;
-        let raw = format!(r#"mova.exe --api "{open}""#);
+        let raw = format!(r#"atheer.exe --api "{open}""#);
         assert_eq!(command_line_request("{v:1,cmd:open,path:S:", &raw), open);
         // Not JSON either way: the argument as given, for the bad_request reply.
         assert_eq!(
-            command_line_request("state", "mova.exe --api state"),
+            command_line_request("state", "atheer.exe --api state"),
             "state"
         );
-        assert_eq!(command_line_request("", "mova.exe --api"), "");
+        assert_eq!(command_line_request("", "atheer.exe --api"), "");
     }
 
     #[test]
@@ -1753,7 +1753,7 @@ mod tests {
             assert_eq!(value["error"]["code"], "unavailable");
             assert_eq!(value["error"]["message"], why);
         }
-        // `mova.exe --api` with no Mova running: there is no index to ask.
+        // `atheer.exe --api` with no Mova running: there is no index to ask.
         let answer = answer(
             br#"{"v":1,"cmd":"search","query":"x"}"#,
             Target::LastUsed,

@@ -84,8 +84,8 @@ update.failed:
   en: "Couldn't update: %{error}"
   ar: "تعذّر التحديث: %{error}"
 update.rolled_back:
-  en: "the new version couldn't start (antivirus software may have blocked it), so Mova stays on this version. Allow mova.exe in your antivirus and update again. (%{error})"
-  ar: "لم يتمكن الإصدار الجديد من البدء (قد يكون برنامج الحماية منعه)، فيبقى Mova على هذا الإصدار. اسمح لـmova.exe في برنامج الحماية وأعد التحديث. (%{error})"
+  en: "the new version couldn't start (antivirus software may have blocked it), so Mova stays on this version. Allow atheer.exe in your antivirus and update again. (%{error})"
+  ar: "لم يتمكن الإصدار الجديد من البدء (قد يكون برنامج الحماية منعه)، فيبقى Mova على هذا الإصدار. اسمح لـatheer.exe في برنامج الحماية وأعد التحديث. (%{error})"
 update.setup_canceled:
   en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so Mova stays on this version. Update again to retry."
   ar: "توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows)، فيبقى Mova على هذا الإصدار. أعد التحديث للمحاولة مرة أخرى."
@@ -144,8 +144,8 @@ update.route_fell_back:
   en: "%{host} didn't work (%{error}), so GitHub was used directly"
   ar: "%{host} لم يعمل (%{error})، فاستُخدم GitHub مباشرة"
 update.cannot_replace:
-  en: "couldn't replace mova.exe (%{error}); download it from the release page instead"
-  ar: "تعذّر استبدال mova.exe (%{error})؛ نزّله من صفحة الإصدارات بدلًا من ذلك"
+  en: "couldn't replace atheer.exe (%{error}); download it from the release page instead"
+  ar: "تعذّر استبدال atheer.exe (%{error})؛ نزّله من صفحة الإصدارات بدلًا من ذلك"
 update.badge:
   en: Update
   ar: "تحديث"

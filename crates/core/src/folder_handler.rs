@@ -2,7 +2,7 @@
 //! Windows account, and undoes it exactly.
 //!
 //! The per-user way the Files app uses (`HKCU` only, nothing outside `Software\Classes`):
-//! - `Folder\shell\open\command` and `Folder\shell\explore\command` run `"<mova.exe>" "%1"`, with
+//! - `Folder\shell\open\command` and `Folder\shell\explore\command` run `"<atheer.exe>" "%1"`, with
 //!   `DelegateExecute` set to Mova's COM class once it was checked to work ([`VerbMode::Com`]), or
 //!   empty so the shell runs the command line instead of its stock handler ([`VerbMode::Command`]).
 //!   Every way the shell opens a folder, including `SHOpenFolderAndSelectItems` ("Show in folder" of
@@ -18,10 +18,10 @@
 //!   and never reach Mova. Without these values Win+E went to Mova and back (19045: some 20 ms more,
 //!   and Mova started for it when it wasn't running).
 //! - Win+E: `CLSID\{52205fd8-...}\shell\opennewwindow\command` with an empty `DelegateExecute`
-//!   runs `"<mova.exe>" --home`. Only on request ([`apply_scoped`]): File Explorer started from the
+//!   runs `"<atheer.exe>" --home`. Only on request ([`apply_scoped`]): File Explorer started from the
 //!   taskbar or Start runs the same verb, so this also replaces File Explorer started on purpose.
 //!
-//! `Folder` also covers Control Panel and other virtual folders, so `mova.exe` hands everything it
+//! `Folder` also covers Control Panel and other virtual folders, so `atheer.exe` hands everything it
 //! cannot show to `explorer.exe` (see `takeover::route_argument`).
 //!
 //! Everything goes through the [`Registry`] trait (the app implements it with the Win32 registry
@@ -50,8 +50,8 @@ const REG_DWORD: u32 = 4;
 /// The Win+E handler's class id.
 const WIN_E_CLSID: &str = "{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
 /// Mova's own folder-open COM class: the folder verbs' `DelegateExecute` when it works (#340).
-/// The shell then calls the running Mova over COM, or COM starts `mova.exe -Embedding`, instead of
-/// the caller starting `mova.exe "%1"` itself, which some programs can't (they block every
+/// The shell then calls the running Mova over COM, or COM starts `atheer.exe -Embedding`, instead of
+/// the caller starting `atheer.exe "%1"` itself, which some programs can't (they block every
 /// program they would start).
 pub const ARKE_CLSID: &str = "{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
 /// The verb of File Explorer's "Open in new window" (#1528). The shell tells Mova's COM class
@@ -231,7 +231,7 @@ pub enum Pattern {
     /// Exactly this text, or a `REG_DWORD` of this number. (An Mova before 0.14 only knows the
     /// text, and leaves the number behind when it undoes the registration.)
     Literal(String),
-    /// `"<some mova.exe>"` followed by this suffix.
+    /// `"<some atheer.exe>"` followed by this suffix.
     Command(String),
     /// A folder verb's `DelegateExecute` as Mova writes it: empty (the shell runs the command) or
     /// Mova's class id (the shell calls Mova over COM). Both are Mova's, so switching between them
@@ -257,10 +257,11 @@ impl Pattern {
     }
 }
 
-/// Whether an exe is Mova by its file name: `mova.exe`, or a release download as it comes
-/// (`arke-0.1.1.exe`, `arke-0.1.1-arm64.exe`, which is also what winget installs). Only matching
-/// `mova.exe` made turning the setting off leave a release exe's values behind as "another
-/// program's", and made each update save the previous Mova's command as the value to put back.
+/// Whether an exe is this program by its file name: `atheer.exe`, or a release download as it
+/// comes (`atheer-0.1.1.exe`, `atheer-0.1.1-arm64.exe`). The names earlier builds wrote count too
+/// (`mova.exe`, `arke.exe` and their release names): a value one of them registered is this
+/// program's, and leaving it behind as "another program's" is what turning a setting off must not
+/// do, nor may an update save it as the value to put back.
 #[must_use]
 pub fn is_arke_exe(name: &str) -> bool {
     let path = Path::new(name);
@@ -270,7 +271,14 @@ pub fn is_arke_exe(name: &str) -> bool {
     let stem = path
         .file_stem()
         .map_or_default(|s| s.to_string_lossy().to_ascii_lowercase());
-    exe && (stem == "arke" || (stem.starts_with("arke-") && stem != "arke-indexd"))
+    // `atheer-indexd` and `arke-indexd` are the search service, a program of their own.
+    let ours = ["atheer", "mova", "arke"].iter().any(|ours| {
+        stem == *ours
+            || (stem.starts_with(ours)
+                && stem[ours.len()..].starts_with('-')
+                && stem != format!("{ours}-indexd"))
+    });
+    exe && ours
 }
 
 /// The exe path inside `"<exe>"<suffix>`.
@@ -785,7 +793,7 @@ pub fn restore(reg: &dyn Registry, store: &dyn BackupStore) -> Result<Restored, 
         (b.entries, b.created_keys)
     } else {
         // No record of the originals: assume there were none.
-        let entries: Vec<BackupEntry> = specs(Path::new("mova.exe"), true, VerbMode::Command)
+        let entries: Vec<BackupEntry> = specs(Path::new("atheer.exe"), true, VerbMode::Command)
             .into_iter()
             .map(|s| BackupEntry {
                 key: s.key,
@@ -887,8 +895,8 @@ pub fn uses_com(reg: &dyn Registry) -> bool {
 }
 
 /// The same exe: the same path without case, or the same file through a link. Scoop registers
-/// `apps\arke\current\mova.exe` (a junction) but runs a manifest's uninstall script from the
-/// version folder (`apps\arke\0.8.0\mova.exe`), so "Remove Mova" didn't see the registration as
+/// `apps\arke\current\atheer.exe` (a junction) but runs a manifest's uninstall script from the
+/// version folder (`apps\arke\0.8.0\atheer.exe`), so "Remove Mova" didn't see the registration as
 /// its own and left folders pointing at the deleted exe.
 fn same_exe(a: &Path, b: &Path) -> bool {
     let text = |p: &Path| p.as_os_str().to_string_lossy().to_lowercase();
@@ -1233,7 +1241,7 @@ impl BackupStore for FileBackup {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Apps\Mova\mova.exe";
+    const EXE: &str = r"C:\Apps\Mova\atheer.exe";
     const OPEN_CMD: &str = r"Software\Classes\Folder\shell\open\command";
     const EXPLORE_CMD: &str = r"Software\Classes\Folder\shell\explore\command";
     const NEW_WINDOW_CMD: &str = r"Software\Classes\Folder\shell\opennewwindow\command";
@@ -1368,13 +1376,13 @@ mod tests {
     fn repairs_a_broken_com_registration_without_backing_it_up() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        apply(&reg, &backup, Path::new(r"D:\Gone\mova.exe")).unwrap();
+        apply(&reg, &backup, Path::new(r"D:\Gone\atheer.exe")).unwrap();
         reg.put_raw(
             COM_SERVER,
             "",
             RegValue {
                 kind: 2,
-                ..RegValue::sz(r"%LOCALAPPDATA%\Gone\mova.exe")
+                ..RegValue::sz(r"%LOCALAPPDATA%\Gone\atheer.exe")
             },
         );
         reg.put(COM_SERVER, "Leftover", "x");
@@ -1401,9 +1409,9 @@ mod tests {
     /// another copy that is still there, nor another program.
     #[test]
     fn finds_a_registration_left_for_an_exe_that_is_gone() {
-        let portable = Path::new(r"D:\Mova\mova.exe");
-        let gone = Path::new(r"C:\Users\me\Desktop\mova.exe");
-        let installed = Path::new(r"C:\Program Files\Mova\mova.exe");
+        let portable = Path::new(r"D:\Mova\atheer.exe");
+        let gone = Path::new(r"C:\Users\me\Desktop\atheer.exe");
+        let installed = Path::new(r"C:\Program Files\Mova\atheer.exe");
         let exists = |path: &Path| path != gone;
         let reg = MemoryRegistry::default();
         assert_eq!(
@@ -1451,7 +1459,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         assert!(!handled_by(&reg, exe()));
         // Another copy of Mova registered itself.
-        reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\mova.exe" "%1""#);
+        reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\atheer.exe" "%1""#);
         assert!(!handled_by(&reg, exe()));
         // Win+E alone is enough, and case doesn't matter.
         reg.put(WIN_E_CMD, "", &format!("\"{}\" --home", EXE.to_uppercase()));
@@ -1466,7 +1474,7 @@ mod tests {
         let base = tmp_dir.path().to_path_buf();
         let version = base.join("0.8.0");
         std::fs::create_dir_all(&version).unwrap();
-        std::fs::write(version.join("mova.exe"), b"x").unwrap();
+        std::fs::write(version.join("atheer.exe"), b"x").unwrap();
         let current = base.join("current");
         let linked = std::process::Command::new("cmd")
             .args(["/c", "mklink", "/J"])
@@ -1479,10 +1487,10 @@ mod tests {
         reg.put(
             OPEN_CMD,
             "",
-            &cmd(&current.join("mova.exe").display().to_string()),
+            &cmd(&current.join("atheer.exe").display().to_string()),
         );
-        let mine = handled_by(&reg, &version.join("mova.exe"));
-        let other = handled_by(&reg, &base.join("other").join("mova.exe"));
+        let mine = handled_by(&reg, &version.join("atheer.exe"));
+        let other = handled_by(&reg, &base.join("other").join("atheer.exe"));
         let _ = std::fs::remove_dir(&current);
         assert!(mine);
         assert!(!other);
@@ -1513,7 +1521,7 @@ mod tests {
         // Windows' own, flag and all.
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Mova\mova.exe" --new-window "%1""#)
+            Some(r#""C:\Apps\Mova\atheer.exe" --new-window "%1""#)
         );
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "DelegateExecute").as_deref(),
@@ -1531,7 +1539,7 @@ mod tests {
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Mova\mova.exe" --home"#)
+            Some(r#""C:\Apps\Mova\atheer.exe" --home"#)
         );
         assert_eq!(reg.text(WIN_E_CMD, "DelegateExecute").as_deref(), Some(""));
         for (key, _, _) in reg.snapshot() {
@@ -1567,7 +1575,7 @@ mod tests {
         apply_scoped(&reg, &backup, exe(), true).unwrap();
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Mova\mova.exe" --home"#)
+            Some(r#""C:\Apps\Mova\atheer.exe" --home"#)
         );
         let off = apply_scoped(&reg, &backup, exe(), false).unwrap();
         assert_eq!(off.written, 0);
@@ -1608,8 +1616,13 @@ mod tests {
     #[test]
     fn release_file_names_count_as_arke() {
         for name in [
+            "atheer.exe",
+            "Atheer.exe",
+            "atheer-0.1.1.exe",
+            "atheer-0.1.1-arm64.exe",
+            "atheer-0.2.0-nightly.20261112.exe",
+            // The names earlier builds wrote: their values are this program's too.
             "mova.exe",
-            "Mova.exe",
             "arke-0.1.1.exe",
             "arke-0.1.1-arm64.exe",
             "arke-0.2.0-nightly.20261112.exe",
@@ -1618,8 +1631,11 @@ mod tests {
         }
         for name in [
             "fm.exe",
+            "atheer-indexd.exe",
             "arke-indexd.exe",
             "arkeology.exe",
+            "atheerology.exe",
+            "atheer-0.1.1.txt",
             "arke-0.1.1.txt",
         ] {
             assert!(!is_arke_exe(name), "{name}");
@@ -1788,7 +1804,7 @@ mod tests {
         assert_eq!((applied.written, applied.repaired), (13, 0));
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Mova\mova.exe" --new-window "%1""#)
+            Some(r#""C:\Apps\Mova\atheer.exe" --new-window "%1""#)
         );
         restore(&reg, &backup).unwrap();
         assert_eq!(reg.snapshot(), before);
@@ -1799,7 +1815,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
-        let moved = Path::new(r"E:\Portable\mova.exe");
+        let moved = Path::new(r"E:\Portable\atheer.exe");
         let applied = apply(&reg, &backup, moved).unwrap();
         assert_eq!(
             applied,
@@ -1811,11 +1827,11 @@ mod tests {
         );
         assert_eq!(
             reg.text(EXPLORE_CMD, "").unwrap(),
-            cmd(r"E:\Portable\mova.exe")
+            cmd(r"E:\Portable\atheer.exe")
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""E:\Portable\mova.exe" --home"#)
+            Some(r#""E:\Portable\atheer.exe" --home"#)
         );
         // The repair did not turn Mova's old command into the "original".
         restore(&reg, &backup).unwrap();
@@ -1977,10 +1993,10 @@ mod tests {
             "- folder open: this Mova, DelegateExecute Mova's COM class"
         );
         assert_eq!(lines[4], "- COM class: this Mova");
-        reg.put(COM_SERVER, "", r#""D:\Old\mova.exe""#);
+        reg.put(COM_SERVER, "", r#""D:\Old\atheer.exe""#);
         assert_eq!(
             describe(&reg, exe())[4],
-            "- COM class: another exe (mova.exe)"
+            "- COM class: another exe (atheer.exe)"
         );
     }
 
@@ -2053,11 +2069,11 @@ mod tests {
         let cmd_pattern = Pattern::Command(r#" "%1""#.into());
         assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Mova.EXE"))));
         assert!(!cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x\other.exe"))));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\mova.exe" --home"#)));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\mova.exe %1")));
+        assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\atheer.exe" --home"#)));
+        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\atheer.exe %1")));
         assert_eq!(
-            registered_exe(r#""C:\a\mova.exe" --home"#),
-            Some(PathBuf::from(r"C:\a\mova.exe"))
+            registered_exe(r#""C:\a\atheer.exe" --home"#),
+            Some(PathBuf::from(r"C:\a\atheer.exe"))
         );
     }
 

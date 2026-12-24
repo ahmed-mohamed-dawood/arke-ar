@@ -1,7 +1,7 @@
 //! Taskbar jump list: favorite and recent folders that open in Mova, plus a "New window" task.
 //!
 //! Uses `ICustomDestinationList`; Windows stores the list in the Recent folder, no registry
-//! writes. Each entry is a shortcut to mova.exe with the folder as argument. Entries the user
+//! writes. Each entry is a shortcut to atheer.exe with the folder as argument. Entries the user
 //! removed from the list are never added back.
 
 use std::collections::HashSet;
@@ -129,7 +129,7 @@ pub struct Labels<'a> {
     pub recent: &'a str,
     /// The task that opens a new window.
     pub new_window: &'a str,
-    /// The arguments that task starts mova.exe with.
+    /// The arguments that task starts atheer.exe with.
     pub new_window_args: &'a str,
 }
 

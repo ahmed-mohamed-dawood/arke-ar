@@ -258,7 +258,7 @@ used. Feedback in [issues](https://github.com/ahmed-mohamed-dawood/arke-ar/issue
   the folder opens. Windows' own folders, which File Explorer can't open either, say so instead.
 - Archives open as folders, with their own place in the path bar, tabs, history and favorites. A
   double click goes in unless another program is the default for the type; "Open as a folder" in the
-  menu always does. `mova.exe pack.zip`, a path through an archive, and an archive another program
+  menu always does. `atheer.exe pack.zip`, a path through an archive, and an archive another program
   opens as a folder (with "Open folders in Mova" on) lead into it too. A zip shows compressed size
   and ratio as columns, and what needs a password has a lock. Properties shows what the archive
   says of an item, and "Extract" in the toolbar and the background menu extracts all of it.

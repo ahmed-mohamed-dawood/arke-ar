@@ -492,8 +492,8 @@ settings.last_tab_home:
   en: Open Home
   ar: "فتح الصفحة الرئيسية"
 settings.portable:
-  en: "Portable mode: everything stays in the data folder next to mova.exe, so the options that would write to Windows (Start menu, startup, folder handling, the search service) are off."
-  ar: "الوضع المحمول: يبقى كل شيء في مجلد البيانات بجانب mova.exe، لذا تُوقف الخيارات التي تكتب في Windows (قائمة ابدأ، بدء التشغيل، معالجة المجلدات، خدمة البحث)."
+  en: "Portable mode: everything stays in the data folder next to atheer.exe, so the options that would write to Windows (Start menu, startup, folder handling, the search service) are off."
+  ar: "الوضع المحمول: يبقى كل شيء في مجلد البيانات بجانب atheer.exe، لذا تُوقف الخيارات التي تكتب في Windows (قائمة ابدأ، بدء التشغيل، معالجة المجلدات، خدمة البحث)."
 settings.sidebar_peek:
   en: Open the collapsed sidebar when the pointer rests at the window's left edge
   ar: "فتح الشريط الجانبي المطوي عندما يستقر المؤشر على الحافة اليسرى للنافذة"
