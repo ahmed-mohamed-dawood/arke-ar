@@ -253,10 +253,10 @@ net.user_optional:
   sk: Používateľské meno (ak ho nevyplníte, použije sa účet Windows)
   cs: Uživatelské jméno (nechte prázdné pro použití účtu Windows)
 net.user_hint:
-  en: 'name, or DOMAIN\name'
+  en: "'name, or DOMAIN\\name'"
   ar: "الاسم، أو DOMAIN\\name"
-  zh-TW: '名稱，或 網域\名稱'
-  zh-CN: '用户名，或 域\用户名'
+  zh-TW: "'名稱，或 網域\\名稱'"
+  zh-CN: "'用户名，或 域\\用户名'"
   de: "Name oder DOMÄNE\\Name"
   es: "nombre o DOMINIO\\nombre"
   pt-BR: "nome ou DOMÍNIO\\nome"
@@ -264,7 +264,7 @@ net.user_hint:
   ru: "имя или ДОМЕН\\имя"
   fr: "nom, ou DOMAINE\\nom"
   ko: "이름 또는 DOMAIN\\이름"
-  th: 'ชื่อ หรือ DOMAIN\ชื่อ'
+  th: "'ชื่อ หรือ DOMAIN\\ชื่อ'"
   vi: "tên, hoặc DOMAIN\\tên"
   it: "nome oppure DOMINIO\\nome"
   pl: "nazwa lub DOMENA\\nazwa"
@@ -310,10 +310,10 @@ net.remember:
   sk: Zapamätať moje poverenia (uchováva ich Windows)
   cs: Zapamatovat si moje přihlašovací údaje (uchovává je Windows)
 net.need_folder:
-  en: 'Enter a shared folder, like \\server\share'
+  en: "'Enter a shared folder, like \\\\server\\share'"
   ar: "أدخل مجلدًا مشتركًا، مثل \\\\server\\share"
   zh-TW: "請輸入共用資料夾，例如 \\\\server\\share"
-  zh-CN: '请输入共享文件夹，例如 \\server\share'
+  zh-CN: "'请输入共享文件夹，例如 \\\\server\\share'"
   de: "Geben Sie einen freigegebenen Ordner an, z. B. \\\\Server\\Freigabe"
   es: "Escriba una carpeta compartida, como \\\\servidor\\recurso"
   pt-BR: "Informe uma pasta compartilhada, como \\\\servidor\\pasta"
@@ -321,7 +321,7 @@ net.need_folder:
   ru: "Введите общую папку, например \\\\server\\share"
   fr: "Saisissez un dossier partagé, comme \\\\serveur\\partage"
   ko: "\\\\server\\share와 같은 공유 폴더를 입력하세요"
-  th: 'ป้อนโฟลเดอร์ที่แชร์ เช่น \\server\share'
+  th: "'ป้อนโฟลเดอร์ที่แชร์ เช่น \\\\server\\share'"
   vi: "Nhập một thư mục chia sẻ, chẳng hạn \\\\server\\share"
   it: "Immetti una cartella condivisa, ad esempio \\\\server\\share"
   pl: "Wpisz folder udostępniony, np. \\\\serwer\\udział"

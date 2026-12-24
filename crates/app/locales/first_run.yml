@@ -710,7 +710,7 @@ update.setup_stopped:
   cs: "Instalační program se zastavil před dokončením."
 update.stays:
   en: "%{why} You still have %{version}."
-  ar: %{why} لسه عندك %{version}.
+  ar: "%{why} لسه عندك %{version}."
   zh-TW: "%{why}現在仍是 %{version}。"
   zh-CN: "%{why}现在仍是 %{version}。"
   de: "%{why} Sie haben weiterhin %{version}."

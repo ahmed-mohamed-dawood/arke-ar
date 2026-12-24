@@ -3306,7 +3306,7 @@ cmd.toggle_takeover:
   cs: Zapnout nebo vypnout „Otevírat složky v Atheer“
 takeover.now:
   en: "Open folders in Atheer: %{state}"
-  ar: افتح المجلدات في Atheer: %{state}
+  ar: "افتح المجلدات في Atheer: %{state}"
   zh-TW: "用 Atheer 開啟資料夾：%{state}"
   zh-CN: "用 Atheer 打开文件夹：%{state}"
   de: "Ordner in Atheer öffnen: %{state}"
@@ -3382,7 +3382,7 @@ cmd.show_shelf:
   cs: Zobrazit odkládací polici
 cmd.shelf_copy_here:
   en: "Shelf: copy items here"
-  ar: الرف: انسخ العناصر هنا
+  ar: "الرف: انسخ العناصر هنا"
   zh-TW: "暫存架：複製項目到這裡"
   zh-CN: "暂存架：将项目复制到此处"
   de: "Ablage: Elemente hierher kopieren"
@@ -3401,7 +3401,7 @@ cmd.shelf_copy_here:
   cs: "Odkládací police: kopírovat položky sem"
 cmd.shelf_move_here:
   en: "Shelf: move items here"
-  ar: الرف: انقل العناصر هنا
+  ar: "الرف: انقل العناصر هنا"
   zh-TW: "暫存架：移動項目到這裡"
   zh-CN: "暂存架：将项目移动到此处"
   de: "Ablage: Elemente hierher verschieben"

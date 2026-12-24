@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Arabic names written the other way (#46): one letter for the hamza forms, no tashkeel, no
 //! tatweel, one yaa. `احمد` finds `أحمد`, `مدرسه` finds `مدرسة`, `مسؤليه` finds `مسؤولية`.
 //!

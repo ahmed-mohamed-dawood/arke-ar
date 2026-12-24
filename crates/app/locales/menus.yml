@@ -807,7 +807,7 @@ owncmd.types:
   cs: Typy souborů
 owncmd.types_hint:
   en: "All types, or for example: jpg, png"
-  ar: كل الأنواع، أو مثلًا: jpg, png
+  ar: "كل الأنواع، أو مثلًا: jpg, png"
   zh-TW: "所有類型，或例如：jpg, png"
   zh-CN: "所有类型，或例如：jpg, png"
   de: "Alle Typen oder zum Beispiel: jpg, png"
@@ -921,7 +921,7 @@ owncmd.nowhere:
   cs: Vyberte alespoň jedno místo, kde se má příkaz zobrazit.
 owncmd.unknown:
   en: "{%{name}} isn't a placeholder. For a brace itself, write it twice."
-  ar: {%{name}} مش اسم بديل. لو عايز قوس نفسه، اكتبه مرتين.
+  ar: "{%{name}} مش اسم بديل. لو عايز قوس نفسه، اكتبه مرتين."
   zh-TW: "沒有 {%{name}} 這個代號。要輸入大括號本身，請連打兩個。"
   zh-CN: "没有 {%{name}} 这个占位符。要输入大括号本身，请连写两个。"
   de: "{%{name}} ist kein Platzhalter. Für eine geschweifte Klammer selbst schreiben Sie sie doppelt."
@@ -959,7 +959,7 @@ owncmd.braces:
   cs: Složená závorka nemá protějšek. Samotnou složenou závorku zapište dvakrát.
 owncmd.failed:
   en: "Couldn't run “%{name}”: %{error}"
-  ar: تعذّر تشغيل «%{name}»: %{error}
+  ar: "تعذّر تشغيل «%{name}»: %{error}"
   zh-TW: "無法執行「%{name}」：%{error}"
   zh-CN: "无法运行“%{name}”：%{error}"
   de: "„%{name}“ konnte nicht ausgeführt werden: %{error}"
@@ -4093,7 +4093,7 @@ access.choose_other:
   cs: V
 access.tags:
   en: "-"
-  ar: -
+  ar: "-"
   zh-TW: "J"
   zh-CN: "J"
   de: "-"
