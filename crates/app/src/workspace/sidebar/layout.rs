@@ -641,10 +641,10 @@ impl Sidebar {
         ))
         // The same scrollbar as the tab list's (#427), in the gutter beside the rows, clear of the
         // tiles' frames when it widens, and only while the places don't fit.
-        .child(arke_ui::direction::inset_end(
-            crate::scrollbar::scrollbar(self.places_scroll.clone(), Rc::clone(&self.places_bar)),
-            px(2.) - theme::s_8(),
-        ));
+        .child(
+            crate::scrollbar::scrollbar(self.places_scroll.clone(), Rc::clone(&self.places_bar))
+                .right(px(2.) - theme::s_8()),
+        );
         let keys_here = self.keys.focused.get();
         let sidebar = div().id("sidebar");
         // Where nothing under the pointer takes a drop in the sidebar, the drop policy says so.
@@ -761,13 +761,13 @@ impl Sidebar {
                 // The file list's scrollbar (#323), only while the tabs don't fit. It sits in the
                 // gutter between the tabs and the sidebar's edge, so it doesn't cover their close
                 // buttons.
-                .child(arke_ui::direction::inset_end(
+                .child(
                     crate::scrollbar::scrollbar(
                         self.tabs_scroll.clone(),
                         Rc::clone(&self.tabs_bar),
-                    ),
-                    px(2.) - theme::s_8(),
-                )),
+                    )
+                    .right(px(2.) - theme::s_8()),
+                ),
             )
         };
         // Dropping in the empty space below the last tab moves it to the end. With sections below
@@ -830,13 +830,13 @@ impl Sidebar {
                 crate::explorer::ScrollAxis::Vertical,
                 cx,
             ))
-            .child(arke_ui::direction::inset_end(
+            .child(
                 crate::scrollbar::scrollbar(
                     self.places_below_scroll.clone(),
                     Rc::clone(&self.places_below_bar),
-                ),
-                px(2.) - theme::s_8(),
-            )),
+                )
+                .right(px(2.) - theme::s_8()),
+            ),
         );
         sidebar
             .child(div().debug_selector(|| "sidebar-space".to_owned()).flex_1())
