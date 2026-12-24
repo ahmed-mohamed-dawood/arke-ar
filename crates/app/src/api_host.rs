@@ -159,7 +159,7 @@ fn api_cli_reply(json: &str) -> Vec<u8> {
 fn api_unavailable() -> Vec<u8> {
     api::error_reply(&api::ApiError::new(
         api::ErrorCode::Unavailable,
-        "Arke did not answer in time",
+        "Atheer did not answer in time",
     ))
 }
 

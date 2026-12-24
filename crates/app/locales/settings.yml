@@ -653,7 +653,7 @@ material.solid:
   cs: Plný
 accent.arke:
   en: Atheer orange
-  ar: "برتقالي Atheer"
+  ar: "برتقالي أثير"
   zh-TW: Atheer 橘
   zh-CN: Atheer 橙
   de: Atheer-Orange
@@ -862,7 +862,7 @@ settings.font:
   cs: Písmo
 settings.font_sample:
   en: "Atheer File Explorer Aa 123"
-  ar: "Atheer File Explorer Aa 123"
+  ar: "أثير File Explorer Aa 123"
   zh-TW: "Atheer 檔案總管 Aa 123"
   zh-CN: "Atheer 文件管理器 Aa 123"
   de: Atheer Datei-Explorer Aa 123
@@ -1147,7 +1147,7 @@ settings.background_preview:
   cs: "Náhled vlevo: seznam souborů nad obrázkem při této neprůhlednosti"
 settings.background_hint:
   en: "You can also right-click an image › Set as Atheer background"
-  ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية Atheer"
+  ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية أثير"
   zh-TW: "也可以在圖片上按右鍵 →「設為 Atheer 背景」"
   zh-CN: "也可以右键单击图片 →“设为 Atheer 背景”"
   de: Sie können auch ein Bild mit der rechten Maustaste anklicken › Als Atheer-Hintergrund festlegen
@@ -2458,7 +2458,7 @@ report.saved:
   cs: "Uloženo: %{path}"
 report.file_stem:
   en: Atheer problem report
-  ar: "تقرير مشكلة Atheer"
+  ar: "تقرير مشكلة أثير"
   zh-TW: Atheer 問題回報
   zh-CN: Atheer 问题反馈
   de: Atheer-Problembericht
@@ -2515,7 +2515,7 @@ report.settings:
   cs: Nastavení
 report.shell:
   en: "Open folders in Atheer and Win+E"
-  ar: "فتح المجلدات في Atheer وWin+E"
+  ar: "فتح المجلدات في أثير وWin+E"
   zh-TW: "用 Atheer 開啟資料夾與 Win+E"
   zh-CN: "用 Atheer 打开文件夹与 Win+E"
   de: Ordner in Atheer öffnen und Win+E
@@ -2819,7 +2819,7 @@ backup.import_title:
   cs: Import
 backup.import_desc:
   en: "Browse for a .json file or paste its path and press Enter. You can also right-click the file › Import as Atheer settings"
-  ar: "استعرض ملف .json أو ألصق مساره واضغط Enter. يمكنك أيضًا الضغط بالزر الأيمن على الملف › استيراد كإعدادات Atheer"
+  ar: "استعرض ملف .json أو ألصق مساره واضغط Enter. يمكنك أيضًا الضغط بالزر الأيمن على الملف › استيراد كإعدادات أثير"
   zh-TW: "瀏覽選擇 .json 檔，或貼上路徑後按 Enter；也可以在檔案上按右鍵 →「匯入 Atheer 設定」"
   zh-CN: "浏览选择 .json 文件，或粘贴路径后按 Enter；也可以右键单击该文件 →“导入 Atheer 设置”"
   de: Wählen Sie eine .json-Datei aus oder fügen Sie ihren Pfad ein und drücken Sie die Eingabetaste. Sie können auch mit der rechten Maustaste auf die Datei klicken › Als Atheer-Einstellungen importieren
@@ -2838,7 +2838,7 @@ backup.import_desc:
   cs: Vyhledejte soubor .json nebo vložte jeho cestu a stiskněte Enter. Můžete také kliknout na soubor pravým tlačítkem › Importovat jako nastavení Atheer
 backup.pick_title:
   en: Choose an Atheer settings file
-  ar: "اختيار ملف إعدادات Atheer"
+  ar: "اختيار ملف إعدادات أثير"
   zh-TW: 選擇 Atheer 設定檔
   zh-CN: 选择 Atheer 设置文件
   de: Atheer-Einstellungsdatei auswählen
@@ -2857,7 +2857,7 @@ backup.pick_title:
   cs: Vyberte soubor nastavení Atheer
 backup.filter:
   en: Atheer settings (JSON)
-  ar: "إعدادات Atheer (JSON)"
+  ar: "إعدادات أثير (JSON)"
   zh-TW: Atheer 設定（JSON）
   zh-CN: Atheer 设置（JSON）
   de: Atheer-Einstellungen (JSON)
@@ -2895,7 +2895,7 @@ backup.import_placeholder:
   cs: Cesta k souboru .json
 backup.file_stem:
   en: Atheer settings
-  ar: "إعدادات Atheer"
+  ar: "إعدادات أثير"
   zh-TW: Atheer 設定
   zh-CN: Atheer 设置
   de: Atheer-Einstellungen
@@ -2914,7 +2914,7 @@ backup.file_stem:
   cs: Nastavení Atheer
 backup.file_stem_dated:
   en: Atheer settings %{date}
-  ar: "إعدادات Atheer %{date}"
+  ar: "إعدادات أثير %{date}"
   zh-TW: Atheer 設定 %{date}
   zh-CN: Atheer 设置 %{date}
   de: Atheer-Einstellungen %{date}
@@ -2952,7 +2952,7 @@ backup.exported:
   cs: "Exportováno: %{path}"
 backup.reveal:
   en: Show in Atheer
-  ar: "إظهار في Atheer"
+  ar: "إظهار في أثير"
   zh-TW: 在 Atheer 裡顯示
   zh-CN: 在 Atheer 中显示
   de: In Atheer anzeigen
@@ -3123,7 +3123,7 @@ backup.not_json:
   cs: toto není soubor JSON
 backup.not_arke:
   en: this isn't an Atheer settings backup
-  ar: "هذه ليست نسخة احتياطية لإعدادات Atheer"
+  ar: "هذه ليست نسخة احتياطية لإعدادات أثير"
   zh-TW: 這不是 Atheer 的設定備份
   zh-CN: 这不是 Atheer 的设置备份
   de: Dies ist keine Atheer-Einstellungssicherung
@@ -3235,6 +3235,10 @@ settings.ui_scale:
   uk: Масштаб інтерфейсу
   sk: Mierka rozhrania
   cs: Měřítko rozhraní
+# The program's own name, wherever a text shows it: the window's title, a tab with no path.
+app.name:
+  en: Atheer
+  ar: "أثير"
 settings.file_icons:
   en: File icons
   ar: أيقونات الملفات
@@ -3273,6 +3277,9 @@ settings.file_icons_desc:
   uk: Файли, папки та диски
   sk: Súbory, priečinky a jednotky
   cs: Soubory, složky a disky
+settings.file_icons_atheer:
+  en: Atheer
+  ar: "أثير"
 settings.file_icons_system:
   en: Windows
   ar: Windows
@@ -3978,7 +3985,7 @@ settings.start:
   cs: Nová okna se otevírají v
 settings.keep_running_alone:
   en: "Not while Atheer runs as administrator or as another account: it then quits with its last window"
-  ar: "لا عندما يعمل Atheer كمسؤول أو كحساب آخر: عندها يُنهي مع آخر نافذة"
+  ar: "لا عندما يعمل أثير كمسؤول أو كحساب آخر: عندها يُنهي مع آخر نافذة"
   zh-TW: "以系統管理員或其他帳號執行時不適用：關掉最後一個視窗就會結束"
   zh-CN: "以管理员或其他账户运行时不适用：关闭最后一个窗口就会退出"
   de: "Nicht, solange Atheer als Administrator oder unter einem anderen Konto läuft: Es beendet sich dann mit dem letzten Fenster"
@@ -5099,7 +5106,7 @@ settings.autostart_linux:
   cs: Spustit po přihlášení
 settings.start_menu_linux:
   en: "Show Atheer in the application menu"
-  ar: "إظهار Atheer في قائمة التطبيقات"
+  ar: "إظهار أثير في قائمة التطبيقات"
   zh-TW: "在應用程式選單顯示 Atheer"
   zh-CN: "在应用程序菜单中显示 Atheer"
   de: Atheer im Anwendungsmenü anzeigen
@@ -5234,7 +5241,7 @@ settings.keep_running:
   cs: Ponechat spuštěné po zavření oken
 settings.keep_running_takeover:
   en: "Turning this off also stops opening folders in Atheer"
-  ar: "إيقاف هذا يوقف أيضًا فتح المجلدات في Atheer"
+  ar: "إيقاف هذا يوقف أيضًا فتح المجلدات في أثير"
   zh-TW: "關閉後，也會停止用 Atheer 開啟資料夾"
   zh-CN: "关闭后，也会停止用 Atheer 打开文件夹"
   de: "Ohne diese Option werden Ordner auch nicht mehr in Atheer geöffnet"
@@ -5291,7 +5298,7 @@ settings.also_keeps_running:
   cs: Zapne také „Ponechat spuštěné po zavření oken“
 settings.takeover:
   en: "Open folders in Atheer"
-  ar: "فتح المجلدات في Atheer"
+  ar: "فتح المجلدات في أثير"
   zh-TW: "用 Atheer 開啟資料夾"
   zh-CN: "用 Atheer 打开文件夹"
   de: Ordner in Atheer öffnen
@@ -5310,7 +5317,7 @@ settings.takeover:
   cs: Otevírat složky v Atheer
 settings.takeover_desc:
   en: "Folders other apps open, \"Show in folder\" included, open in Atheer; turn it off to undo it"
-  ar: "المجلدات التي تفتحها التطبيقات الأخرى، بما فيها «إظهار في المجلد»، تُفتح في Atheer؛ أوقفه للتراجع"
+  ar: "المجلدات التي تفتحها التطبيقات الأخرى، بما فيها «إظهار في المجلد»، تُفتح في أثير؛ أوقفه للتراجع"
   zh-TW: "其他程式開的資料夾（含「在資料夾中顯示」）也用 Atheer；關閉即還原"
   zh-CN: "其他程序打开的文件夹（含“在文件夹中显示”）也用 Atheer；关闭即还原"
   de: "Ordner aus anderen Apps, auch „Im Ordner anzeigen“, öffnen in Atheer; zum Rückgängigmachen ausschalten"
@@ -5367,7 +5374,7 @@ settings.takeover_admin_fix:
   cs: Opravit
 settings.takeover_icon:
   en: "On this PC the taskbar's File Explorer icon still opens File Explorer; unpin it and pin Atheer instead"
-  ar: "على هذا الكمبيوتر، أيقونة مستكشف الملفات في شريط المهام لا تزال تفتح مستكشف الملفات؛ ألغِ تثبيتها وثبّت Atheer بدلًا منها"
+  ar: "على هذا الكمبيوتر، أيقونة مستكشف الملفات في شريط المهام لا تزال تفتح مستكشف الملفات؛ ألغِ تثبيتها وثبّت أثير بدلًا منها"
   zh-TW: "這台電腦工作列上的檔案總管圖示仍會開啟檔案總管；可取消釘選它，改把 Atheer 釘選到工作列"
   zh-CN: "这台电脑任务栏上的文件资源管理器图标仍会打开文件资源管理器；可取消固定它，改把 Atheer 固定到任务栏"
   de: "Auf diesem PC öffnet das Datei-Explorer-Symbol der Taskleiste weiterhin den Datei-Explorer; lösen Sie es und heften Sie stattdessen Atheer an"
@@ -5424,7 +5431,7 @@ settings.single_window_desc:
   cs: Složky otevřené z jiných míst se otevřou jako karty, ne jako nová okna
 settings.win_e:
   en: "Win+E and the File Explorer icon open Atheer too"
-  ar: "Win+E وأيقونة مستكشف الملفات يفتحان Atheer أيضًا"
+  ar: "Win+E وأيقونة مستكشف الملفات يفتحان أثير أيضًا"
   zh-TW: "Win+E 和檔案總管圖示也開 Atheer"
   zh-CN: "Win+E 和文件资源管理器图标也打开 Atheer"
   de: Win+E und das Datei-Explorer-Symbol öffnen ebenfalls Atheer
@@ -6004,7 +6011,7 @@ settings.version_line:
   cs: Verze %{version}
 settings.about_legal:
   en: "Free software that you can pass on under the AGPL-3.0, with no warranty."
-  ar: "Atheer برنامج حر تحت ترخيص AGPL-3.0 ويأتي دون أي ضمان."
+  ar: "أثير برنامج حر تحت ترخيص AGPL-3.0 ويأتي دون أي ضمان."
   zh-TW: "自由軟體，可依 AGPL-3.0 再散布，不提供任何擔保。"
   zh-CN: "自由软件，可依照 AGPL-3.0 再分发，不提供任何担保。"
   de: Freie Software, die Sie unter der AGPL-3.0 weitergeben dürfen, ohne Gewährleistung.
@@ -6061,7 +6068,7 @@ settings.licenses:
   cs: Licence
 settings.star_on_github:
   en: "Star Atheer on GitHub"
-  ar: "ضع نجمة لـAtheer على GitHub"
+  ar: "ضع نجمة لأثير على GitHub"
   zh-TW: "到 GitHub 幫 Atheer 點星"
   zh-CN: "到 GitHub 给 Atheer 点星"
   de: Atheer auf GitHub einen Stern geben
@@ -6099,7 +6106,7 @@ settings.settings_file:
   cs: Soubor nastavení
 settings.version:
   en: "Atheer %{version}"
-  ar: "Atheer %{version}"
+  ar: "أثير %{version}"
   zh-TW: "Atheer %{version}"
   zh-CN: "Atheer %{version}"
   de: Atheer %{version}
@@ -6156,7 +6163,7 @@ settings.service:
   cs: Živé aktualizace (služba na pozadí)
 settings.service_desc:
   en: "Changes made while Atheer is closed are caught up too; needs administrator approval"
-  ar: "يُلتقط أيضًا ما يتغيّر أثناء إغلاق Atheer؛ يحتاج موافقة المسؤول"
+  ar: "يُلتقط أيضًا ما يتغيّر أثناء إغلاق أثير؛ يحتاج موافقة المسؤول"
   zh-TW: "Atheer 關閉時的變更也會補上；需系統管理員同意"
   zh-CN: "Atheer 关闭时的更改也会补上；需要管理员批准"
   de: "Auch Änderungen bei geschlossenem Atheer werden nachgeholt; erfordert Administratorgenehmigung"
@@ -6175,7 +6182,7 @@ settings.service_desc:
   cs: Zachytí i změny provedené při zavřeném Atheer; vyžaduje schválení správce
 settings.service_outdated:
   en: "Installed with another version of Atheer, so it misses this version's improvements. Update it to match; needs administrator approval."
-  ar: "مثبّتة مع إصدار آخر من Atheer، لذا تفوتها تحسينات هذا الإصدار. حدّثها لتطابقه؛ يحتاج موافقة المسؤول."
+  ar: "مثبّتة مع إصدار آخر من أثير، لذا تفوتها تحسينات هذا الإصدار. حدّثها لتطابقه؛ يحتاج موافقة المسؤول."
   zh-TW: "是用另一個版本的 Atheer 安裝的，沒有這個版本的改進。請更新成相同版本；需要系統管理員同意。"
   zh-CN: "是用另一个版本的 Atheer 安装的，没有这个版本的改进。请更新成相同版本；需要管理员批准。"
   de: Mit einer anderen Atheer-Version installiert und deshalb ohne die Verbesserungen dieser Version. Aktualisieren Sie ihn; erfordert Administratorgenehmigung.
@@ -7127,7 +7134,7 @@ settings.copy_path_slash:
 # ─── Start menu (Settings > Startup, first-run card)
 settings.start_menu:
   en: "Show Atheer in the Start menu"
-  ar: "إظهار Atheer في قائمة ابدأ"
+  ar: "إظهار أثير في قائمة ابدأ"
   zh-TW: "在開始功能表顯示 Atheer"
   zh-CN: "在开始菜单中显示 Atheer"
   de: Atheer im Startmenü anzeigen
@@ -7147,7 +7154,7 @@ settings.start_menu:
 # ─── Uninstall (Settings > About, arke --uninstall)
 uninstall.title:
   en: "Remove Atheer from this PC"
-  ar: "إزالة Atheer من هذا الكمبيوتر"
+  ar: "إزالة أثير من هذا الكمبيوتر"
   zh-TW: "從這台電腦移除 Atheer"
   zh-CN: "从这台电脑卸载 Atheer"
   de: Atheer von diesem PC entfernen
@@ -7204,7 +7211,7 @@ uninstall.button:
   cs: Odebrat…
 uninstall.confirm_title:
   en: "Remove Atheer from this PC?"
-  ar: "إزالة Atheer من هذا الكمبيوتر؟"
+  ar: "إزالة أثير من هذا الكمبيوتر؟"
   zh-TW: "要從這台電腦移除 Atheer 嗎？"
   zh-CN: "要从这台电脑卸载 Atheer 吗？"
   de: Atheer von diesem PC entfernen?
@@ -7299,7 +7306,7 @@ uninstall.uac_note:
   cs: Windows požádá o schválení správce k odebrání vyhledávací služby.
 uninstall.closes_note:
   en: "Atheer closes now, finishes in the background and then shows what was removed."
-  ar: "يُغلق Atheer الآن، ويكمل في الخلفية ثم يعرض ما أُزيل."
+  ar: "يُغلق أثير الآن، ويكمل في الخلفية ثم يعرض ما أُزيل."
   zh-TW: "Atheer 會先關閉，在背景完成後顯示移除了哪些項目。"
   zh-CN: "Atheer 会先关闭，在后台完成后显示删除了哪些内容。"
   de: Atheer wird jetzt geschlossen, beendet den Vorgang im Hintergrund und zeigt dann an, was entfernt wurde.
@@ -7318,7 +7325,7 @@ uninstall.closes_note:
   cs: Atheer se nyní zavře, dokončí odebrání na pozadí a poté zobrazí, co bylo odebráno.
 uninstall.ok:
   en: "Remove Atheer"
-  ar: "إزالة Atheer"
+  ar: "إزالة أثير"
   zh-TW: "移除 Atheer"
   zh-CN: "卸载 Atheer"
   de: Atheer entfernen
@@ -7356,7 +7363,7 @@ uninstall.start_failed:
   cs: "Odebírání se nepodařilo spustit: %{error}"
 uninstall.step_quit:
   en: "Close Atheer"
-  ar: "إغلاق Atheer"
+  ar: "إغلاق أثير"
   zh-TW: "關閉 Atheer"
   zh-CN: "关闭 Atheer"
   de: Atheer schließen
@@ -7394,7 +7401,7 @@ uninstall.step_service:
   cs: Vyhledávací služba
 uninstall.step_takeover:
   en: "\"Open folders in Atheer\" (folders open in File Explorer again)"
-  ar: "«فتح المجلدات في Atheer» (تعود المجلدات للفتح في مستكشف الملفات)"
+  ar: "«فتح المجلدات في أثير» (تعود المجلدات للفتح في مستكشف الملفات)"
   zh-TW: "「在 Atheer 開啟資料夾」（資料夾改回由檔案總管開啟）"
   zh-CN: "“在 Atheer 中打开文件夹”（文件夹改回由文件资源管理器打开）"
   de: "„Ordner in Atheer öffnen“ (Ordner öffnen sich wieder im Datei-Explorer)"
@@ -7432,7 +7439,7 @@ uninstall.step_start_menu:
   cs: Zástupce v nabídce Start
 uninstall.step_startup:
   en: "The shortcut that starts Atheer when you sign in"
-  ar: "الاختصار الذي يشغّل Atheer عند تسجيل الدخول"
+  ar: "الاختصار الذي يشغّل أثير عند تسجيل الدخول"
   zh-TW: "登入時啟動 Atheer 的捷徑"
   zh-CN: "登录时启动 Atheer 的快捷方式"
   de: Die Verknüpfung, die Atheer bei der Anmeldung startet
@@ -7622,7 +7629,7 @@ uninstall.step_keep_exe:
   cs: "Program zůstane, protože ho nainstaloval %{manager}: odeberte ho příkazem %{command}"
 uninstall.step_leave_to_setup:
   en: "The program files, Start menu shortcut and entry in Settings › Apps go with Atheer's uninstaller"
-  ar: "ملفات البرنامج واختصار قائمة ابدأ والإدخال في الإعدادات › التطبيقات تُزال مع مزيل تثبيت Atheer"
+  ar: "ملفات البرنامج واختصار قائمة ابدأ والإدخال في الإعدادات › التطبيقات تُزال مع مزيل تثبيت أثير"
   zh-TW: "程式檔案、開始功能表捷徑和「設定 › 應用程式」裡的項目，由 Atheer 的解除安裝程式移除"
   zh-CN: "程序文件、开始菜单快捷方式和“设置 › 应用”中的条目，由 Atheer 的卸载程序移除"
   de: Die Programmdateien, die Startmenü-Verknüpfung und der Eintrag unter Einstellungen › Apps werden vom Deinstallationsprogramm von Atheer entfernt
@@ -7641,7 +7648,7 @@ uninstall.step_leave_to_setup:
   cs: Soubory programu, zástupce v nabídce Start a položku v Nastavení › Aplikace odebere odinstalační program Atheer
 uninstall.step_keep_shared:
   en: "Another Atheer stays at %{path}, so the search service, settings, saved passwords and index are kept for it"
-  ar: "يوجد Atheer آخر في %{path}، لذا تُحفظ خدمة البحث والإعدادات وكلمات المرور والفهرس له"
+  ar: "يوجد أثير آخر في %{path}، لذا تُحفظ خدمة البحث والإعدادات وكلمات المرور والفهرس له"
   zh-TW: "另一份 Atheer 還在（%{path}），所以搜尋服務、設定、儲存的密碼和索引都留給它"
   zh-CN: "另一份 Atheer 还在（%{path}），所以搜索服务、设置、保存的密码和索引都留给它"
   de: Ein anderes Atheer bleibt unter %{path}, daher werden Suchdienst, Einstellungen, gespeicherte Kennwörter und Index dafür beibehalten
@@ -7660,7 +7667,7 @@ uninstall.step_keep_shared:
   cs: Jiné Atheer zůstává v %{path}, proto se pro něj ponechá vyhledávací služba, nastavení, uložená hesla a index
 uninstall.other_running:
   en: "the Atheer running now is another copy (%{path}), left open"
-  ar: "الـAtheer العامل الآن نسخة أخرى (%{path})، تُركت مفتوحة"
+  ar: "الأثير العامل الآن نسخة أخرى (%{path})، تُركت مفتوحة"
   zh-TW: "正在執行的是另一份 Atheer（%{path}），保持開著"
   zh-CN: "正在运行的是另一份 Atheer（%{path}），保持打开"
   de: Das jetzt laufende Atheer ist eine andere Kopie (%{path}) und bleibt geöffnet
@@ -7736,7 +7743,7 @@ uninstall.passwords_removed_other:
   cs: "odebráno: %{count}"
 uninstall.exe_later:
   en: "deleted as soon as Atheer has closed"
-  ar: "يُحذف بمجرد إغلاق Atheer"
+  ar: "يُحذف بمجرد إغلاق أثير"
   zh-TW: "Atheer 關閉後就會刪除"
   zh-CN: "Atheer 关闭后即删除"
   de: wird gelöscht, sobald Atheer geschlossen ist
@@ -7755,7 +7762,7 @@ uninstall.exe_later:
   cs: bude odstraněn ihned po zavření Atheer
 uninstall.still_running:
   en: "Atheer is still running; close it and try again"
-  ar: "Atheer لا يزال يعمل؛ أغلقه وحاول مرة أخرى"
+  ar: "أثير لا يزال يعمل؛ أغلقه وحاول مرة أخرى"
   zh-TW: "Atheer 還在執行，請關閉後再試一次"
   zh-CN: "Atheer 仍在运行，请关闭后再试一次"
   de: Atheer läuft noch; schließen Sie es und versuchen Sie es erneut
@@ -7812,7 +7819,7 @@ uninstall.settings_unreadable:
   cs: soubor nastavení se nepodařilo přečíst, proto zůstalo nastavení beze změny
 uninstall.refused:
   en: "not deleted, %{path} is not Atheer's own folder"
-  ar: "لم يُحذف، %{path} ليس مجلد Atheer الخاص"
+  ar: "لم يُحذف، %{path} ليس مجلد أثير الخاص"
   zh-TW: "沒有刪除，%{path} 不是 Atheer 自己的資料夾"
   zh-CN: "未删除，%{path} 不是 Atheer 自己的文件夹"
   de: nicht gelöscht, %{path} ist nicht der eigene Ordner von Atheer
@@ -7831,7 +7838,7 @@ uninstall.refused:
   cs: neodstraněno, %{path} není vlastní složka Atheer
 uninstall.summary_ok:
   en: "Atheer was removed from this PC."
-  ar: "أُزيل Atheer من هذا الكمبيوتر."
+  ar: "أُزيل أثير من هذا الكمبيوتر."
   zh-TW: "已從這台電腦移除 Atheer。"
   zh-CN: "已从这台电脑卸载 Atheer。"
   de: Atheer wurde von diesem PC entfernt.
@@ -7850,7 +7857,7 @@ uninstall.summary_ok:
   cs: Atheer byl odebrán z tohoto počítače.
 uninstall.summary_failed:
   en: "Atheer was removed, but some steps didn't go through:"
-  ar: "أُزيل Atheer، لكن بعض الخطوات لم تكتمل:"
+  ar: "أُزيل أثير، لكن بعض الخطوات لم تكتمل:"
   zh-TW: "Atheer 已移除，但有些步驟沒有完成："
   zh-CN: "Atheer 已卸载，但有些步骤没有完成："
   de: "Atheer wurde entfernt, aber einige Schritte sind fehlgeschlagen:"
@@ -8898,7 +8905,7 @@ settings.reset_all_title_other:
   cs: Obnovit výchozí hodnoty nastavení (%{count})?
 settings.reset_all_message:
   en: "Appearance, browsing, tabs and the other settings go back to their defaults. Your favorites, context menu, keyboard shortcuts, the folders left out of search and how Atheer works with Windows (opening folders, Win+E, the Start menu, starting at sign-in, running in the background) stay as they are."
-  ar: "يعود المظهر والتصفح وعلامات التبويب وبقية الإعدادات إلى الافتراضي. تبقى مفضلتك والقائمة السياقية واختصارات لوحة المفاتيح والمجلدات المستثناة من البحث وطريقة تعامل Atheer مع Windows (فتح المجلدات، Win+E، قائمة ابدأ، البدء عند تسجيل الدخول، العمل في الخلفية) كما هي."
+  ar: "يعود المظهر والتصفح وعلامات التبويب وبقية الإعدادات إلى الافتراضي. تبقى مفضلتك والقائمة السياقية واختصارات لوحة المفاتيح والمجلدات المستثناة من البحث وطريقة تعامل أثير مع Windows (فتح المجلدات، Win+E، قائمة ابدأ، البدء عند تسجيل الدخول، العمل في الخلفية) كما هي."
   zh-TW: "外觀、瀏覽、分頁等設定會回到預設。最愛、右鍵選單、快速鍵、搜尋排除的資料夾，以及與 Windows 的整合（開啟資料夾、Win+E、開始功能表、登入時啟動、背景執行）不會變。"
   zh-CN: "外观、浏览、标签页等设置会恢复默认。收藏夹、右键菜单、快捷键、搜索排除的文件夹，以及与 Windows 的集成（打开文件夹、Win+E、开始菜单、登录时启动、后台运行）不会变。"
   de: "Darstellung, Durchsuchen, Registerkarten und die übrigen Einstellungen werden zurückgesetzt. Favoriten, Kontextmenü, Tastenkombinationen, die von der Suche ausgeschlossenen Ordner und die Einbindung in Windows (Ordner öffnen, Win+E, Startmenü, Start bei der Anmeldung, Ausführung im Hintergrund) bleiben, wie sie sind."
@@ -9468,7 +9475,7 @@ settings.unsaved_note:
   cs: "Soubor nastavení teď nelze přečíst, proto se změny nastavení neukládají."
 settings.search_default_arke:
   en: Atheer's own files
-  ar: "ملفات Atheer الخاصة"
+  ar: "ملفات أثير الخاصة"
   zh-TW: Atheer 自己的檔案
   zh-CN: Atheer 自己的文件
   de: Atheers eigene Dateien

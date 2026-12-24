@@ -83,7 +83,7 @@ fn about_identity() -> AnyElement {
                     div()
                         .text_size(theme::fs_24())
                         .font_weight(theme::FW_STRONG)
-                        .child(readable("Atheer")),
+                        .child(readable(t!("app.name").into_owned())),
                 )
                 .child(
                     div()

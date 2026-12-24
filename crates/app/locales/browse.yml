@@ -3746,7 +3746,7 @@ list.blank_disc:
   cs: Tento disk je prázdný
 list.blank_disc_hint:
   en: Atheer can't burn discs yet.
-  ar: "لا يستطيع Atheer حرق الأقراص بعد."
+  ar: "لا يستطيع أثير حرق الأقراص بعد."
   zh-TW: Atheer 還不能燒錄光碟。
   zh-CN: Atheer 暂时还不能刻录光盘。
   de: Atheer kann noch keine Discs brennen.
@@ -6336,7 +6336,7 @@ search.index_live:
   cs: "Tento počítač: položky: %{count} · živě"
 search.service_install:
   en: "Live updates: install a background service so changes made while Atheer is closed are picked up too (needs administrator approval)"
-  ar: "التحديثات المباشرة: ثبّت خدمة في الخلفية ليُلتقط ما يتغيّر أثناء إغلاق Atheer أيضًا (يحتاج موافقة المسؤول)"
+  ar: "التحديثات المباشرة: ثبّت خدمة في الخلفية ليُلتقط ما يتغيّر أثناء إغلاق أثير أيضًا (يحتاج موافقة المسؤول)"
   zh-TW: "即時更新：安裝背景服務，Atheer 關閉期間的變更也能補上（需要系統管理員同意）"
   zh-CN: "实时更新：安装后台服务，Atheer 关闭期间的更改也能补上（需要管理员批准）"
   de: "Live-Updates: Installieren Sie einen Hintergrunddienst, damit auch Änderungen bei geschlossenem Atheer erfasst werden (erfordert Administratorgenehmigung)"

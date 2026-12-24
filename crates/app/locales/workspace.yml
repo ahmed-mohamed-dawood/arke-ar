@@ -1991,7 +1991,7 @@ workspaces.auto:
   cs: "Automaticky si pamatovat karty"
 workspaces.open_first:
   en: "Open first when Atheer starts"
-  ar: افتحها الأول لما Atheer يبدأ
+  ar: افتحها الأول لما أثير يبدأ
   zh-TW: "開啟 Atheer 時先開這個"
   zh-CN: "打开 Atheer 时先开这个"
   de: "Beim Start von Atheer zuerst öffnen"
@@ -3287,7 +3287,7 @@ cmd.open_setup_guide:
   cs: Uvítací stránka
 cmd.toggle_takeover:
   en: Turn “Open folders in Atheer” on or off
-  ar: شغّل أو اقفل «افتح المجلدات في Atheer»
+  ar: شغّل أو اقفل «افتح المجلدات في أثير»
   zh-TW: 開啟或關閉「用 Atheer 開啟資料夾」
   zh-CN: 开启或关闭“用 Atheer 打开文件夹”
   de: „Ordner in Atheer öffnen“ ein- oder ausschalten
@@ -3306,7 +3306,7 @@ cmd.toggle_takeover:
   cs: Zapnout nebo vypnout „Otevírat složky v Atheer“
 takeover.now:
   en: "Open folders in Atheer: %{state}"
-  ar: "افتح المجلدات في Atheer: %{state}"
+  ar: "افتح المجلدات في أثير: %{state}"
   zh-TW: "用 Atheer 開啟資料夾：%{state}"
   zh-CN: "用 Atheer 打开文件夹：%{state}"
   de: "Ordner in Atheer öffnen: %{state}"
@@ -3325,7 +3325,7 @@ takeover.now:
   cs: "Otevírat složky v Atheer: %{state}"
 cmd.quit:
   en: Quit Atheer
-  ar: اقفل Atheer
+  ar: اقفل أثير
   zh-TW: 結束 Atheer
   zh-CN: 退出 Atheer
   de: Atheer beenden
@@ -3629,7 +3629,7 @@ cmd.focus_computer_search:
   cs: Hledat v tomto počítači
 cmd.global_search:
   en: Bring Atheer forward and search this PC
-  ar: "إظهار Atheer والبحث في هذا الكمبيوتر"
+  ar: "إظهار أثير والبحث في هذا الكمبيوتر"
   zh-TW: 叫出 Atheer 並搜尋這台電腦
   zh-CN: 调出 Atheer 并搜索这台电脑
   de: Atheer nach vorn holen und diesen PC durchsuchen
