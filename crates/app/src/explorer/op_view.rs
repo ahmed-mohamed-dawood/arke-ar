@@ -972,7 +972,10 @@ fn pause_button(enabled: bool, paused: bool, cx: &mut Context<Explorer>) -> AnyE
         label.into_owned(),
         enabled,
         cx.listener(move |_, _: &ClickEvent, _, cx| {
-            crate::op_queue::set_paused(!paused);
+            // The pause belongs to the window that asked for it: when it closes, it lets go
+            // (`Explorer`'s drop), so a pause can't be left on with nothing to undo it.
+            let owner = cx.entity_id().as_non_zero_u64().get();
+            crate::op_queue::set_paused_for(owner, !paused);
             cx.notify();
         }),
     )

@@ -44,7 +44,7 @@ use std::time::{Duration, SystemTime};
 use parking_lot::{Condvar, Mutex, MutexGuard};
 
 use crate::shell::{FileOp, Landing, OpProgress, SettledOp, Shell, Undo};
-use arke_platform::queue::{Id as JobId, JobSpec, Outcome as JobOutcome, Scheduler};
+use arke_platform::queue::{Hold, Id as JobId, JobSpec, Outcome as JobOutcome, Scheduler};
 
 /// How often a waiting job checks for Cancel even without a wake-up.
 const POLL: Duration = Duration::from_millis(200);
@@ -312,11 +312,14 @@ struct Runner {
 
 #[derive(Default)]
 struct State {
-    paused: bool,
     next_ticket: u64,
     /// Not started yet, in arrival order.
     waiting: Vec<Waiter>,
     running: Vec<Runner>,
+    /// Who paused the queue, one entry per holder (a window): nothing waiting starts while any is
+    /// held, and a window that goes lets go of its own (`Queue::unpause_for`), so a pause cannot
+    /// outlive the window that set it.
+    owners: Vec<(u64, Hold)>,
     /// Which waiting job starts next: the class a job is of (what a person asked for before what
     /// Mova does on its own), its priority, the order it came in, and any reordering. The claims
     /// above decide what is in the way of what; this decides the line.
@@ -328,7 +331,7 @@ impl State {
     /// any running job nor for any job the scheduler puts before it ([`Claim::waits_for`]). Waiting
     /// behind an earlier job keeps the order fair, so a job on two drives can't be starved.
     fn may_start(&self, ticket: u64) -> bool {
-        if self.paused {
+        if self.scheduler.is_held() {
             return false;
         }
         let Some(pos) = self.waiting.iter().position(|w| w.ticket == ticket) else {
@@ -542,20 +545,46 @@ impl Queue {
         }
     }
 
-    pub(crate) fn set_paused(&self, paused: bool) {
+    /// Pauses the queue for `owner` (the window that asked): nothing waiting starts until every
+    /// owner lets go. Asking again from the same owner changes nothing.
+    pub(crate) fn pause_for(&self, owner: u64) {
         let mut state = self.state.lock();
-        state.paused = paused;
-        if paused {
-            state.scheduler.hold();
-        } else {
-            state.scheduler.release();
+        if state.owners.iter().any(|(who, _)| *who == owner) {
+            return;
+        }
+        let hold = state.scheduler.hold();
+        state.owners.push((owner, hold));
+        drop(state);
+        self.changed.notify_all();
+    }
+
+    /// Lets go of `owner`'s pause. The line goes on when no other owner holds it. A window calls
+    /// this when it closes, which is what keeps a pause from outliving it (#2795, #2821).
+    pub(crate) fn unpause_for(&self, owner: u64) -> bool {
+        let mut state = self.state.lock();
+        let Some(at) = state.owners.iter().position(|(who, _)| *who == owner) else {
+            return false;
+        };
+        let (_, hold) = state.owners.remove(at);
+        state.scheduler.release(hold);
+        drop(state);
+        self.changed.notify_all();
+        true
+    }
+
+    /// Lets go of every pause: what a request to finish first, or a quit with no window left, does.
+    pub(crate) fn unpause_all(&self) {
+        let mut state = self.state.lock();
+        let holds: Vec<Hold> = state.owners.drain(..).map(|(_, hold)| hold).collect();
+        for hold in holds {
+            state.scheduler.release(hold);
         }
         drop(state);
         self.changed.notify_all();
     }
 
     pub(crate) fn paused(&self) -> bool {
-        self.state.lock().paused
+        self.state.lock().scheduler.is_held()
     }
 
     /// Something changed for a waiting job (Cancel pressed): check now instead of at the next poll.
@@ -705,9 +734,23 @@ pub(crate) fn transfers_at(place: &Path) -> bool {
     queue().transfers_at(place)
 }
 
-/// Holds (or releases) jobs that haven't started.
-pub(crate) fn set_paused(paused: bool) {
-    queue().set_paused(paused);
+/// Pauses or lets go for `owner`, as its button says.
+pub(crate) fn set_paused_for(owner: u64, paused: bool) {
+    if paused {
+        queue().pause_for(owner);
+    } else {
+        queue().unpause_for(owner);
+    }
+}
+
+/// Lets go of `owner`'s pause: what a window does when it closes.
+pub(crate) fn unpause_for(owner: u64) {
+    queue().unpause_for(owner);
+}
+
+/// Lets go of every pause.
+pub(crate) fn unpause_all() {
+    queue().unpause_all();
 }
 
 pub(crate) fn paused() -> bool {
@@ -977,7 +1020,7 @@ mod tests {
             state.may_start(2),
             "queue off: no waiting for the same drive"
         );
-        state.paused = true;
+        state.scheduler.hold();
         assert!(!state.may_start(2), "paused: nothing new starts");
     }
 
@@ -1321,7 +1364,7 @@ mod tests {
     #[test]
     fn paused_jobs_wait_until_resumed() {
         let queue = Arc::new(Queue::default());
-        queue.set_paused(true);
+        queue.pause_for(1);
         let job = Arc::new(OpProgress::default());
         let started = {
             let (queue, job) = (Arc::clone(&queue), Arc::clone(&job));
@@ -1334,7 +1377,7 @@ mod tests {
         while !job.queued.load(Ordering::Relaxed) {
             std::thread::yield_now();
         }
-        queue.set_paused(false);
+        queue.unpause_for(1);
         assert!(started.join().unwrap());
     }
 }

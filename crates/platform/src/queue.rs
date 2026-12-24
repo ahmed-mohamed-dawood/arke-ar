@@ -190,7 +190,13 @@ pub struct Job {
     pub state: State,
 }
 
-/// The queue: every job, the line of the ones waiting, and whether the whole queue is held.
+/// A hold on the queue, taken by whoever paused it: a window, a scan, a transfer. Nothing waiting
+/// starts while one is held. It belongs to the one that took it, so a pause cannot outlive the
+/// window that set it: when the window goes, so does its hold ([`Scheduler::release`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Hold(u64);
+
+/// The queue: every job, the line of the ones waiting, and the holds that keep it from starting.
 #[derive(Debug, Default)]
 pub struct Scheduler {
     jobs: Vec<Job>,
@@ -198,7 +204,9 @@ pub struct Scheduler {
     /// and a reordering do is read from here when something is started.
     line: Vec<Id>,
     next_id: u64,
-    held: bool,
+    /// Who paused the queue, one entry per holder: the last one to let go lets the line go on.
+    holds: Vec<Hold>,
+    next_hold: u64,
 }
 
 impl Scheduler {
@@ -251,7 +259,7 @@ impl Scheduler {
     /// The jobs that can start now, started: everything whose dependencies have finished and that
     /// nothing running is in the way of, in the queue's own order. Empty while the queue is held.
     pub fn start(&mut self) -> Vec<Id> {
-        if self.held {
+        if self.is_held() {
             return Vec::new();
         }
         let order = self.in_order();
@@ -388,19 +396,27 @@ impl Scheduler {
         true
     }
 
-    /// Holds the whole queue: nothing starts until [`Self::release`]. A running job goes on.
-    pub fn hold(&mut self) {
-        self.held = true;
+    /// Holds the queue: nothing waiting starts until every hold is released. A running job goes on.
+    pub fn hold(&mut self) -> Hold {
+        self.next_hold += 1;
+        let hold = Hold(self.next_hold);
+        self.holds.push(hold);
+        hold
     }
 
-    /// Lets the queue go on starting what can start.
-    pub fn release(&mut self) {
-        self.held = false;
+    /// Lets go of one hold. The line goes on only when the last one is released, so one window
+    /// letting go doesn't start what another is still holding.
+    pub fn release(&mut self, hold: Hold) -> bool {
+        let Some(at) = self.holds.iter().position(|held| *held == hold) else {
+            return false;
+        };
+        self.holds.remove(at);
+        true
     }
 
-    /// Whether the whole queue is held.
-    pub const fn is_held(&self) -> bool {
-        self.held
+    /// Whether the queue is held by anyone.
+    pub fn is_held(&self) -> bool {
+        !self.holds.is_empty()
     }
 
     /// The waiting jobs in the order they would start, as the queue view lists them.
@@ -666,12 +682,29 @@ mod tests {
     #[test]
     fn a_held_queue_starts_nothing_until_it_is_let_go() {
         let mut queue = Scheduler::new();
-        queue.hold();
+        let hold = queue.hold();
         let copy = queue.submit(user("c:\\one")).expect("queued");
         assert!(queue.start().is_empty());
         assert!(queue.is_held());
-        queue.release();
+        assert!(queue.release(hold));
         assert_eq!(queue.start(), vec![copy]);
+    }
+
+    #[test]
+    fn the_line_goes_on_when_the_last_hold_lets_go() {
+        let mut queue = Scheduler::new();
+        let first = queue.hold();
+        let second = queue.hold();
+        let copy = queue.submit(user("c:\\one")).expect("queued");
+        assert!(queue.release(first));
+        assert!(queue.is_held(), "the other window still holds it");
+        assert!(queue.start().is_empty());
+        assert!(queue.release(second));
+        assert!(!queue.is_held());
+        assert_eq!(queue.start(), vec![copy]);
+        // A hold let go twice, or one the queue never gave, changes nothing.
+        assert!(!queue.release(first));
+        assert!(!queue.release(Hold(99)));
     }
 
     #[test]

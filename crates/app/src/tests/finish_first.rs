@@ -147,7 +147,7 @@ fn a_failure_without_a_window_opens_one(cx: &mut TestAppContext) {
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_question_without_a_window_opens_one(cx: &mut TestAppContext) {
     // Held back in the queue until the window is gone.
-    crate::op_queue::set_paused(true);
+    crate::op_queue::set_paused_for(1, true);
     let (shell, _go) = copying(cx, true);
     close_windows(cx);
     until(cx, "a window asks", |cx| {

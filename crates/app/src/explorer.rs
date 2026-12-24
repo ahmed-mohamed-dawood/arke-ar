@@ -1359,6 +1359,10 @@ pub(crate) struct Explorer {
     delta_merge: Option<DeltaMerge>,
     _event_loop: Task<()>,
     _subscriptions: Vec<Subscription>,
+    /// The id this pane's pause of the operation queue belongs to: a window that pauses the
+    /// queue lets go of its pause when it closes, so a paused queue can never be left with no
+    /// window to unpause it (#2795, #2821).
+    queue_owner: u64,
 }
 
 /// The display settings a pane follows, as of the last settings change: what the list shows
@@ -1621,6 +1625,8 @@ impl Explorer {
 
         let mut this = Self {
             services,
+            // The pause this window may put on the queue belongs to it (op_queue::pause_for).
+            queue_owner: cx.entity_id().as_non_zero_u64().get(),
             events_tx,
             dir_service,
             search: search::Search::new(search),
@@ -1980,6 +1986,9 @@ impl Drop for Explorer {
         self.dir_service.cancel();
         self.give_up_if_held_up();
         self.search.service.stop();
+        // A window that paused the operation queue takes its pause with it: left on, every
+        // copy after it would wait for a window that is gone (#2795, #2821).
+        crate::op_queue::unpause_for(self.queue_owner);
     }
 }
 
