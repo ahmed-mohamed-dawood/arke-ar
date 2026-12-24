@@ -163,35 +163,28 @@ fn scroll_to(
     handle.set_offset(offset.apply_along(axis, |_| -(max * progress)));
 }
 
-/// Scrollbar overlaid on the trailing edge of a list (right, or left in a right-to-left layout).
-/// Place it in a `relative()` container after the list; its edge can be moved (`right`) to sit in
-/// a gutter beside the rows.
+/// Scrollbar overlaid on the trailing edge of a list: on the right, which the layout engine
+/// mirrors to the left in a right-to-left layout. Place it in a `relative()` container after the
+/// list; its edge can be moved (`right`) to sit in a gutter beside the rows.
 pub fn scrollbar(handle: ScrollHandle, drag: ScrollbarDrag) -> gpui::Canvas<Bounds<Pixels>> {
-    let bar = bar(handle, drag, Axis::Vertical)
+    bar(handle, drag, Axis::Vertical)
         .absolute()
         .top_0()
         .bottom_0()
-        .w(track_w());
-    if crate::direction::is_rtl() {
-        bar.left_0()
-    } else {
-        bar.right_0()
-    }
+        .right_0()
+        .w(track_w())
 }
 
 /// Sideways scrollbar along the bottom of a list whose rows are wider than it (Details columns),
 /// stopping short of the vertical scrollbar's corner. Place it in a `relative()` container after
 /// the list.
 pub fn hscrollbar(handle: ScrollHandle, drag: ScrollbarDrag) -> impl IntoElement {
-    let bar = bar(handle, drag, Axis::Horizontal)
+    bar(handle, drag, Axis::Horizontal)
         .absolute()
+        .left_0()
+        .right(track_w())
         .bottom_0()
-        .h(track_w());
-    if crate::direction::is_rtl() {
-        bar.left(track_w()).right_0()
-    } else {
-        bar.left_0().right(track_w())
-    }
+        .h(track_w())
 }
 
 /// A scroll area inside a scrolling page (the report text in Settings), with its scrollbar.

@@ -47,16 +47,6 @@ pub fn rotation(radians: f32) -> f32 {
     if is_rtl() { -radians } else { radians }
 }
 
-/// Puts `d`'s edge `inset` from the layout's end: from the right left to right, from the left
-/// right to left.
-pub fn inset_end<E: gpui::Styled>(d: E, inset: Pixels) -> E {
-    if is_rtl() {
-        d.left(inset)
-    } else {
-        d.right(inset)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
