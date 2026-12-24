@@ -1672,6 +1672,8 @@ mod tests {
         assert_eq!(monitor_at(&monitors, x, y), right);
         let (x, y) = super::screen_point(kept, click, 1.);
         assert_eq!(monitor_at(&monitors, x, y), main, "how it went wrong");
+    }
+
     /// Right to left, a menu at a point opens leftward (its top-right corner at the point), and
     /// a dropdown's alignment trades places with the layout.
     #[test]

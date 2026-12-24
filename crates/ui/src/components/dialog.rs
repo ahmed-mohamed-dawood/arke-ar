@@ -255,7 +255,10 @@ fn snapping(buttons: AnyElement, out: bool, window: &mut Window, cx: &mut App) -
 }
 
 impl RenderOnce for Dialog {
-    #[expect(clippy::too_many_lines, reason = "the dialog's tree, read in one place")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the dialog's tree, read in one place"
+    )]
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let Self {
             title,
