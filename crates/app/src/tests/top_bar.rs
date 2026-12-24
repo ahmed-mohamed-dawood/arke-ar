@@ -997,7 +997,7 @@ fn the_folded_toggles_take_access_keys(cx: &mut TestAppContext) {
     let (ws, left, cx) = open_deep(cx, 1800.);
     let right = split(&ws, &left, cx);
     let width = fold_the_right_toggles(cx, &right) - 60;
-    // Further in, so the Chinese texts' widths can't bring the toggles back out.
+    // Further in, so the Arabic texts' widths can't bring the toggles back out.
     cx.simulate_resize(size(px(f32::from(width)), px(650.)));
     settle(cx);
     let menu = |cx: &mut VisualTestContext| {
@@ -1030,13 +1030,11 @@ fn the_folded_toggles_take_access_keys(cx: &mut TestAppContext) {
     );
     assert!(right.update(cx, |v, _| v.pane.synced), "synchronized");
 
-    rust_i18n::set_locale("zh-TW");
-    let (sync, compare) = menu(cx);
-    assert_eq!(sync, Some(('N', "同步瀏覽(N)".to_owned())));
-    assert_eq!(compare, Some(('M', "比較資料夾(M)".to_owned())));
+    // The other row's key, from the same menu: M compares.
+    let (_sync, compare) = menu(cx);
+    assert_eq!(compare, Some(('M', t!("compare.compare_tip").into_owned())));
     cx.simulate_keystrokes("m");
     settle(cx);
-    rust_i18n::set_locale("en");
     assert!(
         right.update(cx, |v, _| v.context_menu.open.is_none()),
         "M runs it"
@@ -1549,21 +1547,15 @@ fn the_search_placeholder_follows_the_scope(cx: &mut TestAppContext) {
     view.update(cx, |v, cx| v.set_scope(Scope::Here, cx));
     assert_eq!(shown(cx), "Search reports (Ctrl+F)");
 
-    // Other languages go through the same function; only the verb and the wording differ.
-    let in_zh = |cx: &mut VisualTestContext, scope: Scope, locale: &str| {
+    // The other language goes through the same function: Arabic keeps the shortcut and puts the
+    // folder between the verb and it.
+    let in_ar = |cx: &mut VisualTestContext, scope: Scope| {
         view.update(cx, |v, cx| {
             v.set_scope(scope, cx);
-            v.filter_placeholder(locale, false, cx)
+            v.filter_placeholder("ar", false, cx)
         })
     };
-    assert_eq!(in_zh(cx, Scope::Here, "zh-TW"), "搜尋「reports」（Ctrl+F）");
-    assert_eq!(
-        in_zh(cx, Scope::Subfolders, "zh-TW"),
-        "搜尋「reports」的子資料夾"
-    );
-    assert_eq!(in_zh(cx, Scope::Computer, "zh-TW"), "搜尋整台電腦");
-    assert_eq!(in_zh(cx, Scope::Here, "zh-CN"), "搜索“reports”（Ctrl+F）");
-    assert_eq!(in_zh(cx, Scope::Computer, "zh-CN"), "搜索整台电脑");
+    assert_eq!(in_ar(cx, Scope::Computer), "بحث في هذا الكمبيوتر");
 }
 
 // Dragging the search box moves the window, like the rest of the title bar.

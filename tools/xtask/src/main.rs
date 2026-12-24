@@ -1,18 +1,17 @@
 //! Arke release tool: `cargo xtask <command>`.
 //!
 //! ```text
-//! cargo xtask change <patch|minor|major> <text> --zh-TW <text> --zh-CN <text>
-//!                    [--highlight <1-4> [--media <name>]]
-//!                                                 record a change (.changeset/*.md, knope format,
-//!                                                 with the translations; see crates/notes); a
-//!                                                 highlight is a card on What's new, its picture
+//! cargo xtask change <patch|minor|major> <text> [--highlight <1-4> [--media <name>]]
+//!                                                 record a change (.changeset/*.md, knope format;
+//!                                                 see crates/notes); a highlight is a card on
+//!                                                 What's new, its picture
 //!                                                 .changeset/media/<name>.webp and
 //!                                                 <name>-dark.webp
 //! cargo xtask status                              next version, pending changes, and what the
 //!                                                 highlights still lack
-//! cargo xtask version                             bump version from changesets, write the three
-//!                                                 changelogs (CHANGELOG.md, .zh-TW.md, .zh-CN.md)
-//!                                                 and move the highlights' pictures into
+//! cargo xtask version                             bump version from changesets, write
+//!                                                 CHANGELOG.md and move the highlights'
+//!                                                 pictures into
 //!                                                 crates/app/assets/whats_new
 //! cargo xtask release-version <stable|rc|nightly> [--number N]
 //!                                                 print the version a build would get
@@ -551,8 +550,9 @@ fn section(changes: &[Change], lang: &str) -> String {
 }
 
 fn cmd_change(args: &[String]) -> Result<()> {
-    const USAGE: &str = "usage: cargo xtask change <patch|minor|major> <summary> --zh-TW <text> \
-                         --zh-CN <text> [--highlight <1-4> [--media <name>]]";
+    const USAGE: &str =
+        "usage: cargo xtask change <patch|minor|major> <summary> [--highlight <1-4> \
+         [--media <name>]]";
     let bump = args.first().and_then(|b| Bump::parse(b)).context(USAGE)?;
     // English words until the first --lang option; each option takes the next argument.
     let mut english = Vec::new();
@@ -701,8 +701,8 @@ fn cmd_version() -> Result<()> {
     let missing = untranslated(&changes);
     ensure!(
         missing.is_empty(),
-        "every changeset needs its zh-TW and zh-CN text (Arke shows the notes in the user's \
-         language); missing:\n  {}",
+        "every changeset needs its text in the languages of the notes (Arke shows them in the \
+         user's language); missing:\n  {}",
         missing.join("\n  ")
     );
     let (problems, _) = highlight_report(&root(), &changes, pending_bump(&changes));
@@ -723,8 +723,8 @@ fn cmd_version() -> Result<()> {
 }
 
 /// Releases `changes` in `root` as version `next` on `date` (YYYYMMDD): the version in
-/// Cargo.toml, the three changelogs, the highlights' pictures in place of the last ones when it
-/// has highlights ([`move_media`]), and the changesets deleted.
+/// Cargo.toml, the changelog, the highlights' pictures in place of the last ones when it has
+/// highlights ([`move_media`]), and the changesets deleted.
 fn write_version(
     root: &Path,
     changes: &[Change],
@@ -1883,7 +1883,7 @@ mod tests {
         assert!(with_entry("", entry, "zh-CN").starts_with("# 更新日志"));
     }
 
-    /// A checkout in a temporary folder: Cargo.toml at 0.11.2, the three changelogs with 0.11.2,
+    /// A checkout in a temporary folder: Cargo.toml at 0.11.2, the changelog with 0.11.2,
     /// last version's pictures in the app, and `changesets` (file name, text) with `media`
     /// (file name, size in bytes) waiting in `.changeset/media`.
     fn checkout(changesets: &[(&str, &str)], media: &[(&str, usize)]) -> tempfile::TempDir {
@@ -1968,17 +1968,13 @@ mod tests {
             all.contains("5 highlights; a version has at most 4"),
             "{all}"
         );
-        assert!(
-            all.contains("b.md: no card title") && all.contains("zh-TW, zh-CN"),
-            "{all}"
-        );
         assert!(all.contains("cards-dark.webp not found"), "{all}");
         assert!(all.contains("big.webp is 600 KB; at most 500 KB"), "{all}");
         assert!(
             all.contains("d.md: another highlight is at place 3 too"),
             "{all}"
         );
-        assert_eq!(problems.len(), 5, "{all}");
+        assert_eq!(problems.len(), 4, "{all}");
     }
 
     #[test]
@@ -2015,10 +2011,6 @@ mod tests {
         assert!(
             en.contains("## 0.12.0 (2026-12-10)\n\n### Highlights\n\n- **Cards**: What's new has cards <!-- media: cards -->\n\n### Features\n\n- What's new has cards\n\n### Fixes\n\n- A fix\n\n## 0.11.2"),
             "{en}"
-        );
-        assert!(
-            read("CHANGELOG.zh-TW.md")
-                .contains("### 重點\n\n- **卡片**：新功能頁有卡片 <!-- media: cards -->\n")
         );
         // The app's pictures are this version's alone; the changesets and their folder are gone.
         let app = root.join(APP_MEDIA);

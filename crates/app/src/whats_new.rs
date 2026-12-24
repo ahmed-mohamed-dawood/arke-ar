@@ -1,7 +1,7 @@
 //! What's new: which release notes to show, and when.
 //!
-//! The notes come from the changelogs built into the exe (`CHANGELOG.md`, `.zh-TW.md`,
-//! `.zh-CN.md`), in the UI language, so the page works offline and matches this build exactly. An
+//! The notes come from the changelog built into the exe (`CHANGELOG.md`), so the page works
+//! offline and matches this build exactly. An
 //! RC or nightly build also carries its pending changesets (`build.rs`), since its changes aren't in
 //! the changelogs yet.
 //!
@@ -26,20 +26,10 @@ pub(crate) use notes::{Block, Highlight, Release};
 use crate::build_info::{self, Channel};
 
 /// The changelogs by language, packed (`texts.rs`).
-const CHANGELOGS: [(&str, &[u8]); 3] = [
-    (
-        "en",
-        include_bytes!(concat!(env!("OUT_DIR"), "/CHANGELOG.md.z")),
-    ),
-    (
-        "zh-TW",
-        include_bytes!(concat!(env!("OUT_DIR"), "/CHANGELOG.zh-TW.md.z")),
-    ),
-    (
-        "zh-CN",
-        include_bytes!(concat!(env!("OUT_DIR"), "/CHANGELOG.zh-CN.md.z")),
-    ),
-];
+const CHANGELOGS: [(&str, &[u8]); 1] = [(
+    "en",
+    include_bytes!(concat!(env!("OUT_DIR"), "/CHANGELOG.md.z")),
+)];
 
 /// Changesets of an RC or nightly build, separated by U+001E lines; empty otherwise.
 const PENDING: &str = include_str!(concat!(env!("OUT_DIR"), "/pending_changesets.txt"));
@@ -114,13 +104,9 @@ pub(crate) fn set_changelog_for_test(md: Option<&str>) {
     *TEST_CHANGELOG_BUILT_IN.lock() = md.map(str::to_owned);
 }
 
-/// Language of the notes for the current UI language.
+/// Language of the notes for the current UI language: English is the only one.
 pub(crate) fn notes_lang() -> &'static str {
-    match rust_i18n::locale().as_ref() {
-        "zh-TW" => "zh-TW",
-        "zh-CN" => "zh-CN",
-        _ => "en",
-    }
+    "en"
 }
 
 /// Released versions in `lang`, newest first.
@@ -480,17 +466,16 @@ mod tests {
     }
 
     #[test]
-    fn an_rc_carries_its_pending_changesets_in_the_ui_language() {
-        let pending = "---\ndefault: minor\n---\n\nA feature\n\n<!-- zh-TW -->\n新功能一\n\n<!-- zh-CN -->\n新功能一\n\u{0a}\u{1e}\n---\ndefault: patch\n---\n\nA fix\n";
-        let r = pending_release(pending, "0.4.0-rc.1", "zh-TW").unwrap();
+    fn an_rc_carries_its_pending_changesets() {
+        let pending = "---\ndefault: minor\n---\n\nA feature\n\u{0a}\u{1e}\n---\ndefault: patch\n---\n\nA fix\n";
+        let r = pending_release(pending, "0.4.0-rc.1", "en").unwrap();
         assert_eq!(r.version, "0.4.0-rc.1");
         assert_eq!(
             r.blocks,
             [
-                Block::Heading("新功能".into()),
-                Block::Item("新功能一".into()),
-                Block::Heading("修正".into()),
-                // Not translated: English rather than nothing.
+                Block::Heading("Features".into()),
+                Block::Item("A feature".into()),
+                Block::Heading("Fixes".into()),
                 Block::Item("A fix".into()),
             ]
         );
@@ -582,26 +567,23 @@ mod tests {
         );
     }
 
-    const ZH: &str = "# 變更記錄\n\n## 0.7.1 (2026-11-20)\n\n### 修正\n\n- 修好圖示\n\n## 0.7.0 (2026-11-10)\n\n### 新功能\n\n- 首頁\n";
+    const FETCHED: &str = "# Changelog\n\n## 0.7.1 (2026-11-20)\n\n### Fixes\n\n- A fix\n\n## 0.7.0 (2026-11-10)\n\n### Features\n\n- A thing\n";
 
     #[test]
-    fn the_new_versions_notes_come_from_the_localized_changelog() {
-        let r = available_in("0.7.1", Some(ZH)).expect("section");
+    fn the_new_versions_notes_come_from_the_fetched_changelog() {
+        let r = available_in("0.7.1", Some(FETCHED)).expect("section");
         assert_eq!(r.version, "0.7.1");
         assert_eq!(
             r.blocks,
-            [
-                Block::Heading("修正".into()),
-                Block::Item("修好圖示".into())
-            ]
+            [Block::Heading("Fixes".into()), Block::Item("A fix".into())]
         );
     }
 
     #[test]
-    fn missing_or_unusable_localized_notes_fall_back_to_english() {
+    fn missing_or_unusable_notes_fall_back_to_the_english_release_notes() {
         // Fetch failed, the tag has no such version (an RC), or the section is empty.
         assert_eq!(available_in("0.7.1", None), None);
-        assert_eq!(available_in("0.7.2-rc.1", Some(ZH)), None);
+        assert_eq!(available_in("0.7.2-rc.1", Some(FETCHED)), None);
         assert_eq!(
             available_in("0.7.1", Some("## 0.7.1 (2026-11-20)\n\n")),
             None
@@ -610,17 +592,23 @@ mod tests {
     }
 
     #[test]
-    fn the_changelog_comes_from_the_release_only_for_translated_languages() {
+    fn the_notes_of_a_translated_language_come_from_its_release() {
+        set_localized_changelog_for_test(Some("## 0.7.1 (2026-11-20)\n\n- A fix\n"));
+        assert_eq!(
+            fetch_localized_changelog("en", "0.7.1"),
+            None,
+            "English notes are built in"
+        );
+        assert!(fetch_localized_changelog("ar", "0.7.1").is_some());
+        set_localized_changelog_for_test(None);
+        assert_eq!(fetch_localized_changelog("ar", "0.7.1"), None);
+    }
+
+    #[test]
+    fn only_english_has_its_notes_built_in() {
         let asset = |lang| localized_changelog_asset(lang, "0.9.0");
-        assert_eq!(
-            asset("zh-TW").as_deref(),
-            Some("arke-0.9.0-changelog.zh-TW.md")
-        );
-        assert_eq!(
-            asset("zh-CN").as_deref(),
-            Some("arke-0.9.0-changelog.zh-CN.md")
-        );
         assert_eq!(asset("en"), None);
+        assert_eq!(asset("ar").as_deref(), Some("arke-0.9.0-changelog.ar.md"));
     }
 
     #[test]

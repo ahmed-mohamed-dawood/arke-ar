@@ -2156,10 +2156,6 @@ mod tests {
         rust_i18n::set_locale("en");
         spec.sort(&mut v);
         assert_eq!(names(&v), ["b.txt", "a.zzz"], "Text Document, ZZZ File");
-        rust_i18n::set_locale("zh-TW");
-        spec.sort(&mut v);
-        assert_eq!(names(&v), ["a.zzz", "b.txt"], "Latin text before CJK");
-        rust_i18n::set_locale("en");
     }
 
     /// Type texts go in File Explorer's order, as names do (#331): by Windows' sort keys, not by

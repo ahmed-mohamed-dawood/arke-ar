@@ -112,26 +112,26 @@ fn page_names() -> Vec<String> {
     PAGES.iter().map(|key| t!(*key).into_owned()).collect()
 }
 
-/// The same setting is found by its name in Traditional Chinese and by its English name, so an
-/// English "search X in Settings" works in a Chinese UI.
+/// The same setting is found by its name in Arabic and by its English name, so an English
+/// "search X in Settings" works in an Arabic UI.
 #[gpui::test]
-fn chinese_and_english_find_the_same_setting(cx: &mut TestAppContext) {
+fn arabic_and_english_find_the_same_setting(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\s", vec![file("a.txt", 1)]);
     let (ws, cx) = setup_workspace(cx, fs, r"C:\s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\s"));
-    rust_i18n::set_locale("zh-TW");
+    rust_i18n::set_locale("ar");
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
     let shown = t!("settings.show_hidden").into_owned();
-    assert_eq!(shown, "顯示隱藏的項目", "the UI is in Traditional Chinese");
+    assert_eq!(shown, "إظهار العناصر المخفية", "the UI is in Arabic");
     let want = (2, shown.clone());
 
-    // Part of the Chinese name: the words after "show".
-    let part: String = shown.chars().skip(2).collect();
-    let chinese = search(cx, &part);
-    assert!(chinese.contains(&want), "found in Chinese: {chinese:?}");
+    // Part of the Arabic name: what follows its first word.
+    let part: String = shown.split_once(' ').map_or(shown.clone(), |(_, rest)| rest.to_owned());
+    let arabic = search(cx, &part);
+    assert!(arabic.contains(&want), "found in Arabic: {arabic:?}");
 
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
@@ -142,7 +142,7 @@ fn chinese_and_english_find_the_same_setting(cx: &mut TestAppContext) {
     assert!(english.contains(&want), "found in English: {english:?}");
     assert_eq!(
         english.first(),
-        chinese.first(),
+        arabic.first(),
         "both put the same setting first"
     );
     rust_i18n::set_locale("en");

@@ -2890,19 +2890,7 @@ mod tests {
     fn the_language_setting_keeps_its_names() {
         let json = |language: Language| serde_json::to_value(language).unwrap();
         assert_eq!(json(Language::System), "system");
-        for (code, name) in [
-            ("zh-TW", "zh_tw"),
-            ("zh-CN", "zh_cn"),
-            ("en", "en"),
-            ("ja", "ja"),
-            ("de", "de"),
-            ("es", "es"),
-            ("pt-BR", "pt_br"),
-            ("ru", "ru"),
-            ("fr", "fr"),
-            ("ko", "ko"),
-            ("th", "th"),
-        ] {
+        for (code, name) in [("en", "en"), ("ar", "ar")] {
             let language = Language::of(code).unwrap();
             assert_eq!(json(language), name, "{code}");
             assert_eq!(
@@ -4535,7 +4523,7 @@ mod tests {
             folders: FolderOrder::AlwaysFirst,
             default_view: ViewMode::Columns,
             nav_scope: NavScope::WithinTab,
-            language: Language::of("ja").unwrap(),
+            language: Language::of("ar").unwrap(),
             update_channel_choice: Some(crate::build_info::Channel::Rc),
             pinned: vec![p(r"D:\projects")],
             favorites: Some(vec![p(r"C:\Users\u\Desktop")]),

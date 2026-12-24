@@ -6,11 +6,11 @@
 //!   English), and every README's language line links to every one of them, its own in bold. The
 //!   README is a document someone writes, not a text the tool can make.
 //! - **`.typos.toml`.** The rule that stops the spell checker from reading the locale files'
-//!   lines lists every language but English (which it should check) and the Chinese ones (no
-//!   words it reads). `cargo xtask i18n add` writes the line.
-//! - **The changelogs.** Release notes are written in `arke_notes::LANGS` only: English and the
-//!   two Chinese ones, a decision of its own that a new UI language doesn't change. They have to
-//!   be languages of the list.
+//!   lines lists every language but English (which it should check). `cargo xtask i18n add`
+//!   writes the line.
+//! - **The changelogs.** Release notes are written in `arke_notes::LANGS` only: English, a
+//!   decision of its own that a new UI language doesn't change. They have to be languages of the
+//!   list.
 //! - **The installer.** Inno Setup has the languages of its own translation files
 //!   (`installer/arke.iss`), each added only when this Inno Setup has the file. Each is named as
 //!   a language of the list, as its code in lower case without the dash (`zhtw`, `ptbr`).
@@ -24,7 +24,7 @@ use anyhow::{Context as _, Result};
 use arke_lang::LANGS;
 
 /// Languages the `.typos.toml` rule leaves out, and why.
-const NOT_IN_TYPOS: [&str; 3] = ["en", "zh-TW", "zh-CN"];
+const NOT_IN_TYPOS: [&str; 1] = ["en"];
 
 fn read(root: &Path, name: &str) -> Result<String> {
     std::fs::read_to_string(root.join(name)).with_context(|| name.to_owned())
@@ -207,34 +207,19 @@ mod tests {
 
     #[test]
     fn a_tree_that_follows_the_list_has_no_problems() {
-        let iss = "[Languages]\nName: \"en\"; x\nName: \"zhtw\"; x\n[Messages]\n";
+        let iss = "[Languages]\nName: \"en\"; x\nName: \"ar\"; x\n[Messages]\n";
         let dir = tree(&line(), &typos_rule(), iss);
         assert_eq!(problems(dir.path()).unwrap(), Vec::<String>::new());
     }
 
     #[test]
     fn names_the_place_that_lacks_a_language() {
-        let typos = typos_rule().replace("|th", "");
+        // The .typos.toml rule forgot Arabic, and the installer names a language it doesn't have.
+        let typos = typos_rule().replace("ar", "");
         let dir = tree(&line(), &typos, "[Languages]\nName: \"klingon\"; x\n");
         let found = problems(dir.path()).unwrap();
         let has = |start: &str| found.iter().any(|p| p.contains(start));
-        assert!(has(".typos.toml: th should be"), "{found:?}");
+        assert!(has(".typos.toml: ar should be"), "{found:?}");
         assert!(has("language klingon"), "{found:?}");
-        // A README whose language line lost its separators.
-        let first = LANGS.iter().find(|lang| lang.readme).unwrap();
-        let name = readme_name(first.code);
-        std::fs::write(dir.path().join(&name), line().replace(" · ", "")).unwrap();
-        let found = problems(dir.path()).unwrap();
-        let has = |start: &str| found.iter().any(|p| p.contains(start));
-        assert!(has(&format!("{name}: the language line")), "{found:?}");
-        // A README for a language that says it has none.
-        if let Some(none) = LANGS.iter().find(|lang| !lang.readme) {
-            std::fs::write(dir.path().join(readme_name(none.code)), "x").unwrap();
-            let found = problems(dir.path()).unwrap();
-            assert!(
-                found.iter().any(|p| p.contains("`readme: false`")),
-                "{found:?}"
-            );
-        }
     }
 }

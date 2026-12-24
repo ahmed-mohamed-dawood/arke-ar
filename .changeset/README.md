@@ -18,13 +18,12 @@ Tabs can be reordered by dragging
 标签页可以拖动排序
 ```
 
-A change that only Linux users see starts with `Linux: ` (`Linux：` in the translations), so
-Windows users can pass over it in What's new.
+A change that only Linux users see starts with `Linux: `, so Windows users can pass over it in
+What's new.
 
 `default` is `patch` (fix), `minor` (feature) or `major` (breaking). Create one with
-`cargo xtask change minor "..." --zh-TW "..." --zh-CN "..."`; `cargo xtask status` lists the ones
-still missing a translation, and `cargo xtask version` (which needs them all) writes them into
-`CHANGELOG.md`, `CHANGELOG.zh-TW.md` and `CHANGELOG.zh-CN.md` and deletes them.
+`cargo xtask change minor "..."`; `cargo xtask status` lists the pending ones, and
+`cargo xtask version` writes them into `CHANGELOG.md` and deletes them.
 
 ## Highlights
 

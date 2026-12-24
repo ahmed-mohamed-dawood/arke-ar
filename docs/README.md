@@ -6,7 +6,7 @@ Start with the [README](../README.md); these pages go into more detail.
 
 | Page | What it covers |
 | --- | --- |
-| [Questions and known limitations](faq.md) ([简体中文](faq.zh-CN.md)) | Things that work differently than you might expect, and what to do about them |
+| [Questions and known limitations](faq.md) | Things that work differently than you might expect, and what to do about them |
 | [Features](features.md) | Everything Arke does, area by area |
 | [Keyboard guide](keyboard.md) | Every default shortcut, written to be read with a screen reader |
 | [Search syntax](search.md) | Filters you can type in the search box (`ext:`, `size:`, `dm:` and more) |
