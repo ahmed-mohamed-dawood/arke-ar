@@ -27,6 +27,8 @@ jobs:
           tool: cargo-about
       - name: Generate third-party license text
         run: cargo xtask licenses
+      - name: Check locale files
+        run: cargo xtask i18n check
       - name: Select next stable version
         id: version
         shell: pwsh
@@ -196,3 +198,28 @@ jobs:
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
           }
           Write-Host 'Removed temporary Minisign key files.'
+
+  arabic-shots:
+    name: Arabic window shots
+    runs-on: windows-2022
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: window-shots
+      - name: Build Atheer for screenshots
+        run: cargo build -p arke-app
+      - name: Capture dark Arabic window shots
+        shell: powershell
+        run: ./tools/window-shots.ps1 -Theme dark -Lang ar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: arabic-shots-${{ github.sha }}
+          path: shots
+          if-no-files-found: warn

@@ -12,6 +12,11 @@ on:
         type: choice
         options: [light, dark]
         default: light
+      lang:
+        description: Language
+        type: choice
+        options: [system, ar]
+        default: system
 
 permissions:
   contents: read
@@ -39,7 +44,8 @@ jobs:
         shell: powershell
         env:
           THEME: ${{ inputs.theme }}
-        run: ./tools/window-shots.ps1 -Theme $env:THEME
+          SHOT_LANG: ${{ inputs.lang }}
+        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:SHOT_LANG
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
