@@ -18,9 +18,9 @@
 use minisign_verify::{PublicKey, Signature};
 
 /// The public half of the key this build's releases are signed with, as `minisign -G -W` prints
-/// it. Empty until the release workflow's key is made: an empty key matches nothing, so a build
-/// with it accepts only the key below.
-const OWN_KEY: &str = "";
+/// it. The private half is the release workflow's `MINISIGN_SECRET_KEY` secret and is nowhere in
+/// this repository.
+const OWN_KEY: &str = "RWRonazYR3vovYYnF1NDfoHWhwNf0WedCb5R13Eox1VCIPfftocd+h5P";
 
 /// The update keys (minisign public keys). While a key is being replaced, the old and the new one
 /// are both here for a few releases: a user may be running a build signed with either.
@@ -187,13 +187,11 @@ pub(crate) mod tests {
 
     #[test]
     fn the_built_in_key_is_a_key() {
-        // An empty slot is a key that has not been made yet: it matches nothing, which is safe.
-        assert!(
-            KEYS.iter()
-                .filter(|k| !k.is_empty())
-                .all(|k| PublicKey::from_base64(k).is_ok())
-        );
-        assert!(KEYS.iter().any(|k| !k.is_empty()), "no key at all");
+        // Both are real keys: Koimsurai's, which the releases up to 0.15.0 are signed with, and
+        // this build's own. An empty slot would match nothing and is never wanted.
+        assert_eq!(KEYS.len(), 2);
+        assert!(KEYS.iter().all(|k| !k.is_empty()));
+        assert!(KEYS.iter().all(|k| PublicKey::from_base64(k).is_ok()));
     }
 
     /// A published release, downloaded whole (`gh release download`) into

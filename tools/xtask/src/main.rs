@@ -2293,7 +2293,9 @@ mod tests {
 
     #[test]
     fn finds_the_update_key_built_into_atheer() {
-        assert_eq!(arke_keys().unwrap().len(), 1);
+        // Koimsurai's key and this build's own: a release signed with either is accepted, so an
+        // older release can still update.
+        assert_eq!(arke_keys().unwrap().len(), 2);
     }
 
     /// A key Atheer doesn't know stops the release before anything is uploaded.
