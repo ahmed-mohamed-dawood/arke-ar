@@ -48,6 +48,7 @@ SEGMEN = "SEGMEN"
 PROJEC = "PROJEC"
 
 # ID3v2 frame names read as typos: TPE1/TPE2 (artist), TYE (year), TPOS (disc position)
+TPE = "TPE"
 TPE1 = "TPE1"
 TPE2 = "TPE2"
 TYE = "TYE"
