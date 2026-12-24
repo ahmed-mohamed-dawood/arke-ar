@@ -1,0 +1,160 @@
+name: gdigrab-probe
+
+# A measurement, not a product workflow: can a Windows GUI window be recorded to a real video file
+# on a GitHub-hosted windows-latest runner with ffmpeg's gdigrab, or does the capture come out black
+# or frozen? Job "probe" answers that with a WinForms window of known colours that cycles every
+# 500 ms; job "app" repeats the capture on the built Atheer window (target/debug/atheer.exe).
+#
+# The numbers are committed back to this branch as probe-report.md and probe-report-app.md, so the
+# result is readable without an Actions login. Both commits carry [skip ci] so they do not re-run
+# this workflow. The branch is throwaway: delete it when the numbers are in.
+
+on:
+  push:
+    branches: [exp/gdigrab]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    name: probe (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Runner session, display, ffmpeg
+        shell: pwsh
+        run: |
+          "identity: $(whoami)"
+          "userinteractive: $([Environment]::UserInteractive)"
+          "--- sessions ---"
+          (quser 2>&1 | Out-String)
+          Add-Type -AssemblyName System.Windows.Forms
+          $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          "virtualscreen: $($vs.Width)x$($vs.Height) at $($vs.X),$($vs.Y)"
+          Get-CimInstance Win32_VideoController | Select-Object Name, CurrentHorizontalResolution, CurrentVerticalResolution | Format-List | Out-String
+          $build = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuild
+          "os: $((Get-CimInstance Win32_OperatingSystem).Caption) build $build"
+          New-Item -ItemType Directory -Force -Path C:\probe | Out-Null
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            "ffmpeg: not on PATH, installing via chocolatey"
+            choco install ffmpeg -y --no-progress | Out-Null
+            $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+          }
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { throw 'ffmpeg unavailable' }
+          "ffmpeg: $((& ffmpeg -hide_banner -version | Select-Object -First 1))"
+          (& ffmpeg -hide_banner -devices 2>&1 | Select-String 'gdigrab' | Out-String)
+
+      - name: Start a GUI window of known colours
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes('C:\probe\gui.ps1', [Convert]::FromBase64String('QWRkLVR5cGUgLUFzc2VtYmx5TmFtZSBTeXN0ZW0uV2luZG93cy5Gb3JtcwpBZGQtVHlwZSAtQXNzZW1ibHlOYW1lIFN5c3RlbS5EcmF3aW5nCiRjb2xvcnMgPSBAKAogICAgW1N5c3RlbS5EcmF3aW5nLkNvbG9yXTo6RnJvbUFyZ2IoMjAwLCAzMCwgNjApLAogICAgW1N5c3RlbS5EcmF3aW5nLkNvbG9yXTo6RnJvbUFyZ2IoMjAsIDEyMCwgMjAwKSwKICAgIFtTeXN0ZW0uRHJhd2luZy5Db2xvcl06OkZyb21BcmdiKDI0MCwgMjAwLCAyMCksCiAgICBbU3lzdGVtLkRyYXdpbmcuQ29sb3JdOjpGcm9tQXJnYigzMCwgMTgwLCA5MCksCiAgICBbU3lzdGVtLkRyYXdpbmcuQ29sb3JdOjpGcm9tQXJnYigxMjAsIDYwLCAyMDApCikKJGZvcm0gPSBOZXctT2JqZWN0IFN5c3RlbS5XaW5kb3dzLkZvcm1zLkZvcm0KJGZvcm0uVGV4dCA9ICdHREkgQ2FwdHVyZSBQcm9iZScKJGZvcm0uRm9ybUJvcmRlclN0eWxlID0gW1N5c3RlbS5XaW5kb3dzLkZvcm1zLkZvcm1Cb3JkZXJTdHlsZV06Ok5vbmUKJGZvcm0uV2luZG93U3RhdGUgPSBbU3lzdGVtLldpbmRvd3MuRm9ybXMuRm9ybVdpbmRvd1N0YXRlXTo6TWF4aW1pemVkCiRmb3JtLlRvcE1vc3QgPSAkdHJ1ZQokZm9ybS5CYWNrQ29sb3IgPSAkY29sb3JzWzBdCiRsYWJlbCA9IE5ldy1PYmplY3QgU3lzdGVtLldpbmRvd3MuRm9ybXMuTGFiZWwKJGxhYmVsLkRvY2sgPSBbU3lzdGVtLldpbmRvd3MuRm9ybXMuRG9ja1N0eWxlXTo6RmlsbAokbGFiZWwuVGV4dEFsaWduID0gW1N5c3RlbS5EcmF3aW5nLkNvbnRlbnRBbGlnbm1lbnRdOjpNaWRkbGVDZW50ZXIKJGxhYmVsLkZvbnQgPSBOZXctT2JqZWN0IFN5c3RlbS5EcmF3aW5nLkZvbnQoJ1NlZ29lIFVJJywgNjQsIFtTeXN0ZW0uRHJhd2luZy5Gb250U3R5bGVdOjpCb2xkKQokbGFiZWwuRm9yZUNvbG9yID0gW1N5c3RlbS5EcmF3aW5nLkNvbG9yXTo6V2hpdGUKJGxhYmVsLlRleHQgPSAnUFJPQkUgMCcKJGZvcm0uQ29udHJvbHMuQWRkKCRsYWJlbCkKJHN0YXRlID0gQHsgaSA9IDAgfQokdGltZXIgPSBOZXctT2JqZWN0IFN5c3RlbS5XaW5kb3dzLkZvcm1zLlRpbWVyCiR0aW1lci5JbnRlcnZhbCA9IDUwMAokdGltZXIuQWRkX1RpY2soewogICAgJHN0YXRlLmkgPSAoJHN0YXRlLmkgKyAxKSAlIDUKICAgICRmb3JtLkJhY2tDb2xvciA9ICRjb2xvcnNbJHN0YXRlLmldCiAgICAkbGFiZWwuVGV4dCA9ICJQUk9CRSAkKCRzdGF0ZS5pKSIKfSkKJHRpbWVyLlN0YXJ0KCkKW1N5c3RlbS5XaW5kb3dzLkZvcm1zLkFwcGxpY2F0aW9uXTo6UnVuKCRmb3JtKQo='))
+          $p = Start-Process powershell.exe -ArgumentList '-NoProfile','-STA','-ExecutionPolicy','Bypass','-File','C:\probe\gui.ps1' -PassThru
+          Start-Sleep -Seconds 6
+          $p.Refresh()
+          "probe process: id=$($p.Id) title='$($p.MainWindowTitle)' responding=$($p.Responding)"
+          Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String
+
+      - name: Record the desktop for 5 seconds with gdigrab
+        shell: pwsh
+        run: |
+          & ffmpeg -hide_banner -loglevel warning -y -f gdigrab -framerate 15 -t 5 -i desktop -pix_fmt yuv420p C:\probe\out.mp4 2>&1 | Out-String
+          "ffmpeg exit: $LASTEXITCODE"
+          if (Test-Path C:\probe\out.mp4) { Get-Item C:\probe\out.mp4 | Select-Object Length, LastWriteTime | Format-List | Out-String } else { "NO FILE WRITTEN" }
+
+      - name: Measure the recording
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes('C:\probe\analyze.ps1', [Convert]::FromBase64String('cGFyYW0oW3N0cmluZ10kVmlkZW8gPSAnQzpccHJvYmVcb3V0Lm1wNCcsIFtzdHJpbmddJExhYmVsID0gJ3Byb2JlJywgW3N0cmluZ10kT3V0ID0gJ0M6XHByb2JlXHJlcG9ydC50eHQnKQokRXJyb3JBY3Rpb25QcmVmZXJlbmNlID0gJ0NvbnRpbnVlJwokbGluZXMgPSBOZXctT2JqZWN0IFN5c3RlbS5Db2xsZWN0aW9ucy5HZW5lcmljLkxpc3Rbc3RyaW5nXQpmdW5jdGlvbiBMKFtzdHJpbmddJHMpIHsgJGxpbmVzLkFkZCgkcyk7IFdyaXRlLUhvc3QgJHMgfQpmdW5jdGlvbiBTdGF0KCRuYW1lLCAkYXJyKSB7CiAgICBpZiAoJG51bGwgLWVxICRhcnIgLW9yICRhcnIuQ291bnQgLWVxIDApIHsgTCAoInswfTogbm8gdmFsdWVzIiAtZiAkbmFtZSk7IHJldHVybiB9CiAgICAkbSA9ICRhcnIgfCBNZWFzdXJlLU9iamVjdCAtQXZlcmFnZSAtTWluaW11bSAtTWF4aW11bQogICAgTCAoInswfTogbj17MX0gbWluPXsyOk4yfSBtYXg9ezM6TjJ9IG1lYW49ezQ6TjJ9IiAtZiAkbmFtZSwgJGFyci5Db3VudCwgJG0uTWluaW11bSwgJG0uTWF4aW11bSwgJG0uQXZlcmFnZSkKfQpMICI9PT0gY2FwdHVyZSByZXBvcnQ6ICRMYWJlbCA9PT0iCmlmICgtbm90IChUZXN0LVBhdGggJFZpZGVvKSkgeyBMICJNSVNTSU5HIFZJREVPOiAkVmlkZW8iOyBleGl0IDEgfQpMICgidmlkZW9fYnl0ZXM6IHswfSIgLWYgKEdldC1JdGVtICRWaWRlbykuTGVuZ3RoKQpMICItLS0gZmZwcm9iZSAtLS0iCkwgKCgoJiBmZnByb2JlIC12IGVycm9yIC1wcmludF9mb3JtYXQganNvbiAtc2hvd19mb3JtYXQgLXNob3dfc3RyZWFtcyAkVmlkZW8gMj4mMSkgLWpvaW4gImBuIikpCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgLUZvcmNlIC1QYXRoIEM6XHByb2JlXGZyYW1lcyB8IE91dC1OdWxsCiRtZWFucyA9IEAoKQpmb3JlYWNoICgkdCBpbiBAKDAuMiwgMS4yLCAyLjIsIDMuMiwgNC4yKSkgewogICAgJHBuZyA9ICJDOlxwcm9iZVxmcmFtZXNcZl8kdC5wbmciCiAgICAmIGZmbXBlZyAtaGlkZV9iYW5uZXIgLWxvZ2xldmVsIGVycm9yIC15IC1zcyAkdCAtaSAkVmlkZW8gLWZyYW1lczp2IDEgJHBuZyAyPiYxIHwgT3V0LU51bGwKICAgIGlmICgtbm90IChUZXN0LVBhdGggJHBuZykpIHsgTCAoImZyYW1lIHQ9ezB9czogTk9UIEVYVFJBQ1RFRCIgLWYgJHQpOyBjb250aW51ZSB9CiAgICAkZGltID0gKCgoJiBmZnByb2JlIC12IGVycm9yIC1zZWxlY3Rfc3RyZWFtcyB2OjAgLXNob3dfZW50cmllcyBzdHJlYW09d2lkdGgsaGVpZ2h0IC1vZiBjc3Y9cD0wICRwbmcpIDI+JjEpIC1qb2luICcnKS5UcmltKCkKICAgICRyYXcgPSAiQzpccHJvYmVcZnJhbWVzXG1lYW5fJHQucmdiIgogICAgJiBmZm1wZWcgLWhpZGVfYmFubmVyIC1sb2dsZXZlbCBlcnJvciAteSAtaSAkcG5nIC12ZiBzY2FsZT0xOjEgLWYgcmF3dmlkZW8gLXBpeF9mbXQgcmdiMjQgJHJhdyAyPiYxIHwgT3V0LU51bGwKICAgICRiID0gW1N5c3RlbS5JTy5GaWxlXTo6UmVhZEFsbEJ5dGVzKCRyYXcpCiAgICAkaGV4ID0gIiN7MDpYMn17MTpYMn17MjpYMn0iIC1mICRiWzBdLCAkYlsxXSwgJGJbMl0KICAgICRtZWFucyArPSAkaGV4CiAgICBMICgiZnJhbWUgdD17MH1zIHNpemU9ezF9IG1lYW5fcmdiPXsyfSIgLWYgJHQsICRkaW0sICRoZXgpCn0KTCAoImRpc3RpbmN0X2ZyYW1lX21lYW5zOiB7MH0gb2YgezF9IiAtZiAoKCRtZWFucyB8IFNvcnQtT2JqZWN0IC1VbmlxdWUpLkNvdW50KSwgJG1lYW5zLkNvdW50KQokc3RhdHMgPSAnQzovcHJvYmUvc3RhdHMudHh0JwomIGZmbXBlZyAtaGlkZV9iYW5uZXIgLWxvZ2xldmVsIGVycm9yIC15IC1pICRWaWRlbyAtdmYgInNpZ25hbHN0YXRzLG1ldGFkYXRhPXByaW50OmZpbGU9JHN0YXRzIiAtYW4gLWYgbnVsbCAtIDI+JjEgfCBPdXQtTnVsbAokeWF2ZyA9IEAoKTsgJHltaW4gPSBAKCk7ICR5bWF4ID0gQCgpCmlmIChUZXN0LVBhdGggJHN0YXRzKSB7CiAgICBmb3JlYWNoICgkbGluZSBpbiAoR2V0LUNvbnRlbnQgJHN0YXRzKSkgewogICAgICAgIGlmICgkbGluZSAtbWF0Y2ggJ1lBVkc9KFswLTkuXSspJykgeyAkeWF2ZyArPSBbZG91YmxlXSRtYXRjaGVzWzFdIH0KICAgICAgICBpZiAoJGxpbmUgLW1hdGNoICdZTUlOPShbMC05Ll0rKScpIHsgJHltaW4gKz0gW2RvdWJsZV0kbWF0Y2hlc1sxXSB9CiAgICAgICAgaWYgKCRsaW5lIC1tYXRjaCAnWU1BWD0oWzAtOS5dKyknKSB7ICR5bWF4ICs9IFtkb3VibGVdJG1hdGNoZXNbMV0gfQogICAgfQp9ClN0YXQgJ2ZyYW1lX2x1bWFfWUFWRycgJHlhdmcKU3RhdCAnZnJhbWVfbHVtYV9ZTUlOJyAkeW1pbgpTdGF0ICdmcmFtZV9sdW1hX1lNQVgnICR5bWF4CiRkaWZmID0gJ0M6L3Byb2JlL2RpZmYudHh0JwomIGZmbXBlZyAtaGlkZV9iYW5uZXIgLWxvZ2xldmVsIGVycm9yIC15IC1pICRWaWRlbyAtdmYgInRibGVuZD1hbGxfbW9kZT1kaWZmZXJlbmNlLHNpZ25hbHN0YXRzLG1ldGFkYXRhPXByaW50OmZpbGU9JGRpZmYiIC1hbiAtZiBudWxsIC0gMj4mMSB8IE91dC1OdWxsCiRkYXZnID0gQCgpCmlmIChUZXN0LVBhdGggJGRpZmYpIHsgZm9yZWFjaCAoJGxpbmUgaW4gKEdldC1Db250ZW50ICRkaWZmKSkgeyBpZiAoJGxpbmUgLW1hdGNoICdZQVZHPShbMC05Ll0rKScpIHsgJGRhdmcgKz0gW2RvdWJsZV0kbWF0Y2hlc1sxXSB9IH0gfQpTdGF0ICdmcmFtZV90b19mcmFtZV9kaWZmX1lBVkcnICRkYXZnCnRyeSB7CiAgICBBZGQtVHlwZSAtQXNzZW1ibHlOYW1lIFN5c3RlbS5EcmF3aW5nCiAgICBBZGQtVHlwZSAtQXNzZW1ibHlOYW1lIFN5c3RlbS5XaW5kb3dzLkZvcm1zCiAgICAkdnMgPSBbU3lzdGVtLldpbmRvd3MuRm9ybXMuU3lzdGVtSW5mb3JtYXRpb25dOjpWaXJ0dWFsU2NyZWVuCiAgICAkYm1wID0gTmV3LU9iamVjdCBTeXN0ZW0uRHJhd2luZy5CaXRtYXAoJHZzLldpZHRoLCAkdnMuSGVpZ2h0KQogICAgJGcgPSBbU3lzdGVtLkRyYXdpbmcuR3JhcGhpY3NdOjpGcm9tSW1hZ2UoJGJtcCkKICAgICRnLkNvcHlGcm9tU2NyZWVuKCR2cy5YLCAkdnMuWSwgMCwgMCwgJGJtcC5TaXplKQogICAgJGJtcC5TYXZlKCdDOlxwcm9iZVxjb250cm9sX3NjcmVlbi5wbmcnKQogICAgJGcuRGlzcG9zZSgpOyAkYm1wLkRpc3Bvc2UoKQogICAgJiBmZm1wZWcgLWhpZGVfYmFubmVyIC1sb2dsZXZlbCBlcnJvciAteSAtaSAnQzpccHJvYmVcY29udHJvbF9zY3JlZW4ucG5nJyAtdmYgc2NhbGU9MToxIC1mIHJhd3ZpZGVvIC1waXhfZm10IHJnYjI0IEM6XHByb2JlXGNvbnRyb2wucmdiIDI+JjEgfCBPdXQtTnVsbAogICAgJGMgPSBbU3lzdGVtLklPLkZpbGVdOjpSZWFkQWxsQnl0ZXMoJ0M6XHByb2JlXGNvbnRyb2wucmdiJykKICAgIEwgKCJjb250cm9sX3NjcmVlbnNob3RfbWVhbl9yZ2I9I3swOlgyfXsxOlgyfXsyOlgyfSIgLWYgJGNbMF0sICRjWzFdLCAkY1syXSkKfSBjYXRjaCB7IEwgImNvbnRyb2xfc2NyZWVuc2hvdF9mYWlsZWQ6ICQoJF8uRXhjZXB0aW9uLk1lc3NhZ2UpIiB9CiR5YXZnTWF4ID0gMDsgaWYgKCR5YXZnLkNvdW50KSB7ICR5YXZnTWF4ID0gKCR5YXZnIHwgTWVhc3VyZS1PYmplY3QgLU1heGltdW0pLk1heGltdW0gfQokZGlmZk1lYW4gPSAwOyBpZiAoJGRhdmcuQ291bnQpIHsgJGRpZmZNZWFuID0gKCRkYXZnIHwgTWVhc3VyZS1PYmplY3QgLUF2ZXJhZ2UpLkF2ZXJhZ2UgfQpMICgidmVyZGljdF9ibGFjazogezB9IiAtZiAoJHlhdmdNYXggLWx0IDIwKSkKTCAoInZlcmRpY3Rfc3RhdGljOiB7MH0iIC1mICgkZGlmZk1lYW4gLWx0IDEuMCkpCkwgKCJ2ZXJkaWN0X2FuaW1hdGVkOiB7MH0iIC1mICgkZGlmZk1lYW4gLWdlIDEuMCkpClNldC1Db250ZW50IC1QYXRoICRPdXQgLVZhbHVlICgkbGluZXMgLWpvaW4gW0Vudmlyb25tZW50XTo6TmV3TGluZSkgLUVuY29kaW5nIHV0ZjgKJGZlbmNlID0gW3N0cmluZ11bY2hhcl05NiArIFtjaGFyXTk2ICsgW2NoYXJdOTYKJG5sID0gW0Vudmlyb25tZW50XTo6TmV3TGluZQokc3VtbWFyeSA9ICIjIyMgZ2RpZ3JhYiBjYXB0dXJlIHJlcG9ydDogJExhYmVsJG5sJG5sJGZlbmNlJG5sIiArICgkbGluZXMgLWpvaW4gJG5sKSArICIkbmwkZmVuY2UkbmwiCmlmICgkZW52OkdJVEhVQl9TVEVQX1NVTU1BUlkpIHsgQWRkLUNvbnRlbnQgLVBhdGggJGVudjpHSVRIVUJfU1RFUF9TVU1NQVJZIC1WYWx1ZSAkc3VtbWFyeSB9Cg=='))
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\probe\analyze.ps1 -Video 'C:\probe\out.mp4' -Label 'probe-window' -Out 'C:\probe\report.txt'
+          exit $LASTEXITCODE
+
+      - name: Commit the report to this branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path C:\probe\report.txt)) { "no report to commit"; exit 0 }
+          Copy-Item C:\probe\report.txt probe-report.md
+          git config user.name 'gdigrab-probe'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add probe-report.md
+          git commit -m 'probe: gdigrab measurement [skip ci]'
+          git push
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gdigrab-probe
+          path: |
+            C:\probe\out.mp4
+            C:\probe\frames\*.png
+            C:\probe\control_screen.png
+
+  app:
+    name: atheer window (windows-latest)
+    needs: probe
+    if: always()
+    continue-on-error: true
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: window-shots
+
+      - name: Build
+        run: cargo build -p arke-app
+
+      - name: Start Atheer, record the desktop
+        shell: pwsh
+        run: |
+          $exe = 'target\debug\atheer.exe'
+          if (-not (Test-Path $exe)) { throw "missing $exe" }
+          $p = Start-Process $exe -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 12
+          $p.Refresh()
+          "app: id=$($p.Id) exited=$($p.HasExited) title='$($p.MainWindowTitle)'"
+          Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress | Out-Null
+            $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+          }
+          & ffmpeg -hide_banner -loglevel warning -y -f gdigrab -framerate 15 -t 5 -i desktop -pix_fmt yuv420p C:\probe\app.mp4 2>&1 | Out-String
+          "ffmpeg exit: $LASTEXITCODE"
+          if (Test-Path C:\probe\app.mp4) { Get-Item C:\probe\app.mp4 | Select-Object Length | Format-List | Out-String }
+
+      - name: Measure the recording
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path C:\probe | Out-Null
+          [IO.File]::WriteAllBytes('C:\probe\analyze.ps1', [Convert]::FromBase64String('cGFyYW0oW3N0cmluZ10kVmlkZW8gPSAnQzpccHJvYmVcb3V0Lm1wNCcsIFtzdHJpbmddJExhYmVsID0gJ3Byb2JlJywgW3N0cmluZ10kT3V0ID0gJ0M6XHByb2JlXHJlcG9ydC50eHQnKQokRXJyb3JBY3Rpb25QcmVmZXJlbmNlID0gJ0NvbnRpbnVlJwokbGluZXMgPSBOZXctT2JqZWN0IFN5c3RlbS5Db2xsZWN0aW9ucy5HZW5lcmljLkxpc3Rbc3RyaW5nXQpmdW5jdGlvbiBMKFtzdHJpbmddJHMpIHsgJGxpbmVzLkFkZCgkcyk7IFdyaXRlLUhvc3QgJHMgfQpmdW5jdGlvbiBTdGF0KCRuYW1lLCAkYXJyKSB7CiAgICBpZiAoJG51bGwgLWVxICRhcnIgLW9yICRhcnIuQ291bnQgLWVxIDApIHsgTCAoInswfTogbm8gdmFsdWVzIiAtZiAkbmFtZSk7IHJldHVybiB9CiAgICAkbSA9ICRhcnIgfCBNZWFzdXJlLU9iamVjdCAtQXZlcmFnZSAtTWluaW11bSAtTWF4aW11bQogICAgTCAoInswfTogbj17MX0gbWluPXsyOk4yfSBtYXg9ezM6TjJ9IG1lYW49ezQ6TjJ9IiAtZiAkbmFtZSwgJGFyci5Db3VudCwgJG0uTWluaW11bSwgJG0uTWF4aW11bSwgJG0uQXZlcmFnZSkKfQpMICI9PT0gY2FwdHVyZSByZXBvcnQ6ICRMYWJlbCA9PT0iCmlmICgtbm90IChUZXN0LVBhdGggJFZpZGVvKSkgeyBMICJNSVNTSU5HIFZJREVPOiAkVmlkZW8iOyBleGl0IDEgfQpMICgidmlkZW9fYnl0ZXM6IHswfSIgLWYgKEdldC1JdGVtICRWaWRlbykuTGVuZ3RoKQpMICItLS0gZmZwcm9iZSAtLS0iCkwgKCgoJiBmZnByb2JlIC12IGVycm9yIC1wcmludF9mb3JtYXQganNvbiAtc2hvd19mb3JtYXQgLXNob3dfc3RyZWFtcyAkVmlkZW8gMj4mMSkgLWpvaW4gImBuIikpCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgLUZvcmNlIC1QYXRoIEM6XHByb2JlXGZyYW1lcyB8IE91dC1OdWxsCiRtZWFucyA9IEAoKQpmb3JlYWNoICgkdCBpbiBAKDAuMiwgMS4yLCAyLjIsIDMuMiwgNC4yKSkgewogICAgJHBuZyA9ICJDOlxwcm9iZVxmcmFtZXNcZl8kdC5wbmciCiAgICAmIGZmbXBlZyAtaGlkZV9iYW5uZXIgLWxvZ2xldmVsIGVycm9yIC15IC1zcyAkdCAtaSAkVmlkZW8gLWZyYW1lczp2IDEgJHBuZyAyPiYxIHwgT3V0LU51bGwKICAgIGlmICgtbm90IChUZXN0LVBhdGggJHBuZykpIHsgTCAoImZyYW1lIHQ9ezB9czogTk9UIEVYVFJBQ1RFRCIgLWYgJHQpOyBjb250aW51ZSB9CiAgICAkZGltID0gKCgoJiBmZnByb2JlIC12IGVycm9yIC1zZWxlY3Rfc3RyZWFtcyB2OjAgLXNob3dfZW50cmllcyBzdHJlYW09d2lkdGgsaGVpZ2h0IC1vZiBjc3Y9cD0wICRwbmcpIDI+JjEpIC1qb2luICcnKS5UcmltKCkKICAgICRyYXcgPSAiQzpccHJvYmVcZnJhbWVzXG1lYW5fJHQucmdiIgogICAgJiBmZm1wZWcgLWhpZGVfYmFubmVyIC1sb2dsZXZlbCBlcnJvciAteSAtaSAkcG5nIC12ZiBzY2FsZT0xOjEgLWYgcmF3dmlkZW8gLXBpeF9mbXQgcmdiMjQgJHJhdyAyPiYxIHwgT3V0LU51bGwKICAgICRiID0gW1N5c3RlbS5JTy5GaWxlXTo6UmVhZEFsbEJ5dGVzKCRyYXcpCiAgICAkaGV4ID0gIiN7MDpYMn17MTpYMn17MjpYMn0iIC1mICRiWzBdLCAkYlsxXSwgJGJbMl0KICAgICRtZWFucyArPSAkaGV4CiAgICBMICgiZnJhbWUgdD17MH1zIHNpemU9ezF9IG1lYW5fcmdiPXsyfSIgLWYgJHQsICRkaW0sICRoZXgpCn0KTCAoImRpc3RpbmN0X2ZyYW1lX21lYW5zOiB7MH0gb2YgezF9IiAtZiAoKCRtZWFucyB8IFNvcnQtT2JqZWN0IC1VbmlxdWUpLkNvdW50KSwgJG1lYW5zLkNvdW50KQokc3RhdHMgPSAnQzovcHJvYmUvc3RhdHMudHh0JwomIGZmbXBlZyAtaGlkZV9iYW5uZXIgLWxvZ2xldmVsIGVycm9yIC15IC1pICRWaWRlbyAtdmYgInNpZ25hbHN0YXRzLG1ldGFkYXRhPXByaW50OmZpbGU9JHN0YXRzIiAtYW4gLWYgbnVsbCAtIDI+JjEgfCBPdXQtTnVsbAokeWF2ZyA9IEAoKTsgJHltaW4gPSBAKCk7ICR5bWF4ID0gQCgpCmlmIChUZXN0LVBhdGggJHN0YXRzKSB7CiAgICBmb3JlYWNoICgkbGluZSBpbiAoR2V0LUNvbnRlbnQgJHN0YXRzKSkgewogICAgICAgIGlmICgkbGluZSAtbWF0Y2ggJ1lBVkc9KFswLTkuXSspJykgeyAkeWF2ZyArPSBbZG91YmxlXSRtYXRjaGVzWzFdIH0KICAgICAgICBpZiAoJGxpbmUgLW1hdGNoICdZTUlOPShbMC05Ll0rKScpIHsgJHltaW4gKz0gW2RvdWJsZV0kbWF0Y2hlc1sxXSB9CiAgICAgICAgaWYgKCRsaW5lIC1tYXRjaCAnWU1BWD0oWzAtOS5dKyknKSB7ICR5bWF4ICs9IFtkb3VibGVdJG1hdGNoZXNbMV0gfQogICAgfQp9ClN0YXQgJ2ZyYW1lX2x1bWFfWUFWRycgJHlhdmcKU3RhdCAnZnJhbWVfbHVtYV9ZTUlOJyAkeW1pbgpTdGF0ICdmcmFtZV9sdW1hX1lNQVgnICR5bWF4CiRkaWZmID0gJ0M6L3Byb2JlL2RpZmYudHh0JwomIGZmbXBlZyAtaGlkZV9iYW5uZXIgLWxvZ2xldmVsIGVycm9yIC15IC1pICRWaWRlbyAtdmYgInRibGVuZD1hbGxfbW9kZT1kaWZmZXJlbmNlLHNpZ25hbHN0YXRzLG1ldGFkYXRhPXByaW50OmZpbGU9JGRpZmYiIC1hbiAtZiBudWxsIC0gMj4mMSB8IE91dC1OdWxsCiRkYXZnID0gQCgpCmlmIChUZXN0LVBhdGggJGRpZmYpIHsgZm9yZWFjaCAoJGxpbmUgaW4gKEdldC1Db250ZW50ICRkaWZmKSkgeyBpZiAoJGxpbmUgLW1hdGNoICdZQVZHPShbMC05Ll0rKScpIHsgJGRhdmcgKz0gW2RvdWJsZV0kbWF0Y2hlc1sxXSB9IH0gfQpTdGF0ICdmcmFtZV90b19mcmFtZV9kaWZmX1lBVkcnICRkYXZnCnRyeSB7CiAgICBBZGQtVHlwZSAtQXNzZW1ibHlOYW1lIFN5c3RlbS5EcmF3aW5nCiAgICBBZGQtVHlwZSAtQXNzZW1ibHlOYW1lIFN5c3RlbS5XaW5kb3dzLkZvcm1zCiAgICAkdnMgPSBbU3lzdGVtLldpbmRvd3MuRm9ybXMuU3lzdGVtSW5mb3JtYXRpb25dOjpWaXJ0dWFsU2NyZWVuCiAgICAkYm1wID0gTmV3LU9iamVjdCBTeXN0ZW0uRHJhd2luZy5CaXRtYXAoJHZzLldpZHRoLCAkdnMuSGVpZ2h0KQogICAgJGcgPSBbU3lzdGVtLkRyYXdpbmcuR3JhcGhpY3NdOjpGcm9tSW1hZ2UoJGJtcCkKICAgICRnLkNvcHlGcm9tU2NyZWVuKCR2cy5YLCAkdnMuWSwgMCwgMCwgJGJtcC5TaXplKQogICAgJGJtcC5TYXZlKCdDOlxwcm9iZVxjb250cm9sX3NjcmVlbi5wbmcnKQogICAgJGcuRGlzcG9zZSgpOyAkYm1wLkRpc3Bvc2UoKQogICAgJiBmZm1wZWcgLWhpZGVfYmFubmVyIC1sb2dsZXZlbCBlcnJvciAteSAtaSAnQzpccHJvYmVcY29udHJvbF9zY3JlZW4ucG5nJyAtdmYgc2NhbGU9MToxIC1mIHJhd3ZpZGVvIC1waXhfZm10IHJnYjI0IEM6XHByb2JlXGNvbnRyb2wucmdiIDI+JjEgfCBPdXQtTnVsbAogICAgJGMgPSBbU3lzdGVtLklPLkZpbGVdOjpSZWFkQWxsQnl0ZXMoJ0M6XHByb2JlXGNvbnRyb2wucmdiJykKICAgIEwgKCJjb250cm9sX3NjcmVlbnNob3RfbWVhbl9yZ2I9I3swOlgyfXsxOlgyfXsyOlgyfSIgLWYgJGNbMF0sICRjWzFdLCAkY1syXSkKfSBjYXRjaCB7IEwgImNvbnRyb2xfc2NyZWVuc2hvdF9mYWlsZWQ6ICQoJF8uRXhjZXB0aW9uLk1lc3NhZ2UpIiB9CiR5YXZnTWF4ID0gMDsgaWYgKCR5YXZnLkNvdW50KSB7ICR5YXZnTWF4ID0gKCR5YXZnIHwgTWVhc3VyZS1PYmplY3QgLU1heGltdW0pLk1heGltdW0gfQokZGlmZk1lYW4gPSAwOyBpZiAoJGRhdmcuQ291bnQpIHsgJGRpZmZNZWFuID0gKCRkYXZnIHwgTWVhc3VyZS1PYmplY3QgLUF2ZXJhZ2UpLkF2ZXJhZ2UgfQpMICgidmVyZGljdF9ibGFjazogezB9IiAtZiAoJHlhdmdNYXggLWx0IDIwKSkKTCAoInZlcmRpY3Rfc3RhdGljOiB7MH0iIC1mICgkZGlmZk1lYW4gLWx0IDEuMCkpCkwgKCJ2ZXJkaWN0X2FuaW1hdGVkOiB7MH0iIC1mICgkZGlmZk1lYW4gLWdlIDEuMCkpClNldC1Db250ZW50IC1QYXRoICRPdXQgLVZhbHVlICgkbGluZXMgLWpvaW4gW0Vudmlyb25tZW50XTo6TmV3TGluZSkgLUVuY29kaW5nIHV0ZjgKJGZlbmNlID0gW3N0cmluZ11bY2hhcl05NiArIFtjaGFyXTk2ICsgW2NoYXJdOTYKJG5sID0gW0Vudmlyb25tZW50XTo6TmV3TGluZQokc3VtbWFyeSA9ICIjIyMgZ2RpZ3JhYiBjYXB0dXJlIHJlcG9ydDogJExhYmVsJG5sJG5sJGZlbmNlJG5sIiArICgkbGluZXMgLWpvaW4gJG5sKSArICIkbmwkZmVuY2UkbmwiCmlmICgkZW52OkdJVEhVQl9TVEVQX1NVTU1BUlkpIHsgQWRkLUNvbnRlbnQgLVBhdGggJGVudjpHSVRIVUJfU1RFUF9TVU1NQVJZIC1WYWx1ZSAkc3VtbWFyeSB9Cg=='))
+          if (Test-Path C:\probe\app.mp4) {
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\probe\analyze.ps1 -Video 'C:\probe\app.mp4' -Label 'atheer-window' -Out 'C:\probe\report-app.txt'
+          } else { 'NO RECORDING: app.mp4 was never written' | Out-File C:\probe\report-app.txt }
+
+      - name: Commit the report to this branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path C:\probe\report-app.txt)) { "no report to commit"; exit 0 }
+          Copy-Item C:\probe\report-app.txt probe-report-app.md
+          git config user.name 'gdigrab-probe'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add probe-report-app.md
+          git commit -m 'probe: gdigrab measurement on the app [skip ci]'
+          git push
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gdigrab-app
+          path: |
+            C:\probe\app.mp4
+            C:\probe\frames\*.png
+            C:\probe\control_screen.png
