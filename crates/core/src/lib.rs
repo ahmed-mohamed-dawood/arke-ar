@@ -101,6 +101,7 @@ pub use arke_formats::{
     design, epub, exif, highlight, markdown, office, photo_header, raw, text, text_lines,
 };
 
+pub mod arabic;
 pub mod archive;
 pub mod archive_fs;
 pub mod archive_path;

@@ -6516,6 +6516,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 
 [[package]]
+name = "recap"
+version = "0.0.0"
+dependencies = [
+ "parking_lot",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9649,6 +9656,7 @@ dependencies = [
  "arke-notes",
  "base64 0.22.1",
  "minisign",
+ "serde-saphyr",
  "serde_json",
  "sha2 0.11.1",
  "tempfile",

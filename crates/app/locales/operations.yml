@@ -3894,7 +3894,7 @@ recycle.unreadable_one:
   cs: 1 položku se nepodařilo přečíst
 recycle.unreadable_other:
   en: "%{count} items couldn't be read"
-  ar: %{count} عناصر مش مقروءة
+  ar: "%{count} عناصر مش مقروءة"
   zh-TW: "%{count} 個項目無法讀取"
   zh-CN: "%{count} 个项目无法读取"
   de: "%{count} Elemente konnten nicht gelesen werden"
@@ -5683,7 +5683,7 @@ shelf.empty:
   cs: "Přetahujte sem soubory z různých složek a pak je zkopírujte nebo přesuňte najednou. Samotné soubory zůstávají na svém místě."
 shelf.picked_one:
   en: "%{count} of %{total} selected"
-  ar: %{count} من %{total} متحدّد
+  ar: "%{count} من %{total} متحدّد"
   zh-TW: "已選 %{count} 個，共 %{total} 個"
   zh-CN: "已选 %{count} 个，共 %{total} 个"
   de: "%{count} von %{total} ausgewählt"
@@ -5702,7 +5702,7 @@ shelf.picked_one:
   cs: "Vybráno %{count} z %{total}"
 shelf.picked_other:
   en: "%{count} of %{total} selected"
-  ar: %{count} من %{total} متحدّد
+  ar: "%{count} من %{total} متحدّد"
   zh-TW: "已選 %{count} 個，共 %{total} 個"
   zh-CN: "已选 %{count} 个，共 %{total} 个"
   de: "%{count} von %{total} ausgewählt"

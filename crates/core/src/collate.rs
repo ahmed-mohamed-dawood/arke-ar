@@ -36,11 +36,32 @@ pub fn available() -> bool {
 /// be) gets one that sorts after every real key, in natural order among themselves, so the order
 /// stays total.
 pub(crate) fn key(name: &str) -> Arc<[u8]> {
-    imp::key(name).unwrap_or_else(|| {
+    let form = sort_form(name);
+    imp::key(&form).unwrap_or_else(|| {
         let mut out = vec![0xFF, 0xFF];
-        out.extend_from_slice(name.to_lowercase().as_bytes());
+        out.extend_from_slice(form.to_lowercase().as_bytes());
         out.into()
     })
+}
+
+/// #49: an Arabic name as the alphabet orders it: one letter for the hamza forms, one yaa, the
+/// taa marbuta as a haa, no tashkeel and no tatweel, and without the `ال` of the definite article.
+/// `الكتاب` sorts with `كتاب`, and `مُحَمَّد` with `محمد`. Other names are handed back as they are.
+pub(crate) fn sort_form(name: &str) -> std::borrow::Cow<'_, str> {
+    let folded = crate::arabic::fold(name);
+    match without_article(&folded) {
+        Some(rest) if rest.len() < folded.len() => std::borrow::Cow::Owned(rest.to_owned()),
+        _ => folded,
+    }
+}
+
+/// `text` without a leading `ال` that starts a word (the definite article), or `None`.
+fn without_article(text: &str) -> Option<&str> {
+    let rest = text.strip_prefix("ال")?;
+    let next = rest.chars().next()?;
+    // An Arabic letter, not another alef or a lam: `الا` and `الل` are words of their own.
+    let letter = matches!(next, '\u{0621}'..='\u{064A}');
+    (letter && !matches!(next, 'ا' | 'ل')).then_some(rest)
 }
 
 /// The sort key for `name` in language `locale` (`zh-CN`), for tests that need one language's
@@ -256,6 +277,24 @@ mod tests {
             );
         }
         assert_eq!(imp::key("").as_deref(), Some(&[][..]));
+    }
+
+    /// #49: Arabic names are ordered by the Arabic alphabet, the `ال` of the article ignored and
+    /// the tashkeel with it: `الكتاب` sorts where `كتاب` does, not under the alef.
+    #[test]
+    fn arabic_names_sort_by_the_alphabet_without_the_article() {
+        // `مُحَمَّد` and `محمد` are one name in the alphabet's eyes, so the exact name settles which
+        // of the two comes first: the one without the tashkeel, whose letters come before it.
+        assert_eq!(
+            sorted(&["الكتاب", "باب", "تاج", "كتاب مقدس", "مُحَمَّد", "محمد"]),
+            ["باب", "تاج", "الكتاب", "كتاب مقدس", "محمد", "مُحَمَّد"]
+        );
+        // The two yaas and the taa marbuta are one letter each, so the order is the alphabet's.
+        // The taa marbuta is a haa, so `هدية` is `هديه`: `هدي` is a prefix of it and comes first.
+        assert_eq!(
+            sorted(&["هدية", "هدي", "مدرسة", "مصطفى", "مصطفي"]),
+            ["مدرسة", "مصطفى", "مصطفي", "هدي", "هدية"]
+        );
     }
 
     #[test]

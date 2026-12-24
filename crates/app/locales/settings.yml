@@ -1755,7 +1755,7 @@ menuorder.group_apart:
   cs: Zrušit seskupení
 menuorder.group_apart_done:
   en: "%{name} ungrouped"
-  ar: %{name} اتفكّت
+  ar: "%{name} اتفكّت"
   zh-TW: "已拆開「%{name}」"
   zh-CN: "已拆开“%{name}”"
   de: "Gruppe „%{name}“ aufgelöst"
@@ -1774,7 +1774,7 @@ menuorder.group_apart_done:
   cs: "Seskupení zrušeno: %{name}"
 menuorder.group_row:
   en: "%{name}, group, items: %{count}"
-  ar: %{name}، مجموعة، العناصر: %{count}
+  ar: "%{name}، مجموعة، العناصر: %{count}"
   zh-TW: "%{name}，分組，%{count} 個項目"
   zh-CN: "%{name}，分组，%{count} 个项目"
   de: "%{name}, Gruppe, Einträge: %{count}"
@@ -3901,18 +3901,18 @@ settings.external_preview:
   sk: Program ukážky pre Rýchlu ukážku
   cs: Program náhledu pro Rychlý náhled
 settings.external_preview_desc:
-  en: 'Or a pipe: pipe:\\.\pipe\name message {file} || command to start it'
+  en: "'Or a pipe: pipe:\\\\.\\pipe\\name message {file} || command to start it'"
   ar: "أو أنبوب: pipe:\\\\.\\pipe\\name message {file} || أمر لتشغيله"
-  zh-TW: '或具名管道：pipe:\\.\pipe\name 訊息 {file} || 啟動用的命令'
-  zh-CN: '或命名管道：pipe:\\.\pipe\name 消息 {file} || 启动用的命令'
-  de: 'Oder eine Pipe: pipe:\\.\pipe\name Nachricht {file} || Startbefehl'
-  es: 'O una canalización: pipe:\\.\pipe\name mensaje {file} || comando de inicio'
-  pt-BR: 'Ou um pipe: pipe:\\.\pipe\name mensagem {file} || comando para iniciar'
-  ja: 'またはパイプ：pipe:\\.\pipe\name メッセージ {file} || 起動コマンド'
+  zh-TW: "'或具名管道：pipe:\\\\.\\pipe\\name 訊息 {file} || 啟動用的命令'"
+  zh-CN: "'或命名管道：pipe:\\\\.\\pipe\\name 消息 {file} || 启动用的命令'"
+  de: "'Oder eine Pipe: pipe:\\\\.\\pipe\\name Nachricht {file} || Startbefehl'"
+  es: "'O una canalización: pipe:\\\\.\\pipe\\name mensaje {file} || comando de inicio'"
+  pt-BR: "'Ou um pipe: pipe:\\\\.\\pipe\\name mensagem {file} || comando para iniciar'"
+  ja: "'またはパイプ：pipe:\\\\.\\pipe\\name メッセージ {file} || 起動コマンド'"
   ru: "Либо канал: pipe:\\\\.\\pipe\\name message {file} || команда для запуска"
   fr: "Ou un tube : pipe:\\\\.\\pipe\\nom message {file} || commande à lancer"
   ko: "또는 파이프: pipe:\\\\.\\pipe\\name 메시지 {file} || 시작 명령"
-  th: 'หรือไปป์: pipe:\\.\pipe\name message {file} || command to start it'
+  th: "'หรือไปป์: pipe:\\\\.\\pipe\\name message {file} || command to start it'"
   vi: "Hoặc một pipe: pipe:\\\\.\\pipe\\name message {file} || lệnh để khởi động nó"
   it: "Oppure una pipe: pipe:\\\\.\\pipe\\nome messaggio {file} || comando per avviarlo"
   pl: "Lub potok: pipe:\\\\.\\pipe\\name wiadomość {file} || polecenie uruchamiające"

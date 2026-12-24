@@ -426,6 +426,30 @@ fn report_for(root: &Path, lang: &str) -> Result<String> {
 fn check_all(root: &Path) -> Result<Vec<String>> {
     let mut found = check_texts(root)?;
     found.extend(places::problems(root)?);
+    found.extend(unreadable(root)?);
+    Ok(found)
+}
+
+/// The locale files `rust-i18n-support` cannot read.
+///
+/// The check above reads the files line by line, which is enough to compare texts but not to know
+/// whether YAML agrees with them: a value that starts with `%` or `@` and is not quoted is a
+/// directive or a reserved indicator to the parser, and the build stops there
+/// (`first_run.yml`, the line of a counted text that began with `%{count}`). The files are parsed
+/// here with the same crate the build uses, so a file the build would refuse is refused here too.
+fn unreadable(root: &Path) -> Result<Vec<String>> {
+    let mut found = Vec::new();
+    for path in locale_files(root)? {
+        let (text, _) = read_lines(&path)?;
+        if let Err(err) = serde_saphyr::from_str::<serde_json::Value>(&text) {
+            let name = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .display()
+                .to_string();
+            found.push(format!("{name}: {err}"));
+        }
+    }
     Ok(found)
 }
 

@@ -44,7 +44,7 @@ tag.between:
   cs: ", "
 tag.on_item:
   en: "Tags: %{tags}"
-  ar: الوسوم: %{tags}
+  ar: "الوسوم: %{tags}"
   zh-TW: "標籤：%{tags}"
   zh-CN: "标签：%{tags}"
   de: "Tags: %{tags}"
@@ -447,7 +447,7 @@ tag.pinned:
   cs: Zůstává zvýrazněn
 tag.matches_one:
   en: "%{count} match"
-  ar: %{count} نتيجة
+  ar: "%{count} نتيجة"
   zh-TW: "%{count} 個符合"
   zh-CN: "%{count} 个符合"
   de: "%{count} Treffer"
@@ -466,7 +466,7 @@ tag.matches_one:
   cs: "%{count} shoda"
 tag.matches_other:
   en: "%{count} matches"
-  ar: %{count} نتيجة
+  ar: "%{count} نتيجة"
   zh-TW: "%{count} 個符合"
   zh-CN: "%{count} 个符合"
   de: "%{count} Treffer"
@@ -485,7 +485,7 @@ tag.matches_other:
   cs: "Shody: %{count}"
 tag.several_one:
   en: "%{count} tag"
-  ar: %{count} وسم
+  ar: "%{count} وسم"
   zh-TW: "%{count} 個標籤"
   zh-CN: "%{count} 个标签"
   de: "%{count} Tag"
@@ -504,7 +504,7 @@ tag.several_one:
   cs: "%{count} štítek"
 tag.several_other:
   en: "%{count} tags"
-  ar: %{count} وسوم
+  ar: "%{count} وسوم"
   zh-TW: "%{count} 個標籤"
   zh-CN: "%{count} 个标签"
   de: "%{count} Tags"
@@ -659,7 +659,7 @@ tag.sticking:
   cs: Označování štítkem „%{tag}“ · Esc ukončí
 tag.stuck_one:
   en: "“%{tag}”: %{count} item"
-  ar: «%{tag}»: عنصر %{count}
+  ar: "«%{tag}»: عنصر %{count}"
   zh-TW: "「%{tag}」貼了 %{count} 個"
   zh-CN: "“%{tag}”贴了 %{count} 个"
   de: "„%{tag}“: %{count} Element"
@@ -678,7 +678,7 @@ tag.stuck_one:
   cs: "„%{tag}“: %{count} položka"
 tag.stuck_other:
   en: "“%{tag}”: %{count} items"
-  ar: «%{tag}»: %{count} عناصر
+  ar: "«%{tag}»: %{count} عناصر"
   zh-TW: "「%{tag}」貼了 %{count} 個"
   zh-CN: "“%{tag}”贴了 %{count} 个"
   de: "„%{tag}“: %{count} Elemente"

@@ -160,7 +160,14 @@ pub(crate) struct Spelling {
 /// [`MAX_SPELLINGS`], none twice: full pinyin, then initials, for each way of reading it
 /// ([`choices`]).
 pub(crate) fn spellings(name: &str) -> Vec<String> {
-    spell(name, false).into_iter().map(|s| s.text).collect()
+    let mut out: Vec<String> = spell(name, false).into_iter().map(|s| s.text).collect();
+    // An Arabic name written the other way (#46) is one more spelling, so the index keeps it too
+    // and `احمد` finds `أحمد`. Names with Han characters, which already fill the list, keep it.
+    let folded = crate::arabic::fold(name);
+    if folded != name && out.len() < MAX_SPELLINGS && !out.iter().any(|s| *s == *folded) {
+        out.push(folded.into_owned());
+    }
+    out
 }
 
 /// [`spellings`] with where each char comes from, for highlighting what matched.
