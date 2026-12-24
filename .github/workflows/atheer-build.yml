@@ -1,0 +1,39 @@
+name: Atheer build
+
+on:
+  push:
+    branches:
+      - feat/atheer-v015
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows x64 exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-about
+      - name: Generate third-party license text
+        run: cargo xtask licenses
+      - name: Build Atheer x64
+        run: cargo build --locked --release --package arke-app --bin atheer
+      - name: Check executable
+        shell: pwsh
+        run: |
+          $exe = 'target/release/atheer.exe'
+          if (-not (Test-Path $exe)) { throw "Missing $exe" }
+          if ((Get-Item $exe).Length -le 0) { throw "$exe is empty" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atheer-windows-x64
+          path: target/release/atheer.exe
+          if-no-files-found: error
+          retention-days: 14
