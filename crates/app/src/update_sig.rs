@@ -17,9 +17,19 @@
 
 use minisign_verify::{PublicKey, Signature};
 
-/// Arke's update keys (minisign public keys). While a key is being replaced, the old and the new
-/// one are both here for a few releases.
-const KEYS: [&str; 1] = ["RWTaWSr3SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm"];
+/// The public half of the key this build's releases are signed with, as `minisign -G -W` prints
+/// it. Empty until the release workflow's key is made: an empty key matches nothing, so a build
+/// with it accepts only the key below.
+const OWN_KEY: &str = "";
+
+/// The update keys (minisign public keys). While a key is being replaced, the old and the new one
+/// are both here for a few releases: a user may be running a build signed with either.
+const KEYS: [&str; 2] = [
+    // Koimsurai's: the releases up to 0.15.0 are signed with it.
+    "RWTaWSr3SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm",
+    // This build's: what its own releases are signed with.
+    OWN_KEY,
+];
 
 /// Why a download wasn't accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -177,7 +187,13 @@ pub(crate) mod tests {
 
     #[test]
     fn the_built_in_key_is_a_key() {
-        assert!(KEYS.iter().all(|k| PublicKey::from_base64(k).is_ok()));
+        // An empty slot is a key that has not been made yet: it matches nothing, which is safe.
+        assert!(
+            KEYS.iter()
+                .filter(|k| !k.is_empty())
+                .all(|k| PublicKey::from_base64(k).is_ok())
+        );
+        assert!(KEYS.iter().any(|k| !k.is_empty()), "no key at all");
     }
 
     /// A published release, downloaded whole (`gh release download`) into

@@ -358,7 +358,10 @@ fn main() {
     });
     let channel = env_or("ARKE_CHANNEL", || "dev".into());
     let commit = env_or("ARKE_COMMIT", git_commit);
-    let repo = env_or("ARKE_RELEASES_REPO", String::new);
+    // Where an update is looked for. `release.toml` holds it for `cargo xtask build`, which passes
+    // it here; this default keeps a plain `cargo build` from silently making a build that never
+    // checks, which is what the first release must not be.
+    let repo = env_or("ARKE_RELEASES_REPO", || "ahmed-mohamed-dawood/arke-ar".into());
     println!("cargo:rustc-env=ARKE_VERSION={version}");
     println!("cargo:rustc-env=ARKE_CHANNEL={channel}");
     println!("cargo:rustc-env=ARKE_COMMIT={commit}");
