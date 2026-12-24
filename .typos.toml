@@ -47,6 +47,12 @@ SEGMEN = "SEGMEN"
 # The 8.3 short name a change notification may name a folder by (PROJEC~1)
 PROJEC = "PROJEC"
 
+# ID3v2 frame names read as typos: TPE1/TPE2 (artist), TYE (year), TPOS (disc position)
+TPE1 = "TPE1"
+TPE2 = "TPE2"
+TYE = "TYE"
+TPOS = "TPOS"
+
 [default.extend-identifiers]
 # "PNGs" is split as PN + Gs
 PNGs = "PNGs"
