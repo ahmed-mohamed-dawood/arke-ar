@@ -835,6 +835,7 @@ mod tests {
     fn waiter(ticket: u64, claim: Claim) -> Waiter {
         Waiter {
             ticket,
+            job: JobId::from_number(0),
             claim,
             serialize: true,
         }
@@ -843,6 +844,7 @@ mod tests {
     fn runner(ticket: u64, claim: Claim) -> Runner {
         Runner {
             ticket,
+            job: JobId::from_number(0),
             claim,
             at: 0,
             paused: false,
