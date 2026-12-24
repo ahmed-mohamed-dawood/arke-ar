@@ -1,14 +1,29 @@
 # Starts a built Mova (target\debug\mova.exe) with a throwaway profile and takes screenshots of its
 # window with 24 px around it: active, then inactive (Notepad in front, out of the way), plus the
 # whole screen. Logs the pixel colours across the four edges, outside to inside, so the top edge
-# can be compared with the border DWM draws on the other three. Used by window-shots.yml.
-param([ValidateSet('light', 'dark')] [string] $Theme = 'light')
+# can be compared with the border DWM draws on the other three. Used by window-shots.yml, and with
+# -Lang and -Page by window-shots-ar.yml for the Arabic pages.
+#
+# -Lang ar starts Mova in Arabic: ARKE_LANG wins over the Language setting (crates/platform), and
+# the setting is written too, so a page that reads it sees the same language. An empty -Lang is the
+# system's language, which is what window-shots.yml shoots.
+# -Page picks the screen: the folder the app opens, Home (no path), or Settings (Ctrl+,).
+# -OutDir puts each set in its own folder, so one run can shoot several pages.
+param(
+  [ValidateSet('light', 'dark')] [string] $Theme = 'light',
+  [string] $Lang = '',
+  [ValidateSet('folder', 'home', 'settings')] [string] $Page = 'folder',
+  [string] $OutDir = 'shots',
+  [int] $WindowWidth = 900,
+  [int] $WindowHeight = 560
+)
 $ErrorActionPreference = 'Stop'
-$out = Join-Path $PWD 'shots'
+$out = Join-Path $PWD $OutDir
 New-Item -ItemType Directory -Force $out | Out-Null
 function Log($m) { Write-Host $m; Add-Content "$out\log.txt" $m }
 $build = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuild
-Log "OS build $build, theme $Theme"
+$language = if ($Lang) { $Lang } else { 'system' }
+Log "OS build $build, theme $Theme, page $Page, language $language"
 
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
@@ -26,6 +41,7 @@ public static class W {
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out R r, int s);
   delegate bool Each(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint f, IntPtr e);
   static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
   // The window as DWM draws it, border included (DWMWA_EXTENDED_FRAME_BOUNDS).
   public static R Frame(IntPtr h) { R r; DwmGetWindowAttribute(h, 9, out r, 16); return r; }
@@ -48,20 +64,40 @@ public static class W {
     }, IntPtr.Zero);
     return best;
   }
+  // SetForegroundWindow is refused unless the process just had input: a tap on Alt counts.
+  public static void Front(IntPtr h) {
+    keybd_event(0x12, 0, 0, IntPtr.Zero); keybd_event(0x12, 0, 2, IntPtr.Zero);
+    SetForegroundWindow(h);
+  }
+  // Ctrl and one key, held together, the way the app's shortcuts read them.
+  public static void Ctrl(byte key) {
+    keybd_event(0x11, 0, 0, IntPtr.Zero); keybd_event(key, 0, 0, IntPtr.Zero);
+    System.Threading.Thread.Sleep(60);
+    keybd_event(key, 0, 2, IntPtr.Zero); keybd_event(0x11, 0, 2, IntPtr.Zero);
+  }
 }
 '@
 [W]::SetProcessDPIAware() | Out-Null
 
-# A profile of its own, so nothing of a real one is read or written.
-$profileDir = Join-Path $env:RUNNER_TEMP 'arke-profile'
+# A profile of its own, so nothing of a real one is read or written. One per page and language,
+# so two runs can't share a window position or a saved language.
+$profileDir = Join-Path $env:RUNNER_TEMP "arke-profile-$Page-$language"
+Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Mova", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
-  welcome_seen = $true; theme = $Theme; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
+  welcome_seen = $true; theme = $Theme; window = @{ x = 120; y = 120; width = $WindowWidth; height = $WindowHeight; maximized = $false } }
+# The Language setting takes the name `arke_lang::Lang::setting` gives it (`ar`), not the locale.
+if ($Lang) { $settings.language = $Lang }
 [IO.File]::WriteAllText("$profileDir\Roaming\Mova\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
+# ARKE_LANG is what the app reads first, before the setting (crates/platform: `ui_locale`).
+if ($Lang) { $env:ARKE_LANG = $Lang } else { Remove-Item Env:\ARKE_LANG -ErrorAction SilentlyContinue }
 
-$proc = Start-Process (Join-Path $PWD 'target\debug\mova.exe') 'C:\Windows' -PassThru
+# Home is the app with no path. The folder page opens C:\Windows, and Settings is that page with
+# Ctrl+, on it.
+$exe = Join-Path $PWD 'target\debug\mova.exe'
+$proc = if ($Page -eq 'home') { Start-Process $exe -PassThru } else { Start-Process $exe 'C:\Windows' -PassThru }
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 500; $window = [W]::WindowOf([uint32]$proc.Id)
@@ -70,6 +106,13 @@ if ($window -eq [IntPtr]::Zero) { Log 'no Mova window'; exit 1 }
 Start-Sleep 6
 Log "consoles minimized: $([W]::HideConsoles())"
 Start-Sleep 1
+
+if ($Page -eq 'settings') {
+  [W]::Front($window) | Out-Null; Start-Sleep 1
+  [W]::Ctrl(0xBC) # Ctrl+, opens Settings
+  Start-Sleep 3
+  Log 'opened Settings with Ctrl+,'
+}
 
 function Hex($c) { '{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B }
 function Shot($name) {
