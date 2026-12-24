@@ -1,0 +1,14 @@
+[package]
+name = "recap"
+description = "Atheer's yearly activity summary: the counters it keeps, the files it writes, and the snapshot it shows"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The repository's lock: no poisoning, so a panic in one thread cannot fail another's lock.
+parking_lot.workspace = true
+
+[lints]
+workspace = true

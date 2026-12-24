@@ -7,6 +7,7 @@ members = [
     "crates/indexd",
     "crates/lang",
     "crates/notes",
+    "crates/recap",
     "crates/platform",
     "crates/remote",
     "crates/ui",
