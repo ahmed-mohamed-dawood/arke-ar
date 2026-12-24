@@ -767,10 +767,30 @@ fn swap_in_with(steps: &dyn SwapSteps, new_exe: &Path, exe: &Path) -> Result<(),
         keep_program(steps, exe);
         return Err(UpdateError::Replace(e));
     }
+    // What is at `exe` now is the download, byte for byte. A rename that says it worked, a copy a
+    // security program cut short, or a program that put itself somewhere else all leave the old
+    // version where it was while the window says "Restart to update": the restart then opens the
+    // version from before, over and over (#2802). Saying so is better than saying it is ready.
+    if let (Some(wanted), Some(placed)) = (digest(new_exe), digest(exe))
+        && wanted != placed
+    {
+        let old = old_path(exe);
+        let _ = std::fs::remove_file(exe);
+        let _ = steps.rename(&old, exe);
+        return Err(UpdateError::Replace(std::io::Error::other(
+            "what went in is not the file that was downloaded",
+        )));
+    }
     if is_tarball(new_exe) {
         swap_in_video_host(new_exe, exe);
     }
     Ok(())
+}
+
+/// The SHA-256 of a file's bytes, or `None` when it can't be read.
+fn digest(path: &Path) -> Option<String> {
+    let bytes = std::fs::read(path).ok()?;
+    Some(arke_core::format::hex(&Sha256::digest(&bytes)))
 }
 
 /// After a step of an update failed: makes sure the program `exe` is there. When it is gone, the
