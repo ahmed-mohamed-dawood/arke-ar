@@ -114,7 +114,7 @@ impl AssistantPage {
             input: input.clone(),
             lines: Vec::new(),
             note: None,
-            _input_events: cx.subscribe(&input, |this, _input, event: &InputEvent, cx| {
+            _input_events: cx.subscribe(&input, |this: &mut Self, _input, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Confirm) {
                     this.send(cx);
                 }
@@ -142,15 +142,20 @@ impl AssistantPage {
                     });
                 }
                 if answer.plan.is_some() {
-                    self.note = Some(t!("smart.card_ready").into());
+                    self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
                 }
             }
-            Outcome::NeedsKey => self.note = Some(t!("smart.needs_key").into()),
+            Outcome::NeedsKey => {
+                self.note = Some(SharedString::from(t!("smart.needs_key").into_owned()));
+            }
             Outcome::NeedsConsent { files } => {
-                self.note = Some(t!("smart.needs_consent", files = files).into());
+                self.note =
+                    Some(SharedString::from(t!("smart.needs_consent", files = files).into_owned()));
             }
             Outcome::Wait(wait) => {
-                self.note = Some(t!("smart.wait", seconds = wait.as_secs()).into());
+                self.note = Some(SharedString::from(
+                    t!("smart.wait", seconds = wait.as_secs()).into_owned(),
+                ));
             }
             Outcome::Error(err) => self.note = Some(SharedString::from(err)),
         }
@@ -245,9 +250,9 @@ impl AssistantPage {
                     div()
                         .flex()
                         .gap(theme::s_8())
-                        .child(button(t!("smart.select_all"), cx, select_all))
-                        .child(button(t!("smart.select_none"), cx, select_none))
-                        .child(button(t!("smart.apply"), cx, apply)),
+                        .child(button(SharedString::from(t!("smart.select_all").into_owned()), cx, select_all))
+                        .child(button(SharedString::from(t!("smart.select_none").into_owned()), cx, select_none))
+                        .child(button(SharedString::from(t!("smart.apply").into_owned()), cx, apply)),
                 )
                 .into_any_element(),
         )
@@ -294,7 +299,7 @@ impl Render for AssistantPage {
                         div()
                             .text_size(theme::fs_14())
                             .font_weight(theme::FW_STRONG)
-                            .child(t!("smart.title")),
+                            .child(SharedString::from(t!("smart.title").into_owned())),
                     ),
             )
             .child(
@@ -302,9 +307,9 @@ impl Render for AssistantPage {
                     .flex()
                     .flex_wrap()
                     .gap(theme::s_8())
-                    .child(chip(t!("smart.chip_tidy"), "رتّب المجلد ده", cx))
-                    .child(chip(t!("smart.chip_big"), "هاتلي الملفات الكبيرة", cx))
-                    .child(chip(t!("smart.chip_shelf"), "جمّعلي الفيديوهات على الرف", cx)),
+                    .child(chip(SharedString::from(t!("smart.chip_tidy").into_owned()), "رتّب المجلد ده", cx))
+                    .child(chip(SharedString::from(t!("smart.chip_big").into_owned()), "هاتلي الملفات الكبيرة", cx))
+                    .child(chip(SharedString::from(t!("smart.chip_shelf").into_owned()), "جمّعلي الفيديوهات على الرف", cx)),
             )
             .child(
                 div()

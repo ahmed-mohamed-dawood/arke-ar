@@ -1726,3 +1726,9 @@ smart.select_none:
 smart.apply:
   en: Apply
   ar: "تطبيق"
+smart.on:
+  en: "On"
+  ar: "مفعّل"
+smart.off:
+  en: "Off"
+  ar: "مقفول"
