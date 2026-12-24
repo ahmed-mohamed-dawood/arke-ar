@@ -28,7 +28,7 @@ pub(crate) const BEHIND_SETTLE: Duration = Duration::from_millis(250);
 /// window open already, which took the one at `took`; `None`: it took none, it opened on a folder
 /// asked for in front of them all. Each opens where it was, in the order they had in the taskbar,
 /// so the taskbar keeps it (#1730), a turn apart: the request that started the session, a second
-/// `arke.exe` waiting for its answer (`instance.rs`), is answered once `up` is. Then they are
+/// `atheer.exe` waiting for its answer (`instance.rs`), is answered once `up` is. Then they are
 /// stacked as they were, the one used last in front, ahead of any of them that Windows activated
 /// on showing it.
 pub(crate) fn open_session_windows(
@@ -246,7 +246,7 @@ pub(crate) fn open_in_front(
 }
 
 /// What a window is opened for: a folder (from the command line, another program or a second
-/// `arke.exe`), Home or the Recycle Bin, with the items to select in it.
+/// `atheer.exe`), Home or the Recycle Bin, with the items to select in it.
 pub(crate) struct Asked {
     pub(crate) target: Target,
     pub(crate) select: Vec<Arc<str>>,

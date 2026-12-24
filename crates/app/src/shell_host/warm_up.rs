@@ -64,7 +64,7 @@ pub(super) fn warm_and_say_so(
 }
 
 /// Reads the menus a spare is told ([`HostRequest::Warm`]: the kinds of items last right-clicked,
-/// #726); arke.exe's when it is told none. A host started for a menu is asked for it at once and
+/// #726); atheer.exe's when it is told none. A host started for a menu is asked for it at once and
 /// doesn't warm up: that menu loads what it needs. A request that comes in meanwhile ends the
 /// warm-up, and is returned to be served first when it was taken off the queue. The menus that
 /// weren't waited for go to `left`.

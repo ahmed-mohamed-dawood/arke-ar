@@ -302,7 +302,7 @@ impl Workspace {
             .update(cx, |e, cx| e.set_rename_text(text, caret, cx));
     }
 
-    /// `arke.exe --search <text>`: the active pane searches the whole computer for `text`.
+    /// `atheer.exe --search <text>`: the active pane searches the whole computer for `text`.
     pub(crate) fn search_computer(
         &mut self,
         text: String,

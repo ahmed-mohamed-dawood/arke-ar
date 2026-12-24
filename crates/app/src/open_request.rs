@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! What other programs ask Arke to show: folders taken over from File Explorer, a second
-//! `arke.exe`, "Show in folder", the global hotkey and `--search`.
+//! `atheer.exe`, "Show in folder", the global hotkey and `--search`.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -33,7 +33,7 @@ pub(crate) fn unix_ms_now() -> u64 {
 /// How long a launch waits to learn whether what it was given is an archive.
 const ARCHIVE_PROBE_WAIT: Duration = Duration::from_secs(1);
 
-/// What `arke.exe <path>` opens: an archive, or a path through one, as the place in it. Arke was
+/// What `atheer.exe <path>` opens: an archive, or a path through one, as the place in it. Arke was
 /// asked to open it ("Open with", a type that opens with Arke, #1063), so what else opens the type
 /// doesn't matter. Any other path comes back as it is, and so does one on a share that doesn't
 /// answer in time: the tab finds out what it is. Only a name an archive could have is looked at.
@@ -87,7 +87,7 @@ fn open_line(
     format!("open from {from} ({hint}): {what}{window}")
 }
 
-/// Logs a window or tab that came from outside Arke: a launch or another `arke.exe` handing over
+/// Logs a window or tab that came from outside Arke: a launch or another `atheer.exe` handing over
 /// (`handle_open`), the Win+E hook, File Explorer's folders taken over, the notification area
 /// icon. Tabs opened inside Arke are not logged.
 fn note_open(
@@ -100,12 +100,12 @@ fn note_open(
     log::info!("{}", open_line(from, path, page, new_window, from_handler));
 }
 
-/// [`note_open`] for the request another `arke.exe` handed over.
+/// [`note_open`] for the request another `atheer.exe` handed over.
 pub(crate) fn note_handed_over(open: &OpenRequest) {
     let from = if open.from_handler {
         "the folder handler"
     } else {
-        "second arke.exe"
+        "second atheer.exe"
     };
     note_open(
         from,
@@ -127,7 +127,7 @@ pub(crate) fn note_open_by(source: &str, what: &str) {
     log::info!("open from {source}: {what}");
 }
 
-/// What the resident Arke was asked to show lately through the folder verb or a second `arke.exe`:
+/// What the resident Arke was asked to show lately through the folder verb or a second `atheer.exe`:
 /// to stop a loop with the shell (#913). Requests of "Open folders in Arke" aren't counted
 /// ([`answer_taken_over`]).
 #[derive(Default)]
@@ -135,7 +135,7 @@ struct RecentRequests(Repeats);
 
 impl gpui::Global for RecentRequests {}
 
-/// Whether to act on a request for `target` from the folder verb or a second `arke.exe`
+/// Whether to act on a request for `target` from the folder verb or a second `atheer.exe`
 /// ([`handle_open`]). One that came more than a few times within a few seconds is left alone, and
 /// logged once: Arke and the shell would otherwise hand it to each other for ever, opening a
 /// window each time (the email's `.7z`, #913).
@@ -164,7 +164,7 @@ pub(crate) fn stopped_text(target: &str) -> String {
 }
 
 /// The file in `%LOCALAPPDATA%\Arke` that counts what the folder verb hands to File Explorer: the
-/// `arke.exe` the verb starts each time lives too briefly to count it itself.
+/// `atheer.exe` the verb starts each time lives too briefly to count it itself.
 const HAND_BACKS_FILE: &str = "hand-backs.txt";
 
 /// Whether to hand `target`, which Arke doesn't show (a phone, Control Panel, ...), to File
@@ -478,7 +478,7 @@ fn fresh_tab(start: settings::StartLocation, folder: Option<PathBuf>, home: Path
     }
 }
 
-/// A request from another `arke.exe` (or the shell through it) to open something.
+/// A request from another `atheer.exe` (or the shell through it) to open something.
 pub(crate) fn handle_open(
     cx: &mut App,
     services: &Services,
@@ -510,7 +510,7 @@ pub(crate) fn handle_open(
     }
 }
 
-/// `arke.exe --search <text>` reaching the resident Arke: a window of its own that searches the
+/// `atheer.exe --search <text>` reaching the resident Arke: a window of its own that searches the
 /// whole computer, brought to the front.
 pub(crate) fn handle_search(
     cx: &mut App,
@@ -675,7 +675,7 @@ pub(crate) fn show_properties(
 mod tests {
     use super::*;
 
-    /// `arke.exe x.zip` goes into the archive, also given a path through it; a folder called like
+    /// `atheer.exe x.zip` goes into the archive, also given a path through it; a folder called like
     /// one and any other file stay what they are (#1063).
     #[test]
     fn an_archive_on_the_command_line_is_gone_into() {
@@ -693,7 +693,7 @@ mod tests {
             into_archive(at("pack.zip").join("in").join("b")),
             place("in/b")
         );
-        // `arke.exe "C:\docs\pack.zip\"`: Windows finds no file by that.
+        // `atheer.exe "C:\docs\pack.zip\"`: Windows finds no file by that.
         assert_eq!(into_archive(at("pack.zip").join("")), place(""));
         for same in [at("a.txt"), at("folder.zip"), at("gone.zip"), place("in")] {
             assert_eq!(into_archive(same.clone()), same);
@@ -735,8 +735,8 @@ mod tests {
     fn the_open_line_says_where_it_came_from() {
         let dir = PathBuf::from(r"C:\work");
         assert_eq!(
-            open_line("second arke.exe", None, None, false, false),
-            "open from second arke.exe (taskbar, Start menu or shortcut): no folder"
+            open_line("second atheer.exe", None, None, false, false),
+            "open from second atheer.exe (taskbar, Start menu or shortcut): no folder"
         );
         assert_eq!(
             open_line("first launch", Some(&dir), None, true, false),

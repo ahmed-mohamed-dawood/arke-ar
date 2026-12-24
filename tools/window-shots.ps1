@@ -1,4 +1,4 @@
-# Starts a built Arke (target\debug\arke.exe) with a throwaway profile and takes screenshots of its
+# Starts a built Arke (target\debug\atheer.exe) with a throwaway profile and takes screenshots of its
 # window with 24 px around it: active, then inactive (Notepad in front, out of the way), plus the
 # whole screen. Logs the pixel colours across the four edges, outside to inside, so the top edge
 # can be compared with the border DWM draws on the other three. Used by window-shots.yml.
@@ -61,7 +61,7 @@ $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $fa
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 
-$proc = Start-Process (Join-Path $PWD 'target\debug\arke.exe') 'C:\Windows' -PassThru
+$proc = Start-Process (Join-Path $PWD 'target\debug\atheer.exe') 'C:\Windows' -PassThru
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 500; $window = [W]::WindowOf([uint32]$proc.Id)

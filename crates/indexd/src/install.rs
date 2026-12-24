@@ -345,7 +345,7 @@ pub(crate) fn parse_allowed(command: &str) -> Vec<String> {
 }
 
 pub(crate) fn command_line(exe: &Path, allowed: &[String]) -> String {
-    // Single exe: `"...\arke-indexd.exe" --indexd run ...` (that file is a copy of arke.exe).
+    // Single exe: `"...\arke-indexd.exe" --indexd run ...` (that file is a copy of atheer.exe).
     let mut cmd = match crate::cli::prefix() {
         Some(prefix) => format!("\"{}\" {prefix} run", exe.display()),
         None => format!("\"{}\" run", exe.display()),

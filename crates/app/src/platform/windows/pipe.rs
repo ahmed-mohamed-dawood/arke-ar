@@ -423,7 +423,7 @@ fn talk_for_status(pipe: &Pipe, message: &[u8]) -> Option<u8> {
     (ok.is_ok() && read == 1).then_some(reply[0])
 }
 
-/// Sends an integration API request (`arke.exe --api <json>`) to the resident process and waits
+/// Sends an integration API request (`atheer.exe --api <json>`) to the resident process and waits
 /// at most `timeout` for its reply, on a helper thread like [`send`].
 pub(crate) fn ask(json: &str, timeout: Duration) -> Asked {
     ask_at(pipe_name(), json, timeout)
@@ -681,7 +681,7 @@ mod tests {
         });
         // The resident process is this test binary.
         let me = std::env::current_exe().unwrap();
-        let other = Path::new(r"C:\Program Files\Arke\arke.exe");
+        let other = Path::new(r"C:\Program Files\Arke\atheer.exe");
         match quit_at(&name, other, Duration::from_millis(100)) {
             Quit::OtherCopy(exe) => assert!(same_file(&exe, &me), "{}", exe.display()),
             outcome => panic!("expected another copy, got {outcome:?}"),
@@ -861,7 +861,7 @@ mod tests {
         assert_eq!(
             quit_at(
                 &name,
-                Path::new(r"C:\x\arke.exe"),
+                Path::new(r"C:\x\atheer.exe"),
                 Duration::from_millis(10)
             ),
             Quit::Gone,

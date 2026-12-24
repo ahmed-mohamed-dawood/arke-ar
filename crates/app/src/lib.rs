@@ -237,7 +237,7 @@ use arke_core::takeover::Target;
 #[cfg(any(windows, target_os = "linux"))]
 pub(crate) const INDEXD_ARG: &str = "--indexd";
 
-/// Runs Arke with this process's command line: what `arke.exe` does (its `main` only calls
+/// Runs Arke with this process's command line: what `atheer.exe` does (its `main` only calls
 /// this). Returns the process's exit code.
 pub fn run() -> std::process::ExitCode {
     text_input::set_edit_labels(edit_label);
@@ -265,7 +265,7 @@ pub fn run() -> std::process::ExitCode {
     if args.get(1).map(String::as_str) == Some(check_listing::ARG) {
         return check_listing::run(std::env::args_os().skip(2));
     }
-    // `arke.exe --api <json>`: asks the running Arke, prints its reply and exits (`api.rs`).
+    // `atheer.exe --api <json>`: asks the running Arke, prints its reply and exits (`api.rs`).
     // `--api -` reads the request from stdin: Windows PowerShell 5.1 drops the quotes inside an
     // argument it passes to a program, so piping the JSON is the way that works everywhere.
     if args.get(1).map(String::as_str) == Some(api::ARG) {
@@ -349,7 +349,7 @@ pub fn run() -> std::process::ExitCode {
     std::process::ExitCode::SUCCESS
 }
 
-/// The folder handler's `arke.exe` hands what Arke doesn't show to File Explorer, unless it keeps
+/// The folder handler's `atheer.exe` hands what Arke doesn't show to File Explorer, unless it keeps
 /// coming back ([`open_request::hand_back`], #913): then nothing more is started, and that is
 /// logged once.
 fn hand_to_explorer(target: &str) {

@@ -9,8 +9,8 @@
 //!   compare by SemVer (`0.2.0-nightly.20261110` < `0.2.0-rc.1` < `0.2.0`).
 //! - Downloads go to `%LOCALAPPDATA%\Arke\updates` and are installed only with a valid signature
 //!   from Arke's update key (`update_sig.rs`); the notes shown about an update are signed too.
-//! - Swap: a running exe can be renamed on Windows, so `arke.exe` -> `arke.exe.old` and the new one
-//!   becomes `arke.exe`, rolled back on failure. Then start the new one
+//! - Swap: a running exe can be renamed on Windows, so `atheer.exe` -> `atheer.exe.old` and the new one
+//!   becomes `atheer.exe`, rolled back on failure. Then start the new one
 //!   (`--after-update <old pid>`, which waits for this process to exit before taking over
 //!   residency) and exit; `.old` is deleted on next start.
 //! - Linux: the release has a tarball per architecture (`packaging/linux/bundle.sh`); the program
@@ -667,8 +667,8 @@ fn open_held(file: &Path) -> std::io::Result<std::fs::File> {
     options.open(file)
 }
 
-/// Replace the running exe (background thread): `arke.exe` -> `arke.exe.old`, the new one becomes
-/// `arke.exe`. Returns the new exe's path.
+/// Replace the running exe (background thread): `atheer.exe` -> `atheer.exe.old`, the new one becomes
+/// `atheer.exe`. Returns the new exe's path.
 pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
     // The installer replaces the exe itself when it runs (`restart`), checked then.
     if is_setup(new_exe) {
@@ -2033,22 +2033,25 @@ mod tests {
             package_manager_for(Path::new(p), &roots)
         };
         assert_eq!(
-            pm(r"C:\Users\me\scoop\apps\arke\current\arke.exe", &[]),
+            pm(r"C:\Users\me\scoop\apps\arke\current\atheer.exe", &[]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
-            pm(r"D:\Tools\apps\arke\0.2.0\arke.exe", &[r"D:\Tools\"]),
+            pm(r"D:\Tools\apps\arke\0.2.0\atheer.exe", &[r"D:\Tools\"]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
             pm(
-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\arke.exe",
+                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\atheer.exe",
                 &[]
             ),
             Some(PackageManager::Winget)
         );
-        assert_eq!(pm(r"C:\Users\me\Downloads\arke.exe", &[r"D:\Tools"]), None);
-        assert_eq!(pm(r"D:\Tools-old\apps\arke.exe", &[r"D:\Tools"]), None);
+        assert_eq!(
+            pm(r"C:\Users\me\Downloads\atheer.exe", &[r"D:\Tools"]),
+            None
+        );
+        assert_eq!(pm(r"D:\Tools-old\apps\atheer.exe", &[r"D:\Tools"]), None);
     }
 
     fn v(s: &str) -> Version {
@@ -2407,7 +2410,7 @@ mod tests {
     fn a_new_exe_that_cant_start_is_rolled_back() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("atheer.exe");
         // What `install` leaves: the new exe in place, the running one beside it as .old.
         std::fs::write(&exe, b"new").unwrap();
         std::fs::write(old_path(&exe), b"old").unwrap();
@@ -2780,14 +2783,14 @@ mod tests {
     fn swaps_the_exe_keeping_the_old_one() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("atheer.exe");
         let new = dir.join("arke-0.5.0.exe");
         std::fs::write(&exe, b"old").unwrap();
         std::fs::write(&new, b"new").unwrap();
         swap_in(&new, &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"new");
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"old");
-        assert!(!dir.join("arke.exe.new").exists());
+        assert!(!dir.join("atheer.exe.new").exists());
     }
 
     /// [`SwapSteps`] on the disk that fail on purpose: every copy when `copy` says so, and the
@@ -2831,14 +2834,14 @@ mod tests {
         }
     }
 
-    /// A folder with the program `arke.exe` holding `program` (none for `None`), what is set aside
-    /// as `arke.exe.old` (none for `None`), and the download `arke-0.6.0.exe`.
+    /// A folder with the program `atheer.exe` holding `program` (none for `None`), what is set aside
+    /// as `atheer.exe.old` (none for `None`), and the download `arke-0.6.0.exe`.
     fn update_folder(
         program: Option<&[u8]>,
         set_aside: Option<&[u8]>,
     ) -> (tempfile::TempDir, PathBuf, PathBuf) {
         let tmp_dir = tempfile::tempdir().unwrap();
-        let exe = tmp_dir.path().join("arke.exe");
+        let exe = tmp_dir.path().join("atheer.exe");
         let new = tmp_dir.path().join("arke-0.6.0.exe");
         if let Some(program) = program {
             std::fs::write(&exe, program).unwrap();
@@ -2868,23 +2871,23 @@ mod tests {
         };
         assert!(swap_in_with(&copy, &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke.exe.new").exists());
+        assert!(!dir.path().join("atheer.exe.new").exists());
 
         // The running program can't be set aside.
         let (dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke.exe.old", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("atheer.exe.old", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke.exe.new").exists());
+        assert!(!dir.path().join("atheer.exe.new").exists());
 
         // The new one can't be moved in: the one set aside is renamed back.
         let (dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke.exe", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("atheer.exe", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke.exe.new").exists());
+        assert!(!dir.path().join("atheer.exe.new").exists());
 
         // Nor can the one set aside be renamed back (a security program reads it): it is copied.
         let (_dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke.exe", 2), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("atheer.exe", 2), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
     }
 
@@ -2899,15 +2902,15 @@ mod tests {
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"running");
 
         let (_dir, exe, new) = update_folder(None, Some(b"running"));
-        assert!(swap_in_with(&Failing::renames("arke.exe", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("atheer.exe", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"running");
 
         // Nothing to bring back: an error, and nothing else is touched (this isn't the running
         // program, so the folder handler is left alone).
         let (dir, exe, new) = update_folder(None, None);
-        assert!(swap_in_with(&Failing::renames("arke.exe", 3), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("atheer.exe", 3), &new, &exe).is_err());
         assert!(!exe.exists());
-        assert!(!dir.path().join("arke.exe.new").exists());
+        assert!(!dir.path().join("atheer.exe.new").exists());
         assert!(new.exists(), "the download stays for another try");
     }
 
@@ -2922,12 +2925,12 @@ mod tests {
         assert!(!old_path(&exe).exists());
 
         let (_dir, exe, _new) = update_folder(None, Some(b"old"));
-        roll_back_with(&Failing::renames("arke.exe", 2), &exe).unwrap();
+        roll_back_with(&Failing::renames("atheer.exe", 2), &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
 
         // The new program is there but can't be replaced (still held): it stays, never none.
         let (_dir, exe, _new) = update_folder(Some(b"new"), Some(b"old"));
-        assert!(roll_back_with(&Failing::renames("arke.exe", 1), &exe).is_err());
+        assert!(roll_back_with(&Failing::renames("atheer.exe", 1), &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"new");
     }
 
@@ -2938,11 +2941,11 @@ mod tests {
     fn an_old_exe_still_running_doesnt_stop_the_next_update() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("atheer.exe");
         let new = dir.join("arke-0.6.0.exe");
         std::fs::write(&exe, b"0.5.0").unwrap();
         std::fs::write(&new, b"0.6.0").unwrap();
-        // A program that runs for a while on its own, as arke.exe.old.
+        // A program that runs for a while on its own, as atheer.exe.old.
         let system = std::env::var_os("SystemRoot").unwrap();
         let ping = Path::new(&system).join(r"System32\PING.EXE");
         std::fs::copy(ping, old_path(&exe)).unwrap();
@@ -2961,9 +2964,12 @@ mod tests {
         swapped.unwrap();
         assert!(still_runs);
         assert_eq!(std::fs::read(&exe).unwrap(), b"0.6.0");
-        assert_eq!(while_running, 3, "arke.exe, the download, what still runs");
+        assert_eq!(
+            while_running, 3,
+            "atheer.exe, the download, what still runs"
+        );
         // The installer's name for it goes too.
-        std::fs::write(dir.join("arke.exe.kept"), b"x").unwrap();
+        std::fs::write(dir.join("atheer.exe.kept"), b"x").unwrap();
         delete_old(&exe);
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
     }
@@ -3045,7 +3051,7 @@ mod tests {
     fn tells_installed_copies_by_the_uninstaller_next_to_them() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("atheer.exe");
         std::fs::write(&exe, b"").unwrap();
         assert!(!setup_install_at(&exe));
         std::fs::write(dir.join(SETUP_UNINSTALLER), b"").unwrap();

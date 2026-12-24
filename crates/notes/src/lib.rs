@@ -1593,8 +1593,8 @@ mod tests {
             "Never freezes. Run arke --uninstall"
         );
         assert_eq!(
-            plain("[arke.exe](https://example.com/x) · [b](u)"),
-            "arke.exe · b"
+            plain("[atheer.exe](https://example.com/x) · [b](u)"),
+            "atheer.exe · b"
         );
         assert_eq!(plain("a [bracket] stays"), "a [bracket] stays");
     }

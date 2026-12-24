@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! `arke-indexd`: standalone binary for the background service, for development. Release
-//! builds run the service as `arke.exe --indexd` (see `cli.rs`).
+//! builds run the service as `atheer.exe --indexd` (see `cli.rs`).
 
 use std::process::ExitCode;
 

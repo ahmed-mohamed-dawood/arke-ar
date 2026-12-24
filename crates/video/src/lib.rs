@@ -5,7 +5,7 @@
 //! arke-video: what Arke and the process that plays its videos share (#37).
 //!
 //! Videos playing in Quick Look are decoded in a process of their own, never in Arke's: a decoder
-//! that crashes or hangs costs only its video. On Windows that process is `arke.exe --video-host`
+//! that crashes or hangs costs only its video. On Windows that process is `atheer.exe --video-host`
 //! (Media Foundation); on Linux it is `arke-video-host` (GStreamer), a program of its own so that
 //! Arke itself never links GStreamer and starts where it isn't installed. The app's
 //! `video_host.rs` starts, keeps and ends them.

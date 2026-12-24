@@ -125,14 +125,14 @@ pub fn own_exe() -> std::io::Result<PathBuf> {
     }
 }
 
-/// The folder next to `arke.exe` that holds everything in portable mode.
+/// The folder next to `atheer.exe` that holds everything in portable mode.
 pub const PORTABLE_DATA_DIR: &str = "data";
 
 /// Names of the marker file that turns portable mode on without a `data` folder (the second for
 /// a file Explorer shows without its extension).
 const PORTABLE_MARKERS: [&str; 2] = ["portable", "portable.txt"];
 
-/// The `data` folder next to `arke.exe` when this copy is portable, `None` otherwise. Found on
+/// The `data` folder next to `atheer.exe` when this copy is portable, `None` otherwise. Found on
 /// the first call.
 pub fn portable_dir() -> Option<&'static Path> {
     static PORTABLE: OnceLock<Option<PathBuf>> = OnceLock::new();

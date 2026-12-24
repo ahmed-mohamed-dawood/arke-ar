@@ -1305,7 +1305,7 @@ impl Shell for SystemShell {
         // The icons are the Windows icon's PNG images; none to remove.
         let icons = if on {
             desktop_entry::ico_pngs(
-                include_bytes!("../../../assets/brand/arke.ico"),
+                include_bytes!("../../../assets/brand/atheer.ico"),
                 &desktop_entry::ICON_SIZES,
             )
         } else {

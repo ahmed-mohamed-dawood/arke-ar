@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The Windows context menu ("More options") is read and invoked in a separate
-//! process, `arke.exe --shell-host`.
+//! process, `atheer.exe --shell-host`.
 //!
 //! Arke never loads third-party shell extensions in its own process, so a crashing or
 //! hung extension can't take it down. Reading the menu always loads them, hence:
@@ -28,7 +28,7 @@
 //! - The spare starts a moment after the first menu read and warms up at low priority (EcoQoS, low
 //!   memory priority) with the menus of the kinds of items last right-clicked (`learned.rs`, which
 //!   keeps them for the next start), so their extensions are loaded before it takes over: warmed
-//!   with arke.exe's menu only, its first menu took 2.5 to 9.4 s on a developer's PC (#726). Where
+//!   with atheer.exe's menu only, its first menu took 2.5 to 9.4 s on a developer's PC (#726). Where
 //!   fewer kinds were right-clicked, a folder, its empty space and a file of no type stand in for
 //!   the rest, and what their menus had is kept, so the first right-click has them too
 //!   (`warm_up.rs`, #2394). A kind it hangs or ends on is left out from then on. It then gives its
@@ -91,7 +91,7 @@ pub(crate) use away::{no_window_needed, user_presence, window_wanted};
 
 use learned::{StandIn, Warmer};
 
-/// Starts arke.exe as a menu host only: no window, no tray, no settings.
+/// Starts atheer.exe as a menu host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--shell-host";
 /// Second argument of a spare host, one waiting to take over.
 const SPARE_ARG: &str = "--spare";
@@ -117,7 +117,7 @@ const WARMED_REPLY: u64 = u64::MAX - 4;
 const STUCK_AFTER: Duration = Duration::from_secs(5);
 /// How long a new host waits to be told what to warm up with ([`HostRequest::Warm`], sent to a
 /// spare as it starts) or to be asked for a menu (a host started for one), before it warms up with
-/// arke.exe's menu.
+/// atheer.exe's menu.
 const WARM_WAIT: Duration = Duration::from_millis(300);
 /// A host that has been on one menu of its warm-up this long hangs on it, and isn't waited for when
 /// a menu is asked. Longer than [`QUERY_TIMEOUT`]: it warms up at low priority, the first time with
@@ -319,7 +319,7 @@ struct HostReply {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `arke.exe --shell-host`. Serves requests from stdin until Arke closes it.
+/// Entry point of `atheer.exe --shell-host`. Serves requests from stdin until Arke closes it.
 pub(crate) fn run() {
     crate::platform::sys::keep_stdio_private();
     if std::env::args_os().nth(2).is_some_and(|a| a == SPARE_ARG) {
@@ -1568,7 +1568,7 @@ fn kind_of(path: &Path, background: bool) -> Option<String> {
 /// as that is what a host warms up with then.
 fn kinds_text(menus: &[Warmer]) -> String {
     if menus.is_empty() {
-        return "arke.exe".to_owned();
+        return "atheer.exe".to_owned();
     }
     let kinds: Vec<&str> = menus.iter().map(|w| w.kind.as_str()).collect();
     kinds.join(", ")

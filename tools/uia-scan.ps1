@@ -1,4 +1,4 @@
-# Starts a built Arke (target\debug\arke.exe) with a throwaway profile and checks what UI Automation
+# Starts a built Arke (target\debug\atheer.exe) with a throwaway profile and checks what UI Automation
 # sees of it, the way a screen reader or the keyboard does: controls without names, buttons that
 # cannot be invoked, focusable elements that are not in the tree, and a Tab walk that must move
 # focus and come back round (no keyboard trap). Used by uia-scan.yml.
@@ -112,7 +112,7 @@ Remove-Item $fixture -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$fixture\alpha", "$fixture\beta", "$fixture\gamma" | Out-Null
 1..12 | ForEach-Object { Set-Content "$fixture\file-$_.txt" "file $_" }
 
-$exe = Join-Path $PWD 'target\debug\arke.exe'
+$exe = Join-Path $PWD 'target\debug\atheer.exe'
 $proc = if ($Page -eq 'folder') { Start-Process $exe $fixture -PassThru } else { Start-Process $exe -PassThru }
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {

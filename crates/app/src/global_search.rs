@@ -806,7 +806,7 @@ pub(crate) fn service_from_config() -> bool {
 }
 
 /// The oldest service program that still does everything this Arke needs from it. The service
-/// is a copy of `arke.exe` made at install, replaced only by an update that asks for
+/// is a copy of `atheer.exe` made at install, replaced only by an update that asks for
 /// administrator approval, and the pipe protocol keeps working across versions (a new request an
 /// old service doesn't know just makes Arke fall back, see `arke_indexd::proto`). So an Arke
 /// update must not ask for that approval each time: raise this only in a release that changes

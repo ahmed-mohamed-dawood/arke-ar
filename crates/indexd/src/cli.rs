@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Command line for the background service: `arke-indexd.exe <command>`, or
-//! `arke.exe --indexd <command>` in the single-exe build. Reads the NTFS USN journal and hands
+//! `atheer.exe --indexd <command>` in the single-exe build. Reads the NTFS USN journal and hands
 //! changes to Arke as paths. Installing it is opt-in.
 //!
 //! ```text
@@ -44,7 +44,7 @@ fn values<'a>(args: &'a [String], name: &str) -> Vec<&'a str> {
 }
 
 /// Arguments placed before the command in the service command line for the single-exe build
-/// (`arke.exe --indexd run ...`).
+/// (`atheer.exe --indexd run ...`).
 static PREFIX: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
 pub(crate) fn prefix() -> Option<&'static str> {

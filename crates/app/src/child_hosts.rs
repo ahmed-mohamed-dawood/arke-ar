@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The hidden helper processes `arke.exe` also runs as: the menu, video thumbnail, file mark and
+//! The hidden helper processes `atheer.exe` also runs as: the menu, video thumbnail, file mark and
 //! video player hosts. All but the last keep shell extensions and decoders out of Arke on
 //! Windows; other systems have none of those.
 
@@ -15,7 +15,7 @@ use crate::video_host;
 #[cfg(windows)]
 use crate::{phone_host, platform, shell_host, thumb_host};
 
-/// `arke.exe --overlay-host`: asks a program for its marks on files (see
+/// `atheer.exe --overlay-host`: asks a program for its marks on files (see
 /// `platform/windows/overlay_host.rs`). No window, no residency or settings.
 #[cfg(windows)]
 pub(crate) fn run_overlay_host() -> bool {
@@ -35,7 +35,7 @@ pub(crate) fn run_overlay_host() -> bool {
     false
 }
 
-/// `arke.exe --thumb-host`: the video thumbnail process (see `thumb_host.rs`). No window, no
+/// `atheer.exe --thumb-host`: the video thumbnail process (see `thumb_host.rs`). No window, no
 /// residency or settings.
 #[cfg(windows)]
 pub(crate) fn run_thumb_host() -> bool {
@@ -49,7 +49,7 @@ pub(crate) fn run_thumb_host() -> bool {
     true
 }
 
-/// `arke.exe --video-host`: plays Quick Look's videos (see `video_host.rs`). No window, no
+/// `atheer.exe --video-host`: plays Quick Look's videos (see `video_host.rs`). No window, no
 /// residency or settings.
 pub(crate) fn run_video_host() -> bool {
     if std::env::args_os()
@@ -62,7 +62,7 @@ pub(crate) fn run_video_host() -> bool {
     true
 }
 
-/// `arke.exe --phone-host`: reaches phones and other portable devices (see `phone_host.rs`). No
+/// `atheer.exe --phone-host`: reaches phones and other portable devices (see `phone_host.rs`). No
 /// window, no residency or settings.
 #[cfg(windows)]
 pub(crate) fn run_phone_host() -> bool {
@@ -76,7 +76,7 @@ pub(crate) fn run_phone_host() -> bool {
     true
 }
 
-/// `arke.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
+/// `atheer.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
 /// requests from Arke.
 #[cfg(windows)]
 pub(crate) fn run_shell_host() -> bool {

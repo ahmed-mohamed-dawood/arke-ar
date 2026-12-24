@@ -6,7 +6,7 @@
 //!
 //! A program running as administrator that opens a folder while the folder verbs run the command
 //! (not Arke's COM class: registrations from before 0.9.2, or a per-machine install where COM
-//! refuses the class) starts `arke.exe` as administrator too. Such an Arke hands the folder to the
+//! refuses the class) starts `atheer.exe` as administrator too. Such an Arke hands the folder to the
 //! resident Arke as usual, but never becomes the resident Arke itself: with none running it starts
 //! again through the desktop shell, whose programs run as the user, and exits
 //! (`redirection_guard::relaunch`). When no standard copy can be had (no shell, or the copy the

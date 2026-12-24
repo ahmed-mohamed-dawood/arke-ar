@@ -366,7 +366,7 @@ pub(crate) use super::windows::{on_user_presence, prepare_gpu, release_gpu};
 pub(crate) use super::port::sys::{is_minimized, release_minimized_surface};
 #[cfg(windows)]
 pub(crate) use super::windows::{is_minimized, release_minimized_surface};
-// The platform's one-shot helper commands of arke.exe (`None`: not one of them)
+// The platform's one-shot helper commands of atheer.exe (`None`: not one of them)
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::run_helper;
 // Off Windows, the helper that runs an operation as administrator, started by the system's

@@ -5,8 +5,8 @@
 //! Single instance and background residency.
 //!
 //! The first Arke creates a named pipe and stays resident after its last window closes. Later
-//! launches of `arke.exe` just pass the path to open to the resident process and exit, skipping GPU
-//! init (about 260 ms). `arke.exe --api <json>` asks it integration API requests the same way
+//! launches of `atheer.exe` just pass the path to open to the resident process and exit, skipping GPU
+//! init (about 260 ms). `atheer.exe --api <json>` asks it integration API requests the same way
 //! (`api.rs`); their reply is the JSON reply instead of a status byte.
 //!
 //! Guards against hangs:
@@ -38,7 +38,7 @@ pub(crate) use crate::platform::sys::{
     Listener, ask, listen, process_exe, quit_resident_of, resident_exists, send, serve,
 };
 
-/// `arke.exe --new-window [path]`: a window of its own even in single window mode.
+/// `atheer.exe --new-window [path]`: a window of its own even in single window mode.
 pub(crate) const NEW_WINDOW_ARG: &str = "--new-window";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,9 +85,9 @@ pub(crate) enum Request {
         items: Vec<PathBuf>,
     },
     Quit,
-    /// `arke.exe --search <text>`: a window searching the whole computer for the text.
+    /// `atheer.exe --search <text>`: a window searching the whole computer for the text.
     Search(String),
-    /// An integration API request (`api.rs`, `arke.exe --api <json>`): the JSON text. Its reply
+    /// An integration API request (`api.rs`, `atheer.exe --api <json>`): the JSON text. Its reply
     /// is the JSON reply, not a status byte.
     Api(String),
     /// Arke's Properties window for these items (full path, whether it is a folder): a program

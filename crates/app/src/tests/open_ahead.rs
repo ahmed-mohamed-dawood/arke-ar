@@ -49,7 +49,7 @@ fn until(cx: &mut TestAppContext, what: &str, mut done: impl FnMut(&mut TestAppC
 
 type Window = gpui::WindowHandle<Workspace>;
 
-/// Another `arke.exe` asks for a window on `path`. Only what happens at once has happened when
+/// Another `atheer.exe` asks for a window on `path`. Only what happens at once has happened when
 /// this returns: no background result was taken in since.
 fn open(cx: &mut TestAppContext, services: &Services, path: &str) -> (Window, Entity<Explorer>) {
     let request = OpenRequest {

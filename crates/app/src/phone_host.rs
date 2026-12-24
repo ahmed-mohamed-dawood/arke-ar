@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Phones and other portable devices are reached from a process of their own, `arke.exe
+//! Phones and other portable devices are reached from a process of their own, `atheer.exe
 //! --phone-host`, which runs the WPD backend (`arke_remote::wpd`). Arke's side is [`PhoneHost`],
 //! the [`Portable`] the remote hub is given on Windows.
 //!
@@ -42,7 +42,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::host_pipe::{self, Incoming, Out};
 
-/// Starts arke.exe as the phone host only: no window, no tray, no settings.
+/// Starts atheer.exe as the phone host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--phone-host";
 /// The longest the driver is waited for on one request: it took 13 minutes to read a full phone
 /// again.
@@ -391,7 +391,7 @@ impl Served for arke_remote::wpd::Wpd {
     }
 }
 
-/// Entry point of `arke.exe --phone-host`: serves Arke until its input ends, or none came for
+/// Entry point of `atheer.exe --phone-host`: serves Arke until its input ends, or none came for
 /// [`IDLE`].
 pub(crate) fn run() {
     crate::platform::sys::keep_stdio_private();

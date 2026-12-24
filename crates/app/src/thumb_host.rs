@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Video thumbnails and audio files' cover art come from Windows (`IShellItemImageFactory`, the
-//! thumbnails File Explorer shows) and are asked for in a separate process, `arke.exe
+//! thumbnails File Explorer shows) and are asked for in a separate process, `atheer.exe
 //! --thumb-host`, as are their details (frame size, length, bitrate) from the property system.
 //!
 //! Video decoders and media parsers crash and hang on damaged or unusual files, whoever made
@@ -37,7 +37,7 @@ use serde::{Deserialize, Serialize};
 use crate::host_pipe;
 use crate::shell::CloudThumb;
 
-/// Starts arke.exe as a thumbnail host only: no window, no tray, no settings.
+/// Starts atheer.exe as a thumbnail host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--thumb-host";
 /// Longest a thumbnail may take; a cold one of a large 8K video takes a few seconds.
 #[cfg(not(test))]
@@ -114,7 +114,7 @@ pub(crate) enum HostError {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `arke.exe --thumb-host`: answers requests until Arke closes its input or none
+/// Entry point of `atheer.exe --thumb-host`: answers requests until Arke closes its input or none
 /// comes for [`IDLE`].
 pub(crate) fn run() {
     let (tx, rx) = flume::unbounded::<Request>();

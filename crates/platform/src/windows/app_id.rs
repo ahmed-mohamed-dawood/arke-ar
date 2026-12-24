@@ -5,10 +5,10 @@
 //! Arke's identity on the taskbar: its AppUserModelID, and what a pinned window starts (#589).
 //!
 //! Without one, Windows groups and pins a window by the process it belongs to and pins that
-//! process's command line. Windows opened later by the resident Arke belong to `arke.exe
+//! process's command line. Windows opened later by the resident Arke belong to `atheer.exe
 //! --background`, so a pin made from one of them started Arke in the background: no window, and
 //! nothing seemed to happen. Each window now names Arke's ID and the relaunch command, a plain
-//! `arke.exe`; Windows only uses a window's relaunch command when the window has an ID of its own.
+//! `atheer.exe`; Windows only uses a window's relaunch command when the window has an ID of its own.
 //! The process takes the same ID (its jump list is the one shown on that taskbar button), and so do
 //! the shortcuts Arke and its installer make, so a pin from the Start menu groups with the windows.
 //!
@@ -156,7 +156,7 @@ fn store_of(hwnd: isize) -> windows::core::Result<IPropertyStore> {
 }
 
 /// Gives `window`, one of Arke's live windows, the ID `id` and the relaunch command of the exe at
-/// `exe`: pinned, it starts a plain `arke.exe` with its icon. UI thread.
+/// `exe`: pinned, it starts a plain `atheer.exe` with its icon. UI thread.
 pub fn label_window(window: WindowRef, id: &str, exe: &Path) {
     let hwnd = window.raw();
     let store = match store_of(hwnd) {
@@ -451,19 +451,19 @@ mod tests {
 
     #[test]
     fn only_this_exe_counts() {
-        let exe = Path::new(r"C:\Program Files\Arke\arke.exe");
+        let exe = Path::new(r"C:\Program Files\Arke\atheer.exe");
         for same in [
-            r"C:\Program Files\Arke\arke.exe",
+            r"C:\Program Files\Arke\atheer.exe",
             r"c:\program files\arke\ARKE.EXE",
-            r"C:/Program Files/Arke/arke.exe",
-            r"\\?\C:\Program Files\Arke\arke.exe",
+            r"C:/Program Files/Arke/atheer.exe",
+            r"\\?\C:\Program Files\Arke\atheer.exe",
         ] {
             assert!(starts_exe(Path::new(same), exe), "{same}");
         }
         for other in [
             r"C:\Program Files\Arke\unins000.exe",
-            r"D:\Tools\Arke\arke.exe",
-            r"C:\Program Files\Arke\arke.exe.bak",
+            r"D:\Tools\Arke\atheer.exe",
+            r"C:\Program Files\Arke\atheer.exe.bak",
             r"C:\Windows\explorer.exe",
             "",
         ] {
@@ -629,24 +629,24 @@ mod tests {
     #[test]
     fn the_installed_copy_has_the_installers_id() {
         assert_eq!(
-            for_exe(Path::new(r"C:\Program Files\Arke\arke.exe"), true),
+            for_exe(Path::new(r"C:\Program Files\Arke\atheer.exe"), true),
             "Koimsurai.Arke"
         );
     }
 
     #[test]
     fn another_copy_has_an_id_of_its_own_from_its_path() {
-        let portable = for_exe(Path::new(r"D:\Tools\Arke\arke.exe"), false);
+        let portable = for_exe(Path::new(r"D:\Tools\Arke\atheer.exe"), false);
         assert!(portable.starts_with("Koimsurai.Arke."), "{portable}");
         assert_ne!(portable, INSTALLED);
         assert_eq!(
             portable,
-            for_exe(Path::new(r"d:\tools\ARKE\Arke.exe"), false),
+            for_exe(Path::new(r"d:\tools\ARKE\Atheer.exe"), false),
             "the same exe however it is spelled"
         );
         assert_ne!(
             portable,
-            for_exe(Path::new(r"D:\Build\target\debug\arke.exe"), false),
+            for_exe(Path::new(r"D:\Build\target\debug\atheer.exe"), false),
             "a build elsewhere is another copy"
         );
         // Windows takes at most 128 characters, without spaces.
@@ -667,12 +667,15 @@ mod tests {
 
     #[test]
     fn a_pin_starts_the_exe_alone() {
-        let exe = Path::new(r"C:\Program Files\Arke\arke.exe");
-        assert_eq!(relaunch_command(exe), r#""C:\Program Files\Arke\arke.exe""#);
+        let exe = Path::new(r"C:\Program Files\Arke\atheer.exe");
+        assert_eq!(
+            relaunch_command(exe),
+            r#""C:\Program Files\Arke\atheer.exe""#
+        );
         assert!(
             !relaunch_command(exe).contains("--"),
             "never the resident process's flags"
         );
-        assert_eq!(icon_resource(exe), r"C:\Program Files\Arke\arke.exe,0");
+        assert_eq!(icon_resource(exe), r"C:\Program Files\Arke\atheer.exe,0");
     }
 }

@@ -1107,8 +1107,8 @@ mod tests {
         let mut lines: Vec<String> = (0..3000)
             .map(|i| format!(r"[2026-12-15T00:00:00Z INFO  arke] 第 {i} 行 C:\使用者\文件\報告"))
             .collect();
-        lines[40] = "[crash] exception 0xC0000005 at 0x1 in module arke.exe+0x1".into();
-        lines[41] = "[crash] called from arke.exe+0x2".into();
+        lines[40] = "[crash] exception 0xC0000005 at 0x1 in module atheer.exe+0x1".into();
+        lines[41] = "[crash] called from atheer.exe+0x2".into();
         let report = report_of(&lines);
         let copied = to_paste(&report, MAX_PASTE);
         let length = copied.chars().count();
@@ -1138,7 +1138,7 @@ mod tests {
     #[test]
     fn many_crashes_are_cut_too() {
         let lines: Vec<String> = (0..2000)
-            .map(|i| format!("[crash] exception {i} in module arke.exe, called from far away"))
+            .map(|i| format!("[crash] exception {i} in module atheer.exe, called from far away"))
             .collect();
         let copied = to_paste(&report_of(&lines), MAX_PASTE).into_owned();
         assert!(copied.chars().count() <= MAX_PASTE);

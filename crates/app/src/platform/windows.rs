@@ -414,7 +414,7 @@ pub(crate) fn wait_ui_busy(timeout: Option<std::time::Duration>) {
     gpui_windows::wait_for_busy(timeout);
 }
 
-/// Marks `window` as Arke's on the taskbar, so that pinned it starts a plain `arke.exe` (#589),
+/// Marks `window` as Arke's on the taskbar, so that pinned it starts a plain `atheer.exe` (#589),
 /// whatever the process that opened it was started with (`--background`). UI thread, as the window
 /// opens. Not in tests, whose windows aren't the system's.
 pub(crate) fn label_app_window(window: WindowRef) {
@@ -707,7 +707,7 @@ fn bytes_under(dir: &Path) -> u64 {
     })
 }
 
-/// The one-shot helper commands of arke.exe that only Windows has, run before anything else:
+/// The one-shot helper commands of atheer.exe that only Windows has, run before anything else:
 /// `--pick-file`, a Browse button's file dialog in its own process (`picker.rs`), and
 /// `--com-check`, whether the shell reaches Arke's folder-open COM class (`folder_com.rs`), and
 /// `--register-elevated` / `--unregister-elevated`, the short elevated run that registers that
@@ -1496,7 +1496,7 @@ impl Shell for WinShell {
     }
 
     fn opens_with_arke(&self, path: &Path) -> bool {
-        // "Open with › Arke" (or "Always") makes the type's program `Applications\arke.exe`'s
+        // "Open with › Arke" (or "Always") makes the type's program `Applications\atheer.exe`'s
         // command; a type Windows opens with anything else names another program, or none. By
         // name: another copy of Arke (an older install, a portable one) hands the file to this
         // one all the same.
@@ -3362,7 +3362,7 @@ pub(crate) fn restore_window(window: WindowRef) {
 /// the shell can't read by its name, is given to `explorer.exe`. Should a target still come
 /// straight back to Arke (#913), the callers stop handing it over after a few rounds
 /// (`open_request::hand_back`). Runs before any other initialization (the folder handler path of
-/// `arke.exe`).
+/// `atheer.exe`).
 pub(crate) fn open_in_explorer(target: &str) -> bool {
     use windows::Win32::UI::Shell::SEE_MASK_FLAG_NO_UI;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;

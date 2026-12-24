@@ -94,7 +94,7 @@ const KNOWN: &[&str] = &[
     "shims",
     "updates",
     // Arke's own files
-    "arke.exe",
+    "atheer.exe",
     "arke.log",
     "arke.old.log",
     "folder_views.json",
@@ -812,7 +812,7 @@ mod tests {
     #[test]
     fn masks_a_single_name() {
         assert_eq!(mask_name("Programs"), "Programs");
-        assert_eq!(mask_name("arke.exe"), "arke.exe");
+        assert_eq!(mask_name("atheer.exe"), "atheer.exe");
         assert_eq!(mask_name("My Tools"), HIDDEN);
         assert_eq!(mask_name("arke-0.13.0.exe"), "***.exe");
         assert_eq!(mask_name(""), "");

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Video playback for Quick Look (#37), run only in the video host process (`arke.exe
+//! Video playback for Quick Look (#37), run only in the video host process (`atheer.exe
 //! --video-host`, the app's `video_host.rs`), never in Arke's: the decoders it loads may be anyone's
 //! (Store codec extensions, codec packs) and may crash or hang.
 //!

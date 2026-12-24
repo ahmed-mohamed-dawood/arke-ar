@@ -84,7 +84,7 @@ fn exe_roots() -> Vec<(ExePlace, &'static str, Option<String>)> {
     ]
 }
 
-/// The names of `rest` (`\Programs\Arke\arke.exe`), each masked by [`scrub::mask_name`].
+/// The names of `rest` (`\Programs\Arke\atheer.exe`), each masked by [`scrub::mask_name`].
 fn mask_names(rest: &str) -> String {
     rest.split('\\')
         .map(scrub::mask_name)
@@ -650,33 +650,33 @@ mod tests {
     #[test]
     fn the_exe_path_shows_its_place_and_hides_names() {
         assert_eq!(
-            exe_place(r"C:\Program Files\Arke\arke.exe", &roots()),
+            exe_place(r"C:\Program Files\Arke\atheer.exe", &roots()),
             (
                 ExePlace::ProgramFiles,
-                r"%ProgramFiles%\Arke\arke.exe".to_owned()
+                r"%ProgramFiles%\Arke\atheer.exe".to_owned()
             )
         );
         assert_eq!(
-            exe_place(r"c:\program files (x86)\My Tools\arke.exe", &roots()),
+            exe_place(r"c:\program files (x86)\My Tools\atheer.exe", &roots()),
             (
                 ExePlace::ProgramFiles,
-                r"%ProgramFiles(x86)%\***\arke.exe".to_owned()
+                r"%ProgramFiles(x86)%\***\atheer.exe".to_owned()
             )
         );
         assert_eq!(
             exe_place(
-                r"C:\Users\alice\AppData\Local\Programs\Arke\arke.exe",
+                r"C:\Users\alice\AppData\Local\Programs\Arke\atheer.exe",
                 &roots()
             ),
             (
                 ExePlace::LocalAppData,
-                r"%LOCALAPPDATA%\Programs\Arke\arke.exe".to_owned()
+                r"%LOCALAPPDATA%\Programs\Arke\atheer.exe".to_owned()
             )
         );
         // A verbatim prefix and forward slashes change nothing.
         assert_eq!(
             exe_place(
-                r"\\?\C:/Users/alice/AppData/Local/Programs/Arke/arke.exe",
+                r"\\?\C:/Users/alice/AppData/Local/Programs/Arke/atheer.exe",
                 &roots()
             )
             .0,
@@ -692,24 +692,27 @@ mod tests {
             (ExePlace::Other, r"D:\***\***\***.exe".to_owned())
         );
         assert_eq!(
-            exe_place(r"C:\Users\alice\scoop\apps\arke\current\arke.exe", &roots()),
+            exe_place(
+                r"C:\Users\alice\scoop\apps\arke\current\atheer.exe",
+                &roots()
+            ),
             (
                 ExePlace::Other,
-                r"C:\Users\***\scoop\apps\arke\current\arke.exe".to_owned()
+                r"C:\Users\***\scoop\apps\arke\current\atheer.exe".to_owned()
             )
         );
         assert_eq!(
-            exe_place(r"\\nas\tools\arke.exe", &roots()),
-            (ExePlace::Other, r"\\<server>\***\arke.exe".to_owned())
+            exe_place(r"\\nas\tools\atheer.exe", &roots()),
+            (ExePlace::Other, r"\\<server>\***\atheer.exe".to_owned())
         );
         assert_eq!(
-            exe_place(r"\\?\UNC\nas\tools\arke.exe", &roots()).1,
-            r"\\<server>\***\arke.exe"
+            exe_place(r"\\?\UNC\nas\tools\atheer.exe", &roots()).1,
+            r"\\<server>\***\atheer.exe"
         );
         // A root that merely starts the same isn't the root.
         assert_eq!(
-            exe_place(r"C:\Program Files2\arke.exe", &roots()),
-            (ExePlace::Other, r"C:\***\arke.exe".to_owned())
+            exe_place(r"C:\Program Files2\atheer.exe", &roots()),
+            (ExePlace::Other, r"C:\***\atheer.exe".to_owned())
         );
     }
 
@@ -894,8 +897,8 @@ mod tests {
     #[test]
     fn the_last_crash_names_its_module_without_folders() {
         let log = "[t INFO  arke] a\n\
-            [crash] exception 0xC0000005 at 0x1 in module C:\\Users\\bob\\arke.exe+0x10 (thread main)\n\
-            [crash] called from arke.exe+0x2\n\
+            [crash] exception 0xC0000005 at 0x1 in module C:\\Users\\bob\\atheer.exe+0x10 (thread main)\n\
+            [crash] called from atheer.exe+0x2\n\
             [t INFO  arke] b\n\
             [crash] exception 0xC0000409 at 0x2 in module C:\\Program Files\\Foo\\hook.dll+0x1A2 \
             (thread ui), read of 0x0\n";

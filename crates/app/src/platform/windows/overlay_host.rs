@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! What other programs mark a file with in File Explorer (a sync client's check, the lock of a
-//! program that encrypts files, #743) is asked of their components in separate processes, `arke.exe
+//! program that encrypts files, #743) is asked of their components in separate processes, `atheer.exe
 //! --overlay-host`, one for each program that has any (`platform/src/windows/overlays.rs`).
 //!
 //! These components wait for services and servers, and have held up File Explorer and other file
@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 use crate::host_pipe;
 use crate::shell::{MarkSource, MarksAnswer};
 
-/// Starts arke.exe as such a host only: no window, no tray, no settings.
+/// Starts atheer.exe as such a host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--overlay-host";
 /// Longest an answer for the items on screen may take.
 #[cfg(not(test))]
@@ -81,7 +81,7 @@ enum Answer {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `arke.exe --overlay-host`: answers until Arke closes its input or asks nothing
+/// Entry point of `atheer.exe --overlay-host`: answers until Arke closes its input or asks nothing
 /// for [`IDLE`].
 pub(crate) fn run() {
     let (tx, rx) = flume::unbounded::<Request>();
