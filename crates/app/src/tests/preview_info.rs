@@ -158,7 +158,7 @@ fn long_labels_never_squeeze_a_value(cx: &mut TestAppContext) {
     });
     cx.simulate_keystrokes("down");
     wait_until_app(cx, &view, "previewed", previewed);
-    for locale in ["de", "ru", "uk"] {
+    for locale in ["ar"] {
         rust_i18n::set_locale(locale);
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();

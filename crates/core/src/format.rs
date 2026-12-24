@@ -392,7 +392,7 @@ mod tests {
             before,
             "same language: nothing changes"
         );
-        rust_i18n::set_locale("zh-TW");
+        rust_i18n::set_locale("ar");
         language_changed();
         assert_ne!(type_names_version(), before);
         rust_i18n::set_locale("en");
