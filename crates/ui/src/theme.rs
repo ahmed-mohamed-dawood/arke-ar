@@ -719,6 +719,9 @@ scaled!(r_4, 4.);
 scaled!(r_8, 8.);
 // Floating surfaces: menus, dropdown lists, flyouts, dialogs, toasts.
 scaled!(r_12, 12.);
+// A card that stands on the page by itself (`card_raised`): the one large corner of the settings
+// pages, where the row cards and the floating surfaces keep their own.
+scaled!(r_card, 16.);
 /// Pills, progress bars.
 pub const R_FULL: Pixels = px(999.);
 /// Line height (relative to the font size) for text in a box shorter than the default line
@@ -1718,6 +1721,27 @@ pub fn card() -> Rgba {
         alpha(hex(0xffffff), 0.8)
     }
 }
+
+/// How far [`card_raised`] lifts the white of [`card`] off the paper: a step more in the dark
+/// theme, where the card carries its edge alone (no border, [`elev_card`] barely shows).
+const CARD_LIFT_DARK: f32 = 0.06;
+const CARD_LIFT_LIGHT: f32 = 0.85;
+
+/// The fill of a card that stands on the paper by itself (the About page's, and the settings
+/// cards of the same look): [`card`]'s white made solid over the paper, one step lighter than the
+/// page it lies on.
+///
+/// Opaque on purpose: a drop shadow is painted as a filled rectangle under the element, so a
+/// translucent card would show its own shadow through and read darker than the page instead of
+/// lighter (the same reason [`elev_2`]'s dark outline is left out under Mica).
+pub fn card_raised() -> Rgba {
+    let lift = if is_dark() {
+        CARD_LIFT_DARK
+    } else {
+        CARD_LIFT_LIGHT
+    };
+    mix(surface(), hex(0xffffff), lift)
+}
 /// The fill of what rests in the sidebar in a frame of its own (a favorite tile, a group of
 /// favorites), its edge [`line`]: about halfway from the frame to [`here_fill`].
 pub fn tray() -> Rgba {
@@ -1858,6 +1882,14 @@ pub(crate) fn placeholder() -> Hsla {
 /// Hairlines: dividers and borders.
 pub fn line() -> Rgba {
     alpha(p().ink, p().a_line)
+}
+/// The line between two rows of a card that has no border of its own ([`card_raised`]): the rows
+/// are held apart by this rather than by space, so the card reads as one surface.
+///
+/// 12%, where [`line`] is 8 to 10%: on a card that carries itself with a shadow and no edge, the
+/// divider is the only line in the card and has to be seen.
+pub fn divider() -> Rgba {
+    alpha(p().ink, 0.12)
 }
 /// Lines that must be seen: an outlined button's edge, an unchecked check box. A text box's edge
 /// is the hairline [`line`] at rest and [`signal_line`] while it has the focus.
@@ -2205,6 +2237,25 @@ fn light_edge(opacity: f32, sigma: f32) -> BoxShadow {
 /// Cards: a single hairline border.
 pub fn elev_1() -> Vec<BoxShadow> {
     vec![hairline(line())]
+}
+/// A card that lies on the page ([`card_raised`]): a shadow you barely see, not a raised panel.
+///
+/// One pixel down with a short sigma lifts the card off the paper, and a second, wider and
+/// fainter layer keeps its edge from ending in a line. The card is opaque, so neither layer shows
+/// through it: they are the room around the card only. The light theme's cards are white on white
+/// paper, so there the first layer is the [`light_edge`] that draws the edge instead.
+pub fn elev_card() -> Vec<BoxShadow> {
+    if is_dark() {
+        vec![
+            drop_shadow(alpha(p().veil, 0.18), 1., 3.),
+            drop_shadow(alpha(p().veil, 0.10), 4., 12.),
+        ]
+    } else {
+        vec![
+            light_edge(0.10, 1.5),
+            drop_shadow(alpha(p().veil, 0.05), 2., 8.),
+        ]
+    }
 }
 /// Raised paper (the list sheet, Home, Settings).
 ///

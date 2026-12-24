@@ -53,8 +53,11 @@ pub(crate) fn author_photo(size: gpui::Pixels) -> impl IntoElement {
 /// canvas with more room around it since it was centered for the taskbar (#1012), and at 56 px it
 /// looked smaller than before; 62 gives it the area it had (its box 88×73 of 96 against 93×84).
 pub(crate) fn about_mark() -> AnyElement {
-    img(LARGE.clone())
-        .size(crate::theme::scaled_px(62.))
-        .flex_none()
-        .into_any_element()
+    about_mark_at(crate::theme::scaled_px(62.))
+}
+
+/// [`about_mark`] at `size`, for the card that holds the app's identity on the About page, where
+/// the mark is the largest thing on the page.
+pub(crate) fn about_mark_at(size: gpui::Pixels) -> AnyElement {
+    img(LARGE.clone()).size(size).flex_none().into_any_element()
 }

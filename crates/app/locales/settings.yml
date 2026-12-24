@@ -5980,6 +5980,9 @@ settings.about_tagline_linux:
   uk: Швидкий файловий менеджер для Linux
   sk: Rýchly správca súborov pre Linux
   cs: Rychlý průzkumník souborů pro Linux
+settings.about_copyright:
+  en: "Copyright"
+  ar: "حقوق النشر"
 settings.version_line:
   en: "Version %{version}"
   ar: "الإصدار %{version}"

@@ -192,11 +192,35 @@ pub(in crate::workspace) fn group_with(
             .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
             .child(row)
     });
+    let heading = heading(title, note);
+    div()
+        .flex()
+        .flex_col()
+        .children(heading)
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .rounded(theme::r_8())
+                .bg(theme::card())
+                .border_1()
+                .border_color(theme::line())
+                .overflow_hidden()
+                .children(rows),
+        )
+        .into_any_element()
+}
+
+/// A group's heading: its title and note above what it holds, as [`group_with`] draws them.
+fn heading(
+    title: Option<Cow<'static, str>>,
+    note: Option<Cow<'static, str>>,
+) -> Option<AnyElement> {
     let title = title.map(|t| SharedString::from(t.into_owned()));
     let lit = title
         .as_ref()
         .and_then(|t| search::note(t, note.as_deref()));
-    let heading = (title.is_some() || note.is_some()).then(|| {
+    (title.is_some() || note.is_some()).then(|| {
         let heading = div()
             .pt(theme::s_16())
             .pb(theme::s_8())
@@ -225,22 +249,51 @@ pub(in crate::workspace) fn group_with(
                     .child(SharedString::from(n.into_owned()))
             }));
         search::light(heading, lit)
-    });
+    })
+}
+
+/// [`group_with`] where each of `cards` is a card of its own ([`card_surface`]): the heading, then
+/// the cards one under the other, a [`card_gap`] apart.
+pub(in crate::workspace) fn group_cards(
+    title: Option<Cow<'static, str>>,
+    note: Option<Cow<'static, str>>,
+    cards: Vec<AnyElement>,
+) -> AnyElement {
+    let heading = heading(title, note);
     div()
         .flex()
         .flex_col()
         .children(heading)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .rounded(theme::r_8())
-                .bg(theme::card())
-                .border_1()
-                .border_color(theme::line())
-                .overflow_hidden()
-                .children(rows),
-        )
+        .child(div().flex().flex_col().gap(card_gap()).children(cards))
+        .into_any_element()
+}
+
+/// Between two cards of a page.
+///
+/// A card of the ZAD look has no border to hold it apart from the one above it, so the gap does
+/// that: 12 px, where the page's own padding is 32 (a phone's 6 dp beside its 16).
+pub(in crate::workspace) fn card_gap() -> gpui::Pixels {
+    theme::s_12()
+}
+
+/// A card that stands on the page by itself, as the About page's do: a surface one step above the
+/// paper, a large corner, no border and a shadow you barely see. Its `rows` meet its edges, with
+/// [`theme::divider`] between them rather than empty space, and the icon column and the trailing
+/// column of every row line up down the card.
+pub(in crate::workspace) fn card_surface(rows: Vec<AnyElement>) -> AnyElement {
+    let rows = rows.into_iter().enumerate().map(|(ix, row)| {
+        div()
+            .when(ix > 0, |d| d.border_t_1().border_color(theme::divider()))
+            .child(row)
+    });
+    div()
+        .flex()
+        .flex_col()
+        .rounded(theme::r_card())
+        .bg(theme::card_raised())
+        .shadow(theme::elev_card())
+        .overflow_hidden()
+        .children(rows)
         .into_any_element()
 }
 
@@ -369,6 +422,109 @@ pub(in crate::workspace) fn row_icon(icon: Icon, color: gpui::Rgba) -> gpui::Div
                 .size(theme::icon())
                 .text_color(color),
         )
+}
+
+/// [`row_icon`] for a card that has the room for it (the About page's): a larger glyph in the
+/// same column, so the titles still line up with the rows of every other settings card.
+pub(in crate::workspace) fn row_icon_lg(icon: Icon, color: gpui::Rgba) -> gpui::Div {
+    div()
+        .w(icon_col())
+        .flex_none()
+        .flex()
+        .justify_center()
+        .child(
+            svg()
+                .path(icon.path())
+                .flex_none()
+                .size(theme::icon_lg())
+                .text_color(color),
+        )
+}
+
+/// A row that opens something: the whole row is the link, the chevron at its end saying so.
+pub(in crate::workspace) fn link_row(
+    id: &'static str,
+    icon: Icon,
+    title: impl Into<SharedString>,
+    desc: Option<Cow<'static, str>>,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let title: SharedString = title.into();
+    let spoken = desc.as_ref().map(|d| SharedString::from(d.to_string()));
+    let named = title.clone();
+    div()
+        .id(id)
+        .debug_selector(move || id.to_owned())
+        .a11y_lazy(gpui::Role::Link, move || named.to_string())
+        .when_some(spoken, |d, desc| {
+            d.a11y_node(move |node| node.set_description(desc.to_string()))
+        })
+        .key_stop()
+        .min_h(card_min_h())
+        .px(theme::s_16())
+        .py(theme::s_12())
+        .flex()
+        .items_center()
+        .gap(theme::s_16())
+        .cursor_pointer()
+        .hover(|s| s.bg(theme::wash()))
+        .child(row_icon_lg(icon, theme::text_muted()))
+        .child(card_row_text(title, desc))
+        .child(chevron())
+        .on_click(on_click)
+        .into_any_element()
+}
+
+/// [`link_row`]'s words: the title in semibold, then its second line under it.
+///
+/// The title is semibold where a list row's is not, and the second line is muted rather than
+/// subtle: on a card whose only separation is a divider, the words have to carry the hierarchy.
+fn card_row_text(title: SharedString, desc: Option<Cow<'static, str>>) -> gpui::Div {
+    div()
+        .flex_1()
+        .min_w(gpui::relative(1. / 3.))
+        .flex()
+        .flex_col()
+        .gap(theme::s_4())
+        .child(
+            div()
+                .text_size(theme::fs_14())
+                .font_weight(theme::FW_STRONG)
+                .child(readable(title)),
+        )
+        .children(desc.map(|desc| {
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(readable(desc.into_owned()))
+        }))
+}
+
+/// The mark at the end of a row that opens something: a chevron character in the secondary
+/// colour, not an icon, so it sits on the text's line.
+pub(in crate::workspace) fn chevron() -> AnyElement {
+    div()
+        .flex_none()
+        .text_size(theme::fs_20())
+        .text_color(theme::text_subtle())
+        .child(chevron_char(crate::direction::is_rtl()))
+        .into_any_element()
+}
+
+/// The chevron that points left, and the one that points right (U+2039, U+203A).
+///
+/// The two are named for where they point, not for the layout, so the choice below can be read
+/// against what the row does: a row leads to the end of the line, which is the left when the
+/// interface is right to left.
+const POINTS_LEFT: &str = "\u{2039}";
+const POINTS_RIGHT: &str = "\u{203a}";
+
+/// [`chevron`]'s character for a layout running `rtl`: it points the way the row leads.
+///
+/// The interface is mirrored in the code rather than by the text stack, as it is for the icons
+/// that point somewhere ([`Icon::mirrored`]): the character drawn is the one this returns.
+fn chevron_char(rtl: bool) -> &'static str {
+    if rtl { POINTS_LEFT } else { POINTS_RIGHT }
 }
 
 /// Title and an optional second line. They keep a third of the row whatever is beside them
@@ -1001,4 +1157,23 @@ pub(super) fn needs(on: bool, section: AnyElement) -> AnyElement {
                 .cursor_default(),
         )
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{POINTS_LEFT, POINTS_RIGHT, chevron_char};
+
+    /// The chevron points the way the row leads, which is the whole point of it: in a right to
+    /// left layout that is the left, in a left to right one the right. Two different characters,
+    /// each pointing its own way, and the direction decides which.
+    #[test]
+    fn the_chevron_points_the_way_the_row_leads() {
+        assert_eq!(chevron_char(true), POINTS_LEFT, "right to left points left");
+        assert_eq!(
+            chevron_char(false),
+            POINTS_RIGHT,
+            "left to right points right"
+        );
+        assert_ne!(chevron_char(true), chevron_char(false));
+    }
 }
