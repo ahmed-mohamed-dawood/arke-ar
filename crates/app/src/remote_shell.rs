@@ -162,8 +162,37 @@ fn upload_tree(
     let mut file = std::fs::File::open(local)?;
     let len = file.metadata()?.len();
     remotes.upload_file(local, url, &mut file, len, sink)?;
+    // Done only once the other side holds the whole of it (#2684): a write that comes back
+    // without the bytes there is no copy, and a move must never take its original on that.
+    landed_whole(remotes, url, len)?;
     sink.item_done();
     Ok(true)
+}
+
+/// Whether `url` now holds `len` bytes, read back from the server. What came short of it is
+/// removed here, so a half file never keeps the name of a whole one, and the copy fails instead
+/// of counting as done (#2684, #2703). A device's own write already answers this (`phone_upload`
+/// takes the size the device wrote), and a device that dates and sizes nothing would only be
+/// guessed at: both are left to that answer.
+fn landed_whole(remotes: &Remotes, url: &RemoteUrl, len: u64) -> Result<(), RemoteError> {
+    if url.scheme.is_mtp() {
+        return Ok(());
+    }
+    let held = match remotes.stat(url) {
+        Ok(entry) => entry.size,
+        // Nothing is there after a write that said it was: as short as a copy can be.
+        Err(RemoteError::NotFound) => 0,
+        Err(e) => return Err(e),
+    };
+    if held == len {
+        return Ok(());
+    }
+    log::warn!(
+        "{} bytes written, the server holds {held} of {len}",
+        url.path
+    );
+    let _ = remotes.delete(url, &arke_remote::hub::NoProgress);
+    Err(RemoteError::Incomplete)
 }
 
 /// Copies a remote file or folder to `local` (which must not exist yet). Names a server keeps
@@ -180,10 +209,9 @@ fn download_tree(
     fetch_tree(remotes, url, entry, local, sink, false)
 }
 
-/// [`download_tree`] for a move off a device: each file must come out of the size the device
-/// gives it, or it is removed and the move stops there, the original kept (#737). Only for a
-/// move: a device may hand a photo over in another format than it holds it in, which a copy
-/// takes as it comes.
+/// [`download_tree`] for a move: each file must come out of the size the server gives it, or it
+/// is removed and the move stops there, the original kept (#737, #2684). Only for a move: a device
+/// may hand a photo over in another format than it holds it in, which a copy takes as it comes.
 fn download_whole(
     remotes: &Remotes,
     url: &RemoteUrl,
@@ -343,7 +371,16 @@ fn put_remote(
     put: impl FnOnce(&RemoteUrl) -> Result<bool, RemoteError>,
 ) -> Result<bool, RemoteError> {
     if !replace {
-        return put(url);
+        // Nothing is there to replace: what a write that stopped mid-way left is taken away, so
+        // the folder is as it was and no half file wears the name of a whole one (#2703).
+        let result = put(url);
+        if matches!(
+            &result,
+            Err(RemoteError::Incomplete | RemoteError::Lost | RemoteError::Timeout)
+        ) {
+            let _ = remotes.delete(url, &arke_remote::hub::NoProgress);
+        }
+        return result;
     }
     // A device that can't rename has no way to put a file beside the old one and swap them: the
     // old one is deleted, then the new one written (#2281).
@@ -1609,8 +1646,10 @@ impl RemoteShell {
                 }
                 (Some(from), None, Some(entry)) => {
                     // A file here is replaced once the new one is complete (`download_file`). One
-                    // moved off a device goes there only once its copy here is whole.
-                    let whole = if is_move && from.scheme.is_mtp() {
+                    // moved off a server or a device goes there only once its copy here is whole:
+                    // the size the other side gives it is read back, and a copy that came short
+                    // never takes the original with it (#2684).
+                    let whole = if is_move {
                         download_whole(remotes, &from, &entry, &target, &sink)?
                     } else {
                         download_tree(remotes, &from, &entry, &target, &sink)?
