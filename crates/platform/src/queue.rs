@@ -37,6 +37,11 @@ pub use txn::{Commit, Entry, Journal, Stage, Transaction, TxnError};
 pub struct Id(u64);
 
 impl Id {
+    /// A job number, for a queue rebuilt from something that kept the numbers ([`Self::get`]).
+    pub const fn new(number: u64) -> Self {
+        Self(number)
+    }
+
     /// The number itself, for a log line or a saved queue.
     pub const fn get(self) -> u64 {
         self.0
@@ -269,6 +274,21 @@ impl Scheduler {
         }
         self.line.retain(|waiting| !started.contains(waiting));
         started
+    }
+
+    /// Starts the waiting job `id` as it is: for a caller that decides itself what may run beside
+    /// what, with rules of its own that are stricter than these ([`Self::start`] is the queue's own
+    /// reading of them). The job leaves the line, and the queue goes on counting it as running.
+    pub fn begin(&mut self, id: Id) -> bool {
+        let Some(job) = self.job_mut(id) else {
+            return false;
+        };
+        if job.state != State::Waiting {
+            return false;
+        }
+        job.state = State::Running;
+        self.line.retain(|waiting| *waiting != id);
+        true
     }
 
     /// What keeps the waiting job `id` from starting now; `None` when it could start.
@@ -652,6 +672,23 @@ mod tests {
         assert!(queue.is_held());
         queue.release();
         assert_eq!(queue.start(), vec![copy]);
+    }
+
+    #[test]
+    fn a_job_the_caller_cleared_starts_whatever_the_queues_own_rules_say() {
+        let mut queue = Scheduler::new();
+        let first = queue.submit(user("c:\\one")).expect("queued");
+        let second = queue.submit(user("c:\\two")).expect("queued");
+        // Two large transfers on one drive: `start` takes them one at a time. The caller has rules
+        // of its own and clears both, so both start.
+        assert!(queue.begin(first));
+        assert!(queue.begin(second));
+        assert_eq!(queue.job(first).map(|job| job.state), Some(State::Running));
+        assert_eq!(queue.job(second).map(|job| job.state), Some(State::Running));
+        assert!(queue.order().is_empty());
+        // One that has started, or that was never queued, doesn't start again.
+        assert!(!queue.begin(first));
+        assert!(!queue.begin(Id(99)));
     }
 
     #[test]
