@@ -44,4 +44,26 @@ fi
 # 5. The version resource and the About page's title.
 sed -i "s/\"$OLD\"/\"Atheer\"/g" crates/app/arke.rc 2>/dev/null || true
 
+# 6. What the build calls the program: the cargo target, and the names of what it packages and
+#    uploads. The package, the crates and the upstream repositories keep their names (`arke-app`,
+#    `arke-video-host`, `arke-lang`, `Koimsurai/arke-packages`), so only the program's own name
+#    and the versioned artifacts it makes are touched.
+BUILD_FILES="tools/xtask/src/main.rs installer/arke.iss packaging/linux/README.md"
+for f in .github/workflows/*.yml packaging/linux/*.sh packaging/linux/*.yaml; do
+    if [ -f "$f" ]; then
+        BUILD_FILES="$BUILD_FILES $f"
+    fi
+done
+# shellcheck disable=SC2086
+sed -i \
+    -e "s/--bin $OLD\b/--bin $NEW/g" \
+    -e "s/$OLD-{version}/$NEW-{version}/g" \
+    -e "s/$OLD-<version>/$NEW-<version>/g" \
+    -e "s/$OLD-0\./$NEW-0./g" \
+    -e "s/$OLD-setup\.exe/$NEW-setup.exe/g" \
+    -e "s/$OLD-arm64/$NEW-arm64/g" \
+    -e "s|dist/$OLD-|dist/$NEW-|g" \
+    -e "s|release/$OLD\b|release/$NEW|g" \
+    $BUILD_FILES 2>/dev/null || true
+
 echo "the program is $NEW"

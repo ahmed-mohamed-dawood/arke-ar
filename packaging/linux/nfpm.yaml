@@ -4,12 +4,12 @@
 #
 #   ARKE_VERSION     0.13.0, 0.13.0-rc.1 (packaged as 0.13.0~rc.1, which sorts before 0.13.0)
 #   ARKE_NFPM_ARCH   amd64 or arm64
-#   ARKE_APP_DIR     the arke.app folder going into the tarball
+#   ARKE_APP_DIR     the atheer.app folder going into the tarball
 #   ARKE_PACKAGING   this folder
 #
-# /usr/share/arke/packaged-by tells Arke a package manager installed it, so it never replaces the
+# /usr/share/atheer/packaged-by tells Atheer a package manager installed it, so it never replaces the
 # program itself and points at the package manager instead (update.rs, `package_manager`).
-name: arke
+name: atheer
 arch: ${ARKE_NFPM_ARCH}
 platform: linux
 version: ${ARKE_VERSION}
@@ -23,108 +23,108 @@ description: |-
   GPU-rendered and written in Rust, with tabs, a preview pane and fast search;
   disks, networks and big folders never hold up the window.
 vendor: Koimsurai
-homepage: https://github.com/Koimsurai/Arke
+homepage: https://github.com/Koimsurai/Atheer
 license: AGPL-3.0-only
 
 contents:
-  - src: ${ARKE_APP_DIR}/bin/arke
-    dst: /usr/bin/arke
+  - src: ${ARKE_APP_DIR}/bin/atheer
+    dst: /usr/bin/atheer
     expand: true
     file_info:
       mode: 0755
   # Quick Look's video player (crates/video-host): links GStreamer, which the packages only
-  # recommend; Arke runs without it and shows videos' poster frames.
+  # recommend; Atheer runs without it and shows videos' poster frames.
   - src: ${ARKE_APP_DIR}/bin/arke-video-host
     dst: /usr/bin/arke-video-host
     expand: true
     file_info:
       mode: 0755
-  - src: ${ARKE_APP_DIR}/share/applications/io.github.koimsurai.Arke.desktop
-    dst: /usr/share/applications/io.github.koimsurai.Arke.desktop
+  - src: ${ARKE_APP_DIR}/share/applications/io.github.koimsurai.Atheer.desktop
+    dst: /usr/share/applications/io.github.koimsurai.Atheer.desktop
     expand: true
     file_info:
       mode: 0644
-  # What GNOME Software and KDE Discover show for Arke (AppStream).
-  - src: ${ARKE_APP_DIR}/share/metainfo/io.github.koimsurai.Arke.metainfo.xml
-    dst: /usr/share/metainfo/io.github.koimsurai.Arke.metainfo.xml
+  # What GNOME Software and KDE Discover show for Atheer (AppStream).
+  - src: ${ARKE_APP_DIR}/share/metainfo/io.github.koimsurai.Atheer.metainfo.xml
+    dst: /usr/share/metainfo/io.github.koimsurai.Atheer.metainfo.xml
     expand: true
     file_info:
       mode: 0644
-  # "Continue as administrator": the prompt's words and `auth_admin_keep` for /usr/bin/arke
+  # "Continue as administrator": the prompt's words and `auth_admin_keep` for /usr/bin/atheer
   # --admin-helper (crates/app/src/platform/linux/admin.rs).
-  - src: ${ARKE_APP_DIR}/share/polkit-1/actions/io.github.koimsurai.Arke.policy
-    dst: /usr/share/polkit-1/actions/io.github.koimsurai.Arke.policy
+  - src: ${ARKE_APP_DIR}/share/polkit-1/actions/io.github.koimsurai.Atheer.policy
+    dst: /usr/share/polkit-1/actions/io.github.koimsurai.Atheer.policy
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/48x48/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/48x48/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/48x48/apps/io.github.koimsurai.Atheer.png
+    dst: /usr/share/icons/hicolor/48x48/apps/io.github.koimsurai.Atheer.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/128x128/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/128x128/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/128x128/apps/io.github.koimsurai.Atheer.png
+    dst: /usr/share/icons/hicolor/128x128/apps/io.github.koimsurai.Atheer.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/256x256/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/256x256/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/256x256/apps/io.github.koimsurai.Atheer.png
+    dst: /usr/share/icons/hicolor/256x256/apps/io.github.koimsurai.Atheer.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/scalable/apps/io.github.koimsurai.Arke.svg
-    dst: /usr/share/icons/hicolor/scalable/apps/io.github.koimsurai.Arke.svg
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/scalable/apps/io.github.koimsurai.Atheer.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.koimsurai.Atheer.svg
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/THIRD_PARTY_LICENSES.md
-    dst: /usr/share/doc/arke/THIRD_PARTY_LICENSES.md
+  - src: ${ARKE_APP_DIR}/share/doc/atheer/THIRD_PARTY_LICENSES.md
+    dst: /usr/share/doc/atheer/THIRD_PARTY_LICENSES.md
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/THIRD_PARTY_NOTICES.md
-    dst: /usr/share/doc/arke/THIRD_PARTY_NOTICES.md
+  - src: ${ARKE_APP_DIR}/share/doc/atheer/THIRD_PARTY_NOTICES.md
+    dst: /usr/share/doc/atheer/THIRD_PARTY_NOTICES.md
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/NOTICE
-    dst: /usr/share/doc/arke/NOTICE
+  - src: ${ARKE_APP_DIR}/share/doc/atheer/NOTICE
+    dst: /usr/share/doc/atheer/NOTICE
     expand: true
     file_info:
       mode: 0644
   # Debian keeps the license as `copyright`; Arch under /usr/share/licenses.
-  - src: ${ARKE_APP_DIR}/share/doc/arke/LICENSE
-    dst: /usr/share/doc/arke/copyright
+  - src: ${ARKE_APP_DIR}/share/doc/atheer/LICENSE
+    dst: /usr/share/doc/atheer/copyright
     expand: true
     packager: deb
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/LICENSE
-    dst: /usr/share/doc/arke/LICENSE
+  - src: ${ARKE_APP_DIR}/share/doc/atheer/LICENSE
+    dst: /usr/share/doc/atheer/LICENSE
     expand: true
     packager: rpm
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/arke/LICENSE
-    dst: /usr/share/licenses/arke/LICENSE
+  - src: ${ARKE_APP_DIR}/share/doc/atheer/LICENSE
+    dst: /usr/share/licenses/atheer/LICENSE
     expand: true
     packager: archlinux
     file_info:
       mode: 0644
   - src: ${ARKE_PACKAGING}/packaged-by/deb
-    dst: /usr/share/arke/packaged-by
+    dst: /usr/share/atheer/packaged-by
     expand: true
     packager: deb
     file_info:
       mode: 0644
   - src: ${ARKE_PACKAGING}/packaged-by/rpm
-    dst: /usr/share/arke/packaged-by
+    dst: /usr/share/atheer/packaged-by
     expand: true
     packager: rpm
     file_info:
       mode: 0644
   - src: ${ARKE_PACKAGING}/packaged-by/archlinux
-    dst: /usr/share/arke/packaged-by
+    dst: /usr/share/atheer/packaged-by
     expand: true
     packager: archlinux
     file_info:

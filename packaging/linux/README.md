@@ -4,10 +4,10 @@ One program, several wrappers. Each Linux release has, per architecture (`x86_64
 
 | File | Installs | Updates |
 | --- | --- | --- |
-| `arke-<version>-linux-<arch>.tar.gz` | `install.sh`, per user in `~/.local`, no root | Arke itself (signed, like the Windows exe) |
-| `arke-<version>-linux-<arch>.deb` | `apt install ./arke-….deb` | the package manager |
-| `arke-<version>-linux-<arch>.rpm` | `dnf install` / `zypper install` | the package manager |
-| `arke-<version>-linux-<arch>.pkg.tar.zst` | `pacman -U` | the package manager |
+| `atheer-<version>-linux-<arch>.tar.gz` | `install.sh`, per user in `~/.local`, no root | Arke itself (signed, like the Windows exe) |
+| `atheer-<version>-linux-<arch>.deb` | `apt install ./arke-….deb` | the package manager |
+| `atheer-<version>-linux-<arch>.rpm` | `dnf install` / `zypper install` | the package manager |
+| `atheer-<version>-linux-<arch>.pkg.tar.zst` | `pacman -U` | the package manager |
 
 Every release, Linux or not, has `install.sh` itself, so Arke installs with
 

@@ -1,43 +1,43 @@
-﻿; Arke's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
+﻿; Atheer's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
 ;
-;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\arke-0.4.0.exe /O..\dist installer\arke.iss
+;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\atheer-0.4.0.exe /O..\dist installer\arke.iss
 ;
 ; `cargo xtask build` runs this when Inno Setup is installed. It installs for the current user by
-; default (%LOCALAPPDATA%\Programs\Arke, no administrator approval); the first dialog also offers
+; default (%LOCALAPPDATA%\Programs\Atheer, no administrator approval); the first dialog also offers
 ; "all users" (Program Files). Besides the files it only writes the uninstall entry Windows lists
-; under Settings > Apps, and for all users Arke's COM class (see [Registry]).
+; under Settings > Apps, and for all users Atheer's COM class (see [Registry]).
 ;
-; Arke's own updater runs a newer setup with /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-; /NOREDIRECTIONGUARD, and /LAUNCH to start Arke again when it is done (with /BACKGROUND: in the
-; background, no window). Without /LAUNCH (Arke was quit) nothing starts; the next start is the new
+; Atheer's own updater runs a newer setup with /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+; /NOREDIRECTIONGUARD, and /LAUNCH to start Atheer again when it is done (with /BACKGROUND: in the
+; background, no window). Without /LAUNCH (Atheer was quit) nothing starts; the next start is the new
 ; version.
 ;
 ; RedirectionGuard (#406): Inno Setup 6.7.0 and later turn on this Windows mitigation for Setup,
 ; and a process with it can't follow junctions a standard user made (Scoop's `current`: os error
-; 448). 6.7.0 to 6.7.3 pass it on to the Arke started by [Run], and so does 6.7.4 when Setup didn't
-; have to ask for elevation, as in a per-user install; Arke then starts itself again through the
+; 448). 6.7.0 to 6.7.3 pass it on to the Atheer started by [Run], and so does 6.7.4 when Setup didn't
+; have to ask for elevation, as in a per-user install; Atheer then starts itself again through the
 ; desktop shell (crates/app/src/platform/windows/redirection_guard.rs). An update is per-user and
 ; silent, so the updater turns the mitigation off for it (/NOREDIRECTIONGUARD); an install started
 ; by hand keeps it.
-; Uninstalling runs `atheer.exe --uninstall --quiet` first, which undoes what Arke changed itself
-; (the search service, "Open folders in Arke", saved passwords, its data folders). Settings are
-; kept or removed as asked; /KEEPSETTINGS or /REMOVESETTINGS answer for the in-app "Remove Arke".
+; Uninstalling runs `atheer.exe --uninstall --quiet` first, which undoes what Atheer changed itself
+; (the search service, "Open folders in Atheer", saved passwords, its data folders). Settings are
+; kept or removed as asked; /KEEPSETTINGS or /REMOVESETTINGS answer for the in-app "Remove Atheer".
 ;
 ; The program file goes in as atheer.exe.new, is started once to see that it runs, and takes the name
 ; atheer.exe by two renames, the old one becoming atheer.exe.kept (`PutNewIn`). Left to Inno Setup, the
 ; old file is deleted before the new one takes its name, and rolling back doesn't bring it back, so
-; a rename that failed left no Arke at all (#1723); and whatever runs from atheer.exe had to be ended
-; first, with the windows of the programs in Arke's menu helper (#1739). A running program can be
+; a rename that failed left no Atheer at all (#1723); and whatever runs from atheer.exe had to be ended
+; first, with the windows of the programs in Atheer's menu helper (#1739). A running program can be
 ; renamed, and goes on with the file it started from.
 ; When an update fails, the old version is there or goes back, and is started again. If no atheer.exe
 ; can be had at all, folders are handed back to File Explorer. Setup's log is kept as
-; setup-failed.log beside Arke's own log, and the download's signature is renamed to .failed: no
-; Arke runs a download without its signature, and one that knows the mark doesn't put that version
+; setup-failed.log beside Atheer's own log, and the download's signature is renamed to .failed: no
+; Atheer runs a download without its signature, and one that knows the mark doesn't put that version
 ; in by itself again (crates/app/src/update.rs, `failed_setups`).
 
 ; 6.7.0 to 6.7.3 pass RedirectionGuard on to the programs [Run] starts (see above).
 #if Ver < EncodeVer(6,7,4)
-  #error Inno Setup 6.7.4 or later is needed (6.7.0 to 6.7.3 pass RedirectionGuard on to Arke, #406)
+  #error Inno Setup 6.7.4 or later is needed (6.7.0 to 6.7.3 pass RedirectionGuard on to Atheer, #406)
 #endif
 
 #ifndef AppVersion
@@ -63,17 +63,17 @@
 
 [Setup]
 AppId={{3593FF9D-559F-4CAF-98F5-21A310C846D4}
-AppName=Arke
+AppName=Atheer
 AppVersion={#AppVersion}
-AppVerName=Arke {#AppVersion}
-AppPublisher=Arke contributors
-AppPublisherURL=https://github.com/Koimsurai/Arke
-AppSupportURL=https://github.com/Koimsurai/Arke/issues
-AppUpdatesURL=https://github.com/Koimsurai/Arke/releases
+AppVerName=Atheer {#AppVersion}
+AppPublisher=Atheer contributors
+AppPublisherURL=https://github.com/Koimsurai/Atheer
+AppSupportURL=https://github.com/Koimsurai/Atheer/issues
+AppUpdatesURL=https://github.com/Koimsurai/Atheer/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
-VersionInfoProductName=Arke
-VersionInfoDescription=Arke setup
-DefaultDirName={autopf}\Arke
+VersionInfoProductName=Atheer
+VersionInfoDescription=Atheer setup
+DefaultDirName={autopf}\Atheer
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 PrivilegesRequired=lowest
@@ -81,10 +81,10 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed={#ArchAllowed}
 ArchitecturesInstallIn64BitMode={#ArchAllowed}
 MinVersion=10.0.17763
-OutputBaseFilename=arke-{#AppVersion}{#ArchSuffix}-setup
+OutputBaseFilename=atheer-{#AppVersion}{#ArchSuffix}-setup
 SetupIconFile=..\crates\app\assets\brand\arke.ico
 UninstallDisplayIcon={app}\atheer.exe
-UninstallDisplayName=Arke
+UninstallDisplayName=Atheer
 WizardStyle=modern {#WizardMode}
 WizardSizePercent=100
 WizardImageFile=wizard-100.bmp,wizard-125.bmp,wizard-150.bmp,wizard-175.bmp,wizard-200.bmp
@@ -98,7 +98,7 @@ WizardImageBackColor=$fbfbfb
 WizardImageBackColorDynamicDark=$272727
 Compression=lzma2/max
 SolidCompression=yes
-; Arke is asked to quit first (PrepareToInstall). Nothing else is closed: see above.
+; Atheer is asked to quit first (PrepareToInstall). Nothing else is closed: see above.
 CloseApplications=no
 RestartApplications=no
 ; A log in the temp folder every time: an update runs unseen, and its log says why it failed.
@@ -236,106 +236,106 @@ en.SelectTasksLabel2=Select the additional tasks you would like Setup to perform
 #if Arch == "arm64"
 ; What Setup says on a PC `ArchitecturesAllowed` leaves out (a Windows too old has a message of its
 ; own). Its usual text blames the version of Windows (#1507).
-en.WindowsVersionNotSupported=This is the ARM64 version of Arke, for Windows PCs with an ARM processor. This PC needs the other one: arke-setup.exe, on the same download page.
+en.WindowsVersionNotSupported=This is the ARM64 version of Atheer, for Windows PCs with an ARM processor. This PC needs the other one: atheer-setup.exe, on the same download page.
 #if ZhTw
-zhtw.WindowsVersionNotSupported=這是 Arke 的 ARM64 版，給使用 ARM 處理器的 Windows 電腦。這台電腦要用另一個安裝檔：同一個下載頁的 arke-setup.exe。
+zhtw.WindowsVersionNotSupported=這是 Atheer 的 ARM64 版，給使用 ARM 處理器的 Windows 電腦。這台電腦要用另一個安裝檔：同一個下載頁的 atheer-setup.exe。
 #endif
 #if ZhCn
-zhcn.WindowsVersionNotSupported=这是 Arke 的 ARM64 版，给使用 ARM 处理器的 Windows 电脑。这台电脑要用另一个安装包：同一个下载页的 arke-setup.exe。
+zhcn.WindowsVersionNotSupported=这是 Atheer 的 ARM64 版，给使用 ARM 处理器的 Windows 电脑。这台电脑要用另一个安装包：同一个下载页的 atheer-setup.exe。
 #endif
 #if LangJa
-ja.WindowsVersionNotSupported=これは ARM64 版の Arke です。ARM プロセッサを搭載した Windows PC 用です。この PC には別のインストーラー arke-setup.exe が必要です。同じダウンロードページにあります。
+ja.WindowsVersionNotSupported=これは ARM64 版の Atheer です。ARM プロセッサを搭載した Windows PC 用です。この PC には別のインストーラー atheer-setup.exe が必要です。同じダウンロードページにあります。
 #endif
 #if LangDe
-de.WindowsVersionNotSupported=Dies ist die ARM64-Version von Arke für Windows-PCs mit ARM-Prozessor. Dieser PC benötigt die andere Version: arke-setup.exe auf derselben Download-Seite.
+de.WindowsVersionNotSupported=Dies ist die ARM64-Version von Atheer für Windows-PCs mit ARM-Prozessor. Dieser PC benötigt die andere Version: atheer-setup.exe auf derselben Download-Seite.
 #endif
 #if LangEs
-es.WindowsVersionNotSupported=Esta es la versión ARM64 de Arke, para PC con Windows y procesador ARM. Este PC necesita la otra: arke-setup.exe, en la misma página de descarga.
+es.WindowsVersionNotSupported=Esta es la versión ARM64 de Atheer, para PC con Windows y procesador ARM. Este PC necesita la otra: atheer-setup.exe, en la misma página de descarga.
 #endif
 #if LangPtBr
-ptbr.WindowsVersionNotSupported=Esta é a versão ARM64 do Arke, para PCs com Windows e processador ARM. Este PC precisa da outra: arke-setup.exe, na mesma página de download.
+ptbr.WindowsVersionNotSupported=Esta é a versão ARM64 do Atheer, para PCs com Windows e processador ARM. Este PC precisa da outra: atheer-setup.exe, na mesma página de download.
 #endif
 #if LangRu
-ru.WindowsVersionNotSupported=Это версия Arke для ARM64, предназначенная для компьютеров Windows с процессором ARM. Для этого компьютера нужна другая версия: arke-setup.exe на той же странице загрузки.
+ru.WindowsVersionNotSupported=Это версия Atheer для ARM64, предназначенная для компьютеров Windows с процессором ARM. Для этого компьютера нужна другая версия: atheer-setup.exe на той же странице загрузки.
 #endif
 #if LangFr
-fr.WindowsVersionNotSupported=Ceci est la version ARM64 d'Arke, pour les PC Windows à processeur ARM. Ce PC a besoin de l'autre version : arke-setup.exe, sur la même page de téléchargement.
+fr.WindowsVersionNotSupported=Ceci est la version ARM64 d'Atheer, pour les PC Windows à processeur ARM. Ce PC a besoin de l'autre version : atheer-setup.exe, sur la même page de téléchargement.
 #endif
 #if LangKo
-ko.WindowsVersionNotSupported=이 설치 파일은 ARM 프로세서를 사용하는 Windows PC용 Arke ARM64 버전입니다. 이 PC에는 같은 다운로드 페이지에 있는 다른 설치 파일인 arke-setup.exe가 필요합니다.
+ko.WindowsVersionNotSupported=이 설치 파일은 ARM 프로세서를 사용하는 Windows PC용 Atheer ARM64 버전입니다. 이 PC에는 같은 다운로드 페이지에 있는 다른 설치 파일인 atheer-setup.exe가 필요합니다.
 #endif
 #if LangTh
-th.WindowsVersionNotSupported=นี่คือ Arke รุ่น ARM64 สำหรับพีซี Windows ที่ใช้โปรเซสเซอร์ ARM พีซีเครื่องนี้ต้องใช้อีกรุ่นหนึ่ง คือ arke-setup.exe ในหน้าดาวน์โหลดเดียวกัน
+th.WindowsVersionNotSupported=นี่คือ Atheer รุ่น ARM64 สำหรับพีซี Windows ที่ใช้โปรเซสเซอร์ ARM พีซีเครื่องนี้ต้องใช้อีกรุ่นหนึ่ง คือ atheer-setup.exe ในหน้าดาวน์โหลดเดียวกัน
 #endif
 #if LangVi
-vi.WindowsVersionNotSupported=Đây là bản ARM64 của Arke, dành cho PC Windows dùng bộ xử lý ARM. PC này cần bản còn lại: arke-setup.exe, trên cùng trang tải xuống.
+vi.WindowsVersionNotSupported=Đây là bản ARM64 của Atheer, dành cho PC Windows dùng bộ xử lý ARM. PC này cần bản còn lại: atheer-setup.exe, trên cùng trang tải xuống.
 #endif
 #if LangIt
-it.WindowsVersionNotSupported=Questa è la versione ARM64 di Arke, per PC Windows con processore ARM. Questo PC richiede l'altra versione: arke-setup.exe, nella stessa pagina di download.
+it.WindowsVersionNotSupported=Questa è la versione ARM64 di Atheer, per PC Windows con processore ARM. Questo PC richiede l'altra versione: atheer-setup.exe, nella stessa pagina di download.
 #endif
 #if LangPl
-pl.WindowsVersionNotSupported=To jest wersja ARM64 programu Arke, przeznaczona dla komputerów z systemem Windows i procesorem ARM. Ten komputer wymaga drugiej wersji: arke-setup.exe, na tej samej stronie pobierania.
+pl.WindowsVersionNotSupported=To jest wersja ARM64 programu Atheer, przeznaczona dla komputerów z systemem Windows i procesorem ARM. Ten komputer wymaga drugiej wersji: atheer-setup.exe, na tej samej stronie pobierania.
 #endif
 #if LangUk
-uk.WindowsVersionNotSupported=Це версія Arke для ARM64, призначена для комп'ютерів Windows із процесором ARM. Цьому комп'ютеру потрібна інша версія: arke-setup.exe на тій самій сторінці завантаження.
+uk.WindowsVersionNotSupported=Це версія Atheer для ARM64, призначена для комп'ютерів Windows із процесором ARM. Цьому комп'ютеру потрібна інша версія: atheer-setup.exe на тій самій сторінці завантаження.
 #endif
 #if LangSk
-sk.WindowsVersionNotSupported=Toto je verzia Arke pre ARM64, určená pre počítače s Windows a procesorom ARM. Tento počítač potrebuje druhú verziu: arke-setup.exe na tej istej stránke na stiahnutie.
+sk.WindowsVersionNotSupported=Toto je verzia Atheer pre ARM64, určená pre počítače s Windows a procesorom ARM. Tento počítač potrebuje druhú verziu: atheer-setup.exe na tej istej stránke na stiahnutie.
 #endif
 #if LangCs
-cs.WindowsVersionNotSupported=Toto je verze Arke pro ARM64, určená pro počítače s Windows a procesorem ARM. Tento počítač potřebuje druhou verzi: arke-setup.exe na stejné stránce ke stažení.
+cs.WindowsVersionNotSupported=Toto je verze Atheer pro ARM64, určená pro počítače s Windows a procesorem ARM. Tento počítač potřebuje druhou verzi: atheer-setup.exe na stejné stránce ke stažení.
 #endif
 #endif
 
 [CustomMessages]
-en.KeepSettings=Keep your Arke settings, pinned folders and workspaces for next time?
+en.KeepSettings=Keep your Atheer settings, pinned folders and workspaces for next time?
 #if ZhTw
-zhtw.KeepSettings=要保留 Arke 的設定、釘選的資料夾和工作區，下次安裝時繼續使用嗎？
+zhtw.KeepSettings=要保留 Atheer 的設定、釘選的資料夾和工作區，下次安裝時繼續使用嗎？
 #endif
 #if ZhCn
-zhcn.KeepSettings=要保留 Arke 的设置、固定的文件夹和工作区，下次安装时继续使用吗？
+zhcn.KeepSettings=要保留 Atheer 的设置、固定的文件夹和工作区，下次安装时继续使用吗？
 #endif
 #if LangJa
-ja.KeepSettings=次回のために、Arke の設定、ピン留めしたフォルダー、ワークスペースを保持しますか？
+ja.KeepSettings=次回のために、Atheer の設定、ピン留めしたフォルダー、ワークスペースを保持しますか？
 #endif
 #if LangDe
-de.KeepSettings=Sollen Ihre Arke-Einstellungen, angehefteten Ordner und Arbeitsbereiche für das nächste Mal behalten werden?
+de.KeepSettings=Sollen Ihre Atheer-Einstellungen, angehefteten Ordner und Arbeitsbereiche für das nächste Mal behalten werden?
 #endif
 #if LangEs
-es.KeepSettings=¿Quieres conservar la configuración de Arke, las carpetas ancladas y los espacios de trabajo para la próxima vez?
+es.KeepSettings=¿Quieres conservar la configuración de Atheer, las carpetas ancladas y los espacios de trabajo para la próxima vez?
 #endif
 #if LangPtBr
-ptbr.KeepSettings=Manter as configurações do Arke, as pastas fixadas e os espaços de trabalho para a próxima vez?
+ptbr.KeepSettings=Manter as configurações do Atheer, as pastas fixadas e os espaços de trabalho para a próxima vez?
 #endif
 #if LangRu
-ru.KeepSettings=Сохранить параметры Arke, закреплённые папки и рабочие области для следующего раза?
+ru.KeepSettings=Сохранить параметры Atheer, закреплённые папки и рабочие области для следующего раза?
 #endif
 #if LangFr
-fr.KeepSettings=Conserver les paramètres d'Arke, les dossiers épinglés et les espaces de travail pour la prochaine fois ?
+fr.KeepSettings=Conserver les paramètres d'Atheer, les dossiers épinglés et les espaces de travail pour la prochaine fois ?
 #endif
 #if LangKo
-ko.KeepSettings=다음에 사용할 수 있도록 Arke 설정, 고정한 폴더, 작업 영역을 보관하시겠습니까?
+ko.KeepSettings=다음에 사용할 수 있도록 Atheer 설정, 고정한 폴더, 작업 영역을 보관하시겠습니까?
 #endif
 #if LangTh
-th.KeepSettings=เก็บการตั้งค่า Arke โฟลเดอร์ที่ปักหมุด และพื้นที่ทำงานไว้สำหรับครั้งถัดไปหรือไม่
+th.KeepSettings=เก็บการตั้งค่า Atheer โฟลเดอร์ที่ปักหมุด และพื้นที่ทำงานไว้สำหรับครั้งถัดไปหรือไม่
 #endif
 #if LangVi
-vi.KeepSettings=Giữ lại cài đặt Arke, các thư mục đã ghim và không gian làm việc cho lần sau?
+vi.KeepSettings=Giữ lại cài đặt Atheer, các thư mục đã ghim và không gian làm việc cho lần sau?
 #endif
 #if LangIt
-it.KeepSettings=Mantenere le impostazioni di Arke, le cartelle fissate e le aree di lavoro per la prossima volta?
+it.KeepSettings=Mantenere le impostazioni di Atheer, le cartelle fissate e le aree di lavoro per la prossima volta?
 #endif
 #if LangPl
-pl.KeepSettings=Zachować ustawienia Arke, przypięte foldery i obszary robocze na następny raz?
+pl.KeepSettings=Zachować ustawienia Atheer, przypięte foldery i obszary robocze na następny raz?
 #endif
 #if LangUk
-uk.KeepSettings=Зберегти параметри Arke, закріплені папки та робочі області на наступний раз?
+uk.KeepSettings=Зберегти параметри Atheer, закріплені папки та робочі області на наступний раз?
 #endif
 #if LangSk
-sk.KeepSettings=Ponechať nastavenia Arke, pripnuté priečinky a pracovné priestory na budúce?
+sk.KeepSettings=Ponechať nastavenia Atheer, pripnuté priečinky a pracovné priestory na budúce?
 #endif
 #if LangCs
-cs.KeepSettings=Ponechat nastavení Arke, připnuté složky a pracovní prostory pro příště?
+cs.KeepSettings=Ponechat nastavení Atheer, připnuté složky a pracovní prostory pro příště?
 #endif
 
 [Tasks]
@@ -353,31 +353,31 @@ Type: files; Name: "{app}\atheer.exe.kept*"
 
 [Icons]
 ; The installed copy's AppUserModelID (`crates/platform/src/windows/app_id.rs`): pinned from
-; these, Arke shares the taskbar button of its windows (#589).
+; these, Atheer shares the taskbar button of its windows (#589).
 ; An update makes none (`Updating`): one the user deleted stays deleted, one they moved stays where
 ; it is, and one that is there isn't touched (it points at the same atheer.exe).
-Name: "{autoprograms}\Arke"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Arke"; Check: IsFirstInstall
-Name: "{autodesktop}\Arke"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon; Check: IsFirstInstall
+Name: "{autoprograms}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Atheer"; Check: IsFirstInstall
+Name: "{autodesktop}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Atheer"; Tasks: desktopicon; Check: IsFirstInstall
 
 [Registry]
-; All users only (#451): "Open folders in Arke" points folders at Arke's COM class from HKCU, but a
+; All users only (#451): "Open folders in Atheer" points folders at Atheer's COM class from HKCU, but a
 ; program running as administrator doesn't read per-user COM classes, so it got "Class not
-; registered". The class in HKLM lets it reach Arke; RunAs "Interactive User" makes COM start
+; registered". The class in HKLM lets it reach Atheer; RunAs "Interactive User" makes COM start
 ; atheer.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
 ; it. Uninstalling deletes both keys.
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: ""; ValueData: "Arke"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: ""; ValueData: "Atheer"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: "AppID"; ValueData: "{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\atheer.exe"""; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\AppID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: "RunAs"; ValueData: "Interactive User"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 
 [Run]
-; Each Arke started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
+; Each Atheer started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
 ; again through the desktop shell, or the programs it opens stay tied to Setup (#414).
-Filename: "{app}\atheer.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Arke}"; Flags: nowait postinstall skipifsilent runasoriginaluser
-; After an update Arke reopens the tabs that were open (`--after-update`; 0: the old process is
+Filename: "{app}\atheer.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Atheer}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; After an update Atheer reopens the tabs that were open (`--after-update`; 0: the old process is
 ; already gone, there is nothing to wait for).
 Filename: "{app}\atheer.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
-; Updated while Arke ran in the background with no window open: back in the background.
+; Updated while Atheer ran in the background with no window open: back in the background.
 Filename: "{app}\atheer.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
 
 [Code]
@@ -394,7 +394,7 @@ var
   Installed: Boolean;
   { [Run] starts whatever atheer.exe is there, the old one too. }
   StartedByRun: Boolean;
-  { An Arke of this install mode is there already (set before anything is installed: Setup writes
+  { An Atheer of this install mode is there already (set before anything is installed: Setup writes
     its own entry at the end). }
   Updating: Boolean;
 
@@ -416,13 +416,13 @@ begin
   Result := (PageID = wpSelectTasks) and RegKeyExists(HKA, UninstallKey);
 end;
 
-{ Arke's updater passes /LAUNCH so the new version starts when the silent update is done. }
+{ Atheer's updater passes /LAUNCH so the new version starts when the silent update is done. }
 function LaunchAfterUpdate: Boolean;
 begin
   Result := WizardSilent and HasParam('/LAUNCH') and not HasParam('/BACKGROUND');
 end;
 
-{ /LAUNCH /BACKGROUND: Arke ran in the background with no window, and goes back to that. }
+{ /LAUNCH /BACKGROUND: Atheer ran in the background with no window, and goes back to that. }
 function LaunchInBackground: Boolean;
 begin
   Result := WizardSilent and HasParam('/LAUNCH') and HasParam('/BACKGROUND');
@@ -451,7 +451,7 @@ begin
 end;
 
 { Frees the name atheer.exe.kept. What an update before left there is deleted, or moved aside while
-  something still runs from it; the next Arke that starts deletes those too
+  something still runs from it; the next Atheer that starts deletes those too
   (crates/app/src/update.rs, `clean_up_old`). }
 procedure FreeKept;
 var
@@ -488,10 +488,10 @@ begin
   Log('Handed back to File Explorer: ' + Key);
 end;
 
-{ No Arke is left to open folders with: File Explorer opens them again, and Win+E. What
-  `arke --restore-explorer` does, for when there is no program to run
-  (crates/core/src/folder_handler.rs). The setting and Arke's own record of what was there before
-  stay, so an Arke installed later takes folders over again. }
+{ No Atheer is left to open folders with: File Explorer opens them again, and Win+E. What
+  `atheer --restore-explorer` does, for when there is no program to run
+  (crates/core/src/folder_handler.rs). The setting and Atheer's own record of what was there before
+  stay, so an Atheer installed later takes folders over again. }
 procedure HandFoldersBack;
 begin
   HandBack('Software\Classes\Folder\shell\open', 'Software\Classes\Folder');
@@ -500,7 +500,7 @@ begin
     'Software\Classes\CLSID');
 end;
 
-{ Ask a running Arke to quit. Nothing happens when none is running. }
+{ Ask a running Atheer to quit. Nothing happens when none is running. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
@@ -513,7 +513,7 @@ begin
     KeptVersion := '';
   if FileExists(Exe) then
   begin
-    { Returns once Arke is gone (up to 10 s). What still runs keeps the old file. }
+    { Returns once Atheer is gone (up to 10 s). What still runs keeps the old file. }
     Exec(Exe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
   end;
 end;
@@ -544,7 +544,7 @@ begin
     Exit;
   PutOldBack;
   DeleteFile(New);
-  { By hand: the last page says Arke was installed. }
+  { By hand: the last page says Atheer was installed. }
   if not WizardSilent then
     MsgBox(SetupMessage(msgSetupAborted), mbError, MB_OK);
 end;
@@ -555,10 +555,10 @@ var
   Code: Integer;
   Source, Arguments: String;
 begin
-  { Arke would find the download again and put it in by itself, over and over. The file itself is
+  { Atheer would find the download again and put it in by itself, over and over. The file itself is
     in use while Setup runs. }
   Source := ExpandConstant('{srcexe}');
-  if Pos('\arke\updates\', Lowercase(Source)) > 0 then
+  if Pos('\atheer\updates\', Lowercase(Source)) > 0 then
   begin
     DeleteFile(Source + '.failed');
     RenameFile(Source + '.minisig', Source + '.failed');
@@ -575,9 +575,9 @@ begin
       Arguments := '--from-setup --background';
     ExecAsOriginalUser(Exe, Arguments, '', SW_SHOWNORMAL, ewNoWait, Code);
   end;
-  Log(Format('Arke was not installed. The version from before is there: %d', [Ord(Back)]));
-  if DirExists(ExpandConstant('{localappdata}\Arke')) then
-    FileCopy(ExpandConstant('{log}'), ExpandConstant('{localappdata}\Arke\setup-failed.log'), False);
+  Log(Format('Atheer was not installed. The version from before is there: %d', [Ord(Back)]));
+  if DirExists(ExpandConstant('{localappdata}\Atheer')) then
+    FileCopy(ExpandConstant('{log}'), ExpandConstant('{localappdata}\Atheer\setup-failed.log'), False);
 end;
 
 { The last thing Setup does, after a failure and a cancel too. }
@@ -627,7 +627,7 @@ begin
     if KeepSettings then
       Params := Params + ' --keep-settings';
     Exec(ExpandConstant('{app}\atheer.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
-    { Arke has quit, but Windows may hold its exe a moment longer: wait until it can go. }
+    { Atheer has quit, but Windows may hold its exe a moment longer: wait until it can go. }
     for I := 1 to 30 do
     begin
       if not FileExists(ExpandConstant('{app}\atheer.exe')) then

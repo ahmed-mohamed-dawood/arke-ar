@@ -17,7 +17,7 @@ BEGIN
       VALUE "CompanyName", "Atheer contributors"
       VALUE "FileDescription", "Atheer"
       VALUE "FileVersion", "@VERSION@"
-      VALUE "InternalName", "arke"
+      VALUE "InternalName", "Atheer"
       VALUE "OriginalFilename", "atheer.exe"
       VALUE "ProductName", "Atheer"
       VALUE "ProductVersion", "@VERSION@"

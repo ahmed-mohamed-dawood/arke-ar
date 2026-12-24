@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs what a Linux release build needs, as root. The release builds in an AlmaLinux 9
-# container: its C library (glibc 2.34) is the oldest of the systems Arke supports
+# container: its C library (glibc 2.34) is the oldest of the systems Atheer supports
 # (packaging/linux/README.md), and a program built against it runs on all the newer ones.
 # Debian and Ubuntu work too, for building on your own machine.
 #
