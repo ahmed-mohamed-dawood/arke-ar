@@ -100,7 +100,7 @@ fn copy_speed() {
         dest: target.clone(),
     });
     let started = Instant::now();
-    let (result, _undo) = super::fileops::perform::perform_settled(&op, None, &progress);
+    let (result, _undo) = crate::windows::fileops::perform_settled(&op, None, &progress);
     let seconds = started.elapsed().as_secs_f64();
     let report = format!(
         "{}\n  source: {}\n  target: {}\n  result: {result:?}",
