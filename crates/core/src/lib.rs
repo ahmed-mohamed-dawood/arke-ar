@@ -98,6 +98,45 @@ pub use arke_formats::{
     text_lines,
 };
 
+#[cfg(test)]
+pub(crate) mod locale_guard {
+    //! The language, and the type names it picks, are one setting for the whole test process:
+    //! tests that change them take turns, and the language is given back when the test ends,
+    //! failed or not. Without this a test that fails halfway leaves the rest reading another
+    //! language's type names, and unrelated tests fail for a reason of their own.
+
+    use std::sync::{Mutex, MutexGuard, OnceLock};
+
+    static TURN: OnceLock<Mutex<()>> = OnceLock::new();
+
+    /// The turn, and the language to give back.
+    pub(crate) struct LocaleGuard {
+        _turn: MutexGuard<'static, ()>,
+        previous: String,
+    }
+
+    /// Takes the turn and sets `locale`; the language goes back to what it was on drop.
+    pub(crate) fn set(locale: &str) -> LocaleGuard {
+        let turn = TURN
+            .get_or_init(|| Mutex::new(()))
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let previous = rust_i18n::locale().to_string();
+        rust_i18n::set_locale(locale);
+        LocaleGuard {
+            _turn: turn,
+            previous,
+        }
+    }
+
+    impl Drop for LocaleGuard {
+        fn drop(&mut self) {
+            rust_i18n::set_locale(&self.previous);
+        }
+    }
+}
+
+pub mod alias;
 pub mod arabic;
 pub mod archive;
 pub mod archive_fs;

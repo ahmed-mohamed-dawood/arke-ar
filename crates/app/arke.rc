@@ -14,12 +14,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Mova contributors"
-      VALUE "FileDescription", "Mova"
+      VALUE "CompanyName", "Atheer contributors"
+      VALUE "FileDescription", "Atheer"
       VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "arke"
-      VALUE "OriginalFilename", "mova.exe"
-      VALUE "ProductName", "Mova"
+      VALUE "OriginalFilename", "atheer.exe"
+      VALUE "ProductName", "Atheer"
       VALUE "ProductVersion", "@VERSION@"
     END
   END

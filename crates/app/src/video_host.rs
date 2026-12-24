@@ -2,7 +2,7 @@
 //! decoders the system picks may be anyone's, and one that crashes or hangs must cost only its
 //! video.
 //!
-//! - Windows: `mova.exe --video-host` runs Media Foundation's media engine (`arke_platform`'s
+//! - Windows: `atheer.exe --video-host` runs Media Foundation's media engine (`arke_platform`'s
 //!   `windows/video.rs`), which decodes on the GPU and plays the sound; each new frame is copied
 //!   into a ring of textures shared with Mova, which GPUI draws as a surface
 //!   (`gpui::SharedTexture`). Decoders Windows picks (Store codec extensions, codec packs) never
@@ -46,7 +46,7 @@ pub(crate) use arke_video::protocol::{Command, PlayState, Report};
 use arke_video::protocol::{decode, encode};
 use parking_lot::Mutex;
 
-/// Starts mova.exe as the video host only: no window, no tray, no settings (Windows; Linux's host
+/// Starts atheer.exe as the video host only: no window, no tray, no settings (Windows; Linux's host
 /// is a program of its own).
 pub(crate) const HOST_ARG: &str = "--video-host";
 /// The host exits after this long without a video (Linux's host keeps its own).
@@ -158,7 +158,7 @@ impl arke_video::host::Player for WindowsPlayer {
     }
 }
 
-/// Entry point of `mova.exe --video-host`: plays what Mova asks until Mova closes its input, or
+/// Entry point of `atheer.exe --video-host`: plays what Mova asks until Mova closes its input, or
 /// for [`IDLE`] nothing is open. Test builds play with a fake player; on Linux the host is
 /// `arke-video-host`, and Mova itself plays nothing.
 pub(crate) fn run() {
@@ -582,7 +582,7 @@ fn log_answer(d: &Drive, report: &Report) -> bool {
             let length =
                 duration.map_or_else(|| "length unknown".to_owned(), |s| format!("{s:.1} s"));
             let whose = if *adapter == d.adapter {
-                "Mova's"
+                "Atheer's"
             } else {
                 "not Mova's"
             };

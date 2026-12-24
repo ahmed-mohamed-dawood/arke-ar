@@ -90,8 +90,8 @@ net.proto_smb:
   en: Shared folder
   ar: "مجلد مشترك"
 net.smb_unsupported:
-  en: "Mova can't open SMB shares on this system yet. A share your system has mounted shows up under Network."
-  ar: "لا يستطيع Mova فتح مشاركات SMB على هذا النظام بعد. المشاركة التي عيّنها نظامك تظهر تحت الشبكة."
+  en: "Atheer can't open SMB shares on this system yet. A share your system has mounted shows up under Network."
+  ar: "لا يستطيع Atheer فتح مشاركات SMB على هذا النظام بعد. المشاركة التي عيّنها نظامك تظهر تحت الشبكة."
 net.proto_sftp:
   en: SFTP
   ar: "SFTP"
@@ -171,8 +171,8 @@ net.key_changed_title:
   en: "Warning: the server's key has changed"
   ar: "تحذير: تغيّر مفتاح الخادم"
 net.key_changed_body:
-  en: "%{host} no longer has the key Mova saw before. Someone may be intercepting the connection. Only continue if you know the server was reinstalled or its key replaced."
-  ar: "%{host} لم يعد يحمل المفتاح الذي رآه Mova سابقًا. قد يكون أحد يعترض الاتصال. تابع فقط إذا كنت تعرف أن الخادم أُعيد تثبيته أو استُبدل مفتاحه."
+  en: "%{host} no longer has the key Atheer saw before. Someone may be intercepting the connection. Only continue if you know the server was reinstalled or its key replaced."
+  ar: "%{host} لم يعد يحمل المفتاح الذي رآه Atheer سابقًا. قد يكون أحد يعترض الاتصال. تابع فقط إذا كنت تعرف أن الخادم أُعيد تثبيته أو استُبدل مفتاحه."
 net.key_replace:
   en: Replace key and connect
   ar: "استبدال المفتاح والاتصال"
@@ -189,11 +189,11 @@ redirect.title:
   en: "Get it from another server?"
   ar: "جلبه من خادم آخر؟"
 redirect.body:
-  en: "The server sends “%{name}” on to %{host}. Mova goes there without your user name and password, and won't ask again for this location."
-  ar: "يحوّل الخادم “%{name}” إلى %{host}. يذهب Mova إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
+  en: "The server sends “%{name}” on to %{host}. Atheer goes there without your user name and password, and won't ask again for this location."
+  ar: "يحوّل الخادم “%{name}” إلى %{host}. يذهب Atheer إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
 redirect.sign_in_body:
-  en: "This location sends Mova on to %{host}. Mova goes there without your user name and password, and won't ask again for this location."
-  ar: "هذا الموقع يحوّل Mova إلى %{host}. يذهب Mova إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
+  en: "This location sends Atheer on to %{host}. Atheer goes there without your user name and password, and won't ask again for this location."
+  ar: "هذا الموقع يحوّل Atheer إلى %{host}. يذهب Atheer إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
 redirect.go:
   en: "Go there"
   ar: "الانتقال إلى هناك"

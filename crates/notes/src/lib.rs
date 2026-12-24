@@ -644,8 +644,8 @@ mod tests {
             "Never freezes. Run arke --uninstall"
         );
         assert_eq!(
-            plain("[mova.exe](https://example.com/x) · [b](u)"),
-            "mova.exe · b"
+            plain("[atheer.exe](https://example.com/x) · [b](u)"),
+            "atheer.exe · b"
         );
         assert_eq!(plain("a [bracket] stays"), "a [bracket] stays");
     }

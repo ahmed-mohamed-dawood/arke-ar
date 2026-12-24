@@ -1,4 +1,4 @@
-//! Video playback for Quick Look (#37), run only in the video host process (`mova.exe
+//! Video playback for Quick Look (#37), run only in the video host process (`atheer.exe
 //! --video-host`, the app's `video_host.rs`), never in Mova's: the decoders it loads may be anyone's
 //! (Store codec extensions, codec packs) and may crash or hang.
 //!

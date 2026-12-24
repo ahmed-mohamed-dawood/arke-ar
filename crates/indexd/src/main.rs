@@ -1,5 +1,5 @@
 //! `arke-indexd`: standalone binary for the background service, for development. Release
-//! builds run the service as `mova.exe --indexd` (see `cli.rs`).
+//! builds run the service as `atheer.exe --indexd` (see `cli.rs`).
 
 use std::process::ExitCode;
 

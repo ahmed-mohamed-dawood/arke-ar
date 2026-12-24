@@ -25,7 +25,7 @@ mod read;
 /// Debounce for coalescing consecutive changes into one write.
 const SAVE_DELAY: Duration = Duration::from_millis(500);
 /// Most windows a restored session opens: each takes a moment to open, and many at once would
-/// keep a second `mova.exe` waiting.
+/// keep a second `atheer.exe` waiting.
 pub(crate) const RESTORED_WINDOWS_MAX: usize = 20;
 /// Number of recent folders to remember.
 pub(crate) const RECENT_MAX: usize = 50;

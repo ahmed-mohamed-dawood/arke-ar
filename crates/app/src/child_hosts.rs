@@ -1,4 +1,4 @@
-//! The hidden helper processes `mova.exe` also runs as: the menu, video thumbnail and
+//! The hidden helper processes `atheer.exe` also runs as: the menu, video thumbnail and
 //! video player hosts. The menu and thumbnail hosts keep shell extensions and decoders out of
 //! Mova on Windows; other systems have neither host.
 
@@ -9,7 +9,7 @@ use crate::video_host;
 #[cfg(windows)]
 use crate::{phone_host, platform, shell_host, thumb_host};
 
-/// `mova.exe --thumb-host`: the video thumbnail process (see `thumb_host.rs`). No window, no
+/// `atheer.exe --thumb-host`: the video thumbnail process (see `thumb_host.rs`). No window, no
 /// residency or settings.
 #[cfg(windows)]
 pub(crate) fn run_thumb_host() -> bool {
@@ -23,7 +23,7 @@ pub(crate) fn run_thumb_host() -> bool {
     true
 }
 
-/// `mova.exe --video-host`: plays Quick Look's videos (see `video_host.rs`). No window, no
+/// `atheer.exe --video-host`: plays Quick Look's videos (see `video_host.rs`). No window, no
 /// residency or settings.
 pub(crate) fn run_video_host() -> bool {
     if std::env::args_os()
@@ -36,7 +36,7 @@ pub(crate) fn run_video_host() -> bool {
     true
 }
 
-/// `mova.exe --phone-host`: reaches phones and other portable devices (see `phone_host.rs`). No
+/// `atheer.exe --phone-host`: reaches phones and other portable devices (see `phone_host.rs`). No
 /// window, no residency or settings.
 #[cfg(windows)]
 pub(crate) fn run_phone_host() -> bool {
@@ -50,7 +50,7 @@ pub(crate) fn run_phone_host() -> bool {
     true
 }
 
-/// `mova.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
+/// `atheer.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
 /// requests from Mova.
 #[cfg(windows)]
 pub(crate) fn run_shell_host() -> bool {

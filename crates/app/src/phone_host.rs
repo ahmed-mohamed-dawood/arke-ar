@@ -1,4 +1,4 @@
-//! Phones and other portable devices are reached from a process of their own, `mova.exe
+//! Phones and other portable devices are reached from a process of their own, `atheer.exe
 //! --phone-host`, which runs the WPD backend (`arke_remote::wpd`). Mova's side is [`PhoneHost`],
 //! the [`Portable`] the remote hub is given on Windows.
 //!
@@ -38,7 +38,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::host_pipe::{self, Incoming, Out};
 
-/// Starts mova.exe as the phone host only: no window, no tray, no settings.
+/// Starts atheer.exe as the phone host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--phone-host";
 /// The longest the driver is waited for on one request: it took 13 minutes to read a full phone
 /// again.
@@ -387,7 +387,7 @@ impl Served for arke_remote::wpd::Wpd {
     }
 }
 
-/// Entry point of `mova.exe --phone-host`: serves Mova until its input ends, or none came for
+/// Entry point of `atheer.exe --phone-host`: serves Mova until its input ends, or none came for
 /// [`IDLE`].
 pub(crate) fn run() {
     crate::platform::sys::keep_stdio_private();
@@ -775,7 +775,7 @@ impl Read for Pieces {
                 Err(_) => {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::BrokenPipe,
-                        "Mova stopped sending the file",
+                        "Atheer stopped sending the file",
                     ));
                 }
             }

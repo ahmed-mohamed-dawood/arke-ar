@@ -136,7 +136,7 @@ fn through_archive(name: &str) -> bool {
         .any(|part| crate::archive::archive_kind(part).is_some())
 }
 
-/// What `mova.exe <argument>` does when the shell starts it as the folder handler.
+/// What `atheer.exe <argument>` does when the shell starts it as the folder handler.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Route {
     /// Mova shows it.
@@ -868,7 +868,7 @@ impl Repeats {
     }
 
     /// The record as text, for processes that each live too briefly to keep it (the folder
-    /// handler's `mova.exe`): one line per request, `<ms>\t<target>`, and `!\t<target>` for each
+    /// handler's `atheer.exe`): one line per request, `<ms>\t<target>`, and `!\t<target>` for each
     /// target stopped.
     pub fn to_text(&self) -> String {
         let seen = self.seen.iter().map(|(key, at)| format!("{at}\t{key}\n"));
@@ -1882,7 +1882,7 @@ mod tests {
         }
     }
 
-    /// The folder handler's `mova.exe` lives too briefly to keep the count: it goes through a
+    /// The folder handler's `atheer.exe` lives too briefly to keep the count: it goes through a
     /// file, which reads back what it wrote and skips what a cut-short write left.
     #[test]
     fn repeats_survive_as_text() {

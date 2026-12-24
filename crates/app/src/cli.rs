@@ -1,4 +1,4 @@
-//! The command line: the flags `mova.exe` reads, and the folder argument as the shell
+//! The command line: the flags `atheer.exe` reads, and the folder argument as the shell
 //! passes it. `lib.rs` has the usage.
 
 use std::path::PathBuf;
@@ -142,7 +142,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
                 update::mark_just_updated();
             }
             Some(flag) if platform::takeover::is_server_start_arg(flag) => args.embedding = true,
-            // An empty argument (`mova.exe ""`, a shortcut with an empty %1) names no folder.
+            // An empty argument (`atheer.exe ""`, a shortcut with an empty %1) names no folder.
             _ if arg.is_empty() => {}
             _ => args.path = Some(path_arg(&arg)),
         }
@@ -155,7 +155,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
     args
 }
 
-/// A folder argument as the shell passes it. The registered command is `"mova.exe" "%1"`, and for a
+/// A folder argument as the shell passes it. The registered command is `"atheer.exe" "%1"`, and for a
 /// drive root `%1` ends in a backslash (`"C:\"`), which the command line rules read as an escaped
 /// quote: the argument arrives as `C:"`, with whatever came after it on the line (PowerShell's
 /// `Start-Process` leaves a space there). No path has a quote in it, so it goes with the rest, and
@@ -230,7 +230,8 @@ mod arg_tests {
         let mut wide: Vec<u16> = r"C:\a".encode_utf16().collect();
         wide.push(0xD800);
         let folder = crate::platform::sys::os_string_from_wide(&wide);
-        let flags = text_args_from(["mova.exe".into(), "--api".into(), folder.clone()].into_iter());
+        let flags =
+            text_args_from(["atheer.exe".into(), "--api".into(), folder.clone()].into_iter());
         assert_eq!(flags[1], "--api");
         assert_eq!(flags[2], "C:\\a\u{FFFD}");
         let args = parse_args_from([folder].into_iter());
@@ -241,7 +242,7 @@ mod arg_tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "Windows drive letters")]
     fn the_shells_drive_root_argument_gets_its_backslash_back() {
-        // `"mova.exe" "C:\"` arrives as `C:"`.
+        // `"atheer.exe" "C:\"` arrives as `C:"`.
         assert_eq!(parse(&["C:\""]).path, Some(PathBuf::from(r"C:\")));
         // From PowerShell's `Start-Process`, which ends the line with a space.
         assert_eq!(parse(&["C:\" "]).path, Some(PathBuf::from(r"C:\")));

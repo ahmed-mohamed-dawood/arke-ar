@@ -1,5 +1,5 @@
 //! The Windows context menu ("More options") is read and invoked in a separate
-//! process, `mova.exe --shell-host`.
+//! process, `atheer.exe --shell-host`.
 //!
 //! Mova never loads third-party shell extensions in its own process, so a crashing or
 //! hung extension can't take it down. Reading the menu always loads them, hence:
@@ -24,7 +24,7 @@
 //! - The spare starts a moment after the first menu read and warms up at low priority (EcoQoS, low
 //!   memory priority) with the menus of the kinds of items last right-clicked (`learned.rs`, which
 //!   keeps them for the next start), so their extensions are loaded before it takes over: warmed
-//!   with mova.exe's menu only, its first menu took 2.5 to 9.4 s on a developer's PC (#726). A kind
+//!   with atheer.exe's menu only, its first menu took 2.5 to 9.4 s on a developer's PC (#726). A kind
 //!   it hangs or ends on is left out from then on. It then gives its memory back to Windows until
 //!   it takes over:
 //!   about 0 MB in use instead of about 10 MB, and its first read is only a few ms slower than a
@@ -84,7 +84,7 @@ pub(crate) use away::{no_window_needed, user_presence, window_wanted};
 
 use learned::{StandIn, Warmer};
 
-/// Starts mova.exe as a menu host only: no window, no tray, no settings.
+/// Starts atheer.exe as a menu host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--shell-host";
 /// Second argument of a spare host, one waiting to take over.
 const SPARE_ARG: &str = "--spare";
@@ -108,7 +108,7 @@ const NOTE_REPLY: u64 = u64::MAX - 3;
 const STUCK_AFTER: Duration = Duration::from_secs(5);
 /// How long a new host waits to be told what to warm up with ([`HostRequest::Warm`], sent to a
 /// spare as it starts) or to be asked for a menu (a host started for one), before it warms up with
-/// mova.exe's menu.
+/// atheer.exe's menu.
 const WARM_WAIT: Duration = Duration::from_millis(300);
 /// A host that has been on one menu of its warm-up this long hangs on it, and isn't waited for when
 /// a menu is asked. Longer than [`QUERY_TIMEOUT`]: it warms up at low priority, the first time with
@@ -287,7 +287,7 @@ struct HostReply {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `mova.exe --shell-host`. Serves requests from stdin until Mova closes it.
+/// Entry point of `atheer.exe --shell-host`. Serves requests from stdin until Mova closes it.
 pub(crate) fn run() {
     crate::platform::sys::keep_stdio_private();
     if std::env::args_os().nth(2).is_some_and(|a| a == SPARE_ARG) {
@@ -685,7 +685,7 @@ fn warm_and_say_so(
 /// Warms a new host up before it is asked anything, at the priority it was started with: reads
 /// menus once so their extensions are loaded, and "Send to" builds its list. A spare is told
 /// which menus ([`HostRequest::Warm`]: the kinds of items last right-clicked, #726); otherwise,
-/// and when it is told none, it reads mova.exe's. A host started for a menu is asked for it at
+/// and when it is told none, it reads atheer.exe's. A host started for a menu is asked for it at
 /// once and doesn't warm up: that menu loads what it needs. A request that comes in meanwhile
 /// stops the warm-up between two reads; the one that came first is returned, to serve first.
 fn warm_up(
@@ -1564,7 +1564,7 @@ fn kind_of(path: &Path, background: bool) -> Option<String> {
 /// as that is what a host warms up with then.
 fn kinds_text(menus: &[Warmer]) -> String {
     if menus.is_empty() {
-        return "mova.exe".to_owned();
+        return "atheer.exe".to_owned();
     }
     let kinds: Vec<&str> = menus.iter().map(|w| w.kind.as_str()).collect();
     kinds.join(", ")

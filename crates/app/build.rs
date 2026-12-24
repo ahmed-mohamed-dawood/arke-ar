@@ -195,7 +195,7 @@ fn whats_new_media(manifest: &Path, channel: &str) {
 }
 
 /// DLLs that only the window (graphics, text, accessibility, networking, devices) needs are
-/// loaded on first use instead of at start. A short-lived `mova.exe` that only hands a folder to
+/// loaded on first use instead of at start. A short-lived `atheer.exe` that only hands a folder to
 /// the running Mova (Win+E, opening a folder from another program, `--api`) then skips them.
 /// A delayed load that fails is an exception that ends the process, so what is here must be
 /// there or never called:

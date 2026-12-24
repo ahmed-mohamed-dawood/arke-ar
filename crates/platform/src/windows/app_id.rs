@@ -1,10 +1,10 @@
 //! Mova's identity on the taskbar: its AppUserModelID, and what a pinned window starts (#589).
 //!
 //! Without one, Windows groups and pins a window by the process it belongs to and pins that
-//! process's command line. Windows opened later by the resident Mova belong to `mova.exe
+//! process's command line. Windows opened later by the resident Mova belong to `atheer.exe
 //! --background`, so a pin made from one of them started Mova in the background: no window, and
 //! nothing seemed to happen. Each window now names Mova's ID and the relaunch command, a plain
-//! `mova.exe`; Windows only uses a window's relaunch command when the window has an ID of its own.
+//! `atheer.exe`; Windows only uses a window's relaunch command when the window has an ID of its own.
 //! The process takes the same ID (its jump list is the one shown on that taskbar button), and so do
 //! the shortcuts Mova and its installer make, so a pin from the Start menu groups with the windows.
 //!
@@ -152,7 +152,7 @@ fn store_of(hwnd: isize) -> windows::core::Result<IPropertyStore> {
 }
 
 /// Gives `window`, one of Mova's live windows, the ID `id` and the relaunch command of the exe at
-/// `exe`: pinned, it starts a plain `mova.exe` with its icon. UI thread.
+/// `exe`: pinned, it starts a plain `atheer.exe` with its icon. UI thread.
 pub fn label_window(window: WindowRef, id: &str, exe: &Path) {
     let hwnd = window.raw();
     let store = match store_of(hwnd) {
@@ -447,19 +447,19 @@ mod tests {
 
     #[test]
     fn only_this_exe_counts() {
-        let exe = Path::new(r"C:\Program Files\Mova\mova.exe");
+        let exe = Path::new(r"C:\Program Files\Mova\atheer.exe");
         for same in [
-            r"C:\Program Files\Mova\mova.exe",
+            r"C:\Program Files\Mova\atheer.exe",
             r"c:\program files\arke\ARKE.EXE",
-            r"C:/Program Files/Mova/mova.exe",
-            r"\\?\C:\Program Files\Mova\mova.exe",
+            r"C:/Program Files/Mova/atheer.exe",
+            r"\\?\C:\Program Files\Mova\atheer.exe",
         ] {
             assert!(starts_exe(Path::new(same), exe), "{same}");
         }
         for other in [
             r"C:\Program Files\Mova\unins000.exe",
-            r"D:\Tools\Mova\mova.exe",
-            r"C:\Program Files\Mova\mova.exe.bak",
+            r"D:\Tools\Mova\atheer.exe",
+            r"C:\Program Files\Mova\atheer.exe.bak",
             r"C:\Windows\explorer.exe",
             "",
         ] {
@@ -630,14 +630,14 @@ mod tests {
     #[test]
     fn the_installed_copy_has_the_installers_id() {
         assert_eq!(
-            for_exe(Path::new(r"C:\Program Files\Mova\mova.exe"), true),
+            for_exe(Path::new(r"C:\Program Files\Mova\atheer.exe"), true),
             "ahmed-mohamed-dawood.Mova"
         );
     }
 
     #[test]
     fn another_copy_has_an_id_of_its_own_from_its_path() {
-        let portable = for_exe(Path::new(r"D:\Tools\Mova\mova.exe"), false);
+        let portable = for_exe(Path::new(r"D:\Tools\Mova\atheer.exe"), false);
         assert!(
             portable.starts_with("ahmed-mohamed-dawood.Mova."),
             "{portable}"
@@ -645,12 +645,12 @@ mod tests {
         assert_ne!(portable, INSTALLED);
         assert_eq!(
             portable,
-            for_exe(Path::new(r"d:\tools\ARKE\Mova.exe"), false),
+            for_exe(Path::new(r"d:\tools\ARKE\Atheer.exe"), false),
             "the same exe however it is spelled"
         );
         assert_ne!(
             portable,
-            for_exe(Path::new(r"D:\Build\target\debug\mova.exe"), false),
+            for_exe(Path::new(r"D:\Build\target\debug\atheer.exe"), false),
             "a build elsewhere is another copy"
         );
         // Windows takes at most 128 characters, without spaces.
@@ -671,12 +671,15 @@ mod tests {
 
     #[test]
     fn a_pin_starts_the_exe_alone() {
-        let exe = Path::new(r"C:\Program Files\Mova\mova.exe");
-        assert_eq!(relaunch_command(exe), r#""C:\Program Files\Mova\mova.exe""#);
+        let exe = Path::new(r"C:\Program Files\Mova\atheer.exe");
+        assert_eq!(
+            relaunch_command(exe),
+            r#""C:\Program Files\Mova\atheer.exe""#
+        );
         assert!(
             !relaunch_command(exe).contains("--"),
             "never the resident process's flags"
         );
-        assert_eq!(icon_resource(exe), r"C:\Program Files\Mova\mova.exe,0");
+        assert_eq!(icon_resource(exe), r"C:\Program Files\Mova\atheer.exe,0");
     }
 }

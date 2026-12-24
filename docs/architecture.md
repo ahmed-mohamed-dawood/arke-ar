@@ -20,7 +20,7 @@ it that way. [CONTRIBUTING.md](../CONTRIBUTING.md) has the ground rules for the 
 | `arke-app` | The app: windows, tabs, panes, settings, and the glue to the platform layer | all of the above |
 | `arke-video-host` | `arke-video-host`, Linux's video host: plays Quick Look's videos with GStreamer, and reads videos' details and thumbnails where the desktop has no tool for them | video |
 
-`arke-app` is a library (`arke_app`); `mova.exe` is a `main.rs` that calls `arke_app::run`, so
+`arke-app` is a library (`arke_app`); `atheer.exe` is a `main.rs` that calls `arke_app::run`, so
 tests and benchmarks use the same code.
 
 Dependencies only point down the table. Nothing depends on `arke-app`, and only `arke-app` and

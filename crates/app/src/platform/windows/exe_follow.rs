@@ -8,7 +8,7 @@
 //! The exe's folder is watched, with the same directory watch a listing uses (nothing polls).
 //! When a change names the exe, or changes were lost, the file system is asked where the open exe
 //! is now (`own_exe::image_now`, one query). A new place is followed only when it is a move of
-//! Mova's own ([`follows`]): an update sets the running exe aside as `mova.exe.old` and puts the
+//! Mova's own ([`follows`]): an update sets the running exe aside as `atheer.exe.old` and puts the
 //! new version at its path, and the installer sets it aside as `.kept`; those are not moves. Then
 //! the watch goes to the new folder, `own_exe` notes the path for everything that starts or names
 //! the exe from then on, and the caller is told (the folder handler registers the new path).
@@ -117,7 +117,7 @@ fn names_of(at: &Path, known: &Path) -> Vec<String> {
 }
 
 /// Whether the exe the file system has at `now` is Mova's own, moved: its name is still an Mova
-/// exe's (an update sets the running exe aside as `mova.exe.old`, the installer as `.kept`), and
+/// exe's (an update sets the running exe aside as `atheer.exe.old`, the installer as `.kept`), and
 /// nothing is at the path it was followed at before (`old_still_there`: an update put the new
 /// version there).
 fn follows(now: &Path, old_still_there: bool) -> bool {
@@ -195,7 +195,7 @@ mod tests {
     /// name that isn't Mova's, nor a place where a new version took the old path.
     #[test]
     fn only_a_move_of_arkes_own_is_followed() {
-        let moved = Path::new(r"D:\Tools\mova.exe");
+        let moved = Path::new(r"D:\Tools\atheer.exe");
         assert!(follows(moved, false));
         assert!(follows(
             Path::new(r"C:\Users\me\Desktop\arke-0.14.2.exe"),
@@ -203,9 +203,9 @@ mod tests {
         ));
         assert!(!follows(moved, true), "a new version is at the old path");
         for aside in [
-            r"C:\Users\me\Desktop\mova.exe.old",
-            r"C:\Users\me\Desktop\mova.exe.old3",
-            r"C:\Program Files\Mova\mova.exe.kept",
+            r"C:\Users\me\Desktop\atheer.exe.old",
+            r"C:\Users\me\Desktop\atheer.exe.old3",
+            r"C:\Program Files\Mova\atheer.exe.kept",
             r"C:\Users\me\Desktop\files.exe",
         ] {
             assert!(!follows(Path::new(aside), false), "{aside}");
@@ -222,13 +222,13 @@ mod tests {
         let fs = FakeFs::new();
         fs.insert_dir(&desktop, Vec::new());
         fs.insert_dir(&tools, Vec::new());
-        fs.add_file(&desktop, "mova.exe", 1);
-        let image = Arc::new(FakeImage(Mutex::new(desktop.join("mova.exe"))));
+        fs.add_file(&desktop, "atheer.exe", 1);
+        let image = Arc::new(FakeImage(Mutex::new(desktop.join("atheer.exe"))));
         let (tx, moves) = flume::unbounded::<PathBuf>();
         follow(
             Arc::clone(&fs) as Arc<dyn Fs>,
             Arc::clone(&image) as Arc<dyn Image>,
-            desktop.join("mova.exe"),
+            desktop.join("atheer.exe"),
             move |path| {
                 let _ = tx.send(path.to_path_buf());
             },
@@ -244,10 +244,10 @@ mod tests {
         fs.emit_changed(&desktop, &["notes.txt"]);
 
         // Renamed in its folder.
-        fs.remove(&desktop, "mova.exe");
+        fs.remove(&desktop, "atheer.exe");
         fs.add_file(&desktop, "arke-portable.exe", 1);
         *image.0.lock() = desktop.join("arke-portable.exe");
-        fs.emit_changed(&desktop, &["mova.exe", "arke-portable.exe"]);
+        fs.emit_changed(&desktop, &["atheer.exe", "arke-portable.exe"]);
         assert_eq!(next(), desktop.join("arke-portable.exe"));
         assert_eq!(
             fs.watcher_count(&desktop),
@@ -277,13 +277,13 @@ mod tests {
         // and it is the first move told since, so the update's was not.
         fs.remove(&tools, "arke-portable.exe");
         fs.remove(&tools, "arke-portable.exe.old");
-        fs.add_file(&tools, "mova.exe", 1);
-        *image.0.lock() = tools.join("mova.exe");
-        fs.emit_changed(&tools, &["arke-portable.exe.old", "mova.exe"]);
-        assert_eq!(next(), tools.join("mova.exe"));
+        fs.add_file(&tools, "atheer.exe", 1);
+        *image.0.lock() = tools.join("atheer.exe");
+        fs.emit_changed(&tools, &["arke-portable.exe.old", "atheer.exe"]);
+        assert_eq!(next(), tools.join("atheer.exe"));
 
         // Lost changes make it look too.
-        fs.remove(&tools, "mova.exe");
+        fs.remove(&tools, "atheer.exe");
         fs.add_file(&tools, "arke-2.exe", 1);
         *image.0.lock() = tools.join("arke-2.exe");
         fs.emit(&tools, &WatchEvent::Rescan);

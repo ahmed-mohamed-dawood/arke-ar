@@ -102,8 +102,8 @@ material.solid:
   en: Solid
   ar: "صلبة"
 accent.arke:
-  en: Mova orange
-  ar: "برتقالي Mova"
+  en: Atheer orange
+  ar: "برتقالي Atheer"
 accent.blue:
   en: Blue
   ar: "أزرق"
@@ -135,8 +135,8 @@ settings.font:
   en: Font
   ar: "الخط"
 settings.font_sample:
-  en: "Mova File Explorer Aa 123"
-  ar: "Mova File Explorer Aa 123"
+  en: "Atheer File Explorer Aa 123"
+  ar: "Atheer File Explorer Aa 123"
 settings.font_default:
   en: Default
   ar: "افتراضي"
@@ -174,8 +174,8 @@ settings.background_preview:
   en: "Preview on the left: the file list over the image at this opacity"
   ar: "معاينة على اليسار: قائمة الملفات فوق الصورة بهذه العتامة"
 settings.background_hint:
-  en: "You can also right-click an image › Set as Mova background"
-  ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية Mova"
+  en: "You can also right-click an image › Set as Atheer background"
+  ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية Atheer"
 settings.checkboxes:
   en: Item check boxes
   ar: "مربعات اختيار العناصر"
@@ -327,8 +327,8 @@ report.saved:
   en: "Saved: %{path}"
   ar: "تم الحفظ: %{path}"
 report.file_stem:
-  en: Mova problem report
-  ar: "تقرير مشكلة Mova"
+  en: Atheer problem report
+  ar: "تقرير مشكلة Atheer"
 report.environment:
   en: Environment
   ar: "البيئة"
@@ -336,8 +336,8 @@ report.settings:
   en: Settings
   ar: "الإعدادات"
 report.shell:
-  en: "Open folders in Mova and Win+E"
-  ar: "فتح المجلدات في Mova وWin+E"
+  en: "Open folders in Atheer and Win+E"
+  ar: "فتح المجلدات في Atheer وWin+E"
 report.security:
   en: Security software
   ar: "برنامج الحماية"
@@ -384,29 +384,29 @@ backup.import_title:
   en: Import
   ar: "استيراد"
 backup.import_desc:
-  en: "Browse for a .json file or paste its path and press Enter. You can also right-click the file › Import as Mova settings"
-  ar: "استعرض ملف .json أو ألصق مساره واضغط Enter. يمكنك أيضًا الضغط بالزر الأيمن على الملف › استيراد كإعدادات Mova"
+  en: "Browse for a .json file or paste its path and press Enter. You can also right-click the file › Import as Atheer settings"
+  ar: "استعرض ملف .json أو ألصق مساره واضغط Enter. يمكنك أيضًا الضغط بالزر الأيمن على الملف › استيراد كإعدادات Atheer"
 backup.pick_title:
-  en: Choose an Mova settings file
-  ar: "اختيار ملف إعدادات Mova"
+  en: Choose an Atheer settings file
+  ar: "اختيار ملف إعدادات Atheer"
 backup.filter:
-  en: Mova settings (JSON)
-  ar: "إعدادات Mova (JSON)"
+  en: Atheer settings (JSON)
+  ar: "إعدادات Atheer (JSON)"
 backup.import_placeholder:
   en: Path to the .json file
   ar: "مسار ملف .json"
 backup.file_stem:
-  en: Mova settings
-  ar: "إعدادات Mova"
+  en: Atheer settings
+  ar: "إعدادات Atheer"
 backup.file_stem_dated:
-  en: Mova settings %{date}
-  ar: "إعدادات Mova %{date}"
+  en: Atheer settings %{date}
+  ar: "إعدادات Atheer %{date}"
 backup.exported:
   en: "Exported: %{path}"
   ar: "تم التصدير: %{path}"
 backup.reveal:
-  en: Show in Mova
-  ar: "إظهار في Mova"
+  en: Show in Atheer
+  ar: "إظهار في Atheer"
 backup.imported:
   en: Imported settings from “%{name}”
   ar: "تم استيراد الإعدادات من “%{name}”"
@@ -432,8 +432,8 @@ backup.not_json:
   en: this isn't a JSON file
   ar: "هذا ليس ملف JSON"
 backup.not_arke:
-  en: this isn't an Mova settings backup
-  ar: "هذه ليست نسخة احتياطية لإعدادات Mova"
+  en: this isn't an Atheer settings backup
+  ar: "هذه ليست نسخة احتياطية لإعدادات Atheer"
 backup.broken:
   en: "the backup is damaged (%{error})"
   ar: "النسخة الاحتياطية تالفة (%{error})"
@@ -492,8 +492,8 @@ settings.last_tab_home:
   en: Open Home
   ar: "فتح الصفحة الرئيسية"
 settings.portable:
-  en: "Portable mode: everything stays in the data folder next to mova.exe, so the options that would write to Windows (Start menu, startup, folder handling, the search service) are off."
-  ar: "الوضع المحمول: يبقى كل شيء في مجلد البيانات بجانب mova.exe، لذا تُوقف الخيارات التي تكتب في Windows (قائمة ابدأ، بدء التشغيل، معالجة المجلدات، خدمة البحث)."
+  en: "Portable mode: everything stays in the data folder next to atheer.exe, so the options that would write to Windows (Start menu, startup, folder handling, the search service) are off."
+  ar: "الوضع المحمول: يبقى كل شيء في مجلد البيانات بجانب atheer.exe، لذا تُوقف الخيارات التي تكتب في Windows (قائمة ابدأ، بدء التشغيل، معالجة المجلدات، خدمة البحث)."
 settings.sidebar_peek:
   en: Open the collapsed sidebar when the pointer rests at the window's left edge
   ar: "فتح الشريط الجانبي المطوي عندما يستقر المؤشر على الحافة اليسرى للنافذة"
@@ -555,8 +555,8 @@ settings.start:
   en: "New windows open to"
   ar: "النوافذ الجديدة تفتح على"
 settings.keep_running_alone:
-  en: "Not while Mova runs as administrator or as another account: it then quits with its last window"
-  ar: "لا عندما يعمل Mova كمسؤول أو كحساب آخر: عندها يُنهي مع آخر نافذة"
+  en: "Not while Atheer runs as administrator or as another account: it then quits with its last window"
+  ar: "لا عندما يعمل Atheer كمسؤول أو كحساب آخر: عندها يُنهي مع آخر نافذة"
 settings.start_words:
   en: "startup, session, restore, reopen, previous tabs, last tabs"
   ar: "بدء التشغيل، الجلسة، الاستعادة، إعادة الفتح، علامات التبويب السابقة، الأخيرة"
@@ -732,9 +732,9 @@ settings.autostart_linux:
   en: "Start when I log in"
   ar: "البدء عند تسجيل الدخول"
 settings.start_menu_linux:
-  en: "Show Mova in the application menu"
-  ar: "إظهار Mova في قائمة التطبيقات"
-# Mova's entry in the Linux application menu (its desktop file): what kind of program it is, what
+  en: "Show Atheer in the application menu"
+  ar: "إظهار Atheer في قائمة التطبيقات"
+# Atheer's entry in the Linux application menu (its desktop file): what kind of program it is, what
 # it does, and the action that opens a new window.
 settings.menu_entry_kind:
   en: "File Manager"
@@ -755,8 +755,8 @@ settings.keep_running:
   en: "Keep running after closing windows"
   ar: "الاستمرار في العمل بعد إغلاق النوافذ"
 settings.keep_running_takeover:
-  en: "Turning this off also stops opening folders in Mova"
-  ar: "إيقاف هذا يوقف أيضًا فتح المجلدات في Mova"
+  en: "Turning this off also stops opening folders in Atheer"
+  ar: "إيقاف هذا يوقف أيضًا فتح المجلدات في Atheer"
 settings.keep_running_desc:
   en: "Opens faster next time"
   ar: "يفتح أسرع في المرة التالية"
@@ -764,11 +764,11 @@ settings.needs_keep_running:
   en: "Needs “Keep running after closing windows”"
   ar: "يحتاج «الاستمرار في العمل بعد إغلاق النوافذ»"
 settings.takeover:
-  en: "Open folders in Mova"
-  ar: "فتح المجلدات في Mova"
+  en: "Open folders in Atheer"
+  ar: "فتح المجلدات في Atheer"
 settings.takeover_desc:
-  en: "Folders other apps open, \"Show in folder\" included, open in Mova; turn it off to undo it"
-  ar: "المجلدات التي تفتحها التطبيقات الأخرى، بما فيها «إظهار في المجلد»، تُفتح في Mova؛ أوقفه للتراجع"
+  en: "Folders other apps open, \"Show in folder\" included, open in Atheer; turn it off to undo it"
+  ar: "المجلدات التي تفتحها التطبيقات الأخرى، بما فيها «إظهار في المجلد»، تُفتح في Atheer؛ أوقفه للتراجع"
 settings.takeover_admin:
   en: "Programs run as administrator, like Task Manager, still open File Explorer"
   ar: "البرامج التي تعمل كمسؤول، مثل إدارة المهام، لا تزال تفتح مستكشف الملفات"
@@ -776,8 +776,8 @@ settings.takeover_admin_fix:
   en: "Fix"
   ar: "إصلاح"
 settings.takeover_icon:
-  en: "On this PC the taskbar's File Explorer icon still opens File Explorer; unpin it and pin Mova instead"
-  ar: "على هذا الكمبيوتر، أيقونة مستكشف الملفات في شريط المهام لا تزال تفتح مستكشف الملفات؛ ألغِ تثبيتها وثبّت Mova بدلًا منها"
+  en: "On this PC the taskbar's File Explorer icon still opens File Explorer; unpin it and pin Atheer instead"
+  ar: "على هذا الكمبيوتر، أيقونة مستكشف الملفات في شريط المهام لا تزال تفتح مستكشف الملفات؛ ألغِ تثبيتها وثبّت Atheer بدلًا منها"
 settings.single_window:
   en: "Single window"
   ar: "نافذة واحدة"
@@ -785,8 +785,8 @@ settings.single_window_desc:
   en: "Folders opened from elsewhere open as tabs, not new windows"
   ar: "المجلدات المفتوحة من مكان آخر تُفتح كعلامات تبويب، لا نوافذ جديدة"
 settings.win_e:
-  en: "Win+E and the File Explorer icon open Mova too"
-  ar: "Win+E وأيقونة مستكشف الملفات يفتحان Mova أيضًا"
+  en: "Win+E and the File Explorer icon open Atheer too"
+  ar: "Win+E وأيقونة مستكشف الملفات يفتحان Atheer أيضًا"
 settings.win_e_desc:
   en: "Off: File Explorer you start yourself stays File Explorer"
   ar: "متوقف: مستكشف الملفات الذي تشغّله بنفسك يبقى مستكشف الملفات"
@@ -864,8 +864,8 @@ settings.version_line:
   en: "Version %{version}"
   ar: "الإصدار %{version}"
 settings.about_legal:
-  en: "Mova is free software under the AGPL-3.0 and comes with no warranty."
-  ar: "Mova برنامج حر تحت ترخيص AGPL-3.0 ويأتي دون أي ضمان."
+  en: "Atheer is free software under the AGPL-3.0 and comes with no warranty."
+  ar: "Atheer برنامج حر تحت ترخيص AGPL-3.0 ويأتي دون أي ضمان."
 settings.source_code:
   en: "Source code"
   ar: "الشيفرة المصدرية"
@@ -873,14 +873,14 @@ settings.licenses:
   en: "Licenses"
   ar: "التراخيص"
 settings.star_on_github:
-  en: "Star Mova on GitHub"
-  ar: "ضع نجمة لـMova على GitHub"
+  en: "Star Atheer on GitHub"
+  ar: "ضع نجمة لـAtheer على GitHub"
 settings.settings_file:
   en: Settings file
   ar: "ملف الإعدادات"
 settings.version:
-  en: "Mova %{version}"
-  ar: "Mova %{version}"
+  en: "Atheer %{version}"
+  ar: "Atheer %{version}"
 settings.open_folder:
   en: Show settings file
   ar: "إظهار ملف الإعدادات"
@@ -888,11 +888,11 @@ settings.service:
   en: Live updates (background service)
   ar: "التحديثات المباشرة (خدمة في الخلفية)"
 settings.service_desc:
-  en: "Changes made while Mova is closed are caught up too; needs administrator approval"
-  ar: "يُلتقط أيضًا ما يتغيّر أثناء إغلاق Mova؛ يحتاج موافقة المسؤول"
+  en: "Changes made while Atheer is closed are caught up too; needs administrator approval"
+  ar: "يُلتقط أيضًا ما يتغيّر أثناء إغلاق Atheer؛ يحتاج موافقة المسؤول"
 settings.service_outdated:
-  en: "Installed with another version of Mova, so it misses this version's improvements. Update it to match; needs administrator approval."
-  ar: "مثبّتة مع إصدار آخر من Mova، لذا تفوتها تحسينات هذا الإصدار. حدّثها لتطابقه؛ يحتاج موافقة المسؤول."
+  en: "Installed with another version of Atheer, so it misses this version's improvements. Update it to match; needs administrator approval."
+  ar: "مثبّتة مع إصدار آخر من Atheer، لذا تفوتها تحسينات هذا الإصدار. حدّثها لتطابقه؛ يحتاج موافقة المسؤول."
 settings.service_from_config:
   en: "On NixOS, your system's configuration turns this on."
   ar: "على NixOS، يفعّله إعداد نظامك."
@@ -1043,12 +1043,12 @@ settings.copy_path_slash:
   ar: "بشرطة مائلة / (C:/a/b)"
 # ─── Start menu (Settings > Startup, first-run card)
 settings.start_menu:
-  en: "Show Mova in the Start menu"
-  ar: "إظهار Mova في قائمة ابدأ"
+  en: "Show Atheer in the Start menu"
+  ar: "إظهار Atheer في قائمة ابدأ"
 # ─── Uninstall (Settings > About, arke --uninstall)
 uninstall.title:
-  en: "Remove Mova from this PC"
-  ar: "إزالة Mova من هذا الكمبيوتر"
+  en: "Remove Atheer from this PC"
+  ar: "إزالة Atheer من هذا الكمبيوتر"
 uninstall.desc:
   en: "Removes the program, its shortcuts and everything it saved"
   ar: "يزيل البرنامج واختصاراته وكل ما حفظه"
@@ -1056,8 +1056,8 @@ uninstall.button:
   en: "Remove…"
   ar: "إزالة…"
 uninstall.confirm_title:
-  en: "Remove Mova from this PC?"
-  ar: "إزالة Mova من هذا الكمبيوتر؟"
+  en: "Remove Atheer from this PC?"
+  ar: "إزالة Atheer من هذا الكمبيوتر؟"
 uninstall.intro:
   en: "This removes:"
   ar: "هذا يزيل:"
@@ -1071,29 +1071,29 @@ uninstall.uac_note:
   en: "Windows will ask for administrator approval to remove the search service."
   ar: "سيطلب Windows موافقة المسؤول لإزالة خدمة البحث."
 uninstall.closes_note:
-  en: "Mova closes now, finishes in the background and then shows what was removed."
-  ar: "يُغلق Mova الآن، ويكمل في الخلفية ثم يعرض ما أُزيل."
+  en: "Atheer closes now, finishes in the background and then shows what was removed."
+  ar: "يُغلق Atheer الآن، ويكمل في الخلفية ثم يعرض ما أُزيل."
 uninstall.ok:
-  en: "Remove Mova"
-  ar: "إزالة Mova"
+  en: "Remove Atheer"
+  ar: "إزالة Atheer"
 uninstall.start_failed:
   en: "Couldn't start the removal: %{error}"
   ar: "تعذّر بدء الإزالة: %{error}"
 uninstall.step_quit:
-  en: "Close Mova"
-  ar: "إغلاق Mova"
+  en: "Close Atheer"
+  ar: "إغلاق Atheer"
 uninstall.step_service:
   en: "The search service"
   ar: "خدمة البحث"
 uninstall.step_takeover:
-  en: "\"Open folders in Mova\" (folders open in File Explorer again)"
-  ar: "«فتح المجلدات في Mova» (تعود المجلدات للفتح في مستكشف الملفات)"
+  en: "\"Open folders in Atheer\" (folders open in File Explorer again)"
+  ar: "«فتح المجلدات في Atheer» (تعود المجلدات للفتح في مستكشف الملفات)"
 uninstall.step_start_menu:
   en: "The Start menu shortcut"
   ar: "اختصار قائمة ابدأ"
 uninstall.step_startup:
-  en: "The shortcut that starts Mova when you sign in"
-  ar: "الاختصار الذي يشغّل Mova عند تسجيل الدخول"
+  en: "The shortcut that starts Atheer when you sign in"
+  ar: "الاختصار الذي يشغّل Atheer عند تسجيل الدخول"
 uninstall.step_passwords:
   en: "Saved SFTP, WebDAV and FTP passwords"
   ar: "كلمات المرور المحفوظة لـSFTP وWebDAV وFTP"
@@ -1122,14 +1122,14 @@ uninstall.step_keep_exe:
   en: "The program stays, since %{manager} installed it: remove it with %{command}"
   ar: "يبقى البرنامج لأن %{manager} ثبّته: أزله بـ%{command}"
 uninstall.step_leave_to_setup:
-  en: "The program files, Start menu shortcut and entry in Settings › Apps go with Mova's uninstaller"
-  ar: "ملفات البرنامج واختصار قائمة ابدأ والإدخال في الإعدادات › التطبيقات تُزال مع مزيل تثبيت Mova"
+  en: "The program files, Start menu shortcut and entry in Settings › Apps go with Atheer's uninstaller"
+  ar: "ملفات البرنامج واختصار قائمة ابدأ والإدخال في الإعدادات › التطبيقات تُزال مع مزيل تثبيت Atheer"
 uninstall.step_keep_shared:
-  en: "Another Mova stays at %{path}, so the search service, settings, saved passwords and index are kept for it"
-  ar: "يوجد Mova آخر في %{path}، لذا تُحفظ خدمة البحث والإعدادات وكلمات المرور والفهرس له"
+  en: "Another Atheer stays at %{path}, so the search service, settings, saved passwords and index are kept for it"
+  ar: "يوجد Atheer آخر في %{path}، لذا تُحفظ خدمة البحث والإعدادات وكلمات المرور والفهرس له"
 uninstall.other_running:
-  en: "the Mova running now is another copy (%{path}), left open"
-  ar: "الـMova العامل الآن نسخة أخرى (%{path})، تُركت مفتوحة"
+  en: "the Atheer running now is another copy (%{path}), left open"
+  ar: "الـAtheer العامل الآن نسخة أخرى (%{path})، تُركت مفتوحة"
 uninstall.none:
   en: "nothing to remove"
   ar: "لا شيء لإزالته"
@@ -1140,11 +1140,11 @@ uninstall.passwords_removed_other:
   en: "%{count} removed"
   ar: "أُزيل %{count}"
 uninstall.exe_later:
-  en: "deleted as soon as Mova has closed"
-  ar: "يُحذف بمجرد إغلاق Mova"
+  en: "deleted as soon as Atheer has closed"
+  ar: "يُحذف بمجرد إغلاق Atheer"
 uninstall.still_running:
-  en: "Mova is still running; close it and try again"
-  ar: "Mova لا يزال يعمل؛ أغلقه وحاول مرة أخرى"
+  en: "Atheer is still running; close it and try again"
+  ar: "Atheer لا يزال يعمل؛ أغلقه وحاول مرة أخرى"
 uninstall.exit_code:
   en: "not removed (exit code %{code})"
   ar: "لم تُزل (رمز الخروج %{code})"
@@ -1152,14 +1152,14 @@ uninstall.settings_unreadable:
   en: "the settings file could not be read, so the setting is left as it was"
   ar: "تعذّرت قراءة ملف الإعدادات، فتُرك الإعداد كما كان"
 uninstall.refused:
-  en: "not deleted, %{path} is not Mova's own folder"
-  ar: "لم يُحذف، %{path} ليس مجلد Mova الخاص"
+  en: "not deleted, %{path} is not Atheer's own folder"
+  ar: "لم يُحذف، %{path} ليس مجلد Atheer الخاص"
 uninstall.summary_ok:
-  en: "Mova was removed from this PC."
-  ar: "أُزيل Mova من هذا الكمبيوتر."
+  en: "Atheer was removed from this PC."
+  ar: "أُزيل Atheer من هذا الكمبيوتر."
 uninstall.summary_failed:
-  en: "Mova was removed, but some steps didn't go through:"
-  ar: "أُزيل Mova، لكن بعض الخطوات لم تكتمل:"
+  en: "Atheer was removed, but some steps didn't go through:"
+  ar: "أُزيل Atheer، لكن بعض الخطوات لم تكتمل:"
 # ─── Report a problem: privacy
 report.mask_names:
   en: "Hide file and folder names"
@@ -1276,7 +1276,7 @@ settings.group_delete:
 settings.group_windows_shell:
   en: "Windows"
   ar: "Windows"
-# The same group on Linux: opening folders in Mova and its entry in the application menu.
+# The same group on Linux: opening folders in Atheer and its entry in the application menu.
 settings.group_desktop_linux:
   en: "Desktop"
   ar: "سطح المكتب"
@@ -1317,8 +1317,8 @@ settings.reset_all_title_other:
   en: "Reset %{count} settings to their defaults?"
   ar: "إعادة %{count} إعداد إلى الافتراضي؟"
 settings.reset_all_message:
-  en: "Appearance, browsing, tabs and the other settings go back to their defaults. Your favorites, context menu, keyboard shortcuts, the folders left out of search and how Mova works with Windows (opening folders, Win+E, the Start menu, starting at sign-in, running in the background) stay as they are."
-  ar: "يعود المظهر والتصفح وعلامات التبويب وبقية الإعدادات إلى الافتراضي. تبقى مفضلتك والقائمة السياقية واختصارات لوحة المفاتيح والمجلدات المستثناة من البحث وطريقة تعامل Mova مع Windows (فتح المجلدات، Win+E، قائمة ابدأ، البدء عند تسجيل الدخول، العمل في الخلفية) كما هي."
+  en: "Appearance, browsing, tabs and the other settings go back to their defaults. Your favorites, context menu, keyboard shortcuts, the folders left out of search and how Atheer works with Windows (opening folders, Win+E, the Start menu, starting at sign-in, running in the background) stay as they are."
+  ar: "يعود المظهر والتصفح وعلامات التبويب وبقية الإعدادات إلى الافتراضي. تبقى مفضلتك والقائمة السياقية واختصارات لوحة المفاتيح والمجلدات المستثناة من البحث وطريقة تعامل Atheer مع Windows (فتح المجلدات، Win+E، قائمة ابدأ، البدء عند تسجيل الدخول، العمل في الخلفية) كما هي."
 settings.reset_page_one:
   en: "Reset this page (1 changed)"
   ar: "إعادة تعيين هذه الصفحة (تغيير واحد)"
@@ -1404,11 +1404,11 @@ settings.index_hot_exclude_checked:
   en: "Exclude selected (%{count})"
   ar: "استثناء المحدد (%{count})"
 settings.search_default_arke:
-  en: Mova's own files
-  ar: "ملفات Mova الخاصة"
+  en: Atheer's own files
+  ar: "ملفات Atheer الخاصة"
 settings.credits_made_by:
-  en: "Mova is made by Ahmed Dawood. Follow or get in touch:"
-  ar: "موفا من صنع أحمد داوود. تابِع أو تواصل:"
+  en: "Atheer is made by Ahmed Dawood. Follow or get in touch:"
+  ar: "أثير من صنع أحمد داوود. تابِع أو تواصل:"
 settings.credits_facebook:
   en: Facebook
   ar: فيسبوك

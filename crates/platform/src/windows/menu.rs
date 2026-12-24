@@ -1,7 +1,7 @@
 //! "More options": reads the Windows context menu, including third-party shell extensions,
 //! so Mova can draw it itself.
 //!
-//! Runs only inside the menu host (`mova.exe --shell-host`, see `shell_host.rs`), because
+//! Runs only inside the menu host (`atheer.exe --shell-host`, see `shell_host.rs`), because
 //! reading the menu loads extensions that must stay out of Mova's process. The menu is built
 //! with `IContextMenu::QueryContextMenu` but never shown; each item's text, icon, submenu and
 //! state is read and sent back. A chosen item is run with `InvokeCommand` on the same

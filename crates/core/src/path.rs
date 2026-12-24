@@ -53,6 +53,19 @@ pub fn resolve_input(current: &Path, input: &str) -> Option<PathBuf> {
     Some(normalize(&joined))
 }
 
+/// [`resolve_input`] with the user's path aliases tried first (#14): `docs` is the folder the
+/// user gave that name, and `docs\2026` a folder inside it.
+pub fn resolve_input_with(
+    current: &Path,
+    input: &str,
+    aliases: &[crate::alias::Alias],
+) -> Option<PathBuf> {
+    if let Some(path) = crate::alias::resolve(aliases, input) {
+        return Some(path);
+    }
+    resolve_input(current, input)
+}
+
 /// Whether typed text names a local absolute location whatever folder is open: a drive path or
 /// drive root (`C:\Windows`, `D:\`, `D:`, `C:/x`), a UNC path (`\\server\share`, `//server`) or a
 /// verbatim path (`\\?\C:\x`). String handling only. A remote URL is not one (its scheme has more

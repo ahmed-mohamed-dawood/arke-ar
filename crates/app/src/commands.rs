@@ -856,22 +856,9 @@ fn layout_chord_with(chord: &str, made: impl Fn(u32) -> Option<char>) -> Option<
     Some(key.unparse(OS))
 }
 
-/// The character `vkey` makes on the current keyboard layout.
-#[cfg(windows)]
+/// The character `vkey` makes on the current keyboard layout ([`arke_platform::keyboard`]).
 fn layout_key(vkey: u32) -> Option<char> {
-    use windows::Win32::UI::Input::KeyboardAndMouse::{MAPVK_VK_TO_CHAR, MapVirtualKeyW};
-    // SAFETY: no pointers: the call only reads the layout.
-    let data = unsafe { MapVirtualKeyW(vkey, MAPVK_VK_TO_CHAR) };
-    if data == 0 {
-        return None;
-    }
-    char::from_u32(data & 0xFFFF)
-}
-
-/// Nothing to read the layout with off Windows: the keys are bound as written.
-#[cfg(not(windows))]
-const fn layout_key(_: u32) -> Option<char> {
-    None
+    arke_platform::keyboard::key_char(vkey)
 }
 
 /// Whether `binding` is one of the default keys of `command`, which new keys replace.

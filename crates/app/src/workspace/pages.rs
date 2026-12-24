@@ -594,7 +594,7 @@ impl Workspace {
         let explorer = view.read(cx);
         match explorer.display_path() {
             Some(_) => format!("{} - Mova", explorer.tab_title()),
-            None => "Mova".into(),
+            None => "Atheer".into(),
         }
     }
 

@@ -413,34 +413,34 @@ mod tests {
     fn relaunch_keeps_the_arguments_as_they_came() {
         // What Setup's [Run] entries pass.
         assert_eq!(
-            parameters(r#""C:\Users\me\AppData\Local\Programs\Mova\mova.exe" --after-update 0"#),
+            parameters(r#""C:\Users\me\AppData\Local\Programs\Mova\atheer.exe" --after-update 0"#),
             "--relaunched --after-update 0"
         );
         assert_eq!(
-            parameters(r#""C:\Program Files\Mova\mova.exe" --background"#),
+            parameters(r#""C:\Program Files\Mova\atheer.exe" --background"#),
             "--relaunched --background"
         );
         assert_eq!(
-            parameters(r#""C:\Program Files\Mova\mova.exe""#),
+            parameters(r#""C:\Program Files\Mova\atheer.exe""#),
             "--relaunched"
         );
         assert_eq!(
-            parameters(r#""C:\Program Files\Mova\mova.exe"   "#),
+            parameters(r#""C:\Program Files\Mova\atheer.exe"   "#),
             "--relaunched"
         );
         // Unquoted program name, tabs, quoting inside the arguments.
         assert_eq!(
-            parameters("mova.exe\t\"D:\\My Folder\" --new-window"),
+            parameters("atheer.exe\t\"D:\\My Folder\" --new-window"),
             "--relaunched \"D:\\My Folder\" --new-window"
         );
-        assert_eq!(parameters("mova.exe"), "--relaunched");
+        assert_eq!(parameters("atheer.exe"), "--relaunched");
         // A drive root as the shell passes it stays exactly as it came (`parse_args` reads it).
         assert_eq!(
-            parameters(r#""C:\Mova\mova.exe" "C:\""#),
+            parameters(r#""C:\Mova\atheer.exe" "C:\""#),
             r#"--relaunched "C:\""#
         );
         // A program name whose quote never closes is all name.
-        assert_eq!(parameters(r#""C:\Mova\mova.exe --quit"#), "--relaunched");
+        assert_eq!(parameters(r#""C:\Mova\atheer.exe --quit"#), "--relaunched");
         assert_eq!(parameters(""), "--relaunched");
     }
 }

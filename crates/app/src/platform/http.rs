@@ -6,7 +6,7 @@ pub(crate) use arke_platform::http::HttpError;
 
 /// What Mova's requests call themselves (the User-Agent): `Mova/<version>`.
 pub(super) fn user_agent() -> String {
-    format!("Mova/{}", crate::build_info::VERSION)
+    format!("Atheer/{}", crate::build_info::VERSION)
 }
 
 // Where Mova isn't ported: every request fails.

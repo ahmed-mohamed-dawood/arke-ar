@@ -641,7 +641,7 @@ pub(crate) fn on_quit(cx: &mut App) {
             if session_end {
                 "Windows is shutting down"
             } else {
-                "Mova's folder can't be written without approval: only \"Restart now\" runs it"
+                "Atheer's folder can't be written without approval: only \"Restart now\" runs it"
             }
         );
         return;

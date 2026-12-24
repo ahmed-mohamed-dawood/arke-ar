@@ -90,7 +90,7 @@ const KNOWN: &[&str] = &[
     "shims",
     "updates",
     // Mova's own files
-    "mova.exe",
+    "atheer.exe",
     "arke.log",
     "arke.old.log",
     "folder_views.json",
@@ -807,7 +807,7 @@ mod tests {
     #[test]
     fn masks_a_single_name() {
         assert_eq!(mask_name("Programs"), "Programs");
-        assert_eq!(mask_name("mova.exe"), "mova.exe");
+        assert_eq!(mask_name("atheer.exe"), "atheer.exe");
         assert_eq!(mask_name("My Tools"), HIDDEN);
         assert_eq!(mask_name("arke-0.13.0.exe"), "***.exe");
         assert_eq!(mask_name(""), "");

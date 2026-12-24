@@ -4,7 +4,7 @@
 //! `explorer.exe /select,...` and any program that opens a File Explorer window directly. Folder
 //! opens through the shell (double click, Win+E, "Show in folder" of browsers and editors) go to Mova
 //! through the registration and never create an Explorer window. Windows that Mova itself sent to
-//! Explorer (`mova.exe` as the folder handler hands everything it can't show to `explorer.exe`) are
+//! Explorer (`atheer.exe` as the folder handler hands everything it can't show to `explorer.exe`) are
 //! never taken back: both sides decide with the same `core::takeover::classify`.
 //!
 //! No registry and no injection: documented shell automation, plus one out-of-context WinEvent hook

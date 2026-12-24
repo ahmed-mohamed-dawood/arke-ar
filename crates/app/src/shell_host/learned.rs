@@ -1,6 +1,6 @@
 //! What the menu hosts learn of this PC's menus as they read them (#726). It is Mova's, not a
 //! host's, so it stays whatever becomes of the host that learned it, and it is written to disk, so
-//! the next start has it too, an updated Mova's as well: a host warmed up with mova.exe's menu only
+//! the next start has it too, an updated Mova's as well: a host warmed up with atheer.exe's menu only
 //! took 2.5 to 9.4 s for its first one on a developer's PC.
 //!
 //! The file (`menu-learned.json` in the cache folder) has no path in it: of the items right-clicked
@@ -542,7 +542,7 @@ mod tests {
     fn an_item_stands_in_for_a_kind() {
         let root = tempfile::tempdir().unwrap();
         let dir = root.path().join("warm");
-        let exe = root.path().join("mova.exe");
+        let exe = root.path().join("atheer.exe");
         let stand_in = |kind: &str, path: Option<PathBuf>| {
             let kind = kind.to_owned();
             StandIn::of(&Warmer { kind, path }, &exe, &dir)
