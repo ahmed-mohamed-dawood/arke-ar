@@ -69,11 +69,6 @@ pub(super) fn anim() -> Animation {
 pub(super) fn dropdown_min_w() -> gpui::Pixels {
     crate::theme::scaled_px(148.)
 }
-/// Widest a dropdown button and its list get: a stale or unmeasured button width must not
-/// stretch a list across the window.
-pub(super) fn dropdown_max_w() -> gpui::Pixels {
-    crate::theme::scaled_px(560.)
-}
 pub(super) fn dropdown_max_h() -> gpui::Pixels {
     // Twelve rows (the languages) fit: the list is short enough not to hide its last ones.
     crate::theme::scaled_px(380.)
