@@ -59,11 +59,11 @@ impl Sidebar {
         let turn = move |t: f32| {
             // Right to left the chevron starts pointing left, so it turns the other way.
             let quarter = if arke_ui::direction::is_rtl() {
-                -0.25
+                -std::f32::consts::FRAC_PI_2
             } else {
-                0.25
+                std::f32::consts::FRAC_PI_2
             };
-            gpui::Transformation::rotate(gpui::percentage(if collapsed {
+            gpui::Transformation::rotate(gpui::radians(if collapsed {
                 quarter * (1. - t)
             } else {
                 quarter * t

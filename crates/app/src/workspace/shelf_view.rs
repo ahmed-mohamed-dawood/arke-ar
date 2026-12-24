@@ -196,10 +196,16 @@ impl Sidebar {
         let cue = self.shelf_cue;
         let turning = cue.live_at(std::time::Instant::now()).then(|| cue.serial());
         let turn = move |t: f32| {
-            gpui::Transformation::rotate(gpui::percentage(if open {
-                0.25 * t
+            // Right to left the chevron starts pointing left, so it turns the other way.
+            let quarter = if arke_ui::direction::is_rtl() {
+                -std::f32::consts::FRAC_PI_2
             } else {
-                0.25 * (1. - t)
+                std::f32::consts::FRAC_PI_2
+            };
+            gpui::Transformation::rotate(gpui::radians(if open {
+                quarter * t
+            } else {
+                quarter * (1. - t)
             }))
         };
         let glyph = svg()

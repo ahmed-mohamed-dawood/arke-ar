@@ -818,11 +818,11 @@ impl Sidebar {
             // Right to left the chevron starts pointing left, so it turns the other way to point
             // down when expanded.
             let quarter = if arke_ui::direction::is_rtl() {
-                -0.25
+                -std::f32::consts::FRAC_PI_2
             } else {
-                0.25
+                std::f32::consts::FRAC_PI_2
             };
-            gpui::Transformation::rotate(gpui::percentage(if expanded {
+            gpui::Transformation::rotate(gpui::radians(if expanded {
                 quarter * t
             } else {
                 quarter * (1. - t)

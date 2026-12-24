@@ -1279,3 +1279,22 @@ fn home_and_settings_line_up_with_the_headings_and_tabs(cx: &mut TestAppContext)
         );
     }
 }
+
+/// Right to left, the navigation pane is drawn on the right, its expanded sections and folder
+/// rows included: their chevrons turn the other way (a negative turn once panicked there).
+#[gpui::test]
+fn the_sidebar_draws_right_to_left(cx: &mut TestAppContext) {
+    use arke_ui::direction::{LayoutDirection, set_layout_direction};
+    let (_ws, cx) = window(cx);
+    rust_i18n::set_locale("he");
+    set_layout_direction(LayoutDirection::Rtl);
+    refresh(cx);
+    let heading = bounds(cx, "pin-list-label");
+    assert!(
+        heading.center().x > px(600.),
+        "the sidebar is on the right: {heading:?}"
+    );
+    assert!(drawn(cx, "this-pc-header"));
+    rust_i18n::set_locale("en");
+    set_layout_direction(LayoutDirection::Ltr);
+}
