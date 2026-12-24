@@ -6,7 +6,10 @@
 //! registry; nothing is written.
 
 use arke_core::wide;
-use windows::Win32::UI::Shell::{ASSOCF, ASSOCF_NONE, ASSOCSTR, AssocQueryStringW};
+use windows::Win32::UI::Shell::{
+    ASSOCF, ASSOCF_NONE, ASSOCSTR, ASSOCSTR_APPID, ASSOCSTR_EXECUTABLE, ASSOCSTR_FRIENDLYAPPNAME,
+    AssocQueryStringW,
+};
 use windows::core::{PCWSTR, PWSTR};
 
 /// What is registered as `what` (with its `extra`: a verb, a `ShellEx` key name) for `assoc`, a

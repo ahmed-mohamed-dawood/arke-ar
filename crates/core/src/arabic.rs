@@ -13,6 +13,9 @@
 use std::borrow::Cow;
 
 /// The letter `c` folds to, or `None` when the fold drops it.
+// The arms that fold to the same letter stay apart on purpose: each carries the reason for its
+// own group of characters, and merging them would lose that.
+#[allow(clippy::match_same_arms)]
 fn fold_char(c: char) -> Option<char> {
     Some(match c {
         // The hamza forms of alef, and alef wasla.

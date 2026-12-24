@@ -349,7 +349,11 @@ pub fn join(
         let from = dir.join(&part.name);
         let mut source = BufReader::with_capacity(
             CHUNK,
-            File::open(&from).map_err(|_| SplitError::Missing(part.name.clone()))?,
+            File::open(&from).map_err(|err| {
+                // The name is what the user acts on; the OS error goes to the log for a bug report.
+                log::debug!("cannot open part {}: {err}", from.display());
+                SplitError::Missing(part.name.clone())
+            })?,
         );
         let mut hasher = Sha256::new();
         let mut left = part.bytes;
