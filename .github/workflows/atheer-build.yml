@@ -6,9 +6,6 @@ on:
       - feat/atheer-ar
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 concurrency:
   group: atheer-release-${{ github.ref }}
   cancel-in-progress: false
@@ -17,6 +14,9 @@ jobs:
   build:
     name: Windows x64 signed update
     runs-on: windows-latest
+    # Only this job writes (it publishes the signed update); nothing else needs more than read.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

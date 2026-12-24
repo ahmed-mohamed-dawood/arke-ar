@@ -816,6 +816,18 @@ pub(crate) struct Place {
     pub(crate) kind: PlaceKind,
 }
 
+/// What opens the files of one type (#11).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Association {
+    /// The extension, lowercase and without the dot.
+    pub(crate) extension: String,
+    /// The program's name as the system shows it ("Paint", "Photos"); `None` when nothing is
+    /// registered for the type.
+    pub(crate) app: Option<String>,
+    /// The program's own path, where the system knows it.
+    pub(crate) exe: Option<PathBuf>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     not(any(windows, test)),
@@ -1228,6 +1240,14 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Known folders and drive letters. Background thread; must not probe network drives.
     fn load_places(&self) -> Vec<Place>;
+
+    /// The program the system opens each of `extensions` (lowercase, without the dot) with (#11).
+    /// Reads the system's registrations: background threads only. Systems without associations
+    /// answer nothing, so every type shows as having no program.
+    fn associations(&self, extensions: &[String]) -> Vec<Association> {
+        let _ = extensions;
+        Vec::new()
+    }
     /// The drives there are now, each with its kind as the system numbers it, to see whether one
     /// came or went (`drive_check.rs`): what the system has noted about them, no drive is read.
     /// `None` when that isn't known, or where the system always says when one does (Linux).

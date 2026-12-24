@@ -32,6 +32,7 @@ pub(crate) use menu::{
     ContextMenu as ContextMenuForTest, EarlyMenu as EarlyMenuForTest, MenuEntry as MenuEntryForTest,
 };
 pub(crate) mod ahead;
+mod assoc;
 mod asked_sizes;
 mod bar_layout;
 mod bin_ask;
@@ -99,6 +100,8 @@ mod search_tokens;
 mod selection;
 mod selection_totals;
 mod shelf_ops;
+mod split;
+mod stats;
 pub(crate) mod similar;
 pub(crate) mod sizes;
 mod sort_filter;
@@ -206,6 +209,14 @@ use crate::text_input::TextInput;
 actions!(
     explorer,
     [
+        /// #43: split the selected file into parts of a size the user chooses.
+        SplitFile,
+        /// #43: join the parts of a split file back together.
+        JoinParts,
+        /// #10: what the folder shown is made of.
+        FolderStats,
+        /// #11: which program opens each file type in the folder shown.
+        FileAssociations,
         SelectPrev,
         SelectNext,
         SelectPageUp,
@@ -512,6 +523,26 @@ pub(crate) enum AppEvent {
         result: Result<crate::shell::OpOutcome, crate::shell::ShellError>,
         /// Boxed: the follow-up is large and events stay small.
         follow: Box<ops::OpFollowUp>,
+    },
+    /// A file was split into parts, or the split failed or was cancelled (#43).
+    SplitDone {
+        job: u64,
+        name: String,
+        result: Result<arke_core::split::Manifest, arke_core::split::SplitError>,
+    },
+    /// The programs behind the file types were read (#11).
+    Associations(Vec<crate::shell::Association>),
+    /// The walk of "Folder statistics" ended (#10).
+    StatsReady {
+        job: u64,
+        name: String,
+        result: std::io::Result<Option<arke_core::folder_stats::FolderStats>>,
+    },
+    /// The parts of a split file were joined, or the join failed or was cancelled (#43).
+    JoinDone {
+        job: u64,
+        name: String,
+        result: Result<arke_core::split::Joined, arke_core::split::SplitError>,
     },
     /// A copy or move found names taken in its destination and waits for the user to say what to
     /// do about them (`conflicts.rs`, `conflict_dialog.rs`).
@@ -1267,6 +1298,15 @@ pub(crate) struct Explorer {
     pub(crate) renders: u64,
     /// The confirmation dialog, open or fading out (`confirm.rs` keeps it).
     pub(crate) confirm_dialog: confirm::ConfirmDialog,
+    /// The size box of "Split file…", while it is open (#43).
+    pub(crate) split_dialog:
+        Option<(gpui::Entity<crate::split_dialog::SplitDialog>, gpui::Subscription)>,
+    /// The box of "File types", while it is open (#11).
+    pub(crate) assoc_dialog:
+        Option<(gpui::Entity<crate::file_assoc_dialog::FileAssocDialog>, gpui::Subscription)>,
+    /// The box of "Folder statistics", while it is open (#10).
+    pub(crate) stats_dialog:
+        Option<(gpui::Entity<crate::folder_stats_dialog::FolderStatsDialog>, gpui::Subscription)>,
     /// Items a recycle left because they are too big for the Recycle Bin (or, off Windows, have
     /// no trash where they are), waiting to be asked about with why (the dialog needs a Window;
     /// asked during render, once no other dialog is open).
@@ -1714,6 +1754,9 @@ impl Explorer {
             #[cfg(test)]
             renders: 0,
             confirm_dialog: confirm::ConfirmDialog::new(),
+            split_dialog: None,
+            stats_dialog: None,
+            assoc_dialog: None,
             too_big_ask: None,
             redirect_ask: None,
             admin_ask: None,
