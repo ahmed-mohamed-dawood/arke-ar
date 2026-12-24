@@ -235,7 +235,10 @@ mod access_tests {
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 7] = [
+    const NO_KEY: [(&str, &str); 9] = [
+        // Arabic: every letter of these two rows' words is taken in the menus they share.
+        ("ar", "sync"),
+        ("ar", "compare"),
         ("fr", "fav_file_remove"),
         ("es", "copy_rel"),
         ("es", "link"),
