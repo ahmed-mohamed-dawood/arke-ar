@@ -65,6 +65,19 @@ pub(super) fn anim() -> Animation {
     crate::motion::enter()
 }
 
+/// Minimum width of dropdown buttons and lists.
+pub(super) fn dropdown_min_w() -> gpui::Pixels {
+    crate::theme::scaled_px(148.)
+}
+/// Widest a dropdown button and its list get: a stale or unmeasured button width must not
+/// stretch a list across the window.
+pub(super) fn dropdown_max_w() -> gpui::Pixels {
+    crate::theme::scaled_px(560.)
+}
+pub(super) fn dropdown_max_h() -> gpui::Pixels {
+    // Twelve rows (the languages) fit: the list is short enough not to hide its last ones.
+    crate::theme::scaled_px(380.)
+}
 /// Lists longer than this only build the rows in view (hundreds of fonts, each in its own font).
 pub(super) const LONG_LIST: usize = 12;
 /// Width of the font list, which shows a sample next to each name.
