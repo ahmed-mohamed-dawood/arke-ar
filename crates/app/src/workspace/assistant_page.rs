@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Focusable, Render, SharedString,
-    Subscription, Window, div, prelude::*, px,
+    Subscription, WeakEntity, Window, div, prelude::*, px,
 };
 use rust_i18n::t;
 
@@ -39,6 +39,8 @@ struct Line {
 pub(super) struct AssistantPage {
     /// The tab that owns the page.
     pub(super) owner: Owner,
+    /// The window, for the batch's hop into the explorer that runs it.
+    workspace: WeakEntity<Workspace>,
     pub(super) focus: FocusHandle,
     input: Entity<TextInput>,
     lines: Vec<Line>,
@@ -53,11 +55,38 @@ fn empty_host() -> SnapshotHost {
         listing: Listing::default(),
         found: Rc::new(|_: &Filter| Vec::<Found>::new()),
         stage: Rc::new(|_: &[PathBuf]| 0usize),
-        exists: Rc::new(|_: &std::path::Path| false),
+        // The card marks a name that is taken; that much the panel can answer itself.
+        exists: Rc::new(|path: &std::path::Path| std::fs::metadata(path).is_ok()),
     }
 }
 
 impl Workspace {
+    /// The panel for the content area, or `None` when the active tab doesn't show it: the same
+    /// shape as `render_settings_page`, so the window draws it in the same chain.
+    pub(super) fn render_assistant_page(
+        &self,
+        _window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let page = self
+            .pages
+            .assistant
+            .as_ref()
+            .filter(|p| self.shows(&p.owner))?
+            .page
+            .clone();
+        Some(
+            div()
+                .relative()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .flex()
+                .child(page)
+                .into_any_element(),
+        )
+    }
+
     /// Opens the panel over the active tab, in a tab of its own as Settings does.
     pub(super) fn show_assistant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(page) = &self.pages.assistant {
@@ -77,8 +106,10 @@ impl Workspace {
 impl AssistantPage {
     fn new(owner: Owner, _window: &mut Window, cx: &mut Context<Workspace>) -> Entity<Self> {
         let input = cx.new(|cx| TextInput::new(t!("smart.ask").to_string(), cx).key_stop());
+        let workspace = cx.entity().downgrade();
         cx.new(|cx| Self {
             owner,
+            workspace,
             focus: cx.focus_handle(),
             input: input.clone(),
             lines: Vec::new(),
@@ -173,12 +204,27 @@ impl AssistantPage {
             Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(true));
         let select_none: Rc<dyn Fn(&mut App)> =
             Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(false));
-        let apply: Rc<dyn Fn(&mut App)> = Rc::new(|cx: &mut App| {
-            // The batch is built here; the explorer's queue runs it (the hop to
-            // `Explorer::run_op` is the next step, see the report).
+        let workspace = self.workspace.clone();
+        let apply: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
+            // The batch is settled here (one undo entry for all of it) and handed to the
+            // explorer, whose queue runs it and reports it like any other operation.
             let host = empty_host();
             let steps = SmartAssist::global(cx).take_batch(cx, &host);
-            log::info!("smart assist: {} steps ready", steps.len());
+            if steps.is_empty() {
+                return;
+            }
+            let _ = workspace.update(cx, |ws, cx| {
+                let view = ws.active_view().clone();
+                for op in steps {
+                    view.update(cx, |explorer, cx| {
+                        explorer.run_op(
+                            op,
+                            crate::explorer::ops::OpFollowUp::default(),
+                            cx,
+                        );
+                    });
+                }
+            });
         });
         Some(
             div()
@@ -224,9 +270,7 @@ impl Render for AssistantPage {
             })
             .collect();
         let card = self.card(cx);
-        let tidy: Rc<dyn Fn(&mut App)> = Rc::new(|_: &mut App| {});
-        let big: Rc<dyn Fn(&mut App)> = Rc::new(|_: &mut App| {});
-        let shelf: Rc<dyn Fn(&mut App)> = Rc::new(|_: &mut App| {});
+
         div()
             .flex()
             .flex_col()
@@ -258,9 +302,9 @@ impl Render for AssistantPage {
                     .flex()
                     .flex_wrap()
                     .gap(theme::s_8())
-                    .child(chip(t!("smart.chip_tidy"), cx, tidy))
-                    .child(chip(t!("smart.chip_big"), cx, big))
-                    .child(chip(t!("smart.chip_shelf"), cx, shelf)),
+                    .child(chip(t!("smart.chip_tidy"), "رتّب المجلد ده", cx))
+                    .child(chip(t!("smart.chip_big"), "هاتلي الملفات الكبيرة", cx))
+                    .child(chip(t!("smart.chip_shelf"), "جمّعلي الفيديوهات على الرف", cx)),
             )
             .child(
                 div()
@@ -280,9 +324,9 @@ impl Render for AssistantPage {
     }
 }
 
-/// A quick chip: a word the user is likely to start with, put in the box for them.
-fn chip(label: SharedString, cx: &mut Context<AssistantPage>, on_click: Rc<dyn Fn(&mut App)>) -> AnyElement {
-    let id = SharedString::from(format!("smart-chip-{label}"));
+/// A quick chip: what the user is most likely to ask, put in the box for them.
+fn chip(label: SharedString, fills: &'static str, cx: &mut Context<AssistantPage>) -> AnyElement {
+    let id = SharedString::from(format!("smart-chip-{fills}"));
     div()
         .id(id)
         .px(theme::s_8())
@@ -291,7 +335,10 @@ fn chip(label: SharedString, cx: &mut Context<AssistantPage>, on_click: Rc<dyn F
         .bg(theme::wash())
         .text_size(theme::fs_12())
         .cursor_pointer()
-        .on_click(cx.listener(move |_this, _: &ClickEvent, _, cx| on_click(cx)))
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            this.input.update(cx, |input, cx| input.set_text(fills.to_owned(), cx));
+            cx.notify();
+        }))
         .child(label)
         .into_any_element()
 }

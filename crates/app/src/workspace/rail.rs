@@ -999,6 +999,7 @@ impl Sidebar {
                 .into_any_element()
         }));
         foot.push(self.foot_settings(Shape::Rail, cx));
+        foot.push(self.foot_assistant(Shape::Rail, cx));
         foot
     }
 
