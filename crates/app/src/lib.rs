@@ -244,6 +244,7 @@ pub fn run() -> std::process::ExitCode {
     #[cfg(windows)]
     if args.get(1).map(String::as_str) == Some(uninstall::ARG) {
         rust_i18n::set_locale(&platform::sys::ui_locale());
+        arke_ui::direction::follow_locale(&platform::sys::ui_locale());
         return uninstall::run_cli(&args[2..]);
     }
     #[cfg(windows)]
@@ -374,6 +375,7 @@ fn app_main(mut args: Args) {
     platform::sys::take_taskbar_identity();
     platform::sys::refresh_ui_settings();
     rust_i18n::set_locale(&platform::sys::ui_locale());
+    arke_ui::direction::follow_locale(&platform::sys::ui_locale());
     theme::set_mica_available(use_mica());
     // On Linux this reads the package's marker file once; the settings page asks while it draws.
     let _ = update::package_manager();

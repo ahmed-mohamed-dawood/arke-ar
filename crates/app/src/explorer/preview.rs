@@ -1032,7 +1032,7 @@ impl Explorer {
     /// dragging left widens it by as much as the cursor moved since the press.
     fn drag_preview_edge(&mut self, x: Pixels, cx: &mut Context<Self>) {
         if let Some((col, from, start)) = self.column_view.drag {
-            self.drag_view_column(col, start + x - from, cx);
+            self.drag_view_column(col, start + arke_ui::direction::along_x(x - from), cx);
             return;
         }
         let Some((from, start)) = self.preview_edge.drag_start else {
@@ -1043,7 +1043,8 @@ impl Explorer {
             Some(shared) if self.hosts_shared_preview() => (shared.room, shared.content),
             _ => (super::layout::preview_room(&input), input.bar),
         };
-        let width = (start + from - x).clamp(super::layout::preview_min(), room);
+        let width = (start + arke_ui::direction::along_x(from - x))
+            .clamp(super::layout::preview_min(), room);
         crate::prefs::set_preview_width(Some(width), cx);
         // The width is kept as a share of the room it was dragged in (see `layout::user_width`).
         crate::prefs::set_preview_room(Some(shared_room), cx);

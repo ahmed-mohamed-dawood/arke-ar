@@ -299,6 +299,7 @@ impl Workspace {
             .shared_preview
             .map_or(px(0.), crate::explorer::SharedPreview::reserve);
         let width = window.viewport_size().width - theme::sidebar_width() - reserve;
+        let x = arke_ui::direction::from_start(x, window.viewport_size().width);
         let ratio = (x - theme::sidebar_width()) / width;
         let min = (pane_min() / width).min(0.5);
         self.tabs[self.active].ratio = ratio.clamp(min, 1. - min);

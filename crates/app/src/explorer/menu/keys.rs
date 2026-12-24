@@ -179,16 +179,34 @@ impl Explorer {
     }
 
     /// Right: opens the highlighted submenu and selects its first item; on the icon row, the
-    /// next button.
-    pub(super) fn menu_right(&mut self, _: &MenuRight, _: &mut Window, cx: &mut Context<Self>) {
+    /// next button. Right to left, it closes the submenu instead, as Left does.
+    pub(super) fn menu_right(&mut self, _: &MenuRight, window: &mut Window, cx: &mut Context<Self>) {
+        if arke_ui::direction::is_rtl() {
+            self.menu_step_out(window, cx);
+        } else {
+            self.menu_step_in(cx);
+        }
+    }
+
+    /// Left: closes the innermost submenu and returns to the row that opened it; on the icon row,
+    /// the button before. Right to left, it opens the submenu instead.
+    pub(super) fn menu_left(&mut self, _: &MenuLeft, window: &mut Window, cx: &mut Context<Self>) {
+        if arke_ui::direction::is_rtl() {
+            self.menu_step_in(cx);
+        } else {
+            self.menu_step_out(window, cx);
+        }
+    }
+
+    fn menu_step_in(&mut self, cx: &mut Context<Self>) {
         if !self.step_action(true, cx) {
             self.enter_submenu(cx);
         }
     }
 
-    /// Left: closes the innermost submenu and returns to the row that opened it; on the icon row,
-    /// the button before.
-    pub(super) fn menu_left(&mut self, _: &MenuLeft, window: &mut Window, cx: &mut Context<Self>) {
+    /// Closes the innermost submenu and returns to the row that opened it; on the icon row, the
+    /// button before.
+    fn menu_step_out(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.step_action(false, cx) || self.leave_side_menu(window, cx) {
             return;
         }

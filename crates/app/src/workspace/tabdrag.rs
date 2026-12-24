@@ -245,9 +245,14 @@ impl FavoriteDrag {
 
 /// Whether dragging `from` past `over` (start and length along the strip) at `pos` should move it.
 /// The cursor has to cross the midline in either direction so touching an edge does not swap.
-fn crosses(from: usize, over: usize, pos: f32, start: f32, len: f32) -> bool {
+fn crosses(from: usize, over: usize, pos: f32, start: f32, len: f32, rtl: bool) -> bool {
     let mid = start + len / 2.;
-    (from < over && pos > mid) || (from > over && pos < mid)
+    if rtl {
+        // Right to left the item it passes is on the left.
+        (from < over && pos < mid) || (from > over && pos > mid)
+    } else {
+        (from < over && pos > mid) || (from > over && pos < mid)
+    }
 }
 
 impl Workspace {
@@ -284,7 +289,16 @@ impl Workspace {
         } else {
             (p.y, b.top(), b.size.height)
         };
-        if !inside || !crosses(from, over, pos.into(), start.into(), len.into()) {
+        if !inside
+            || !crosses(
+                from,
+                over,
+                pos.into(),
+                start.into(),
+                len.into(),
+                horizontal && arke_ui::direction::is_rtl(),
+            )
+        {
             return;
         }
         self.reorder_dragged_tab(from, over, cx);
@@ -617,10 +631,15 @@ mod tests {
     #[test]
     fn swaps_only_past_the_midline() {
         // Dragging forward swaps only past the next tab's midline.
-        assert!(!crosses(0, 1, 40., 32., 30.));
-        assert!(crosses(0, 1, 48., 32., 30.));
+        assert!(!crosses(0, 1, 40., 32., 30., false));
+        assert!(crosses(0, 1, 48., 32., 30., false));
         // Dragging backward swaps only past the previous tab's midline.
-        assert!(!crosses(2, 1, 50., 32., 30.));
-        assert!(crosses(2, 1, 46., 32., 30.));
+        assert!(!crosses(2, 1, 50., 32., 30., false));
+        assert!(crosses(2, 1, 46., 32., 30., false));
+        // Right to left the tabs run the other way: forward is to the left.
+        assert!(crosses(0, 1, 40., 32., 30., true));
+        assert!(!crosses(0, 1, 48., 32., 30., true));
+        assert!(crosses(2, 1, 50., 32., 30., true));
+        assert!(!crosses(2, 1, 46., 32., 30., true));
     }
 }

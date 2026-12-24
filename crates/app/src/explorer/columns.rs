@@ -1268,7 +1268,11 @@ impl Explorer {
             }))
             .on_drag(cx.listener(|this, e: &gpui::MouseMoveEvent, window, cx| {
                 if let Some((ViewColumn::Parent, from, start)) = this.column_view.drag {
-                    this.drag_view_column(ViewColumn::Parent, start + e.position.x - from, cx);
+                    this.drag_view_column(
+                        ViewColumn::Parent,
+                        start + arke_ui::direction::along_x(e.position.x - from),
+                        cx,
+                    );
                     this.hold_level(window);
                 }
             }))

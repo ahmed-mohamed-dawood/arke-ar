@@ -321,7 +321,7 @@ impl Workspace {
     /// "All tabs": lists every tab to switch to, with what the row had no room for (`fold`).
     pub(super) fn all_tabs_list(fold: tabstrip::TitleFold, cx: &mut Context<Self>) -> AnyElement {
         crate::components::IconButton::new("all-tabs", Icon::ChevronRight, t!("tabs.all"))
-            .turn(std::f32::consts::FRAC_PI_2)
+            .turn(arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2))
             .into_div()
             .tooltip_below(t!("tabs.all").into_owned())
             .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {

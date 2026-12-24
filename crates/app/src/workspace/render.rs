@@ -139,8 +139,8 @@ impl Render for Workspace {
             .on_action(cx.listener(Self::focus_prev_region))
             .on_action(cx.listener(Self::focus_next_stop))
             .on_action(cx.listener(Self::focus_prev_stop))
-            .on_mouse_move(cx.listener(|this, e: &gpui::MouseMoveEvent, _, cx| {
-                this.peek_pointer_moved(e, cx);
+            .on_mouse_move(cx.listener(|this, e: &gpui::MouseMoveEvent, window, cx| {
+                this.peek_pointer_moved(e, window, cx);
             }))
             .on_action(cx.listener(Self::open_palette))
             .on_action(cx.listener(Self::open_command_palette))

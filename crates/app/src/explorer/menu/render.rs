@@ -1086,7 +1086,9 @@ pub(crate) fn submenu_chevron(left: bool) -> impl IntoElement {
         .size(theme::icon())
         .flex_none()
         .text_color(theme::text_subtle())
-        .when(left, |svg| {
+        // Right to left the chevron starts pointing left: it turns the other way to point at the
+        // side the submenu actually opened on.
+        .when(left != arke_ui::direction::is_rtl(), |svg| {
             svg.with_transformation(gpui::Transformation::rotate(gpui::radians(
                 std::f32::consts::PI,
             )))

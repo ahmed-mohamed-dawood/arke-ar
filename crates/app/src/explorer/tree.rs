@@ -244,11 +244,11 @@ impl Explorer {
                             theme::text_subtle()
                         })
                         .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                            if row.expanded {
+                            arke_ui::direction::rotation(if row.expanded {
                                 std::f32::consts::FRAC_PI_2
                             } else {
                                 0.
-                            },
+                            }),
                         ))),
                 )
         });

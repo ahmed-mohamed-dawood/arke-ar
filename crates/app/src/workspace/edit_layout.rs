@@ -649,7 +649,19 @@ fn over_slot(
     } else {
         (e.event.position.y, bounds.center().y)
     };
-    if !((to > from && pointer >= middle) || (to < from && pointer <= middle)) {
+    // Right to left, a row runs from the right: moving right passes an item the other way.
+    let passed = if item.region().across() && arke_ui::direction::is_rtl() {
+        if to > from {
+            pointer <= middle
+        } else {
+            pointer >= middle
+        }
+    } else if to > from {
+        pointer >= middle
+    } else {
+        pointer <= middle
+    };
+    if !passed {
         return;
     }
     // The items that move slide from where they are, and the sidebar's rows with their
@@ -1993,7 +2005,14 @@ impl Workspace {
             return false;
         }
         if m.alt && m.shift && !m.control && !m.platform {
+            // Right to left, a row runs from the right: Left moves later in it.
+            let across = self.edit.as_ref().is_some_and(
+                |e| matches!(e.cursor, Some(Stop::Piece(item)) if item.region().across()),
+            );
+            let rtl = across && arke_ui::direction::is_rtl();
             let to = match key {
+                "left" if rtl => Some(KeyMove::Later),
+                "right" if rtl => Some(KeyMove::Earlier),
                 "left" | "up" => Some(KeyMove::Earlier),
                 "right" | "down" => Some(KeyMove::Later),
                 "home" => Some(KeyMove::First),

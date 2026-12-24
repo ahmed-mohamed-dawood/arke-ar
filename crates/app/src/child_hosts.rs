@@ -61,6 +61,7 @@ pub(crate) fn run_shell_host() -> bool {
         return false;
     }
     rust_i18n::set_locale(&platform::sys::ui_locale());
+    arke_ui::direction::follow_locale(&platform::sys::ui_locale());
     shell_host::run();
     true
 }

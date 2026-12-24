@@ -185,6 +185,16 @@ enum Move {
 /// nearest by its middle in the row above or below, going on into the next section at a
 /// section's edge, so every card can be reached. A spot not drawn yet goes by the order.
 fn step_to(spots: &[(Section, Option<Bounds<Pixels>>)], at: usize, step: Step) -> Option<usize> {
+    // The cards run from the right in a right-to-left layout: Left goes to the next one there.
+    let step = if arke_ui::direction::is_rtl() {
+        match step {
+            Step::Left => Step::Right,
+            Step::Right => Step::Left,
+            other => other,
+        }
+    } else {
+        step
+    };
     let &(section, here) = spots.get(at)?;
     let (down, other) = match step {
         Step::Left | Step::Right => {

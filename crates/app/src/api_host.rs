@@ -104,6 +104,7 @@ pub(crate) fn run_api_cli(json: &str) -> std::process::ExitCode {
     // A GUI program has no console of its own: write to the one it was started from.
     bench_index::console::attach();
     rust_i18n::set_locale(&platform::sys::ui_locale());
+    arke_ui::direction::follow_locale(&platform::sys::ui_locale());
     api::print_reply(&api_cli_reply(json))
 }
 
