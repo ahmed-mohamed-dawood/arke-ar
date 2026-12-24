@@ -320,7 +320,9 @@ fn submenu_arrow(left: bool, enabled: bool) -> gpui::Svg {
         .size(theme::icon())
         .flex_none()
         .text_color(quieter(theme::text_subtle(), enabled))
-        .when(left, |s| {
+        // Right to left the chevron starts pointing left: it turns only when the submenu opened
+        // on the other side.
+        .when(left != crate::direction::is_rtl(), |s| {
             s.with_transformation(Transformation::rotate(radians(std::f32::consts::PI)))
         })
 }

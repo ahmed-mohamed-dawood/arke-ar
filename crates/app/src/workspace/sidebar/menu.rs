@@ -1387,15 +1387,15 @@ impl Workspace {
                     this.sidebar_menu_edge(true, cx);
                 }))
                 // Right opens the row's submenu, which answers Left; otherwise they do nothing (and
-                // don't reach what is behind).
-                .on_action(cx.listener(|_, _: &MenuLeft, _, _| {}))
+                // don't reach what is behind). Right to left, the keys trade places.
+                .on_action(cx.listener(|this, _: &MenuLeft, window, cx| {
+                    if arke_ui::direction::is_rtl() {
+                        this.sidebar_menu_open_submenu(window, cx);
+                    }
+                }))
                 .on_action(cx.listener(|this, _: &MenuRight, window, cx| {
-                    let row = this.menu.as_ref().and_then(|m| {
-                        let ix = m.highlighted?;
-                        opens_submenu(&m.items.get(ix)?.1).then_some(ix)
-                    });
-                    if let Some(ix) = row {
-                        this.open_sub_menu(ix, true, window, cx);
+                    if !arke_ui::direction::is_rtl() {
+                        this.sidebar_menu_open_submenu(window, cx);
                     }
                 }))
                 .on_action(cx.listener(|this, _: &MenuConfirm, window, cx| {
@@ -1413,6 +1413,17 @@ impl Workspace {
                 )
                 .into_any_element(),
         )
+    }
+
+    /// Opens the submenu of the highlighted row, as Right does (Left, right to left).
+    fn sidebar_menu_open_submenu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let row = self.menu.as_ref().and_then(|m| {
+            let ix = m.highlighted?;
+            opens_submenu(&m.items.get(ix)?.1).then_some(ix)
+        });
+        if let Some(ix) = row {
+            self.open_sub_menu(ix, true, window, cx);
+        }
     }
 
     /// The key or click shown on the right of a menu row, as the file list's menu shows its

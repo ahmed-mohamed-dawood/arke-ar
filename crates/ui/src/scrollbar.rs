@@ -135,6 +135,12 @@ fn thumb(
         .max(thumb_min_h())
         .min(room);
     let progress = (-handle.offset().along(axis) / max).clamp(0., 1.);
+    // Right to left a horizontal scrollbar's thumb starts at the right.
+    let progress = if axis == Axis::Horizontal && crate::direction::is_rtl() {
+        1. - progress
+    } else {
+        progress
+    };
     let start = track.origin.along(axis) + (room - length) * progress;
     Some((start, length, max))
 }
@@ -153,12 +159,18 @@ fn scroll_to(
     } else {
         0.
     };
+    let progress = if axis == Axis::Horizontal && crate::direction::is_rtl() {
+        1. - progress
+    } else {
+        progress
+    };
     let offset = handle.offset();
     handle.set_offset(offset.apply_along(axis, |_| -(max * progress)));
 }
 
-/// Scrollbar overlaid on the right of a list. Place it in a `relative()` container after the list;
-/// its edge can be moved (`right`) to sit in a gutter beside the rows.
+/// Scrollbar overlaid on the trailing edge of a list: on the right, which the layout engine
+/// mirrors to the left in a right-to-left layout. Place it in a `relative()` container after the
+/// list; its edge can be moved (`right`) to sit in a gutter beside the rows.
 pub fn scrollbar(handle: ScrollHandle, drag: ScrollbarDrag) -> gpui::Canvas<Bounds<Pixels>> {
     bar(handle, drag, Axis::Vertical)
         .absolute()
@@ -265,15 +277,28 @@ fn parts(
 ) -> (Bounds<Pixels>, Bounds<Pixels>, Bounds<Pixels>) {
     match axis {
         Axis::Vertical => {
-            let right = track.origin.x + track.size.width - px(2.);
+            let rtl = crate::direction::is_rtl();
+            let edge = if rtl {
+                track.origin.x + px(2.)
+            } else {
+                track.origin.x + track.size.width - px(2.)
+            };
+            let rail_x = if rtl {
+                edge
+            } else {
+                edge - px(THUMB_WIDE) - px(2.)
+            };
             (
-                Bounds::new(point(right - width, start), gpui::size(width, length)),
+                Bounds::new(
+                    point(if rtl { edge } else { edge - width }, start),
+                    gpui::size(width, length),
+                ),
                 Bounds::new(
                     point(track.origin.x, start),
                     gpui::size(track.size.width, length),
                 ),
                 Bounds::new(
-                    point(right - px(THUMB_WIDE) - px(2.), track.origin.y),
+                    point(rail_x, track.origin.y),
                     gpui::size(
                         px(THUMB_WIDE) + crate::theme::scaled_px(4.),
                         track.size.height,

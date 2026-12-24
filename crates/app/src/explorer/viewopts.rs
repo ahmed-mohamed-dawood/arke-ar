@@ -162,7 +162,7 @@ impl Explorer {
                 theme::text_subtle()
             })
             .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                std::f32::consts::FRAC_PI_2,
+                arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2),
             )));
         let button = div()
             .id("view-options")
@@ -262,7 +262,11 @@ impl Explorer {
             .child(
                 deferred(
                     anchored()
-                        .anchor(gpui::Anchor::TopRight)
+                        .anchor(if arke_ui::direction::is_rtl() {
+                            gpui::Anchor::TopLeft
+                        } else {
+                            gpui::Anchor::TopRight
+                        })
                         .snap_to_window_with_margin(theme::s_8())
                         .child(panel),
                 )

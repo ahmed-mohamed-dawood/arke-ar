@@ -485,14 +485,20 @@ impl Workspace {
 
     /// The pointer moved anywhere in the window: past the open sidebar's edge it closes after a
     /// moment; back over it, it stays.
-    pub(super) fn peek_pointer_moved(&mut self, e: &MouseMoveEvent, cx: &mut Context<Self>) {
+    pub(super) fn peek_pointer_moved(
+        &mut self,
+        e: &MouseMoveEvent,
+        window: &gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
         let peek = &self.sidebar.read(cx).peek;
         if !peek.open || peek.is_held() {
             return;
         }
         // A favorite being dragged out of it to be removed: it stays until the drag ends.
-        let outside = e.position.x > theme::sidebar_full_width()
-            && !self.sidebar.read(cx).favorite_drag.pin_dragging;
+        let x = arke_ui::direction::from_start(e.position.x, window.viewport_size().width);
+        let outside =
+            x > theme::sidebar_full_width() && !self.sidebar.read(cx).favorite_drag.pin_dragging;
         if !outside {
             // Cancels a pending close.
             self.sidebar.update(cx, |s, _| s.peek.bump());
@@ -1505,8 +1511,8 @@ impl Sidebar {
                         .occlude()
                         // The window's own listener doesn't see moves over this cover: coming back
                         // here must still cancel a pending close.
-                        .on_mouse_move(self.on_window(|this, e: &MouseMoveEvent, _, cx| {
-                            this.peek_pointer_moved(e, cx);
+                        .on_mouse_move(self.on_window(|this, e: &MouseMoveEvent, window, cx| {
+                            this.peek_pointer_moved(e, window, cx);
                         }))
                         .child(Self::peek_entering(body)),
                 )

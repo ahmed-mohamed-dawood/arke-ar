@@ -840,6 +840,24 @@ impl Workspace {
     }
 
     pub(super) fn sidebar_in(&mut self, _: &SidebarIn, _: &mut Window, cx: &mut Context<Self>) {
+        // Right to left the tree runs from the right, so Right goes out, toward the edge.
+        if arke_ui::direction::is_rtl() {
+            self.sidebar_step_out(cx);
+        } else {
+            self.sidebar_step_in(cx);
+        }
+    }
+
+    pub(super) fn sidebar_out(&mut self, _: &SidebarOut, _: &mut Window, cx: &mut Context<Self>) {
+        if arke_ui::direction::is_rtl() {
+            self.sidebar_step_in(cx);
+        } else {
+            self.sidebar_step_out(cx);
+        }
+    }
+
+    /// One row in, which Left does left to right: into a folder, or to its first row.
+    fn sidebar_step_in(&mut self, cx: &mut Context<Self>) {
         if self.cursor_in_foot(cx) {
             self.move_sidebar_cursor(
                 |rows, at| Some(at.map_or(0, |ix| (ix + 1).min(rows.len().saturating_sub(1)))),
@@ -869,7 +887,8 @@ impl Workspace {
         }
     }
 
-    pub(super) fn sidebar_out(&mut self, _: &SidebarOut, _: &mut Window, cx: &mut Context<Self>) {
+    /// One row out, which Left does left to right: up to the row it is under.
+    fn sidebar_step_out(&mut self, cx: &mut Context<Self>) {
         if self.cursor_in_foot(cx) {
             // Not past the first one: the rows above are up, not left.
             let start = self.foot_start(cx);
@@ -921,7 +940,11 @@ impl Workspace {
         };
         let items = menu(self, cx);
         if !items.is_empty() {
-            let position = gpui::point(at.left() + gpui::px(16.), at.bottom());
+            let position = if arke_ui::direction::is_rtl() {
+                gpui::point(at.right() - gpui::px(16.), at.bottom())
+            } else {
+                gpui::point(at.left() + gpui::px(16.), at.bottom())
+            };
             // From the keyboard: the access keys are underlined from the start.
             self.open_folder_menu(position, items, true, window, cx);
         }

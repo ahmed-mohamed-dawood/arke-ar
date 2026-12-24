@@ -2571,11 +2571,11 @@ impl RecycleBin {
                 .flex_none()
                 .text_color(theme::text_muted())
                 .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                    if self.sort.1 {
+                    arke_ui::direction::rotation(if self.sort.1 {
                         -std::f32::consts::FRAC_PI_2
                     } else {
                         std::f32::consts::FRAC_PI_2
-                    },
+                    }),
                 )))
         });
         let label: SharedString = label.to_string().into();

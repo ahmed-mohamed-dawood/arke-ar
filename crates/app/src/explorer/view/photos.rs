@@ -618,7 +618,7 @@ impl Explorer {
                     .size(theme::icon_sm())
                     .text_color(theme::text_subtle())
                     .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                        std::f32::consts::FRAC_PI_2,
+                        arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2),
                     ))),
             )
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_photo_jump(cx)))

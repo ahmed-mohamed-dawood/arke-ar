@@ -643,7 +643,7 @@ impl Sidebar {
         // tiles' frames when it widens, and only while the places don't fit.
         .child(
             crate::scrollbar::scrollbar(self.places_scroll.clone(), Rc::clone(&self.places_bar))
-                .right(-theme::s_8()),
+                .right(px(2.) - theme::s_8()),
         );
         let keys_here = self.keys.focused.get();
         let sidebar = div().id("sidebar");
@@ -766,7 +766,7 @@ impl Sidebar {
                         self.tabs_scroll.clone(),
                         Rc::clone(&self.tabs_bar),
                     )
-                    .right(-theme::s_8()),
+                    .right(px(2.) - theme::s_8()),
                 ),
             )
         };
@@ -835,7 +835,7 @@ impl Sidebar {
                     self.places_below_scroll.clone(),
                     Rc::clone(&self.places_below_bar),
                 )
-                .right(-theme::s_8()),
+                .right(px(2.) - theme::s_8()),
             ),
         );
         sidebar

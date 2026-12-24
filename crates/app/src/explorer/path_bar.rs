@@ -839,7 +839,12 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let at = self.path_bar.bounds.get().right() - theme::s_16();
+        let bar = self.path_bar.bounds.get();
+        let at = if arke_ui::direction::is_rtl() {
+            bar.left() + theme::s_16()
+        } else {
+            bar.right() - theme::s_16()
+        };
         self.show_recent(at, true, window, cx);
     }
 
@@ -1411,7 +1416,7 @@ impl Explorer {
             .icon_color(theme::text_subtle())
             .selected(open)
             .expanded(open)
-            .turn(std::f32::consts::FRAC_PI_2)
+            .turn(arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2))
             .into_div()
             .debug_selector(|| "path-recent".to_owned())
             .aria_keyshortcuts("Alt+Down")
@@ -1617,10 +1622,15 @@ impl Explorer {
                     &target,
                 ))
             });
+        let anchor_x = if arke_ui::direction::is_rtl() {
+            popup.control.right()
+        } else {
+            popup.control.left()
+        };
         Some(
             deferred(
                 anchored()
-                    .position(point(popup.control.left(), bar.bottom() + theme::s_4()))
+                    .position(point(anchor_x, bar.bottom() + theme::s_4()))
                     .snap_to_window_with_margin(theme::s_8())
                     .child(menu_panel("path-drop-panel").w(popup_w()).children(rows)),
             )
@@ -1773,7 +1783,14 @@ impl Explorer {
             });
         deferred(
             anchored()
-                .position(point(bar.left(), bar.bottom() + theme::s_4()))
+                .position(point(
+                    if arke_ui::direction::is_rtl() {
+                        bar.right()
+                    } else {
+                        bar.left()
+                    },
+                    bar.bottom() + theme::s_4(),
+                ))
                 .snap_to_window_with_margin(theme::s_8())
                 .child(
                     menu_panel("path-suggest-panel")
@@ -2116,11 +2133,11 @@ fn chevron(
         .icon_color(theme::text_subtle())
         .selected(open)
         .expanded(open)
-        .turn(if open {
+        .turn(arke_ui::direction::rotation(if open {
             std::f32::consts::FRAC_PI_2
         } else {
             0.
-        })
+        }))
         .into_div()
 }
 

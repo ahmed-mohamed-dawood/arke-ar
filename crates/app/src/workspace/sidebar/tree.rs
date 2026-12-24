@@ -854,10 +854,17 @@ impl Sidebar {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let turn = move |t: f32| {
-            gpui::Transformation::rotate(gpui::percentage(if expanded {
-                0.25 * t
+            // Right to left the chevron starts pointing left, so it turns the other way to point
+            // down when expanded.
+            let quarter = if arke_ui::direction::is_rtl() {
+                -std::f32::consts::FRAC_PI_2
             } else {
-                0.25 * (1. - t)
+                std::f32::consts::FRAC_PI_2
+            };
+            gpui::Transformation::rotate(gpui::radians(if expanded {
+                quarter * t
+            } else {
+                quarter * (1. - t)
             }))
         };
         let glyph = svg()

@@ -31,9 +31,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyWindow, GetCursorPos,
     GetSystemMetrics, HICON, HWND_MESSAGE, IMAGE_ICON, LR_DEFAULTCOLOR, LoadIconW, LoadImageW,
     MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, RegisterClassW, RegisterWindowMessageW,
-    SM_CXSMICON, SetForegroundWindow, SetTimer, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON,
-    TrackPopupMenu, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_LBUTTONUP, WM_RBUTTONUP, WM_TIMER,
-    WNDCLASSW,
+    SM_CXSMICON, SetForegroundWindow, SetTimer, TPM_LAYOUTRTL, TPM_LEFTALIGN, TPM_NONOTIFY,
+    TPM_RETURNCMD, TPM_RIGHTALIGN, TPM_RIGHTBUTTON, TrackPopupMenu, WINDOW_EX_STYLE, WINDOW_STYLE,
+    WM_APP, WM_LBUTTONUP, WM_RBUTTONUP, WM_TIMER, WNDCLASSW,
 };
 use windows::core::{Owned, PCWSTR, w};
 
@@ -57,6 +57,8 @@ pub struct Labels {
     pub quit: String,
     /// Shows the update that was found; `None` when there is none.
     pub update: Option<String>,
+    /// Whether the interface runs right to left (the system draws the menu).
+    pub rtl: bool,
 }
 
 static COMMANDS: OnceLock<flume::Sender<TrayCommand>> = OnceLock::new();
@@ -378,7 +380,15 @@ fn show_menu(hwnd: HWND) {
     let chosen = unsafe {
         TrackPopupMenu(
             *menu,
-            TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
+            TPM_RETURNCMD
+                | TPM_NONOTIFY
+                | TPM_RIGHTBUTTON
+                | if labels.rtl {
+                    // The interface runs right to left: the system mirrors the menu.
+                    TPM_LAYOUTRTL | TPM_RIGHTALIGN
+                } else {
+                    TPM_LEFTALIGN
+                },
             at.x,
             at.y,
             None,

@@ -1,0 +1,225 @@
+Arke: a layout direction, set by the app from the UI language, mirrors rows and the physical edges for right-to-left languages (Hebrew, Arabic), and text alignment and horizontal scrolling follow it.
+
+diff --git a/src/elements/div.rs b/src/elements/div.rs
+index f6a517d7f96b77d5fd48fc546f2800e49f1a38f7..e47e22c9ad29fb3b94c160b98ff30a15602920e1 100644
+--- a/src/elements/div.rs
++++ b/src/elements/div.rs
+@@ -2681,7 +2681,14 @@ impl Interactivity {
+                 scroll_handle_state.bounds = bounds;
+             }
+ 
+-            *scroll_offset
++            // Right to left the content starts at the right edge and overflows to the left, so
++            // the same offset moves it the other way: offset 0 shows the start, and a negative
++            // one brings what is further along into view.
++            if crate::layout_direction().is_rtl() {
++                point(-scroll_offset.x, scroll_offset.y)
++            } else {
++                *scroll_offset
++            }
+         } else {
+             Point::default()
+         }
+diff --git a/src/gpui.rs b/src/gpui.rs
+index abd966d750a38c1c7a2bd2fde9cb2267640eafe2..1158d96337eb6082fddc7268895d974ab86f28d1 100644
+--- a/src/gpui.rs
++++ b/src/gpui.rs
+@@ -43,6 +43,7 @@ mod inspector;
+ mod interactive;
+ mod key_dispatch;
+ mod keymap;
++mod layout_direction;
+ mod path_builder;
+ mod path_winding;
+ mod platform;
+@@ -134,6 +135,7 @@ pub use input::*;
+ pub use inspector::*;
+ pub use interactive::*;
+ pub use keymap::*;
++pub use layout_direction::*;
+ pub use path_builder::*;
+ pub(crate) use path_winding::*;
+ pub use platform::*;
+diff --git a/src/layout_direction.rs b/src/layout_direction.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..525104522e91ec943223cf67c21ccca633300dd4
+--- /dev/null
++++ b/src/layout_direction.rs
+@@ -0,0 +1,61 @@
++//! The direction the interface is laid out in.
++//!
++//! Left to right unless the app sets otherwise, for a right-to-left language
++//! (Hebrew, Arabic). The layout engine reads it while it resolves a style:
++//! a row runs from the right, and the physical edges (left and right padding,
++//! margin, inset and border) trade places. The direction is kept per thread,
++//! so each window and each test has its own.
++
++use std::cell::Cell;
++
++/// The direction a layout runs in.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum LayoutDirection {
++    /// Left to right, as for English.
++    #[default]
++    Ltr,
++    /// Right to left, as for Hebrew and Arabic.
++    Rtl,
++}
++
++impl LayoutDirection {
++    /// Whether this is right to left.
++    pub const fn is_rtl(self) -> bool {
++        matches!(self, Self::Rtl)
++    }
++}
++
++thread_local! {
++    static DIRECTION: Cell<LayoutDirection> = const { Cell::new(LayoutDirection::Ltr) };
++}
++
++/// Sets the direction layouts run in on this thread.
++pub fn set_layout_direction(direction: LayoutDirection) {
++    DIRECTION.with(|current| current.set(direction));
++}
++
++/// The direction layouts run in on this thread.
++pub fn layout_direction() -> LayoutDirection {
++    DIRECTION.with(Cell::get)
++}
++
++/// Whether layouts on this thread run right to left.
++pub fn is_rtl() -> bool {
++    layout_direction().is_rtl()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// The direction is left to right until set, and can be put back.
++    #[test]
++    fn the_direction_is_set_for_the_thread() {
++        assert_eq!(layout_direction(), LayoutDirection::Ltr);
++        assert!(!is_rtl());
++        set_layout_direction(LayoutDirection::Rtl);
++        assert!(is_rtl());
++        set_layout_direction(LayoutDirection::Ltr);
++        assert_eq!(layout_direction(), LayoutDirection::Ltr);
++    }
++}
+diff --git a/src/style.rs b/src/style.rs
+index 323c79e004fef41ffce959ac67eee2600ab50d39..d1363d87c38b6b400f7c2fdd53825cbb557df8f8 100644
+--- a/src/style.rs
++++ b/src/style.rs
+@@ -7,9 +7,9 @@ use std::{
+ use crate::{
+     AbsoluteLength, App, Background, BackgroundTag, BorderStyle, Bounds, ContentMask, Corners,
+     CornersRefinement, CursorStyle, DefiniteLength, DevicePixels, Edges, EdgesRefinement, Font,
+-    FontFallbacks, FontFeatures, FontStyle, FontWeight, GridLocation, Hsla, Length, Pixels, Point,
+-    PointRefinement, Rgba, SharedString, Size, SizeRefinement, Styled, TextRun, Window, black, phi,
+-    point, px, quad, rems, size,
++    FontFallbacks, FontFeatures, FontStyle, FontWeight, GridLocation, Hsla, LayoutDirection, Length,
++    Pixels, Point, PointRefinement, Rgba, SharedString, Size, SizeRefinement, Styled, TextRun,
++    Window, black, phi, point, px, quad, rems, size,
+ };
+ use collections::HashSet;
+ use refineable::Refineable;
+@@ -432,6 +432,18 @@ pub enum TextAlign {
+     Right,
+ }
+ 
++impl TextAlign {
++    /// This alignment in a layout of `direction`: left and right trade places in a
++    /// right-to-left layout, so left is the start of the line, as it is in left-to-right.
++    pub fn for_direction(self, direction: LayoutDirection) -> Self {
++        match (self, direction.is_rtl()) {
++            (Self::Left, true) => Self::Right,
++            (Self::Right, true) => Self::Left,
++            _ => self,
++        }
++    }
++}
++
+ /// The properties that can be used to style text in GPUI
+ #[derive(Refineable, Clone, Debug, PartialEq)]
+ #[refineable(Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+diff --git a/src/taffy.rs b/src/taffy.rs
+index 7c12b5cb8c1dc06e38d03ccc367a67c64bb6bd0d..153d05fecc12b30a12bd4e98ff3469c6e893a24f 100644
+--- a/src/taffy.rs
++++ b/src/taffy.rs
+@@ -491,19 +491,40 @@ impl ToTaffy<taffy::style::Style> for Style {
+             .unwrap_or_default()
+         }
+ 
++        // A right-to-left layout is the mirror of the left-to-right one: the rows run from
++        // the right (taffy's own direction) and the physical edges trade places.
++        let rtl = crate::layout_direction().is_rtl();
++        let (mut inset, mut margin, mut padding, mut border_widths) = (
++            self.inset.clone(),
++            self.margin.clone(),
++            self.padding.clone(),
++            self.border_widths.clone(),
++        );
++        if rtl {
++            std::mem::swap(&mut inset.left, &mut inset.right);
++            std::mem::swap(&mut margin.left, &mut margin.right);
++            std::mem::swap(&mut padding.left, &mut padding.right);
++            std::mem::swap(&mut border_widths.left, &mut border_widths.right);
++        }
++
+         taffy::style::Style {
+             display: self.display.into(),
+             overflow: self.overflow.into(),
+             scrollbar_width: self.scrollbar_width.to_taffy(rem_size, scale_factor),
+             position: self.position.into(),
+-            inset: self.inset.to_taffy(rem_size, scale_factor),
++            inset: inset.to_taffy(rem_size, scale_factor),
+             size: self.size.to_taffy(rem_size, scale_factor),
+             min_size: self.min_size.to_taffy(rem_size, scale_factor),
+             max_size: self.max_size.to_taffy(rem_size, scale_factor),
+             aspect_ratio: self.aspect_ratio,
+-            margin: self.margin.to_taffy(rem_size, scale_factor),
+-            padding: self.padding.to_taffy(rem_size, scale_factor),
+-            border: border_widths_to_taffy(&self.border_widths, rem_size, scale_factor),
++            margin: margin.to_taffy(rem_size, scale_factor),
++            padding: padding.to_taffy(rem_size, scale_factor),
++            border: border_widths_to_taffy(&border_widths, rem_size, scale_factor),
++            direction: if rtl {
++                taffy::style::Direction::Rtl
++            } else {
++                taffy::style::Direction::Ltr
++            },
+             align_items: self.align_items.map(Into::into).unwrap_or_default(),
+             align_self: self.align_self.map(|x| x.into()),
+             align_content: self.align_content.map(Into::into).unwrap_or_default(),
+diff --git a/src/text_system/line.rs b/src/text_system/line.rs
+index ed3d4a7bb3ecb3a35c92673a612594b472fb489f..5e3f6f8ebe7cb3048aef175824d13d4cfc08c387 100644
+--- a/src/text_system/line.rs
++++ b/src/text_system/line.rs
+@@ -953,7 +953,7 @@ fn aligned_origin_x(
+ 
+     let line_width = end_of_line - last_glyph_x;
+ 
+-    match align {
++    match align.for_direction(crate::layout_direction()) {
+         TextAlign::Left => origin.x,
+         TextAlign::Center => (origin.x * 2.0 + align_width - line_width) / 2.0,
+         TextAlign::Right => origin.x + align_width - line_width,
+diff --git a/src/window.rs b/src/window.rs
+index f95e008014daa36a7e5e35c1617823ade1eb1ed8..c536a207f5082fd41640a8a4e02650b291647f9c 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -6189,6 +6189,13 @@ impl Window {
+         self.last_input_modality = match &event {
+             PlatformInput::KeyDown(_) => InputModality::Keyboard,
+             PlatformInput::MouseMove(_) | PlatformInput::MouseDown(_) => InputModality::Mouse,
++            // A drag from another program moves the pointer too, without mouse moves of this
++            // window's own: else a drop right after typing hovers nothing and lands nowhere.
++            PlatformInput::FileDrop(
++                FileDropEvent::Entered { .. }
++                | FileDropEvent::Pending { .. }
++                | FileDropEvent::Submit { .. },
++            ) => InputModality::Mouse,
+             PlatformInput::Touch(_) => InputModality::Touch,
+             _ => self.last_input_modality,
+         };

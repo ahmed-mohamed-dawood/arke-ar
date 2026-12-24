@@ -307,7 +307,16 @@ impl Explorer {
                     let size = window.viewport_size();
                     gpui::point(size.width / 2., size.height / 3.)
                 },
-                |b| gpui::point(b.left(), b.bottom()),
+                |b| {
+                    gpui::point(
+                        if arke_ui::direction::is_rtl() {
+                            b.right()
+                        } else {
+                            b.left()
+                        },
+                        b.bottom(),
+                    )
+                },
             );
             self.open_bar_menu(item, at, true, cx);
             cx.stop_propagation();
@@ -315,6 +324,8 @@ impl Explorer {
         }
         if m.shift && m.alt && !m.control && !m.platform {
             let to = match key {
+                "left" if arke_ui::direction::is_rtl() => Some(KeyMove::Later),
+                "right" if arke_ui::direction::is_rtl() => Some(KeyMove::Earlier),
                 "left" => Some(KeyMove::Earlier),
                 "right" => Some(KeyMove::Later),
                 "home" => Some(KeyMove::First),

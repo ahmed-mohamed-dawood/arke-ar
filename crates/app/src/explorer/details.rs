@@ -439,11 +439,11 @@ impl Explorer {
                     .flex_none()
                     .text_color(theme::text_muted())
                     .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                        if s.ascending {
+                        arke_ui::direction::rotation(if s.ascending {
                             -std::f32::consts::FRAC_PI_2
                         } else {
                             std::f32::consts::FRAC_PI_2
-                        },
+                        }),
                     )))
             }))
             .cursor_pointer()
@@ -468,11 +468,13 @@ impl Explorer {
                 .size(theme::icon_sm())
                 .flex_none()
                 .text_color(theme::text_muted())
-                .with_transformation(gpui::Transformation::rotate(gpui::radians(if ascending {
-                    -std::f32::consts::FRAC_PI_2
-                } else {
-                    std::f32::consts::FRAC_PI_2
-                })))
+                .with_transformation(gpui::Transformation::rotate(gpui::radians(
+                    arke_ui::direction::rotation(if ascending {
+                        -std::f32::consts::FRAC_PI_2
+                    } else {
+                        std::f32::consts::FRAC_PI_2
+                    }),
+                )))
         });
         let place = key.filter(|_| several).map(|(ix, _)| {
             div()
@@ -1164,7 +1166,11 @@ impl Explorer {
                 if let Some((c, from, start)) = this.details.drag
                     && c == col
                 {
-                    this.size_column(col, Some(start + e.position.x - from), cx);
+                    this.size_column(
+                        col,
+                        Some(start + arke_ui::direction::along_x(e.position.x - from)),
+                        cx,
+                    );
                     cx.notify();
                 }
             }))

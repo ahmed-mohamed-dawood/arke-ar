@@ -524,6 +524,17 @@ fn apply_language(locale: &str, cx: &mut App) {
     if changed {
         theme::touch();
     }
+    let direction = if arke_ui::direction::locale_is_rtl(locale) {
+        arke_ui::direction::LayoutDirection::Rtl
+    } else {
+        arke_ui::direction::LayoutDirection::Ltr
+    };
+    if arke_ui::direction::layout_direction() != direction {
+        arke_ui::direction::set_layout_direction(direction);
+        // The layout is mirrored: every cached size or position of a row is stale.
+        theme::touch();
+        changed = true;
+    }
     if *rust_i18n::locale() != *locale {
         rust_i18n::set_locale(locale);
         arke_core::format::language_changed();

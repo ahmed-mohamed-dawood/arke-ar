@@ -224,6 +224,15 @@ Zed's Windows platform crate (Apache-2.0), unchanged except for:
   strings leave `tabs_preserve_native_advances_and_cursor`. Drop this once upstream has it; see
   `LineLayout::split_at` under gpui-pre for the other half, and the wrapped right-to-left text
   there for `wrapped_rtl_names_fill_their_lines_and_end_with_the_ellipsis`. (#277)
+- `src/direct_write.rs` `layout_line_without_separators`: the text format's reading direction is
+  the paragraph's, from gpui-pre's `paragraph_direction` (its first strong character, or the
+  layout's direction when it has none), instead of always left to right. DirectWrite then keeps
+  the punctuation at the end of a Hebrew sentence at the reading end (the ellipsis of "הסר…" on
+  the left) and still lays out a path or a URL left to right. A right-to-left paragraph is also
+  aligned trailing: the layout width is unbounded, so leading alignment would put the line at
+  its unbounded right edge (the run origin came out as infinity, a width of `i32::MAX`). Test:
+  `rtl_runs_are_laid_out_in_visual_order` (its Hebrew-first cases, whose widths are compared
+  with DirectWrite's own).
 - `src/platform.rs` `Platform::drag_threshold`: reports `SM_CXDRAG` and `SM_CYDRAG` (at 96 DPI, so
   logical pixels) for the drag threshold of gpui-pre (see there). Usually 4 px; GPUI's own was 2 px,
   twice as sensitive as File Explorer.
@@ -1198,6 +1207,16 @@ Zed's GPUI (Apache-2.0), unchanged except for:
 - `src/window.rs` the frame callback in `Window::new`: a window that closes itself while drawing
   (a menu once it has faded out) ends that frame there. Upstream went on to schedule the next
   frame for a window that was gone and logged an error each time a menu closed on Wayland.
+- `src/layout_direction.rs` (new, exported in `src/gpui.rs`), `src/taffy.rs`
+  `ToTaffy<taffy::style::Style> for Style`, `src/style.rs` `TextAlign::for_direction`,
+  `src/text_system/line.rs` `aligned_origin_x` and `src/elements/div.rs`
+  `Interactivity::clamp_scroll_position`: the interface can run right to left (Hebrew, Arabic).
+  The app sets the direction of its thread (`set_layout_direction`); a layout in `Rtl` passes
+  taffy `Direction::Rtl` (rows run from the right; justify and align follow), trades the left
+  and right inset, margin, padding and border widths, aligns text to the right (Left and Right
+  trade places, Center stays), and applies a horizontal scroll offset the other way, since
+  right-to-left content starts at the right edge and overflows to the left. Left to right, the
+  default, is unchanged.
 
 The test platform, which only builds with the `test-support` feature:
 

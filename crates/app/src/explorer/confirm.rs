@@ -34,7 +34,7 @@ use rust_i18n::t;
 use super::Explorer;
 use super::bin_ask;
 use super::ops::{OpFollowUp, PropertiesAsk, TakenName};
-use crate::components::dialog::{DialogNext, DialogPrev};
+use crate::components::dialog::{DialogLeft, DialogNext, DialogPrev, DialogRight};
 use crate::shell::{BinAnswer, BinQuestion, FileOp};
 use crate::theme;
 
@@ -61,9 +61,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("shift-y", ConfirmYes, Some(CONTEXT)),
         KeyBinding::new("n", ConfirmCancel, Some(CONTEXT)),
         KeyBinding::new("shift-n", ConfirmCancel, Some(CONTEXT)),
-        // Like Explorer's: the arrows go from button to button as Tab does, round the dialog.
-        KeyBinding::new("left", DialogPrev, Some(CONTEXT)),
-        KeyBinding::new("right", DialogNext, Some(CONTEXT)),
+        // Left and right go from button to button too, bound by the dialog itself so they can
+        // follow the layout's direction.
     ]);
 }
 
@@ -160,6 +159,12 @@ pub(crate) fn confirm_keys<T: 'static>(
             let_space_go(this, keys, cx);
         }))
         .capture_action(cx.listener(move |this, _: &DialogPrev, _, cx| {
+            let_space_go(this, keys, cx);
+        }))
+        .capture_action(cx.listener(move |this, _: &DialogLeft, _, cx| {
+            let_space_go(this, keys, cx);
+        }))
+        .capture_action(cx.listener(move |this, _: &DialogRight, _, cx| {
             let_space_go(this, keys, cx);
         }))
         .capture_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
