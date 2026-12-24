@@ -459,7 +459,8 @@ impl Sidebar {
             .filter(|cue| cue.live_at(std::time::Instant::now()))
             .map(crate::motion::Cue::serial);
         // A favorite that is the current folder is the selected row, not its twin under This PC.
-        let here = current.is_some_and(|c| same_place(c, path)) && (favorite || !self.fav_here.get());
+        let here =
+            current.is_some_and(|c| same_place(c, path)) && (favorite || !self.fav_here.get());
         if here {
             // Where the current folder's row is, for scrolling it into view (#241).
             self.here_row.set(Some(out.len()));

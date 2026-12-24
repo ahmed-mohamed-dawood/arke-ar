@@ -2134,18 +2134,25 @@ mod tests {
             &["Accept: application/vnd.github+json"],
         )
         .unwrap();
-        let feed =
-            crate::platform::http::get_text("https://github.com/ahmed-mohamed-dawood/arke-ar/releases.atom", &[])
-                .unwrap();
+        let feed = crate::platform::http::get_text(
+            "https://github.com/ahmed-mohamed-dawood/arke-ar/releases.atom",
+            &[],
+        )
+        .unwrap();
         for (current, channel) in [
             (v("0.3.0"), Channel::Stable),
             (v("0.3.0"), Channel::Rc),
             (v("0.5.2"), Channel::Stable),
         ] {
             let api = pick_for(&json, channel, &current, "-setup.exe").unwrap();
-            let from_feed =
-                pick_from_feed_for(&feed, "ahmed-mohamed-dawood/arke-ar", channel, &current, "-setup.exe")
-                    .unwrap();
+            let from_feed = pick_from_feed_for(
+                &feed,
+                "ahmed-mohamed-dawood/arke-ar",
+                channel,
+                &current,
+                "-setup.exe",
+            )
+            .unwrap();
             assert_eq!(
                 (&from_feed.version, &from_feed.exe_url, &from_feed.sha_url),
                 (&api.version, &api.exe_url, &api.sha_url),
