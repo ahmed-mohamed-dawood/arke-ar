@@ -88,4 +88,18 @@ stale=$(grep -rhoE '\-\-bin [A-Za-z0-9_-]+' tools/xtask/src .github/workflows pa
     exit 1
 }
 
+# 8. The names of the files a release ships, wherever the code builds one out of a version:
+#    `atheer-<version>.exe`, its notes and changelogs, and the program inside a Linux tarball. The
+#    update check looks a release up by exactly these names, so a name left as it was means an
+#    update that is never found (or a download that 404s) rather than an error anyone sees.
+grep -rl --include='*.rs' \
+    -e "$OLD-{version}" -e "$OLD-{number}" -e "$OLD-<version>" -e "$OLD-0\." -e "$OLD\.app" \
+    crates 2>/dev/null |
+    xargs -r sed -i \
+        -e "s/$OLD-{version}/$NEW-{version}/g" \
+        -e "s/$OLD-{number}/$NEW-{number}/g" \
+        -e "s/$OLD-<version>/$NEW-<version>/g" \
+        -e "s/$OLD-0\./$NEW-0./g" \
+        -e "s/$OLD\.app/$NEW.app/g"
+
 echo "the program is $NEW"

@@ -665,7 +665,7 @@ mod tests {
         // A path in parentheses keeps the closing one; a file keeps its extension.
         assert_eq!(
             scrub(
-                r"main started (0.12.3 D:\soft\tools\arke-0.11.1.exe)",
+                r"main started (0.12.3 D:\soft\tools\atheer-0.11.1.exe)",
                 &who,
                 true
             ),
@@ -814,7 +814,7 @@ mod tests {
         assert_eq!(mask_name("Programs"), "Programs");
         assert_eq!(mask_name("atheer.exe"), "atheer.exe");
         assert_eq!(mask_name("My Tools"), HIDDEN);
-        assert_eq!(mask_name("arke-0.13.0.exe"), "***.exe");
+        assert_eq!(mask_name("atheer-0.13.0.exe"), "***.exe");
         assert_eq!(mask_name(""), "");
     }
 

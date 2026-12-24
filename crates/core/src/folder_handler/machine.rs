@@ -319,7 +319,7 @@ mod tests {
     #[test]
     fn the_registration_of_another_copy_is_pointed_here_but_not_removed() {
         let reg = machine();
-        let other = Path::new(r"D:\Apps\arke-0.11.0.exe");
+        let other = Path::new(r"D:\Apps\atheer-0.11.0.exe");
         register(&reg, other).unwrap();
         let state = read(&reg, exe(), THERE);
         assert_eq!(state, Machine::Other { ours: true });
