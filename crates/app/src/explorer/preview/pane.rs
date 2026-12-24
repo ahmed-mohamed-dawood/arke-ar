@@ -104,6 +104,12 @@ pub(in crate::explorer) fn nothing_icon_size() -> Pixels {
     crate::theme::scaled_px(64.)
 }
 
+/// How big the thumbnail beside the name in the details is (#21): a little taller than the line of
+/// text it sits next to, so the name and its picture read as one row.
+pub(in crate::explorer) fn title_thumbnail_size() -> Pixels {
+    crate::theme::scaled_px(40.)
+}
+
 /// What the preview asks of the pane it belongs to: the list, navigation and the item's commands
 /// are the pane's. The Explorer subscribes to these.
 pub(crate) enum PreviewEvent {
@@ -293,6 +299,16 @@ pub(crate) struct Previewer {
     pub(super) pdf_cache: PdfCache,
     /// The previewed video's or audio file's details, and the read they came from.
     pub(super) media: Option<(u64, arke_core::media_info::MediaDetails)>,
+    /// The text encoding the user chose for one file (#23), instead of the one it is read as by
+    /// itself: the file, and the encoding. Another file is read the way it is detected.
+    pub(super) encoding: Option<(PathBuf, TextEncoding)>,
+    /// What the item on screen says about itself (#25): an audio file's tags, a PDF's information.
+    pub(super) meta: Option<Vec<(String, String)>>,
+    /// The page number field a PDF's pill opens (#24), with its events.
+    pub(super) jump: Option<(
+        gpui::Entity<crate::text_input::TextInput>,
+        gpui::Subscription,
+    )>,
     /// The video Quick Look plays (#37), its sound, and the change to the sound about to be
     /// written to the settings.
     pub(super) video: Option<super::video::VideoView>,
@@ -341,6 +357,9 @@ impl Previewer {
             zoom: Zoom::default(),
             pdf_cache: PdfCache,
             media: None,
+            encoding: None,
+            meta: None,
+            jump: None,
             video: None,
             sound: super::video::Sound::default(),
             sound_save: None,
@@ -367,6 +386,8 @@ impl Previewer {
     /// The folder size being worked out for the item before stops.
     pub(super) fn next_generation(&mut self) -> u64 {
         self.generation += 1;
+        // Another item's metadata, when it arrives.
+        self.meta = None;
         self.stop_folder_total();
         self.stop_unpacking();
         self.generation
@@ -545,6 +566,9 @@ impl PreviewPane {
     pub(super) fn pane_title(&self, preview: &Preview, cx: &mut Context<Self>) -> AnyElement {
         // A shortcut or link has no icon of Mova's that says what it opens: its own, as in the list.
         let own = &self.props.icon;
+        // A picture in the preview is shown beside the name as its thumbnail (#21); anything else
+        // keeps the icon.
+        let thumbnail = self.title_thumbnail(preview);
         let leads = known_kind(&preview.path, &preview.entry) == FileKind::Shortcut
             || crate::media::is_file_link(&preview.entry);
         let icon = own
@@ -578,7 +602,7 @@ impl PreviewPane {
                     .flex()
                     .items_start()
                     .gap(theme::s_12())
-                    .child(div().flex_none().child(icon))
+                    .child(div().flex_none().child(thumbnail.unwrap_or(icon)))
                     .child(
                         div()
                             .debug_selector(|| "pane-name".into())
@@ -597,6 +621,28 @@ impl PreviewPane {
                     .child(Self::pane_actions(preview, cx)),
             )
             .into_any_element()
+    }
+
+    /// The item's own thumbnail for the details' header (#21): the picture the preview holds (a
+    /// photo, the frame of a video or audio file, a slide deck's embedded one), or `None` for an
+    /// item with no picture, which keeps its icon there.
+    fn title_thumbnail(&self, preview: &Preview) -> Option<AnyElement> {
+        let picture = match &preview.body {
+            PreviewBody::Image { image, .. } => Some(Arc::clone(image)),
+            PreviewBody::Slides(view) => view.thumb().cloned(),
+            _ => None,
+        }?;
+        Some(
+            img(picture)
+                .debug_selector(|| "pane-thumbnail".to_owned())
+                .flex_none()
+                .size(title_thumbnail_size())
+                .rounded(theme::r_8())
+                .border_1()
+                .border_color(theme::line())
+                .object_fit(ObjectFit::Cover)
+                .into_any_element(),
+        )
     }
 
     /// Open, Open with, Copy path, Properties: what the context menu offers most for one item. Quiet
@@ -690,6 +736,11 @@ impl PreviewPane {
         let reveal = self.props.search_mode;
         // A folder's size not worked out: its row's value is a link that works it out (#991).
         let size = (self.folder_total() == Some(Total::Ask)).then(|| t!("col.size").into_owned());
+        // The text's encoding (#23), whose row a click steps through.
+        let encoding = (
+            t!("preview.encoding").to_string(),
+            matches!(preview.body, PreviewBody::Text { .. }),
+        );
         let rows = self.preview_details(preview);
         let label_w = detail_label_w(rows.iter().map(|(key, _)| key.as_str()));
         div()
@@ -703,6 +754,7 @@ impl PreviewPane {
                 let icon = detail_icon(&key);
                 let link = reveal && key == location;
                 let calculate = size.as_ref() == Some(&key);
+                let encode = encoding.1 && key == encoding.0;
                 let date = dates
                     .iter()
                     .find(|(label, _)| *label == key)
@@ -769,11 +821,43 @@ impl PreviewPane {
                             )
                         } else if calculate {
                             d.child(Self::calculate_link(value, cx))
+                        } else if encode {
+                            d.child(Self::encoding_link(value, cx))
                         } else {
                             d.child(value)
                         }
                     }))
             }))
+            // What the file says about itself (#25): an audio file's tags, a PDF's information,
+            // under its own heading so they don't read as part of the file's details.
+            .when_some(self.previewer.meta.clone(), |d, meta| {
+                if meta.is_empty() {
+                    return d;
+                }
+                let label_w = detail_label_w(meta.iter().map(|(key, _)| key.as_str()));
+                d.child(
+                    div()
+                        .pt(theme::s_8())
+                        .text_color(subtle)
+                        .child(t!("preview.metadata").into_owned()),
+                )
+                .children(meta.into_iter().enumerate().map(move |(ix, (key, value))| {
+                    div()
+                        .id(("pane-meta-row", ix))
+                        .debug_selector(move || format!("pane-meta-row-{ix}"))
+                        .flex()
+                        .items_start()
+                        .gap(theme::s_12())
+                        .child(div().w(label_w).flex_none().text_color(subtle).child(key))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_color(theme::text_muted())
+                                .child(value),
+                        )
+                }))
+            })
             .into_any_element()
     }
 
@@ -788,6 +872,20 @@ impl PreviewPane {
             .underline()
             .hover(|s| s.text_color(theme::text()))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.ask_folder_total(cx)))
+    }
+
+    /// The Encoding row's value (#23): a click reads the file as the next encoding, so text read
+    /// the wrong way is fixed in the preview itself.
+    fn encoding_link(value: gpui::Div, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        value
+            .id("pane-encoding")
+            .debug_selector(|| "pane-encoding".to_owned())
+            .a11y(gpui::Role::Button, t!("preview.encoding_change"))
+            .cursor_pointer()
+            .underline()
+            .hover(|s| s.text_color(theme::text()))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.cycle_encoding(cx)))
+            .tooltip(crate::workspace::tooltip(t!("preview.encoding_change")))
     }
 
     /// The size row's value: a file's size, or everything inside a folder, worked out for this
@@ -815,6 +913,34 @@ impl PreviewPane {
             }
             Some(Total::Unknown | Total::Calculating) | None => None,
         }
+    }
+
+    /// The text encoding the item on screen is read as, stepped to the next one by a click on the
+    /// details' Encoding row (#23): UTF-8, UTF-16 LE and BE, the system's ANSI, then back to what
+    /// the file looks like by itself. The item is read again with the one chosen.
+    pub(super) fn cycle_encoding(&mut self, cx: &mut Context<Self>) {
+        let Some((path, entry)) = self
+            .preview
+            .as_ref()
+            .map(|p| (p.path.clone(), p.entry.clone()))
+        else {
+            return;
+        };
+        let chosen = self
+            .previewer
+            .encoding
+            .as_ref()
+            .filter(|(of, _)| *of == path)
+            .map(|(_, encoding)| *encoding);
+        let next = match chosen {
+            None => Some(TextEncoding::Utf8),
+            Some(TextEncoding::Utf8) => Some(TextEncoding::Utf16Le),
+            Some(TextEncoding::Utf16Le) => Some(TextEncoding::Utf16Be),
+            Some(TextEncoding::Utf16Be) => Some(TextEncoding::Legacy),
+            Some(TextEncoding::Legacy) => None,
+        };
+        self.previewer.encoding = next.map(|encoding| (path.clone(), encoding));
+        self.start_preview(path, entry, self.pdf_target(), cx);
     }
 
     pub(super) fn preview_details(&self, preview: &Preview) -> Vec<(String, String)> {
@@ -1018,6 +1144,106 @@ impl PreviewPane {
 
     /// `frame_ratio`: width over height of the frame the body is drawn in. Text is selectable on
     /// `select`'s surface.
+    /// An audio file's shape (#27): a bar per slice of the sound, its height the loudest sample
+    /// there, so a quiet passage and a loud one are seen before playing any of it.
+    pub(super) fn waveform_view(wave: &arke_core::waveform::Waveform) -> AnyElement {
+        div()
+            .id("preview-waveform")
+            .debug_selector(|| "preview-waveform".into())
+            .size_full()
+            .flex()
+            .items_center()
+            .gap(px(1.))
+            .px(theme::s_8())
+            .children(wave.peaks.iter().map(|peak| {
+                div()
+                    .flex_1()
+                    .min_w(px(1.))
+                    // A silent slice still shows a line, so the shape reads as a whole.
+                    .h(gpui::relative(peak.clamp(0.02, 1.)))
+                    .rounded(theme::R_FULL)
+                    .bg(theme::signal())
+            }))
+            .into_any_element()
+    }
+
+    /// Two files compared by their content (#26): every line with its number in each file, the
+    /// shared ones plain, and what only one file has marked and washed, as a diff reads.
+    pub(super) fn diff_view(view: &super::DiffView, scroll: &gpui::ScrollHandle) -> AnyElement {
+        let rows = view.rows.iter().enumerate().map(|(ix, row)| {
+            let (wash, mark, mark_color) = match row.change {
+                arke_core::diff::Change::Same => (None, " ", theme::text_subtle()),
+                arke_core::diff::Change::Added => {
+                    (Some(theme::signal_wash()), "+", theme::signal())
+                }
+                arke_core::diff::Change::Removed => {
+                    (Some(theme::danger_wash(false)), "-", theme::danger())
+                }
+            };
+            let number = |value: Option<u32>| {
+                div()
+                    .w(theme::scaled_px(34.))
+                    .flex_none()
+                    .text_color(theme::text_subtle())
+                    .child(
+                        value
+                            .map(|n| SharedString::from(n.to_string()))
+                            .unwrap_or_default(),
+                    )
+            };
+            div()
+                .id(("diff-row", ix))
+                .debug_selector(move || format!("diff-row-{ix}"))
+                .flex()
+                .items_start()
+                .gap(theme::s_4())
+                .px(theme::s_8())
+                .when_some(wash, |d, wash| d.bg(wash))
+                .child(number(row.left))
+                .child(number(row.right))
+                .child(
+                    div()
+                        .w(theme::scaled_px(8.))
+                        .flex_none()
+                        .text_color(mark_color)
+                        .child(mark),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(SharedString::from(row.text.clone())),
+                )
+        });
+        div()
+            .id("preview-diff")
+            .debug_selector(|| "preview-diff".into())
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(scroll)
+            .font_family(theme::mono_font())
+            .text_size(theme::fs_12())
+            .p(theme::s_8())
+            .child(
+                div()
+                    .debug_selector(|| "diff-heading".into())
+                    .pb(theme::s_6())
+                    .text_color(theme::text_muted())
+                    .child(
+                        t!(
+                            "preview.diff_summary",
+                            first = view.names.0.clone(),
+                            second = view.names.1.clone(),
+                            added = arke_core::format::format_count(view.added),
+                            removed = arke_core::format::format_count(view.removed)
+                        )
+                        .into_owned(),
+                    ),
+            )
+            .child(div().flex().flex_col().children(rows))
+            .into_any_element()
+    }
+
     pub(super) fn preview_body(
         preview: &Preview,
         scroll: &gpui::ScrollHandle,
@@ -1043,6 +1269,8 @@ impl PreviewPane {
                 super::text::code_view(doc, None, !Self::is_table_text(preview), scroll, select)
             }
             PreviewBody::Archive(listing) => Self::archive_list(listing, scroll),
+            PreviewBody::Diff(view) => Self::diff_view(view, scroll),
+            PreviewBody::Waveform(wave) => Self::waveform_view(wave),
             PreviewBody::Gzip(inner) => div()
                 .size_full()
                 .flex()

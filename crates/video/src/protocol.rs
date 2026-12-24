@@ -68,6 +68,18 @@ pub enum Command {
     },
     /// Stops and closes the video.
     Close,
+    /// The shape of a file's sound (#27): `buckets` slices of its loudness, worked out from the
+    /// samples the host's decoder gives. Answers with [`Report::Waveform`] or
+    /// [`Report::WaveformFailed`], naming `id` rather than a session: it isn't about a video that
+    /// is open, and it doesn't open one.
+    Waveform {
+        /// Names the answer.
+        id: u64,
+        /// The audio file.
+        path: PathBuf,
+        /// Slices wanted.
+        buckets: usize,
+    },
 }
 
 /// Whether a video plays.
@@ -161,6 +173,27 @@ pub enum Report {
         /// The session.
         session: u64,
     },
+    /// The shape of a file's sound (#27): the loudest sample in each of `peaks`' slices, from 0 to
+    /// 1, with what the file says of itself.
+    Waveform {
+        /// The [`Command::Waveform`] it answers.
+        id: u64,
+        /// One value per slice, from 0 (silence) to 1.
+        peaks: Vec<f32>,
+        /// Samples per second, when the decoder says.
+        rate: Option<u32>,
+        /// Channels, when the decoder says.
+        channels: Option<u16>,
+        /// Length in seconds, when it can be told.
+        seconds: Option<f64>,
+    },
+    /// The sound's shape couldn't be worked out: why, for the log.
+    WaveformFailed {
+        /// The [`Command::Waveform`] it answers.
+        id: u64,
+        /// See above.
+        text: String,
+    },
 }
 
 impl Report {
@@ -175,6 +208,16 @@ impl Report {
             | Self::Error { session, .. }
             | Self::Unavailable { session, .. }
             | Self::Closed { session } => *session,
+            // Not about a video that is open.
+            Self::Waveform { .. } | Self::WaveformFailed { .. } => 0,
+        }
+    }
+
+    /// The waveform request a report answers, if it answers one.
+    pub const fn waveform_id(&self) -> Option<u64> {
+        match self {
+            Self::Waveform { id, .. } | Self::WaveformFailed { id, .. } => Some(*id),
+            _ => None,
         }
     }
 
@@ -227,6 +270,11 @@ mod tests {
             Command::Volume { level: 0.25 },
             Command::Mute { muted: true },
             Command::Close,
+            Command::Waveform {
+                id: 3,
+                path: PathBuf::from(r"C:\music\track.mp3"),
+                buckets: 220,
+            },
         ];
         for command in commands {
             let line = encode(&command).unwrap();
@@ -280,6 +328,17 @@ mod tests {
                 text: "GStreamer has no playbin".into(),
             },
             Report::Closed { session: 7 },
+            Report::Waveform {
+                id: 3,
+                peaks: vec![0.0, 0.5, 1.0],
+                rate: Some(44100),
+                channels: Some(2),
+                seconds: Some(184.5),
+            },
+            Report::WaveformFailed {
+                id: 4,
+                text: "no codec".to_owned(),
+            },
         ];
         for report in reports {
             let line = encode(&report).unwrap();
@@ -341,6 +400,13 @@ mod tests {
     #[test]
     fn reports_name_their_session() {
         assert_eq!(Report::Closed { session: 9 }.session(), 9);
+        // A waveform answer names its request, not a session.
+        let failed = Report::WaveformFailed {
+            id: 4,
+            text: String::new(),
+        };
+        assert_eq!(failed.session(), 0);
+        assert_eq!(failed.waveform_id(), Some(4));
         let mut resized = Report::Resized {
             session: 4,
             width: 2,

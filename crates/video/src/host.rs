@@ -66,6 +66,21 @@ impl From<String> for OpenError {
     }
 }
 
+/// The shape of a file's sound (#27), as the host works it out: the loudest sample in each slice,
+/// with what the decoder says of the file. Mova turns it into its own [`arke_core::waveform`]...
+/// which is `arke-core`'s; here it is plain numbers.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Waveform {
+    /// One value per slice, from 0 (silence) to 1.
+    pub peaks: Vec<f32>,
+    /// Samples per second, when the decoder says.
+    pub rate: Option<u32>,
+    /// Channels, when the decoder says.
+    pub channels: Option<u16>,
+    /// Length in seconds, when it can be told.
+    pub seconds: Option<f64>,
+}
+
 /// What the player reports between ticks.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
@@ -110,6 +125,11 @@ pub trait Player: Sized {
     fn events(&mut self) -> Vec<Event>;
     /// A new frame, if one is ready: which picture of the ring holds it, and its position.
     fn tick(&mut self) -> Option<(usize, f64)>;
+    /// The shape of `path`'s sound, in `buckets` slices (#27): the file decoded, not played. A
+    /// player whose decoder can't do this says so, and Mova shows the file without a shape.
+    fn waveform(_path: &Path, _buckets: usize) -> Result<Waveform, String> {
+        Err("no waveform decoder".to_owned())
+    }
 }
 
 /// Plays what Mova asks on the host's input with `P`, telling it with `send`, until Mova closes
@@ -225,6 +245,17 @@ fn carry_out<P: Player>(
     send: &mut impl FnMut(&Report) -> bool,
 ) -> bool {
     match command {
+        // Not about a video that is open: the host decodes the file on its own and answers.
+        Command::Waveform { id, path, buckets } => match P::waveform(&path, buckets) {
+            Ok(wave) => send(&Report::Waveform {
+                id,
+                peaks: wave.peaks,
+                rate: wave.rate,
+                channels: wave.channels,
+                seconds: wave.seconds,
+            }),
+            Err(text) => send(&Report::WaveformFailed { id, text }),
+        },
         Command::Open {
             session,
             path,
@@ -274,7 +305,8 @@ fn carry_out<P: Player>(
                     Command::Seek { seconds } => player.seek(seconds),
                     Command::Volume { level } => player.set_volume(level),
                     Command::Mute { muted } => player.set_muted(muted),
-                    Command::Open { .. } | Command::Close => {}
+                    // Both answered above, open or not.
+                    Command::Open { .. } | Command::Close | Command::Waveform { .. } => {}
                 }
             }
             true

@@ -262,7 +262,7 @@ impl Explorer {
                 let text = self.cell_text_width(col, entry, &text_w).min(width);
                 let at = x - start;
                 // Size is aligned right and the others left, or the other way right to left.
-                let aligned_right = if rtl {
+                let aligned_right = if arke_ui::direction::is_rtl() {
                     col != Col::Size
                 } else {
                     col == Col::Size

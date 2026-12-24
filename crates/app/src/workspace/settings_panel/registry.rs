@@ -814,6 +814,15 @@ pub(super) static ROWS: &[Row] = &[
     )
     .holds(on_off!(preview_pane)),
     Row::new(
+        (P::Browsing, G::Clicking, 81),
+        "hover-preview",
+        "settings.hover_preview",
+        files::hover_preview,
+    )
+    .sub()
+    .words(&["tooltip", "infotip", "hover", "rest"])
+    .holds(on_off!(hover_preview)),
+    Row::new(
         (P::Browsing, G::ViewSort, 10),
         "default-view",
         "settings.default_view",

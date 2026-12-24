@@ -1,7 +1,9 @@
 //! The preview pane on a multi-page PDF: every page, scrolled through in the pane's frame.
 //!
 //! Pages sit in equal slots as wide as the frame (the first page's shape, no taller than the
-//! frame), so a narrow pane reads like a document viewer. Only the slots in view are built
+//! frame), so a narrow pane reads like a document viewer. A rail of page thumbnails along the
+//! frame's leading edge (#24) jumps to any page with a click, and the page pill at the bottom
+//! takes a page number to go to. Only the slots in view are built
 //! (`uniform_list`); those pages and one more on each side are rendered on background threads (at
 //! most two at a time), for the slot's size in device pixels. Pages scrolled further away are freed
 //! and leave the GPU atlas, so memory stays at a few frames' worth of pixels however long the PDF
@@ -13,7 +15,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, Context, Pixels, UniformListScrollHandle, div, prelude::*, px, uniform_list,
+    AnyElement, App, ClickEvent, Context, Focusable as _, ObjectFit, Pixels,
+    UniformListScrollHandle, Window, div, img, prelude::*, px, uniform_list,
 };
 use rust_i18n::t;
 
@@ -21,6 +24,7 @@ use super::super::{AppEvent, spawn_thread};
 use super::pane::PreviewPane;
 use super::{PdfPage, PdfView, PreviewBody};
 use crate::shell::Shell;
+use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 
 /// Pages rendered and kept on each side of the ones in view.
@@ -35,6 +39,24 @@ const MIN_SLOT_RATIO: f32 = 0.25;
 fn gap() -> gpui::Pixels {
     theme::s_8()
 }
+
+/// Width of a page thumbnail in the rail (#24).
+fn thumb_w() -> gpui::Pixels {
+    theme::scaled_px(44.)
+}
+
+/// Height of a page thumbnail: a page's shape, so the rail reads as the document.
+fn thumb_h() -> gpui::Pixels {
+    theme::scaled_px(60.)
+}
+
+/// Space below each thumbnail.
+fn thumb_gap() -> gpui::Pixels {
+    theme::s_4()
+}
+
+/// Most thumbnails kept: the rail shows a window of them, so a long PDF costs no more than this.
+const THUMBS_MAX: usize = 16;
 
 /// The pane's pages of the PDF on screen.
 #[derive(Default)]
@@ -53,6 +75,16 @@ pub(crate) struct PanePages {
     failed: Vec<u32>,
     /// Pages the last layout showed
     visible: Range<u32>,
+    /// Page thumbnails for the rail, by page (#24).
+    thumbs: Vec<(u32, PdfPage)>,
+    /// Pages whose thumbnail is being rendered.
+    thumb_pending: Vec<u32>,
+    /// Pages whose thumbnail didn't render (not tried again).
+    thumb_failed: Vec<u32>,
+    /// The rail's own scroll.
+    rail: UniformListScrollHandle,
+    /// Pages the rail last showed.
+    rail_visible: Range<u32>,
 }
 
 impl PanePages {
@@ -74,6 +106,14 @@ impl PanePages {
         )
     }
 
+    /// The thumbnail of `page`, once it rendered (#24).
+    fn thumb(&self, page: u32) -> Option<&PdfPage> {
+        self.thumbs
+            .iter()
+            .find(|(p, _)| *p == page)
+            .map(|(_, page)| page)
+    }
+
     fn fresh(&self, page: u32) -> bool {
         self.kept
             .iter()
@@ -83,11 +123,14 @@ impl PanePages {
     /// Frees every page. Deferred: this runs while a window draws (the preview changes during
     /// render), and `drop_image` skips the window being drawn.
     pub(super) fn release(self, cx: &mut App) {
-        if self.kept.is_empty() {
+        if self.kept.is_empty() && self.thumbs.is_empty() {
             return;
         }
         cx.defer(move |cx| {
             for (_, _, page) in self.kept {
+                crate::media::drop_image_later(page.image, cx);
+            }
+            for (_, page) in self.thumbs {
                 crate::media::drop_image_later(page.image, cx);
             }
         });
@@ -111,6 +154,8 @@ pub(crate) struct RenderedPage {
     target: (u32, u32),
     /// `None`: it didn't render
     render: Option<PdfPage>,
+    /// A page thumbnail for the rail (#24), rather than a page for the frame.
+    thumb: bool,
 }
 
 /// Height to width of a rendered page.
@@ -212,6 +257,7 @@ impl PreviewPane {
                 base,
                 std::rc::Rc::clone(&self.previewer.scrollbar),
             ))
+            .child(self.pane_pdf_rail(view, frame, middle, cx))
             .child(
                 div()
                     .absolute()
@@ -220,8 +266,19 @@ impl PreviewPane {
                     .right_0()
                     .flex()
                     .justify_center()
-                    .child(
-                        div()
+                    .child(match &self.previewer.jump {
+                        // A page number being typed (#24): Enter goes there, Esc puts the pill
+                        // back.
+                        Some((input, _)) => div()
+                            .debug_selector(|| "pane-pdf-jump".into())
+                            .w(theme::scaled_px(72.))
+                            .rounded(theme::R_FULL)
+                            .bg(theme::overlay())
+                            .shadow(theme::elev_float())
+                            .child(input.clone())
+                            .into_any_element(),
+                        None => div()
+                            .id("pane-pdf-page-pill")
                             .px(theme::s_8())
                             .py(theme::s_2())
                             .rounded(theme::R_FULL)
@@ -229,6 +286,12 @@ impl PreviewPane {
                             .shadow(theme::elev_float())
                             .text_size(theme::fs_11())
                             .text_color(theme::text_muted())
+                            .cursor_pointer()
+                            .hover(|s| s.text_color(theme::text()))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.open_page_jump(middle, window, cx);
+                            }))
+                            .tooltip(crate::workspace::tooltip(t!("preview.go_to_page")))
                             .child(
                                 t!(
                                     "preview.page_of",
@@ -238,10 +301,207 @@ impl PreviewPane {
                                     pages = arke_core::format::format_count(pages as usize)
                                 )
                                 .into_owned(),
-                            ),
-                    ),
+                            )
+                            .into_any_element(),
+                    }),
             )
             .into_any_element()
+    }
+
+    /// The rail of page thumbnails along the frame's leading edge (#24): a click goes to that
+    /// page, and the page in the middle of the frame is marked. Thumbnails are rendered on demand
+    /// for the pages the rail shows, one at a time, and only a window of them is kept.
+    pub(super) fn pane_pdf_rail(
+        &self,
+        view: &PdfView,
+        frame: gpui::Size<Pixels>,
+        current: u32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let pages = view.render.pages;
+        let item_h = thumb_h() + thumb_gap();
+        let base = view.pane.rail.0.borrow().base_handle.clone();
+        // From the rail's scroll offset, as the pages' list does.
+        let top = -base.offset().y;
+        let visible = in_view(top, frame.height, item_h, pages);
+        let list = uniform_list(
+            "pane-pdf-rail",
+            pages as usize,
+            cx.processor(move |this, range: Range<usize>, _window, cx| {
+                this.pane_pdf_rail_rows(range, visible.clone(), current, cx)
+            }),
+        )
+        .track_scroll(&view.pane.rail)
+        .size_full();
+        let rtl = arke_ui::direction::is_rtl();
+        div()
+            .debug_selector(|| "pane-pdf-rail".into())
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .when(rtl, |d| d.right_0())
+            .when(!rtl, |d| d.left_0())
+            .w(thumb_w() + theme::s_8())
+            .py(theme::s_4())
+            .bg(theme::overlay())
+            .child(list)
+            .into_any_element()
+    }
+
+    /// The rail's rows: the thumbnails it shows, and the ones it asks for.
+    fn pane_pdf_rail_rows(
+        &mut self,
+        range: Range<usize>,
+        visible: Range<u32>,
+        current: u32,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let scale = self.props.screen.1;
+        let target = (device(thumb_w(), scale), device(thumb_h(), scale));
+        let generation = self.previewer.generation;
+        let shell = Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        let Some(preview) = self.preview.as_mut() else {
+            return Vec::new();
+        };
+        let PreviewBody::Pdf(view) = &mut preview.body else {
+            return Vec::new();
+        };
+        let pages = view.render.pages;
+        let path = preview.path.clone();
+        let list = &mut view.pane;
+        list.rail_visible = visible.clone();
+        // The pages the rail shows and one more on each side. A thumbnail is small: one at a time
+        // is enough to keep up with a scroll, and it leaves the frame's pages the other threads.
+        for page in visible.start.saturating_sub(1)..(visible.end + 1).min(pages) {
+            if !list.thumb_pending.is_empty() {
+                break;
+            }
+            if list.thumb(page).is_some()
+                || list.thumb_failed.contains(&page)
+                || list.thumb_pending.contains(&page)
+            {
+                continue;
+            }
+            list.thumb_pending.push(page);
+            let (shell, tx, path) = (Arc::clone(&shell), tx.clone(), path.clone());
+            spawn_thread("pdf-rail-thumb", move || {
+                let render = render_page(shell.as_ref(), &path, page, target);
+                let _ = tx.send(AppEvent::PanePdfPage(RenderedPage {
+                    generation,
+                    page,
+                    target,
+                    render,
+                    thumb: true,
+                }));
+            });
+        }
+        range
+            .map(|ix| {
+                let page = u32::try_from(ix).unwrap_or(u32::MAX);
+                let picture = list.thumb(page).map(|render| Arc::clone(&render.image));
+                let here = page == current;
+                div()
+                    .id(("pane-pdf-thumb", ix))
+                    .debug_selector(move || format!("pane-pdf-thumb-{}", page + 1))
+                    .w_full()
+                    .h(thumb_h() + thumb_gap())
+                    .pb(thumb_gap())
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.go_to_pdf_page(page, cx);
+                    }))
+                    .child(match picture {
+                        Some(image) => div()
+                            .size_full()
+                            .rounded(theme::r_4())
+                            .overflow_hidden()
+                            .border_1()
+                            .border_color(if here { theme::signal() } else { theme::line() })
+                            .child(img(image).size_full().object_fit(ObjectFit::Contain))
+                            .into_any_element(),
+                        None => div()
+                            .size_full()
+                            .rounded(theme::r_4())
+                            .border_1()
+                            .border_color(if here { theme::signal() } else { theme::line() })
+                            .bg(theme::wash())
+                            .into_any_element(),
+                    })
+                    .into_any_element()
+            })
+            .collect()
+    }
+
+    /// A page number can be typed instead of scrolled to (#24): the pill at the bottom of the
+    /// pages opens this field on the page in the middle of the frame.
+    pub(super) fn open_page_jump(
+        &mut self,
+        page: u32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let here = page.saturating_add(1).to_string();
+        let input = cx.new(|cx| {
+            let mut input = TextInput::new("", cx);
+            input.set_max_len(7);
+            input.set_text(here, cx);
+            input
+        });
+        let subscription = cx.subscribe_in(&input, window, Self::on_jump_input);
+        window.focus(&input.read(cx).focus_handle(cx), cx);
+        self.previewer.jump = Some((input, subscription));
+        cx.notify();
+    }
+
+    /// Enter in the page field goes to the page typed, Esc closes it, anything else leaves it
+    /// open.
+    fn on_jump_input(
+        &mut self,
+        _: &gpui::Entity<TextInput>,
+        event: &InputEvent,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            InputEvent::Confirm => {
+                let typed = self
+                    .previewer
+                    .jump
+                    .as_ref()
+                    .map(|(input, _)| input.read(cx).text().trim().to_owned());
+                let page = typed
+                    .and_then(|text| text.parse::<u32>().ok())
+                    .filter(|n| *n > 0)
+                    .map(|n| n - 1);
+                self.close_page_jump(cx);
+                if let Some(page) = page {
+                    self.go_to_pdf_page(page, cx);
+                }
+            }
+            InputEvent::Cancel => self.close_page_jump(cx),
+            InputEvent::Changed => {}
+        }
+    }
+
+    /// Puts the page pill back.
+    pub(super) fn close_page_jump(&mut self, cx: &mut Context<Self>) {
+        if self.previewer.jump.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// Goes to `page` (counted from 0): the frame scrolls so that page is at its top. From a click
+    /// on the rail, and from a page number typed in the pill at the bottom.
+    pub(super) fn go_to_pdf_page(&mut self, page: u32, cx: &mut Context<Self>) {
+        let Some(PreviewBody::Pdf(view)) = self.preview.as_mut().map(|p| &mut p.body) else {
+            return;
+        };
+        let last = view.render.pages.saturating_sub(1);
+        view.pane
+            .scroll
+            .scroll_to_item(page.min(last) as usize, gpui::ScrollStrategy::Top);
+        cx.notify();
     }
 
     /// The slots the list builds (`range`), asking for the pages in view (`visible`) and their
@@ -301,6 +561,7 @@ impl PreviewPane {
                     page,
                     target,
                     render,
+                    thumb: false,
                 }));
             });
         }
@@ -361,6 +622,7 @@ impl PreviewPane {
             page,
             target,
             render,
+            thumb,
         } = rendered;
         // Another item (or nothing) by now: the pixels never reached the GPU, dropping is enough.
         if generation != self.previewer.generation {
@@ -371,6 +633,31 @@ impl PreviewPane {
         };
         let pages = view.render.pages;
         let list = &mut view.pane;
+        if thumb {
+            // A rail thumbnail (#24): kept for a window of pages around what the rail shows.
+            list.thumb_pending.retain(|p| *p != page);
+            match render {
+                None => list.thumb_failed.push(page),
+                Some(render) => {
+                    list.thumbs.retain(|(p, _)| *p != page);
+                    if list.thumbs.len() >= THUMBS_MAX {
+                        let centre = (list.rail_visible.start + list.rail_visible.end) / 2;
+                        if let Some((ix, _)) = list
+                            .thumbs
+                            .iter()
+                            .enumerate()
+                            .max_by_key(|(_, (p, _))| p.abs_diff(centre))
+                        {
+                            let (_, gone) = list.thumbs.remove(ix);
+                            crate::media::drop_image_later(gone.image, cx);
+                        }
+                    }
+                    list.thumbs.push((page, render));
+                }
+            }
+            cx.notify();
+            return;
+        }
         list.pending.retain(|&(p, t)| (p, t) != (page, target));
         match render {
             None => list.failed.push(page),

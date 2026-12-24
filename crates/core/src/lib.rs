@@ -94,7 +94,8 @@ pub(crate) mod alloc_peak {
 }
 // File formats live in arke-formats; they keep their paths here (`arke_core::office`, ...).
 pub use arke_formats::{
-    design, epub, exif, highlight, markdown, office, photo_header, raw, text, text_lines,
+    audio_tags, design, epub, exif, highlight, markdown, office, photo_header, raw, text,
+    text_lines,
 };
 
 pub mod archive;
@@ -104,6 +105,7 @@ pub mod archive_service;
 pub mod collate;
 pub mod compare;
 pub mod content;
+pub mod diff;
 pub mod dirsize;
 pub mod droppable;
 pub mod entry;
@@ -136,6 +138,7 @@ pub mod name_words;
 pub mod net;
 pub mod once;
 pub mod path;
+pub mod pdf_info;
 pub mod pdf_text;
 pub mod photo_meta;
 mod pinyin;
@@ -159,6 +162,7 @@ pub mod typeahead;
 pub mod url_shortcut;
 pub mod verify;
 pub mod watches;
+pub mod waveform;
 #[cfg(windows)]
 mod wide;
 pub mod wildcard;

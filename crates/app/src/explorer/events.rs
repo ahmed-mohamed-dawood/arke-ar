@@ -240,6 +240,7 @@ impl Explorer {
             } => {
                 self.handle_extract_done(job, result, folder, undo, cx);
             }
+            AppEvent::CompareSelection => self.compare_selected(cx),
             AppEvent::ArchiveJobDropped(job) => self.handle_archive_job_dropped(job, cx),
             AppEvent::ArchiveUnlocked => self.handle_archive_unlocked(cx),
             event @ (AppEvent::Preview { .. }
@@ -248,6 +249,7 @@ impl Explorer {
             | AppEvent::PreviewText { .. }
             | AppEvent::PreviewCreated { .. }
             | AppEvent::PreviewMedia { .. }
+            | AppEvent::PreviewMeta { .. }
             | AppEvent::PreviewImages { .. }
             | AppEvent::PreviewFolderTotal { .. }
             | AppEvent::ZoomImage { .. }

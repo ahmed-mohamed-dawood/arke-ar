@@ -66,6 +66,7 @@ use super::{AppEvent, Explorer, kind_icon, spawn_thread};
 use office::{SlidesView, WorkbookView};
 
 mod folder_total;
+mod hover;
 mod load;
 mod office;
 mod pane;
@@ -77,6 +78,7 @@ mod video;
 mod zoom;
 use crate::splitter::{DragEnd, Splitter};
 use crate::theme;
+pub(crate) use hover::HoverTip;
 // The Length column reads lengths the way the preview's details do (`explorer/length.rs`).
 pub(super) use load::media_details_of;
 pub(super) use pane::preview_frame;
@@ -112,6 +114,9 @@ const TEXT_LINES: usize = 400;
 const FOLDER_ITEMS: usize = 500;
 /// Max archive preview entries
 const ARCHIVE_ITEMS: usize = 300;
+/// Slices of an audio file's waveform (#27): one bar each, at the width the preview pane and Quick
+/// Look have room for.
+const WAVE_BUCKETS: usize = 220;
 
 /// One text preview line: the text and its highlight ranges (byte offsets within the line).
 pub(crate) struct CodeLine {
@@ -230,6 +235,11 @@ pub(crate) enum PreviewBody {
     Workbook(WorkbookView),
     /// PowerPoint slides (and the embedded thumbnail for the pane)
     Slides(SlidesView),
+    /// Two files compared by their content (#26): their lines, the shared ones plain and the
+    /// differing ones marked, with the two names.
+    Diff(DiffView),
+    /// An audio file's shape (#27): its loudness across the file.
+    Waveform(Arc<arke_core::waveform::Waveform>),
     /// Nothing to preview (shows a large icon and details)
     Nothing,
     /// Cloud placeholder: content isn't local and reading would trigger a download, so it's skipped
@@ -240,6 +250,17 @@ pub(crate) enum PreviewBody {
     /// In an archive whose password isn't given yet, with a button to give it: looking at a file
     /// never asks by itself
     Locked,
+}
+
+/// Two files compared by their content (#26).
+pub(crate) struct DiffView {
+    /// The comparison, line by line.
+    pub(crate) rows: Arc<Vec<arke_core::diff::Row>>,
+    /// The two files' names, for the heading.
+    pub(crate) names: (String, String),
+    /// How many lines only the second file has, and only the first.
+    pub(crate) added: usize,
+    pub(crate) removed: usize,
 }
 
 /// A picture a Markdown file shows from its own folder, decoded.
@@ -305,6 +326,13 @@ pub(crate) enum PreviewData {
     },
     Unreadable(String),
     Locked,
+    /// Two files compared by their content (#26).
+    Diff {
+        rows: Vec<arke_core::diff::Row>,
+        names: (String, String),
+    },
+    /// An audio file's shape (#27), from its samples.
+    Waveform(arke_core::waveform::Waveform),
     Nothing,
 }
 
@@ -690,6 +718,9 @@ impl Explorer {
                 generation,
                 details,
             } => p.handle_preview_media(generation, details, cx),
+            AppEvent::PreviewMeta { generation, rows } => {
+                p.handle_preview_meta(generation, rows, cx);
+            }
             AppEvent::PreviewImages { generation, images } => {
                 p.handle_preview_images(generation, images, cx);
             }
@@ -1154,6 +1185,37 @@ impl Explorer {
         })
     }
 
+    /// The two selected files, when exactly two files (not folders) are selected: what comparing
+    /// their contents takes (#26).
+    fn compare_pair(&self) -> Option<((PathBuf, Entry), (PathBuf, Entry))> {
+        if self.selection.len() != 2 || self.search.mode {
+            return None;
+        }
+        let model = self.model.as_ref()?;
+        let view = self.view()?;
+        let mut picked = Vec::new();
+        for name in self.selection.names() {
+            let entry = view.iter().find(|e| e.name == *name)?.clone();
+            if entry.is_dir_like() {
+                return None;
+            }
+            picked.push((model.path.join(&*entry.name), entry));
+        }
+        let second = picked.pop()?;
+        let first = picked.pop()?;
+        Some((first, second))
+    }
+
+    /// Compares the two selected files by their content (#26).
+    pub(crate) fn compare_selected(&mut self, cx: &mut Context<Self>) {
+        let Some((first, second)) = self.compare_pair() else {
+            return;
+        };
+        self.preview
+            .update(cx, |preview, cx| preview.compare(first, second, cx));
+        cx.notify();
+    }
+
     /// Multi-select summary: count, files and folders, total size, modified range, counts by kind.
     fn selection_summary(&self, pane: gpui::Div) -> AnyElement {
         let count = self.selection.len();
@@ -1169,6 +1231,31 @@ impl Explorer {
                 .text_size(theme::fs_15())
                 .child(tn!("preview.selected", count).into_owned()),
         );
+        // Two files: their contents can be compared here (#26).
+        let pane = if self.compare_pair().is_some() {
+            let tx = self.events_tx.clone();
+            pane.child(
+                div()
+                    .id("compare-selected")
+                    .debug_selector(|| "compare-selected".to_owned())
+                    .mt(theme::s_4())
+                    .px(theme::s_8())
+                    .py(theme::s_2())
+                    .rounded(theme::r_8())
+                    .border_1()
+                    .border_color(theme::line())
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_muted())
+                    .cursor_pointer()
+                    .hover(|s| s.bg(theme::wash()).text_color(theme::text()))
+                    .on_click(move |_, _, _| {
+                        let _ = tx.send(AppEvent::CompareSelection);
+                    })
+                    .child(t!("preview.compare_files").into_owned()),
+            )
+        } else {
+            pane
+        };
         // The list on screen, so items in expanded tree folders count too.
         if self.view().is_none() {
             return pane.into_any_element();

@@ -120,6 +120,11 @@ impl SlidesView {
         self.thumb.is_some()
     }
 
+    /// The embedded thumbnail, which the details' header shows beside the name (#21).
+    pub(crate) fn thumb(&self) -> Option<&Arc<RenderImage>> {
+        self.thumb.as_ref()
+    }
+
     /// Drops the thumbnail from the GPU atlas.
     pub(super) fn drop_thumb(self, cx: &mut gpui::App) {
         if let Some(image) = self.thumb {

@@ -38,17 +38,21 @@ use windows::Win32::Graphics::Dxgi::{
 };
 use windows::Win32::Media::MediaFoundation::{
     CLSID_MFMediaEngineClassFactory, IMFAttributes, IMFDXGIDeviceManager, IMFMediaEngine,
-    IMFMediaEngineClassFactory, IMFMediaEngineNotify, MF_MEDIA_ENGINE_CALLBACK,
-    MF_MEDIA_ENGINE_DXGI_MANAGER, MF_MEDIA_ENGINE_EVENT_ENDED, MF_MEDIA_ENGINE_EVENT_ERROR,
-    MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA, MF_MEDIA_ENGINE_EVENT_PAUSE,
-    MF_MEDIA_ENGINE_EVENT_PLAYING, MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT, MF_VERSION, MFARGB,
-    MFCreateAttributes, MFCreateDXGIDeviceManager, MFSTARTUP_FULL, MFShutdown, MFStartup,
+    IMFMediaEngineClassFactory, IMFMediaEngineNotify, IMFMediaType, IMFSourceReader,
+    MF_MEDIA_ENGINE_CALLBACK, MF_MEDIA_ENGINE_DXGI_MANAGER, MF_MEDIA_ENGINE_EVENT_ENDED,
+    MF_MEDIA_ENGINE_EVENT_ERROR, MF_MEDIA_ENGINE_EVENT_LOADEDMETADATA, MF_MEDIA_ENGINE_EVENT_PAUSE,
+    MF_MEDIA_ENGINE_EVENT_PLAYING, MF_MEDIA_ENGINE_VIDEO_OUTPUT_FORMAT,
+    MF_MT_AUDIO_BITS_PER_SAMPLE, MF_MT_AUDIO_NUM_CHANNELS, MF_MT_AUDIO_SAMPLES_PER_SECOND,
+    MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE, MF_SOURCE_READER_FIRST_AUDIO_STREAM,
+    MF_SOURCE_READERF_ENDOFSTREAM, MF_VERSION, MFARGB, MFAudioFormat_PCM, MFCreateAttributes,
+    MFCreateDXGIDeviceManager, MFCreateMediaType, MFCreateSourceReaderFromURL, MFMediaType_Audio,
+    MFSTARTUP_FULL, MFShutdown, MFStartup,
 };
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
 };
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, PROCESS_DUP_HANDLE};
-use windows::core::{BSTR, Interface, PCWSTR};
+use windows::core::{BSTR, HSTRING, Interface, PCWSTR};
 
 /// Textures in the ring: one Mova draws, one being written, one spare, so the host never waits
 /// for Mova's frame and Mova never waits for a frame being written.
@@ -166,6 +170,163 @@ impl Drop for MediaFoundation {
             log::debug!("MFShutdown: {err}");
         }
     }
+}
+
+/// The shape of an audio file's sound (#27): the loudest sample in each of `buckets` slices, and
+/// what Media Foundation says of the file. Read with a source reader (the same Media Foundation
+/// the player uses), the sound asked for as 16-bit PCM so any codec's samples arrive the same way.
+/// The file is read twice: once to count its frames (a source reader gives no length up front
+/// here), once to slice them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Waveform {
+    /// One value per slice, from 0 (silence) to 1.
+    pub peaks: Vec<f32>,
+    /// Samples per second, as the decoder gives them.
+    pub rate: Option<u32>,
+    /// Channels, as the decoder gives them.
+    pub channels: Option<u16>,
+    /// Length in seconds.
+    pub seconds: Option<f64>,
+}
+
+/// Reads `path`'s sound and works out its shape (#27). `Err` when the file can't be decoded or
+/// its samples aren't in a form this reads.
+pub fn waveform(path: &Path, buckets: usize) -> Result<Waveform, String> {
+    let _com = Mta::init().map_err(|e| e.to_string())?;
+    let _mf = MediaFoundation::start().map_err(|e| e.to_string())?;
+    // SAFETY: the reader and the types it hands back are used within this call, and every out
+    // pointer below is a valid local.
+    unsafe {
+        let url = HSTRING::from(path.as_os_str().to_string_lossy().as_ref());
+        let reader: IMFSourceReader =
+            MFCreateSourceReaderFromURL(&url, None).map_err(|e| e.to_string())?;
+        let stream = MF_SOURCE_READER_FIRST_AUDIO_STREAM.0 as u32;
+        // 16-bit PCM: the reader converts whatever the file holds.
+        let pcm: IMFMediaType = MFCreateMediaType().map_err(|e| e.to_string())?;
+        pcm.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)
+            .map_err(|e| e.to_string())?;
+        pcm.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM)
+            .map_err(|e| e.to_string())?;
+        reader
+            .SetCurrentMediaType(stream, None, &pcm)
+            .map_err(|e| e.to_string())?;
+        let current = reader
+            .GetCurrentMediaType(stream)
+            .map_err(|e| e.to_string())?;
+        let channels = current.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS).unwrap_or(1);
+        let rate = current
+            .GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND)
+            .unwrap_or(0);
+        let bits = current
+            .GetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE)
+            .unwrap_or(16);
+        let width = (bits / 8).max(1) as usize;
+        let channels = channels.max(1);
+        let frames = count_frames(&reader, stream, width, channels);
+        if frames == 0 {
+            return Err("the file holds no sound".to_owned());
+        }
+        let buckets = buckets.max(1);
+        let mut peaks = vec![0f32; buckets];
+        let mut seen = 0u64;
+        loop {
+            let mut flags = 0u32;
+            let mut sample = None;
+            let read = reader.ReadSample(
+                stream,
+                0,
+                None,
+                Some(&raw mut flags),
+                None,
+                Some(&raw mut sample),
+            );
+            if read.is_err() || flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
+                break;
+            }
+            let Some(sample) = sample else { continue };
+            let Ok(buffer) = sample.ConvertToContiguousBuffer() else {
+                continue;
+            };
+            let mut data = std::ptr::null_mut();
+            let mut len = 0u32;
+            if buffer
+                .Lock(&raw mut data, None, Some(&raw mut len))
+                .is_err()
+            {
+                continue;
+            }
+            let bytes = std::slice::from_raw_parts(data, len as usize);
+            let frame_width = width * channels as usize;
+            for frame in 0..bytes.len() / frame_width {
+                let at = frame * frame_width;
+                // A frame is as loud as its loudest channel: a sound on one side still shows.
+                let mut loudest = 0f32;
+                for channel in 0..channels as usize {
+                    let start = at + channel * width;
+                    let value = match width {
+                        2 => {
+                            f32::from(i16::from_le_bytes([bytes[start], bytes[start + 1]])) / 32768.
+                        }
+                        _ => (f32::from(bytes[start]) - 128.) / 128.,
+                    };
+                    loudest = loudest.max(value.abs());
+                }
+                let bucket = (seen * buckets as u64 / frames) as usize;
+                if let Some(peak) = peaks.get_mut(bucket) {
+                    *peak = peak.max(loudest);
+                }
+                seen += 1;
+            }
+            let _ = buffer.Unlock();
+        }
+        let seconds = (rate > 0).then(|| seen as f64 / f64::from(rate));
+        Ok(Waveform {
+            peaks,
+            rate: (rate > 0).then_some(rate),
+            channels: Some(channels as u16),
+            seconds,
+        })
+    }
+}
+
+/// Counts the sound's frames, reading the file once (#27).
+///
+/// # Safety
+/// `reader` must be a source reader whose audio stream is set to the `width`-byte, `channels`
+/// channel format the count is of.
+unsafe fn count_frames(reader: &IMFSourceReader, stream: u32, width: usize, channels: u32) -> u64 {
+    let mut frames = 0u64;
+    loop {
+        let mut flags = 0u32;
+        let mut sample = None;
+        // SAFETY: the caller guarantees the format; the out pointers are valid locals.
+        let read = unsafe {
+            reader.ReadSample(
+                stream,
+                0,
+                None,
+                Some(&raw mut flags),
+                None,
+                Some(&raw mut sample),
+            )
+        };
+        if read.is_err() || flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
+            break;
+        }
+        let Some(sample) = sample else { continue };
+        let Ok(buffer) = sample.ConvertToContiguousBuffer() else {
+            continue;
+        };
+        let mut data = std::ptr::null_mut();
+        let mut len = 0u32;
+        // SAFETY: as above.
+        if unsafe { buffer.Lock(&raw mut data, None, Some(&raw mut len)) }.is_ok() {
+            frames += u64::from(len) / (width as u64 * u64::from(channels));
+            // SAFETY: pairs with the Lock above.
+            let _ = unsafe { buffer.Unlock() };
+        }
+    }
+    frames
 }
 
 /// The media engine's notifications, passed on to the thread that owns the player. Code

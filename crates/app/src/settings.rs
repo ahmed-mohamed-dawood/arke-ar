@@ -1004,6 +1004,9 @@ pub(crate) struct Settings {
     pub(crate) density: Density,
     /// Preview pane on the right.
     pub(crate) preview_pane: bool,
+    /// The item under a resting pointer shows a card of its details after a moment (#5): what it
+    /// is, its size and its dates, without opening it or moving the selection.
+    pub(crate) hover_preview: bool,
     /// External preview program: Space hands the item to this command line instead of opening
     /// Mova's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
     /// `legacy_tools::migrate`).
@@ -1383,6 +1386,7 @@ impl Default for Settings {
             last_tab: LastTabAction::default(),
             density: Density::default(),
             preview_pane: false,
+            hover_preview: true,
             external_preview: String::new(),
             external_preview_switch: String::new(),
             search_default: crate::explorer::scope::Scope::default(),

@@ -11,7 +11,7 @@ use arke_core::archive_path::in_archive;
 use arke_core::filetype::{FileKind, file_kind, known_kind, sniffed_kind};
 use arke_core::format::format_size;
 use arke_core::site::off_disk;
-use arke_core::text::decode_text;
+use arke_core::text::{TextEncoding, decode_text, decode_with};
 use arke_core::{Entry, Fs};
 use gpui::{Context, Pixels, point, px};
 use rust_i18n::t;
@@ -23,7 +23,7 @@ use super::text::{Reader, TextDoc, TextHead, TextSource, TextUpdate};
 use super::{
     ARCHIVE_ITEMS, FOLDER_ITEMS, GzipInner, IMAGE_SIDE, LOADING_GRACE, MdImage, MdImages,
     PREVIEW_DELAY, PageTurn, PdfPage, PdfView, Preview, PreviewBody, PreviewData, Saved, TEXT_HEAD,
-    markdown_lines, saved_since, split_lines, turned,
+    WAVE_BUCKETS, markdown_lines, saved_since, split_lines, turned,
 };
 use crate::shell::Shell;
 
@@ -754,6 +754,8 @@ pub(super) fn load(
     sort: arke_core::SortSpec,
     pdf_target: (u32, u32),
     svg: &gpui::SvgRenderer,
+    // The text encoding the user chose for this file, instead of the one it is detected as (#23).
+    encoding: Option<TextEncoding>,
 ) -> PreviewData {
     // A `.ts` recording is a video (D703), told by its first bytes.
     let kind = sniffed_kind(fs, path, entry);
@@ -815,6 +817,28 @@ pub(super) fn load(
             }
         }
         FileKind::Pdf => load_pdf(shell, path, 0, pdf_target),
+        // An audio file whose samples Mova can read itself (WAV, AIFF) shows its shape (#27).
+        FileKind::Audio
+            if size > 0
+                && size <= arke_core::waveform::MAX_SAMPLES as u64
+                && !entry.is_cloud_placeholder() =>
+        {
+            let Ok(bytes) = fs.read(path, arke_core::waveform::MAX_SAMPLES as u64) else {
+                return PreviewData::Nothing;
+            };
+            // WAV and AIFF are samples already, read here. Anything else is decoded by the video
+            // host's own decoder (Media Foundation), which hands back the same shape (#27).
+            let own = arke_core::waveform::from_bytes(&bytes, WAVE_BUCKETS);
+            match own.or_else(|| crate::video_host::waveform(path, WAVE_BUCKETS)) {
+                Some(wave) => PreviewData::Waveform(wave),
+                // Neither: the file's cover art, as before.
+                None => shell
+                    .video_thumbnail(path, IMAGE_SIDE)
+                    .ok()
+                    .flatten()
+                    .map_or(PreviewData::Nothing, picture_data),
+            }
+        }
         // A frame, or an audio file's cover art, as in the icons view (made by Windows in the
         // thumbnail host). The picture's size is not the file's, so no dimensions are shown for
         // it ([`shows_pixel_size`]).
@@ -828,9 +852,12 @@ pub(super) fn load(
                 return PreviewData::Nothing;
             };
             // Detect the encoding (legacy code pages like Big5 go to the system decoder); skip
-            // binary-looking files.
+            // binary-looking files. An encoding the user chose is used as it is (#23).
             let decode = |bytes: &[u8]| shell.decode_ansi(bytes);
-            let decoded = decode_text(&bytes, &decode);
+            let decoded = match encoding {
+                Some(chosen) => Some((decode_with(&bytes, chosen, &decode), chosen)),
+                None => decode_text(&bytes, &decode),
+            };
             note_decoding(
                 path,
                 &bytes,
@@ -866,6 +893,64 @@ pub(super) fn load(
         }
         _ => PreviewData::Nothing,
     }
+}
+
+/// What the file says about itself (#25), as label and value: an audio file's ID3 tags, a PDF's
+/// information dictionary. `None` for other kinds and for a file with nothing to say.
+fn metadata_of(fs: &dyn Fs, path: &Path, entry: &Entry) -> Option<Vec<(String, String)>> {
+    match known_kind(path, entry) {
+        FileKind::Audio => {
+            // The tags sit at the start of the file (ID3v2); a small file is read whole so the
+            // ID3v1 tag at its end is seen too.
+            const WHOLE: u64 = 8 << 20;
+            let bytes = fs.read(path, WHOLE).ok()?;
+            let whole = bytes.len() as u64 == entry.size;
+            let tail = whole
+                .then(|| &bytes[bytes.len().saturating_sub(arke_core::audio_tags::ID3V1_LEN)..]);
+            let tags = arke_core::audio_tags::read_tags(&bytes, tail.unwrap_or_default());
+            (!tags.is_empty()).then(|| {
+                tags.into_iter()
+                    .map(|tag| {
+                        let key = arke_core::audio_tags::label_key(&tag.id)
+                            .map_or_else(|| tag.id.clone(), |key| t!(key).into_owned());
+                        (key, tag.value)
+                    })
+                    .collect()
+            })
+        }
+        FileKind::Pdf => {
+            let bytes = fs.read(path, arke_core::pdf_info::MAX_FILE).ok()?;
+            let fields = arke_core::pdf_info::info(bytes.as_slice());
+            (!fields.is_empty()).then(|| {
+                fields
+                    .into_iter()
+                    .map(|field| {
+                        let key = pdf_label(&field.key).unwrap_or(field.key);
+                        (key, field.value)
+                    })
+                    .collect()
+            })
+        }
+        _ => None,
+    }
+}
+
+/// The label a PDF's information key is shown under, when Mova has a name for it.
+fn pdf_label(key: &str) -> Option<String> {
+    let known = match key {
+        "Title" => "pdf.title",
+        "Author" => "pdf.author",
+        "Subject" => "pdf.subject",
+        "Keywords" => "pdf.keywords",
+        "Creator" => "pdf.creator",
+        "Producer" => "pdf.producer",
+        "CreationDate" => "pdf.created",
+        "ModDate" => "pdf.modified",
+        "Pages" => "preview.pages",
+        "PDFVersion" => "pdf.version",
+        _ => return None,
+    };
+    Some(t!(known).into_owned())
 }
 
 /// Files [`note_undecoded`] already logged in this run.
@@ -1014,6 +1099,13 @@ impl PreviewPane {
         let generation = self.previewer.next_generation();
         let show_hidden = self.props.show_hidden;
         let sort = self.props.sort;
+        // The text encoding the user chose for this file (#23), if any: another file reads its own.
+        let encoding = self
+            .previewer
+            .encoding
+            .as_ref()
+            .filter(|(of, _)| *of == path)
+            .map(|(_, encoding)| *encoding);
         let target = entry.clone();
         if file_kind(&entry) == FileKind::Pdf
             && !entry.is_cloud_placeholder()
@@ -1129,6 +1221,7 @@ impl PreviewPane {
                     sort,
                     pdf_target,
                     &svg,
+                    encoding,
                 );
                 // The pictures a Markdown file shows from its folder (#554) come after its text,
                 // which shows first.
@@ -1159,8 +1252,55 @@ impl PreviewPane {
                         details,
                     });
                 }
+                // What the file says about itself (#25): an audio file's tags, a PDF's own
+                // information. Only for those two kinds, and only as the preview is asked for.
+                if let Some(rows) = metadata_of(fs.as_ref(), &file, &target) {
+                    let _ = tx.send(AppEvent::PreviewMeta { generation, rows });
+                }
             });
         }));
+    }
+
+    /// Compares two files by their content (#26): both are read (their first megabyte each) on a
+    /// background thread and their lines are diffed, so the pane shows what changed between them.
+    pub(in crate::explorer) fn compare(
+        &mut self,
+        first: (PathBuf, Entry),
+        second: (PathBuf, Entry),
+        cx: &mut Context<Self>,
+    ) {
+        let generation = self.previewer.next_generation();
+        let fs = Arc::clone(&self.services.fs);
+        let tx = self.events_tx.clone();
+        self.set_preview(
+            Some(Preview {
+                path: first.0.clone(),
+                entry: first.1.clone(),
+                body: PreviewBody::Loading(std::time::Instant::now()),
+            }),
+            cx,
+        );
+        spawn_thread("preview-diff", move || {
+            /// Bytes read of each file: a comparison in a preview needs the start of a file, not
+            /// a whole disk image.
+            const READ: u64 = 1 << 20;
+            let read = |path: &Path| {
+                fs.read_head(path, READ)
+                    .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+                    .unwrap_or_default()
+            };
+            let left = read(&first.0);
+            let right = read(&second.0);
+            let rows = arke_core::diff::lines(&left, &right);
+            let names = (
+                arke_core::tree::leaf(&first.1.name).to_owned(),
+                arke_core::tree::leaf(&second.1.name).to_owned(),
+            );
+            let _ = tx.send(AppEvent::Preview {
+                generation,
+                data: PreviewData::Diff { rows, names },
+            });
+        });
     }
 
     /// The file on the disk that has the content of `path`: itself, or the copy of a file in an
@@ -1355,6 +1495,16 @@ impl PreviewPane {
                 PreviewData::Slides { deck, thumb } => {
                     PreviewBody::Slides(SlidesView::new(deck, thumb))
                 }
+                PreviewData::Waveform(wave) => PreviewBody::Waveform(Arc::new(wave)),
+                PreviewData::Diff { rows, names } => {
+                    let (added, removed) = arke_core::diff::counts(&rows);
+                    PreviewBody::Diff(super::DiffView {
+                        rows: Arc::new(rows),
+                        names,
+                        added,
+                        removed,
+                    })
+                }
                 PreviewData::Unreadable(reason) => PreviewBody::Unreadable(reason.into()),
                 PreviewData::Locked => PreviewBody::Locked,
                 PreviewData::Nothing => PreviewBody::Nothing,
@@ -1429,6 +1579,21 @@ impl PreviewPane {
     }
 
     /// A video's or audio file's details arrived for the preview (#574).
+    /// The item's own metadata arrived (#25): an audio file's tags or a PDF's information, shown
+    /// under its details.
+    pub(super) fn handle_preview_meta(
+        &mut self,
+        generation: u64,
+        rows: Vec<(String, String)>,
+        cx: &mut Context<Self>,
+    ) {
+        if generation != self.previewer.generation || rows.is_empty() {
+            return;
+        }
+        self.previewer.meta = Some(rows);
+        cx.notify();
+    }
+
     pub(in crate::explorer) fn handle_preview_media(
         &mut self,
         generation: u64,

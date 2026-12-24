@@ -931,6 +931,18 @@ impl PreviewPane {
                 ..
             } => (*width, *height, image),
             PreviewBody::Pdf(view) => return self.pdf_look(view, cx),
+            // Two files compared (#26): the same rows the pane draws, in Quick Look's larger text.
+            // An audio file's shape (#27): the pane's bars, in Quick Look's room.
+            PreviewBody::Waveform(wave) => return Self::waveform_view(wave),
+            PreviewBody::Diff(view) => {
+                let diff = Self::diff_view(view, &self.previewer.look_scroll);
+                return Self::with_preview_scrollbars(
+                    diff,
+                    &self.previewer.look_scroll,
+                    &self.previewer.look_scrollbar,
+                    None,
+                );
+            }
             PreviewBody::Text { doc, .. } => {
                 let wrap = !Self::is_table_text(preview);
                 let text = super::text::code_view(
