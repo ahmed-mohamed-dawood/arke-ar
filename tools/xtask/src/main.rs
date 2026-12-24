@@ -1813,11 +1813,11 @@ mod tests {
 
     #[test]
     fn the_release_page_opens_on_a_download_table() {
-        let table = download_table("ahmedmdawood/arke-ar", "0.12.0", false);
+        let table = download_table("ahmed-mohamed-dawood/arke-ar", "0.12.0", false);
         let lines: Vec<&str> = table.lines().collect();
         assert_eq!(lines.len(), 4);
         assert_eq!(lines[0], "| | x64 | ARM64 |");
-        let base = "https://github.com/ahmedmdawood/arke-ar/releases/download/v0.12.0";
+        let base = "https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.12.0";
         assert_eq!(
             lines[2],
             format!(
@@ -1828,7 +1828,7 @@ mod tests {
         assert!(lines[3].starts_with("| **Portable** | [arke-0.12.0.exe]("));
         assert!(lines[3].contains("[arke-0.12.0-arm64.exe]("));
         // A release with Linux files has a row for them.
-        let table = download_table("ahmedmdawood/arke-ar", "0.12.0", true);
+        let table = download_table("ahmed-mohamed-dawood/arke-ar", "0.12.0", true);
         let linux = table.lines().nth(4).unwrap();
         assert_eq!(
             linux,

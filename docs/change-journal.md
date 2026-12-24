@@ -34,7 +34,7 @@ Earlier versions let you raise the journal size in Settings. Windows can make an
 larger, but it never makes one smaller again: asked for a smaller size, it keeps the current one
 and still reports success. This was checked on Windows 11 by asking for 32 MB on a 128 MB journal,
 waiting, filling the journal until Windows trimmed it, and remounting the drive; the journal stayed
-at its larger size every time (see [#150](https://github.com/ahmedmdawood/arke-ar/issues/150)).
+at its larger size every time (see [#150](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/150)).
 
 Since the journal is shared, a larger one is a change to your system that other programs see too,
 and since rebuilding Mova's index takes seconds, Mova doesn't need it.
@@ -99,7 +99,7 @@ administrator password.
   Import the NixOS module of Mova's flake and turn it on in the configuration instead:
 
   ```nix
-  # flake.nix: inputs.arke-packages.url = "github:ahmedmdawood/arke-ar";
+  # flake.nix: inputs.arke-packages.url = "github:ahmed-mohamed-dawood/arke-ar";
   imports = [ inputs.arke-packages.nixosModules.default ];
   programs.arke.enable = true;
   programs.arke.searchService.enable = true;  # every normal user; or set .users

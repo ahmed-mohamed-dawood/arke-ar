@@ -5,10 +5,10 @@
 The translations cover this page up to Translations; development and releases are in English only.
 
 Bug reports, ideas and feedback are very welcome as
-[issues](https://github.com/ahmedmdawood/arke-ar/issues), and questions in
-[Discussions](https://github.com/ahmedmdawood/arke-ar/discussions). If someone asked for the same thing
+[issues](https://github.com/ahmed-mohamed-dawood/arke-ar/issues), and questions in
+[Discussions](https://github.com/ahmed-mohamed-dawood/arke-ar/discussions). If someone asked for the same thing
 already, add a 👍 to that issue instead of opening a new one: the pinned
-[most requested features](https://github.com/ahmedmdawood/arke-ar/issues/1716) are counted from those.
+[most requested features](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/1716) are counted from those.
 The notes below are for building Mova yourself or working on a fork.
 
 ## Pull requests
@@ -28,7 +28,7 @@ of the fix.
 
 Mova's languages are translated with AI and checked by hand, so corrections from people who speak
 them are the most useful help there is. Use the
-[translation form](https://github.com/ahmedmdawood/arke-ar/issues/new?template=translation.yml): which
+[translation form](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/new?template=translation.yml): which
 language, where in Mova, what it says now and what it should say. Several small fixes in one
 language can go in one issue.
 

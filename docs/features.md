@@ -4,7 +4,7 @@ What Mova does, in more detail than the [README](../README.md). What changed whe
 [changelog](../CHANGELOG.md), every shortcut in the [keyboard guide](keyboard.md).
 
 *Experimental* features are covered by automated tests and local test servers but not yet widely
-used. Feedback in [issues](https://github.com/ahmedmdawood/arke-ar/issues) is welcome.
+used. Feedback in [issues](https://github.com/ahmed-mohamed-dawood/arke-ar/issues) is welcome.
 
 ## Browse
 
@@ -346,7 +346,7 @@ Wayland, x86_64 and ARM64. `install.sh` installs it in your home folder without 
 to date; `.deb`, `.rpm` and Arch packages install it for the whole system and leave updates to the
 package manager ([packages and distributions](../packaging/linux/README.md)). Not everything on this
 page is there yet: what works so far is tracked in
-[#65](https://github.com/ahmedmdawood/arke-ar/issues/65).
+[#65](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/65).
 
 ## Accessibility
 
@@ -360,5 +360,5 @@ areas. Text on the Welcome page and the lines under Settings' row titles are rea
 "Read status line" in the command palette (no key by default, assignable in Settings › Keyboard
 shortcuts) reads the status line out, also where NVDA+End can't find the window's status bar.
 Some dialogs haven't been checked yet. If something can't be reached or isn't announced, please
-[open an issue](https://github.com/ahmedmdawood/arke-ar/issues) and mention your screen reader and its
+[open an issue](https://github.com/ahmed-mohamed-dawood/arke-ar/issues) and mention your screen reader and its
 version.

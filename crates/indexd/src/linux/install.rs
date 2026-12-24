@@ -43,7 +43,7 @@ pub(crate) fn unit(program: &Path, prefix: Option<&str>) -> String {
         "\
 [Unit]
 Description=Mova index service: keeps whole-computer search up to date
-Documentation=https://github.com/ahmedmdawood/arke-ar/blob/main/docs/change-journal.md
+Documentation=https://github.com/ahmed-mohamed-dawood/arke-ar/blob/main/docs/change-journal.md
 After=local-fs.target
 # Mova removed without removing the service first (packages run no scripts): nothing to start.
 ConditionPathExists={program}
@@ -157,7 +157,7 @@ fn not_nixos() -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "on NixOS, turn the service on in the system's configuration: \
-             programs.arke.searchService.enable = true; from github:ahmedmdawood/arke-ar \
+             programs.arke.searchService.enable = true; from github:ahmed-mohamed-dawood/arke-ar \
              (see its README)",
         ))
     } else {

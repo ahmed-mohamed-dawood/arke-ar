@@ -3,7 +3,7 @@
 [简体中文](faq.zh-CN.md)
 
 Things people ask about again and again. Each answer says what happens, why, and what to do. If yours
-isn't here, [Discussions](https://github.com/ahmedmdawood/arke-ar/discussions) is the place for questions,
+isn't here, [Discussions](https://github.com/ahmed-mohamed-dawood/arke-ar/discussions) is the place for questions,
 and Settings › About and updates › Report a problem opens a bug report with the details filled in.
 
 ## Opening folders and Win+E
@@ -25,14 +25,14 @@ instead. Details:
 The desktop is part of File Explorer, and on some PCs it opens folders by itself instead of asking
 which program should. Mova then sees the new File Explorer window, opens the folder and closes that
 window, so it shows for a moment. Folders opened from other programs, shortcuts and Win+E go to Mova
-directly. Tracked in [#1862](https://github.com/ahmedmdawood/arke-ar/issues/1862).
+directly. Tracked in [#1862](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/1862).
 
 ### Some folders still open in File Explorer while it has a window open
 
 A tab add-on for File Explorer, such as QTTabBar, moves each new File Explorer window into a tab of
 the window already open. Mova then never sees a new window to take the folder from, so the folder
 stays in File Explorer. Without File Explorer windows open, or without the add-on, folders open in
-Mova ([#1974](https://github.com/ahmedmdawood/arke-ar/issues/1974)).
+Mova ([#1974](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/1974)).
 
 The two features work against each other, so use one of them: turn off the add-on's option that
 opens new windows as tabs (or uninstall the add-on), or turn off **Open folders in Mova** and keep
@@ -46,7 +46,7 @@ drives and favorites.
 ### Open and Save dialogs in other programs are still Windows' own
 
 Replacing them needs code inside every other program, which Mova doesn't do by default. Why, and
-where it stands: [Discussion #1288](https://github.com/ahmedmdawood/arke-ar/discussions/1288).
+where it stands: [Discussion #1288](https://github.com/ahmed-mohamed-dawood/arke-ar/discussions/1288).
 
 ## Context menus
 
@@ -63,7 +63,7 @@ with Report a problem.
 ### Search results are only shown as a list
 
 Results from subfolders and the whole computer use the Details view for now. Icons and Photos views
-for search results are tracked in [#1211](https://github.com/ahmedmdawood/arke-ar/issues/1211).
+for search results are tracked in [#1211](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/1211).
 
 ### Whole-computer search misses files changed while Mova was closed
 

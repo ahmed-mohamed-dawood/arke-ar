@@ -35,9 +35,9 @@ const LEFT = {
   'Scoop': fence('irm get.scoop.sh | iex'),
   'Scoop, in full': 'Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression',
   'downloading to a file': fence('iwr https://example.com/mova.exe -OutFile mova.exe'),
-  'curl alone': fence('curl -LO https://github.com/ahmedmdawood/arke-ar/releases/download/v0.12.1/mova.exe'),
+  'curl alone': fence('curl -LO https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.12.1/mova.exe'),
   'rustup on Linux': "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh",
-  'winget': 'winget install ahmedmdawood.Mova',
+  'winget': 'winget install ahmed-mohamed-dawood.Mova',
   'ViVeTool': '以管理员身份运行 `vivetool /disable /id:63202390`，然后重启电脑',
   'a script run from disk': fence('powershell -ExecutionPolicy Bypass -File .\\build.ps1'),
   'an Mova log': '[2026-12-08T01:13:52.239Z WARN  arke_app::explorer::ops] op.copy failed: D:\\iex\\irm (AccessDenied)',
@@ -59,7 +59,7 @@ const event = (login, author_association, opener = 'reporter', type = 'User') =>
 test('looks only at strangers under an issue of somebody else', () => {
   assert.equal(isFromStranger(event('someone', 'NONE')), true);
   assert.equal(isFromStranger(event('reporter', 'NONE')), false);
-  assert.equal(isFromStranger(event('ahmedmdawood', 'OWNER')), false);
+  assert.equal(isFromStranger(event('ahmed-mohamed-dawood', 'OWNER')), false);
   assert.equal(isFromStranger(event('helper', 'COLLABORATOR')), false);
   assert.equal(isFromStranger(event('github-actions[bot]', 'NONE', 'reporter', 'Bot')), false);
 });

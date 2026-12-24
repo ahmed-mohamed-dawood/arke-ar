@@ -1389,7 +1389,7 @@ pub fn policy(words: &[PolicyWords]) -> String {
          <!DOCTYPE policyconfig PUBLIC \"-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN\"\n \
          \"http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd\">\n\
          <policyconfig>\n  <vendor>Mova</vendor>\n  \
-         <vendor_url>https://github.com/ahmedmdawood/arke-ar</vendor_url>\n",
+         <vendor_url>https://github.com/ahmed-mohamed-dawood/arke-ar</vendor_url>\n",
     );
     let _ = writeln!(out, "  <icon_name>{}</icon_name>", super::APP_ID);
     let _ = writeln!(out, "  <action id=\"{ACTION_ID}\">");

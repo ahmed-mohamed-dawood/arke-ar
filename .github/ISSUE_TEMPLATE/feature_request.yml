@@ -35,5 +35,5 @@ body:
     attributes:
       label: Before you submit / 提交前
       options:
-        - label: I searched first, this is one request, and it isn't something [Mova won't do](https://github.com/ahmedmdawood/arke-ar#what-arke-wont-do). / 我搜索过，这里只写一个建议，也不在 [Mova 不做的事](https://github.com/ahmedmdawood/arke-ar#what-arke-wont-do) 里。
+        - label: I searched first, this is one request, and it isn't something [Mova won't do](https://github.com/ahmed-mohamed-dawood/arke-ar#what-arke-wont-do). / 我搜索过，这里只写一个建议，也不在 [Mova 不做的事](https://github.com/ahmed-mohamed-dawood/arke-ar#what-arke-wont-do) 里。
           required: true

@@ -12,7 +12,7 @@ One program, several wrappers. Each Linux release has, per architecture (`x86_64
 Every release, Linux or not, has `install.sh` itself, so Mova installs with
 
 ```sh
-curl -fsSL https://github.com/ahmedmdawood/arke-ar/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/install.sh | sh
 ```
 
 `install.sh` installs the newest stable release that has Linux files, or the newest RC while none
@@ -26,7 +26,7 @@ With `--package` it installs for the whole system through the package manager in
 then keeps Mova up to date:
 
 ```sh
-curl -fsSL https://github.com/ahmedmdawood/arke-ar/releases/latest/download/install.sh | sh -s -- --package
+curl -fsSL https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/install.sh | sh -s -- --package
 ```
 
 It finds apt, zypper, dnf or pacman, adds Mova's signed repository for it (see [Updates](#updates))
@@ -65,7 +65,7 @@ it). To end the preview, set `LINUX_STABLE` to `true` before tagging the stable 
   Arch, openSUSE Tumbleweed).
 
 The AUR package's recipe and the Nix flake are in
-[ahmedmdawood/arke-ar](https://github.com/ahmedmdawood/arke-ar) with the repositories, as
+[ahmed-mohamed-dawood/arke-ar](https://github.com/ahmed-mohamed-dawood/arke-ar) with the repositories, as
 they are made from a release after it is out.
 
 The menu entry comes from the program (`arke --desktop-entry`), in all of Mova's languages, so
@@ -114,7 +114,7 @@ store (`/nix/store/...`) is always left to Nix, which keeps it read-only: a Nix 
 neither.
 
 The package manager sees new versions through Mova's signed package repositories
-([ahmedmdawood/arke-ar](https://github.com/ahmedmdawood/arke-ar)): APT, RPM (dnf and
+([ahmed-mohamed-dawood/arke-ar](https://github.com/ahmed-mohamed-dawood/arke-ar)): APT, RPM (dnf and
 zypper) and pacman, a `stable` and an `rc` channel each. Within three hours of a release that
 has Linux packages, that repository's workflow downloads them, checks their SHA-256, signs and
 indexes them, and publishes them on GitHub Pages; its README has what users add. The signing
@@ -123,15 +123,15 @@ Mova's. A package installed from a release with no repository set up gets a line
 Updates saying how to add one.
 
 The same workflow keeps the official Nix flake (`nix profile install
-github:ahmedmdawood/arke-ar`) on each channel's newest release, after building it. Once
+github:ahmed-mohamed-dawood/arke-ar`) on each channel's newest release, after building it. Once
 Mova has an AUR account it also publishes each stable release there as `arke-bin` (its
 `packaged-by` says `aur`); until then nothing on the AUR is Mova's.
 
 ## Official channels
 
 Mova is only published, by its maintainer, through: the GitHub releases and their `install.sh`;
-the package repositories and the flake from ahmedmdawood/arke-ar; Scoop's
-ahmedmdawood bucket and winget (`ahmedmdawood.Mova`). Anyone may package Mova elsewhere (it is
+the package repositories and the flake from ahmed-mohamed-dawood/arke-ar; Scoop's
+ahmed-mohamed-dawood bucket and winget (`ahmed-mohamed-dawood.Mova`). Anyone may package Mova elsewhere (it is
 AGPL-3.0); such packages are their packagers'. A report about one is checked against an official
 build first: Settings › About › Report a problem says where Mova was installed from.
 

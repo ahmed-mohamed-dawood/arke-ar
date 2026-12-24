@@ -67,9 +67,9 @@ AppName=Mova
 AppVersion={#AppVersion}
 AppVerName=Mova {#AppVersion}
 AppPublisher=Mova contributors
-AppPublisherURL=https://github.com/ahmedmdawood/arke-ar
-AppSupportURL=https://github.com/ahmedmdawood/arke-ar/issues
-AppUpdatesURL=https://github.com/ahmedmdawood/arke-ar/releases
+AppPublisherURL=https://github.com/ahmed-mohamed-dawood/arke-ar
+AppSupportURL=https://github.com/ahmed-mohamed-dawood/arke-ar/issues
+AppUpdatesURL=https://github.com/ahmed-mohamed-dawood/arke-ar/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
 VersionInfoProductName=Mova
 VersionInfoDescription=Mova setup
@@ -140,8 +140,8 @@ Type: files; Name: "{app}\mova.exe.kept*"
 ; these, Mova shares the taskbar button of its windows (#589).
 ; An update makes none (`Updating`): one the user deleted stays deleted, one they moved stays where
 ; it is, and one that is there isn't touched (it points at the same mova.exe).
-Name: "{autoprograms}\Mova"; Filename: "{app}\mova.exe"; AppUserModelID: "ahmedmdawood.Mova"; Check: IsFirstInstall
-Name: "{autodesktop}\Mova"; Filename: "{app}\mova.exe"; AppUserModelID: "ahmedmdawood.Mova"; Tasks: desktopicon; Check: IsFirstInstall
+Name: "{autoprograms}\Mova"; Filename: "{app}\mova.exe"; AppUserModelID: "ahmed-mohamed-dawood.Mova"; Check: IsFirstInstall
+Name: "{autodesktop}\Mova"; Filename: "{app}\mova.exe"; AppUserModelID: "ahmed-mohamed-dawood.Mova"; Tasks: desktopicon; Check: IsFirstInstall
 
 [Registry]
 ; All users only (#451): "Open folders in Mova" points folders at Mova's COM class from HKCU, but a

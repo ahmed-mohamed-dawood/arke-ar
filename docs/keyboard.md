@@ -348,5 +348,5 @@ Esc cancels.
 ## Reporting a problem
 
 If something cannot be reached or is not announced, open an
-[issue](https://github.com/ahmedmdawood/arke-ar/issues) and say which screen reader and which version you
+[issue](https://github.com/ahmed-mohamed-dawood/arke-ar/issues) and say which screen reader and which version you
 use, what you pressed and what you expected.

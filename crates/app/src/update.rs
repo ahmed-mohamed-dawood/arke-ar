@@ -1113,7 +1113,7 @@ impl PackageManager {
     pub(crate) const fn update_command(self) -> &'static str {
         match self {
             Self::Scoop => "scoop update arke",
-            Self::Winget => "winget upgrade ahmedmdawood.Mova",
+            Self::Winget => "winget upgrade ahmed-mohamed-dawood.Mova",
             Self::Apt => "sudo apt install --only-upgrade arke",
             Self::Dnf => "sudo dnf upgrade arke",
             Self::Zypper => "sudo zypper update arke",
@@ -1133,7 +1133,7 @@ impl PackageManager {
     pub(crate) const fn uninstall_command(self) -> &'static str {
         match self {
             Self::Scoop => "scoop uninstall arke",
-            Self::Winget => "winget uninstall ahmedmdawood.Mova",
+            Self::Winget => "winget uninstall ahmed-mohamed-dawood.Mova",
             Self::Apt => "sudo apt remove arke",
             Self::Dnf => "sudo dnf remove arke",
             Self::Zypper => "sudo zypper remove arke",
@@ -1172,8 +1172,8 @@ pub(crate) fn package_manager() -> Option<PackageManager> {
     })
 }
 
-/// Mova's own package repositories (github.com/ahmedmdawood/arke-ar): how to add them.
-pub(crate) const REPOSITORY_URL: &str = "https://github.com/ahmedmdawood/arke-ar#readme";
+/// Mova's own package repositories (github.com/ahmed-mohamed-dawood/arke-ar): how to add them.
+pub(crate) const REPOSITORY_URL: &str = "https://github.com/ahmed-mohamed-dawood/arke-ar#readme";
 
 /// Whether this Mova is one of its releases' own packages, installed with no Mova package
 /// repository set up: its package manager then never sees a new version. A distribution's own
@@ -1915,7 +1915,7 @@ mod tests {
         );
         assert_eq!(
             pm(
-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\ahmedmdawood.Mova_x\mova.exe",
+                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\ahmed-mohamed-dawood.Mova_x\mova.exe",
                 &[]
             ),
             Some(PackageManager::Winget)
@@ -2130,12 +2130,12 @@ mod tests {
     #[ignore = "network"]
     fn live_channels() {
         let json = crate::platform::http::get_text(
-            "https://api.github.com/repos/ahmedmdawood/arke-ar/releases?per_page=30",
+            "https://api.github.com/repos/ahmed-mohamed-dawood/arke-ar/releases?per_page=30",
             &["Accept: application/vnd.github+json"],
         )
         .unwrap();
         let feed =
-            crate::platform::http::get_text("https://github.com/ahmedmdawood/arke-ar/releases.atom", &[])
+            crate::platform::http::get_text("https://github.com/ahmed-mohamed-dawood/arke-ar/releases.atom", &[])
                 .unwrap();
         for (current, channel) in [
             (v("0.3.0"), Channel::Stable),
@@ -2144,7 +2144,7 @@ mod tests {
         ] {
             let api = pick_for(&json, channel, &current, "-setup.exe").unwrap();
             let from_feed =
-                pick_from_feed_for(&feed, "ahmedmdawood/arke-ar", channel, &current, "-setup.exe")
+                pick_from_feed_for(&feed, "ahmed-mohamed-dawood/arke-ar", channel, &current, "-setup.exe")
                     .unwrap();
             assert_eq!(
                 (&from_feed.version, &from_feed.exe_url, &from_feed.sha_url),
@@ -2156,7 +2156,7 @@ mod tests {
         assert!(pick(&json, Channel::Stable, &v("0.3.0")).is_none_or(|r| !r.version.contains('-')));
         let latest = pick_from_feed_for(
             &feed,
-            "ahmedmdawood/arke-ar",
+            "ahmed-mohamed-dawood/arke-ar",
             Channel::Stable,
             &v("0.5.2"),
             ".exe",
@@ -2175,7 +2175,7 @@ mod tests {
     fn live_download_through_a_proxy() {
         let proxy = std::env::var("ARKE_TEST_PROXY").expect("ARKE_TEST_PROXY=host:port");
         crate::update_route::set(&proxy);
-        let url = "https://github.com/ahmedmdawood/arke-ar/releases/download/v0.8.1/arke-0.8.1-setup.exe";
+        let url = "https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.8.1/arke-0.8.1-setup.exe";
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("arke-live-route.exe");
         let mut file = std::fs::OpenOptions::new()

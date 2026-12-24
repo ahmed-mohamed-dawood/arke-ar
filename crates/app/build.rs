@@ -287,7 +287,7 @@ fn main() {
     {
         println!(
             "cargo::error=Mova builds for Windows only for now. See \"Will there be a Linux or \
-             macOS version?\" in the README: https://github.com/ahmedmdawood/arke-ar#faq"
+             macOS version?\" in the README: https://github.com/ahmed-mohamed-dawood/arke-ar#faq"
         );
         return;
     }
@@ -297,7 +297,7 @@ fn main() {
     });
     let channel = env_or("ARKE_CHANNEL", || "dev".into());
     let commit = env_or("ARKE_COMMIT", git_commit);
-    let repo = env_or("ARKE_RELEASES_REPO", "ahmedmdawood/arke-ar".to_owned());
+    let repo = env_or("ARKE_RELEASES_REPO", "ahmed-mohamed-dawood/arke-ar".to_owned());
     println!("cargo:rustc-env=ARKE_VERSION={version}");
     println!("cargo:rustc-env=ARKE_CHANNEL={channel}");
     println!("cargo:rustc-env=ARKE_COMMIT={commit}");

@@ -3,7 +3,7 @@
 Please don't report security problems in public issues.
 
 Report them privately through GitHub instead: on the
-[Security tab](https://github.com/ahmedmdawood/arke-ar/security) choose **Report a vulnerability**.
+[Security tab](https://github.com/ahmed-mohamed-dawood/arke-ar/security) choose **Report a vulnerability**.
 Include the Mova version (Settings › About), your Windows version and the steps to reproduce.
 You'll get an answer within a few days, and a fix in a release as soon as possible.
 
@@ -11,15 +11,15 @@ Only the latest release is supported.
 
 ## Official downloads
 
-Mova is published only on [GitHub Releases](https://github.com/ahmedmdawood/arke-ar/releases) and
-through the [Scoop bucket](https://github.com/ahmedmdawood/arke-ar), with a mirror on
+Mova is published only on [GitHub Releases](https://github.com/ahmed-mohamed-dawood/arke-ar/releases) and
+through the [Scoop bucket](https://github.com/ahmed-mohamed-dawood/arke-ar), with a mirror on
 [SourceForge](https://sourceforge.net/projects/arke/). Other sites and repositories that offer
 Mova aren't run by the author, and their packages don't match the official releases. The ones at
 `arke-explorer.com` and `github.com/arke-file-explorer`
-[contain malware](https://github.com/ahmedmdawood/arke-ar/issues/1034). Check a download against the SHA-256 on its release page, and don't run a
+[contain malware](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/1034). Check a download against the SHA-256 on its release page, and don't run a
 copy that asks for administrator rights the first time it starts: official Mova never does.
 If you find a site like this, please report it on the
-[Security tab](https://github.com/ahmedmdawood/arke-ar/security).
+[Security tab](https://github.com/ahmed-mohamed-dawood/arke-ar/security).
 
 ## What Mova does that matters for security
 

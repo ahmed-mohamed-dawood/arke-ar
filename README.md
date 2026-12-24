@@ -6,8 +6,8 @@
 GPU-rendered, written in Rust, one small exe.</p>
 
 <p align="center">
-  <a href="https://github.com/ahmedmdawood/arke-ar/releases"><img src="https://img.shields.io/github/v/release/ahmedmdawood/arke-ar?label=version&color=c2410c" alt="Latest release"></a>
-  <a href="https://github.com/ahmedmdawood/arke-ar/stargazers"><img src="https://img.shields.io/github/stars/ahmedmdawood/arke-ar?style=flat&label=stars&color=c2410c" alt="GitHub stars"></a>
+  <a href="https://github.com/ahmed-mohamed-dawood/arke-ar/releases"><img src="https://img.shields.io/github/v/release/ahmed-mohamed-dawood/arke-ar?label=version&color=c2410c" alt="Latest release"></a>
+  <a href="https://github.com/ahmed-mohamed-dawood/arke-ar/stargazers"><img src="https://img.shields.io/github/stars/ahmed-mohamed-dawood/arke-ar?style=flat&label=stars&color=c2410c" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 and 11">
   <a href="#linux-preview"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux beta"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
@@ -15,7 +15,7 @@ GPU-rendered, written in Rust, one small exe.</p>
 
 <p align="center">
   <a href="https://trendshift.io/repositories/358399"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/358399/daily?language=Rust&theme=dark"><img src="https://trendshift.io/api/badge/trendshift/repositories/358399/daily?language=Rust" width="250" height="55" alt="Trendshift: #1 Rust repository of the day"></picture></a>
-  <a href="https://upstar.dev/r/ahmedmdawood/arke-ar"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/ahmedmdawood/arke-ar/award/windows-dark.svg"><img src="https://upstar.dev/badge/ahmedmdawood/arke-ar/award/windows.svg" width="250" height="55" alt="Upstar, Windows: #1 riser of the week"></picture></a>
+  <a href="https://upstar.dev/r/ahmed-mohamed-dawood/arke-ar"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/ahmed-mohamed-dawood/arke-ar/award/windows-dark.svg"><img src="https://upstar.dev/badge/ahmed-mohamed-dawood/arke-ar/award/windows.svg" width="250" height="55" alt="Upstar, Windows: #1 riser of the week"></picture></a>
 </p>
 
 <p align="center"><b>English</b></p>
@@ -31,17 +31,17 @@ GPU-rendered, written in Rust, one small exe.</p>
 
 | | x64 | ARM64 |
 | --- | --- | --- |
-| **Installer** | [arke-setup.exe](https://github.com/ahmedmdawood/arke-ar/releases/latest/download/arke-setup.exe) | [arke-arm64-setup.exe](https://github.com/ahmedmdawood/arke-ar/releases/latest/download/arke-arm64-setup.exe) |
-| **Portable** | [mova.exe](https://github.com/ahmedmdawood/arke-ar/releases/latest/download/mova.exe) | [arke-arm64.exe](https://github.com/ahmedmdawood/arke-ar/releases/latest/download/arke-arm64.exe) |
+| **Installer** | [arke-setup.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/arke-setup.exe) | [arke-arm64-setup.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/arke-arm64-setup.exe) |
+| **Portable** | [mova.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova.exe) | [arke-arm64.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/arke-arm64.exe) |
 
 Not sure which one? Most PCs are x64. Needs Windows 10 version 1809, Windows Server 2019 or later.
 
-[All releases](https://github.com/ahmedmdawood/arke-ar/releases) · [Scoop](#install) · [Linux preview](#linux-preview)
+[All releases](https://github.com/ahmed-mohamed-dawood/arke-ar/releases) · [Scoop](#install) · [Linux preview](#linux-preview)
 
 </div>
 
 > [!IMPORTANT]
-> Mova is published only here on [GitHub Releases](https://github.com/ahmedmdawood/arke-ar/releases) and through the [Scoop bucket](https://github.com/ahmedmdawood/arke-ar), with a mirror on [SourceForge](https://sourceforge.net/projects/arke/). Other download sites aren't run by me, and their files don't match the official releases; `arke-explorer.com` and `github.com/arke-file-explorer` [serve malware](https://github.com/ahmedmdawood/arke-ar/issues/1034). Every release lists SHA-256 checksums to check against, and Mova never asks for administrator rights when it first starts.
+> Mova is published only here on [GitHub Releases](https://github.com/ahmed-mohamed-dawood/arke-ar/releases) and through the [Scoop bucket](https://github.com/ahmed-mohamed-dawood/arke-ar), with a mirror on [SourceForge](https://sourceforge.net/projects/arke/). Other download sites aren't run by me, and their files don't match the official releases; `arke-explorer.com` and `github.com/arke-file-explorer` [serve malware](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/1034). Every release lists SHA-256 checksums to check against, and Mova never asks for administrator rights when it first starts.
 
 <table align="center">
   <tr>
@@ -148,7 +148,7 @@ Both downloads are the same Mova, with the same features and updates:
 With [Scoop](https://scoop.sh), which then keeps it up to date:
 
 ```bash
-scoop bucket add arke https://github.com/ahmedmdawood/arke-ar
+scoop bucket add arke https://github.com/ahmed-mohamed-dawood/arke-ar
 scoop install arke/arke
 ```
 
@@ -161,10 +161,10 @@ Mova runs on Linux too, as a preview that comes with the release candidates for 
 x86_64 and ARM64. This installs it in your home folder, without root:
 
 ```bash
-curl -fsSL https://github.com/ahmedmdawood/arke-ar/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/install.sh | sh
 ```
 
-[Packages, distributions and what works so far](https://github.com/ahmedmdawood/arke-ar/issues/65)
+[Packages, distributions and what works so far](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/65)
 
 ## FAQ
 
@@ -191,7 +191,7 @@ and updates › **Remove Mova from this PC** removes it all.
 
 The exes aren't code-signed, and a new unsigned exe has no reputation with SmartScreen. Each release
 comes with SHA-256 checksums and a VirusTotal scan, `gh attestation verify arke-<version>.exe -R
-ahmedmdawood/arke-ar` confirms that an exe was built by this repository's release workflow, and you can
+ahmed-mohamed-dawood/arke-ar` confirms that an exe was built by this repository's release workflow, and you can
 build it from source yourself.
 
 Some antivirus software blocks each new version until you allow it. If it stops the new version after
@@ -203,7 +203,7 @@ an update, Mova puts the version you had back and says so; allow `mova.exe` and 
 <summary><b>Will there be a Linux or macOS version?</b></summary>
 
 Linux is in [preview](#linux-preview). macOS comes later: a first round of research shows Mova can run
-there, but there is no date yet ([where it stands](https://github.com/ahmedmdawood/arke-ar/discussions/1314)).
+there, but there is no date yet ([where it stands](https://github.com/ahmed-mohamed-dawood/arke-ar/discussions/1314)).
 
 </details>
 
@@ -214,7 +214,7 @@ These come up often and are settled; [the reasons and what to use instead](docs/
 - **Plugins that run inside Mova.** Other programs work with it through the
   [integration API](docs/integration.md).
 - **Put code into other programs by default.** Replacing their Open and Save dialogs would need it;
-  [where that stands](https://github.com/ahmedmdawood/arke-ar/discussions/1288).
+  [where that stands](https://github.com/ahmed-mohamed-dawood/arke-ar/discussions/1288).
 - **Run as administrator on its own.** Only the operation that needs it asks.
 - **Special support for a single program.**
 - **Windows' own context menu** in place of Mova's. Other programs' items are in Mova's menu too, all in
@@ -233,7 +233,7 @@ products Windows Security lists and whether they are on, the antivirus file syst
 drive's type, file system, Dev Drive, BitLocker lock and free space (labels hidden). You see the exact
 text before anything is sent. If Mova won't start, the log is `%LOCALAPPDATA%\Mova\arke.log` (on
 Linux, `~/.local/state/arke/arke.log`). Ideas and wording corrections are welcome as
-[issues](https://github.com/ahmedmdawood/arke-ar/issues) too.
+[issues](https://github.com/ahmed-mohamed-dawood/arke-ar/issues) too.
 
 ## Supporting Mova
 
@@ -259,7 +259,7 @@ cargo nextest run --workspace  # tests
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
 [SignPath Foundation](https://signpath.org/). Committers, reviewers and approvers:
-[ahmedmdawood](https://github.com/ahmedmdawood). Only exes built by this repository's release workflow on
+[ahmed-mohamed-dawood](https://github.com/ahmed-mohamed-dawood). Only exes built by this repository's release workflow on
 GitHub Actions from a tagged commit are signed, and each release is approved by hand before it is
 signed.
 
@@ -298,10 +298,10 @@ next time you see a double one. The name is also a nod to the Arc browser.
 
 ## Star history
 
-<a href="https://www.star-history.com/#ahmedmdawood/arke-ar&Date">
+<a href="https://www.star-history.com/#ahmed-mohamed-dawood/arke-ar&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ahmedmdawood/arke-ar&type=Date&theme=dark">
-    <img src="https://api.star-history.com/svg?repos=ahmedmdawood/arke-ar&type=Date" alt="Mova's GitHub stars over time">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ahmed-mohamed-dawood/arke-ar&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=ahmed-mohamed-dawood/arke-ar&type=Date" alt="Mova's GitHub stars over time">
   </picture>
 </a>
 
@@ -310,4 +310,4 @@ next time you see a double one. The name is also a nod to the Arc browser.
 [AGPL-3.0](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), the
 dependencies' license texts in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-Copyright © 2026 ahmedmdawood ([NOTICE](NOTICE))
+Copyright © 2026 ahmed-mohamed-dawood ([NOTICE](NOTICE))
