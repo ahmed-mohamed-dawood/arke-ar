@@ -268,14 +268,41 @@ const DELAY_LOADED: &[&str] = &[
     "version.dll",
 ];
 
-fn delay_load() {
+/// The cargo target of the program, as `[[bin]]` in `Cargo.toml` names it. A build script's
+/// `rustc-link-arg-bin` instruction names a target, and Cargo stops the build when the name is
+/// not one the package has, so the name is read from the manifest instead of written here: a
+/// second copy of it is a second place to change.
+fn bin_name(manifest: &Path) -> String {
+    let text = std::fs::read_to_string(manifest.join("Cargo.toml"))
+        .unwrap_or_else(|err| panic!("cannot read Cargo.toml: {err}"));
+    let mut in_bin = false;
+    for line in text.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_bin = line == "[[bin]]";
+            continue;
+        }
+        if !in_bin {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("name") {
+            let value = rest.trim_start().strip_prefix('=').unwrap_or_default();
+            let value = value.trim().trim_matches('"');
+            assert!(!value.is_empty(), "[[bin]] without a name in Cargo.toml");
+            return value.to_owned();
+        }
+    }
+    panic!("Cargo.toml has no [[bin]]");
+}
+
+fn delay_load(bin: &str) {
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
         return;
     }
     for dll in DELAY_LOADED {
-        println!("cargo:rustc-link-arg-bin=arke=/DELAYLOAD:{dll}");
+        println!("cargo:rustc-link-arg-bin={bin}=/DELAYLOAD:{dll}");
     }
-    println!("cargo:rustc-link-arg-bin=arke=delayimp.lib");
+    println!("cargo:rustc-link-arg-bin={bin}=delayimp.lib");
 }
 
 /// The checkout's git directory: `.git` itself, or in a linked worktree the folder its `.git` file
@@ -361,7 +388,7 @@ fn main() {
     pictures(&manifest, &channel);
     pack_documents(&manifest.join("../.."));
     pack_interface_texts(&manifest);
-    delay_load();
+    delay_load(&bin_name(&manifest));
 
     println!("cargo:rerun-if-changed=arke.rc");
     println!("cargo:rerun-if-changed=assets/brand/atheer.ico");
