@@ -1,6 +1,9 @@
 name: Windows compile check
 
 on:
+  push:
+    branches:
+      - 'ci/**'
   workflow_dispatch:
 
 permissions:
