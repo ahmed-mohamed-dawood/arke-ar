@@ -3,10 +3,10 @@ name: gdigrab-probe
 # A measurement, not a product workflow: can a Windows GUI window be recorded to a real video file
 # on a GitHub-hosted windows-latest runner with ffmpeg's gdigrab, or does the capture come out black
 # or frozen? Job "probe" answers that with a WinForms window of known colours that cycles every
-# 500 ms; job "app" repeats the capture on the built Atheer window (target/debug/atheer.exe).
-# Read-only: it writes nothing back to the repository. The numbers go to the workflow log between
-# the "GDI GRAB REPORT" markers, and the mp4s are uploaded as artifacts.
-# Fires on a push to this throwaway branch. Delete the branch when the numbers are in.
+# 500 ms; job "app" repeats the capture on the shipped Atheer 0.16.2 exe from the release, so the
+# source tree is not built at all. Read-only: it writes nothing back to the repository. The numbers
+# go to the workflow log between the "GDI GRAB REPORT" markers, and the mp4s are uploaded as
+# artifacts. Fires on a push to this throwaway branch. Delete the branch when the numbers are in.
 
 on:
   push:
@@ -83,34 +83,35 @@ jobs:
     if: always()
     continue-on-error: true
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: window-shots
-
-      - name: Build
-        run: cargo build -p arke-app
+      - name: Fetch the released Atheer 0.16.2 exe
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.16.2/atheer-0.16.2.exe'
+          New-Item -ItemType Directory -Force -Path C:\probe | Out-Null
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          Invoke-WebRequest -Uri $url -OutFile C:\probe\atheer.exe -UseBasicParsing
+          $sw.Stop()
+          "downloaded in $([int]$sw.Elapsed.TotalSeconds)s"
+          Unblock-File C:\probe\atheer.exe
+          Get-Item C:\probe\atheer.exe | Select-Object Name, Length | Format-List | Out-String
+          try {
+            $want = ((Invoke-WebRequest -Uri ($url + '.sha256') -UseBasicParsing).Content -split '\s+')[0].Trim().ToLower()
+            $got = (Get-FileHash C:\probe\atheer.exe -Algorithm SHA256).Hash.ToLower()
+            "sha256_match=$($want -eq $got) want=$want got=$got"
+          } catch { "sha256_check_failed=$($_.Exception.Message)" }
 
       - name: Start Atheer, record the desktop
         shell: pwsh
         run: |
-          $exe = 'target\debug\atheer.exe'
+          $exe = 'C:\probe\atheer.exe'
           if (-not (Test-Path $exe)) { throw "missing $exe" }
-          $p = Start-Process $exe -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 12
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 15
           $p.Refresh()
           "app: id=$($p.Id) exited=$($p.HasExited) title='$($p.MainWindowTitle)'"
           Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String
-          New-Item -ItemType Directory -Force -Path C:\probe | Out-Null
-          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
-            choco install ffmpeg -y --no-progress | Out-Null
-            $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
-          }
           & ffmpeg -hide_banner -loglevel warning -y -f gdigrab -framerate 15 -t 5 -i desktop -pix_fmt yuv420p C:\probe\app.mp4 2>&1 | Out-String
           "ffmpeg exit: $LASTEXITCODE"
           if (Test-Path C:\probe\app.mp4) { Get-Item C:\probe\app.mp4 | Select-Object Length | Format-List | Out-String }
