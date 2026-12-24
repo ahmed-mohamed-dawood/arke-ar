@@ -108,8 +108,8 @@ fn about_identity() -> AnyElement {
         .into_any_element()
 }
 
-/// Who made it: the picture, the name in the reader's language, and the handle, beside the
-/// identity so the card says whose program this is without a row of its own.
+/// Who made it: the picture, the name in the reader's language, and his signature under it, so the
+/// card says whose program this is without a row of its own.
 fn about_author() -> AnyElement {
     div()
         .debug_selector(|| "about-author".to_owned())
@@ -136,10 +136,21 @@ fn about_author() -> AnyElement {
                         .child(readable(t!("settings.about_author").into_owned())),
                 )
                 .child(
+                    // His signature, in his own words and in English in every language: a hairline
+                    // with room above it sets it off from the name, so it reads as a signature
+                    // rather than as a footnote under one.
                     div()
-                        .text_size(theme::fs_12())
-                        .text_color(theme::text_muted())
-                        .child(readable(t!("settings.about_author_handle").into_owned())),
+                        .debug_selector(|| "about-author-signature".to_owned())
+                        .mt(theme::s_12())
+                        .pt(theme::s_8())
+                        .border_t_1()
+                        .border_color(theme::divider())
+                        .text_size(theme::fs_13())
+                        .font_weight(gpui::FontWeight::MEDIUM)
+                        .text_color(theme::text())
+                        .child(readable(
+                            t!("settings.about_author_signature").into_owned(),
+                        )),
                 ),
         )
         .into_any_element()
