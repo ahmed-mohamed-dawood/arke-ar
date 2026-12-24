@@ -172,6 +172,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     workspace_card::bind_keys(cx);
     crate::archive_password::bind_keys(cx);
     crate::split_dialog::bind_keys(cx);
+    crate::folder_stats_dialog::bind_keys(cx);
     crate::recycle_bin::bind_keys(cx);
     crate::home::bind_keys(cx);
     crate::page_filter::bind_keys(cx);

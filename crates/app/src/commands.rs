@@ -267,6 +267,12 @@ pub(crate) static COMMANDS: &[Command] = &[
     command!(files "split_file", EXPLORER, [], crate::explorer::SplitFile),
     command!(files "join_parts", EXPLORER, [], crate::explorer::JoinParts),
     command!(
+        "folder_stats",
+        EXPLORER,
+        [],
+        crate::explorer::FolderStats
+    ),
+    command!(
         "open_settings",
         WORKSPACE,
         ["ctrl-,"],

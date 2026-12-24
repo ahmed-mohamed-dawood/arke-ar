@@ -65,7 +65,7 @@ Base `c5960fa4` (`feat/atheer-ar`), branch `feat/atheer-p1`.
 it), and the pane doesn't relist after a split — it relies on the folder watcher to show the new
 parts. Both are small; the menu needs `MenuCommand` + label + dispatch in `explorer/menu.rs`.
 
-### #10 Folder structure statistics — core done and tested, no UI yet
+### #10 Folder structure statistics — core tested, UI written but not compiled
 
 - `crates/core/src/folder_stats.rs` (new). One walk answers all four questions: subfolder count,
   deepest nesting, size distribution over `SIZE_BOUNDS`, and file types ranked by count then
@@ -101,8 +101,7 @@ empty-box row cap raised 8 → 24 so everything is listed before typing. Files: 
 
 ## Next steps, in order
 
-1. Get `crates/app` compiled (CI on Windows, or a bigger sandbox with the Windows target) and fix
-   what falls out. Nothing else should be built on top until that is green.
-2. #10 UI (command + dialog/panel, same pattern as #43).
-3. Context-menu rows for split/join, and a relist after a split.
-4. #11, last.
+1. Get `crates/app` compiled (CI on Windows, or a bigger sandbox: 2 GB is not enough for the
+   `windows` crate) and fix what falls out. Nothing else should be built on top until that is green.
+2. Context-menu rows for split / join / folder statistics, and a relist after a split.
+3. #11, last.

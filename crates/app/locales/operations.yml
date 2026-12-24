@@ -7032,3 +7032,56 @@ join.cancelled:
 join.failed:
   en: "“%{name}” was not joined: %{error}"
   ar: "“%{name}” ماتجمعش: %{error}"
+
+# ─── What a folder is made of (#10)
+op.stats:
+  en: "Statistics"
+  ar: "إحصاءات"
+stats.title:
+  en: "Folder statistics"
+  ar: "إحصاءات المجلد"
+stats.for:
+  en: "What is below “%{name}”, folders and files of every depth."
+  ar: "اللي جوه “%{name}”، مجلدات وملفات على كل عمق."
+stats.counting:
+  en: "Counting…"
+  ar: "بيعدّ…"
+stats.folders:
+  en: "Folders"
+  ar: "مجلدات"
+stats.files_all:
+  en: "Files"
+  ar: "ملفات"
+stats.depth:
+  en: "Deepest nesting"
+  ar: "أعمق تداخل"
+stats.partial:
+  en: "A subfolder could not be read, so these numbers are a floor."
+  ar: "فيه مجلد فرعي ماتقراش، فالأرقام دي أقل حاجة."
+stats.by_size:
+  en: "By file size"
+  ar: "حسب حجم الملف"
+stats.by_type:
+  en: "Most common types"
+  ar: "أكتر الأنواع"
+stats.no_extension:
+  en: "No extension"
+  ar: "بلا امتداد"
+stats.files_one:
+  en: "%{count} file"
+  ar: "%{count} ملف"
+stats.files_other:
+  en: "%{count} files"
+  ar: "%{count} ملف"
+stats.more_types_one:
+  en: "and %{count} more type"
+  ar: "و%{count} نوع كمان"
+stats.more_types_other:
+  en: "and %{count} more types"
+  ar: "و%{count} نوع كمان"
+stats.cancelled:
+  en: "Counting the folder was cancelled."
+  ar: "عدّ المجلد اتلغى."
+stats.failed:
+  en: "“%{name}” could not be counted: %{error}"
+  ar: "“%{name}” ماتعدّش: %{error}"

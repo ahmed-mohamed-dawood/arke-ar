@@ -100,6 +100,7 @@ mod selection;
 mod selection_totals;
 mod shelf_ops;
 mod split;
+mod stats;
 pub(crate) mod similar;
 pub(crate) mod sizes;
 mod sort_filter;
@@ -211,6 +212,8 @@ actions!(
         SplitFile,
         /// #43: join the parts of a split file back together.
         JoinParts,
+        /// #10: what the folder shown is made of.
+        FolderStats,
         SelectPrev,
         SelectNext,
         SelectPageUp,
@@ -523,6 +526,12 @@ pub(crate) enum AppEvent {
         job: u64,
         name: String,
         result: Result<arke_core::split::Manifest, arke_core::split::SplitError>,
+    },
+    /// The walk of "Folder statistics" ended (#10).
+    StatsReady {
+        job: u64,
+        name: String,
+        result: std::io::Result<Option<arke_core::folder_stats::FolderStats>>,
     },
     /// The parts of a split file were joined, or the join failed or was cancelled (#43).
     JoinDone {
@@ -1287,6 +1296,9 @@ pub(crate) struct Explorer {
     /// The size box of "Split file…", while it is open (#43).
     pub(crate) split_dialog:
         Option<(gpui::Entity<crate::split_dialog::SplitDialog>, gpui::Subscription)>,
+    /// The box of "Folder statistics", while it is open (#10).
+    pub(crate) stats_dialog:
+        Option<(gpui::Entity<crate::folder_stats_dialog::FolderStatsDialog>, gpui::Subscription)>,
     /// Items a recycle left because they are too big for the Recycle Bin (or, off Windows, have
     /// no trash where they are), waiting to be asked about with why (the dialog needs a Window;
     /// asked during render, once no other dialog is open).
@@ -1729,6 +1741,7 @@ impl Explorer {
             renders: 0,
             confirm_dialog: confirm::ConfirmDialog::new(),
             split_dialog: None,
+            stats_dialog: None,
             too_big_ask: None,
             redirect_ask: None,
             admin_ask: None,
