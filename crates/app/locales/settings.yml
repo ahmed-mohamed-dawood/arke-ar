@@ -5945,9 +5945,9 @@ settings.about:
 settings.about_author:
   en: Ahmed Dawood
   ar: أحمد داود
-settings.about_author_handle:
-  en: RZZX08
-  ar: RZZX08
+settings.about_author_signature:
+  en: "Developer by Ahmed Dawood"
+  ar: "Developer by Ahmed Dawood"
 settings.about_tagline:
   en: A fast file explorer for Windows
   ar: "مستكشف ملفات سريع لويندوز"
