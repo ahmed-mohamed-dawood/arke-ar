@@ -263,6 +263,9 @@ pub(crate) static COMMANDS: &[Command] = &[
         [],
         crate::workspace::OpenWorkspaces
     ),
+    // #43: splitting a file into parts and joining them back. No keys by default.
+    command!(files "split_file", EXPLORER, [], crate::explorer::SplitFile),
+    command!(files "join_parts", EXPLORER, [], crate::explorer::JoinParts),
     command!(
         "open_settings",
         WORKSPACE,

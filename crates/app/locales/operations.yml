@@ -6973,3 +6973,62 @@ elevate.polkit_message:
   uk: Atheer потрібен дозвіл адміністратора, щоб змінювати файли, які може змінювати лише адміністратор
   sk: Atheer potrebuje oprávnenie správcu na zmenu súborov, ktoré môže meniť iba správca
   cs: Atheer potřebuje oprávnění správce ke změně souborů, které může měnit pouze správce
+
+# ─── Splitting a file into parts and joining them back (#43)
+op.split:
+  en: "Split"
+  ar: "تقسيم"
+op.join:
+  en: "Join"
+  ar: "تجميع"
+split.title:
+  en: "Split file into parts"
+  ar: "تقسيم الملف إلى أجزاء"
+split.intro:
+  en: "“%{name}” is %{size}. It is split into parts beside it, with a record the join reads."
+  ar: "“%{name}” حجمه %{size}. هيتقسم لأجزاء جنبه، مع سجل بيقراه التجميع."
+split.size:
+  en: "Size of each part"
+  ar: "حجم كل جزء"
+split.size_hint:
+  en: "Such as 100 MB, 700 MB or 1.5 GB."
+  ar: "مثل 100 MB أو 700 MB أو 1.5 GB."
+split.size_bad:
+  en: "That is not a size. Write one like 100 MB or 700 MB."
+  ar: "ده مش حجم. اكتب حاجة زي 100 MB أو 700 MB."
+split.start:
+  en: "Split"
+  ar: "قسّم"
+split.one_file:
+  en: "Select one file to split."
+  ar: "اختار ملف واحد عشان يتقسم."
+split.done_one:
+  en: "“%{name}” is split into %{count} part"
+  ar: "“%{name}” اتقسم إلى %{count} جزء"
+split.done_other:
+  en: "“%{name}” is split into %{count} parts"
+  ar: "“%{name}” اتقسم إلى %{count} جزء"
+split.cancelled:
+  en: "The split was cancelled."
+  ar: "التقسيم اتلغى."
+split.failed:
+  en: "“%{name}” was not split: %{error}"
+  ar: "“%{name}” ماتقسمش: %{error}"
+join.one_file:
+  en: "Select a part or the split record to join."
+  ar: "اختار جزء أو سجل التقسيم عشان تجمّع."
+join.not_a_part:
+  en: "That is not a part of a split file."
+  ar: "ده مش جزء من ملف مقسوم."
+join.done_one:
+  en: "Joined %{count} part into “%{name}” (%{size})"
+  ar: "اتجمع %{count} جزء في “%{name}” (%{size})"
+join.done_other:
+  en: "Joined %{count} parts into “%{name}” (%{size})"
+  ar: "اتجمع %{count} جزء في “%{name}” (%{size})"
+join.cancelled:
+  en: "The join was cancelled."
+  ar: "التجميع اتلغى."
+join.failed:
+  en: "“%{name}” was not joined: %{error}"
+  ar: "“%{name}” ماتجمعش: %{error}"

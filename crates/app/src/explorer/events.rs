@@ -273,6 +273,12 @@ impl Explorer {
                 crate::op_center::OpCenter::placing(cx, job);
                 cx.notify();
             }
+            AppEvent::SplitDone { job, name, result } => {
+                self.handle_split_done(job, name, result, cx);
+            }
+            AppEvent::JoinDone { job, name, result } => {
+                self.handle_join_done(job, name, result, cx);
+            }
             AppEvent::ArchiveJobDropped(job) => self.handle_archive_job_dropped(job, cx),
             AppEvent::ArchiveUnlocked => self.handle_archive_unlocked(cx),
             event @ (AppEvent::Preview { .. }

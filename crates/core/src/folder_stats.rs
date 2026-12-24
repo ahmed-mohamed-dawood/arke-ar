@@ -20,14 +20,7 @@ use crate::fs::Fs;
 
 /// Upper bounds of the size buckets, in bytes; the last one holds everything bigger than the one
 /// before it.
-pub const SIZE_BOUNDS: [u64; 6] = [
-    1 << 10,
-    1 << 20,
-    10 << 20,
-    100 << 20,
-    1 << 30,
-    u64::MAX,
-];
+pub const SIZE_BOUNDS: [u64; 6] = [1 << 10, 1 << 20, 10 << 20, 100 << 20, 1 << 30, u64::MAX];
 
 /// How a split or a walk has gone so far.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -154,13 +147,14 @@ pub fn scan(
                     let bucket = FolderStats::bucket_of(entry.size);
                     stats.sizes[bucket].files += 1;
                     stats.sizes[bucket].bytes += entry.size;
-                    let type_count = types.entry(extension_of(&entry.name)).or_insert_with_key(
-                        |extension| TypeCount {
-                            extension: extension.clone(),
-                            files: 0,
-                            bytes: 0,
-                        },
-                    );
+                    let type_count =
+                        types
+                            .entry(extension_of(&entry.name))
+                            .or_insert_with_key(|extension| TypeCount {
+                                extension: extension.clone(),
+                                files: 0,
+                                bytes: 0,
+                            });
                     type_count.files += 1;
                     type_count.bytes += entry.size;
                 }
@@ -218,20 +212,24 @@ mod tests {
         assert_eq!(stats.folders, 3);
         assert_eq!(stats.files, 8);
         assert_eq!(stats.max_depth, 3);
-        assert_eq!(stats.bytes, 100 + 200 + 5000 + 10 + 20 + 1_500_000 + 30 + (2 << 20));
+        assert_eq!(
+            stats.bytes,
+            100 + 200 + 5000 + 10 + 20 + 1_500_000 + 30 + (2 << 20)
+        );
         assert!(!stats.partial);
         assert_eq!(seen, 11);
         // .txt has the most files; the extension is matched regardless of case.
         assert_eq!(stats.types[0].extension, "txt");
         assert_eq!(stats.types[0].files, 3);
         assert_eq!(stats.types[0].bytes, 100 + 200 + 1_500_000);
-        let jpg = stats
-            .types
-            .iter()
-            .find(|t| t.extension == "jpg")
-            .unwrap();
+        let jpg = stats.types.iter().find(|t| t.extension == "jpg").unwrap();
         assert_eq!(jpg.files, 2);
-        assert!(stats.types.iter().any(|t| t.extension.is_empty() && t.files == 2));
+        assert!(
+            stats
+                .types
+                .iter()
+                .any(|t| t.extension.is_empty() && t.files == 2)
+        );
         assert_eq!(stats.top_types(1).len(), 1);
         // Buckets: 100 and 200 are under 1 KiB, 5000 under 1 MiB, and so on.
         assert_eq!(stats.sizes[0].files, 5); // 100, 200, 10, 20, 30
@@ -252,7 +250,9 @@ mod tests {
             fs::create_dir(&target).unwrap();
             file(&target, "x.txt", 10);
             std::os::unix::fs::symlink(&target, dir.path().join("link")).unwrap();
-            let stats = scan(&RealFs, dir.path(), &cancel, &mut |_| {}).unwrap().unwrap();
+            let stats = scan(&RealFs, dir.path(), &cancel, &mut |_| {})
+                .unwrap()
+                .unwrap();
             // The link is neither a folder nor a file, and its target is counted once.
             assert_eq!(stats.folders, 1);
             assert_eq!(stats.files, 1);

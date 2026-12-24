@@ -2908,6 +2908,12 @@ cmd.command_palette:
   uk: Показати всі команди
   sk: Zobraziť všetky príkazy
   cs: Zobrazit všechny příkazy
+cmd.split_file:
+  en: "Split file into parts"
+  ar: "تقسيم ملف إلى أجزاء"
+cmd.join_parts:
+  en: "Join the parts of a split file"
+  ar: "تجميع أجزاء ملف مقسوم"
 cmd.go_to_folder:
   en: "New tab: go to folder"
   ar: "الانتقال إلى مجلد"

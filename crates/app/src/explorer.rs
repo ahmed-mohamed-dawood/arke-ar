@@ -99,6 +99,7 @@ mod search_tokens;
 mod selection;
 mod selection_totals;
 mod shelf_ops;
+mod split;
 pub(crate) mod similar;
 pub(crate) mod sizes;
 mod sort_filter;
@@ -206,6 +207,10 @@ use crate::text_input::TextInput;
 actions!(
     explorer,
     [
+        /// #43: split the selected file into parts of a size the user chooses.
+        SplitFile,
+        /// #43: join the parts of a split file back together.
+        JoinParts,
         SelectPrev,
         SelectNext,
         SelectPageUp,
@@ -512,6 +517,18 @@ pub(crate) enum AppEvent {
         result: Result<crate::shell::OpOutcome, crate::shell::ShellError>,
         /// Boxed: the follow-up is large and events stay small.
         follow: Box<ops::OpFollowUp>,
+    },
+    /// A file was split into parts, or the split failed or was cancelled (#43).
+    SplitDone {
+        job: u64,
+        name: String,
+        result: Result<arke_core::split::Manifest, arke_core::split::SplitError>,
+    },
+    /// The parts of a split file were joined, or the join failed or was cancelled (#43).
+    JoinDone {
+        job: u64,
+        name: String,
+        result: Result<arke_core::split::Joined, arke_core::split::SplitError>,
     },
     /// A copy or move found names taken in its destination and waits for the user to say what to
     /// do about them (`conflicts.rs`, `conflict_dialog.rs`).
@@ -1267,6 +1284,9 @@ pub(crate) struct Explorer {
     pub(crate) renders: u64,
     /// The confirmation dialog, open or fading out (`confirm.rs` keeps it).
     pub(crate) confirm_dialog: confirm::ConfirmDialog,
+    /// The size box of "Split file…", while it is open (#43).
+    pub(crate) split_dialog:
+        Option<(gpui::Entity<crate::split_dialog::SplitDialog>, gpui::Subscription)>,
     /// Items a recycle left because they are too big for the Recycle Bin (or, off Windows, have
     /// no trash where they are), waiting to be asked about with why (the dialog needs a Window;
     /// asked during render, once no other dialog is open).
@@ -1708,6 +1728,7 @@ impl Explorer {
             #[cfg(test)]
             renders: 0,
             confirm_dialog: confirm::ConfirmDialog::new(),
+            split_dialog: None,
             too_big_ask: None,
             redirect_ask: None,
             admin_ask: None,

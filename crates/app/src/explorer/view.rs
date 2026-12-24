@@ -208,6 +208,7 @@ impl Explorer {
             self.preview
                 .update(cx, |p, cx| p.render_quick_look(window, cx)),
             self.render_confirm(window, cx),
+            super::split::render_split_dialog(self.split_dialog.as_ref()),
             self.render_conflicts(window, cx),
         ]
         .into_iter()
@@ -436,6 +437,8 @@ impl Explorer {
             .on_action(cx.listener(Self::unless_asking(Self::collapse_all_groups_action)))
             .on_action(cx.listener(Self::unless_asking(Self::expand_all_groups_action)))
             .on_action(cx.listener(Self::unless_asking(Self::fit_columns)))
+            .on_action(cx.listener(Self::unless_asking(Self::split_file)))
+            .on_action(cx.listener(Self::unless_asking(Self::join_parts)))
             .on_action(cx.listener(Self::unless_asking(Self::copy_files)))
             .on_action(cx.listener(Self::unless_asking(Self::cut_files)))
             .on_action(cx.listener(Self::unless_asking(Self::paste_files)))

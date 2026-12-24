@@ -131,6 +131,33 @@ pub fn part_count(size: u64, part_size: u64) -> u64 {
     size.div_ceil(part_size)
 }
 
+/// Bytes in a size written the way people write one: `700`, `700 B`, `1.5 GB`, `2 GiB`, `100m`,
+/// `1,5 gb`. Units are 1024-based (`KB` and `KiB` alike), and `B` alone is bytes. `None` when the
+/// text isn't a size, or is smaller than one byte.
+pub fn parse_size(text: &str) -> Option<u64> {
+    let text = text.trim();
+    let at = text
+        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c == ','))
+        .unwrap_or(text.len());
+    let (number, unit) = text.split_at(at);
+    // A comma is a decimal mark in half of the world's languages.
+    let number: f64 = number.replace(',', ".").parse().ok()?;
+    let unit = unit.trim().to_ascii_lowercase();
+    let factor = match unit.as_str() {
+        "" | "b" => 1.0,
+        "k" | "kb" | "kib" => 1024.0,
+        "m" | "mb" | "mib" => 1024.0 * 1024.0,
+        "g" | "gb" | "gib" => 1024.0 * 1024.0 * 1024.0,
+        "t" | "tb" | "tib" => 1024.0 * 1024.0 * 1024.0 * 1024.0,
+        _ => return None,
+    };
+    let bytes = number * factor;
+    if !bytes.is_finite() || bytes < 1.0 || bytes > u64::MAX as f64 {
+        return None;
+    }
+    Some(bytes as u64)
+}
+
 /// Where the manifest of `path` lives.
 pub fn manifest_path(path: &Path) -> PathBuf {
     let name = path.file_name().map_or_else(
@@ -228,7 +255,8 @@ pub fn split(
 /// Writes `manifest` beside `path` in one step (a temporary file, then a rename), so a crash
 /// never leaves half a manifest behind.
 fn write_manifest(path: &Path, manifest: &Manifest) -> Result<(), SplitError> {
-    let text = serde_json::to_vec_pretty(manifest).map_err(|e| SplitError::Manifest(e.to_string()))?;
+    let text =
+        serde_json::to_vec_pretty(manifest).map_err(|e| SplitError::Manifest(e.to_string()))?;
     let final_path = manifest_path(path);
     let tmp = final_path.with_extension("json.tmp");
     fs::write(&tmp, text)?;
@@ -395,8 +423,14 @@ mod tests {
         assert_eq!(part, data[4_000..8_000]);
 
         let out_dir = tempfile::tempdir().unwrap();
-        let joined = join(&manifest, dir.path(), Some(&out_dir.path().join("back.raw")), &cancel, &mut on)
-            .unwrap();
+        let joined = join(
+            &manifest,
+            dir.path(),
+            Some(&out_dir.path().join("back.raw")),
+            &cancel,
+            &mut on,
+        )
+        .unwrap();
         assert_eq!(joined.parts, 3);
         assert_eq!(fs::read(&joined.path).unwrap(), data);
     }
@@ -445,8 +479,14 @@ mod tests {
         let manifest = split(&file, 4, &cancel, &mut on).unwrap();
         fs::remove_file(dir.path().join("a.bin.00003")).unwrap();
         let out_dir = tempfile::tempdir().unwrap();
-        let err = join(&manifest, dir.path(), Some(&out_dir.path().join("a.bin")), &cancel, &mut on)
-            .unwrap_err();
+        let err = join(
+            &manifest,
+            dir.path(),
+            Some(&out_dir.path().join("a.bin")),
+            &cancel,
+            &mut on,
+        )
+        .unwrap_err();
         assert!(matches!(err, SplitError::Missing(name) if name == "a.bin.00003"));
     }
 
@@ -497,13 +537,39 @@ mod tests {
     }
 
     #[test]
+    fn a_size_is_read_the_way_people_write_it() {
+        assert_eq!(parse_size("700"), Some(700));
+        assert_eq!(parse_size("700 B"), Some(700));
+        assert_eq!(parse_size("1 KB"), Some(1024));
+        assert_eq!(parse_size("1.5 GB"), Some(1024 * 1024 * 1536));
+        assert_eq!(parse_size("2 GiB"), Some(2 * 1024 * 1024 * 1024));
+        assert_eq!(parse_size("100m"), Some(100 * 1024 * 1024));
+        assert_eq!(parse_size("1,5 mb"), Some(1024 * 1024 * 3 / 2));
+        assert_eq!(parse_size("  4 tb  "), Some(4 * 1024 * 1024 * 1024 * 1024));
+        // Not sizes.
+        assert_eq!(parse_size(""), None);
+        assert_eq!(parse_size("0"), None);
+        assert_eq!(parse_size("0.4 b"), None);
+        assert_eq!(parse_size("many"), None);
+        assert_eq!(parse_size("10 parsecs"), None);
+        assert_eq!(parse_size("-5"), None);
+        assert_eq!(parse_size("1e9"), None);
+    }
+
+    #[test]
     fn progress_ends_at_the_whole_file() {
         let dir = tempfile::tempdir().unwrap();
         let file = write(dir.path(), "a.bin", &vec![1u8; 2_500_000]);
         let cancel = AtomicBool::new(false);
         let mut seen = Vec::new();
         split(&file, 1_000_000, &cancel, &mut |p: Progress| seen.push(p)).unwrap();
-        assert_eq!(seen.last().copied(), Some(Progress { done: 2_500_000, total: 2_500_000 }));
+        assert_eq!(
+            seen.last().copied(),
+            Some(Progress {
+                done: 2_500_000,
+                total: 2_500_000
+            })
+        );
         assert!(seen.windows(2).all(|w| w[0].done <= w[1].done));
         assert_eq!(Progress { done: 1, total: 4 }.fraction(), 0.25);
     }
