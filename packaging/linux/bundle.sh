@@ -67,7 +67,7 @@ sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$release_date/" \
     "$here/$app_id.metainfo.xml" >"$work/metainfo.xml"
 install -Dm644 "$work/metainfo.xml" "$app/share/metainfo/$app_id.metainfo.xml"
 for size in 48 128 256; do
-    install -Dm644 "$here/icons/arke-$size.png" \
+    install -Dm644 "$here/icons/mova-$size.png" \
         "$app/share/icons/hicolor/${size}x$size/apps/$app_id.png"
 done
 install -Dm644 "$root/crates/app/assets/brand/mova.svg" \

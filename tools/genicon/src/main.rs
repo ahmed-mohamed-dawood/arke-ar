@@ -10,7 +10,7 @@
 //! - `crates/app/assets/brand/mova-96.png`: the About page mark (48 px at 2x)
 //! - `installer/wizard-*.bmp`: the installer's images (`installer/arke.iss`) at 100%-200% scaling,
 //!   32-bit with transparency so the wizard's light and dark backgrounds show through
-//! - `packaging/linux/icons/arke-<size>.png`: the Linux tarball's and packages' icons
+//! - `packaging/linux/icons/mova-<size>.png`: the Linux tarball's and packages' icons
 //!
 //! The outputs are committed; rerun only after changing the SVGs.
 
