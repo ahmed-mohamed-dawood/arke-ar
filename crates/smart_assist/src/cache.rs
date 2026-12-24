@@ -1,0 +1,111 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! The two small files next to the settings: what the user chose, and which models the key could
+//! see a day ago.
+//!
+//! Neither ever holds the key. Both are written to a temporary name and renamed, so a crash in the
+//! middle leaves the old file rather than half of a new one.
+
+use std::io;
+use std::path::{Path, PathBuf};
+
+use crate::MODEL_CACHE_FILE;
+use crate::models::ModelCache;
+use crate::settings::Settings;
+
+/// Where the settings page's choices live.
+pub fn settings_path(dir: &Path) -> PathBuf {
+    dir.join("sa_settings.json")
+}
+
+/// Where the model list is cached.
+pub fn cache_path(dir: &Path) -> PathBuf {
+    dir.join(MODEL_CACHE_FILE)
+}
+
+/// The settings, or the defaults when there is no file or it can't be read. A broken file is not
+/// worth stopping the feature for: every default is the cautious one.
+pub fn load_settings(dir: &Path) -> Settings {
+    match std::fs::read_to_string(settings_path(dir)) {
+        Ok(text) => serde_json::from_str::<Settings>(&text).unwrap_or_default(),
+        Err(_) => Settings::default(),
+    }
+}
+
+pub fn save_settings(dir: &Path, settings: &Settings) -> io::Result<()> {
+    let text = serde_json::to_string_pretty(settings).unwrap_or_else(|_| "{}".into());
+    write_atomic(&settings_path(dir), &text)
+}
+
+/// The cached list, or an empty one.
+pub fn load_cache(dir: &Path) -> ModelCache {
+    std::fs::read_to_string(cache_path(dir))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_cache(dir: &Path, cache: &ModelCache) -> io::Result<()> {
+    let text = serde_json::to_string(cache).unwrap_or_else(|_| "{}".into());
+    write_atomic(&cache_path(dir), &text)
+}
+
+fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
+    let temporary = path.with_extension("tmp");
+    std::fs::write(&temporary, text)?;
+    std::fs::rename(&temporary, path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::ModelInfo;
+
+    fn a_folder() -> PathBuf {
+        let folder = std::env::temp_dir().join(format!(
+            "smart-assist-test-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap()
+        ));
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    #[test]
+    fn the_settings_come_back_as_they_went_in() {
+        let dir = a_folder();
+        assert_eq!(load_settings(&dir), Settings::default());
+        let settings = Settings { rpm: 4, ..Settings::default() };
+        save_settings(&dir, &settings).unwrap();
+        assert_eq!(load_settings(&dir), settings);
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_broken_settings_file_falls_back_to_the_defaults() {
+        let dir = a_folder();
+        std::fs::write(settings_path(&dir), "{{{{").unwrap();
+        assert_eq!(load_settings(&dir), Settings::default());
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn the_cache_round_trips_and_holds_no_key() {
+        let dir = a_folder();
+        let cache = ModelCache {
+            fetched_at: 42,
+            models: vec![ModelInfo {
+                name: "gemini-2.5-flash".into(),
+                methods: vec!["generateContent".into()],
+            }],
+            chosen: Some("gemini-2.5-flash".into()),
+        };
+        save_cache(&dir, &cache).unwrap();
+        assert_eq!(load_cache(&dir), cache);
+        let written = std::fs::read_to_string(cache_path(&dir)).unwrap();
+        assert!(!written.to_lowercase().contains("apikey"));
+        std::fs::remove_dir_all(dir).ok();
+    }
+}

@@ -509,6 +509,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "arke-smart-assist"
+version = "0.15.0"
+dependencies = [
+ "parking_lot",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "arke-ui"
 version = "0.0.0"
 dependencies = [

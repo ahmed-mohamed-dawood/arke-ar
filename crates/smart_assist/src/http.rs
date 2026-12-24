@@ -1,0 +1,90 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! The one thing this crate needs from the outside world: an HTTPS request.
+//!
+//! Atheer already has a transport on every platform (ureq with the system's certificates on
+//! Linux, WinHTTP on Windows), and adding a second one for one feature would put a TLS stack and
+//! its certificates into the exe twice. So the crate asks for a [`Transport`] instead of owning
+//! one: `arke-app` hands over the platform's, and the tests hand over a stub that answers from a
+//! script.
+
+use std::fmt;
+
+/// A reply as the crate needs it: the status, the body, and the one header the rate limiter
+/// reads.
+#[derive(Clone, Debug)]
+pub struct Reply {
+    pub status: u16,
+    pub body: String,
+    /// `Retry-After`, when the server sent one.
+    pub retry_after: Option<String>,
+}
+
+impl Reply {
+    /// A reply for the tests and for a transport that has nothing but a status and a body.
+    pub fn new(status: u16, body: impl Into<String>) -> Self {
+        Self { status, body: body.into(), retry_after: None }
+    }
+
+    pub fn is_success(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
+}
+
+/// What a transport can fail with. The messages are the transport's own and carry no request
+/// headers: a failure is shown to the user, and the key travels in a header.
+#[derive(Clone, Debug)]
+pub struct TransportError {
+    pub message: String,
+}
+
+impl TransportError {
+    pub fn new(message: impl Into<String>) -> Self {
+        Self { message: message.into() }
+    }
+}
+
+impl fmt::Display for TransportError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for TransportError {}
+
+/// The transport the app supplies. `headers` never holds the key: [`crate::gemini::Client`] keeps
+/// the key out of what it hands over by sending it in its own argument, which the implementation
+/// sets on the request and never logs.
+pub trait Transport: Send + Sync {
+    /// `GET url`, with `headers` (name, value) pairs.
+    fn get(&self, url: &str, headers: &[(&str, &str)]) -> Result<Reply, TransportError>;
+
+    /// `POST url` with a JSON body.
+    fn post_json(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: &str,
+    ) -> Result<Reply, TransportError>;
+}
+
+/// A transport that refuses everything: what a headless build or a test gets when nobody supplied
+/// one. It says so plainly instead of pretending the network is down.
+pub struct NoTransport;
+
+impl Transport for NoTransport {
+    fn get(&self, _url: &str, _headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
+        Err(TransportError::new("no HTTPS transport is wired into this build"))
+    }
+
+    fn post_json(
+        &self,
+        _url: &str,
+        _headers: &[(&str, &str)],
+        _body: &str,
+    ) -> Result<Reply, TransportError> {
+        Err(TransportError::new("no HTTPS transport is wired into this build"))
+    }
+}
