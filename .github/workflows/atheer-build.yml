@@ -1,0 +1,198 @@
+name: Atheer build
+
+on:
+  push:
+    branches:
+      - feat/atheer-ar
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atheer-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Windows x64 signed update
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-about
+      - name: Generate third-party license text
+        run: cargo xtask licenses
+      - name: Select next stable version
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tags = & git tag --list 'v*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read repository tags.' }
+          $versions = @()
+          foreach ($tag in $tags) {
+            if ($tag -match '^v(?<major>0|[1-9][0-9]*)\.(?<minor>0|[1-9][0-9]*)\.(?<patch>0|[1-9][0-9]*)$') {
+              $versions += [version]::new([int]$Matches.major, [int]$Matches.minor, [int]$Matches.patch)
+            }
+          }
+          $minimum = [version]'0.16.0'
+          $latest = $versions | Sort-Object -Descending | Select-Object -First 1
+          if ($null -eq $latest -or $latest -lt $minimum) {
+            $version = '0.16.0'
+          } else {
+            $version = '{0}.{1}.{2}' -f $latest.Major, $latest.Minor, ($latest.Build + 1)
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Selected stable version: $version"
+      - name: Build Atheer x64
+        env:
+          ARKE_CHANNEL: stable
+          ARKE_RELEASES_REPO: ahmed-mohamed-dawood/arke-ar
+          ARKE_VERSION: ${{ steps.version.outputs.version }}
+        run: cargo build --locked --release --package arke-app --bin atheer
+      - name: Check executable and embedded version
+        shell: pwsh
+        env:
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'target/release/atheer.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Missing $exe" }
+          if ((Get-Item -LiteralPath $exe).Length -le 0) { throw 'atheer.exe is empty.' }
+          $reported = (& $exe --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'atheer.exe --version failed.' }
+          Write-Host "Executable reports: $reported"
+          $expected = '^arke ' + [regex]::Escape($env:EXPECTED_VERSION) + '(?:\s|$)'
+          if ($reported -notmatch $expected) { throw 'The executable does not report the selected release version.' }
+      - name: Install Minisign 2.0.1
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'minisign-2.0.1-win64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/jedisct1/minisign/releases/download/2.0.1/minisign-2.0.1-win64.zip' -OutFile $zip
+          $expectedHash = 'c96dba875b7b8ad9c0e5f1341182ee1854f03f8b0315dfd7faa39a9770297bf9'
+          $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          if ($actualHash -cne $expectedHash) { throw 'The Minisign 2.0.1 archive failed its pinned SHA-256 check.' }
+          $toolDir = Join-Path $env:RUNNER_TEMP 'minisign-2.0.1'
+          Expand-Archive -LiteralPath $zip -DestinationPath $toolDir -Force
+          $minisign = Join-Path $toolDir 'minisign-win64/x86_64/minisign.exe'
+          if (-not (Test-Path -LiteralPath $minisign)) { throw 'The pinned Minisign archive has no x86_64 executable.' }
+          $reportedVersion = (& $minisign -v | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or $reportedVersion -ne 'minisign 2.0.1') { throw 'The downloaded Minisign executable is not version 2.0.1.' }
+          "MINISIGN_EXE=$minisign" >> $env:GITHUB_ENV
+          Write-Host 'Minisign 2.0.1 SHA-256 verified.'
+      - name: Sign and checksum release asset
+        id: assets
+        shell: pwsh
+        env:
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:MINISIGN_SECRET_KEY)) { throw 'MINISIGN_SECRET_KEY is not set.' }
+          $source = Join-Path $env:GITHUB_WORKSPACE 'target/release/atheer.exe'
+          $outDir = Join-Path $env:RUNNER_TEMP 'atheer-release-assets'
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          $name = "atheer-$($env:EXPECTED_VERSION).exe"
+          $asset = Join-Path $outDir $name
+          Copy-Item -LiteralPath $source -Destination $asset -Force
+          $keyPath = Join-Path $env:RUNNER_TEMP 'atheer-minisign.key'
+          $publicPath = Join-Path $env:RUNNER_TEMP 'atheer-minisign.pub'
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText($keyPath, $env:MINISIGN_SECRET_KEY, $utf8NoBom)
+          if ((Get-Item -LiteralPath $keyPath).Length -le 0) { throw 'The temporary signing-key file is empty.' }
+          $sourceText = Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'crates/app/src/update_sig.rs') -Raw
+          if ($sourceText -notmatch 'const OWN_KEY:\s*&str\s*=\s*"([^"]+)";') { throw 'Could not find OWN_KEY in update_sig.rs.' }
+          $expectedPublicKey = $Matches[1]
+          & $env:MINISIGN_EXE -R -s $keyPath -p $publicPath | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Could not derive the Minisign public key from the repository secret.' }
+          $derivedPublicKey = (Get-Content -LiteralPath $publicPath -Tail 1).Trim()
+          if ($derivedPublicKey -cne $expectedPublicKey) { throw 'The signing secret does not match the update key built into Atheer.' }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $asset).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText("$asset.sha256", "$hash  $name`n", $utf8NoBom)
+          $signature = "$asset.minisig"
+          & $env:MINISIGN_EXE -S -W -s $keyPath -m $asset -x $signature -t "file:$name version:$env:EXPECTED_VERSION" -c 'atheer update signature' -q
+          if ($LASTEXITCODE -ne 0) { throw 'Minisign failed to sign the release asset.' }
+          $trustedComment = (& $env:MINISIGN_EXE -V -P $derivedPublicKey -m $asset -x $signature -Q | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Minisign could not verify the new signature.' }
+          $expectedComment = "file:$name version:$env:EXPECTED_VERSION"
+          if ($trustedComment -cne $expectedComment) { throw 'The signature trusted comment does not match the asset name and version.' }
+          "asset_dir=$outDir" >> $env:GITHUB_OUTPUT
+          Write-Host "Signed $name and created its SHA-256 file; signature and trusted comment verified."
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atheer-windows-x64
+          path: target/release/atheer.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Create and publish stable update release
+        id: release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ASSET_DIR: ${{ steps.assets.outputs.asset_dir }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v$env:VERSION"
+          $releaseJson = & gh api --method POST "repos/$env:GITHUB_REPOSITORY/releases" `
+            -f "tag_name=$tag" `
+            -f "target_commitish=$env:GITHUB_SHA" `
+            -f "name=Atheer $tag" `
+            -f 'body=Automated signed Atheer update.' `
+            -F draft=true `
+            -F prerelease=false
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the draft GitHub release.' }
+          $release = $releaseJson | ConvertFrom-Json
+          $asset = Join-Path $env:ASSET_DIR "atheer-$($env:VERSION).exe"
+          $assets = @($asset, "$asset.sha256", "$asset.minisig")
+          & gh release upload $tag @assets
+          if ($LASTEXITCODE -ne 0) { throw 'Could not upload all signed release assets.' }
+          $publishedJson = & gh api --method PATCH "repos/$env:GITHUB_REPOSITORY/releases/$($release.id)" `
+            -F draft=false `
+            -F prerelease=false
+          if ($LASTEXITCODE -ne 0) { throw 'Could not publish the stable GitHub release.' }
+          $published = $publishedJson | ConvertFrom-Json
+          if ($published.tag_name -cne $tag -or $published.draft -ne $false -or $published.prerelease -ne $false) {
+            throw 'The release is not published as a stable release with the requested SemVer tag.'
+          }
+          $requiredAssets = @("atheer-$env:VERSION.exe", "atheer-$env:VERSION.exe.sha256", "atheer-$env:VERSION.exe.minisig")
+          $publishedNames = @($published.assets | ForEach-Object { $_.name })
+          foreach ($required in $requiredAssets) {
+            if ($publishedNames -cnotcontains $required) { throw "Missing release asset $required." }
+          }
+          "url=$($published.html_url)" >> $env:GITHUB_OUTPUT
+          Write-Host "Stable release: $($published.html_url)"
+      - name: Remove incomplete draft release
+        if: failure() && steps.version.outputs.version != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v$env:VERSION"
+          $releaseJson = & gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" 2>$null
+          if ($LASTEXITCODE -ne 0) { exit 0 }
+          $release = $releaseJson | ConvertFrom-Json
+          if ($release.draft -eq $true) {
+            & gh api --method DELETE "repos/$env:GITHUB_REPOSITORY/releases/$($release.id)" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Could not remove the incomplete draft release.' }
+            & gh api --method DELETE "repos/$env:GITHUB_REPOSITORY/git/refs/tags/$tag" | Out-Null
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'The draft release was removed, but its tag still needs cleanup.' }
+          }
+      - name: Remove temporary signing-key file
+        if: always()
+        shell: pwsh
+        run: |
+          $keyPath = Join-Path $env:RUNNER_TEMP 'atheer-minisign.key'
+          $publicPath = Join-Path $env:RUNNER_TEMP 'atheer-minisign.pub'
+          foreach ($path in @($keyPath, $publicPath)) {
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+          }
+          Write-Host 'Removed temporary Minisign key files.'
