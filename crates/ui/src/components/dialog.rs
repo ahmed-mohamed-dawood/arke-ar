@@ -19,7 +19,12 @@ actions!(
         /// Moves the keyboard to the dialog's next control, staying in the dialog.
         DialogNext,
         /// Moves the keyboard to the dialog's previous control, staying in the dialog.
-        DialogPrev
+        DialogPrev,
+        /// Left: to the control before the keyboard's in a left-to-right dialog, to the next
+        /// one right to left (where the controls run the other way).
+        DialogLeft,
+        /// Right: the other way from [`DialogLeft`].
+        DialogRight
     ]
 );
 
@@ -37,6 +42,8 @@ pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("tab", DialogNext, Some(CONTEXT)),
         KeyBinding::new("shift-tab", DialogPrev, Some(CONTEXT)),
+        KeyBinding::new("left", DialogLeft, Some(CONTEXT)),
+        KeyBinding::new("right", DialogRight, Some(CONTEXT)),
         KeyBinding::new("enter", gpui::NoAction {}, Some(BUTTONS_CONTEXT)),
     ]);
 }
@@ -248,7 +255,12 @@ fn snapping(buttons: AnyElement, out: bool, window: &mut Window, cx: &mut App) -
 }
 
 impl RenderOnce for Dialog {
+<<<<<<< HEAD
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+=======
+    #[expect(clippy::too_many_lines, reason = "the dialog's tree, read in one place")]
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+>>>>>>> 4ccabf1b (feat(ui): add right-to-left layout direction)
         let Self {
             title,
             alert,
@@ -274,12 +286,26 @@ impl RenderOnce for Dialog {
             )
             .when_some(message.clone(), gpui::StatefulInteractiveElement::aria_description)
             .when_some(scope, |d, scope| {
-                let back = scope.clone();
+                let (back, left, right) = (scope.clone(), scope.clone(), scope.clone());
                 d.on_action(move |_: &DialogNext, window, cx| {
                     crate::keynav::next_within(&scope, window, cx);
                 })
                 .on_action(move |_: &DialogPrev, window, cx| {
                     crate::keynav::prev_within(&back, window, cx);
+                })
+                .on_action(move |_: &DialogLeft, window, cx| {
+                    if crate::direction::is_rtl() {
+                        crate::keynav::next_within(&left, window, cx);
+                    } else {
+                        crate::keynav::prev_within(&left, window, cx);
+                    }
+                })
+                .on_action(move |_: &DialogRight, window, cx| {
+                    if crate::direction::is_rtl() {
+                        crate::keynav::prev_within(&right, window, cx);
+                    } else {
+                        crate::keynav::next_within(&right, window, cx);
+                    }
                 })
             })
             // A press on the panel isn't one on the veil.

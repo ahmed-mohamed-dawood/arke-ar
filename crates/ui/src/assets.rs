@@ -26,11 +26,36 @@ macro_rules! icons {
         }
 
         impl Icon {
-            /// Its asset path, for `svg().path(...)`.
-            pub const fn path(self) -> &'static str {
+            /// Its asset path, for `svg().path(...)`: in a right-to-left layout an icon that
+            /// points somewhere is drawn the other way ([`Self::mirrored`]).
+            pub fn path(self) -> &'static str {
+                if crate::direction::is_rtl()
+                    && let Some(mirrored) = self.mirrored()
+                {
+                    return mirrored.physical_path();
+                }
+                self.physical_path()
+            }
+
+            /// Its asset path as drawn left to right.
+            pub const fn physical_path(self) -> &'static str {
                 match self {
                     $(Icon::$variant => concat!("icons/", $name, ".svg")),*
                 }
+            }
+
+            /// The icon that is this one mirrored, for the ones that point somewhere: the
+            /// direction they show is the layout's, not the drawing's.
+            pub const fn mirrored(self) -> Option<Self> {
+                Some(match self {
+                    Self::ArrowLeft => Self::ArrowRight,
+                    Self::ArrowRight => Self::ArrowLeft,
+                    Self::ChevronRight => Self::ChevronLeft,
+                    Self::ChevronLeft => Self::ChevronRight,
+                    Self::Undo => Self::Redo,
+                    Self::Redo => Self::Undo,
+                    _ => return None,
+                })
             }
         }
     };
@@ -43,6 +68,7 @@ icons![
     Refresh => "refresh",
     Bolt => "bolt",
     ChevronRight => "chevron-right",
+    ChevronLeft => "chevron-left",
     Drive => "drive",
     NetDrive => "net-drive",
     Close => "close",

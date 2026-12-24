@@ -2681,7 +2681,14 @@ impl Interactivity {
                 scroll_handle_state.bounds = bounds;
             }
 
-            *scroll_offset
+            // Right to left the content starts at the right edge and overflows to the left, so
+            // the same offset moves it the other way: offset 0 shows the start, and a negative
+            // one brings what is further along into view.
+            if crate::layout_direction().is_rtl() {
+                point(-scroll_offset.x, scroll_offset.y)
+            } else {
+                *scroll_offset
+            }
         } else {
             Point::default()
         }

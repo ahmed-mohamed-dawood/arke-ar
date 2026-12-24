@@ -143,8 +143,20 @@ fn flip_or_clamp(at: i32, len: i32, start: i32, end: i32) -> i32 {
 
 /// A menu opened at `at` (a right-click): its top-left corner there, flipped left or up only
 /// where it doesn't fit `work`, and kept inside it when neither way fits. `size` is physical.
+/// Right to left, the point is its top-right corner, so it opens leftward instead.
 pub(crate) fn place_at(at: (i32, i32), size: (i32, i32), work: ScreenRect) -> ScreenRect {
-    let left = flip_or_clamp(at.0, size.0, work.left, work.right);
+    let left = if crate::direction::is_rtl() {
+        let left = if at.0 - size.0 >= work.left {
+            at.0 - size.0
+        } else if at.0 + size.0 <= work.right {
+            at.0
+        } else {
+            work.left
+        };
+        left.min(work.right - size.0).max(work.left)
+    } else {
+        flip_or_clamp(at.0, size.0, work.left, work.right)
+    };
     let top = flip_or_clamp(at.1, size.1, work.top, work.bottom);
     ScreenRect::new(left, top, size.0, size.1)
 }
@@ -211,7 +223,8 @@ pub fn place_in_window(
 }
 
 /// A dropdown under `control`, `gap` below it; above when it doesn't fit below but does above.
-/// Left edges line up, or right edges with `align_right`; kept inside `work`.
+/// Left edges line up, or right edges with `align_right`; kept inside `work`. Right to left, the
+/// edges trade places with the layout.
 pub(crate) fn place_below(
     control: ScreenRect,
     size: (i32, i32),
@@ -219,6 +232,7 @@ pub(crate) fn place_below(
     align_right: bool,
     gap: i32,
 ) -> ScreenRect {
+    let align_right = align_right != crate::direction::is_rtl();
     let (width, height) = size;
     let below = control.bottom + gap;
     let above = control.top - gap - height;
@@ -469,14 +483,16 @@ impl PopupState {
         Some(match &self.anchor {
             Anchor::At(x, y) => match self.moved_to.get() {
                 Some(moved) => (place_moved(moved, size, work), false),
-                None => (place_at((*x, *y), size, work), false),
+                // A submenu of a menu opened at a point goes the way the menu did: left in a
+                // right-to-left layout.
+                None => (place_at((*x, *y), size, work), crate::direction::is_rtl()),
             },
             Anchor::Below {
                 control,
                 align_right,
             } => (
                 place_below(*control, size, work, *align_right, phys(DROP_GAP, scale)),
-                false,
+                crate::direction::is_rtl(),
             ),
             Anchor::Beside { parent, row, pad } => {
                 let parent = parent.upgrade()?;
@@ -1656,5 +1672,24 @@ mod tests {
         assert_eq!(monitor_at(&monitors, x, y), right);
         let (x, y) = super::screen_point(kept, click, 1.);
         assert_eq!(monitor_at(&monitors, x, y), main, "how it went wrong");
+    /// Right to left, a menu at a point opens leftward (its top-right corner at the point), and
+    /// a dropdown's alignment trades places with the layout.
+    #[test]
+    fn a_menu_opens_leftward_in_a_right_to_left_layout() {
+        use crate::direction::{LayoutDirection, set_layout_direction};
+        set_layout_direction(LayoutDirection::Rtl);
+        assert_eq!(
+            place_at((500, 300), (240, 400), WORK),
+            ScreenRect::new(260, 300, 240, 400)
+        );
+        // Near the left edge it opens rightward instead.
+        assert_eq!(
+            place_at((100, 300), (240, 400), WORK),
+            ScreenRect::new(100, 300, 240, 400)
+        );
+        let control = ScreenRect::new(300, 100, 120, 32);
+        assert_eq!(place_below(control, (200, 300), WORK, true, 4).left, 300);
+        assert_eq!(place_below(control, (200, 300), WORK, false, 4).left, 220);
+        set_layout_direction(LayoutDirection::Ltr);
     }
 }
