@@ -112,7 +112,7 @@ pub fn peaks(
 fn amplitude(sample: &[u8], format: SampleFormat) -> f32 {
     let value = match format {
         SampleFormat::U8 => (f32::from(sample[0]) - 128.) / 128.,
-        SampleFormat::S8 => f32::from(sample[0] as i8) / 128.,
+        SampleFormat::S8 => f32::from(sample[0].cast_signed()) / 128.,
         SampleFormat::S16Le => f32::from(i16::from_le_bytes([sample[0], sample[1]])) / 32768.,
         SampleFormat::S16Be => f32::from(i16::from_be_bytes([sample[0], sample[1]])) / 32768.,
         SampleFormat::S24Le => {

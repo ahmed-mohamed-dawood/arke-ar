@@ -41,6 +41,11 @@ impl Id {
     pub const fn get(self) -> u64 {
         self.0
     }
+
+    /// An id read back from a saved queue, or made up by a test.
+    pub const fn from_number(number: u64) -> Self {
+        Self(number)
+    }
 }
 
 /// Who asked for a job. A person's operation goes before anything Mova does by itself.

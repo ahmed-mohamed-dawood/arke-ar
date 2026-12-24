@@ -53,10 +53,10 @@ pub fn lines(first: &str, second: &str) -> Vec<Row> {
     {
         end += 1;
     }
-    for ix in 0..start {
+    for (ix, line) in left.iter().enumerate().take(start) {
         rows.push(Row {
             change: Change::Same,
-            text: left[ix].to_owned(),
+            text: (*line).to_owned(),
             left: Some(ix as u32 + 1),
             right: Some(ix as u32 + 1),
         });
@@ -143,18 +143,18 @@ fn common(left: &[&str], right: &[&str], offset: usize) -> Vec<Row> {
             j += 1;
         }
     }
-    for ix in i..n {
+    for (ix, line) in left.iter().enumerate().take(n).skip(i) {
         rows.push(Row {
             change: Change::Removed,
-            text: left[ix].to_owned(),
+            text: (*line).to_owned(),
             left: Some((offset + ix) as u32 + 1),
             right: None,
         });
     }
-    for ix in j..m {
+    for (ix, line) in right.iter().enumerate().take(m).skip(j) {
         rows.push(Row {
             change: Change::Added,
-            text: right[ix].to_owned(),
+            text: (*line).to_owned(),
             left: None,
             right: Some((offset + ix) as u32 + 1),
         });
