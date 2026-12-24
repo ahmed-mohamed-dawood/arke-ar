@@ -1,6 +1,6 @@
 # What's new in Atheer
 
-## 0.17.0 (2026-12-24)
+## 0.16.2 (2026-12-24)
 
 ### New
 - A new icon for the app.

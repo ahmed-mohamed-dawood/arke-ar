@@ -193,6 +193,7 @@ impl WhatsNewPage {
     fn new(mode: Mode, version: String, cx: &mut Context<Self>) -> Self {
         let lang = whats_new::notes_lang();
         let all = whats_new::releases(lang);
+        let newest = all.first().cloned();
         let released = |releases: Vec<Release>| releases.into_iter().map(|r| (r, false));
         // Each version, and whether it is this build's own changes.
         let mut versions: Vec<(Release, bool)> = Vec::new();
@@ -212,6 +213,13 @@ impl WhatsNewPage {
                 versions.extend(whats_new::this_build(lang).map(|r| (r, true)));
                 versions.extend(released(all));
             }
+        }
+        // An update to a version we haven't written up yet (the notes lag a release, or a build
+        // from before them): the newest notes we have, never an empty page.
+        if versions.is_empty()
+            && let Some(newest) = newest
+        {
+            versions.push((newest, false));
         }
         // The version whose highlights are cards: the first, or after an update the newest
         // since the last run that has any, so an update past a feature release to a fix
