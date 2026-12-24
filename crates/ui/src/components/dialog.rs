@@ -255,12 +255,8 @@ fn snapping(buttons: AnyElement, out: bool, window: &mut Window, cx: &mut App) -
 }
 
 impl RenderOnce for Dialog {
-<<<<<<< HEAD
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-=======
     #[expect(clippy::too_many_lines, reason = "the dialog's tree, read in one place")]
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
->>>>>>> 4ccabf1b (feat(ui): add right-to-left layout direction)
         let Self {
             title,
             alert,
