@@ -50,7 +50,12 @@ use std::fmt::Write as _;
 /// Languages of the notes. English is the source and the fallback. Not the interface's languages
 /// (`arke_lang::LANGS`): a language added there needs no release notes of its own, and a test of
 /// `cargo xtask i18n` checks that each of these is one of those.
-pub const LANGS: [&str; 4] = ["en", "ar", "zh-TW", "zh-CN"];
+pub const LANGS: [&str; 2] = ["en", "ar"];
+
+/// The languages whose `<!-- xx -->` markers an older changelog may still carry: the two the
+/// program ships, and the two the upstream changelogs were written in. Reading them is not a
+/// language of the program, only a shape a file can have.
+const MARKERS: [&str; 3] = ["ar", "zh-TW", "zh-CN"];
 
 /// How big a change is, as in semver.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -673,7 +678,7 @@ fn marker(line: &str) -> Option<&'static str> {
         .strip_prefix("<!--")?
         .strip_suffix("-->")?
         .trim();
-    LANGS[1..].iter().copied().find(|l| *l == inner)
+    MARKERS.iter().copied().find(|l| *l == inner)
 }
 
 /// File name of the changelog in `lang`.
