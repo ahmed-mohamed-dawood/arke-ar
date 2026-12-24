@@ -23,7 +23,7 @@ use rust_i18n::t;
 use super::Workspace;
 use super::pages::{Owner, PageKind};
 use arke_smart_assist::assist::{Ctx, Outcome};
-use arke_smart_assist::host::{Filter, Found, Host, Listing};
+use arke_smart_assist::host::{Filter, Found, Listing};
 use crate::assets::Icon;
 use crate::smart_assist::{SmartAssist, SnapshotHost};
 use crate::text_input::{InputEvent, TextInput};
@@ -66,7 +66,7 @@ impl Workspace {
     pub(super) fn render_assistant_page(
         &self,
         _window: &Window,
-        cx: &mut Context<Self>,
+        _cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let page = self
             .pages
@@ -211,10 +211,14 @@ impl AssistantPage {
             Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(false));
         let workspace = self.workspace.clone();
         let apply: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
-            // The batch is settled here (one undo entry for all of it) and handed to the
-            // explorer, whose queue runs it and reports it like any other operation.
-            let host = empty_host();
-            let steps = SmartAssist::global(cx).take_batch(cx, &host);
+            // The plan is taken out of the global first, so the borrow of the context ends
+            // before the batch is built: `batch_ops` needs the context mutably (the undo entry
+            // goes into the history).
+            let Some(plan) = SmartAssist::global(cx).take_plan() else {
+                return;
+            };
+            let steps =
+                crate::smart_assist::batch_ops(cx, plan, |path| std::fs::metadata(path).is_ok());
             if steps.is_empty() {
                 return;
             }

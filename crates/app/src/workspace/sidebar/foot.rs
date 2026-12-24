@@ -394,7 +394,7 @@ impl Sidebar {
 
     /// Smart Assist: the assistant's panel, beside Settings.
     pub(in crate::workspace) fn foot_assistant(&self, shape: Shape, cx: &App) -> AnyElement {
-        let open = self.pages.assistant.is_some();
+        let open = self.props.assistant_open;
         let id = match shape {
             Shape::Row => "open-assistant",
             Shape::Rail => "rail-assistant",

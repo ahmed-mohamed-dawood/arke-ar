@@ -218,7 +218,7 @@ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
 }
 
 /// The minute's budget.
-pub(super) fn rpm(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+pub(super) fn rpm(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let rpm = SmartAssist::global(cx).settings().rpm;
     rows::row(
         Icon::Bolt,
