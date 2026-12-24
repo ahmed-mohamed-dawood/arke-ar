@@ -808,7 +808,7 @@ fn bind_layout_keys(cx: &mut App) {
             binding.action().boxed_clone(),
             binding.predicate(),
             false,
-            binding.action_input().cloned(),
+            binding.action_input(),
             cx,
         ) else {
             continue;
@@ -848,7 +848,7 @@ fn layout_chord_with(chord: &str, made: impl Fn(u32) -> Option<char>) -> Option<
         '0'..='9' => u32::from(c),
         _ => return None,
     };
-    let made = made(vkey)?.to_lowercase();
+    let made: String = made(vkey)?.to_lowercase().collect();
     if made == key.key {
         return None;
     }
