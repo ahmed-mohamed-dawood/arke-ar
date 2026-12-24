@@ -235,8 +235,8 @@ mod tests {
         assert_eq!(stats.top_types(1).len(), 1);
         // Buckets: 100 and 200 are under 1 KiB, 5000 under 1 MiB, and so on.
         assert_eq!(stats.sizes[0].files, 5); // 100, 200, 10, 20, 30
-        assert_eq!(stats.sizes[1].files, 2); // 5000, 1_500_000
-        assert_eq!(stats.sizes[2].files, 1); // 2 MiB
+        assert_eq!(stats.sizes[1].files, 1); // 5000
+        assert_eq!(stats.sizes[2].files, 2); // 1_500_000 and 2 MiB
         assert_eq!(stats.sizes[3].files, 0);
     }
 

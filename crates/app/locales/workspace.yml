@@ -292,6 +292,9 @@ palette.tab:
   uk: Перейти до вкладки
   sk: Prepnúť na kartu
   cs: Přepnout na kartu
+palette.favorite:
+  en: Favorite
+  ar: "مفضلة"
 palette.recent:
   en: Recent
   ar: "الأخيرة"

@@ -139,6 +139,20 @@ impl Workspace {
                 push(shown_text(path), None, Target::Tab(ix), Source::Tab);
             }
         }
+        // Every favorite, folders only: a file favorite has no folder to open in a tab (#16).
+        let settings_now = SettingsStore::global(cx);
+        let settings_now = settings_now.read(cx);
+        for path in &settings_now.settings.pinned {
+            if settings_now.settings.is_favorite_file(path) {
+                continue;
+            }
+            push(
+                shown_text(path),
+                None,
+                Target::Path(path.clone()),
+                Source::Favorite,
+            );
+        }
         // The current folder is already the first entry ("New tab here"); do not list it again.
         let recent = SettingsStore::global(cx)
             .read(cx)

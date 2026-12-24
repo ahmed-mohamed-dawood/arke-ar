@@ -41,6 +41,10 @@ const CONTEXT: &str = "LocationPalette";
 const MAX_ROWS: usize = 8;
 /// Max rows when searching commands
 const COMMAND_ROWS: usize = 10;
+/// Max rows while the box is empty: every drive, favorite and open tab, so the list is a way to
+/// jump to any of them without typing (#16). Bounded only so a PC with hundreds of favorites
+/// keeps a box that fits the window.
+const ALL_ROWS: usize = 24;
 
 pub(crate) fn bind_keys(cx: &mut App) {
     let ctx = Some(CONTEXT);
@@ -69,6 +73,8 @@ pub(crate) enum Source {
     Current,
     Typed,
     Tab,
+    /// A folder or file the user made a favorite (#16)
+    Favorite,
     Recent,
     Place,
     Workspace,
@@ -262,6 +268,12 @@ impl LocationPalette {
             }
         }
         let labels: Vec<String> = self.candidates.iter().map(|c| c.label.clone()).collect();
+        // An empty box lists everything there is to jump to (#16); typing narrows it.
+        let room = if query.is_empty() {
+            ALL_ROWS.saturating_sub(rows.len())
+        } else {
+            MAX_ROWS.saturating_sub(rows.len())
+        };
         rows.extend(
             rank_paths(&labels, query)
                 .into_iter()
@@ -270,7 +282,7 @@ impl LocationPalette {
                     highlights: m.highlights,
                     shortcut: None,
                 })
-                .take(MAX_ROWS.saturating_sub(rows.len())),
+                .take(room),
         );
         self.rows = rows;
         self.highlighted = 0;
@@ -311,6 +323,7 @@ impl LocationPalette {
             Source::Current => (Icon::Plus, t!("palette.current")),
             Source::Typed => (Icon::ArrowRight, t!("palette.typed")),
             Source::Tab => (Icon::ViewList, t!("palette.tab")),
+            Source::Favorite => (Icon::Pin, t!("palette.favorite")),
             Source::Recent => (Icon::Refresh, t!("palette.recent")),
             Source::Place => (Icon::Drive, t!("palette.place")),
             Source::Workspace => (Icon::Workspaces, t!("palette.workspace")),
