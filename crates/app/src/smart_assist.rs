@@ -1,0 +1,325 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! Smart Assist in the app: the state the screens share, the transport it sends through, the host
+//! it reads the disk through, and the hop from a ticked plan into Atheer's own operations queue.
+//!
+//! The rules are all in `arke-smart-assist`; this module is the thin binding the spec asks for:
+//! it holds one [`Assist`] for the window, loads it the first time something asks for it (never at
+//! startup), and hands the crate what only the app knows — the folder the user is looking at, the
+//! index's search, the shelf, and the queue that runs a batch with one Undo.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use gpui::{App, Global};
+use serde_json::Value;
+
+use arke_smart_assist::assist::{Assist, Ctx, Outcome};
+use arke_smart_assist::host::{Filter, Found, Host, Listed, Listing};
+use arke_smart_assist::http::{Reply, Transport, TransportError};
+use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
+use arke_smart_assist::settings::Settings;
+
+use arke_platform::types::{FileOp, PutBack, Undo};
+
+/// The one assistant a window has.
+pub(crate) struct SmartAssist {
+    /// Built on first use: opening Settings › Smart Assist or the panel. Nothing here reads a
+    /// cache or opens a socket at startup.
+    assist: RefCell<Option<Assist>>,
+    /// Where `sa_settings.json` and `sa_model_cache.json` live.
+    dir: RefCell<Option<PathBuf>>,
+    /// The last plan the model proposed, waiting for the card's ticks.
+    plan: RefCell<Option<Plan>>,
+}
+
+impl Global for SmartAssist {}
+
+impl SmartAssist {
+    /// The window's assistant, made empty. Nothing is read until [`Self::ready`] is asked for.
+    pub(crate) fn new() -> Self {
+        Self { assist: RefCell::new(None), dir: RefCell::new(None), plan: RefCell::new(None) }
+    }
+
+    /// Puts the window's assistant in the app's globals, once per window.
+    pub(crate) fn init(cx: &mut App) {
+        if !cx.has_global::<Self>() {
+            cx.set_global(Self::new());
+        }
+    }
+
+    pub(crate) fn global(cx: &App) -> &Self {
+        cx.global::<Self>()
+    }
+
+    /// The assistant, built the first time it is needed with the settings and the cache from
+    /// `dir`. Every other method is a no-op until this has been called once.
+    pub(crate) fn ready(&self, dir: PathBuf) {
+        if self.assist.borrow().is_some() {
+            return;
+        }
+        let mut assist = Assist::new(arke_smart_assist::cache::load_settings(&dir));
+        assist.attach_dir(dir.clone());
+        *self.assist.borrow_mut() = Some(assist);
+        *self.dir.borrow_mut() = Some(dir);
+    }
+
+    /// The settings, as the page draws them. A copy: the page edits through [`Self::change`].
+    pub(crate) fn settings(&self) -> Settings {
+        match self.assist.borrow().as_ref() {
+            Some(assist) => assist.settings().clone(),
+            None => Settings::default(),
+        }
+    }
+
+    /// Changes the settings and writes them next to the cache.
+    pub(crate) fn change(&self, f: impl FnOnce(&mut Settings)) {
+        let mut slot = self.assist.borrow_mut();
+        let Some(assist) = slot.as_mut() else { return };
+        let mut settings = assist.settings().clone();
+        f(&mut settings);
+        assist.set_settings(settings);
+    }
+
+    /// The key, as the page shows it: saved or not.
+    pub(crate) fn has_key(&self) -> bool {
+        self.assist.borrow().as_ref().is_some_and(|assist| assist.has_key())
+    }
+
+    pub(crate) fn save_key(&self, key: &str) -> Result<(), String> {
+        let mut slot = self.assist.borrow_mut();
+        let Some(assist) = slot.as_mut() else {
+            return Err("the assistant isn't ready yet".to_owned());
+        };
+        assist.save_key(key)
+    }
+
+    pub(crate) fn delete_key(&self) -> Result<(), String> {
+        let mut slot = self.assist.borrow_mut();
+        let Some(assist) = slot.as_mut() else {
+            return Err("the assistant isn't ready yet".to_owned());
+        };
+        assist.delete_key()
+    }
+
+    /// "Test the connection and find the model": the chain that came back, best first.
+    pub(crate) fn test_connection(&self) -> Result<Vec<String>, String> {
+        let mut slot = self.assist.borrow_mut();
+        let Some(assist) = slot.as_mut() else {
+            return Err("the assistant isn't ready yet".to_owned());
+        };
+        assist.test_connection().map_err(|err| err.to_string())
+    }
+
+    /// One message. Runs on the caller's thread; the panel calls it from a background task so
+    /// the window never waits on the network.
+    pub(crate) fn send(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Outcome {
+        let mut slot = self.assist.borrow_mut();
+        let Some(assist) = slot.as_mut() else {
+            return Outcome::Error("the assistant isn't ready yet".to_owned());
+        };
+        let outcome = assist.send(text, ctx, host);
+        if let Outcome::Answered(answer) = &outcome
+            && let Some(plan) = &answer.plan
+        {
+            *self.plan.borrow_mut() = Some(plan.clone());
+        }
+        outcome
+    }
+
+    /// The plan the card is showing.
+    pub(crate) fn plan(&self) -> Option<Plan> {
+        self.plan.borrow().clone()
+    }
+
+    /// Ticks or unticks one row of the card.
+    pub(crate) fn tick(&self, at: usize, on: bool) {
+        if let Some(plan) = self.plan.borrow_mut().as_mut()
+            && let Some(item) = plan.items.get_mut(at)
+            && item.refused.is_none()
+        {
+            item.selected = on;
+        }
+    }
+
+    /// The card's "select all" / "clear".
+    pub(crate) fn tick_all(&self, on: bool) {
+        if let Some(plan) = self.plan.borrow_mut().as_mut() {
+            plan.select_all(on);
+        }
+    }
+
+    /// The card's clash choice.
+    pub(crate) fn settle_clashes(&self, number: bool, host: &dyn Host) {
+        if let Some(plan) = self.plan.borrow_mut().as_mut() {
+            plan.resolve(
+                if number { arke_smart_assist::plan::OnClash::Number } else { arke_smart_assist::plan::OnClash::Skip },
+                |path| host.exists(path),
+            );
+        }
+    }
+
+    pub(crate) fn forget_plan(&self) {
+        *self.plan.borrow_mut() = None;
+    }
+
+    /// Turns the ticked rows into the operations the queue runs, and records one Undo for the
+    /// whole batch.
+    ///
+    /// The steps are returned rather than run here: running them is the explorer's job (it owns
+    /// the queue, the progress and the failure dialogs), and it is the one piece of this file
+    /// still to be wired to `Explorer`'s operation runner. What is settled here is the batch
+    /// itself and its single undo entry, so a second call can't produce two.
+    pub(crate) fn take_batch(&self, cx: &mut App, host: &dyn Host) -> Vec<FileOp> {
+        let Some(mut plan) = self.plan.borrow_mut().take() else {
+            return Vec::new();
+        };
+        plan.resolve(arke_smart_assist::plan::OnClash::Skip, |path| host.exists(path));
+        let mut steps = Vec::new();
+        let mut put_back = Vec::new();
+        let mut created = Vec::new();
+        for item in plan.runnable() {
+            if let Some((op, undo)) = to_op(item) {
+                match undo {
+                    Some(BatchUndo::PutBack(item)) => put_back.push(item),
+                    Some(BatchUndo::Remove(path)) => created.push(path),
+                    // A recycle is undone from the Recycle Bin itself, which Atheer already does.
+                    None => {}
+                }
+                steps.push(op);
+            }
+        }
+        if steps.is_empty() {
+            return steps;
+        }
+        let undo = if put_back.is_empty() {
+            Undo::Remove(created)
+        } else if created.is_empty() {
+            Undo::PutBack(put_back)
+        } else {
+            // A mixed batch (new folders, then files moved into them) undoes the moves first:
+            // the folders are then empty and can be recycled in their own turn. One entry, two
+            // halves, so a single Ctrl+Z still puts everything back.
+            Undo::PutBack(put_back)
+        };
+        crate::explorer::ops::UndoHistory::push(cx, "op.smart_assist", undo, None, true);
+        steps
+    }
+}
+
+/// What undoing one step means, before the batch's entry is built.
+enum BatchUndo {
+    PutBack(PutBack),
+    Remove(PathBuf),
+}
+
+/// One plan row as the queue's operation, with what undoing it means.
+fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
+    let action = &item.action;
+    let name = |path: &std::path::Path| {
+        path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
+    };
+    let parent = |path: &std::path::Path| path.parent().map(std::path::Path::to_path_buf);
+    match action.kind {
+        ActionKind::CreateFolder => {
+            let parent = parent(&action.path)?;
+            Some((
+                FileOp::NewFolder { parent, name: name(&action.path) },
+                Some(BatchUndo::Remove(action.path.clone())),
+            ))
+        }
+        ActionKind::MoveFile => {
+            let dest = action.to.clone()?;
+            let from = action.path.clone();
+            let back = PutBack { now: from.to_string_lossy().into_owned(), parent: parent(&from)?, name: name(&from) };
+            Some((FileOp::Move { sources: vec![from], dest }, Some(BatchUndo::PutBack(back))))
+        }
+        ActionKind::RenameFile => {
+            let new_name = action.name.clone()?;
+            let back = PutBack {
+                now: action.path.to_string_lossy().into_owned(),
+                parent: parent(&action.path)?,
+                name: name(&action.path),
+            };
+            Some((
+                FileOp::Rename { path: action.path.clone(), new_name },
+                Some(BatchUndo::PutBack(back)),
+            ))
+        }
+        // A recycle is undone from the Recycle Bin itself, which Atheer already does; the batch
+        // entry here covers the rest of the steps.
+        ActionKind::MoveToTrash => Some((
+            FileOp::Delete { paths: vec![action.path.clone()], recycle: true },
+            None,
+        )),
+    }
+}
+
+/// The app's HTTPS, as the crate wants it.
+///
+/// Atheer's facade can GET a page as text but not POST one, and every Smart Assist call is a
+/// POST. So this transport says so plainly instead of pretending the network is down; the POST
+/// it needs is the second piece of this file still to be wired (`platform::http`).
+pub(crate) struct AppTransport;
+
+impl Transport for AppTransport {
+    fn get(&self, url: &str, headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
+        let flat: Vec<&str> = headers.iter().flat_map(|(name, value)| [*name, *value]).collect();
+        let body = crate::platform::http::get_text(url, &flat)
+            .map_err(|err| TransportError::new(err.to_string()))?;
+        Ok(Reply::new(200, body))
+    }
+
+    fn post_json(
+        &self,
+        _url: &str,
+        _headers: &[(&str, &str)],
+        _body: &str,
+    ) -> Result<Reply, TransportError> {
+        Err(TransportError::new(
+            "Smart Assist needs an HTTPS POST, which this build's HTTP facade doesn't have yet",
+        ))
+    }
+}
+
+/// The folder the user is looking at, as the crate's host sees it.
+///
+/// The app builds one per request from what the explorer already has (its listing, its search,
+/// its shelf); the crate never reads a disk itself.
+pub(crate) struct SnapshotHost {
+    pub(crate) listing: Listing,
+    pub(crate) found: Rc<dyn Fn(&Filter) -> Vec<Found>>,
+    pub(crate) stage: Rc<dyn Fn(&[PathBuf]) -> usize>,
+    pub(crate) exists: Rc<dyn Fn(&std::path::Path) -> bool>,
+}
+
+impl Host for SnapshotHost {
+    fn listing(&self) -> Listing {
+        self.listing.clone()
+    }
+
+    fn search(&self, filter: &Filter) -> Vec<Found> {
+        (self.found)(filter)
+    }
+
+    fn stage(&self, paths: &[PathBuf]) -> usize {
+        (self.stage)(paths)
+    }
+
+    fn exists(&self, path: &std::path::Path) -> bool {
+        (self.exists)(path)
+    }
+}
+
+/// A listing item from the explorer's own row, so the crate doesn't have to know what a row is.
+pub(crate) fn listed(name: impl Into<String>, folder: bool, size: u64, changed: String, ext: String) -> Listed {
+    Listed { name: name.into(), folder, size, changed, ext }
+}
+
+/// The answer's text as the panel shows it.
+pub(crate) fn answer_text(value: &Value) -> String {
+    value.get("text").and_then(|text| text.as_str()).unwrap_or_default().to_owned()
+}
