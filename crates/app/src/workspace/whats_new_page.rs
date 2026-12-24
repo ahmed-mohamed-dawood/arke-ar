@@ -193,13 +193,14 @@ impl WhatsNewPage {
     fn new(mode: Mode, version: String, cx: &mut Context<Self>) -> Self {
         let lang = whats_new::notes_lang();
         let all = whats_new::releases(lang);
+        let newest = all.first().cloned();
         let released = |releases: Vec<Release>| releases.into_iter().map(|r| (r, false));
         // Each version, and whether it is this build's own changes.
         let mut versions: Vec<(Release, bool)> = Vec::new();
         match &mode {
             Mode::Available(release) => {
                 versions.push((
-                    whats_new::available(&release.version, &release.notes),
+                    whats_new::available(&release.version, lang),
                     false,
                 ));
                 versions.extend(released(whats_new::since(&all, None, &version)));
@@ -212,6 +213,13 @@ impl WhatsNewPage {
                 versions.extend(whats_new::this_build(lang).map(|r| (r, true)));
                 versions.extend(released(all));
             }
+        }
+        // An update to a version we haven't written up yet (the notes lag a release, or a build
+        // from before them): the newest notes we have, never an empty page.
+        if versions.is_empty()
+            && let Some(newest) = newest
+        {
+            versions.push((newest, false));
         }
         // The version whose highlights are cards: the first, or after an update the newest
         // since the last run that has any, so an update past a feature release to a fix
@@ -246,23 +254,16 @@ impl WhatsNewPage {
         } else {
             Vec::new()
         };
-        // An update not installed yet: its notes, open (asked for from its notice). So is a fix
-        // release's list when it is by area: the few lines it has are what the page is for.
-        // Every other list starts folded, the newest with how many changes of each kind it has.
+        // The newest version's lines are open: ours are a few lines, and they are what the page is
+        // for. A version with highlights leads with them instead, and its other changes stay
+        // folded; so do the older versions.
         let expanded = sections
             .first()
-            .filter(|s| {
-                s.highlights.is_empty() && (matches!(mode, Mode::Available(_)) || s.areas.is_some())
-            })
+            .filter(|s| s.highlights.is_empty())
             .map(|_| 0)
             .into_iter()
             .collect();
         let guide = matches!(mode, Mode::Updated { .. }) && super::welcome::offer_once(cx);
-        if let Mode::Available(release) = &mode
-            && lang != "en"
-        {
-            Self::fetch_localized_notes(release.version.clone(), lang, cx);
-        }
         let mut held = crate::redraw::follow(
             crate::redraw::Stores::UPDATE | crate::redraw::Stores::SETTINGS,
             cx,
@@ -292,42 +293,6 @@ impl WhatsNewPage {
     /// The version of `sections` whose highlights are drawn as cards.
     fn cards_of(sections: &[Section]) -> Option<&Section> {
         sections.iter().find(|s| !s.highlights.is_empty())
-    }
-
-    /// The GitHub release body is English only. Fetches the new version's section of the
-    /// changelog in the UI language (what What's new shows after the update) and swaps it in when
-    /// it arrives; on any failure the English notes stay.
-    fn fetch_localized_notes(version: String, lang: &'static str, cx: &mut Context<Self>) {
-        let (tx, rx) = flume::bounded(1);
-        let asked = version.clone();
-        crate::explorer::spawn_thread("update-notes", move || {
-            let _ = tx.send(whats_new::fetch_localized_changelog(lang, &asked));
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(text) = rx.recv_async().await else {
-                return;
-            };
-            let Some(localized) = whats_new::available_in(&version, text.as_deref()) else {
-                return;
-            };
-            let _ = this.update(cx, |page, cx| {
-                if let Some(first) = page.sections.first_mut()
-                    && first.release.version == version
-                {
-                    let cards = if whats_new::highlighted(&localized) {
-                        Cards::Lead
-                    } else {
-                        Cards::No
-                    };
-                    *first = Section::new(localized, first.testing, cards);
-                    if !first.highlights.is_empty() {
-                        page.expanded.remove(&0);
-                    }
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
     }
 
     /// The pictures of `featured`'s highlights that the build has (the last version with
@@ -593,7 +558,7 @@ impl WhatsNewPage {
             .children(
                 self.area_rows(ix, section, &by_area.areas, cx)
                     .into_iter()
-                    .map(|row| row.border_t_1().border_color(theme::line())),
+                    .map(|row| row.border_t_1().border_color(theme::divider())),
             )
             .into_any_element()
     }
@@ -905,7 +870,7 @@ impl WhatsNewPage {
                 .into_iter()
                 .enumerate()
                 .map(|(n, row)| {
-                    row.when(n > 0, |row| row.border_t_1().border_color(theme::line()))
+                    row.when(n > 0, |row| row.border_t_1().border_color(theme::divider()))
                 });
             div()
                 .pt(theme::s_12())
@@ -1025,9 +990,9 @@ fn tag_label(tag: String) -> Div {
 /// The frame around a version, or around the areas of the first one.
 fn frame() -> Div {
     div()
-        .rounded(theme::r_8())
-        .border_1()
-        .border_color(theme::line())
+        .rounded(theme::r_card())
+        .bg(theme::card_raised())
+        .shadow(theme::elev_card())
         .overflow_hidden()
 }
 
@@ -1139,10 +1104,9 @@ fn highlight_view(
         .relative()
         .w_full()
         .flex()
-        .rounded(theme::r_12())
-        .border_1()
-        .border_color(theme::line())
-        .bg(theme::card())
+        .rounded(theme::r_card())
+        .bg(theme::card_raised())
+        .shadow(theme::elev_card())
         .overflow_hidden()
         .children(picture)
         .map(|card| match look {
@@ -1347,11 +1311,6 @@ impl Render for WhatsNewPage {
         .size_full();
         let (title, subtitle) = self.heading();
         let sections = self.sections_shown(cx);
-        let changelog = format!(
-            "{}/blob/main/{}",
-            build_info::SOURCE_URL,
-            whats_new::changelog_file(whats_new::notes_lang())
-        );
         // Tab brings the control it moves to into view in this page's scroll.
         crate::keynav::set_view(Some(self.scroll.clone()));
         div()
@@ -1438,18 +1397,6 @@ impl Render for WhatsNewPage {
                                     .when(matches!(self.mode, Mode::Updated { .. }), |d| {
                                         d.child(t!("whats_new.reopen").into_owned())
                                     })
-                                    .child(
-                                        crate::components::Link::new(
-                                            "whats-new-changelog",
-                                            t!("whats_new.changelog").into_owned(),
-                                        )
-                                        .key_stop()
-                                        .on_click(
-                                            move |_, _, cx| {
-                                                super::update_page::open_url(&changelog, cx);
-                                            },
-                                        ),
-                                    ),
                             )
                             .child(div().flex().child(star_line())),
                     ),

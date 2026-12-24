@@ -1493,7 +1493,9 @@ impl SettingsPanel {
             let note = self.reset_note_line(cx);
             return vec![
                 div()
-                    .pb(theme::s_4())
+                    // Room under the title before the first card: the cards have no border to
+                    // hold themselves apart, so the space does it.
+                    .pb(theme::s_12())
                     .flex()
                     .items_center()
                     .justify_between()

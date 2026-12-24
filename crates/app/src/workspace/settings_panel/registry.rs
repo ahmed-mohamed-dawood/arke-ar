@@ -148,7 +148,6 @@ pub(super) enum GroupId {
     IntegrationNote,
     WindowsShell,
     Programs,
-    AboutHead,
     AboutRows,
     AboutAdvanced,
 }
@@ -161,6 +160,10 @@ pub(super) enum Look {
     /// Its rows as they are, one under the other: one that draws its own boxes (the "Open with"
     /// programs, the shortcuts), a header, a note.
     Bare,
+    /// Its rows as cards of their own ([`rows::card_surface`]), a [`rows::card_gap`] apart under
+    /// its heading: the About page's look, the cards being taken through the app one page at a
+    /// time.
+    Cards,
 }
 
 /// A group: its page, its heading and note (locale keys), and what it needs to be usable.
@@ -194,6 +197,18 @@ impl GroupDef {
             title: None,
             note: None,
             look: Look::Bare,
+            needs: None,
+        }
+    }
+
+    /// A group of cards of their own, under a heading when it has one.
+    const fn cards(id: GroupId, page: PageId, title: Option<&'static str>) -> Self {
+        Self {
+            id,
+            page,
+            title,
+            note: None,
+            look: Look::Cards,
             needs: None,
         }
     }
@@ -327,9 +342,8 @@ pub(super) static GROUPS: &[GroupDef] = &[
         PageId::Integration,
         Some("settings.group_programs"),
     ),
-    GroupDef::bare(GroupId::AboutHead, PageId::About),
-    GroupDef::boxed(GroupId::AboutRows, PageId::About, None),
-    GroupDef::boxed(
+    GroupDef::cards(GroupId::AboutRows, PageId::About, None),
+    GroupDef::cards(
         GroupId::AboutAdvanced,
         PageId::About,
         Some("settings.group_advanced"),
@@ -1495,9 +1509,10 @@ pub(super) static ROWS: &[Row] = &[
         files::external_copy,
     )
     .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
-    // About and updates.
+    // About and updates. The header is the first of the page's cards, so it stands on the page
+    // like the rest of them.
     Row::new(
-        (P::About, G::AboutHead, 10),
+        (P::About, G::AboutRows, 5),
         "about-header",
         "settings.about",
         about::header,
@@ -1637,18 +1652,28 @@ pub(super) fn draw_page(
         if cards.is_empty() {
             continue;
         }
-        let rows: Vec<AnyElement> = cards
-            .into_iter()
-            .map(|parts| div().flex().flex_col().children(parts).into_any_element())
-            .collect();
         let section = match group.look {
-            Look::Boxed => group_with(group.title.map(|k| t!(k)), group.note.map(|k| t!(k)), rows),
-            Look::Bare => div()
-                .flex()
-                .flex_col()
-                .gap(theme::s_8())
-                .children(rows)
-                .into_any_element(),
+            // Each card stands on the page by itself, the rows of one card together.
+            Look::Cards => {
+                let cards: Vec<AnyElement> = cards.into_iter().map(rows::card_surface).collect();
+                rows::group_cards(group.title.map(|k| t!(k)), group.note.map(|k| t!(k)), cards)
+            }
+            Look::Boxed | Look::Bare => {
+                let rows: Vec<AnyElement> = cards
+                    .into_iter()
+                    .map(|parts| div().flex().flex_col().children(parts).into_any_element())
+                    .collect();
+                if group.look == Look::Boxed {
+                    group_with(group.title.map(|k| t!(k)), group.note.map(|k| t!(k)), rows)
+                } else {
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(theme::s_8())
+                        .children(rows)
+                        .into_any_element()
+                }
+            }
         };
         out.push(match group.needs {
             Some(on) => needs(on(p.s), section),

@@ -297,42 +297,7 @@ pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
         }
         Err(err) => return Err(err.into()),
     };
-    Ok(found.map(|release| with_signed_notes(release, repo)))
-}
-
-/// Release asset name of the notes Arke shows about `version` (`cargo xtask publish` signs it).
-fn notes_asset(version: &str) -> String {
-    format!("atheer-{version}-notes.md")
-}
-
-/// `release` with the notes from the signed notes file instead of the release's text, which
-/// nothing vouches for; without a valid signature, no notes (the release page is a click away).
-fn with_signed_notes(mut release: Release, repo: &str) -> Release {
-    let asset = notes_asset(&release.version);
-    let url = format!(
-        "https://github.com/{repo}/releases/download/v{}/{asset}",
-        release.version
-    );
-    release.notes = match signed_text(&url, &asset, &release.version) {
-        Ok(notes) => notes,
-        Err(err) => {
-            log::info!("update notes not shown: {err}");
-            String::new()
-        }
-    };
-    release
-}
-
-/// The text at `url` (release asset `asset` of `version`), once its signature (`<url>.minisig`)
-/// checks out. Blocks on the network: background thread.
-pub(crate) fn signed_text(url: &str, asset: &str, version: &str) -> Result<String, UpdateError> {
-    let text = routed_text(url, &[])?;
-    let signature = signature_at(&format!("{url}.minisig"))?;
-    if let Err(err) = crate::update_sig::verify(text.as_bytes(), &signature, asset, version) {
-        log::warn!("{asset}: {err}");
-        return Err(UpdateError::BadSignature);
-    }
-    Ok(text)
+    Ok(found)
 }
 
 /// GETs `url` (a GitHub address) through the update route (`update_route.rs`), or from GitHub

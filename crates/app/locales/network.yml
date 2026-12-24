@@ -539,7 +539,7 @@ net.proto_smb:
   cs: Sdílená složka
 net.smb_unsupported:
   en: "Atheer can't open SMB shares on this system yet. A share your system has mounted shows up under Network."
-  ar: "لا يستطيع Atheer فتح مشاركات SMB على هذا النظام بعد. المشاركة التي عيّنها نظامك تظهر تحت الشبكة."
+  ar: "لا يستطيع أثير فتح مشاركات SMB على هذا النظام بعد. المشاركة التي عيّنها نظامك تظهر تحت الشبكة."
   zh-TW: "Atheer 目前還不能在這個系統上開啟 SMB 共用。系統已掛載的共用會顯示在「網路」下。"
   zh-CN: "Atheer 目前还不能在此系统上打开 SMB 共享。系统已挂载的共享会显示在“网络”下。"
   de: "Atheer kann auf diesem System noch keine SMB-Freigaben öffnen. Eine vom System eingebundene Freigabe erscheint unter „Netzwerk“."
@@ -1052,7 +1052,7 @@ net.key_changed_title:
   cs: "Upozornění: klíč serveru se změnil"
 net.key_changed_body:
   en: "%{host} no longer has the key Atheer saw before. Someone may be intercepting the connection. Only continue if you know the server was reinstalled or its key replaced."
-  ar: "%{host} لم يعد يحمل المفتاح الذي رآه Atheer سابقًا. قد يكون أحد يعترض الاتصال. تابع فقط إذا كنت تعرف أن الخادم أُعيد تثبيته أو استُبدل مفتاحه."
+  ar: "%{host} لم يعد يحمل المفتاح الذي رآه أثير سابقًا. قد يكون أحد يعترض الاتصال. تابع فقط إذا كنت تعرف أن الخادم أُعيد تثبيته أو استُبدل مفتاحه."
   zh-TW: "%{host} 的金鑰和 Atheer 先前看到的不同，可能有人在攔截連線。只有確定伺服器重灌或換過金鑰時才繼續。"
   zh-CN: "%{host} 的密钥与 Atheer 之前看到的不同，可能有人在拦截连接。只有确定服务器重装或更换过密钥时才继续。"
   de: "%{host} hat nicht mehr den Schlüssel, den Atheer zuvor gesehen hat. Möglicherweise fängt jemand die Verbindung ab. Fahren Sie nur fort, wenn Sie wissen, dass der Server neu installiert oder sein Schlüssel ersetzt wurde."
@@ -1166,7 +1166,7 @@ redirect.title:
   cs: Získat z jiného serveru?
 redirect.body:
   en: "The server sends “%{name}” on to %{host}. Atheer goes there without your user name and password, and won't ask again for this location."
-  ar: "يحوّل الخادم “%{name}” إلى %{host}. يذهب Atheer إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
+  ar: "يحوّل الخادم “%{name}” إلى %{host}. يذهب أثير إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
   zh-TW: "伺服器把「%{name}」轉到 %{host}。前往時不會帶上你的帳號密碼，這個位置之後不會再問。"
   zh-CN: "服务器把「%{name}」转到 %{host}。前往时不会带上你的账号密码，此位置之后不会再问。"
   de: "Der Server leitet „%{name}“ an %{host} weiter. Atheer ruft es dort ohne Ihren Benutzernamen und Ihr Kennwort ab und fragt für diesen Ort nicht erneut."
@@ -1185,7 +1185,7 @@ redirect.body:
   cs: Server přesměrovává „%{name}“ na %{host}. Atheer tam přejde bez vašeho uživatelského jména a hesla a pro toto umístění se již nezeptá.
 redirect.sign_in_body:
   en: "This location sends Atheer on to %{host}. Atheer goes there without your user name and password, and won't ask again for this location."
-  ar: "هذا الموقع يحوّل Atheer إلى %{host}. يذهب Atheer إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
+  ar: "هذا الموقع يحوّل أثير إلى %{host}. يذهب أثير إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
   zh-TW: "這個位置把 Atheer 轉到 %{host}。前往時不會帶上你的帳號密碼，這個位置之後不會再問。"
   zh-CN: "此位置把 Atheer 转到 %{host}。前往时不会带上你的账号密码，此位置之后不会再问。"
   de: "Dieser Ort leitet Atheer an %{host} weiter. Atheer wechselt ohne Ihren Benutzernamen und Ihr Kennwort dorthin und fragt für diesen Ort nicht erneut."

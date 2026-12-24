@@ -156,19 +156,21 @@ impl RenderOnce for Card {
             Some(wrap) => wrap(heading),
             None => heading.into_any_element(),
         });
+        // The card stands on the page by itself: a surface one step above the paper, a large
+        // corner, no border and a shadow you barely see, its rows held apart by a divider rather
+        // than by space (the settings pages' cards are drawn the same way).
         let rows = rows.into_iter().enumerate().map(|(ix, row)| {
             div()
-                .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
+                .when(ix > 0, |d| d.border_t_1().border_color(theme::divider()))
                 .child(row)
         });
         let mut el = div().flex().flex_col().children(heading).child(
             div()
                 .flex()
                 .flex_col()
-                .rounded(theme::r_8())
-                .bg(theme::card())
-                .border_1()
-                .border_color(theme::line())
+                .rounded(theme::r_card())
+                .bg(theme::card_raised())
+                .shadow(theme::elev_card())
                 .overflow_hidden()
                 .children(rows),
         );

@@ -365,7 +365,8 @@ fn card_bg(selected: bool) -> gpui::Rgba {
     if selected {
         theme::list_selection(true)
     } else {
-        theme::card()
+        // Opaque: a card carries a soft shadow, and a shadow shows through a translucent fill.
+        theme::card_raised()
     }
 }
 
@@ -1195,7 +1196,7 @@ impl HomePage {
                 .flex()
                 .items_center()
                 .gap(theme::s_12())
-                .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
+                .when(ix > 0, |d| d.border_t_1().border_color(theme::divider()))
                 .cursor(card_cursor())
                 .when(self.selected_recent.as_ref() == Some(&file.path), |d| {
                     d.bg(theme::selection())
@@ -1307,10 +1308,9 @@ impl HomePage {
         div()
             .flex()
             .flex_col()
-            .rounded(theme::r_8())
-            .bg(theme::card())
-            .border_1()
-            .border_color(theme::line())
+            .rounded(theme::r_card())
+            .bg(theme::card_raised())
+            .shadow(theme::elev_card())
             .overflow_hidden()
             .children(rows)
             .into_any_element()
@@ -1419,10 +1419,9 @@ impl HomePage {
             .items_center()
             .justify_center()
             .gap(theme::s_8())
-            .rounded(theme::r_8())
+            .rounded(theme::r_card())
             .bg(card_bg(selected))
-            .border_1()
-            .border_color(theme::line())
+            .shadow(theme::elev_card())
             .when(!selected, |d| d.hover(|s| s.bg(theme::wash())))
             .child(match self.favorite_images.get(path) {
                 // The folder's own icon from its desktop.ini, in its own colors.
@@ -1607,10 +1606,9 @@ impl HomePage {
             .flex()
             .items_center()
             .gap(theme::s_12())
-            .rounded(theme::r_8())
+            .rounded(theme::r_card())
             .bg(card_bg(selected))
-            .border_1()
-            .border_color(theme::line())
+            .shadow(theme::elev_card())
             .cursor(card_cursor())
             .when(!selected, |d| d.hover(|s| s.bg(theme::wash())))
             .child(visual)

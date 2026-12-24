@@ -2119,7 +2119,7 @@ ops.virtual_failed:
   cs: "Položku „%{name}“ se nepodařilo získat z programu, ze kterého pochází: %{error}"
 ops.crashed:
   en: "Something went wrong inside Atheer; nothing more was done"
-  ar: "حدث خطأ داخل Atheer؛ لم يُفعل المزيد"
+  ar: "حدث خطأ داخل أثير؛ لم يُفعل المزيد"
   zh-TW: "Atheer 內部發生錯誤，已停止這項作業"
   zh-CN: "Atheer 内部出错，已停止此操作"
   de: In Atheer ist etwas schiefgelaufen; es wurde nichts weiter getan
@@ -2329,7 +2329,7 @@ error.open_blocked:
 # A file whose type Windows opens with Atheer itself (#913): opening it would only start Atheer again.
 error.opens_with_arke:
   en: "Windows opens this type of file with Atheer. Choose another app under Open with"
-  ar: "يفتح Windows هذا النوع من الملفات بـAtheer. اختر تطبيقًا آخر من «فتح باستخدام»"
+  ar: "يفتح Windows هذا النوع من الملفات بأثير. اختر تطبيقًا آخر من «فتح باستخدام»"
   zh-TW: "Windows 設定用 Atheer 開啟這類檔案。請在「開啟檔案的方式」選擇其他應用程式"
   zh-CN: "Windows 设置为用 Atheer 打开这类文件。请在“打开方式”中选择其他应用"
   de: "Windows öffnet diesen Dateityp mit Atheer. Wählen Sie unter „Öffnen mit“ eine andere App"
@@ -2672,7 +2672,7 @@ clip.empty:
   cs: Ve schránce nejsou žádné soubory
 clip.remote_too_large:
   en: More than 512 MB can't be downloaded for the clipboard. Drag the items into a folder in Atheer instead
-  ar: "لا يمكن تنزيل أكثر من 512 ميجابايت للحافظة. اسحب العناصر إلى مجلد في Atheer بدلًا من ذلك"
+  ar: "لا يمكن تنزيل أكثر من 512 ميجابايت للحافظة. اسحب العناصر إلى مجلد في أثير بدلًا من ذلك"
   zh-TW: 超過 512 MB 無法下載到剪貼簿，請改成把項目拖曳到 Atheer 裡的資料夾
   zh-CN: 超过 512 MB 无法下载到剪贴板，请改为把项目拖动到 Atheer 中的文件夹
   de: Mehr als 512 MB können nicht für die Zwischenablage heruntergeladen werden. Ziehen Sie die Elemente stattdessen in einen Ordner in Atheer
@@ -4388,7 +4388,7 @@ recycle.confirm_restore_all_other:
   cs: Položky (%{count}) se vrátí na své původní místo.
 title.admin:
   en: "Running as administrator: folders opened by other programs each get their own window. Start Atheer normally to avoid this."
-  ar: "يعمل كمسؤول: المجلدات التي تفتحها البرامج الأخرى تحصل على نافذة خاصة بها. شغّل Atheer بشكل عادي لتجنّب ذلك."
+  ar: "يعمل كمسؤول: المجلدات التي تفتحها البرامج الأخرى تحصل على نافذة خاصة بها. شغّل أثير بشكل عادي لتجنّب ذلك."
   zh-TW: "正以系統管理員身分執行：其他程式打開的資料夾會各開一個視窗。以一般方式啟動 Atheer 就不會這樣。"
   zh-CN: "正以管理员身份运行：其他程序打开的文件夹会各开一个窗口。以普通方式启动 Atheer 就不会这样。"
   de: "Läuft als Administrator: Ordner, die andere Programme öffnen, erhalten je ein eigenes Fenster. Atheer normal starten, um das zu vermeiden."
@@ -6918,7 +6918,7 @@ elevate.not_here:
   cs: "Oprávnění správce sem nesahá: jde o síťové sdílení nebo připojené vzdálené umístění, nebo je takové uvnitř něj připojeno"
 elevate.abandoned:
   en: "The operation running as administrator didn't stop when cancelled; Atheer stopped waiting for it, and it may still finish"
-  ar: "العملية التي تعمل كمسؤول لم تتوقف عند الإلغاء؛ توقف Atheer عن انتظارها، وقد تكتمل"
+  ar: "العملية التي تعمل كمسؤول لم تتوقف عند الإلغاء؛ توقف أثير عن انتظارها، وقد تكتمل"
   zh-TW: "以系統管理員身分執行的作業在取消後沒有停止；Atheer 已不再等待，它仍可能完成"
   zh-CN: "以管理员身份运行的操作在取消后没有停止；Atheer 已不再等待，它仍可能完成"
   de: "Der als Administrator laufende Vorgang hat beim Abbrechen nicht angehalten; Atheer wartet nicht mehr darauf, er kann noch zu Ende laufen"
@@ -6937,7 +6937,7 @@ elevate.abandoned:
   cs: Operace spuštěná jako správce se po zrušení nezastavila; Atheer na ni přestal čekat a ona se ještě může dokončit
 elevate.polkit_description:
   en: "Change files as administrator in Atheer"
-  ar: "تغيير الملفات كمسؤول في Atheer"
+  ar: "تغيير الملفات كمسؤول في أثير"
   zh-TW: "在 Atheer 中以系統管理員身分變更檔案"
   zh-CN: "在 Atheer 中以管理员身份更改文件"
   de: "Dateien in Atheer als Administrator ändern"
@@ -6956,7 +6956,7 @@ elevate.polkit_description:
   cs: Měnit soubory jako správce v Atheer
 elevate.polkit_message:
   en: "Atheer needs administrator permission to change files that only an administrator may change"
-  ar: "يحتاج Atheer إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
+  ar: "يحتاج أثير إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
   zh-TW: "Atheer 需要系統管理員權限，才能變更只有系統管理員可以變更的檔案"
   zh-CN: "Atheer 需要管理员权限，才能更改只有管理员可以更改的文件"
   de: "Atheer braucht Administratorrechte, um Dateien zu ändern, die nur ein Administrator ändern darf"

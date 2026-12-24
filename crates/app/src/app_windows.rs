@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use arke_core::takeover::Target;
 use gpui::{App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions};
+use rust_i18n::t;
 
 use crate::bench::Bench;
 use crate::explorer::Services;
@@ -571,7 +572,7 @@ fn open_workspace_window(
             // The title bar is drawn by us (the frame's top bar); the system keeps only the border
             // and snap layouts.
             titlebar: Some(TitlebarOptions {
-                title: Some("Arke".into()),
+                title: Some(t!("app.name").into_owned().into()),
                 appears_transparent: true,
                 ..Default::default()
             }),

@@ -175,16 +175,36 @@ fn start_menu_programs(appdata: &std::path::Path) -> PathBuf {
         .join("Programs")
 }
 
-/// Path of Arke's shortcut in the Startup folder ("Start when I sign in to Windows").
+/// Path of Atheer's shortcut in the Startup folder ("Start when I sign in to Windows").
 pub(crate) fn autostart_shortcut(appdata: &std::path::Path) -> PathBuf {
     start_menu_programs(appdata)
         .join("Startup")
-        .join("Arke.lnk")
+        .join(SHORTCUT_NAME)
 }
 
-/// Path of Arke's Start menu shortcut.
+/// Path of Atheer's Start menu shortcut.
 pub(crate) fn start_menu_shortcut(appdata: &std::path::Path) -> PathBuf {
-    start_menu_programs(appdata).join("Arke.lnk")
+    start_menu_programs(appdata).join(SHORTCUT_NAME)
+}
+
+/// The shortcut's file name, which is also what the Start menu shows.
+const SHORTCUT_NAME: &str = "Atheer.lnk";
+/// What it was called before the program was called Atheer: a copy updated from then still has
+/// it, and Windows would go on showing the old name beside the new one.
+const OLD_SHORTCUT_NAME: &str = "Arke.lnk";
+
+/// Removes the shortcut under the old name, beside `path`: written over every start while the
+/// setting is on, so the old one goes with the first start of a renamed copy.
+fn remove_old_shortcut(path: &std::path::Path) {
+    let Some(dir) = path.parent() else {
+        return;
+    };
+    let old = dir.join(OLD_SHORTCUT_NAME);
+    if old != path
+        && let Err(err) = remove_shortcut(&old)
+    {
+        log::info!("removing {}: {err}", old.display());
+    }
 }
 
 fn appdata() -> Result<PathBuf, ShellError> {
@@ -217,6 +237,7 @@ fn set_shortcut(path: &std::path::Path, on: bool, args: &str) -> Result<(), Shel
     use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile};
     use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
     use windows::core::Interface;
+    remove_old_shortcut(path);
     if !on {
         return Ok(remove_shortcut(path)?);
     }
@@ -276,6 +297,9 @@ fn update_pinned_shortcuts() -> Result<usize, ShellError> {
     let mut shortcuts = app_id::shortcuts_in(&taskbar, false);
     shortcuts.extend(app_id::shortcuts_in(&implicit, true));
     let start_menu = start_menu_shortcut(&appdata);
+    // A copy updated from before the rename has the old shortcut in the same folder: it goes,
+    // so the Start menu shows one name.
+    remove_old_shortcut(&start_menu);
     if start_menu.is_file() {
         shortcuts.push(start_menu);
     }

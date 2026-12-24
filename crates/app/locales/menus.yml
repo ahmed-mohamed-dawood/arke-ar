@@ -294,7 +294,7 @@ ctx.split_off:
   cs: Zpět na jeden panel
 menu.set_background:
   en: Set as Atheer background
-  ar: "تعيين كخلفية Atheer"
+  ar: "تعيين كخلفية أثير"
   zh-TW: "設為 Atheer 背景"
   zh-CN: 设为 Atheer 背景
   de: Als Atheer-Hintergrund festlegen
@@ -313,7 +313,7 @@ menu.set_background:
   cs: Nastavit jako pozadí Atheer
 menu.import_settings:
   en: Import as Atheer settings
-  ar: "استيراد كإعدادات Atheer"
+  ar: "استيراد كإعدادات أثير"
   zh-TW: 匯入 Atheer 設定
   zh-CN: 导入 Atheer 设置
   de: Als Atheer-Einstellungen importieren
@@ -2502,7 +2502,7 @@ tray.open:
   cs: Nové okno
 tray.takeover:
   en: Open folders in Atheer
-  ar: "فتح المجلدات في Atheer"
+  ar: "فتح المجلدات في أثير"
   zh-TW: 用 Atheer 開啟資料夾
   zh-CN: 用 Atheer 打开文件夹
   de: Ordner in Atheer öffnen
@@ -2521,7 +2521,7 @@ tray.takeover:
   cs: Otevírat složky v Atheer
 tray.quit:
   en: Quit Atheer
-  ar: "إنهاء Atheer"
+  ar: "إنهاء أثير"
   zh-TW: 結束 Atheer
   zh-CN: 退出 Atheer
   de: Atheer beenden
@@ -2540,7 +2540,7 @@ tray.quit:
   cs: Ukončit Atheer
 tray.update:
   en: "Update to Atheer %{version}"
-  ar: "التحديث إلى Atheer %{version}"
+  ar: "التحديث إلى أثير %{version}"
   zh-TW: "更新到 Atheer %{version}"
   zh-CN: "更新到 Atheer %{version}"
   de: Auf Atheer %{version} aktualisieren

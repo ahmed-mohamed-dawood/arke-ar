@@ -7,7 +7,7 @@ _version: 2
 
 start.too_old:
   en: "This version of Windows is too old for Atheer. It needs Windows 10 version 1809, Windows Server 2019 or later."
-  ar: "إصدار Windows هذا قديم جدًا لـAtheer. يحتاج Windows 10 إصدار 1809 أو Windows Server 2019 أو أحدث."
+  ar: "إصدار Windows هذا قديم جدًا لأثير. يحتاج Windows 10 إصدار 1809 أو Windows Server 2019 أو أحدث."
   zh-TW: "這個 Windows 版本太舊，無法執行 Atheer。需要 Windows 10 1809、Windows Server 2019 或更新的版本。"
   zh-CN: "此 Windows 版本太旧，无法运行 Atheer。需要 Windows 10 1809、Windows Server 2019 或更新的版本。"
   de: "Diese Windows-Version ist zu alt für Atheer. Erforderlich ist Windows 10 Version 1809, Windows Server 2019 oder neuer."
@@ -64,7 +64,7 @@ update.desc_short:
   cs: Kanál vydání, automatická kontrola a instalace nových verzí
 update.desc:
   en: "Current version: Atheer %{version}"
-  ar: "الإصدار الحالي: Atheer %{version}"
+  ar: "الإصدار الحالي: أثير %{version}"
   zh-TW: "目前版本：Atheer %{version}"
   zh-CN: "当前版本：Atheer %{version}"
   de: "Aktuelle Version: Atheer %{version}"
@@ -140,7 +140,7 @@ update.auto:
   cs: Aktualizovat automaticky
 update.auto_desc:
   en: "Checks about once an hour and downloads in the background; installs the next time Atheer restarts"
-  ar: "يفحص نحو مرة كل ساعة وينزّل في الخلفية؛ يُثبَّت عند تشغيل Atheer في المرة التالية"
+  ar: "يفحص نحو مرة كل ساعة وينزّل في الخلفية؛ يُثبَّت عند تشغيل أثير في المرة التالية"
   zh-TW: "大約每小時檢查一次並在背景下載，下次 Atheer 重新啟動時安裝"
   zh-CN: "大约每小时检查一次并在后台下载，下次 Atheer 重启时安装"
   de: Sucht etwa einmal pro Stunde und lädt im Hintergrund herunter; installiert beim nächsten Neustart von Atheer
@@ -235,7 +235,7 @@ update.up_to_date:
   cs: Máte nejnovější verzi
 update.available:
   en: "Atheer %{version} is available"
-  ar: "Atheer %{version} متاح"
+  ar: "أثير %{version} متاح"
   zh-TW: 有新版 %{version}
   zh-CN: 有新版本 %{version}
   de: Atheer %{version} ist verfügbar
@@ -330,7 +330,7 @@ update.downloading_short:
   cs: Stahování…
 update.ready:
   en: "%{version} downloaded; restart Atheer to update"
-  ar: "تم تنزيل %{version}؛ أعد تشغيل Atheer للتحديث"
+  ar: "تم تنزيل %{version}؛ أعد تشغيل أثير للتحديث"
   zh-TW: "%{version} 已下載，重新啟動 Atheer 後套用"
   zh-CN: "%{version} 已下载，重启 Atheer 后生效"
   de: "%{version} heruntergeladen; Atheer neu starten, um zu aktualisieren"
@@ -444,7 +444,7 @@ update.now:
   cs: Aktualizovat
 update.admin_auto:
   en: "Downloads by itself, but Atheer is in a folder that needs permission to change, so installing waits for your OK"
-  ar: بينزّل لوحده، بس Atheer في مجلد محتاج صلاحية عشان يتغيّر، فالتثبيت مستني موافقتك
+  ar: بينزّل لوحده، بس أثير في مجلد محتاج صلاحية عشان يتغيّر، فالتثبيت مستني موافقتك
   zh-TW: "會自動下載，但 Atheer 裝在需要權限的資料夾，安裝時要你同意"
   zh-CN: "会自动下载，但 Atheer 装在需要权限的文件夹，安装时要你同意"
   de: "Lädt von selbst herunter; Atheer liegt aber in einem Ordner, der Rechte verlangt, daher wartet die Installation auf Ihre Zustimmung"
@@ -482,7 +482,7 @@ update.admin_how:
   cs: Jak to nastavit zcela automaticky
 update.admin_reinstall:
   en: "To update automatically again, reinstall Atheer in its default folder (%LOCALAPPDATA%\\Programs\\Arke)."
-  ar: عشان يرجع يتحدّث تلقائي، ثبّت Atheer تاني في مجلده الافتراضي (%LOCALAPPDATA%\Programs\Arke).
+  ar: عشان يرجع يتحدّث تلقائي، ثبّت أثير تاني في مجلده الافتراضي (%LOCALAPPDATA%\Programs\Arke).
   zh-TW: "若要恢復自動更新，請把 Atheer 重新安裝到預設資料夾（%LOCALAPPDATA%\\Programs\\Arke）。"
   zh-CN: "若要恢复自动更新，请将 Atheer 重新安装到默认文件夹（%LOCALAPPDATA%\\Programs\\Arke）。"
   de: "Um wieder automatisch zu aktualisieren, installieren Sie Atheer im Standardordner neu (%LOCALAPPDATA%\\Programs\\Arke)."
@@ -558,7 +558,7 @@ update.last_checked:
   cs: "Naposledy zkontrolováno: %{when}"
 update.ahead_of_stable:
   en: "This test version is newer than the stable release; Atheer switches to the stable channel when %{version} is released"
-  ar: "إصدار الاختبار هذا أحدث من الإصدار المستقر؛ يتحوّل Atheer إلى القناة المستقرة عند صدور %{version}"
+  ar: "إصدار الاختبار هذا أحدث من الإصدار المستقر؛ يتحوّل أثير إلى القناة المستقرة عند صدور %{version}"
   zh-TW: 這個測試版比正式版新；%{version} 正式版推出時，Atheer 會自動換到正式版通道
   zh-CN: 此测试版比正式版新；%{version} 正式版发布时，Atheer 会自动切换到正式版通道
   de: "Diese Testversion ist neuer als die stabile Version; Atheer wechselt zum stabilen Kanal, sobald %{version} erscheint"
@@ -596,7 +596,7 @@ update.failed:
   cs: Aktualizace se nezdařila
 update.rolled_back:
   en: "the new version couldn't start (antivirus software may have blocked it), so Atheer stays on this version. Allow atheer.exe in your antivirus and update again. (%{error})"
-  ar: "لم يتمكن الإصدار الجديد من البدء (قد يكون برنامج الحماية منعه)، فيبقى Atheer على هذا الإصدار. اسمح لـatheer.exe في برنامج الحماية وأعد التحديث. (%{error})"
+  ar: "لم يتمكن الإصدار الجديد من البدء (قد يكون برنامج الحماية منعه)، فيبقى أثير على هذا الإصدار. اسمح لـatheer.exe في برنامج الحماية وأعد التحديث. (%{error})"
   zh-TW: 新版本無法啟動（可能被防毒軟體擋下），Atheer 維持在目前版本。請在防毒軟體中允許 atheer.exe 後再更新一次。（%{error}）
   zh-CN: 新版本无法启动（可能被杀毒软件拦截），Atheer 保持在当前版本。请在杀毒软件中允许 atheer.exe 后再更新一次。（%{error}）
   de: Die neue Version konnte nicht gestartet werden (möglicherweise von Antivirensoftware blockiert); Atheer bleibt auf dieser Version. Erlauben Sie atheer.exe in Ihrer Antivirensoftware und aktualisieren Sie erneut. (%{error})
@@ -615,7 +615,7 @@ update.rolled_back:
   cs: nová verze se nemohla spustit (mohl ji zablokovat antivirový program), proto Atheer zůstává u této verze. Povolte atheer.exe v antivirovém programu a aktualizujte znovu. (%{error})
 update.setup_canceled:
   en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so Atheer stays on this version. Update again to retry."
-  ar: "توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows)، فيبقى Atheer على هذا الإصدار. أعد التحديث للمحاولة مرة أخرى."
+  ar: "توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows)، فيبقى أثير على هذا الإصدار. أعد التحديث للمحاولة مرة أخرى."
   zh-TW: 安裝程式在安裝前就結束了（例如在 Windows 的權限確認視窗按了「否」），Atheer 維持在目前版本。再更新一次即可重試。
   zh-CN: 安装程序在安装前就退出了（例如在 Windows 的权限确认窗口点了“否”），Atheer 保持在当前版本。再更新一次即可重试。
   de: Das Installationsprogramm wurde vor der Installation beendet (z. B. weil die Windows-Bestätigung abgelehnt wurde); Atheer bleibt auf dieser Version. Aktualisieren Sie erneut, um es noch einmal zu versuchen.
@@ -653,7 +653,7 @@ update.canceled_short:
   cs: Neaktualizováno
 update.canceled:
   en: "%{version} isn't installed yet"
-  ar: "لم يُثبَّت %{version}: توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows). يبقى Atheer على هذا الإصدار."
+  ar: "لم يُثبَّت %{version}: توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows). يبقى أثير على هذا الإصدار."
   zh-TW: "%{version} 還沒裝好"
   zh-CN: "%{version} 还没装好"
   de: "%{version} ist noch nicht installiert"
@@ -786,7 +786,7 @@ update.managed:
   cs: Aktualizace zajišťuje %{manager}. Aktualizujte příkazem `%{command}`.
 update.repository:
   en: "%{manager} sees new versions of Atheer once Atheer's package repository is added."
-  ar: "سيرى %{manager} إصدارات Atheer الجديدة بمجرد إضافة مستودع حزم Atheer."
+  ar: "سيرى %{manager} إصدارات أثير الجديدة بمجرد إضافة مستودع حزم أثير."
   zh-TW: "加入 Atheer 的套件庫後，%{manager} 才會收到 Atheer 的新版本。"
   zh-CN: "添加 Atheer 的软件源后，%{manager} 才会收到 Atheer 的新版本。"
   de: "%{manager} sieht neue Versionen von Atheer erst, wenn die Paketquelle von Atheer hinzugefügt ist."
@@ -862,7 +862,7 @@ update.bad_hash:
   cs: stažený soubor neodpovídá kontrolnímu součtu
 update.bad_signature:
   en: the download isn't signed by Atheer, so it wasn't installed
-  ar: "التنزيل غير موقّع من Atheer، لذلك لم يُثبَّت"
+  ar: "التنزيل غير موقّع من أثير، لذلك لم يُثبَّت"
   zh-TW: "下載的檔案沒有 Atheer 的簽章，所以沒有安裝"
   zh-CN: 下载的文件没有 Atheer 的签名，所以没有安装
   de: Der Download ist nicht von Atheer signiert und wurde daher nicht installiert
@@ -1071,7 +1071,7 @@ update.badge:
   cs: Aktualizace
 update.notice_body:
   en: "Nothing changes until you choose to update; the new version starts when Atheer restarts"
-  ar: "لا شيء يتغيّر حتى تختار التحديث؛ يبدأ الإصدار الجديد عند إعادة تشغيل Atheer"
+  ar: "لا شيء يتغيّر حتى تختار التحديث؛ يبدأ الإصدار الجديد عند إعادة تشغيل أثير"
   zh-TW: "按下更新之前不會有任何變動；Atheer 重新啟動後才會換成新版本"
   zh-CN: "点击更新之前不会有任何变化；Atheer 重启后才会换成新版本"
   de: Es ändert sich nichts, bis Sie aktualisieren; die neue Version startet beim Neustart von Atheer
@@ -1109,7 +1109,7 @@ whats_new.title:
   cs: Co je nového
 whats_new.in_version:
   en: "What's new in Atheer %{version}"
-  ar: الجديد في Atheer %{version}
+  ar: الجديد في أثير %{version}
   zh-TW: "Atheer %{version} 的新功能"
   zh-CN: "Atheer %{version} 的新功能"
   de: "Neu in Atheer %{version}"
@@ -1242,7 +1242,7 @@ whats_new.auto_desc:
   cs: Po aktualizaci jednou otevře kartu, pokud nová verze obsahuje hlavní novinky; jiné aktualizace zobrazí jen oznámení
 whats_new.updated:
   en: "Atheer is now %{version}"
-  ar: "أصبح Atheer الآن %{version}"
+  ar: "أصبح أثير الآن %{version}"
   zh-TW: "Atheer 已更新到 %{version}"
   zh-CN: "Atheer 已更新到 %{version}"
   de: Atheer ist jetzt %{version}
@@ -1394,7 +1394,7 @@ whats_new.changelog:
   cs: Úplný seznam změn
 whats_new.star:
   en: "If Atheer is useful to you, a ⭐ on GitHub helps other people find it."
-  ar: "إن كان Atheer مفيدًا لك، فنجمة ⭐ على GitHub تساعد الآخرين على إيجاده."
+  ar: "إن كان أثير مفيدًا لك، فنجمة ⭐ على GitHub تساعد الآخرين على إيجاده."
   zh-TW: "覺得 Atheer 好用的話，到 GitHub 點個 ⭐，能讓更多人找到它。"
   zh-CN: "觉得 Atheer 好用的话，到 GitHub 点个 ⭐，能让更多人找到它。"
   de: "Wenn Atheer Ihnen nützlich ist, hilft ein ⭐ auf GitHub anderen, es zu finden."
@@ -1528,7 +1528,7 @@ whats_new.notice_open:
 
 onboarding.welcome:
   en: "Welcome to Atheer"
-  ar: "مرحبًا بك في Atheer"
+  ar: "مرحبًا بك في أثير"
   zh-TW: "歡迎使用 Atheer"
   zh-CN: "欢迎使用 Atheer"
   de: "Willkommen bei Atheer"
@@ -1647,7 +1647,7 @@ onboarding.look_desc:
   cs: "Použije se hned, i na této stránce."
 onboarding.connect_title:
   en: "Open folders in Atheer?"
-  ar: "فتح المجلدات في Atheer؟"
+  ar: "فتح المجلدات في أثير؟"
   zh-TW: "要用 Atheer 開啟資料夾嗎？"
   zh-CN: "要用 Atheer 打开文件夹吗？"
   de: "Ordner in Atheer öffnen?"
@@ -1707,7 +1707,7 @@ onboarding.takeover_off_linux:
   cs: Ponechat stávající správce souborů
 onboarding.takeover_off_desc:
   en: "Atheer opens only when you start it"
-  ar: "يفتح Atheer فقط عند تشغيله"
+  ar: "يفتح أثير فقط عند تشغيله"
   zh-TW: "只有自己啟動時才開 Atheer"
   zh-CN: "只有你自己启动时才打开 Atheer"
   de: "Atheer öffnet sich nur, wenn Sie es starten"
@@ -1726,7 +1726,7 @@ onboarding.takeover_off_desc:
   cs: Atheer se otevře, pouze když ho spustíte
 onboarding.takeover_folders_desc:
   en: "Folders from other apps open in Atheer"
-  ar: "المجلدات من التطبيقات الأخرى تُفتح في Atheer"
+  ar: "المجلدات من التطبيقات الأخرى تُفتح في أثير"
   zh-TW: "其他程式打開的資料夾改由 Atheer 開啟"
   zh-CN: "其他程序打开的文件夹改用 Atheer 打开"
   de: "Ordner aus anderen Apps öffnen sich in Atheer"
@@ -1764,7 +1764,7 @@ onboarding.takeover_all:
   cs: Také Win+E
 onboarding.takeover_all_desc:
   en: "Win+E and the File Explorer icon open Atheer too"
-  ar: "Win+E وأيقونة مستكشف الملفات يفتحان Atheer أيضًا"
+  ar: "Win+E وأيقونة مستكشف الملفات يفتحان أثير أيضًا"
   zh-TW: "Win+E 和工作列的檔案總管也開 Atheer"
   zh-CN: "Win+E 和任务栏的文件资源管理器也打开 Atheer"
   de: "Win+E und das Datei-Explorer-Symbol öffnen ebenfalls Atheer"
@@ -1785,7 +1785,7 @@ onboarding.takeover_all_desc:
 
 onboarding.background_needed:
   en: "Needed to open folders in Atheer"
-  ar: "مطلوب لفتح المجلدات في Atheer"
+  ar: "مطلوب لفتح المجلدات في أثير"
   zh-TW: "用 Atheer 開啟資料夾時需要開著"
   zh-CN: "用 Atheer 打开文件夹时必须开启"
   de: "Nötig, um Ordner in Atheer zu öffnen"
@@ -1832,7 +1832,7 @@ onboarding.whats_new_title:
   cs: "Novinka: uvítací stránka"
 onboarding.whats_new_body:
   en: "Tell Atheer which file manager you used before, pick a look and where the tabs go, and choose whether Atheer opens your folders."
-  ar: "أخبر Atheer بمدير الملفات الذي كنت تستخدمه، واختر مظهرًا ومكان علامات التبويب، وحدّد هل يفتح Atheer مجلداتك."
+  ar: "أخبر أثير بمدير الملفات الذي كنت تستخدمه، واختر مظهرًا ومكان علامات التبويب، وحدّد هل يفتح أثير مجلداتك."
   zh-TW: "告訴 Atheer 你之前用的檔案管理工具、選擇外觀與分頁位置，並決定是否用 Atheer 開啟資料夾。"
   zh-CN: "告诉 Atheer 你之前用的文件管理器、选择外观与标签页位置，并决定是否用 Atheer 打开文件夹。"
   de: "Sagen Sie Atheer, welchen Dateimanager Sie bisher benutzt haben, wählen Sie das Aussehen und die Position der Registerkarten und ob Atheer Ihre Ordner öffnet."
@@ -1889,7 +1889,7 @@ onboarding.settings_title:
   cs: Uvítací stránka
 onboarding.settings_desc:
   en: "Where you're coming from, the look, and how Atheer opens folders"
-  ar: "من أين أتيت، والمظهر، وكيف يفتح Atheer المجلدات"
+  ar: "من أين أتيت، والمظهر، وكيف يفتح أثير المجلدات"
   zh-TW: "之前用的工具、外觀，以及 Atheer 如何開啟資料夾"
   zh-CN: "之前用的工具、外观，以及 Atheer 如何打开文件夹"
   de: "Bisheriger Dateimanager, Aussehen und wie Atheer Ordner öffnet"
@@ -1985,7 +1985,7 @@ welcome.step_habits:
   cs: "Zvyky"
 welcome.step_know:
   en: "Get to know Atheer"
-  ar: اتعرّف على Atheer
+  ar: اتعرّف على أثير
   zh-TW: "認識 Atheer"
   zh-CN: "认识 Atheer"
   de: "Atheer kennenlernen"
@@ -2520,7 +2520,7 @@ welcome.sum_connect:
 
 welcome.source_arke:
   en: "Atheer's own way"
-  ar: "Atheer كما هو"
+  ar: "أثير كما هو"
   zh-TW: "Atheer 原本的樣子"
   zh-CN: "Atheer 原本的样子"
   de: "Wie Atheer von Haus aus ist"
@@ -2539,7 +2539,7 @@ welcome.source_arke:
   cs: "Původní styl Atheer"
 welcome.source_keep:
   en: "Atheer's settings stay as they are."
-  ar: "تبقى إعدادات Atheer كما هي."
+  ar: "تبقى إعدادات أثير كما هي."
   zh-TW: "Atheer 的設定維持不變。"
   zh-CN: "Atheer 的设置保持不变。"
   de: "Die Einstellungen von Atheer bleiben, wie sie sind."
