@@ -459,7 +459,7 @@ impl Sidebar {
             .filter(|cue| cue.live_at(std::time::Instant::now()))
             .map(crate::motion::Cue::serial);
         // A favorite that is the current folder is the selected row, not its twin under This PC.
-        let here = current == Some(path) && (favorite || !self.fav_here.get());
+        let here = current.is_some_and(|c| same_place(c, path)) && (favorite || !self.fav_here.get());
         if here {
             // Where the current folder's row is, for scrolling it into view (#241).
             self.here_row.set(Some(out.len()));
@@ -1065,6 +1065,12 @@ fn parse_tree_key(key: &str) -> Option<(bool, usize, PathBuf)> {
     };
     let (depth, path) = rest.split_once('-')?;
     Some((favorite, depth.parse().ok()?, PathBuf::from(path)))
+}
+
+/// Whether two paths name the same place, as Windows does: the same letters in any case, which a
+/// known folder's path and the folder's own listing can differ in (#2475).
+fn same_place(a: &Path, b: &Path) -> bool {
+    a == b || a.as_os_str().eq_ignore_ascii_case(b.as_os_str())
 }
 
 /// The folder the tree marks while the pane shows `here`: for a place in an archive the one the
