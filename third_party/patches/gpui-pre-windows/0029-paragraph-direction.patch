@@ -1,25 +1,33 @@
-Arke: text is laid out with its first strong character's reading direction, so Hebrew punctuation stays at the reading end and paths stay left to right.
+Arke: text is laid out with its first strong character's reading direction, aligned at the left of its unbounded layout, so Hebrew punctuation stays at the reading end and paths stay left to right.
 
 diff --git a/src/direct_write.rs b/src/direct_write.rs
-index 219876cf1f41ad7e98c890c5eb4e5856f21a0069..3af64ae078bbe3ce744f532d461bef9fdfd23bfa 100644
+index 219876cf1f41ad7e98c890c5eb4e5856f21a0069..67a1f118c08d78922d84f43644923f9919606a36 100644
 --- a/src/direct_write.rs
 +++ b/src/direct_write.rs
-@@ -537,6 +537,14 @@ impl DirectWriteState {
+@@ -537,6 +537,22 @@ impl DirectWriteState {
                  if let Some(ref fallbacks) = font_info.fallbacks {
                      format.SetFontFallback(fallbacks)?;
                  }
 +                // The paragraph runs with its first strong character, so a Hebrew sentence
 +                // keeps its punctuation (… ? !) at its reading end, on the left, and a path or
 +                // a URL stays left to right.
-+                format.SetReadingDirection(if paragraph_direction(text).is_rtl() {
++                let rtl = paragraph_direction(text).is_rtl();
++                format.SetReadingDirection(if rtl {
 +                    DWRITE_READING_DIRECTION_RIGHT_TO_LEFT
 +                } else {
 +                    DWRITE_READING_DIRECTION_LEFT_TO_RIGHT
 +                })?;
++                if rtl {
++                    // The layout is given an unbounded width: leading alignment in a
++                    // right-to-left paragraph would put the line at its right, unbounded edge
++                    // (the run origin came out as infinity). Trailing lines it up at 0, and the
++                    // bidi order still runs the text right to left.
++                    format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING)?;
++                }
  
                  let layout = components.factory.CreateTextLayout(
                      text_wide,
-@@ -2075,7 +2083,8 @@ mod tests {
+@@ -2075,7 +2091,8 @@ mod tests {
          })?;
          let font_size = px(16.0);
          // Each case lists the logical character positions in left-to-right visual
@@ -29,7 +37,7 @@ index 219876cf1f41ad7e98c890c5eb4e5856f21a0069..3af64ae078bbe3ce744f532d461bef9f
          for (text, visual_char_order) in [
              ("abc", vec![0, 1, 2]),
              ("\u{5e9}\u{5dc}\u{5d5}\u{5dd}", vec![3, 2, 1, 0]),
-@@ -2085,10 +2094,12 @@ mod tests {
+@@ -2085,10 +2102,12 @@ mod tests {
              ),
              (
                  "\u{5e9}\u{5dc}\u{5d5}\u{5dd} abc",

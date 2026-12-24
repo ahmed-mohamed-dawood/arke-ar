@@ -224,6 +224,15 @@ Zed's Windows platform crate (Apache-2.0), unchanged except for:
   strings leave `tabs_preserve_native_advances_and_cursor`. Drop this once upstream has it; see
   `LineLayout::split_at` under gpui-pre for the other half, and the wrapped right-to-left text
   there for `wrapped_rtl_names_fill_their_lines_and_end_with_the_ellipsis`. (#277)
+- `src/direct_write.rs` `layout_line_without_separators`: the text format's reading direction is
+  the paragraph's, from gpui-pre's `paragraph_direction` (its first strong character, or the
+  layout's direction when it has none), instead of always left to right. DirectWrite then keeps
+  the punctuation at the end of a Hebrew sentence at the reading end (the ellipsis of "הסר…" on
+  the left) and still lays out a path or a URL left to right. A right-to-left paragraph is also
+  aligned trailing: the layout width is unbounded, so leading alignment would put the line at
+  its unbounded right edge (the run origin came out as infinity, a width of `i32::MAX`). Test:
+  `rtl_runs_are_laid_out_in_visual_order` (its Hebrew-first cases, whose widths are compared
+  with DirectWrite's own).
 - `src/platform.rs` `Platform::drag_threshold`: reports `SM_CXDRAG` and `SM_CYDRAG` (at 96 DPI, so
   logical pixels) for the drag threshold of gpui-pre (see there). Usually 4 px; GPUI's own was 2 px,
   twice as sensitive as File Explorer.
