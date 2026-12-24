@@ -58,6 +58,7 @@ mod reset;
 mod rows;
 mod search;
 mod search_page;
+mod smart_assist;
 mod shortcuts;
 mod sorting;
 mod startup;
