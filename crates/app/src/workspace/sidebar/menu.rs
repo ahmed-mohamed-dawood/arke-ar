@@ -1217,21 +1217,6 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Right (Left right to left): opens the list the highlighted row opens ("Show hidden
-    /// items ›"), if it opens one.
-    fn sidebar_menu_open_list(&mut self, cx: &mut Context<Self>) {
-        let opens = self.menu.as_ref().and_then(|m| {
-            let (_, action) = m.items.get(m.highlighted?)?;
-            match action {
-                SidebarAction::Layout(layout) if layout.opens_list() => Some(layout.clone()),
-                _ => None,
-            }
-        });
-        if let Some(layout) = opens {
-            self.open_menu_level(&layout, cx);
-        }
-    }
-
     /// Enter: runs the highlighted row, as its click does (nothing when it can't run now).
     fn sidebar_menu_confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.drop_stale_menu();
