@@ -30,7 +30,7 @@ use rust_i18n::t;
 use super::Explorer;
 use super::bin_ask;
 use super::ops::{OpFollowUp, PropertiesAsk, TakenName};
-use crate::components::dialog::{DialogNext, DialogPrev};
+use crate::components::dialog::{DialogLeft, DialogNext, DialogPrev, DialogRight};
 use crate::shell::{BinAnswer, BinQuestion, FileOp};
 use crate::theme;
 
@@ -152,6 +152,12 @@ pub(crate) fn confirm_keys<T: 'static>(
             let_space_go(this, keys, cx);
         }))
         .capture_action(cx.listener(move |this, _: &DialogPrev, _, cx| {
+            let_space_go(this, keys, cx);
+        }))
+        .capture_action(cx.listener(move |this, _: &DialogLeft, _, cx| {
+            let_space_go(this, keys, cx);
+        }))
+        .capture_action(cx.listener(move |this, _: &DialogRight, _, cx| {
             let_space_go(this, keys, cx);
         }))
         .capture_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {

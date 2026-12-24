@@ -53,5 +53,7 @@ fn labels(update: Option<&str>) -> super::windows::tray::Labels {
         takeover: t!("tray.takeover").into_owned(),
         quit: t!("tray.quit").into_owned(),
         update: update.map(|version| t!("tray.update", version = version).into_owned()),
+        // The system draws this menu: it is told which way the interface runs.
+        rtl: arke_ui::direction::is_rtl(),
     }
 }

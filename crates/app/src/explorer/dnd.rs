@@ -2162,14 +2162,28 @@ fn edge_step(scroll: &gpui::ScrollHandle, axis: ScrollAxis, at: Point<Pixels>) -
             view.left(),
             view.right(),
         ),
-        ScrollAxis::Horizontal => (
-            view.left(),
-            view.right(),
-            at.x,
-            at.y,
-            view.top(),
-            view.bottom(),
-        ),
+        ScrollAxis::Horizontal => {
+            if arke_ui::direction::is_rtl() {
+                // Right to left the start edge is on the right: mirrored, the same rule holds.
+                (
+                    -view.right(),
+                    -view.left(),
+                    -at.x,
+                    at.y,
+                    view.top(),
+                    view.bottom(),
+                )
+            } else {
+                (
+                    view.left(),
+                    view.right(),
+                    at.x,
+                    at.y,
+                    view.top(),
+                    view.bottom(),
+                )
+            }
+        }
     };
     if across < from || across > to || along < start || along > end {
         return 0.;
