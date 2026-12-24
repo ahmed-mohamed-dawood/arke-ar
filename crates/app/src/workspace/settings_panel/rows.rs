@@ -187,27 +187,12 @@ pub(in crate::workspace) fn group_with(
     note: Option<Cow<'static, str>>,
     rows: Vec<AnyElement>,
 ) -> AnyElement {
-    let rows = rows.into_iter().enumerate().map(|(ix, row)| {
-        div()
-            .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
-            .child(row)
-    });
     let heading = heading(title, note);
     div()
         .flex()
         .flex_col()
         .children(heading)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .rounded(theme::r_8())
-                .bg(theme::card())
-                .border_1()
-                .border_color(theme::line())
-                .overflow_hidden()
-                .children(rows),
-        )
+        .child(card_surface(rows))
         .into_any_element()
 }
 
