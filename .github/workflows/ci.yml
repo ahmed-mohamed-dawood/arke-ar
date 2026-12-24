@@ -160,6 +160,12 @@ jobs:
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: test
         run: cargo nextest run --locked --workspace --profile ci
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nextest-results
+          path: target/nextest/ci/junit.xml
       - name: sccache stats
         if: always()
         run: sccache --show-stats
