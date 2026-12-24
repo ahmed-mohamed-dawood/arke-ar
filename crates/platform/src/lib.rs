@@ -24,6 +24,7 @@ pub mod env_sync;
 pub mod error;
 pub mod hotkey;
 pub mod http;
+pub mod keyboard;
 #[cfg(target_os = "linux")]
 pub mod linux;
 pub mod locale;
