@@ -1,0 +1,466 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! The user's Gemini key, and the only place it exists.
+//!
+//! The spec is exact about this: the key goes into Windows' own encrypted vault — the Credential
+//! Manager, with the blob wrapped in DPAPI — and there is not one byte of it in the program's
+//! folder, in a JSON file, in a log line or in an error message. So the key is a type that cannot
+//! be printed by accident ([`ApiKey`]), a store that is asked for it once per use
+//! ([`KeyStore`]), and nothing else in the crate ever holds it for longer than one request.
+
+use std::fmt;
+
+/// A key the user pasted, trimmed and checked. Its `Debug` and `Display` print dots: a `{:?}` on
+/// a struct that happens to hold one is not a leak.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ApiKey(String);
+
+/// What a pasted string must look like to be a key at all. Not the full alphabet Google uses
+/// forever, but enough to catch a paste of the wrong thing (a URL, a password with a space in it,
+/// half a key).
+const MIN_LEN: usize = 20;
+const MAX_LEN: usize = 200;
+
+impl ApiKey {
+    /// Checks what the user pasted. The message says what is wrong without repeating it.
+    pub fn new(raw: impl AsRef<str>) -> Result<Self, KeyError> {
+        let trimmed = raw.as_ref().trim();
+        if trimmed.is_empty() {
+            return Err(KeyError::Empty);
+        }
+        if !(MIN_LEN..=MAX_LEN).contains(&trimmed.len()) {
+            return Err(KeyError::Length { len: trimmed.len() });
+        }
+        if !trimmed.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+            return Err(KeyError::Characters);
+        }
+        Ok(Self(trimmed.to_owned()))
+    }
+
+    /// The key itself, for the one request that needs it. Named so that every use is visible when
+    /// reading the code.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+
+    /// What the settings page shows in the box: dots, and how long the key is so the user can tell
+    /// two of them apart.
+    pub fn masked(&self) -> String {
+        format!("{} ({})", "•".repeat(12), self.0.len())
+    }
+}
+
+impl fmt::Debug for ApiKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("ApiKey(••••••••)")
+    }
+}
+
+impl fmt::Display for ApiKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("••••••••")
+    }
+}
+
+/// Why a pasted string isn't a key. The variants carry no part of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyError {
+    Empty,
+    Length { len: usize },
+    Characters,
+}
+
+impl fmt::Display for KeyError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            KeyError::Empty => f.write_str("the key box is empty"),
+            KeyError::Length { len } => write!(
+                f,
+                "a Gemini key is {MIN_LEN} to {MAX_LEN} characters; this one is {len}"
+            ),
+            KeyError::Characters => f.write_str(
+                "a Gemini key is letters, digits, - and _ only; something else was pasted",
+            ),
+        }
+    }
+}
+
+impl std::error::Error for KeyError {}
+
+/// What a store can fail with. Never the key, and never the encrypted blob.
+#[derive(Clone, Debug)]
+pub struct StoreError {
+    pub message: String,
+}
+
+impl StoreError {
+    pub fn new(message: impl Into<String>) -> Self {
+        Self { message: message.into() }
+    }
+}
+
+impl fmt::Display for StoreError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for StoreError {}
+
+/// Where the key is kept. One implementation is the Windows vault; the other is for tests and for
+/// a build on a system without DPAPI, which keeps the key for the session and says so.
+pub trait KeyStore: Send + Sync {
+    /// The key, when one was saved. `Ok(None)` is "there is none", not a failure.
+    fn load(&self) -> Result<Option<ApiKey>, StoreError>;
+    fn save(&self, key: &ApiKey) -> Result<(), StoreError>;
+    fn delete(&self) -> Result<(), StoreError>;
+    /// Whether the key survives a restart. The settings page tells the user when it doesn't.
+    fn is_persistent(&self) -> bool;
+}
+
+/// A key kept in memory for the session: tests, and a build with no vault to put it in.
+#[derive(Default)]
+pub struct MemoryStore {
+    key: parking_lot::Mutex<Option<ApiKey>>,
+}
+
+impl MemoryStore {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl KeyStore for MemoryStore {
+    fn load(&self) -> Result<Option<ApiKey>, StoreError> {
+        Ok(self.key.lock().clone())
+    }
+
+    fn save(&self, key: &ApiKey) -> Result<(), StoreError> {
+        *self.key.lock() = Some(key.clone());
+        Ok(())
+    }
+
+    fn delete(&self) -> Result<(), StoreError> {
+        *self.key.lock() = None;
+        Ok(())
+    }
+
+    fn is_persistent(&self) -> bool {
+        false
+    }
+}
+
+/// The store the app starts with.
+pub fn default_store() -> Box<dyn KeyStore> {
+    #[cfg(windows)]
+    {
+        Box::new(WindowsVault::new())
+    }
+    #[cfg(not(windows))]
+    {
+        Box::new(MemoryStore::new())
+    }
+}
+
+#[cfg(windows)]
+mod win {
+    //! The Windows vault, through the API that owns it: the Credential Manager, with the key's
+    //! bytes wrapped in DPAPI first so that the blob is useless to anything but this user on this
+    //! machine.
+    //!
+    //! Declared by hand rather than through the `windows` crate: two functions from advapi32, two
+    //! from crypt32 and one from kernel32 are the whole surface, and hand-written declarations
+    //! keep this crate free of a dependency that would only be compiled on Windows anyway.
+
+    use std::ffi::c_void;
+    use std::ptr;
+
+    pub type Bool = i32;
+    pub type Dword = u32;
+    pub type Lpcwstr = *const u16;
+    pub type Lpwstr = *mut u16;
+
+    pub const CRED_TYPE_GENERIC: Dword = 1;
+    pub const CRED_PERSIST_LOCAL_MACHINE: Dword = 2;
+    pub const CRYPTPROTECT_UI_FORBIDDEN: Dword = 0x1;
+
+    #[repr(C)]
+    pub struct FileTime {
+        pub low: Dword,
+        pub high: Dword,
+    }
+
+    #[repr(C)]
+    pub struct CredentialW {
+        pub flags: Dword,
+        pub kind: Dword,
+        pub target_name: Lpwstr,
+        pub comment: Lpwstr,
+        pub last_written: FileTime,
+        pub blob_size: Dword,
+        pub blob: *mut u8,
+        pub persist: Dword,
+        pub attribute_count: Dword,
+        pub attributes: *mut c_void,
+        pub target_alias: Lpwstr,
+        pub user_name: Lpwstr,
+    }
+
+    #[repr(C)]
+    pub struct DataBlob {
+        pub size: Dword,
+        pub data: *mut u8,
+    }
+
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
+        pub fn CredWriteW(credential: *const CredentialW, flags: Dword) -> Bool;
+        pub fn CredReadW(
+            target: Lpcwstr,
+            kind: Dword,
+            flags: Dword,
+            out: *mut *mut CredentialW,
+        ) -> Bool;
+        pub fn CredDeleteW(target: Lpcwstr, kind: Dword, flags: Dword) -> Bool;
+        pub fn CredFree(buffer: *mut c_void);
+    }
+
+    #[link(name = "crypt32")]
+    unsafe extern "system" {
+        pub fn CryptProtectData(
+            data_in: *const DataBlob,
+            description: Lpcwstr,
+            entropy: *const DataBlob,
+            reserved: *mut c_void,
+            prompt: *mut c_void,
+            flags: Dword,
+            data_out: *mut DataBlob,
+        ) -> Bool;
+        pub fn CryptUnprotectData(
+            data_in: *const DataBlob,
+            description: *mut Lpwstr,
+            entropy: *const DataBlob,
+            reserved: *mut c_void,
+            prompt: *mut c_void,
+            flags: Dword,
+            data_out: *mut DataBlob,
+        ) -> Bool;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        pub fn LocalFree(memory: *mut c_void) -> *mut c_void;
+    }
+
+    /// A Rust string as the wide, NUL-terminated one the API takes.
+    pub fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    /// The bytes a blob holds, copied out, with the API's own allocation freed.
+    pub fn take_blob(blob: &DataBlob) -> Vec<u8> {
+        if blob.data.is_null() || blob.size == 0 {
+            return Vec::new();
+        }
+        // SAFETY: the API filled `data`/`size`; the bytes are ours until `LocalFree`.
+        let bytes = unsafe { std::slice::from_raw_parts(blob.data, blob.size as usize) }.to_vec();
+        unsafe {
+            LocalFree(blob.data as *mut c_void);
+        }
+        bytes
+    }
+
+    /// Wipes a buffer we no longer need, so the plain key isn't left in freed memory longer than
+    /// it must be.
+    pub fn wipe(bytes: &mut [u8]) {
+        for byte in bytes.iter_mut() {
+            // A write the optimiser may not remove.
+            unsafe { ptr::write_volatile(byte, 0) };
+        }
+    }
+}
+
+#[cfg(windows)]
+pub struct WindowsVault {
+    target: Vec<u16>,
+    user: Vec<u16>,
+}
+
+#[cfg(windows)]
+impl WindowsVault {
+    /// The one entry Smart Assist owns. Its name is not a secret.
+    const TARGET: &'static str = "Atheer/SmartAssist/gemini-api-key";
+
+    pub fn new() -> Self {
+        Self { target: win::wide(Self::TARGET), user: win::wide("gemini") }
+    }
+
+    /// DPAPI's turn: what goes into the vault is ciphertext bound to this Windows user.
+    fn seal(plain: &[u8]) -> Result<Vec<u8>, super::StoreError> {
+        let input = win::DataBlob { size: plain.len() as u32, data: plain.as_ptr() as *mut u8 };
+        let mut output = win::DataBlob { size: 0, data: std::ptr::null_mut() };
+        // SAFETY: both blobs point at live memory for the call; the API allocates `output`.
+        let ok = unsafe {
+            win::CryptProtectData(
+                &input,
+                std::ptr::null(),
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                win::CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output,
+            )
+        };
+        if ok == 0 {
+            return Err(super::StoreError::new("Windows could not encrypt the key (DPAPI)"));
+        }
+        Ok(win::take_blob(&output))
+    }
+
+    /// And back: only this Windows user on this machine can turn it into a key again.
+    fn open(sealed: &[u8]) -> Result<Vec<u8>, super::StoreError> {
+        let input = win::DataBlob { size: sealed.len() as u32, data: sealed.as_ptr() as *mut u8 };
+        let mut output = win::DataBlob { size: 0, data: std::ptr::null_mut() };
+        // SAFETY: as `seal`; the description out-parameter is left null on purpose.
+        let ok = unsafe {
+            win::CryptUnprotectData(
+                &input,
+                std::ptr::null_mut(),
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                win::CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output,
+            )
+        };
+        if ok == 0 {
+            return Err(super::StoreError::new(
+                "Windows could not decrypt the saved key; paste it again",
+            ));
+        }
+        Ok(win::take_blob(&output))
+    }
+}
+
+#[cfg(windows)]
+impl super::KeyStore for WindowsVault {
+    fn load(&self) -> Result<Option<super::ApiKey>, super::StoreError> {
+        let mut out: *mut win::CredentialW = std::ptr::null_mut();
+        // SAFETY: the target is a live wide string; `out` is filled by the API and freed below.
+        let ok = unsafe {
+            win::CredReadW(
+                self.target.as_ptr(),
+                win::CRED_TYPE_GENERIC,
+                0,
+                &mut out as *mut *mut win::CredentialW,
+            )
+        };
+        if ok == 0 || out.is_null() {
+            // Not an error: nothing saved yet.
+            return Ok(None);
+        }
+        // SAFETY: the API returned one credential; it stays ours until `CredFree`.
+        let blob = unsafe {
+            let credential = &*out;
+            std::slice::from_raw_parts(credential.blob, credential.blob_size as usize).to_vec()
+        };
+        unsafe { win::CredFree(out as *mut std::ffi::c_void) };
+        let mut plain = WindowsVault::open(&blob)?;
+        let text = String::from_utf8(plain.clone()).ok();
+        win::wipe(&mut plain);
+        match text {
+            Some(text) => super::ApiKey::new(text).map(Some).map_err(|err| {
+                super::StoreError::new(format!("the saved key can't be used: {err}"))
+            }),
+            None => Err(super::StoreError::new("the saved key isn't readable text")),
+        }
+    }
+
+    fn save(&self, key: &super::ApiKey) -> Result<(), super::StoreError> {
+        let mut plain = key.expose().as_bytes().to_vec();
+        let sealed = WindowsVault::seal(&plain);
+        win::wipe(&mut plain);
+        let sealed = sealed?;
+        let mut credential = win::CredentialW {
+            flags: 0,
+            kind: win::CRED_TYPE_GENERIC,
+            target_name: self.target.as_ptr() as *mut u16,
+            comment: std::ptr::null_mut(),
+            last_written: win::FileTime { low: 0, high: 0 },
+            blob_size: sealed.len() as u32,
+            blob: sealed.as_ptr() as *mut u8,
+            persist: win::CRED_PERSIST_LOCAL_MACHINE,
+            attribute_count: 0,
+            attributes: std::ptr::null_mut(),
+            target_alias: std::ptr::null_mut(),
+            user_name: self.user.as_ptr() as *mut u16,
+        };
+        // SAFETY: every pointer in `credential` is live for the call.
+        let ok = unsafe { win::CredWriteW(&mut credential, 0) };
+        if ok == 0 {
+            return Err(super::StoreError::new(
+                "Windows refused to save the key in the Credential Manager",
+            ));
+        }
+        Ok(())
+    }
+
+    fn delete(&self) -> Result<(), super::StoreError> {
+        // SAFETY: the target is a live wide string. A missing entry is not a failure.
+        unsafe {
+            win::CredDeleteW(self.target.as_ptr(), win::CRED_TYPE_GENERIC, 0);
+        }
+        Ok(())
+    }
+
+    fn is_persistent(&self) -> bool {
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn a_key() -> ApiKey {
+        ApiKey::new("AIzaSyD-EXAMPLE-example_example_example").unwrap()
+    }
+
+    #[test]
+    fn a_key_never_prints_itself() {
+        let key = a_key();
+        assert!(!format!("{key:?}").contains("AIza"));
+        assert!(!format!("{key}").contains("AIza"));
+        assert!(!format!("{:?}", Some(key.clone())).contains("AIza"));
+        assert!(key.masked().contains('•'));
+        assert!(!key.masked().contains("AIza"));
+    }
+
+    #[test]
+    fn a_paste_that_is_not_a_key_is_refused_without_repeating_it() {
+        assert_eq!(ApiKey::new("   ").unwrap_err(), KeyError::Empty);
+        assert_eq!(ApiKey::new("short").unwrap_err(), KeyError::Length { len: 5 });
+        let with_space = "AIzaSyD something with spaces in it";
+        let err = ApiKey::new(with_space).unwrap_err();
+        assert_eq!(err, KeyError::Characters);
+        assert!(!err.to_string().contains("AIza"));
+    }
+
+    #[test]
+    fn a_key_comes_back_out_of_the_session_store() {
+        let store = MemoryStore::new();
+        assert!(store.load().unwrap().is_none());
+        store.save(&a_key()).unwrap();
+        assert_eq!(store.load().unwrap(), Some(a_key()));
+        store.delete().unwrap();
+        assert!(store.load().unwrap().is_none());
+    }
+
+    #[test]
+    fn a_store_error_carries_no_key() {
+        let err = StoreError::new("Windows refused to save the key in the Credential Manager");
+        assert!(!err.to_string().contains("AIza"));
+    }
+}

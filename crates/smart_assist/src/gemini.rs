@@ -1,0 +1,287 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! The two calls the crate makes to Google: which models there are, and one turn of a
+//! conversation.
+//!
+//! The key travels in the `x-goog-api-key` header and nowhere else — not in the URL, not in a
+//! body, not in an error. Every failure is classified, because the spec's fallback depends on it:
+//! a 404 means this model is not there for this key, a `429` means the quota is spent, and a 400
+//! that mentions the tools means the model won't take them — all three move to the next model in
+//! the chain instead of bothering the user.
+
+use std::fmt;
+use std::time::Duration;
+
+use serde_json::{Value, json};
+
+use crate::API_ROOT;
+use crate::http::{Transport, TransportError};
+use crate::models::{ModelInfo, parse_models};
+use crate::rate_limit::retry_after;
+use crate::secret::ApiKey;
+use crate::tools::{ToolName, declarations};
+
+/// What the model said in one turn: text, tool calls, or both.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Turn {
+    pub text: String,
+    /// The calls it wants made, in its order.
+    pub calls: Vec<Call>,
+    /// `STOP`, `MAX_TOKENS`, ... as the API names it.
+    pub finish: Option<String>,
+}
+
+/// One function call the model asked for.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Call {
+    pub name: String,
+    pub args: Value,
+}
+
+impl Turn {
+    /// Whether there is anything to show the user.
+    pub fn is_empty(&self) -> bool {
+        self.text.trim().is_empty() && self.calls.is_empty()
+    }
+}
+
+/// What went wrong, in the terms the caller acts on.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ApiError {
+    /// The model isn't there for this key: step down the chain.
+    NotFound,
+    /// The quota is spent: step down, or wait what the server asked for.
+    Quota { wait: Option<Duration> },
+    /// The model refused the tools: step down to one that takes them.
+    ToolsRejected,
+    /// The key is wrong or has no access: nothing to step down to.
+    Auth,
+    /// The network or the transport failed.
+    Transport(String),
+    /// Anything else the API said.
+    Other { status: u16, message: String },
+    /// A reply that isn't shaped like one.
+    Shape(String),
+}
+
+impl ApiError {
+    /// Whether another model in the chain is worth trying.
+    pub fn worth_another_model(&self) -> bool {
+        matches!(self, ApiError::NotFound | ApiError::Quota { .. } | ApiError::ToolsRejected)
+    }
+}
+
+impl fmt::Display for ApiError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ApiError::NotFound => f.write_str("this model isn't available to this key"),
+            ApiError::Quota { wait: Some(wait) } => {
+                write!(f, "the free quota is used up; try again in {}s", wait.as_secs())
+            }
+            ApiError::Quota { wait: None } => f.write_str("the free quota is used up"),
+            ApiError::ToolsRejected => f.write_str("this model won't take the tools"),
+            ApiError::Auth => f.write_str("the key was refused: check it in Settings › Smart Assist"),
+            ApiError::Transport(message) => write!(f, "no answer from Google ({message})"),
+            ApiError::Other { status, message } => write!(f, "Google said {status}: {message}"),
+            ApiError::Shape(message) => write!(f, "the reply wasn't one: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for ApiError {}
+
+/// The header the key travels in.
+fn key_header(key: &ApiKey) -> Vec<(&'static str, &str)> {
+    vec![("x-goog-api-key", key.expose())]
+}
+
+/// `GET /v1beta/models`: what this key can see.
+pub fn list_models(transport: &dyn Transport, key: &ApiKey) -> Result<Vec<ModelInfo>, ApiError> {
+    let url = format!("{API_ROOT}/models?pageSize=1000");
+    let reply = transport
+        .get(&url, &key_header(key))
+        .map_err(|err: TransportError| ApiError::Transport(err.message))?;
+    if !reply.is_success() {
+        return Err(classify(reply.status, &reply.body, reply.retry_after.as_deref()));
+    }
+    parse_models(&reply.body).map_err(|err| ApiError::Shape(err.to_string()))
+}
+
+/// One turn: the contents so far, the system prompt and the mode's tools.
+pub fn generate(
+    transport: &dyn Transport,
+    key: &ApiKey,
+    model: &str,
+    request: &Value,
+) -> Result<Turn, ApiError> {
+    let url = format!("{API_ROOT}/models/{model}:generateContent");
+    let body = request.to_string();
+    let reply = transport
+        .post_json(&url, &key_header(key), &body)
+        .map_err(|err: TransportError| ApiError::Transport(err.message))?;
+    if !reply.is_success() {
+        return Err(classify(reply.status, &reply.body, reply.retry_after.as_deref()));
+    }
+    parse_turn(&reply.body)
+}
+
+/// The body of a turn: system prompt, contents, the mode's tools, and the generation settings
+/// that keep the answer quick (no long thinking, no rambling).
+pub fn build_request(system: &str, tools: &[ToolName], contents: Value) -> Value {
+    let mut request = json!({
+        "systemInstruction": { "parts": [{ "text": system }] },
+        "contents": contents,
+        "generationConfig": {
+            "temperature": 0.2,
+            "candidateCount": 1,
+            // The spec's "turn the over-thinking off": what the panel wants is an answer, not a
+            // minute of reasoning that spends the minute's tokens.
+            "thinkingConfig": { "thinkingBudget": 0 }
+        },
+        "safetySettings": []
+    });
+    // Chat Only sends no `tools` key at all, rather than an empty list.
+    if !tools.is_empty() {
+        request["tools"] = declarations(tools);
+    }
+    request
+}
+
+/// Reads a turn out of a reply body.
+pub fn parse_turn(body: &str) -> Result<Turn, ApiError> {
+    let value: Value =
+        serde_json::from_str(body).map_err(|err| ApiError::Shape(err.to_string()))?;
+    let candidate = value
+        .get("candidates")
+        .and_then(|candidates| candidates.get(0))
+        .ok_or_else(|| ApiError::Shape("no candidate in the reply".to_owned()))?;
+    let mut turn = Turn {
+        finish: candidate
+            .get("finishReason")
+            .and_then(|reason| reason.as_str())
+            .map(str::to_owned),
+        ..Turn::default()
+    };
+    let parts = candidate
+        .get("content")
+        .and_then(|content| content.get("parts"))
+        .and_then(|parts| parts.as_array())
+        .cloned()
+        .unwrap_or_default();
+    for part in parts {
+        if let Some(text) = part.get("text").and_then(|text| text.as_str()) {
+            if !turn.text.is_empty() {
+                turn.text.push('\n');
+            }
+            turn.text.push_str(text);
+        }
+        if let Some(call) = part.get("functionCall") {
+            let name = call
+                .get("name")
+                .and_then(|name| name.as_str())
+                .ok_or_else(|| ApiError::Shape("a call with no name".to_owned()))?;
+            turn.calls.push(Call {
+                name: name.to_owned(),
+                args: call.get("args").cloned().unwrap_or_else(|| json!({})),
+            });
+        }
+    }
+    Ok(turn)
+}
+
+/// Turns a failed reply into the error the caller acts on. Only the API's own message is kept:
+/// nothing from the request goes into it.
+pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
+    let message = serde_json::from_str::<Value>(body)
+        .ok()
+        .and_then(|value| {
+            value
+                .get("error")
+                .and_then(|error| error.get("message"))
+                .and_then(|message| message.as_str())
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| body.chars().take(300).collect());
+    let lower = message.to_lowercase();
+    match status {
+        404 => ApiError::NotFound,
+        429 => ApiError::Quota { wait: retry_after(header, body) },
+        400 | 422 if mentions_tools(&lower) => ApiError::ToolsRejected,
+        401 | 403 => ApiError::Auth,
+        other => ApiError::Other { status: other, message },
+    }
+}
+
+fn mentions_tools(lower: &str) -> bool {
+    lower.contains("function") || lower.contains("tool") || lower.contains("declaration")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_text_reply_is_a_turn_with_text() {
+        let body = r#"{"candidates":[{"content":{"parts":[{"text":"مرحبا"}]},"finishReason":"STOP"}]}"#;
+        let turn = parse_turn(body).expect("a turn");
+        assert_eq!(turn.text, "مرحبا");
+        assert!(turn.calls.is_empty());
+        assert_eq!(turn.finish.as_deref(), Some("STOP"));
+    }
+
+    #[test]
+    fn a_call_reply_is_a_turn_with_the_call() {
+        let body = r#"{"candidates":[{"content":{"parts":[{"functionCall":{"name":"search_files","args":{"ext":"pdf","min_size_mb":200}}}]}}]}"#;
+        let turn = parse_turn(body).expect("a turn");
+        assert_eq!(turn.calls.len(), 1);
+        assert_eq!(turn.calls[0].name, "search_files");
+        assert_eq!(turn.calls[0].args["ext"], "pdf");
+    }
+
+    #[test]
+    fn the_modes_tools_are_what_a_request_carries() {
+        let contents = json!([{ "role": "user", "parts": [{ "text": "hi" }] }]);
+        let none = build_request("s", &[], contents.clone());
+        assert!(none.get("tools").is_none(), "Chat Only must not send a tools key");
+        let some = build_request("s", &[ToolName::SearchFiles], contents);
+        assert_eq!(some["tools"][0]["functionDeclarations"][0]["name"], "search_files");
+        assert_eq!(some["generationConfig"]["thinkingConfig"]["thinkingBudget"], 0);
+    }
+
+    #[test]
+    fn a_429_is_a_quota_with_the_servers_wait() {
+        let body = r#"{"error":{"code":429,"message":"Quota exceeded","details":[
+            {"retryDelay":"9s"}]}}"#;
+        assert_eq!(
+            classify(429, body, None),
+            ApiError::Quota { wait: Some(Duration::from_secs(9)) }
+        );
+        assert_eq!(classify(429, r#"{"error":{"message":"limit: 0"}}"#, None), ApiError::Quota { wait: None });
+    }
+
+    #[test]
+    fn a_404_and_a_refused_tool_both_move_to_the_next_model() {
+        assert!(classify(404, "{}", None).worth_another_model());
+        let refused = r#"{"error":{"message":"Function calling is not supported for this model"}}"#;
+        assert_eq!(classify(400, refused, None), ApiError::ToolsRejected);
+        assert!(!classify(403, r#"{"error":{"message":"API key not valid"}}"#, None).worth_another_model());
+    }
+
+    #[test]
+    fn an_error_never_carries_the_key() {
+        let key = ApiKey::new("AIzaSyD-EXAMPLE-example_example_example").unwrap();
+        let body = r#"{"error":{"code":400,"message":"API key not valid. Please pass a valid API key."}}"#;
+        let error = classify(400, body, None);
+        let shown = format!("{error}");
+        assert!(!shown.contains(key.expose()));
+        assert!(!format!("{error:?}").contains(key.expose()));
+    }
+
+    #[test]
+    fn a_reply_that_is_not_a_reply_is_a_shape_error() {
+        assert!(matches!(parse_turn("{}"), Err(ApiError::Shape(_))));
+        assert!(matches!(parse_turn("nonsense"), Err(ApiError::Shape(_))));
+    }
+}

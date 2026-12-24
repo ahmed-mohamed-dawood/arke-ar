@@ -1,0 +1,26 @@
+[package]
+name = "arke-smart-assist"
+description = "Smart Assist for Atheer: the user's own Gemini key, the local safety gate and the function-calling loop, with no GPUI in sight"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Kept out of the UI crates on purpose: nothing here draws, and nothing here knows what a window
+# is. `arke-app` binds it (`src/smart_assist/`), supplies the HTTPS transport and the local work
+# (the index, the shelf, the operations queue), and owns the screens.
+[lib]
+name = "arke_smart_assist"
+path = "src/lib.rs"
+doctest = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# The samples a Batch Rename pattern is checked against before the user sees it
+regex.workspace = true
+parking_lot.workspace = true
+
+[lints]
+workspace = true
