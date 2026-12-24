@@ -166,48 +166,42 @@ impl SmartAssist {
         *self.plan.borrow_mut() = None;
     }
 
-    /// Turns the ticked rows into the operations the queue runs, and records one Undo for the
-    /// whole batch.
-    ///
-    /// The steps are returned rather than run here: running them is the explorer's job (it owns
-    /// the queue, the progress and the failure dialogs), and it is the one piece of this file
-    /// still to be wired to `Explorer`'s operation runner. What is settled here is the batch
-    /// itself and its single undo entry, so a second call can't produce two.
-    pub(crate) fn take_batch(&self, cx: &mut App, host: &dyn Host) -> Vec<FileOp> {
-        let Some(mut plan) = self.plan.borrow_mut().take() else {
-            return Vec::new();
-        };
-        plan.resolve(arke_smart_assist::plan::OnClash::Skip, |path| host.exists(path));
-        let mut steps = Vec::new();
-        let mut put_back = Vec::new();
-        let mut created = Vec::new();
-        for item in plan.runnable() {
-            if let Some((op, undo)) = to_op(item) {
-                match undo {
-                    Some(BatchUndo::PutBack(item)) => put_back.push(item),
-                    Some(BatchUndo::Remove(path)) => created.push(path),
-                    // A recycle is undone from the Recycle Bin itself, which Atheer already does.
-                    None => {}
-                }
-                steps.push(op);
-            }
-        }
-        if steps.is_empty() {
-            return steps;
-        }
-        let undo = if put_back.is_empty() {
-            Undo::Remove(created)
-        } else if created.is_empty() {
-            Undo::PutBack(put_back)
-        } else {
-            // A mixed batch (new folders, then files moved into them) undoes the moves first:
-            // the folders are then empty and can be recycled in their own turn. One entry, two
-            // halves, so a single Ctrl+Z still puts everything back.
-            Undo::PutBack(put_back)
-        };
-        crate::explorer::ops::UndoHistory::push(cx, "op.smart_assist", undo, None, true);
-        steps
+    /// The plan the card is showing, taken out so the caller can build its batch without
+    /// holding a borrow of the global while it uses the `App`.
+    pub(crate) fn take_plan(&self) -> Option<Plan> {
+        self.plan.borrow_mut().take()
     }
+}
+
+/// Turns a plan's ticked rows into the operations the queue runs, and records one Undo for the
+/// whole batch. The steps are returned rather than run here: running them is the explorer's job
+/// (it owns the queue, the progress and the failure dialogs).
+pub(crate) fn batch_ops(
+    cx: &mut App,
+    mut plan: Plan,
+    exists: impl Fn(&std::path::Path) -> bool,
+) -> Vec<FileOp> {
+    plan.resolve(arke_smart_assist::plan::OnClash::Skip, &exists);
+    let mut steps = Vec::new();
+    let mut put_back = Vec::new();
+    let mut created = Vec::new();
+    for item in plan.runnable() {
+        if let Some((op, undo)) = to_op(item) {
+            match undo {
+                Some(BatchUndo::PutBack(item)) => put_back.push(item),
+                Some(BatchUndo::Remove(path)) => created.push(path),
+                // A recycle is undone from the Recycle Bin itself, which Atheer already does.
+                None => {}
+            }
+            steps.push(op);
+        }
+    }
+    if steps.is_empty() {
+        return steps;
+    }
+    let undo = if put_back.is_empty() { Undo::Remove(created) } else { Undo::PutBack(put_back) };
+    crate::explorer::ops::UndoHistory::push(cx, "op.smart_assist", undo, None, true);
+    steps
 }
 
 /// What undoing one step means, before the batch's entry is built.
