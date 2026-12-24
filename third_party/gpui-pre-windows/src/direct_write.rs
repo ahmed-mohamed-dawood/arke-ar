@@ -628,11 +628,19 @@ impl DirectWriteState {
                 // The paragraph runs with its first strong character, so a Hebrew sentence
                 // keeps its punctuation (… ? !) at its reading end, on the left, and a path or
                 // a URL stays left to right.
-                format.SetReadingDirection(if paragraph_direction(text).is_rtl() {
+                let rtl = paragraph_direction(text).is_rtl();
+                format.SetReadingDirection(if rtl {
                     DWRITE_READING_DIRECTION_RIGHT_TO_LEFT
                 } else {
                     DWRITE_READING_DIRECTION_LEFT_TO_RIGHT
                 })?;
+                if rtl {
+                    // The layout is given an unbounded width: leading alignment in a
+                    // right-to-left paragraph would put the line at its right, unbounded edge
+                    // (the run origin came out as infinity). Trailing lines it up at 0, and the
+                    // bidi order still runs the text right to left.
+                    format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING)?;
+                }
 
                 let layout = components.factory.CreateTextLayout(
                     text_wide,
