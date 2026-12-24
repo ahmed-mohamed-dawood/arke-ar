@@ -25,6 +25,7 @@
     )
 )]
 pub mod disc;
+pub mod drive_health;
 pub mod drive_look;
 pub mod env_sync;
 pub mod error;
