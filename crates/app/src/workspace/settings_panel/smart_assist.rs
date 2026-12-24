@@ -15,6 +15,7 @@ use gpui::{AnyElement, Context};
 use rust_i18n::t;
 
 use super::rows::{self, readable};
+use crate::theme;
 use super::{Page, SettingsPanel};
 use crate::assets::Icon;
 use crate::smart_assist::SmartAssist;
@@ -54,7 +55,7 @@ fn change(cx: &mut gpui::App, f: impl FnOnce(&mut arke_smart_assist::Settings)) 
 }
 
 /// The key: delete it, and the switch that says whether the user has one at all.
-pub(super) fn key_row(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let ready = SmartAssist::global(cx).has_key();
     rows::row(
         Icon::Key,
@@ -62,11 +63,15 @@ pub(super) fn key_row(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
         Some(readable(
             if ready { t!("smart.key_saved") } else { t!("smart.key_missing") }.into_owned(),
         )),
-        rows::text_button("smart-forget", t!("smart.delete_key"), |_, _, cx| {
-            if let Err(err) = SmartAssist::global(cx).delete_key() {
-                log::warn!("smart assist: {err}");
-            }
-        }),
+        rows::two_controls(
+            rows::command_field((&p.panel.assist_key, false)),
+            theme::s_8(),
+            rows::text_button("smart-forget", t!("smart.delete_key"), |_, _, cx| {
+                if let Err(err) = SmartAssist::global(cx).delete_key() {
+                    log::warn!("smart assist: {err}");
+                }
+            }),
+        ),
     )
 }
 

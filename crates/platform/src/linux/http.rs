@@ -401,6 +401,37 @@ pub fn get_resumed_via(
     )
 }
 
+/// POSTs `body` to `url` and returns the status and the reply as text; `agent` is the
+/// User-Agent. `headers` are name/value pairs.
+///
+/// # Errors
+///
+/// The request failed, or the reply isn't text. A status other than 200 is returned, not raised:
+/// the caller (Smart Assist) reads 404 and 429 to pick the next model.
+pub fn post_json(
+    agent: &str,
+    url: &str,
+    headers: &[&str],
+    body: &str,
+) -> Result<(u16, String), HttpError> {
+    let client = self::agent(
+        agent,
+        None,
+        Options { https_only: true, follow_redirects: false, connect: Duration::from_secs(10) },
+    )
+    .map_err(|err| HttpError::System(error_text(&err)))?;
+    let mut request = client.post(url);
+    for pair in headers.chunks(2) {
+        if let [name, value] = pair {
+            request = request.header(*name, *value);
+        }
+    }
+    let mut reply = request.send(body).map_err(|err| HttpError::System(error_text(&err)))?;
+    let status = reply.status().as_u16();
+    let text = reply.body_mut().read_to_string().map_err(|err| HttpError::System(error_text(&err)))?;
+    Ok((status, text))
+}
+
 /// GETs `url` and returns the body as text; `agent` is the User-Agent.
 ///
 /// # Errors

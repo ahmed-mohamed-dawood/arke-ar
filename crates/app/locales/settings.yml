@@ -1690,3 +1690,6 @@ smart.rpm:
 smart.rpm_note:
   en: Function-calling rounds count too. The key's own quota is Google's to set.
   ar: "جولات استدعاء الأدوات بتتحسب كمان. حصة المفتاح بتحددها جوجل."
+smart.key_placeholder:
+  en: Paste the Gemini API key and press Enter
+  ar: "الزق مفتاح Gemini API واضغط Enter"
