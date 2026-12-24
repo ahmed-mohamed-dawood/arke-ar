@@ -15,12 +15,27 @@ pub(super) fn user_agent() -> String {
 
 // Where Arke isn't ported: every request fails.
 #[cfg(not(windows))]
-pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via};
+pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via, post_json};
 
 /// GETs `url` and returns the body as text.
 #[cfg(windows)]
 pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError> {
     super::windows::http::get_text(&user_agent(), url, headers)
+}
+
+/// POSTs a JSON body and returns the status and the reply as text: Smart Assist's calls, whose
+/// 404 and 429 the caller reads to pick the next model.
+///
+/// Windows' WinHTTP path has no POST yet, so it says so instead of failing like a network error.
+#[cfg(windows)]
+pub(crate) fn post_json(
+    _url: &str,
+    _headers: &[&str],
+    _body: &str,
+) -> Result<(u16, String), HttpError> {
+    Err(HttpError::System(
+        "Smart Assist needs an HTTPS POST, which the Windows HTTP path doesn't have yet".to_owned(),
+    ))
 }
 
 /// [`get_text`] through the HTTP proxy `proxy` (`host:port`) when given.

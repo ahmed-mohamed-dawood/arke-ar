@@ -275,13 +275,14 @@ impl Transport for AppTransport {
 
     fn post_json(
         &self,
-        _url: &str,
-        _headers: &[(&str, &str)],
-        _body: &str,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: &str,
     ) -> Result<Reply, TransportError> {
-        Err(TransportError::new(
-            "Smart Assist needs an HTTPS POST, which this build's HTTP facade doesn't have yet",
-        ))
+        let flat: Vec<&str> = headers.iter().flat_map(|(name, value)| [*name, *value]).collect();
+        let (status, text) = crate::platform::http::post_json(url, &flat, body)
+            .map_err(|err| TransportError::new(err.to_string()))?;
+        Ok(Reply::new(status, text))
     }
 }
 
