@@ -262,10 +262,11 @@ impl Pattern {
     }
 }
 
-/// Whether an exe is Arke by its file name: `atheer.exe`, or a release download as it comes
-/// (`arke-0.1.1.exe`, `arke-0.1.1-arm64.exe`, which is also what winget installs). Only matching
-/// `atheer.exe` made turning the setting off leave a release exe's values behind as "another
-/// program's", and made each update save the previous Arke's command as the value to put back.
+/// Whether an exe is this program by its file name: `atheer.exe`, or a release download as it
+/// comes (`atheer-0.1.1.exe`, `atheer-0.1.1-arm64.exe`). The names earlier builds wrote count too
+/// (`arke.exe` and its release names): a value one of them registered is this program's, and
+/// leaving it behind as "another program's" is what turning a setting off must not do, nor may an
+/// update save it as the value to put back.
 #[must_use]
 pub fn is_arke_exe(name: &str) -> bool {
     let path = Path::new(name);
