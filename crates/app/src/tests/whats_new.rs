@@ -977,56 +977,30 @@ fn first_notes(cx: &mut VisualTestContext) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The notes the page shows first for an update to 0.4.0 in a Traditional Chinese UI, when the
-/// changelog fetch gives `fetched`, as [`first_notes`] reads them.
-fn update_notes_with(cx: &mut TestAppContext, fetched: Option<&str>) -> Vec<(String, String)> {
+/// An update that isn't installed yet shows our own notes, in the UI language, and nothing of the
+/// release body GitHub hands out: an Arabic UI reads the Arabic lines.
+#[gpui::test]
+fn an_update_shows_our_notes_in_the_ui_language(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
-    cx.update(|_, cx| Workspace::pretend_build_for_test("0.3.0", Some(Channel::Stable), cx));
-    rust_i18n::set_locale("zh-TW");
-    crate::whats_new::set_localized_changelog_for_test(fetched);
-    cx.update(|_, cx| UpdateState::set_for_test(cx, UpdateState::Available(release("0.4.0"))));
+    cx.update(|_, cx| Workspace::pretend_build_for_test("0.16.0", Some(Channel::Stable), cx));
+    rust_i18n::set_locale("ar");
+    cx.update(|_, cx| UpdateState::set_for_test(cx, UpdateState::Available(release("0.17.0"))));
     cx.run_until_parked();
     screen::connect(cx);
     click(cx, "update-notice-notes");
-    // The fetch runs on its own thread: give it time to answer. Without a translation nothing
-    // changes, so that case just waits the same while.
-    let english = first_notes(cx);
-    assert!(!english.is_empty(), "the page shows the notes");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(500);
-    let mut notes = english.clone();
-    while std::time::Instant::now() < deadline && (fetched.is_none() || notes == english) {
-        notes = first_notes(cx);
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
+    let arabic = first_notes(cx);
     rust_i18n::set_locale("en");
-    notes
-}
-
-fn line(role: &str, text: &str) -> (String, String) {
-    (role.to_owned(), text.to_owned())
-}
-
-/// The GitHub release body is English; with a translated UI the page swaps in that language's
-/// changelog section once it is fetched.
-#[gpui::test]
-fn an_update_shows_its_notes_in_the_ui_language(cx: &mut TestAppContext) {
-    let zh = "# 變更記錄
-
-## 0.4.0 (2026-11-20)\n\n### 修正\n\n- 修好圖示\n";
-    assert_eq!(
-        update_notes_with(cx, Some(zh)),
-        [line("Heading", "修正"), line("Label", "修好圖示")]
+    assert!(
+        arabic
+            .iter()
+            .any(|(role, text)| role == "Heading" && text == "جديد"),
+        "the Arabic notes: {arabic:?}"
     );
-}
-
-/// A failed fetch (or a changelog without the version) leaves the English release notes.
-#[gpui::test]
-fn the_english_notes_stay_when_the_translation_cant_be_fetched(cx: &mut TestAppContext) {
-    assert_eq!(
-        update_notes_with(cx, None),
-        [line("Heading", "Features"), line("Label", "Something new")]
+    assert!(
+        !arabic.iter().any(|(_, text)| text == "Features"),
+        "nothing of the English release body: {arabic:?}"
     );
 }
 
