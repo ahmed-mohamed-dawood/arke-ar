@@ -25,17 +25,13 @@ pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError>
 
 /// POSTs a JSON body and returns the status and the reply as text: Smart Assist's calls, whose
 /// 404 and 429 the caller reads to pick the next model.
-///
-/// Windows' WinHTTP path has no POST yet, so it says so instead of failing like a network error.
 #[cfg(windows)]
 pub(crate) fn post_json(
-    _url: &str,
-    _headers: &[&str],
-    _body: &str,
+    url: &str,
+    headers: &[&str],
+    body: &str,
 ) -> Result<(u16, String), HttpError> {
-    Err(HttpError::System(
-        "Smart Assist needs an HTTPS POST, which the Windows HTTP path doesn't have yet".to_owned(),
-    ))
+    super::windows::http::post_json(&user_agent(), url, headers, body)
 }
 
 /// [`get_text`] through the HTTP proxy `proxy` (`host:port`) when given.

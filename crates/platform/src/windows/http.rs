@@ -198,6 +198,45 @@ fn fetch(
     Ok(())
 }
 
+/// POSTs `body` to `url` and returns the status and the reply as text: Smart Assist's calls,
+/// whose 404 and 429 the caller reads to pick the next model. `agent` is the User-Agent;
+/// `headers` are `Name: value` lines, the caller's own (the key travels in one of them).
+pub fn post_json(
+    agent: &str,
+    url: &str,
+    headers: &[&str],
+    body: &str,
+) -> Result<(u16, String), HttpError> {
+    let parts = https_url(url)?;
+    if !crate::windows::dll::system_dll("winhttp.dll") {
+        return Err(windows::core::Error::from(
+            windows::Win32::Foundation::ERROR_MOD_NOT_FOUND.to_hresult(),
+        )
+        .into());
+    }
+    // Resolve 10 s, connect 15 s, send and receive 30 s each: the same session as a GET.
+    let session = Session::open(agent, None, 15_000)?;
+    let exchange = session.exchange(&parts, "POST")?;
+    exchange.add_header("Content-Type: application/json")?;
+    for header in headers {
+        exchange.add_header(header)?;
+    }
+    exchange.send_bytes(body.as_bytes())?;
+    exchange.receive()?;
+    let status = exchange.status()?;
+    let mut out = Vec::new();
+    let mut buf = vec![0u8; 64 * 1024];
+    loop {
+        let read = exchange.read(&mut buf)?;
+        if read == 0 {
+            break;
+        }
+        out.extend_from_slice(&buf[..read]);
+    }
+    let status = u16::try_from(status).unwrap_or(500);
+    Ok((status, String::from_utf8_lossy(&out).into_owned()))
+}
+
 /// GETs `url` and returns the body as text; `agent` is the User-Agent.
 pub fn get_text(agent: &str, url: &str, headers: &[&str]) -> Result<String, HttpError> {
     get_text_via(agent, url, headers, None)
