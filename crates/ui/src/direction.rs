@@ -47,6 +47,16 @@ pub fn rotation(radians: f32) -> f32 {
     if is_rtl() { -radians } else { radians }
 }
 
+/// Puts `d`'s edge `inset` from the layout's end: from the right left to right, from the left
+/// right to left.
+pub fn inset_end<E: gpui::Styled>(d: E, inset: Pixels) -> E {
+    if is_rtl() {
+        d.left(inset)
+    } else {
+        d.right(inset)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,6 +81,28 @@ mod tests {
         follow_locale("en");
         assert!(!is_rtl());
         assert_eq!(along_x(gpui::px(8.)), gpui::px(8.));
+    }
+
+    /// A paragraph runs where its first strong character does, and with the interface when it
+    /// has none.
+    #[test]
+    fn a_paragraph_follows_its_first_strong_character() {
+        use gpui::{LayoutDirection, paragraph_direction};
+        set_layout_direction(LayoutDirection::Ltr);
+        assert_eq!(paragraph_direction("הסר…"), LayoutDirection::Rtl);
+        assert_eq!(paragraph_direction("שלום abc"), LayoutDirection::Rtl);
+        assert_eq!(
+            paragraph_direction("C:\\Windows\\System32"),
+            LayoutDirection::Ltr
+        );
+        assert_eq!(
+            paragraph_direction("https://example.com/א"),
+            LayoutDirection::Ltr
+        );
+        assert_eq!(paragraph_direction("123 ..."), LayoutDirection::Ltr);
+        set_layout_direction(LayoutDirection::Rtl);
+        assert_eq!(paragraph_direction("123 ..."), LayoutDirection::Rtl);
+        set_layout_direction(LayoutDirection::Ltr);
     }
 
     /// A row is laid out from the left, then from the right, padding and all.
