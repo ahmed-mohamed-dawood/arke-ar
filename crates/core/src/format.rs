@@ -259,6 +259,17 @@ fn system_type_name(ext: &str) -> Option<Arc<str>> {
     None
 }
 
+/// Forgets every name learned so far, and every extension asked for: for tests, since the table is
+/// the whole process's and one test's answers would decide another's.
+#[cfg(test)]
+pub(crate) fn forget_type_names() {
+    let mut state = SYSTEM_NAMES.lock();
+    state.names.clear();
+    state.asked.clear();
+    drop(state);
+    NAMES_VERSION.fetch_add(1, Ordering::Relaxed);
+}
+
 /// Records what Windows said the type name of `ext` is (`raw`, `None`: nothing). Names that are
 /// not friendly (see [`friendly_type_name`]) count as none. Public for the tests of other crates.
 pub fn set_type_name(ext: &str, raw: Option<&str>) {
@@ -411,6 +422,7 @@ mod tests {
     #[test]
     fn type_label_decides_between_table_windows_and_fallback() {
         let _locale = crate::locale_guard::set("en");
+        forget_type_names();
         assert_eq!(type_label(&file("a.dwg")), "DWG File");
         set_type_name("dwg", Some("AutoCAD Drawing"));
         set_type_name("txt", Some("Something Else"));
@@ -434,6 +446,7 @@ mod tests {
     #[test]
     fn windows_names_replace_built_in_ones_only_in_its_language() {
         let _locale = crate::locale_guard::set("en");
+        forget_type_names();
         language_changed();
         set_type_name("iso", Some("Disc Image File"));
         set_windows_language(Some("en"));
@@ -487,6 +500,7 @@ mod tests {
     #[test]
     fn names_are_looked_up_off_the_calling_thread() {
         let _locale = crate::locale_guard::set("en");
+        forget_type_names();
         let caller = std::thread::current().id();
         let (asked_tx, asked_rx) = flume::unbounded::<(String, bool)>();
         let (changed_tx, changed_rx) = flume::unbounded::<()>();

@@ -2042,6 +2042,7 @@ mod tests {
     #[test]
     fn type_sorts_by_the_shown_type_text() {
         rust_i18n::set_locale("en");
+        crate::format::forget_type_names();
         let f = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
         let mut v = vec![
             f("z.log"),
@@ -2075,6 +2076,7 @@ mod tests {
     #[test]
     fn type_texts_are_frozen_per_sort() {
         rust_i18n::set_locale("en");
+        crate::format::forget_type_names();
         let f = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
         let v = vec![f("b.bak"), f("a.dwg")];
         let spec = SortSpec::by(SortColumn::Type, true, false);
@@ -2090,6 +2092,7 @@ mod tests {
     #[test]
     fn sorting_while_type_names_arrive_is_a_total_order() {
         rust_i18n::set_locale("en");
+        crate::format::forget_type_names();
         crate::format::start_type_names(|ext| Some(format!("Kind {ext}")), || {});
         let mut seed: u64 = 0x2545_F491_4F6C_DD1D;
         let mut next = || {
@@ -2136,6 +2139,7 @@ mod tests {
     #[test]
     fn type_sort_follows_system_type_names() {
         rust_i18n::set_locale("en");
+        crate::format::forget_type_names();
         let f = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
         let mut v = vec![f("b.bak"), f("a.dwg")];
         let spec = SortSpec::by(SortColumn::Type, true, false);
@@ -2340,6 +2344,7 @@ mod tests {
     /// last part is still shown elsewhere (shared) or not; the room asked for is there.
     #[test]
     fn merging_new_entries_gives_the_order_of_a_whole_sort() {
+        crate::format::forget_type_names();
         let exts = ["txt", "JPG", "rs", "", "tar.gz"];
         let all: Vec<Entry> = (0..400u64)
             .map(|i| {
