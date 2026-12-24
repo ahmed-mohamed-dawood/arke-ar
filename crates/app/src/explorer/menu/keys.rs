@@ -180,7 +180,12 @@ impl Explorer {
 
     /// Right: opens the highlighted submenu and selects its first item; on the icon row, the
     /// next button. Right to left, it closes the submenu instead, as Left does.
-    pub(super) fn menu_right(&mut self, _: &MenuRight, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn menu_right(
+        &mut self,
+        _: &MenuRight,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if arke_ui::direction::is_rtl() {
             self.menu_step_out(window, cx);
         } else {
