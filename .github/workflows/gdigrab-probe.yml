@@ -102,6 +102,15 @@ jobs:
             "sha256_match=$($want -eq $got) want=$want got=$got"
           } catch { "sha256_check_failed=$($_.Exception.Message)" }
 
+      - name: Install ffmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress | Out-Null
+            $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+          }
+          "ffmpeg: $((& ffmpeg -hide_banner -version | Select-Object -First 1))"
+
       - name: Start Atheer, record the desktop
         shell: pwsh
         run: |
