@@ -83,7 +83,26 @@ folder favorite from `settings.pinned` (file favorites skipped: no folder to ope
 empty-box row cap raised 8 → 24 so everything is listed before typing. Files: `palette.rs`,
 `workspace/palette_overlay.rs`, `locales/workspace.yml`.
 
-### #11 File-type associations explorer — not started.
+### #11 File-type associations explorer — written, not compiled
+
+- `crates/platform/src/windows/assoc.rs`: `program(extension)` asks Windows itself
+  (`AssocQueryStringW`, `ASSOCSTR_FRIENDLYAPPNAME` / `ASSOCSTR_APPID`, `ASSOCSTR_EXECUTABLE`) for
+  the name and path of what opens a type. The module is `pub` now so the app can read it.
+- `crates/app/src/shell.rs`: `Association { extension, app, exe }` and
+  `Shell::associations(&[String]) -> Vec<Association>` with a default of "nothing", so fakes and
+  unported systems compile. `SystemShell` implements it over `assoc::program`.
+- `crates/app/src/file_assoc_dialog.rs` (new): the box — one row per type, its program (or "No
+  program"), and "Change…". The hint line says why the change goes through Windows' own box.
+- `crates/app/src/explorer/assoc.rs` (new): `Explorer::file_associations` reads the types from the
+  listing (no disk on the UI thread), asks the shell for their programs on a thread
+  (`AppEvent::Associations`), and "Change…" hands a sample file of that type to the system's
+  "Open with" dialog through the existing `Explorer::choose_app` (a program cannot set the
+  default silently: Windows keeps the choice hashed).
+- Wiring: `explorer.rs` (mod, action, event, field), `explorer/view.rs`, `explorer/events.rs`,
+  `commands.rs` (`file_associations`), `lib.rs` + `workspace.rs`, `locales/operations.yml` (en+ar).
+
+**Not done for #11:** the list doesn't refresh by itself after Windows' box closes (reopen it), and
+there is no context-menu row.
 
 ## Conventions worth knowing before touching this
 
@@ -103,5 +122,5 @@ empty-box row cap raised 8 → 24 so everything is listed before typing. Files: 
 
 1. Get `crates/app` compiled (CI on Windows, or a bigger sandbox: 2 GB is not enough for the
    `windows` crate) and fix what falls out. Nothing else should be built on top until that is green.
-2. Context-menu rows for split / join / folder statistics, and a relist after a split.
-3. #11, last.
+2. Context-menu rows for split / join / folder statistics / file types, and a relist after a split.
+3. Refresh the file-types list after Windows' "Open with" box closes.

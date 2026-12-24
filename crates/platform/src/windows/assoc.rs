@@ -6,7 +6,7 @@
 //! registry; nothing is written.
 
 use arke_core::wide;
-use windows::Win32::UI::Shell::{ASSOCF, ASSOCSTR, AssocQueryStringW};
+use windows::Win32::UI::Shell::{ASSOCF, ASSOCF_NONE, ASSOCSTR, AssocQueryStringW};
 use windows::core::{PCWSTR, PWSTR};
 
 /// What is registered as `what` (with its `extra`: a verb, a `ShellEx` key name) for `assoc`, a
@@ -38,4 +38,18 @@ pub(crate) fn associated(
     // `len` counts the terminating NUL.
     let text = buffer.get(..(len as usize).checked_sub(1)?)?;
     (asked.is_ok() && !text.is_empty()).then(|| String::from_utf16_lossy(text))
+}
+
+/// The program Windows opens files of `extension` (lowercase, without the dot) with: the name it
+/// shows for it ("Paint", "Photos"), and the program's own path when the system knows it. `None`
+/// when nothing is registered for the type, as for a type with no default program (#11).
+pub fn program(extension: &str) -> Option<(String, Option<std::path::PathBuf>)> {
+    let assoc = format!(".{extension}");
+    let name = associated(&assoc, ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, None)
+        .or_else(|| associated(&assoc, ASSOCF_NONE, ASSOCSTR_APPID, None))
+        .filter(|name| !name.is_empty())?;
+    let exe = associated(&assoc, ASSOCF_NONE, ASSOCSTR_EXECUTABLE, None)
+        .filter(|exe| !exe.is_empty())
+        .map(std::path::PathBuf::from);
+    Some((name, exe))
 }

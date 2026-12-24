@@ -267,6 +267,12 @@ pub(crate) static COMMANDS: &[Command] = &[
     command!(files "split_file", EXPLORER, [], crate::explorer::SplitFile),
     command!(files "join_parts", EXPLORER, [], crate::explorer::JoinParts),
     command!(
+        "file_associations",
+        EXPLORER,
+        [],
+        crate::explorer::FileAssociations
+    ),
+    command!(
         "folder_stats",
         EXPLORER,
         [],

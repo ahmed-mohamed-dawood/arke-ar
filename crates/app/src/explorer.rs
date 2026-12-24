@@ -32,6 +32,7 @@ pub(crate) use menu::{
     ContextMenu as ContextMenuForTest, EarlyMenu as EarlyMenuForTest, MenuEntry as MenuEntryForTest,
 };
 pub(crate) mod ahead;
+mod assoc;
 mod asked_sizes;
 mod bar_layout;
 mod bin_ask;
@@ -214,6 +215,8 @@ actions!(
         JoinParts,
         /// #10: what the folder shown is made of.
         FolderStats,
+        /// #11: which program opens each file type in the folder shown.
+        FileAssociations,
         SelectPrev,
         SelectNext,
         SelectPageUp,
@@ -527,6 +530,8 @@ pub(crate) enum AppEvent {
         name: String,
         result: Result<arke_core::split::Manifest, arke_core::split::SplitError>,
     },
+    /// The programs behind the file types were read (#11).
+    Associations(Vec<crate::shell::Association>),
     /// The walk of "Folder statistics" ended (#10).
     StatsReady {
         job: u64,
@@ -1296,6 +1301,9 @@ pub(crate) struct Explorer {
     /// The size box of "Split file…", while it is open (#43).
     pub(crate) split_dialog:
         Option<(gpui::Entity<crate::split_dialog::SplitDialog>, gpui::Subscription)>,
+    /// The box of "File types", while it is open (#11).
+    pub(crate) assoc_dialog:
+        Option<(gpui::Entity<crate::file_assoc_dialog::FileAssocDialog>, gpui::Subscription)>,
     /// The box of "Folder statistics", while it is open (#10).
     pub(crate) stats_dialog:
         Option<(gpui::Entity<crate::folder_stats_dialog::FolderStatsDialog>, gpui::Subscription)>,
@@ -1742,6 +1750,7 @@ impl Explorer {
             confirm_dialog: confirm::ConfirmDialog::new(),
             split_dialog: None,
             stats_dialog: None,
+            assoc_dialog: None,
             too_big_ask: None,
             redirect_ask: None,
             admin_ask: None,

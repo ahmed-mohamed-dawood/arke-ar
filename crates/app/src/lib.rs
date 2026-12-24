@@ -76,6 +76,7 @@ mod app_windows;
 mod archive_password;
 mod split_dialog;
 mod folder_stats_dialog;
+mod file_assoc_dialog;
 mod assets;
 mod bench;
 mod bench_index;

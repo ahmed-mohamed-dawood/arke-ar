@@ -276,6 +276,7 @@ impl Explorer {
             AppEvent::SplitDone { job, name, result } => {
                 self.handle_split_done(job, name, result, cx);
             }
+            AppEvent::Associations(rows) => self.handle_associations(rows, cx),
             AppEvent::StatsReady { job, name, result } => {
                 self.handle_stats_ready(job, name, result, cx);
             }

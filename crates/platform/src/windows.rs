@@ -7,7 +7,9 @@
 //! the plain system queries are here.
 
 pub mod app_id;
-pub(crate) mod assoc;
+/// What Windows' file associations say (#11, and the type icons): the app reads the program
+/// behind each type through this.
+pub mod assoc;
 pub(crate) mod bin_evict;
 pub(crate) mod bin_usage;
 pub mod bitlocker;

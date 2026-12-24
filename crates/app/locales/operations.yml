@@ -7085,3 +7085,29 @@ stats.cancelled:
 stats.failed:
   en: "“%{name}” could not be counted: %{error}"
   ar: "“%{name}” ماتعدّش: %{error}"
+
+# ─── Which program opens each file type (#11)
+assoc.title:
+  en: "File types"
+  ar: "أنواع الملفات"
+assoc.for:
+  en: "The types in “%{name}”, and the program Windows opens each with."
+  ar: "الأنواع اللي في “%{name}”، والبرنامج اللي ويندوز بيفتحها بيه."
+assoc.reading:
+  en: "Reading…"
+  ar: "بيقرا…"
+assoc.empty:
+  en: "No file types in this folder."
+  ar: "مفيش أنواع ملفات في المجلد ده."
+assoc.none:
+  en: "No program"
+  ar: "مفيش برنامج"
+assoc.change:
+  en: "Change…"
+  ar: "غيّر…"
+assoc.hint:
+  en: "Change opens Windows' own \"Open with\" box: Windows keeps the choice hashed, so only you can set it."
+  ar: "«غيّر» بيفتح صندوق «فتح باستخدام» بتاع ويندوز: ويندوز بيحفظ الاختيار مشفّر، فإنت بس اللي بتحدده."
+assoc.no_sample:
+  en: "There is no .%{ext} file here to hand to Windows' \"Open with\" box."
+  ar: "مفيش ملف .%{ext} هنا يتقدم لصندوق «فتح باستخدام» بتاع ويندوز."

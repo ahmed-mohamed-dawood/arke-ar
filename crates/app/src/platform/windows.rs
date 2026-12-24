@@ -1190,6 +1190,21 @@ impl Shell for WinShell {
         clippy::too_many_lines,
         reason = "the sidebar's places listed top to bottom"
     )]
+    fn associations(&self, extensions: &[String]) -> Vec<Association> {
+        extensions
+            .iter()
+            .map(|extension| {
+                let found = arke_platform::windows::assoc::program(extension);
+                let (app, exe) = found.unzip();
+                Association {
+                    extension: extension.clone(),
+                    app,
+                    exe,
+                }
+            })
+            .collect()
+    }
+
     fn load_places(&self) -> Vec<Place> {
         debug_assert!(
             !arke_core::fs::is_ui_thread(),
