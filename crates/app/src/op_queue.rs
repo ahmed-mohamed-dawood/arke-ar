@@ -44,6 +44,7 @@ use std::time::{Duration, SystemTime};
 use parking_lot::{Condvar, Mutex, MutexGuard};
 
 use crate::shell::{FileOp, Landing, OpProgress, SettledOp, Shell, Undo};
+use arke_platform::queue::{Hold, Id as JobId, JobSpec, Outcome as JobOutcome, Scheduler};
 
 /// How often a waiting job checks for Cancel even without a wake-up.
 const POLL: Duration = Duration::from_millis(200);
@@ -287,6 +288,8 @@ impl Lands {
 
 struct Waiter {
     ticket: u64,
+    /// Its place in [`State::scheduler`], which decides the order jobs start in.
+    job: JobId,
     claim: Claim,
     /// Large transfers on the same drives wait (the setting, read when the job started).
     serialize: bool,
@@ -295,6 +298,8 @@ struct Waiter {
 /// A running job.
 struct Runner {
     ticket: u64,
+    /// Its place in [`State::scheduler`].
+    job: JobId,
     claim: Claim,
     /// The address of the job's progress, which tells it apart when it is let go
     /// ([`Queue::let_go`]) or paused ([`Queue::set_job_paused`]).
@@ -307,19 +312,26 @@ struct Runner {
 
 #[derive(Default)]
 struct State {
-    paused: bool,
     next_ticket: u64,
     /// Not started yet, in arrival order.
     waiting: Vec<Waiter>,
     running: Vec<Runner>,
+    /// Who paused the queue, one entry per holder (a window): nothing waiting starts while any is
+    /// held, and a window that goes lets go of its own (`Queue::unpause_for`), so a pause cannot
+    /// outlive the window that set it.
+    owners: Vec<(u64, Hold)>,
+    /// Which waiting job starts next: the class a job is of (what a person asked for before what
+    /// Mova does on its own), its priority, the order it came in, and any reordering. The claims
+    /// above decide what is in the way of what; this decides the line.
+    scheduler: Scheduler,
 }
 
 impl State {
-    /// Whether the job with this ticket may start now: the queue isn't paused, and it needn't
-    /// wait for any running job nor any job that arrived earlier ([`Claim::waits_for`]). Waiting
+    /// Whether the job with this ticket may start now: the queue isn't paused, it needn't wait for
+    /// any running job nor for any job the scheduler puts before it ([`Claim::waits_for`]). Waiting
     /// behind an earlier job keeps the order fair, so a job on two drives can't be starved.
     fn may_start(&self, ticket: u64) -> bool {
-        if self.paused {
+        if self.scheduler.is_held() {
             return false;
         }
         let Some(pos) = self.waiting.iter().position(|w| w.ticket == ticket) else {
@@ -327,13 +339,26 @@ impl State {
         };
         let me = &self.waiting[pos];
         let serialize = me.serialize;
-        !self
+        if self
             .running
             .iter()
             .any(|r| me.claim.waits_for(&r.claim, !r.paused, serialize))
-            && !self.waiting[..pos]
-                .iter()
-                .any(|w| me.claim.waits_for(&w.claim, true, serialize))
+        {
+            return false;
+        }
+        // Only what the scheduler puts before this job can keep it waiting: the jobs behind it
+        // are behind it whatever their claims.
+        for id in self.scheduler.order() {
+            if id == me.job {
+                break;
+            }
+            if let Some(other) = self.waiting.iter().find(|w| w.job == id)
+                && me.claim.waits_for(&other.claim, true, serialize)
+            {
+                return false;
+            }
+        }
+        true
     }
 
     fn take_waiter(&mut self, ticket: u64) -> Option<Waiter> {
@@ -357,6 +382,8 @@ pub(crate) struct Queue {
 pub(crate) struct Turn<'a> {
     queue: &'a Queue,
     ticket: u64,
+    /// Its place in the scheduler, which is told when the turn ends.
+    job: JobId,
 }
 
 impl Turn<'_> {
@@ -392,13 +419,26 @@ impl Turn<'_> {
 
 impl Drop for Turn<'_> {
     fn drop(&mut self) {
-        self.queue
-            .state
-            .lock()
-            .running
-            .retain(|r| r.ticket != self.ticket);
+        let mut state = self.queue.state.lock();
+        state.running.retain(|r| r.ticket != self.ticket);
+        state.scheduler.finish(self.job, JobOutcome::Done);
+        drop(state);
         self.queue.changed.notify_all();
     }
+}
+
+/// A claim as the scheduler reads it: the same drives and items, with a transfer of unknown size
+/// counted as a large one. What it is used for there is the order, not what is in the way of what:
+/// those rules stay the queue's own ([`State::may_start`]), which know more than a claim does (a
+/// copy that lands under a name the system picks, the one-job-at-a-time-per-drive setting).
+fn scheduled(claim: &Claim) -> arke_platform::queue::Claim {
+    use arke_platform::queue::Load as Scheduled;
+    let load = if claim.load.heavy() {
+        Scheduled::Heavy
+    } else {
+        Scheduled::Light
+    };
+    arke_platform::queue::Claim::new(claim.drives.clone(), claim.paths.clone(), load)
 }
 
 /// What tells a job's progress apart in the queue: its address, compared, never followed.
@@ -426,8 +466,17 @@ impl Queue {
         let mut state = self.state.lock();
         state.next_ticket += 1;
         let ticket = state.next_ticket;
+        // Its place in the line. Nothing depends on anything here (the engine's jobs are asked for
+        // one at a time), so the scheduler takes every job it is given.
+        let Ok(job) = state
+            .scheduler
+            .submit(JobSpec::new(String::new(), scheduled(&claim)))
+        else {
+            return None;
+        };
         state.waiting.push(Waiter {
             ticket,
+            job,
             claim,
             serialize,
         });
@@ -435,7 +484,9 @@ impl Queue {
         self.changed.notify_all();
         loop {
             if progress.cancel.load(Ordering::Relaxed) {
-                state.take_waiter(ticket);
+                if let Some(me) = state.take_waiter(ticket) {
+                    state.scheduler.cancel(me.job);
+                }
                 drop(state);
                 progress.queued.store(false, Ordering::Relaxed);
                 // Jobs behind this one may be free now.
@@ -444,8 +495,11 @@ impl Queue {
             }
             if state.may_start(ticket) {
                 let me = state.take_waiter(ticket)?;
+                // The queue's own rules let it start; the scheduler keeps the line's order.
+                state.scheduler.begin(me.job);
                 state.running.push(Runner {
                     ticket,
+                    job: me.job,
                     claim: me.claim,
                     at: address(progress),
                     paused: false,
@@ -457,6 +511,7 @@ impl Queue {
                 return Some(Turn {
                     queue: self,
                     ticket,
+                    job: me.job,
                 });
             }
             // It would wait: a transfer of unknown size is measured now, once. Small, it is light
@@ -490,13 +545,46 @@ impl Queue {
         }
     }
 
-    pub(crate) fn set_paused(&self, paused: bool) {
-        self.state.lock().paused = paused;
+    /// Pauses the queue for `owner` (the window that asked): nothing waiting starts until every
+    /// owner lets go. Asking again from the same owner changes nothing.
+    pub(crate) fn pause_for(&self, owner: u64) {
+        let mut state = self.state.lock();
+        if state.owners.iter().any(|(who, _)| *who == owner) {
+            return;
+        }
+        let hold = state.scheduler.hold();
+        state.owners.push((owner, hold));
+        drop(state);
+        self.changed.notify_all();
+    }
+
+    /// Lets go of `owner`'s pause. The line goes on when no other owner holds it. A window calls
+    /// this when it closes, which is what keeps a pause from outliving it (#2795, #2821).
+    pub(crate) fn unpause_for(&self, owner: u64) -> bool {
+        let mut state = self.state.lock();
+        let Some(at) = state.owners.iter().position(|(who, _)| *who == owner) else {
+            return false;
+        };
+        let (_, hold) = state.owners.remove(at);
+        state.scheduler.release(hold);
+        drop(state);
+        self.changed.notify_all();
+        true
+    }
+
+    /// Lets go of every pause: what a request to finish first, or a quit with no window left, does.
+    pub(crate) fn unpause_all(&self) {
+        let mut state = self.state.lock();
+        let holds: Vec<Hold> = state.owners.drain(..).map(|(_, hold)| hold).collect();
+        for hold in holds {
+            state.scheduler.release(hold);
+        }
+        drop(state);
         self.changed.notify_all();
     }
 
     pub(crate) fn paused(&self) -> bool {
-        self.state.lock().paused
+        self.state.lock().scheduler.is_held()
     }
 
     /// Something changed for a waiting job (Cancel pressed): check now instead of at the next poll.
@@ -505,7 +593,8 @@ impl Queue {
     }
 
     /// The running job with `progress` was paused (or resumed) on its card: while paused, the
-    /// large transfers waiting for its drives may start; its items stay held.
+    /// large transfers waiting for its drives may start; its items stay held. The scheduler keeps
+    /// it as running: a paused job still holds its place in the line.
     pub(crate) fn set_job_paused(&self, progress: &OpProgress, paused: bool) {
         let at = address(progress);
         let mut state = self.state.lock();
@@ -531,12 +620,52 @@ impl Queue {
         let at = address(progress);
         let mut state = self.state.lock();
         let before = state.running.len();
+        let gone: Vec<JobId> = state
+            .running
+            .iter()
+            .filter(|r| r.at == at)
+            .map(|r| r.job)
+            .collect();
         state.running.retain(|r| r.at != at);
+        for job in gone {
+            state.scheduler.finish(job, JobOutcome::Cancelled);
+        }
         let freed = before != state.running.len();
         drop(state);
         if freed {
             self.changed.notify_all();
         }
+    }
+
+    /// The waiting jobs in the order they will start, and every job with where it is: what the
+    /// operation center shows when it lists the queue. Reads only.
+    #[allow(
+        dead_code,
+        reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
+    )]
+    pub(crate) fn jobs(&self) -> Vec<arke_platform::queue::Job> {
+        self.state.lock().scheduler.jobs().to_vec()
+    }
+
+    /// The waiting jobs in the order they will start.
+    #[allow(
+        dead_code,
+        reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
+    )]
+    pub(crate) fn order(&self) -> Vec<JobId> {
+        self.state.lock().scheduler.order()
+    }
+
+    /// Moves a waiting job in front of another: the queue view's "move up". The classes and the
+    /// priorities still come before the order a person sets.
+    #[allow(
+        dead_code,
+        reason = "the queue view calls this; it is the builder's, and no window draws a queue yet"
+    )]
+    pub(crate) fn reorder(&self, job: JobId, before: JobId) -> bool {
+        let moved = self.state.lock().scheduler.reorder(job, before);
+        self.changed.notify_all();
+        moved
     }
 
     /// Whether a transfer is running that reads or writes items at `place`, a server or a drive
@@ -605,13 +734,54 @@ pub(crate) fn transfers_at(place: &Path) -> bool {
     queue().transfers_at(place)
 }
 
-/// Holds (or releases) jobs that haven't started.
-pub(crate) fn set_paused(paused: bool) {
-    queue().set_paused(paused);
+/// Pauses or lets go for `owner`, as its button says.
+pub(crate) fn set_paused_for(owner: u64, paused: bool) {
+    if paused {
+        queue().pause_for(owner);
+    } else {
+        queue().unpause_for(owner);
+    }
+}
+
+/// Lets go of `owner`'s pause: what a window does when it closes.
+pub(crate) fn unpause_for(owner: u64) {
+    queue().unpause_for(owner);
+}
+
+/// Lets go of every pause.
+pub(crate) fn unpause_all() {
+    queue().unpause_all();
 }
 
 pub(crate) fn paused() -> bool {
     queue().paused()
+}
+
+/// The queue as the operation center lists it: every job, with where it is.
+#[allow(
+    dead_code,
+    reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
+)]
+pub(crate) fn jobs() -> Vec<arke_platform::queue::Job> {
+    queue().jobs()
+}
+
+/// The waiting jobs in the order they will start.
+#[allow(
+    dead_code,
+    reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
+)]
+pub(crate) fn order() -> Vec<JobId> {
+    queue().order()
+}
+
+/// Moves a waiting job in front of another (the queue view's "move up").
+#[allow(
+    dead_code,
+    reason = "the queue view calls this; it is the builder's, and no window draws a queue yet"
+)]
+pub(crate) fn reorder(job: JobId, before: JobId) -> bool {
+    queue().reorder(job, before)
 }
 
 /// Pauses or resumes the running job with `progress` (its card's Pause): its threads wait where
@@ -712,6 +882,8 @@ mod tests {
     fn waiter(ticket: u64, claim: Claim) -> Waiter {
         Waiter {
             ticket,
+            // Replaced by `state`, which is where a job gets its place in the scheduler.
+            job: JobId::new(ticket),
             claim,
             serialize: true,
         }
@@ -720,11 +892,30 @@ mod tests {
     fn runner(ticket: u64, claim: Claim) -> Runner {
         Runner {
             ticket,
+            job: JobId::new(ticket),
             claim,
             at: 0,
             paused: false,
             lands: Vec::new(),
         }
+    }
+
+    /// A state with `running` at work and `waiting` in the line in that order, each waiting job
+    /// also given to the scheduler, as `enter` gives it: the line the queue reads.
+    fn state(running: Vec<Runner>, waiting: Vec<Waiter>) -> State {
+        let mut state = State {
+            running,
+            ..State::default()
+        };
+        for mut waiter in waiting {
+            let job = state
+                .scheduler
+                .submit(JobSpec::new(String::new(), scheduled(&waiter.claim)))
+                .expect("the scheduler takes every job");
+            waiter.job = job;
+            state.waiting.push(waiter);
+        }
+        state
     }
 
     /// The folders a running copy fills, and the ones around and inside them, are told from those
@@ -795,11 +986,10 @@ mod tests {
 
     #[test]
     fn same_drive_waits_other_drives_run() {
-        let state = State {
-            running: vec![runner(1, heavy(&["disk1"]))],
-            waiting: vec![waiter(2, heavy(&["disk1"])), waiter(3, heavy(&["disk2"]))],
-            ..State::default()
-        };
+        let state = state(
+            vec![runner(1, heavy(&["disk1"]))],
+            vec![waiter(2, heavy(&["disk1"])), waiter(3, heavy(&["disk2"]))],
+        );
         assert!(!state.may_start(2), "disk1 is busy");
         assert!(state.may_start(3), "disk2 is free");
     }
@@ -807,32 +997,30 @@ mod tests {
     #[test]
     fn later_jobs_keep_their_place_in_line() {
         // Job 2 needs disk1 and disk2; job 3 only disk2. Job 3 must not jump ahead of 2.
-        let state = State {
-            running: vec![runner(1, heavy(&["disk1"]))],
-            waiting: vec![
+        let state = state(
+            vec![runner(1, heavy(&["disk1"]))],
+            vec![
                 waiter(2, heavy(&["disk1", "disk2"])),
                 waiter(3, heavy(&["disk2"])),
             ],
-            ..State::default()
-        };
+        );
         assert!(!state.may_start(3));
     }
 
     #[test]
     fn pause_holds_everything_and_the_setting_off_runs_side_by_side() {
-        let mut state = State {
-            running: vec![runner(1, heavy(&["disk1"]))],
-            waiting: vec![Waiter {
+        let mut state = state(
+            vec![runner(1, heavy(&["disk1"]))],
+            vec![Waiter {
                 serialize: false,
                 ..waiter(2, heavy(&["disk1"]))
             }],
-            ..State::default()
-        };
+        );
         assert!(
             state.may_start(2),
             "queue off: no waiting for the same drive"
         );
-        state.paused = true;
+        state.scheduler.hold();
         assert!(!state.may_start(2), "paused: nothing new starts");
     }
 
@@ -846,12 +1034,12 @@ mod tests {
             &[r"D:\src\big.iso", r"C:\backup\big.iso"],
             Load::Heavy,
         );
-        let state = State {
-            running: vec![
+        let state = state(
+            vec![
                 runner(1, copy),
                 runner(2, claim(&["disk1"], &[r"C:\work\a.txt"], Load::Light)),
             ],
-            waiting: vec![
+            vec![
                 waiter(3, claim(&["disk1"], &[r"C:\work\b.txt"], Load::Light)),
                 waiter(
                     4,
@@ -863,8 +1051,7 @@ mod tests {
                 ),
                 waiter(5, claim(&["disk1"], &[r"C:\more\big2.iso"], Load::Heavy)),
             ],
-            ..State::default()
-        };
+        );
         assert!(state.may_start(3), "a second delete in the same folder");
         assert!(state.may_start(4), "a small copy on the same disk");
         assert!(!state.may_start(5), "a second large copy takes its turn");
@@ -884,14 +1071,8 @@ mod tests {
             serialize: false,
             ..waiter(2, claim)
         };
-        let starts = |claim: Claim| {
-            State {
-                running: vec![runner(1, copy.clone())],
-                waiting: vec![queued(claim)],
-                ..State::default()
-            }
-            .may_start(2)
-        };
+        let starts =
+            |claim: Claim| state(vec![runner(1, copy.clone())], vec![queued(claim)]).may_start(2);
         let light = |path: &str| claim(&["disk1"], &[path], Load::Light);
         assert!(!starts(light(r"C:\work\reports")), "the source itself");
         assert!(
@@ -913,17 +1094,16 @@ mod tests {
     /// A paused job holds its items but lets the large transfer behind it on its drive start.
     #[test]
     fn a_paused_job_lets_the_next_transfer_on_its_drive_start() {
-        let mut state = State {
-            running: vec![runner(
+        let mut state = state(
+            vec![runner(
                 1,
                 claim(&["disk1"], &[r"C:\a\big.iso", r"C:\b\big.iso"], Load::Heavy),
             )],
-            waiting: vec![
+            vec![
                 waiter(2, claim(&["disk1"], &[r"C:\c\other.iso"], Load::Heavy)),
                 waiter(3, claim(&["disk1"], &[r"C:\a\big.iso"], Load::Light)),
             ],
-            ..State::default()
-        };
+        );
         assert!(!state.may_start(2));
         state.running[0].paused = true;
         assert!(state.may_start(2), "its drive is free while it is paused");
@@ -1184,7 +1364,7 @@ mod tests {
     #[test]
     fn paused_jobs_wait_until_resumed() {
         let queue = Arc::new(Queue::default());
-        queue.set_paused(true);
+        queue.pause_for(1);
         let job = Arc::new(OpProgress::default());
         let started = {
             let (queue, job) = (Arc::clone(&queue), Arc::clone(&job));
@@ -1197,7 +1377,7 @@ mod tests {
         while !job.queued.load(Ordering::Relaxed) {
             std::thread::yield_now();
         }
-        queue.set_paused(false);
+        queue.unpause_for(1);
         assert!(started.join().unwrap());
     }
 }

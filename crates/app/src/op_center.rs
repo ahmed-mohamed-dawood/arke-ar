@@ -1377,6 +1377,23 @@ impl OpCenter {
             .map_or(&[], |center| center.jobs.as_slice())
     }
 
+    /// Stops every operation still running, and every one still waiting for its turn (#2821).
+    /// It needs no window: closing the window that showed the operations must never leave one with
+    /// no way to stop it, so a tray item, a hotkey or a command can call this.
+    #[allow(
+        dead_code,
+        reason = "the way to stop operations with no window open: the tray item or hotkey that calls it is the builder's"
+    )]
+    pub(crate) fn cancel_all(cx: &mut App) {
+        for job in Self::jobs(cx) {
+            if matches!(job.state, JobState::Running) {
+                job.progress.cancel.store(true, Ordering::Relaxed);
+                // A job waiting in the queue sees it at its next look (`op_queue::wake`).
+                crate::op_queue::wake();
+            }
+        }
+    }
+
     /// Finished while the list was closed and not yet seen: `Some(true)` if any failed.
     pub(crate) fn unseen(cx: &App) -> Option<bool> {
         cx.try_global::<Self>()?.unseen

@@ -154,7 +154,7 @@ fn step(cx: &mut App) -> bool {
         // With no window, nobody could let a paused queue, or a paused job, go on.
         if !windows {
             if crate::op_queue::paused() {
-                crate::op_queue::set_paused(false);
+                crate::op_queue::unpause_all();
             }
             crate::op_center::OpCenter::resume_all(cx);
         }

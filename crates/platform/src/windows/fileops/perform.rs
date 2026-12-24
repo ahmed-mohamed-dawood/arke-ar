@@ -383,9 +383,14 @@ fn finish_copy(
         let undo = fast_copy::merged_undo(&fast, dest, None);
         return (Ok(OpOutcome::Cancelled), undo);
     }
+    // What the fast path copied is not handed to the engine again: it would land beside its own
+    // copy under a new name, and a copy that ended with more in the destination than in its
+    // source would still say it was done (#2698).
+    let made: std::collections::HashSet<usize> = fast.made.iter().map(|(ix, _)| *ix).collect();
     let left: Vec<Placed> = fast
         .rest
         .iter()
+        .filter(|(ix, _)| !made.contains(ix))
         .filter_map(|(ix, _)| free.get(*ix).copied().cloned())
         .chain(others.into_iter().cloned())
         .collect();
