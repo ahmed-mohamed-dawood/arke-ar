@@ -887,8 +887,8 @@ fn the_whats_new_star_line_only_opens_github(cx: &mut TestAppContext) {
 fn release(version: &str) -> Release {
     Release {
         version: version.into(),
-        exe_url: format!("https://example.test/arke-{version}.exe"),
-        exe_name: format!("arke-{version}.exe"),
+        exe_url: format!("https://example.test/atheer-{version}.exe"),
+        exe_name: format!("atheer-{version}.exe"),
         size: 1,
         sha_url: None,
         sig_url: String::new(),
@@ -1185,7 +1185,7 @@ fn a_declined_installer_keeps_the_notice_with_a_retry(cx: &mut TestAppContext) {
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
     cx.update(|_, cx| Workspace::pretend_build_for_test("0.3.0", Some(Channel::Stable), cx));
-    let installer = PathBuf::from(r"C:\t\arke-0.4.0-setup.exe");
+    let installer = PathBuf::from(r"C:\t\atheer-0.4.0-setup.exe");
     cx.update(|_, cx| {
         UpdateState::set_for_test(cx, UpdateState::Ready(release("0.4.0"), installer.clone()));
     });

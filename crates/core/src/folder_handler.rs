@@ -1322,7 +1322,7 @@ mod tests {
         reg.put(
             EXPLORE_CMD,
             "",
-            r#""C:\Users\me\Downloads\arke-0.2.0.exe" "%1""#,
+            r#""C:\Users\me\Downloads\atheer-0.2.0.exe" "%1""#,
         );
         reg.put(EXPLORE_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(NEW_WINDOW_CMD, "", &format!(r#""{EXE}" --new-window "%1""#));
@@ -1334,7 +1334,7 @@ mod tests {
             describe(&reg, exe()),
             [
                 "- folder open: this Arke, DelegateExecute empty",
-                "- folder explore: another exe (arke-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
+                "- folder explore: another exe (atheer-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
                 "- folder opennewwindow: this Arke, DelegateExecute Arke's COM class",
                 "- Win+E: another program, DelegateExecute empty",
                 "- COM class: this Arke",
@@ -1399,7 +1399,7 @@ mod tests {
         assert_eq!(check(false), ComServer::This);
         assert!(asked.lock().is_empty(), "this exe needs no file check");
 
-        let other = r"D:\Tools\arke-0.11.0.exe";
+        let other = r"D:\Tools\atheer-0.11.0.exe";
         reg.put(COM_SERVER, "", &format!(r#""{other}""#));
         assert_eq!(check(true), ComServer::Other(PathBuf::from(other)));
         assert_eq!(check(false), ComServer::Gone(PathBuf::from(other)));
@@ -1665,9 +1665,9 @@ mod tests {
         for name in [
             "atheer.exe",
             "Atheer.exe",
-            "arke-0.1.1.exe",
-            "arke-0.1.1-arm64.exe",
-            "arke-0.2.0-nightly.20261112.exe",
+            "atheer-0.1.1.exe",
+            "atheer-0.1.1-arm64.exe",
+            "atheer-0.2.0-nightly.20261112.exe",
         ] {
             assert!(is_arke_exe(name), "{name}");
         }
@@ -1675,7 +1675,7 @@ mod tests {
             "fm.exe",
             "arke-indexd.exe",
             "arkeology.exe",
-            "arke-0.1.1.txt",
+            "atheer-0.1.1.txt",
         ] {
             assert!(!is_arke_exe(name), "{name}");
         }
@@ -1685,7 +1685,7 @@ mod tests {
     fn a_release_exe_is_undone_completely() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        let release = Path::new(r"C:\Users\me\Downloads\arke-0.1.1.exe");
+        let release = Path::new(r"C:\Users\me\Downloads\atheer-0.1.1.exe");
         apply(&reg, &backup, release).unwrap();
         let done = restore(&reg, &backup).unwrap();
         assert_eq!(done.left_alone, 0, "nothing mistaken for another program's");
@@ -1697,7 +1697,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         // What an older build left: its own command recorded as the value before Arke.
-        let old = r#""D:\dist\arke-0.2.0-nightly.20261112.exe" "%1""#;
+        let old = r#""D:\dist\atheer-0.2.0-nightly.20261112.exe" "%1""#;
         backup
             .save(&Backup {
                 version: 1,
@@ -1710,7 +1710,7 @@ mod tests {
                 created_keys: Vec::new(),
             })
             .unwrap();
-        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\arke-0.1.1.exe"));
+        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\atheer-0.1.1.exe"));
         restore(&reg, &backup).unwrap();
         assert_eq!(
             reg.text(OPEN_CMD, ""),

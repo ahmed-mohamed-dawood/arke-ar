@@ -202,7 +202,7 @@ mod tests {
         let moved = Path::new(r"D:\Tools\atheer.exe");
         assert!(follows(moved, false));
         assert!(follows(
-            Path::new(r"C:\Users\me\Desktop\arke-0.14.2.exe"),
+            Path::new(r"C:\Users\me\Desktop\atheer-0.14.2.exe"),
             false
         ));
         assert!(!follows(moved, true), "a new version is at the old path");

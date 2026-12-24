@@ -688,7 +688,7 @@ mod tests {
     #[test]
     fn an_exe_elsewhere_keeps_only_its_drive() {
         assert_eq!(
-            exe_place(r"d:\Tools\alice\arke-0.13.0.exe", &roots()),
+            exe_place(r"d:\Tools\alice\atheer-0.13.0.exe", &roots()),
             (ExePlace::Other, r"D:\***\***\***.exe".to_owned())
         );
         assert_eq!(
