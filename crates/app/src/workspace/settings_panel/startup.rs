@@ -92,7 +92,9 @@ pub(super) fn start_options(home: bool) -> Vec<(StartLocation, Cow<'static, str>
         (StartLocation::Folder, t!("settings.chosen_folder")),
     ];
     if home {
-        options.insert(0, (StartLocation::HomePage, t!("home.title")));
+        // The drives list This PC shows: named as File Explorer names it, since that is what the
+        // option opens (#878).
+        options.insert(0, (StartLocation::HomePage, t!("settings.start_this_pc")));
     }
     options
 }

@@ -258,10 +258,11 @@ pub(crate) enum NewTabAction {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum LastTabAction {
-    /// The window closes, as in File Explorer and browsers (#98).
-    #[default]
+    /// The window closes, as in File Explorer and browsers (#98). No longer the default: closing
+    /// the last tab leaves the window on Home, the drives list (#878).
     CloseWindow,
     /// The tab stays and shows Home.
+    #[default]
     Home,
 }
 
@@ -434,14 +435,15 @@ pub(crate) enum Material {
 #[serde(rename_all = "snake_case")]
 pub(crate) enum StartLocation {
     /// User profile folder.
-    #[default]
     Home,
     /// The last folder visited.
     LastFolder,
     /// Every window open when Arke last quit, with all its tabs and splits, like a browser. If a
     /// window is already open, new windows open Home.
     LastSession,
-    /// Home page (recent files, drives, network locations).
+    /// Home page (recent files, drives, network locations): the drives list This PC shows, as Up
+    /// from a drive's root goes there (#878). What a window opens on unless told otherwise.
+    #[default]
     HomePage,
     /// A folder of the user's choice, `Settings::start_folder` (#1841).
     Folder,
@@ -2694,7 +2696,7 @@ fn parse_noting(bytes: &[u8], path: &Path) -> Option<(Settings, Vec<String>)> {
 /// Schema version of the settings file, written in it as `version`. A file without one is version
 /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
 /// Raising it means adding the step to [`MIGRATIONS`].
-const SETTINGS_VERSION: u32 = 4;
+const SETTINGS_VERSION: u32 = 5;
 
 /// The migrations, in order: `MIGRATIONS[n]` brings a version-n file to version n + 1. Each gets
 /// the file's bytes (without a BOM) for keys that are no longer fields.
@@ -2703,6 +2705,7 @@ const MIGRATIONS: [fn(&mut Settings, &[u8]); SETTINGS_VERSION as usize] = [
     Settings::migrate_to_2,
     Settings::migrate_to_3,
     Settings::migrate_to_4,
+    Settings::migrate_to_5,
 ];
 
 /// Reads a settings file's contents (without a BOM): the fields, leniently, then the migrations
@@ -2854,6 +2857,19 @@ impl Settings {
     /// keeps the number, so it doesn't switch them on again when the file comes back to this one.
     fn migrate_to_4(&mut self, _bytes: &[u8]) {
         self.network_thumbnails = true;
+    }
+
+    /// Where a window opens and what closing the last tab does changed with their defaults: a
+    /// window opens on This PC (Home, the drives list) rather than the user folder, and closing
+    /// the last tab leaves it there rather than closing the window. A file that still says the
+    /// old defaults takes the new ones; a file that says anything else keeps the user's choice.
+    fn migrate_to_5(&mut self, _bytes: &[u8]) {
+        if self.start_location == StartLocation::Home {
+            self.start_location = StartLocation::HomePage;
+        }
+        if self.last_tab == LastTabAction::CloseWindow {
+            self.last_tab = LastTabAction::Home;
+        }
     }
 
     /// "Open folders from other apps in a tab" (`open_external_in_tab`, before 0.7) became single
@@ -5301,6 +5317,26 @@ mod tests {
             "new settings"
         );
         assert_eq!(MIGRATIONS.len(), SETTINGS_VERSION as usize);
+    }
+
+    /// Version 4 to 5: a window opens on This PC (Home, the drives list) and closing the last tab
+    /// leaves it there. Only the old defaults move; a choice the user made stays.
+    #[test]
+    fn the_old_start_and_last_tab_defaults_become_this_pc() {
+        let read = |json: &[u8]| parse_settings(json, Path::new("settings.json")).unwrap();
+        let old = read(br#"{"version": 4, "start_location": "home", "last_tab": "close_window"}"#);
+        assert_eq!(old.start_location, StartLocation::HomePage);
+        assert_eq!(old.last_tab, LastTabAction::Home);
+        let kept = read(br#"{"version": 4, "start_location": "folder", "last_tab": "home"}"#);
+        assert_eq!(kept.start_location, StartLocation::Folder);
+        assert_eq!(kept.last_tab, LastTabAction::Home);
+        // A file of this version is read as it says: the migration ran once.
+        let now = read(br#"{"version": 5, "start_location": "home", "last_tab": "close_window"}"#);
+        assert_eq!(now.start_location, StartLocation::Home);
+        assert_eq!(now.last_tab, LastTabAction::CloseWindow);
+        // New settings: This PC, and a last tab that stays.
+        assert_eq!(Settings::default().start_location, StartLocation::HomePage);
+        assert_eq!(Settings::default().last_tab, LastTabAction::Home);
     }
 
     /// Version 2 to 3: the order dragged to in Settings by 0.13 becomes the layout that draws the

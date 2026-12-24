@@ -432,15 +432,17 @@ impl Workspace {
         self.close_tab(ix, window, cx);
     }
 
-    /// Closes a tab (both panes in dual pane). Closing the last tab closes the window.
+    /// Closes a tab (both panes in dual pane). Closing the last tab leaves the window on Home, the
+    /// drives list, unless the setting says to close it.
     pub(crate) fn close_tab(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         if ix >= self.tabs.len() {
             return;
         }
         if self.tabs.len() == 1 {
-            // By default the last tab closes the window, like File Explorer and browsers (#98).
-            // The session keeps it, Home included, for the next start. The setting can keep the
-            // window and show Home instead (#253, #255).
+            // By default the last tab stays and shows Home, the drives list, so a slip on Ctrl+W
+            // doesn't end the window. The setting can close the window instead, like File
+            // Explorer and browsers (#98). Either way the session keeps it, Home included, for
+            // the next start (#253, #255).
             if SettingsStore::global(cx).read(cx).settings.last_tab
                 == crate::settings::LastTabAction::Home
             {

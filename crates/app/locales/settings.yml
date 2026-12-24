@@ -4014,6 +4014,9 @@ settings.start_words:
   uk: запуск, сеанс, відновлення, повторне відкриття, попередні вкладки, останні вкладки
   sk: spustenie, štart, relácia, obnovenie, znovuotvorenie, predchádzajúce karty, posledné karty
   cs: spuštění, start, relace, obnovení, znovu otevřít, předchozí karty, poslední karty
+settings.start_this_pc:
+  en: This PC (the drives)
+  ar: "هذا الكمبيوتر (الأقراص)"
 settings.start_home:
   en: User folder
   ar: "مجلد المستخدم"

@@ -36,11 +36,11 @@ fn single_click_without_pointing(cx: &TestAppContext) {
     });
 }
 
-/// Closing the only tab keeps the window and shows Home when the setting says so; the default
-/// still closes the window.
+/// Closing the only tab keeps the window and shows Home, the drives list: that is what the
+/// default does now, and what the setting asks for.
 #[gpui::test]
 fn closing_the_last_tab_can_open_home(cx: &mut TestAppContext) {
-    assert_eq!(Settings::default().last_tab, LastTabAction::CloseWindow);
+    assert_eq!(Settings::default().last_tab, LastTabAction::Home);
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
     let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
