@@ -504,7 +504,8 @@ impl Workspace {
         };
         let (at, block) = (e.event.position.y, e.bounds);
         let (start, len) = (block.top().into(), block.size.height.into());
-        if !crosses(from, over, at.into(), start, len) {
+        // Down the list: right to left moves nothing on the vertical axis.
+        if !crosses(from, over, at.into(), start, len, false) {
             return;
         }
         self.sidebar.read(cx).favorite_drag.rows.moving();
