@@ -6,6 +6,7 @@ _version: 2
 
 net.login_title:
   en: Sign in to the shared folder
+  ar: "تسجيل الدخول إلى المجلد المشترك"
   zh-TW: 登入共用資料夾
   zh-CN: 登录共享文件夹
   de: Am freigegebenen Ordner anmelden
@@ -24,6 +25,7 @@ net.login_title:
   cs: Přihlášení ke sdílené složce
 net.login_intro:
   en: "Enter the user name and password for %{name}"
+  ar: "أدخل اسم المستخدم وكلمة المرور لـ%{name}"
   zh-TW: "輸入 %{name} 的使用者名稱與密碼"
   zh-CN: "输入 %{name} 的用户名和密码"
   de: Benutzername und Kennwort für %{name} eingeben
@@ -42,6 +44,7 @@ net.login_intro:
   cs: "Zadejte uživatelské jméno a heslo pro: %{name}"
 net.login_ok:
   en: Sign in
+  ar: "تسجيل الدخول"
   zh-TW: 登入
   zh-CN: 登录
   de: Anmelden
@@ -60,6 +63,7 @@ net.login_ok:
   cs: Přihlásit se
 net.map_title:
   en: "Map network drive"
+  ar: "تعيين محرك أقراص شبكة"
   zh-TW: "連線網路磁碟機"
   zh-CN: 映射网络驱动器
   de: Netzlaufwerk verbinden
@@ -78,6 +82,7 @@ net.map_title:
   cs: Připojit síťovou jednotku
 net.map_intro:
   en: "Add a shared folder, with its own drive letter or without one"
+  ar: "إضافة مجلد مشترك، بحرف محرك خاص أو بدونه"
   zh-TW: "新增共用資料夾，可指派磁碟機代號，也可以不指派"
   zh-CN: "添加共享文件夹，可分配驱动器号，也可以不分配"
   de: Einen freigegebenen Ordner hinzufügen, mit eigenem Laufwerkbuchstaben oder ohne
@@ -96,6 +101,7 @@ net.map_intro:
   cs: Přidejte sdílenou složku s vlastním písmenem jednotky nebo bez něj
 net.no_letter:
   en: None
+  ar: "بلا"
   zh-TW: 不指派
   zh-CN: 不分配
   de: Keiner
@@ -115,6 +121,7 @@ net.no_letter:
 # A shared folder kept as a network location, named like File Explorer names it (#1291).
 net.location_name:
   en: "%{share} on %{server}"
+  ar: "%{share} على %{server}"
   zh-TW: "%{server} 上的 %{share}"
   zh-CN: "%{server} 上的 %{share}"
   de: "%{share} auf %{server}"
@@ -133,6 +140,7 @@ net.location_name:
   cs: "%{share} na %{server}"
 net.map_ok:
   en: Connect
+  ar: "اتصال"
   zh-TW: 連線
   zh-CN: 连接
   de: Verbinden
@@ -151,6 +159,7 @@ net.map_ok:
   cs: Připojit
 net.folder:
   en: Folder
+  ar: "المجلد"
   zh-TW: 資料夾
   zh-CN: 文件夹
   de: Ordner
@@ -169,6 +178,7 @@ net.folder:
   cs: Složka
 net.protocol:
   en: Connection type
+  ar: "نوع الاتصال"
   zh-TW: 連線類型
   zh-CN: 连接类型
   de: Verbindungstyp
@@ -187,6 +197,7 @@ net.protocol:
   cs: Typ připojení
 net.letter:
   en: Drive letter
+  ar: "حرف محرك الأقراص"
   zh-TW: 磁碟機代號
   zh-CN: 驱动器号
   de: Laufwerkbuchstabe
@@ -205,6 +216,7 @@ net.letter:
   cs: Písmeno jednotky
 net.user:
   en: User name
+  ar: "اسم المستخدم"
   zh-TW: 使用者名稱
   zh-CN: 用户名
   de: Benutzername
@@ -223,6 +235,7 @@ net.user:
   cs: Uživatelské jméno
 net.user_optional:
   en: User name (leave empty to use your Windows account)
+  ar: "اسم المستخدم (اتركه فارغًا لاستخدام حساب Windows)"
   zh-TW: "使用者名稱（使用目前的 Windows 帳戶則留空）"
   zh-CN: 用户名（使用当前 Windows 帐户则留空）
   de: Benutzername (leer lassen, um Ihr Windows-Konto zu verwenden)
@@ -241,6 +254,7 @@ net.user_optional:
   cs: Uživatelské jméno (nechte prázdné pro použití účtu Windows)
 net.user_hint:
   en: 'name, or DOMAIN\name'
+  ar: "الاسم، أو DOMAIN\\name"
   zh-TW: '名稱，或 網域\名稱'
   zh-CN: '用户名，或 域\用户名'
   de: "Name oder DOMÄNE\\Name"
@@ -259,6 +273,7 @@ net.user_hint:
   cs: "jméno nebo DOMÉNA\\jméno"
 net.password:
   en: Password
+  ar: "كلمة المرور"
   zh-TW: 密碼
   zh-CN: 密码
   de: Kennwort
@@ -277,6 +292,7 @@ net.password:
   cs: Heslo
 net.remember:
   en: "Remember my credentials (kept by Windows)"
+  ar: "تذكّر بيانات الاعتماد (يحفظها Windows)"
   zh-TW: "記住我的認證（由 Windows 保存）"
   zh-CN: "记住我的凭据（由 Windows 保存）"
   de: Anmeldedaten speichern (von Windows verwaltet)
@@ -295,6 +311,7 @@ net.remember:
   cs: Zapamatovat si moje přihlašovací údaje (uchovává je Windows)
 net.need_folder:
   en: 'Enter a shared folder, like \\server\share'
+  ar: "أدخل مجلدًا مشتركًا، مثل \\\\server\\share"
   zh-TW: "請輸入共用資料夾，例如 \\\\server\\share"
   zh-CN: '请输入共享文件夹，例如 \\server\share'
   de: "Geben Sie einen freigegebenen Ordner an, z. B. \\\\Server\\Freigabe"
@@ -313,6 +330,7 @@ net.need_folder:
   cs: "Zadejte sdílenou složku, např. \\\\server\\sdílení"
 net.need_user:
   en: Enter a user name
+  ar: "أدخل اسم مستخدم"
   zh-TW: "請輸入使用者名稱"
   zh-CN: 请输入用户名
   de: Geben Sie einen Benutzernamen ein
@@ -331,6 +349,7 @@ net.need_user:
   cs: Zadejte uživatelské jméno
 net.failed:
   en: Couldn't connect
+  ar: "تعذّر الاتصال"
   zh-TW: 連線失敗
   zh-CN: 连接失败
   de: Verbindung fehlgeschlagen
@@ -349,6 +368,7 @@ net.failed:
   cs: Připojení se nezdařilo
 net.connecting:
   en: Connecting…
+  ar: "جارٍ الاتصال…"
   zh-TW: 連線中…
   zh-CN: 正在连接…
   de: Verbindung wird hergestellt…
@@ -367,6 +387,7 @@ net.connecting:
   cs: Připojování…
 net.use_system:
   en: Use the Windows dialog…
+  ar: "استخدام مربع حوار Windows…"
   zh-TW: "改用 Windows 對話方塊…"
   zh-CN: "改用 Windows 对话框…"
   de: Windows-Dialog verwenden…
@@ -385,6 +406,7 @@ net.use_system:
   cs: Použít dialogové okno Windows…
 net.bad_login:
   en: The user name or password is wrong
+  ar: "اسم المستخدم أو كلمة المرور غير صحيحة"
   zh-TW: "使用者名稱或密碼不正確"
   zh-CN: 用户名或密码不正确
   de: Benutzername oder Kennwort ist falsch
@@ -403,6 +425,7 @@ net.bad_login:
   cs: Uživatelské jméno nebo heslo je nesprávné
 net.conflict:
   en: This server is already connected with another account. Disconnect that first.
+  ar: "هذا الخادم متصل بالفعل بحساب آخر. افصل ذلك أولًا."
   zh-TW: "已經用另一個帳戶連線到這台伺服器，請先中斷該連線再試一次"
   zh-CN: 已使用另一个帐户连接到此服务器，请先断开该连接再试
   de: Dieser Server ist bereits mit einem anderen Konto verbunden. Trennen Sie diese Verbindung zuerst.
@@ -421,6 +444,7 @@ net.conflict:
   cs: K tomuto serveru je již připojeno jiné konto. Nejprve se od něj odpojte.
 net.not_found:
   en: That shared folder can't be found
+  ar: "تعذّر العثور على هذا المجلد المشترك"
   zh-TW: 找不到這個共用資料夾
   zh-CN: 找不到此共享文件夹
   de: Dieser freigegebene Ordner wurde nicht gefunden
@@ -439,6 +463,7 @@ net.not_found:
   cs: Tuto sdílenou složku se nepodařilo najít
 net.letter_used:
   en: That drive letter is already in use
+  ar: "حرف محرك الأقراص هذا مستخدم بالفعل"
   zh-TW: "這個磁碟機代號已在使用中"
   zh-CN: 此驱动器号已被使用
   de: Dieser Laufwerkbuchstabe wird bereits verwendet
@@ -457,6 +482,7 @@ net.letter_used:
   cs: Toto písmeno jednotky se již používá
 net.disconnect_failed:
   en: "Couldn't disconnect %{name}: %{error}"
+  ar: "تعذّر فصل %{name}: %{error}"
   zh-TW: "無法中斷 %{name} 的連線：%{error}"
   zh-CN: "无法断开 %{name}：%{error}"
   de: "%{name} konnte nicht getrennt werden: %{error}"
@@ -475,6 +501,7 @@ net.disconnect_failed:
   cs: "Odpojení se nezdařilo: %{name}: %{error}"
 net.add_title:
   en: Add network location
+  ar: "إضافة موقع شبكة"
   zh-TW: 新增網路位置
   zh-CN: 添加网络位置
   de: Netzwerkort hinzufügen
@@ -493,6 +520,7 @@ net.add_title:
   cs: Přidat síťové umístění
 net.proto_smb:
   en: Shared folder
+  ar: "مجلد مشترك"
   zh-TW: 共用資料夾
   zh-CN: 共享文件夹
   de: Freigegebener Ordner
@@ -511,6 +539,7 @@ net.proto_smb:
   cs: Sdílená složka
 net.smb_unsupported:
   en: "Atheer can't open SMB shares on this system yet. A share your system has mounted shows up under Network."
+  ar: "لا يستطيع Atheer فتح مشاركات SMB على هذا النظام بعد. المشاركة التي عيّنها نظامك تظهر تحت الشبكة."
   zh-TW: "Atheer 目前還不能在這個系統上開啟 SMB 共用。系統已掛載的共用會顯示在「網路」下。"
   zh-CN: "Atheer 目前还不能在此系统上打开 SMB 共享。系统已挂载的共享会显示在“网络”下。"
   de: "Atheer kann auf diesem System noch keine SMB-Freigaben öffnen. Eine vom System eingebundene Freigabe erscheint unter „Netzwerk“."
@@ -529,6 +558,7 @@ net.smb_unsupported:
   cs: Atheer zatím neumí v tomto systému otevírat sdílení SMB. Sdílení připojené systémem se zobrazí v části Síť.
 net.proto_sftp:
   en: SFTP
+  ar: "SFTP"
   zh-TW: SFTP
   zh-CN: SFTP
   de: SFTP
@@ -547,6 +577,7 @@ net.proto_sftp:
   cs: SFTP
 net.proto_dav:
   en: WebDAV
+  ar: "WebDAV"
   zh-TW: WebDAV
   zh-CN: WebDAV
   de: WebDAV
@@ -565,6 +596,7 @@ net.proto_dav:
   cs: WebDAV
 net.proto_ftp:
   en: FTP
+  ar: "FTP"
   zh-TW: FTP
   zh-CN: FTP
   de: FTP
@@ -583,6 +615,7 @@ net.proto_ftp:
   cs: FTP
 net.ftp_intro:
   en: Browse a server over FTP
+  ar: "تصفّح خادمًا عبر FTP"
   zh-TW: 透過 FTP 瀏覽伺服器
   zh-CN: 通过 FTP 浏览服务器
   de: Server über FTP durchsuchen
@@ -601,6 +634,7 @@ net.ftp_intro:
   cs: Procházet server přes FTP
 net.sftp_intro:
   en: Browse a server over SSH
+  ar: "تصفّح خادمًا عبر SSH"
   zh-TW: 透過 SSH 瀏覽伺服器
   zh-CN: 通过 SSH 浏览服务器
   de: Server über SSH durchsuchen
@@ -619,6 +653,7 @@ net.sftp_intro:
   cs: Procházet server přes SSH
 net.dav_intro:
   en: "Browse a WebDAV server over https (Nextcloud, NAS, ...)"
+  ar: "تصفّح خادم WebDAV عبر https (Nextcloud، NAS، …)"
   zh-TW: "透過 https 瀏覽 WebDAV 伺服器（Nextcloud、NAS 等）"
   zh-CN: "通过 https 浏览 WebDAV 服务器（Nextcloud、NAS 等）"
   de: WebDAV-Server über https durchsuchen (Nextcloud, NAS, ...)
@@ -637,6 +672,7 @@ net.dav_intro:
   cs: Procházet server WebDAV přes https (Nextcloud, NAS apod.)
 net.remote_login_title:
   en: Sign in to the server
+  ar: "تسجيل الدخول إلى الخادم"
   zh-TW: 登入伺服器
   zh-CN: 登录服务器
   de: Am Server anmelden
@@ -655,6 +691,7 @@ net.remote_login_title:
   cs: Přihlášení k serveru
 net.host:
   en: Server
+  ar: "الخادم"
   zh-TW: 伺服器
   zh-CN: 服务器
   de: Server
@@ -673,6 +710,7 @@ net.host:
   cs: Server
 net.host_hint:
   en: "nas.local, or a full URL"
+  ar: "nas.local، أو رابط كامل"
   zh-TW: "nas.local，或完整網址"
   zh-CN: "nas.local，或完整网址"
   de: nas.local oder eine vollständige URL
@@ -691,6 +729,7 @@ net.host_hint:
   cs: nas.local nebo úplná adresa URL
 net.port:
   en: Port
+  ar: "المنفذ"
   zh-TW: 連接埠
   zh-CN: 端口
   de: Port
@@ -709,6 +748,7 @@ net.port:
   cs: Port
 net.remote_path:
   en: Folder on the server (optional)
+  ar: "المجلد على الخادم (اختياري)"
   zh-TW: 伺服器上的資料夾（選填）
   zh-CN: 服务器上的文件夹（可选）
   de: Ordner auf dem Server (optional)
@@ -727,6 +767,7 @@ net.remote_path:
   cs: Složka na serveru (volitelné)
 net.user_dav:
   en: User name (optional)
+  ar: "اسم المستخدم (اختياري)"
   zh-TW: 使用者名稱（選填）
   zh-CN: 用户名（可选）
   de: Benutzername (optional)
@@ -745,6 +786,7 @@ net.user_dav:
   cs: Uživatelské jméno (volitelné)
 net.sign_in_with:
   en: Sign in with
+  ar: "تسجيل الدخول بـ"
   zh-TW: 登入方式
   zh-CN: 登录方式
   de: Anmelden mit
@@ -763,6 +805,7 @@ net.sign_in_with:
   cs: Přihlásit pomocí
 net.key_file:
   en: Key file
+  ar: "ملف المفتاح"
   zh-TW: 金鑰檔
   zh-CN: 密钥文件
   de: Schlüsseldatei
@@ -781,6 +824,7 @@ net.key_file:
   cs: Soubor klíče
 net.passphrase:
   en: Key passphrase (if it has one)
+  ar: "عبارة مرور المفتاح (إن وُجدت)"
   zh-TW: 金鑰密碼（如果有）
   zh-CN: 密钥密码（如果有）
   de: Schlüssel-Passphrase (falls vorhanden)
@@ -799,6 +843,7 @@ net.passphrase:
   cs: Heslo klíče (pokud je má)
 net.password_or_agent:
   en: Password (leave empty to use your SSH agent)
+  ar: "كلمة المرور (اتركها فارغة لاستخدام وكيل SSH)"
   zh-TW: 密碼（留空則使用 SSH 代理程式）
   zh-CN: 密码（留空则使用 SSH 代理）
   de: Kennwort (leer lassen, um Ihren SSH-Agenten zu verwenden)
@@ -817,6 +862,7 @@ net.password_or_agent:
   cs: Heslo (nechte prázdné pro použití agenta SSH)
 net.need_host:
   en: Enter a server name or address
+  ar: "أدخل اسم خادم أو عنوانًا"
   zh-TW: 請輸入伺服器名稱或位址
   zh-CN: 请输入服务器名称或地址
   de: Geben Sie einen Servernamen oder eine Adresse ein
@@ -835,6 +881,7 @@ net.need_host:
   cs: Zadejte název nebo adresu serveru
 net.bad_address:
   en: Check the server name and port
+  ar: "تحقّق من اسم الخادم والمنفذ"
   zh-TW: 請檢查伺服器名稱和連接埠
   zh-CN: 请检查服务器名称和端口
   de: Servername und Port prüfen
@@ -853,6 +900,7 @@ net.bad_address:
   cs: Zkontrolujte název serveru a port
 net.need_key:
   en: Enter the path of your private key file
+  ar: "أدخل مسار ملف مفتاحك الخاص"
   zh-TW: 請輸入私密金鑰檔的路徑
   zh-CN: 请输入私钥文件的路径
   de: Geben Sie den Pfad Ihrer privaten Schlüsseldatei ein
@@ -871,6 +919,7 @@ net.need_key:
   cs: Zadejte cestu k souboru soukromého klíče
 net.not_remembered:
   en: "Connected, but Windows did not save the credentials (error %{code})"
+  ar: "تم الاتصال، لكن Windows لم يحفظ بيانات الاعتماد (خطأ %{code})"
   zh-TW: "已連線，但 Windows 沒有儲存認證（錯誤 %{code}）"
   zh-CN: "已连接，但 Windows 没有保存凭据（错误 %{code}）"
   de: "Verbunden, aber Windows hat die Anmeldedaten nicht gespeichert (Fehler %{code})"
@@ -889,6 +938,7 @@ net.not_remembered:
   cs: Připojeno, ale Windows neuložil přihlašovací údaje (chyba %{code})
 net.key_pick_title:
   en: Choose your private key file
+  ar: "اختيار ملف مفتاحك الخاص"
   zh-TW: 選擇私密金鑰檔
   zh-CN: 选择私钥文件
   de: Private Schlüsseldatei auswählen
@@ -907,6 +957,7 @@ net.key_pick_title:
   cs: Vyberte soubor soukromého klíče
 net.key_pick_filter:
   en: All files
+  ar: "كل الملفات"
   zh-TW: 所有檔案
   zh-CN: 所有文件
   de: Alle Dateien
@@ -925,6 +976,7 @@ net.key_pick_filter:
   cs: Všechny soubory
 net.key_new_title:
   en: First connection to this server
+  ar: "أول اتصال بهذا الخادم"
   zh-TW: 第一次連線到這台伺服器
   zh-CN: 第一次连接到此服务器
   de: Erste Verbindung mit diesem Server
@@ -943,6 +995,7 @@ net.key_new_title:
   cs: První připojení k tomuto serveru
 net.key_new_body:
   en: "Make sure the fingerprint below matches the server's (ask its admin if unsure)."
+  ar: "تأكد أن البصمة أدناه تطابق بصمة الخادم (اسأل مسؤول الخادم إن لم تكن متأكدًا)."
   zh-TW: 請確認下方的指紋與伺服器的一致（不確定就問管理員）。
   zh-CN: 请确认下方的指纹与服务器的一致（不确定就问管理员）。
   de: Stellen Sie sicher, dass der Fingerabdruck unten mit dem des Servers übereinstimmt (im Zweifel den Administrator fragen).
@@ -961,6 +1014,7 @@ net.key_new_body:
   cs: Ujistěte se, že níže uvedený otisk odpovídá otisku serveru (v případě pochybností se zeptejte jeho správce).
 net.key_trust:
   en: Trust and connect
+  ar: "الثقة والاتصال"
   zh-TW: 信任並連線
   zh-CN: 信任并连接
   de: Vertrauen und verbinden
@@ -979,6 +1033,7 @@ net.key_trust:
   cs: Důvěřovat a připojit
 net.key_changed_title:
   en: "Warning: the server's key has changed"
+  ar: "تحذير: تغيّر مفتاح الخادم"
   zh-TW: 警告：伺服器的金鑰變了
   zh-CN: 警告：服务器的密钥变了
   de: "Warnung: Der Schlüssel des Servers hat sich geändert"
@@ -997,6 +1052,7 @@ net.key_changed_title:
   cs: "Upozornění: klíč serveru se změnil"
 net.key_changed_body:
   en: "%{host} no longer has the key Atheer saw before. Someone may be intercepting the connection. Only continue if you know the server was reinstalled or its key replaced."
+  ar: "%{host} لم يعد يحمل المفتاح الذي رآه Atheer سابقًا. قد يكون أحد يعترض الاتصال. تابع فقط إذا كنت تعرف أن الخادم أُعيد تثبيته أو استُبدل مفتاحه."
   zh-TW: "%{host} 的金鑰和 Atheer 先前看到的不同，可能有人在攔截連線。只有確定伺服器重灌或換過金鑰時才繼續。"
   zh-CN: "%{host} 的密钥与 Atheer 之前看到的不同，可能有人在拦截连接。只有确定服务器重装或更换过密钥时才继续。"
   de: "%{host} hat nicht mehr den Schlüssel, den Atheer zuvor gesehen hat. Möglicherweise fängt jemand die Verbindung ab. Fahren Sie nur fort, wenn Sie wissen, dass der Server neu installiert oder sein Schlüssel ersetzt wurde."
@@ -1015,6 +1071,7 @@ net.key_changed_body:
   cs: Server %{host} už nemá klíč, který Atheer viděl dříve. Připojení může někdo odposlouchávat. Pokračujte, pouze pokud víte, že byl server přeinstalován nebo že byl jeho klíč vyměněn.
 net.key_replace:
   en: Replace key and connect
+  ar: "استبدال المفتاح والاتصال"
   zh-TW: 取代金鑰並連線
   zh-CN: 替换密钥并连接
   de: Schlüssel ersetzen und verbinden
@@ -1033,6 +1090,7 @@ net.key_replace:
   cs: Nahradit klíč a připojit
 net.insecure_title:
   en: This connection is not encrypted
+  ar: "هذا الاتصال غير مشفّر"
   zh-TW: 這個連線沒有加密
   zh-CN: 此连接没有加密
   de: Diese Verbindung ist nicht verschlüsselt
@@ -1051,6 +1109,7 @@ net.insecure_title:
   cs: Toto připojení není šifrované
 net.insecure_body:
   en: "The password would be sent as plain text. Anyone on the network could read it. Allow this only for a server on a network you trust."
+  ar: "ستُرسل كلمة المرور كنص عادي. يمكن لأي شخص على الشبكة قراءتها. اسمح بهذا فقط لخادم على شبكة تثق بها."
   zh-TW: 密碼會以明文傳送，同一個網路上的人都有可能看到。只在你信任的網路上的伺服器才允許。
   zh-CN: 密码会以明文发送，同一网络上的人都有可能看到。只在你信任的网络上的服务器才允许。
   de: Das Kennwort würde als Klartext gesendet. Jeder im Netzwerk könnte es lesen. Erlauben Sie dies nur für einen Server in einem vertrauenswürdigen Netzwerk.
@@ -1069,6 +1128,7 @@ net.insecure_body:
   cs: Heslo by bylo odesláno jako prostý text. Mohl by si ho přečíst kdokoli v síti. Povolte to pouze pro server v důvěryhodné síti.
 net.insecure_ftp_body:
   en: "The password and the files would be sent as plain text. Anyone on the network could read them. Allow this only for a server on a network you trust."
+  ar: "ستُرسل كلمة المرور والملفات كنص عادي. يمكن لأي شخص على الشبكة قراءتها. اسمح بهذا فقط لخادم على شبكة تثق بها."
   zh-TW: 密碼和檔案會以明文傳送，同一個網路上的人都有可能看到。只在你信任的網路上的伺服器才允許。
   zh-CN: 密码和文件会以明文发送，同一网络上的人都有可能看到。只在你信任的网络上的服务器才允许。
   de: Das Kennwort und die Dateien würden als Klartext gesendet. Jeder im Netzwerk könnte sie lesen. Erlauben Sie dies nur für einen Server in einem vertrauenswürdigen Netzwerk.
@@ -1087,6 +1147,7 @@ net.insecure_ftp_body:
   cs: Heslo i soubory by byly odeslány jako prostý text. Mohl by si je přečíst kdokoli v síti. Povolte to pouze pro server v důvěryhodné síti.
 redirect.title:
   en: "Get it from another server?"
+  ar: "جلبه من خادم آخر؟"
   zh-TW: "要從另一台伺服器取得嗎？"
   zh-CN: "要从另一台服务器获取吗？"
   de: "Von einem anderen Server abrufen?"
@@ -1105,6 +1166,7 @@ redirect.title:
   cs: Získat z jiného serveru?
 redirect.body:
   en: "The server sends “%{name}” on to %{host}. Atheer goes there without your user name and password, and won't ask again for this location."
+  ar: "يحوّل الخادم “%{name}” إلى %{host}. يذهب Atheer إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
   zh-TW: "伺服器把「%{name}」轉到 %{host}。前往時不會帶上你的帳號密碼，這個位置之後不會再問。"
   zh-CN: "服务器把「%{name}」转到 %{host}。前往时不会带上你的账号密码，此位置之后不会再问。"
   de: "Der Server leitet „%{name}“ an %{host} weiter. Atheer ruft es dort ohne Ihren Benutzernamen und Ihr Kennwort ab und fragt für diesen Ort nicht erneut."
@@ -1123,6 +1185,7 @@ redirect.body:
   cs: Server přesměrovává „%{name}“ na %{host}. Atheer tam přejde bez vašeho uživatelského jména a hesla a pro toto umístění se již nezeptá.
 redirect.sign_in_body:
   en: "This location sends Atheer on to %{host}. Atheer goes there without your user name and password, and won't ask again for this location."
+  ar: "هذا الموقع يحوّل Atheer إلى %{host}. يذهب Atheer إلى هناك دون اسم المستخدم وكلمة المرور، ولن يسأل مرة أخرى عن هذا الموقع."
   zh-TW: "這個位置把 Atheer 轉到 %{host}。前往時不會帶上你的帳號密碼，這個位置之後不會再問。"
   zh-CN: "此位置把 Atheer 转到 %{host}。前往时不会带上你的账号密码，此位置之后不会再问。"
   de: "Dieser Ort leitet Atheer an %{host} weiter. Atheer wechselt ohne Ihren Benutzernamen und Ihr Kennwort dorthin und fragt für diesen Ort nicht erneut."
@@ -1141,6 +1204,7 @@ redirect.sign_in_body:
   cs: Toto umístění přesměrovává Atheer na %{host}. Atheer tam přejde bez vašeho uživatelského jména a hesla a pro toto umístění se již nezeptá.
 redirect.go:
   en: "Go there"
+  ar: "الانتقال إلى هناك"
   zh-TW: "前往"
   zh-CN: "前往"
   de: "Dorthin wechseln"
@@ -1195,6 +1259,7 @@ net.old_key_body:
   cs: "Podepisuje jen pomocí SHA-1 (ssh-rsa), což lze zfalšovat, takže jiný počítač by se mohl vydávat za tento server. Povolte to jen pro server v síti, které důvěřujete."
 net.insecure_allow:
   en: Allow for this location
+  ar: "السماح لهذا الموقع"
   zh-TW: 允許這個位置
   zh-CN: 允许此位置
   de: Für diesen Ort erlauben

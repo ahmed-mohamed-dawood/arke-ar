@@ -7,6 +7,7 @@ _version: 2
 
 settings.title:
   en: Settings
+  ar: "الإعدادات"
   zh-TW: 設定
   zh-CN: 设置
   de: Einstellungen
@@ -25,6 +26,7 @@ settings.title:
   cs: Nastavení
 settings.find_setting:
   en: Find a setting
+  ar: "ابحث عن إعداد"
   zh-TW: 尋找設定
   zh-CN: 查找设置
   de: Einstellung suchen
@@ -43,6 +45,7 @@ settings.find_setting:
   cs: Najít nastavení
 settings.menu:
   en: Settings
+  ar: "الإعدادات"
   zh-TW: 設定
   zh-CN: 设置
   de: Einstellungen
@@ -61,6 +64,7 @@ settings.menu:
   cs: Nastavení
 settings.appearance:
   en: Appearance
+  ar: "المظهر"
   zh-TW: 外觀
   zh-CN: 外观
   de: Darstellung
@@ -79,6 +83,7 @@ settings.appearance:
   cs: Vzhled
 settings.theme:
   en: Theme
+  ar: "السمة"
   zh-TW: 主題
   zh-CN: 主题
   de: Design
@@ -97,6 +102,7 @@ settings.theme:
   cs: Motiv
 settings.theme_desc:
   en: "Light, dark, or follow Windows"
+  ar: "فاتحة أو غامقة أو تتبع Windows"
   zh-TW: "淺色、深色，或跟隨 Windows"
   zh-CN: "浅色、深色，或跟随 Windows"
   de: Hell, dunkel oder wie Windows
@@ -115,6 +121,7 @@ settings.theme_desc:
   cs: Světlý, tmavý nebo podle Windows
 settings.theme_system:
   en: System
+  ar: "النظام"
   zh-TW: "跟隨系統"
   zh-CN: 跟随系统
   de: System
@@ -133,6 +140,7 @@ settings.theme_system:
   cs: Systémový
 settings.theme_light:
   en: Light
+  ar: "فاتحة"
   zh-TW: 淺色
   zh-CN: 浅色
   de: Hell
@@ -151,6 +159,7 @@ settings.theme_light:
   cs: Světlý
 settings.theme_dark:
   en: Dark
+  ar: "غامقة"
   zh-TW: 深色
   zh-CN: 深色
   de: Dunkel
@@ -169,6 +178,7 @@ settings.theme_dark:
   cs: Tmavý
 settings.group_colors:
   en: "Theme and color"
+  ar: "السمة واللون"
   zh-TW: "主題與顏色"
   zh-CN: "主题和颜色"
   de: Design und Farbe
@@ -187,6 +197,7 @@ settings.group_colors:
   cs: Motiv a barva
 settings.group_details:
   en: "Details view"
+  ar: "عرض التفاصيل"
   zh-TW: "詳細資料檢視"
   zh-CN: "详细信息视图"
   de: Detailansicht
@@ -205,6 +216,7 @@ settings.group_details:
   cs: Zobrazení Podrobnosti
 settings.accent:
   en: Accent color
+  ar: "لون التمييز"
   zh-TW: 強調色
   zh-CN: 强调色
   de: Akzentfarbe
@@ -223,6 +235,7 @@ settings.accent:
   cs: Barva zvýraznění
 settings.accent_desc:
   en: "Selection, focus and buttons"
+  ar: "التحديد والتركيز والأزرار"
   zh-TW: "選取、焦點與按鈕"
   zh-CN: "选中项、焦点和按钮"
   de: Auswahl, Fokus und Schaltflächen
@@ -241,6 +254,7 @@ settings.accent_desc:
   cs: Výběr, fokus a tlačítka
 settings.accent_windows:
   en: Windows
+  ar: "Windows"
   zh-TW: "跟隨 Windows"
   zh-CN: 跟随 Windows
   de: Windows
@@ -259,6 +273,7 @@ settings.accent_windows:
   cs: Windows
 settings.custom:
   en: Custom
+  ar: "مخصص"
   zh-TW: 自訂
   zh-CN: 自定义
   de: Benutzerdefiniert
@@ -277,6 +292,7 @@ settings.custom:
   cs: Vlastní
 settings.tint:
   en: "Background tint"
+  ar: "تلوين الخلفية"
   zh-TW: "背景色調"
   zh-CN: "背景色调"
   de: Hintergrundtönung
@@ -295,6 +311,7 @@ settings.tint:
   cs: Odstín pozadí
 settings.tint_desc:
   en: "Color of the sidebar and top bar"
+  ar: "لون الشريط الجانبي والشريط العلوي"
   zh-TW: "側邊欄與頂列的底色"
   zh-CN: "侧边栏和顶栏的底色"
   de: Farbe der Seitenleiste und der oberen Leiste
@@ -313,6 +330,7 @@ settings.tint_desc:
   cs: Barva bočního a horního panelu
 tint.none:
   en: Default
+  ar: "افتراضي"
   zh-TW: 預設
   zh-CN: 默认
   de: Standard
@@ -331,6 +349,7 @@ tint.none:
   cs: Výchozí
 tint.accent:
   en: Match accent
+  ar: "مطابق للتمييز"
   zh-TW: "跟隨強調色"
   zh-CN: 跟随强调色
   de: An Akzent anpassen
@@ -349,6 +368,7 @@ tint.accent:
   cs: Podle zvýraznění
 tint.paper:
   en: Sidebar like the files area
+  ar: "شريط جانبي مثل منطقة الملفات"
   zh-TW: 側邊欄與檔案區同色
   zh-CN: 侧边栏与文件区同色
   de: Seitenleiste wie Dateibereich
@@ -367,6 +387,7 @@ tint.paper:
   cs: Boční panel jako oblast souborů
 tint.white:
   en: White files area
+  ar: "منطقة ملفات بيضاء"
   zh-TW: 檔案區純白
   zh-CN: 文件区纯白
   de: Dateibereich in Weiß
@@ -385,6 +406,7 @@ tint.white:
   cs: Bílá oblast souborů
 settings.theme_gray:
   en: Dark gray
+  ar: "رمادي غامق"
   zh-TW: 深灰
   zh-CN: 深灰
   de: Dunkelgrau
@@ -439,6 +461,7 @@ settings.pure_black_note:
   cs: Bez pozadí okna a odstínu
 settings.dark_style:
   en: Dark style
+  ar: "نمط غامق"
   zh-TW: 深色樣式
   zh-CN: 深色样式
   de: Dunkler Stil
@@ -457,6 +480,7 @@ settings.dark_style:
   cs: Tmavý styl
 settings.dark_style_note:
   en: "Used with Dark and System"
+  ar: "يُستخدم مع غامقة والنظام"
   zh-TW: "選深色或跟隨系統時套用"
   zh-CN: "选择深色或跟随系统时应用"
   de: "Gilt für Dunkel und System"
@@ -475,6 +499,7 @@ settings.dark_style_note:
   cs: Používá se u motivu Tmavý a Systémový
 settings.backdrop:
   en: Window background
+  ar: "خلفية النافذة"
   zh-TW: 背景質感
   zh-CN: 背景质感
   de: Fensterhintergrund
@@ -493,6 +518,7 @@ settings.backdrop:
   cs: Pozadí okna
 settings.backdrop_desc:
   en: "Sidebar and top bar"
+  ar: "الشريط الجانبي والشريط العلوي"
   zh-TW: "側邊欄與頂列"
   zh-CN: "侧边栏和顶栏"
   de: "Seitenleiste und obere Leiste"
@@ -511,6 +537,7 @@ settings.backdrop_desc:
   cs: Boční a horní panel
 settings.material:
   en: "Background material"
+  ar: "مادة الخلفية"
   zh-TW: "背景材質"
   zh-CN: "背景材质"
   de: Hintergrundmaterial
@@ -529,6 +556,7 @@ settings.material:
   cs: Materiál pozadí
 settings.material_desc:
   en: "Transparency of the sidebar and top bar"
+  ar: "شفافية الشريط الجانبي والشريط العلوي"
   zh-TW: "側邊欄與頂列的透明效果"
   zh-CN: "侧边栏和顶栏的透明效果"
   de: Transparenz der Seitenleiste und der oberen Leiste
@@ -547,6 +575,7 @@ settings.material_desc:
   cs: Průhlednost bočního a horního panelu
 material.mica:
   en: Mica
+  ar: "Mica"
   zh-TW: Mica
   zh-CN: Mica
   de: Mica
@@ -565,6 +594,7 @@ material.mica:
   cs: Mica
 material.mica_alt:
   en: Mica Alt
+  ar: "Mica Alt"
   zh-TW: Mica Alt
   zh-CN: Mica Alt
   de: Mica Alt
@@ -583,6 +613,7 @@ material.mica_alt:
   cs: Mica Alt
 material.acrylic:
   en: Acrylic
+  ar: "Acrylic"
   zh-TW: 壓克力（半透明）
   zh-CN: 亚克力（半透明）
   de: Acryl
@@ -601,6 +632,7 @@ material.acrylic:
   cs: Acrylic
 material.solid:
   en: Solid
+  ar: "صلبة"
   zh-TW: 實色
   zh-CN: 纯色
   de: Einfarbig
@@ -619,6 +651,7 @@ material.solid:
   cs: Plný
 accent.arke:
   en: Atheer orange
+  ar: "برتقالي Atheer"
   zh-TW: Atheer 橘
   zh-CN: Atheer 橙
   de: Atheer-Orange
@@ -637,6 +670,7 @@ accent.arke:
   cs: Oranžová Atheer
 accent.blue:
   en: Blue
+  ar: "أزرق"
   zh-TW: "藍色"
   zh-CN: "蓝色"
   de: Blau
@@ -655,6 +689,7 @@ accent.blue:
   cs: Modrá
 accent.indigo:
   en: Indigo
+  ar: "نيلي"
   zh-TW: "靛藍色"
   zh-CN: "靛蓝色"
   de: Indigo
@@ -673,6 +708,7 @@ accent.indigo:
   cs: Indigo
 accent.purple:
   en: Purple
+  ar: "بنفسجي"
   zh-TW: "紫色"
   zh-CN: "紫色"
   de: Violett
@@ -691,6 +727,7 @@ accent.purple:
   cs: Fialová
 accent.pink:
   en: Pink
+  ar: "زهري"
   zh-TW: "桃紅色"
   zh-CN: "桃红色"
   de: Rosa
@@ -709,6 +746,7 @@ accent.pink:
   cs: Růžová
 accent.red:
   en: Red
+  ar: "أحمر"
   zh-TW: "紅色"
   zh-CN: "红色"
   de: Rot
@@ -727,6 +765,7 @@ accent.red:
   cs: Červená
 accent.amber:
   en: Amber
+  ar: "كهرماني"
   zh-TW: "琥珀色"
   zh-CN: "琥珀色"
   de: Bernstein
@@ -745,6 +784,7 @@ accent.amber:
   cs: Jantarová
 accent.green:
   en: Green
+  ar: "أخضر"
   zh-TW: "綠色"
   zh-CN: "绿色"
   de: Grün
@@ -763,6 +803,7 @@ accent.green:
   cs: Zelená
 accent.teal:
   en: Teal
+  ar: "أزرق مخضر"
   zh-TW: "青色"
   zh-CN: "青色"
   de: Petrol
@@ -781,6 +822,7 @@ accent.teal:
   cs: Modrozelená
 accent.graphite:
   en: Graphite
+  ar: "جرافيتي"
   zh-TW: "石墨色"
   zh-CN: "石墨色"
   de: Graphit
@@ -799,6 +841,7 @@ accent.graphite:
   cs: Grafitová
 settings.font:
   en: Font
+  ar: "الخط"
   zh-TW: 字體
   zh-CN: 字体
   de: Schriftart
@@ -817,6 +860,7 @@ settings.font:
   cs: Písmo
 settings.font_sample:
   en: "Atheer File Explorer Aa 123"
+  ar: "Atheer File Explorer Aa 123"
   zh-TW: "Atheer 檔案總管 Aa 123"
   zh-CN: "Atheer 文件管理器 Aa 123"
   de: Atheer Datei-Explorer Aa 123
@@ -835,6 +879,7 @@ settings.font_sample:
   cs: Atheer Průzkumník souborů Aa 123
 settings.font_default:
   en: Default
+  ar: "افتراضي"
   zh-TW: 預設
   zh-CN: 默认
   de: Standard
@@ -853,6 +898,7 @@ settings.font_default:
   cs: Výchozí
 settings.background:
   en: Background image
+  ar: "صورة الخلفية"
   zh-TW: 背景圖片
   zh-CN: 背景图片
   de: Hintergrundbild
@@ -871,6 +917,7 @@ settings.background:
   cs: Obrázek na pozadí
 settings.background_desc:
   en: "Shown behind the file list"
+  ar: "تظهر خلف قائمة الملفات"
   zh-TW: "顯示在檔案清單後面"
   zh-CN: "显示在文件列表后面"
   de: Wird hinter der Dateiliste angezeigt
@@ -889,6 +936,7 @@ settings.background_desc:
   cs: Zobrazuje se za seznamem souborů
 settings.background_none:
   en: None
+  ar: "بلا"
   zh-TW: 無
   zh-CN: 无
   de: Keines
@@ -907,6 +955,7 @@ settings.background_none:
   cs: Žádný
 settings.background_path:
   en: "Paste an image path and press Enter"
+  ar: "ألصق مسار صورة واضغط Enter"
   zh-TW: "貼上圖片路徑後按 Enter"
   zh-CN: "粘贴图片路径后按 Enter"
   de: Bildpfad einfügen und Eingabetaste drücken
@@ -925,6 +974,7 @@ settings.background_path:
   cs: Vložte cestu k obrázku a stiskněte Enter
 settings.background_clear:
   en: Clear
+  ar: "مسح"
   zh-TW: 清除
   zh-CN: 清除
   de: Entfernen
@@ -943,6 +993,7 @@ settings.background_clear:
   cs: Vymazat
 settings.background_opacity:
   en: "Opacity"
+  ar: "العتامة"
   zh-TW: "不透明度"
   zh-CN: "不透明度"
   de: Deckkraft
@@ -961,6 +1012,7 @@ settings.background_opacity:
   cs: Průhlednost
 settings.browse:
   en: "Browse…"
+  ar: "استعراض…"
   zh-TW: "瀏覽…"
   zh-CN: "浏览…"
   de: Durchsuchen…
@@ -1015,6 +1067,7 @@ settings.folder_to_open:
   cs: Složka k otevření
 settings.background_pick_title:
   en: Choose a background image
+  ar: "اختيار صورة خلفية"
   zh-TW: 選擇背景圖片
   zh-CN: 选择背景图片
   de: Hintergrundbild auswählen
@@ -1033,6 +1086,7 @@ settings.background_pick_title:
   cs: Vyberte obrázek na pozadí
 settings.filter_images:
   en: Images
+  ar: "الصور"
   zh-TW: 圖片
   zh-CN: 图片
   de: Bilder
@@ -1051,6 +1105,7 @@ settings.filter_images:
   cs: Obrázky
 settings.background_unreadable:
   en: "Can't read this image"
+  ar: "تعذّرت قراءة هذه الصورة"
   zh-TW: 無法讀取這張圖片
   zh-CN: 无法读取这张图片
   de: Dieses Bild kann nicht gelesen werden
@@ -1069,6 +1124,7 @@ settings.background_unreadable:
   cs: Tento obrázek nelze přečíst
 settings.background_preview:
   en: "Preview on the left: the file list over the image at this opacity"
+  ar: "معاينة على اليسار: قائمة الملفات فوق الصورة بهذه العتامة"
   zh-TW: "左邊是預覽：檔案清單疊在這個不透明度的圖片上"
   zh-CN: "左边是预览：文件列表叠在这个不透明度的图片上"
   de: "Vorschau links: die Dateiliste über dem Bild mit dieser Deckkraft"
@@ -1087,6 +1143,7 @@ settings.background_preview:
   cs: "Náhled vlevo: seznam souborů nad obrázkem při této neprůhlednosti"
 settings.background_hint:
   en: "You can also right-click an image › Set as Atheer background"
+  ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية Atheer"
   zh-TW: "也可以在圖片上按右鍵 →「設為 Atheer 背景」"
   zh-CN: "也可以右键单击图片 →“设为 Atheer 背景”"
   de: Sie können auch ein Bild mit der rechten Maustaste anklicken › Als Atheer-Hintergrund festlegen
@@ -1105,6 +1162,7 @@ settings.background_hint:
   cs: Můžete také kliknout pravým tlačítkem na obrázek › Nastavit jako pozadí Atheer
 settings.checkboxes:
   en: Item check boxes
+  ar: "مربعات اختيار العناصر"
   zh-TW: 顯示核取方塊
   zh-CN: 显示复选框
   de: Kontrollkästchen für Elemente
@@ -1123,6 +1181,7 @@ settings.checkboxes:
   cs: Zaškrtávací políčka položek
 settings.checkboxes_desc:
   en: "Select several items without holding Ctrl"
+  ar: "تحديد عدة عناصر دون الضغط على Ctrl"
   zh-TW: "不按 Ctrl 也能用滑鼠多選"
   zh-CN: "不按 Ctrl 也能用鼠标多选"
   de: Mehrere Elemente ohne Strg auswählen
@@ -1141,6 +1200,7 @@ settings.checkboxes_desc:
   cs: Vybírejte více položek bez přidržení Ctrl
 settings.status_chip:
   en: "Status bar under the list"
+  ar: "شريط الحالة أسفل القائمة"
   zh-TW: "在清單下方顯示狀態列"
   zh-CN: "在列表下方显示状态栏"
   de: Statusleiste unter der Liste
@@ -1159,6 +1219,7 @@ settings.status_chip:
   cs: Stavový řádek pod seznamem
 checks.select_all:
   en: Select all
+  ar: "تحديد الكل"
   zh-TW: 全選
   zh-CN: 全选
   de: Alle auswählen
@@ -1177,6 +1238,7 @@ checks.select_all:
   cs: Vybrat vše
 settings.group_rows:
   en: "Group items"
+  ar: "تجميع العناصر"
   zh-TW: "分組顯示"
   zh-CN: "分组显示"
   de: Elemente gruppieren
@@ -1195,6 +1257,7 @@ settings.group_rows:
   cs: Seskupit položky
 settings.details_tree:
   en: "Expand folders in the list"
+  ar: "توسيع المجلدات في القائمة"
   zh-TW: "在清單中展開資料夾"
   zh-CN: "在列表中展开文件夹"
   de: Ordner in der Liste erweitern
@@ -1213,6 +1276,7 @@ settings.details_tree:
   cs: Rozbalovat složky v seznamu
 settings.details_tree_desc:
   en: "In Details view, the arrow next to a folder lists its contents right below it. → and ← expand and collapse"
+  ar: "في عرض التفاصيل، يسرد السهم بجانب المجلد محتوياته تحته مباشرة. → و← للتوسيع والطي"
   zh-TW: "詳細資料檢視中，點資料夾旁的箭頭就在下方列出內容。→ 和 ← 展開或收合"
   zh-CN: "详细信息视图中，点文件夹旁的箭头就在下方列出内容。→ 和 ← 展开或折叠"
   de: In der Detailansicht zeigt der Pfeil neben einem Ordner dessen Inhalt direkt darunter. → und ← erweitern und reduzieren
@@ -1231,6 +1295,7 @@ settings.details_tree_desc:
   cs: V zobrazení Podrobnosti šipka vedle složky zobrazí její obsah přímo pod ní. → a ← rozbalují a sbalují
 settings.context_menu:
   en: Context menu
+  ar: "القائمة السياقية"
   zh-TW: 右鍵選單
   zh-CN: 右键菜单
   de: Kontextmenü
@@ -1249,6 +1314,7 @@ settings.context_menu:
   cs: Místní nabídka
 menupref.pinned_title:
   en: Pinned Windows commands
+  ar: "أوامر Windows المثبّتة"
   zh-TW: 釘到主選單的 Windows 命令
   zh-CN: 固定到主菜单的 Windows 命令
   de: Angeheftete Windows-Befehle
@@ -1267,6 +1333,7 @@ menupref.pinned_title:
   cs: Připnuté příkazy Windows
 menupref.pinned_desc:
   en: "In More options, click the pin next to a command or submenu to show it in the main menu"
+  ar: "في «مزيد من الخيارات»، اضغط الدبوس بجانب أمر أو قائمة فرعية لإظهاره في القائمة الرئيسية"
   zh-TW: "在「更多選項」中按命令或子選單旁的圖釘，就會顯示在主選單"
   zh-CN: "在“更多选项”中单击命令或子菜单旁的图钉，即可显示在主菜单中"
   de: Klicken Sie unter „Weitere Optionen“ auf die Stecknadel neben einem Befehl oder Untermenü, um es im Hauptmenü anzuzeigen
@@ -1285,6 +1352,7 @@ menupref.pinned_desc:
   cs: V části Další možnosti klikněte na špendlík vedle příkazu nebo podnabídky, aby se zobrazil v hlavní nabídce
 menupref.pinned_empty:
   en: Nothing pinned yet
+  ar: "لا شيء مثبّت بعد"
   zh-TW: 還沒有釘選的命令
   zh-CN: 还没有固定的命令
   de: Noch nichts angeheftet
@@ -1303,6 +1371,7 @@ menupref.pinned_empty:
   cs: Zatím nic nepřipnuto
 menupref.intro:
   en: "Drag to reorder, and turn off what you don't use. Open, cut, copy, paste, rename, delete and new are always shown."
+  ar: "اسحب لإعادة الترتيب، وأوقف ما لا تستخدمه. فتح وقص ونسخ ولصق وإعادة تسمية وحذف و«جديد» تُعرض دائمًا."
   zh-TW: "拖曳可調整順序，也可以關掉用不到的項目。開啟、剪下、複製、貼上、重新命名、刪除與新增一定會顯示。"
   zh-CN: "拖动可调整顺序，也可以关闭用不到的项。打开、剪切、复制、粘贴、重命名、删除和新建始终显示。"
   de: Ziehen Sie Einträge, um sie umzusortieren, und schalten Sie aus, was Sie nicht brauchen. Öffnen, Ausschneiden, Kopieren, Einfügen, Umbenennen, Löschen und Neu werden immer angezeigt.
@@ -1321,6 +1390,7 @@ menupref.intro:
   cs: Přetažením změníte pořadí a vypněte to, co nepoužíváte. Otevřít, Vyjmout, Kopírovat, Vložit, Přejmenovat, Odstranit a Nový jsou vždy zobrazeny.
 menupref.preview:
   en: Right-clicking a folder
+  ar: "الضغط بالزر الأيمن على مجلد"
   zh-TW: 對資料夾按右鍵時
   zh-CN: 右键单击文件夹时
   de: Rechtsklick auf einen Ordner
@@ -1339,6 +1409,7 @@ menupref.preview:
   cs: Kliknutí pravým tlačítkem na složku
 menupref.reset:
   en: Reset
+  ar: "إعادة تعيين"
   zh-TW: 重設
   zh-CN: 重置
   de: Zurücksetzen
@@ -1357,6 +1428,7 @@ menupref.reset:
   cs: Obnovit výchozí
 menuorder.title:
   en: "Customize menu order"
+  ar: "تخصيص ترتيب القائمة"
   zh-TW: "自訂選單順序"
   zh-CN: "自定义菜单顺序"
   de: "Menüreihenfolge anpassen"
@@ -1375,6 +1447,7 @@ menuorder.title:
   cs: Přizpůsobit pořadí nabídky
 menuorder.edit:
   en: "Edit…"
+  ar: "تعديل…"
   zh-TW: "編輯…"
   zh-CN: "编辑…"
   de: "Bearbeiten…"
@@ -1393,6 +1466,7 @@ menuorder.edit:
   cs: Upravit…
 menuorder.kind:
   en: "Menu"
+  ar: "القائمة"
   zh-TW: "選單"
   zh-CN: "菜单"
   de: "Menü"
@@ -1411,6 +1485,7 @@ menuorder.kind:
   cs: Nabídka
 menuorder.shared:
   en: "All right-click menus share one order and the same hidden items"
+  ar: "كل القوائم السياقية تشترك في ترتيب واحد ونفس العناصر المخفية"
   zh-TW: "所有右鍵選單共用同一份順序和不顯示的項目"
   zh-CN: "所有右键菜单共用同一份顺序和不显示的项目"
   de: "Alle Kontextmenüs teilen sich eine Reihenfolge und dieselben ausgeblendeten Einträge"
@@ -1429,6 +1504,7 @@ menuorder.shared:
   cs: Všechny místní nabídky sdílejí jedno pořadí a stejné skryté položky
 menuorder.keys:
   en: "Shift+Alt+Up or Shift+Alt+Down moves the item; Space hides it or shows it again"
+  ar: "Shift+Alt+أعلى أو Shift+Alt+أسفل ينقل العنصر؛ المسافة تخفيه أو تعيده"
   zh-TW: "Shift+Alt+上/下鍵移動項目；空白鍵隱藏或重新顯示"
   zh-CN: "Shift+Alt+上/下键移动项目；空格键隐藏或重新显示"
   de: "Umschalt+Alt+Nach-oben oder Umschalt+Alt+Nach-unten verschiebt den Eintrag, die Leertaste blendet ihn aus oder wieder ein"
@@ -1447,6 +1523,7 @@ menuorder.keys:
   cs: Shift+Alt+Šipka nahoru nebo Shift+Alt+Šipka dolů přesune položku; Mezerník ji skryje nebo znovu zobrazí
 menuorder.hidden:
   en: "Hidden items"
+  ar: "العناصر المخفية"
   zh-TW: "不顯示的項目"
   zh-CN: "不显示的项目"
   de: "Ausgeblendete Einträge"
@@ -1465,6 +1542,7 @@ menuorder.hidden:
   cs: Skryté položky
 menuorder.always_shown:
   en: "This one is always shown"
+  ar: "هذا العنصر يُعرض دائمًا"
   zh-TW: "這個項目一定會顯示"
   zh-CN: "这个项目始终会显示"
   de: "Dieser Eintrag wird immer angezeigt"
@@ -1537,6 +1615,7 @@ menuorder.icons_swapped:
   cs: "Vyměněno s položkou %{name}"
 menuorder.shown:
   en: "Shown in the menu again"
+  ar: "أُعيد عرضه في القائمة"
   zh-TW: "已放回選單"
   zh-CN: "已放回菜单"
   de: "Wieder im Menü"
@@ -1555,6 +1634,7 @@ menuorder.shown:
   cs: V nabídce je opět zobrazena
 menuorder.add_line:
   en: "Add separator"
+  ar: "إضافة فاصل"
   zh-TW: "新增分隔線"
   zh-CN: "添加分隔线"
   de: "Trennlinie hinzufügen"
@@ -1573,6 +1653,7 @@ menuorder.add_line:
   cs: Přidat oddělovač
 menuorder.line:
   en: "Separator"
+  ar: "فاصل"
   zh-TW: "分隔線"
   zh-CN: "分隔线"
   de: "Trennlinie"
@@ -1861,6 +1942,7 @@ menuorder.more_unknown:
   cs: "Položky jiných programů se tu zobrazí, jakmile jednou otevřete takovou nabídku"
 menuorder.kind_file:
   en: "When right-clicking a file"
+  ar: "عند الضغط بالزر الأيمن على ملف"
   zh-TW: "在檔案上按右鍵時"
   zh-CN: "在文件上右键时"
   de: "Rechtsklick auf eine Datei"
@@ -1879,6 +1961,7 @@ menuorder.kind_file:
   cs: Po kliknutí pravým tlačítkem na soubor
 menuorder.kind_folder:
   en: "When right-clicking a folder"
+  ar: "عند الضغط بالزر الأيمن على مجلد"
   zh-TW: "在資料夾上按右鍵時"
   zh-CN: "在文件夹上右键时"
   de: "Rechtsklick auf einen Ordner"
@@ -1897,6 +1980,7 @@ menuorder.kind_folder:
   cs: Po kliknutí pravým tlačítkem na složku
 menuorder.kind_background:
   en: "When right-clicking empty space"
+  ar: "عند الضغط بالزر الأيمن على مساحة فارغة"
   zh-TW: "在空白處按右鍵時"
   zh-CN: "在空白处右键时"
   de: "Rechtsklick auf eine leere Stelle"
@@ -1915,6 +1999,7 @@ menuorder.kind_background:
   cs: Po kliknutí pravým tlačítkem na prázdné místo
 menuorder.kind_several:
   en: "When several items are selected"
+  ar: "عند تحديد عدة عناصر"
   zh-TW: "選了多個項目時"
   zh-CN: "选中多个项目时"
   de: "Wenn mehrere Elemente ausgewählt sind"
@@ -1933,6 +2018,7 @@ menuorder.kind_several:
   cs: Při výběru více položek
 menuorder.kind_archive:
   en: "When right-clicking inside an archive"
+  ar: "عند الضغط بالزر الأيمن داخل أرشيف"
   zh-TW: "在壓縮檔裡按右鍵時"
   zh-CN: "在压缩包里右键时"
   de: "Rechtsklick in einem Archiv"
@@ -1951,6 +2037,7 @@ menuorder.kind_archive:
   cs: Po kliknutí pravým tlačítkem uvnitř archivu
 menuorder.kind_remote:
   en: "When right-clicking on a server or phone"
+  ar: "عند الضغط بالزر الأيمن على خادم أو هاتف"
   zh-TW: "在伺服器或手機上按右鍵時"
   zh-CN: "在服务器或手机上右键时"
   de: "Rechtsklick auf einem Server oder Telefon"
@@ -1969,6 +2056,7 @@ menuorder.kind_remote:
   cs: Po kliknutí pravým tlačítkem na serveru nebo telefonu
 menuorder.kind_search:
   en: "When right-clicking a search result"
+  ar: "عند الضغط بالزر الأيمن على نتيجة بحث"
   zh-TW: "在搜尋結果上按右鍵時"
   zh-CN: "在搜索结果上右键时"
   de: "Rechtsklick auf ein Suchergebnis"
@@ -1987,6 +2075,7 @@ menuorder.kind_search:
   cs: Po kliknutí pravým tlačítkem na výsledek hledání
 menuorder.kind_side:
   en: "When right-clicking in the sidebar or on Home"
+  ar: "عند الضغط بالزر الأيمن في الشريط الجانبي أو على الصفحة الرئيسية"
   zh-TW: "在側邊欄或首頁按右鍵時"
   zh-CN: "在侧边栏或主页右键时"
   de: "Rechtsklick in der Seitenleiste oder auf der Startseite"
@@ -2005,6 +2094,7 @@ menuorder.kind_side:
   cs: Po kliknutí pravým tlačítkem v bočním panelu nebo na úvodní stránce
 menupref.folders:
   en: On folders
+  ar: "على المجلدات"
   zh-TW: 在資料夾上
   zh-CN: 在文件夹上
   de: Bei Ordnern
@@ -2023,6 +2113,7 @@ menupref.folders:
   cs: U složek
 menupref.tree:
   en: "Details view, with “Expand folders in the list” on"
+  ar: "عرض التفاصيل، مع تفعيل «توسيع المجلدات في القائمة»"
   zh-TW: "詳細資料檢視，開啟「在清單中展開資料夾」時"
   zh-CN: "详细信息视图，开启“在列表中展开文件夹”时"
   de: Detailansicht, mit eingeschaltetem „Ordner in der Liste erweitern“
@@ -2041,6 +2132,7 @@ menupref.tree:
   cs: Zobrazení Podrobnosti se zapnutou volbou „Rozbalovat složky v seznamu“
 menupref.images:
   en: On pictures
+  ar: "على الصور"
   zh-TW: 在圖片上
   zh-CN: 在图片上
   de: Bei Bildern
@@ -2059,6 +2151,7 @@ menupref.images:
   cs: U obrázků
 menupref.json:
   en: On .json files
+  ar: "على ملفات .json"
   zh-TW: 在 .json 檔上
   zh-CN: 在 .json 文件上
   de: Bei .json-Dateien
@@ -2077,6 +2170,7 @@ menupref.json:
   cs: U souborů .json
 menupref.blank:
   en: "On empty space in a folder"
+  ar: "على المساحة الفارغة في مجلد"
   zh-TW: 在資料夾的空白處
   zh-CN: 在文件夹的空白处
   de: Auf leerer Fläche in einem Ordner
@@ -2095,6 +2189,7 @@ menupref.blank:
   cs: U prázdného místa ve složce
 menupref.more_note:
   en: "The original Windows menu"
+  ar: "قائمة Windows الأصلية"
   zh-TW: "Windows 原本的右鍵選單"
   zh-CN: "Windows 原来的右键菜单"
   de: Das ursprüngliche Windows-Menü
@@ -2113,6 +2208,7 @@ menupref.more_note:
   cs: Původní nabídka Windows
 report.title:
   en: Report a problem or suggest an idea
+  ar: "الإبلاغ عن مشكلة أو اقتراح فكرة"
   zh-TW: 回報問題與建議
   zh-CN: 反馈问题与建议
   de: Problem melden oder Idee vorschlagen
@@ -2131,6 +2227,7 @@ report.title:
   cs: Nahlásit problém nebo navrhnout nápad
 report.desc:
   en: "A problem report includes the version and recent log"
+  ar: "يتضمن تقرير المشكلة الإصدار والسجل الأخير"
   zh-TW: "回報問題時附上版本與最近的記錄"
   zh-CN: "报告问题时附上版本和最近的日志"
   de: Eine Problemmeldung enthält die Version und das aktuelle Protokoll
@@ -2149,6 +2246,7 @@ report.desc:
   cs: Hlášení problému obsahuje verzi a nedávný protokol
 report.what:
   en: "Exactly this is copied or saved. Your account name, profile folder and server names are replaced; save it as a file to edit it before sending."
+  ar: "هذا بالضبط ما يُنسخ أو يُحفظ. يُستبدل اسم حسابك ومجلد ملفك الشخصي وأسماء الخوادم؛ احفظه كملف لتعديله قبل الإرسال."
   zh-TW: "複製或儲存的就是下面這些內容。帳戶名稱、個人資料夾和伺服器名稱都已替換；想先修改的話可以存成檔案再編輯。"
   zh-CN: "复制或保存的就是下面这些内容。账户名、个人文件夹和服务器名称都已替换；想先修改的话可以保存为文件再编辑。"
   de: Genau dies wird kopiert oder gespeichert. Ihr Kontoname, Profilordner und Servernamen werden ersetzt; speichern Sie es als Datei, um es vor dem Senden zu bearbeiten.
@@ -2167,6 +2265,7 @@ report.what:
   cs: Přesně toto se zkopíruje nebo uloží. Název vašeho účtu, složka profilu a názvy serverů jsou nahrazeny; uložte to jako soubor, abyste to mohli před odesláním upravit.
 report.what_cut:
   en: "Exactly this is saved. It is longer than a GitHub issue can be, so copying leaves out the oldest log lines. Your account name, profile folder and server names are replaced; save it as a file to edit it before sending."
+  ar: "هذا بالضبط ما يُحفظ. أطول من أن تتسعه مشكلة على GitHub، لذا يُغفل النسخ أقدم أسطر السجل. يُستبدل اسم حسابك ومجلد ملفك الشخصي وأسماء الخوادم؛ احفظه كملف لتعديله قبل الإرسال."
   zh-TW: "存成檔案的就是下面這些內容。它超過 GitHub 的長度上限，所以複製時會省略最舊的記錄。帳戶名稱、個人資料夾和伺服器名稱都已替換；想先修改的話可以存成檔案再編輯。"
   zh-CN: "保存为文件的就是下面这些内容。它超过 GitHub 的长度上限，所以复制时会省略最旧的日志。账户名、个人文件夹和服务器名称都已替换；想先修改的话可以保存为文件再编辑。"
   de: Genau dies wird gespeichert. Es ist länger, als ein GitHub-Issue sein darf, daher lässt das Kopieren die ältesten Protokollzeilen weg. Ihr Kontoname, Profilordner und Servernamen werden ersetzt; speichern Sie es als Datei, um es vor dem Senden zu bearbeiten.
@@ -2185,6 +2284,7 @@ report.what_cut:
   cs: Přesně toto se uloží. Je to delší, než může být hlášení na GitHubu, proto kopírování vynechá nejstarší řádky protokolu. Název vašeho účtu, složka profilu a názvy serverů jsou nahrazeny; uložte to jako soubor, abyste to mohli před odesláním upravit.
 report.paste_hint:
   en: "The GitHub form gets only the most useful log lines. The complete report is on the clipboard: press Ctrl+V in the form's Log box to replace them. If it is too long, drag the saved file in."
+  ar: "يستقبل نموذج GitHub أسطر السجل الأكثر فائدة فقط. التقرير الكامل في الحافظة: اضغط Ctrl+V في مربع السجل بالنموذج لاستبدالها. إن كان طويلًا جدًا، اسحب الملف المحفوظ إليه."
   zh-TW: "GitHub 表單只會填入最有用的記錄。完整內容在剪貼簿裡：在表單的 Log 欄按 Ctrl+V 取代；太長的話，把存好的檔案拖進去。"
   zh-CN: "GitHub 表单里只会填入最有用的日志。完整内容在剪贴板里：在表单的 Log 框按 Ctrl+V 替换；太长的话，把保存的文件拖进去。"
   de: "Das GitHub-Formular erhält nur die nützlichsten Protokollzeilen. Der vollständige Bericht liegt in der Zwischenablage: Drücken Sie Strg+V im Feld „Log“, um sie zu ersetzen. Ist er zu lang, ziehen Sie die gespeicherte Datei hinein."
@@ -2203,6 +2303,7 @@ report.paste_hint:
   cs: "Formulář GitHubu dostane pouze nejužitečnější řádky protokolu. Úplné hlášení je ve schránce: stisknutím Ctrl+V v poli Log ve formuláři je nahradíte. Pokud je příliš dlouhé, přetáhněte do formuláře uložený soubor."
 report.github:
   en: Report a problem on GitHub
+  ar: "الإبلاغ عن مشكلة على GitHub"
   zh-TW: 在 GitHub 回報問題
   zh-CN: 在 GitHub 上报告问题
   de: Problem auf GitHub melden
@@ -2221,6 +2322,7 @@ report.github:
   cs: Nahlásit problém na GitHubu
 report.github_idea:
   en: Suggest an idea on GitHub
+  ar: "اقتراح فكرة على GitHub"
   zh-TW: 在 GitHub 提建議
   zh-CN: 在 GitHub 上提建议
   de: Idee auf GitHub vorschlagen
@@ -2239,6 +2341,7 @@ report.github_idea:
   cs: Navrhnout nápad na GitHubu
 report.copy:
   en: Copy report
+  ar: "نسخ التقرير"
   zh-TW: 複製回報內容
   zh-CN: 复制反馈内容
   de: Bericht kopieren
@@ -2257,6 +2360,7 @@ report.copy:
   cs: Kopírovat hlášení
 report.save:
   en: Save as text file
+  ar: "حفظ كملف نصي"
   zh-TW: 存成文字檔
   zh-CN: 保存为文本文件
   de: Als Textdatei speichern
@@ -2275,6 +2379,7 @@ report.save:
   cs: Uložit jako textový soubor
 report.open_log:
   en: Show log file
+  ar: "إظهار ملف السجل"
   zh-TW: 顯示記錄檔
   zh-CN: 显示日志文件
   de: Protokolldatei anzeigen
@@ -2293,6 +2398,7 @@ report.open_log:
   cs: Zobrazit soubor protokolu
 report.copied:
   en: "Copied. Paste it into the GitHub issue."
+  ar: "تم النسخ. ألصقه في مشكلة GitHub."
   zh-TW: "已複製，請貼到 GitHub 的回報欄位"
   zh-CN: "已复制，请粘贴到 GitHub Issue 中"
   de: Kopiert. Fügen Sie es in das GitHub-Issue ein.
@@ -2311,6 +2417,7 @@ report.copied:
   cs: Zkopírováno. Vložte to do hlášení na GitHubu.
 report.saved:
   en: "Saved: %{path}"
+  ar: "تم الحفظ: %{path}"
   zh-TW: 已存成：%{path}
   zh-CN: 已保存：%{path}
   de: "Gespeichert: %{path}"
@@ -2329,6 +2436,7 @@ report.saved:
   cs: "Uloženo: %{path}"
 report.file_stem:
   en: Atheer problem report
+  ar: "تقرير مشكلة Atheer"
   zh-TW: Atheer 問題回報
   zh-CN: Atheer 问题反馈
   de: Atheer-Problembericht
@@ -2347,6 +2455,7 @@ report.file_stem:
   cs: Hlášení problému Atheer
 report.environment:
   en: Environment
+  ar: "البيئة"
   zh-TW: 環境
   zh-CN: 环境
   de: Umgebung
@@ -2365,6 +2474,7 @@ report.environment:
   cs: Prostředí
 report.settings:
   en: Settings
+  ar: "الإعدادات"
   zh-TW: 設定
   zh-CN: 设置
   de: Einstellungen
@@ -2383,6 +2493,7 @@ report.settings:
   cs: Nastavení
 report.shell:
   en: "Open folders in Atheer and Win+E"
+  ar: "فتح المجلدات في Atheer وWin+E"
   zh-TW: "用 Atheer 開啟資料夾與 Win+E"
   zh-CN: "用 Atheer 打开文件夹与 Win+E"
   de: Ordner in Atheer öffnen und Win+E
@@ -2401,6 +2512,7 @@ report.shell:
   cs: Otevírání složek v Atheer a Win+E
 report.security:
   en: Security software
+  ar: "برنامج الحماية"
   zh-TW: 安全性軟體
   zh-CN: 安全软件
   de: Sicherheitssoftware
@@ -2419,6 +2531,7 @@ report.security:
   cs: Zabezpečovací software
 report.disks:
   en: Disks
+  ar: "الأقراص"
   zh-TW: 磁碟
   zh-CN: 磁盘
   de: Laufwerke
@@ -2437,6 +2550,7 @@ report.disks:
   cs: Disky
 report.log:
   en: Recent log
+  ar: "السجل الأخير"
   zh-TW: 最近的記錄
   zh-CN: 最近的日志
   de: Aktuelles Protokoll
@@ -2455,6 +2569,7 @@ report.log:
   cs: Nedávný protokol
 report.no_log:
   en: (no log file; dev builds log to the console)
+  ar: "(لا ملف سجل؛ نسخ التطوير تسجّل في الطرفية)"
   zh-TW: （沒有記錄檔；開發版的記錄在主控台）
   zh-CN: （没有日志文件；开发版的日志输出到控制台）
   de: "(keine Protokolldatei; Entwicklungs-Builds protokollieren in der Konsole)"
@@ -2473,6 +2588,7 @@ report.no_log:
   cs: "(žádný soubor protokolu; vývojová sestavení zapisují protokol do konzoly)"
 channel.stable:
   en: Stable
+  ar: "مستقرة"
   zh-TW: 正式版
   zh-CN: 正式版
   de: Stable
@@ -2491,6 +2607,7 @@ channel.stable:
   cs: Stabilní
 channel.rc:
   en: RC
+  ar: "RC"
   zh-TW: RC
   zh-CN: RC
   de: RC
@@ -2509,6 +2626,7 @@ channel.rc:
   cs: RC
 channel.nightly:
   en: Nightly
+  ar: "Nightly"
   zh-TW: Nightly
   zh-CN: Nightly
   de: Nightly
@@ -2527,6 +2645,7 @@ channel.nightly:
   cs: Nightly
 channel.dev:
   en: Dev build
+  ar: "نسخة تطوير"
   zh-TW: 開發版
   zh-CN: 开发版
   de: Dev-Build
@@ -2545,6 +2664,7 @@ channel.dev:
   cs: Vývojové sestavení
 backup.title:
   en: Back up settings
+  ar: "نسخ الإعدادات احتياطيًا"
   zh-TW: 備份設定
   zh-CN: 备份设置
   de: Einstellungen sichern
@@ -2563,6 +2683,7 @@ backup.title:
   cs: Záloha nastavení
 backup.desc:
   en: "Move your settings to another computer or restore them"
+  ar: "انقل إعداداتك إلى كمبيوتر آخر أو استعدها"
   zh-TW: "把設定帶到另一台電腦，或從備份還原"
   zh-CN: "把设置迁移到另一台电脑，或从备份恢复"
   de: Einstellungen auf einen anderen Computer übertragen oder wiederherstellen
@@ -2581,6 +2702,7 @@ backup.desc:
   cs: Přeneste nastavení do jiného počítače nebo je obnovte
 backup.summary:
   en: Export · Import
+  ar: "تصدير · استيراد"
   zh-TW: 匯出 · 匯入
   zh-CN: 导出 · 导入
   de: Exportieren · Importieren
@@ -2599,6 +2721,7 @@ backup.summary:
   cs: Exportovat · Importovat
 backup.export_title:
   en: Export
+  ar: "تصدير"
   zh-TW: 匯出
   zh-CN: 导出
   de: Exportieren
@@ -2617,6 +2740,7 @@ backup.export_title:
   cs: Export
 backup.export_desc:
   en: "All settings and favorites, not open tabs"
+  ar: "كل الإعدادات والمفضلة، لا علامات التبويب المفتوحة"
   zh-TW: "所有設定與最愛，不含開著的分頁"
   zh-CN: "所有设置和收藏夹，不含打开的标签页"
   de: Alle Einstellungen und Favoriten, keine geöffneten Registerkarten
@@ -2635,6 +2759,7 @@ backup.export_desc:
   cs: Všechna nastavení a oblíbené, bez otevřených karet
 backup.export:
   en: Export to Downloads
+  ar: "تصدير إلى التنزيلات"
   zh-TW: 匯出到「下載」
   zh-CN: 导出到“下载”
   de: In Downloads exportieren
@@ -2653,6 +2778,7 @@ backup.export:
   cs: Exportovat do složky Stažené soubory
 backup.import_title:
   en: Import
+  ar: "استيراد"
   zh-TW: 匯入
   zh-CN: 导入
   de: Importieren
@@ -2671,6 +2797,7 @@ backup.import_title:
   cs: Import
 backup.import_desc:
   en: "Browse for a .json file or paste its path and press Enter. You can also right-click the file › Import as Atheer settings"
+  ar: "استعرض ملف .json أو ألصق مساره واضغط Enter. يمكنك أيضًا الضغط بالزر الأيمن على الملف › استيراد كإعدادات Atheer"
   zh-TW: "瀏覽選擇 .json 檔，或貼上路徑後按 Enter；也可以在檔案上按右鍵 →「匯入 Atheer 設定」"
   zh-CN: "浏览选择 .json 文件，或粘贴路径后按 Enter；也可以右键单击该文件 →“导入 Atheer 设置”"
   de: Wählen Sie eine .json-Datei aus oder fügen Sie ihren Pfad ein und drücken Sie die Eingabetaste. Sie können auch mit der rechten Maustaste auf die Datei klicken › Als Atheer-Einstellungen importieren
@@ -2689,6 +2816,7 @@ backup.import_desc:
   cs: Vyhledejte soubor .json nebo vložte jeho cestu a stiskněte Enter. Můžete také kliknout na soubor pravým tlačítkem › Importovat jako nastavení Atheer
 backup.pick_title:
   en: Choose an Atheer settings file
+  ar: "اختيار ملف إعدادات Atheer"
   zh-TW: 選擇 Atheer 設定檔
   zh-CN: 选择 Atheer 设置文件
   de: Atheer-Einstellungsdatei auswählen
@@ -2707,6 +2835,7 @@ backup.pick_title:
   cs: Vyberte soubor nastavení Atheer
 backup.filter:
   en: Atheer settings (JSON)
+  ar: "إعدادات Atheer (JSON)"
   zh-TW: Atheer 設定（JSON）
   zh-CN: Atheer 设置（JSON）
   de: Atheer-Einstellungen (JSON)
@@ -2725,6 +2854,7 @@ backup.filter:
   cs: Nastavení Atheer (JSON)
 backup.import_placeholder:
   en: Path to the .json file
+  ar: "مسار ملف .json"
   zh-TW: .json 檔的路徑
   zh-CN: .json 文件的路径
   de: Pfad zur .json-Datei
@@ -2743,6 +2873,7 @@ backup.import_placeholder:
   cs: Cesta k souboru .json
 backup.file_stem:
   en: Atheer settings
+  ar: "إعدادات Atheer"
   zh-TW: Atheer 設定
   zh-CN: Atheer 设置
   de: Atheer-Einstellungen
@@ -2761,6 +2892,7 @@ backup.file_stem:
   cs: Nastavení Atheer
 backup.file_stem_dated:
   en: Atheer settings %{date}
+  ar: "إعدادات Atheer %{date}"
   zh-TW: Atheer 設定 %{date}
   zh-CN: Atheer 设置 %{date}
   de: Atheer-Einstellungen %{date}
@@ -2779,6 +2911,7 @@ backup.file_stem_dated:
   cs: Nastavení Atheer %{date}
 backup.exported:
   en: "Exported: %{path}"
+  ar: "تم التصدير: %{path}"
   zh-TW: 已匯出：%{path}
   zh-CN: 已导出：%{path}
   de: "Exportiert: %{path}"
@@ -2797,6 +2930,7 @@ backup.exported:
   cs: "Exportováno: %{path}"
 backup.reveal:
   en: Show in Atheer
+  ar: "إظهار في Atheer"
   zh-TW: 在 Atheer 裡顯示
   zh-CN: 在 Atheer 中显示
   de: In Atheer anzeigen
@@ -2815,6 +2949,7 @@ backup.reveal:
   cs: Zobrazit v Atheer
 backup.imported:
   en: Imported settings from “%{name}”
+  ar: "تم استيراد الإعدادات من “%{name}”"
   zh-TW: 已從「%{name}」匯入設定
   zh-CN: 已从“%{name}”导入设置
   de: Einstellungen aus „%{name}“ importiert
@@ -2833,6 +2968,7 @@ backup.imported:
   cs: Importována nastavení ze souboru „%{name}“
 backup.undo:
   en: Undo
+  ar: "تراجع"
   zh-TW: 復原
   zh-CN: 撤销
   de: Rückgängig
@@ -2851,6 +2987,7 @@ backup.undo:
   cs: Zpět
 backup.undone:
   en: "Restored the settings from before the import"
+  ar: "تمت استعادة الإعدادات التي كانت قبل الاستيراد"
   zh-TW: "已還原成匯入前的設定"
   zh-CN: 已恢复为导入前的设置
   de: Die Einstellungen von vor dem Import wurden wiederhergestellt
@@ -2869,6 +3006,7 @@ backup.undone:
   cs: Obnovena nastavení z doby před importem
 backup.no_folder:
   en: Couldn't find the Downloads folder
+  ar: "تعذّر العثور على مجلد التنزيلات"
   zh-TW: 找不到「下載」資料夾
   zh-CN: 找不到“下载”文件夹
   de: Der Ordner „Downloads“ wurde nicht gefunden
@@ -2887,6 +3025,7 @@ backup.no_folder:
   cs: Složku Stažené soubory se nepodařilo najít
 backup.export_failed:
   en: "Couldn't export: %{error}"
+  ar: "تعذّر التصدير: %{error}"
   zh-TW: 無法匯出：%{error}
   zh-CN: 无法导出：%{error}
   de: "Export fehlgeschlagen: %{error}"
@@ -2905,6 +3044,7 @@ backup.export_failed:
   cs: "Export se nezdařil: %{error}"
 backup.import_failed:
   en: "Couldn't import “%{name}”: %{error}"
+  ar: "تعذّر استيراد “%{name}”: %{error}"
   zh-TW: 無法匯入「%{name}」：%{error}
   zh-CN: 无法导入“%{name}”：%{error}
   de: "„%{name}“ konnte nicht importiert werden: %{error}"
@@ -2923,6 +3063,7 @@ backup.import_failed:
   cs: "Import souboru „%{name}“ se nezdařil: %{error}"
 backup.missing:
   en: the file doesn't exist
+  ar: "الملف غير موجود"
   zh-TW: 找不到這個檔案
   zh-CN: 找不到此文件
   de: Die Datei existiert nicht
@@ -2941,6 +3082,7 @@ backup.missing:
   cs: soubor neexistuje
 backup.not_json:
   en: this isn't a JSON file
+  ar: "هذا ليس ملف JSON"
   zh-TW: 這不是 JSON 檔
   zh-CN: 这不是 JSON 文件
   de: Dies ist keine JSON-Datei
@@ -2959,6 +3101,7 @@ backup.not_json:
   cs: toto není soubor JSON
 backup.not_arke:
   en: this isn't an Atheer settings backup
+  ar: "هذه ليست نسخة احتياطية لإعدادات Atheer"
   zh-TW: 這不是 Atheer 的設定備份
   zh-CN: 这不是 Atheer 的设置备份
   de: Dies ist keine Atheer-Einstellungssicherung
@@ -2977,6 +3120,7 @@ backup.not_arke:
   cs: toto není záloha nastavení Atheer
 backup.broken:
   en: "the backup is damaged (%{error})"
+  ar: "النسخة الاحتياطية تالفة (%{error})"
   zh-TW: 備份的內容有問題（%{error}）
   zh-CN: 备份内容有问题（%{error}）
   de: Die Sicherung ist beschädigt (%{error})
@@ -3049,6 +3193,7 @@ settings.text_size_system:
   cs: Stejná jako v systému (%{percent} %)
 settings.ui_scale:
   en: Interface scale
+  ar: "مقياس الواجهة"
   zh-TW: 介面縮放
   zh-CN: 界面缩放
   de: Oberflächenskalierung
@@ -3139,6 +3284,7 @@ settings.file_icons_system_trash:
   cs: Systémové
 settings.list_density:
   en: List density
+  ar: "كثافة القائمة"
   zh-TW: 清單密度
   zh-CN: 列表密度
   de: Listendichte
@@ -3157,6 +3303,7 @@ settings.list_density:
   cs: Hustota seznamu
 settings.layout:
   en: "Layout"
+  ar: "التخطيط"
   zh-TW: "版面"
   zh-CN: "布局"
   de: "Layout"
@@ -3175,6 +3322,7 @@ settings.layout:
   cs: Rozložení
 settings.layout_reset:
   en: "Reset layout"
+  ar: "إعادة تعيين التخطيط"
   zh-TW: "重設版面"
   zh-CN: "重置布局"
   de: "Layout zurücksetzen"
@@ -3193,6 +3341,7 @@ settings.layout_reset:
   cs: Obnovit rozložení
 settings.layout_reset_done:
   en: "Layout reset"
+  ar: "أُعيد تعيين التخطيط"
   zh-TW: "已重設版面"
   zh-CN: "已重置布局"
   de: "Layout zurückgesetzt"
@@ -3211,6 +3360,7 @@ settings.layout_reset_done:
   cs: Rozložení obnoveno
 settings.layout_show:
   en: "Show"
+  ar: "إظهار"
   zh-TW: "顯示"
   zh-CN: "显示"
   de: "Anzeigen"
@@ -3229,6 +3379,7 @@ settings.layout_show:
   cs: Zobrazit
 settings.tabs:
   en: "Tab position"
+  ar: "موضع علامات التبويب"
   zh-TW: "分頁位置"
   zh-CN: "标签页位置"
   de: "Position der Registerkarten"
@@ -3247,6 +3398,7 @@ settings.tabs:
   cs: Umístění karet
 settings.tabs_side:
   en: Sidebar
+  ar: "الشريط الجانبي"
   zh-TW: 側邊欄
   zh-CN: 侧边栏
   de: Seitenleiste
@@ -3265,6 +3417,7 @@ settings.tabs_side:
   cs: Boční panel
 settings.tabs_top:
   en: Top
+  ar: "الأعلى"
   zh-TW: 上方
   zh-CN: 顶部
   de: Oben
@@ -3283,6 +3436,7 @@ settings.tabs_top:
   cs: Nahoře
 settings.one_tab_per_folder:
   en: One tab per folder
+  ar: "علامة تبويب واحدة لكل مجلد"
   zh-TW: 每個資料夾只開一個分頁
   zh-CN: 每个文件夹只开一个标签页
   de: Eine Registerkarte pro Ordner
@@ -3301,6 +3455,7 @@ settings.one_tab_per_folder:
   cs: Jedna karta na složku
 settings.double_click_closes_tab:
   en: Double-click a tab to close it
+  ar: "نقرة مزدوجة على علامة التبويب لإغلاقها"
   zh-TW: 按兩下分頁即可關閉
   zh-CN: 双击标签页即可关闭
   de: Registerkarte per Doppelklick schließen
@@ -3319,6 +3474,7 @@ settings.double_click_closes_tab:
   cs: Dvojitým kliknutím na kartu ji zavřít
 settings.new_tab:
   en: "When you open a new tab"
+  ar: "عند فتح علامة تبويب جديدة"
   zh-TW: "開啟新分頁時"
   zh-CN: "打开新标签页时"
   de: "Beim Öffnen eines neuen Tabs"
@@ -3337,6 +3493,7 @@ settings.new_tab:
   cs: Při otevření nové karty
 settings.new_tab_box:
   en: Go to folder
+  ar: "الانتقال إلى مجلد"
   zh-TW: 前往資料夾
   zh-CN: 转到文件夹
   de: Zu Ordner wechseln
@@ -3355,6 +3512,7 @@ settings.new_tab_box:
   cs: Přejít do složky
 settings.new_tab_home:
   en: New tab with Home
+  ar: "علامة تبويب جديدة بالصفحة الرئيسية"
   zh-TW: 新分頁開首頁
   zh-CN: 新标签页打开主页
   de: Neue Registerkarte mit Start
@@ -3373,6 +3531,7 @@ settings.new_tab_home:
   cs: Nová karta s úvodní stránkou
 settings.last_tab:
   en: When the last tab is closed
+  ar: "عند إغلاق آخر علامة تبويب"
   zh-TW: 關閉最後一個分頁時
   zh-CN: 关闭最后一个标签页时
   de: Beim Schließen der letzten Registerkarte
@@ -3391,6 +3550,7 @@ settings.last_tab:
   cs: Při zavření poslední karty
 settings.last_tab_close:
   en: Close the window
+  ar: "إغلاق النافذة"
   zh-TW: 關閉視窗
   zh-CN: 关闭窗口
   de: Fenster schließen
@@ -3409,6 +3569,7 @@ settings.last_tab_close:
   cs: Zavřít okno
 settings.last_tab_home:
   en: Open Home
+  ar: "فتح الصفحة الرئيسية"
   zh-TW: 開啟首頁
   zh-CN: 打开主页
   de: Start öffnen
@@ -3427,6 +3588,7 @@ settings.last_tab_home:
   cs: Otevřít úvodní stránku
 settings.portable:
   en: "Portable mode: everything stays in the data folder next to atheer.exe, so the options that would write to Windows (Start menu, startup, folder handling, the search service) are off."
+  ar: "الوضع المحمول: يبقى كل شيء في مجلد البيانات بجانب atheer.exe، لذا تُوقف الخيارات التي تكتب في Windows (قائمة ابدأ، بدء التشغيل، معالجة المجلدات، خدمة البحث)."
   zh-TW: "可攜模式：所有檔案都放在 atheer.exe 旁的 data 資料夾，所以會寫入 Windows 的選項（開始功能表、開機啟動、資料夾接管、搜尋服務）都已關閉。"
   zh-CN: "便携模式：所有文件都放在 atheer.exe 旁的 data 文件夹，所以会写入 Windows 的选项（开始菜单、开机启动、文件夹接管、搜索服务）都已关闭。"
   de: "Portabler Modus: Alles bleibt im Ordner data neben atheer.exe, daher sind die Optionen, die in Windows schreiben würden (Startmenü, Autostart, Ordnerübernahme, Suchdienst), aus."
@@ -3445,6 +3607,7 @@ settings.portable:
   cs: "Přenosný režim: vše zůstává ve složce data vedle atheer.exe, proto jsou volby, které by zapisovaly do Windows (nabídka Start, spouštění, zpracování složek, vyhledávací služba), vypnuty."
 settings.sidebar_peek:
   en: Open the collapsed sidebar when the pointer rests at the window's left edge
+  ar: "فتح الشريط الجانبي المطوي عندما يستقر المؤشر على الحافة اليسرى للنافذة"
   zh-TW: 滑鼠停在視窗左緣時展開收起的側邊欄
   zh-CN: 鼠标停在窗口左边缘时展开收起的侧边栏
   de: Eingeklappte Seitenleiste öffnen, wenn der Zeiger am linken Fensterrand verweilt
@@ -3463,6 +3626,7 @@ settings.sidebar_peek:
   cs: Otevřít sbalený boční panel, když ukazatel spočine u levého okraje okna
 settings.sidebar_follow:
   en: Open This PC to the current folder
+  ar: "فتح «هذا الكمبيوتر» على المجلد الحالي"
   zh-TW: 此電腦跟著目前資料夾展開
   zh-CN: 此电脑随当前文件夹展开
   de: Dieser PC bis zum aktuellen Ordner aufklappen
@@ -3481,6 +3645,7 @@ settings.sidebar_follow:
   cs: Rozbalit Tento počítač až k aktuální složce
 settings.list:
   en: List
+  ar: "قائمة"
   zh-TW: 清單
   zh-CN: 列表
   de: Liste
@@ -3499,6 +3664,7 @@ settings.list:
   cs: Seznam
 settings.show_hidden:
   en: Show hidden items
+  ar: "إظهار العناصر المخفية"
   zh-TW: 顯示隱藏的項目
   zh-CN: 显示隐藏的项目
   de: Ausgeblendete Elemente anzeigen
@@ -3517,6 +3683,7 @@ settings.show_hidden:
   cs: Zobrazit skryté položky
 settings.show_protected:
   en: "Show protected system files"
+  ar: "إظهار ملفات النظام المحمية"
   zh-TW: "顯示受保護的系統檔案"
   zh-CN: "显示受保护的系统文件"
   de: Geschützte Systemdateien anzeigen
@@ -3535,6 +3702,7 @@ settings.show_protected:
   cs: Zobrazit chráněné systémové soubory
 settings.show_protected_desc:
   en: "Such as pagefile.sys and $Recycle.Bin"
+  ar: "مثل pagefile.sys و$Recycle.Bin"
   zh-TW: "例如 pagefile.sys、$Recycle.Bin"
   zh-CN: "例如 pagefile.sys、$Recycle.Bin"
   de: Z. B. pagefile.sys und $Recycle.Bin
@@ -3553,6 +3721,7 @@ settings.show_protected_desc:
   cs: Například pagefile.sys a $Recycle.Bin
 settings.hide_dotfiles:
   en: "Treat names starting with a dot as hidden"
+  ar: "معاملة الأسماء التي تبدأ بنقطة كمخفية"
   zh-TW: "將以點開頭的項目視為隱藏"
   zh-CN: "将以点开头的项目视为隐藏"
   de: Namen mit führendem Punkt als ausgeblendet behandeln
@@ -3571,6 +3740,7 @@ settings.hide_dotfiles:
   cs: Považovat názvy začínající tečkou za skryté
 settings.hide_dotfiles_desc:
   en: "Such as .git and .vscode"
+  ar: "مثل .git و.vscode"
   zh-TW: "例如 .git、.vscode"
   zh-CN: "例如 .git、.vscode"
   de: Z. B. .git und .vscode
@@ -3589,6 +3759,7 @@ settings.hide_dotfiles_desc:
   cs: Například .git a .vscode
 settings.single_click:
   en: "Open items with a single click"
+  ar: "فتح العناصر بنقرة واحدة"
   zh-TW: "按一下就開啟"
   zh-CN: "单击即可打开"
   de: Elemente mit einem Klick öffnen
@@ -3607,6 +3778,7 @@ settings.single_click:
   cs: Otevírat položky jedním kliknutím
 settings.single_click_desc:
   en: "Ctrl+click or Shift+click to select"
+  ar: "Ctrl+نقرة أو Shift+نقرة للتحديد"
   zh-TW: "按住 Ctrl 或 Shift 再按一下即可選取"
   zh-CN: "按住 Ctrl 或 Shift 单击来选择"
   de: Strg+Klick oder Umschalt+Klick zum Auswählen
@@ -3625,6 +3797,7 @@ settings.single_click_desc:
   cs: Výběr pomocí Ctrl+kliknutí nebo Shift+kliknutí
 settings.point_to_select:
   en: Select an item when the pointer rests on it
+  ar: "تحديد العنصر عندما يستقر المؤشر عليه"
   zh-TW: 滑鼠停在項目上時選取
   zh-CN: 鼠标停在项目上时选择
   de: Element auswählen, wenn der Zeiger darauf verweilt
@@ -3643,6 +3816,7 @@ settings.point_to_select:
   cs: Vybrat položku, když na ní spočine ukazatel
 settings.preview:
   en: Preview pane
+  ar: "جزء المعاينة"
   zh-TW: 預覽窗格
   zh-CN: 预览窗格
   de: Vorschaubereich
@@ -3661,6 +3835,7 @@ settings.preview:
   cs: Panel náhledu
 settings.preview_desc:
   en: "Shows the selected item on the right"
+  ar: "يعرض العنصر المحدد على اليمين"
   zh-TW: "在右側預覽選取的項目"
   zh-CN: "在右侧预览选中的项目"
   de: Zeigt das ausgewählte Element rechts an
@@ -3679,6 +3854,7 @@ settings.preview_desc:
   cs: Zobrazí vybranou položku vpravo
 settings.external_preview:
   en: Preview program for Quick Look
+  ar: "برنامج المعاينة للمعاينة السريعة"
   zh-TW: 快速預覽用的預覽程式
   zh-CN: 快速预览用的预览程序
   de: Vorschauprogramm für die Schnellansicht
@@ -3697,6 +3873,7 @@ settings.external_preview:
   cs: Program náhledu pro Rychlý náhled
 settings.external_preview_desc:
   en: 'Or a pipe: pipe:\\.\pipe\name message {file} || command to start it'
+  ar: "أو أنبوب: pipe:\\\\.\\pipe\\name message {file} || أمر لتشغيله"
   zh-TW: '或具名管道：pipe:\\.\pipe\name 訊息 {file} || 啟動用的命令'
   zh-CN: '或命名管道：pipe:\\.\pipe\name 消息 {file} || 启动用的命令'
   de: 'Oder eine Pipe: pipe:\\.\pipe\name Nachricht {file} || Startbefehl'
@@ -3715,6 +3892,7 @@ settings.external_preview_desc:
   cs: "Nebo kanál: pipe:\\\\.\\pipe\\name zpráva {file} || příkaz pro jeho spuštění"
 settings.external_preview_switch:
   en: Message on selection change
+  ar: "رسالة عند تغيير التحديد"
   zh-TW: 選取改變時送出的訊息
   zh-CN: 选择改变时发送的消息
   de: Nachricht bei Auswahländerung
@@ -3733,6 +3911,7 @@ settings.external_preview_switch:
   cs: Zpráva při změně výběru
 settings.external_preview_switch_desc:
   en: "Sent to the pipe while its preview is open; empty: off"
+  ar: "تُرسل إلى الأنبوب أثناء فتح معاينته؛ فارغة: متوقف"
   zh-TW: "預覽開著時送到管道；留空：不送"
   zh-CN: "预览打开时发送到管道；留空：不发送"
   de: "Wird an die Pipe gesendet, solange die Vorschau offen ist; leer: aus"
@@ -3751,6 +3930,7 @@ settings.external_preview_switch_desc:
   cs: "Odesílá se do kanálu, dokud je jeho náhled otevřený; prázdné: vypnuto"
 settings.start:
   en: "New windows open to"
+  ar: "النوافذ الجديدة تفتح على"
   zh-TW: "新視窗開啟位置"
   zh-CN: "新窗口打开位置"
   de: Neue Fenster öffnen
@@ -3769,6 +3949,7 @@ settings.start:
   cs: Nová okna se otevírají v
 settings.keep_running_alone:
   en: "Not while Atheer runs as administrator or as another account: it then quits with its last window"
+  ar: "لا عندما يعمل Atheer كمسؤول أو كحساب آخر: عندها يُنهي مع آخر نافذة"
   zh-TW: "以系統管理員或其他帳號執行時不適用：關掉最後一個視窗就會結束"
   zh-CN: "以管理员或其他账户运行时不适用：关闭最后一个窗口就会退出"
   de: "Nicht, solange Atheer als Administrator oder unter einem anderen Konto läuft: Es beendet sich dann mit dem letzten Fenster"
@@ -3787,6 +3968,7 @@ settings.keep_running_alone:
   cs: "Neplatí, když Atheer běží jako správce nebo jako jiný účet: ukončí se spolu s posledním oknem"
 settings.start_words:
   en: "startup, session, restore, reopen, previous tabs, last tabs"
+  ar: "بدء التشغيل، الجلسة، الاستعادة، إعادة الفتح، علامات التبويب السابقة، الأخيرة"
   zh-TW: "啟動, 開啟時, 工作階段, 還原, 恢復, 上次的分頁"
   zh-CN: "启动, 打开时, 会话, 还原, 恢复, 上次的标签页"
   de: "Start, Sitzung, wiederherstellen, letzte Tabs"
@@ -3805,6 +3987,7 @@ settings.start_words:
   cs: spuštění, start, relace, obnovení, znovu otevřít, předchozí karty, poslední karty
 settings.start_home:
   en: User folder
+  ar: "مجلد المستخدم"
   zh-TW: 使用者資料夾
   zh-CN: 用户文件夹
   de: Benutzerordner
@@ -3823,6 +4006,7 @@ settings.start_home:
   cs: Uživatelská složka
 settings.start_last:
   en: Last location
+  ar: "آخر موقع"
   zh-TW: 上次的位置
   zh-CN: 上次的位置
   de: Letzter Ort
@@ -3841,6 +4025,7 @@ settings.start_last:
   cs: Poslední umístění
 settings.search:
   en: Search
+  ar: "البحث"
   zh-TW: 搜尋
   zh-CN: 搜索
   de: Suche
@@ -3859,6 +4044,7 @@ settings.search:
   cs: Hledání
 settings.global_search:
   en: "Search this PC"
+  ar: "البحث في هذا الكمبيوتر"
   zh-TW: "搜尋整台電腦"
   zh-CN: "搜索整台电脑"
   de: Diesen PC durchsuchen
@@ -3877,6 +4063,7 @@ settings.global_search:
   cs: Hledat v tomto počítači
 settings.global_search_desc:
   en: "Indexes file names on local drives"
+  ar: "يفهرس أسماء الملفات على الأقراص المحلية"
   zh-TW: "為本機磁碟的檔名建立索引"
   zh-CN: "为本地磁盘的文件名建立索引"
   de: Indiziert Dateinamen auf lokalen Laufwerken
@@ -3895,6 +4082,7 @@ settings.global_search_desc:
   cs: Indexuje názvy souborů na místních discích
 settings.show_extensions:
   en: "Show file name extensions"
+  ar: "إظهار امتدادات أسماء الملفات"
   zh-TW: "顯示副檔名"
   zh-CN: "显示文件扩展名"
   de: Dateinamenerweiterungen anzeigen
@@ -3913,6 +4101,7 @@ settings.show_extensions:
   cs: Zobrazit přípony názvů souborů
 settings.show_thumbnails:
   en: "Show thumbnails"
+  ar: "إظهار الصور المصغّرة"
   zh-TW: "顯示縮圖"
   zh-CN: "显示缩略图"
   de: Miniaturansichten anzeigen
@@ -3931,6 +4120,7 @@ settings.show_thumbnails:
   cs: Zobrazit miniatury
 settings.show_thumbnails_desc:
   en: "For pictures in Large icons view"
+  ar: "للصور في عرض الأيقونات الكبيرة"
   zh-TW: "大圖示檢視中的圖片"
   zh-CN: "大图标视图中的图片"
   de: Für Bilder in der Ansicht „Große Symbole“
@@ -3949,6 +4139,7 @@ settings.show_thumbnails_desc:
   cs: U obrázků v zobrazení Velké ikony
 settings.clear_thumbnail_cache:
   en: "Clear cache (%{size})"
+  ar: "مسح ذاكرة التخزين المؤقت (%{size})"
   zh-TW: "清除快取（%{size}）"
   zh-CN: "清除缓存（%{size}）"
   de: Cache leeren (%{size})
@@ -3967,6 +4158,7 @@ settings.clear_thumbnail_cache:
   cs: Vymazat mezipaměť (%{size})
 settings.network_thumbnails:
   en: "Thumbnails on network locations"
+  ar: "الصور المصغّرة على مواقع الشبكة"
   zh-TW: "網路位置也顯示縮圖"
   zh-CN: "网络位置也显示缩略图"
   de: Miniaturansichten an Netzwerkorten
@@ -3985,6 +4177,7 @@ settings.network_thumbnails:
   cs: Miniatury v síťových umístěních
 settings.network_thumbnails_desc:
   en: "Slower, since they're read from the server"
+  ar: "أبطأ، لأنها تُقرأ من الخادم"
   zh-TW: "需從伺服器讀取，速度較慢"
   zh-CN: "需从服务器读取，速度较慢"
   de: Langsamer, da sie vom Server gelesen werden
@@ -4003,6 +4196,7 @@ settings.network_thumbnails_desc:
   cs: Pomalejší, protože se čtou ze serveru
 settings.network_thumbnails_words:
   en: "network, nas, share, smb, unc, mapped drive, network drive, server, photos, pictures, previews, no thumbnails"
+  ar: "شبكة، nas، مشاركة، smb، unc، محرك معيّن، محرك شبكة، خادم، صور، معاينات، بلا صور مصغّرة"
   zh-TW: "網路, 網路磁碟機, 網路磁碟, 網路芳鄰, 共用資料夾, 伺服器, 縮圖, 預覽, 圖片, 照片, 沒有縮圖"
   zh-CN: "网络, 网络磁盘, 网络驱动器, 网络位置, 共享文件夹, 服务器, 缩略图, 预览, 图片, 照片, 没有缩略图"
   de: "Netzwerk, NAS, Freigabe, SMB, Netzlaufwerk, Server, Miniaturen, Vorschau, Fotos, Bilder"
@@ -4021,6 +4215,7 @@ settings.network_thumbnails_words:
   cs: síť, nas, sdílení, smb, unc, mapovaný disk, síťový disk, server, fotky, obrázky, náhledy, bez miniatur
 settings.default_view:
   en: "Default view"
+  ar: "العرض الافتراضي"
   zh-TW: "預設檢視"
   zh-CN: "默认视图"
   de: "Standardansicht"
@@ -4039,6 +4234,7 @@ settings.default_view:
   cs: Výchozí zobrazení
 settings.view_details:
   en: "Details"
+  ar: "تفاصيل"
   zh-TW: "詳細資料"
   zh-CN: "详细信息"
   de: Details
@@ -4057,6 +4253,7 @@ settings.view_details:
   cs: Podrobnosti
 settings.view_icons:
   en: "Large icons"
+  ar: "أيقونات كبيرة"
   zh-TW: "大圖示"
   zh-CN: "大图标"
   de: Große Symbole
@@ -4075,6 +4272,7 @@ settings.view_icons:
   cs: Velké ikony
 settings.view_columns:
   en: "Columns"
+  ar: "أعمدة"
   zh-TW: "分欄"
   zh-CN: "分栏"
   de: Spalten
@@ -4093,6 +4291,7 @@ settings.view_columns:
   cs: Sloupce
 settings.view_photos:
   en: "Photos"
+  ar: "الصور"
   zh-TW: "相片"
   zh-CN: "照片"
   de: "Fotos"
@@ -4111,6 +4310,7 @@ settings.view_photos:
   cs: Fotografie
 settings.sort_by:
   en: "Sort by"
+  ar: "الترتيب حسب"
   zh-TW: "排序方式"
   zh-CN: "排序方式"
   de: Sortieren nach
@@ -4129,6 +4329,7 @@ settings.sort_by:
   cs: Seřadit podle
 settings.sort_by_desc:
   en: "For tabs you haven't sorted yourself"
+  ar: "لعلامات التبويب التي لم ترتبها بنفسك"
   zh-TW: "套用到未手動排序的分頁"
   zh-CN: "应用到未手动排序的标签页"
   de: Für Registerkarten, die Sie nicht selbst sortiert haben
@@ -4147,6 +4348,7 @@ settings.sort_by_desc:
   cs: Pro karty, které jste neřadili ručně
 settings.sort_by_desc_folders:
   en: "For folders you haven't sorted yourself"
+  ar: "للمجلدات التي لم ترتبها بنفسك"
   zh-TW: "套用到未手動排序的資料夾"
   zh-CN: "应用到未手动排序的文件夹"
   de: Für Ordner, die Sie nicht selbst sortiert haben
@@ -4165,6 +4367,7 @@ settings.sort_by_desc_folders:
   cs: Pro složky, které jste neřadili ručně
 settings.folder_views:
   en: "Remember view for each folder"
+  ar: "تذكّر العرض لكل مجلد"
   zh-TW: "記住每個資料夾的檢視"
   zh-CN: "记住每个文件夹的视图"
   de: Ansicht pro Ordner merken
@@ -4183,6 +4386,7 @@ settings.folder_views:
   cs: Pamatovat si zobrazení každé složky
 settings.folder_views_desc:
   en: "Folders reopen with the view, sort, grouping and columns you last picked there. To use them in the folders inside as well, check “Also apply to subfolders” under the Sort button"
+  ar: "تُفتح المجلدات بالعرض والترتيب والتجميع والأعمدة التي اخترتها فيها آخر مرة، وتتبعها المجلدات بداخلها، عدا التجميع"
   zh-TW: "資料夾會以上次選擇的檢視、排序、分組與欄位開啟。要連裡面的資料夾一起，在排序按鈕裡勾選「也套用到子資料夾」"
   zh-CN: "文件夹会以上次选择的视图、排序、分组和列打开。要连里面的文件夹一起，在排序按钮里勾选“也应用到子文件夹”"
   de: Ordner öffnen sich mit der zuletzt dort gewählten Ansicht, Sortierung, Gruppierung und den Spalten. Sollen sie auch für die Ordner darin gelten, unter der Sortierschaltfläche „Auch auf Unterordner anwenden“ ankreuzen
@@ -4201,6 +4405,7 @@ settings.folder_views_desc:
   cs: Složky se otevřou se zobrazením, řazením, seskupením a sloupci, které jste tam naposledy zvolili. Mají-li platit i pro složky v nich, zaškrtněte „Použít i na podsložky“ pod tlačítkem řazení
 settings.folder_views_reset:
   en: "Reset folder views"
+  ar: "إعادة تعيين عروض المجلدات"
   zh-TW: "重設資料夾檢視"
   zh-CN: "重置文件夹视图"
   de: Ordneransichten zurücksetzen
@@ -4219,6 +4424,7 @@ settings.folder_views_reset:
   cs: Obnovit zobrazení složek
 settings.folder_views_none:
   en: "None remembered yet"
+  ar: "لا شيء محفوظ بعد"
   zh-TW: "還沒有記住的資料夾"
   zh-CN: "还没有记住的文件夹"
   de: Noch nichts gemerkt
@@ -4237,6 +4443,7 @@ settings.folder_views_none:
   cs: Zatím nic zapamatováno
 settings.search_ranking:
   en: "Results"
+  ar: "النتائج"
   zh-TW: "結果排序"
   zh-CN: "结果排序"
   de: Ergebnisse
@@ -4255,6 +4462,7 @@ settings.search_ranking:
   cs: Výsledky
 settings.search_default:
   en: Default search scope
+  ar: "نطاق البحث الافتراضي"
   zh-TW: 搜尋框預設範圍
   zh-CN: 搜索框默认范围
   de: Standard-Suchbereich
@@ -4273,6 +4481,7 @@ settings.search_default:
   cs: Výchozí rozsah hledání
 settings.search_default_desc:
   en: Where an empty search box starts, however you get into it
+  ar: "من أين يبدأ مربع البحث الفارغ، كيفما دخلت إليه"
   zh-TW: 空的搜尋框從哪個範圍開始，不論怎麼進入搜尋框
   zh-CN: 空的搜索框从哪个范围开始，无论怎么进入搜索框
   de: Womit ein leeres Suchfeld beginnt, egal wie Sie es öffnen
@@ -4291,6 +4500,7 @@ settings.search_default_desc:
   cs: Čím začíná prázdné vyhledávací pole, bez ohledu na to, jak se k němu dostanete
 settings.search_history:
   en: "Put what you open first"
+  ar: "تقديم ما تفتحه"
   zh-TW: "常用的排前面"
   zh-CN: "常用的排前面"
   de: Zuletzt Geöffnetes zuerst
@@ -4309,6 +4519,7 @@ settings.search_history:
   cs: Dávat na začátek to, co otevíráte
 settings.search_history_desc:
   en: "Files you open often come first; the history stays on this PC"
+  ar: "الملفات التي تفتحها كثيرًا تأتي أولًا؛ يبقى السجل على هذا الكمبيوتر"
   zh-TW: "常開的檔案排前面；記錄只存在這台電腦"
   zh-CN: "常打开的文件排在前面；记录只保存在这台电脑"
   de: "Häufig geöffnete Dateien zuerst; der Verlauf bleibt auf diesem PC"
@@ -4327,6 +4538,7 @@ settings.search_history_desc:
   cs: Často otevírané soubory jsou první; historie zůstává v tomto počítači
 settings.remember_folders:
   en: "Remember folders you visit"
+  ar: "تذكّر المجلدات التي تزورها"
   zh-TW: "記住造訪過的資料夾"
   zh-CN: "记住访问过的文件夹"
   de: Besuchte Ordner merken
@@ -4345,6 +4557,7 @@ settings.remember_folders:
   cs: Pamatovat si navštívené složky
 settings.remember_folders_desc:
   en: "Listed by the path bar, the command palette and the taskbar jump list; nothing new is kept while off"
+  ar: "تُدرج في شريط المسار ولوحة الأوامر وقائمة شريط المهام؛ لا يُحفظ شيء جديد أثناء الإيقاف"
   zh-TW: "顯示在路徑列、命令面板與工作列的跳躍清單；關閉後不再記錄新的"
   zh-CN: "显示在路径栏、命令面板和任务栏的跳转列表；关闭后不再记录新的"
   de: "In der Pfadleiste, der Befehlspalette und der Sprungliste der Taskleiste aufgeführt; solange es aus ist, wird nichts Neues gespeichert"
@@ -4363,6 +4576,7 @@ settings.remember_folders_desc:
   cs: Zobrazují se v adresním řádku, paletě příkazů a seznamu odkazů na hlavním panelu; po vypnutí se nic nového neukládá
 settings.remember_commands:
   en: "Remember commands you run"
+  ar: "تذكّر الأوامر التي تشغّلها"
   zh-TW: "記住執行過的指令"
   zh-CN: "记住运行过的命令"
   de: Ausgeführte Befehle merken
@@ -4381,6 +4595,7 @@ settings.remember_commands:
   cs: Pamatovat si spuštěné příkazy
 settings.remember_commands_desc:
   en: "The command palette lists them first; nothing new is kept while off"
+  ar: "تسردها لوحة الأوامر أولًا؛ لا يُحفظ شيء جديد أثناء الإيقاف"
   zh-TW: "命令面板會把它們排在最前面；關閉後不再記錄新的"
   zh-CN: "命令面板会把它们排在最前面；关闭后不再记录新的"
   de: "Die Befehlspalette zeigt sie zuerst; solange es aus ist, wird nichts Neues gespeichert"
@@ -4399,6 +4614,7 @@ settings.remember_commands_desc:
   cs: Paleta příkazů je uvádí na začátku; po vypnutí se nic nového neukládá
 settings.search_history_clear:
   en: "Clear history"
+  ar: "مسح السجل"
   zh-TW: "清除記錄"
   zh-CN: "清除记录"
   de: Verlauf löschen
@@ -4417,6 +4633,7 @@ settings.search_history_clear:
   cs: Vymazat historii
 settings.search_history_none:
   en: "No history yet"
+  ar: "لا سجل بعد"
   zh-TW: "還沒有記錄"
   zh-CN: "还没有记录"
   de: Noch kein Verlauf
@@ -4435,6 +4652,7 @@ settings.search_history_none:
   cs: Zatím žádná historie
 settings.sort_direction:
   en: "Order"
+  ar: "الترتيب"
   zh-TW: "排序方向"
   zh-CN: "排序方向"
   de: Reihenfolge
@@ -4453,6 +4671,7 @@ settings.sort_direction:
   cs: Pořadí
 settings.ascending:
   en: "Ascending"
+  ar: "تصاعدي"
   zh-TW: "遞增"
   zh-CN: "递增"
   de: Aufsteigend
@@ -4471,6 +4690,7 @@ settings.ascending:
   cs: Vzestupně
 settings.descending:
   en: "Descending"
+  ar: "تنازلي"
   zh-TW: "遞減"
   zh-CN: "递减"
   de: Absteigend
@@ -4489,6 +4709,7 @@ settings.descending:
   cs: Sestupně
 settings.folders:
   en: "Folders"
+  ar: "المجلدات"
   zh-TW: "資料夾"
   zh-CN: "文件夹"
   de: Ordner
@@ -4507,6 +4728,7 @@ settings.folders:
   cs: Složky
 settings.folders_first:
   en: "Follow the sort direction"
+  ar: "اتّباع اتجاه الترتيب"
   zh-TW: "跟著排序方向"
   zh-CN: "跟随排序方向"
   de: Der Sortierrichtung folgen
@@ -4525,6 +4747,7 @@ settings.folders_first:
   cs: Podle směru řazení
 settings.folders_always_first:
   en: "Always first"
+  ar: "أولًا دائمًا"
   zh-TW: "永遠在最前面"
   zh-CN: "永远在最前面"
   de: Immer zuerst
@@ -4543,6 +4766,7 @@ settings.folders_always_first:
   cs: Vždy první
 settings.folders_mixed:
   en: "Mixed with files"
+  ar: "مختلطة مع الملفات"
   zh-TW: "和檔案一起排"
   zh-CN: "和文件一起排"
   de: Mit Dateien gemischt
@@ -4561,6 +4785,7 @@ settings.folders_mixed:
   cs: Smíchané se soubory
 settings.language:
   en: "Language"
+  ar: "اللغة"
   zh-TW: "語言"
   zh-CN: "语言"
   de: Sprache
@@ -4579,6 +4804,7 @@ settings.language:
   cs: Jazyk
 settings.language_system:
   en: "System"
+  ar: "النظام"
   zh-TW: "跟隨系統"
   zh-CN: "跟随系统"
   de: System
@@ -4597,6 +4823,7 @@ settings.language_system:
   cs: Systémový
 settings.columns:
   en: "Visible columns"
+  ar: "الأعمدة الظاهرة"
   zh-TW: 顯示的欄位
   zh-CN: 显示的列
   de: Sichtbare Spalten
@@ -4615,6 +4842,7 @@ settings.columns:
   cs: Viditelné sloupce
 settings.columns_desc:
   en: "Name is always shown. Drag headers to reorder"
+  ar: "يُعرض الاسم دائمًا. اسحب رؤوس الأعمدة لإعادة الترتيب"
   zh-TW: "名稱一定會顯示，拖曳欄位標題可調整順序"
   zh-CN: "名称始终显示，拖动列标题可调整顺序"
   de: Name wird immer angezeigt. Spaltenköpfe ziehen, um die Reihenfolge zu ändern
@@ -4633,6 +4861,7 @@ settings.columns_desc:
   cs: Název je vždy zobrazen. Přetažením záhlaví změníte pořadí
 settings.dates:
   en: "Date format"
+  ar: "تنسيق التاريخ"
   zh-TW: "日期格式"
   zh-CN: "日期格式"
   de: Datumsformat
@@ -4651,6 +4880,7 @@ settings.dates:
   cs: Formát data
 settings.dates_short:
   en: "Short (%{example})"
+  ar: "قصير (%{example})"
   zh-TW: "簡短（%{example}）"
   zh-CN: "简短（%{example}）"
   de: "Kurz (%{example})"
@@ -4669,6 +4899,7 @@ settings.dates_short:
   cs: Krátký (%{example})
 settings.dates_full:
   en: "Full (%{example})"
+  ar: "كامل (%{example})"
   zh-TW: "完整（%{example}）"
   zh-CN: "完整（%{example}）"
   de: "Vollständig (%{example})"
@@ -4687,6 +4918,7 @@ settings.dates_full:
   cs: Úplný (%{example})
 settings.size_units:
   en: "File size units"
+  ar: "وحدات حجم الملفات"
   zh-TW: "檔案大小單位"
   zh-CN: "文件大小单位"
   de: Einheiten für Dateigrößen
@@ -4705,6 +4937,7 @@ settings.size_units:
   cs: Jednotky velikosti souborů
 settings.size_units_binary:
   en: "1 KB = 1024 bytes (like Windows)"
+  ar: "1 كيلوبايت = 1024 بايت (مثل Windows)"
   zh-TW: "1 KB = 1024 位元組（同 Windows）"
   zh-CN: "1 KB = 1024 字节（与 Windows 相同）"
   de: 1 KB = 1024 Bytes (wie Windows)
@@ -4723,6 +4956,7 @@ settings.size_units_binary:
   cs: 1 KB = 1024 bajtů (jako ve Windows)
 settings.size_units_decimal:
   en: "1 KB = 1000 bytes"
+  ar: "1 كيلوبايت = 1000 بايت"
   zh-TW: "1 KB = 1000 位元組"
   zh-CN: "1 KB = 1000 字节"
   de: 1 KB = 1000 Bytes
@@ -4741,6 +4975,7 @@ settings.size_units_decimal:
   cs: 1 KB = 1000 bajtů
 settings.kb_sizes:
   en: "Always show sizes in KB"
+  ar: "إظهار الأحجام دائمًا بالكيلوبايت"
   zh-TW: "大小一律以 KB 顯示"
   zh-CN: "大小一律以 KB 显示"
   de: Größen immer in KB anzeigen
@@ -4759,6 +4994,7 @@ settings.kb_sizes:
   cs: Vždy zobrazovat velikosti v KB
 settings.kb_sizes_desc:
   en: "In the Size column, like File Explorer"
+  ar: "في عمود الحجم، مثل مستكشف الملفات"
   zh-TW: "在大小欄，同檔案總管"
   zh-CN: "在大小列，与文件资源管理器相同"
   de: In der Spalte „Größe“, wie im Datei-Explorer
@@ -4777,6 +5013,7 @@ settings.kb_sizes_desc:
   cs: Ve sloupci Velikost, jako v Průzkumníku souborů
 settings.autostart:
   en: "Start when I sign in to Windows"
+  ar: "البدء عند تسجيل الدخول إلى Windows"
   zh-TW: "登入 Windows 時啟動"
   zh-CN: "登录 Windows 时启动"
   de: Beim Anmelden an Windows starten
@@ -4795,6 +5032,7 @@ settings.autostart:
   cs: Spustit po přihlášení do Windows
 settings.autostart_desc:
   en: "Waits in the background without a window"
+  ar: "ينتظر في الخلفية دون نافذة"
   zh-TW: "在背景待命，不開視窗"
   zh-CN: "在后台待命，不打开窗口"
   de: Wartet ohne Fenster im Hintergrund
@@ -4813,6 +5051,7 @@ settings.autostart_desc:
   cs: Čeká na pozadí bez okna
 settings.autostart_linux:
   en: "Start when I log in"
+  ar: "البدء عند تسجيل الدخول"
   zh-TW: "登入時啟動"
   zh-CN: "登录时启动"
   de: Beim Anmelden starten
@@ -4831,6 +5070,7 @@ settings.autostart_linux:
   cs: Spustit po přihlášení
 settings.start_menu_linux:
   en: "Show Atheer in the application menu"
+  ar: "إظهار Atheer في قائمة التطبيقات"
   zh-TW: "在應用程式選單顯示 Atheer"
   zh-CN: "在应用程序菜单中显示 Atheer"
   de: Atheer im Anwendungsmenü anzeigen
@@ -4851,6 +5091,7 @@ settings.start_menu_linux:
 # it does, and the action that opens a new window.
 settings.menu_entry_kind:
   en: "File Manager"
+  ar: "مدير الملفات"
   zh-TW: "檔案管理員"
   zh-CN: "文件管理器"
   de: "Dateimanager"
@@ -4869,6 +5110,7 @@ settings.menu_entry_kind:
   cs: Správce souborů
 settings.menu_entry_comment:
   en: "Browse and manage your files"
+  ar: "تصفّح ملفاتك وأدرها"
   zh-TW: "瀏覽與管理檔案"
   zh-CN: "浏览和管理文件"
   de: "Dateien durchsuchen und verwalten"
@@ -4887,6 +5129,7 @@ settings.menu_entry_comment:
   cs: Procházení a správa souborů
 settings.menu_entry_new_window:
   en: "New Window"
+  ar: "نافذة جديدة"
   zh-TW: "開新視窗"
   zh-CN: "新建窗口"
   de: "Neues Fenster"
@@ -4905,6 +5148,7 @@ settings.menu_entry_new_window:
   cs: Nové okno
 settings.tray:
   en: "Show icon in the notification area"
+  ar: "إظهار الأيقونة في منطقة الإشعارات"
   zh-TW: "在通知區域顯示圖示"
   zh-CN: "在通知区域显示图标"
   de: Symbol im Infobereich anzeigen
@@ -4923,6 +5167,7 @@ settings.tray:
   cs: Zobrazit ikonu v oznamovací oblasti
 settings.tray_missing:
   en: "This desktop shows no notification area icons right now. GNOME needs its AppIndicator extension; the icon appears as soon as there is one."
+  ar: "لا يعرض سطح المكتب هذا أيقونات منطقة إشعارات الآن. يحتاج GNOME إلى إضافة AppIndicator؛ تظهر الأيقونة بمجرد توفّرها."
   zh-TW: "這個桌面目前沒有顯示通知區域圖示。GNOME 需要 AppIndicator 擴充功能；一旦有了，圖示就會出現。"
   zh-CN: "这个桌面目前没有显示通知区域图标。GNOME 需要 AppIndicator 扩展；一旦有了，图标就会出现。"
   de: "Dieser Desktop zeigt derzeit keine Symbole im Infobereich. GNOME braucht dafür die AppIndicator-Erweiterung; das Symbol erscheint, sobald es einen Infobereich gibt."
@@ -4941,6 +5186,7 @@ settings.tray_missing:
   cs: Tato plocha momentálně nezobrazuje ikony v oznamovací oblasti. GNOME potřebuje rozšíření AppIndicator; ikona se objeví, jakmile bude k dispozici.
 settings.keep_running:
   en: "Keep running after closing windows"
+  ar: "الاستمرار في العمل بعد إغلاق النوافذ"
   zh-TW: "關閉視窗後繼續在背景執行"
   zh-CN: "关闭窗口后继续在后台运行"
   de: Nach dem Schließen der Fenster weiterlaufen
@@ -4959,6 +5205,7 @@ settings.keep_running:
   cs: Ponechat spuštěné po zavření oken
 settings.keep_running_takeover:
   en: "Turning this off also stops opening folders in Atheer"
+  ar: "إيقاف هذا يوقف أيضًا فتح المجلدات في Atheer"
   zh-TW: "關閉後，也會停止用 Atheer 開啟資料夾"
   zh-CN: "关闭后，也会停止用 Atheer 打开文件夹"
   de: "Ohne diese Option werden Ordner auch nicht mehr in Atheer geöffnet"
@@ -4977,6 +5224,7 @@ settings.keep_running_takeover:
   cs: Vypnutím se zároveň přestanou otevírat složky v Atheer
 settings.keep_running_desc:
   en: "Opens faster next time"
+  ar: "يفتح أسرع في المرة التالية"
   zh-TW: "下次開啟更快"
   zh-CN: "下次打开更快"
   de: Öffnet beim nächsten Mal schneller
@@ -5013,6 +5261,7 @@ settings.also_keeps_running:
   cs: Zapne také „Ponechat spuštěné po zavření oken“
 settings.takeover:
   en: "Open folders in Atheer"
+  ar: "فتح المجلدات في Atheer"
   zh-TW: "用 Atheer 開啟資料夾"
   zh-CN: "用 Atheer 打开文件夹"
   de: Ordner in Atheer öffnen
@@ -5031,6 +5280,7 @@ settings.takeover:
   cs: Otevírat složky v Atheer
 settings.takeover_desc:
   en: "Folders other apps open, \"Show in folder\" included, open in Atheer; turn it off to undo it"
+  ar: "المجلدات التي تفتحها التطبيقات الأخرى، بما فيها «إظهار في المجلد»، تُفتح في Atheer؛ أوقفه للتراجع"
   zh-TW: "其他程式開的資料夾（含「在資料夾中顯示」）也用 Atheer；關閉即還原"
   zh-CN: "其他程序打开的文件夹（含“在文件夹中显示”）也用 Atheer；关闭即还原"
   de: "Ordner aus anderen Apps, auch „Im Ordner anzeigen“, öffnen in Atheer; zum Rückgängigmachen ausschalten"
@@ -5049,6 +5299,7 @@ settings.takeover_desc:
   cs: Složky otevírané jinými aplikacemi, včetně příkazu „Zobrazit ve složce“, se otevřou v Atheer; vypnutím to vrátíte zpět
 settings.takeover_admin:
   en: "Programs run as administrator, like Task Manager, still open File Explorer"
+  ar: "البرامج التي تعمل كمسؤول، مثل إدارة المهام، لا تزال تفتح مستكشف الملفات"
   zh-TW: "工作管理員等以系統管理員執行的程式還會用檔案總管開"
   zh-CN: "任务管理器等以管理员身份运行的程序仍会用文件资源管理器打开"
   de: "Als Administrator ausgeführte Programme wie der Task-Manager öffnen weiterhin den Datei-Explorer"
@@ -5067,6 +5318,7 @@ settings.takeover_admin:
   cs: Programy spuštěné jako správce, například Správce úloh, stále otevírají Průzkumník souborů
 settings.takeover_admin_fix:
   en: "Fix"
+  ar: "إصلاح"
   zh-TW: "修正"
   zh-CN: "修复"
   de: "Beheben"
@@ -5085,6 +5337,7 @@ settings.takeover_admin_fix:
   cs: Opravit
 settings.takeover_icon:
   en: "On this PC the taskbar's File Explorer icon still opens File Explorer; unpin it and pin Atheer instead"
+  ar: "على هذا الكمبيوتر، أيقونة مستكشف الملفات في شريط المهام لا تزال تفتح مستكشف الملفات؛ ألغِ تثبيتها وثبّت Atheer بدلًا منها"
   zh-TW: "這台電腦工作列上的檔案總管圖示仍會開啟檔案總管；可取消釘選它，改把 Atheer 釘選到工作列"
   zh-CN: "这台电脑任务栏上的文件资源管理器图标仍会打开文件资源管理器；可取消固定它，改把 Atheer 固定到任务栏"
   de: "Auf diesem PC öffnet das Datei-Explorer-Symbol der Taskleiste weiterhin den Datei-Explorer; lösen Sie es und heften Sie stattdessen Atheer an"
@@ -5103,6 +5356,7 @@ settings.takeover_icon:
   cs: V tomto počítači ikona Průzkumníku souborů na hlavním panelu stále otevírá Průzkumník souborů; odepněte ji a připněte místo ní Atheer
 settings.single_window:
   en: "Single window"
+  ar: "نافذة واحدة"
   zh-TW: "單一視窗"
   zh-CN: "单一窗口"
   de: Einzelnes Fenster
@@ -5121,6 +5375,7 @@ settings.single_window:
   cs: Jedno okno
 settings.single_window_desc:
   en: "Folders opened from elsewhere open as tabs, not new windows"
+  ar: "المجلدات المفتوحة من مكان آخر تُفتح كعلامات تبويب، لا نوافذ جديدة"
   zh-TW: "從別處開的資料夾加成分頁，不另開視窗"
   zh-CN: "从别处打开的文件夹加为标签页，不另开窗口"
   de: "Von anderswo geöffnete Ordner öffnen als Registerkarte statt in neuen Fenstern"
@@ -5139,6 +5394,7 @@ settings.single_window_desc:
   cs: Složky otevřené z jiných míst se otevřou jako karty, ne jako nová okna
 settings.win_e:
   en: "Win+E and the File Explorer icon open Atheer too"
+  ar: "Win+E وأيقونة مستكشف الملفات يفتحان Atheer أيضًا"
   zh-TW: "Win+E 和檔案總管圖示也開 Atheer"
   zh-CN: "Win+E 和文件资源管理器图标也打开 Atheer"
   de: Win+E und das Datei-Explorer-Symbol öffnen ebenfalls Atheer
@@ -5157,6 +5413,7 @@ settings.win_e:
   cs: Win+E a ikona Průzkumníku souborů otevřou také Atheer
 settings.win_e_desc:
   en: "Off: File Explorer you start yourself stays File Explorer"
+  ar: "متوقف: مستكشف الملفات الذي تشغّله بنفسك يبقى مستكشف الملفات"
   zh-TW: "關閉時，自己開的檔案總管仍是檔案總管"
   zh-CN: "关闭时，自己打开的文件资源管理器仍是文件资源管理器"
   de: "Aus: Ein selbst gestarteter Datei-Explorer bleibt der Datei-Explorer"
@@ -5175,6 +5432,7 @@ settings.win_e_desc:
   cs: "Vypnuto: Průzkumník souborů, který spustíte sami, zůstane Průzkumníkem souborů"
 settings.nav_scope:
   en: "Back and forward"
+  ar: "رجوع وتقدّم"
   zh-TW: "上一頁／下一頁"
   zh-CN: "上一页／下一页"
   de: Zurück und vorwärts
@@ -5193,6 +5451,7 @@ settings.nav_scope:
   cs: Zpět a vpřed
 settings.nav_scope_desc:
   en: "Once a tab has gone back as far as it can, Back returns to the tab you came from"
+  ar: "عندما تصل علامة التبويب إلى أقصى رجوع ممكن، يعود «رجوع» إلى علامة التبويب التي أتيت منها"
   zh-TW: "分頁退到底時，回到你來之前的分頁"
   zh-CN: "标签页退到底时，回到你来之前的标签页"
   de: "Ist eine Registerkarte ganz zurück, führt „Zurück“ zur vorherigen Registerkarte"
@@ -5211,6 +5470,7 @@ settings.nav_scope_desc:
   cs: Jakmile se karta vrátí co nejdále, Zpět se vrátí na kartu, ze které jste přišli
 settings.nav_scope_across:
   en: "Across tabs, in the order you went"
+  ar: "عبر علامات التبويب، بالترتيب الذي ذهبت به"
   zh-TW: "跨分頁，依你走過的順序"
   zh-CN: "跨标签页，按你走过的顺序"
   de: Über Registerkarten hinweg, in der besuchten Reihenfolge
@@ -5229,6 +5489,7 @@ settings.nav_scope_across:
   cs: Napříč kartami, v pořadí, jak jste postupovali
 settings.nav_scope_within:
   en: "Within the current tab"
+  ar: "داخل علامة التبويب الحالية"
   zh-TW: "只在目前分頁"
   zh-CN: "只在当前标签页"
   de: Innerhalb der aktuellen Registerkarte
@@ -5247,6 +5508,7 @@ settings.nav_scope_within:
   cs: V rámci aktuální karty
 settings.swipe_nav:
   en: "Swipe to go back and forward"
+  ar: "اسحب للرجوع والتقدّم"
   zh-TW: "滑動切換上一頁／下一頁"
   zh-CN: "滑动切换上一页／下一页"
   de: Wischen für Zurück und Vorwärts
@@ -5265,6 +5527,7 @@ settings.swipe_nav:
   cs: Přejetím se vrátit zpět nebo vpřed
 settings.swipe_nav_desc:
   en: "Swipe left or right with two fingers on the touchpad"
+  ar: "اسحب يمينًا أو يسارًا بإصبعين على لوحة اللمس"
   zh-TW: "在觸控板上用兩指左右滑動"
   zh-CN: "在触控板上用两指左右滑动"
   de: Mit zwei Fingern auf dem Touchpad nach links oder rechts wischen
@@ -5283,6 +5546,7 @@ settings.swipe_nav_desc:
   cs: Přejeďte dvěma prsty doleva nebo doprava po touchpadu
 settings.fast_recycle:
   en: "Fast Recycle Bin"
+  ar: "سلة محذوفات سريعة"
   zh-TW: "快速丟回收筒"
   zh-CN: "快速丢回收站"
   de: Schneller Papierkorb
@@ -5301,6 +5565,7 @@ settings.fast_recycle:
   cs: Rychlý Koš
 settings.fast_recycle_desc:
   en: "Deleting big folders doesn't wait; restoring works the same"
+  ar: "حذف المجلدات الكبيرة لا ينتظر؛ والاستعادة تعمل كما هي"
   zh-TW: "大資料夾刪除不用等，還原方式不變"
   zh-CN: "大文件夹删除不用等，还原方式不变"
   de: "Große Ordner löschen ohne Warten; Wiederherstellen wie gewohnt"
@@ -5319,6 +5584,7 @@ settings.fast_recycle_desc:
   cs: Odstraňování velkých složek nevyžaduje čekání; obnovení funguje stejně
 settings.fast_copy:
   en: "Fast copy"
+  ar: "نسخ سريع"
   zh-TW: "快速複製"
   zh-CN: "快速复制"
   de: Schnelles Kopieren
@@ -5337,6 +5603,7 @@ settings.fast_copy:
   cs: Rychlé kopírování
 settings.fast_copy_desc:
   en: "Copies several files at once on local SSDs; Windows handles the rest"
+  ar: "ينسخ عدة ملفات معًا على أقراص SSD المحلية؛ ويتولى Windows الباقي"
   zh-TW: "在本機 SSD 上同時複製多個檔案，其他情況交給 Windows"
   zh-CN: "在本机 SSD 上同时复制多个文件，其他情况交给 Windows"
   de: "Kopiert auf lokalen SSDs mehrere Dateien gleichzeitig; den Rest übernimmt Windows"
@@ -5355,6 +5622,7 @@ settings.fast_copy_desc:
   cs: Kopíruje více souborů najednou na místních discích SSD; zbytek zajišťuje Windows
 settings.start_session:
   en: "Last tabs"
+  ar: "آخر علامات التبويب"
   zh-TW: "上次的分頁"
   zh-CN: "上次的标签页"
   de: Zuletzt geöffnete Registerkarten
@@ -5373,6 +5641,7 @@ settings.start_session:
   cs: Poslední karty
 settings.confirm_recycle:
   en: "Ask before moving to the Recycle Bin"
+  ar: "السؤال قبل النقل إلى سلة المحذوفات"
   zh-TW: "移到資源回收筒前先確認"
   zh-CN: "移到回收站前先确认"
   de: Vor dem Verschieben in den Papierkorb fragen
@@ -5391,6 +5660,7 @@ settings.confirm_recycle:
   cs: Zeptat se před přesunem do Koše
 settings.confirm_recycle_desc:
   en: "Permanent deletion always needs confirmation"
+  ar: "الحذف النهائي يحتاج تأكيدًا دائمًا"
   zh-TW: "永久刪除一律會先確認"
   zh-CN: "永久删除始终会先确认"
   de: Endgültiges Löschen erfordert immer eine Bestätigung
@@ -5409,6 +5679,7 @@ settings.confirm_recycle_desc:
   cs: Trvalé odstranění vždy vyžaduje potvrzení
 settings.drag_default:
   en: "Dragging files with no key held"
+  ar: "سحب الملفات دون ضغط أي مفتاح"
   zh-TW: "不按任何鍵拖曳檔案時"
   zh-CN: "不按任何键拖动文件时"
   de: Dateien ohne gedrückte Taste ziehen
@@ -5427,6 +5698,7 @@ settings.drag_default:
   cs: Přetahování souborů bez stisknuté klávesy
 settings.drag_default_explorer:
   en: "Move on the same drive, copy to another"
+  ar: "نقل على المحرك نفسه، ونسخ إلى محرك آخر"
   zh-TW: "同一磁碟內移動，到其他磁碟則複製"
   zh-CN: "同一驱动器内移动，到其他驱动器则复制"
   de: Auf demselben Laufwerk verschieben, auf ein anderes kopieren
@@ -5445,6 +5717,7 @@ settings.drag_default_explorer:
   cs: Přesunout na stejném disku, kopírovat na jiný
 settings.drag_default_copy:
   en: "Always copy"
+  ar: "نسخ دائمًا"
   zh-TW: "一律複製"
   zh-CN: "始终复制"
   de: Immer kopieren
@@ -5463,6 +5736,7 @@ settings.drag_default_copy:
   cs: Vždy kopírovat
 settings.warn_extension:
   en: "Warn when changing a file extension"
+  ar: "التحذير عند تغيير امتداد ملف"
   zh-TW: "變更副檔名時先提醒"
   zh-CN: "更改扩展名时先提醒"
   de: Warnen, wenn eine Dateinamenerweiterung geändert wird
@@ -5517,6 +5791,7 @@ settings.archives_as_folders_desc:
   cs: I když je jejich výchozím programem jiný program
 settings.double_click_up:
   en: "Double-click empty space to go up"
+  ar: "نقرة مزدوجة على المساحة الفارغة للصعود"
   zh-TW: "在空白處按兩下回到上一層"
   zh-CN: "双击空白处返回上一级"
   de: Doppelklick auf leere Fläche geht nach oben
@@ -5571,6 +5846,7 @@ settings.status_marks_desc:
   cs: Změny v Gitu a Subversion a značky programů, například Disku Google
 settings.folder_sizes:
   en: "Calculate folder sizes"
+  ar: "حساب أحجام المجلدات"
   zh-TW: "計算資料夾大小"
   zh-CN: "计算文件夹大小"
   de: Ordnergrößen berechnen
@@ -5589,6 +5865,7 @@ settings.folder_sizes:
   cs: Vypočítat velikosti složek
 settings.folder_sizes_desc:
   en: "Local drives only"
+  ar: "الأقراص المحلية فقط"
   zh-TW: "只計算本機磁碟"
   zh-CN: "仅限本地磁盘"
   de: Nur lokale Laufwerke
@@ -5607,6 +5884,7 @@ settings.folder_sizes_desc:
   cs: Pouze místní disky
 settings.about:
   en: "About and updates"
+  ar: "حول والتحديثات"
   zh-TW: "關於與更新"
   zh-CN: "关于与更新"
   de: "Info und Updates"
@@ -5630,6 +5908,7 @@ settings.about_author_handle:
   en: RZZX08
 settings.about_tagline:
   en: A fast file explorer for Windows
+  ar: "مستكشف ملفات سريع لويندوز"
   zh-TW: 快速的 Windows 檔案總管
   zh-CN: 快速的 Windows 文件管理器
   de: Ein schneller Datei-Explorer für Windows
@@ -5649,6 +5928,7 @@ settings.about_tagline:
 # The same line on Linux.
 settings.about_tagline_linux:
   en: A fast file explorer for Linux
+  ar: "مستكشف ملفات سريع للينكس"
   zh-TW: 快速的 Linux 檔案管理員
   zh-CN: 快速的 Linux 文件管理器
   de: Ein schneller Dateimanager für Linux
@@ -5667,6 +5947,7 @@ settings.about_tagline_linux:
   cs: Rychlý průzkumník souborů pro Linux
 settings.version_line:
   en: "Version %{version}"
+  ar: "الإصدار %{version}"
   zh-TW: "版本 %{version}"
   zh-CN: "版本 %{version}"
   de: Version %{version}
@@ -5685,6 +5966,7 @@ settings.version_line:
   cs: Verze %{version}
 settings.about_legal:
   en: "Free software that you can pass on under the AGPL-3.0, with no warranty."
+  ar: "Atheer برنامج حر تحت ترخيص AGPL-3.0 ويأتي دون أي ضمان."
   zh-TW: "自由軟體，可依 AGPL-3.0 再散布，不提供任何擔保。"
   zh-CN: "自由软件，可依照 AGPL-3.0 再分发，不提供任何担保。"
   de: Freie Software, die Sie unter der AGPL-3.0 weitergeben dürfen, ohne Gewährleistung.
@@ -5703,6 +5985,7 @@ settings.about_legal:
   cs: Svobodný software, který můžete dále šířit podle licence AGPL-3.0, bez záruky.
 settings.source_code:
   en: "Source code"
+  ar: "الشيفرة المصدرية"
   zh-TW: "原始碼"
   zh-CN: "源代码"
   de: Quellcode
@@ -5721,6 +6004,7 @@ settings.source_code:
   cs: Zdrojový kód
 settings.licenses:
   en: "Licenses"
+  ar: "التراخيص"
   zh-TW: "授權"
   zh-CN: "许可证"
   de: Lizenzen
@@ -5739,6 +6023,7 @@ settings.licenses:
   cs: Licence
 settings.star_on_github:
   en: "Star Atheer on GitHub"
+  ar: "ضع نجمة لـAtheer على GitHub"
   zh-TW: "到 GitHub 幫 Atheer 點星"
   zh-CN: "到 GitHub 给 Atheer 点星"
   de: Atheer auf GitHub einen Stern geben
@@ -5757,6 +6042,7 @@ settings.star_on_github:
   cs: Dát Atheer hvězdičku na GitHubu
 settings.settings_file:
   en: Settings file
+  ar: "ملف الإعدادات"
   zh-TW: 設定檔
   zh-CN: 设置文件
   de: Einstellungsdatei
@@ -5775,6 +6061,7 @@ settings.settings_file:
   cs: Soubor nastavení
 settings.version:
   en: "Atheer %{version}"
+  ar: "Atheer %{version}"
   zh-TW: "Atheer %{version}"
   zh-CN: "Atheer %{version}"
   de: Atheer %{version}
@@ -5793,6 +6080,7 @@ settings.version:
   cs: Atheer %{version}
 settings.open_folder:
   en: Show settings file
+  ar: "إظهار ملف الإعدادات"
   zh-TW: 開啟設定檔位置
   zh-CN: 打开设置文件位置
   de: Einstellungsdatei anzeigen
@@ -5811,6 +6099,7 @@ settings.open_folder:
   cs: Zobrazit soubor nastavení
 settings.service:
   en: Live updates (background service)
+  ar: "التحديثات المباشرة (خدمة في الخلفية)"
   zh-TW: 即時更新（背景服務）
   zh-CN: 实时更新（后台服务）
   de: Live-Updates (Hintergrunddienst)
@@ -5829,6 +6118,7 @@ settings.service:
   cs: Živé aktualizace (služba na pozadí)
 settings.service_desc:
   en: "Changes made while Atheer is closed are caught up too; needs administrator approval"
+  ar: "يُلتقط أيضًا ما يتغيّر أثناء إغلاق Atheer؛ يحتاج موافقة المسؤول"
   zh-TW: "Atheer 關閉時的變更也會補上；需系統管理員同意"
   zh-CN: "Atheer 关闭时的更改也会补上；需要管理员批准"
   de: "Auch Änderungen bei geschlossenem Atheer werden nachgeholt; erfordert Administratorgenehmigung"
@@ -5847,6 +6137,7 @@ settings.service_desc:
   cs: Zachytí i změny provedené při zavřeném Atheer; vyžaduje schválení správce
 settings.service_outdated:
   en: "Installed with another version of Atheer, so it misses this version's improvements. Update it to match; needs administrator approval."
+  ar: "مثبّتة مع إصدار آخر من Atheer، لذا تفوتها تحسينات هذا الإصدار. حدّثها لتطابقه؛ يحتاج موافقة المسؤول."
   zh-TW: "是用另一個版本的 Atheer 安裝的，沒有這個版本的改進。請更新成相同版本；需要系統管理員同意。"
   zh-CN: "是用另一个版本的 Atheer 安装的，没有这个版本的改进。请更新成相同版本；需要管理员批准。"
   de: Mit einer anderen Atheer-Version installiert und deshalb ohne die Verbesserungen dieser Version. Aktualisieren Sie ihn; erfordert Administratorgenehmigung.
@@ -5865,6 +6156,7 @@ settings.service_outdated:
   cs: Nainstalováno s jinou verzí Atheer, proto jí chybí vylepšení této verze. Aktualizujte ji, aby odpovídala; vyžaduje schválení správce.
 settings.service_from_config:
   en: "On NixOS, your system's configuration turns this on: import the NixOS module of Atheer's flake (github:Koimsurai/arke-packages) and set programs.arke.searchService.enable = true."
+  ar: "على NixOS، يفعّله إعداد نظامك."
   zh-TW: "在 NixOS 上，這要在系統設定裡開啟：匯入 Atheer 的 flake（github:Koimsurai/arke-packages）的 NixOS 模組，並設定 programs.arke.searchService.enable = true。"
   zh-CN: "在 NixOS 上，这要在系统配置里开启：导入 Atheer 的 flake（github:Koimsurai/arke-packages）的 NixOS 模块，并设置 programs.arke.searchService.enable = true。"
   de: "Unter NixOS schaltet die Systemkonfiguration dies ein: Importieren Sie das NixOS-Modul von Atheers Flake (github:Koimsurai/arke-packages) und setzen Sie programs.arke.searchService.enable = true."
@@ -5883,6 +6175,7 @@ settings.service_from_config:
   cs: "V NixOS to zapíná konfigurace vašeho systému: importujte modul NixOS z flake Atheer (github:Koimsurai/arke-packages) a nastavte programs.arke.searchService.enable = true."
 settings.service_by_config:
   en: Set in your system's configuration
+  ar: "مضبوطة في إعداد نظامك"
   zh-TW: 由系統設定決定
   zh-CN: 由系统配置决定
   de: In der Systemkonfiguration festgelegt
@@ -5901,6 +6194,7 @@ settings.service_by_config:
   cs: Nastaveno v konfiguraci vašeho systému
 settings.service_update:
   en: Update
+  ar: "تحديث"
   zh-TW: 更新
   zh-CN: 更新
   de: Aktualisieren
@@ -5919,6 +6213,7 @@ settings.service_update:
   cs: Aktualizovat
 settings.service_install:
   en: Install
+  ar: "تثبيت"
   zh-TW: 安裝
   zh-CN: 安装
   de: Installieren
@@ -5937,6 +6232,7 @@ settings.service_install:
   cs: Nainstalovat
 settings.service_remove:
   en: Remove
+  ar: "إزالة"
   zh-TW: 移除
   zh-CN: 卸载
   de: Entfernen
@@ -5955,6 +6251,7 @@ settings.service_remove:
   cs: Odebrat
 settings.skip_build_dirs:
   en: "Skip build folders"
+  ar: "تخطي مجلدات البناء"
   zh-TW: "略過建置資料夾"
   zh-CN: "跳过构建文件夹"
   de: Build-Ordner überspringen
@@ -5973,6 +6270,7 @@ settings.skip_build_dirs:
   cs: Přeskakovat složky sestavení
 settings.skip_build_dirs_desc:
   en: "Such as node_modules, .git and target. The folders themselves still show up in search."
+  ar: "مثل node_modules و.git وtarget. تظهر المجلدات نفسها في البحث."
   zh-TW: "node_modules、.git、target 等；資料夾本身仍搜尋得到"
   zh-CN: "node_modules、.git、target 等；文件夹本身仍可搜索到"
   de: Z. B. node_modules, .git und target. Die Ordner selbst erscheinen weiterhin in der Suche.
@@ -5991,6 +6289,7 @@ settings.skip_build_dirs_desc:
   cs: Například node_modules, .git a target. Samotné složky se ve vyhledávání stále zobrazují.
 settings.search_network:
   en: "Network locations"
+  ar: "مواقع الشبكة"
   zh-TW: "網路位置"
   zh-CN: "网络位置"
   de: Netzwerkorte
@@ -6009,6 +6308,7 @@ settings.search_network:
   cs: Síťová umístění
 settings.search_network_desc:
   en: "Only updated after you open a location, so idle NAS drives aren't woken up"
+  ar: "تُحدَّث فقط بعد فتح موقع، حتى لا تُوقظ أقراص NAS الخاملة"
   zh-TW: "開啟過的位置才會在背景更新，不會喚醒閒置的 NAS"
   zh-CN: "打开过的位置才会在后台更新，不会唤醒闲置的 NAS"
   de: Wird erst nach dem Öffnen eines Orts aktualisiert, damit inaktive NAS-Laufwerke nicht aufgeweckt werden
@@ -6027,6 +6327,7 @@ settings.search_network_desc:
   cs: Aktualizují se až po otevření umístění, aby se neprobouzely nečinné disky NAS
 settings.search_index:
   en: Index
+  ar: "الفهرس"
   zh-TW: 索引
   zh-CN: 索引
   de: Index
@@ -6045,6 +6346,7 @@ settings.search_index:
   cs: Index
 settings.index_status:
   en: Index status
+  ar: "حالة الفهرس"
   zh-TW: 索引狀態
   zh-CN: 索引状态
   de: Indexstatus
@@ -6063,6 +6365,7 @@ settings.index_status:
   cs: Stav indexu
 settings.index_status_off:
   en: This PC search is off, so no index is kept
+  ar: "البحث في هذا الكمبيوتر متوقف، فلا يُحفظ فهرس"
   zh-TW: 「搜尋整台電腦」已關閉，沒有建立索引
   zh-CN: “搜索整台电脑”已关闭，没有建立索引
   de: Die PC-Suche ist aus, daher wird kein Index geführt
@@ -6081,6 +6384,7 @@ settings.index_status_off:
   cs: Hledání v tomto počítači je vypnuto, proto se index nevytváří
 settings.index_status_starting:
   en: Starting…
+  ar: "جارٍ البدء…"
   zh-TW: "啟動中…"
   zh-CN: "正在启动…"
   de: Wird gestartet…
@@ -6099,6 +6403,7 @@ settings.index_status_starting:
   cs: Spouštění…
 settings.index_status_updating:
   en: Updating
+  ar: "جارٍ التحديث"
   zh-TW: 更新中
   zh-CN: 正在更新
   de: Wird aktualisiert
@@ -6117,6 +6422,7 @@ settings.index_status_updating:
   cs: Aktualizace
 settings.index_status_counting:
   en: Counting…
+  ar: "جارٍ العدّ…"
   zh-TW: "計算中…"
   zh-CN: "正在计算…"
   de: Wird gezählt…
@@ -6135,6 +6441,7 @@ settings.index_status_counting:
   cs: Počítání…
 settings.index_status_changed:
   en: "Last change: %{when}"
+  ar: "آخر تغيير: %{when}"
   zh-TW: "最近變更：%{when}"
   zh-CN: "最近变更：%{when}"
   de: "Letzte Änderung: %{when}"
@@ -6153,6 +6460,7 @@ settings.index_status_changed:
   cs: "Poslední změna: %{when}"
 settings.index_status_items_one:
   en: 1 item
+  ar: "%{count} عنصر"
   zh-TW: "%{count} 項"
   zh-CN: "%{count} 项"
   de: 1 Element
@@ -6171,6 +6479,7 @@ settings.index_status_items_one:
   cs: 1 položka
 settings.index_status_items_other:
   en: "%{count} items"
+  ar: "%{count} عنصر"
   zh-TW: "%{count} 項"
   zh-CN: "%{count} 项"
   de: "%{count} Elemente"
@@ -6189,6 +6498,7 @@ settings.index_status_items_other:
   cs: "Položky: %{count}"
 settings.index_hot:
   en: Folders updated most in the last hour
+  ar: "المجلدات الأكثر تحديثًا في الساعة الأخيرة"
   zh-TW: 最近一小時更新最多的資料夾
   zh-CN: 最近一小时更新最多的文件夹
   de: Am häufigsten geänderte Ordner der letzten Stunde
@@ -6207,6 +6517,7 @@ settings.index_hot:
   cs: Složky nejčastěji aktualizované za poslední hodinu
 settings.index_hot_desc:
   en: "Only folders with more than %{count} changes are listed. Excluding one leaves what is inside it out of the search results; the folder itself can still be found."
+  ar: "تُسرد فقط المجلدات التي فيها أكثر من %{count} تغيير. استثناء مجلد يُخرج ما بداخله من نتائج البحث؛ ويمكن العثور على المجلد نفسه."
   zh-TW: 只列出變更超過 %{count} 次的資料夾。排除後，裡面的內容不會出現在搜尋結果，資料夾本身仍搜尋得到。
   zh-CN: 只列出变更超过 %{count} 次的文件夹。排除后，里面的内容不会出现在搜索结果，文件夹本身仍可搜索到。
   de: "Nur Ordner mit mehr als %{count} Änderungen werden aufgeführt. Ausgeschlossen erscheint ihr Inhalt nicht mehr in den Suchergebnissen; der Ordner selbst bleibt auffindbar."
@@ -6225,6 +6536,7 @@ settings.index_hot_desc:
   cs: Zobrazeny jsou pouze složky s počtem změn vyšším než %{count}. Vyloučením složky se její obsah vynechá z výsledků hledání; samotná složka zůstane dohledatelná.
 settings.index_hot_changes_one:
   en: 1 change
+  ar: "%{count} تغيير"
   zh-TW: "%{count} 次變更"
   zh-CN: "%{count} 次变更"
   de: 1 Änderung
@@ -6243,6 +6555,7 @@ settings.index_hot_changes_one:
   cs: 1 změna
 settings.index_hot_changes_other:
   en: "%{count} changes"
+  ar: "%{count} تغيير"
   zh-TW: "%{count} 次變更"
   zh-CN: "%{count} 次变更"
   de: "%{count} Änderungen"
@@ -6261,6 +6574,7 @@ settings.index_hot_changes_other:
   cs: "Změny: %{count}"
 settings.index_hot_exclude:
   en: Exclude from search
+  ar: "استثناء من البحث"
   zh-TW: 從搜尋排除
   zh-CN: 从搜索中排除
   de: Aus der Suche ausschließen
@@ -6279,6 +6593,7 @@ settings.index_hot_exclude:
   cs: Vyloučit z hledání
 settings.search_network_auto:
   en: "Add network drives and recently opened shares automatically"
+  ar: "إضافة محركات الشبكة والمشاركات المفتوحة حديثًا تلقائيًا"
   zh-TW: "自動加入網路磁碟機與最近開啟的共用資料夾"
   zh-CN: "自动添加网络驱动器和最近打开的共享文件夹"
   de: Netzlaufwerke und zuletzt geöffnete Freigaben automatisch hinzufügen
@@ -6297,6 +6612,7 @@ settings.search_network_auto:
   cs: Automaticky přidávat síťové disky a nedávno otevřená sdílení
 settings.search_network_skip:
   en: "Exclude"
+  ar: "استثناء"
   zh-TW: "排除"
   zh-CN: "排除"
   de: Ausschließen
@@ -6315,6 +6631,7 @@ settings.search_network_skip:
   cs: Vyloučit
 settings.search_scope:
   en: "Drives"
+  ar: "محركات الأقراص"
   zh-TW: "要搜尋的磁碟"
   zh-CN: "要搜索的驱动器"
   de: Laufwerke
@@ -6333,6 +6650,7 @@ settings.search_scope:
   cs: Disky
 settings.search_exclude:
   en: "Exclude a folder"
+  ar: "استثناء مجلد"
   zh-TW: "排除資料夾"
   zh-CN: "排除文件夹"
   de: Ordner ausschließen
@@ -6351,6 +6669,7 @@ settings.search_exclude:
   cs: Vyloučit složku
 settings.search_exclude_hint:
   en: "Folder name or path"
+  ar: "اسم مجلد أو مسار"
   zh-TW: "資料夾名稱或路徑"
   zh-CN: "文件夹名称或路径"
   de: Ordnername oder Pfad
@@ -6369,6 +6688,7 @@ settings.search_exclude_hint:
   cs: Název nebo cesta složky
 settings.search_exclude_none:
   en: "No folder found to exclude"
+  ar: "لم يُعثر على مجلد لاستثنائه"
   zh-TW: "找不到可以排除的資料夾"
   zh-CN: "找不到可以排除的文件夹"
   de: Kein Ordner zum Ausschließen gefunden
@@ -6387,6 +6707,7 @@ settings.search_exclude_none:
   cs: Nebyla nalezena žádná složka k vyloučení
 settings.search_network_readd:
   en: "Add back"
+  ar: "إضافة مرة أخرى"
   zh-TW: "加回"
   zh-CN: "重新添加"
   de: Wieder hinzufügen
@@ -6405,6 +6726,7 @@ settings.search_network_readd:
   cs: Přidat zpět
 settings.search_network_excluded:
   en: "Excluded"
+  ar: "مستثنى"
   zh-TW: "已排除"
   zh-CN: "已排除"
   de: Ausgeschlossen
@@ -6423,6 +6745,7 @@ settings.search_network_excluded:
   cs: Vyloučeno
 settings.search_network_empty:
   en: "No network locations yet"
+  ar: "لا مواقع شبكة بعد"
   zh-TW: "還沒有網路位置"
   zh-CN: "还没有网络位置"
   de: Noch keine Netzwerkorte
@@ -6441,6 +6764,7 @@ settings.search_network_empty:
   cs: Zatím žádná síťová umístění
 menupref.cloud_note:
   en: Only in OneDrive and other cloud folders
+  ar: "في OneDrive ومجلدات السحابة الأخرى فقط"
   zh-TW: 只在 OneDrive 等雲端資料夾裡
   zh-CN: 仅在 OneDrive 等云文件夹中
   de: Nur in OneDrive und anderen Cloudordnern
@@ -6460,6 +6784,7 @@ menupref.cloud_note:
 # ─── Density
 density.compact:
   en: Compact
+  ar: "مضغوطة"
   zh-TW: 緊湊
   zh-CN: 紧凑
   de: Kompakt
@@ -6478,6 +6803,7 @@ density.compact:
   cs: Kompaktní
 density.standard:
   en: Standard
+  ar: "قياسية"
   zh-TW: 標準
   zh-CN: 标准
   de: Standard
@@ -6496,6 +6822,7 @@ density.standard:
   cs: Standardní
 density.comfortable:
   en: Comfortable
+  ar: "مريحة"
   zh-TW: 寬鬆
   zh-CN: 宽松
   de: Komfortabel
@@ -6514,6 +6841,7 @@ density.comfortable:
   cs: Pohodlná
 settings.group_file_ops:
   en: "Copy and move"
+  ar: "النسخ والنقل"
   zh-TW: "複製與移動"
   zh-CN: "复制和移动"
   de: Kopieren und Verschieben
@@ -6532,6 +6860,7 @@ settings.group_file_ops:
   cs: Kopírování a přesun
 settings.queue_same_drive:
   en: "One job at a time per drive"
+  ar: "مهمة واحدة في وقت واحد لكل محرك"
   zh-TW: "同一個磁碟一次只做一項工作"
   zh-CN: "同一个磁盘一次只做一项任务"
   de: Ein Auftrag pro Laufwerk
@@ -6550,6 +6879,7 @@ settings.queue_same_drive:
   cs: Jedna úloha najednou na disk
 settings.queue_same_drive_desc:
   en: "Large copies and moves on the same drive wait their turn instead of running at once"
+  ar: "النسخ والنقل الكبيرة على المحرك نفسه تنتظر دورها بدلًا من العمل معًا"
   zh-TW: "同一個磁碟上的大量複製和移動會依序進行，不會同時搶著跑"
   zh-CN: "同一个磁盘上的大量复制和移动会依次进行，不会同时抢着跑"
   de: Große Kopier- und Verschiebevorgänge auf demselben Laufwerk warten, bis sie an der Reihe sind, statt gleichzeitig zu laufen
@@ -6568,6 +6898,7 @@ settings.queue_same_drive_desc:
   cs: Velká kopírování a přesuny na stejném disku čekají, až na ně přijde řada, místo aby běžely současně
 settings.verify_copies:
   en: "Verify after copy"
+  ar: "التحقق بعد النسخ"
   zh-TW: "複製後驗證"
   zh-CN: "复制后验证"
   de: Nach dem Kopieren überprüfen
@@ -6586,6 +6917,7 @@ settings.verify_copies:
   cs: Ověřit po zkopírování
 settings.verify_copies_desc:
   en: "Reads each copy back and compares it with the original. Takes longer."
+  ar: "يقرأ كل نسخة مرة أخرى ويقارنها بالأصل. يستغرق وقتًا أطول."
   zh-TW: "把每個複本讀回來和原檔比對，會比較久"
   zh-CN: "把每个副本读回来和原文件比对，会更久"
   de: Liest jede Kopie zurück und vergleicht sie mit dem Original. Dauert länger.
@@ -6604,6 +6936,7 @@ settings.verify_copies_desc:
   cs: Přečte každou kopii zpět a porovná ji s originálem. Trvá déle.
 settings.external_copy:
   en: External copy program
+  ar: "برنامج نسخ خارجي"
   zh-TW: 外部複製程式
   zh-CN: 外部复制程序
   de: Externes Kopierprogramm
@@ -6622,6 +6955,7 @@ settings.external_copy:
   cs: Externí program pro kopírování
 settings.expand_more_options:
   en: Show More options in the menu itself
+  ar: "إظهار «مزيد من الخيارات» في القائمة نفسها"
   zh-TW: 直接在選單中顯示「更多選項」的項目
   zh-CN: 直接在菜单中显示“更多选项”的项目
   de: Weitere Optionen direkt im Menü zeigen
@@ -6640,6 +6974,7 @@ settings.expand_more_options:
   cs: Zobrazit Další možnosti přímo v nabídce
 settings.expand_more_options_desc:
   en: Items from Windows and other programs go under a line in the main menu, filled in as they are read
+  ar: "تظهر عناصر Windows والبرامج الأخرى تحت فاصل في القائمة الرئيسية، وتُملأ أثناء قراءتها"
   zh-TW: Windows 與其他程式加的項目放在主選單分隔線下，讀好再補上
   zh-CN: Windows 与其他程序添加的项目放在主菜单分隔线下，读取后再补上
   de: Einträge von Windows und anderen Programmen stehen unter einer Linie im Hauptmenü und kommen nach dem Lesen dazu
@@ -6658,6 +6993,7 @@ settings.expand_more_options_desc:
   cs: Položky z Windows a dalších programů se zobrazí pod čárou v hlavní nabídce a doplňují se průběžně, jak se čtou
 settings.copy_path_style:
   en: Copy path as
+  ar: "نسخ المسار بصيغة"
   zh-TW: 複製路徑的格式
   zh-CN: 复制路径的格式
   de: Pfad kopieren als
@@ -6676,6 +7012,7 @@ settings.copy_path_style:
   cs: Kopírovat cestu jako
 settings.copy_path_style_desc:
   en: How Copy path writes a path to the clipboard
+  ar: "كيف يكتب «نسخ المسار» المسار في الحافظة"
   zh-TW: 「複製路徑」寫進剪貼簿的路徑格式
   zh-CN: “复制路径”写入剪贴板的路径格式
   de: Wie Pfad kopieren einen Pfad in die Zwischenablage schreibt
@@ -6694,6 +7031,7 @@ settings.copy_path_style_desc:
   cs: Jak příkaz Kopírovat cestu zapíše cestu do schránky
 settings.copy_path_quoted:
   en: In quotes (C:\a\b)
+  ar: "بين علامتي اقتباس (C:\\a\\b)"
   zh-TW: 加引號（C:\a\b）
   zh-CN: 加引号（C:\a\b）
   de: In Anführungszeichen (C:\a\b)
@@ -6712,6 +7050,7 @@ settings.copy_path_quoted:
   cs: "V uvozovkách (C:\\a\\b)"
 settings.copy_path_plain:
   en: Plain (C:\a\b)
+  ar: "عادي (C:\\a\\b)"
   zh-TW: 不加引號（C:\a\b）
   zh-CN: 不加引号（C:\a\b）
   de: Ohne Anführungszeichen (C:\a\b)
@@ -6730,6 +7069,7 @@ settings.copy_path_plain:
   cs: "Prostá (C:\\a\\b)"
 settings.copy_path_slash:
   en: With / (C:/a/b)
+  ar: "بشرطة مائلة / (C:/a/b)"
   zh-TW: 使用 /（C:/a/b）
   zh-CN: 使用 /（C:/a/b）
   de: Mit / (C:/a/b)
@@ -6749,6 +7089,7 @@ settings.copy_path_slash:
 # ─── Start menu (Settings > Startup, first-run card)
 settings.start_menu:
   en: "Show Atheer in the Start menu"
+  ar: "إظهار Atheer في قائمة ابدأ"
   zh-TW: "在開始功能表顯示 Atheer"
   zh-CN: "在开始菜单中显示 Atheer"
   de: Atheer im Startmenü anzeigen
@@ -6768,6 +7109,7 @@ settings.start_menu:
 # ─── Uninstall (Settings > About, arke --uninstall)
 uninstall.title:
   en: "Remove Atheer from this PC"
+  ar: "إزالة Atheer من هذا الكمبيوتر"
   zh-TW: "從這台電腦移除 Atheer"
   zh-CN: "从这台电脑卸载 Atheer"
   de: Atheer von diesem PC entfernen
@@ -6786,6 +7128,7 @@ uninstall.title:
   cs: Odebrat Atheer z tohoto počítače
 uninstall.desc:
   en: "Removes the program, its shortcuts and everything it saved"
+  ar: "يزيل البرنامج واختصاراته وكل ما حفظه"
   zh-TW: "移除程式、捷徑和它存下的所有資料"
   zh-CN: "删除程序、快捷方式和它保存的所有数据"
   de: Entfernt das Programm, seine Verknüpfungen und alles, was es gespeichert hat
@@ -6804,6 +7147,7 @@ uninstall.desc:
   cs: Odebere program, jeho zástupce a vše, co uložil
 uninstall.button:
   en: "Remove…"
+  ar: "إزالة…"
   zh-TW: "移除…"
   zh-CN: "卸载…"
   de: Entfernen…
@@ -6822,6 +7166,7 @@ uninstall.button:
   cs: Odebrat…
 uninstall.confirm_title:
   en: "Remove Atheer from this PC?"
+  ar: "إزالة Atheer من هذا الكمبيوتر؟"
   zh-TW: "要從這台電腦移除 Atheer 嗎？"
   zh-CN: "要从这台电脑卸载 Atheer 吗？"
   de: Atheer von diesem PC entfernen?
@@ -6840,6 +7185,7 @@ uninstall.confirm_title:
   cs: Odebrat Atheer z tohoto počítače?
 uninstall.intro:
   en: "This removes:"
+  ar: "هذا يزيل:"
   zh-TW: "會移除："
   zh-CN: "将删除："
   de: "Dies wird entfernt:"
@@ -6858,6 +7204,7 @@ uninstall.intro:
   cs: "Odebere se:"
 uninstall.keep:
   en: "Keep my settings"
+  ar: "الاحتفاظ بإعداداتي"
   zh-TW: "保留我的設定"
   zh-CN: "保留我的设置"
   de: Meine Einstellungen behalten
@@ -6876,6 +7223,7 @@ uninstall.keep:
   cs: Ponechat moje nastavení
 uninstall.keep_desc:
   en: "Settings, favorites, workspaces and trusted hosts stay for a later reinstall"
+  ar: "تبقى الإعدادات والمفضلة ومساحات العمل والخوادم الموثوقة لإعادة التثبيت لاحقًا"
   zh-TW: "設定、最愛、工作區和信任的主機都會留著，之後重新安裝可以接著用"
   zh-CN: "设置、收藏夹、工作区和信任的主机会保留，之后重新安装可以继续使用"
   de: Einstellungen, Favoriten, Arbeitsbereiche und vertrauenswürdige Hosts bleiben für eine spätere Neuinstallation erhalten
@@ -6894,6 +7242,7 @@ uninstall.keep_desc:
   cs: Nastavení, oblíbené, pracovní prostory a důvěryhodné hostitele zůstanou pro pozdější novou instalaci
 uninstall.uac_note:
   en: "Windows will ask for administrator approval to remove the search service."
+  ar: "سيطلب Windows موافقة المسؤول لإزالة خدمة البحث."
   zh-TW: "移除搜尋服務時，Windows 會要求系統管理員核准。"
   zh-CN: "卸载搜索服务时，Windows 会请求管理员批准。"
   de: Windows fragt nach der Administratorgenehmigung, um den Suchdienst zu entfernen.
@@ -6912,6 +7261,7 @@ uninstall.uac_note:
   cs: Windows požádá o schválení správce k odebrání vyhledávací služby.
 uninstall.closes_note:
   en: "Atheer closes now, finishes in the background and then shows what was removed."
+  ar: "يُغلق Atheer الآن، ويكمل في الخلفية ثم يعرض ما أُزيل."
   zh-TW: "Atheer 會先關閉，在背景完成後顯示移除了哪些項目。"
   zh-CN: "Atheer 会先关闭，在后台完成后显示删除了哪些内容。"
   de: Atheer wird jetzt geschlossen, beendet den Vorgang im Hintergrund und zeigt dann an, was entfernt wurde.
@@ -6930,6 +7280,7 @@ uninstall.closes_note:
   cs: Atheer se nyní zavře, dokončí odebrání na pozadí a poté zobrazí, co bylo odebráno.
 uninstall.ok:
   en: "Remove Atheer"
+  ar: "إزالة Atheer"
   zh-TW: "移除 Atheer"
   zh-CN: "卸载 Atheer"
   de: Atheer entfernen
@@ -6948,6 +7299,7 @@ uninstall.ok:
   cs: Odebrat Atheer
 uninstall.start_failed:
   en: "Couldn't start the removal: %{error}"
+  ar: "تعذّر بدء الإزالة: %{error}"
   zh-TW: "無法開始移除：%{error}"
   zh-CN: "无法开始卸载：%{error}"
   de: "Das Entfernen konnte nicht gestartet werden: %{error}"
@@ -6966,6 +7318,7 @@ uninstall.start_failed:
   cs: "Odebírání se nepodařilo spustit: %{error}"
 uninstall.step_quit:
   en: "Close Atheer"
+  ar: "إغلاق Atheer"
   zh-TW: "關閉 Atheer"
   zh-CN: "关闭 Atheer"
   de: Atheer schließen
@@ -6984,6 +7337,7 @@ uninstall.step_quit:
   cs: Zavření Atheer
 uninstall.step_service:
   en: "The search service"
+  ar: "خدمة البحث"
   zh-TW: "搜尋服務"
   zh-CN: "搜索服务"
   de: Der Suchdienst
@@ -7002,6 +7356,7 @@ uninstall.step_service:
   cs: Vyhledávací služba
 uninstall.step_takeover:
   en: "\"Open folders in Atheer\" (folders open in File Explorer again)"
+  ar: "«فتح المجلدات في Atheer» (تعود المجلدات للفتح في مستكشف الملفات)"
   zh-TW: "「在 Atheer 開啟資料夾」（資料夾改回由檔案總管開啟）"
   zh-CN: "“在 Atheer 中打开文件夹”（文件夹改回由文件资源管理器打开）"
   de: "„Ordner in Atheer öffnen“ (Ordner öffnen sich wieder im Datei-Explorer)"
@@ -7020,6 +7375,7 @@ uninstall.step_takeover:
   cs: Volba „Otevírat složky v Atheer“ (složky se opět otevírají v Průzkumníku souborů)
 uninstall.step_start_menu:
   en: "The Start menu shortcut"
+  ar: "اختصار قائمة ابدأ"
   zh-TW: "開始功能表的捷徑"
   zh-CN: "开始菜单快捷方式"
   de: Die Startmenü-Verknüpfung
@@ -7038,6 +7394,7 @@ uninstall.step_start_menu:
   cs: Zástupce v nabídce Start
 uninstall.step_startup:
   en: "The shortcut that starts Atheer when you sign in"
+  ar: "الاختصار الذي يشغّل Atheer عند تسجيل الدخول"
   zh-TW: "登入時啟動 Atheer 的捷徑"
   zh-CN: "登录时启动 Atheer 的快捷方式"
   de: Die Verknüpfung, die Atheer bei der Anmeldung startet
@@ -7056,6 +7413,7 @@ uninstall.step_startup:
   cs: Zástupce, který spouští Atheer po přihlášení
 uninstall.step_passwords:
   en: "Saved SFTP, WebDAV and FTP passwords"
+  ar: "كلمات المرور المحفوظة لـSFTP وWebDAV وFTP"
   zh-TW: "記住的 SFTP、WebDAV 與 FTP 密碼"
   zh-CN: "记住的 SFTP、WebDAV 和 FTP 密码"
   de: Gespeicherte SFTP-, WebDAV- und FTP-Kennwörter
@@ -7074,6 +7432,7 @@ uninstall.step_passwords:
   cs: Uložená hesla SFTP, WebDAV a FTP
 uninstall.step_jump_list:
   en: "The taskbar jump list"
+  ar: "قائمة شريط المهام"
   zh-TW: "工作列的捷徑清單"
   zh-CN: "任务栏的跳转列表"
   de: Die Taskleisten-Sprungliste
@@ -7092,6 +7451,7 @@ uninstall.step_jump_list:
   cs: Seznam odkazů na hlavním panelu
 uninstall.step_data:
   en: "Search index, log and downloaded updates (%{path})"
+  ar: "فهرس البحث والسجل والتحديثات المنزّلة (%{path})"
   zh-TW: "搜尋索引、記錄與下載的更新（%{path}）"
   zh-CN: "搜索索引、日志和下载的更新（%{path}）"
   de: Suchindex, Protokoll und heruntergeladene Updates (%{path})
@@ -7110,6 +7470,7 @@ uninstall.step_data:
   cs: Vyhledávací index, protokol a stažené aktualizace (%{path})
 uninstall.step_settings:
   en: "Settings, favorites, workspaces and trusted hosts (%{path})"
+  ar: "الإعدادات والمفضلة ومساحات العمل والخوادم الموثوقة (%{path})"
   zh-TW: "設定、最愛、工作區與信任的主機（%{path}）"
   zh-CN: "设置、收藏夹、工作区和信任的主机（%{path}）"
   de: Einstellungen, Favoriten, Arbeitsbereiche und vertrauenswürdige Hosts (%{path})
@@ -7128,6 +7489,7 @@ uninstall.step_settings:
   cs: Nastavení, oblíbené, pracovní prostory a důvěryhodné hostitele (%{path})
 uninstall.step_keep_settings:
   en: "Your settings stay in %{path}"
+  ar: "تبقى إعداداتك في %{path}"
   zh-TW: "你的設定會留在 %{path}"
   zh-CN: "你的设置保留在 %{path}"
   de: Ihre Einstellungen bleiben in %{path}
@@ -7146,6 +7508,7 @@ uninstall.step_keep_settings:
   cs: Vaše nastavení zůstanou v %{path}
 uninstall.step_keep_for_retry:
   en: "Keep %{path}: it holds what folders are handed back with"
+  ar: "الاحتفاظ بـ%{path}: يحمل ما تُعاد به المجلدات"
   zh-TW: "保留 %{path}：還原資料夾關聯需要裡面的備份"
   zh-CN: "保留 %{path}：还原文件夹关联需要里面的备份"
   de: "%{path} bleibt: Darin liegt, womit Ordner an den Explorer zurückgehen"
@@ -7164,6 +7527,7 @@ uninstall.step_keep_for_retry:
   cs: "Ponechat %{path}: obsahuje údaje potřebné k vrácení složek"
 uninstall.kept_for_retry:
   en: "folders weren't handed back yet; run the removal again to finish"
+  ar: "لم تُعَد المجلدات بعد؛ أعد الإزالة لإكمالها"
   zh-TW: "資料夾還沒還給檔案總管，再執行一次移除即可完成"
   zh-CN: "文件夹还没还给资源管理器，再执行一次移除即可完成"
   de: "Ordner gehen noch nicht an den Explorer zurück; zum Abschließen das Entfernen erneut ausführen"
@@ -7182,6 +7546,7 @@ uninstall.kept_for_retry:
   cs: složky ještě nebyly vráceny; dokončete spuštěním odebrání znovu
 uninstall.step_exe:
   en: "The program (%{path})"
+  ar: "البرنامج (%{path})"
   zh-TW: "程式本身（%{path}）"
   zh-CN: "程序本身（%{path}）"
   de: Das Programm (%{path})
@@ -7200,6 +7565,7 @@ uninstall.step_exe:
   cs: Program (%{path})
 uninstall.step_keep_exe:
   en: "The program stays, since %{manager} installed it: remove it with %{command}"
+  ar: "يبقى البرنامج لأن %{manager} ثبّته: أزله بـ%{command}"
   zh-TW: "程式本身由 %{manager} 管理，會留著：請用 %{command} 移除"
   zh-CN: "程序本身由 %{manager} 管理，会保留：请用 %{command} 卸载"
   de: "Das Programm bleibt, da %{manager} es installiert hat: Entfernen Sie es mit %{command}"
@@ -7218,6 +7584,7 @@ uninstall.step_keep_exe:
   cs: "Program zůstane, protože ho nainstaloval %{manager}: odeberte ho příkazem %{command}"
 uninstall.step_leave_to_setup:
   en: "The program files, Start menu shortcut and entry in Settings › Apps go with Atheer's uninstaller"
+  ar: "ملفات البرنامج واختصار قائمة ابدأ والإدخال في الإعدادات › التطبيقات تُزال مع مزيل تثبيت Atheer"
   zh-TW: "程式檔案、開始功能表捷徑和「設定 › 應用程式」裡的項目，由 Atheer 的解除安裝程式移除"
   zh-CN: "程序文件、开始菜单快捷方式和“设置 › 应用”中的条目，由 Atheer 的卸载程序移除"
   de: Die Programmdateien, die Startmenü-Verknüpfung und der Eintrag unter Einstellungen › Apps werden vom Deinstallationsprogramm von Atheer entfernt
@@ -7236,6 +7603,7 @@ uninstall.step_leave_to_setup:
   cs: Soubory programu, zástupce v nabídce Start a položku v Nastavení › Aplikace odebere odinstalační program Atheer
 uninstall.step_keep_shared:
   en: "Another Atheer stays at %{path}, so the search service, settings, saved passwords and index are kept for it"
+  ar: "يوجد Atheer آخر في %{path}، لذا تُحفظ خدمة البحث والإعدادات وكلمات المرور والفهرس له"
   zh-TW: "另一份 Atheer 還在（%{path}），所以搜尋服務、設定、儲存的密碼和索引都留給它"
   zh-CN: "另一份 Atheer 还在（%{path}），所以搜索服务、设置、保存的密码和索引都留给它"
   de: Ein anderes Atheer bleibt unter %{path}, daher werden Suchdienst, Einstellungen, gespeicherte Kennwörter und Index dafür beibehalten
@@ -7254,6 +7622,7 @@ uninstall.step_keep_shared:
   cs: Jiné Atheer zůstává v %{path}, proto se pro něj ponechá vyhledávací služba, nastavení, uložená hesla a index
 uninstall.other_running:
   en: "the Atheer running now is another copy (%{path}), left open"
+  ar: "الـAtheer العامل الآن نسخة أخرى (%{path})، تُركت مفتوحة"
   zh-TW: "正在執行的是另一份 Atheer（%{path}），保持開著"
   zh-CN: "正在运行的是另一份 Atheer（%{path}），保持打开"
   de: Das jetzt laufende Atheer ist eine andere Kopie (%{path}) und bleibt geöffnet
@@ -7272,6 +7641,7 @@ uninstall.other_running:
   cs: právě spuštěné Atheer je jiná kopie (%{path}), ponechaná otevřenou
 uninstall.none:
   en: "nothing to remove"
+  ar: "لا شيء لإزالته"
   zh-TW: "沒有需要移除的"
   zh-CN: "没有需要删除的"
   de: nichts zu entfernen
@@ -7290,6 +7660,7 @@ uninstall.none:
   cs: není co odebírat
 uninstall.passwords_removed_one:
   en: "%{count} removed"
+  ar: "أُزيل %{count}"
   zh-TW: "移除了 %{count} 個"
   zh-CN: "删除了 %{count} 个"
   de: "%{count} entfernt"
@@ -7308,6 +7679,7 @@ uninstall.passwords_removed_one:
   cs: "odebráno: %{count}"
 uninstall.passwords_removed_other:
   en: "%{count} removed"
+  ar: "أُزيل %{count}"
   zh-TW: "移除了 %{count} 個"
   zh-CN: "删除了 %{count} 个"
   de: "%{count} entfernt"
@@ -7326,6 +7698,7 @@ uninstall.passwords_removed_other:
   cs: "odebráno: %{count}"
 uninstall.exe_later:
   en: "deleted as soon as Atheer has closed"
+  ar: "يُحذف بمجرد إغلاق Atheer"
   zh-TW: "Atheer 關閉後就會刪除"
   zh-CN: "Atheer 关闭后即删除"
   de: wird gelöscht, sobald Atheer geschlossen ist
@@ -7344,6 +7717,7 @@ uninstall.exe_later:
   cs: bude odstraněn ihned po zavření Atheer
 uninstall.still_running:
   en: "Atheer is still running; close it and try again"
+  ar: "Atheer لا يزال يعمل؛ أغلقه وحاول مرة أخرى"
   zh-TW: "Atheer 還在執行，請關閉後再試一次"
   zh-CN: "Atheer 仍在运行，请关闭后再试一次"
   de: Atheer läuft noch; schließen Sie es und versuchen Sie es erneut
@@ -7362,6 +7736,7 @@ uninstall.still_running:
   cs: Atheer stále běží; zavřete ho a zkuste to znovu
 uninstall.exit_code:
   en: "not removed (exit code %{code})"
+  ar: "لم تُزل (رمز الخروج %{code})"
   zh-TW: "沒有移除（結束代碼 %{code}）"
   zh-CN: "未卸载（退出代码 %{code}）"
   de: nicht entfernt (Exitcode %{code})
@@ -7380,6 +7755,7 @@ uninstall.exit_code:
   cs: neodebráno (kód ukončení %{code})
 uninstall.settings_unreadable:
   en: "the settings file could not be read, so the setting is left as it was"
+  ar: "تعذّرت قراءة ملف الإعدادات، فتُرك الإعداد كما كان"
   zh-TW: "讀不到設定檔，這個設定維持原狀"
   zh-CN: "读不到设置文件，这个设置保持原样"
   de: Die Einstellungsdatei konnte nicht gelesen werden, daher bleibt die Einstellung unverändert
@@ -7398,6 +7774,7 @@ uninstall.settings_unreadable:
   cs: soubor nastavení se nepodařilo přečíst, proto zůstalo nastavení beze změny
 uninstall.refused:
   en: "not deleted, %{path} is not Atheer's own folder"
+  ar: "لم يُحذف، %{path} ليس مجلد Atheer الخاص"
   zh-TW: "沒有刪除，%{path} 不是 Atheer 自己的資料夾"
   zh-CN: "未删除，%{path} 不是 Atheer 自己的文件夹"
   de: nicht gelöscht, %{path} ist nicht der eigene Ordner von Atheer
@@ -7416,6 +7793,7 @@ uninstall.refused:
   cs: neodstraněno, %{path} není vlastní složka Atheer
 uninstall.summary_ok:
   en: "Atheer was removed from this PC."
+  ar: "أُزيل Atheer من هذا الكمبيوتر."
   zh-TW: "已從這台電腦移除 Atheer。"
   zh-CN: "已从这台电脑卸载 Atheer。"
   de: Atheer wurde von diesem PC entfernt.
@@ -7434,6 +7812,7 @@ uninstall.summary_ok:
   cs: Atheer byl odebrán z tohoto počítače.
 uninstall.summary_failed:
   en: "Atheer was removed, but some steps didn't go through:"
+  ar: "أُزيل Atheer، لكن بعض الخطوات لم تكتمل:"
   zh-TW: "Atheer 已移除，但有些步驟沒有完成："
   zh-CN: "Atheer 已卸载，但有些步骤没有完成："
   de: "Atheer wurde entfernt, aber einige Schritte sind fehlgeschlagen:"
@@ -7453,6 +7832,7 @@ uninstall.summary_failed:
 # ─── Report a problem: privacy
 report.mask_names:
   en: "Hide file and folder names"
+  ar: "إخفاء أسماء الملفات والمجلدات"
   zh-TW: "隱藏檔案與資料夾名稱"
   zh-CN: "隐藏文件和文件夹名称"
   de: Datei- und Ordnernamen ausblenden
@@ -7471,6 +7851,7 @@ report.mask_names:
   cs: Skrýt názvy souborů a složek
 report.include_log:
   en: "Include the recent log"
+  ar: "تضمين السجل الأخير"
   zh-TW: "附上最近的記錄"
   zh-CN: "附上最近的日志"
   de: Aktuelles Protokoll einbeziehen
@@ -7489,6 +7870,7 @@ report.include_log:
   cs: Zahrnout nedávný protokol
 report.preview_loading:
   en: "Preparing the report…"
+  ar: "جارٍ تجهيز التقرير…"
   zh-TW: "正在準備回報內容…"
   zh-CN: "正在准备反馈内容…"
   de: Bericht wird vorbereitet…
@@ -7507,6 +7889,7 @@ report.preview_loading:
   cs: Příprava hlášení…
 report.refresh:
   en: "Refresh"
+  ar: "تحديث"
   zh-TW: "重新整理"
   zh-CN: "刷新"
   de: Aktualisieren
@@ -7525,6 +7908,7 @@ report.refresh:
   cs: Aktualizovat
 report.email:
   en: "Problems can also be sent to %{address}"
+  ar: "أو أرسله على واتساب: %{address}"
   zh-TW: "也可以把問題寄到 %{address}"
   zh-CN: "也可以把问题发送到 %{address}"
   de: "Probleme können auch an %{address} gesendet werden"
@@ -7543,6 +7927,7 @@ report.email:
   cs: Problémy lze také odeslat na adresu %{address}
 report.email_copied:
   en: "Address copied"
+  ar: "تم نسخ الرابط"
   zh-TW: "已複製地址"
   zh-CN: "已复制地址"
   de: Adresse kopiert
@@ -7561,6 +7946,7 @@ report.email_copied:
   cs: Adresa zkopírována
 settings.shortcuts:
   en: Keyboard shortcuts
+  ar: "اختصارات لوحة المفاتيح"
   zh-TW: 鍵盤快速鍵
   zh-CN: 键盘快捷键
   de: Tastenkombinationen
@@ -7579,6 +7965,7 @@ settings.shortcuts:
   cs: Klávesové zkratky
 shortcuts.search:
   en: Search commands or keys
+  ar: "ابحث عن أوامر أو مفاتيح"
   zh-TW: 搜尋命令或按鍵
   zh-CN: 搜索命令或按键
   de: Befehle oder Tasten suchen
@@ -7597,6 +7984,7 @@ shortcuts.search:
   cs: Hledat příkazy nebo klávesy
 shortcuts.press:
   en: Press a key (Esc to cancel)
+  ar: "اضغط مفتاحًا (Esc للإلغاء)"
   zh-TW: 請按下按鍵（Esc 取消）
   zh-CN: 请按下按键（Esc 取消）
   de: Taste drücken (Esc zum Abbrechen)
@@ -7669,6 +8057,7 @@ shortcuts.add:
   cs: "Přidat další zkratku: „%{name}“"
 shortcuts.none:
   en: Not set
+  ar: "غير مضبوط"
   zh-TW: 未設定
   zh-CN: 未设置
   de: Nicht festgelegt
@@ -7687,6 +8076,7 @@ shortcuts.none:
   cs: Nenastaveno
 shortcuts.no_match:
   en: No command or key matches
+  ar: "لا يوجد أمر أو مفتاح مطابق"
   zh-TW: 沒有符合的指令或按鍵
   zh-CN: 没有符合的命令或按键
   de: Kein Befehl und keine Taste passt
@@ -7705,6 +8095,7 @@ shortcuts.no_match:
   cs: Žádný příkaz ani klávesa neodpovídá
 shortcuts.taken:
   en: "%{key} is already used by %{command}"
+  ar: "%{key} مستخدم بالفعل بواسطة %{command}"
   zh-TW: "%{key} 已被「%{command}」使用"
   zh-CN: "%{key} 已被“%{command}”使用"
   de: "%{key} wird bereits von %{command} verwendet"
@@ -7723,6 +8114,7 @@ shortcuts.taken:
   cs: "%{key} už používá příkaz „%{command}“"
 shortcuts.global:
   en: Works in any program
+  ar: "يعمل في أي برنامج"
   zh-TW: 在任何程式裡都有效
   zh-CN: 在任何程序里都有效
   de: Funktioniert in jedem Programm
@@ -7741,6 +8133,7 @@ shortcuts.global:
   cs: Funguje v libovolném programu
 shortcuts.global_taken:
   en: "%{key} is already used by another program"
+  ar: "%{key} مستخدم بالفعل بواسطة برنامج آخر"
   zh-TW: "%{key} 已被其他程式使用"
   zh-CN: "%{key} 已被其他程序使用"
   de: "%{key} wird bereits von einem anderen Programm verwendet"
@@ -7759,6 +8152,7 @@ shortcuts.global_taken:
   cs: "%{key} už používá jiný program"
 shortcuts.global_failed:
   en: "%{key} can't be used in every program"
+  ar: "لا يمكن استخدام %{key} في كل البرامج"
   zh-TW: "%{key} 無法用在所有程式"
   zh-CN: "%{key} 无法用在所有程序"
   de: "%{key} kann nicht in jedem Programm verwendet werden"
@@ -7777,6 +8171,7 @@ shortcuts.global_failed:
   cs: "%{key} nelze použít ve všech programech"
 shortcuts.swap:
   en: Swap
+  ar: "تبديل"
   zh-TW: 互換
   zh-CN: 互换
   de: Tauschen
@@ -7813,6 +8208,7 @@ shortcuts.take:
   cs: Použít zde
 shortcuts.cancel:
   en: Cancel
+  ar: "إلغاء"
   zh-TW: 取消
   zh-CN: 取消
   de: Abbrechen
@@ -7831,6 +8227,7 @@ shortcuts.cancel:
   cs: Zrušit
 shortcuts.reset_all:
   en: Reset all
+  ar: "إعادة تعيين الكل"
   zh-TW: 全部還原
   zh-CN: 全部还原
   de: Alle zurücksetzen
@@ -7850,6 +8247,7 @@ shortcuts.reset_all:
 # ─── Settings: pages, groups and resets (registry.rs, reset.rs)
 settings.page_general:
   en: "General"
+  ar: "عام"
   zh-TW: "一般"
   zh-CN: "常规"
   de: "Allgemein"
@@ -7868,6 +8266,7 @@ settings.page_general:
   cs: Obecné
 settings.page_browsing:
   en: "Browsing"
+  ar: "التصفح"
   zh-TW: "瀏覽"
   zh-CN: "浏览"
   de: "Durchsuchen"
@@ -7886,6 +8285,7 @@ settings.page_browsing:
   cs: Procházení
 settings.page_tabs_windows:
   en: "Tabs and windows"
+  ar: "علامات التبويب والنوافذ"
   zh-TW: "分頁與視窗"
   zh-CN: "标签页与窗口"
   de: "Registerkarten und Fenster"
@@ -7904,6 +8304,7 @@ settings.page_tabs_windows:
   cs: Karty a okna
 settings.page_sidebar_home:
   en: "Sidebar and Home"
+  ar: "الشريط الجانبي والصفحة الرئيسية"
   zh-TW: "側邊欄與首頁"
   zh-CN: "侧边栏与主页"
   de: "Seitenleiste und Start"
@@ -7922,6 +8323,7 @@ settings.page_sidebar_home:
   cs: Boční panel a úvodní stránka
 settings.page_file_ops:
   en: "File operations"
+  ar: "عمليات الملفات"
   zh-TW: "檔案操作"
   zh-CN: "文件操作"
   de: "Dateivorgänge"
@@ -7940,6 +8342,7 @@ settings.page_file_ops:
   cs: Operace se soubory
 settings.page_integration:
   en: "Integration"
+  ar: "التكامل"
   zh-TW: "整合"
   zh-CN: "集成"
   de: "Integration"
@@ -7958,6 +8361,7 @@ settings.page_integration:
   cs: Integrace
 settings.group_startup:
   en: "Startup and background"
+  ar: "بدء التشغيل والخلفية"
   zh-TW: "啟動與背景"
   zh-CN: "启动与后台"
   de: "Start und Hintergrund"
@@ -7976,6 +8380,7 @@ settings.group_startup:
   cs: Spuštění a pozadí
 settings.group_advanced:
   en: "Network and file locations"
+  ar: "الشبكة ومواقع الملفات"
   zh-TW: "網路與檔案位置"
   zh-CN: "网络与文件位置"
   de: Netzwerk und Dateipfade
@@ -7994,6 +8399,7 @@ settings.group_advanced:
   cs: Síť a umístění souborů
 settings.group_data:
   en: "Settings data"
+  ar: "بيانات الإعدادات"
   zh-TW: "設定資料"
   zh-CN: "设置数据"
   de: "Einstellungsdaten"
@@ -8012,6 +8418,7 @@ settings.group_data:
   cs: Data nastavení
 settings.group_type:
   en: "Font and size"
+  ar: "الخط والحجم"
   zh-TW: "字體與大小"
   zh-CN: "字体与大小"
   de: "Schrift und Größe"
@@ -8030,6 +8437,7 @@ settings.group_type:
   cs: Písmo a velikost
 settings.group_shown:
   en: "Shown items"
+  ar: "العناصر المعروضة"
   zh-TW: "顯示的項目"
   zh-CN: "显示的项目"
   de: "Angezeigte Elemente"
@@ -8048,6 +8456,7 @@ settings.group_shown:
   cs: Zobrazené položky
 settings.group_clicking:
   en: "Clicking and navigating"
+  ar: "النقر والتنقل"
   zh-TW: "點按與導覽"
   zh-CN: "点击与导航"
   de: "Klicken und Navigieren"
@@ -8066,6 +8475,7 @@ settings.group_clicking:
   cs: Klikání a navigace
 settings.group_view_sort:
   en: "View and sort"
+  ar: "العرض والترتيب"
   zh-TW: "檢視與排序"
   zh-CN: "视图与排序"
   de: "Ansicht und Sortierung"
@@ -8084,6 +8494,7 @@ settings.group_view_sort:
   cs: Zobrazení a řazení
 settings.group_view_sort_note:
   en: "For folders without a remembered view"
+  ar: "للمجلدات التي ليس لها عرض محفوظ"
   zh-TW: "套用到沒有記住檢視的資料夾"
   zh-CN: "应用到没有记住视图的文件夹"
   de: "Für Ordner ohne gespeicherte Ansicht"
@@ -8102,6 +8513,7 @@ settings.group_view_sort_note:
   cs: Pro složky bez zapamatovaného zobrazení
 settings.group_tabs:
   en: "Tabs"
+  ar: "علامات التبويب"
   zh-TW: "分頁"
   zh-CN: "标签页"
   de: "Registerkarten"
@@ -8120,6 +8532,7 @@ settings.group_tabs:
   cs: Karty
 settings.group_windows:
   en: "Windows"
+  ar: "النوافذ"
   zh-TW: "視窗"
   zh-CN: "窗口"
   de: "Fenster"
@@ -8138,6 +8551,7 @@ settings.group_windows:
   cs: Okna
 settings.group_sidebar:
   en: "Sidebar"
+  ar: "الشريط الجانبي"
   zh-TW: "側邊欄"
   zh-CN: "侧边栏"
   de: "Seitenleiste"
@@ -8156,6 +8570,7 @@ settings.group_sidebar:
   cs: Boční panel
 settings.group_delete:
   en: "Delete and rename"
+  ar: "الحذف وإعادة التسمية"
   zh-TW: "刪除與重新命名"
   zh-CN: "删除与重命名"
   de: "Löschen und Umbenennen"
@@ -8174,6 +8589,7 @@ settings.group_delete:
   cs: Odstranění a přejmenování
 settings.group_windows_shell:
   en: "Windows"
+  ar: "Windows"
   zh-TW: "Windows"
   zh-CN: "Windows"
   de: "Windows"
@@ -8193,6 +8609,7 @@ settings.group_windows_shell:
 # The same group on Linux: opening folders in Atheer and its entry in the application menu.
 settings.group_desktop_linux:
   en: "Desktop"
+  ar: "سطح المكتب"
   zh-TW: "桌面環境"
   zh-CN: "桌面环境"
   de: "Desktop"
@@ -8211,6 +8628,7 @@ settings.group_desktop_linux:
   cs: Plocha
 settings.group_programs:
   en: "Other programs"
+  ar: "برامج أخرى"
   zh-TW: "其他程式"
   zh-CN: "其他程序"
   de: "Andere Programme"
@@ -8229,6 +8647,7 @@ settings.group_programs:
   cs: Další programy
 settings.recycle_pinned:
   en: "Recycle Bin in the sidebar"
+  ar: "سلة المحذوفات في الشريط الجانبي"
   zh-TW: "資源回收筒放在側邊欄"
   zh-CN: "回收站放在侧边栏"
   de: "Papierkorb in der Seitenleiste"
@@ -8247,6 +8666,7 @@ settings.recycle_pinned:
   cs: Koš v bočním panelu
 settings.value_none:
   en: "None"
+  ar: "بلا"
   zh-TW: "無"
   zh-CN: "无"
   de: "Keines"
@@ -8265,6 +8685,7 @@ settings.value_none:
   cs: Žádné
 settings.reset_row:
   en: "Reset %{name} to default"
+  ar: "إعادة %{name} إلى الافتراضي"
   zh-TW: "將「%{name}」重設為預設值"
   zh-CN: "将“%{name}”重置为默认值"
   de: "%{name} auf Standard zurücksetzen"
@@ -8283,6 +8704,7 @@ settings.reset_row:
   cs: "Obnovit výchozí hodnotu: „%{name}“"
 settings.reset_to:
   en: "Reset to default: %{value}"
+  ar: "إعادة إلى الافتراضي: %{value}"
   zh-TW: "重設為預設值：%{value}"
   zh-CN: "重置为默认值：%{value}"
   de: "Auf Standard zurücksetzen: %{value}"
@@ -8301,6 +8723,7 @@ settings.reset_to:
   cs: "Obnovit výchozí hodnotu: %{value}"
 settings.reset_all:
   en: "Reset all to defaults"
+  ar: "إعادة الكل إلى الافتراضي"
   zh-TW: "全部重設為預設值"
   zh-CN: "全部重置为默认值"
   de: "Alles auf Standard zurücksetzen"
@@ -8319,6 +8742,7 @@ settings.reset_all:
   cs: Obnovit vše na výchozí hodnoty
 settings.reset_all_none:
   en: "Every setting is at its default"
+  ar: "كل الإعدادات على وضعها الافتراضي"
   zh-TW: "所有設定都是預設值"
   zh-CN: "所有设置都是默认值"
   de: "Alle Einstellungen sind auf Standard"
@@ -8337,6 +8761,7 @@ settings.reset_all_none:
   cs: Všechna nastavení mají výchozí hodnoty
 settings.reset_all_changed_one:
   en: "1 setting differs from the default"
+  ar: "%{count} إعداد يختلف عن الافتراضي"
   zh-TW: "目前有 %{count} 項跟預設不同"
   zh-CN: "当前有 %{count} 项与默认不同"
   de: "1 Einstellung weicht vom Standard ab"
@@ -8355,6 +8780,7 @@ settings.reset_all_changed_one:
   cs: 1 nastavení se liší od výchozího
 settings.reset_all_changed_other:
   en: "%{count} settings differ from the default"
+  ar: "%{count} إعداد يختلف عن الافتراضي"
   zh-TW: "目前有 %{count} 項跟預設不同"
   zh-CN: "当前有 %{count} 项与默认不同"
   de: "%{count} Einstellungen weichen vom Standard ab"
@@ -8373,6 +8799,7 @@ settings.reset_all_changed_other:
   cs: "Nastavení lišící se od výchozích: %{count}"
 settings.reset_all_button:
   en: "Reset…"
+  ar: "إعادة تعيين…"
   zh-TW: "重設…"
   zh-CN: "重置…"
   de: "Zurücksetzen…"
@@ -8391,6 +8818,7 @@ settings.reset_all_button:
   cs: Obnovit…
 settings.reset_all_title_one:
   en: "Reset 1 setting to its default?"
+  ar: "إعادة %{count} إعداد إلى الافتراضي؟"
   zh-TW: "要把 %{count} 項設定重設為預設值嗎？"
   zh-CN: "要把 %{count} 项设置重置为默认值吗？"
   de: "1 Einstellung auf Standard zurücksetzen?"
@@ -8409,6 +8837,7 @@ settings.reset_all_title_one:
   cs: Obnovit výchozí hodnotu 1 nastavení?
 settings.reset_all_title_other:
   en: "Reset %{count} settings to their defaults?"
+  ar: "إعادة %{count} إعداد إلى الافتراضي؟"
   zh-TW: "要把 %{count} 項設定都重設為預設值嗎？"
   zh-CN: "要把 %{count} 项设置都重置为默认值吗？"
   de: "%{count} Einstellungen auf Standard zurücksetzen?"
@@ -8427,6 +8856,7 @@ settings.reset_all_title_other:
   cs: Obnovit výchozí hodnoty nastavení (%{count})?
 settings.reset_all_message:
   en: "Appearance, browsing, tabs and the other settings go back to their defaults. Your favorites, context menu, keyboard shortcuts, the folders left out of search and how Atheer works with Windows (opening folders, Win+E, the Start menu, starting at sign-in, running in the background) stay as they are."
+  ar: "يعود المظهر والتصفح وعلامات التبويب وبقية الإعدادات إلى الافتراضي. تبقى مفضلتك والقائمة السياقية واختصارات لوحة المفاتيح والمجلدات المستثناة من البحث وطريقة تعامل Atheer مع Windows (فتح المجلدات، Win+E، قائمة ابدأ، البدء عند تسجيل الدخول، العمل في الخلفية) كما هي."
   zh-TW: "外觀、瀏覽、分頁等設定會回到預設。最愛、右鍵選單、快速鍵、搜尋排除的資料夾，以及與 Windows 的整合（開啟資料夾、Win+E、開始功能表、登入時啟動、背景執行）不會變。"
   zh-CN: "外观、浏览、标签页等设置会恢复默认。收藏夹、右键菜单、快捷键、搜索排除的文件夹，以及与 Windows 的集成（打开文件夹、Win+E、开始菜单、登录时启动、后台运行）不会变。"
   de: "Darstellung, Durchsuchen, Registerkarten und die übrigen Einstellungen werden zurückgesetzt. Favoriten, Kontextmenü, Tastenkombinationen, die von der Suche ausgeschlossenen Ordner und die Einbindung in Windows (Ordner öffnen, Win+E, Startmenü, Start bei der Anmeldung, Ausführung im Hintergrund) bleiben, wie sie sind."
@@ -8445,6 +8875,7 @@ settings.reset_all_message:
   cs: Vzhled, procházení, karty a další nastavení se vrátí na výchozí hodnoty. Oblíbené, místní nabídka, klávesové zkratky, složky vyloučené z hledání a způsob, jakým Atheer spolupracuje s Windows (otevírání složek, Win+E, nabídka Start, spuštění po přihlášení, běh na pozadí), zůstanou beze změny.
 settings.reset_page_one:
   en: "Reset this page (1 changed)"
+  ar: "إعادة تعيين هذه الصفحة (تغيير واحد)"
   zh-TW: "重設這頁（%{count} 項已變更）"
   zh-CN: "重置此页（%{count} 项已更改）"
   de: "Diese Seite zurücksetzen (1 geändert)"
@@ -8463,6 +8894,7 @@ settings.reset_page_one:
   cs: Obnovit tuto stránku (1 změněno)
 settings.reset_page_other:
   en: "Reset this page (%{count} changed)"
+  ar: "إعادة تعيين هذه الصفحة (%{count} تغيير)"
   zh-TW: "重設這頁（%{count} 項已變更）"
   zh-CN: "重置此页（%{count} 项已更改）"
   de: "Diese Seite zurücksetzen (%{count} geändert)"
@@ -8481,6 +8913,7 @@ settings.reset_page_other:
   cs: "Obnovit tuto stránku (změněno: %{count})"
 settings.reset_page_title_one:
   en: "Reset 1 setting on %{page}?"
+  ar: "إعادة %{count} إعداد في %{page}؟"
   zh-TW: "要把「%{page}」的 %{count} 項設定重設為預設值嗎？"
   zh-CN: "要把“%{page}”的 %{count} 项设置重置为默认值吗？"
   de: "1 Einstellung auf der Seite „%{page}“ zurücksetzen?"
@@ -8499,6 +8932,7 @@ settings.reset_page_title_one:
   cs: Obnovit výchozí hodnotu 1 nastavení na stránce „%{page}“?
 settings.reset_page_title_other:
   en: "Reset %{count} settings on %{page}?"
+  ar: "إعادة %{count} إعداد في %{page}؟"
   zh-TW: "要把「%{page}」的 %{count} 項設定重設為預設值嗎？"
   zh-CN: "要把“%{page}”的 %{count} 项设置重置为默认值吗？"
   de: "%{count} Einstellungen auf der Seite „%{page}“ zurücksetzen?"
@@ -8517,6 +8951,7 @@ settings.reset_page_title_other:
   cs: Obnovit výchozí hodnoty nastavení na stránce „%{page}“ (%{count})?
 settings.reset_page_message:
   en: "These go back to their defaults: %{names}."
+  ar: "يعود هؤلاء إلى الافتراضي: %{names}."
   zh-TW: "這些會回到預設值：%{names}。"
   zh-CN: "这些会恢复默认值：%{names}。"
   de: "Diese werden zurückgesetzt: %{names}."
@@ -8535,6 +8970,7 @@ settings.reset_page_message:
   cs: "Vrátí se na výchozí hodnoty: %{names}."
 settings.reset_names_separator:
   en: ", "
+  ar: "، "
   zh-TW: "、"
   zh-CN: "、"
   de: ", "
@@ -8553,6 +8989,7 @@ settings.reset_names_separator:
   cs: ", "
 settings.reset_more_one:
   en: " and 1 more"
+  ar: " وواحد آخر"
   zh-TW: "，以及其他 %{count} 項"
   zh-CN: "，以及其他 %{count} 项"
   de: " und 1 weitere"
@@ -8571,6 +9008,7 @@ settings.reset_more_one:
   cs: " a ještě 1"
 settings.reset_more_other:
   en: " and %{count} more"
+  ar: " و%{count} أخرى"
   zh-TW: "，以及其他 %{count} 項"
   zh-CN: "，以及其他 %{count} 项"
   de: " und %{count} weitere"
@@ -8589,6 +9027,7 @@ settings.reset_more_other:
   cs: " a ještě: %{count}"
 settings.reset_confirm:
   en: "Reset"
+  ar: "إعادة تعيين"
   zh-TW: "重設"
   zh-CN: "重置"
   de: "Zurücksetzen"
@@ -8607,6 +9046,7 @@ settings.reset_confirm:
   cs: Obnovit
 settings.reset_export_first:
   en: "Export a backup first"
+  ar: "صدّر نسخة احتياطية أولًا"
   zh-TW: "先匯出備份"
   zh-CN: "先导出备份"
   de: "Zuerst Sicherung exportieren"
@@ -8625,6 +9065,7 @@ settings.reset_export_first:
   cs: Nejprve exportovat zálohu
 settings.reset_done_one:
   en: "Reset 1 setting"
+  ar: "أُعيد %{count} إعداد"
   zh-TW: "已重設 %{count} 項設定"
   zh-CN: "已重置 %{count} 项设置"
   de: "1 Einstellung zurückgesetzt"
@@ -8643,6 +9084,7 @@ settings.reset_done_one:
   cs: Obnoveno 1 nastavení
 settings.reset_done_other:
   en: "Reset %{count} settings"
+  ar: "أُعيد %{count} إعداد"
   zh-TW: "已重設 %{count} 項設定"
   zh-CN: "已重置 %{count} 项设置"
   de: "%{count} Einstellungen zurückgesetzt"
@@ -8661,6 +9103,7 @@ settings.reset_done_other:
   cs: "Obnovená nastavení: %{count}"
 settings.reset_undo:
   en: "Undo"
+  ar: "تراجع"
   zh-TW: "復原"
   zh-CN: "撤销"
   de: "Rückgängig"
@@ -8679,6 +9122,7 @@ settings.reset_undo:
   cs: Zpět
 settings.search_defaults:
   en: "System default exclusions (%{count})"
+  ar: "استثناءات النظام الافتراضية (%{count})"
   zh-TW: "系統預設排除（%{count} 項）"
   zh-CN: "系统默认排除（%{count} 项）"
   de: "Standardausschlüsse des Systems (%{count})"
@@ -8697,6 +9141,7 @@ settings.search_defaults:
   cs: Výchozí systémová vyloučení (%{count})
 settings.search_defaults_desc:
   en: "Temporary files, caches and Windows' own folders change all the time and are left out; the folders themselves can still be found."
+  ar: "الملفات المؤقتة وذاكرات التخزين المؤقت ومجلدات Windows الخاصة تتغيّر دائمًا وتُستثنى؛ ويمكن العثور على المجلدات نفسها."
   zh-TW: "暫存檔、快取與 Windows 自己的資料夾一直在變動，預設不收進搜尋；資料夾本身仍搜尋得到。"
   zh-CN: "临时文件、缓存与 Windows 自己的文件夹一直在变动，默认不收进搜索；文件夹本身仍可搜索到。"
   de: "Temporäre Dateien, Caches und Windows' eigene Ordner ändern sich ständig und werden ausgelassen; die Ordner selbst bleiben auffindbar."
@@ -8715,6 +9160,7 @@ settings.search_defaults_desc:
   cs: Dočasné soubory, mezipaměti a vlastní složky Windows se neustále mění a jsou vynechány; samotné složky zůstanou dohledatelné.
 settings.search_defaults_show:
   en: "Show"
+  ar: "إظهار"
   zh-TW: "顯示"
   zh-CN: "显示"
   de: "Anzeigen"
@@ -8733,6 +9179,7 @@ settings.search_defaults_show:
   cs: Zobrazit
 settings.search_defaults_hide:
   en: "Hide"
+  ar: "إخفاء"
   zh-TW: "收合"
   zh-CN: "收起"
   de: "Ausblenden"
@@ -8751,6 +9198,7 @@ settings.search_defaults_hide:
   cs: Skrýt
 settings.search_default_temp:
   en: "Temporary files"
+  ar: "الملفات المؤقتة"
   zh-TW: "暫存檔"
   zh-CN: "临时文件"
   de: "Temporäre Dateien"
@@ -8769,6 +9217,7 @@ settings.search_default_temp:
   cs: Dočasné soubory
 settings.search_default_cache:
   en: "App caches"
+  ar: "ذاكرات التطبيقات المؤقتة"
   zh-TW: "程式快取"
   zh-CN: "程序缓存"
   de: "App-Caches"
@@ -8787,6 +9236,7 @@ settings.search_default_cache:
   cs: Mezipaměti aplikací
 settings.search_default_browser:
   en: "Browser profiles"
+  ar: "ملفات تعريف المتصفحات"
   zh-TW: "瀏覽器設定檔"
   zh-CN: "浏览器配置文件"
   de: "Browserprofile"
@@ -8805,6 +9255,7 @@ settings.search_default_browser:
   cs: Profily prohlížečů
 settings.search_default_prefetch:
   en: "Windows Prefetch"
+  ar: "Windows Prefetch"
   zh-TW: "Windows 預先擷取"
   zh-CN: "Windows 预读取"
   de: "Windows-Prefetch"
@@ -8823,6 +9274,7 @@ settings.search_default_prefetch:
   cs: Windows Prefetch
 settings.search_default_updates:
   en: "Windows Update downloads"
+  ar: "تنزيلات Windows Update"
   zh-TW: "Windows Update 下載檔"
   zh-CN: "Windows 更新下载文件"
   de: "Windows Update-Downloads"
@@ -8841,6 +9293,7 @@ settings.search_default_updates:
   cs: Soubory stažené službou Windows Update
 settings.search_default_appcompat:
   en: "Compatibility data"
+  ar: "بيانات التوافق"
   zh-TW: "相容性資料"
   zh-CN: "兼容性数据"
   de: "Kompatibilitätsdaten"
@@ -8859,6 +9312,7 @@ settings.search_default_appcompat:
   cs: Data kompatibility
 settings.search_default_winsxs:
   en: "Windows component store"
+  ar: "مخزن مكوّنات Windows"
   zh-TW: "Windows 元件存放區"
   zh-CN: "Windows 组件存储"
   de: "Windows-Komponentenspeicher"
@@ -8877,6 +9331,7 @@ settings.search_default_winsxs:
   cs: Úložiště součástí Windows
 settings.search_default_containers:
   en: "Windows containers"
+  ar: "حاويات Windows"
   zh-TW: "Windows 容器"
   zh-CN: "Windows 容器"
   de: "Windows-Container"
@@ -8895,6 +9350,7 @@ settings.search_default_containers:
   cs: Kontejnery Windows
 settings.index_hot_newer:
   en: "The counts changed since this list was shown"
+  ar: "تغيّرت الأعداد منذ عرض هذه القائمة"
   zh-TW: "清單顯示後次數已有變化"
   zh-CN: "列表显示后次数已有变化"
   de: "Die Zahlen haben sich seit dem Anzeigen der Liste geändert"
@@ -8913,6 +9369,7 @@ settings.index_hot_newer:
   cs: Počty se od zobrazení tohoto seznamu změnily
 settings.index_hot_refresh:
   en: "Show the latest"
+  ar: "إظهار الأحدث"
   zh-TW: "顯示最新"
   zh-CN: "显示最新"
   de: "Neueste anzeigen"
@@ -8931,6 +9388,7 @@ settings.index_hot_refresh:
   cs: Zobrazit nejnovější
 settings.index_hot_exclude_checked:
   en: "Exclude selected (%{count})"
+  ar: "استثناء المحدد (%{count})"
   zh-TW: "排除所選（%{count}）"
   zh-CN: "排除所选（%{count}）"
   de: "Auswahl ausschließen (%{count})"
@@ -8967,6 +9425,7 @@ settings.unsaved_note:
   cs: "Soubor nastavení teď nelze přečíst, proto se změny nastavení neukládají."
 settings.search_default_arke:
   en: Atheer's own files
+  ar: "ملفات Atheer الخاصة"
   zh-TW: Atheer 自己的檔案
   zh-CN: Atheer 自己的文件
   de: Atheers eigene Dateien

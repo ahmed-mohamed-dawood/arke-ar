@@ -8,6 +8,7 @@ _version: 2
 # rules) and settings.show_protected_desc ($Recycle.Bin is a folder name).
 confirm.recycle_title_trash:
   en: "Move to Trash?"
+  ar: "نقل إلى المهملات؟"
   zh-TW: "移到垃圾桶？"
   zh-CN: "移到回收站？"
   de: In den Papierkorb verschieben?
@@ -26,6 +27,7 @@ confirm.recycle_title_trash:
   cs: Přesunout do Koše?
 confirm.recycle_one_trash:
   en: "“%{name}” will be moved to the Trash."
+  ar: "سيُنقل “%{name}” إلى المهملات."
   zh-TW: "「%{name}」會移到垃圾桶。"
   zh-CN: "“%{name}”将移到回收站。"
   de: "„%{name}“ wird in den Papierkorb verschoben."
@@ -44,6 +46,7 @@ confirm.recycle_one_trash:
   cs: Položka „%{name}“ bude přesunuta do Koše.
 confirm.recycle_many_trash:
   en: "%{count} items will be moved to the Trash."
+  ar: "سيُنقل %{count} عنصر إلى المهملات."
   zh-TW: "%{count} 個項目會移到垃圾桶。"
   zh-CN: "%{count} 个项目将移到回收站。"
   de: "%{count} Elemente werden in den Papierkorb verschoben."
@@ -62,6 +65,7 @@ confirm.recycle_many_trash:
   cs: "Do Koše bude přesunuto položek: %{count}."
 confirm.recycle_ok_trash:
   en: "Move to Trash"
+  ar: "نقل إلى المهملات"
   zh-TW: "移到垃圾桶"
   zh-CN: "移到回收站"
   de: In den Papierkorb verschieben
@@ -80,6 +84,7 @@ confirm.recycle_ok_trash:
   cs: Přesunout do Koše
 fail.no_recycle_bin_trash:
   en: "“%{name}” can't go to the Trash"
+  ar: "لا يمكن نقل “%{name}” إلى المهملات"
   zh-TW: "「%{name}」無法移到垃圾桶"
   zh-CN: "“%{name}”无法移到回收站"
   de: "„%{name}“ kann nicht in den Papierkorb verschoben werden"
@@ -98,6 +103,7 @@ fail.no_recycle_bin_trash:
   cs: Položku „%{name}“ nelze přesunout do Koše
 fail.too_big_for_bin_trash:
   en: "“%{name}” is too big for the Trash"
+  ar: "“%{name}” أكبر من أن تستوعبه المهملات"
   zh-TW: "「%{name}」太大，無法放進垃圾桶"
   zh-CN: "“%{name}”太大，无法放入回收站"
   de: "„%{name}“ ist zu groß für den Papierkorb"
@@ -116,6 +122,7 @@ fail.too_big_for_bin_trash:
   cs: Položka „%{name}“ je pro Koš příliš velká
 fail.partly_deleted_trash:
   en: "“%{name}” was only partly deleted; what's left of it is still in the Trash"
+  ar: "حُذف “%{name}” جزئيًا فقط؛ وما بقي منه لا يزال في المهملات"
   zh-TW: "「%{name}」只刪了一部分，剩下的仍在垃圾桶中"
   zh-CN: "“%{name}”只删除了一部分，剩下的仍在回收站中"
   de: "„%{name}“ wurde nur teilweise gelöscht; der Rest befindet sich noch im Papierkorb"
@@ -134,6 +141,7 @@ fail.partly_deleted_trash:
   cs: Položka „%{name}“ byla odstraněna jen částečně; zbytek je stále v Koši
 fail.why_no_bin_trash:
   en: can't go to the Trash
+  ar: "لا يمكن نقله إلى المهملات"
   zh-TW: 無法移到垃圾桶
   zh-CN: 无法移到回收站
   de: kann nicht in den Papierkorb verschoben werden
@@ -152,6 +160,7 @@ fail.why_no_bin_trash:
   cs: nelze přesunout do Koše
 confirm.no_bin_one_trash:
   en: "“%{name}” is on a drive without Trash, so it will be permanently deleted. This can't be undone."
+  ar: "“%{name}” على محرك أقراص بلا مهملات، لذا سيُحذف نهائيًا. لا يمكن التراجع عن هذا."
   zh-TW: "「%{name}」所在的磁碟沒有垃圾桶，會永久刪除，無法復原。"
   zh-CN: "“%{name}”所在的磁盘没有回收站，将永久删除，无法恢复。"
   de: "„%{name}“ befindet sich auf einem Laufwerk ohne Papierkorb und wird endgültig gelöscht. Dies kann nicht rückgängig gemacht werden."
@@ -170,6 +179,7 @@ confirm.no_bin_one_trash:
   cs: Položka „%{name}“ je na disku bez Koše, takže bude odstraněna trvale. Tuto akci nelze vrátit zpět.
 confirm.no_bin_many_trash:
   en: "%{count} items are on a drive without Trash, so they will be permanently deleted. This can't be undone."
+  ar: "%{count} عنصر على محرك أقراص بلا مهملات، لذا ستُحذف نهائيًا. لا يمكن التراجع عن هذا."
   zh-TW: "有 %{count} 個項目所在的磁碟沒有垃圾桶，會永久刪除，無法復原。"
   zh-CN: "有 %{count} 个项目所在的磁盘没有回收站，将永久删除，无法恢复。"
   de: "%{count} Elemente befinden sich auf einem Laufwerk ohne Papierkorb und werden endgültig gelöscht. Dies kann nicht rückgängig gemacht werden."
@@ -188,6 +198,7 @@ confirm.no_bin_many_trash:
   cs: Položky (%{count}) jsou na disku bez Koše, takže budou odstraněny trvale. Tuto akci nelze vrátit zpět.
 confirm.too_big_one_trash:
   en: "“%{name}” is too big for the Trash, so it can only be deleted permanently. This can't be undone."
+  ar: "“%{name}” أكبر من أن تستوعبه المهملات، لذا يمكن حذفه نهائيًا فقط. لا يمكن التراجع عن هذا."
   zh-TW: "「%{name}」太大，無法放進垃圾桶，只能永久刪除，無法復原。"
   zh-CN: "“%{name}”太大，无法放入回收站，只能永久删除，无法恢复。"
   de: "„%{name}“ ist zu groß für den Papierkorb und kann nur endgültig gelöscht werden. Dies kann nicht rückgängig gemacht werden."
@@ -206,6 +217,7 @@ confirm.too_big_one_trash:
   cs: Položka „%{name}“ je pro Koš příliš velká, lze ji proto odstranit pouze trvale. Tuto akci nelze vrátit zpět.
 confirm.too_big_many_trash:
   en: "%{count} items are too big for the Trash, so they can only be deleted permanently. This can't be undone."
+  ar: "%{count} عنصر أكبر من أن تستوعبه المهملات، لذا يمكن حذفها نهائيًا فقط. لا يمكن التراجع عن هذا."
   zh-TW: "有 %{count} 個項目太大，無法放進垃圾桶，只能永久刪除，無法復原。"
   zh-CN: "有 %{count} 个项目太大，无法放入回收站，只能永久删除，无法恢复。"
   de: "%{count} Elemente sind zu groß für den Papierkorb und können nur endgültig gelöscht werden. Dies kann nicht rückgängig gemacht werden."
@@ -224,6 +236,7 @@ confirm.too_big_many_trash:
   cs: Položky (%{count}) jsou pro Koš příliš velké, lze je proto odstranit pouze trvale. Tuto akci nelze vrátit zpět.
 confirm.no_bin_others_one_trash:
   en: "The other item goes to the Trash."
+  ar: "العنصر الآخر يُنقل إلى المهملات."
   zh-TW: "另外 %{count} 個項目會移到垃圾桶。"
   zh-CN: "另外 %{count} 个项目将移到回收站。"
   de: Das andere Element kommt in den Papierkorb.
@@ -242,6 +255,7 @@ confirm.no_bin_others_one_trash:
   cs: Druhá položka přejde do Koše.
 confirm.no_bin_others_other_trash:
   en: "The other %{count} items go to the Trash."
+  ar: "العناصر الأخرى (%{count}) تُنقل إلى المهملات."
   zh-TW: "另外 %{count} 個項目會移到垃圾桶。"
   zh-CN: "另外 %{count} 个项目将移到回收站。"
   de: Die anderen %{count} Elemente kommen in den Papierkorb.
@@ -260,6 +274,7 @@ confirm.no_bin_others_other_trash:
   cs: Ostatní položky přejdou do Koše (%{count}).
 confirm.bin_some_title_trash:
   en: "Some items don't fit in the Trash"
+  ar: "بعض العناصر لا تتسع لها المهملات"
   zh-TW: "有些項目放不進垃圾桶"
   zh-CN: "有些项目放不进回收站"
   de: "Einige Elemente passen nicht in den Papierkorb"
@@ -278,6 +293,7 @@ confirm.bin_some_title_trash:
   cs: Některé položky se do Koše nevejdou
 confirm.bin_none_trash:
   en: "None of the %{count} items fit in the Trash, so they can only be deleted permanently. This can't be undone."
+  ar: "لا شيء من %{count} عنصر يتسع في المهملات، لذا يمكن حذفها نهائيًا فقط. لا يمكن التراجع عن هذا."
   zh-TW: "%{count} 個項目都放不進垃圾桶，只能永久刪除，無法復原。"
   zh-CN: "%{count} 个项目都放不进回收站，只能永久删除，无法恢复。"
   de: "Keines der %{count} Elemente passt in den Papierkorb. Sie können nur endgültig gelöscht werden. Dies kann nicht rückgängig gemacht werden."
@@ -296,6 +312,7 @@ confirm.bin_none_trash:
   cs: Žádná z položek (%{count}) se do Koše nevejde, lze je proto odstranit pouze trvale. Tuto akci nelze vrátit zpět.
 notice.recycled_one_trash:
   en: "Moved to Trash"
+  ar: "نُقل %{count} عنصر إلى المهملات"
   zh-TW: "已移到垃圾桶"
   zh-CN: "已移到回收站"
   de: In den Papierkorb verschoben
@@ -314,6 +331,7 @@ notice.recycled_one_trash:
   cs: Přesunuto do Koše
 notice.recycled_other_trash:
   en: "Moved %{count} items to Trash"
+  ar: "نُقل %{count} عنصر إلى المهملات"
   zh-TW: "已將 %{count} 個項目移到垃圾桶"
   zh-CN: "已将 %{count} 个项目移到回收站"
   de: "%{count} Elemente in den Papierkorb verschoben"
@@ -332,6 +350,7 @@ notice.recycled_other_trash:
   cs: "Položky přesunuté do Koše: %{count}"
 op.recycle_trash:
   en: "Move to Trash"
+  ar: "نقل إلى المهملات"
   zh-TW: "移到垃圾桶"
   zh-CN: "移到回收站"
   de: In den Papierkorb verschieben
@@ -350,6 +369,7 @@ op.recycle_trash:
   cs: Přesunout do Koše
 recycle.title_trash:
   en: "Trash"
+  ar: "المهملات"
   zh-TW: "垃圾桶"
   zh-CN: "回收站"
   de: Papierkorb
@@ -368,6 +388,7 @@ recycle.title_trash:
   cs: Koš
 recycle.search_placeholder_trash:
   en: "Search Trash"
+  ar: "بحث في المهملات"
   zh-TW: "搜尋垃圾桶"
   zh-CN: "搜索回收站"
   de: "Papierkorb durchsuchen"
@@ -386,6 +407,7 @@ recycle.search_placeholder_trash:
   cs: Hledat v Koši
 recycle.empty_trash:
   en: "The Trash is empty"
+  ar: "المهملات فارغة"
   zh-TW: "垃圾桶是空的"
   zh-CN: "回收站为空"
   de: Der Papierkorb ist leer
@@ -404,6 +426,7 @@ recycle.empty_trash:
   cs: Koš je prázdný
 recycle.empty_bin_trash:
   en: "Empty Trash"
+  ar: "إفراغ المهملات"
   zh-TW: "清空垃圾桶"
   zh-CN: "清空回收站"
   de: Papierkorb leeren
@@ -422,6 +445,7 @@ recycle.empty_bin_trash:
   cs: Vysypat Koš
 recycle.confirm_empty_title_trash:
   en: "Empty the Trash?"
+  ar: "إفراغ المهملات؟"
   zh-TW: "清空垃圾桶？"
   zh-CN: "清空回收站？"
   de: Papierkorb leeren?
@@ -440,6 +464,7 @@ recycle.confirm_empty_title_trash:
   cs: Vysypat Koš?
 ops.recycle_one_trash:
   en: "Move “%{name}” to Trash"
+  ar: "نقل “%{name}” إلى المهملات"
   zh-TW: "將「%{name}」移到垃圾桶"
   zh-CN: "将“%{name}”移到回收站"
   de: "„%{name}“ in den Papierkorb verschieben"
@@ -458,6 +483,7 @@ ops.recycle_one_trash:
   cs: Přesunout „%{name}“ do Koše
 ops.recycle_many_trash:
   en: "Move “%{name}” and others to Trash (%{count} items)"
+  ar: "نقل “%{name}” وغيره إلى المهملات (%{count} عنصر)"
   zh-TW: "將「%{name}」等 %{count} 項移到垃圾桶"
   zh-CN: "将“%{name}”等 %{count} 项移到回收站"
   de: "„%{name}“ und weitere in den Papierkorb verschieben (%{count} Elemente)"
@@ -476,6 +502,7 @@ ops.recycle_many_trash:
   cs: "Přesunout „%{name}“ a další do Koše (položky: %{count})"
 settings.fast_recycle_trash:
   en: "Fast Trash"
+  ar: "مهملات سريعة"
   zh-TW: "快速丟垃圾桶"
   zh-CN: "快速丢回收站"
   de: Schneller Papierkorb
@@ -494,6 +521,7 @@ settings.fast_recycle_trash:
   cs: Rychlý Koš
 settings.confirm_recycle_trash:
   en: "Ask before moving to the Trash"
+  ar: "السؤال قبل النقل إلى المهملات"
   zh-TW: "移到垃圾桶前先確認"
   zh-CN: "移到回收站前先确认"
   de: Vor dem Verschieben in den Papierkorb fragen
@@ -512,6 +540,7 @@ settings.confirm_recycle_trash:
   cs: Zeptat se před přesunem do Koše
 settings.recycle_pinned_trash:
   en: "Trash in favorites"
+  ar: "المهملات في المفضلة"
   zh-TW: "垃圾桶放在最愛"
   zh-CN: "回收站放在收藏夹"
   de: "Papierkorb in den Favoriten"
@@ -530,6 +559,7 @@ settings.recycle_pinned_trash:
   cs: Koš v oblíbených
 sidebar.recycle_on_home_trash:
   en: "The Trash is on the Home page now, next to the drives."
+  ar: "المهملات الآن في الصفحة الرئيسية، بجانب محركات الأقراص."
   zh-TW: "垃圾桶現在在首頁，就在磁碟旁邊。"
   zh-CN: "回收站现在在主页上，就在驱动器旁边。"
   de: Der Papierkorb befindet sich jetzt auf der Startseite, neben den Laufwerken.

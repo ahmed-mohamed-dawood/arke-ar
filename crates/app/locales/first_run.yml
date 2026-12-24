@@ -7,6 +7,7 @@ _version: 2
 
 start.too_old:
   en: "This version of Windows is too old for Atheer. It needs Windows 10 version 1809, Windows Server 2019 or later."
+  ar: "إصدار Windows هذا قديم جدًا لـAtheer. يحتاج Windows 10 إصدار 1809 أو Windows Server 2019 أو أحدث."
   zh-TW: "這個 Windows 版本太舊，無法執行 Atheer。需要 Windows 10 1809、Windows Server 2019 或更新的版本。"
   zh-CN: "此 Windows 版本太旧，无法运行 Atheer。需要 Windows 10 1809、Windows Server 2019 或更新的版本。"
   de: "Diese Windows-Version ist zu alt für Atheer. Erforderlich ist Windows 10 Version 1809, Windows Server 2019 oder neuer."
@@ -25,6 +26,7 @@ start.too_old:
   cs: Tato verze systému Windows je pro Atheer příliš stará. Vyžaduje Windows 10 verze 1809, Windows Server 2019 nebo novější.
 update.title:
   en: Updates
+  ar: "التحديثات"
   zh-TW: 更新
   zh-CN: 更新
   de: Updates
@@ -43,6 +45,7 @@ update.title:
   cs: Aktualizace
 update.desc_short:
   en: "Release channel, automatic checks and installing new versions"
+  ar: "قناة الإصدار والفحص التلقائي وتثبيت الإصدارات الجديدة"
   zh-TW: "更新頻道、自動檢查與安裝新版本"
   zh-CN: "更新渠道、自动检查与安装新版本"
   de: Release-Kanal, automatische Suche und Installation neuer Versionen
@@ -61,6 +64,7 @@ update.desc_short:
   cs: Kanál vydání, automatická kontrola a instalace nových verzí
 update.desc:
   en: "Current version: Atheer %{version}"
+  ar: "الإصدار الحالي: Atheer %{version}"
   zh-TW: "目前版本：Atheer %{version}"
   zh-CN: "当前版本：Atheer %{version}"
   de: "Aktuelle Version: Atheer %{version}"
@@ -79,6 +83,7 @@ update.desc:
   cs: "Aktuální verze: Atheer %{version}"
 update.channel:
   en: Channel
+  ar: "القناة"
   zh-TW: "更新通道"
   zh-CN: 更新通道
   de: Kanal
@@ -97,6 +102,7 @@ update.channel:
   cs: Kanál
 update.channel_desc:
   en: "Stable is the safest; RC is the next release; Nightly updates daily"
+  ar: "المستقرة هي الأكثر أمانًا؛ RC هو الإصدار القادم؛ Nightly يُحدَّث يوميًا"
   zh-TW: "正式版最穩定；RC 是下一版的候選；Nightly 每天更新"
   zh-CN: "正式版最稳定；RC 是下一版的候选；Nightly 每天更新"
   de: Stable ist am sichersten; RC ist das nächste Release; Nightly aktualisiert täglich
@@ -115,6 +121,7 @@ update.channel_desc:
   cs: Stabilní je nejbezpečnější; RC je příští vydání; Nightly se aktualizuje denně
 update.auto:
   en: Update automatically
+  ar: "التحديث تلقائيًا"
   zh-TW: 自動更新
   zh-CN: 自动更新
   de: Automatisch aktualisieren
@@ -133,6 +140,7 @@ update.auto:
   cs: Aktualizovat automaticky
 update.auto_desc:
   en: "Checks about once an hour and downloads in the background; installs the next time Atheer restarts"
+  ar: "يفحص نحو مرة كل ساعة وينزّل في الخلفية؛ يُثبَّت عند تشغيل Atheer في المرة التالية"
   zh-TW: "大約每小時檢查一次並在背景下載，下次 Atheer 重新啟動時安裝"
   zh-CN: "大约每小时检查一次并在后台下载，下次 Atheer 重启时安装"
   de: Sucht etwa einmal pro Stunde und lädt im Hintergrund herunter; installiert beim nächsten Neustart von Atheer
@@ -151,6 +159,7 @@ update.auto_desc:
   cs: Kontroluje zhruba každou hodinu a stahuje na pozadí; nainstaluje se při dalším restartu Atheer
 update.check:
   en: Check now
+  ar: "فحص الآن"
   zh-TW: "立即檢查"
   zh-CN: 立即检查
   de: Jetzt suchen
@@ -169,6 +178,7 @@ update.check:
   cs: Zkontrolovat nyní
 update.checking:
   en: Checking…
+  ar: "جارٍ الفحص…"
   zh-TW: 檢查中…
   zh-CN: 正在检查…
   de: Suche läuft…
@@ -187,6 +197,7 @@ update.checking:
   cs: Kontrola…
 update.never_checked:
   en: Not checked yet
+  ar: "لم يُفحص بعد"
   zh-TW: 還沒檢查過
   zh-CN: 尚未检查
   de: Noch nicht gesucht
@@ -205,6 +216,7 @@ update.never_checked:
   cs: Zatím nezkontrolováno
 update.up_to_date:
   en: "You're up to date"
+  ar: "لديك أحدث إصدار"
   zh-TW: 已經是最新版
   zh-CN: 已是最新版本
   de: Sie sind auf dem neuesten Stand
@@ -223,6 +235,7 @@ update.up_to_date:
   cs: Máte nejnovější verzi
 update.available:
   en: "Atheer %{version} is available"
+  ar: "Atheer %{version} متاح"
   zh-TW: 有新版 %{version}
   zh-CN: 有新版本 %{version}
   de: Atheer %{version} ist verfügbar
@@ -241,6 +254,7 @@ update.available:
   cs: Je dostupná verze Atheer %{version}
 update.notes:
   en: What's new
+  ar: "ما الجديد"
   zh-TW: "看改了什麼"
   zh-CN: "看改了什么"
   de: Neuigkeiten
@@ -259,6 +273,7 @@ update.notes:
   cs: Co je nového
 update.install:
   en: Download and update
+  ar: "تنزيل وتحديث"
   zh-TW: 下載並更新
   zh-CN: 下载并更新
   de: Herunterladen und aktualisieren
@@ -277,6 +292,7 @@ update.install:
   cs: Stáhnout a aktualizovat
 update.downloading:
   en: "Downloading %{version}: %{got} / %{total} MB"
+  ar: "جارٍ تنزيل %{version}: %{got} / %{total} ميجابايت"
   zh-TW: 下載 %{version} 中：%{got} / %{total} MB
   zh-CN: 正在下载 %{version}：%{got} / %{total} MB
   de: "%{version} wird heruntergeladen: %{got} / %{total} MB"
@@ -295,6 +311,7 @@ update.downloading:
   cs: "Stahování %{version}: %{got} / %{total} MB"
 update.downloading_short:
   en: Downloading…
+  ar: "جارٍ التنزيل…"
   zh-TW: 下載中…
   zh-CN: 正在下载…
   de: Wird heruntergeladen…
@@ -313,6 +330,7 @@ update.downloading_short:
   cs: Stahování…
 update.ready:
   en: "%{version} downloaded; restart Atheer to update"
+  ar: "تم تنزيل %{version}؛ أعد تشغيل Atheer للتحديث"
   zh-TW: "%{version} 已下載，重新啟動 Atheer 後套用"
   zh-CN: "%{version} 已下载，重启 Atheer 后生效"
   de: "%{version} heruntergeladen; Atheer neu starten, um zu aktualisieren"
@@ -331,6 +349,7 @@ update.ready:
   cs: Verze %{version} je stažena; aktualizujte restartováním Atheer
 update.ready_short:
   en: Restart to update
+  ar: "أعد التشغيل للتحديث"
   zh-TW: "重新啟動以更新"
   zh-CN: "重启以更新"
   de: Zum Aktualisieren neu starten
@@ -349,6 +368,7 @@ update.ready_short:
   cs: Restartovat a aktualizovat
 update.restart:
   en: Restart now
+  ar: "إعادة التشغيل الآن"
   zh-TW: "立即重新啟動"
   zh-CN: 立即重启
   de: Jetzt neu starten
@@ -367,6 +387,7 @@ update.restart:
   cs: Restartovat nyní
 update.restart_after_ops:
   en: Restarts when file tasks finish
+  ar: "يُعاد التشغيل عند انتهاء مهام الملفات"
   zh-TW: 檔案作業完成後重新啟動
   zh-CN: 文件操作完成后重启
   de: Neustart nach Abschluss der Dateiaufgaben
@@ -475,6 +496,7 @@ update.admin_reinstall:
   cs: "Chcete-li znovu aktualizovat automaticky, nainstalujte Atheer znovu do výchozí složky (%LOCALAPPDATA%\\Programs\\Arke)."
 update.found_downloading:
   en: "Found %{version}, downloading in the background %{percent}%"
+  ar: "عُثر على %{version}، جارٍ التنزيل في الخلفية %{percent}%"
   zh-TW: 找到 %{version}，背景下載中 %{percent}%
   zh-CN: 找到 %{version}，正在后台下载 %{percent}%
   de: "%{version} gefunden, wird im Hintergrund heruntergeladen: %{percent} %"
@@ -493,6 +515,7 @@ update.found_downloading:
   cs: Nalezena verze %{version}, stahování na pozadí %{percent} %
 update.found_downloading_start:
   en: "Found %{version}, downloading in the background"
+  ar: "عُثر على %{version}، جارٍ التنزيل في الخلفية"
   zh-TW: 找到 %{version}，背景下載中
   zh-CN: 找到 %{version}，正在后台下载
   de: "%{version} gefunden, wird im Hintergrund heruntergeladen"
@@ -511,6 +534,7 @@ update.found_downloading_start:
   cs: Nalezena verze %{version}, stahování na pozadí
 update.last_checked:
   en: "Last checked: %{when}"
+  ar: "آخر فحص: %{when}"
   zh-TW: 上次檢查：%{when}
   zh-CN: 上次检查：%{when}
   de: "Zuletzt geprüft: %{when}"
@@ -529,6 +553,7 @@ update.last_checked:
   cs: "Naposledy zkontrolováno: %{when}"
 update.ahead_of_stable:
   en: "This test version is newer than the stable release; Atheer switches to the stable channel when %{version} is released"
+  ar: "إصدار الاختبار هذا أحدث من الإصدار المستقر؛ يتحوّل Atheer إلى القناة المستقرة عند صدور %{version}"
   zh-TW: 這個測試版比正式版新；%{version} 正式版推出時，Atheer 會自動換到正式版通道
   zh-CN: 此测试版比正式版新；%{version} 正式版发布时，Atheer 会自动切换到正式版通道
   de: "Diese Testversion ist neuer als die stabile Version; Atheer wechselt zum stabilen Kanal, sobald %{version} erscheint"
@@ -547,6 +572,7 @@ update.ahead_of_stable:
   cs: Tato testovací verze je novější než stabilní vydání; Atheer přepne na stabilní kanál, jakmile bude vydána verze %{version}
 update.failed:
   en: "Couldn't update"
+  ar: "تعذّر التحديث"
   zh-TW: 無法更新
   zh-CN: 无法更新
   de: Update fehlgeschlagen
@@ -565,6 +591,7 @@ update.failed:
   cs: Aktualizace se nezdařila
 update.rolled_back:
   en: "the new version couldn't start (antivirus software may have blocked it), so Atheer stays on this version. Allow atheer.exe in your antivirus and update again. (%{error})"
+  ar: "لم يتمكن الإصدار الجديد من البدء (قد يكون برنامج الحماية منعه)، فيبقى Atheer على هذا الإصدار. اسمح لـatheer.exe في برنامج الحماية وأعد التحديث. (%{error})"
   zh-TW: 新版本無法啟動（可能被防毒軟體擋下），Atheer 維持在目前版本。請在防毒軟體中允許 atheer.exe 後再更新一次。（%{error}）
   zh-CN: 新版本无法启动（可能被杀毒软件拦截），Atheer 保持在当前版本。请在杀毒软件中允许 atheer.exe 后再更新一次。（%{error}）
   de: Die neue Version konnte nicht gestartet werden (möglicherweise von Antivirensoftware blockiert); Atheer bleibt auf dieser Version. Erlauben Sie atheer.exe in Ihrer Antivirensoftware und aktualisieren Sie erneut. (%{error})
@@ -583,6 +610,7 @@ update.rolled_back:
   cs: nová verze se nemohla spustit (mohl ji zablokovat antivirový program), proto Atheer zůstává u této verze. Povolte atheer.exe v antivirovém programu a aktualizujte znovu. (%{error})
 update.setup_canceled:
   en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so Atheer stays on this version. Update again to retry."
+  ar: "توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows)، فيبقى Atheer على هذا الإصدار. أعد التحديث للمحاولة مرة أخرى."
   zh-TW: 安裝程式在安裝前就結束了（例如在 Windows 的權限確認視窗按了「否」），Atheer 維持在目前版本。再更新一次即可重試。
   zh-CN: 安装程序在安装前就退出了（例如在 Windows 的权限确认窗口点了“否”），Atheer 保持在当前版本。再更新一次即可重试。
   de: Das Installationsprogramm wurde vor der Installation beendet (z. B. weil die Windows-Bestätigung abgelehnt wurde); Atheer bleibt auf dieser Version. Aktualisieren Sie erneut, um es noch einmal zu versuchen.
@@ -601,6 +629,7 @@ update.setup_canceled:
   cs: instalační program skončil před instalací (například byla zamítnuta výzva systému Windows ke schválení), proto Atheer zůstává u této verze. Opakujte aktualizaci.
 update.canceled_short:
   en: Not updated
+  ar: "لم يُحدَّث"
   zh-TW: 未更新
   zh-CN: 未更新
   de: Nicht aktualisiert
@@ -619,6 +648,7 @@ update.canceled_short:
   cs: Neaktualizováno
 update.canceled:
   en: "%{version} isn't installed yet"
+  ar: "لم يُثبَّت %{version}: توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows). يبقى Atheer على هذا الإصدار."
   zh-TW: "%{version} 還沒裝好"
   zh-CN: "%{version} 还没装好"
   de: "%{version} ist noch nicht installiert"
@@ -691,6 +721,7 @@ update.stays:
   cs: "%{why} Stále máte verzi %{version}."
 update.retry:
   en: Try again
+  ar: "المحاولة مرة أخرى"
   zh-TW: 再試一次
   zh-CN: 再试一次
   de: Erneut versuchen
@@ -709,6 +740,7 @@ update.retry:
   cs: Zkusit znovu
 update.failed_short:
   en: Couldn't check
+  ar: "تعذّر الفحص"
   zh-TW: 無法檢查
   zh-CN: 无法检查
   de: Suche fehlgeschlagen
@@ -727,6 +759,7 @@ update.failed_short:
   cs: Kontrola se nezdařila
 update.managed:
   en: "Updates come through %{manager}. Run `%{command}` to update."
+  ar: "التحديثات تأتي عبر %{manager}. شغّل `%{command}` للتحديث."
   zh-TW: "更新由 %{manager} 管理，請執行「%{command}」更新。"
   zh-CN: "更新由 %{manager} 管理，请运行“%{command}”更新。"
   de: Updates kommen über %{manager}. Führen Sie `%{command}` aus, um zu aktualisieren.
@@ -745,6 +778,7 @@ update.managed:
   cs: Aktualizace zajišťuje %{manager}. Aktualizujte příkazem `%{command}`.
 update.repository:
   en: "%{manager} sees new versions of Atheer once Atheer's package repository is added."
+  ar: "سيرى %{manager} إصدارات Atheer الجديدة بمجرد إضافة مستودع حزم Atheer."
   zh-TW: "加入 Atheer 的套件庫後，%{manager} 才會收到 Atheer 的新版本。"
   zh-CN: "添加 Atheer 的软件源后，%{manager} 才会收到 Atheer 的新版本。"
   de: "%{manager} sieht neue Versionen von Atheer erst, wenn die Paketquelle von Atheer hinzugefügt ist."
@@ -763,6 +797,7 @@ update.repository:
   cs: "%{manager} uvidí nové verze Atheer, až bude přidáno úložiště balíčků Atheer."
 update.repository_how:
   en: "How to add it"
+  ar: "كيفية إضافته"
   zh-TW: "如何加入"
   zh-CN: "如何添加"
   de: "So fügen Sie sie hinzu"
@@ -781,6 +816,7 @@ update.repository_how:
   cs: Jak ho přidat
 update.no_source:
   en: "This build has no update source"
+  ar: "هذه النسخة ليس لها مصدر تحديث"
   zh-TW: "這個版本沒有設定更新來源"
   zh-CN: "此版本没有设置更新源"
   de: Dieser Build hat keine Updatequelle
@@ -799,6 +835,7 @@ update.no_source:
   cs: Toto sestavení nemá zdroj aktualizací
 update.bad_hash:
   en: the download doesn't match its checksum
+  ar: "التنزيل لا يطابق بصمة التحقق"
   zh-TW: "下載的檔案與檢查碼不符"
   zh-CN: 下载的文件与校验和不符
   de: Der Download stimmt nicht mit seiner Prüfsumme überein
@@ -817,6 +854,7 @@ update.bad_hash:
   cs: stažený soubor neodpovídá kontrolnímu součtu
 update.bad_signature:
   en: the download isn't signed by Atheer, so it wasn't installed
+  ar: "التنزيل غير موقّع من Atheer، لذلك لم يُثبَّت"
   zh-TW: "下載的檔案沒有 Atheer 的簽章，所以沒有安裝"
   zh-CN: 下载的文件没有 Atheer 的签名，所以没有安装
   de: Der Download ist nicht von Atheer signiert und wurde daher nicht installiert
@@ -835,6 +873,7 @@ update.bad_signature:
   cs: stažený soubor není podepsán Atheer, proto nebyl nainstalován
 update.route:
   en: Download route
+  ar: "مسار التنزيل"
   zh-TW: "下載線路"
   zh-CN: 下载线路
   de: Download-Weg
@@ -853,6 +892,7 @@ update.route:
   cs: Trasa stahování
 update.route_desc:
   en: Only for updates. Empty uses GitHub directly
+  ar: "للتحديثات فقط. تركه فارغًا يستخدم GitHub مباشرة"
   zh-TW: "只用在更新。留空就直接連 GitHub"
   zh-CN: 只用于更新。留空就直接连接 GitHub
   de: Nur für Updates. Leer verbindet direkt mit GitHub
@@ -871,6 +911,7 @@ update.route_desc:
   cs: Pouze pro aktualizace. Prázdné pole znamená přímé připojení ke GitHubu
 update.route_placeholder:
   en: "https://mirror/ or host:port"
+  ar: "https://mirror/ أو host:port"
   zh-TW: "https://鏡像/ 或 主機:埠"
   zh-CN: "https://镜像/ 或 主机:端口"
   de: "https://mirror/ oder Host:Port"
@@ -889,6 +930,7 @@ update.route_placeholder:
   cs: https://mirror/ nebo host:port
 update.route_not_https:
   en: "Use an https:// address, or a proxy as host:port"
+  ar: "استخدم عنوان https://، أو وسيطًا بصيغة host:port"
   zh-TW: "請用 https:// 開頭的網址，或「主機:埠」格式的代理"
   zh-CN: "请使用 https:// 开头的网址，或“主机:端口”格式的代理"
   de: "Eine https://-Adresse oder einen Proxy als Host:Port angeben"
@@ -907,6 +949,7 @@ update.route_not_https:
   cs: Použijte adresu https:// nebo proxy ve tvaru host:port
 update.route_socks:
   en: SOCKS isn't supported. Use the proxy's HTTP or mixed port
+  ar: "SOCKS غير مدعوم. استخدم منفذ HTTP أو المختلط للوسيط"
   zh-TW: "不支援 SOCKS，請改用代理程式的 HTTP 或混合埠"
   zh-CN: 不支持 SOCKS，请改用代理程序的 HTTP 或混合端口
   de: SOCKS wird nicht unterstützt. Den HTTP- oder Mixed-Port des Proxys verwenden
@@ -925,6 +968,7 @@ update.route_socks:
   cs: SOCKS není podporován. Použijte port HTTP nebo smíšený port proxy
 update.route_bad:
   en: "Not an https:// address or a host:port"
+  ar: "ليس عنوان https:// ولا host:port"
   zh-TW: "不是 https:// 網址，也不是「主機:埠」"
   zh-CN: "不是 https:// 网址，也不是“主机:端口”"
   de: "Weder eine https://-Adresse noch Host:Port"
@@ -943,6 +987,7 @@ update.route_bad:
   cs: Není to adresa https:// ani host:port
 update.route_used:
   en: "Last update request went through %{host}"
+  ar: "آخر طلب تحديث مرّ عبر %{host}"
   zh-TW: "上次更新連線經由 %{host}"
   zh-CN: "上次更新连接经由 %{host}"
   de: "Die letzte Update-Anfrage lief über %{host}"
@@ -961,6 +1006,7 @@ update.route_used:
   cs: Poslední požadavek na aktualizaci prošel přes %{host}
 update.route_fell_back:
   en: "%{host} didn't work (%{error}), so GitHub was used directly"
+  ar: "%{host} لم يعمل (%{error})، فاستُخدم GitHub مباشرة"
   zh-TW: "%{host} 連不上（%{error}），已改直接連 GitHub"
   zh-CN: "%{host} 连不上（%{error}），已改为直接连接 GitHub"
   de: "%{host} hat nicht funktioniert (%{error}), daher wurde GitHub direkt verwendet"
@@ -979,6 +1025,7 @@ update.route_fell_back:
   cs: "%{host} nefungoval (%{error}), proto bylo použito přímé připojení ke GitHubu"
 update.cannot_replace:
   en: "couldn't replace atheer.exe (%{error}); download it from the release page instead"
+  ar: "تعذّر استبدال atheer.exe (%{error})؛ نزّله من صفحة الإصدارات بدلًا من ذلك"
   zh-TW: "無法取代 atheer.exe（%{error}）；請從發行頁面手動下載"
   zh-CN: 无法替换 atheer.exe（%{error}）；请从发布页面手动下载
   de: atheer.exe konnte nicht ersetzt werden (%{error}); laden Sie sie stattdessen von der Release-Seite herunter
@@ -997,6 +1044,7 @@ update.cannot_replace:
   cs: nelze nahradit atheer.exe (%{error}); stáhněte jej místo toho ze stránky vydání
 update.badge:
   en: Update
+  ar: "تحديث"
   zh-TW: 有更新
   zh-CN: 有更新
   de: Update
@@ -1015,6 +1063,7 @@ update.badge:
   cs: Aktualizace
 update.notice_body:
   en: "Nothing changes until you choose to update; the new version starts when Atheer restarts"
+  ar: "لا شيء يتغيّر حتى تختار التحديث؛ يبدأ الإصدار الجديد عند إعادة تشغيل Atheer"
   zh-TW: "按下更新之前不會有任何變動；Atheer 重新啟動後才會換成新版本"
   zh-CN: "点击更新之前不会有任何变化；Atheer 重启后才会换成新版本"
   de: Es ändert sich nichts, bis Sie aktualisieren; die neue Version startet beim Neustart von Atheer
@@ -1033,6 +1082,7 @@ update.notice_body:
   cs: Nic se nezmění, dokud se nerozhodnete aktualizovat; nová verze se spustí po restartu Atheer
 whats_new.title:
   en: "What's new"
+  ar: "ما الجديد"
   zh-TW: "新功能"
   zh-CN: "新功能"
   de: Neuigkeiten
@@ -1123,6 +1173,7 @@ whats_new.next:
   cs: "Další"
 whats_new.link:
   en: "What's new in this version"
+  ar: "ما الجديد في هذا الإصدار"
   zh-TW: "這版新功能"
   zh-CN: "此版新功能"
   de: Neuigkeiten in dieser Version
@@ -1141,6 +1192,7 @@ whats_new.link:
   cs: Co je nového v této verzi
 whats_new.auto:
   en: "Show what's new after updating"
+  ar: "إظهار ما الجديد بعد التحديث"
   zh-TW: "更新後顯示新功能"
   zh-CN: "更新后显示新功能"
   de: Neuigkeiten nach dem Update anzeigen
@@ -1159,6 +1211,7 @@ whats_new.auto:
   cs: Po aktualizaci zobrazit novinky
 whats_new.auto_desc:
   en: "After an update, opens a tab once if the new version has highlights; other updates only show a notice"
+  ar: "بعد التحديث، يفتح علامة تبويب مرة واحدة إن كان للإصدار الجديد أبرز الميزات؛ التحديثات الأخرى تعرض إشعارًا فقط"
   zh-TW: "更新後若新版本有亮點，第一次啟動時開一個分頁（只開一次）；其他更新只顯示通知"
   zh-CN: "更新后若新版本有亮点，第一次启动时打开一个标签页（只打开一次）；其他更新只显示通知"
   de: Öffnet nach einem Update einmalig eine Registerkarte, wenn die neue Version Highlights hat; andere Updates zeigen nur einen Hinweis
@@ -1177,6 +1230,7 @@ whats_new.auto_desc:
   cs: Po aktualizaci jednou otevře kartu, pokud nová verze obsahuje hlavní novinky; jiné aktualizace zobrazí jen oznámení
 whats_new.updated:
   en: "Atheer is now %{version}"
+  ar: "أصبح Atheer الآن %{version}"
   zh-TW: "Atheer 已更新到 %{version}"
   zh-CN: "Atheer 已更新到 %{version}"
   de: Atheer ist jetzt %{version}
@@ -1195,6 +1249,7 @@ whats_new.updated:
   cs: Atheer je nyní ve verzi %{version}
 whats_new.since:
   en: "What changed since %{version}"
+  ar: "ما تغيّر منذ %{version}"
   zh-TW: "自 %{version} 以來的改動"
   zh-CN: "自 %{version} 以来的改动"
   de: Änderungen seit %{version}
@@ -1213,6 +1268,7 @@ whats_new.since:
   cs: Co se změnilo od verze %{version}
 whats_new.not_installed:
   en: "Not installed yet. The notes come from the release page, in English"
+  ar: "لم يُثبَّت بعد. الملاحظات تأتي من صفحة الإصدار بالإنجليزية"
   zh-TW: "還沒安裝。說明來自發行頁面（英文）"
   zh-CN: "尚未安装。说明来自发布页面（英文）"
   de: Noch nicht installiert. Die Hinweise stammen von der Release-Seite, auf Englisch
@@ -1231,6 +1287,7 @@ whats_new.not_installed:
   cs: Zatím nenainstalováno. Poznámky pocházejí ze stránky vydání, v angličtině
 whats_new.not_installed_tag:
   en: "Available"
+  ar: "متاح"
   zh-TW: "可以更新"
   zh-CN: "可以更新"
   de: Verfügbar
@@ -1249,6 +1306,7 @@ whats_new.not_installed_tag:
   cs: K dispozici
 whats_new.testing:
   en: "In testing"
+  ar: "قيد الاختبار"
   zh-TW: "測試中"
   zh-CN: "测试中"
   de: In Erprobung
@@ -1267,6 +1325,7 @@ whats_new.testing:
   cs: Testuje se
 whats_new.no_notes:
   en: "No notes for this version"
+  ar: "لا ملاحظات لهذا الإصدار"
   zh-TW: "這個版本沒有說明"
   zh-CN: "此版本没有说明"
   de: Keine Hinweise zu dieser Version
@@ -1285,6 +1344,7 @@ whats_new.no_notes:
   cs: Pro tuto verzi nejsou žádné poznámky
 whats_new.reopen:
   en: "You can open this page again from Settings › About and updates"
+  ar: "يمكنك فتح هذه الصفحة مرة أخرى من الإعدادات › حول والتحديثات"
   zh-TW: "之後可以從「設定 › 關於與更新」再打開這頁"
   zh-CN: "之后可以从“设置 › 关于与更新”再打开这页"
   de: "Sie können diese Seite erneut unter Einstellungen › Info und Updates öffnen"
@@ -1303,6 +1363,7 @@ whats_new.reopen:
   cs: Tuto stránku můžete znovu otevřít v části Nastavení › O aplikaci a aktualizace
 whats_new.changelog:
   en: "Full changelog"
+  ar: "سجل التغييرات الكامل"
   zh-TW: "完整更新紀錄"
   zh-CN: "完整更新日志"
   de: Vollständiges Änderungsprotokoll
@@ -1321,6 +1382,7 @@ whats_new.changelog:
   cs: Úplný seznam změn
 whats_new.star:
   en: "If Atheer is useful to you, a ⭐ on GitHub helps other people find it."
+  ar: "إن كان Atheer مفيدًا لك، فنجمة ⭐ على GitHub تساعد الآخرين على إيجاده."
   zh-TW: "覺得 Atheer 好用的話，到 GitHub 點個 ⭐，能讓更多人找到它。"
   zh-CN: "觉得 Atheer 好用的话，到 GitHub 点个 ⭐，能让更多人找到它。"
   de: "Wenn Atheer Ihnen nützlich ist, hilft ein ⭐ auf GitHub anderen, es zu finden."
@@ -1375,6 +1437,7 @@ whats_new.watch_again:
   cs: Podívat se na představení znovu
 whats_new.others:
   en: "Other new features and fixes"
+  ar: "ميزات وإصلاحات جديدة أخرى"
   zh-TW: "其他新功能與修正"
   zh-CN: "其他新功能与修复"
   de: Weitere Neuerungen und Korrekturen
@@ -1393,6 +1456,7 @@ whats_new.others:
   cs: Další novinky a opravy
 whats_new.group_count:
   en: "%{heading} %{count}"
+  ar: "%{heading} %{count}"
   zh-TW: "%{heading} %{count}"
   zh-CN: "%{heading} %{count}"
   de: "%{heading}: %{count}"
@@ -1411,6 +1475,7 @@ whats_new.group_count:
   cs: "%{heading}: %{count}"
 whats_new.notice_title:
   en: "Updated to %{version}"
+  ar: "تم التحديث إلى %{version}"
   zh-TW: "已更新到 %{version}"
   zh-CN: "已更新到 %{version}"
   de: Auf %{version} aktualisiert
@@ -1429,6 +1494,7 @@ whats_new.notice_title:
   cs: Aktualizováno na %{version}
 whats_new.notice_open:
   en: "See what changed"
+  ar: "اعرض ما تغيّر"
   zh-TW: "看改了什麼"
   zh-CN: "看改了什么"
   de: Änderungen ansehen
@@ -1448,6 +1514,7 @@ whats_new.notice_open:
 
 onboarding.welcome:
   en: "Welcome to Atheer"
+  ar: "مرحبًا بك في Atheer"
   zh-TW: "歡迎使用 Atheer"
   zh-CN: "欢迎使用 Atheer"
   de: "Willkommen bei Atheer"
@@ -1468,6 +1535,7 @@ onboarding.welcome:
 
 onboarding.from_explorer:
   en: "Windows File Explorer"
+  ar: "مستكشف ملفات Windows"
   zh-TW: "Windows 檔案總管"
   zh-CN: "Windows 文件资源管理器"
   de: "Windows-Datei-Explorer"
@@ -1489,6 +1557,7 @@ onboarding.from_explorer:
 
 onboarding.on:
   en: "On"
+  ar: "مُفعّل"
   zh-TW: "開啟"
   zh-CN: "开启"
   de: "Ein"
@@ -1507,6 +1576,7 @@ onboarding.on:
   cs: Zapnuto
 onboarding.off:
   en: "Off"
+  ar: "متوقف"
   zh-TW: "關閉"
   zh-CN: "关闭"
   de: "Aus"
@@ -1525,6 +1595,7 @@ onboarding.off:
   cs: Vypnuto
 onboarding.look_title:
   en: "Pick a look you like"
+  ar: "اختر المظهر"
   zh-TW: "選個喜歡的樣子"
   zh-CN: "选个喜欢的样子"
   de: "Wählen Sie Ihr Aussehen"
@@ -1543,6 +1614,7 @@ onboarding.look_title:
   cs: "Vyberte si vzhled"
 onboarding.look_desc:
   en: "It applies right away, to this page too."
+  ar: "التغييرات تظهر فورًا."
   zh-TW: "選了馬上套用，整頁也會跟著換。"
   zh-CN: "选了马上生效，整页也会跟着换。"
   de: "Es gilt sofort, auch für diese Seite."
@@ -1561,6 +1633,7 @@ onboarding.look_desc:
   cs: "Použije se hned, i na této stránce."
 onboarding.connect_title:
   en: "Open folders in Atheer?"
+  ar: "فتح المجلدات في Atheer؟"
   zh-TW: "要用 Atheer 開啟資料夾嗎？"
   zh-CN: "要用 Atheer 打开文件夹吗？"
   de: "Ordner in Atheer öffnen?"
@@ -1580,6 +1653,7 @@ onboarding.connect_title:
 
 onboarding.takeover_off:
   en: "Keep File Explorer"
+  ar: "الإبقاء على مستكشف الملفات"
   zh-TW: "繼續用檔案總管"
   zh-CN: "继续使用文件资源管理器"
   de: "Datei-Explorer behalten"
@@ -1600,6 +1674,7 @@ onboarding.takeover_off:
 # folders until Atheer does.
 onboarding.takeover_off_linux:
   en: "Keep the current file manager"
+  ar: "الإبقاء على مدير الملفات الحالي"
   zh-TW: "繼續用目前的檔案管理員"
   zh-CN: "继续使用当前的文件管理器"
   de: "Bisherigen Dateimanager behalten"
@@ -1618,6 +1693,7 @@ onboarding.takeover_off_linux:
   cs: Ponechat stávající správce souborů
 onboarding.takeover_off_desc:
   en: "Atheer opens only when you start it"
+  ar: "يفتح Atheer فقط عند تشغيله"
   zh-TW: "只有自己啟動時才開 Atheer"
   zh-CN: "只有你自己启动时才打开 Atheer"
   de: "Atheer öffnet sich nur, wenn Sie es starten"
@@ -1636,6 +1712,7 @@ onboarding.takeover_off_desc:
   cs: Atheer se otevře, pouze když ho spustíte
 onboarding.takeover_folders_desc:
   en: "Folders from other apps open in Atheer"
+  ar: "المجلدات من التطبيقات الأخرى تُفتح في Atheer"
   zh-TW: "其他程式打開的資料夾改由 Atheer 開啟"
   zh-CN: "其他程序打开的文件夹改用 Atheer 打开"
   de: "Ordner aus anderen Apps öffnen sich in Atheer"
@@ -1654,6 +1731,7 @@ onboarding.takeover_folders_desc:
   cs: Složky z jiných aplikací se otevřou v Atheer
 onboarding.takeover_all:
   en: "Also Win+E"
+  ar: "أيضًا Win+E"
   zh-TW: "連 Win+E 也是"
   zh-CN: "包括 Win+E"
   de: "Auch Win+E"
@@ -1672,6 +1750,7 @@ onboarding.takeover_all:
   cs: Také Win+E
 onboarding.takeover_all_desc:
   en: "Win+E and the File Explorer icon open Atheer too"
+  ar: "Win+E وأيقونة مستكشف الملفات يفتحان Atheer أيضًا"
   zh-TW: "Win+E 和工作列的檔案總管也開 Atheer"
   zh-CN: "Win+E 和任务栏的文件资源管理器也打开 Atheer"
   de: "Win+E und das Datei-Explorer-Symbol öffnen ebenfalls Atheer"
@@ -1692,6 +1771,7 @@ onboarding.takeover_all_desc:
 
 onboarding.background_needed:
   en: "Needed to open folders in Atheer"
+  ar: "مطلوب لفتح المجلدات في Atheer"
   zh-TW: "用 Atheer 開啟資料夾時需要開著"
   zh-CN: "用 Atheer 打开文件夹时必须开启"
   de: "Nötig, um Ordner in Atheer zu öffnen"
@@ -1719,6 +1799,7 @@ onboarding.background_needed:
 
 onboarding.whats_new_title:
   en: "New: the welcome page"
+  ar: "جديد: صفحة الترحيب"
   zh-TW: "新功能：歡迎頁"
   zh-CN: "新功能：欢迎页"
   de: "Neu: die Willkommensseite"
@@ -1737,6 +1818,7 @@ onboarding.whats_new_title:
   cs: "Novinka: uvítací stránka"
 onboarding.whats_new_body:
   en: "Tell Atheer which file manager you used before, pick a look and where the tabs go, and choose whether Atheer opens your folders."
+  ar: "أخبر Atheer بمدير الملفات الذي كنت تستخدمه، واختر مظهرًا ومكان علامات التبويب، وحدّد هل يفتح Atheer مجلداتك."
   zh-TW: "告訴 Atheer 你之前用的檔案管理工具、選擇外觀與分頁位置，並決定是否用 Atheer 開啟資料夾。"
   zh-CN: "告诉 Atheer 你之前用的文件管理器、选择外观与标签页位置，并决定是否用 Atheer 打开文件夹。"
   de: "Sagen Sie Atheer, welchen Dateimanager Sie bisher benutzt haben, wählen Sie das Aussehen und die Position der Registerkarten und ob Atheer Ihre Ordner öffnet."
@@ -1755,6 +1837,7 @@ onboarding.whats_new_body:
   cs: Řekněte Atheer, jaký správce souborů jste dříve používali, vyberte vzhled a umístění karet a rozhodněte, zda má Atheer otevírat vaše složky.
 onboarding.whats_new_open:
   en: "Open the welcome page"
+  ar: "فتح صفحة الترحيب"
   zh-TW: "開啟歡迎頁"
   zh-CN: "打开欢迎页"
   de: "Willkommensseite öffnen"
@@ -1773,6 +1856,7 @@ onboarding.whats_new_open:
   cs: Otevřít uvítací stránku
 onboarding.settings_title:
   en: "Welcome page"
+  ar: "صفحة الترحيب"
   zh-TW: "歡迎頁"
   zh-CN: "欢迎页"
   de: "Willkommensseite"
@@ -1791,6 +1875,7 @@ onboarding.settings_title:
   cs: Uvítací stránka
 onboarding.settings_desc:
   en: "Where you're coming from, the look, and how Atheer opens folders"
+  ar: "من أين أتيت، والمظهر، وكيف يفتح Atheer المجلدات"
   zh-TW: "之前用的工具、外觀，以及 Atheer 如何開啟資料夾"
   zh-CN: "之前用的工具、外观，以及 Atheer 如何打开文件夹"
   de: "Bisheriger Dateimanager, Aussehen und wie Atheer Ordner öffnet"
@@ -1809,6 +1894,7 @@ onboarding.settings_desc:
   cs: Odkud přicházíte, vzhled a způsob, jakým Atheer otevírá složky
 onboarding.settings_open:
   en: "Reopen"
+  ar: "إعادة الفتح"
   zh-TW: "重新開啟"
   zh-CN: "重新打开"
   de: "Erneut öffnen"
@@ -1828,6 +1914,7 @@ onboarding.settings_open:
 # ─── Welcome page (first run's first tab; `onboarding.*` above are its sections)
 welcome.lead:
   en: "Pick the way you like to work; the picture follows."
+  ar: "مضبوط مسبقًا كما يحبه معظم الناس: اضغط ابدأ. يمكنك تغيير أي شيء لاحقًا من الإعدادات."
   zh-TW: "先挑一個你習慣的用法，預覽會跟著變。"
   zh-CN: "先选一个你习惯的用法，预览会跟着变。"
   de: "Wählen Sie Ihre gewohnte Arbeitsweise, die Vorschau zeigt sie gleich."
@@ -1846,6 +1933,7 @@ welcome.lead:
   cs: "Vyberte si způsob práce, ukázka se mu přizpůsobí."
 welcome.start:
   en: "Get started"
+  ar: "ابدأ"
   zh-TW: "開始使用"
   zh-CN: "开始使用"
   de: "Los geht’s"
@@ -2352,6 +2440,7 @@ welcome.know_menu_text:
 
 welcome.sum_look:
   en: "Look"
+  ar: "المظهر"
   zh-TW: "外觀"
   zh-CN: "外观"
   de: "Aussehen"
@@ -2370,6 +2459,7 @@ welcome.sum_look:
   cs: Vzhled
 welcome.sum_connect:
   en: "Opening folders"
+  ar: "فتح المجلدات"
   zh-TW: "開啟資料夾"
   zh-CN: "打开文件夹"
   de: "Ordner öffnen"
@@ -2389,6 +2479,7 @@ welcome.sum_connect:
 
 welcome.source_arke:
   en: "Atheer's own way"
+  ar: "Atheer كما هو"
   zh-TW: "Atheer 原本的樣子"
   zh-CN: "Atheer 原本的样子"
   de: "Wie Atheer von Haus aus ist"
@@ -2407,6 +2498,7 @@ welcome.source_arke:
   cs: "Původní styl Atheer"
 welcome.source_keep:
   en: "Atheer's settings stay as they are."
+  ar: "تبقى إعدادات Atheer كما هي."
   zh-TW: "Atheer 的設定維持不變。"
   zh-CN: "Atheer 的设置保持不变。"
   de: "Die Einstellungen von Atheer bleiben, wie sie sind."
@@ -2440,6 +2532,7 @@ welcome.source_keep:
 
 welcome.tip:
   en: "You can open the welcome page again in Settings › About and updates."
+  ar: "يمكنك فتح صفحة الترحيب مرة أخرى من الإعدادات › حول والتحديثات."
   zh-TW: "之後可以在 設定 › 關於與更新 重新開啟歡迎頁。"
   zh-CN: "之后可以在 设置 › 关于与更新 重新打开欢迎页。"
   de: "Sie können die Willkommensseite unter Einstellungen › Info und Updates erneut öffnen."

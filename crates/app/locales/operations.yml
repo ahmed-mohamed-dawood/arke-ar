@@ -7,6 +7,7 @@ _version: 2
 
 drive.local:
   en: Local Disk
+  ar: "قرص محلي"
   zh-TW: 本機磁碟
   zh-CN: 本地磁盘
   de: Lokaler Datenträger
@@ -25,6 +26,7 @@ drive.local:
   cs: Místní disk
 drive.root:
   en: File System
+  ar: "نظام الملفات"
   zh-TW: 檔案系統
   zh-CN: 文件系统
   de: Dateisystem
@@ -43,6 +45,7 @@ drive.root:
   cs: Systém souborů
 drive.network:
   en: Network Drive
+  ar: "محرك أقراص شبكة"
   zh-TW: 網路磁碟
   zh-CN: 网络驱动器
   de: Netzlaufwerk
@@ -61,6 +64,7 @@ drive.network:
   cs: Síťová jednotka
 drive.removable:
   en: Removable Disk
+  ar: "قرص قابل للإزالة"
   zh-TW: 卸除式磁碟
   zh-CN: 可移动磁盘
   de: Wechseldatenträger
@@ -79,6 +83,7 @@ drive.removable:
   cs: Vyměnitelný disk
 drive.floppy:
   en: Floppy Disk Drive
+  ar: "محرك أقراص مرنة"
   zh-TW: 軟碟機
   zh-CN: 软盘驱动器
   de: Diskettenlaufwerk
@@ -97,6 +102,7 @@ drive.floppy:
   cs: Disketová jednotka
 drive.cdrom:
   en: CD Drive
+  ar: "محرك أقراص CD"
   zh-TW: 光碟機
   zh-CN: CD 驱动器
   de: CD-Laufwerk
@@ -115,6 +121,7 @@ drive.cdrom:
   cs: Jednotka CD
 drive.other:
   en: Drive
+  ar: "محرك أقراص"
   zh-TW: 磁碟
   zh-CN: 驱动器
   de: Laufwerk
@@ -133,6 +140,7 @@ drive.other:
   cs: Jednotka
 error.format_failed:
   en: The drive could not be formatted.
+  ar: "تعذّرت تهيئة محرك الأقراص."
   zh-TW: 無法格式化這個磁碟機。
   zh-CN: 无法格式化此驱动器。
   de: Das Laufwerk konnte nicht formatiert werden.
@@ -151,6 +159,7 @@ error.format_failed:
   cs: Disk se nepodařilo naformátovat.
 error.format_unsupported:
   en: This drive can't be formatted.
+  ar: "لا يمكن تهيئة محرك الأقراص هذا."
   zh-TW: 這個磁碟機無法格式化。
   zh-CN: 此驱动器无法格式化。
   de: Dieses Laufwerk kann nicht formatiert werden.
@@ -169,6 +178,7 @@ error.format_unsupported:
   cs: Tento disk nelze naformátovat.
 confirm.cancel:
   en: "Cancel"
+  ar: "إلغاء"
   zh-TW: "取消"
   zh-CN: "取消"
   de: Abbrechen
@@ -187,6 +197,7 @@ confirm.cancel:
   cs: Zrušit
 confirm.recycle_title:
   en: "Move to the Recycle Bin?"
+  ar: "نقل إلى سلة المحذوفات؟"
   zh-TW: "移到資源回收筒？"
   zh-CN: "移到回收站？"
   de: In den Papierkorb verschieben?
@@ -205,6 +216,7 @@ confirm.recycle_title:
   cs: Přesunout do Koše?
 confirm.recycle_one:
   en: "“%{name}” will be moved to the Recycle Bin."
+  ar: "سيُنقل “%{name}” إلى سلة المحذوفات."
   zh-TW: "「%{name}」會移到資源回收筒。"
   zh-CN: "“%{name}”将移到回收站。"
   de: "„%{name}“ wird in den Papierkorb verschoben."
@@ -223,6 +235,7 @@ confirm.recycle_one:
   cs: Položka „%{name}“ bude přesunuta do Koše.
 confirm.recycle_many:
   en: "%{count} items will be moved to the Recycle Bin."
+  ar: "سيُنقل %{count} عنصر إلى سلة المحذوفات."
   zh-TW: "%{count} 個項目會移到資源回收筒。"
   zh-CN: "%{count} 个项目将移到回收站。"
   de: "%{count} Elemente werden in den Papierkorb verschoben."
@@ -241,6 +254,7 @@ confirm.recycle_many:
   cs: "Do Koše bude přesunuto položek: %{count}."
 confirm.recycle_ok:
   en: "Move to Recycle Bin"
+  ar: "نقل إلى سلة المحذوفات"
   zh-TW: "移到資源回收筒"
   zh-CN: "移到回收站"
   de: In den Papierkorb verschieben
@@ -259,6 +273,7 @@ confirm.recycle_ok:
   cs: Přesunout do Koše
 confirm.ext_title:
   en: "Change the file name extension?"
+  ar: "تغيير امتداد اسم الملف؟"
   zh-TW: "要變更副檔名嗎？"
   zh-CN: "要更改扩展名吗？"
   de: Dateinamenerweiterung ändern?
@@ -277,6 +292,7 @@ confirm.ext_title:
   cs: Změnit příponu názvu souboru?
 confirm.ext_body:
   en: "After renaming to “%{name}”, the file might not open in its usual app."
+  ar: "بعد إعادة التسمية إلى “%{name}”، قد لا يُفتح الملف في تطبيقه المعتاد."
   zh-TW: "改成「%{name}」之後，檔案可能用原本的程式打不開。"
   zh-CN: "改为“%{name}”后，文件可能无法用原来的程序打开。"
   de: Nach dem Umbenennen in „%{name}“ lässt sich die Datei möglicherweise nicht mehr mit der gewohnten App öffnen.
@@ -295,6 +311,7 @@ confirm.ext_body:
   cs: Po přejmenování na „%{name}“ se soubor nemusí otevřít ve své obvyklé aplikaci.
 confirm.ext_ok:
   en: "Rename"
+  ar: "إعادة تسمية"
   zh-TW: "重新命名"
   zh-CN: "重命名"
   de: Umbenennen
@@ -313,6 +330,7 @@ confirm.ext_ok:
   cs: Přejmenovat
 confirm.taken_file_title:
   en: "Rename file"
+  ar: "إعادة تسمية الملف"
   zh-TW: "重新命名檔案"
   zh-CN: "重命名文件"
   de: Datei umbenennen
@@ -331,6 +349,7 @@ confirm.taken_file_title:
   cs: Přejmenovat soubor
 confirm.taken_file_body:
   en: "Do you want to rename “%{name}” to “%{free}”? There is already a file with the same name in this location."
+  ar: "أتريد إعادة تسمية “%{name}” إلى “%{free}”؟ يوجد بالفعل ملف بالاسم نفسه في هذا الموقع."
   zh-TW: "要將「%{name}」重新命名為「%{free}」嗎？這個位置已經有同名的檔案。"
   zh-CN: "要将“%{name}”重命名为“%{free}”吗？此位置已有同名文件。"
   de: Möchten Sie „%{name}“ in „%{free}“ umbenennen? An diesem Ort ist bereits eine Datei mit demselben Namen vorhanden.
@@ -349,6 +368,7 @@ confirm.taken_file_body:
   cs: Chcete přejmenovat „%{name}“ na „%{free}“? V tomto umístění už existuje soubor se stejným názvem.
 confirm.taken_folder_title:
   en: "Merge folders"
+  ar: "دمج المجلدات"
   zh-TW: "合併資料夾"
   zh-CN: "合并文件夹"
   de: Ordner zusammenführen
@@ -367,6 +387,7 @@ confirm.taken_folder_title:
   cs: Sloučit složky
 confirm.taken_folder_body:
   en: "This destination already contains a folder named “%{name}”. If any files have the same names, you will be asked what to do with them. Do you want to merge the two folders?"
+  ar: "يحتوي هذا الهدف بالفعل على مجلد باسم “%{name}”. إذا وُجدت ملفات بالأسماء نفسها، سيُسأل عمّا تفعله بها. أتريد دمج المجلدين؟"
   zh-TW: "這個目的地已經有名為「%{name}」的資料夾。如果有同名的檔案，會先詢問你要如何處理。要合併這兩個資料夾嗎？"
   zh-CN: "此目标位置已包含名为“%{name}”的文件夹。如果有同名文件，会先询问你如何处理。要合并这两个文件夹吗？"
   de: Dieses Ziel enthält bereits einen Ordner mit dem Namen „%{name}“. Bei Dateien mit gleichem Namen werden Sie gefragt, was damit geschehen soll. Möchten Sie die beiden Ordner zusammenführen?
@@ -385,6 +406,7 @@ confirm.taken_folder_body:
   cs: Cílové umístění již obsahuje složku s názvem „%{name}“. Pokud mají některé soubory stejné názvy, budete dotázáni, co s nimi udělat. Chcete obě složky sloučit?
 confirm.taken_folder_ok:
   en: "Merge"
+  ar: "دمج"
   zh-TW: "合併"
   zh-CN: "合并"
   de: Zusammenführen
@@ -403,6 +425,7 @@ confirm.taken_folder_ok:
   cs: Sloučit
 error.terminal_failed:
   en: "Couldn't open a terminal: %{error}"
+  ar: "تعذّر فتح الطرفية: %{error}"
   zh-TW: "無法開啟終端機：%{error}"
   zh-CN: "无法打开终端：%{error}"
   de: "Terminal konnte nicht geöffnet werden: %{error}"
@@ -422,6 +445,7 @@ error.terminal_failed:
 # ─── Toasts
 toast.extracting:
   en: Extracting “%{name}”
+  ar: "جارٍ استخراج “%{name}”"
   zh-TW: 正在解壓縮「%{name}」
   zh-CN: 正在解压“%{name}”
   de: "„%{name}“ wird extrahiert"
@@ -440,6 +464,7 @@ toast.extracting:
   cs: Extrahování „%{name}“
 toast.cancel:
   en: Cancel
+  ar: "إلغاء"
   zh-TW: 取消
   zh-CN: 取消
   de: Abbrechen
@@ -458,6 +483,7 @@ toast.cancel:
   cs: Zrušit
 toast.op_detail:
   en: "%{op}: %{detail}"
+  ar: "%{op}: %{detail}"
   zh-TW: "%{op}：%{detail}"
   zh-CN: "%{op}：%{detail}"
   de: "%{op}: %{detail}"
@@ -476,6 +502,7 @@ toast.op_detail:
   cs: "%{op}: %{detail}"
 toast.op_preparing:
   en: "%{op}: getting ready…"
+  ar: "%{op}: جارٍ التحضير…"
   zh-TW: "%{op}：準備中…"
   zh-CN: "%{op}：正在准备…"
   de: "%{op}: Vorbereitung…"
@@ -494,6 +521,7 @@ toast.op_preparing:
   cs: "%{op}: příprava…"
 toast.op_progress:
   en: "%{op}: %{done} done"
+  ar: "%{op}: اكتمل %{done}"
   zh-TW: "%{op}：已處理 %{done} 項"
   zh-CN: "%{op}：已处理 %{done} 项"
   de: "%{op}: %{done} erledigt"
@@ -512,6 +540,7 @@ toast.op_progress:
   cs: "%{op}: hotovo: %{done}"
 toast.op_cancelling:
   en: "%{op}: stopping…"
+  ar: "%{op}: جارٍ الإيقاف…"
   zh-TW: "%{op}：正在停止…"
   zh-CN: "%{op}：正在停止…"
   de: "%{op}: Wird beendet…"
@@ -530,6 +559,7 @@ toast.op_cancelling:
   cs: "%{op}: zastavování…"
 toast.ops_running:
   en: File operation in progress…
+  ar: "عملية ملفات جارية…"
   zh-TW: 檔案操作進行中…
   zh-CN: 文件操作进行中…
   de: Dateivorgang läuft…
@@ -548,6 +578,7 @@ toast.ops_running:
   cs: Probíhá operace se soubory…
 toast.close:
   en: Close
+  ar: "إغلاق"
   zh-TW: 關閉
   zh-CN: 关闭
   de: Schließen
@@ -566,6 +597,7 @@ toast.close:
   cs: Zavřít
 toast.undo:
   en: "Undo"
+  ar: "تراجع"
   zh-TW: "復原"
   zh-CN: "撤销"
   de: Rückgängig
@@ -584,6 +616,7 @@ toast.undo:
   cs: Zpět
 error.link_no_target:
   en: "Couldn't read where this link points: %{error}"
+  ar: "تعذّرت قراءة وجهة هذا الارتباط: %{error}"
   zh-TW: "無法讀取這個連結指向的位置：%{error}"
   zh-CN: "无法读取此链接指向的位置：%{error}"
   de: "Das Ziel dieses Links konnte nicht gelesen werden: %{error}"
@@ -602,6 +635,7 @@ error.link_no_target:
   cs: "Nelze přečíst, kam tento odkaz míří: %{error}"
 error.shortcut_no_target:
   en: This shortcut doesn't point to a file or folder
+  ar: "هذا الاختصار لا يشير إلى ملف أو مجلد"
   zh-TW: "這個捷徑沒有指向檔案或資料夾"
   zh-CN: 此快捷方式指向的不是文件或文件夹
   de: Diese Verknüpfung verweist nicht auf eine Datei oder einen Ordner
@@ -621,6 +655,7 @@ error.shortcut_no_target:
 # Files dragged onto a shortcut whose folder was moved or deleted (#1786).
 error.shortcut_folder_gone:
   en: The folder this shortcut leads to is gone
+  ar: "المجلد الذي يؤدي إليه هذا الاختصار لم يعد موجودًا"
   zh-TW: "這個捷徑指向的資料夾已經不在了"
   zh-CN: 此快捷方式指向的文件夹已不存在
   de: Der Ordner, auf den diese Verknüpfung verweist, ist nicht mehr vorhanden
@@ -639,6 +674,7 @@ error.shortcut_folder_gone:
   cs: Složka, na kterou tento zástupce odkazuje, již neexistuje
 error.cloud_pin_failed:
   en: "Couldn't change how these files are kept: %{error}"
+  ar: "تعذّر تغيير طريقة الاحتفاظ بهذه الملفات: %{error}"
   zh-TW: 無法變更這些檔案的保留方式：%{error}
   zh-CN: 无法更改这些文件的保留方式：%{error}
   de: "Die Aufbewahrung dieser Dateien konnte nicht geändert werden: %{error}"
@@ -657,6 +693,7 @@ error.cloud_pin_failed:
   cs: "Způsob uchovávání těchto souborů se nepodařilo změnit: %{error}"
 archive_password.title:
   en: Enter password
+  ar: "أدخل كلمة المرور"
   zh-TW: 輸入密碼
   zh-CN: 输入密码
   de: Kennwort eingeben
@@ -675,6 +712,7 @@ archive_password.title:
   cs: Zadejte heslo
 archive_password.intro:
   en: "“%{name}” is password-protected."
+  ar: "“%{name}” محمي بكلمة مرور."
   zh-TW: 「%{name}」有密碼保護。
   zh-CN: “%{name}”受密码保护。
   de: "„%{name}“ ist kennwortgeschützt."
@@ -693,6 +731,7 @@ archive_password.intro:
   cs: Položka „%{name}“ je chráněna heslem.
 archive_password.ok:
   en: Extract
+  ar: "استخراج"
   zh-TW: 解壓縮
   zh-CN: 解压
   de: Extrahieren
@@ -711,6 +750,7 @@ archive_password.ok:
   cs: Extrahovat
 archive_password.wrong:
   en: The password is incorrect. Try again.
+  ar: "كلمة المرور غير صحيحة. حاول مرة أخرى."
   zh-TW: 密碼不正確，請再試一次。
   zh-CN: 密码不正确，请重试。
   de: Das Kennwort ist falsch. Versuchen Sie es erneut.
@@ -729,6 +769,7 @@ archive_password.wrong:
   cs: Heslo není správné. Zkuste to znovu.
 archive.opened_copy:
   en: This is a copy. Changes to it aren't saved in the archive.
+  ar: "هذه نسخة. التغييرات عليها لا تُحفظ في الأرشيف."
   zh-TW: 開啟的是副本，對它的變更不會存回壓縮檔。
   zh-CN: 打开的是副本，对它的更改不会保存到压缩文件中。
   de: Dies ist eine Kopie. Änderungen daran werden nicht im Archiv gespeichert.
@@ -747,6 +788,7 @@ archive.opened_copy:
   cs: Toto je kopie. Změny v ní se do archivu neukládají.
 error.not_on_remote:
   en: Not available for items on a server
+  ar: "غير متاح للعناصر الموجودة على خادم"
   zh-TW: 伺服器上的項目無法使用這項功能
   zh-CN: 服务器上的项目无法使用此功能
   de: Für Elemente auf einem Server nicht verfügbar
@@ -766,6 +808,7 @@ error.not_on_remote:
 # ─── Notices and errors
 ops.list_separator:
   en: ", "
+  ar: "، "
   zh-TW: 、
   zh-CN: 、
   de: ", "
@@ -784,6 +827,7 @@ ops.list_separator:
   cs: ", "
 fail.in_use_by:
   en: "“%{name}” is in use by %{apps}"
+  ar: "“%{name}” قيد الاستخدام بواسطة %{apps}"
   zh-TW: "「%{name}」正由 %{apps} 使用中"
   zh-CN: "“%{name}”正由 %{apps} 使用"
   de: "„%{name}“ wird von %{apps} verwendet"
@@ -802,6 +846,7 @@ fail.in_use_by:
   cs: "Položku „%{name}“ používá: %{apps}"
 fail.app_pid:
   en: "%{app} (PID %{pid})"
+  ar: "%{app} (PID %{pid})"
   zh-TW: "%{app}（PID %{pid}）"
   zh-CN: "%{app}（PID %{pid}）"
   de: "%{app} (PID %{pid})"
@@ -820,6 +865,7 @@ fail.app_pid:
   cs: "%{app} (PID %{pid})"
 fail.more_apps:
   en: " and %{count} more"
+  ar: " و%{count} أخرى"
   zh-TW: " 等 %{count} 個程式"
   zh-CN: " 等 %{count} 个程序"
   de: " und %{count} weitere"
@@ -838,6 +884,7 @@ fail.more_apps:
   cs: " a další: %{count}"
 fail.in_use:
   en: "“%{name}” is open in another program"
+  ar: "“%{name}” مفتوح في برنامج آخر"
   zh-TW: "「%{name}」正由其他程式使用中"
   zh-CN: "“%{name}”正由其他程序使用"
   de: "„%{name}“ ist in einem anderen Programm geöffnet"
@@ -856,6 +903,7 @@ fail.in_use:
   cs: Položka „%{name}“ je otevřená v jiném programu
 fail.access_denied:
   en: "No permission for “%{name}” (access denied)"
+  ar: "لا إذن لـ“%{name}” (تم رفض الوصول)"
   zh-TW: "沒有「%{name}」的權限（存取被拒）"
   zh-CN: "没有“%{name}”的权限（拒绝访问）"
   de: Keine Berechtigung für „%{name}“ (Zugriff verweigert)
@@ -874,6 +922,7 @@ fail.access_denied:
   cs: Nemáte oprávnění k položce „%{name}“ (přístup byl odepřen)
 fail.still_busy:
   en: "“%{name}” is still in use; try again in a moment"
+  ar: "“%{name}” ما زال قيد الاستخدام؛ حاول بعد لحظات"
   zh-TW: "「%{name}」仍在使用中，請稍後再試一次"
   zh-CN: "“%{name}”仍在使用中，请稍后再试一次"
   de: „%{name}“ ist noch in Gebrauch; versuchen Sie es gleich noch einmal
@@ -892,6 +941,7 @@ fail.still_busy:
   cs: Položka „%{name}“ se stále používá; zkuste to za chvíli znovu
 fail.read_only:
   en: "“%{name}” is read-only"
+  ar: "“%{name}” للقراءة فقط"
   zh-TW: "「%{name}」是唯讀的"
   zh-CN: "“%{name}”是只读的"
   de: "„%{name}“ ist schreibgeschützt"
@@ -910,6 +960,7 @@ fail.read_only:
   cs: Položka „%{name}“ je jen pro čtení
 fail.too_long:
   en: "The path of “%{name}” is too long"
+  ar: "مسار “%{name}” طويل جدًا"
   zh-TW: "「%{name}」的路徑太長"
   zh-CN: "“%{name}”的路径太长"
   de: Der Pfad von „%{name}“ ist zu lang
@@ -928,6 +979,7 @@ fail.too_long:
   cs: Cesta k položce „%{name}“ je příliš dlouhá
 fail.name_too_long:
   en: "The name “%{name}” is longer than its destination allows"
+  ar: "الاسم “%{name}” أطول مما يسمح به الهدف"
   zh-TW: "「%{name}」的名稱太長，目的地放不下這麼長的檔名"
   zh-CN: "“%{name}”的名称太长，目标位置不支持这么长的文件名"
   de: "Der Name „%{name}“ ist länger, als das Ziel zulässt"
@@ -946,6 +998,7 @@ fail.name_too_long:
   cs: Název „%{name}“ je delší, než umožňuje cíl
 fail.no_recycle_bin:
   en: "“%{name}” can't go to the Recycle Bin"
+  ar: "لا يمكن نقل “%{name}” إلى سلة المحذوفات"
   zh-TW: "「%{name}」無法移到資源回收筒"
   zh-CN: "“%{name}”无法移到回收站"
   de: "„%{name}“ kann nicht in den Papierkorb verschoben werden"
@@ -964,6 +1017,7 @@ fail.no_recycle_bin:
   cs: Položku „%{name}“ nelze přesunout do Koše
 fail.too_big_for_bin:
   en: "“%{name}” is too big for the Recycle Bin"
+  ar: "“%{name}” أكبر من أن تستوعبه سلة المحذوفات"
   zh-TW: "「%{name}」太大，無法放進資源回收筒"
   zh-CN: "“%{name}”太大，无法放入回收站"
   de: "„%{name}“ ist zu groß für den Papierkorb"
@@ -982,6 +1036,7 @@ fail.too_big_for_bin:
   cs: Položka „%{name}“ je pro Koš příliš velká
 fail.bad_name:
   en: "The Recycle Bin can't take the name “%{name}”"
+  ar: "لا تستطيع سلة المحذوفات قبول الاسم “%{name}”"
   zh-TW: "資源回收筒無法處理「%{name}」這個名稱"
   zh-CN: "回收站无法处理“%{name}”这个名称"
   de: Der Papierkorb kann den Namen „%{name}“ nicht aufnehmen
@@ -1000,6 +1055,7 @@ fail.bad_name:
   cs: Koš nepřijme název „%{name}“
 fail.bad_name_inside:
   en: "“%{name}” contains names the Recycle Bin can't take (ending in a period or space, or like “con”)"
+  ar: "“%{name}” يحتوي أسماء لا تستطيع سلة المحذوفات قبولها (تنتهي بنقطة أو مسافة، أو مثل “con”)"
   zh-TW: "「%{name}」內有資源回收筒無法處理的名稱（結尾是句點或空格，或像「con」）"
   zh-CN: "“%{name}”里有回收站无法处理的名称（结尾是句点或空格，或像“con”）"
   de: "„%{name}“ enthält Namen, die der Papierkorb nicht aufnehmen kann (mit Punkt oder Leerzeichen am Ende oder wie „con“)"
@@ -1018,6 +1074,7 @@ fail.bad_name_inside:
   cs: Položka „%{name}“ obsahuje názvy, které Koš nepřijme (končící tečkou nebo mezerou či například „con“)
 fail.disk_full:
   en: "Not enough space for “%{name}”"
+  ar: "لا مساحة كافية لـ“%{name}”"
   zh-TW: "空間不足，無法處理「%{name}」"
   zh-CN: "空间不足，无法处理“%{name}”"
   de: Nicht genug Speicherplatz für „%{name}“
@@ -1036,6 +1093,7 @@ fail.disk_full:
   cs: Nedostatek místa pro položku „%{name}“
 fail.too_big_for_drive:
   en: "“%{name}” is too large for this drive: FAT32 can't hold files over 4 GB"
+  ar: "“%{name}” أكبر من أن يستوعبه محرك الأقراص هذا: لا يستطيع FAT32 حمل ملفات تزيد على 4 جيجابايت"
   zh-TW: "「%{name}」太大，無法放進這個磁碟機：FAT32 無法存放超過 4 GB 的檔案"
   zh-CN: "“%{name}”太大，无法放入此驱动器：FAT32 无法存放超过 4 GB 的文件"
   de: "„%{name}“ ist zu groß für dieses Laufwerk: FAT32 kann keine Dateien über 4 GB speichern"
@@ -1054,6 +1112,7 @@ fail.too_big_for_drive:
   cs: "Položka „%{name}“ je pro tento disk příliš velká: FAT32 nepojme soubory větší než 4 GB"
 fail.offline:
   en: "Can't reach the network location of “%{name}”"
+  ar: "تعذّر الوصول إلى موقع الشبكة الخاص بـ“%{name}”"
   zh-TW: "無法連線到「%{name}」所在的網路位置"
   zh-CN: "无法连接到“%{name}”所在的网络位置"
   de: Der Netzwerkort von „%{name}“ ist nicht erreichbar
@@ -1072,6 +1131,7 @@ fail.offline:
   cs: Síťové umístění položky „%{name}“ není dostupné
 fail.name_taken:
   en: "There is already an item named “%{name}” there, which was left as it is"
+  ar: "يوجد بالفعل عنصر باسم “%{name}” هناك، وقد تُرك كما هو"
   zh-TW: "那裡已經有名為「%{name}」的項目，已保持原樣"
   zh-CN: "那里已经有名为“%{name}”的项目，已保持原样"
   de: "Dort gibt es bereits ein Element namens „%{name}“; es bleibt, wie es ist"
@@ -1090,6 +1150,7 @@ fail.name_taken:
   cs: Položka s názvem „%{name}“ tam již existuje a byla ponechána beze změny
 fail.properties_lost:
   en: "“%{name}” has properties the destination can't keep"
+  ar: "“%{name}” له خصائص لا يستطيع الهدف الاحتفاظ بها"
   zh-TW: "「%{name}」有些屬性在目的地無法保留"
   zh-CN: "“%{name}”有些属性在目标位置无法保留"
   de: "„%{name}“ hat Eigenschaften, die das Ziel nicht speichern kann"
@@ -1108,6 +1169,7 @@ fail.properties_lost:
   cs: Položka „%{name}“ má vlastnosti, které cíl nedokáže zachovat
 fail.drive_gone:
   en: "Its drive is no longer connected"
+  ar: "محرك الأقراص الخاص به لم يعد متصلًا"
   zh-TW: "所在的磁碟機已經不在了"
   zh-CN: "所在的驱动器已经不在了"
   de: Das Laufwerk ist nicht mehr verbunden
@@ -1126,6 +1188,7 @@ fail.drive_gone:
   cs: Jeho disk již není připojen
 fail.into_itself:
   en: "The destination is inside it"
+  ar: "الهدف بداخله"
   zh-TW: "目的地在它裡面"
   zh-CN: "目标位置在它里面"
   de: "Das Ziel liegt darin"
@@ -1144,6 +1207,7 @@ fail.into_itself:
   cs: Cíl se nachází uvnitř něj
 fail.stopped:
   en: "Stopped before the end"
+  ar: "توقف قبل النهاية"
   zh-TW: "已在完成前停止"
   zh-CN: "已在完成前停止"
   de: Vorzeitig beendet
@@ -1162,6 +1226,7 @@ fail.stopped:
   cs: Zastaveno před dokončením
 fail.partly_deleted:
   en: "“%{name}” was only partly deleted; what's left of it is still in the Recycle Bin"
+  ar: "حُذف “%{name}” جزئيًا فقط؛ وما بقي منه لا يزال في سلة المحذوفات"
   zh-TW: "「%{name}」只刪了一部分，剩下的仍在資源回收筒中"
   zh-CN: "“%{name}”只删除了一部分，剩下的仍在回收站中"
   de: "„%{name}“ wurde nur teilweise gelöscht; der Rest befindet sich noch im Papierkorb"
@@ -1180,6 +1245,7 @@ fail.partly_deleted:
   cs: Položka „%{name}“ byla odstraněna jen částečně; zbytek je stále v Koši
 fail.many_one:
   en: "%{count} item failed: %{list}"
+  ar: "فشل %{count} عنصر: %{list}"
   zh-TW: "%{count} 個項目未完成：%{list}"
   zh-CN: "%{count} 个项目未完成：%{list}"
   de: "%{count} Element fehlgeschlagen: %{list}"
@@ -1198,6 +1264,7 @@ fail.many_one:
   cs: "Neúspěšné položky: %{count} — %{list}"
 fail.many_other:
   en: "%{count} items failed: %{list}"
+  ar: "فشل %{count} عنصر: %{list}"
   zh-TW: "%{count} 個項目未完成：%{list}"
   zh-CN: "%{count} 个项目未完成：%{list}"
   de: "%{count} Elemente fehlgeschlagen: %{list}"
@@ -1216,6 +1283,7 @@ fail.many_other:
   cs: "Neúspěšné položky: %{count} — %{list}"
 fail.why_names:
   en: "%{why} (%{names})"
+  ar: "%{why} (%{names})"
   zh-TW: "%{why}（%{names}）"
   zh-CN: "%{why}（%{names}）"
   de: "%{why} (%{names})"
@@ -1234,6 +1302,7 @@ fail.why_names:
   cs: "%{why} (%{names})"
 fail.more_items:
   en: " and %{count} more"
+  ar: " و%{count} أخرى"
   zh-TW: " 等 %{count} 項"
   zh-CN: " 等 %{count} 项"
   de: " und %{count} weitere"
@@ -1252,6 +1321,7 @@ fail.more_items:
   cs: " a další: %{count}"
 fail.why_in_use:
   en: in use by another program
+  ar: "قيد الاستخدام في برنامج آخر"
   zh-TW: 正由其他程式使用中
   zh-CN: 正由其他程序使用
   de: von einem anderen Programm verwendet
@@ -1270,6 +1340,7 @@ fail.why_in_use:
   cs: používá jiný program
 fail.why_denied:
   en: no permission
+  ar: "لا إذن"
   zh-TW: 沒有權限
   zh-CN: 没有权限
   de: keine Berechtigung
@@ -1288,6 +1359,7 @@ fail.why_denied:
   cs: chybí oprávnění
 fail.why_still_busy:
   en: still in use, try again in a moment
+  ar: "ما زال قيد الاستخدام، حاول بعد لحظات"
   zh-TW: 仍在使用中，請稍後再試
   zh-CN: 仍在使用中，请稍后再试
   de: noch in Gebrauch, gleich noch einmal versuchen
@@ -1306,6 +1378,7 @@ fail.why_still_busy:
   cs: stále se používá, zkuste to za chvíli znovu
 fail.why_read_only:
   en: read-only
+  ar: "للقراءة فقط"
   zh-TW: 唯讀
   zh-CN: 只读
   de: schreibgeschützt
@@ -1324,6 +1397,7 @@ fail.why_read_only:
   cs: jen pro čtení
 fail.why_too_long:
   en: path too long
+  ar: "المسار طويل جدًا"
   zh-TW: 路徑太長
   zh-CN: 路径太长
   de: Pfad zu lang
@@ -1342,6 +1416,7 @@ fail.why_too_long:
   cs: příliš dlouhá cesta
 fail.why_name_too_long:
   en: name too long for the destination
+  ar: "الاسم طويل جدًا للهدف"
   zh-TW: 名稱對目的地來說太長
   zh-CN: 名称对目标位置来说太长
   de: Name zu lang für das Ziel
@@ -1360,6 +1435,7 @@ fail.why_name_too_long:
   cs: název je pro cíl příliš dlouhý
 fail.why_no_bin:
   en: can't go to the Recycle Bin
+  ar: "لا يمكن نقله إلى سلة المحذوفات"
   zh-TW: 無法移到資源回收筒
   zh-CN: 无法移到回收站
   de: kann nicht in den Papierkorb verschoben werden
@@ -1378,6 +1454,7 @@ fail.why_no_bin:
   cs: nelze přesunout do Koše
 fail.why_bad_name:
   en: names the Recycle Bin can't take
+  ar: "أسماء لا تستطيع سلة المحذوفات قبولها"
   zh-TW: 資源回收筒無法處理的名稱
   zh-CN: 回收站无法处理的名称
   de: Namen, die der Papierkorb nicht aufnehmen kann
@@ -1396,6 +1473,7 @@ fail.why_bad_name:
   cs: názvy, které Koš nepřijme
 fail.why_disk_full:
   en: not enough space
+  ar: "لا مساحة كافية"
   zh-TW: 空間不足
   zh-CN: 空间不足
   de: nicht genug Speicherplatz
@@ -1414,6 +1492,7 @@ fail.why_disk_full:
   cs: nedostatek místa
 fail.why_too_big_for_drive:
   en: FAT32 can't hold files over 4 GB
+  ar: "لا يستطيع FAT32 حمل ملفات تزيد على 4 جيجابايت"
   zh-TW: FAT32 無法存放超過 4 GB 的檔案
   zh-CN: FAT32 无法存放超过 4 GB 的文件
   de: FAT32 kann keine Dateien über 4 GB speichern
@@ -1432,6 +1511,7 @@ fail.why_too_big_for_drive:
   cs: FAT32 nepojme soubory větší než 4 GB
 fail.why_name_taken:
   en: there is already an item with the same name there
+  ar: "يوجد بالفعل عنصر بالاسم نفسه هناك"
   zh-TW: 那裡已經有同名的項目
   zh-CN: 那里已经有同名的项目
   de: dort gibt es bereits ein Element mit gleichem Namen
@@ -1450,6 +1530,7 @@ fail.why_name_taken:
   cs: položka se stejným názvem tam již existuje
 fail.why_properties_lost:
   en: "properties the destination can't keep"
+  ar: "خصائص لا يستطيع الهدف الاحتفاظ بها"
   zh-TW: "有目的地無法保留的屬性"
   zh-CN: "有目标位置无法保留的属性"
   de: "Eigenschaften, die das Ziel nicht speichern kann"
@@ -1468,6 +1549,7 @@ fail.why_properties_lost:
   cs: vlastnosti, které cíl nedokáže zachovat
 fail.why_offline:
   en: network location unreachable
+  ar: "موقع الشبكة غير قابل للوصول"
   zh-TW: 無法連線到網路位置
   zh-CN: 无法连接到网络位置
   de: Netzwerkort nicht erreichbar
@@ -1486,6 +1568,7 @@ fail.why_offline:
   cs: síťové umístění je nedostupné
 fail.why_gone:
   en: not found
+  ar: "غير موجود"
   zh-TW: 找不到
   zh-CN: 找不到
   de: nicht gefunden
@@ -1504,6 +1587,7 @@ fail.why_gone:
   cs: nenalezeno
 fail.why_other:
   en: an unexpected error
+  ar: "خطأ غير متوقع"
   zh-TW: 發生未預期的錯誤
   zh-CN: 发生意外错误
   de: ein unerwarteter Fehler
@@ -1522,6 +1606,7 @@ fail.why_other:
   cs: neočekávaná chyba
 fail.sentence_gap:
   en: ". "
+  ar: ". "
   zh-TW: "。"
   zh-CN: "。"
   de: ". "
@@ -1540,6 +1625,7 @@ fail.sentence_gap:
   cs: ". "
 fail.hint_close:
   en: "Close it there, then try again."
+  ar: "أغلقه هناك، ثم حاول مرة أخرى."
   zh-TW: "請在該程式中關閉後再試一次。"
   zh-CN: "请在该程序中关闭后再试一次。"
   de: Schließen Sie es dort und versuchen Sie es erneut.
@@ -1558,6 +1644,7 @@ fail.hint_close:
   cs: Zavřete ji tam a zkuste to znovu.
 fail.hint_permanent:
   en: "To delete it permanently, use “%{action}”."
+  ar: "لحذفه نهائيًا، استخدم “%{action}”."
   zh-TW: "要永久刪除，請用「%{action}」。"
   zh-CN: "要永久删除，请用“%{action}”。"
   de: Zum endgültigen Löschen „%{action}“ verwenden.
@@ -1576,6 +1663,7 @@ fail.hint_permanent:
   cs: Chcete-li ji odstranit trvale, použijte „%{action}“.
 confirm.gap:
   en: " "
+  ar: " "
   zh-TW: ""
   zh-CN: ""
   de: " "
@@ -1594,6 +1682,7 @@ confirm.gap:
   cs: " "
 confirm.no_bin_one:
   en: "“%{name}” is on a drive without a Recycle Bin, so it will be permanently deleted. This can't be undone."
+  ar: "“%{name}” على محرك أقراص بلا سلة محذوفات، لذا سيُحذف نهائيًا. لا يمكن التراجع عن هذا."
   zh-TW: "「%{name}」所在的磁碟沒有資源回收筒，會永久刪除，無法復原。"
   zh-CN: "“%{name}”所在的磁盘没有回收站，将永久删除，无法恢复。"
   de: "„%{name}“ befindet sich auf einem Laufwerk ohne Papierkorb und wird endgültig gelöscht. Dies kann nicht rückgängig gemacht werden."
@@ -1612,6 +1701,7 @@ confirm.no_bin_one:
   cs: Položka „%{name}“ je na disku bez Koše, takže bude odstraněna trvale. Tuto akci nelze vrátit zpět.
 confirm.no_bin_many:
   en: "%{count} items are on a drive without a Recycle Bin, so they will be permanently deleted. This can't be undone."
+  ar: "%{count} عنصر على محرك أقراص بلا سلة محذوفات، لذا ستُحذف نهائيًا. لا يمكن التراجع عن هذا."
   zh-TW: "有 %{count} 個項目所在的磁碟沒有資源回收筒，會永久刪除，無法復原。"
   zh-CN: "有 %{count} 个项目所在的磁盘没有回收站，将永久删除，无法恢复。"
   de: "%{count} Elemente befinden sich auf einem Laufwerk ohne Papierkorb und werden endgültig gelöscht. Dies kann nicht rückgängig gemacht werden."
@@ -1630,6 +1720,7 @@ confirm.no_bin_many:
   cs: Položky (%{count}) jsou na disku bez Koše, takže budou odstraněny trvale. Tuto akci nelze vrátit zpět.
 confirm.too_big_one:
   en: "“%{name}” is too big for the Recycle Bin, so it can only be deleted permanently. This can't be undone."
+  ar: "“%{name}” أكبر من أن تستوعبه سلة المحذوفات، لذا يمكن حذفه نهائيًا فقط. لا يمكن التراجع عن هذا."
   zh-TW: "「%{name}」太大，無法放進資源回收筒，只能永久刪除，無法復原。"
   zh-CN: "“%{name}”太大，无法放入回收站，只能永久删除，无法恢复。"
   de: "„%{name}“ ist zu groß für den Papierkorb und kann nur endgültig gelöscht werden. Dies kann nicht rückgängig gemacht werden."
@@ -1648,6 +1739,7 @@ confirm.too_big_one:
   cs: Položka „%{name}“ je pro Koš příliš velká, lze ji proto odstranit pouze trvale. Tuto akci nelze vrátit zpět.
 confirm.too_big_many:
   en: "%{count} items are too big for the Recycle Bin, so they can only be deleted permanently. This can't be undone."
+  ar: "%{count} عنصر أكبر من أن تستوعبه سلة المحذوفات، لذا يمكن حذفها نهائيًا فقط. لا يمكن التراجع عن هذا."
   zh-TW: "有 %{count} 個項目太大，無法放進資源回收筒，只能永久刪除，無法復原。"
   zh-CN: "有 %{count} 个项目太大，无法放入回收站，只能永久删除，无法恢复。"
   de: "%{count} Elemente sind zu groß für den Papierkorb und können nur endgültig gelöscht werden. Dies kann nicht rückgängig gemacht werden."
@@ -1666,6 +1758,7 @@ confirm.too_big_many:
   cs: Položky (%{count}) jsou pro Koš příliš velké, lze je proto odstranit pouze trvale. Tuto akci nelze vrátit zpět.
 confirm.bin_some_title:
   en: "Some items don't fit in the Recycle Bin"
+  ar: "بعض العناصر لا تتسع لها سلة المحذوفات"
   zh-TW: "有些項目放不進資源回收筒"
   zh-CN: "有些项目放不进回收站"
   de: "Einige Elemente passen nicht in den Papierkorb"
@@ -1684,6 +1777,7 @@ confirm.bin_some_title:
   cs: Některé položky se do Koše nevejdou
 confirm.bin_some_one:
   en: "1 of the %{total} items doesn't fit, so it can only be deleted permanently. This can't be undone."
+  ar: "عنصر واحد من %{total} لا يتسع، لذا يمكن حذفه نهائيًا فقط. لا يمكن التراجع عن هذا."
   zh-TW: "%{total} 個項目中有 %{count} 個放不下，只能永久刪除，無法復原。"
   zh-CN: "%{total} 个项目中有 %{count} 个放不下，只能永久删除，无法恢复。"
   de: "1 von %{total} Elementen passt nicht hinein und kann nur endgültig gelöscht werden. Dies kann nicht rückgängig gemacht werden."
@@ -1702,6 +1796,7 @@ confirm.bin_some_one:
   cs: 1 z %{total} položek se nevejde, lze ji proto odstranit pouze trvale. Tuto akci nelze vrátit zpět.
 confirm.bin_some_other:
   en: "%{count} of the %{total} items don't fit, so they can only be deleted permanently. This can't be undone."
+  ar: "%{count} من %{total} عنصر لا تتسع، لذا يمكن حذفها نهائيًا فقط. لا يمكن التراجع عن هذا."
   zh-TW: "%{total} 個項目中有 %{count} 個放不下，只能永久刪除，無法復原。"
   zh-CN: "%{total} 个项目中有 %{count} 个放不下，只能永久删除，无法恢复。"
   de: "%{count} von %{total} Elementen passen nicht hinein und können nur endgültig gelöscht werden. Dies kann nicht rückgängig gemacht werden."
@@ -1720,6 +1815,7 @@ confirm.bin_some_other:
   cs: Některé položky se nevejdou (%{count} z %{total}), lze je proto odstranit pouze trvale. Tuto akci nelze vrátit zpět.
 confirm.bin_none:
   en: "None of the %{count} items fit in the Recycle Bin, so they can only be deleted permanently. This can't be undone."
+  ar: "لا شيء من %{count} عنصر يتسع في سلة المحذوفات، لذا يمكن حذفها نهائيًا فقط. لا يمكن التراجع عن هذا."
   zh-TW: "%{count} 個項目都放不進資源回收筒，只能永久刪除，無法復原。"
   zh-CN: "%{count} 个项目都放不进回收站，只能永久删除，无法恢复。"
   de: "Keines der %{count} Elemente passt in den Papierkorb. Sie können nur endgültig gelöscht werden. Dies kann nicht rückgängig gemacht werden."
@@ -1738,6 +1834,7 @@ confirm.bin_none:
   cs: Žádná z položek (%{count}) se do Koše nevejde, lze je proto odstranit pouze trvale. Tuto akci nelze vrátit zpět.
 confirm.bin_fitting:
   en: "Delete only what fits"
+  ar: "حذف ما يتسع فقط"
   zh-TW: "只刪放得下的"
   zh-CN: "只删放得下的"
   de: "Nur Passendes löschen"
@@ -1756,6 +1853,7 @@ confirm.bin_fitting:
   cs: Odstranit pouze to, co se vejde
 confirm.bin_all:
   en: "Delete all"
+  ar: "حذف الكل"
   zh-TW: "全部刪除"
   zh-CN: "全部删除"
   de: "Alle löschen"
@@ -1774,6 +1872,7 @@ confirm.bin_all:
   cs: Odstranit vše
 confirm.lossy_title:
   en: "Some properties can't be kept"
+  ar: "بعض الخصائص لا يمكن الاحتفاظ بها"
   zh-TW: "部分屬性無法保留"
   zh-CN: "部分属性无法保留"
   de: "Einige Eigenschaften können nicht beibehalten werden"
@@ -1792,6 +1891,7 @@ confirm.lossy_title:
   cs: Některé vlastnosti nelze zachovat
 confirm.lossy_one:
   en: "“%{name}” has properties that can't be copied to the destination."
+  ar: "“%{name}” له خصائص لا يمكن نسخها إلى الهدف."
   zh-TW: "「%{name}」有些屬性無法複製到目的地。"
   zh-CN: "“%{name}”有些属性无法复制到目标位置。"
   de: "„%{name}“ hat Eigenschaften, die nicht an das Ziel kopiert werden können."
@@ -1810,6 +1910,7 @@ confirm.lossy_one:
   cs: Položka „%{name}“ má vlastnosti, které nelze zkopírovat do cíle.
 confirm.lossy_many:
   en: "%{count} items have properties that can't be copied to the destination (%{names})."
+  ar: "%{count} عنصر لها خصائص لا يمكن نسخها إلى الهدف (%{names})."
   zh-TW: "有 %{count} 個項目有些屬性無法複製到目的地（%{names}）。"
   zh-CN: "有 %{count} 个项目有些属性无法复制到目标位置（%{names}）。"
   de: "%{count} Elemente haben Eigenschaften, die nicht an das Ziel kopiert werden können (%{names})."
@@ -1828,6 +1929,7 @@ confirm.lossy_many:
   cs: Položky (%{count}) mají vlastnosti, které nelze zkopírovat do cíle (%{names}).
 confirm.lossy_copy:
   en: "Copy without them"
+  ar: "نسخ بدونها"
   zh-TW: "不含這些屬性複製"
   zh-CN: "不含这些属性复制"
   de: "Ohne sie kopieren"
@@ -1846,6 +1948,7 @@ confirm.lossy_copy:
   cs: Kopírovat bez nich
 confirm.lossy_move:
   en: "Move without them"
+  ar: "نقل بدونها"
   zh-TW: "不含這些屬性移動"
   zh-CN: "不含这些属性移动"
   de: "Ohne sie verschieben"
@@ -1864,6 +1967,7 @@ confirm.lossy_move:
   cs: Přesunout bez nich
 confirm.no_bin_others_one:
   en: "The other item goes to the Recycle Bin."
+  ar: "العنصر الآخر يُنقل إلى سلة المحذوفات."
   zh-TW: "另外 %{count} 個項目會移到資源回收筒。"
   zh-CN: "另外 %{count} 个项目将移到回收站。"
   de: Das andere Element kommt in den Papierkorb.
@@ -1882,6 +1986,7 @@ confirm.no_bin_others_one:
   cs: Druhá položka přejde do Koše.
 confirm.no_bin_others_other:
   en: "The other %{count} items go to the Recycle Bin."
+  ar: "العناصر الأخرى (%{count}) تُنقل إلى سلة المحذوفات."
   zh-TW: "另外 %{count} 個項目會移到資源回收筒。"
   zh-CN: "另外 %{count} 个项目将移到回收站。"
   de: Die anderen %{count} Elemente kommen in den Papierkorb.
@@ -1900,6 +2005,7 @@ confirm.no_bin_others_other:
   cs: Ostatní položky přejdou do Koše (%{count}).
 ops.lossy_skipped_one:
   en: "Skipped “%{name}”: the destination can't keep its properties"
+  ar: "تم تخطي “%{name}”: الهدف لا يستطيع الاحتفاظ بخصائصه"
   zh-TW: "已略過「%{name}」：目的地無法保留它的屬性"
   zh-CN: "已跳过“%{name}”：目标位置无法保留它的属性"
   de: "„%{name}“ übersprungen: Das Ziel kann seine Eigenschaften nicht behalten"
@@ -1918,6 +2024,7 @@ ops.lossy_skipped_one:
   cs: "Přeskočeno „%{name}“: cíl nedokáže zachovat jeho vlastnosti"
 ops.lossy_skipped_many:
   en: "Skipped %{count} items: the destination can't keep their properties (%{names})"
+  ar: "تم تخطي %{count} عنصر: الهدف لا يستطيع الاحتفاظ بخصائصها (%{names})"
   zh-TW: "已略過 %{count} 個項目：目的地無法保留它們的屬性（%{names}）"
   zh-CN: "已跳过 %{count} 个项目：目标位置无法保留它们的属性（%{names}）"
   de: "%{count} Elemente übersprungen: Das Ziel kann ihre Eigenschaften nicht behalten (%{names})"
@@ -1936,6 +2043,7 @@ ops.lossy_skipped_many:
   cs: "Přeskočené položky: %{count}. Cíl nedokáže zachovat jejich vlastnosti (%{names})"
 ops.virtual_none:
   en: "The program the files came from didn't hand them over"
+  ar: "البرنامج الذي جاءت منه الملفات لم يسلّمها"
   zh-TW: "拖曳來源的程式沒有交出檔案"
   zh-CN: "拖动来源的程序没有交出文件"
   de: Das Programm, aus dem die Dateien stammen, hat sie nicht übergeben
@@ -1972,6 +2080,7 @@ ops.virtual_short:
   cs: "Dorazilo jen %{got} z %{size}"
 ops.drop_refused:
   en: "This folder doesn't take what was dropped"
+  ar: "هذا المجلد لا يستقبل ما أُفلت"
   zh-TW: "這個資料夾不接受拖進來的內容"
   zh-CN: "这个文件夹不接受拖进来的内容"
   de: Dieser Ordner nimmt das Abgelegte nicht an
@@ -1990,6 +2099,7 @@ ops.drop_refused:
   cs: Tato složka nepřijímá přetažené položky
 ops.virtual_failed:
   en: "Couldn't get “%{name}” from the program it came from: %{error}"
+  ar: "تعذّر الحصول على “%{name}” من البرنامج الذي جاء منه: %{error}"
   zh-TW: "無法從來源程式取得「%{name}」：%{error}"
   zh-CN: "无法从来源程序获取“%{name}”：%{error}"
   de: "„%{name}“ konnte nicht vom Ursprungsprogramm abgerufen werden: %{error}"
@@ -2008,6 +2118,7 @@ ops.virtual_failed:
   cs: "Položku „%{name}“ se nepodařilo získat z programu, ze kterého pochází: %{error}"
 ops.crashed:
   en: "Something went wrong inside Atheer; nothing more was done"
+  ar: "حدث خطأ داخل Atheer؛ لم يُفعل المزيد"
   zh-TW: "Atheer 內部發生錯誤，已停止這項作業"
   zh-CN: "Atheer 内部出错，已停止此操作"
   de: In Atheer ist etwas schiefgelaufen; es wurde nichts weiter getan
@@ -2026,6 +2137,7 @@ ops.crashed:
   cs: Uvnitř Atheer došlo k chybě; nic dalšího nebylo provedeno
 error.command_failed:
   en: "Couldn't run “%{name}”: %{error}"
+  ar: "تعذّر تشغيل “%{name}”: %{error}"
   zh-TW: 無法執行「%{name}」：%{error}
   zh-CN: 无法运行“%{name}”：%{error}
   de: "„%{name}“ konnte nicht ausgeführt werden: %{error}"
@@ -2044,6 +2156,7 @@ error.command_failed:
   cs: "Nelze spustit „%{name}“: %{error}"
 notice.address_copied:
   en: Copied the address
+  ar: "تم نسخ العنوان"
   zh-TW: 已複製位址
   zh-CN: 已复制地址
   de: Adresse kopiert
@@ -2062,6 +2175,7 @@ notice.address_copied:
   cs: Adresa zkopírována
 notice.paths_copied_one:
   en: "Copied 1 path"
+  ar: "تم نسخ %{count} مسار"
   zh-TW: "已複製 %{count} 個路徑"
   zh-CN: "已复制 %{count} 个路径"
   de: 1 Pfad kopiert
@@ -2080,6 +2194,7 @@ notice.paths_copied_one:
   cs: Zkopírována 1 cesta
 notice.paths_copied_other:
   en: "Copied %{count} paths"
+  ar: "تم نسخ %{count} مسار"
   zh-TW: "已複製 %{count} 個路徑"
   zh-CN: "已复制 %{count} 个路径"
   de: "%{count} Pfade kopiert"
@@ -2098,6 +2213,7 @@ notice.paths_copied_other:
   cs: "Zkopírované cesty: %{count}"
 notice.recycled_one:
   en: "Moved to Recycle Bin"
+  ar: "نُقل %{count} عنصر إلى سلة المحذوفات"
   zh-TW: "已移到資源回收筒"
   zh-CN: "已移到回收站"
   de: In den Papierkorb verschoben
@@ -2116,6 +2232,7 @@ notice.recycled_one:
   cs: Přesunuto do Koše
 notice.recycled_other:
   en: "Moved %{count} items to Recycle Bin"
+  ar: "نُقل %{count} عنصر إلى سلة المحذوفات"
   zh-TW: "已將 %{count} 個項目移到資源回收筒"
   zh-CN: "已将 %{count} 个项目移到回收站"
   de: "%{count} Elemente in den Papierkorb verschoben"
@@ -2134,6 +2251,7 @@ notice.recycled_other:
   cs: "Položky přesunuté do Koše: %{count}"
 error.open_failed:
   en: "Couldn't open %{name}: %{error}"
+  ar: "تعذّر فتح %{name}: %{error}"
   zh-TW: 無法開啟 %{name}：%{error}
   zh-CN: 无法打开 %{name}：%{error}
   de: "%{name} konnte nicht geöffnet werden: %{error}"
@@ -2152,6 +2270,7 @@ error.open_failed:
   cs: "Nelze otevřít: %{name}: %{error}"
 error.links_not_copied:
   en: "Links to folders aren't copied, so the original was kept"
+  ar: "ارتباطات المجلدات لا تُنسخ، لذا تُرك الأصل"
   zh-TW: 資料夾連結不會一起複製，所以保留了原本的項目
   zh-CN: 文件夹链接不会一起复制，所以保留了原来的项目
   de: Verknüpfungen zu Ordnern werden nicht kopiert, daher wurde das Original beibehalten
@@ -2170,6 +2289,7 @@ error.links_not_copied:
   cs: Odkazy na složky se nekopírují, proto byl ponechán originál
 error.share_list:
   en: "A server's shares can't be changed here"
+  ar: "لا يمكن تغيير مشاركات الخادم هنا"
   zh-TW: 無法在這裡變更伺服器的共用資料夾
   zh-CN: 无法在这里更改服务器的共享文件夹
   de: Die Freigaben eines Servers können hier nicht geändert werden
@@ -2188,6 +2308,7 @@ error.share_list:
   cs: Sdílení serveru zde nelze měnit
 error.open_blocked:
   en: "%{error} (antivirus or company policy may be blocking it)"
+  ar: "%{error} (قد يمنعه برنامج الحماية أو سياسة الشركة)"
   zh-TW: "%{error}（可能被防毒軟體或公司政策擋住）"
   zh-CN: "%{error}（可能被杀毒软件或公司策略拦截）"
   de: "%{error} (möglicherweise blockieren Antivirensoftware oder Unternehmensrichtlinien)"
@@ -2207,6 +2328,7 @@ error.open_blocked:
 # A file whose type Windows opens with Atheer itself (#913): opening it would only start Atheer again.
 error.opens_with_arke:
   en: "Windows opens this type of file with Atheer. Choose another app under Open with"
+  ar: "يفتح Windows هذا النوع من الملفات بـAtheer. اختر تطبيقًا آخر من «فتح باستخدام»"
   zh-TW: "Windows 設定用 Atheer 開啟這類檔案。請在「開啟檔案的方式」選擇其他應用程式"
   zh-CN: "Windows 设置为用 Atheer 打开这类文件。请在“打开方式”中选择其他应用"
   de: "Windows öffnet diesen Dateityp mit Atheer. Wählen Sie unter „Öffnen mit“ eine andere App"
@@ -2225,6 +2347,7 @@ error.opens_with_arke:
   cs: Windows otevírá tento typ souborů v Atheer. Vyberte jinou aplikaci v části Otevřít v programu
 error.no_app:
   en: "No app is set to open this type of file"
+  ar: "لا يوجد تطبيق معيّن لفتح هذا النوع من الملفات"
   zh-TW: "沒有設定開啟這類檔案的應用程式"
   zh-CN: "没有设置打开此类文件的应用"
   de: "Für diesen Dateityp ist keine App festgelegt"
@@ -2243,6 +2366,7 @@ error.no_app:
   cs: Pro otevírání tohoto typu souborů není nastavena žádná aplikace
 error.no_terminal:
   en: "No terminal app was found"
+  ar: "لم يُعثر على تطبيق طرفية"
   zh-TW: "找不到終端機應用程式"
   zh-CN: "找不到终端应用"
   de: "Es wurde keine Terminal-App gefunden"
@@ -2261,6 +2385,7 @@ error.no_terminal:
   cs: Nebyla nalezena žádná aplikace terminálu
 error.reveal_failed:
   en: "Couldn't open File Explorer: %{error}"
+  ar: "تعذّر فتح مستكشف الملفات: %{error}"
   zh-TW: 無法開啟檔案總管：%{error}
   zh-CN: 无法打开文件资源管理器：%{error}
   de: "Datei-Explorer konnte nicht geöffnet werden: %{error}"
@@ -2279,6 +2404,7 @@ error.reveal_failed:
   cs: "Průzkumník souborů se nepodařilo otevřít: %{error}"
 error.system_menu_failed:
   en: "Couldn't show the system menu: %{error}"
+  ar: "تعذّر إظهار قائمة النظام: %{error}"
   zh-TW: 無法顯示系統選單：%{error}
   zh-CN: 无法显示系统菜单：%{error}
   de: "Systemmenü konnte nicht angezeigt werden: %{error}"
@@ -2297,6 +2423,7 @@ error.system_menu_failed:
   cs: "Systémovou nabídku se nepodařilo zobrazit: %{error}"
 error.path:
   en: "%{path}: %{error}"
+  ar: "%{path}: %{error}"
   zh-TW: "%{path}：%{error}"
   zh-CN: "%{path}：%{error}"
   de: "%{path}: %{error}"
@@ -2315,6 +2442,7 @@ error.path:
   cs: "%{path}: %{error}"
 extract.failed:
   en: "Couldn't extract %{name}: %{error}"
+  ar: "تعذّر استخراج %{name}: %{error}"
   zh-TW: "無法解壓縮 %{name}：%{error}"
   zh-CN: "无法解压 %{name}：%{error}"
   de: "%{name} konnte nicht extrahiert werden: %{error}"
@@ -2333,6 +2461,7 @@ extract.failed:
   cs: "Nelze extrahovat: %{name}: %{error}"
 extract.windows10_format:
   en: "Windows 10 doesn't support %{format} files"
+  ar: "لا يدعم Windows 10 ملفات %{format}"
   zh-TW: "Windows 10 不支援 %{format} 格式"
   zh-CN: "Windows 10 不支持 %{format} 格式"
   de: "Windows 10 unterstützt keine %{format}-Dateien"
@@ -2351,6 +2480,7 @@ extract.windows10_format:
   cs: Windows 10 nepodporuje soubory ve formátu %{format}
 extract.cancelled_one:
   en: "Extraction cancelled (1 file extracted)"
+  ar: "أُلغي الاستخراج (استُخرج %{count} ملف)"
   zh-TW: "已取消解壓縮（已解出 %{count} 個檔案）"
   zh-CN: "已取消解压（已解压 %{count} 个文件）"
   de: Extraktion abgebrochen (1 Datei extrahiert)
@@ -2369,6 +2499,7 @@ extract.cancelled_one:
   cs: Extrahování zrušeno (extrahován 1 soubor)
 extract.cancelled_other:
   en: "Extraction cancelled (%{count} files extracted)"
+  ar: "أُلغي الاستخراج (استُخرج %{count} ملف)"
   zh-TW: "已取消解壓縮（已解出 %{count} 個檔案）"
   zh-CN: "已取消解压（已解压 %{count} 个文件）"
   de: Extraktion abgebrochen (%{count} Dateien extrahiert)
@@ -2387,6 +2518,7 @@ extract.cancelled_other:
   cs: "Extrahování zrušeno (extrahované soubory: %{count})"
 extract.done_one:
   en: "Extracted 1 file"
+  ar: "استُخرج %{count} ملف"
   zh-TW: "已解壓縮 %{count} 個檔案"
   zh-CN: "已解压 %{count} 个文件"
   de: 1 Datei extrahiert
@@ -2405,6 +2537,7 @@ extract.done_one:
   cs: Extrahován 1 soubor
 extract.done_other:
   en: "Extracted %{count} files"
+  ar: "استُخرج %{count} ملف"
   zh-TW: "已解壓縮 %{count} 個檔案"
   zh-CN: "已解压 %{count} 个文件"
   de: "%{count} Dateien extrahiert"
@@ -2423,6 +2556,7 @@ extract.done_other:
   cs: "Extrahované soubory: %{count}"
 extract.skipped_existing_one:
   en: ", skipped 1 existing file"
+  ar: "، وتُخطّي %{count} ملف موجود"
   zh-TW: "，略過 %{count} 個已存在的檔案"
   zh-CN: "，跳过 %{count} 个已存在的文件"
   de: ", 1 vorhandene Datei übersprungen"
@@ -2441,6 +2575,7 @@ extract.skipped_existing_one:
   cs: ", přeskočen 1 existující soubor"
 extract.skipped_existing_other:
   en: ", skipped %{count} existing files"
+  ar: "، وتُخطّي %{count} ملف موجود"
   zh-TW: "，略過 %{count} 個已存在的檔案"
   zh-CN: "，跳过 %{count} 个已存在的文件"
   de: ", %{count} vorhandene Dateien übersprungen"
@@ -2459,6 +2594,7 @@ extract.skipped_existing_other:
   cs: ", přeskočené existující soubory: %{count}"
 extract.skipped_unsafe_one:
   en: ", skipped 1 unsafe or unsupported item"
+  ar: "، وتُخطّي %{count} عنصر غير آمن أو غير مدعوم"
   zh-TW: "，略過 %{count} 個不安全或不支援的項目"
   zh-CN: "，跳过 %{count} 个不安全或不支持的项目"
   de: ", 1 unsicheres oder nicht unterstütztes Element übersprungen"
@@ -2477,6 +2613,7 @@ extract.skipped_unsafe_one:
   cs: ", přeskočena 1 nebezpečná nebo nepodporovaná položka"
 extract.skipped_unsafe_other:
   en: ", skipped %{count} unsafe or unsupported items"
+  ar: "، وتُخطّي %{count} عنصر غير آمن أو غير مدعوم"
   zh-TW: "，略過 %{count} 個不安全或不支援的項目"
   zh-CN: "，跳过 %{count} 个不安全或不支持的项目"
   de: ", %{count} unsichere oder nicht unterstützte Elemente übersprungen"
@@ -2496,6 +2633,7 @@ extract.skipped_unsafe_other:
 # ─── Clipboard and file operations
 clip.failed:
   en: "Couldn't put the files on the clipboard: %{error}"
+  ar: "تعذّر وضع الملفات في الحافظة: %{error}"
   zh-TW: 無法放到剪貼簿：%{error}
   zh-CN: 无法放到剪贴板：%{error}
   de: "Die Dateien konnten nicht in die Zwischenablage gelegt werden: %{error}"
@@ -2514,6 +2652,7 @@ clip.failed:
   cs: "Soubory se nepodařilo umístit do schránky: %{error}"
 clip.empty:
   en: There are no files on the clipboard
+  ar: "لا توجد ملفات في الحافظة"
   zh-TW: 剪貼簿裡沒有檔案
   zh-CN: 剪贴板中没有文件
   de: Die Zwischenablage enthält keine Dateien
@@ -2532,6 +2671,7 @@ clip.empty:
   cs: Ve schránce nejsou žádné soubory
 clip.remote_too_large:
   en: More than 512 MB can't be downloaded for the clipboard. Drag the items into a folder in Atheer instead
+  ar: "لا يمكن تنزيل أكثر من 512 ميجابايت للحافظة. اسحب العناصر إلى مجلد في Atheer بدلًا من ذلك"
   zh-TW: 超過 512 MB 無法下載到剪貼簿，請改成把項目拖曳到 Atheer 裡的資料夾
   zh-CN: 超过 512 MB 无法下载到剪贴板，请改为把项目拖动到 Atheer 中的文件夹
   de: Mehr als 512 MB können nicht für die Zwischenablage heruntergeladen werden. Ziehen Sie die Elemente stattdessen in einen Ordner in Atheer
@@ -2550,6 +2690,7 @@ clip.remote_too_large:
   cs: Do schránky nelze stáhnout více než 512 MB. Přetáhněte místo toho položky do složky v Atheer
 clip.busy:
   en: The clipboard is being used by another program
+  ar: "الحافظة مستخدمة بواسطة برنامج آخر"
   zh-TW: 剪貼簿正被其他程式使用
   zh-CN: 剪贴板正被其他程序使用
   de: Die Zwischenablage wird von einem anderen Programm verwendet
@@ -2568,6 +2709,7 @@ clip.busy:
   cs: Schránku používá jiný program
 clip.lock_failed:
   en: "The clipboard isn't available right now; try again"
+  ar: "الحافظة غير متاحة الآن؛ حاول مرة أخرى"
   zh-TW: "剪貼簿暫時無法使用，請再試一次"
   zh-CN: "剪贴板暂时无法使用，请重试"
   de: Die Zwischenablage ist gerade nicht verfügbar; versuchen Sie es erneut
@@ -2586,6 +2728,7 @@ clip.lock_failed:
   cs: Schránka není právě dostupná; zkuste to znovu
 ops.same_folder:
   en: Both panes show the same folder
+  ar: "يعرض الجزآن المجلد نفسه"
   zh-TW: "兩個窗格是同一個資料夾"
   zh-CN: "两个窗格是同一个文件夹"
   de: Beide Bereiche zeigen denselben Ordner
@@ -2604,6 +2747,7 @@ ops.same_folder:
   cs: Oba panely zobrazují stejnou složku
 ops.new_folder_name:
   en: New folder
+  ar: "مجلد جديد"
   zh-TW: 新增資料夾
   zh-CN: 新建文件夹
   de: Neuer Ordner
@@ -2622,6 +2766,7 @@ ops.new_folder_name:
   cs: Nová složka
 ops.new_text_file_name:
   en: New Text Document
+  ar: "مستند نصي جديد"
   zh-TW: 新增文字文件
   zh-CN: 新建文本文档
   de: Neues Textdokument
@@ -2640,6 +2785,7 @@ ops.new_text_file_name:
   cs: Nový textový dokument
 ops.pasted_name:
   en: Pasted
+  ar: "ملصق"
   zh-TW: 貼上
   zh-CN: 粘贴
   de: Eingefügt
@@ -2658,6 +2804,7 @@ ops.pasted_name:
   cs: Vložené
 ops.new_shortcut_name:
   en: New Shortcut
+  ar: "اختصار جديد"
   zh-TW: 新增捷徑
   zh-CN: 新建快捷方式
   de: Neue Verknüpfung
@@ -2676,6 +2823,7 @@ ops.new_shortcut_name:
   cs: Nový zástupce
 ops.new_file_of_type:
   en: New %{kind}
+  ar: "%{kind} جديد"
   zh-TW: 新增 %{kind}
   zh-CN: 新建 %{kind}
   de: "%{kind} (neu)"
@@ -2694,6 +2842,7 @@ ops.new_file_of_type:
   cs: "Nový: %{kind}"
 ops.failed:
   en: "%{op} failed: %{error}"
+  ar: "فشل %{op}: %{error}"
   zh-TW: "%{op}失敗：%{error}"
   zh-CN: "%{op}失败：%{error}"
   de: "%{op} fehlgeschlagen: %{error}"
@@ -2712,6 +2861,7 @@ ops.failed:
   cs: "Operace „%{op}“ se nezdařila: %{error}"
 ops.cancelled:
   en: "%{op} cancelled"
+  ar: "أُلغي %{op}"
   zh-TW: 已取消%{op}
   zh-CN: 已取消%{op}
   de: "%{op} abgebrochen"
@@ -2730,6 +2880,7 @@ ops.cancelled:
   cs: Operace „%{op}“ byla zrušena
 undo.nothing:
   en: "Nothing to undo"
+  ar: "لا شيء للتراجع عنه"
   zh-TW: "沒有可以復原的操作"
   zh-CN: "没有可撤销的操作"
   de: Nichts zum Rückgängigmachen
@@ -2748,6 +2899,7 @@ undo.nothing:
   cs: Není co vracet zpět
 undo.missing:
   en: "Can't undo: %{name} is no longer there"
+  ar: "تعذّر التراجع: %{name} لم يعد موجودًا"
   zh-TW: "找不到「%{name}」了，無法復原"
   zh-CN: "找不到“%{name}”了，无法撤销"
   de: "Rückgängig nicht möglich: %{name} ist nicht mehr vorhanden"
@@ -2766,6 +2918,7 @@ undo.missing:
   cs: "Nelze vrátit zpět: „%{name}“ tam již není"
 error.unsupported:
   en: "This isn't available on this system"
+  ar: "هذا غير متاح على هذا النظام"
   zh-TW: "這個系統不支援這項功能"
   zh-CN: "此系统不支持此功能"
   de: Das ist auf diesem System nicht verfügbar
@@ -2786,6 +2939,7 @@ error.unsupported:
 # over another): nothing older is undone in its place.
 undo.blocked:
   en: "The last operation can't be undone, so nothing was undone"
+  ar: "لا يمكن التراجع عن العملية الأخيرة، لذا لم يُتراجع عن شيء"
   zh-TW: "上一個操作無法復原，所以沒有復原任何操作"
   zh-CN: "上一个操作无法撤销，因此没有撤销任何操作"
   de: "Der letzte Vorgang kann nicht rückgängig gemacht werden, daher wurde nichts geändert"
@@ -2804,6 +2958,7 @@ undo.blocked:
   cs: Poslední operaci nelze vrátit zpět, proto nebylo nic vráceno
 undo.extract_changed:
   en: "%{name} has changed since it was extracted, so it was left alone"
+  ar: "تغيّر %{name} منذ استخراجه، لذا تُرك كما هو"
   zh-TW: "「%{name}」在解壓縮之後有變動，所以保持原樣"
   zh-CN: "“%{name}”在解压之后有变动，因此保持原样"
   de: "%{name} wurde seit dem Extrahieren geändert und daher nicht angetastet"
@@ -2822,6 +2977,7 @@ undo.extract_changed:
   cs: Položka „%{name}“ se od extrahování změnila, proto byla ponechána beze změny
 op.undo:
   en: Undo
+  ar: "تراجع"
   zh-TW: 復原
   zh-CN: 撤销
   de: Rückgängig
@@ -2840,6 +2996,7 @@ op.undo:
   cs: Zpět
 toast.compressing:
   en: "Compressing %{name}"
+  ar: "جارٍ ضغط %{name}"
   zh-TW: "正在壓縮 %{name}"
   zh-CN: "正在压缩 %{name}"
   de: "%{name} wird komprimiert"
@@ -2858,6 +3015,7 @@ toast.compressing:
   cs: "Komprimování: %{name}"
 compress.done_one:
   en: "Compressed 1 file into “%{name}”"
+  ar: "ضُغط %{count} ملف في “%{name}”"
   zh-TW: "已把 %{count} 個檔案壓縮成「%{name}」"
   zh-CN: "已将 %{count} 个文件压缩为“%{name}”"
   de: 1 Datei in „%{name}“ komprimiert
@@ -2876,6 +3034,7 @@ compress.done_one:
   cs: Zkomprimován 1 soubor do „%{name}“
 compress.done_other:
   en: "Compressed %{count} files into “%{name}”"
+  ar: "ضُغط %{count} ملف في “%{name}”"
   zh-TW: "已把 %{count} 個檔案壓縮成「%{name}」"
   zh-CN: "已将 %{count} 个文件压缩为“%{name}”"
   de: "%{count} Dateien in „%{name}“ komprimiert"
@@ -2894,6 +3053,7 @@ compress.done_other:
   cs: "Zkomprimované soubory: %{count} — do „%{name}“"
 compress.cancelled:
   en: "Compression cancelled; the partial file was removed"
+  ar: "أُلغي الضغط؛ أُزيل الملف الجزئي"
   zh-TW: "已取消壓縮，未完成的檔案已刪除"
   zh-CN: "已取消压缩，未完成的文件已删除"
   de: Komprimierung abgebrochen; die unvollständige Datei wurde entfernt
@@ -2912,6 +3072,7 @@ compress.cancelled:
   cs: Komprimování bylo zrušeno; nedokončený soubor byl odstraněn
 compress.skipped:
   en: " (skipped %{count}: links or unreadable)"
+  ar: " (تُخطّي %{count}: ارتباطات أو غير قابل للقراءة)"
   zh-TW: "（略過 %{count} 項：連結或讀不到）"
   zh-CN: "（跳过 %{count} 项：链接或无法读取）"
   de: " (%{count} übersprungen: Links oder nicht lesbar)"
@@ -2930,6 +3091,7 @@ compress.skipped:
   cs: " (přeskočeno: %{count} — odkazy nebo nečitelné)"
 compress.failed:
   en: "Couldn't compress %{name}: %{error}"
+  ar: "تعذّر ضغط %{name}: %{error}"
   zh-TW: "無法壓縮 %{name}：%{error}"
   zh-CN: "无法压缩 %{name}：%{error}"
   de: "%{name} konnte nicht komprimiert werden: %{error}"
@@ -2948,6 +3110,7 @@ compress.failed:
   cs: "Nelze zkomprimovat: %{name}: %{error}"
 op.extract:
   en: "Extract"
+  ar: "استخراج"
   zh-TW: "解壓縮"
   zh-CN: "解压"
   de: Extrahieren
@@ -2966,6 +3129,7 @@ op.extract:
   cs: Extrahovat
 op.compress:
   en: "Compress"
+  ar: "ضغط"
   zh-TW: "壓縮"
   zh-CN: "压缩"
   de: Komprimieren
@@ -2984,6 +3148,7 @@ op.compress:
   cs: Komprimovat
 op.copy:
   en: Copy
+  ar: "نسخ"
   zh-TW: 複製
   zh-CN: 复制
   de: Kopieren
@@ -3002,6 +3167,7 @@ op.copy:
   cs: Kopírovat
 op.move:
   en: Move
+  ar: "نقل"
   zh-TW: 移動
   zh-CN: 移动
   de: Verschieben
@@ -3020,6 +3186,7 @@ op.move:
   cs: Přesunout
 op.recycle:
   en: "Move to Recycle Bin"
+  ar: "نقل إلى سلة المحذوفات"
   zh-TW: "移到資源回收筒"
   zh-CN: "移到回收站"
   de: In den Papierkorb verschieben
@@ -3038,6 +3205,7 @@ op.recycle:
   cs: Přesunout do Koše
 op.delete_permanently:
   en: Permanent delete
+  ar: "حذف نهائي"
   zh-TW: 永久刪除
   zh-CN: 永久删除
   de: Endgültig löschen
@@ -3056,6 +3224,7 @@ op.delete_permanently:
   cs: Trvalé odstranění
 op.rename:
   en: Rename
+  ar: "إعادة تسمية"
   zh-TW: 重新命名
   zh-CN: 重命名
   de: Umbenennen
@@ -3092,6 +3261,7 @@ op.tags:
   cs: Štítky
 op.new_folder:
   en: New folder
+  ar: "مجلد جديد"
   zh-TW: 新增資料夾
   zh-CN: 新建文件夹
   de: Neuer Ordner
@@ -3110,6 +3280,7 @@ op.new_folder:
   cs: Nová složka
 op.new_file:
   en: New file
+  ar: "ملف جديد"
   zh-TW: 新增檔案
   zh-CN: 新建文件
   de: Neue Datei
@@ -3128,6 +3299,7 @@ op.new_file:
   cs: Nový soubor
 op.paste:
   en: Paste
+  ar: "لصق"
   zh-TW: 貼上
   zh-CN: 粘贴
   de: Einfügen
@@ -3146,6 +3318,7 @@ op.paste:
   cs: Vložit
 eject.done:
   en: "%{name} can be safely removed"
+  ar: "يمكن إزالة %{name} بأمان"
   zh-TW: 可以安全地移除 %{name} 了
   zh-CN: 现在可以安全地移除 %{name} 了
   de: "%{name} kann jetzt sicher entfernt werden"
@@ -3164,6 +3337,7 @@ eject.done:
   cs: Zařízení %{name} lze bezpečně odebrat
 eject.disc_done:
   en: "%{name} ejected"
+  ar: "أُخرج %{name}"
   zh-TW: 已退出 %{name}
   zh-CN: 已弹出 %{name}
   de: "%{name} wurde ausgeworfen"
@@ -3182,6 +3356,7 @@ eject.disc_done:
   cs: "Vysunuto: %{name}"
 eject.failed:
   en: "Couldn't eject %{name}: %{error}"
+  ar: "تعذّر إخراج %{name}: %{error}"
   zh-TW: 無法退出 %{name}：%{error}
   zh-CN: 无法弹出 %{name}：%{error}
   de: "%{name} konnte nicht ausgeworfen werden: %{error}"
@@ -3200,6 +3375,7 @@ eject.failed:
   cs: "Nelze vysunout: %{name}: %{error}"
 eject.busy:
   en: it's in use; close the programs using it and try again
+  ar: "قيد الاستخدام؛ أغلق البرامج التي تستخدمه وحاول مرة أخرى"
   zh-TW: "裝置正在使用中，請關閉使用它的程式後再試一次"
   zh-CN: 设备正在使用中，请关闭正在使用它的程序后重试
   de: Es wird verwendet; schließen Sie die Programme, die es nutzen, und versuchen Sie es erneut
@@ -3218,6 +3394,7 @@ eject.busy:
   cs: používá se; zavřete programy, které ho využívají, a zkuste to znovu
 eject.busy_by:
   en: "%{name} is using it"
+  ar: "%{name} يستخدمه"
   zh-TW: 「%{name}」正在使用它
   zh-CN: “%{name}”正在使用它
   de: "%{name} verwendet es"
@@ -3236,6 +3413,7 @@ eject.busy_by:
   cs: "Používá ho: %{name}"
 eject.with_windows:
   en: "Eject with Windows…"
+  ar: "إخراج باستخدام Windows…"
   zh-TW: 改用 Windows 退出…
   zh-CN: 改用 Windows 弹出…
   de: "Mit Windows auswerfen…"
@@ -3254,6 +3432,7 @@ eject.with_windows:
   cs: Vysunout pomocí Windows…
 eject.not_found:
   en: couldn't find the device for this drive
+  ar: "تعذّر العثور على جهاز محرك الأقراص هذا"
   zh-TW: "找不到這個磁碟機對應的裝置"
   zh-CN: 找不到此驱动器对应的设备
   de: Das Gerät für dieses Laufwerk wurde nicht gefunden
@@ -3272,6 +3451,7 @@ eject.not_found:
   cs: nepodařilo se najít zařízení pro tento disk
 eject.not_drive:
   en: only drives can be ejected
+  ar: "يمكن إخراج محركات الأقراص فقط"
   zh-TW: 只能退出磁碟
   zh-CN: 只能弹出驱动器
   de: Nur Laufwerke können ausgeworfen werden
@@ -3290,6 +3470,7 @@ eject.not_drive:
   cs: vysunout lze pouze disky
 toast.retry:
   en: Retry
+  ar: "إعادة المحاولة"
   zh-TW: 重試
   zh-CN: 重试
   de: Wiederholen
@@ -3308,6 +3489,7 @@ toast.retry:
   cs: Zkusit znovu
 toast.failures_show:
   en: "Show all %{count}"
+  ar: "إظهار الكل (%{count})"
   zh-TW: "顯示全部 %{count} 項"
   zh-CN: "显示全部 %{count} 项"
   de: "Alle %{count} anzeigen"
@@ -3326,6 +3508,7 @@ toast.failures_show:
   cs: "Zobrazit vše: %{count}"
 toast.failures_hide:
   en: Hide list
+  ar: "إخفاء القائمة"
   zh-TW: 收合清單
   zh-CN: 收起列表
   de: Liste ausblenden
@@ -3344,6 +3527,7 @@ toast.failures_hide:
   cs: Skrýt seznam
 toast.open_default:
   en: Open with default app
+  ar: "فتح بالتطبيق الافتراضي"
   zh-TW: 用預設應用程式開啟
   zh-CN: 用默认应用打开
   de: Mit Standard-App öffnen
@@ -3362,6 +3546,7 @@ toast.open_default:
   cs: Otevřít ve výchozí aplikaci
 toast.login:
   en: Sign in…
+  ar: "تسجيل الدخول…"
   zh-TW: 登入…
   zh-CN: 登录…
   de: Anmelden…
@@ -3380,6 +3565,7 @@ toast.login:
   cs: Přihlásit se…
 toast.unlock:
   en: Unlock…
+  ar: "إلغاء القفل…"
   zh-TW: 解除鎖定…
   zh-CN: 解除锁定…
   de: Entsperren…
@@ -3398,6 +3584,7 @@ toast.unlock:
   cs: Odemknout…
 error.drive_locked:
   en: "This drive is locked by BitLocker. Unlock it to see what is on it."
+  ar: "محرك الأقراص هذا مقفل بـBitLocker. ألغِ قفله لترى ما بداخله."
   zh-TW: 這個磁碟機已被 BitLocker 鎖定。解除鎖定後才能看到裡面的內容。
   zh-CN: 此驱动器已被 BitLocker 锁定。解除锁定后才能查看其中的内容。
   de: "Dieses Laufwerk ist durch BitLocker gesperrt. Entsperren Sie es, um den Inhalt zu sehen."
@@ -3417,6 +3604,7 @@ error.drive_locked:
 # A drive Windows can't read, with the reason on its page (#1516).
 error.drive_unformatted:
   en: "Windows can't read this drive: it isn't formatted, or its file system is one Windows doesn't know. Formatting it makes it usable, and erases everything on it."
+  ar: "لا يستطيع Windows قراءة محرك الأقراص هذا: إما أنه غير مهيأ، أو نظام ملفاته غير معروف لـWindows. تهيئته تجعله صالحًا للاستخدام، وتمسح كل ما فيه."
   zh-TW: Windows 讀不到這個磁碟機：它還沒格式化，或檔案系統是 Windows 不認得的。格式化後就能使用，但會清除上面所有資料。
   zh-CN: Windows 无法读取此驱动器：它尚未格式化，或文件系统是 Windows 不认识的。格式化后即可使用，但会清除其上的所有数据。
   de: "Windows kann dieses Laufwerk nicht lesen: Es ist nicht formatiert, oder sein Dateisystem ist Windows unbekannt. Durch Formatieren wird es nutzbar, dabei wird alles darauf gelöscht."
@@ -3435,6 +3623,7 @@ error.drive_unformatted:
   cs: "Windows nemůže tento disk přečíst: není naformátován nebo má systém souborů, který Windows nezná. Naformátováním ho lze zprovoznit, ale smaže se vše, co na něm je."
 error.drive_unreadable:
   en: "Windows can't read this drive. It may be damaged, or not connected well. (%{error})"
+  ar: "لا يستطيع Windows قراءة محرك الأقراص هذا. قد يكون تالفًا أو غير متصل جيدًا. (%{error})"
   zh-TW: Windows 讀不到這個磁碟機。它可能已損壞，或沒有接好。(%{error})
   zh-CN: Windows 无法读取此驱动器。它可能已损坏，或没有连接好。(%{error})
   de: "Windows kann dieses Laufwerk nicht lesen. Es ist möglicherweise beschädigt oder nicht richtig angeschlossen. (%{error})"
@@ -3455,6 +3644,7 @@ error.drive_unreadable:
 # Information, WindowsApps, the Windows folder...): no access is offered (#1085).
 error.folder_protected:
   en: "This folder is one of Windows' own, and your account has no permission to open it."
+  ar: "هذا المجلد من مجلدات Windows الخاصة، وحسابك لا يملك إذنًا لفتحه."
   zh-TW: "這是 Windows 自己的資料夾，你的帳號沒有權限開啟。"
   zh-CN: "这是 Windows 自己的文件夹，你的帐户没有权限打开。"
   de: "Dieser Ordner gehört zu Windows, und Ihr Konto hat keine Berechtigung, ihn zu öffnen."
@@ -3474,6 +3664,7 @@ error.folder_protected:
 # "Get access permanently" failed for another reason than a "no" at the prompt (#1085).
 error.get_access_failed:
   en: "Couldn't get access to %{name}: %{error}"
+  ar: "تعذّر الحصول على وصول إلى %{name}: %{error}"
   zh-TW: 無法取得 %{name} 的存取權：%{error}
   zh-CN: 无法获取 %{name} 的访问权限：%{error}
   de: "Zugriff auf %{name} konnte nicht erteilt werden: %{error}"
@@ -3492,6 +3683,7 @@ error.get_access_failed:
   cs: "Přístup k položce „%{name}“ se nepodařilo získat: %{error}"
 error.auto_retry:
   en: " · Opens automatically when the server is back"
+  ar: " · يُفتح تلقائيًا عند عودة الخادم"
   zh-TW: " · 伺服器恢復連線後會自動開啟"
   zh-CN: " · 服务器恢复后会自动打开"
   de: " · Öffnet automatisch, sobald der Server wieder erreichbar ist"
@@ -3510,6 +3702,7 @@ error.auto_retry:
   cs: " · Otevře se automaticky, jakmile bude server opět dostupný"
 recycle.title:
   en: "Recycle Bin"
+  ar: "سلة المحذوفات"
   zh-TW: "資源回收筒"
   zh-CN: "回收站"
   de: Papierkorb
@@ -3528,6 +3721,7 @@ recycle.title:
   cs: Koš
 recycle.search_placeholder:
   en: "Search Recycle Bin"
+  ar: "بحث في سلة المحذوفات"
   zh-TW: "搜尋資源回收筒"
   zh-CN: "搜索回收站"
   de: "Papierkorb durchsuchen"
@@ -3546,6 +3740,7 @@ recycle.search_placeholder:
   cs: Hledat v Koši
 recycle.loading:
   en: "Loading…"
+  ar: "جارٍ التحميل…"
   zh-TW: "載入中…"
   zh-CN: "正在加载…"
   de: Wird geladen…
@@ -3564,6 +3759,7 @@ recycle.loading:
   cs: Načítání…
 recycle.empty:
   en: "The Recycle Bin is empty"
+  ar: "سلة المحذوفات فارغة"
   zh-TW: "資源回收筒是空的"
   zh-CN: "回收站为空"
   de: Der Papierkorb ist leer
@@ -3582,6 +3778,7 @@ recycle.empty:
   cs: Koš je prázdný
 recycle.empty_hint:
   en: "Deleted files stay here until you restore them or delete them permanently"
+  ar: "تبقى الملفات المحذوفة هنا حتى تستعيدها أو تحذفها نهائيًا"
   zh-TW: "刪除的檔案會先放在這裡，可以還原，也可以永久刪除"
   zh-CN: "删除的文件会先放在这里，可以还原，也可以永久删除"
   de: Gelöschte Dateien bleiben hier, bis Sie sie wiederherstellen oder endgültig löschen
@@ -3600,6 +3797,7 @@ recycle.empty_hint:
   cs: Odstraněné soubory zde zůstanou, dokud je neobnovíte nebo trvale neodstraníte
 recycle.summary_one:
   en: "1 item, %{size}"
+  ar: "%{count} عنصر، %{size}"
   zh-TW: "%{count} 個項目，共 %{size}"
   zh-CN: "%{count} 个项目，共 %{size}"
   de: 1 Element, %{size}
@@ -3618,6 +3816,7 @@ recycle.summary_one:
   cs: 1 položka, %{size}
 recycle.summary_other:
   en: "%{count} items, %{size}"
+  ar: "%{count} عنصر، %{size}"
   zh-TW: "%{count} 個項目，共 %{size}"
   zh-CN: "%{count} 个项目，共 %{size}"
   de: "%{count} Elemente, %{size}"
@@ -3636,6 +3835,7 @@ recycle.summary_other:
   cs: "Položky: %{count}, %{size}"
 recycle.listing_one:
   en: "Loading… 1 item so far"
+  ar: "جارٍ التحميل… %{count} عنصر حتى الآن"
   zh-TW: "載入中… 目前 %{count} 個項目"
   zh-CN: "正在加载… 已有 %{count} 个项目"
   de: "Wird geladen… bisher 1 Element"
@@ -3654,6 +3854,7 @@ recycle.listing_one:
   cs: Načítání… zatím 1 položka
 recycle.listing_other:
   en: "Loading… %{count} items so far"
+  ar: "جارٍ التحميل… %{count} عنصر حتى الآن"
   zh-TW: "載入中… 目前 %{count} 個項目"
   zh-CN: "正在加载… 已有 %{count} 个项目"
   de: "Wird geladen… bisher %{count} Elemente"
@@ -3708,6 +3909,7 @@ recycle.unreadable_other:
   cs: "Nepodařilo se přečíst položek: %{count}"
 recycle.selected:
   en: "%{count} selected, %{size}"
+  ar: "%{count} محدد، %{size}"
   zh-TW: "已選取 %{count} 個，共 %{size}"
   zh-CN: "已选择 %{count} 个，共 %{size}"
   de: "%{count} ausgewählt, %{size}"
@@ -3726,6 +3928,7 @@ recycle.selected:
   cs: "Vybráno: %{count}, %{size}"
 recycle.restore:
   en: "Restore"
+  ar: "استعادة"
   zh-TW: "還原"
   zh-CN: "还原"
   de: Wiederherstellen
@@ -3744,6 +3947,7 @@ recycle.restore:
   cs: Obnovit
 recycle.purge:
   en: "Delete permanently"
+  ar: "حذف نهائي"
   zh-TW: "永久刪除"
   zh-CN: "永久删除"
   de: Endgültig löschen
@@ -3762,6 +3966,7 @@ recycle.purge:
   cs: Odstranit trvale
 recycle.restore_all:
   en: "Restore all"
+  ar: "استعادة الكل"
   zh-TW: "全部還原"
   zh-CN: "全部还原"
   de: Alle wiederherstellen
@@ -3780,6 +3985,7 @@ recycle.restore_all:
   cs: Obnovit vše
 recycle.empty_bin:
   en: "Empty Recycle Bin"
+  ar: "إفراغ سلة المحذوفات"
   zh-TW: "清空資源回收筒"
   zh-CN: "清空回收站"
   de: Papierkorb leeren
@@ -3798,6 +4004,7 @@ recycle.empty_bin:
   cs: Vysypat Koš
 recycle.open_from:
   en: "Open original location"
+  ar: "فتح الموقع الأصلي"
   zh-TW: "開啟原來的位置"
   zh-CN: "打开原位置"
   de: Ursprünglichen Ort öffnen
@@ -3816,6 +4023,7 @@ recycle.open_from:
   cs: Otevřít původní umístění
 recycle.col_from:
   en: "Original location"
+  ar: "الموقع الأصلي"
   zh-TW: "原來的位置"
   zh-CN: "原位置"
   de: Ursprünglicher Ort
@@ -3834,6 +4042,7 @@ recycle.col_from:
   cs: Původní umístění
 recycle.col_deleted:
   en: "Date deleted"
+  ar: "تاريخ الحذف"
   zh-TW: "刪除日期"
   zh-CN: "删除日期"
   de: Löschdatum
@@ -3852,6 +4061,7 @@ recycle.col_deleted:
   cs: Datum odstranění
 recycle.restoring:
   en: "Restoring…"
+  ar: "جارٍ الاستعادة…"
   zh-TW: "正在還原…"
   zh-CN: "正在还原…"
   de: Wird wiederhergestellt…
@@ -3870,6 +4080,7 @@ recycle.restoring:
   cs: Obnovování…
 recycle.purging:
   en: "Deleting permanently…"
+  ar: "جارٍ الحذف النهائي…"
   zh-TW: "正在永久刪除…"
   zh-CN: "正在永久删除…"
   de: Wird endgültig gelöscht…
@@ -3888,6 +4099,7 @@ recycle.purging:
   cs: Trvalé odstraňování…
 recycle.restored_one:
   en: "Restored 1 item"
+  ar: "استُعيد %{count} عنصر"
   zh-TW: "已還原 %{count} 個項目"
   zh-CN: "已还原 %{count} 个项目"
   de: 1 Element wiederhergestellt
@@ -3906,6 +4118,7 @@ recycle.restored_one:
   cs: Obnovena 1 položka
 recycle.restored_other:
   en: "Restored %{count} items"
+  ar: "استُعيد %{count} عنصر"
   zh-TW: "已還原 %{count} 個項目"
   zh-CN: "已还原 %{count} 个项目"
   de: "%{count} Elemente wiederhergestellt"
@@ -3924,6 +4137,7 @@ recycle.restored_other:
   cs: "Obnovené položky: %{count}"
 recycle.purged_one:
   en: "Permanently deleted 1 item"
+  ar: "حُذف نهائيًا %{count} عنصر"
   zh-TW: "已永久刪除 %{count} 個項目"
   zh-CN: "已永久删除 %{count} 个项目"
   de: 1 Element endgültig gelöscht
@@ -3942,6 +4156,7 @@ recycle.purged_one:
   cs: Trvale odstraněna 1 položka
 recycle.purged_other:
   en: "Permanently deleted %{count} items"
+  ar: "حُذف نهائيًا %{count} عنصر"
   zh-TW: "已永久刪除 %{count} 個項目"
   zh-CN: "已永久删除 %{count} 个项目"
   de: "%{count} Elemente endgültig gelöscht"
@@ -3960,6 +4175,7 @@ recycle.purged_other:
   cs: "Trvale odstraněné položky: %{count}"
 recycle.purged_partial_one:
   en: "Permanently deleted 1 item; %{failed} couldn't be deleted"
+  ar: "حُذف نهائيًا عنصر واحد؛ تعذّر حذف %{failed}"
   zh-TW: "已永久刪除 %{count} 個項目；%{failed} 個無法刪除"
   zh-CN: "已永久删除 %{count} 个项目；%{failed} 个无法删除"
   de: "1 Element endgültig gelöscht; %{failed} konnten nicht gelöscht werden"
@@ -3978,6 +4194,7 @@ recycle.purged_partial_one:
   cs: "Trvale odstraněna 1 položka; nelze odstranit: %{failed}"
 recycle.purged_partial_other:
   en: "Permanently deleted %{count} items; %{failed} couldn't be deleted"
+  ar: "حُذف نهائيًا %{count} عنصر؛ تعذّر حذف %{failed}"
   zh-TW: "已永久刪除 %{count} 個項目；%{failed} 個無法刪除"
   zh-CN: "已永久删除 %{count} 个项目；%{failed} 个无法删除"
   de: "%{count} Elemente endgültig gelöscht; %{failed} konnten nicht gelöscht werden"
@@ -3996,6 +4213,7 @@ recycle.purged_partial_other:
   cs: "Trvale odstraněné položky: %{count}; nelze odstranit: %{failed}"
 recycle.confirm_purge_title:
   en: "Delete permanently?"
+  ar: "حذف نهائي؟"
   zh-TW: "永久刪除？"
   zh-CN: "永久删除？"
   de: Endgültig löschen?
@@ -4014,6 +4232,7 @@ recycle.confirm_purge_title:
   cs: Odstranit trvale?
 recycle.confirm_purge_one:
   en: "“%{name}” will be permanently deleted. This can't be undone."
+  ar: "سيُحذف “%{name}” نهائيًا. لا يمكن التراجع عن هذا."
   zh-TW: "「%{name}」會永久刪除，無法復原。"
   zh-CN: "“%{name}”将永久删除，无法恢复。"
   de: "„%{name}“ wird endgültig gelöscht. Dies kann nicht rückgängig gemacht werden."
@@ -4032,6 +4251,7 @@ recycle.confirm_purge_one:
   cs: Položka „%{name}“ bude trvale odstraněna. Tuto akci nelze vrátit zpět.
 recycle.confirm_purge_many:
   en: "%{count} items will be permanently deleted. This can't be undone."
+  ar: "سيُحذف %{count} عنصر نهائيًا. لا يمكن التراجع عن هذا."
   zh-TW: "%{count} 個項目會永久刪除，無法復原。"
   zh-CN: "%{count} 个项目将永久删除，无法恢复。"
   de: "%{count} Elemente werden endgültig gelöscht. Dies kann nicht rückgängig gemacht werden."
@@ -4050,6 +4270,7 @@ recycle.confirm_purge_many:
   cs: Položky (%{count}) budou trvale odstraněny. Tuto akci nelze vrátit zpět.
 recycle.confirm_empty_title:
   en: "Empty the Recycle Bin?"
+  ar: "إفراغ سلة المحذوفات؟"
   zh-TW: "清空資源回收筒？"
   zh-CN: "清空回收站？"
   de: Papierkorb leeren?
@@ -4068,6 +4289,7 @@ recycle.confirm_empty_title:
   cs: Vysypat Koš?
 recycle.confirm_empty_one:
   en: "1 item will be permanently deleted. This can't be undone."
+  ar: "سيُحذف عنصر واحد نهائيًا. لا يمكن التراجع عن هذا."
   zh-TW: "裡面的 %{count} 個項目會永久刪除，無法復原。"
   zh-CN: "其中的 %{count} 个项目将永久删除，无法恢复。"
   de: 1 Element wird endgültig gelöscht. Dies kann nicht rückgängig gemacht werden.
@@ -4086,6 +4308,7 @@ recycle.confirm_empty_one:
   cs: 1 položka bude trvale odstraněna. Tuto akci nelze vrátit zpět.
 recycle.confirm_empty_other:
   en: "All %{count} items will be permanently deleted. This can't be undone."
+  ar: "ستُحذف كل العناصر (%{count}) نهائيًا. لا يمكن التراجع عن هذا."
   zh-TW: "裡面的 %{count} 個項目會永久刪除，無法復原。"
   zh-CN: "其中的 %{count} 个项目将永久删除，无法恢复。"
   de: Alle %{count} Elemente werden endgültig gelöscht. Dies kann nicht rückgängig gemacht werden.
@@ -4104,6 +4327,7 @@ recycle.confirm_empty_other:
   cs: Všechny položky (%{count}) budou trvale odstraněny. Tuto akci nelze vrátit zpět.
 recycle.confirm_restore_all_title:
   en: "Restore everything?"
+  ar: "استعادة كل شيء؟"
   zh-TW: "全部還原？"
   zh-CN: "全部还原？"
   de: Alles wiederherstellen?
@@ -4122,6 +4346,7 @@ recycle.confirm_restore_all_title:
   cs: Obnovit vše?
 recycle.confirm_restore_all_one:
   en: "1 item will go back to where it was."
+  ar: "سيعود عنصر واحد إلى مكانه."
   zh-TW: "%{count} 個項目會放回原來的位置。"
   zh-CN: "%{count} 个项目将放回原位置。"
   de: 1 Element wird an seinen ursprünglichen Ort zurückgelegt.
@@ -4140,6 +4365,7 @@ recycle.confirm_restore_all_one:
   cs: 1 položka se vrátí na své původní místo.
 recycle.confirm_restore_all_other:
   en: "%{count} items will go back to where they were."
+  ar: "ستعود %{count} عنصر إلى مكانها."
   zh-TW: "%{count} 個項目會放回原來的位置。"
   zh-CN: "%{count} 个项目将放回原位置。"
   de: "%{count} Elemente werden an ihren ursprünglichen Ort zurückgelegt."
@@ -4158,6 +4384,7 @@ recycle.confirm_restore_all_other:
   cs: Položky (%{count}) se vrátí na své původní místo.
 title.admin:
   en: "Running as administrator: folders opened by other programs each get their own window. Start Atheer normally to avoid this."
+  ar: "يعمل كمسؤول: المجلدات التي تفتحها البرامج الأخرى تحصل على نافذة خاصة بها. شغّل Atheer بشكل عادي لتجنّب ذلك."
   zh-TW: "正以系統管理員身分執行：其他程式打開的資料夾會各開一個視窗。以一般方式啟動 Atheer 就不會這樣。"
   zh-CN: "正以管理员身份运行：其他程序打开的文件夹会各开一个窗口。以普通方式启动 Atheer 就不会这样。"
   de: "Läuft als Administrator: Ordner, die andere Programme öffnen, erhalten je ein eigenes Fenster. Atheer normal starten, um das zu vermeiden."
@@ -4176,6 +4403,7 @@ title.admin:
   cs: "Spuštěno jako správce: složky otevřené jinými programy se otevírají každá ve vlastním okně. Chcete-li tomu zabránit, spusťte Atheer normálně."
 ops.center_title:
   en: "File operations"
+  ar: "عمليات الملفات"
   zh-TW: "檔案操作"
   zh-CN: "文件操作"
   de: Dateivorgänge
@@ -4194,6 +4422,7 @@ ops.center_title:
   cs: Operace se soubory
 ops.center_running:
   en: "File operations (%{count} running)"
+  ar: "عمليات الملفات (%{count} جارية)"
   zh-TW: "檔案操作（%{count} 個進行中）"
   zh-CN: "文件操作（%{count} 个进行中）"
   de: Dateivorgänge (%{count} aktiv)
@@ -4212,6 +4441,7 @@ ops.center_running:
   cs: "Operace se soubory (probíhá: %{count})"
 ops.center_clear:
   en: "Clear finished"
+  ar: "مسح المنتهية"
   zh-TW: "清除已完成"
   zh-CN: "清除已完成"
   de: Abgeschlossene entfernen
@@ -4230,6 +4460,7 @@ ops.center_clear:
   cs: Vymazat dokončené
 ops.subject_one:
   en: "%{op} “%{name}”"
+  ar: "%{op} “%{name}”"
   zh-TW: "%{op}「%{name}」"
   zh-CN: "%{op}“%{name}”"
   de: "%{op} „%{name}“"
@@ -4248,6 +4479,7 @@ ops.subject_one:
   cs: "%{op} „%{name}“"
 ops.subject_many:
   en: "%{op} “%{name}” and others (%{count} items)"
+  ar: "%{op} “%{name}” وغيره (%{count} عنصر)"
   zh-TW: "%{op}「%{name}」等 %{count} 項"
   zh-CN: "%{op}“%{name}”等 %{count} 项"
   de: "%{op} „%{name}“ und weitere (%{count} Elemente)"
@@ -4266,6 +4498,7 @@ ops.subject_many:
   cs: "%{op} „%{name}“ a další (položky: %{count})"
 ops.recycle_one:
   en: "Move “%{name}” to Recycle Bin"
+  ar: "نقل “%{name}” إلى سلة المحذوفات"
   zh-TW: "將「%{name}」移到資源回收筒"
   zh-CN: "将“%{name}”移到回收站"
   de: "„%{name}“ in den Papierkorb verschieben"
@@ -4284,6 +4517,7 @@ ops.recycle_one:
   cs: Přesunout „%{name}“ do Koše
 ops.recycle_many:
   en: "Move “%{name}” and others to Recycle Bin (%{count} items)"
+  ar: "نقل “%{name}” وغيره إلى سلة المحذوفات (%{count} عنصر)"
   zh-TW: "將「%{name}」等 %{count} 項移到資源回收筒"
   zh-CN: "将“%{name}”等 %{count} 项移到回收站"
   de: "„%{name}“ und weitere in den Papierkorb verschieben (%{count} Elemente)"
@@ -4302,6 +4536,7 @@ ops.recycle_many:
   cs: "Přesunout „%{name}“ a další do Koše (položky: %{count})"
 ops.state_percent:
   en: "%{percent}% done"
+  ar: "اكتمل %{percent}%"
   zh-TW: 已完成 %{percent}%
   zh-CN: 已完成 %{percent}%
   de: "%{percent} % erledigt"
@@ -4320,6 +4555,7 @@ ops.state_percent:
   cs: "Dokončeno: %{percent} %"
 ops.state_received:
   en: "%{size} received"
+  ar: "تم استلام %{size}"
   zh-TW: 已收到 %{size}
   zh-CN: 已收到 %{size}
   de: "%{size} empfangen"
@@ -4338,6 +4574,7 @@ ops.state_received:
   cs: "Přijato: %{size}"
 ops.state_preparing:
   en: "Getting ready…"
+  ar: "جارٍ التحضير…"
   zh-TW: "準備中…"
   zh-CN: "正在准备…"
   de: Vorbereitung…
@@ -4356,6 +4593,7 @@ ops.state_preparing:
   cs: Příprava…
 ops.state_preparing_items_one:
   en: "Getting 1 item ready…"
+  ar: "جارٍ تجهيز %{count} عنصر…"
   zh-TW: "正在準備 %{count} 個項目…"
   zh-CN: "正在准备 %{count} 个项目…"
   de: 1 Element wird vorbereitet…
@@ -4374,6 +4612,7 @@ ops.state_preparing_items_one:
   cs: Příprava 1 položky…
 ops.state_preparing_items_other:
   en: "Getting %{count} items ready…"
+  ar: "جارٍ تجهيز %{count} عنصر…"
   zh-TW: "正在準備 %{count} 個項目…"
   zh-CN: "正在准备 %{count} 个项目…"
   de: "%{count} Elemente werden vorbereitet…"
@@ -4392,6 +4631,7 @@ ops.state_preparing_items_other:
   cs: "Příprava položek: %{count}…"
 ops.state_stopping:
   en: "Stopping…"
+  ar: "جارٍ الإيقاف…"
   zh-TW: "正在停止…"
   zh-CN: "正在停止…"
   de: Wird beendet…
@@ -4410,6 +4650,7 @@ ops.state_stopping:
   cs: Zastavování…
 ops.state_running_one:
   en: "1 item done"
+  ar: "اكتمل %{count} عنصر"
   zh-TW: "已處理 %{count} 項"
   zh-CN: "已处理 %{count} 项"
   de: 1 Element erledigt
@@ -4428,6 +4669,7 @@ ops.state_running_one:
   cs: Hotová 1 položka
 ops.state_running_other:
   en: "%{count} items done"
+  ar: "اكتمل %{count} عنصر"
   zh-TW: "已處理 %{count} 項"
   zh-CN: "已处理 %{count} 项"
   de: "%{count} Elemente erledigt"
@@ -4446,6 +4688,7 @@ ops.state_running_other:
   cs: "Hotové položky: %{count}"
 ops.rate_bytes:
   en: "%{size}/s"
+  ar: "%{size}/ث"
   zh-TW: 每秒 %{size}
   zh-CN: 每秒 %{size}
   de: "%{size}/s"
@@ -4464,6 +4707,7 @@ ops.rate_bytes:
   cs: "%{size}/s"
 ops.rate_one:
   en: "1 item/s"
+  ar: "عنصر واحد/ث"
   zh-TW: "每秒 %{count} 項"
   zh-CN: "每秒 %{count} 项"
   de: 1 Element/s
@@ -4482,6 +4726,7 @@ ops.rate_one:
   cs: 1 položka/s
 ops.rate_other:
   en: "%{count} items/s"
+  ar: "%{count} عنصر/ث"
   zh-TW: "每秒 %{count} 項"
   zh-CN: "每秒 %{count} 项"
   de: "%{count} Elemente/s"
@@ -4500,6 +4745,7 @@ ops.rate_other:
   cs: "Položky/s: %{count}"
 ops.eta:
   en: "about %{time} left"
+  ar: "يتبقى نحو %{time}"
   zh-TW: "約剩 %{time}"
   zh-CN: "剩余约 %{time}"
   de: noch etwa %{time}
@@ -4518,6 +4764,7 @@ ops.eta:
   cs: zbývá asi %{time}
 ops.separator:
   en: " · "
+  ar: " · "
   zh-TW: " · "
   zh-CN: " · "
   de: " · "
@@ -4536,6 +4783,7 @@ ops.separator:
   cs: " · "
 ops.state_done_one:
   en: "Done · 1 item · %{time}"
+  ar: "تم · %{count} عنصر · %{time}"
   zh-TW: "已完成 · %{count} 項 · %{time}"
   zh-CN: "已完成 · %{count} 项 · %{time}"
   de: Fertig · 1 Element · %{time}
@@ -4554,6 +4802,7 @@ ops.state_done_one:
   cs: Dokončeno · 1 položka · %{time}
 ops.state_done_other:
   en: "Done · %{count} items · %{time}"
+  ar: "تم · %{count} عنصر · %{time}"
   zh-TW: "已完成 · %{count} 項 · %{time}"
   zh-CN: "已完成 · %{count} 项 · %{time}"
   de: Fertig · %{count} Elemente · %{time}
@@ -4572,6 +4821,7 @@ ops.state_done_other:
   cs: "Dokončeno · položky: %{count} · %{time}"
 ops.state_cancelled_one:
   en: "Cancelled · 1 item done"
+  ar: "أُلغي · اكتمل %{count} عنصر"
   zh-TW: "已取消 · 已完成 %{count} 項"
   zh-CN: "已取消 · 已完成 %{count} 项"
   de: Abgebrochen · 1 Element erledigt
@@ -4590,6 +4840,7 @@ ops.state_cancelled_one:
   cs: Zrušeno · hotová 1 položka
 ops.state_cancelled_other:
   en: "Cancelled · %{count} items done"
+  ar: "أُلغي · اكتمل %{count} عنصر"
   zh-TW: "已取消 · 已完成 %{count} 項"
   zh-CN: "已取消 · 已完成 %{count} 项"
   de: Abgebrochen · %{count} Elemente erledigt
@@ -4608,6 +4859,7 @@ ops.state_cancelled_other:
   cs: "Zrušeno · hotové položky: %{count}"
 ops.state_failed:
   en: "Failed: %{error}"
+  ar: "فشل: %{error}"
   zh-TW: "失敗：%{error}"
   zh-CN: "失败：%{error}"
   de: "Fehlgeschlagen: %{error}"
@@ -4626,6 +4878,7 @@ ops.state_failed:
   cs: "Neúspěšné: %{error}"
 ops.seconds:
   en: "%{s} s"
+  ar: "%{s} ث"
   zh-TW: "%{s} 秒"
   zh-CN: "%{s} 秒"
   de: "%{s} s"
@@ -4644,6 +4897,7 @@ ops.seconds:
   cs: "%{s} s"
 ops.minutes:
   en: "%{m} min"
+  ar: "%{m} د"
   zh-TW: "%{m} 分鐘"
   zh-CN: "%{m} 分钟"
   de: "%{m} min"
@@ -4662,6 +4916,7 @@ ops.minutes:
   cs: "%{m} min"
 ops.minutes_seconds:
   en: "%{m} min %{s} s"
+  ar: "%{m} د %{s} ث"
   zh-TW: "%{m} 分 %{s} 秒"
   zh-CN: "%{m} 分 %{s} 秒"
   de: "%{m} min %{s} s"
@@ -4680,6 +4935,7 @@ ops.minutes_seconds:
   cs: "%{m} min %{s} s"
 ops.hours_minutes:
   en: "%{h} h %{m} min"
+  ar: "%{h} س %{m} د"
   zh-TW: "%{h} 小時 %{m} 分"
   zh-CN: "%{h} 小时 %{m} 分"
   de: "%{h} h %{m} min"
@@ -4699,6 +4955,7 @@ ops.hours_minutes:
 # ─── Redo, operation queue, verify after copy, external copy program
 toast.redo:
   en: "Redo"
+  ar: "إعادة"
   zh-TW: "重做"
   zh-CN: "重做"
   de: Wiederholen
@@ -4717,6 +4974,7 @@ toast.redo:
   cs: Znovu
 redo.nothing:
   en: "Nothing to redo"
+  ar: "لا شيء لإعادته"
   zh-TW: "沒有可以重做的操作"
   zh-CN: "没有可重做的操作"
   de: Nichts zum Wiederholen
@@ -4735,6 +4993,7 @@ redo.nothing:
   cs: Není co opakovat
 ops.state_queued:
   en: "Queued"
+  ar: "في الطابور"
   zh-TW: "排隊中"
   zh-CN: "排队中"
   de: In Warteschlange
@@ -4753,6 +5012,7 @@ ops.state_queued:
   cs: Ve frontě
 ops.state_queued_at:
   en: "Queued (%{place} of %{total})"
+  ar: "في الطابور (%{place} من %{total})"
   zh-TW: "排隊中（第 %{place} / %{total}）"
   zh-CN: "排队中（第 %{place} / %{total}）"
   de: "In Warteschlange (%{place} von %{total})"
@@ -4771,6 +5031,7 @@ ops.state_queued_at:
   cs: Ve frontě (%{place} z %{total})
 ops.state_queued_paused_at:
   en: "Queued (%{place} of %{total}), queue paused"
+  ar: "في الطابور (%{place} من %{total})، الطابور متوقف"
   zh-TW: "排隊中（第 %{place} / %{total}），佇列已暫停"
   zh-CN: "排队中（第 %{place} / %{total}），队列已暂停"
   de: "In Warteschlange (%{place} von %{total}), angehalten"
@@ -4789,6 +5050,7 @@ ops.state_queued_paused_at:
   cs: Ve frontě (%{place} z %{total}), fronta pozastavena
 ops.state_queued_paused:
   en: "Queued, queue paused"
+  ar: "في الطابور، الطابور متوقف"
   zh-TW: "排隊中，佇列已暫停"
   zh-CN: "排队中，队列已暂停"
   de: In Warteschlange, angehalten
@@ -4807,6 +5069,7 @@ ops.state_queued_paused:
   cs: Ve frontě, fronta pozastavena
 ops.state_checking:
   en: "Checking names…"
+  ar: "جارٍ فحص الأسماء…"
   zh-TW: "正在檢查名稱…"
   zh-CN: "正在检查名称…"
   de: Namen werden geprüft…
@@ -4825,6 +5088,7 @@ ops.state_checking:
   cs: Kontrola názvů…
 ops.state_asking:
   en: "Waiting for your choice"
+  ar: "في انتظار اختيارك"
   zh-TW: "等待你的選擇"
   zh-CN: "等待你的选择"
   de: Wartet auf deine Auswahl
@@ -4843,6 +5107,7 @@ ops.state_asking:
   cs: Čeká se na vaši volbu
 ops.state_finishing:
   en: "Finishing…"
+  ar: "جارٍ الإنهاء…"
   zh-TW: "正在完成…"
   zh-CN: "正在完成…"
   de: Wird abgeschlossen…
@@ -4861,6 +5126,7 @@ ops.state_finishing:
   cs: Dokončování…
 ops.state_verifying:
   en: "Verifying…"
+  ar: "جارٍ التحقق…"
   zh-TW: "正在驗證…"
   zh-CN: "正在验证…"
   de: Wird überprüft…
@@ -4879,6 +5145,7 @@ ops.state_verifying:
   cs: Ověřování…
 ops.state_verifying_percent:
   en: "Verifying, %{percent}% done"
+  ar: "جارٍ التحقق، اكتمل %{percent}%"
   zh-TW: "正在驗證，已完成 %{percent}%"
   zh-CN: "正在验证，已完成 %{percent}%"
   de: Überprüfung, %{percent} % erledigt
@@ -4897,6 +5164,7 @@ ops.state_verifying_percent:
   cs: "Ověřování, dokončeno: %{percent} %"
 ops.queue_pause:
   en: "Pause queue"
+  ar: "إيقاف الطابور مؤقتًا"
   zh-TW: "暫停佇列"
   zh-CN: "暂停队列"
   de: Warteschlange anhalten
@@ -4915,6 +5183,7 @@ ops.queue_pause:
   cs: Pozastavit frontu
 ops.queue_resume:
   en: "Resume queue"
+  ar: "استئناف الطابور"
   zh-TW: "繼續佇列"
   zh-CN: "继续队列"
   de: Warteschlange fortsetzen
@@ -4933,6 +5202,7 @@ ops.queue_resume:
   cs: Obnovit frontu
 ops.queue_pause_tip:
   en: "Jobs that haven't started wait. A running job finishes first."
+  ar: "المهام التي لم تبدأ تنتظر. المهمة الجارية تكتمل أولًا."
   zh-TW: "尚未開始的工作會等候，進行中的工作會先做完"
   zh-CN: "尚未开始的任务会等待，进行中的任务会先完成"
   de: Nicht gestartete Aufträge warten. Ein laufender Auftrag wird zuerst beendet.
@@ -4951,6 +5221,7 @@ ops.queue_pause_tip:
   cs: Úlohy, které ještě nezačaly, čekají. Spuštěná úloha se nejprve dokončí.
 ops.pause:
   en: "Pause"
+  ar: "إيقاف مؤقت"
   zh-TW: "暫停"
   zh-CN: "暂停"
   de: Anhalten
@@ -4969,6 +5240,7 @@ ops.pause:
   cs: Pozastavit
 ops.resume:
   en: "Resume"
+  ar: "استئناف"
   zh-TW: "繼續"
   zh-CN: "继续"
   de: Fortsetzen
@@ -4987,6 +5259,7 @@ ops.resume:
   cs: Pokračovat
 ops.state_paused:
   en: "Paused"
+  ar: "متوقف مؤقتًا"
   zh-TW: "已暫停"
   zh-CN: "已暂停"
   de: Angehalten
@@ -5005,6 +5278,7 @@ ops.state_paused:
   cs: Pozastaveno
 verify.failed_one:
   en: "1 copy doesn't match its original: %{names}"
+  ar: "لا تطابق %{count} نسخة أصلها: %{names}"
   zh-TW: "%{count} 個複本與原檔不符：%{names}"
   zh-CN: "%{count} 个副本与原文件不符：%{names}"
   de: "1 Kopie stimmt nicht mit dem Original überein: %{names}"
@@ -5023,6 +5297,7 @@ verify.failed_one:
   cs: "1 kopie neodpovídá originálu: %{names}"
 verify.failed_other:
   en: "%{count} copies don't match their originals: %{names}"
+  ar: "لا تطابق %{count} نسخة أصلها: %{names}"
   zh-TW: "%{count} 個複本與原檔不符：%{names}"
   zh-CN: "%{count} 个副本与原文件不符：%{names}"
   de: "%{count} Kopien stimmen nicht mit den Originalen überein: %{names}"
@@ -5041,6 +5316,7 @@ verify.failed_other:
   cs: "Kopie neodpovídající originálům: %{count}: %{names}"
 verify.more:
   en: " and %{count} more"
+  ar: " و%{count} أخرى"
   zh-TW: "，另有 %{count} 項"
   zh-CN: "，另有 %{count} 项"
   de: " und %{count} weitere"
@@ -5059,6 +5335,7 @@ verify.more:
   cs: " a další: %{count}"
 verify.reason_missing:
   en: "%{name} (missing)"
+  ar: "%{name} (مفقود)"
   zh-TW: "%{name}（不見了）"
   zh-CN: "%{name}（不见了）"
   de: "%{name} (fehlt)"
@@ -5077,6 +5354,7 @@ verify.reason_missing:
   cs: "%{name} (chybí)"
 verify.reason_size:
   en: "%{name} (different size)"
+  ar: "%{name} (حجم مختلف)"
   zh-TW: "%{name}（大小不同）"
   zh-CN: "%{name}（大小不同）"
   de: "%{name} (andere Größe)"
@@ -5095,6 +5373,7 @@ verify.reason_size:
   cs: "%{name} (jiná velikost)"
 verify.reason_content:
   en: "%{name} (different content)"
+  ar: "%{name} (محتوى مختلف)"
   zh-TW: "%{name}（內容不同）"
   zh-CN: "%{name}（内容不同）"
   de: "%{name} (anderer Inhalt)"
@@ -5113,6 +5392,7 @@ verify.reason_content:
   cs: "%{name} (jiný obsah)"
 verify.reason_unreadable:
   en: "%{name} (can't read: %{error})"
+  ar: "%{name} (تعذّرت القراءة: %{error})"
   zh-TW: "%{name}（無法讀取：%{error}）"
   zh-CN: "%{name}（无法读取：%{error}）"
   de: "%{name} (nicht lesbar: %{error})"
@@ -5223,6 +5503,7 @@ version.conflicted:
 # ─── Cloud file states (badge tooltips)
 cloud.online_only:
   en: "Online-only"
+  ar: "على الإنترنت فقط"
   zh-TW: "僅限線上"
   zh-CN: "仅联机"
   de: Nur online
@@ -5241,6 +5522,7 @@ cloud.online_only:
   cs: Pouze online
 cloud.local:
   en: "Available on this device"
+  ar: "متاح على هذا الجهاز"
   zh-TW: "可在此裝置上使用"
   zh-CN: "在此设备上可用"
   de: Auf diesem Gerät verfügbar
@@ -5259,6 +5541,7 @@ cloud.local:
   cs: Dostupné v tomto zařízení
 cloud.pinned:
   en: "Always available on this device"
+  ar: "متاح دائمًا على هذا الجهاز"
   zh-TW: "一律可在此裝置上使用"
   zh-CN: "始终在此设备上可用"
   de: Immer auf diesem Gerät verfügbar
@@ -5277,6 +5560,7 @@ cloud.pinned:
   cs: Vždy dostupné v tomto zařízení
 cloud.syncing:
   en: "Syncing"
+  ar: "جارٍ المزامنة"
   zh-TW: "正在同步"
   zh-CN: "正在同步"
   de: Synchronisierung läuft
@@ -5295,6 +5579,7 @@ cloud.syncing:
   cs: Synchronizace
 cloud.not_synced:
   en: "Not synced yet, or the sync client reported a problem"
+  ar: "لم تُزامن بعد، أو أبلغ عميل المزامنة عن مشكلة"
   zh-TW: "尚未同步，或同步用戶端回報了問題"
   zh-CN: "尚未同步，或同步客户端报告了问题"
   de: Noch nicht synchronisiert oder der Sync-Client hat ein Problem gemeldet
@@ -5313,6 +5598,7 @@ cloud.not_synced:
   cs: Zatím nesynchronizováno, nebo klient synchronizace ohlásil problém
 shelf.title:
   en: Shelf
+  ar: "الرف"
   zh-TW: 暫存架
   zh-CN: 暂存架
   de: Ablage
@@ -5331,6 +5617,7 @@ shelf.title:
   cs: Odkládací police
 shelf.tip:
   en: "Collect files from different folders here, then copy or move them together. Drop files here"
+  ar: "اجمع الملفات من مجلدات مختلفة هنا، ثم انسخها أو انقلها معًا. أفلِت الملفات هنا"
   zh-TW: "把不同資料夾的檔案先收集到這裡，再一起複製或移動。把檔案拖到這裡"
   zh-CN: "把不同文件夹的文件先收集到这里，再一起复制或移动。把文件拖到这里"
   de: Sammeln Sie hier Dateien aus verschiedenen Ordnern und kopieren oder verschieben Sie sie gemeinsam. Dateien hierher ziehen
@@ -5349,6 +5636,7 @@ shelf.tip:
   cs: Shromažďujte zde soubory z různých složek a pak je zkopírujte nebo přesuňte společně. Přetáhněte soubory sem
 shelf.tip_key:
   en: "Or press %{shortcut}."
+  ar: "أو اضغط %{shortcut}."
   zh-TW: "或按 %{shortcut}。"
   zh-CN: "或按 %{shortcut}。"
   de: "Oder %{shortcut} drücken."
@@ -5367,6 +5655,7 @@ shelf.tip_key:
   cs: Nebo stiskněte %{shortcut}.
 shelf.empty:
   en: "Drag files here from different folders, then copy or move them all at once. The files themselves stay where they are."
+  ar: "أفلِت الملفات هنا"
   zh-TW: "從不同資料夾拖檔案到這裡，之後再一起複製或移動。原檔不會動。"
   zh-CN: "从不同文件夹拖文件到这里，之后再一起复制或移动。原文件不会动。"
   de: "Ziehen Sie Dateien aus verschiedenen Ordnern hierher und kopieren oder verschieben Sie sie später zusammen. Die Dateien selbst bleiben, wo sie sind."
@@ -5565,6 +5854,7 @@ shelf.taken_off_other:
   cs: "Položky odebrané z odkládací police: %{count}. Samotné soubory zůstávají na svém místě"
 shelf.copy_here:
   en: Copy here
+  ar: "نسخ إلى هنا"
   zh-TW: 複製到這裡
   zh-CN: 复制到此处
   de: Hierher kopieren
@@ -5583,6 +5873,7 @@ shelf.copy_here:
   cs: Kopírovat sem
 shelf.move_here:
   en: Move here
+  ar: "نقل إلى هنا"
   zh-TW: 移動到這裡
   zh-CN: 移动到此处
   de: Hierher verschieben
@@ -5601,6 +5892,7 @@ shelf.move_here:
   cs: Přesunout sem
 shelf.copy_to:
   en: "Copy the items to %{name}"
+  ar: "نسخ العناصر إلى %{name}"
   zh-TW: "把項目複製到 %{name}"
   zh-CN: "把项目复制到 %{name}"
   de: Elemente nach %{name} kopieren
@@ -5619,6 +5911,7 @@ shelf.copy_to:
   cs: "Kopírovat položky do: %{name}"
 shelf.move_to:
   en: "Move the items to %{name}; they leave the shelf"
+  ar: "نقل العناصر إلى %{name}؛ تغادر الرف"
   zh-TW: "把項目移動到 %{name}，並從暫存架移除"
   zh-CN: "把项目移动到 %{name}，并从暂存架移除"
   de: Elemente nach %{name} verschieben; sie verlassen die Ablage
@@ -5637,6 +5930,7 @@ shelf.move_to:
   cs: "Přesunout položky do: %{name}; z police zmizí"
 shelf.no_folder:
   en: "Open a folder first"
+  ar: "افتح مجلدًا أولًا"
   zh-TW: "請先開啟一個資料夾"
   zh-CN: "请先打开一个文件夹"
   de: Öffnen Sie zuerst einen Ordner
@@ -5655,6 +5949,7 @@ shelf.no_folder:
   cs: Nejprve otevřete složku
 shelf.clear:
   en: Clear shelf
+  ar: "إفراغ الرف"
   zh-TW: 清空暫存架
   zh-CN: 清空暂存架
   de: Ablage leeren
@@ -5673,6 +5968,7 @@ shelf.clear:
   cs: Vyprázdnit odkládací polici
 shelf.remove:
   en: Remove from shelf
+  ar: "إزالة من الرف"
   zh-TW: 從暫存架移除
   zh-CN: 从暂存架移除
   de: Von der Ablage entfernen
@@ -5691,6 +5987,7 @@ shelf.remove:
   cs: Odebrat z odkládací police
 shelf.show_in_folder:
   en: Show in folder
+  ar: "إظهار في المجلد"
   zh-TW: 在資料夾中顯示
   zh-CN: 在文件夹中显示
   de: Im Ordner anzeigen
@@ -5709,6 +6006,7 @@ shelf.show_in_folder:
   cs: Zobrazit ve složce
 shelf.missing:
   en: "No longer at %{path}"
+  ar: "لم يعد في %{path}"
   zh-TW: "已不在 %{path}"
   zh-CN: "已不在 %{path}"
   de: Nicht mehr in %{path}
@@ -5727,6 +6025,7 @@ shelf.missing:
   cs: "Již není v: %{path}"
 shelf.missing_short:
   en: Missing
+  ar: "مفقود"
   zh-TW: 找不到
   zh-CN: 找不到
   de: Fehlt
@@ -5745,6 +6044,7 @@ shelf.missing_short:
   cs: Chybí
 shelf.added_one:
   en: "Added 1 item to the shelf"
+  ar: "أُضيف %{count} عنصر إلى الرف"
   zh-TW: "已將 %{count} 個項目加到暫存架"
   zh-CN: "已将 %{count} 个项目添加到暂存架"
   de: 1 Element zur Ablage hinzugefügt
@@ -5763,6 +6063,7 @@ shelf.added_one:
   cs: Do odkládací police přidána 1 položka
 shelf.added_other:
   en: "Added %{count} items to the shelf"
+  ar: "أُضيف %{count} عنصر إلى الرف"
   zh-TW: "已將 %{count} 個項目加到暫存架"
   zh-CN: "已将 %{count} 个项目添加到暂存架"
   de: "%{count} Elemente zur Ablage hinzugefügt"
@@ -5781,6 +6082,7 @@ shelf.added_other:
   cs: "Položky přidané do odkládací police: %{count}"
 shelf.already_one:
   en: "Already on the shelf"
+  ar: "موجود بالفعل على الرف"
   zh-TW: "已在暫存架上"
   zh-CN: "已在暂存架上"
   de: Bereits auf der Ablage
@@ -5799,6 +6101,7 @@ shelf.already_one:
   cs: Již je v odkládací polici
 shelf.already_other:
   en: "All %{count} are already on the shelf"
+  ar: "كل العناصر (%{count}) موجودة بالفعل على الرف"
   zh-TW: "這 %{count} 個項目都已在暫存架上"
   zh-CN: "这 %{count} 个项目都已在暂存架上"
   de: Alle %{count} sind bereits auf der Ablage
@@ -5817,6 +6120,7 @@ shelf.already_other:
   cs: Všechny již jsou v odkládací polici (%{count})
 shelf.nothing_to_do:
   en: "The shelf's items are already in this folder"
+  ar: "عناصر الرف موجودة بالفعل في هذا المجلد"
   zh-TW: "暫存架上的項目已在這個資料夾中"
   zh-CN: "暂存架上的项目已在此文件夹中"
   de: Die Elemente der Ablage befinden sich bereits in diesem Ordner
@@ -5871,6 +6175,7 @@ shelf.cleared:
   cs: Odkládací police vyprázdněna
 conflict.title:
   en: "Some names are already taken"
+  ar: "بعض الأسماء مستخدمة بالفعل"
   zh-TW: "有些名稱已被使用"
   zh-CN: "有些名称已被占用"
   de: "Einige Namen sind schon vergeben"
@@ -5889,6 +6194,7 @@ conflict.title:
   cs: Některé názvy jsou již obsazené
 conflict.one:
   en: "“%{dest}” already has an item named “%{name}”."
+  ar: "يحتوي “%{dest}” بالفعل على عنصر باسم “%{name}”."
   zh-TW: "「%{dest}」裡已經有名為「%{name}」的項目。"
   zh-CN: "“%{dest}”中已有名为“%{name}”的项目。"
   de: "In „%{dest}“ gibt es schon ein Element namens „%{name}“."
@@ -5907,6 +6213,7 @@ conflict.one:
   cs: V „%{dest}“ již existuje položka s názvem „%{name}“.
 conflict.many:
   en: "%{count} items have names already taken in “%{dest}”."
+  ar: "%{count} عنصر أسماؤها مستخدمة بالفعل في “%{dest}”."
   zh-TW: "有 %{count} 個項目的名稱在「%{dest}」裡已被使用。"
   zh-CN: "有 %{count} 个项目的名称在“%{dest}”中已被占用。"
   de: "Die Namen von %{count} Elementen gibt es in „%{dest}“ schon."
@@ -5925,6 +6232,7 @@ conflict.many:
   cs: "Názvy jsou již obsazené v „%{dest}“ (položky: %{count})."
 conflict.merged:
   en: "Folders with the same name are merged, and same-named items inside them are listed too."
+  ar: "تُدمج المجلدات التي تحمل الاسم نفسه، وتُدرج أيضًا العناصر التي تحمل الاسم نفسه بداخلها."
   zh-TW: "同名的資料夾會合併，其中同名的項目也列在下面。"
   zh-CN: "同名的文件夹会合并，其中同名的项目也列在下面。"
   de: "Ordner mit gleichem Namen werden zusammengeführt; gleichnamige Elemente darin stehen auch in der Liste."
@@ -5943,6 +6251,7 @@ conflict.merged:
   cs: Složky se stejným názvem se sloučí a uvedeny jsou také položky se stejnými názvy v nich.
 conflict.for_all:
   en: "For all:"
+  ar: "للكل:"
   zh-TW: "全部："
   zh-CN: "全部："
   de: "Für alle:"
@@ -5961,6 +6270,7 @@ conflict.for_all:
   cs: "Pro všechny:"
 conflict.all_keep_both:
   en: "Keep both"
+  ar: "الاحتفاظ بكليهما"
   zh-TW: "全部保留兩者"
   zh-CN: "全部保留两者"
   de: "Alle behalten"
@@ -5979,6 +6289,7 @@ conflict.all_keep_both:
   cs: Ponechat obě
 conflict.all_replace:
   en: "Replace all"
+  ar: "استبدال الكل"
   zh-TW: "全部取代"
   zh-CN: "全部替换"
   de: "Alle ersetzen"
@@ -5997,6 +6308,7 @@ conflict.all_replace:
   cs: Nahradit vše
 conflict.all_skip:
   en: "Skip all"
+  ar: "تخطي الكل"
   zh-TW: "全部略過"
   zh-CN: "全部跳过"
   de: "Alle überspringen"
@@ -6015,6 +6327,7 @@ conflict.all_skip:
   cs: Přeskočit vše
 conflict.keep_both:
   en: "Keep both"
+  ar: "الاحتفاظ بكليهما"
   zh-TW: "兩者都保留"
   zh-CN: "两者都保留"
   de: "Beide behalten"
@@ -6033,6 +6346,7 @@ conflict.keep_both:
   cs: Ponechat obě
 conflict.replace:
   en: "Replace"
+  ar: "استبدال"
   zh-TW: "取代"
   zh-CN: "替换"
   de: "Ersetzen"
@@ -6051,6 +6365,7 @@ conflict.replace:
   cs: Nahradit
 conflict.skip:
   en: "Skip"
+  ar: "تخطي"
   zh-TW: "略過"
   zh-CN: "跳过"
   de: "Überspringen"
@@ -6069,6 +6384,7 @@ conflict.skip:
   cs: Přeskočit
 conflict.go:
   en: "Continue"
+  ar: "متابعة"
   zh-TW: "繼續"
   zh-CN: "继续"
   de: "Fortfahren"
@@ -6087,6 +6403,7 @@ conflict.go:
   cs: Pokračovat
 conflict.said_all:
   en: "Set to %{choice}: %{count}. Press %{go} to start"
+  ar: "تم الضبط على %{choice}: %{count}. اضغط %{go} للبدء"
   zh-TW: "%{count} 項已設為「%{choice}」，按「%{go}」開始"
   zh-CN: "%{count} 项已设为“%{choice}”，按“%{go}”开始"
   de: "Auf „%{choice}“ gesetzt: %{count}. Zum Starten „%{go}“ drücken"
@@ -6105,6 +6422,7 @@ conflict.said_all:
   cs: "Nastaveno „%{choice}“: %{count}. Stiskněte „%{go}“ pro spuštění"
 conflict.list:
   en: "Items whose names are taken"
+  ar: "العناصر التي أسماؤها مستخدمة"
   zh-TW: "名稱已被使用的項目"
   zh-CN: "名称已被占用的项目"
   de: "Elemente, deren Namen vergeben sind"
@@ -6123,6 +6441,7 @@ conflict.list:
   cs: Položky s obsazenými názvy
 conflict.incoming:
   en: "This item: %{details}"
+  ar: "هذا العنصر: %{details}"
   zh-TW: "這個項目：%{details}"
   zh-CN: "此项目：%{details}"
   de: "Dieses Element: %{details}"
@@ -6141,6 +6460,7 @@ conflict.incoming:
   cs: "Tato položka: %{details}"
 conflict.existing:
   en: "Already there: %{details}"
+  ar: "الموجود بالفعل: %{details}"
   zh-TW: "已有的：%{details}"
   zh-CN: "已有的：%{details}"
   de: "Schon vorhanden: %{details}"
@@ -6159,6 +6479,7 @@ conflict.existing:
   cs: "Již tam je: %{details}"
 conflict.folder:
   en: "Folder"
+  ar: "مجلد"
   zh-TW: "資料夾"
   zh-CN: "文件夹"
   de: "Ordner"
@@ -6177,6 +6498,7 @@ conflict.folder:
   cs: Složka
 conflict.newer:
   en: "Newer"
+  ar: "أحدث"
   zh-TW: "較新"
   zh-CN: "较新"
   de: "Neuer"
@@ -6195,6 +6517,7 @@ conflict.newer:
   cs: Novější
 elevate.title_copy:
   en: "Copying to “%{place}” needs administrator permission"
+  ar: "النسخ إلى “%{place}” يحتاج إذن المسؤول"
   zh-TW: "複製到「%{place}」需要系統管理員權限"
   zh-CN: "复制到“%{place}”需要管理员权限"
   de: "Kopieren nach „%{place}“ erfordert Administratorrechte"
@@ -6267,6 +6590,7 @@ elevate.no_room:
   cs: na %{drive}, kde se vše nejprve sestavuje, není dostatek místa
 elevate.title_move:
   en: "Moving to “%{place}” needs administrator permission"
+  ar: "النقل إلى “%{place}” يحتاج إذن المسؤول"
   zh-TW: "移動到「%{place}」需要系統管理員權限"
   zh-CN: "移动到“%{place}”需要管理员权限"
   de: "Verschieben nach „%{place}“ erfordert Administratorrechte"
@@ -6285,6 +6609,7 @@ elevate.title_move:
   cs: Přesun do „%{place}“ vyžaduje oprávnění správce
 elevate.title_delete:
   en: "Deleting “%{name}” needs administrator permission"
+  ar: "حذف “%{name}” يحتاج إذن المسؤول"
   zh-TW: "刪除「%{name}」需要系統管理員權限"
   zh-CN: "删除“%{name}”需要管理员权限"
   de: "Löschen von „%{name}“ erfordert Administratorrechte"
@@ -6303,6 +6628,7 @@ elevate.title_delete:
   cs: Odstranění „%{name}“ vyžaduje oprávnění správce
 elevate.title_delete_many:
   en: "Deleting %{count} items needs administrator permission"
+  ar: "حذف %{count} عنصر يحتاج إذن المسؤول"
   zh-TW: "刪除 %{count} 個項目需要系統管理員權限"
   zh-CN: "删除 %{count} 个项目需要管理员权限"
   de: "Löschen von %{count} Elementen erfordert Administratorrechte"
@@ -6321,6 +6647,7 @@ elevate.title_delete_many:
   cs: Odstranění položek vyžaduje oprávnění správce (%{count})
 elevate.title_rename:
   en: "Renaming “%{name}” needs administrator permission"
+  ar: "إعادة تسمية “%{name}” تحتاج إذن المسؤول"
   zh-TW: "重新命名「%{name}」需要系統管理員權限"
   zh-CN: "重命名“%{name}”需要管理员权限"
   de: "Umbenennen von „%{name}“ erfordert Administratorrechte"
@@ -6339,6 +6666,7 @@ elevate.title_rename:
   cs: Přejmenování „%{name}“ vyžaduje oprávnění správce
 elevate.title_rename_many:
   en: "Renaming %{count} items needs administrator permission"
+  ar: "إعادة تسمية %{count} عنصر تحتاج إذن المسؤول"
   zh-TW: "重新命名 %{count} 個項目需要系統管理員權限"
   zh-CN: "重命名 %{count} 个项目需要管理员权限"
   de: "Umbenennen von %{count} Elementen erfordert Administratorrechte"
@@ -6357,6 +6685,7 @@ elevate.title_rename_many:
   cs: Přejmenování položek vyžaduje oprávnění správce (%{count})
 elevate.title_new_folder:
   en: "Creating a folder in “%{place}” needs administrator permission"
+  ar: "إنشاء مجلد في “%{place}” يحتاج إذن المسؤول"
   zh-TW: "在「%{place}」中新增資料夾需要系統管理員權限"
   zh-CN: "在“%{place}”中新建文件夹需要管理员权限"
   de: "Einen Ordner in „%{place}“ zu erstellen, erfordert Administratorrechte"
@@ -6375,6 +6704,7 @@ elevate.title_new_folder:
   cs: Vytvoření složky v „%{place}“ vyžaduje oprávnění správce
 elevate.title_new_file:
   en: "Creating a file in “%{place}” needs administrator permission"
+  ar: "إنشاء ملف في “%{place}” يحتاج إذن المسؤول"
   zh-TW: "在「%{place}」中新增檔案需要系統管理員權限"
   zh-CN: "在“%{place}”中新建文件需要管理员权限"
   de: "Eine Datei in „%{place}“ zu erstellen, erfordert Administratorrechte"
@@ -6393,6 +6723,7 @@ elevate.title_new_file:
   cs: Vytvoření souboru v „%{place}“ vyžaduje oprávnění správce
 elevate.waiting_one:
   en: "1 item waiting · %{done} done"
+  ar: "%{count} عنصر في الانتظار · اكتمل %{done}"
   zh-TW: "%{count} 個項目等待中 · 已完成 %{done} 個"
   zh-CN: "%{count} 项等待中 · 已完成 %{done} 项"
   de: "1 Element wartet · %{done} erledigt"
@@ -6411,6 +6742,7 @@ elevate.waiting_one:
   cs: "Čeká 1 položka · hotovo: %{done}"
 elevate.waiting_other:
   en: "%{count} items waiting · %{done} done"
+  ar: "%{count} عنصر في الانتظار · اكتمل %{done}"
   zh-TW: "%{count} 個項目等待中 · 已完成 %{done} 個"
   zh-CN: "%{count} 项等待中 · 已完成 %{done} 项"
   de: "%{count} Elemente warten · %{done} erledigt"
@@ -6429,6 +6761,7 @@ elevate.waiting_other:
   cs: "Čekající položky: %{count} · hotovo: %{done}"
 elevate.items_waiting_one:
   en: "1 item waiting"
+  ar: "%{count} عنصر في الانتظار"
   zh-TW: "%{count} 個項目等待中"
   zh-CN: "%{count} 项等待中"
   de: "1 Element wartet"
@@ -6447,6 +6780,7 @@ elevate.items_waiting_one:
   cs: Čeká 1 položka
 elevate.items_waiting_other:
   en: "%{count} items waiting"
+  ar: "%{count} عنصر في الانتظار"
   zh-TW: "%{count} 個項目等待中"
   zh-CN: "%{count} 项等待中"
   de: "%{count} Elemente warten"
@@ -6465,6 +6799,7 @@ elevate.items_waiting_other:
   cs: "Čekající položky: %{count}"
 elevate.not_approved:
   en: "Not approved. Nothing was changed."
+  ar: "لم تتم الموافقة. لم يتغيّر شيء."
   zh-TW: "未獲同意，沒有做任何變更。"
   zh-CN: "未获批准，未做任何更改。"
   de: "Nicht genehmigt. Es wurde nichts geändert."
@@ -6483,6 +6818,7 @@ elevate.not_approved:
   cs: Neschváleno. Nic nebylo změněno.
 elevate.skip:
   en: "Skip"
+  ar: "تخطي"
   zh-TW: "略過"
   zh-CN: "跳过"
   de: "Überspringen"
@@ -6501,6 +6837,7 @@ elevate.skip:
   cs: Přeskočit
 elevate.continue:
   en: "Continue"
+  ar: "متابعة"
   zh-TW: "繼續"
   zh-CN: "继续"
   de: "Fortsetzen"
@@ -6519,6 +6856,7 @@ elevate.continue:
   cs: Pokračovat
 elevate.no_prompt:
   en: "This system can't ask for administrator permission (pkexec or a polkit authentication agent is missing)"
+  ar: "لا يستطيع هذا النظام طلب إذن المسؤول (pkexec أو وكيل مصادقة polkit غير موجود)"
   zh-TW: "這個系統無法要求系統管理員權限（缺少 pkexec 或 polkit 驗證代理程式）"
   zh-CN: "此系统无法请求管理员权限（缺少 pkexec 或 polkit 身份验证代理）"
   de: "Dieses System kann nicht nach Administratorrechten fragen (pkexec oder ein polkit-Authentifizierungsagent fehlt)"
@@ -6537,6 +6875,7 @@ elevate.no_prompt:
   cs: Tento systém nemůže požádat o oprávnění správce (chybí pkexec nebo ověřovací agent polkit)
 elevate.not_here:
   en: "Administrator permission doesn't reach here: it is on a network share or a mounted remote place, or one is mounted inside it"
+  ar: "إذن المسؤول لا يصل إلى هنا: الموقع على مشاركة شبكة أو موقع بعيد معيَّن، أو أحدهما معيَّن بداخله"
   zh-TW: "系統管理員權限無法用在這裡：它位於網路共用資料夾或掛載的遠端位置，或其中掛載了這類位置"
   zh-CN: "管理员权限无法用于此处：它位于网络共享或已挂载的远程位置，或其中挂载了此类位置"
   de: "Administratorrechte reichen nicht bis hierher: Es liegt auf einer Netzwerkfreigabe oder einem eingehängten entfernten Ort, oder ein solcher ist darin eingehängt"
@@ -6555,6 +6894,7 @@ elevate.not_here:
   cs: "Oprávnění správce sem nesahá: jde o síťové sdílení nebo připojené vzdálené umístění, nebo je takové uvnitř něj připojeno"
 elevate.abandoned:
   en: "The operation running as administrator didn't stop when cancelled; Atheer stopped waiting for it, and it may still finish"
+  ar: "العملية التي تعمل كمسؤول لم تتوقف عند الإلغاء؛ توقف Atheer عن انتظارها، وقد تكتمل"
   zh-TW: "以系統管理員身分執行的作業在取消後沒有停止；Atheer 已不再等待，它仍可能完成"
   zh-CN: "以管理员身份运行的操作在取消后没有停止；Atheer 已不再等待，它仍可能完成"
   de: "Der als Administrator laufende Vorgang hat beim Abbrechen nicht angehalten; Atheer wartet nicht mehr darauf, er kann noch zu Ende laufen"
@@ -6573,6 +6913,7 @@ elevate.abandoned:
   cs: Operace spuštěná jako správce se po zrušení nezastavila; Atheer na ni přestal čekat a ona se ještě může dokončit
 elevate.polkit_description:
   en: "Change files as administrator in Atheer"
+  ar: "تغيير الملفات كمسؤول في Atheer"
   zh-TW: "在 Atheer 中以系統管理員身分變更檔案"
   zh-CN: "在 Atheer 中以管理员身份更改文件"
   de: "Dateien in Atheer als Administrator ändern"
@@ -6591,6 +6932,7 @@ elevate.polkit_description:
   cs: Měnit soubory jako správce v Atheer
 elevate.polkit_message:
   en: "Atheer needs administrator permission to change files that only an administrator may change"
+  ar: "يحتاج Atheer إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
   zh-TW: "Atheer 需要系統管理員權限，才能變更只有系統管理員可以變更的檔案"
   zh-CN: "Atheer 需要管理员权限，才能更改只有管理员可以更改的文件"
   de: "Atheer braucht Administratorrechte, um Dateien zu ändern, die nur ein Administrator ändern darf"

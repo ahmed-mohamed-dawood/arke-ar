@@ -1645,6 +1645,7 @@ menu.refresh:
   cs: Aktualizovat
 menu.copy_path:
   en: Copy path
+  ar: "نسخ المسار"
   zh-TW: 複製路徑
   zh-CN: 复制路径
   de: Pfad kopieren
@@ -1663,6 +1664,7 @@ menu.copy_path:
   cs: Kopírovat cestu
 menu.open_in_explorer:
   en: Open in Windows File Explorer
+  ar: "فتح في مستكشف ملفات Windows"
   zh-TW: 在 Windows 檔案總管中開啟
   zh-CN: 在 Windows 文件资源管理器中打开
   de: Im Windows-Datei-Explorer öffnen
@@ -1681,6 +1683,7 @@ menu.open_in_explorer:
   cs: Otevřít v Průzkumníku souborů
 menu.reveal_in_explorer:
   en: Show in Windows File Explorer
+  ar: "إظهار في مستكشف ملفات Windows"
   zh-TW: 在 Windows 檔案總管中顯示
   zh-CN: 在 Windows 文件资源管理器中显示
   de: Im Windows-Datei-Explorer anzeigen
@@ -1699,6 +1702,7 @@ menu.reveal_in_explorer:
   cs: Zobrazit v Průzkumníku souborů
 menu.open_in_file_manager:
   en: Open in File Manager
+  ar: "فتح في مدير الملفات"
   zh-TW: 在檔案管理員中開啟
   zh-CN: 在文件管理器中打开
   de: Im Dateimanager öffnen
@@ -1717,6 +1721,7 @@ menu.open_in_file_manager:
   cs: Otevřít ve správci souborů
 menu.reveal_in_file_manager:
   en: Show in File Manager
+  ar: "إظهار في مدير الملفات"
   zh-TW: 在檔案管理員中顯示
   zh-CN: 在文件管理器中显示
   de: Im Dateimanager anzeigen
@@ -1735,6 +1740,7 @@ menu.reveal_in_file_manager:
   cs: Zobrazit ve správci souborů
 menu.scripts:
   en: Scripts
+  ar: "النصوص البرمجية"
   zh-TW: 命令稿
   zh-CN: 脚本
   de: Skripte
@@ -1753,6 +1759,7 @@ menu.scripts:
   cs: Skripty
 menu.open:
   en: Open
+  ar: "فتح"
   zh-TW: 開啟
   zh-CN: 打开
   de: Öffnen
@@ -1771,6 +1778,7 @@ menu.open:
   cs: Otevřít
 menu.open_as_folder:
   en: Open as a folder
+  ar: "فتح كمجلد"
   zh-TW: 當成資料夾開啟
   zh-CN: 作为文件夹打开
   de: Als Ordner öffnen
@@ -1789,6 +1797,7 @@ menu.open_as_folder:
   cs: Otevřít jako složku
 menu.open_in_new_tab:
   en: Open in new tab
+  ar: "فتح في علامة تبويب جديدة"
   zh-TW: 在新分頁開啟
   zh-CN: 在新标签页中打开
   de: In neuer Registerkarte öffnen
@@ -1807,6 +1816,7 @@ menu.open_in_new_tab:
   cs: Otevřít na nové kartě
 menu.ctrl_click:
   en: Ctrl+click
+  ar: "Ctrl+نقرة"
   zh-TW: Ctrl+按一下
   zh-CN: Ctrl+单击
   de: Strg+Klick
@@ -1825,6 +1835,7 @@ menu.ctrl_click:
   cs: Ctrl+kliknutí
 menu.extract_to:
   en: "Extract to “%{name}\\”"
+  ar: "استخراج إلى “%{name}\\”"
   zh-TW: 解壓縮到「%{name}\」
   zh-CN: 解压到“%{name}\”
   de: "Nach „%{name}\\“ extrahieren"
@@ -1843,6 +1854,7 @@ menu.extract_to:
   cs: "Extrahovat do „%{name}\\“"
 menu.extract_each:
   en: Extract each to its own folder
+  ar: "استخراج كل عنصر في مجلد خاص"
   zh-TW: 分別解壓縮到各自的資料夾
   zh-CN: 分别解压到各自的文件夹
   de: Jeweils in eigenen Ordner extrahieren
@@ -1861,6 +1873,7 @@ menu.extract_each:
   cs: Extrahovat každý do vlastní složky
 menu.extract_here:
   en: Extract here
+  ar: "استخراج هنا"
   zh-TW: 解壓縮到此處
   zh-CN: 解压到当前文件夹
   de: Hier extrahieren
@@ -1879,6 +1892,7 @@ menu.extract_here:
   cs: Extrahovat sem
 menu.cut:
   en: Cut
+  ar: "قص"
   zh-TW: 剪下
   zh-CN: 剪切
   de: Ausschneiden
@@ -1897,6 +1911,7 @@ menu.cut:
   cs: Vyjmout
 menu.copy:
   en: Copy
+  ar: "نسخ"
   zh-TW: 複製
   zh-CN: 复制
   de: Kopieren
@@ -1915,6 +1930,7 @@ menu.copy:
   cs: Kopírovat
 menu.rename:
   en: Rename
+  ar: "إعادة تسمية"
   zh-TW: 重新命名
   zh-CN: 重命名
   de: Umbenennen
@@ -1933,6 +1949,7 @@ menu.rename:
   cs: Přejmenovat
 menu.delete:
   en: Delete
+  ar: "حذف"
   zh-TW: 刪除
   zh-CN: 删除
   de: Löschen
@@ -1951,6 +1968,7 @@ menu.delete:
   cs: Odstranit
 menu.select_all:
   en: Select all
+  ar: "تحديد الكل"
   zh-TW: 全選
   zh-CN: 全选
   de: Alle auswählen
@@ -1969,6 +1987,7 @@ menu.select_all:
   cs: Vybrat vše
 menu.move_to_new_folder:
   en: Move to new folder
+  ar: "نقل إلى مجلد جديد"
   zh-TW: 移到新資料夾
   zh-CN: 移到新文件夹
   de: In neuen Ordner verschieben
@@ -2023,6 +2042,7 @@ menu.compress_to_other_pane:
   cs: Komprimovat do druhého panelu
 menu.copy_to_other_pane:
   en: Copy to other pane
+  ar: "نسخ إلى الجزء الآخر"
   zh-TW: 複製到另一個窗格
   zh-CN: 复制到另一个窗格
   de: In anderen Bereich kopieren
@@ -2041,6 +2061,7 @@ menu.copy_to_other_pane:
   cs: Kopírovat do druhého panelu
 menu.move_to_other_pane:
   en: Move to other pane
+  ar: "نقل إلى الجزء الآخر"
   zh-TW: 移到另一個窗格
   zh-CN: 移到另一个窗格
   de: In anderen Bereich verschieben
@@ -2059,6 +2080,7 @@ menu.move_to_other_pane:
   cs: Přesunout do druhého panelu
 menu.new_text_file:
   en: New text document
+  ar: "مستند نصي جديد"
   zh-TW: 新增文字文件
   zh-CN: 新建文本文档
   de: Neues Textdokument
@@ -2077,6 +2099,7 @@ menu.new_text_file:
   cs: Nový textový dokument
 menu.more_options:
   en: More options
+  ar: "مزيد من الخيارات"
   zh-TW: 更多選項
   zh-CN: 更多选项
   de: Weitere Optionen
@@ -2095,6 +2118,7 @@ menu.more_options:
   cs: Další možnosti
 menu.choose_app:
   en: Open with…
+  ar: "فتح باستخدام…"
   zh-TW: 開啟檔案的方式…
   zh-CN: 打开方式…
   de: Öffnen mit…
@@ -2115,6 +2139,7 @@ menu.choose_app:
 # File Explorer.
 menu.open_with_menu:
   en: Open with
+  ar: "فتح باستخدام"
   zh-TW: 開啟檔案的方式
   zh-CN: 打开方式
   de: Öffnen mit
@@ -2133,6 +2158,7 @@ menu.open_with_menu:
   cs: Otevřít v programu
 menu.choose_another_app:
   en: Choose another app
+  ar: "اختيار تطبيق آخر"
   zh-TW: 選擇其他應用程式
   zh-CN: 选择其他应用
   de: Andere App auswählen
@@ -2151,6 +2177,7 @@ menu.choose_another_app:
   cs: Vybrat jinou aplikaci
 menu.open_file_location:
   en: Open file location
+  ar: "فتح موقع الملف"
   zh-TW: 開啟檔案位置
   zh-CN: 打开文件所在的位置
   de: Dateispeicherort öffnen
@@ -2169,6 +2196,7 @@ menu.open_file_location:
   cs: Otevřít umístění souboru
 menu.remove_recent:
   en: Remove from recent files
+  ar: "إزالة من الملفات الأخيرة"
   zh-TW: 從最近使用的檔案中移除
   zh-CN: 从最近使用的文件中删除
   de: Aus zuletzt verwendeten Dateien entfernen
@@ -2187,6 +2215,7 @@ menu.remove_recent:
   cs: Odebrat z nedávných souborů
 menu.open_file_location_new_tab:
   en: Open file location in new tab
+  ar: "فتح موقع الملف في علامة تبويب جديدة"
   zh-TW: 在新分頁開啟檔案位置
   zh-CN: 在新标签页中打开文件所在的位置
   de: Dateispeicherort in neuer Registerkarte öffnen
@@ -2205,6 +2234,7 @@ menu.open_file_location_new_tab:
   cs: Otevřít umístění souboru na nové kartě
 menu.go_to_link_target:
   en: Go to link target
+  ar: "الانتقال إلى هدف الارتباط"
   zh-TW: 前往連結目標
   zh-CN: 转到链接目标
   de: Zum Linkziel wechseln
@@ -2223,6 +2253,7 @@ menu.go_to_link_target:
   cs: Přejít na cíl odkazu
 menu.keep_on_device:
   en: Always keep on this device
+  ar: "الإبقاء دائمًا على هذا الجهاز"
   zh-TW: 一律保留在此裝置
   zh-CN: 始终保留在此设备上
   de: Immer auf diesem Gerät behalten
@@ -2241,6 +2272,7 @@ menu.keep_on_device:
   cs: Vždy ponechat v tomto zařízení
 menu.free_up_space:
   en: Free up space
+  ar: "تحرير مساحة"
   zh-TW: 釋放空間
   zh-CN: 释放空间
   de: Speicherplatz freigeben
@@ -2259,6 +2291,7 @@ menu.free_up_space:
   cs: Uvolnit místo
 menu.pin_hint:
   en: Click a command's pin to keep it in the menu
+  ar: "اضغط على دبوس أي أمر لإبقائه في القائمة"
   zh-TW: 按命令旁的圖釘可固定到主選單
   zh-CN: 点命令旁的图钉可固定到主菜单
   de: Mit der Stecknadel bleibt ein Befehl im Menü
@@ -2277,6 +2310,7 @@ menu.pin_hint:
   cs: Kliknutím na špendlík příkazu jej ponecháte v nabídce
 menu.pin_tip:
   en: Pin a command to keep it at the top, ready without waiting
+  ar: "ثبّت أمرًا ليبقى في الأعلى، جاهزًا دون انتظار"
   zh-TW: 按圖釘，這個指令會排到最上面，而且不用等讀取
   zh-CN: 点图钉，这个命令会排到最上面，而且不用等待读取
   de: Mit der Stecknadel steht ein Befehl oben, ohne Wartezeit
@@ -2295,6 +2329,7 @@ menu.pin_tip:
   cs: Připněte příkaz, aby zůstal nahoře a byl připraven bez čekání
 menu.pin_tip_ok:
   en: Got it
+  ar: "فهمت"
   zh-TW: 知道了
   zh-CN: 知道了
   de: Verstanden
@@ -2313,6 +2348,7 @@ menu.pin_tip_ok:
   cs: Rozumím
 menu.reading_others:
   en: Reading other programs' items…
+  ar: "جارٍ قراءة عناصر البرامج الأخرى…"
   zh-TW: 正在讀取其他程式的項目…
   zh-CN: 正在读取其他程序的项目…
   de: Einträge anderer Programme werden gelesen…
@@ -2331,6 +2367,7 @@ menu.reading_others:
   cs: Čtení položek jiných programů…
 menu.pin_command:
   en: Pin to the main menu
+  ar: "تثبيت في القائمة الرئيسية"
   zh-TW: 釘到主選單
   zh-CN: 固定到主菜单
   de: An Hauptmenü anheften
@@ -2349,6 +2386,7 @@ menu.pin_command:
   cs: Připnout do hlavní nabídky
 menu.unpin_command:
   en: Unpin from the main menu
+  ar: "إلغاء التثبيت من القائمة الرئيسية"
   zh-TW: 從主選單取消釘選
   zh-CN: 从主菜单取消固定
   de: Vom Hauptmenü lösen
@@ -2367,6 +2405,7 @@ menu.unpin_command:
   cs: Odepnout z hlavní nabídky
 menu.host_start_failed:
   en: "Couldn't load the Windows menu: %{error}"
+  ar: "تعذّر تحميل قائمة Windows: %{error}"
   zh-TW: "無法載入 Windows 選單：%{error}"
   zh-CN: "无法加载 Windows 菜单：%{error}"
   de: "Windows-Menü konnte nicht geladen werden: %{error}"
@@ -2385,6 +2424,7 @@ menu.host_start_failed:
   cs: "Nabídku Windows se nepodařilo načíst: %{error}"
 jumplist.recent:
   en: Recent
+  ar: "الأخيرة"
   zh-TW: 最近
   zh-CN: 最近
   de: Zuletzt verwendet
@@ -2403,6 +2443,7 @@ jumplist.recent:
   cs: Nedávné
 tray.open:
   en: New window
+  ar: "نافذة جديدة"
   zh-TW: 開新視窗
   zh-CN: 新建窗口
   de: Neues Fenster
@@ -2421,6 +2462,7 @@ tray.open:
   cs: Nové okno
 tray.takeover:
   en: Open folders in Atheer
+  ar: "فتح المجلدات في Atheer"
   zh-TW: 用 Atheer 開啟資料夾
   zh-CN: 用 Atheer 打开文件夹
   de: Ordner in Atheer öffnen
@@ -2439,6 +2481,7 @@ tray.takeover:
   cs: Otevírat složky v Atheer
 tray.quit:
   en: Quit Atheer
+  ar: "إنهاء Atheer"
   zh-TW: 結束 Atheer
   zh-CN: 退出 Atheer
   de: Atheer beenden
@@ -2457,6 +2500,7 @@ tray.quit:
   cs: Ukončit Atheer
 tray.update:
   en: "Update to Atheer %{version}"
+  ar: "التحديث إلى Atheer %{version}"
   zh-TW: "更新到 Atheer %{version}"
   zh-CN: "更新到 Atheer %{version}"
   de: Auf Atheer %{version} aktualisieren
@@ -2475,6 +2519,7 @@ tray.update:
   cs: Aktualizovat na Atheer %{version}
 menu.host_blocked:
   en: "The Windows menu was blocked (usually by antivirus)"
+  ar: "حُجبت قائمة Windows (عادةً بواسطة برنامج الحماية)"
   zh-TW: "Windows 選單遭到封鎖（通常是防毒軟體）"
   zh-CN: "Windows 菜单被拦截了（通常是杀毒软件）"
   de: Das Windows-Menü wurde blockiert (meist durch Antivirensoftware)
@@ -2493,6 +2538,7 @@ menu.host_blocked:
   cs: Nabídka Windows byla zablokována (obvykle antivirovým programem)
 menu.host_gone:
   en: "The Windows menu closed; try again"
+  ar: "أُغلقت قائمة Windows؛ حاول مرة أخرى"
   zh-TW: "Windows 選單已關閉，請再試一次"
   zh-CN: "Windows 菜单已关闭，请重试"
   de: Das Windows-Menü wurde geschlossen; erneut versuchen
@@ -2511,6 +2557,7 @@ menu.host_gone:
   cs: Nabídka Windows se zavřela; zkuste to znovu
 menu.host_timeout:
   en: "The Windows menu took too long"
+  ar: "استغرقت قائمة Windows وقتًا طويلًا"
   zh-TW: "Windows 選單回應逾時"
   zh-CN: "Windows 菜单响应超时"
   de: Das Windows-Menü hat zu lange gebraucht
@@ -2529,6 +2576,7 @@ menu.host_timeout:
   cs: Nabídka Windows odpovídala příliš dlouho
 menu.load_failed:
   en: "Couldn't read: %{error}"
+  ar: "تعذّرت القراءة: %{error}"
   zh-TW: 讀取失敗：%{error}
   zh-CN: 读取失败：%{error}
   de: "Lesen fehlgeschlagen: %{error}"
@@ -2547,6 +2595,7 @@ menu.load_failed:
   cs: "Nelze přečíst: %{error}"
 menu.thread_start_failed:
   en: "Couldn't load the Windows menu"
+  ar: "تعذّر تحميل قائمة Windows"
   zh-TW: "無法載入 Windows 選單"
   zh-CN: "无法加载 Windows 菜单"
   de: Windows-Menü konnte nicht geladen werden
@@ -2565,6 +2614,7 @@ menu.thread_start_failed:
   cs: Nabídku Windows se nepodařilo načíst
 menu.thread_gone:
   en: "The Windows menu closed"
+  ar: "أُغلقت قائمة Windows"
   zh-TW: "Windows 選單已關閉"
   zh-CN: "Windows 菜单已关闭"
   de: Das Windows-Menü wurde geschlossen
@@ -2583,6 +2633,7 @@ menu.thread_gone:
   cs: Nabídka Windows se zavřela
 menu.thread_no_reply:
   en: "The Windows menu isn't responding"
+  ar: "قائمة Windows لا تستجيب"
   zh-TW: "Windows 選單沒有回應"
   zh-CN: "Windows 菜单没有响应"
   de: Das Windows-Menü reagiert nicht
@@ -2601,6 +2652,7 @@ menu.thread_no_reply:
   cs: Nabídka Windows neodpovídá
 menu.expired:
   en: This menu has expired; open it again
+  ar: "انتهت صلاحية هذه القائمة؛ افتحها مرة أخرى"
   zh-TW: 這個選單已經失效，請重新開啟
   zh-CN: 此菜单已失效，请重新打开
   de: Dieses Menü ist abgelaufen; öffnen Sie es erneut
@@ -2619,6 +2671,7 @@ menu.expired:
   cs: Platnost této nabídky vypršela; otevřete ji znovu
 menu.loading:
   en: Loading…
+  ar: "جارٍ التحميل…"
   zh-TW: 載入中…
   zh-CN: 正在加载…
   de: Wird geladen…
@@ -2637,6 +2690,7 @@ menu.loading:
   cs: Načítání…
 menu.no_more_options:
   en: No other options
+  ar: "لا خيارات أخرى"
   zh-TW: 沒有其他選項
   zh-CN: 没有其他选项
   de: Keine weiteren Optionen
@@ -2655,6 +2709,7 @@ menu.no_more_options:
   cs: Žádné další možnosti
 menu.submenu_empty:
   en: (Empty)
+  ar: "(فارغ)"
   zh-TW: （空的）
   zh-CN: （空）
   de: "(Leer)"
@@ -2673,6 +2728,7 @@ menu.submenu_empty:
   cs: "(Prázdné)"
 menu.copy_address:
   en: Copy address
+  ar: "نسخ العنوان"
   zh-TW: 複製位址
   zh-CN: 复制地址
   de: Adresse kopieren
@@ -2691,6 +2747,7 @@ menu.copy_address:
   cs: Kopírovat adresu
 menu.copy_as_path:
   en: Copy as path
+  ar: "نسخ كمسار"
   zh-TW: 複製為路徑
   zh-CN: 复制为路径
   de: Als Pfad kopieren
@@ -2709,6 +2766,7 @@ menu.copy_as_path:
   cs: Kopírovat jako cestu
 menu.edit_address:
   en: Edit address
+  ar: "تعديل العنوان"
   zh-TW: 編輯位址
   zh-CN: 编辑地址
   de: Adresse bearbeiten
@@ -2727,6 +2785,7 @@ menu.edit_address:
   cs: Upravit adresu
 menu.clear_history:
   en: "Clear history"
+  ar: "مسح السجل"
   zh-TW: "清除瀏覽記錄"
   zh-CN: "清除历史记录"
   de: Verlauf löschen
@@ -2745,6 +2804,7 @@ menu.clear_history:
   cs: Vymazat historii
 menu.undo:
   en: Undo
+  ar: "تراجع"
   zh-TW: 復原
   zh-CN: 撤销
   de: Rückgängig
@@ -2763,6 +2823,7 @@ menu.undo:
   cs: Zpět
 menu.undo_op:
   en: "Undo %{op}"
+  ar: "تراجع عن %{op}"
   zh-TW: "復原「%{op}」"
   zh-CN: "撤销“%{op}”"
   de: "%{op} rückgängig machen"
@@ -2781,6 +2842,7 @@ menu.undo_op:
   cs: "Zpět: „%{op}“"
 menu.open_new_window:
   en: Open in new window
+  ar: "فتح في نافذة جديدة"
   zh-TW: 在新視窗開啟
   zh-CN: 在新窗口中打开
   de: In neuem Fenster öffnen
@@ -2799,6 +2861,7 @@ menu.open_new_window:
   cs: Otevřít v novém okně
 menu.open_in_split:
   en: Open in split pane
+  ar: "فتح في جزء منقسم"
   zh-TW: 在分割窗格開啟
   zh-CN: 在拆分窗格中打开
   de: Im geteilten Bereich öffnen
@@ -2817,6 +2880,7 @@ menu.open_in_split:
   cs: Otevřít v rozděleném panelu
 menu.format_drive:
   en: Format…
+  ar: "تهيئة…"
   zh-TW: 格式化…
   zh-CN: 格式化…
   de: Formatieren…
@@ -2835,6 +2899,7 @@ menu.format_drive:
   cs: Formátovat…
 menu.disk_cleanup:
   en: Disk Cleanup
+  ar: "تنظيف القرص"
   zh-TW: 磁碟清理
   zh-CN: 磁盘清理
   de: Datenträgerbereinigung
@@ -2889,6 +2954,7 @@ menu.added_to_start:
   cs: Je nyní v nabídce Start, v seznamu všech aplikací. Chcete-li ji připnout, klikněte tam pravým tlačítkem myši.
 menu.properties:
   en: Properties
+  ar: "خصائص"
   zh-TW: 內容
   zh-CN: 属性
   de: Eigenschaften
@@ -2907,6 +2973,7 @@ menu.properties:
   cs: Vlastnosti
 menu.open_with:
   en: "Open with %{name}"
+  ar: "فتح باستخدام %{name}"
   zh-TW: "以 %{name} 開啟"
   zh-CN: "用 %{name} 打开"
   de: Mit %{name} öffnen
@@ -2925,6 +2992,7 @@ menu.open_with:
   cs: "Otevřít v programu: %{name}"
 menu.compress:
   en: "Compress to “%{name}”"
+  ar: "ضغط إلى “%{name}”"
   zh-TW: "壓縮成「%{name}」"
   zh-CN: "压缩为“%{name}”"
   de: In „%{name}“ komprimieren
@@ -2944,6 +3012,7 @@ menu.compress:
 # ─── Drag and drop
 dnd.items_one:
   en: "1 item"
+  ar: "%{count} عنصر"
   zh-TW: "%{count} 個項目"
   zh-CN: "%{count} 个项目"
   de: 1 Element
@@ -2962,6 +3031,7 @@ dnd.items_one:
   cs: 1 položka
 dnd.items_other:
   en: "%{count} items"
+  ar: "%{count} عنصر"
   zh-TW: "%{count} 個項目"
   zh-CN: "%{count} 个项目"
   de: "%{count} Elemente"
@@ -2998,6 +3068,7 @@ dnd.set_icon:
   cs: "Použít jako ikonu"
 dnd.menu_move:
   en: Move to %{dest}
+  ar: "نقل إلى %{dest}"
   zh-TW: 移動到「%{dest}」
   zh-CN: 移动到“%{dest}”
   de: Nach %{dest} verschieben
@@ -3016,6 +3087,7 @@ dnd.menu_move:
   cs: Přesunout do „%{dest}“
 dnd.menu_copy:
   en: Copy to %{dest}
+  ar: "نسخ إلى %{dest}"
   zh-TW: 複製到「%{dest}」
   zh-CN: 复制到“%{dest}”
   de: Nach %{dest} kopieren
@@ -3034,6 +3106,7 @@ dnd.menu_copy:
   cs: Kopírovat do „%{dest}“
 dnd.menu_shortcut:
   en: Create shortcuts here
+  ar: "إنشاء اختصارات هنا"
   zh-TW: 在這裡建立捷徑
   zh-CN: 在当前位置创建快捷方式
   de: Verknüpfungen hier erstellen
@@ -3052,6 +3125,7 @@ dnd.menu_shortcut:
   cs: Zde vytvořit zástupce
 dnd.menu_cancel:
   en: Cancel
+  ar: "إلغاء"
   zh-TW: 取消
   zh-CN: 取消
   de: Abbrechen
@@ -3070,6 +3144,7 @@ dnd.menu_cancel:
   cs: Zrušit
 dnd.shortcut_name:
   en: "%{name} - Shortcut"
+  ar: "%{name} - اختصار"
   zh-TW: "%{name} - 捷徑"
   zh-CN: "%{name} - 快捷方式"
   de: "%{name} - Verknüpfung"
@@ -3088,6 +3163,7 @@ dnd.shortcut_name:
   cs: "%{name} - Zástupce"
 dnd.link_name:
   en: "Link to %{name}"
+  ar: "ارتباط إلى %{name}"
   zh-TW: "%{name} 的連結"
   zh-CN: "%{name} 的链接"
   de: "Verknüpfung mit %{name}"
@@ -3106,6 +3182,7 @@ dnd.link_name:
   cs: Odkaz na %{name}
 dnd.shortcut_failed:
   en: "Couldn't create the shortcut: %{error}"
+  ar: "تعذّر إنشاء الاختصار: %{error}"
   zh-TW: 無法建立捷徑：%{error}
   zh-CN: 无法创建快捷方式：%{error}
   de: "Die Verknüpfung konnte nicht erstellt werden: %{error}"
@@ -3124,6 +3201,7 @@ dnd.shortcut_failed:
   cs: "Zástupce se nepodařilo vytvořit: %{error}"
 dnd.keys:
   en: "Ctrl copy · Shift move · Alt choose"
+  ar: "Ctrl نسخ · Shift نقل · Alt اختيار"
   zh-TW: "Ctrl 複製 · Shift 移動 · Alt 選擇"
   zh-CN: "Ctrl 复制 · Shift 移动 · Alt 选择"
   de: Strg kopieren · Umschalt verschieben · Alt wählen
@@ -3142,6 +3220,7 @@ dnd.keys:
   cs: "Ctrl: kopírovat · Shift: přesunout · Alt: vybrat"
 dnd.keys_delete:
   en: "Shift delete permanently · Alt choose"
+  ar: "Shift حذف نهائي · Alt اختيار"
   zh-TW: "Shift 永久刪除 · Alt 選擇"
   zh-CN: "Shift 永久删除 · Alt 选择"
   de: Umschalt endgültig löschen · Alt wählen
@@ -3160,6 +3239,7 @@ dnd.keys_delete:
   cs: "Shift: odstranit trvale · Alt: vybrat"
 dnd.will_ask:
   en: "Release to choose an action"
+  ar: "أفلِت لاختيار إجراء"
   zh-TW: "放開後選擇要做什麼"
   zh-CN: "松开后选择要执行的操作"
   de: Loslassen, um eine Aktion zu wählen
@@ -3178,6 +3258,7 @@ dnd.will_ask:
   cs: Uvolněním vyberete akci
 dnd.archive_fixed:
   en: This archive can't be changed
+  ar: "لا يمكن تغيير هذا الأرشيف"
   zh-TW: 無法更動這個壓縮檔
   zh-CN: 无法更改此压缩文件
   de: Dieses Archiv kann nicht geändert werden
@@ -3196,6 +3277,7 @@ dnd.archive_fixed:
   cs: Tento archiv nelze změnit
 dnd.phone_fixed:
   en: The device doesn't take files here
+  ar: "الجهاز لا يستقبل ملفات هنا"
   zh-TW: 裝置不允許在這裡放入檔案
   zh-CN: 设备不允许在这里放入文件
   de: Das Gerät nimmt hier keine Dateien an
@@ -3214,6 +3296,7 @@ dnd.phone_fixed:
   cs: Zařízení sem soubory nepřijímá
 dnd.no_target:
   en: Drag onto a folder
+  ar: "اسحب إلى مجلد"
   zh-TW: 拖到資料夾上
   zh-CN: 拖到文件夹上
   de: Auf einen Ordner ziehen
@@ -3232,6 +3315,7 @@ dnd.no_target:
   cs: Přetáhněte na složku
 dnd.reading_shortcut:
   en: "Reading the shortcut…"
+  ar: "جارٍ قراءة الاختصار…"
   zh-TW: "正在讀取捷徑…"
   zh-CN: "正在读取快捷方式…"
   de: "Verknüpfung wird gelesen…"
@@ -3268,6 +3352,7 @@ dnd.open_beside:
   cs: Otevřít vedle sebe
 dnd.open_with:
   en: Open with %{dest}
+  ar: "فتح باستخدام %{dest}"
   zh-TW: 以「%{dest}」開啟
   zh-CN: 用“%{dest}”打开
   de: Mit %{dest} öffnen
@@ -3287,6 +3372,7 @@ dnd.open_with:
 # ─── Preview
 ctx.preview:
   en: "Preview pane (%{shortcut} for quick look)"
+  ar: "جزء المعاينة (%{shortcut} للمعاينة السريعة)"
   zh-TW: "預覽窗格（%{shortcut} 快速預覽）"
   zh-CN: "预览窗格（%{shortcut} 快速预览）"
   de: Vorschaubereich (%{shortcut} für Schnellansicht)
@@ -3306,6 +3392,7 @@ ctx.preview:
 # ─── Photo wall (#289)
 ctx.view_photos:
   en: "Photos"
+  ar: "الصور"
   zh-TW: "相片"
   zh-CN: "照片"
   de: "Fotos"
@@ -3325,6 +3412,7 @@ ctx.view_photos:
 # ─── List view (#364)
 ctx.view_list:
   en: "List"
+  ar: "قائمة"
   zh-TW: "清單"
   zh-CN: "列表"
   de: "Liste"
@@ -3344,6 +3432,7 @@ ctx.view_list:
 # ─── Columns view
 ctx.view_columns:
   en: "Columns"
+  ar: "أعمدة"
   zh-TW: "分欄檢視"
   zh-CN: "分栏视图"
   de: Spalten
@@ -3362,6 +3451,7 @@ ctx.view_columns:
   cs: Sloupce
 menu.redo_op:
   en: "Redo %{op}"
+  ar: "إعادة %{op}"
   zh-TW: "重做「%{op}」"
   zh-CN: "重做“%{op}”"
   de: "%{op} wiederholen"
@@ -3381,6 +3471,7 @@ menu.redo_op:
 # ─── Shelf
 menu.add_to_shelf:
   en: Add to shelf
+  ar: "إضافة إلى الرف"
   zh-TW: 加到暫存架
   zh-CN: 添加到暂存架
   de: Zur Ablage hinzufügen
@@ -3403,6 +3494,7 @@ menu.add_to_shelf:
 # Within one menu level every letter must differ (a unit test checks it for each language).
 access.open:
   en: "O"
+  ar: "ف"
   zh-TW: "O"
   zh-CN: "O"
   de: "F"
@@ -3421,6 +3513,7 @@ access.open:
   cs: O
 access.open_tab:
   en: "B"
+  ar: "ت"
   zh-TW: "B"
   zh-CN: "B"
   de: "G"
@@ -3439,6 +3532,7 @@ access.open_tab:
   cs: "N"
 access.new:
   en: "W"
+  ar: "ج"
   zh-TW: "W"
   zh-CN: "W"
   de: "N"
@@ -3457,6 +3551,7 @@ access.new:
   cs: V
 access.new_folder:
   en: "N"
+  ar: "م"
   zh-TW: "N"
   zh-CN: "N"
   de: "O"
@@ -3475,6 +3570,7 @@ access.new_folder:
   cs: S
 access.new_sub_folder:
   en: "F"
+  ar: "م"
   zh-TW: "F"
   zh-CN: "F"
   de: "O"
@@ -3493,6 +3589,7 @@ access.new_sub_folder:
   cs: S
 access.new_shortcut:
   en: "S"
+  ar: "ا"
   zh-TW: "S"
   zh-CN: "S"
   de: "V"
@@ -3511,6 +3608,7 @@ access.new_shortcut:
   cs: Z
 access.new_text:
   en: "T"
+  ar: "س"
   zh-TW: "T"
   zh-CN: "T"
   de: "N"
@@ -3529,6 +3627,7 @@ access.new_text:
   cs: "N"
 access.new_file_in:
   en: "N"
+  ar: "م"
   zh-TW: "N"
   zh-CN: "N"
   de: "D"
@@ -3547,6 +3646,7 @@ access.new_file_in:
   cs: "N"
 access.new_folder_in:
   en: "F"
+  ar: "ج"
   zh-TW: "F"
   zh-CN: "F"
   de: "N"
@@ -3565,6 +3665,7 @@ access.new_folder_in:
   cs: S
 access.search_folder:
   en: "S"
+  ar: "ب"
   zh-TW: "S"
   zh-CN: "S"
   de: "C"
@@ -3583,6 +3684,7 @@ access.search_folder:
   cs: H
 access.fav_add:
   en: "Q"
+  ar: "إ"
   zh-TW: "Q"
   zh-CN: "Q"
   de: "A"
@@ -3601,6 +3703,7 @@ access.fav_add:
   cs: B
 access.fav_remove:
   en: "Q"
+  ar: "إ"
   zh-TW: "Q"
   zh-CN: "Q"
   de: "A"
@@ -3622,6 +3725,7 @@ access.fav_remove:
 # is taken by a file's rows, so it has none.
 access.fav_file_add:
   en: "Q"
+  ar: "إ"
   zh-TW: "Q"
   zh-CN: "Q"
   de: "U"
@@ -3640,6 +3744,7 @@ access.fav_file_add:
   cs: T
 access.fav_file_remove:
   en: "Q"
+  ar: "إ"
   zh-TW: "Q"
   zh-CN: "Q"
   de: "U"
@@ -3658,6 +3763,7 @@ access.fav_file_remove:
   cs: B
 access.terminal:
   en: "T"
+  ar: "ح"
   zh-TW: "T"
   zh-CN: "T"
   de: "T"
@@ -3676,6 +3782,7 @@ access.terminal:
   cs: T
 access.extract_to:
   en: "T"
+  ar: "ا"
   zh-TW: "T"
   zh-CN: "T"
   de: "A"
@@ -3694,6 +3801,7 @@ access.extract_to:
   cs: E
 access.extract_each:
   en: "T"
+  ar: "ا"
   zh-TW: "T"
   zh-CN: "T"
   de: "A"
@@ -3712,6 +3820,7 @@ access.extract_each:
   cs: E
 access.extract_here:
   en: "E"
+  ar: "س"
   zh-TW: "E"
   zh-CN: "E"
   de: "T"
@@ -3730,6 +3839,7 @@ access.extract_here:
   cs: S
 access.set_bg:
   en: "S"
+  ar: "ت"
   zh-TW: "S"
   zh-CN: "S"
   de: "A"
@@ -3748,6 +3858,7 @@ access.set_bg:
   cs: "N"
 access.import:
   en: "S"
+  ar: "ا"
   zh-TW: "S"
   zh-CN: "S"
   de: "A"
@@ -3766,6 +3877,7 @@ access.import:
   cs: J
 access.compress:
   en: "P"
+  ar: "ض"
   zh-TW: "P"
   zh-CN: "P"
   de: "I"
@@ -3784,6 +3896,7 @@ access.compress:
   cs: K
 access.move_new:
   en: "F"
+  ar: "ن"
   zh-TW: "F"
   zh-CN: "F"
   de: "V"
@@ -3802,6 +3915,7 @@ access.move_new:
   cs: D
 access.new_window:
   en: "E"
+  ar: "ي"
   zh-TW: "E"
   zh-CN: "E"
   de: "M"
@@ -3820,6 +3934,7 @@ access.new_window:
   cs: E
 access.open_split:
   en: "S"
+  ar: "س"
   zh-TW: "S"
   zh-CN: "S"
   de: "L"
@@ -3838,6 +3953,7 @@ access.open_split:
   cs: O
 access.hide_place:
   en: "H"
+  ar: "خ"
   zh-TW: "H"
   zh-CN: "H"
   de: "N"
@@ -3856,6 +3972,7 @@ access.hide_place:
   cs: S
 access.link:
   en: "G"
+  ar: "ل"
   zh-TW: "G"
   zh-CN: "G"
   de: "Z"
@@ -3874,6 +3991,7 @@ access.link:
   cs: L
 access.file_location:
   en: "E"
+  ar: "ت"
   zh-TW: "E"
   zh-CN: "E"
   de: "A"
@@ -3892,6 +4010,7 @@ access.file_location:
   cs: S
 access.choose_app:
   en: "H"
+  ar: "ح"
   zh-TW: "H"
   zh-CN: "H"
   de: "N"
@@ -3911,6 +4030,7 @@ access.choose_app:
 # "Choose another app" in a file's "Open with" submenu (#821), C as in File Explorer.
 access.choose_other:
   en: "C"
+  ar: "ا"
   zh-TW: "C"
   zh-CN: "C"
   de: "A"
@@ -3983,6 +4103,7 @@ access.tags_on:
   cs: Z
 access.shelf:
   en: "L"
+  ar: "ة"
   zh-TW: "L"
   zh-CN: "L"
   de: "H"
@@ -4001,6 +4122,7 @@ access.shelf:
   cs: I
 access.copy_path:
   en: "A"
+  ar: "خ"
   zh-TW: "A"
   zh-CN: "A"
   de: "P"
@@ -4019,6 +4141,7 @@ access.copy_path:
   cs: C
 access.copy_rel:
   en: "V"
+  ar: "م"
   zh-TW: "V"
   zh-CN: "V"
   de: "R"
@@ -4037,6 +4160,7 @@ access.copy_rel:
   cs: R
 access.reveal:
   en: "X"
+  ar: "ظ"
   zh-TW: "X"
   zh-CN: "X"
   de: "X"
@@ -4058,6 +4182,7 @@ access.reveal:
 # keep File Explorer's X after the text, as "Add to favorites" keeps its Q.
 access.reveal_linux:
   en: "X"
+  ar: "ظ"
   zh-TW: "X"
   zh-CN: "X"
   de: "X"
@@ -4076,6 +4201,7 @@ access.reveal_linux:
   cs: Z
 access.props:
   en: "R"
+  ar: "ص"
   zh-TW: "R"
   zh-CN: "R"
   de: "E"
@@ -4094,6 +4220,7 @@ access.props:
   cs: A
 access.more:
   en: "I"
+  ar: "ز"
   zh-TW: "I"
   zh-CN: "I"
   de: "W"
@@ -4112,6 +4239,7 @@ access.more:
   cs: M
 access.keep:
   en: "K"
+  ar: "ق"
   zh-TW: "K"
   zh-CN: "K"
   de: "D"
@@ -4130,6 +4258,7 @@ access.keep:
   cs: Ž
 access.free:
   en: "U"
+  ar: "ر"
   zh-TW: "U"
   zh-CN: "U"
   de: "S"
@@ -4148,6 +4277,7 @@ access.free:
   cs: U
 access.cut:
   en: "T"
+  ar: "ق"
   zh-TW: "T"
   zh-CN: "T"
   de: "U"
@@ -4166,6 +4296,7 @@ access.cut:
   cs: V
 access.copy:
   en: "C"
+  ar: "ن"
   zh-TW: "C"
   zh-CN: "C"
   de: "K"
@@ -4186,6 +4317,7 @@ access.copy:
 # its letter is clear of the rows it shows with ("Move to the tiles" is K in German).
 access.copy_item:
   en: "C"
+  ar: "ن"
   zh-TW: "C"
   zh-CN: "C"
   de: "O"
@@ -4204,6 +4336,7 @@ access.copy_item:
   cs: K
 access.select_all:
   en: "A"
+  ar: "ك"
   zh-TW: "A"
   zh-CN: "A"
   de: "A"
@@ -4222,6 +4355,7 @@ access.select_all:
   cs: V
 access.rename:
   en: "M"
+  ar: "إ"
   zh-TW: "M"
   zh-CN: "M"
   de: "B"
@@ -4240,6 +4374,7 @@ access.rename:
   cs: P
 access.delete:
   en: "D"
+  ar: "ح"
   zh-TW: "D"
   zh-CN: "D"
   de: "L"
@@ -4276,6 +4411,7 @@ access.paste_shortcut:
   cs: U
 access.paste:
   en: "P"
+  ar: "ل"
   zh-TW: "P"
   zh-CN: "P"
   de: "F"
@@ -4294,6 +4430,7 @@ access.paste:
   cs: L
 access.undo:
   en: "U"
+  ar: "ت"
   zh-TW: "U"
   zh-CN: "U"
   de: "R"
@@ -4312,6 +4449,7 @@ access.undo:
   cs: Ě
 access.undo_op:
   en: "U"
+  ar: "ت"
   zh-TW: "U"
   zh-CN: "U"
   de: "R"
@@ -4330,6 +4468,7 @@ access.undo_op:
   cs: Ě
 access.redo_op:
   en: "D"
+  ar: "ع"
   zh-TW: "D"
   zh-CN: "D"
   de: "D"
@@ -4348,6 +4487,7 @@ access.redo_op:
   cs: Z
 access.refresh:
   en: "E"
+  ar: "د"
   zh-TW: "E"
   zh-CN: "E"
   de: "K"
@@ -4366,6 +4506,7 @@ access.refresh:
   cs: O
 access.open_explorer:
   en: "X"
+  ar: "ف"
   zh-TW: "X"
   zh-CN: "X"
   de: "I"
@@ -4385,6 +4526,7 @@ access.open_explorer:
 # access.open_explorer on Linux, as access.reveal_linux.
 access.open_explorer_linux:
   en: "N"
+  ar: "ف"
   zh-TW: "X"
   zh-CN: "X"
   de: "I"
@@ -4403,6 +4545,7 @@ access.open_explorer_linux:
   cs: R
 access.view:
   en: "V"
+  ar: "ر"
   zh-TW: "V"
   zh-CN: "V"
   de: "C"
@@ -4421,6 +4564,7 @@ access.view:
   cs: I
 access.view_details:
   en: "D"
+  ar: "ت"
   zh-TW: "D"
   zh-CN: "D"
   de: "D"
@@ -4439,6 +4583,7 @@ access.view_details:
   cs: P
 access.view_icons:
   en: "I"
+  ar: "أ"
   zh-TW: "I"
   zh-CN: "I"
   de: "S"
@@ -4457,6 +4602,7 @@ access.view_icons:
   cs: I
 access.view_list:
   en: "L"
+  ar: "ق"
   zh-TW: "L"
   zh-CN: "L"
   de: "L"
@@ -4475,6 +4621,7 @@ access.view_list:
   cs: S
 access.view_columns:
   en: "C"
+  ar: "ع"
   zh-TW: "C"
   zh-CN: "C"
   de: "P"
@@ -4493,6 +4640,7 @@ access.view_columns:
   cs: L
 access.view_photos:
   en: "P"
+  ar: "ا"
   zh-TW: "P"
   zh-CN: "P"
   de: "F"
@@ -4511,6 +4659,7 @@ access.view_photos:
   cs: F
 access.sort_by:
   en: "O"
+  ar: "ا"
   zh-TW: "O"
   zh-CN: "O"
   de: "S"
@@ -4529,6 +4678,7 @@ access.sort_by:
   cs: S
 access.asc:
   en: "A"
+  ar: "ت"
   zh-TW: "A"
   zh-CN: "A"
   de: "U"
@@ -4547,6 +4697,7 @@ access.asc:
   cs: V
 access.desc:
   en: "D"
+  ar: "ن"
   zh-TW: "D"
   zh-CN: "D"
   de: "A"
@@ -4565,6 +4716,7 @@ access.desc:
   cs: S
 access.copy_address:
   en: "A"
+  ar: "ن"
   zh-TW: "A"
   zh-CN: "A"
   de: "K"
@@ -4583,6 +4735,7 @@ access.copy_address:
   cs: K
 access.copy_as_path:
   en: "C"
+  ar: "س"
   zh-TW: "C"
   zh-CN: "C"
   de: "A"
@@ -4601,6 +4754,7 @@ access.copy_as_path:
   cs: J
 access.edit_address:
   en: "E"
+  ar: "ت"
   zh-TW: "E"
   zh-CN: "E"
   de: "E"
@@ -4619,6 +4773,7 @@ access.edit_address:
   cs: U
 access.clear_history:
   en: "H"
+  ar: "م"
   zh-TW: "H"
   zh-CN: "H"
   de: "V"
@@ -4637,6 +4792,7 @@ access.clear_history:
   cs: V
 access.fit_col:
   en: "S"
+  ar: "م"
   zh-TW: "S"
   zh-CN: "S"
   de: "B"
@@ -4655,6 +4811,7 @@ access.fit_col:
   cs: P
 access.fit_cols:
   en: "A"
+  ar: "ل"
   zh-TW: "F"
   zh-CN: "F"
   de: "A"
@@ -4673,6 +4830,7 @@ access.fit_cols:
   cs: V
 access.reset_cols:
   en: "R"
+  ar: "إ"
   zh-TW: "R"
   zh-CN: "R"
   de: "S"
@@ -4691,6 +4849,7 @@ access.reset_cols:
   cs: O
 access.drop_move:
   en: "M"
+  ar: "ن"
   zh-TW: "M"
   zh-CN: "M"
   de: "N"
@@ -4709,6 +4868,7 @@ access.drop_move:
   cs: P
 access.drop_copy:
   en: "C"
+  ar: "س"
   zh-TW: "C"
   zh-CN: "C"
   de: "K"
@@ -4727,6 +4887,7 @@ access.drop_copy:
   cs: K
 access.drop_shortcut:
   en: "S"
+  ar: "إ"
   zh-TW: "S"
   zh-CN: "S"
   de: "V"
@@ -4745,6 +4906,7 @@ access.drop_shortcut:
   cs: Z
 access.drop_recycle:
   en: "R"
+  ar: "ل"
   zh-TW: "R"
   zh-CN: "R"
   de: "P"
@@ -4763,6 +4925,7 @@ access.drop_recycle:
   cs: P
 access.drop_delete:
   en: "D"
+  ar: "ح"
   zh-TW: "D"
   zh-CN: "D"
   de: "E"
@@ -4781,6 +4944,7 @@ access.drop_delete:
   cs: O
 access.drop_cancel:
   en: "A"
+  ar: "ل"
   zh-TW: "A"
   zh-CN: "A"
   de: "A"
@@ -4799,6 +4963,7 @@ access.drop_cancel:
   cs: R
 access.sync:
   en: "Y"
+  ar: "-"
   zh-TW: "Y"
   zh-CN: "Y"
   de: "Y"
@@ -4817,6 +4982,7 @@ access.sync:
   cs: É
 access.compare:
   en: "M"
+  ar: "-"
   zh-TW: "M"
   zh-CN: "M"
   de: "L"
@@ -4835,6 +5001,7 @@ access.compare:
   cs: P
 access.move_list:
   en: "L"
+  ar: "ق"
   zh-TW: "L"
   zh-CN: "L"
   de: "D"
@@ -4853,6 +5020,7 @@ access.move_list:
   cs: P
 access.move_tiles:
   en: "V"
+  ar: "ل"
   zh-TW: "V"
   zh-CN: "V"
   de: "K"
@@ -4925,6 +5093,7 @@ access.reset_icon:
   cs: V
 access.disconnect:
   en: "D"
+  ar: "م"
   zh-TW: "D"
   zh-CN: "D"
   de: "N"
@@ -4943,6 +5112,7 @@ access.disconnect:
   cs: S
 access.eject:
   en: "E"
+  ar: "ر"
   zh-TW: "E"
   zh-CN: "E"
   de: "U"
@@ -4961,6 +5131,7 @@ access.eject:
   cs: U
 access.format:
   en: "O"
+  ar: "ه"
   zh-TW: "O"
   zh-CN: "O"
   de: "F"
@@ -4979,6 +5150,7 @@ access.format:
   cs: F
 access.cleanup:
   en: "C"
+  ar: "ن"
   zh-TW: "C"
   zh-CN: "C"
   de: "R"
@@ -4997,6 +5169,7 @@ access.cleanup:
   cs: "Y"
 access.search_net:
   en: "P"
+  ar: "ض"
   zh-TW: "P"
   zh-CN: "P"
   de: "C"
@@ -5015,6 +5188,7 @@ access.search_net:
   cs: Z
 access.forget:
   en: "H"
+  ar: "ز"
   zh-TW: "H"
   zh-CN: "H"
   de: "L"
@@ -5033,6 +5207,7 @@ access.forget:
   cs: O
 access.secure:
   en: "S"
+  ar: "ط"
   zh-TW: "S"
   zh-CN: "S"
   de: "S"
@@ -5051,6 +5226,7 @@ access.secure:
   cs: E
 access.pin_tab:
   en: "P"
+  ar: "ت"
   zh-TW: "P"
   zh-CN: "P"
   de: "R"
@@ -5069,6 +5245,7 @@ access.pin_tab:
   cs: P
 access.dup_tab:
   en: "D"
+  ar: "ك"
   zh-TW: "D"
   zh-CN: "D"
   de: "D"
@@ -5087,6 +5264,7 @@ access.dup_tab:
   cs: D
 access.close_tab:
   en: "C"
+  ar: "غ"
   zh-TW: "C"
   zh-CN: "C"
   de: "S"
@@ -5105,6 +5283,7 @@ access.close_tab:
   cs: K
 access.close_others:
   en: "O"
+  ar: "ل"
   zh-TW: "O"
   zh-CN: "O"
   de: "N"
@@ -5123,6 +5302,7 @@ access.close_others:
   cs: S
 access.close_all:
   en: "T"
+  ar: "ا"
   zh-TW: "T"
   zh-CN: "T"
   de: "L"
@@ -5141,6 +5321,7 @@ access.close_all:
   cs: V
 access.close_right:
   en: "L"
+  ar: "ق"
   zh-TW: "L"
   zh-CN: "L"
   de: "H"
@@ -5159,6 +5340,7 @@ access.close_right:
   cs: T
 access.close_dups:
   en: "U"
+  ar: "ع"
   zh-TW: "U"
   zh-CN: "U"
   de: "P"
@@ -5177,6 +5359,7 @@ access.close_dups:
   cs: L
 access.rename_tab:
   en: "M"
+  ar: "د"
   zh-TW: "M"
   zh-CN: "M"
   de: "U"
@@ -5195,6 +5378,7 @@ access.rename_tab:
   cs: E
 access.reopen_tab:
   en: "R"
+  ar: "ة"
   zh-TW: "R"
   zh-CN: "R"
   de: "G"
@@ -5213,6 +5397,7 @@ access.reopen_tab:
   cs: Z
 access.unsplit:
   en: "B"
+  ar: "و"
   zh-TW: "B"
   zh-CN: "B"
   de: "Z"
@@ -5285,6 +5470,7 @@ access.tab_copy_side:
   cs: O
 access.close_side:
   en: "S"
+  ar: "ج"
   zh-TW: "S"
   zh-CN: "S"
   de: "K"
@@ -5303,6 +5489,7 @@ access.close_side:
   cs: A
 access.save_ws:
   en: "W"
+  ar: "ح"
   zh-TW: "W"
   zh-CN: "W"
   de: "B"
@@ -5321,6 +5508,7 @@ access.save_ws:
   cs: U
 access.win_min:
   en: "M"
+  ar: "ت"
   zh-TW: "M"
   zh-CN: "M"
   de: "M"
@@ -5339,6 +5527,7 @@ access.win_min:
   cs: I
 access.win_max:
   en: "A"
+  ar: "ك"
   zh-TW: "A"
   zh-CN: "A"
   de: "A"
@@ -5357,6 +5546,7 @@ access.win_max:
   cs: M
 access.win_restore:
   en: "E"
+  ar: "ا"
   zh-TW: "E"
   zh-CN: "E"
   de: "W"
@@ -5375,6 +5565,7 @@ access.win_restore:
   cs: O
 access.win_close:
   en: "C"
+  ar: "إ"
   zh-TW: "C"
   zh-CN: "C"
   de: "F"
@@ -5393,6 +5584,7 @@ access.win_close:
   cs: A
 access.settings:
   en: "S"
+  ar: "ل"
   zh-TW: "S"
   zh-CN: "S"
   de: "E"
@@ -5412,6 +5604,7 @@ access.settings:
 # The Recycle Bin's menu (#844): Delete permanently takes the key a folder's Delete has.
 access.restore:
   en: "E"
+  ar: "ا"
   zh-TW: "E"
   zh-CN: "E"
   de: "W"
@@ -5430,6 +5623,7 @@ access.restore:
   cs: B
 access.open_from:
   en: "O"
+  ar: "ف"
   zh-TW: "O"
   zh-CN: "O"
   de: "U"
@@ -5448,6 +5642,7 @@ access.open_from:
   cs: O
 access.purge:
   en: "D"
+  ar: "ح"
   zh-TW: "D"
   zh-CN: "D"
   de: "L"
@@ -5468,6 +5663,7 @@ access.purge:
 # in German by Open original location.
 access.recycle_cut:
   en: "T"
+  ar: "ص"
   zh-TW: "T"
   zh-CN: "T"
   de: "A"
@@ -5487,6 +5683,7 @@ access.recycle_cut:
 # The Recycle Bin row's menu in the sidebar (#679).
 access.restore_all:
   en: "R"
+  ar: "ع"
   zh-TW: "R"
   zh-CN: "R"
   de: "W"
@@ -5505,6 +5702,7 @@ access.restore_all:
   cs: O
 access.empty_bin:
   en: "E"
+  ar: "غ"
   zh-TW: "E"
   zh-CN: "E"
   de: "L"
