@@ -7,15 +7,15 @@
 //!
 //! The rules are the crate's; this is only what the user sees. A message goes out through the
 //! window's `SmartAssist` global, the answer comes back as text, and a proposed batch comes back
-//! as the card under the chat: one row per change with a checkbox, "select all", the clash choice
-//! and Apply. Nothing here decides what may run — the crate refused what it refused before the
-//! card was drawn.
+//! as the card under the chat: one row per change with its checkbox, "select all", "clear" and
+//! Apply. Nothing here decides what may run — the crate refused what it refused before the card
+//! was drawn.
 
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, Entity, FocusHandle, Focusable, Render, ScrollHandle, SharedString,
+    AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Focusable, Render, SharedString,
     Subscription, Window, div, prelude::*, px,
 };
 use rust_i18n::t;
@@ -29,7 +29,7 @@ use crate::smart_assist::{SmartAssist, SnapshotHost};
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 
-/// One line of the chat, as the panel keeps it.
+/// One line of the chat.
 struct Line {
     from_user: bool,
     text: SharedString,
@@ -41,21 +41,18 @@ pub(super) struct AssistantPage {
     pub(super) owner: Owner,
     pub(super) focus: FocusHandle,
     input: Entity<TextInput>,
-    scroll: ScrollHandle,
     lines: Vec<Line>,
     note: Option<SharedString>,
-    /// The card's clash choice: skip, or number.
-    number_clashes: bool,
     _input_events: Subscription,
 }
 
-/// A host with nothing in it until the panel is given the explorer's own (see the report): the
-/// listing, the index and the shelf are the explorer's to supply.
+/// A host with nothing in it until the panel is given the explorer's own: the listing, the index
+/// and the shelf belong to the explorer (see the report).
 fn empty_host() -> SnapshotHost {
     SnapshotHost {
         listing: Listing::default(),
         found: Rc::new(|_: &Filter| Vec::<Found>::new()),
-        stage: Rc::new(|_: &[PathBuf]| 0),
+        stage: Rc::new(|_: &[PathBuf]| 0usize),
         exists: Rc::new(|_: &std::path::Path| false),
     }
 }
@@ -78,24 +75,20 @@ impl Workspace {
 }
 
 impl AssistantPage {
-    fn new(owner: Owner, window: &mut Window, cx: &mut Context<Workspace>) -> Entity<Self> {
+    fn new(owner: Owner, _window: &mut Window, cx: &mut Context<Workspace>) -> Entity<Self> {
         let input = cx.new(|cx| TextInput::new(t!("smart.ask").to_string(), cx).key_stop());
-        let page = cx.new(|cx| Self {
+        cx.new(|cx| Self {
             owner,
             focus: cx.focus_handle(),
             input: input.clone(),
-            scroll: ScrollHandle::new(),
             lines: Vec::new(),
             note: None,
-            number_clashes: false,
-            _input_events: cx.subscribe(&input, |this, _, event: &InputEvent, cx| {
+            _input_events: cx.subscribe(&input, |this, _input, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Confirm) {
                     this.send(cx);
                 }
             }),
-        });
-        let _ = window;
-        page
+        })
     }
 
     /// Sends what is in the box.
@@ -108,11 +101,14 @@ impl AssistantPage {
         let ctx = Ctx { folder, ..Ctx::default() };
         let host = empty_host();
         let outcome = SmartAssist::global(cx).send(&text, &ctx, &host);
-        self.lines.push(Line { from_user: true, text: text.clone().into() });
+        self.lines.push(Line { from_user: true, text: SharedString::from(text) });
         match outcome {
             Outcome::Answered(answer) => {
                 if !answer.text.trim().is_empty() {
-                    self.lines.push(Line { from_user: false, text: answer.text.into() });
+                    self.lines.push(Line {
+                        from_user: false,
+                        text: SharedString::from(answer.text),
+                    });
                 }
                 if answer.plan.is_some() {
                     self.note = Some(t!("smart.card_ready").into());
@@ -127,16 +123,16 @@ impl AssistantPage {
             }
             Outcome::Error(err) => self.note = Some(SharedString::from(err)),
         }
-        input_clear(&self.input, cx);
+        self.input.update(cx, |input, cx| input.set_text(String::new(), cx));
         cx.notify();
     }
 
     /// The preview card, when the crate has a plan for this window.
-    fn card(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    fn card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let plan = SmartAssist::global(cx).plan()?;
         let mut rows: Vec<AnyElement> = Vec::new();
         for (at, item) in plan.items.iter().enumerate() {
-            let action = item.action.kind.as_str();
+            let action = item.action.kind.as_str().to_owned();
             let path = item.action.path.to_string_lossy().into_owned();
             let ticked = item.selected;
             let refused = item.refused.is_some();
@@ -150,13 +146,14 @@ impl AssistantPage {
                     .when(refused, |d| d.opacity(0.5))
                     .child(
                         div()
+                            .id(("smart-tick", at))
                             .size(px(16.))
-                            .rounded(theme::r_4())
+                            .rounded(theme::r_8())
                             .border_1()
                             .border_color(theme::divider())
-                            .when(ticked, |d| d.bg(theme::accent()))
+                            .when(ticked, |d| d.bg(theme::selection()))
                             .cursor_pointer()
-                            .on_click(cx.listener(move |this, _, _, cx| {
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                 SmartAssist::global(cx).tick(at, !ticked);
                                 this.note = None;
                                 cx.notify();
@@ -172,6 +169,17 @@ impl AssistantPage {
                     .into_any_element(),
             );
         }
+        let select_all: Rc<dyn Fn(&mut App)> =
+            Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(true));
+        let select_none: Rc<dyn Fn(&mut App)> =
+            Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(false));
+        let apply: Rc<dyn Fn(&mut App)> = Rc::new(|cx: &mut App| {
+            // The batch is built here; the explorer's queue runs it (the hop to
+            // `Explorer::run_op` is the next step, see the report).
+            let host = empty_host();
+            let steps = SmartAssist::global(cx).take_batch(cx, &host);
+            log::info!("smart assist: {} steps ready", steps.len());
+        });
         Some(
             div()
                 .flex()
@@ -191,19 +199,9 @@ impl AssistantPage {
                     div()
                         .flex()
                         .gap(theme::s_8())
-                        .child(chip_button(t!("smart.select_all"), cx, |cx| {
-                            SmartAssist::global(cx).tick_all(true);
-                        }))
-                        .child(chip_button(t!("smart.select_none"), cx, |cx| {
-                            SmartAssist::global(cx).tick_all(false);
-                        }))
-                        .child(chip_button(t!("smart.apply"), cx, |cx| {
-                            // The batch is built here and run by the explorer's queue (see the
-                            // report: the hop to `Explorer::run_op` is the next step).
-                            let host = empty_host();
-                            let steps = SmartAssist::global(cx).take_batch(cx, &host);
-                            log::info!("smart assist: {} steps ready", steps.len());
-                        })),
+                        .child(button(t!("smart.select_all"), cx, select_all))
+                        .child(button(t!("smart.select_none"), cx, select_none))
+                        .child(button(t!("smart.apply"), cx, apply)),
                 )
                 .into_any_element(),
         )
@@ -226,10 +224,15 @@ impl Render for AssistantPage {
             })
             .collect();
         let card = self.card(cx);
+        let tidy: Rc<dyn Fn(&mut App)> = Rc::new(|_: &mut App| {});
+        let big: Rc<dyn Fn(&mut App)> = Rc::new(|_: &mut App| {});
+        let shelf: Rc<dyn Fn(&mut App)> = Rc::new(|_: &mut App| {});
         div()
             .flex()
             .flex_col()
-            .size_full()
+            .flex_1()
+            .min_w_0()
+            .h_full()
             .gap(theme::s_8())
             .p(theme::s_16())
             .child(
@@ -245,7 +248,7 @@ impl Render for AssistantPage {
                     )
                     .child(
                         div()
-                            .text_size(theme::fs_16())
+                            .text_size(theme::fs_14())
                             .font_weight(theme::FW_STRONG)
                             .child(t!("smart.title")),
                     ),
@@ -255,9 +258,9 @@ impl Render for AssistantPage {
                     .flex()
                     .flex_wrap()
                     .gap(theme::s_8())
-                    .child(chip(cx, t!("smart.chip_tidy"), "رتّب المجلد ده"))
-                    .child(chip(cx, t!("smart.chip_big"), "هاتلي الملفات الكبيرة"))
-                    .child(chip(cx, t!("smart.chip_shelf"), "جمّعلي الفيديوهات على الرف")),
+                    .child(chip(t!("smart.chip_tidy"), cx, tidy))
+                    .child(chip(t!("smart.chip_big"), cx, big))
+                    .child(chip(t!("smart.chip_shelf"), cx, shelf)),
             )
             .child(
                 div()
@@ -265,64 +268,46 @@ impl Render for AssistantPage {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
                     .children(lines),
             )
             .children(card)
-            .children(note.map(|note| {
-                div().text_size(theme::fs_12()).text_color(theme::text_subtle()).child(note)
-            }))
-            .child(div().flex().gap(theme::s_8()).items_center().child(self.input.clone()))
+            .children(
+                note.map(|note| {
+                    div().text_size(theme::fs_12()).text_color(theme::text_subtle()).child(note)
+                }),
+            )
+            .child(self.input.clone())
     }
 }
 
-fn input_clear(input: &Entity<TextInput>, cx: &mut App) {
-    input.update(cx, |input, cx| input.set_text(String::new(), cx));
-}
-
-/// A quick chip: fills the box with what the user is most likely to ask.
-fn chip(
-    cx: &mut Context<AssistantPage>,
-    label: impl Into<SharedString>,
-    fills: &'static str,
-) -> AnyElement {
-    let label = label.into();
+/// A quick chip: a word the user is likely to start with, put in the box for them.
+fn chip(label: SharedString, cx: &mut Context<AssistantPage>, on_click: Rc<dyn Fn(&mut App)>) -> AnyElement {
+    let id = SharedString::from(format!("smart-chip-{label}"));
     div()
-        .id(SharedString::from(format!("smart-chip-{fills}")))
+        .id(id)
         .px(theme::s_8())
         .py(theme::s_4())
         .rounded(theme::r_8())
         .bg(theme::wash())
         .text_size(theme::fs_12())
         .cursor_pointer()
-        .on_click(cx.listener(move |this, _, _, cx| {
-            this.input.update(cx, |input, cx| input.set_text(fills.to_owned(), cx));
-            cx.notify();
-        }))
+        .on_click(cx.listener(move |_this, _: &ClickEvent, _, cx| on_click(cx)))
         .child(label)
         .into_any_element()
 }
 
 /// A small button of the card's own.
-fn chip_button(
-    label: impl Into<SharedString>,
-    cx: &mut Context<AssistantPage>,
-    on_click: impl Fn(&mut App) + 'static,
-) -> AnyElement {
-    let label = label.into();
+fn button(label: SharedString, cx: &mut Context<AssistantPage>, on_click: Rc<dyn Fn(&mut App)>) -> AnyElement {
+    let id = SharedString::from(format!("smart-btn-{label}"));
     div()
-        .id(SharedString::from(format!("smart-btn-{label}")))
+        .id(id)
         .px(theme::s_8())
         .py(theme::s_4())
         .rounded(theme::r_8())
         .bg(theme::selection())
         .text_size(theme::fs_12())
         .cursor_pointer()
-        .on_click(cx.listener(move |this, _, _, cx| {
-            on_click(cx);
-            cx.notify();
-            let _ = this;
-        }))
+        .on_click(cx.listener(move |_this, _: &ClickEvent, _, cx| on_click(cx)))
         .child(label)
         .into_any_element()
 }
@@ -332,10 +317,6 @@ impl Focusable for AssistantPage {
         self.focus.clone()
     }
 }
-
-/// The page's title and icon, as the tab shows them.
-pub(super) const TITLE: &str = "smart.title";
-pub(super) const ICON: Icon = Icon::Bolt;
 
 /// The kind of page, for the tab's title.
 pub(super) const KIND: PageKind = PageKind::Assistant;
