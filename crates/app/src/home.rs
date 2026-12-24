@@ -225,6 +225,16 @@ enum Move {
 /// headings, except a folded part's, which stands for its cards: it is as wide as the page, so
 /// from there they go to the row's first card. A spot not drawn yet goes by the order.
 fn step_to(spots: &[Shape], at: usize, step: Step) -> Option<usize> {
+    // The cards run from the right in a right-to-left layout: Left goes to the next one there.
+    let step = if arke_ui::direction::is_rtl() {
+        match step {
+            Step::Left => Step::Right,
+            Step::Right => Step::Left,
+            other => other,
+        }
+    } else {
+        step
+    };
     let spot = *spots.get(at)?;
     let same_part = |&ix: &usize| spots.get(ix).is_some_and(|s| s.part == spot.part);
     let column = spot.part == HomePart::Recent && spot.folded.is_none();
@@ -268,7 +278,13 @@ fn step_to(spots: &[Shape], at: usize, step: Step) -> Option<usize> {
         .collect();
     let nearest = beyond.iter().map(|&(.., gap)| gap).min_by(f32::total_cmp)?;
     let from = if spot.folded.is_some() {
-        here.left()
+        // A folded part stands for its cards and is as wide as the page, so its row starts at
+        // this edge: the right one when the layout runs right to left.
+        if arke_ui::direction::is_rtl() {
+            here.right()
+        } else {
+            here.left()
+        }
     } else {
         here.center().x
     };

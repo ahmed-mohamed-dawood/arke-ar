@@ -482,7 +482,7 @@ impl WhatsNewPage {
                     .text_color(theme::text_muted())
                     .when(open, |s| {
                         s.with_transformation(gpui::Transformation::rotate(gpui::radians(
-                            std::f32::consts::FRAC_PI_2,
+                            arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2),
                         )))
                     }),
             )

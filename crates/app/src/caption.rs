@@ -46,15 +46,28 @@ pub(crate) fn edge_hit_bounds(
     if !maximized || button.top() > edge_reach() {
         return None;
     }
-    let right = if !last {
-        button.right() + gap
-    } else if viewport.width - button.right() <= edge_reach() {
-        viewport.width
+    // Right to left the buttons are on the left, so the extra area runs the other way.
+    let (left, right) = if arke_ui::direction::is_rtl() {
+        let left = if !last {
+            button.left() - gap
+        } else if button.left() <= edge_reach() {
+            px(0.)
+        } else {
+            button.left()
+        };
+        (left, button.right())
     } else {
-        button.right()
+        let right = if !last {
+            button.right() + gap
+        } else if viewport.width - button.right() <= edge_reach() {
+            viewport.width
+        } else {
+            button.right()
+        };
+        (button.left(), right)
     };
     Some(Bounds::from_corners(
-        point(button.left(), px(0.)),
+        point(left, px(0.)),
         point(right, button.bottom()),
     ))
 }
@@ -194,5 +207,33 @@ mod tests {
         let hit = edge_hit_bounds(inner, SCREEN, true, true, s_2()).expect("near the top");
         assert_eq!(hit.right(), inner.right());
         assert_eq!(hit.top(), px(0.));
+    }
+
+    /// Right to left the buttons are on the left: Close takes the top-left corner and the gap
+    /// after it, as it takes the top-right one left to right.
+    #[test]
+    fn the_maximized_corner_pixel_closes_right_to_left_too() {
+        use arke_ui::direction::{LayoutDirection, set_layout_direction};
+        set_layout_direction(LayoutDirection::Rtl);
+        let top = (h_bar() - h_ctl()) / 2.;
+        let close_left = s_8();
+        let buttons = [2., 1., 0.].map(|n| {
+            Bounds::new(
+                point(close_left + (h_ctl() + s_2()) * n, top),
+                size(h_ctl(), h_ctl()),
+            )
+        });
+        let close = buttons[2];
+        let corner = point(px(0.), px(0.));
+        assert!(
+            edge_hit_bounds(close, SCREEN, true, true, s_2()).is_some_and(|e| e.contains(&corner))
+        );
+        let gap = point(close.right() + s_2() / 2., px(0.));
+        assert!(
+            edge_hit_bounds(buttons[1], SCREEN, true, false, s_2())
+                .is_some_and(|e| e.contains(&gap)),
+            "the gap after Close is not dead"
+        );
+        set_layout_direction(LayoutDirection::Ltr);
     }
 }

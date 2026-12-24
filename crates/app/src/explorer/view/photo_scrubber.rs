@@ -119,7 +119,14 @@ fn paint(
         state.moved.set(Some(now));
     }
     let zone = Bounds::new(
-        point(track.right() - zone_w(), track.top()),
+        point(
+            if arke_ui::direction::is_rtl() {
+                track.left()
+            } else {
+                track.right() - zone_w()
+            },
+            track.top(),
+        ),
         size(zone_w(), track.size.height),
     );
     let lingering = state
@@ -153,7 +160,11 @@ fn paint(
     let year_h = theme::height_for_text(20., 1., 12.);
     let bubble_h = f32::from(bubble);
     let here = at(top);
-    let right = track.right() - edge();
+    let right = if arke_ui::direction::is_rtl() {
+        track.left() + edge()
+    } else {
+        track.right() - edge()
+    };
 
     let mut last: Option<f32> = None;
     let gap = f32::from(year_h);
@@ -233,7 +244,12 @@ fn pill(text: SharedString, pill: Pill, window: &mut Window, cx: &mut App) {
         theme::s_8()
     };
     let width = line.width + pad * 2.;
-    let origin = point(pill.right - width, px(pill.middle) - pill.height / 2.);
+    let origin_x = if arke_ui::direction::is_rtl() {
+        pill.right
+    } else {
+        pill.right - width
+    };
+    let origin = point(origin_x, px(pill.middle) - pill.height / 2.);
     let bounds = Bounds::new(origin, size(width, pill.height));
     window.paint_quad(gpui::quad(
         bounds,

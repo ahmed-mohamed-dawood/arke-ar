@@ -724,10 +724,13 @@ impl Explorer {
             // Under the button, but not past the panel's right edge (the window edge may be
             // right there).
             let room = (panel.size.width - theme::filter_menu_w()).max(gpui::px(0.));
-            (
-                (button.left() - panel.left()).min(room),
-                button.bottom() - panel.top() + theme::s_4(),
-            )
+            let x = if arke_ui::direction::is_rtl() {
+                // Right to left the menu lines up with the button's right edge and opens left.
+                (button.right() - panel.left() - theme::filter_menu_w()).clamp(gpui::px(0.), room)
+            } else {
+                (button.left() - panel.left()).min(room)
+            };
+            (x, button.bottom() - panel.top() + theme::s_4())
         };
         let choices = self.menu_choices(facet);
         let count = choices.len();
@@ -1101,7 +1104,7 @@ fn chevron() -> impl IntoElement {
         .size(theme::icon_sm())
         .text_color(theme::text_muted())
         .with_transformation(gpui::Transformation::rotate(gpui::radians(
-            std::f32::consts::FRAC_PI_2,
+            arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2),
         )))
 }
 

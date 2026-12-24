@@ -233,23 +233,7 @@ impl Explorer {
         {
             return;
         }
-        // Otherwise, in Quick Look, to the previous item in every view (as in Windows Photos);
-        // Up and Down keep moving by row in the icons grid (#546).
-        if self.quick_look.open {
-            self.select_index(self.target(Step::Left, w), cx);
-            return;
-        }
-        if self.tree_left(cx) {
-            return;
-        }
-        if self.side_by_side() {
-            if !self.search_move(Step::Left, w, cx) {
-                self.select_index(self.target(Step::Left, w), cx);
-            }
-        } else if self.columns_active() {
-            // Column view: Left goes up.
-            self.go_up(&GoUp, w, cx);
-        }
+        self.move_sideways(false, w, cx);
     }
 
     pub(super) fn move_right(&mut self, _: &MoveRight, w: &mut Window, cx: &mut Context<Self>) {
@@ -258,23 +242,44 @@ impl Explorer {
         {
             return;
         }
+        self.move_sideways(true, w, cx);
+    }
+
+    /// Left or Right, `right` being the key pressed: in a right-to-left layout the items run the
+    /// other way, so the key takes the other side. In Quick Look, to the previous or next item in
+    /// every view (as in Windows Photos); Up and Down keep moving by row in the icons grid
+    /// (#546). The Details tree expands and collapses, and the column view goes up or enters the
+    /// folder.
+    fn move_sideways(&mut self, right: bool, w: &mut Window, cx: &mut Context<Self>) {
+        let right = right != arke_ui::direction::is_rtl();
+        let step = if right { Step::Right } else { Step::Left };
         if self.quick_look.open {
-            self.select_index(self.target(Step::Right, w), cx);
+            self.select_index(self.target(step, w), cx);
             return;
         }
-        if self.tree_right(cx) {
+        if right {
+            if self.tree_right(cx) {
+                return;
+            }
+        } else if self.tree_left(cx) {
             return;
         }
         if self.side_by_side() {
-            if !self.search_move(Step::Right, w, cx) {
-                self.select_index(self.target(Step::Right, w), cx);
+            if !self.search_move(step, w, cx) {
+                self.select_index(self.target(step, w), cx);
             }
-        } else if self.columns_active()
-            && let Some(ix) = self.current_cursor()
-            && self.path_at(ix).is_some_and(|(_, is_dir)| is_dir)
-        {
-            // Column view: Right enters the folder.
-            self.open_index(ix, cx);
+        } else if self.columns_active() {
+            if right {
+                if let Some(ix) = self.current_cursor()
+                    && self.path_at(ix).is_some_and(|(_, is_dir)| is_dir)
+                {
+                    // Column view: Right enters the folder.
+                    self.open_index(ix, cx);
+                }
+            } else {
+                // Column view: Left goes up.
+                self.go_up(&GoUp, w, cx);
+            }
         }
     }
 

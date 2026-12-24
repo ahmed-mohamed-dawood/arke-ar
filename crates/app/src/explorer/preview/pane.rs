@@ -1900,11 +1900,11 @@ impl PreviewPane {
                 .quiet()
                 .expanded(!hidden)
                 // Down while the details show; up, toward where they come back, while folded.
-                .turn(if hidden {
+                .turn(arke_ui::direction::rotation(if hidden {
                     -std::f32::consts::FRAC_PI_2
                 } else {
                     std::f32::consts::FRAC_PI_2
-                })
+                }))
                 .on_click(|_, _, cx| toggle_info(cx))
                 .into_div()
                 .tooltip_below(label),

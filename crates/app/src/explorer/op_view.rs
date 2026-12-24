@@ -329,7 +329,11 @@ impl Explorer {
     ) -> AnyElement {
         let flyout = deferred(
             anchored()
-                .anchor(gpui::Anchor::TopRight)
+                .anchor(if arke_ui::direction::is_rtl() {
+                    gpui::Anchor::TopLeft
+                } else {
+                    gpui::Anchor::TopRight
+                })
                 .snap_to_window_with_margin(theme::s_8())
                 .child(panel),
         )

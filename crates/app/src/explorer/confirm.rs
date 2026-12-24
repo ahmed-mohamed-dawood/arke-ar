@@ -61,9 +61,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("shift-y", ConfirmYes, Some(CONTEXT)),
         KeyBinding::new("n", ConfirmCancel, Some(CONTEXT)),
         KeyBinding::new("shift-n", ConfirmCancel, Some(CONTEXT)),
-        // Like Explorer's: the arrows go from button to button as Tab does, round the dialog.
-        KeyBinding::new("left", DialogPrev, Some(CONTEXT)),
-        KeyBinding::new("right", DialogNext, Some(CONTEXT)),
+        // Left and right go from button to button too, bound by the dialog itself so they can
+        // follow the layout's direction.
     ]);
 }
 

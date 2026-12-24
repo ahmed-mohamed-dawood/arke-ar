@@ -1217,6 +1217,21 @@ impl Workspace {
         cx.notify();
     }
 
+    /// Right (Left right to left): opens the list the highlighted row opens ("Show hidden
+    /// items ›"), if it opens one.
+    fn sidebar_menu_open_list(&mut self, cx: &mut Context<Self>) {
+        let opens = self.menu.as_ref().and_then(|m| {
+            let (_, action) = m.items.get(m.highlighted?)?;
+            match action {
+                SidebarAction::Layout(layout) if layout.opens_list() => Some(layout.clone()),
+                _ => None,
+            }
+        });
+        if let Some(layout) = opens {
+            self.open_menu_level(&layout, cx);
+        }
+    }
+
     /// Enter: runs the highlighted row, as its click does (nothing when it can't run now).
     fn sidebar_menu_confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.drop_stale_menu();
@@ -1387,15 +1402,15 @@ impl Workspace {
                     this.sidebar_menu_edge(true, cx);
                 }))
                 // Right opens the row's submenu, which answers Left; otherwise they do nothing (and
-                // don't reach what is behind).
-                .on_action(cx.listener(|_, _: &MenuLeft, _, _| {}))
+                // don't reach what is behind). Right to left, the keys trade places.
+                .on_action(cx.listener(|this, _: &MenuLeft, window, cx| {
+                    if arke_ui::direction::is_rtl() {
+                        this.sidebar_menu_open_submenu(window, cx);
+                    }
+                }))
                 .on_action(cx.listener(|this, _: &MenuRight, window, cx| {
-                    let row = this.menu.as_ref().and_then(|m| {
-                        let ix = m.highlighted?;
-                        opens_submenu(&m.items.get(ix)?.1).then_some(ix)
-                    });
-                    if let Some(ix) = row {
-                        this.open_sub_menu(ix, true, window, cx);
+                    if !arke_ui::direction::is_rtl() {
+                        this.sidebar_menu_open_submenu(window, cx);
                     }
                 }))
                 .on_action(cx.listener(|this, _: &MenuConfirm, window, cx| {
@@ -1413,6 +1428,17 @@ impl Workspace {
                 )
                 .into_any_element(),
         )
+    }
+
+    /// Opens the submenu of the highlighted row, as Right does (Left, right to left).
+    fn sidebar_menu_open_submenu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let row = self.menu.as_ref().and_then(|m| {
+            let ix = m.highlighted?;
+            opens_submenu(&m.items.get(ix)?.1).then_some(ix)
+        });
+        if let Some(ix) = row {
+            self.open_sub_menu(ix, true, window, cx);
+        }
     }
 
     /// The key or click shown on the right of a menu row, as the file list's menu shows its

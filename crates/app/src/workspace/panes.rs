@@ -385,6 +385,7 @@ impl Workspace {
             .map_or(px(0.), crate::explorer::SharedPreview::reserve);
         self.sidebar_is_rail();
         let width = window.viewport_size().width - theme::sidebar_width() - reserve;
+        let x = arke_ui::direction::from_start(x, window.viewport_size().width);
         let ratio = (x - theme::sidebar_width()) / width;
         let min = (pane_min() / width).min(0.5);
         self.set_ratio(ratio.clamp(min, 1. - min), cx);

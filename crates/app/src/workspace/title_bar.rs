@@ -398,7 +398,7 @@ impl Workspace {
         let right = part.is_right();
         let two = part.two;
         crate::components::IconButton::new("all-tabs", Icon::ChevronRight, t!("tabs.all"))
-            .turn(std::f32::consts::FRAC_PI_2)
+            .turn(arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2))
             .into_div()
             .tooltip_below(t!("tabs.all").into_owned())
             .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
