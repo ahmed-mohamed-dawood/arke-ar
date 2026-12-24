@@ -190,7 +190,7 @@ fn about_header() -> AnyElement {
                     div()
                         .text_size(theme::fs_20())
                         .font_weight(theme::FW_STRONG)
-                        .child(readable("Arke")),
+                        .child(readable("Atheer")),
                 )
                 .child(
                     div()
@@ -210,7 +210,45 @@ fn about_header() -> AnyElement {
                         )),
                 )
                 .child(about_legal())
+                .child(about_author())
                 .child(about_star()),
+        )
+        .into_any_element()
+}
+
+/// Who made it: the picture, the name in the reader's language, and the handle. The picture is
+/// square and rounded, 44 px, beside the two lines of text.
+fn about_author() -> AnyElement {
+    div()
+        .debug_selector(|| "about-author".to_owned())
+        .pt(theme::s_8())
+        .flex()
+        .items_center()
+        .gap(theme::s_8())
+        .child(
+            div()
+                .flex_none()
+                .rounded_full()
+                .overflow_hidden()
+                .child(crate::brand::author_photo(crate::theme::scaled_px(44.))),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(theme::s_2())
+                .child(
+                    div()
+                        .text_size(theme::fs_13())
+                        .font_weight(theme::FW_STRONG)
+                        .child(readable(t!("settings.about_author").into_owned())),
+                )
+                .child(
+                    div()
+                        .text_size(theme::fs_13())
+                        .text_color(theme::text_muted())
+                        .child(readable(t!("settings.about_author_handle").into_owned())),
+                ),
         )
         .into_any_element()
 }

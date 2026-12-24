@@ -37,6 +37,18 @@ pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
     img(LARGE.clone()).size(size).flex_none()
 }
 
+static AUTHOR: LazyLock<Arc<Image>> =
+    LazyLock::new(|| jpeg(include_bytes!("../assets/brand/atheer-author.jpg")));
+
+fn jpeg(bytes: &'static [u8]) -> Arc<Image> {
+    Arc::new(Image::from_bytes(ImageFormat::Jpeg, bytes.to_vec()))
+}
+
+/// The author's picture on the About page, square: `size` on each side, rounded by the caller.
+pub(crate) fn author_photo(size: gpui::Pixels) -> impl IntoElement {
+    img(AUTHOR.clone()).size(size).flex_none()
+}
+
 /// About page mark, shown next to the app name and version. 62 px: the drawing sits within its
 /// canvas with more room around it since it was centered for the taskbar (#1012), and at 56 px it
 /// looked smaller than before; 62 gives it the area it had (its box 88×73 of 96 against 93×84).
