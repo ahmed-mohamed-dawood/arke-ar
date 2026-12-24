@@ -161,6 +161,7 @@ mod saved_workspaces;
 mod search_history;
 mod session;
 mod session_state;
+mod smart_assist;
 mod settings;
 mod shelf;
 mod shell;

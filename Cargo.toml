@@ -57,6 +57,7 @@ arke-lang = { path = "crates/lang" }
 arke-notes = { path = "crates/notes" }
 arke-platform = { path = "crates/platform" }
 arke-remote = { path = "crates/remote" }
+arke-smart-assist = { path = "crates/smart_assist" }
 arke-ui = { path = "crates/ui" }
 arke-video = { path = "crates/video" }
 
