@@ -11,7 +11,7 @@ use gpui::{
     App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Window, actions,
     div, prelude::*,
 };
-use rust_i18n::{t, tn};
+use rust_i18n::t;
 
 use crate::a11y::A11yExt as _;
 use crate::components::{Button, Dialog};

@@ -78,8 +78,8 @@ pub(crate) const fn tree_watch_is_free() -> bool {
 
 use crate::shell::WindowRef;
 use crate::shell::{
-    ClipboardFiles, CloudPin, CloudThumb, FileOp, KnownFolder, OpOutcome, Place, PlaceKind,
-    RegionalPart, Shell, ShellError,
+    Association, ClipboardFiles, CloudPin, CloudThumb, FileOp, KnownFolder, OpOutcome, Place,
+    PlaceKind, RegionalPart, Shell, ShellError,
 };
 
 const DRIVE_UNKNOWN: u32 = 0;

@@ -7,6 +7,7 @@
 //! box over the pane fills in when it ends.
 
 use std::io;
+use std::path::Path;
 use std::sync::Arc;
 
 use gpui::{Context, Subscription, Window};

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use gpui::{Context, Subscription, Window};
-use rust_i18n::{t, tn};
+use rust_i18n::t;
 
 use arke_core::split::{self, Manifest, SplitError};
 
