@@ -701,7 +701,10 @@ impl Explorer {
 
     /// The Sort button with the open flyout under it. Beside the sort icon, a small arrow shows
     /// the direction, as in the column headers.
-    #[expect(clippy::too_many_lines, reason = "the button, its arrow and its flyout in one place")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the button, its arrow and its flyout in one place"
+    )]
     pub(super) fn render_sort_options(
         &self,
         window: &Window,

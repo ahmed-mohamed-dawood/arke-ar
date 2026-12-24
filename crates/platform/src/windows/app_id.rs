@@ -566,7 +566,12 @@ mod tests {
         std::fs::write(&other, b"").unwrap();
         let link = |name: &str| root.join(name);
         make_link(&link("plain.lnk"), &exe, "", None);
-        make_link(&link("old.lnk"), &exe, "", Some("ahmed-mohamed-dawood.Mova.old"));
+        make_link(
+            &link("old.lnk"),
+            &exe,
+            "",
+            Some("ahmed-mohamed-dawood.Mova.old"),
+        );
         make_link(&link("background.lnk"), &exe, "--background", None);
         make_link(&link("folder.lnk"), &exe, r#""C:\Work""#, None);
         make_link(&link("current.lnk"), &exe, "", Some(INSTALLED));
@@ -633,7 +638,10 @@ mod tests {
     #[test]
     fn another_copy_has_an_id_of_its_own_from_its_path() {
         let portable = for_exe(Path::new(r"D:\Tools\Mova\mova.exe"), false);
-        assert!(portable.starts_with("ahmed-mohamed-dawood.Mova."), "{portable}");
+        assert!(
+            portable.starts_with("ahmed-mohamed-dawood.Mova."),
+            "{portable}"
+        );
         assert_ne!(portable, INSTALLED);
         assert_eq!(
             portable,

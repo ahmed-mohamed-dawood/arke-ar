@@ -550,8 +550,7 @@ fn section(changes: &[Change], lang: &str) -> String {
 }
 
 fn cmd_change(args: &[String]) -> Result<()> {
-    const USAGE: &str =
-        "usage: cargo xtask change <patch|minor|major> <summary> [--highlight <1-4> \
+    const USAGE: &str = "usage: cargo xtask change <patch|minor|major> <summary> [--highlight <1-4> \
          [--media <name>]]";
     let bump = args.first().and_then(|b| Bump::parse(b)).context(USAGE)?;
     // English words until the first --lang option; each option takes the next argument.

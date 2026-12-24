@@ -1097,7 +1097,10 @@ mod tests {
         // of its own now (`query.dm.*`).
         rust_i18n::set_locale("en");
         let dm = |v: &str| Query::parse(&format!("dm:{v}"), tw()).modified;
-        assert_eq!(dm("yesterday"), Some((local(2026, 11, 7), local(2026, 11, 8))));
+        assert_eq!(
+            dm("yesterday"),
+            Some((local(2026, 11, 7), local(2026, 11, 8)))
+        );
         // 2026-11-08 is a Sunday: this week is 11-02 (Mon) to 11-09.
         assert_eq!(
             dm("thisweek"),

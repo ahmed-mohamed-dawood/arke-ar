@@ -129,7 +129,9 @@ fn arabic_and_english_find_the_same_setting(cx: &mut TestAppContext) {
     let want = (2, shown.clone());
 
     // Part of the Arabic name: what follows its first word.
-    let part: String = shown.split_once(' ').map_or(shown.clone(), |(_, rest)| rest.to_owned());
+    let part: String = shown
+        .split_once(' ')
+        .map_or(shown.clone(), |(_, rest)| rest.to_owned());
     let arabic = search(cx, &part);
     assert!(arabic.contains(&want), "found in Arabic: {arabic:?}");
 
