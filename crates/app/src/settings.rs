@@ -1002,9 +1002,12 @@ impl<'de> Deserialize<'de> for Language {
         if name == "system" {
             return Ok(Self::System);
         }
-        arke_lang::from_setting(&name)
+        // A name this version no longer has: 0.16.2 and earlier saved any of seventeen languages,
+        // and fifteen of them are gone. Its settings come back in Arabic, the language the program
+        // ships in, rather than the whole file being dropped as unreadable.
+        Ok(arke_lang::from_setting(&name)
             .map(Self::Is)
-            .ok_or_else(|| serde::de::Error::custom(format!("unknown language `{name}`")))
+            .unwrap_or_else(|| Self::Is(arke_lang::find("ar").expect("ar is a language"))))
     }
 }
 
@@ -3367,24 +3370,13 @@ mod tests {
 
     /// The language setting is written as it was when the languages were enum variants, for
     /// every language of the list, and each name reads back as the same language; a name the
-    /// version doesn't know is an error, which the lenient read turns into the default.
+    /// version doesn't know reads back as Arabic, so a settings file that saved a language 0.17
+    /// dropped keeps the rest of its settings.
     #[test]
     fn the_language_setting_keeps_its_names() {
         let json = |language: Language| serde_json::to_value(language).unwrap();
         assert_eq!(json(Language::System), "system");
-        for (code, name) in [
-            ("zh-TW", "zh_tw"),
-            ("zh-CN", "zh_cn"),
-            ("en", "en"),
-            ("ja", "ja"),
-            ("de", "de"),
-            ("es", "es"),
-            ("pt-BR", "pt_br"),
-            ("ru", "ru"),
-            ("fr", "fr"),
-            ("ko", "ko"),
-            ("th", "th"),
-        ] {
+        for (code, name) in [("ar", "ar"), ("en", "en")] {
             let language = Language::of(code).unwrap();
             assert_eq!(json(language), name, "{code}");
             assert_eq!(
@@ -3397,7 +3389,14 @@ mod tests {
             let back = serde_json::from_value::<Language>(json(language)).unwrap();
             assert_eq!(back, language, "{}", lang.code);
         }
-        assert!(serde_json::from_value::<Language>(serde_json::json!("klingon")).is_err());
+        let arabic = Language::of("ar").unwrap();
+        for gone in ["klingon", "ja", "zh-TW", "pt_br"] {
+            assert_eq!(
+                serde_json::from_value::<Language>(serde_json::json!(gone)).unwrap(),
+                arabic,
+                "{gone}"
+            );
+        }
     }
 
     /// Global search network locations: user-added plus, when auto is on, network drives and recent shares,
@@ -5229,7 +5228,7 @@ mod tests {
             folders: FolderOrder::AlwaysFirst,
             default_view: ViewMode::Columns,
             nav_scope: NavScope::WithinTab,
-            language: Language::of("ja").unwrap(),
+            language: Language::of("ar").unwrap(),
             update_channel_choice: Some(crate::build_info::Channel::Rc),
             pinned: vec![p(r"D:\projects")],
             favorites: Some(vec![p(r"C:\Users\u\Desktop")]),

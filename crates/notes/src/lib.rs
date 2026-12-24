@@ -50,7 +50,7 @@ use std::fmt::Write as _;
 /// Languages of the notes. English is the source and the fallback. Not the interface's languages
 /// (`arke_lang::LANGS`): a language added there needs no release notes of its own, and a test of
 /// `cargo xtask i18n` checks that each of these is one of those.
-pub const LANGS: [&str; 3] = ["en", "zh-TW", "zh-CN"];
+pub const LANGS: [&str; 4] = ["en", "ar", "zh-TW", "zh-CN"];
 
 /// How big a change is, as in semver.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -244,10 +244,13 @@ pub enum Kind {
 impl Kind {
     /// The mark in `lang`.
     pub fn label(self, lang: &str) -> &'static str {
-        match self {
-            Self::New => in_lang(lang, "New", "新增", "新增"),
-            Self::Fixed => in_lang(lang, "Fixed", "修正", "修复"),
-            Self::Changed => in_lang(lang, "Changed", "改變", "改变"),
+        match (self, lang) {
+            (Self::New, "ar") => "جديد",
+            (Self::Fixed, "ar") => "إصلاحات",
+            (Self::Changed, "ar") => "تغييرات",
+            (Self::New, _) => in_lang(lang, "New", "新增", "新增"),
+            (Self::Fixed, _) => in_lang(lang, "Fixed", "修正", "修复"),
+            (Self::Changed, _) => in_lang(lang, "Changed", "改變", "改变"),
         }
     }
 
@@ -699,11 +702,17 @@ pub fn changelog_header(lang: &str) -> &'static str {
 
 /// The heading of a version's highlights in `lang`.
 pub fn highlights_heading(lang: &str) -> &'static str {
+    if lang == "ar" {
+        return "الأبرز";
+    }
     in_lang(lang, "Highlights", "重點", "重点")
 }
 
 /// The heading of what works differently after the update in `lang`.
 pub fn behavior_heading(lang: &str) -> &'static str {
+    if lang == "ar" {
+        return "ما يعمل بشكل مختلف الآن";
+    }
     in_lang(
         lang,
         "What works differently now",

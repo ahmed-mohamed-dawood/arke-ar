@@ -239,25 +239,8 @@ mod access_tests {
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 18] = [
+    const NO_KEY: [(&str, &str); 1] = [
         ("en", "tags"),
-        ("de", "tags"),
-        ("ru", "tags"),
-        ("vi", "tags"),
-        ("it", "tags"),
-        ("uk", "tags"),
-        ("fr", "fav_file_remove"),
-        ("es", "copy_rel"),
-        ("es", "link"),
-        ("es", "keep"),
-        ("es", "free"),
-        ("es", "compare"),
-        ("pt-BR", "compare"),
-        ("pl", "sync"),
-        ("pt-BR", "move_group"),
-        ("fr", "move_group"),
-        ("it", "move_group"),
-        ("vi", "move_group"),
     ];
 
     /// The own items each menu can show at once, by their `access.*` key. An item that never shows
@@ -526,11 +509,8 @@ mod access_tests {
 
     /// On Linux, "Show in File Manager" in the languages where a row of the file menus has every
     /// letter of it: File Explorer's X, after the text (`access.reveal_linux`).
-    const LINUX_AFTER_THE_TEXT: [(&str, &str); 4] = [
+    const LINUX_AFTER_THE_TEXT: [(&str, &str); 1] = [
         ("en", "reveal"),
-        ("de", "reveal"),
-        ("fr", "reveal"),
-        ("it", "reveal"),
     ];
 
     #[test]
@@ -633,7 +613,7 @@ mod access_tests {
         ];
         // Not every language: these are the ones compared with File Explorer's menu; the letters
         // of the others were chosen by hand to fit their words.
-        for locale in ["en", "zh-TW", "zh-CN"] {
+        for locale in ["en"] {
             for (name, letter_wanted) in want {
                 // On Linux the row naming the desktop's file manager takes a letter of that
                 // (`access_key`).

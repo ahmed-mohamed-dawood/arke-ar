@@ -86,8 +86,6 @@ fn pack(name: &str, text: &str) {
 fn pack_documents(root: &Path) {
     for name in [
         "CHANGELOG.md",
-        "CHANGELOG.zh-TW.md",
-        "CHANGELOG.zh-CN.md",
         "LICENSE",
         "THIRD_PARTY_LICENSES.md",
     ] {

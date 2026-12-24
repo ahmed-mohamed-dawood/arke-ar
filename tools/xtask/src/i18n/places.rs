@@ -28,7 +28,7 @@ use anyhow::{Context as _, Result};
 use arke_lang::LANGS;
 
 /// Languages the `.typos.toml` rule leaves out, and why.
-const NOT_IN_TYPOS: [&str; 3] = ["en", "zh-TW", "zh-CN"];
+const NOT_IN_TYPOS: [&str; 1] = ["en"];
 
 fn read(root: &Path, name: &str) -> Result<String> {
     std::fs::read_to_string(root.join(name)).with_context(|| name.to_owned())
@@ -77,6 +77,10 @@ fn readmes(root: &Path, found: &mut Vec<String>) {
                 "{name}: it is there, but {code} has `readme: false`"
             ));
         }
+    }
+    // One README has no line of links: there is nowhere to link to.
+    if with_readme.len() < 2 {
+        return;
     }
     for lang in &with_readme {
         let name = readme_name(lang.code);
