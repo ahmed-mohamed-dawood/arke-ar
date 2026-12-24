@@ -217,7 +217,8 @@ impl Explorer {
         // the gap between two columns is blank. Right to left the start is the right edge, and the
         // scroll moves the rows the other way.
         let local = position.x - self.marquee_origin().x;
-        let in_list = if arke_ui::direction::is_rtl() {
+        let rtl = arke_ui::direction::is_rtl();
+        let in_list = if rtl {
             self.measured.paper_width - local + self.scroll_offset().x
         } else {
             local - self.scroll_offset().x
