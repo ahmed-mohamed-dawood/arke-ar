@@ -1640,3 +1640,36 @@ smart.rpm_note:
 smart.key_placeholder:
   en: Paste the Gemini API key and press Enter
   ar: "الزق مفتاح Gemini API واضغط Enter"
+smart.ask:
+  en: Ask about this folder…
+  ar: "اسأل عن المجلد ده…"
+smart.chip_tidy:
+  en: Tidy this folder
+  ar: "رتّب المجلد ده"
+smart.chip_big:
+  en: Find the big files
+  ar: "هاتلي الملفات الكبيرة"
+smart.chip_shelf:
+  en: Put the videos on the shelf
+  ar: "جمّعلي الفيديوهات على الرف"
+smart.card_ready:
+  en: A batch is ready below. Tick what should run, then Apply.
+  ar: "في دفعة جاهزة تحت. علّم على اللي عايزه يتنفذ وبعدين اضغط تطبيق."
+smart.needs_key:
+  en: Add your Gemini API key in Settings › Smart Assist first.
+  ar: "ضيف مفتاح Gemini API من الإعدادات › المساعد الذكي الأول."
+smart.needs_consent:
+  en: The assistant needs to read %{files} files — allow it in Settings › Smart Assist.
+  ar: "المساعد محتاج يقرأ %{files} ملف — اسمحله من الإعدادات › المساعد الذكي."
+smart.wait:
+  en: Google asked to wait %{seconds} seconds.
+  ar: "جوجل طلبت استنى %{seconds} ثانية."
+smart.select_all:
+  en: Select all
+  ar: "تحديد الكل"
+smart.select_none:
+  en: Clear
+  ar: "إلغاء التحديد"
+smart.apply:
+  en: Apply
+  ar: "تطبيق"

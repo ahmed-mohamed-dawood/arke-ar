@@ -38,6 +38,8 @@ pub(super) struct Pages {
     pub(super) settings: Option<super::settings_panel::SettingsPage>,
     /// Open Recycle Bin page.
     pub(super) recycle: Option<super::recycle_page::RecyclePage>,
+    /// Open Smart Assist panel.
+    pub(super) assistant: Option<AssistantView>,
     /// A question about the whole Recycle Bin asked without its page (#1057).
     pub(super) recycle_ask: Option<(
         gpui::Entity<crate::recycle_bin::RecycleBin>,
@@ -69,6 +71,7 @@ pub(super) enum PageKind {
     Home,
     WhatsNew,
     Welcome,
+    Assistant,
 }
 
 impl PageKind {
@@ -79,6 +82,7 @@ impl PageKind {
             Self::Home => rust_i18n::t!("home.title"),
             Self::WhatsNew => rust_i18n::t!("whats_new.title"),
             Self::Welcome => rust_i18n::t!("onboarding.welcome"),
+            Self::Assistant => rust_i18n::t!("smart.title"),
         };
         title.into_owned()
     }
@@ -90,6 +94,7 @@ impl PageKind {
             Self::Home => Icon::KfHome,
             Self::WhatsNew => Icon::Bolt,
             Self::Welcome => Icon::Explorer,
+            Self::Assistant => Icon::Bolt,
         }
     }
 }
@@ -112,6 +117,9 @@ impl Pages {
         }
         if self.welcome.as_ref().is_some_and(|p| owns(&p.owner)) {
             return Some(PageKind::Welcome);
+        }
+        if self.assistant.as_ref().is_some_and(|p| p.owner.view == view) {
+            return Some(PageKind::Assistant);
         }
         None
     }
@@ -139,6 +147,9 @@ impl Pages {
         }
         if self.welcome.as_ref().is_some_and(|p| p.owner.view == view) {
             self.welcome = None;
+        }
+        if self.assistant.as_ref().is_some_and(|p| p.owner.view == view) {
+            self.assistant = None;
         }
     }
 
@@ -516,6 +527,7 @@ impl Workspace {
             return;
         }
         let existing = match kind {
+            PageKind::Assistant => None,
             PageKind::Settings => self.pages.settings.as_ref().map(|p| &p.owner),
             PageKind::Recycle => self.pages.recycle.as_ref().map(|p| &p.owner),
             PageKind::Home | PageKind::WhatsNew | PageKind::Welcome => None,
@@ -623,4 +635,11 @@ impl Workspace {
             self.window_title = title;
         }
     }
+}
+
+/// The Smart Assist panel open in this window: its view, which knows its owning tab.
+pub(super) struct AssistantView {
+    /// The tab that owns the panel.
+    pub(super) owner: Owner,
+    pub(super) page: gpui::Entity<super::assistant_page::AssistantPage>,
 }
