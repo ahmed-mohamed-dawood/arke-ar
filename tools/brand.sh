@@ -56,7 +56,7 @@ for f in .github/workflows/*.yml packaging/linux/*.sh packaging/linux/*.yaml; do
 done
 # shellcheck disable=SC2086
 sed -i \
-    -e "s/--bin $OLD\b/--bin $NEW/g" \
+    -e "s/--bin $OLD\([^-A-Za-z0-9_]\)/--bin $NEW\1/g" \
     -e "s/$OLD-{version}/$NEW-{version}/g" \
     -e "s/$OLD-<version>/$NEW-<version>/g" \
     -e "s/$OLD-0\./$NEW-0./g" \
@@ -65,5 +65,27 @@ sed -i \
     -e "s|dist/$OLD-|dist/$NEW-|g" \
     -e "s|release/$OLD\b|release/$NEW|g" \
     $BUILD_FILES 2>/dev/null || true
+
+# 7. Check that nothing still names the old target. The name reaches more places than the files
+#    above: a build script's `rustc-link-arg-bin` instruction and the cargo command line both name
+#    the target, and Cargo stops the build when either names one the package does not have. This
+#    step fails loudly instead of leaving a broken tree.
+BIN=$(sed -n '/^\[\[bin\]\]/,/^\[/s/^name = "\(.*\)"$/\1/p' crates/app/Cargo.toml | head -n 1)
+[ -n "$BIN" ] || { echo "brand: crates/app/Cargo.toml has no [[bin]] name" >&2; exit 1; }
+
+# `{bin}` is the target's name read from the manifest at build time, which is never stale.
+stale=$(grep -rhoE 'rustc-link-arg-bin=[^=]+' --include='build.rs' crates/ tools/ 2>/dev/null |
+    cut -d= -f2 | sort -u | grep -v '^{' | grep -vx "$BIN" || true)
+[ -z "$stale" ] || {
+    echo "brand: a build script names a target the package has no [[bin]] for: $stale" >&2
+    exit 1
+}
+
+stale=$(grep -rhoE '\-\-bin [A-Za-z0-9_-]+' tools/xtask/src .github/workflows packaging 2>/dev/null |
+    awk '{print $2}' | sort -u | grep -vx -e "$BIN" -e 'arke-video-host' || true)
+[ -z "$stale" ] || {
+    echo "brand: a build command names a target the package has no [[bin]] for: $stale" >&2
+    exit 1
+}
 
 echo "the program is $NEW"
