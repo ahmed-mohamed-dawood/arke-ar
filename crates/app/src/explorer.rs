@@ -32,8 +32,8 @@ pub(crate) use menu::{
     ContextMenu as ContextMenuForTest, EarlyMenu as EarlyMenuForTest, MenuEntry as MenuEntryForTest,
 };
 pub(crate) mod ahead;
-mod assoc;
 mod asked_sizes;
+mod assoc;
 mod bar_layout;
 mod bin_ask;
 mod bitrate;
@@ -100,12 +100,12 @@ mod search_tokens;
 mod selection;
 mod selection_totals;
 mod shelf_ops;
-mod split;
-mod stats;
 pub(crate) mod similar;
 pub(crate) mod sizes;
 mod sort_filter;
 mod sortopts;
+mod split;
+mod stats;
 pub(crate) use sortopts::{GroupPick, SORT_COLUMNS, group_picks};
 mod status_chip;
 mod status_total;
@@ -1299,14 +1299,20 @@ pub(crate) struct Explorer {
     /// The confirmation dialog, open or fading out (`confirm.rs` keeps it).
     pub(crate) confirm_dialog: confirm::ConfirmDialog,
     /// The size box of "Split file…", while it is open (#43).
-    pub(crate) split_dialog:
-        Option<(gpui::Entity<crate::split_dialog::SplitDialog>, gpui::Subscription)>,
+    pub(crate) split_dialog: Option<(
+        gpui::Entity<crate::split_dialog::SplitDialog>,
+        gpui::Subscription,
+    )>,
     /// The box of "File types", while it is open (#11).
-    pub(crate) assoc_dialog:
-        Option<(gpui::Entity<crate::file_assoc_dialog::FileAssocDialog>, gpui::Subscription)>,
+    pub(crate) assoc_dialog: Option<(
+        gpui::Entity<crate::file_assoc_dialog::FileAssocDialog>,
+        gpui::Subscription,
+    )>,
     /// The box of "Folder statistics", while it is open (#10).
-    pub(crate) stats_dialog:
-        Option<(gpui::Entity<crate::folder_stats_dialog::FolderStatsDialog>, gpui::Subscription)>,
+    pub(crate) stats_dialog: Option<(
+        gpui::Entity<crate::folder_stats_dialog::FolderStatsDialog>,
+        gpui::Subscription,
+    )>,
     /// Items a recycle left because they are too big for the Recycle Bin (or, off Windows, have
     /// no trash where they are), waiting to be asked about with why (the dialog needs a Window;
     /// asked during render, once no other dialog is open).

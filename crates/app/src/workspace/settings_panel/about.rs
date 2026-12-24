@@ -148,9 +148,7 @@ fn about_author() -> AnyElement {
                         .text_size(theme::fs_13())
                         .font_weight(gpui::FontWeight::MEDIUM)
                         .text_color(theme::text())
-                        .child(readable(
-                            t!("settings.about_author_signature").into_owned(),
-                        )),
+                        .child(readable(t!("settings.about_author_signature").into_owned())),
                 ),
         )
         .into_any_element()

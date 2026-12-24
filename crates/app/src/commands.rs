@@ -272,12 +272,7 @@ pub(crate) static COMMANDS: &[Command] = &[
         [],
         crate::explorer::FileAssociations
     ),
-    command!(
-        "folder_stats",
-        EXPLORER,
-        [],
-        crate::explorer::FolderStats
-    ),
+    command!("folder_stats", EXPLORER, [], crate::explorer::FolderStats),
     command!(
         "open_settings",
         WORKSPACE,

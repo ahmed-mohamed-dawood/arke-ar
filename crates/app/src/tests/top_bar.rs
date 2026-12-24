@@ -1037,7 +1037,10 @@ fn the_folded_toggles_take_access_keys(cx: &mut TestAppContext) {
     // Arabic keeps a key for both; it is underlined inside the word rather than written after it.
     rust_i18n::set_locale("ar");
     let (sync, compare) = menu(cx);
-    assert!(sync.is_some(), "synchronized browsing keeps its key: {sync:?}");
+    assert!(
+        sync.is_some(),
+        "synchronized browsing keeps its key: {sync:?}"
+    );
     assert!(compare.is_some(), "compare keeps its key: {compare:?}");
     rust_i18n::set_locale("en");
 }

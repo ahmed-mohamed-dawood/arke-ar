@@ -958,7 +958,10 @@ impl Env for NotRunning {
 
     fn search(&self, _: &Search) -> Result<Found, ApiError> {
         // The computer index lives in a running Arke (and `atheer.exe --api` never reads it).
-        Err(ApiError::new(ErrorCode::Unavailable, "Atheer is not running"))
+        Err(ApiError::new(
+            ErrorCode::Unavailable,
+            "Atheer is not running",
+        ))
     }
 }
 

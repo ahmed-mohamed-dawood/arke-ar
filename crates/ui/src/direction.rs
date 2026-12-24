@@ -102,7 +102,9 @@ mod tests {
     /// A row is laid out from the left, then from the right, padding and all.
     #[gpui::test]
     fn a_row_runs_from_the_right_when_right_to_left(cx: &mut gpui::TestAppContext) {
-        use gpui::{InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _, div, px};
+        use gpui::{
+            InteractiveElement as _, IntoElement as _, ParentElement as _, Styled as _, div, px,
+        };
 
         let build = || {
             div()
