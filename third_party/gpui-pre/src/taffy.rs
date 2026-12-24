@@ -491,19 +491,40 @@ impl ToTaffy<taffy::style::Style> for Style {
             .unwrap_or_default()
         }
 
+        // A right-to-left layout is the mirror of the left-to-right one: the rows run from
+        // the right (taffy's own direction) and the physical edges trade places.
+        let rtl = crate::layout_direction().is_rtl();
+        let (mut inset, mut margin, mut padding, mut border_widths) = (
+            self.inset.clone(),
+            self.margin.clone(),
+            self.padding.clone(),
+            self.border_widths.clone(),
+        );
+        if rtl {
+            std::mem::swap(&mut inset.left, &mut inset.right);
+            std::mem::swap(&mut margin.left, &mut margin.right);
+            std::mem::swap(&mut padding.left, &mut padding.right);
+            std::mem::swap(&mut border_widths.left, &mut border_widths.right);
+        }
+
         taffy::style::Style {
             display: self.display.into(),
             overflow: self.overflow.into(),
             scrollbar_width: self.scrollbar_width.to_taffy(rem_size, scale_factor),
             position: self.position.into(),
-            inset: self.inset.to_taffy(rem_size, scale_factor),
+            inset: inset.to_taffy(rem_size, scale_factor),
             size: self.size.to_taffy(rem_size, scale_factor),
             min_size: self.min_size.to_taffy(rem_size, scale_factor),
             max_size: self.max_size.to_taffy(rem_size, scale_factor),
             aspect_ratio: self.aspect_ratio,
-            margin: self.margin.to_taffy(rem_size, scale_factor),
-            padding: self.padding.to_taffy(rem_size, scale_factor),
-            border: border_widths_to_taffy(&self.border_widths, rem_size, scale_factor),
+            margin: margin.to_taffy(rem_size, scale_factor),
+            padding: padding.to_taffy(rem_size, scale_factor),
+            border: border_widths_to_taffy(&border_widths, rem_size, scale_factor),
+            direction: if rtl {
+                taffy::style::Direction::Rtl
+            } else {
+                taffy::style::Direction::Ltr
+            },
             align_items: self.align_items.map(Into::into).unwrap_or_default(),
             align_self: self.align_self.map(|x| x.into()),
             align_content: self.align_content.map(Into::into).unwrap_or_default(),

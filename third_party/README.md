@@ -1198,6 +1198,16 @@ Zed's GPUI (Apache-2.0), unchanged except for:
 - `src/window.rs` the frame callback in `Window::new`: a window that closes itself while drawing
   (a menu once it has faded out) ends that frame there. Upstream went on to schedule the next
   frame for a window that was gone and logged an error each time a menu closed on Wayland.
+- `src/layout_direction.rs` (new, exported in `src/gpui.rs`), `src/taffy.rs`
+  `ToTaffy<taffy::style::Style> for Style`, `src/style.rs` `TextAlign::for_direction`,
+  `src/text_system/line.rs` `aligned_origin_x` and `src/elements/div.rs`
+  `Interactivity::clamp_scroll_position`: the interface can run right to left (Hebrew, Arabic).
+  The app sets the direction of its thread (`set_layout_direction`); a layout in `Rtl` passes
+  taffy `Direction::Rtl` (rows run from the right; justify and align follow), trades the left
+  and right inset, margin, padding and border widths, aligns text to the right (Left and Right
+  trade places, Center stays), and applies a horizontal scroll offset the other way, since
+  right-to-left content starts at the right edge and overflows to the left. Left to right, the
+  default, is unchanged.
 
 The test platform, which only builds with the `test-support` feature:
 

@@ -27,7 +27,11 @@ pub mod a11y;
 pub mod assets;
 pub mod chrome;
 pub mod components;
+<<<<<<< HEAD
 pub mod file_art;
+=======
+pub mod direction;
+>>>>>>> 4ccabf1b (feat(ui): add right-to-left layout direction)
 pub mod keynav;
 #[cfg(target_os = "linux")]
 mod linux_popup;
