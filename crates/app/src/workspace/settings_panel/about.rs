@@ -206,6 +206,16 @@ fn about_notices() -> AnyElement {
         .into_any_element()
 }
 
+/// Where the rows under the update card start: in line with what it shows open, with its title
+/// closed.
+fn under_update(p: &Page<'_>) -> gpui::Pixels {
+    if p.panel.expanded.contains("update") {
+        theme::s_16()
+    } else {
+        under_title()
+    }
+}
+
 // The sections the Settings search index still names (registry.rs): the About card no longer
 // shows them as rows, but the registry needs them to exist and to be findable by search.
 
