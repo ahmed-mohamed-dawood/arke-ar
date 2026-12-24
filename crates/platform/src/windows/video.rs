@@ -314,7 +314,9 @@ unsafe fn count_frames(reader: &IMFSourceReader, stream: u32, width: usize, chan
             break;
         }
         let Some(sample) = sample else { continue };
-        let Ok(buffer) = sample.ConvertToContiguousBuffer() else {
+        // SAFETY: `sample` came from the reader just above, and the buffer it hands back is
+        // only read through the Lock below.
+        let Ok(buffer) = (unsafe { sample.ConvertToContiguousBuffer() }) else {
             continue;
         };
         let mut data = std::ptr::null_mut();
