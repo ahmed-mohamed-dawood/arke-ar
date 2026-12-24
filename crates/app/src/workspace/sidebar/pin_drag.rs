@@ -474,7 +474,8 @@ impl Workspace {
             let (at, row) = (e.event.position.y, e.bounds);
             if settings.row_slot(from, false).group() == slot.group() {
                 let (start, len) = (row.top().into(), row.size.height.into());
-                if !crosses(from, ix, at.into(), start, len) {
+                // Down the list: right to left moves nothing on the vertical axis.
+                if !crosses(from, ix, at.into(), start, len, false) {
                     pindrop::clear(cx);
                     return;
                 }
