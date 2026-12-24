@@ -8,6 +8,7 @@ _version: 2
 # ─── Window menu (right-click the title bar)
 window.minimize:
   en: Minimize
+  ar: "تصغير"
   zh-TW: 最小化
   zh-CN: 最小化
   de: Minimieren
@@ -26,6 +27,7 @@ window.minimize:
   cs: Minimalizovat
 window.maximize:
   en: Maximize
+  ar: "تكبير"
   zh-TW: 最大化
   zh-CN: 最大化
   de: Maximieren
@@ -44,6 +46,7 @@ window.maximize:
   cs: Maximalizovat
 window.restore:
   en: Restore
+  ar: "استعادة"
   zh-TW: 還原
   zh-CN: 还原
   de: Wiederherstellen
@@ -62,6 +65,7 @@ window.restore:
   cs: Obnovit
 window.close:
   en: Close window
+  ar: "إغلاق النافذة"
   zh-TW: 關閉視窗
   zh-CN: 关闭窗口
   de: Fenster schließen
@@ -81,6 +85,7 @@ window.close:
 # ─── Context bar
 ctx.paste:
   en: Paste
+  ar: "لصق"
   zh-TW: 貼上
   zh-CN: 粘贴
   de: Einfügen
@@ -99,6 +104,7 @@ ctx.paste:
   cs: Vložit
 ctx.new_folder:
   en: New folder
+  ar: "مجلد جديد"
   zh-TW: "新增資料夾"
   zh-CN: 新建文件夹
   de: Neuer Ordner
@@ -117,6 +123,7 @@ ctx.new_folder:
   cs: Nová složka
 ctx.new_folder_tip:
   en: New folder
+  ar: "مجلد جديد"
   zh-TW: 新增資料夾
   zh-CN: 新建文件夹
   de: Neuer Ordner
@@ -135,6 +142,7 @@ ctx.new_folder_tip:
   cs: Nová složka
 ctx.view_details:
   en: Details
+  ar: "تفاصيل"
   zh-TW: 詳細資料
   zh-CN: 详细信息
   de: Details
@@ -153,6 +161,7 @@ ctx.view_details:
   cs: Podrobnosti
 ctx.view_icons:
   en: Large icons
+  ar: "أيقونات كبيرة"
   zh-TW: 大圖示
   zh-CN: 大图标
   de: Große Symbole
@@ -171,6 +180,7 @@ ctx.view_icons:
   cs: Velké ikony
 ctx.view_icons_xl:
   en: Extra large icons
+  ar: "أيقونات كبيرة جدًا"
   zh-TW: 超大圖示
   zh-CN: 超大图标
   de: Extragroße Symbole
@@ -189,6 +199,7 @@ ctx.view_icons_xl:
   cs: Extra velké ikony
 ctx.view_icons_medium:
   en: Medium icons
+  ar: "أيقونات متوسطة"
   zh-TW: 中圖示
   zh-CN: 中图标
   de: Mittelgroße Symbole
@@ -207,6 +218,7 @@ ctx.view_icons_medium:
   cs: Střední ikony
 ctx.view_icons_small:
   en: Small icons
+  ar: "أيقونات صغيرة"
   zh-TW: 小圖示
   zh-CN: 小图标
   de: Kleine Symbole
@@ -225,6 +237,7 @@ ctx.view_icons_small:
   cs: Malé ikony
 ctx.view_icons_custom:
   en: "Icons, %{px} px"
+  ar: "أيقونات، %{px} بكسل"
   zh-TW: "圖示，%{px} px"
   zh-CN: "图标，%{px} px"
   de: Symbole, %{px} px
@@ -243,6 +256,7 @@ ctx.view_icons_custom:
   cs: Ikony, %{px} px
 ctx.split_on:
   en: "Split into two panes"
+  ar: "تقسيم إلى جزأين"
   zh-TW: "分割成兩個窗格"
   zh-CN: "拆分为两个窗格"
   de: In zwei Bereiche teilen
@@ -261,6 +275,7 @@ ctx.split_on:
   cs: Rozdělit na dva panely
 ctx.split_off:
   en: "Back to one pane"
+  ar: "العودة إلى جزء واحد"
   zh-TW: "取消分割"
   zh-CN: "取消拆分"
   de: Zurück zu einem Bereich
@@ -279,6 +294,7 @@ ctx.split_off:
   cs: Zpět na jeden panel
 menu.set_background:
   en: Set as Atheer background
+  ar: "تعيين كخلفية Atheer"
   zh-TW: "設為 Atheer 背景"
   zh-CN: 设为 Atheer 背景
   de: Als Atheer-Hintergrund festlegen
@@ -297,6 +313,7 @@ menu.set_background:
   cs: Nastavit jako pozadí Atheer
 menu.import_settings:
   en: Import as Atheer settings
+  ar: "استيراد كإعدادات Atheer"
   zh-TW: 匯入 Atheer 設定
   zh-CN: 导入 Atheer 设置
   de: Als Atheer-Einstellungen importieren
@@ -315,6 +332,7 @@ menu.import_settings:
   cs: Importovat jako nastavení Atheer
 openwith.title:
   en: Open with
+  ar: "فتح باستخدام"
   zh-TW: 「以…開啟」的程式
   zh-CN: “打开方式”中的程序
   de: Öffnen mit
@@ -333,6 +351,7 @@ openwith.title:
   cs: Otevřít v programu
 openwith.placeholder:
   en: Path to a program (.exe) to add
+  ar: "مسار برنامج (.exe) لإضافته"
   zh-TW: "要加入的程式路徑（.exe）"
   zh-CN: 要添加的程序路径（.exe）
   de: Pfad zu einem Programm (.exe) zum Hinzufügen
@@ -351,6 +370,7 @@ openwith.placeholder:
   cs: Cesta k programu (.exe), který chcete přidat
 openwith.add:
   en: Add another program
+  ar: "إضافة برنامج آخر"
   zh-TW: 加入其他程式
   zh-CN: 添加其他程序
   de: Weiteres Programm hinzufügen
@@ -369,6 +389,7 @@ openwith.add:
   cs: Přidat další program
 openwith.pick_title:
   en: Choose a program
+  ar: "اختيار برنامج"
   zh-TW: 選擇程式
   zh-CN: 选择程序
   de: Programm auswählen
@@ -387,6 +408,7 @@ openwith.pick_title:
   cs: Vyberte program
 openwith.filter:
   en: Programs
+  ar: "البرامج"
   zh-TW: 程式
   zh-CN: 程序
   de: Programme
@@ -405,6 +427,7 @@ openwith.filter:
   cs: Programy
 openwith.remove:
   en: Remove
+  ar: "إزالة"
   zh-TW: 移除
   zh-CN: 移除
   de: Entfernen
@@ -999,6 +1022,7 @@ owncmd.import_add:
   cs: Přidat tyto příkazy
 menu.open_terminal:
   en: "Open in Terminal"
+  ar: "فتح في الطرفية"
   zh-TW: "在終端機開啟"
   zh-CN: "在终端中打开"
   de: In Terminal öffnen
@@ -1017,6 +1041,7 @@ menu.open_terminal:
   cs: Otevřít v terminálu
 menu.fit_column:
   en: Size column to fit
+  ar: "ملاءمة عرض العمود"
   zh-TW: 調整此欄寬度以符合內容
   zh-CN: 调整此列宽度以适应内容
   de: Spaltenbreite an Inhalt anpassen
@@ -1035,6 +1060,7 @@ menu.fit_column:
   cs: Přizpůsobit šířku sloupce
 menu.fit_columns:
   en: Size all columns to fit
+  ar: "ملاءمة عرض كل الأعمدة"
   zh-TW: 調整所有欄位寬度以符合內容
   zh-CN: 调整所有列宽以适应内容
   de: Alle Spalten an Inhalt anpassen
@@ -1053,6 +1079,7 @@ menu.fit_columns:
   cs: Přizpůsobit šířku všech sloupců
 menu.reset_column_order:
   en: Reset column order
+  ar: "إعادة تعيين ترتيب الأعمدة"
   zh-TW: 重設欄位順序
   zh-CN: 重置列顺序
   de: Spaltenreihenfolge zurücksetzen
@@ -1072,6 +1099,7 @@ menu.reset_column_order:
 # ─── Grouping: "Group by" under "Sort by" and in the sort flyout, a group header's menu (#402, #489)
 menu.group_by:
   en: Group by
+  ar: "التجميع حسب"
   zh-TW: 分組依據
   zh-CN: 分组依据
   de: Gruppieren nach
@@ -1090,6 +1118,7 @@ menu.group_by:
   cs: Seskupit podle
 menu.group_none:
   en: None
+  ar: "بلا"
   zh-TW: 不分組
   zh-CN: 不分组
   de: Keine
@@ -1108,6 +1137,7 @@ menu.group_none:
   cs: Žádné
 menu.group_same_as_sort:
   en: Same as sort
+  ar: "مثل الترتيب"
   zh-TW: 跟排序相同
   zh-CN: 与排序相同
   de: Wie Sortierung
@@ -1216,6 +1246,7 @@ sort.subfolders_desc:
   cs: Zobrazení, řazení, seskupení a sloupce odsud pro všechny složky uvnitř, které nemají vlastní
 menu.folders_own_group:
   en: Folders as their own group
+  ar: "المجلدات في مجموعة خاصة"
   zh-TW: 資料夾自成一組
   zh-CN: 文件夹自成一组
   de: Ordner als eigene Gruppe
@@ -1234,6 +1265,7 @@ menu.folders_own_group:
   cs: Složky jako samostatná skupina
 menu.collapse_all_groups:
   en: Collapse all groups
+  ar: "طي كل المجموعات"
   zh-TW: 摺疊所有分組
   zh-CN: 折叠所有分组
   de: Alle Gruppen reduzieren
@@ -1252,6 +1284,7 @@ menu.collapse_all_groups:
   cs: Sbalit všechny skupiny
 menu.expand_all_groups:
   en: Expand all groups
+  ar: "توسيع كل المجموعات"
   zh-TW: 展開所有分組
   zh-CN: 展开所有分组
   de: Alle Gruppen erweitern
@@ -1271,6 +1304,7 @@ menu.expand_all_groups:
 # ─── Context menu
 menu.new:
   en: New
+  ar: "جديد"
   zh-TW: 新增
   zh-CN: 新建
   de: Neu
@@ -1289,6 +1323,7 @@ menu.new:
   cs: Nový
 menu.new_folder:
   en: New folder
+  ar: "مجلد جديد"
   zh-TW: 新增資料夾
   zh-CN: 新建文件夹
   de: Neuer Ordner
@@ -1307,6 +1342,7 @@ menu.new_folder:
   cs: Nová složka
 menu.new_sub_folder:
   en: Folder
+  ar: "مجلد"
   zh-TW: 資料夾
   zh-CN: 文件夹
   de: Ordner
@@ -1325,6 +1361,7 @@ menu.new_sub_folder:
   cs: Složka
 menu.new_shortcut:
   en: Shortcut
+  ar: "اختصار"
   zh-TW: 捷徑
   zh-CN: 快捷方式
   de: Verknüpfung
@@ -1343,6 +1380,7 @@ menu.new_shortcut:
   cs: Zástupce
 menu.new_file_in:
   en: "New file…"
+  ar: "ملف جديد…"
   zh-TW: "新增檔案…"
   zh-CN: "新建文件…"
   de: Neue Datei…
@@ -1361,6 +1399,7 @@ menu.new_file_in:
   cs: Nový soubor…
 menu.new_folder_in:
   en: "New folder…"
+  ar: "مجلد جديد…"
   zh-TW: "新增資料夾…"
   zh-CN: "新建文件夹…"
   de: Neuer Ordner…
@@ -1379,6 +1418,7 @@ menu.new_folder_in:
   cs: Nová složka…
 menu.search_in_folder:
   en: "Search in this folder"
+  ar: "بحث في هذا المجلد"
   zh-TW: "在此資料夾中搜尋"
   zh-CN: "在此文件夹中搜索"
   de: In diesem Ordner suchen
@@ -1397,6 +1437,7 @@ menu.search_in_folder:
   cs: Hledat v této složce
 menu.copy_relative_path:
   en: "Copy relative path"
+  ar: "نسخ المسار النسبي"
   zh-TW: "複製相對路徑"
   zh-CN: "复制相对路径"
   de: Relativen Pfad kopieren
@@ -1415,6 +1456,7 @@ menu.copy_relative_path:
   cs: Kopírovat relativní cestu
 menu.paste:
   en: Paste
+  ar: "لصق"
   zh-TW: 貼上
   zh-CN: 粘贴
   de: Einfügen
@@ -1451,6 +1493,7 @@ menu.paste_shortcut:
   cs: Vložit zástupce
 menu.paste_into:
   en: Paste into folder
+  ar: "لصق داخل المجلد"
   zh-TW: 貼到資料夾
   zh-CN: 粘贴到文件夹
   de: In Ordner einfügen
@@ -1469,6 +1512,7 @@ menu.paste_into:
   cs: Vložit do složky
 menu.view_details:
   en: Details
+  ar: "تفاصيل"
   zh-TW: 詳細資料
   zh-CN: 详细信息
   de: Details
@@ -1487,6 +1531,7 @@ menu.view_details:
   cs: Podrobnosti
 menu.view_icons:
   en: Large icons
+  ar: "أيقونات كبيرة"
   zh-TW: 大圖示
   zh-CN: 大图标
   de: Große Symbole
@@ -1505,6 +1550,7 @@ menu.view_icons:
   cs: Velké ikony
 menu.view_icons_xl:
   en: Extra large icons
+  ar: "أيقونات كبيرة جدًا"
   zh-TW: 超大圖示
   zh-CN: 超大图标
   de: Extragroße Symbole
@@ -1523,6 +1569,7 @@ menu.view_icons_xl:
   cs: Extra velké ikony
 menu.view_icons_medium:
   en: Medium icons
+  ar: "أيقونات متوسطة"
   zh-TW: 中圖示
   zh-CN: 中图标
   de: Mittelgroße Symbole
@@ -1541,6 +1588,7 @@ menu.view_icons_medium:
   cs: Střední ikony
 menu.view_icons_small:
   en: Small icons
+  ar: "أيقونات صغيرة"
   zh-TW: 小圖示
   zh-CN: 小图标
   de: Kleine Symbole
@@ -1559,6 +1607,7 @@ menu.view_icons_small:
   cs: Malé ikony
 menu.view:
   en: View
+  ar: "عرض"
   zh-TW: 檢視
   zh-CN: 查看
   de: Ansicht
@@ -1577,6 +1626,7 @@ menu.view:
   cs: Zobrazit
 menu.refresh:
   en: Refresh
+  ar: "تحديث"
   zh-TW: 重新整理
   zh-CN: 刷新
   de: Aktualisieren

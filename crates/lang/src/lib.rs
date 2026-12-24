@@ -116,6 +116,16 @@ pub const LANGS: &[Lang] = &[
         readme: true,
     },
     Lang {
+        code: "ar",
+        native: "العربية",
+        system: &["ar"],
+        system_scripts: &[],
+        keys: AccessKeys::InWord,
+        plural: Plural::Single,
+        text_locale: None,
+        readme: false,
+    },
+    Lang {
         code: "ja",
         native: "日本語",
         system: &["ja"],
