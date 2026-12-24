@@ -24,7 +24,11 @@ pub fn filter_entries(entries: &[Entry], query: &str) -> Option<Vec<Entry>> {
     if query.trim().is_empty() {
         return None;
     }
-    let pattern = Pattern::parse(query, CaseMatching::Ignore, Normalization::Smart);
+    let pattern = Pattern::parse(
+        &crate::arabic::fold(query),
+        CaseMatching::Ignore,
+        Normalization::Smart,
+    );
     let mut matcher = Matcher::default();
     let mut buf = Vec::new();
     Some(
@@ -90,7 +94,13 @@ pub fn filter_by_query(entries: &[Entry], query: &Query, similar: bool) -> Optio
             similar: 0,
         });
     }
-    let parse = |text: &str| Pattern::parse(text, CaseMatching::Ignore, Normalization::Smart);
+    let parse = |text: &str| {
+        Pattern::parse(
+            &crate::arabic::fold(text),
+            CaseMatching::Ignore,
+            Normalization::Smart,
+        )
+    };
     let exact = parse(&exact_text(&query.text));
     let fuzzy = has_similar(&query.text).then(|| parse(&fuzzy_text(&query.text)));
     let mut matcher = Matcher::default();
@@ -160,7 +170,11 @@ where
     if query.trim().is_empty() {
         return None;
     }
-    let fuzzy = Pattern::parse(query, CaseMatching::Ignore, Normalization::Smart);
+    let fuzzy = Pattern::parse(
+        &crate::arabic::fold(query),
+        CaseMatching::Ignore,
+        Normalization::Smart,
+    );
     let words = Pattern::new(
         query,
         CaseMatching::Ignore,
@@ -209,7 +223,11 @@ pub fn rank_paths(candidates: &[String], query: &str) -> Vec<PathMatch> {
             })
             .collect();
     }
-    let pattern = Pattern::parse(query, CaseMatching::Ignore, Normalization::Smart);
+    let pattern = Pattern::parse(
+        &crate::arabic::fold(query),
+        CaseMatching::Ignore,
+        Normalization::Smart,
+    );
     let mut matcher = Matcher::new(nucleo::Config::DEFAULT.match_paths());
     let mut buf = Vec::new();
     let mut indices = Vec::new();

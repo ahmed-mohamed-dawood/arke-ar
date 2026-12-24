@@ -926,6 +926,106 @@ pub(crate) fn bind_defaults(cx: &mut App) {
     crate::explorer::bind_keys(cx);
     crate::workspace::bind_keys(cx);
     crate::palette::bind_keys(cx);
+    bind_layout_keys(cx);
+}
+
+/// #45: a shortcut is the keyboard's key, not the character the layout makes of it. On an Arabic
+/// layout Ctrl+P is the P key, which makes `ح`, so a binding written `ctrl-p` never matched a
+/// press. Each binding whose key the layout writes differently is bound once more with that key,
+/// so it works whatever the language. A Latin layout gives every letter as written, and nothing is
+/// added there.
+fn bind_layout_keys(cx: &mut App) {
+    let map = cx.key_bindings();
+    let current: Vec<KeyBinding> = map.borrow().bindings().cloned().collect();
+    let mut have: std::collections::HashSet<(String, &'static str)> = current
+        .iter()
+        .filter_map(|binding| {
+            let [key] = binding.keystrokes() else {
+                return None;
+            };
+            Some((key.unparse(OS), binding.action().name()))
+        })
+        .collect();
+    let mut added = Vec::new();
+    for binding in &current {
+        let [key] = binding.keystrokes() else {
+            continue;
+        };
+        let Some(mapped) = layout_chord(&key.unparse(OS)) else {
+            continue;
+        };
+        if !have.insert((mapped.clone(), binding.action().name())) {
+            continue;
+        }
+        let Ok(bound) = KeyBinding::load(
+            &mapped,
+            binding.action().boxed_clone(),
+            binding.predicate(),
+            false,
+            binding.action_input().cloned(),
+            cx,
+        ) else {
+            continue;
+        };
+        added.push(match binding.meta() {
+            Some(meta) => bound.with_meta(meta),
+            None => bound,
+        });
+    }
+    if !added.is_empty() {
+        cx.bind_keys(added);
+    }
+}
+
+/// `chord` with its key as the current keyboard layout writes it (`ctrl-p` → `ctrl-ح` on an
+/// Arabic layout), or `None` when the layout gives the key as written, or the key isn't a letter
+/// or a digit (a named key such as `up`, or a modifier alone).
+pub(crate) fn layout_chord(chord: &str) -> Option<String> {
+    layout_chord_with(chord, layout_key)
+}
+
+/// [`layout_chord`] with `made` standing for the character a virtual key makes on the layout.
+fn layout_chord_with(chord: &str, made: impl Fn(u32) -> Option<char>) -> Option<String> {
+    let mut parts = chord.split_whitespace();
+    let (Some(one), None) = (parts.next(), parts.next()) else {
+        return None;
+    };
+    let mut key = Keystroke::parse_with_os(one, OS).ok()?;
+    let mut chars = key.key.chars();
+    let c = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    // A letter's virtual key is its capital, and a digit's is the digit itself.
+    let vkey = match c {
+        'a'..='z' => u32::from(c) - u32::from('a') + u32::from('A'),
+        '0'..='9' => u32::from(c),
+        _ => return None,
+    };
+    let made = made(vkey)?.to_lowercase();
+    if made == key.key {
+        return None;
+    }
+    key.key = made;
+    Some(key.unparse(OS))
+}
+
+/// The character `vkey` makes on the current keyboard layout.
+#[cfg(windows)]
+fn layout_key(vkey: u32) -> Option<char> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{MAPVK_VK_TO_CHAR, MapVirtualKeyW};
+    // SAFETY: no pointers: the call only reads the layout.
+    let data = unsafe { MapVirtualKeyW(vkey, MAPVK_VK_TO_CHAR) };
+    if data == 0 {
+        return None;
+    }
+    char::from_u32(data & 0xFFFF)
+}
+
+/// Nothing to read the layout with off Windows: the keys are bound as written.
+#[cfg(not(windows))]
+const fn layout_key(_: u32) -> Option<char> {
+    None
 }
 
 /// Whether `binding` is one of the default keys of `command`, which new keys replace.
@@ -933,11 +1033,12 @@ fn replaces(command: &Command, binding: &KeyBinding) -> bool {
     let [key] = binding.keystrokes() else {
         return false;
     };
+    let chord = key.unparse(OS);
     binding.action().partial_eq(&*command.action())
-        && command
-            .keys
-            .iter()
-            .any(|k| canonical(k).is_some_and(|k| k == key.unparse(OS)))
+        && command.keys.iter().any(|k| {
+            canonical(k)
+                .is_some_and(|k| k == chord || layout_chord(&k).as_deref() == Some(chord.as_str()))
+        })
 }
 
 /// The key map with `overrides` applied: bindings of changed commands are replaced.
@@ -1177,5 +1278,61 @@ mod shifted_symbol_tests {
         assert_eq!(shown("ctrl--"), "Ctrl+-");
         assert_eq!(shown("ctrl-2"), "Ctrl+2");
         assert_eq!(shown("f5"), "F5");
+    }
+}
+
+/// #45: a shortcut pressed on a layout that writes its letters differently still reaches its
+/// command, because the key is bound as the layout writes it too.
+#[cfg(test)]
+mod layout_tests {
+    use super::*;
+
+    /// The letters of an Arabic (101) layout: the P key makes `ح`, the S key `س`, the F key `ب`.
+    fn arabic(vkey: u32) -> Option<char> {
+        Some(match vkey {
+            0x50 => 'ح',
+            0x53 => 'س',
+            0x46 => 'ب',
+            _ => return None,
+        })
+    }
+
+    #[test]
+    fn a_shortcut_is_the_key_and_not_the_character() {
+        assert_eq!(
+            layout_chord_with("ctrl-p", arabic).as_deref(),
+            Some("ctrl-ح")
+        );
+        assert_eq!(
+            layout_chord_with("ctrl-shift-s", arabic).as_deref(),
+            Some("ctrl-shift-س")
+        );
+        assert_eq!(layout_chord_with("alt-f", arabic).as_deref(), Some("alt-ب"));
+    }
+
+    /// A key the layout doesn't make, a named key, a digit and a key written with a symbol are
+    /// left alone: they are already the key pressed.
+    #[test]
+    fn only_a_letter_the_layout_rewrites_gets_a_second_binding() {
+        assert_eq!(layout_chord_with("ctrl-q", arabic), None);
+        assert_eq!(layout_chord_with("alt-up", arabic), None);
+        assert_eq!(layout_chord_with("ctrl-space", arabic), None);
+        assert_eq!(layout_chord_with("ctrl-5", arabic), None);
+        assert_eq!(layout_chord_with("ctrl-shift-c", arabic), None);
+        assert_eq!(layout_chord_with("ctrl-+", arabic), None);
+    }
+
+    /// A Latin layout writes every letter as the bindings do, so nothing is bound twice there.
+    #[test]
+    fn a_latin_layout_needs_no_second_binding() {
+        let us = |vkey: u32| {
+            Some(match vkey {
+                0x50 => 'p',
+                0x53 => 's',
+                _ => return None,
+            })
+        };
+        assert_eq!(layout_chord_with("ctrl-p", us), None);
+        assert_eq!(layout_chord_with("ctrl-s", us), None);
     }
 }
