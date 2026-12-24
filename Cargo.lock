@@ -345,6 +345,7 @@ dependencies = [
  "arke-notes",
  "arke-platform",
  "arke-remote",
+ "arke-smart-assist",
  "arke-ui",
  "arke-video",
  "base64 0.22.1",
