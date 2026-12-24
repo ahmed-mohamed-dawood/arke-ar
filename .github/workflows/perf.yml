@@ -108,7 +108,7 @@ jobs:
           CARGO_TARGET_DIR: target/dist
           CARGO_PROFILE_RELEASE_LTO: thin
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-        run: cargo build --locked --release -p arke-app --bin mova
+        run: cargo build --locked --release -p arke-app --bin atheer
       - name: collect
         shell: bash
         run: |
