@@ -2,7 +2,7 @@
 //! a phone whose driver is reading everything on it again says so in the status row, instead of
 //! only "Loading" for minutes and then an error. The tab can be left meanwhile, and leaving it
 //! gives up on the folder ([`arke_core::fs::Fs::give_up`]), so what only looked at it can be
-//! withdrawn; nothing else in Arke waits for it.
+//! withdrawn; nothing else in Mova waits for it.
 //!
 //! Every place goes through here: one that learns to tell why it waits (a network share, say)
 //! only answers `held_up`. Nothing is asked until a listing has had no answer for [`ASK_AFTER`],

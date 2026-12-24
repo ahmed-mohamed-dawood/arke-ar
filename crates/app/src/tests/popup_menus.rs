@@ -185,8 +185,8 @@ fn the_menu_closes_when_the_window_goes_to_the_background_or_moves(cx: &mut Test
     assert!(popups(cx).is_empty());
 }
 
-/// #1707: a window that belongs to Arke's, as a context menu extension makes one, can take the
-/// activation for a moment while the menu fills in. The menu stays if Arke's window is in front
+/// #1707: a window that belongs to Mova's, as a context menu extension makes one, can take the
+/// activation for a moment while the menu fills in. The menu stays if Mova's window is in front
 /// again right after; if the other window stays, the menu goes.
 #[gpui::test]
 fn a_window_of_its_own_flashing_by_leaves_the_menu_open(cx: &mut TestAppContext) {
@@ -212,7 +212,7 @@ fn a_window_of_its_own_flashing_by_leaves_the_menu_open(cx: &mut TestAppContext)
         crate::popup::set_test_in_front(first);
         cx.deactivate_window();
         crate::popup::set_test_in_front(InFront::This);
-        assert!(later(cx), "gone, though Arke is in front ({first:?})");
+        assert!(later(cx), "gone, though Mova is in front ({first:?})");
         cx.simulate_keystrokes("escape");
     }
 

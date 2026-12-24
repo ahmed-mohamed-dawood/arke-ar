@@ -123,7 +123,7 @@ enum Menu {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Go {
     Folder(PathBuf),
-    /// Arke's Home page (the workspace opens it).
+    /// Mova's Home page (the workspace opens it).
     Home,
     /// Not a place: forgets the recent locations.
     ClearHistory,

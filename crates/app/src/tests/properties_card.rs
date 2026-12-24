@@ -461,7 +461,7 @@ fn a_drive_has_only_open_and_copy(cx: &mut TestAppContext) {
     }
 }
 
-/// Open, Open in new tab and Show in folder go to a window of Arke.
+/// Open, Open in new tab and Show in folder go to a window of Mova.
 #[gpui::test]
 fn quick_actions_show_things_in_arke(cx: &mut TestAppContext) {
     let fs = FakeFs::new();

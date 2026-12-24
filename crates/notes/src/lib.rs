@@ -1,4 +1,4 @@
-//! arke-notes: release notes in English, the changeset format and the `CHANGELOG.md` file. Shared by xtask (which writes them) and Arke's What's new page
+//! arke-notes: release notes in English, the changeset format and the `CHANGELOG.md` file. Shared by xtask (which writes them) and Mova's What's new page
 //! (`crates/app/src/whats_new.rs`, which reads them), so both agree on the format.
 //!
 //! A changeset is English, with a block per translation when it has one:
@@ -246,7 +246,7 @@ pub fn highlights_heading(lang: &str) -> &'static str {
 }
 
 /// Whether `heading` is the highlights' heading, in any language (the GitHub release is English
-/// whatever language Arke shows).
+/// whatever language Mova shows).
 pub fn is_highlights_heading(heading: &str) -> bool {
     LANGS
         .iter()
@@ -644,8 +644,8 @@ mod tests {
             "Never freezes. Run arke --uninstall"
         );
         assert_eq!(
-            plain("[arke.exe](https://example.com/x) · [b](u)"),
-            "arke.exe · b"
+            plain("[mova.exe](https://example.com/x) · [b](u)"),
+            "mova.exe · b"
         );
         assert_eq!(plain("a [bracket] stays"), "a [bracket] stays");
     }

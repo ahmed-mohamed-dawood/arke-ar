@@ -105,16 +105,16 @@ enum ItemIcon {
     Share,
     /// A folder with the first pictures it holds (#324).
     Pictures(Arc<RenderImage>),
-    /// One of the user's own folders (Desktop, Downloads...), with Arke's icon for it (#915).
+    /// One of the user's own folders (Desktop, Downloads...), with Mova's icon for it (#915).
     Known(KnownFolder),
     /// A thumbnail, the icon Windows has for its type, or the one the user gave the folder.
     Own(Arc<RenderImage>),
     /// The icon in the file itself, a program's or a shortcut's, drawn as big as a thumbnail
     /// (#2315).
     OwnIcon(Arc<RenderImage>),
-    /// Arke's icon for the type of what a symbolic link leads to (#1854).
+    /// Mova's icon for the type of what a symbolic link leads to (#1854).
     Target(Entry),
-    /// Arke's icon for its type.
+    /// Mova's icon for its type.
     Type,
 }
 
@@ -448,7 +448,7 @@ impl Decoration {
 
     /// The item's icon, `icon` wide, or its thumbnail, `image` wide, on a display scaled by
     /// `scale`: with the shortcut arrow of a symlink or junction, and the icon of the app that
-    /// opens it on one of Arke's own type icons (#280).
+    /// opens it on one of Mova's own type icons (#280).
     pub(in crate::explorer) fn visual(
         &self,
         entry: &Entry,

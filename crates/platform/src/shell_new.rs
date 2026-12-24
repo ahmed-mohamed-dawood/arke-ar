@@ -217,7 +217,7 @@ fn class_name(src: &impl ClassesSource, key: &str) -> Option<String> {
 }
 
 /// The type a `ShellNew` key at `at` registers for `ext` (extension key `key`); `None` when it
-/// makes nothing Arke can make (only a COM handler, a template that isn't there, a folder type) or
+/// makes nothing Mova can make (only a COM handler, a template that isn't there, a folder type) or
 /// has no name.
 fn read_type(src: &impl ClassesSource, key: &str, ext: &str, at: &str) -> Option<NewType> {
     let config = src

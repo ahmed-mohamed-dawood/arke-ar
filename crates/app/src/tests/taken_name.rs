@@ -211,7 +211,7 @@ fn no_error(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
 
 // ───────────────────────── Files ─────────────────────────
 
-/// A file given another file's name: Arke asks about the first free number, hidden items counted,
+/// A file given another file's name: Mova asks about the first free number, hidden items counted,
 /// and the file gets it and is selected.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

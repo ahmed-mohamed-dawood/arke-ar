@@ -69,7 +69,7 @@ fn extracted(sb: &Sandbox, archive: &Path, workers: usize) -> PathBuf {
     out
 }
 
-/// A zip Arke made has local times only.
+/// A zip Mova made has local times only.
 #[test]
 fn a_zip_gives_back_the_dates_it_was_made_with() {
     let sb = Sandbox::new("dates-zip");

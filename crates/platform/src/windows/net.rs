@@ -1,6 +1,6 @@
 //! Windows side of network (SMB) locations: mapped drive targets, server reachability, sign-in.
 //!
-//! - Credentials come from Arke's own dialog (`net_dialog.rs`) and go to `WNetAddConnection2W`.
+//! - Credentials come from Mova's own dialog (`net_dialog.rs`) and go to `WNetAddConnection2W`.
 //!   The password is used for that one call, then zeroed; never logged or stored. Only
 //!   "Remember" hands it to Windows Credential Manager. No `CONNECT_UPDATE_PROFILE`, which
 //!   would persist the connection in the registry.
@@ -379,7 +379,7 @@ fn unavailable_drive(path: &Path) -> Option<char> {
 }
 
 /// Reconnects a remembered mapped drive the way File Explorer does, with the credentials Windows
-/// has for it. No prompt: a sign-in failure comes back as an error, and Arke's own sign-in
+/// has for it. No prompt: a sign-in failure comes back as an error, and Mova's own sign-in
 /// applies. Touches the network; call from a background thread.
 fn reconnect_drive(letter: char) -> std::io::Result<()> {
     // winnetwk.h; not in the windows crate.
@@ -694,7 +694,7 @@ pub fn drive_dialog(owner: Option<WindowRef>, map: bool) -> Result<bool, NetErro
     }
     let owner = owner.map_or_else(HWND::default, |h| HWND(h.raw() as *mut _));
     let result = if map {
-        // SAFETY: owner is the Arke window or null; the call returns once the dialog closes.
+        // SAFETY: owner is the Mova window or null; the call returns once the dialog closes.
         unsafe { WNetConnectionDialog(owner, RESOURCETYPE_DISK.0) }
     } else {
         // SAFETY: as above.

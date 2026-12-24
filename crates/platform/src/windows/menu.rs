@@ -1,8 +1,8 @@
 //! "More options": reads the Windows context menu, including third-party shell extensions,
-//! so Arke can draw it itself.
+//! so Mova can draw it itself.
 //!
-//! Runs only inside the menu host (`arke.exe --shell-host`, see `shell_host.rs`), because
-//! reading the menu loads extensions that must stay out of Arke's process. The menu is built
+//! Runs only inside the menu host (`mova.exe --shell-host`, see `shell_host.rs`), because
+//! reading the menu loads extensions that must stay out of Mova's process. The menu is built
 //! with `IContextMenu::QueryContextMenu` but never shown; each item's text, icon, submenu and
 //! state is read and sent back. A chosen item is run with `InvokeCommand` on the same
 //! `IContextMenu`.
@@ -127,7 +127,7 @@ enum Request {
     Invoke {
         session: u64,
         id: u32,
-        /// Physical pixels in the Arke window's client area.
+        /// Physical pixels in the Mova window's client area.
         client_point: (i32, i32),
         owner: Option<WindowRef>,
         done: flume::Sender<Result<(), PlatformError>>,
@@ -144,7 +144,7 @@ enum Request {
 }
 
 /// A submenu still empty when the menu was read. An extension may fill its submenu only when it
-/// is really opened, so it is kept and asked again when the user opens it in Arke
+/// is really opened, so it is kept and asked again when the user opens it in Mova
 /// ([`fill_submenu`]), the way File Explorer's menu asks for it on opening.
 #[derive(Clone, Copy)]
 struct Lazy {
@@ -321,7 +321,7 @@ fn menu_thread() -> Option<&'static MenuThread> {
 /// A single extension's menu, waiting on its own thread.
 struct Part {
     session: u64,
-    /// Arke's menu it belongs to; a newer one releases it.
+    /// Mova's menu it belongs to; a newer one releases it.
     group: u64,
     thread: MenuThread,
 }
@@ -331,7 +331,7 @@ static PARTS: parking_lot::Mutex<Vec<Part>> = parking_lot::Mutex::new(Vec::new()
 static LATEST_GROUP: AtomicU64 = AtomicU64::new(0);
 
 /// Reads one extension's menu for `paths` on a thread of its own, so several load at once.
-/// `group` is Arke's menu asking; the parts of older menus are released. Blocks, so call from a
+/// `group` is Mova's menu asking; the parts of older menus are released. Blocks, so call from a
 /// background thread.
 pub fn query_handler(
     paths: &[PathBuf],
@@ -356,7 +356,7 @@ pub fn query_handler(
 /// Reads the menu drag-and-drop handler `handler` (`menu_parts::drop_handlers`) adds for `paths`
 /// let go on `folder`, on a thread of its own, as File Explorer reads it for a drop there with the
 /// right button: an archiver's "Extract here", a link tool's "Drop as hardlink". Its items run in
-/// the folder like any other menu's ([`invoke`]). `group` is Arke's menu asking, as for
+/// the folder like any other menu's ([`invoke`]). `group` is Mova's menu asking, as for
 /// [`query_handler`]. Blocks, so call from a background thread.
 pub fn query_drop_handler(
     paths: &[PathBuf],
@@ -377,7 +377,7 @@ pub fn query_drop_handler(
 }
 
 /// Sends `request` (a part's menu, answering on `result`) to a menu thread of its own, and keeps
-/// that thread for the menu while Arke's menu `group` is the newest.
+/// that thread for the menu while Mova's menu `group` is the newest.
 fn read_part(
     request: Request,
     result: &flume::Receiver<Result<ShellMenu, PlatformError>>,
@@ -399,7 +399,7 @@ fn read_part(
             Ok(menu)
         }
         other => {
-            // Failed, or Arke has moved on to another menu meanwhile: end the thread.
+            // Failed, or Mova has moved on to another menu meanwhile: end the thread.
             let _ = thread.send(Request::Release(0));
             other.and(Err(PlatformError::MenuExpired))
         }
@@ -797,7 +797,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
 
 /// Hidden zero-size owner window for extensions; only receives messages.
 fn create_owner_window() -> Option<HWND> {
-    let class = w!("ArkeShellMenuOwner");
+    let class = w!("MovaShellMenuOwner");
     let wc = WNDCLASSW {
         lpfnWndProc: Some(wndproc),
         lpszClassName: class,
@@ -872,7 +872,7 @@ fn build(
     let started = Instant::now();
     let pidls = parse_pidls(paths)?;
     // Owner is this thread's hidden window, so messages extensions send while building the
-    // menu (e.g. "Send to" finishing its list) are handled here. Arke's window becomes the
+    // menu (e.g. "Send to" finishing its list) are handled here. Mova's window becomes the
     // owner only when invoking, as the dialog parent.
     let owner = window;
     let menu: IContextMenu = if background {
@@ -904,7 +904,7 @@ fn build(
 /// The items' own UI object (their `IContextMenu` or `IDataObject`). Items of one folder are
 /// asked of that folder by their IDs in it, as File Explorer asks. Items from different folders
 /// (search results, #413) have no one folder to ask: they are asked of the desktop by their full
-/// IDs, where each absolute ID is an item of its own. That is the shape Arke's drags give such
+/// IDs, where each absolute ID is an item of its own. That is the shape Mova's drags give such
 /// items too (`fileops::drag_data_object`). The one menu then has the commands for all of
 /// them, third-party ones included, as File Explorer's search results do. Opening several files
 /// at once asks the same way (`open_together`, #1979). `pidls` are the absolute IDs of `paths`.
@@ -1108,7 +1108,7 @@ fn build_handler(
 /// way File Explorer does it for the menu of a drop with the right button (the folder dropped on,
 /// the dropped items as a data object, the key the handler is registered under), then read like
 /// a whole menu. The data object is made here from the paths, so the handler gets the items
-/// whether Arke dragged them or another program did, after that program's drag is over.
+/// whether Mova dragged them or another program did, after that program's drag is over.
 fn build_drop_handler(
     paths: &[PathBuf],
     folder: &Path,
@@ -1338,7 +1338,7 @@ impl<'a> Reader<'a> {
             if depth + 1 >= MAX_DEPTH {
                 return None;
             }
-            // "Send to" is listed by Arke itself, beside this menu (`one.rs`): not waited for
+            // "Send to" is listed by Mova itself, beside this menu (`one.rs`): not waited for
             // here, where it took 0.7 to 1.6 s to fill and was often cut short. Kept to fill
             // when it opens, should that list not be there (#278).
             let send_to = one::cached_send_to_label().is_some_and(|l| l == label);
@@ -1441,7 +1441,7 @@ fn log_unusual_text(units: &[u16], ftype: u32, state: u32) {
     }
 }
 
-/// Canonical verb ("open", "copy", "delete", ...) used to spot items that duplicate Arke's
+/// Canonical verb ("open", "copy", "delete", ...) used to spot items that duplicate Mova's
 /// own menu. Many extension items have none.
 fn item_verb(menu: &IContextMenu, id: u32) -> Option<String> {
     let offset = (id as usize).checked_sub(1)?;
@@ -1530,7 +1530,7 @@ fn item_count(hmenu: HMENU) -> i32 {
 }
 
 /// Whether a submenu holding `count` items, none of them readable, is one its extension fills
-/// only when it opens: it has no items at all (`GetMenuItemCount` 0). One with items Arke can't
+/// only when it opens: it has no items at all (`GetMenuItemCount` 0). One with items Mova can't
 /// read (owner-drawn, bitmaps, deeper than it goes) stays that way.
 const fn keeps_for_opening(count: i32) -> bool {
     count == 0
@@ -1668,7 +1668,7 @@ fn invoke_in(
     };
     // Ignored: the point only says where a command may put its window, and it fails only for a
     // window that is gone.
-    // SAFETY: owner is the Arke window or this thread's hidden window; pt is a valid in/out pointer.
+    // SAFETY: owner is the Mova window or this thread's hidden window; pt is a valid in/out pointer.
     let _ = unsafe { ClientToScreen(owner, &raw mut pt) };
     let Some(verb) = (id as usize).checked_sub(1) else {
         return Ok(());
@@ -2493,7 +2493,7 @@ mod tests {
         // A registry command of a class that isn't there: read with its name for a label, and
         // run without anything starting.
         let handler = MenuHandler {
-            key: "ArkeNoSuchClass.1877".to_owned(),
+            key: "MovaNoSuchClass.1877".to_owned(),
             clsid: String::new(),
             name: "nothing".to_owned(),
             kind: HandlerKind::Verb { extended: false },

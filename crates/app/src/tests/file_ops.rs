@@ -594,7 +594,7 @@ fn a_confirmation_blocks_the_list_behind_it(cx: &mut TestAppContext) {
     });
 }
 
-/// Items on a drive without a Recycle Bin are never deleted silently: Arke asks like a
+/// Items on a drive without a Recycle Bin are never deleted silently: Mova asks like a
 /// permanent delete and says why. (Items on other drives still go to the Recycle Bin; see
 /// `split_by_recycle_bin` in `explorer/ops.rs`.)
 #[gpui::test]
@@ -1309,7 +1309,7 @@ fn redoing_20000_items_is_worked_out_at_once() {
     assert!(took < Duration::from_secs(1), "took {took:?}");
 }
 
-/// A WSL folder sends no change notifications (#804): Arke's own delete, rename and new folder
+/// A WSL folder sends no change notifications (#804): Mova's own delete, rename and new folder
 /// still show at once, because the list is read again when the operation finishes.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "UNC paths")]

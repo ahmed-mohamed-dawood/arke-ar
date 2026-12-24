@@ -1,7 +1,7 @@
 //! Phones and cameras on Linux, through gvfs: where the desktop (GNOME, Cinnamon, XFCE, MATE; not
 //! KDE, which has its own) mounts an MTP phone or a PTP camera, `gvfsd-fuse` shows it as a folder
 //! of its own, `/run/user/<uid>/gvfs/mtp:host=<name>` (or `gphoto2:host=...`), with a folder for
-//! each storage in it. This reads those folders as Arke's portable devices ([`Portable`], what
+//! each storage in it. This reads those folders as Mova's portable devices ([`Portable`], what
 //! WPD is on Windows), so a phone is a place under This PC whose locations are `mtp://<key>/...`,
 //! browsed, copied from and previewed, and, as on Windows, never written to.
 //!
@@ -210,7 +210,7 @@ fn display_names() -> HashMap<PathBuf, String> {
     out
 }
 
-/// What a failed read of the device's folder means for Arke.
+/// What a failed read of the device's folder means for Mova.
 fn failure(err: std::io::Error) -> RemoteError {
     use std::io::ErrorKind;
     match err.kind() {

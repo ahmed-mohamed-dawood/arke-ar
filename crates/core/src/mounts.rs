@@ -1,7 +1,7 @@
 //! The system's mounts (`/proc/self/mountinfo`), read in one place for everything that needs them:
 //! the index walk and the tree watcher (which folders of a mounted file system to go into), the
 //! platform layer (which mounts are drives) and the change service (which file system a root is
-//! on, and where Arke sees a changed item).
+//! on, and where Mova sees a changed item).
 //!
 //! btrfs gives every subvolume a device number (`st_dev`) of its own, so on a default layout
 //! (`/` is the subvolume `@`, `/home` the subvolume `@home`) a folder's device says nothing about
@@ -132,9 +132,9 @@ impl Mounts {
             .map(|(_, m)| m)
     }
 
-    /// Where Arke sees the item at `inner` inside the file system of `fs`: under the mount of that
+    /// Where Mova sees the item at `inner` inside the file system of `fs`: under the mount of that
     /// file system whose root holds it most closely. `None` when no mount shows it (a btrfs
-    /// snapshot nobody mounted). `ours` holds the service's own mounts, which Arke doesn't see.
+    /// snapshot nobody mounted). `ours` holds the service's own mounts, which Mova doesn't see.
     pub fn visible(&self, fs: &Mount, inner: &Path, ours: impl AsRef<Path>) -> Option<PathBuf> {
         let ours = ours.as_ref();
         let mount = self

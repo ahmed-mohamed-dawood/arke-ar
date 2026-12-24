@@ -1,4 +1,4 @@
-//! The platform layer: what the rest of Arke asks of the operating system, under names that don't
+//! The platform layer: what the rest of Mova asks of the operating system, under names that don't
 //! say which one.
 //!
 //! Three kinds of seams:
@@ -8,7 +8,7 @@
 //!   drive roots...): plain functions, built once per operating system with the same signatures.
 //! - Facades for the larger pieces shared code drives, with their neutral types and the
 //!   functions re-exported per operating system the same way: [`takeover`] ("Open folders in
-//!   Arke"), [`tray`] (the notification area icon), [`http`] (update checks and downloads) and
+//!   Mova"), [`tray`] (the notification area icon), [`http`] (update checks and downloads) and
 //!   [`context_menu`] (the system's menu, read in the menu host process).
 //!
 //! Where the code is: the operating system's own code lives in the arke-platform crate
@@ -73,7 +73,7 @@ pub(crate) use windows::virtual_drop::VirtualDrop;
 
 #[cfg(windows)]
 pub(crate) use gpui::SharedTexture;
-/// A ring of textures a video host draws frames into and shares with Arke, which GPUI draws as a
+/// A ring of textures a video host draws frames into and shares with Mova, which GPUI draws as a
 /// surface (Windows: Direct3D 11 textures, `gpui::SharedTexture`).
 #[cfg(not(windows))]
 pub(crate) use port::SharedTexture;

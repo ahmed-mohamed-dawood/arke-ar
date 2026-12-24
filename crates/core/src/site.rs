@@ -1,6 +1,6 @@
 //! Where a path is: on this PC's file system, on a server or phone, or inside an archive.
 //!
-//! Paths of all three kinds travel through Arke as `PathBuf`s, and only the first kind is one to
+//! Paths of all three kinds travel through Mova as `PathBuf`s, and only the first kind is one to
 //! the system. So code that takes a path apart, reads it itself or hands it to someone else
 //! (Windows' shell, another program, the search index, the integration API) asks here first:
 //!
@@ -22,7 +22,7 @@ use crate::remote::RemoteUrl;
 pub enum Site {
     /// On this PC's file system, shares and mapped drives included. Relative paths too.
     Disk,
-    /// On a server Arke connects to itself, or on a phone.
+    /// On a server Mova connects to itself, or on a phone.
     Server(RemoteUrl),
     /// Inside an archive file.
     Archive(ArchivePath),

@@ -45,7 +45,7 @@ impl Shared {
             })
             .collect();
         *self.journaled.lock() = now.iter().map(Option::is_some).collect();
-        // Silent otherwise: such a root is watched, and changes made while Arke was closed are
+        // Silent otherwise: such a root is watched, and changes made while Mova was closed are
         // only found by the next rebuild (#1389).
         if self.opts.journal.is_some() {
             for (root, _) in self

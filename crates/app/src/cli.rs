@@ -1,4 +1,4 @@
-//! The command line: the flags `arke.exe` reads, and the folder argument as the shell
+//! The command line: the flags `mova.exe` reads, and the folder argument as the shell
 //! passes it. `lib.rs` has the usage.
 
 use std::path::PathBuf;
@@ -39,7 +39,7 @@ pub(crate) struct Args {
     /// Search the whole computer for this text in the window that opens (`--search <text>`)
     pub(crate) search: Option<String>,
     /// Started by COM for the folder verbs (`-Embedding`, `platform/windows/folder_com.rs`): like
-    /// `--background`, and when another Arke is resident, pass the calls on to it
+    /// `--background`, and when another Mova is resident, pass the calls on to it
     pub(crate) embedding: bool,
     /// Started by the installer (`--from-setup`, or an update's `--after-update 0`): starts again
     /// through the desktop shell (#414)
@@ -116,7 +116,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
             Some("--quit") => args.quit = true,
             Some("--background") => args.background = true,
             // Win+E's registration (platform/windows/folder_handler.rs). It used to open Home; now
-            // Win+E starts like Arke itself, last tabs included (#73). The name stays: it is in the
+            // Win+E starts like Mova itself, last tabs included (#73). The name stays: it is in the
             // registry.
             Some("--home") => {}
             Some("--restore-explorer") => args.restore_explorer = true,
@@ -142,7 +142,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
                 update::mark_just_updated();
             }
             Some(flag) if platform::takeover::is_server_start_arg(flag) => args.embedding = true,
-            // An empty argument (`arke.exe ""`, a shortcut with an empty %1) names no folder.
+            // An empty argument (`mova.exe ""`, a shortcut with an empty %1) names no folder.
             _ if arg.is_empty() => {}
             _ => args.path = Some(path_arg(&arg)),
         }
@@ -155,7 +155,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
     args
 }
 
-/// A folder argument as the shell passes it. The registered command is `"arke.exe" "%1"`, and for a
+/// A folder argument as the shell passes it. The registered command is `"mova.exe" "%1"`, and for a
 /// drive root `%1` ends in a backslash (`"C:\"`), which the command line rules read as an escaped
 /// quote: the argument arrives as `C:"`, with whatever came after it on the line (PowerShell's
 /// `Start-Process` leaves a space there). No path has a quote in it, so it goes with the rest, and
@@ -174,7 +174,7 @@ pub(crate) fn path_arg(arg: &std::ffi::OsStr) -> PathBuf {
 
 /// A folder argument: other systems pass arguments whole, with no quoting rules to undo, and its
 /// bytes stay as they are. On Linux a launcher may pass a `file://` URI (a desktop entry's `%U`,
-/// as when Arke opens folders): its path.
+/// as when Mova opens folders): its path.
 #[cfg(not(windows))]
 fn path_arg(arg: &std::ffi::OsStr) -> PathBuf {
     // The desktop entry's `%U` hands over `file://` URIs.
@@ -198,7 +198,7 @@ impl Args {
     }
 }
 
-/// The text input's edit menu in the words of Arke's own menus (`menu.*`).
+/// The text input's edit menu in the words of Mova's own menus (`menu.*`).
 pub(crate) fn edit_label(command: text_input::EditCommand) -> gpui::SharedString {
     use rust_i18n::t;
     use text_input::EditCommand;
@@ -230,7 +230,7 @@ mod arg_tests {
         let mut wide: Vec<u16> = r"C:\a".encode_utf16().collect();
         wide.push(0xD800);
         let folder = crate::platform::sys::os_string_from_wide(&wide);
-        let flags = text_args_from(["arke.exe".into(), "--api".into(), folder.clone()].into_iter());
+        let flags = text_args_from(["mova.exe".into(), "--api".into(), folder.clone()].into_iter());
         assert_eq!(flags[1], "--api");
         assert_eq!(flags[2], "C:\\a\u{FFFD}");
         let args = parse_args_from([folder].into_iter());
@@ -241,7 +241,7 @@ mod arg_tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "Windows drive letters")]
     fn the_shells_drive_root_argument_gets_its_backslash_back() {
-        // `"arke.exe" "C:\"` arrives as `C:"`.
+        // `"mova.exe" "C:\"` arrives as `C:"`.
         assert_eq!(parse(&["C:\""]).path, Some(PathBuf::from(r"C:\")));
         // From PowerShell's `Start-Process`, which ends the line with a space.
         assert_eq!(parse(&["C:\" "]).path, Some(PathBuf::from(r"C:\")));
@@ -267,8 +267,8 @@ mod arg_tests {
         assert!(args.new_window);
     }
 
-    /// #414: an Arke the installer started knows it, from `--from-setup` or an update's pid 0; one
-    /// the old Arke started after updating itself (its pid) doesn't.
+    /// #414: an Mova the installer started knows it, from `--from-setup` or an update's pid 0; one
+    /// the old Mova started after updating itself (its pid) doesn't.
     #[test]
     fn a_start_by_the_installer_is_told() {
         use crate::platform::sys::FROM_SETUP_ARG;

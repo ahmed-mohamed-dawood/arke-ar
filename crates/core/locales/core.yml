@@ -205,8 +205,8 @@ archive.wrong_password:
   en: The password is incorrect
   ar: "كلمة المرور غير صحيحة"
 archive.unsupported_method:
-  en: "Compressed with %{method}, which Arke can't read"
-  ar: "مضغوط بـ%{method}، وهو ما لا يستطيع Arke قراءته"
+  en: "Compressed with %{method}, which Mova can't read"
+  ar: "مضغوط بـ%{method}، وهو ما لا يستطيع Mova قراءته"
 archive.system_missing:
   en: "Opening %{format} files needs Windows 11 version 23H2 or later"
   ar: "فتح ملفات %{format} يحتاج Windows 11 إصدار 23H2 أو أحدث"
@@ -259,8 +259,8 @@ archive.fixed_signed:
   en: This zip file is signed, and changing it would break the signature
   ar: "ملف zip هذا موقّع، وتغييره يفسد التوقيع"
 archive.fixed_unknown:
-  en: This zip file has something in it that Arke doesn't know and could lose, so it can't be changed
-  ar: "في ملف zip هذا شيء لا يعرفه Arke وقد يفقده، فلا يمكن تغييره"
+  en: This zip file has something in it that Mova doesn't know and could lose, so it can't be changed
+  ar: "في ملف zip هذا شيء لا يعرفه Mova وقد يفقده، فلا يمكن تغييره"
 archive.fixed_nested:
   en: This archive is inside another one, so it can't be changed. Items can still be copied out of it.
   ar: "هذا الأرشيف داخل أرشيف آخر، فلا يمكن تغييره. ويمكن مع ذلك نسخ العناصر منه."

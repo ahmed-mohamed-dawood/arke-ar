@@ -45,7 +45,7 @@ fn builds_in_background_then_follows_changes() {
     assert!(found(&svc, "$R1").is_empty());
 }
 
-/// Without the journal, what the watcher saw while Arke ran is saved with the index: a file
+/// Without the journal, what the watcher saw while Mova ran is saved with the index: a file
 /// added then is found after a restart that loads the saved index as is (fresh enough, no
 /// walk), whether a periodic checkpoint or the one at quit (`save_changes`) has it.
 #[test]
@@ -208,7 +208,7 @@ fn a_folder_replaced_at_the_same_path_leaves_nothing_behind() {
         wait("journal caught up", || svc.status().live);
         assert_eq!(found(&svc, "report").len(), 3);
     }
-    // While Arke is closed: `build` is deleted and made again, `app` is swapped for a new
+    // While Mova is closed: `build` is deleted and made again, `app` is swapped for a new
     // folder moved in under the same name.
     fs.remove_dir(&build);
     journal.push(&build, false);

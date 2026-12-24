@@ -184,7 +184,7 @@ impl Staged {
         }
     }
 
-    /// The copies stay when this goes; a later start of Arke deletes them.
+    /// The copies stay when this goes; a later start of Mova deletes them.
     pub(super) fn keep(mut self) -> Vec<PathBuf> {
         if let Some(folder) = &mut self.folder {
             folder.keep();

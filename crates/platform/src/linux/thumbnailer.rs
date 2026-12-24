@@ -3,10 +3,10 @@
 //! has for the file's type (`thumbnailers/*.thumbnailer` in the XDG data folders: Totem's or
 //! ffmpegthumbnailer's for videos, Evince's or Papers' for PDFs, the font viewer's for fonts...)
 //! in a process of its own, ended past a time limit, and written back to the cache as GNOME Files
-//! and Dolphin write theirs, so they and Arke share the work.
+//! and Dolphin write theirs, so they and Mova share the work.
 //!
 //! A cached picture counts only while its `Thumb::URI`, `Thumb::MTime` and `Thumb::Size` (when
-//! given) still match the file. A thumbnailer that failed on a file is written down in Arke's own
+//! given) still match the file. A thumbnailer that failed on a file is written down in Mova's own
 //! `fail/arke` folder and not run on that file again for a day: the file may be readable by then
 //! (a newer thumbnailer, a download that was still going on). Other programs' failures aren't
 //! believed: their thumbnailers may not be the ones installed now.
@@ -46,11 +46,11 @@ const BUCKETS: [(u32, &str); 4] = [
     (1024, "xx-large"),
 ];
 
-/// Arke's own folder of failures, under the cache's `fail`.
+/// Mova's own folder of failures, under the cache's `fail`.
 const FAIL_DIR: &str = "arke";
 
-/// What the cache's pictures Arke writes say made them.
-const SOFTWARE: &str = "Arke";
+/// What the cache's pictures Mova writes say made them.
+const SOFTWARE: &str = "Mova";
 
 /// Largest cached picture read: thumbnails are a few hundred kilobytes at most.
 const MAX_CACHED: u64 = 32 * 1024 * 1024;
@@ -295,7 +295,7 @@ impl Cache {
             })
     }
 
-    /// Whether Arke wrote down in the last day that the thumbnailer failed on `source` as it is
+    /// Whether Mova wrote down in the last day that the thumbnailer failed on `source` as it is
     /// now.
     pub fn failed(&self, source: &Source) -> bool {
         let path = self.fail_dir().join(cache_name(&source.uri));
@@ -317,7 +317,7 @@ impl Cache {
     }
 
     /// Writes down that the thumbnailer failed on `source` as it is now: an empty picture with
-    /// its text, in Arke's own folder of failures.
+    /// its text, in Mova's own folder of failures.
     pub fn store_failure(&self, source: &Source) -> std::io::Result<()> {
         let blank = encode_png(&Thumbnail {
             width: 1,
@@ -566,7 +566,7 @@ impl Thumbnailers {
     }
 }
 
-/// The video types Arke's video host makes thumbnails of (GStreamer's usual demuxers).
+/// The video types Mova's video host makes thumbnails of (GStreamer's usual demuxers).
 const VIDEO_TYPES: [&str; 12] = [
     "video/mp4",
     "video/x-m4v",
@@ -582,7 +582,7 @@ const VIDEO_TYPES: [&str; 12] = [
     "video/x-ms-wmv",
 ];
 
-/// Arke's video host (`host`) as a thumbnailer of videos, as if a `.thumbnailer` file described
+/// Mova's video host (`host`) as a thumbnailer of videos, as if a `.thumbnailer` file described
 /// it; `None` when its path can't be written in a command line.
 fn video_host_thumbnailer(host: &Path) -> Option<Thumbnailer> {
     let path = host.to_str()?;
@@ -674,7 +674,7 @@ fn kill_group(child: &Child) {
     unsafe { libc::killpg(pid, libc::SIGKILL) };
 }
 
-/// A folder of Arke's own for a program's output, removed with what is in it when dropped.
+/// A folder of Mova's own for a program's output, removed with what is in it when dropped.
 pub(super) struct Scratch(PathBuf);
 
 impl Scratch {
@@ -685,7 +685,7 @@ impl Scratch {
         let dir = std::env::temp_dir().join(format!("arke-thumb-{}-{n}", std::process::id()));
         let make = || std::fs::DirBuilder::new().mode(0o700).create(&dir);
         match make() {
-            // Left by an Arke that had the same process id and ended mid-way.
+            // Left by an Mova that had the same process id and ended mid-way.
             Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
                 std::fs::remove_dir_all(&dir)?;
                 make()?;
@@ -813,7 +813,7 @@ fn make(thumbnailer: &Thumbnailer, path: &Path, source: &Source, side: u32) -> M
     let mut started = Command::new(program);
     // No display, as GNOME runs thumbnailers (in a sandbox without one): they only write a
     // picture, and a video one handed a display lets GStreamer's VA-API decoders open it, which
-    // can crash them (Arke's own video host did, on GNOME's Wayland with an NVIDIA card).
+    // can crash them (Mova's own video host did, on GNOME's Wayland with an NVIDIA card).
     started
         .args(args)
         .env_remove("WAYLAND_DISPLAY")
@@ -837,7 +837,7 @@ fn make(thumbnailer: &Thumbnailer, path: &Path, source: &Source, side: u32) -> M
 
 /// The file a thumbnailer writes its picture into, removed when dropped. In `/tmp` itself and
 /// named as GNOME names its own: Ubuntu's AppArmor profile of Evince's thumbnailer lets it write
-/// there and nowhere else Arke could offer (`/tmp/.gnome_desktop_thumbnail*`). Made here first,
+/// there and nowhere else Mova could offer (`/tmp/.gnome_desktop_thumbnail*`). Made here first,
 /// new and readable by the user alone, as GNOME did, so the thumbnailer never writes through a
 /// link someone left under that name.
 struct Output(PathBuf);
@@ -938,7 +938,7 @@ mod tests {
         .unwrap();
         let second = with_text(
             &first,
-            &[("Thumb::URI", "file:///new"), ("Software", "Arke")],
+            &[("Thumb::URI", "file:///new"), ("Software", "Mova")],
         )
         .unwrap();
         let mut text = png_text(&second);
@@ -947,7 +947,7 @@ mod tests {
             text,
             [
                 ("Other".to_owned(), "kept".to_owned()),
-                ("Software".to_owned(), "Arke".to_owned()),
+                ("Software".to_owned(), "Mova".to_owned()),
                 ("Thumb::URI".to_owned(), "file:///new".to_owned()),
             ]
         );
@@ -1044,7 +1044,7 @@ mod tests {
         // No temporary file left behind.
         assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
         let text = png_text(&std::fs::read(&file).unwrap());
-        assert!(text.contains(&("Software".to_owned(), "Arke".to_owned())));
+        assert!(text.contains(&("Software".to_owned(), "Mova".to_owned())));
         assert!(text.contains(&("Thumb::Size".to_owned(), "1234".to_owned())));
         // Found for its size and smaller ones, from the bigger folder.
         assert!(cache.find(&source, 256).is_some());
@@ -1079,7 +1079,7 @@ mod tests {
             ..source.clone()
         };
         assert!(!cache.failed(&changed));
-        // Another program's failure isn't Arke's.
+        // Another program's failure isn't Mova's.
         let other = dir.path().join("fail/gnome-thumbnail-factory");
         std::fs::create_dir_all(&other).unwrap();
         let elsewhere = Source {
@@ -1217,7 +1217,7 @@ MimeType=video/mp4;video/x-matroska;application/ogg;
         );
     }
 
-    /// Arke's video host thumbnails videos no desktop thumbnailer is installed for: its path is
+    /// Mova's video host thumbnails videos no desktop thumbnailer is installed for: its path is
     /// one word, whatever it holds, and a desktop thumbnailer for the type comes first.
     #[test]
     fn the_video_host_thumbnails_videos_last() {

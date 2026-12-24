@@ -29,7 +29,7 @@ fn value<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
         .map(|w| w[1].as_str())
 }
 
-/// Runs one command. `prefix` is `--indexd` in Arke's own program (written into the unit on
+/// Runs one command. `prefix` is `--indexd` in Mova's own program (written into the unit on
 /// install), `None` for the standalone `arke-indexd`.
 pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     let Some(command) = args.first() else {
@@ -100,7 +100,7 @@ fn serve(config: Config) -> ExitCode {
             config.socket().display()
         ));
     }
-    // What Arke compares with its own version.
+    // What Mova compares with its own version.
     if let Err(err) = std::fs::write(config.state.join("version"), env!("CARGO_PKG_VERSION")) {
         log::warn!("can't write the version down: {err}");
     }

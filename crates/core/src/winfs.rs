@@ -211,7 +211,7 @@ fn open_dir(path: &Path) -> io::Result<Handle> {
 }
 
 /// `ReadDirectoryChangesExW`, looked up at run time: kernel32 has it from Windows 10 1709 on, and
-/// a static import of a missing function would keep Arke from starting at all.
+/// a static import of a missing function would keep Mova from starting at all.
 type ReadChangesEx = unsafe extern "system" fn(
     HANDLE,
     *mut core::ffi::c_void,

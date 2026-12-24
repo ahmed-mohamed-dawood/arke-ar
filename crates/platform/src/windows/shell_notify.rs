@@ -1,7 +1,7 @@
-//! Telling File Explorer windows and the desktop about changes Arke makes itself (#831).
+//! Telling File Explorer windows and the desktop about changes Mova makes itself (#831).
 //!
 //! What goes through the copy engine (`IFileOperation`) is reported to the shell by the engine.
-//! What Arke does itself (fast move, fast copy, fast recycle, permanent delete, renames and new
+//! What Mova does itself (fast move, fast copy, fast recycle, permanent delete, renames and new
 //! items past `MAX_PATH`, folders a move emptied and removes, folders made back for an undo or a
 //! restore) is reported here with `SHChangeNotify`, once it is done, on the thread that did it: a
 //! file operation thread, never the UI thread. `SHCNF_FLUSHNOWAIT` hands each notice over without
@@ -14,8 +14,8 @@
 //! item leaving its folder and arriving in the other one: a view that doesn't take a rename across
 //! folders by path (the desktop kept a moved file's icon, #831) still drops the item.
 //!
-//! The notices go to the shell, not to the file system: Arke's folder watchers
-//! (`ReadDirectoryChangesW`) see only the change itself, as before. Arke hears two kinds back:
+//! The notices go to the shell, not to the file system: Mova's folder watchers
+//! (`ReadDirectoryChangesW`) see only the change itself, as before. Mova hears two kinds back:
 //! `SHCNE_RENAMEFOLDER` everywhere (`devnotify.rs`, a tab following its folder), which a folder
 //! moved here sent before too, as the copy engine sends it; and, while a pane shows a cloud folder,
 //! the item notices about that one folder (`folder_visit.rs`), where a burst of them makes one
@@ -30,7 +30,7 @@ use windows::Win32::UI::Shell::SHCNE_ID;
 /// Most items reported one by one; past this each folder that changed is reported once.
 pub const EACH_MAX: usize = 64;
 
-/// A change Arke made to one item without the copy engine.
+/// A change Mova made to one item without the copy engine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Change {
     /// A new file or folder.

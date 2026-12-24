@@ -11,7 +11,7 @@
 //! - PDFs: rendered by Windows (`platform/src/windows/pdf.rs`), sized for the space in device pixels. The pane
 //!   scrolls through every page (`explorer/preview/pdf_pane.rs`), Quick Look turns them (Left/Right, Page
 //!   Up/Down, Home/End). Recent Quick Look pages are cached per tab.
-//! - SVG: rendered with GPUI's own SVG renderer (the same resvg that draws Arke's icons) to an
+//! - SVG: rendered with GPUI's own SVG renderer (the same resvg that draws Mova's icons) to an
 //!   image; no third-party handlers.
 //! - Plain `.gz` (one compressed file, not `.tar.gz`): the inner file's name and uncompressed size,
 //!   and its text when it is small text. Only the header, the size field and the first 64 KB are
@@ -22,10 +22,10 @@
 //!   and selects).
 //! - Office Open XML (`explorer/preview/office.rs`): Word text with basic structure, Excel sheets as a grid
 //!   (Quick Look switches sheets), PowerPoint's embedded thumbnail and every slide's text in the
-//!   pane, slide text cards in Quick Look (page keys turn slides). Parsed by Arke itself; no
+//!   pane, slide text cards in Quick Look (page keys turn slides). Parsed by Mova itself; no
 //!   Office or preview handlers.
 //! - Anything else: large icon and details. The icon is the list's for it, as in File Explorer
-//!   (#1138): a program's own, or Windows' for a type Arke has no icon for, asked of the shared
+//!   (#1138): a program's own, or Windows' for a type Mova has no icon for, asked of the shared
 //!   media cache at the preview's size.
 //!
 //! Quick Look is a card over the dimmed window, sized from the window: a title bar (name, details,
@@ -396,11 +396,11 @@ pub(crate) struct QuickLook {
 /// arrowing through a folder sends one message, not one per item.
 const EXTERNAL_SWITCH_DELAY: Duration = Duration::from_millis(120);
 
-/// The external preview program's preview, as Arke believes it to be: it can't ask the program,
-/// and the program closes its own preview by Esc, so this is only what Arke sent (Space toggles).
+/// The external preview program's preview, as Mova believes it to be: it can't ask the program,
+/// and the program closes its own preview by Esc, so this is only what Mova sent (Space toggles).
 #[derive(Default)]
 pub(crate) struct ExternalLook {
-    /// Open: the item Arke last told the program about.
+    /// Open: the item Mova last told the program about.
     pub(crate) told: Option<PathBuf>,
     /// The item the selection rests on now, once the pause is over (the timer sends it).
     wanted: Option<PathBuf>,
@@ -500,7 +500,7 @@ impl Explorer {
 
     /// The icon the side preview shows for an item it has nothing to preview of (#1138): what the
     /// list draws for it, at the preview's size. A program shows its own icon as in File
-    /// Explorer, a file Arke's icon for its type, which wears the default app's. Asked of the
+    /// Explorer, a file Mova's icon for its type, which wears the default app's. Asked of the
     /// shared media cache after the list's own pictures (read on the icon thread, kept by size),
     /// only while such an item is shown.
     fn preview_icon(&mut self, cx: &mut Context<Self>) -> PreviewIcon {
@@ -770,10 +770,10 @@ impl Explorer {
     }
 
     /// Space: the external preview program when that setting is set (it toggles its own preview,
-    /// so Space again closes it, as QuickLook does), otherwise Arke's Quick Look. The setting is a
+    /// so Space again closes it, as QuickLook does), otherwise Mova's Quick Look. The setting is a
     /// command line, or a line for a named pipe with a command line as its fallback
     /// (`external.rs`). When neither works (exe gone, a pipe that isn't there and no fallback, a
-    /// setting it can't read), Arke's Quick Look opens instead.
+    /// setting it can't read), Mova's Quick Look opens instead.
     pub(super) fn space_preview(&mut self, cx: &mut Context<Self>) {
         let program = crate::external::Preview::parse(
             &crate::settings::SettingsStore::global(cx)
@@ -781,7 +781,7 @@ impl Explorer {
                 .settings
                 .external_preview,
         );
-        // Servers (SFTP, WebDAV) and archives are Arke's own; another program can't read them.
+        // Servers (SFTP, WebDAV) and archives are Mova's own; another program can't read them.
         let item = (program.is_some() && !self.quick_look.open)
             .then(|| self.item_target(true))
             .flatten()

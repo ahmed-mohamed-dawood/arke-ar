@@ -1,5 +1,5 @@
 //! Keeps the folder handler registration (`arke_core::folder_handler`) in step with the "Open
-//! folders in Arke" setting, and implements `arke --restore-explorer`.
+//! folders in Mova" setting, and implements `arke --restore-explorer`.
 //!
 //! The registry and the backup file are reached through traits, so tests drive the whole flow with
 //! in-memory fakes and never touch the real registry.
@@ -13,25 +13,25 @@ use gpui::{App, Entity};
 use super::machine_class;
 use crate::settings::SettingsStore;
 
-/// Whether the shell reaches Arke's folder-open COM class (`folder_com::works`).
+/// Whether the shell reaches Mova's folder-open COM class (`folder_com::works`).
 pub(crate) type ComCheck = Arc<dyn Fn() -> bool + Send + Sync>;
 
-/// Registers and unregisters Arke as the folder handler.
+/// Registers and unregisters Mova as the folder handler.
 pub(crate) struct Handler {
     registry: Arc<dyn Registry>,
     backup: Arc<dyn BackupStore>,
     /// The exe the registered commands start.
     exe: PathBuf,
-    /// Decides whether the folder verbs call Arke over COM (#340); without it (an Arke that is not
+    /// Decides whether the folder verbs call Mova over COM (#340); without it (an Mova that is not
     /// resident, which doesn't answer COM) the verbs keep the way they are registered.
     com_check: Option<ComCheck>,
     /// Where the machine-wide class's jobs go when the setting changes (#451, #629); only the
-    /// resident Arke has them.
+    /// resident Mova has them.
     machine_jobs: Option<flume::Sender<machine_class::Job>>,
 }
 
 impl Handler {
-    /// The real thing: this exe, the current user's registry, `%APPDATA%\Arke`'s backup file.
+    /// The real thing: this exe, the current user's registry, `%APPDATA%\Mova`'s backup file.
     /// `None` when the exe or the settings folder is unknown, or when a test environment asks to
     /// keep the shell alone.
     pub(crate) fn real() -> Option<Self> {
@@ -75,7 +75,7 @@ impl Handler {
         self
     }
 
-    /// Registers the handler. Without a check the verbs keep reaching Arke the way they do now.
+    /// Registers the handler. Without a check the verbs keep reaching Mova the way they do now.
     /// With one, only the COM class (and its backup entry) goes in first, since the check needs
     /// it; the folder verbs are written once, after the check, straight in the mode it found. So
     /// when COM works they never hold an empty `DelegateExecute` on the way, not even while
@@ -105,8 +105,8 @@ impl Handler {
             log::info!(
                 "folder handler: folder verbs {}",
                 match mode {
-                    VerbMode::Com => "call Arke over COM",
-                    VerbMode::Command => "run the command (COM does not reach Arke)",
+                    VerbMode::Com => "call Mova over COM",
+                    VerbMode::Command => "run the command (COM does not reach Mova)",
                 }
             );
         }
@@ -124,8 +124,8 @@ impl Handler {
     /// once COM failed to start an exe that was gone (a copy run from Downloads and deleted), it
     /// keeps answering "Class not registered" even after the value names an exe that is there,
     /// until the key is created anew, and no read tells that apart. One read for the log, a
-    /// delete and a write, on this thread. Arke's class object is registered by then, so a
-    /// request in between still reaches this Arke. Another copy of Arke that registered last
+    /// delete and a write, on this thread. Mova's class object is registered by then, so a
+    /// request in between still reaches this Mova. Another copy of Mova that registered last
     /// gives way to the copy that runs, as `sync` always did: the setting is the same for every
     /// copy of this account (a portable copy never gets here).
     pub(crate) fn repair_com_server(&self) {
@@ -146,7 +146,7 @@ impl Handler {
     }
 
     /// Makes the registry match `wanted`: on registers (or repairs) the handler, Win+E included
-    /// only with `win_e`; off restores the previous values when Arke registered anything.
+    /// only with `win_e`; off restores the previous values when Mova registered anything.
     pub(crate) fn sync(&self, wanted: bool, win_e: bool) {
         if wanted {
             match self.register(win_e) {
@@ -173,14 +173,14 @@ impl Handler {
         }
     }
 
-    /// Arke quits for good ([`give_back_on_quit`]): when folders open in this exe, File Explorer
+    /// Mova quits for good ([`give_back_on_quit`]): when folders open in this exe, File Explorer
     /// opens them again, by the same restore as turning the setting off; the setting stays on, so
     /// the next start registers again. Another copy's registration stays.
     fn give_back(&self) {
         if !folder_handler::handled_by(&*self.registry, &self.exe) {
             return;
         }
-        log::info!("folder handler: Arke quits, File Explorer opens folders until it starts again");
+        log::info!("folder handler: Mova quits, File Explorer opens folders until it starts again");
         self.restore();
     }
 
@@ -203,9 +203,9 @@ impl Handler {
     }
 }
 
-/// How the folder verbs reach Arke when COM is not known to: the check failed (DCOM was seen to
+/// How the folder verbs reach Mova when COM is not known to: the check failed (DCOM was seen to
 /// refuse the per-user class on some per-machine installs under Program Files; see
-/// `folder_com.rs`), or this Arke is not resident and cannot check while the verbs aren't using
+/// `folder_com.rs`), or this Mova is not resident and cannot check while the verbs aren't using
 /// COM yet. For now they run the command, which takes an empty
 /// `DelegateExecute`: the shape some antivirus programs flag (#540). This is the one place to
 /// change once per-machine installs have been tried on a real machine.
@@ -213,7 +213,7 @@ const fn verbs_without_com() -> VerbMode {
     VerbMode::Command
 }
 
-/// `%APPDATA%\Arke`.
+/// `%APPDATA%\Mova`.
 fn settings_dir() -> Option<PathBuf> {
     crate::settings::default_path()?
         .parent()
@@ -235,16 +235,16 @@ fn allowed_here(is_set: impl Fn(&str) -> bool) -> bool {
 
 /// What the folder handler's thread is asked to do.
 pub(crate) enum Wish {
-    /// The setting changed (or loaded): open folders in Arke, and Win+E too.
+    /// The setting changed (or loaded): open folders in Mova, and Win+E too.
     Setting(bool, bool),
-    /// The exe is at this path now: it was renamed or moved while Arke runs (`exe_follow.rs`).
+    /// The exe is at this path now: it was renamed or moved while Mova runs (`exe_follow.rs`).
     Moved(PathBuf),
-    /// Arke is quitting for good: folders go back to File Explorer, the setting stays as it is
+    /// Mova is quitting for good: folders go back to File Explorer, the setting stays as it is
     /// ([`give_back_on_quit`]). Answered once done; nothing is registered after it in this run.
     GiveBack(flume::Sender<()>),
 }
 
-/// Where the folder handler's thread takes its wishes ([`Wish`]); kept by the resident Arke.
+/// Where the folder handler's thread takes its wishes ([`Wish`]); kept by the resident Mova.
 #[derive(Clone)]
 pub(crate) struct Wishes(flume::Sender<Wish>);
 
@@ -267,7 +267,7 @@ impl gpui::Global for Wishes {}
 
 /// Follows the setting for the rest of the run. The registry work happens on its own thread; only
 /// the latest setting counts. At startup with the setting on, the registration is verified and
-/// repaired (an exe that moved, a COM class that starts no Arke), with it off a leftover
+/// repaired (an exe that moved, a COM class that starts no Mova), with it off a leftover
 /// registration is undone. Returns where the rest of the wishes go.
 pub(crate) fn follow_setting(
     store: &Entity<SettingsStore>,
@@ -283,7 +283,7 @@ pub(crate) fn follow_setting(
         if !store.loaded {
             return;
         }
-        // Not registered while Arke doesn't stay in the background to answer, whatever the user
+        // Not registered while Mova doesn't stay in the background to answer, whatever the user
         // chose; the choice is kept and registers again when it is back on (#2233).
         let wanted = (
             store.settings.folders_open_in_arke(),
@@ -299,7 +299,7 @@ pub(crate) fn follow_setting(
     wishes
 }
 
-/// The folder handler's thread: does each wish in turn until Arke gives folders back or quits.
+/// The folder handler's thread: does each wish in turn until Mova gives folders back or quits.
 /// Of the wishes waiting together, a move comes first (so the registration names the new path),
 /// then the latest setting, then the give-back.
 fn run(mut handler: Handler, rx: &flume::Receiver<Wish>) {
@@ -353,13 +353,13 @@ fn run(mut handler: Handler, rx: &flume::Receiver<Wish>) {
     }
 }
 
-/// Keeps the registration in step with the setting ([`follow_setting`]) in every Arke that runs,
-/// resident or not (a standalone Arke started through the folder verb keeps it repaired too). Only
-/// the resident Arke answers COM, so only it decides whether the verbs use it.
+/// Keeps the registration in step with the setting ([`follow_setting`]) in every Mova that runs,
+/// resident or not (a standalone Mova started through the folder verb keeps it repaired too). Only
+/// the resident Mova answers COM, so only it decides whether the verbs use it.
 pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool, cx: &mut App) {
     if crate::paths::is_portable() {
         log::info!("portable: no folder handler registration");
-        // What another run of Arke registered may name an exe that is gone, or this one from
+        // What another run of Mova registered may name an exe that is gone, or this one from
         // before it became portable: nothing else would ever undo it, and a portable copy can't
         // even turn the setting off. Off the UI thread: a few registry reads, and the restore
         // when there is something.
@@ -386,7 +386,7 @@ pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool,
         follow_setting(store, handler, cx);
         return;
     }
-    // Only the resident Arke asks for approval to register the class machine-wide: one prompt
+    // Only the resident Mova asks for approval to register the class machine-wide: one prompt
     // for one change, whichever window it was made in.
     let machine = Arc::new(machine_class::SystemMachine::this_exe());
     let jobs = machine_class::start(machine, cx);
@@ -395,7 +395,7 @@ pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool,
         .with_com_check(Arc::new(super::folder_com::works))
         .with_machine_jobs(jobs);
     let wishes = follow_setting(store, handler, cx);
-    // The resident Arke runs on for days: when its exe is renamed or moved meanwhile, the
+    // The resident Mova runs on for days: when its exe is renamed or moved meanwhile, the
     // registration follows it, and a copy that wasn't installed gives folders back when it quits.
     let follows = wishes.clone();
     super::exe_follow::follow(
@@ -407,7 +407,7 @@ pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool,
     cx.set_global(wishes);
 }
 
-/// Whether a copy of Arke gives folders back to File Explorer when it quits ([`give_back_on_quit`]):
+/// Whether a copy of Mova gives folders back to File Explorer when it quits ([`give_back_on_quit`]):
 /// one that wasn't installed (an exe run from where it was downloaded or copied to), which may be
 /// moved or deleted while it isn't running, and then no folder would open. Not when an update
 /// restarts it, as it comes straight back. An installed copy (the installer's, winget's, Scoop's)
@@ -419,11 +419,11 @@ pub(crate) fn gives_back_on_quit(
     !installed && reason != Some(crate::update_quiet::QuitReason::Update)
 }
 
-/// Arke is quitting (`lib.rs`, before an update goes in): a copy that wasn't installed hands folders
+/// Mova is quitting (`lib.rs`, before an update goes in): a copy that wasn't installed hands folders
 /// back to File Explorer ([`gives_back_on_quit`]), by the same restore as turning the setting off,
-/// which stays on, so the next start registers again. Only the resident Arke (others never
+/// which stays on, so the next start registers again. Only the resident Mova (others never
 /// registered [`Wishes`]); after the registry work that was asked for before, on its thread, and
-/// waited for, as the process ends right after. A crash skips it: folders stay Arke's.
+/// waited for, as the process ends right after. A crash skips it: folders stay Mova's.
 pub(crate) fn give_back_on_quit(reason: Option<crate::update_quiet::QuitReason>, cx: &App) {
     let installed =
         crate::update::installed_by_setup() || crate::update::package_manager().is_some();
@@ -449,7 +449,7 @@ pub(crate) fn describe() -> Vec<String> {
         &super::registry::MachineRegistry,
         &|path| std::path::Path::new(&super::expand_env(path)).exists(),
     ));
-    // Where this is on, Win+E skips the registration and Arke takes it with a hook (#34); what
+    // Where this is on, Win+E skips the registration and Mova takes it with a hook (#34); what
     // the check read, for a PC where Win+E skips it without the sign (#1384).
     lines.push(format!(
         "- Windows sends Win+E straight to File Explorer: {} ({})",
@@ -462,9 +462,9 @@ pub(crate) fn describe() -> Vec<String> {
 /// `arke --restore-explorer`: undoes the registration and turns the setting off so it is not
 /// registered again at the next start. Returns whether everything worked.
 ///
-/// The one time a portable copy changes the registry (#345): it may be the only Arke left when
+/// The one time a portable copy changes the registry (#345): it may be the only Mova left when
 /// the one that opened folders was deleted, and then no folder opens. What it undoes is the other
-/// copy's, so it goes by that one's backup and settings in `%APPDATA%\Arke`, not its own.
+/// copy's, so it goes by that one's backup and settings in `%APPDATA%\Mova`, not its own.
 pub(crate) fn restore_cli() -> bool {
     if !allowed_here(|name| std::env::var_os(name).is_some()) {
         return false;
@@ -480,10 +480,10 @@ pub(crate) fn restore_cli() -> bool {
 }
 
 /// A portable copy at `exe` starts ([`follow_registration`]): when the per-user registration names
-/// an Arke exe that is gone, or this one (`folder_handler::leftover`), File Explorer opens folders
+/// an Mova exe that is gone, or this one (`folder_handler::leftover`), File Explorer opens folders
 /// again, the way `--restore-explorer` does it: by the backup and settings of the copy that
-/// registered (`dir`, `%APPDATA%\Arke`, where a copy that isn't portable keeps them), which turns
-/// that setting off, and with only Arke's own values removed, never another program's. Nothing is
+/// registered (`dir`, `%APPDATA%\Mova`, where a copy that isn't portable keeps them), which turns
+/// that setting off, and with only Mova's own values removed, never another program's. Nothing is
 /// registered. Returns whether it restored.
 fn clean_leftover(
     registry: Arc<dyn Registry>,
@@ -522,12 +522,12 @@ pub(crate) enum RestoreError {
 
 /// Makes File Explorer open folders again (the uninstaller's step). Blocking; call from a
 /// background thread or the uninstaller's own process. Nothing to undo when the environment keeps
-/// the shell alone or Arke never registered.
+/// the shell alone or Mova never registered.
 pub(crate) fn restore_folder_handler() -> Result<(), RestoreError> {
     let Some(handler) = Handler::real() else {
         return Ok(());
     };
-    // What Arke registered machine-wide for this exe goes too (#451, #629): one approval prompt
+    // What Mova registered machine-wide for this exe goes too (#451, #629): one approval prompt
     // when there is something; declined, it stays, harmless on its own.
     machine_class::remove_for_uninstall(&handler.exe);
     if handler.restore() {
@@ -540,7 +540,7 @@ pub(crate) fn restore_folder_handler() -> Result<(), RestoreError> {
 /// The program `exe` is gone and an update couldn't put any version back (#2169): when folders are
 /// this exe's, File Explorer opens them again, or each one would fail with "Class not
 /// registered". Only the per-user registration, the way turning the setting off undoes it; the
-/// setting stays on, so the Arke installed again registers itself again. Another copy's
+/// setting stays on, so the Mova installed again registers itself again. Another copy's
 /// registration stays.
 pub(crate) fn give_back_for_missing(exe: &Path) {
     let Some(handler) = Handler::real() else {
@@ -556,7 +556,7 @@ pub(crate) fn give_back_for_missing(exe: &Path) {
     handler.restore();
 }
 
-/// Whether folders or Win+E are registered to this exe (and not to another copy of Arke).
+/// Whether folders or Win+E are registered to this exe (and not to another copy of Mova).
 pub(crate) fn handled_by_this_exe() -> bool {
     Handler::real().is_some_and(|h| folder_handler::handled_by(&*h.registry, &h.exe))
 }
@@ -590,7 +590,7 @@ mod tests {
         assert!(!allowed_here(|n| n == "ARKE_NO_FOLDER_HANDLER"));
     }
 
-    /// `--restore-explorer` from another copy of Arke (a portable one) undoes what a deleted copy
+    /// `--restore-explorer` from another copy of Mova (a portable one) undoes what a deleted copy
     /// registered, by that copy's backup, and turns its setting off so it doesn't come back.
     #[test]
     fn another_copy_restores_by_the_backup_and_settings_it_finds() {
@@ -601,14 +601,14 @@ mod tests {
         let settings = tmp.path().join("settings.json");
         std::fs::write(&settings, r#"{"open_folders_in_arke":true}"#).unwrap();
         let backup = FileBackup(tmp.path().join(folder_handler::BACKUP_FILE));
-        let gone = Path::new(r"C:\Gone\arke.exe");
+        let gone = Path::new(r"C:\Gone\mova.exe");
         folder_handler::apply_mode(&*reg, &backup, gone, true, VerbMode::Command).unwrap();
         assert!(reg.text(DIR_CMD, "").is_some_and(|t| t.contains("Gone")));
 
         assert!(restore_from(
             Arc::clone(&reg) as Arc<dyn Registry>,
             tmp.path(),
-            PathBuf::from(r"E:\usb\arke.exe"),
+            PathBuf::from(r"E:\usb\mova.exe"),
         ));
         assert_eq!(reg.snapshot(), before);
         assert!(backup.load().unwrap().is_none());
@@ -626,8 +626,8 @@ mod tests {
     /// another copy that is still there is left alone, and nothing is registered either way.
     #[test]
     fn a_portable_copy_undoes_a_registration_left_for_an_exe_that_is_gone() {
-        let gone = Path::new(r"C:\Users\me\Desktop\arke.exe");
-        let portable = PathBuf::from(r"D:\Arke\arke.exe");
+        let gone = Path::new(r"C:\Users\me\Desktop\mova.exe");
+        let portable = PathBuf::from(r"D:\Mova\mova.exe");
         let exists = |path: &Path| path != gone;
         let reg = Arc::new(MemoryRegistry::default());
         reg.put(DIR_CMD, "DelegateExecute", STOCK_DELEGATE);
@@ -664,7 +664,7 @@ mod tests {
         assert_eq!(reg.writes(), writes);
 
         // An installed copy that is still there keeps folders.
-        let installed = Path::new(r"C:\Program Files\Arke\arke.exe");
+        let installed = Path::new(r"C:\Program Files\Mova\mova.exe");
         folder_handler::apply(&*reg, &backup, installed).unwrap();
         let registered = reg.snapshot();
         assert!(!clean_leftover(
@@ -682,7 +682,7 @@ mod tests {
         let backup = Arc::new(MemoryBackup::default());
         reg.put(DIR_CMD, "", r#""D:\Other\fm.exe" "%1""#);
         let before = reg.snapshot();
-        let exe = PathBuf::from(r"C:\Apps\Arke\arke.exe");
+        let exe = PathBuf::from(r"C:\Apps\Mova\mova.exe");
         let store = cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, SettingsStore::mark_loaded);
@@ -710,7 +710,7 @@ mod tests {
         });
         wait_for(cx, "registered", || {
             reg.text(DIR_CMD, "")
-                .is_some_and(|t| t.contains(r"C:\Apps\Arke\arke.exe"))
+                .is_some_and(|t| t.contains(r"C:\Apps\Mova\mova.exe"))
         });
         assert!(backup.load().unwrap().is_some(), "backup saved first");
 
@@ -743,7 +743,7 @@ mod tests {
                 Handler::new(
                     Arc::clone(&reg) as Arc<dyn Registry>,
                     Arc::clone(&backup) as Arc<dyn BackupStore>,
-                    PathBuf::from(r"C:\Apps\Arke\arke.exe"),
+                    PathBuf::from(r"C:\Apps\Mova\mova.exe"),
                 ),
                 cx,
             );
@@ -775,7 +775,7 @@ mod tests {
         wait_for(cx, "registered again", || backup.load().unwrap().is_some());
     }
 
-    /// The resident Arke's check decides whether the folder verbs call it over COM, both ways;
+    /// The resident Mova's check decides whether the folder verbs call it over COM, both ways;
     /// without a check the verbs stay as they are (#340).
     #[test]
     fn the_com_check_decides_how_the_folder_verbs_reach_arke() {
@@ -788,7 +788,7 @@ mod tests {
             let h = Handler::new(
                 Arc::clone(&reg) as Arc<dyn Registry>,
                 Arc::clone(&backup) as Arc<dyn BackupStore>,
-                PathBuf::from(r"C:\Apps\Arke\arke.exe"),
+                PathBuf::from(r"C:\Apps\Mova\mova.exe"),
             );
             if check {
                 let answer = Arc::clone(&answer);
@@ -851,7 +851,7 @@ mod tests {
             .any(|verb| value(state, verb, "delegateexecute") == Some(""))
     }
 
-    /// A folder verb has a command without Arke's class id as its `DelegateExecute`.
+    /// A folder verb has a command without Mova's class id as its `DelegateExecute`.
     fn command_without_arkes_delegate(state: &[(String, String, String)]) -> bool {
         VERBS.iter().any(|verb| {
             value(state, verb, "").is_some()
@@ -868,7 +868,7 @@ mod tests {
         })
     }
 
-    /// A folder verb names Arke's class while the class is not registered.
+    /// A folder verb names Mova's class while the class is not registered.
     fn delegate_to_a_missing_class(state: &[(String, String, String)]) -> bool {
         value(state, COM_SERVER, "").is_none()
             && VERBS.iter().any(|verb| {
@@ -910,9 +910,9 @@ mod tests {
         }
     }
 
-    /// When the check passes, the folder verbs go straight to Arke's class id: turning the setting
+    /// When the check passes, the folder verbs go straight to Mova's class id: turning the setting
     /// on, repairing a moved exe and repairing a half-missing registration never leave an empty
-    /// `DelegateExecute` on them, nor a command without Arke's class id next to it; the check runs
+    /// `DelegateExecute` on them, nor a command without Mova's class id next to it; the check runs
     /// with the class registered and the verbs untouched, and turning off still restores exactly
     /// (#540).
     #[test]
@@ -943,7 +943,7 @@ mod tests {
         let fresh = Handler::new(
             Arc::clone(&rec) as Arc<dyn Registry>,
             Arc::clone(&backup) as Arc<dyn BackupStore>,
-            PathBuf::from(r"C:\Apps\Arke\arke.exe"),
+            PathBuf::from(r"C:\Apps\Mova\mova.exe"),
         )
         .with_com_check({
             let seen = Arc::clone(&rec);
@@ -978,16 +978,16 @@ mod tests {
         );
 
         // The exe moved.
-        handler(r"E:\New\arke.exe").sync(true, false);
+        handler(r"E:\New\mova.exe").sync(true, false);
         assert!(
             rec.reg
                 .text(DIR_CMD, "")
-                .is_some_and(|t| t.contains(r"E:\New\arke.exe"))
+                .is_some_and(|t| t.contains(r"E:\New\mova.exe"))
         );
 
         // Something removed one of the values: the repair goes straight back to COM.
         rec.reg.delete_value(DIR_CMD, "DelegateExecute").unwrap();
-        handler(r"E:\New\arke.exe").sync(true, false);
+        handler(r"E:\New\mova.exe").sync(true, false);
         assert_eq!(
             rec.reg.text(DIR_CMD, "DelegateExecute").as_deref(),
             Some(folder_handler::ARKE_CLSID)
@@ -998,12 +998,12 @@ mod tests {
         assert_eq!(
             rec.count(command_without_arkes_delegate),
             0,
-            "a command never sits there without Arke's class id: {:?}",
+            "a command never sits there without Mova's class id: {:?}",
             rec.states.lock()
         );
 
         rec.states.lock().clear();
-        handler(r"E:\New\arke.exe").sync(false, false);
+        handler(r"E:\New\mova.exe").sync(false, false);
         assert_eq!(rec.reg.snapshot(), before, "turning off restores exactly");
         assert_eq!(
             rec.count(|state| command_without_a_delegate(state) && state != before.as_slice()),
@@ -1028,7 +1028,7 @@ mod tests {
         for order in ["0.10.2", "this build", "reversed"] {
             let rec = Arc::new(Recording::default());
             let backup = Arc::new(MemoryBackup::default());
-            let exe = PathBuf::from(r"C:\Apps\Arke\arke.exe");
+            let exe = PathBuf::from(r"C:\Apps\Mova\mova.exe");
             rec.reg.put(DIR_CMD, "DelegateExecute", STOCK_DELEGATE);
             let before = rec.reg.snapshot();
             if order == "0.10.2" {
@@ -1075,7 +1075,7 @@ mod tests {
     fn starting_with_the_setting_on_repairs_a_moved_exe(cx: &mut TestAppContext) {
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
-        folder_handler::apply(&*reg, &*backup, Path::new(r"C:\Old\arke.exe")).unwrap();
+        folder_handler::apply(&*reg, &*backup, Path::new(r"C:\Old\mova.exe")).unwrap();
         cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, |s, cx| {
@@ -1087,14 +1087,14 @@ mod tests {
                 Handler::new(
                     Arc::clone(&reg) as Arc<dyn Registry>,
                     Arc::clone(&backup) as Arc<dyn BackupStore>,
-                    PathBuf::from(r"E:\New\arke.exe"),
+                    PathBuf::from(r"E:\New\mova.exe"),
                 ),
                 cx,
             );
         });
         wait_for(cx, "repaired", || {
             reg.text(DIR_CMD, "")
-                .is_some_and(|t| t.contains(r"E:\New\arke.exe"))
+                .is_some_and(|t| t.contains(r"E:\New\mova.exe"))
         });
     }
 
@@ -1118,7 +1118,7 @@ mod tests {
                 Handler::new(
                     Arc::clone(&reg) as Arc<dyn Registry>,
                     Arc::clone(&backup) as Arc<dyn BackupStore>,
-                    PathBuf::from(r"C:\Apps\Arke\arke.exe"),
+                    PathBuf::from(r"C:\Apps\Mova\mova.exe"),
                 )
                 .with_machine_jobs(jobs),
                 cx,
@@ -1155,36 +1155,36 @@ mod tests {
     }
 
     /// At startup the COM class is written anew for this exe whatever it held: this exe (COM may
-    /// still remember an exe that was gone), an exe that is gone, a value Arke doesn't write, or
+    /// still remember an exe that was gone), an exe that is gone, a value Mova doesn't write, or
     /// another copy that is still there (#750, #793).
     #[test]
     fn the_com_class_is_written_anew_at_startup() {
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
-        let exe = PathBuf::from(r"C:\Apps\Arke\arke.exe");
+        let exe = PathBuf::from(r"C:\Apps\Mova\mova.exe");
         folder_handler::apply(&*reg, &*backup, &exe).unwrap();
         let handler = Handler::new(
             Arc::clone(&reg) as Arc<dyn Registry>,
             Arc::clone(&backup) as Arc<dyn BackupStore>,
             exe,
         );
-        let ours = r#""C:\Apps\Arke\arke.exe""#;
+        let ours = r#""C:\Apps\Mova\mova.exe""#;
         let writes = reg.writes();
         handler.repair_com_server();
         assert_eq!(reg.writes(), writes + 1, "this exe: written anew");
         assert_eq!(reg.text(COM_SERVER, "").as_deref(), Some(ours), "this exe");
 
         let tmp = tempfile::tempdir().unwrap();
-        let gone = tmp.path().join("moved").join("arke.exe");
+        let gone = tmp.path().join("moved").join("mova.exe");
         reg.put(COM_SERVER, "", &format!(r#""{}""#, gone.display()));
         handler.repair_com_server();
         assert_eq!(reg.text(COM_SERVER, "").as_deref(), Some(ours), "gone exe");
 
-        reg.put(COM_SERVER, "", r"C:\Apps\Arke\arke.exe");
+        reg.put(COM_SERVER, "", r"C:\Apps\Mova\mova.exe");
         handler.repair_com_server();
         assert_eq!(reg.text(COM_SERVER, "").as_deref(), Some(ours), "unquoted");
 
-        let other = tmp.path().join("arke.exe");
+        let other = tmp.path().join("mova.exe");
         std::fs::write(&other, b"x").unwrap();
         let theirs = format!(r#""{}""#, other.display());
         reg.put(COM_SERVER, "", &theirs);
@@ -1222,7 +1222,7 @@ mod tests {
         })
     }
 
-    /// The exe renamed or moved while Arke runs (`exe_follow.rs`): the folder verbs and the COM
+    /// The exe renamed or moved while Mova runs (`exe_follow.rs`): the folder verbs and the COM
     /// class name the new path at once, written anew as at a start, and turning the setting off
     /// afterwards still leaves exactly what was there before.
     #[gpui::test]
@@ -1231,10 +1231,10 @@ mod tests {
         let backup = Arc::new(MemoryBackup::default());
         reg.put(DIR_CMD, "DelegateExecute", STOCK_DELEGATE);
         let before = reg.snapshot();
-        let (wishes, store) = start_on(cx, &reg, &backup, r"C:\Users\me\Desktop\arke.exe");
+        let (wishes, store) = start_on(cx, &reg, &backup, r"C:\Users\me\Desktop\mova.exe");
         wait_for(cx, "registered", || {
             reg.text(DIR_CMD, "")
-                .is_some_and(|t| t.contains(r"C:\Users\me\Desktop\arke.exe"))
+                .is_some_and(|t| t.contains(r"C:\Users\me\Desktop\mova.exe"))
         });
 
         wishes.moved(PathBuf::from(r"C:\Users\me\Tools\arke-portable.exe"));
@@ -1263,7 +1263,7 @@ mod tests {
     /// on, and the next start registers again.
     #[gpui::test]
     fn quitting_gives_folders_back_and_the_next_start_takes_them_again(cx: &mut TestAppContext) {
-        const EXE: &str = r"C:\Users\me\Desktop\arke.exe";
+        const EXE: &str = r"C:\Users\me\Desktop\mova.exe";
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
         reg.put(DIR_CMD, "", r#""D:\Other\fm.exe" "%1""#);
@@ -1296,14 +1296,14 @@ mod tests {
         folder_handler::apply(
             &*reg,
             &*backup,
-            Path::new(r"C:\Program Files\Arke\arke.exe"),
+            Path::new(r"C:\Program Files\Mova\mova.exe"),
         )
         .unwrap();
         let registered = reg.snapshot();
         Handler::new(
             Arc::clone(&reg) as Arc<dyn Registry>,
             Arc::clone(&backup) as Arc<dyn BackupStore>,
-            PathBuf::from(r"C:\Users\me\Desktop\arke.exe"),
+            PathBuf::from(r"C:\Users\me\Desktop\mova.exe"),
         )
         .give_back();
         assert_eq!(reg.snapshot(), registered);
@@ -1333,7 +1333,7 @@ mod tests {
     fn starting_with_the_setting_off_undoes_a_leftover_registration(cx: &mut TestAppContext) {
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
-        folder_handler::apply(&*reg, &*backup, Path::new(r"C:\Old\arke.exe")).unwrap();
+        folder_handler::apply(&*reg, &*backup, Path::new(r"C:\Old\mova.exe")).unwrap();
         cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, SettingsStore::mark_loaded);
@@ -1342,7 +1342,7 @@ mod tests {
                 Handler::new(
                     Arc::clone(&reg) as Arc<dyn Registry>,
                     Arc::clone(&backup) as Arc<dyn BackupStore>,
-                    PathBuf::from(r"C:\Old\arke.exe"),
+                    PathBuf::from(r"C:\Old\mova.exe"),
                 ),
                 cx,
             );

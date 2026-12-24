@@ -337,7 +337,7 @@ fn the_buttons_go_by_themselves_once_the_tabs_fit(cx: &mut TestAppContext) {
         }
     });
     cx.run_until_parked();
-    // Only the frames Arke asks for itself.
+    // Only the frames Mova asks for itself.
     let mut frames = 0;
     while cx.update(gpui::Window::simulate_next_frame) > 0 {
         cx.run_until_parked();

@@ -241,7 +241,7 @@ fn preface(new: &NewLang, glossary: &[(String, String)]) -> String {
         }
     };
     let mut out = format!(
-        "# Translating Arke into {} ({}).\n#\n# The rules\n\
+        "# Translating Mova into {} ({}).\n#\n# The rules\n\
          # - One line per text: key<TAB>text. What comes after the text is ignored; the English \
          text is there to read.\n\
          # - Keep the key as it is. Keep every %{{name}}, and add none. %USERPROFILE% (no braces) \
@@ -252,14 +252,14 @@ fn preface(new: &NewLang, glossary: &[(String, String)]) -> String {
          # - No text is left empty.\n\
          # - access.*: one character, {access}.\n\
          # - Counted texts: {plural}.\n\
-         # - Arke, file extensions and the names of programs are not translated.\n\
+         # - Mova, file extensions and the names of programs are not translated.\n\
          # `cargo xtask i18n merge {} <this file>` checks all of it and writes nothing if a text \
          fails.\n",
         new.native, new.code, new.code
     );
     if !glossary.is_empty() {
         out.push_str(
-            "#\n# Terms of Arke's English texts and the same term in the translation of Files \
+            "#\n# Terms of Mova's English texts and the same term in the translation of Files \
              (files-community/Files, MIT). Use the same word where it fits.\n",
         );
         for (term, said) in glossary {
@@ -538,7 +538,7 @@ mod tests {
         let rows: Vec<&str> = todo.lines().filter(|l| !l.starts_with('#')).collect();
         assert_eq!(rows, ["a.two\tHi %{name}\t你好"], "{todo}");
         assert!(
-            todo.starts_with("# Translating Arke into Xxish (xx)."),
+            todo.starts_with("# Translating Mova into Xxish (xx)."),
             "{todo}"
         );
         assert!(said.contains("2 texts taken from Files"), "{said}");

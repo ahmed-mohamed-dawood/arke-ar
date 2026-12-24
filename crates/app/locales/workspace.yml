@@ -459,8 +459,8 @@ cmd.focus_computer_search:
   en: Search this PC
   ar: "البحث في هذا الكمبيوتر"
 cmd.global_search:
-  en: Bring Arke forward and search this PC
-  ar: "إظهار Arke والبحث في هذا الكمبيوتر"
+  en: Bring Mova forward and search this PC
+  ar: "إظهار Mova والبحث في هذا الكمبيوتر"
 cmd.refresh:
   en: Refresh
   ar: "تحديث"

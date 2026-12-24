@@ -297,7 +297,7 @@ fn a_video_previews_a_frame(cx: &mut TestAppContext) {
     assert_eq!(shown, ["1920 × 1080"], "{rows:?}");
 }
 
-/// A HEIC picture, which Arke can't decode, previews the picture Windows' provider for it makes
+/// A HEIC picture, which Mova can't decode, previews the picture Windows' provider for it makes
 /// (#1392), and shows no dimensions (the picture's size isn't the file's).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -415,7 +415,7 @@ fn a_jpeg_xl_picture_previews_with_its_own_size(cx: &mut TestAppContext) {
     assert_eq!(info_value(cx, &t!("preview.dimensions")), None);
 }
 
-/// A picture over the size Arke decodes (a PNG of 8192 × 4572 can be), or one it can't decode,
+/// A picture over the size Mova decodes (a PNG of 8192 × 4572 can be), or one it can't decode,
 /// previews what Windows makes of it, as its thumbnail is, and shows the file's own size from its
 /// header. A cloud placeholder is never opened for it.
 #[gpui::test]
@@ -429,7 +429,7 @@ fn a_picture_arke_cant_decode_previews_what_windows_makes(cx: &mut TestAppContex
         format!(r"{dir}\a-over.png"),
         super::thumbnails::png_claiming(8192, 4572),
     );
-    // Within the size limit, but its pixels are more than Arke decodes.
+    // Within the size limit, but its pixels are more than Mova decodes.
     fs.set_content(
         format!(r"{dir}\b-claims.png"),
         super::thumbnails::png_claiming(40_000, 40_000),

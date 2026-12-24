@@ -1,5 +1,5 @@
 //! A folder was renamed: tabs and panes showing it, or something under it, follow it to the new
-//! path (#690), as File Explorer's do. Renamed in Arke, the favorites follow it too.
+//! path (#690), as File Explorer's do. Renamed in Mova, the favorites follow it too.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -109,7 +109,7 @@ pub(crate) fn follow_rename_everywhere(from: &Path, to: &Path, cx: &mut App) {
     windows_follow(&Renames::new([(from, to)]), &pair, cx);
 }
 
-/// Arke renamed these items (old path, new path), in whichever way: every window follows, and so
+/// Mova renamed these items (old path, new path), in whichever way: every window follows, and so
 /// do the favorites. The one place every rename ends in, its undo included.
 pub(crate) fn follow_own_renames(pairs: &[(PathBuf, PathBuf)], cx: &mut App) {
     if pairs.is_empty() {

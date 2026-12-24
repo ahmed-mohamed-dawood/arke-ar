@@ -1,7 +1,7 @@
-//! Taskbar jump list: favorite and recent folders that open in Arke, plus a "New window" task.
+//! Taskbar jump list: favorite and recent folders that open in Mova, plus a "New window" task.
 //!
 //! Uses `ICustomDestinationList`; Windows stores the list in the Recent folder, no registry
-//! writes. Each entry is a shortcut to arke.exe with the folder as argument. Entries the user
+//! writes. Each entry is a shortcut to mova.exe with the folder as argument. Entries the user
 //! removed from the list are never added back.
 
 use std::collections::HashSet;
@@ -24,7 +24,7 @@ use windows::core::{Interface, PCWSTR, PWSTR};
 /// Max entries per category; Windows shows only about ten by default anyway.
 const MAX_PER_CATEGORY: usize = 8;
 
-/// Shortcut arguments: the quoted folder path, as Arke writes it for a place in an archive.
+/// Shortcut arguments: the quoted folder path, as Mova writes it for a place in an archive.
 fn args_for(folder: &Path) -> String {
     format!("\"{}\"", folder.display())
 }
@@ -129,7 +129,7 @@ pub struct Labels<'a> {
     pub recent: &'a str,
     /// The task that opens a new window.
     pub new_window: &'a str,
-    /// The arguments that task starts arke.exe with.
+    /// The arguments that task starts mova.exe with.
     pub new_window_args: &'a str,
 }
 
@@ -191,7 +191,7 @@ pub fn update(
         // SAFETY: as above; name outlives the call.
         let _ = unsafe { list.AppendCategory(PCWSTR(name.as_ptr()), &arr) };
     }
-    // Task: new window (handed to the running instance when Arke stays resident), a window
+    // Task: new window (handed to the running instance when Mova stays resident), a window
     // even in single window mode.
     // SAFETY: as above.
     let tasks: IObjectCollection =
@@ -214,7 +214,7 @@ pub fn update(
     Ok(unsafe { list.CommitList() }?)
 }
 
-/// Removes Arke's jump list (uninstall): the one of the AppUserModelID `app_id`
+/// Removes Mova's jump list (uninstall): the one of the AppUserModelID `app_id`
 /// (`windows/app_id.rs`), and the one Windows kept under the ID it derived from the exe path, which
 /// versions before 0.11 had. Call from a background thread; initializes COM.
 pub fn clear(app_id: &str) -> Result<(), crate::error::PlatformError> {
@@ -223,7 +223,7 @@ pub fn clear(app_id: &str) -> Result<(), crate::error::PlatformError> {
     let list: ICustomDestinationList =
         unsafe { CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER) }?;
     // Ignored: there may be no list under the derived ID. A null ID is this process's own: the
-    // derived one, as the uninstaller starts Arke before it takes its ID.
+    // derived one, as the uninstaller starts Mova before it takes its ID.
     // SAFETY: as above.
     let _ = unsafe { list.DeleteList(PCWSTR::null()) };
     let id = wide(app_id);
@@ -245,7 +245,7 @@ mod tests {
         assert_eq!(title_for(Path::new(r"D:\")), r"D:\");
     }
 
-    /// An archive is started with the path Arke knows it by, and named as its file.
+    /// An archive is started with the path Mova knows it by, and named as its file.
     #[test]
     fn the_jump_list_names_archives_as_their_files() {
         let archive = Path::new("archive://C:/docs/my pack.zip!");

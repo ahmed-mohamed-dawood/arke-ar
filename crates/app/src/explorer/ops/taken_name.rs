@@ -1,9 +1,9 @@
 //! A rename from the box onto a name something else has, answered as File Explorer answers it
 //! (#2150):
 //!
-//! - A file given another file's name: Arke asks whether to name it with the first free number
+//! - A file given another file's name: Mova asks whether to name it with the first free number
 //!   instead ("two (2).txt").
-//! - A folder given another folder's name: Arke asks whether to merge them. The items of the
+//! - A folder given another folder's name: Mova asks whether to merge them. The items of the
 //!   renamed one are then moved into the other by the same code as any move
 //!   (`explorer/conflicts.rs`), so what clashes inside is asked about, nothing is written over
 //!   without an answer, and Ctrl+Z puts it all back. The folder goes once nothing is left in it.

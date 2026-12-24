@@ -347,7 +347,7 @@ fn themes(
                 ),
         )
         .into_any_element();
-    // Dark gray is the dark theme with Arke 0.4's gray; System uses whichever dark was picked last.
+    // Dark gray is the dark theme with Mova 0.4's gray; System uses whichever dark was picked last.
     let mut options = vec![(
         ThemeMode::Light,
         None,

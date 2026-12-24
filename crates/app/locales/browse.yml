@@ -602,8 +602,8 @@ list.blank_disc:
   en: This disc is blank
   ar: "هذا القرص فارغ"
 list.blank_disc_hint:
-  en: Arke can't burn discs yet.
-  ar: "لا يستطيع Arke حرق الأقراص بعد."
+  en: Mova can't burn discs yet.
+  ar: "لا يستطيع Mova حرق الأقراص بعد."
 list.burn_in_explorer:
   en: Burn with File Explorer
   ar: "الحرق باستخدام مستكشف الملفات"
@@ -984,8 +984,8 @@ search.index_live:
   en: "This PC: %{count} items · live"
   ar: "هذا الكمبيوتر: %{count} عنصر · مباشر"
 search.service_install:
-  en: "Live updates: install a background service so changes made while Arke is closed are picked up too (needs administrator approval)"
-  ar: "التحديثات المباشرة: ثبّت خدمة في الخلفية ليُلتقط ما يتغيّر أثناء إغلاق Arke أيضًا (يحتاج موافقة المسؤول)"
+  en: "Live updates: install a background service so changes made while Mova is closed are picked up too (needs administrator approval)"
+  ar: "التحديثات المباشرة: ثبّت خدمة في الخلفية ليُلتقط ما يتغيّر أثناء إغلاق Mova أيضًا (يحتاج موافقة المسؤول)"
 search.service_live:
   en: "Updating live. Click to remove the background service."
   ar: "التحديث مباشر. اضغط لإزالة خدمة الخلفية."

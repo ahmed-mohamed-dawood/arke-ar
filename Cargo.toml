@@ -21,7 +21,7 @@ default-members = ["crates/app", "crates/indexd"]
 exclude = ["third_party"]
 
 [workspace.package]
-# Arke's version. Only the crates that use it take it (`arke-app` and `arke-indexd`): a crate with a
+# Mova's version. Only the crates that use it take it (`arke-app` and `arke-indexd`): a crate with a
 # version is rebuilt, with everything that depends on it, each time the version changes.
 version = "0.14.2"
 edition = "2024"
@@ -63,7 +63,7 @@ arke-video = { path = "crates/video" }
 # Equivalent git source: `git = "https://github.com/zed-industries/zed", rev = "f126950"`.
 gpui = { package = "gpui-pre", version = "=0.3.14" }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14" }
-# Its Windows platform (patched, see `[patch.crates-io]`): Arke takes dropped virtual files from it
+# Its Windows platform (patched, see `[patch.crates-io]`): Mova takes dropped virtual files from it
 gpui_windows = { package = "gpui-pre-windows", version = "=0.3.14" }
 
 windows = "0.62"
@@ -128,12 +128,12 @@ anyhow = "1"
 tempfile = "3"
 # UI translations, embedded at compile time
 rust-i18n = "4"
-# Settings file (%APPDATA%\Arke\settings.json)
+# Settings file (%APPDATA%\Mova\settings.json)
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Release tooling and update verification
 sha2 = "0.11"
-# Update signatures (#249): Arke verifies, the release tooling signs.
+# Update signatures (#249): Mova verifies, the release tooling signs.
 minisign-verify = "0.2.5"
 minisign = { version = "0.7.9", default-features = false }
 # The release tooling reads the signing key's bytes itself (xtask `signing_key`).
@@ -265,7 +265,7 @@ incremental = true
 [profile.release-fast.build-override]
 incremental = false
 
-# GPUI, its Windows and Linux platforms and its Linux renderer with Arke's changes on top
+# GPUI, its Windows and Linux platforms and its Linux renderer with Mova's changes on top
 # (third_party/README.md lists them). Re-apply when gpui-pre is upgraded.
 [patch.crates-io]
 # Test windows build the accessibility tree, so tests can read it (#322).
@@ -277,7 +277,7 @@ gpui-pre-wgpu = { path = "third_party/gpui-pre-wgpu" }
 # Automation (#795). Re-apply when GPUI moves to another accesskit_windows.
 accesskit_windows = { path = "third_party/accesskit_windows" }
 # The COMPOUND_TEXT decoder of GPUI's X11 input method client: it read only UTF-8 segments and
-# zed-xim panicked on the rest, so typing Chinese with ibus on X11 ended Arke.
+# zed-xim panicked on the rest, so typing Chinese with ibus on X11 ended Mova.
 xim-ctext = { path = "third_party/xim-ctext" }
 # The matcher of nucleo: a substring that ends a name with a non-ASCII char in it was not found
 # (#1648). Drop this once a nucleo-matcher after 0.3.1 has the fix.

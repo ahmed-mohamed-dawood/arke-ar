@@ -1,17 +1,17 @@
-//! Arke doesn't run as administrator alone (#451).
+//! Mova doesn't run as administrator alone (#451).
 //!
 //! A program running as administrator that opens a folder while the folder verbs run the command
-//! (not Arke's COM class: registrations from before 0.9.2, or a per-machine install where COM
-//! refuses the class) starts `arke.exe` as administrator too. Such an Arke hands the folder to the
-//! resident Arke as usual, but never becomes the resident Arke itself: with none running it starts
+//! (not Mova's COM class: registrations from before 0.9.2, or a per-machine install where COM
+//! refuses the class) starts `mova.exe` as administrator too. Such an Mova hands the folder to the
+//! resident Mova as usual, but never becomes the resident Mova itself: with none running it starts
 //! again through the desktop shell, whose programs run as the user, and exits
 //! (`redirection_guard::relaunch`). When no standard copy can be had (no shell, or the copy the
 //! shell started is elevated again) it opens its window as administrator, without residency, and
-//! says so in the log. So does an Arke started as another account (an administrator's, typed into
+//! says so in the log. So does an Mova started as another account (an administrator's, typed into
 //! the UAC prompt): the shell would start it as the account signed in (#1036).
 //!
 //! When the shell itself runs as administrator (UAC off, the built-in Administrator account), the
-//! whole session is elevated: that is the normal environment there, and Arke starts as usual,
+//! whole session is elevated: that is the normal environment there, and Mova starts as usual,
 //! resident included.
 
 use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, HANDLE};
@@ -24,7 +24,7 @@ use windows::Win32::System::Threading::{
 };
 use windows::core::Owned;
 
-/// The desktop shell, as an elevated Arke sees it.
+/// The desktop shell, as an elevated Mova sees it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Shell {
     /// No desktop shell window (Explorer isn't running, or another shell replaces it).
@@ -34,16 +34,16 @@ pub(crate) enum Shell {
     Elevated,
     /// The shell runs as the user: what it starts isn't elevated.
     Standard,
-    /// The shell runs as another account than this Arke, not elevated.
+    /// The shell runs as another account than this Mova, not elevated.
     OtherUser,
 }
 
-/// What a starting Arke does about running as administrator.
+/// What a starting Mova does about running as administrator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Plan {
     /// Not elevated, or the whole session is (the shell too): start as usual, resident included.
     Normal,
-    /// Elevated alone: never become resident; with no resident Arke to hand over to, start again
+    /// Elevated alone: never become resident; with no resident Mova to hand over to, start again
     /// through the desktop shell and exit.
     Relaunch,
     /// Elevated alone, and a standard copy can't be had: never become resident; open the window
@@ -86,7 +86,7 @@ pub fn plan() -> Plan {
     plan
 }
 
-/// An elevated Arke ([`plan`] isn't [`Plan::Normal`]) that would become resident: starts again
+/// An elevated Mova ([`plan`] isn't [`Plan::Normal`]) that would become resident: starts again
 /// through the desktop shell when that gives a standard copy. `true`: the new copy is starting,
 /// this one exits now; `false`: it runs here, without residency (the log says why).
 pub fn start_unelevated(plan: Plan) -> bool {
@@ -117,7 +117,7 @@ pub fn start_unelevated(plan: Plan) -> bool {
 
 /// The desktop shell's state: its window, and whether the process behind it is elevated or runs as
 /// another account. A process lets only its own account (and the system) open it, so one that
-/// refuses this elevated Arke is another account's. A shell whose token can't be read otherwise
+/// refuses this elevated Mova is another account's. A shell whose token can't be read otherwise
 /// counts as standard: the relaunched copy checks again.
 fn shell() -> Shell {
     use windows::Win32::UI::WindowsAndMessaging::{GetShellWindow, GetWindowThreadProcessId};
@@ -313,9 +313,9 @@ fn other_desktop_user() -> Option<&'static str> {
     .as_deref()
 }
 
-/// Whether the desktop's account has its apps in light mode (`AppsUseLightTheme`), when Arke runs
+/// Whether the desktop's account has its apps in light mode (`AppsUseLightTheme`), when Mova runs
 /// as another account: "System" then follows the desktop it is drawn on, not its own account's
-/// profile, which nobody signs in to (#1118). `None` when Arke runs as the desktop's account, or
+/// profile, which nobody signs in to (#1118). `None` when Mova runs as the desktop's account, or
 /// that profile can't be read. Read at most every two seconds; registry reads only.
 pub fn desktop_user_light_theme() -> Option<bool> {
     use std::time::{Duration, Instant};
@@ -340,7 +340,7 @@ pub fn desktop_user_light_theme() -> Option<bool> {
 mod tests {
     use super::*;
 
-    /// Run as the desktop's own account (the tests' case), "System" follows Arke's own profile.
+    /// Run as the desktop's own account (the tests' case), "System" follows Mova's own profile.
     #[test]
     fn the_desktops_own_account_has_no_other_theme() {
         assert_eq!(other_desktop_user(), None);
@@ -354,7 +354,7 @@ mod tests {
         Shell::OtherUser,
     ];
 
-    /// #1036: an administrator's account typed into the UAC prompt stays the one Arke runs as.
+    /// #1036: an administrator's account typed into the UAC prompt stays the one Mova runs as.
     #[test]
     fn another_accounts_start_is_not_handed_to_the_desktop() {
         assert_eq!(

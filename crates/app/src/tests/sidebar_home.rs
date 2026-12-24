@@ -103,7 +103,7 @@ fn pin_folders_favorites_and_expand_the_tree(cx: &mut TestAppContext) {
 }
 
 /// A share opened again moves to the front of Home's network cards (the one used last first),
-/// and opening shares writes nothing: neither the settings file nor, until Arke is left, the
+/// and opening shares writes nothing: neither the settings file nor, until Mova is left, the
 /// session's (0.14.2).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "UNC paths")]
@@ -159,7 +159,7 @@ fn a_share_opened_again_comes_first_on_home_without_a_write(cx: &mut TestAppCont
     );
     std::thread::sleep(Duration::from_millis(50));
     assert!(!settings.exists(), "no setting changed");
-    assert!(!session.exists(), "written when Arke is left, not before");
+    assert!(!session.exists(), "written when Mova is left, not before");
 }
 
 /// Home lists only the ten most recent files, newest first, even if the shell returns more.
@@ -205,7 +205,7 @@ fn home_lists_the_ten_most_recent_files(cx: &mut TestAppContext) {
     assert_eq!(listed[9], "file9.txt");
 }
 
-/// Coming back to Arke reads Windows' recent files again only when they changed (the Recent
+/// Coming back to Mova reads Windows' recent files again only when they changed (the Recent
 /// folder is watched), not at every activation; Quick Access's pins likewise (0.14.2).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -221,7 +221,7 @@ fn activation_reads_the_recent_items_only_when_they_changed(cx: &mut TestAppCont
             std::thread::sleep(Duration::from_millis(5));
         }
     }
-    /// Another program in front, then Arke again; what that started on threads is done.
+    /// Another program in front, then Mova again; what that started on threads is done.
     fn come_back(cx: &mut VisualTestContext) {
         cx.deactivate_window();
         cx.update(|window, _| window.activate_window());
@@ -318,7 +318,7 @@ fn home_names_recent_files_as_the_list_does(cx: &mut TestAppContext) {
     assert_eq!(rows(cx), ["report.final", ".env", "site"]);
 }
 
-/// #330: a drive plugged in while Arke runs shows in the sidebar of every window right away,
+/// #330: a drive plugged in while Mova runs shows in the sidebar of every window right away,
 /// not only after a restart, and goes away when pulled out.
 #[gpui::test]
 fn a_drive_plugged_in_shows_in_the_sidebar(cx: &mut TestAppContext) {

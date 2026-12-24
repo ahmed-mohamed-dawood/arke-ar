@@ -145,7 +145,7 @@ pub(super) enum SidebarAction {
     DisconnectDrive(PathBuf),
     /// Eject a removable drive.
     EjectDrive(PathBuf),
-    /// Rename a mapped drive or network place in place (the name is Arke's own).
+    /// Rename a mapped drive or network place in place (the name is Mova's own).
     RenamePlace(PathBuf),
     /// Give a favorite a name of its own, shown on its tile or row (#259).
     RenameFavorite(PathBuf),
@@ -930,7 +930,7 @@ pub(super) const fn known_icon(kf: KnownFolder) -> Icon {
     }
 }
 
-/// Lets sidebar items take dropped files, from Arke or from Windows Explorer, as the drop policy
+/// Lets sidebar items take dropped files, from Mova or from Windows Explorer, as the drop policy
 /// says for `place`, with its countdown's bar.
 trait FileDropTarget: Sized {
     fn with_file_drop(self, place: DropPlace, cx: &App) -> Self;
@@ -1251,7 +1251,7 @@ pub(crate) fn reload_places_everywhere(cx: &mut App) {
     crate::explorer::reload_places_of(targets);
 }
 
-/// A remote folder changed outside Arke's own operations (a program moved cut items out of it,
+/// A remote folder changed outside Mova's own operations (a program moved cut items out of it,
 /// #529): the panes showing it, in every window, relist.
 pub(crate) fn reload_remote_everywhere(folder: &Path, cx: &mut App) {
     for window in cx.windows() {

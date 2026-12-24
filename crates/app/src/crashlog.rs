@@ -1,4 +1,4 @@
-//! Log file and crash records at `%LOCALAPPDATA%\Arke\arke.log`.
+//! Log file and crash records at `%LOCALAPPDATA%\Mova\arke.log`.
 //!
 //! Release builds have no console, so logs go to a file written by a background
 //! thread; once it exceeds 512 KB it becomes `arke.old.log` (replacing the one before) and a new
@@ -9,7 +9,7 @@
 //!
 //! Before a panic or a hard crash ends the process, the writer thread gets a moment to write
 //! what is still queued: the process used to end with the last lines (the panic itself among
-//! them) still in the queue, and a report showed Arke vanish without a trace (#363).
+//! them) still in the queue, and a report showed Mova vanish without a trace (#363).
 //!
 //! Debug builds log to stderr. `ARKE_LOG_STDERR` forces stderr in release too.
 
@@ -352,7 +352,7 @@ fn install_crash_filter() {
     crate::platform::sys::on_crash(log_crash);
 }
 
-/// Callers of the crashing function written to the log: enough to see which of Arke's own code
+/// Callers of the crashing function written to the log: enough to see which of Mova's own code
 /// led there, through library and system frames.
 const CRASH_FRAMES: usize = 32;
 
@@ -534,7 +534,7 @@ mod tests {
                 "--ignored",
                 "--nocapture",
             ])
-            // The local folder's root: the log goes in Arke's folder under it.
+            // The local folder's root: the log goes in Mova's folder under it.
             .env(if cfg!(windows) { "LOCALAPPDATA" } else { "XDG_STATE_HOME" }, &dir)
             .env(TEST_CHILD, "1")
             .env_remove("ARKE_LOG_STDERR")
@@ -556,7 +556,7 @@ mod tests {
         );
     }
 
-    /// A log that passes its limit while Arke runs becomes the previous log, and the new one holds
+    /// A log that passes its limit while Mova runs becomes the previous log, and the new one holds
     /// what follows; the two together keep the latest lines, and the one before them goes.
     #[test]
     fn a_log_past_its_limit_becomes_the_previous_log() {

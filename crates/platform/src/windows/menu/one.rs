@@ -1050,7 +1050,7 @@ mod tests {
         // A registry command of a class that isn't there: it fails on opening the class, which
         // tells it apart from a row that runs nothing.
         let missing = Action::Verb {
-            class: "ArkeNoSuchClass.1877".into(),
+            class: "MovaNoSuchClass.1877".into(),
             verb: "open".into(),
             file: PathBuf::from(r"C:\"),
             folder: PathBuf::from(r"C:\"),

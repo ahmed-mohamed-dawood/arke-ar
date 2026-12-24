@@ -1,4 +1,4 @@
-# Runs the base and the PR build of arke.exe against each other on this machine and writes the
+# Runs the base and the PR build of mova.exe against each other on this machine and writes the
 # comparison to the job summary. Called by .github/workflows/perf.yml.
 #
 #   bench.ps1 -Base <exe> -Head <exe> [-Runs 5] [-Fail]
@@ -225,7 +225,7 @@ if ($scroll.head.Count -eq 0) {
     Add-Table 'scrolling the 100k folder (per frame)' $scroll @(
         , @('frame_cpu_ms', 'median frame CPU', 'ms')
         , @('frame_cpu_p90_ms', '90th percentile frame CPU', 'ms')
-        # Follows the runner's display pacing as well as Arke, so it gets a wider step.
+        # Follows the runner's display pacing as well as Mova, so it gets a wider step.
         , @('frame_interval_p90_ms', '90th percentile interval between frames', 'ms', 30, 2)
     )
     $MinMs = $savedMin

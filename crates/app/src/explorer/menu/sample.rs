@@ -107,7 +107,7 @@ impl MenuKind {
 /// What moves when a row is dragged.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Owner {
-    /// One of Arke's entries (`menu_layout::ENTRIES`).
+    /// One of Mova's entries (`menu_layout::ENTRIES`).
     Entry(&'static str),
     /// A command of another program pinned to the menu, by pin key.
     Pin(String),
@@ -369,7 +369,7 @@ fn buttons(new_folder: bool, rename: bool) -> MenuEntry {
     MenuEntry::Actions(buttons)
 }
 
-/// A submenu of Arke's own, as `key` of the layout, empty: Settings doesn't open it.
+/// A submenu of Mova's own, as `key` of the layout, empty: Settings doesn't open it.
 fn submenu(
     name: &'static str,
     label: Cow<'static, str>,
@@ -640,7 +640,7 @@ fn background() -> Vec<MenuEntry> {
 }
 
 /// A folder's or a drive's menu in the sidebar or on Home (`Workspace::folder_menu`): the window's
-/// own rows follow Arke's, a drive's in a group of their own.
+/// own rows follow Mova's, a drive's in a group of their own.
 fn side() -> Vec<MenuEntry> {
     use MenuCommand as C;
     vec![

@@ -1,4 +1,4 @@
-//! GPUI tests for what the context menu holds: Windows' rows Arke has its own of (#702, #735),
+//! GPUI tests for what the context menu holds: Windows' rows Mova has its own of (#702, #735),
 //! "New" from the file types Windows registers (#735), packaged apps' commands the classic menu
 //! leaves out (#809), blocked ones (#731), the access keys of "New" (M-1), Shift+F10 (M-3) and
 //! Delete with the menu open.
@@ -98,9 +98,9 @@ fn count(rows: &[String], label: &str) -> usize {
     rows.iter().filter(|r| *r == label).count()
 }
 
-/// #702, #735: under "More options", Windows' Open in Terminal goes from a folder's menu (Arke
+/// #702, #735: under "More options", Windows' Open in Terminal goes from a folder's menu (Mova
 /// has its own), also when it comes as a packaged command read on its own (#809), and so does
-/// Windows' "New". Windows' "Open with" goes from a file's menu, which has Arke's "Open with"
+/// Windows' "New". Windows' "Open with" goes from a file's menu, which has Mova's "Open with"
 /// submenu (#821), and stays elsewhere.
 #[gpui::test]
 fn windows_rows_arke_has_leave_more_options(cx: &mut TestAppContext) {
@@ -139,7 +139,7 @@ fn windows_rows_arke_has_leave_more_options(cx: &mut TestAppContext) {
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\m");
     wait_until(cx, &view, "load", loaded(r"C:\m"));
 
-    // A folder's empty space: Arke has Open in Terminal and New.
+    // A folder's empty space: Mova has Open in Terminal and New.
     right_click(&view, cx, None);
     wait_whole(&view, cx);
     wait_until(cx, &view, "both packaged commands", |v| {
@@ -155,7 +155,7 @@ fn windows_rows_arke_has_leave_more_options(cx: &mut TestAppContext) {
     assert_eq!(count(&rows, "Open with ›"), 1, "{rows:?}");
     cx.simulate_keystrokes("escape");
 
-    // A file: Arke's "Open with" submenu takes the place of Windows'.
+    // A file: Mova's "Open with" submenu takes the place of Windows'.
     right_click(&view, cx, Some(0));
     wait_whole(&view, cx);
     let rows = more_options(&view, cx);
@@ -200,7 +200,7 @@ fn registered() -> NewTypes {
 }
 
 /// #735: a folder's "New" lists Folder, Shortcut and the file types Windows registers, read in
-/// the background once and kept. A type's file is made by Arke, given its template once it is
+/// the background once and kept. A type's file is made by Mova, given its template once it is
 /// there, and renamed; the shortcut is given to its wizard and not renamed.
 #[gpui::test]
 fn new_lists_the_file_types_windows_registers(cx: &mut TestAppContext) {
@@ -470,7 +470,7 @@ fn packaged_commands_come_once_and_blocked_ones_stay_out(cx: &mut TestAppContext
 }
 
 /// #941: Bandizip adds its commands as rows and, as a packaged app, as a submenu of them too.
-/// The whole menu's copy of that submenu stays out, but the first menu after Arke starts also
+/// The whole menu's copy of that submenu stays out, but the first menu after Mova starts also
 /// reads the packaged command on its own, and that copy came at the bottom, beside the rows it
 /// repeats. It stays out too. A packaged submenu with more than the rows still comes.
 #[gpui::test]

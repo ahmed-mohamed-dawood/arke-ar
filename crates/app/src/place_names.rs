@@ -1,7 +1,7 @@
 //! Custom names for mapped network drives, network places and saved remote locations, and the
 //! names given to favorites (#259).
 //!
-//! Kept in Arke's settings only: Windows' own drive label, its registry and `MountPoints2` are never
+//! Kept in Mova's settings only: Windows' own drive label, its registry and `MountPoints2` are never
 //! touched. An empty name (or the default one) removes the entry and brings the default name back.
 
 use std::collections::BTreeMap;
@@ -37,7 +37,7 @@ pub(crate) type Names = BTreeMap<String, String>;
 ///
 /// [`arke_core::path::key`], except that a drive root drops its separator: `z:`, not `z:\`. That
 /// is the form versions before settings version 2 write and look up, so a renamed drive keeps its
-/// name when Arke is downgraded (from a nightly or RC back to stable). Within these maps `z:`
+/// name when Mova is downgraded (from a nightly or RC back to stable). Within these maps `z:`
 /// always means the root: a place is never "the current folder on a drive". Older keys in other
 /// spellings (`\\?\`, mixed case) are brought to this form by `Settings::migrate_to_2`.
 pub(crate) fn key(path: &Path) -> String {

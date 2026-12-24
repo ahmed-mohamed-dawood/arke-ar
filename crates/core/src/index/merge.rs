@@ -144,7 +144,7 @@ impl Index {
     /// ([`MergePlan::write_to`] writes it).
     ///
     /// The result keeps the walk time plus one second: it stays as stale as the walk for volumes
-    /// that miss changes while Arke is closed, yet sorts after the index it came from, so the
+    /// that miss changes while Mova is closed, yet sorts after the index it came from, so the
     /// newer file is loaded and old checkpoints don't apply to it.
     pub fn merge_plan<'a>(
         &'a self,

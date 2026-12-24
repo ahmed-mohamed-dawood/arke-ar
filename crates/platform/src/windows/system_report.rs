@@ -1,6 +1,6 @@
 //! More of what a problem report says about the PC, read only while the report is prepared (the
-//! user asked for it): the Windows version in full, the libraries in Arke's process that Microsoft
-//! didn't publish, and how the monitors and Arke's window are scaled (#994: at 200% the window
+//! user asked for it): the Windows version in full, the libraries in Mova's process that Microsoft
+//! didn't publish, and how the monitors and Mova's window are scaled (#994: at 200% the window
 //! looked like an upscaled low-resolution picture, and nothing in the log said why).
 //!
 //! - Read only; nothing is written or changed, and nothing is kept.
@@ -64,7 +64,7 @@ pub fn edition() -> Option<WindowsEdition> {
 }
 
 /// The libraries loaded in this process whose publisher isn't Microsoft, by file name, each once
-/// (Arke's own program left out). Reads each library's version information.
+/// (Mova's own program left out). Reads each library's version information.
 pub fn foreign_modules() -> Vec<LoadedModule> {
     // SAFETY: a pseudo-handle; nothing to close.
     let process = unsafe { GetCurrentProcess() };
@@ -293,7 +293,7 @@ fn monitors() -> Vec<MonitorReport> {
 mod tests {
     use super::*;
 
-    /// This PC's version is told in full, and Arke's process has libraries (the test program's own
+    /// This PC's version is told in full, and Mova's process has libraries (the test program's own
     /// is left out); only reads.
     #[test]
     fn the_system_describes_itself() {

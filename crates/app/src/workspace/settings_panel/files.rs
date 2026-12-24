@@ -302,7 +302,7 @@ pub(super) const PREVIEW_PLACEHOLDER: &str = if cfg!(windows) {
     "program {file}"
 };
 
-/// The program Space hands an item to instead of Arke's own Quick Look.
+/// The program Space hands an item to instead of Mova's own Quick Look.
 pub(super) fn external_preview(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let input = &p.panel.preview_input;
     let focused = input.focus_handle(cx).is_focused(p.window);
@@ -330,7 +330,7 @@ pub(super) fn external_preview_switch(p: &Page<'_>, cx: &mut Context<SettingsPan
     )
 }
 
-/// The program copies and moves go to instead of Arke's engine.
+/// The program copies and moves go to instead of Mova's engine.
 pub(super) fn external_copy(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let input = &p.panel.copy_input;
     let focused = input.focus_handle(cx).is_focused(p.window);

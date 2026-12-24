@@ -185,7 +185,7 @@ fn a_tab_drag_whose_release_was_lost_tears_off_nothing(cx: &mut TestAppContext) 
 
     start_tab_drag(cx, "tab-1");
     move_to(cx, point(px(-40.), px(300.)));
-    // Released over another program's window; the next move Arke hears has no button down.
+    // Released over another program's window; the next move Mova hears has no button down.
     cx.simulate_mouse_move(point(px(300.), px(300.)), None, Modifiers::none());
     cx.run_until_parked();
     cx.update(|_, cx| assert!(!cx.has_active_drag(), "the drag is over"));
@@ -246,7 +246,7 @@ fn a_tab_dragged_past_the_edge_is_drawn_beside_the_pointer(cx: &mut TestAppConte
     );
 }
 
-/// A tab dropped on another Arke window's tabs moves into it, between the tabs under the cursor;
+/// A tab dropped on another Mova window's tabs moves into it, between the tabs under the cursor;
 /// its first window closes with its last tab.
 #[gpui::test]
 fn dropping_a_tab_on_another_windows_tabs_moves_it_there(cx: &mut TestAppContext) {

@@ -5,8 +5,8 @@
 //! any drop. Bandizip's "fast drag and drop" is one: its data object names no files, and its handler
 //! learns the folder dropped on and extracts straight into it.
 //!
-//! Those handlers are third-party shell extensions, which stay out of Arke's process: the data
-//! object is marshaled in Arke ([`marshal`]) and dropped on the folder in the menu host
+//! Those handlers are third-party shell extensions, which stay out of Mova's process: the data
+//! object is marshaled in Mova ([`marshal`]) and dropped on the folder in the menu host
 //! ([`drop_on_folder`], `shell_host.rs`). The source is still inside its drag while this runs, so it
 //! answers the host's calls on the data object itself.
 //!
@@ -188,7 +188,7 @@ fn drop_data(
 }
 
 /// Has a virtual machine's tools bring over the files the clipboard lists (#678), and returns
-/// where they are now, for Arke to copy them into `folder` itself. No call Arke makes on the
+/// where they are now, for Mova to copy them into `folder` itself. No call Mova makes on the
 /// clipboard's data object makes the tools do it, not even the `GetData(CF_HDROP)` that does
 /// within the shell's copy; the shell's copy always does. So the clipboard is dropped on
 /// `folder`'s drop target, wrapped in a [`PasteData`] that gives the shell's copy up as soon as
@@ -375,7 +375,7 @@ mod tests {
 
     /// #678: files a virtual machine's tools bring over only within the shell's copy (see
     /// `fake_vm.rs`). The shell's drop target makes them do it, its copy is given up once they are
-    /// there, and they are found where the tools put them: the destination is left for Arke to
+    /// there, and they are found where the tools put them: the destination is left for Mova to
     /// copy into.
     #[test]
     fn files_a_vm_brings_over_in_the_shells_copy_are_found_and_left_to_copy() {

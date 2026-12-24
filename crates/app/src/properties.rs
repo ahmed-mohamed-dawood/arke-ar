@@ -1,4 +1,4 @@
-//! Arke's own Properties window (Alt+Enter, "Properties" in the menus).
+//! Mova's own Properties window (Alt+Enter, "Properties" in the menus).
 //!
 //! One scrolling page in a window of its own (several can be open), built like the main window:
 //! the same material and title bar, cards like the settings page. From the top: what the item is
@@ -563,7 +563,7 @@ struct InfoRow {
     id: &'static str,
     label: String,
     value: String,
-    /// Clicking the value shows this in Arke.
+    /// Clicking the value shows this in Mova.
     link: Option<PathBuf>,
     /// A "Stop" link follows while it is still being counted.
     stoppable: bool,

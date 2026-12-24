@@ -1,7 +1,7 @@
 //! Windows' recent items change when a program opens a file or File Explorer pins a folder, not
-//! when Arke's window is activated: the Recent folder (the recent files' shortcuts, which Home
+//! when Mova's window is activated: the Recent folder (the recent files' shortcuts, which Home
 //! lists) and Quick Access's pins (which join the favorites, `quick_access.rs`) are watched, so
-//! coming back to Arke reads them again only when they changed, not at every Alt+Tab.
+//! coming back to Mova reads them again only when they changed, not at every Alt+Tab.
 //!
 //! Until the watch is up, or where there is none (no such folder, a watch that couldn't start),
 //! they are read at every activation, as before.

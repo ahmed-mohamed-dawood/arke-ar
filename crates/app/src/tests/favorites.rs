@@ -1471,7 +1471,7 @@ fn a_favorite_with_its_folder_gone_can_be_removed_everywhere(cx: &mut TestAppCon
 }
 
 /// On Home, a favorite's menu has the items of "More options" in it as well when Settings ›
-/// Context menu says so (#885): Arke's rows first, then Windows'.
+/// Context menu says so (#885): Mova's rows first, then Windows'.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_home_favorites_menu_has_the_windows_items_in_it(cx: &mut TestAppContext) {

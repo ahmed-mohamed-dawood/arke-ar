@@ -1,7 +1,7 @@
 //! The Windows context menu ("More options") is read and invoked in a separate
-//! process, `arke.exe --shell-host`.
+//! process, `mova.exe --shell-host`.
 //!
-//! Arke never loads third-party shell extensions in its own process, so a crashing or
+//! Mova never loads third-party shell extensions in its own process, so a crashing or
 //! hung extension can't take it down. Reading the menu always loads them, hence:
 //!
 //! - A standby host starts in the background and warms up as a spare does (below), so slow
@@ -9,7 +9,7 @@
 //! - The host is asked to read as soon as the context menu opens (`platform/src/windows/menu.rs`
 //!   runs inside it), so the menu is usually ready by the time "More options" is reached.
 //! - A read with no answer [`QUERY_TIMEOUT`] after the host got to it means the host is stuck:
-//!   kill it and start a new one later. A crash looks the same to Arke: the read just fails. The
+//!   kill it and start a new one later. A crash looks the same to Mova: the read just fails. The
 //!   host reads whole menus one at a time, so the time a menu waits behind an earlier one (a menu
 //!   the user already closed, waiting on a slow extension) doesn't count: it used to, and the warm
 //!   host was killed for it (#726). A menu asked while the host has been on an earlier one for
@@ -24,12 +24,12 @@
 //! - The spare starts a moment after the first menu read and warms up at low priority (EcoQoS, low
 //!   memory priority) with the menus of the kinds of items last right-clicked (`learned.rs`, which
 //!   keeps them for the next start), so their extensions are loaded before it takes over: warmed
-//!   with arke.exe's menu only, its first menu took 2.5 to 9.4 s on a developer's PC (#726). A kind
+//!   with mova.exe's menu only, its first menu took 2.5 to 9.4 s on a developer's PC (#726). A kind
 //!   it hangs or ends on is left out from then on. It then gives its memory back to Windows until
 //!   it takes over:
 //!   about 0 MB in use instead of about 10 MB, and its first read is only a few ms slower than a
 //!   warm host's, against about 1.2 s for a host started then (#278).
-//! - A host that only read menus exits as soon as Arke closes it (Arke quitting, the installer
+//! - A host that only read menus exits as soon as Mova closes it (Mova quitting, the installer
 //!   replacing the exe): nothing of the user's is running in it.
 //! - A host is replaced after [`RECYCLE_AFTER`] menus: some Windows extensions leave a thread
 //!   behind every time they are loaded (Work Folders, `WorkfoldersShell.dll`, on a PC where it
@@ -47,12 +47,12 @@
 //! - A submenu filled only when opened (`platform::context_menu::fill_submenu`) is filled in the
 //!   host that read its menu, answered the same way.
 //! - The drag-and-drop handlers of a folder (an archiver's "Extract here") are found and read the
-//!   same way, one at a time, for Arke's drop menu, and their items run here too.
+//!   same way, one at a time, for Mova's drop menu, and their items run here too.
 //! - A file's "Open with" submenu (#821): the apps Windows offers for its type are listed here
 //!   (answered beside a whole menu, like a single extension), and a file is opened with one of
 //!   them here; the host then retires, as after a command.
 //!
-//! Transport is one JSON message per line over stdin/stdout. Arke reads and writes on
+//! Transport is one JSON message per line over stdin/stdout. Mova reads and writes on
 //! dedicated threads; the UI thread never waits on the host.
 
 use std::collections::HashMap;
@@ -77,14 +77,14 @@ mod again;
 mod away;
 mod learned;
 
-// The hosts follow the user being away while Arke waits with no window (see `away.rs`).
+// The hosts follow the user being away while Mova waits with no window (see `away.rs`).
 #[cfg(test)]
 pub(crate) use away::steps_for_test as away_steps_for_test;
 pub(crate) use away::{no_window_needed, user_presence, window_wanted};
 
 use learned::{StandIn, Warmer};
 
-/// Starts arke.exe as a menu host only: no window, no tray, no settings.
+/// Starts mova.exe as a menu host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--shell-host";
 /// Second argument of a spare host, one waiting to take over.
 const SPARE_ARG: &str = "--spare";
@@ -100,7 +100,7 @@ const STUCK_REPLY: u64 = u64::MAX;
 const BEGUN_REPLY: u64 = u64::MAX - 1;
 /// Id of the line a host sends, unasked, before each menu it warms up with ([`Reply::Warming`]).
 const WARMING_REPLY: u64 = u64::MAX - 2;
-/// Id of the line a host sends, unasked, with a line of its log ([`Reply::Note`]), which Arke
+/// Id of the line a host sends, unasked, with a line of its log ([`Reply::Note`]), which Mova
 /// writes to its own (#1877).
 const NOTE_REPLY: u64 = u64::MAX - 3;
 /// A whole menu read this long is described while it goes on, before it is given up on at
@@ -108,7 +108,7 @@ const NOTE_REPLY: u64 = u64::MAX - 3;
 const STUCK_AFTER: Duration = Duration::from_secs(5);
 /// How long a new host waits to be told what to warm up with ([`HostRequest::Warm`], sent to a
 /// spare as it starts) or to be asked for a menu (a host started for one), before it warms up with
-/// arke.exe's menu.
+/// mova.exe's menu.
 const WARM_WAIT: Duration = Duration::from_millis(300);
 /// A host that has been on one menu of its warm-up this long hangs on it, and isn't waited for when
 /// a menu is asked. Longer than [`QUERY_TIMEOUT`]: it warms up at low priority, the first time with
@@ -164,7 +164,7 @@ enum HostRequest {
         #[serde(default)]
         extended: bool,
         handler: MenuHandler,
-        /// Arke's menu asking; older menus' extension menus are released.
+        /// Mova's menu asking; older menus' extension menus are released.
         group: u64,
     },
     /// The drag-and-drop handlers of `folder` (answered at once, beside a whole menu being read).
@@ -178,7 +178,7 @@ enum HostRequest {
         paths: Vec<PathBuf>,
         folder: PathBuf,
         handler: MenuHandler,
-        /// Arke's menu asking; older menus' extension menus are released.
+        /// Mova's menu asking; older menus' extension menus are released.
         group: u64,
     },
     /// A submenu its extension fills only when opened (answered when ready, beside a whole menu
@@ -287,7 +287,7 @@ struct HostReply {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `arke.exe --shell-host`. Serves requests from stdin until Arke closes it.
+/// Entry point of `mova.exe --shell-host`. Serves requests from stdin until Mova closes it.
 pub(crate) fn run() {
     crate::platform::sys::keep_stdio_private();
     if std::env::args_os().nth(2).is_some_and(|a| a == SPARE_ARG) {
@@ -447,7 +447,7 @@ where
 }
 
 /// Watches the whole menus read here (told `true` as one starts, `false` as it ends): one still
-/// going [`STUCK_AFTER`] in is described to Arke ([`Reply::Stuck`]), once. Sleeps on the channel
+/// going [`STUCK_AFTER`] in is described to Mova ([`Reply::Stuck`]), once. Sleeps on the channel
 /// in between, so an idle host isn't woken.
 fn watch_whole_reads(send_reply: impl Fn(&HostReply) + Send + 'static) -> flume::Sender<bool> {
     let (tx, rx) = flume::unbounded::<bool>();
@@ -488,8 +488,8 @@ fn reply_sender(out_tx: flume::Sender<Out>) -> impl Fn(&HostReply) + Clone + Sen
     }
 }
 
-/// While it serves Arke ([`serve`]), the host's log lines go to Arke as [`Reply::Note`]
-/// (`host_pipe::notes`), and Arke writes them to its log: what a menu command did in the host
+/// While it serves Mova ([`serve`]), the host's log lines go to Mova as [`Reply::Note`]
+/// (`host_pipe::notes`), and Mova writes them to its log: what a menu command did in the host
 /// shows there (#1877).
 fn send_notes_with(send_reply: impl Fn(&HostReply) + Send + 'static) {
     host_pipe::notes::send_with(move |text| {
@@ -635,7 +635,7 @@ fn read_menu(
 /// A whole menu whose extensions took [`SLOW_EXTENSIONS`] or more to add their items is described
 /// with what the host was doing before it (#1925): Windows loads the extensions inside that one
 /// call, so the extension that was slow is named by the single-extension reads
-/// (`platform/src/windows/menu/timing.rs`) when Arke asks for those. A warning from [`SLOW_READ`].
+/// (`platform/src/windows/menu/timing.rs`) when Mova asks for those. A warning from [`SLOW_READ`].
 fn note_slow_add(timing: &ReadTiming) {
     let added = Duration::from_millis(timing.add_ms);
     if added < SLOW_EXTENSIONS {
@@ -685,7 +685,7 @@ fn warm_and_say_so(
 /// Warms a new host up before it is asked anything, at the priority it was started with: reads
 /// menus once so their extensions are loaded, and "Send to" builds its list. A spare is told
 /// which menus ([`HostRequest::Warm`]: the kinds of items last right-clicked, #726); otherwise,
-/// and when it is told none, it reads arke.exe's. A host started for a menu is asked for it at
+/// and when it is told none, it reads mova.exe's. A host started for a menu is asked for it at
 /// once and doesn't warm up: that menu loads what it needs. A request that comes in meanwhile
 /// stops the warm-up between two reads; the one that came first is returned, to serve first.
 fn warm_up(
@@ -728,7 +728,7 @@ fn warm_up(
     // Empty now, unless an extension has a file in it open still.
     let _ = std::fs::remove_dir(&dir);
     if rx.is_empty() {
-        // Send To, which Arke lists itself (#278).
+        // Send To, which Mova lists itself (#278).
         crate::platform::context_menu::warm_send_to(&exe);
     }
     None
@@ -1085,7 +1085,7 @@ mod idle {
 
 /// A spare host, one waiting to take over, until it is asked anything: it warms up at low
 /// priority (EcoQoS, low memory priority), then gives its memory back to Windows and stays under
-/// [`CAP`] until it takes over. Unlike Arke itself (`resident.rs`), a spare may never be used, and
+/// [`CAP`] until it takes over. Unlike Mova itself (`resident.rs`), a spare may never be used, and
 /// its next read pays only a few ms for it.
 mod spare {
     use std::time::Duration;
@@ -1166,7 +1166,7 @@ mod spare {
     }
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Mova side ─────────────────────────
 
 /// Requests awaiting a reply. `None` once the host has exited, so later requests fail
 /// instead of waiting forever.
@@ -1192,7 +1192,7 @@ struct Host {
     warming: Vec<Warmer>,
     /// Where in `warming` it is, and since when (said so with [`WARMING_REPLY`]).
     warming_at: Arc<Mutex<Option<(usize, Instant)>>>,
-    /// Arke ended it: what it was warming up with isn't to blame.
+    /// Mova ended it: what it was warming up with isn't to blame.
     ended: Arc<AtomicBool>,
     /// Where the whole menu it is reading is held up and the modules on its stack, as it last said
     /// ([`Reply::Stuck`]): what a host replaced for a timeout was waiting on (#1925).
@@ -1332,15 +1332,15 @@ const SLOW_EXTENSIONS: Duration = Duration::from_millis(500);
 /// When the host last failed to start (antivirus or group policy blocking child
 /// processes). Retries are suppressed for a while and [`ShellError::HostBlocked`] is reported.
 ///
-/// There is deliberately no fallback to reading in Arke's own process: that loads
-/// third-party shell extensions into Arke and has crashed it in practice.
+/// There is deliberately no fallback to reading in Mova's own process: that loads
+/// third-party shell extensions into Mova and has crashed it in practice.
 static SPAWN_FAILED: Mutex<Option<std::time::Instant>> = Mutex::new(None);
 const SPAWN_RETRY_AFTER: Duration = Duration::from_secs(30);
-/// High 32 bits of the session for menus read inside Arke's process.
+/// High 32 bits of the session for menus read inside Mova's process.
 const IN_PROCESS: u64 = 0;
 
 /// Whether menus are read in the host process. Only `ARKE_NO_SHELL_HOST` turns this off,
-/// for development and debugging; extensions then load into Arke and "More options" is
+/// for development and debugging; extensions then load into Mova and "More options" is
 /// read only when opened.
 pub(crate) fn isolated() -> bool {
     static FORCED_OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -1356,7 +1356,7 @@ enum SpawnError {
     /// `ARKE_TEST_HOST_BLOCKED` is set (simulates a machine that blocks child processes).
     #[error("{}", t!("menu.host_start_failed", error = "ARKE_TEST_HOST_BLOCKED"))]
     TestBlocked,
-    /// Arke's own exe path is unknown.
+    /// Mova's own exe path is unknown.
     #[error("{0}")]
     Exe(#[source] std::io::Error),
     /// The child process could not be started.
@@ -1560,11 +1560,11 @@ fn kind_of(path: &Path, background: bool) -> Option<String> {
     crate::shell::item_kind_known(Some(&item), background)
 }
 
-/// The kinds of `menus`, for the log: never their paths. Arke's own program where there are none,
+/// The kinds of `menus`, for the log: never their paths. Mova's own program where there are none,
 /// as that is what a host warms up with then.
 fn kinds_text(menus: &[Warmer]) -> String {
     if menus.is_empty() {
-        return "arke.exe".to_owned();
+        return "mova.exe".to_owned();
     }
     let kinds: Vec<&str> = menus.iter().map(|w| w.kind.as_str()).collect();
     kinds.join(", ")
@@ -1875,7 +1875,7 @@ fn learn_slow_submenus(known: &mut Vec<String>, timing: &ReadTiming) -> Vec<Stri
 }
 
 /// Starts the standby host, which warms up with what was learned of this PC's menus, also before
-/// Arke was started. Call from a background thread.
+/// Mova was started. Call from a background thread.
 pub(crate) fn prewarm() {
     // Not while the user is away with no window: it starts again as they come back.
     if !isolated() || away::closed() {
@@ -2050,7 +2050,7 @@ pub(crate) fn menu_handlers(
 }
 
 /// One extension's menu, read in the host on a thread of its own, and how long that took.
-/// `group` is Arke's menu asking. A hung extension isn't killed here: the whole menu read beside
+/// `group` is Mova's menu asking. A hung extension isn't killed here: the whole menu read beside
 /// it hangs on it too, and that one restarts the host. Call from a background thread.
 pub(crate) fn query_handler(
     paths: &[PathBuf],
@@ -2120,7 +2120,7 @@ fn read_part(
     }
 }
 
-/// The drag-and-drop handlers of `folder`, whose items go in Arke's drop menu. Call from a
+/// The drag-and-drop handlers of `folder`, whose items go in Mova's drop menu. Call from a
 /// background thread.
 pub(crate) fn drop_menu_handlers(folder: &std::path::Path) -> Result<Vec<MenuHandler>, ShellError> {
     if !isolated() {
@@ -2250,7 +2250,7 @@ fn invoke_once(
         .take_if(|h| h.generation == generation)
         .or_else(|| RETIRED.lock().take_if(|h| h.generation == generation))
         .ok_or(NotRun::NeverBegan(ShellError::MenuExpired))?;
-    // Arke owns the foreground; let the program or dialog the command opens come to the front.
+    // Mova owns the foreground; let the program or dialog the command opens come to the front.
     crate::platform::sys::allow_foreground();
     let wait = submit(&host, |id| HostRequest::Invoke {
         id,
@@ -2345,7 +2345,7 @@ pub(crate) fn drop_on_folder(
 
 /// Has a virtual machine's tools bring over the files the clipboard lists, through `folder`'s drop
 /// target in the shell, in the host (#678, `platform/src/windows/shell_drop.rs`): the folder's
-/// drag-and-drop handlers run there, not in Arke. Where they are now; `None` when the shell copied
+/// drag-and-drop handlers run there, not in Mova. Where they are now; `None` when the shell copied
 /// them itself. Waits until they are there, however long it takes; the host is out of service
 /// from the start, so menus meanwhile go to the next one. Background thread.
 pub(crate) fn bring_over_clipboard(folder: &Path) -> Result<Option<Vec<PathBuf>>, ShellError> {
@@ -2431,7 +2431,7 @@ pub(crate) fn run_drive_verb(root: &std::path::Path, verb: &str) -> Option<Resul
 }
 
 /// The apps Windows offers for `path`'s type, for a file's "Open with" submenu (#821), read in
-/// the host beside whatever it is reading: Arke creates none of the shell's handler objects for
+/// the host beside whatever it is reading: Mova creates none of the shell's handler objects for
 /// them. A host that doesn't answer within [`QUERY_TIMEOUT`] is given up on for this. Call from a
 /// background thread.
 pub(crate) fn open_with_apps(path: &Path) -> Result<Vec<AssocApp>, ShellError> {
@@ -2592,7 +2592,7 @@ mod tests {
             Ok(Reply::Menu { menu, timing }) => {
                 assert!(count(&menu.entries) > 3, "{menu:?}");
                 assert!(timing.read_ms >= timing.add_ms, "{timing:?}");
-                // Built-in items carry canonical verbs, which Arke uses to drop duplicates.
+                // Built-in items carry canonical verbs, which Mova uses to drop duplicates.
                 assert!(
                     menu.entries.iter().any(|e| matches!(
                         e,
@@ -2782,7 +2782,7 @@ mod tests {
         host.join().unwrap();
     }
 
-    /// A host that only read menus doesn't linger once Arke closes it, so quitting Arke (or the
+    /// A host that only read menus doesn't linger once Mova closes it, so quitting Mova (or the
     /// installer replacing the exe) isn't held up by it.
     #[test]
     fn a_host_without_commands_exits_when_closed() {

@@ -2,7 +2,7 @@
 //! whose `desktop.ini` names it, such as the user folder's Desktop, Documents and Downloads in a
 //! language other than English (`LocalizedResourceName=@%SystemRoot%\system32\shell32.dll,-21769`),
 //! or gives it an icon (`IconResource=cover.ico,0`). Windows reads `desktop.ini` only for folders
-//! with the read-only or system attribute, and so does Arke. Icons are only read: Arke never
+//! with the read-only or system attribute, and so does Mova. Icons are only read: Mova never
 //! writes a `desktop.ini` for one.
 
 use std::path::{Path, PathBuf};
@@ -65,7 +65,7 @@ pub(crate) fn read_look(
 
 /// The icons Windows writes in the `desktop.ini` of the folders it makes, by library and
 /// resource id, as Windows 11 writes them (`IconResource`) and older Windows did (`IconFile` and
-/// `IconIndex`, in shell32). Only those Arke has an icon for (#915).
+/// `IconIndex`, in shell32). Only those Mova has an icon for (#915).
 const KNOWN_ICONS: [(&str, i32, KnownFolder); 10] = [
     ("imageres.dll", -183, KnownFolder::Desktop),
     ("imageres.dll", -184, KnownFolder::Downloads),
@@ -81,7 +81,7 @@ const KNOWN_ICONS: [(&str, i32, KnownFolder); 10] = [
 
 /// The names Windows writes in the `desktop.ini` of the folders it makes
 /// (`LocalizedResourceName=@%SystemRoot%\system32\shell32.dll,-21769`), by resource id in
-/// shell32. Only those Arke has an icon for (#915).
+/// shell32. Only those Mova has an icon for (#915).
 const KNOWN_NAMES: [(i32, KnownFolder); 6] = [
     (-21769, KnownFolder::Desktop),
     (-21798, KnownFolder::Downloads),
@@ -103,7 +103,7 @@ fn is_library(file: &Path, name: &str) -> bool {
 }
 
 /// Which folder Windows made `file` and `index` are the icon of, for an icon
-/// [`is_windows_default`] says is one of Windows' own; `None` for one Arke has no icon for.
+/// [`is_windows_default`] says is one of Windows' own; `None` for one Mova has no icon for.
 pub(crate) fn known_by_icon(file: &Path, index: i32) -> Option<KnownFolder> {
     KNOWN_ICONS
         .iter()
@@ -148,7 +148,7 @@ pub(crate) fn icon_file(dir: &Path, spec_file: &str, expand: impl Fn(&str) -> St
 
 /// Whether `file` and `index` are an icon Windows itself gives the folders it makes (Documents,
 /// Downloads, Music...: a resource id, negative, in a library under the Windows folder `windows`).
-/// Those keep Arke's own icons; an icon the user picked, even from a Windows library (a positive
+/// Those keep Mova's own icons; an icon the user picked, even from a Windows library (a positive
 /// index, as the Change Icon dialog writes it), is shown.
 pub(crate) fn is_windows_default(file: &Path, index: i32, windows: &Path) -> bool {
     if index >= 0 {
@@ -487,7 +487,7 @@ mod tests {
         assert!(!is_windows_default(imageres, -184, Path::new("")));
     }
 
-    /// The icons Windows 11 and older Windows write for the six folders Arke has icons for are
+    /// The icons Windows 11 and older Windows write for the six folders Mova has icons for are
     /// told apart (#915); any other one of Windows' own icons is none of them.
     #[test]
     fn windows_own_folder_icons_name_their_folder() {
@@ -507,7 +507,7 @@ mod tests {
         ] {
             assert_eq!(known_by_icon(file, index), Some(kind), "{file:?} {index}");
         }
-        // An id of no folder Arke draws, an id of the other library, another
+        // An id of no folder Mova draws, an id of the other library, another
         // file. (That the library is Windows' own, the caller checks: `is_windows_default`.)
         assert_eq!(known_by_icon(imageres, -186), None);
         assert_eq!(known_by_icon(shell32, -184), None);
@@ -533,7 +533,7 @@ mod tests {
         assert_eq!(bare(-21779), Some(KnownFolder::Pictures));
         assert_eq!(bare(-21790), Some(KnownFolder::Music));
         assert_eq!(bare(-21791), Some(KnownFolder::Videos));
-        assert_eq!(bare(-21813), None, "no folder Arke draws");
+        assert_eq!(bare(-21813), None, "no folder Mova draws");
         assert_eq!(known_by_name("Downloads", expand, windows), None);
         assert_eq!(known_by_name("@imageres.dll,-21798", expand, windows), None);
         assert_eq!(known_by_name("@shell32.dll,x", expand, windows), None);

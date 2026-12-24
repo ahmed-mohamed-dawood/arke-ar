@@ -1,4 +1,4 @@
-//! The resident Arke's notification area icon and its menu.
+//! The resident Mova's notification area icon and its menu.
 
 use std::time::Instant;
 
@@ -9,7 +9,7 @@ use crate::explorer::Services;
 use crate::open_request::note_open_by;
 use crate::{platform, settings, update, update_quiet, workspace};
 
-/// Resident mode: a notification area icon so Arke is reachable with all windows closed (left click
+/// Resident mode: a notification area icon so Mova is reachable with all windows closed (left click
 /// opens a window, the menu can quit). `ARKE_NO_TRAY` skips it (temporary processes for automated
 /// tests and screenshots).
 pub(crate) fn install_tray(
@@ -74,7 +74,7 @@ pub(crate) fn install_tray(
                     });
                 }
                 platform::tray::TrayCommand::Quit => {
-                    // The icon goes as Arke quits (below), which may wait for a copy.
+                    // The icon goes as Mova quits (below), which may wait for a copy.
                     update_quiet::quit(update_quiet::QuitReason::User, cx);
                 }
                 platform::tray::TrayCommand::Update => {

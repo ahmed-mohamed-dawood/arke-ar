@@ -10,7 +10,7 @@ use std::borrow::Cow;
 use std::io::Read as _;
 use std::sync::OnceLock;
 
-/// Looked up for every text drawn, with keys of Arke's own: a fast hash will do.
+/// Looked up for every text drawn, with keys of Mova's own: a fast hash will do.
 type HashMap<K, V> = std::collections::HashMap<K, V, foldhash::fast::RandomState>;
 
 /// `(language, its texts packed)`, in the order of [`TABLES`].
@@ -20,7 +20,7 @@ const KEYS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/keys.z"));
 /// What stands for a text a language doesn't have.
 const NONE: &str = "\u{1}";
 
-/// The languages Arke has texts in (`en`, `ar`): those of `locales/*.yml`, which are the
+/// The languages Mova has texts in (`en`, `ar`): those of `locales/*.yml`, which are the
 /// languages of `arke_lang` (a test checks it).
 #[cfg_attr(
     not(target_os = "linux"),
@@ -38,12 +38,12 @@ pub(crate) fn unpack(packed: &[u8]) -> String {
     let mut text = String::new();
     if let Err(err) = flate2::read::ZlibDecoder::new(packed).read_to_string(&mut text) {
         // Packed by this build and part of the exe: only a damaged exe gets here.
-        log::error!("a text built into Arke can't be unpacked: {err}");
+        log::error!("a text built into Mova can't be unpacked: {err}");
     }
     text
 }
 
-/// `packed`'s NUL-separated texts. They are used for as long as Arke runs.
+/// `packed`'s NUL-separated texts. They are used for as long as Mova runs.
 fn table(packed: &[u8]) -> Vec<&'static str> {
     let text: &'static str = Box::leak(unpack(packed).into_boxed_str());
     text.split('\0').collect()
@@ -84,7 +84,7 @@ fn shown(texts: &[&'static str], at: usize) -> Option<&'static str> {
     has(at)
 }
 
-/// The texts of `locale`; `None` for a language Arke doesn't have.
+/// The texts of `locale`; `None` for a language Mova doesn't have.
 fn language(locale: &str) -> Option<&'static [&'static str]> {
     static TABLES: [OnceLock<Vec<&'static str>>; LANGUAGES.len()] =
         [const { OnceLock::new() }; LANGUAGES.len()];

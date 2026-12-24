@@ -529,7 +529,7 @@ pub(crate) struct OpFollowUp {
     /// ran, and the card or the dialog asks again.
     refused: bool,
     /// For a copy or move, the items that failed only because the destination can't keep some
-    /// of their properties, placed to run again without them ([`lossy_rerun`]): Arke asks about
+    /// of their properties, placed to run again without them ([`lossy_rerun`]): Mova asks about
     /// them instead of reporting them.
     lossy: Option<Box<SettledOp>>,
     /// A new file of a type from a folder's "New" (#735): what it is given once it is made,
@@ -681,7 +681,7 @@ pub(crate) struct PendingCreate {
 #[derive(Default)]
 pub(crate) struct Running {
     count: usize,
-    /// Progress of the running file operation (drawn by Arke) and which operation it is.
+    /// Progress of the running file operation (drawn by Mova) and which operation it is.
     pub(crate) progress: Option<(Arc<crate::shell::OpProgress>, &'static str)>,
     /// The ones that were shown before the latest and haven't ended: the card goes back to the
     /// last of them when the latest ends first.
@@ -1088,7 +1088,7 @@ impl JobEnv {
             return (Err(refused), None, false, None, None);
         }
         let paths = op_paths(op);
-        // Servers (SFTP, WebDAV) are Arke's own: the external copy program and verify-after-copy
+        // Servers (SFTP, WebDAV) are Mova's own: the external copy program and verify-after-copy
         // only see local and network-share paths.
         let remote = paths.iter().any(|p| off_disk(p));
         if let Some(program) = &self.external_copy
@@ -1098,7 +1098,7 @@ impl JobEnv {
             match program.hand_off(&*self.shell, op) {
                 Ok(()) => return (Ok(OpOutcome::Done), None, true, None, None),
                 Err(err) => log::warn!(
-                    "the external copy program ({}) did not start, copying in Arke: {err}",
+                    "the external copy program ({}) did not start, copying in Mova: {err}",
                     program.program.display()
                 ),
             }
@@ -1316,7 +1316,7 @@ impl JobEnv {
     }
 }
 
-/// Writes virtual files to a folder of Arke's own, then moves them into `dest`: what a drop and
+/// Writes virtual files to a folder of Mova's own, then moves them into `dest`: what a drop and
 /// a paste of virtual files (#206, #221) share. Background thread with COM.
 /// Pastes the virtual files on the clipboard (a Remote Desktop copy, an Outlook attachment), saved
 /// into `dest` like a drop (#221); `verb` becomes the copy's when there are some.
@@ -1499,7 +1499,7 @@ pub(crate) fn retry_of(op: &FileOp, error: &ShellError) -> Option<FileOp> {
     })
 }
 
-/// Why a recycle kept `failure`'s item back for Arke to ask about deleting it permanently, if it
+/// Why a recycle kept `failure`'s item back for Mova to ask about deleting it permanently, if it
 /// did: too big for the Recycle Bin, or no Recycle Bin takes it, where that is known only once it is
 /// tried (`Shell::has_recycle_bin` tells Windows drives without one apart before): no usable trash
 /// on its file system, or a sync client that lets nothing out of its folder, as a phone's (#2143).
@@ -1645,14 +1645,14 @@ pub(crate) struct PropertiesAsk {
     dest: Option<PathBuf>,
 }
 
-/// How long after an operation of Arke's own changed the folder shown its watch has to report it
+/// How long after an operation of Mova's own changed the folder shown its watch has to report it
 /// before the folder is listed again ([`Explorer::expect_change_notice`]).
 const CHANGE_NOTICE_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
 
 impl Explorer {
-    /// An operation of Arke's own changed the folder shown: unless the list changes within
+    /// An operation of Mova's own changed the folder shown: unless the list changes within
     /// [`CHANGE_NOTICE_WAIT`] (its watch told of the change), the folder is listed again. On one
-    /// PC the watch told of nothing, and what Arke had just made only showed after F5 (#1130).
+    /// PC the watch told of nothing, and what Mova had just made only showed after F5 (#1130).
     /// Where the watch works the list has changed by then, and nothing more is done.
     fn expect_change_notice(&mut self, cx: &mut Context<Self>) {
         let Some(model) = self.model.as_ref() else {
@@ -1679,7 +1679,7 @@ impl Explorer {
 }
 
 /// Folders whose changes never reach the watcher: SFTP/WebDAV servers and WSL's 9P share. After
-/// an operation of Arke's own the list is read again (local disks and SMB deliver events, and so
+/// an operation of Mova's own the list is read again (local disks and SMB deliver events, and so
 /// does the folder an archive file is in).
 fn sends_no_changes(path: &Path) -> bool {
     arke_core::remote::is_remote(path) || arke_core::net::is_wsl(&holding_file(path))
@@ -1775,7 +1775,7 @@ fn renamed_back(
 /// The one line the log gets for an operation that failed (WARN): what it was, the error codes
 /// and the kind of place of what failed (never a name), and what ran it (`ran`, from the
 /// operation's job). `drive_type` tells what a drive letter is (`GetDriveTypeW`'s numbers); it is
-/// asked once per letter. Arke's own question about the Recycle Bin and a cancelled operation
+/// asked once per letter. Mova's own question about the Recycle Bin and a cancelled operation
 /// aren't failures: they don't come here.
 fn failure_log(
     verb: &str,
@@ -1935,12 +1935,12 @@ fn verify_copies(
 }
 
 /// The external copy program setting, read for one job: `None` when it is off or can't be used
-/// (said in the log; Arke then copies by itself).
+/// (said in the log; Mova then copies by itself).
 fn external_copy(line: &str) -> Option<crate::external::Command> {
     match crate::external::Command::parse(line, crate::external::Use::Copy)? {
         Ok(program) => Some(program),
         Err(err) => {
-            log::warn!("the external copy program setting can't be used, copying in Arke: {err}");
+            log::warn!("the external copy program setting can't be used, copying in Mova: {err}");
             None
         }
     }
@@ -2507,7 +2507,7 @@ impl Explorer {
     }
 
     /// Virtual files dropped into `dest` (see `platform/src/windows/virtual_drop.rs`): written to a folder of
-    /// Arke's own on a background thread, then moved into `dest` like any drop, so conflicts
+    /// Mova's own on a background thread, then moved into `dest` like any drop, so conflicts
     /// ask the same question. Listed in the progress center as a copy, and undone like one.
     pub(crate) fn drop_virtual_files(
         &mut self,
@@ -3635,7 +3635,7 @@ impl Explorer {
 
     // ───────────────────────── Execution and results ─────────────────────────
 
-    /// Starts tracking an operation's progress (drawn by Arke instead of the Windows progress
+    /// Starts tracking an operation's progress (drawn by Mova instead of the Windows progress
     /// dialog).
     /// The background thread writes counts into the returned handle. `listed` adds it to the
     /// progress
@@ -4223,7 +4223,7 @@ impl Explorer {
         let failed_op = follow.op.as_deref().filter(|_| !follow.elevated);
         match result {
             // Too big for the Recycle Bin, or no Recycle Bin takes them: kept, and
-            // Arke asks about deleting them permanently (instead of the error toast); other
+            // Mova asks about deleting them permanently (instead of the error toast); other
             // failures still show theirs.
             Err(ShellError::Items { failed })
                 if recycled && failed.iter().any(|f| kept_from_bin(f).is_some()) =>
@@ -4263,7 +4263,7 @@ impl Explorer {
                     self.show_op_failure(verb, &rest, failed_op, follow.job, cx);
                 }
             }
-            // Properties the destination can't keep: kept back, and Arke asks about going on
+            // Properties the destination can't keep: kept back, and Mova asks about going on
             // without them, as File Explorer does (instead of the error toast); other failures
             // still show theirs.
             Err(ShellError::Items { failed })
@@ -4298,7 +4298,7 @@ impl Explorer {
                 let again = rename_again
                     .filter(|_| here && !follow.elevated && name_can_be_retyped(&error));
                 match (again, follow.instead, failed_op, follow.dest) {
-                    // Or Arke asks what to do about a name something else has.
+                    // Or Mova asks what to do about a name something else has.
                     (
                         Some(again),
                         Some(instead),
@@ -4434,7 +4434,7 @@ fn absent(fs: &dyn arke_core::Fs, path: &Path) -> bool {
 }
 
 /// [`paste_not_there`] into a zip, which the clipboard's data object can't be pasted into: the
-/// files come to a folder of Arke's own, and go on from there.
+/// files come to a folder of Mova's own, and go on from there.
 fn paste_not_there_into_zip(
     paths: &[PathBuf],
     dest: &Path,
@@ -4512,7 +4512,7 @@ fn run_pasted(
 /// Outside it (on the host, of files copied inside), the clipboard's data object goes to the copy
 /// engine ([`JobEnv::run_clipboard_object`]), which makes VMware's tools bring them over. Inside
 /// it, the engine fails before copying anything: there the tools bring them over only for the
-/// shell's own copy ([`crate::platform::sys::bring_over_files`]), and Arke then copies them from
+/// shell's own copy ([`crate::platform::sys::bring_over_files`]), and Mova then copies them from
 /// where they came like any paste. The listed names are what to select afterwards. Background
 /// thread.
 fn paste_not_there(
@@ -4623,7 +4623,7 @@ mod tests {
         assert!(absent(&fs, &dir.path().join("gone.txt")));
         assert!(absent(&fs, Path::new("folder-test")), "just a name");
         assert!(absent(&fs, Path::new("file-test.bin")));
-        // A phone's or a server's file copied in Arke: there, though not an absolute path.
+        // A phone's or a server's file copied in Mova: there, though not an absolute path.
         let fake = arke_core::fake::FakeFs::new();
         let photo = arke_core::Entry::new("a.jpg", arke_core::EntryKind::File, 1, None, 0);
         fake.insert_dir("mtp://phone/Internal", vec![photo]);

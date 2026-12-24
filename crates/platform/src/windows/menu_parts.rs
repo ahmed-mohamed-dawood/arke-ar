@@ -5,10 +5,10 @@
 //! check, a sandbox, a cloud client) holds up everything. File Explorer and most file managers
 //! have that delay; Directory Opus queries extensions one by one instead.
 //!
-//! Arke still reads the whole Windows menu (`menu::query`), which stays the reference for
+//! Mova still reads the whole Windows menu (`menu::query`), which stays the reference for
 //! "Show more options". Next to it, the menu host can find the extensions that apply to an item
 //! ([`handlers`]) and load any of them on its own thread (`menu::query_handler`), all at the
-//! same time. Items the user pinned to the top of Arke's menu then show as soon as their own
+//! same time. Items the user pinned to the top of Mova's menu then show as soon as their own
 //! extension answers, instead of after the slowest one. How long each extension took is logged,
 //! so a slow one can be named.
 //!
@@ -102,7 +102,7 @@ fn is_clsid(s: &str) -> bool {
     s.len() == 38 && s.starts_with('{') && s.ends_with('}')
 }
 
-/// The extensions that apply to `paths` (Arke's selection is in one folder; the first item
+/// The extensions that apply to `paths` (Mova's selection is in one folder; the first item
 /// decides, as in File Explorer), or to the folder's empty space. Reads the registry only.
 pub fn handlers(paths: &[PathBuf], background: bool) -> Vec<MenuHandler> {
     let Some(first) = paths.first() else {
@@ -460,7 +460,7 @@ mod timing {
     use super::*;
 
     fn time(paths: &[PathBuf], background: bool, label: &str) {
-        // One group per menu, as Arke asks: a newer group releases the older ones' menus, so a
+        // One group per menu, as Mova asks: a newer group releases the older ones' menus, so a
         // group per extension would expire all but the last.
         static GROUP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1_000);
         let started = Instant::now();

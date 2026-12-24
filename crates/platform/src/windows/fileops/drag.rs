@@ -1,5 +1,5 @@
 //! Dragging files out to other programs: the data object, Windows' drag loop, and the drop
-//! source that hands the drag back to Arke when the cursor returns to its window.
+//! source that hands the drag back to Mova when the cursor returns to its window.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -68,7 +68,7 @@ impl DragData {
 ///
 /// The shell's data object offers that (`IDataObjectAsyncCapability`) only on a thread with a
 /// thread reference, and without one ignores `SetAsyncMode` and still reports success. File
-/// Explorer then copies within its `Drop`, and it and Arke, waiting in the drag loop, both stand
+/// Explorer then copies within its `Drop`, and it and Mova, waiting in the drag loop, both stand
 /// still until the last byte. Set for the drag only, so no other shell call on this thread starts
 /// to work differently.
 struct BackgroundDrop {
@@ -342,7 +342,7 @@ pub struct DragWatch {
     /// Asked whenever the pointer is over another window, or its program answers differently.
     /// `true` ends this drag as [`DragOutcome::Again`].
     pub change: Box<dyn Fn(Over) -> bool>,
-    /// This drag goes on from one that ended so: the button is down and the pointer off Arke.
+    /// This drag goes on from one that ended so: the button is down and the pointer off Mova.
     pub goes_on: bool,
 }
 
@@ -371,7 +371,7 @@ fn run_drag(
     if let Some(image) = image {
         crate::windows::dragimage::attach(data, image);
     }
-    // Custom drop source: cancel when the cursor returns to the Arke window so Arke's
+    // Custom drop source: cancel when the cursor returns to the Mova window so Mova's
     // internal drag can take over.
     let home = drag_home();
     let source = drag_source::ReturnAware::new(home, after_lost_press, watch);
@@ -395,8 +395,8 @@ fn run_drag(
         return Ok(Some(DragOutcome::Again));
     }
     if returned.get() {
-        // Arke's drag goes on: it takes the mouse back, so it still sees the pointer when it
-        // goes on over another program's window on top of Arke (the one it was dragged to over
+        // Mova's drag goes on: it takes the mouse back, so it still sees the pointer when it
+        // goes on over another program's window on top of Mova (the one it was dragged to over
         // the taskbar) and hands the drag out again there, and sees the release. Without it,
         // the pointer over that window reached nobody, and the drop went nowhere (#1261).
         // SAFETY: home is a window of this thread; a button is down, so the capture holds over
@@ -427,7 +427,7 @@ enum End {
     ReleasedEarly,
     /// Dropped on a window.
     Dropped,
-    /// The pointer came back over Arke, whose own drag goes on.
+    /// The pointer came back over Mova, whose own drag goes on.
     HandedBack,
     /// It goes on as another drag, with other data ([`DragWatch::change`]).
     Again,
@@ -449,7 +449,7 @@ fn end_line(end: End, target: Option<&str>, effect: u32) -> String {
         End::ReleasedEarly => {
             "drag out: cancelled, the button was released before the hand-over was seen".to_owned()
         }
-        End::HandedBack => "drag out: back over Arke, its own drag goes on".to_owned(),
+        End::HandedBack => "drag out: back over Mova, its own drag goes on".to_owned(),
         End::Again => "drag out: goes on with other data".to_owned(),
         End::Open => format!(
             "drag out: ended by Windows with no drop (capture lost or another program took the \
@@ -516,7 +516,7 @@ fn program_at_cursor() -> Option<String> {
     exe_of_window(root_at_cursor()?)
 }
 
-/// The Arke window the drag started in: the one holding the mouse since the press. A press on a
+/// The Mova window the drag started in: the one holding the mouse since the press. A press on a
 /// window behind another program doesn't activate it (like Explorer, so the window doesn't cover
 /// the drop target), so the active window can be none; it is the fallback.
 fn drag_home() -> HWND {
@@ -681,7 +681,7 @@ pub fn escape_pressed() -> bool {
 }
 
 /// Whether the top-level window under the cursor is another one than `home`: another program's
-/// window on top of Arke (a launcher toolbar, an always-on-top window), or outside Arke
+/// window on top of Mova (a launcher toolbar, an always-on-top window), or outside Mova
 /// altogether. Windows that ignore the mouse (the drag image) aren't counted.
 pub fn other_window_at_cursor(home: HWND) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -767,7 +767,7 @@ pub enum DragOutcome {
     Copied,
     /// The target moved them.
     Moved,
-    /// Dragged back onto the Arke window; the Windows drag was cancelled.
+    /// Dragged back onto the Mova window; the Windows drag was cancelled.
     Returned,
     /// Ended to go on as another drag, with other data ([`DragWatch::change`]).
     Again,
@@ -775,7 +775,7 @@ pub enum DragOutcome {
 
 /// Drop source for dragging out. Behaves like the system default (Esc cancels, releasing
 /// the button drops, default cursors), but also cancels once the cursor is back inside the
-/// Arke client area so Arke's own drag takes over. Otherwise GPUI reports every drop as a
+/// Mova client area so Mova's own drag takes over. Otherwise GPUI reports every drop as a
 /// copy and drop targets don't highlight. `#[implement]` output trips two pedantic lints,
 /// allowed for this module.
 #[expect(
@@ -806,7 +806,7 @@ mod drag_source {
     pub(super) enum Answer {
         Drop,
         Cancel,
-        /// Back over Arke: cancel, and Arke's own drag goes on.
+        /// Back over Mova: cancel, and Mova's own drag goes on.
         Home,
         Go,
     }
@@ -820,7 +820,7 @@ mod drag_source {
         after_lost_press: bool,
         /// Windows has reported the button down in this drag.
         seen_down: Cell<bool>,
-        /// The pointer has been seen off Arke in this drag.
+        /// The pointer has been seen off Mova in this drag.
         been_away: Cell<bool>,
         /// Windows has asked whether to go on at least once (for the log).
         asked: Cell<bool>,
@@ -901,10 +901,10 @@ mod drag_source {
         /// What to do with the button state Windows reports. Released: drop, unless the drag
         /// was handed over after a lost press and the button was never seen down in it (then
         /// it may have been released before the hand-over, and nothing was aimed: cancel).
-        /// Held over Arke again after being off it: hand back to Arke's own drag (not after a
-        /// lost press, which has ended it). Arke hands the drag over as the pointer leaves, and
+        /// Held over Mova again after being off it: hand back to Mova's own drag (not after a
+        /// lost press, which has ended it). Mova hands the drag over as the pointer leaves, and
         /// Windows may ask before the pointer is off the window (on its edge, a maximized window
-        /// above the taskbar): handing it back then would end the drag where Arke no longer sees
+        /// above the taskbar): handing it back then would end the drag where Mova no longer sees
         /// the pointer, and the drop would go nowhere (#1261).
         pub(super) fn answer(&self, button_down: bool, over_home: impl FnOnce() -> bool) -> Answer {
             if !button_down {
@@ -928,7 +928,7 @@ mod drag_source {
             Answer::Go
         }
 
-        /// Whether the cursor is inside the Arke client area, on Arke itself rather than on
+        /// Whether the cursor is inside the Mova client area, on Mova itself rather than on
         /// another program's window on top of it (#128).
         fn cursor_home(&self) -> bool {
             if self.home.is_invalid() || super::other_window_at_cursor(self.home) {
@@ -985,7 +985,7 @@ mod drag_source {
             let answer = self.answer(down, || self.cursor_home());
             if !away && self.been_away.get() {
                 log::info!(
-                    "drag out: off Arke ({})",
+                    "drag out: off Mova ({})",
                     super::cursor_window_note(self.home)
                 );
             }
@@ -1005,7 +1005,7 @@ mod drag_source {
                 }
                 Answer::Home => {
                     log::info!(
-                        "drag out: the pointer is back over Arke ({}), handing back",
+                        "drag out: the pointer is back over Mova ({}), handing back",
                         super::cursor_window_note(self.home)
                     );
                     self.end.set(super::End::HandedBack);
@@ -1054,7 +1054,7 @@ mod drag_tests {
             "drag out: cancelled with Esc"
         );
         assert!(end_line(End::ReleasedEarly, None, 0).contains("released before"));
-        assert!(end_line(End::HandedBack, None, 0).contains("back over Arke"));
+        assert!(end_line(End::HandedBack, None, 0).contains("back over Mova"));
         assert!(end_line(End::Open, None, 0).contains("capture lost"));
     }
 
@@ -1144,7 +1144,7 @@ mod drag_tests {
         let data = drag_data_object(std::slice::from_ref(&file)).unwrap();
         add_hdrop(&data, std::slice::from_ref(&file)).unwrap();
         drop_on(&shortcut, &data);
-        let got = wait("Arke's drag");
+        let got = wait("Mova's drag");
         assert!(got.contains("dropped.txt"), "{got:?}");
     }
 
@@ -1324,7 +1324,7 @@ mod drag_tests {
         String::from_utf16_lossy(&path[..end])
     }
 
-    /// Chat apps (WeChat) take files dragged from Explorer but not from Arke. Arke's drag of files
+    /// Chat apps (WeChat) take files dragged from Explorer but not from Mova. Mova's drag of files
     /// from one folder is now shaped like Explorer's: the same formats in the same order, the same
     /// bytes for the file list and the first file's name, and shell IDs given as the folder plus
     /// one-level items, the items byte for byte. Before, they were full IDs under the desktop, a
@@ -1436,8 +1436,8 @@ mod drag_tests {
     }
 
     /// #326: a drag handed to Windows after Alt+Tab took the mouse drops only once Windows has
-    /// seen the button down in it (Arke, in the background, can't read the button), and passing
-    /// over Arke doesn't hand it back. An ordinary drag out drops on release and returns home.
+    /// seen the button down in it (Mova, in the background, can't read the button), and passing
+    /// over Mova doesn't hand it back. An ordinary drag out drops on release and returns home.
     #[test]
     fn a_drag_after_a_lost_press_drops_only_once_the_button_was_seen() {
         use super::drag_source::{Answer, ReturnAware};
@@ -1448,7 +1448,7 @@ mod drag_tests {
             Answer::Cancel,
             "never seen down"
         );
-        assert_eq!(lost.answer(true, || true), Answer::Go, "over Arke: goes on");
+        assert_eq!(lost.answer(true, || true), Answer::Go, "over Mova: goes on");
         assert_eq!(lost.answer(false, || false), Answer::Drop);
 
         let ordinary = ReturnAware::new(HWND::default(), false, None);
@@ -1456,12 +1456,12 @@ mod drag_tests {
         assert_eq!(ordinary.answer(true, || true), Answer::Home);
         assert_eq!(ordinary.answer(false, || false), Answer::Drop);
 
-        // #1261: handed over with the pointer still on Arke's edge, the drag stays Windows'
-        // until the pointer has been off Arke; then coming back hands it back.
+        // #1261: handed over with the pointer still on Mova's edge, the drag stays Windows'
+        // until the pointer has been off Mova; then coming back hands it back.
         let edge = ReturnAware::new(HWND::default(), false, None);
-        assert_eq!(edge.answer(true, || true), Answer::Go, "not off Arke yet");
+        assert_eq!(edge.answer(true, || true), Answer::Go, "not off Mova yet");
         assert_eq!(edge.answer(true, || true), Answer::Go);
-        assert_eq!(edge.answer(true, || false), Answer::Go, "off Arke");
-        assert_eq!(edge.answer(true, || true), Answer::Home, "back over Arke");
+        assert_eq!(edge.answer(true, || false), Answer::Go, "off Mova");
+        assert_eq!(edge.answer(true, || true), Answer::Home, "back over Mova");
     }
 }

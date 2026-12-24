@@ -1,5 +1,5 @@
 //! Where the commands of the system's context menu come from, one source at a time (#129,
-//! #278): what Arke remembers of a pinned command and hands back to the platform to run it.
+//! #278): what Mova remembers of a pinned command and hands back to the platform to run it.
 //! The fields are Windows' (a registry key, a COM class); finding the sources that apply to
 //! an item is the platform's (`platform::context_menu::handlers`).
 
@@ -122,7 +122,7 @@ pub const DRIVE_KIND: &str = "Drive";
 /// The kind of a file without an extension.
 pub const BARE_KIND: &str = "*";
 
-/// Whether `kind` ([`item_kind_known`]) may be written to disk, as one Arke has seen: a folder, a
+/// Whether `kind` ([`item_kind_known`]) may be written to disk, as one Mova has seen: a folder, a
 /// drive, or a file type. What follows the last dot of a name isn't always one ("notes.for Anna"),
 /// and that is the user's own.
 pub fn is_plain_kind(kind: &str) -> bool {

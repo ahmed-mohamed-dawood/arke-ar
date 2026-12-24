@@ -508,7 +508,7 @@ fn other_programs_read_files_out_of_an_archive() {
             cut: false,
         };
         system.set_clipboard_files(&files).unwrap();
-        // Inside Arke a paste takes the originals.
+        // Inside Mova a paste takes the originals.
         let (inside, _) = system.clipboard_files().unwrap().unwrap();
         assert_eq!(inside, files);
         let (items, _) = world.shell.remote_clipboard.lock().take().unwrap();

@@ -1,5 +1,5 @@
 //! GPUI tests for windows and sessions: single window mode routing what other programs and a
-//! second `arke.exe` ask for (`open_request.rs`), and the last session saving and restoring
+//! second `mova.exe` ask for (`open_request.rs`), and the last session saving and restoring
 //! every window (`session.rs`).
 
 use super::*;
@@ -196,7 +196,7 @@ fn saved_window(paths: &[&str], place: Option<WindowPlace>) -> SessionWindow {
     }
 }
 
-/// A folder from another program, a second `arke.exe <folder>` or Win+E while a window is open:
+/// A folder from another program, a second `mova.exe <folder>` or Win+E while a window is open:
 /// a tab in that window, no second window.
 #[gpui::test]
 fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppContext) {
@@ -222,7 +222,7 @@ fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppCont
     assert_eq!(workspaces(cx).len(), 1, "no second window");
     assert_eq!(tabs_of(window, cx), [Some(p(r"C:\a")), Some(p(r"C:\b"))]);
 
-    // Win+E or Arke started again: a tab on Home, where new windows open.
+    // Win+E or Mova started again: a tab on Home, where new windows open.
     let handled = cx.update(|cx| {
         crate::open_request::handle_open(cx, &services, request(None, false), Instant::now())
     });
@@ -279,7 +279,7 @@ fn with_single_window_off_each_folder_gets_a_window(cx: &mut TestAppContext) {
     assert_eq!(tabs_of(windows[1], cx), [Some(p(r"C:\b"))]);
 }
 
-/// What "Open folders in Arke" asks for: from the early path (File Explorer's launcher ended) or
+/// What "Open folders in Mova" asks for: from the early path (File Explorer's launcher ended) or
 /// from the watcher (a File Explorer window).
 fn taken_over(path: &str, select: &[&str], early: bool) -> crate::platform::takeover::OpenRequest {
     let (reply, _) = flume::bounded(1);
@@ -467,10 +467,10 @@ fn unchecked(
     (request, answer)
 }
 
-/// Arke's answer to a request, once it comes.
+/// Mova's answer to a request, once it comes.
 fn answer(cx: &mut TestAppContext, reply: &flume::Receiver<bool>) -> bool {
     let mut got = None;
-    until(cx, "Arke's answer", |_| {
+    until(cx, "Mova's answer", |_| {
         got = got.or_else(|| reply.try_recv().ok());
         got.is_some()
     });
@@ -800,7 +800,7 @@ fn each_later_window_opens_a_step_beside_the_one_in_use(cx: &mut TestAppContext)
     );
 }
 
-/// "Show in folder" or "Open folder with Arke" while Arke isn't running: the first window opens
+/// "Show in folder" or "Open folder with Mova" while Mova isn't running: the first window opens
 /// on a folder, and the last session comes back all the same, the folder a tab of the window used
 /// last. It used to open alone and save itself over the session.
 #[gpui::test]
@@ -854,7 +854,7 @@ fn with_single_window_off_the_folder_opens_in_front_of_the_last_session(cx: &mut
     assert_eq!(saved_firsts(cx), [p(r"C:\d"), p(r"C:\a"), p(r"C:\c")]);
 }
 
-/// Win+E (File Explorer's Home) with no window open is Arke starting: the last session, without
+/// Win+E (File Explorer's Home) with no window open is Mova starting: the last session, without
 /// a Home tab beside it.
 #[gpui::test]
 fn win_e_with_no_window_open_brings_back_the_last_session(cx: &mut TestAppContext) {
@@ -995,7 +995,7 @@ fn restored_windows_keep_their_order_in_the_taskbar(cx: &mut TestAppContext) {
     assert_eq!(taskbar, [Some(2), Some(0), Some(1)]);
 }
 
-/// A second `arke.exe` waits for its answer for 2 s, then opens a window of its own: the request
+/// A second `mova.exe` waits for its answer for 2 s, then opens a window of its own: the request
 /// that restores the session is answered once the front window is up, the others open after, and
 /// at most 20 come back.
 #[gpui::test]
@@ -1041,7 +1041,7 @@ fn wait_for_thread(what: &str, mut done: impl FnMut() -> bool) {
     }
 }
 
-/// The settings file read slowly (%APPDATA% on a network share): a folder visited and Arke
+/// The settings file read slowly (%APPDATA% on a network share): a folder visited and Mova
 /// quitting before it is read leave the files as they were, instead of the defaults.
 #[gpui::test]
 fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) {
@@ -1062,7 +1062,7 @@ fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) 
 }
 
 /// An older version's settings file read late: its recent folders move to the session file with
-/// the folders visited before it was read in front, written even when Arke quits right after, and
+/// the folders visited before it was read in front, written even when Mova quits right after, and
 /// the settings file keeps its settings without them.
 #[gpui::test]
 fn folders_visited_before_the_file_is_read_are_written_with_it(cx: &mut TestAppContext) {
@@ -1092,7 +1092,7 @@ fn folders_visited_before_the_file_is_read_are_written_with_it(cx: &mut TestAppC
 }
 
 /// Opening folders writes no file (0.14.2): the recent folders and the tabs change in memory and
-/// are written once, when no Arke window is in front any more, and not again while nothing
+/// are written once, when no Mova window is in front any more, and not again while nothing
 /// changed; a window closing writes what changed since. The settings file isn't written at all.
 #[gpui::test]
 fn opening_folders_writes_nothing_until_arke_is_left(cx: &mut TestAppContext) {
@@ -1120,7 +1120,7 @@ fn opening_folders_writes_nothing_until_arke_is_left(cx: &mut TestAppContext) {
 
     // Another program comes in front: written once.
     vcx.deactivate_window();
-    wait_for_thread("written on leaving Arke", || session.exists());
+    wait_for_thread("written on leaving Mova", || session.exists());
     wait_for_thread("counted", || writes(&mut vcx.cx) == 1);
     let text = std::fs::read_to_string(&session).unwrap();
     let written: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -1281,7 +1281,7 @@ fn pinned_tabs_come_back_when_last_tabs_is_off(cx: &mut TestAppContext) {
     });
 }
 
-/// Opened on a folder (Win+E with Arke as the default, "Open in Arke"), the pinned tabs come back
+/// Opened on a folder (Win+E with Mova as the default, "Open in Mova"), the pinned tabs come back
 /// in front of it too, and the folder asked for is the active tab (#298).
 #[gpui::test]
 fn pinned_tabs_come_back_around_a_folder_asked_for(cx: &mut TestAppContext) {
@@ -1381,11 +1381,11 @@ fn a_pinned_tab_is_saved_when_last_tabs_is_off(cx: &mut TestAppContext) {
     );
 }
 
-/// The emailed log (#913's kind): files set to open with Arke, which has nothing to open them with.
-/// Arke started with one shows it selected in its folder and says why it doesn't open it, instead
-/// of handing it back to Windows, which started Arke with it again every 130 ms, a window each
+/// The emailed log (#913's kind): files set to open with Mova, which has nothing to open them with.
+/// Mova started with one shows it selected in its folder and says why it doesn't open it, instead
+/// of handing it back to Windows, which started Mova with it again every 130 ms, a window each
 /// time. A file of another type still opens with its program. The `.7z` of that log is an archive
-/// Arke goes into by now (`archives::an_archive_opens_as_its_type_does`).
+/// Mova goes into by now (`archives::an_archive_opens_as_its_type_does`).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext) {
@@ -1427,9 +1427,9 @@ fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext)
     assert_eq!(*shell.opened.lock(), [p(r"C:\dl\n.txt")]);
 }
 
-/// #913's hard stop: the same folder asked for again and again within a few seconds (Arke and the
+/// #913's hard stop: the same folder asked for again and again within a few seconds (Mova and the
 /// shell handing it to each other) opens a window the first few times, then nothing more. Each
-/// request is still answered as handled, or the `arke.exe` that sent it would open a window
+/// request is still answered as handled, or the `mova.exe` that sent it would open a window
 /// itself. Another folder opens as usual.
 #[gpui::test]
 fn a_request_that_keeps_coming_back_stops_opening_windows(cx: &mut TestAppContext) {
@@ -1466,10 +1466,10 @@ fn a_request_that_keeps_coming_back_stops_opening_windows(cx: &mut TestAppContex
     );
 }
 
-/// #1335: "Open folders in Arke" isn't held to #913's limit. A link to a folder clicked many times
+/// #1335: "Open folders in Mova" isn't held to #913's limit. A link to a folder clicked many times
 /// within a second or two (File Explorer's launcher ended each time, the early path) and the
-/// windows of launchers that had handed over already (the watcher) all open in Arke; none is
-/// answered `false`, which gave the folder to File Explorer, its window in front of Arke's.
+/// windows of launchers that had handed over already (the watcher) all open in Mova; none is
+/// answered `false`, which gave the folder to File Explorer, its window in front of Mova's.
 #[gpui::test]
 fn a_taken_over_folder_asked_for_again_and_again_always_opens(cx: &mut TestAppContext) {
     use arke_core::takeover::REPEAT_LIMIT;
@@ -1502,15 +1502,15 @@ fn a_taken_over_folder_asked_for_again_and_again_always_opens(cx: &mut TestAppCo
         })
         .collect();
     let got: Vec<bool> = replies.iter().map(|reply| answer(cx, reply)).collect();
-    assert_eq!(got, vec![true; asked], "every one opened in Arke");
+    assert_eq!(got, vec![true; asked], "every one opened in Mova");
     cx.run_until_parked();
     // Each late window went to the tab its launch opened early: one window per launch.
     assert_eq!(workspaces(cx).len(), 1 + asked / 2);
 }
 
-/// #1336: Arke busy for longer than the watcher waits. The watcher showed File Explorer's window
+/// #1336: Mova busy for longer than the watcher waits. The watcher showed File Explorer's window
 /// again and said so (`explorer_kept`): the request that comes through afterwards opens nothing,
-/// or the folder would show in Arke and in File Explorer, whose window stays once Arke's closes.
+/// or the folder would show in Mova and in File Explorer, whose window stays once Mova's closes.
 /// The early path never says so: its launcher was ended, so its folder opens however late, even
 /// when nobody waits for the answer any more. A window still waited for opens as usual.
 #[gpui::test]

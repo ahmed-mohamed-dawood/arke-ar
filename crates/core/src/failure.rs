@@ -25,7 +25,7 @@ pub enum FailReason {
     /// The item can't go to the Recycle Bin (none on that drive, or too big for it).
     NoRecycleBin,
     /// The item is bigger than its drive's Recycle Bin may hold, so Windows would delete it
-    /// permanently. Arke keeps it and asks.
+    /// permanently. Mova keeps it and asks.
     TooBigForBin,
     /// The item's name (trailing dot or space, a device name like `con`) is one the shell can't
     /// handle, so it can't go to the Recycle Bin. Deleting it permanently works.
@@ -43,17 +43,17 @@ pub enum FailReason {
     /// The drive the item was on is no longer connected (a USB drive pulled out), so nothing of
     /// it could be found to delete.
     DriveGone,
-    /// Something with the item's name appeared where it was going after Arke checked the names
+    /// Something with the item's name appeared where it was going after Mova checked the names
     /// there, so it was left alone rather than replaced.
     NameTaken,
     /// The destination can't keep some of the item's properties (alternate data streams, extended
     /// attributes), as on a FAT or exFAT drive, so the copy engine left it out. File Explorer asks
-    /// whether to go on without them; Arke keeps the item back and asks too.
+    /// whether to go on without them; Mova keeps the item back and asks too.
     PropertiesLost,
     /// A Recycle Bin item still refused after waiting a moment (access denied): the shell, the
     /// indexer or an antivirus scan usually holds a file for a while right after it was recycled,
     /// so this reads "try again in a moment" rather than "no permission" ([`in_recycle_bin`]).
-    /// Also a folder to rename that Arke itself is still copying into.
+    /// Also a folder to rename that Mova itself is still copying into.
     StillBusy,
     /// Anything else; the system message explains it.
     Other,

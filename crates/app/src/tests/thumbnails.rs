@@ -243,7 +243,7 @@ pub(super) fn png_claiming(w: u32, h: u32) -> Vec<u8> {
     out
 }
 
-/// An image whose header claims more pixels than Arke decodes (#824), whose file is over its size
+/// An image whose header claims more pixels than Mova decodes (#824), whose file is over its size
 /// limit, or that its decoder doesn't know (#751) gets Windows' thumbnail; one Windows has none
 /// for either is asked about once.
 #[gpui::test]
@@ -267,7 +267,7 @@ fn images_arke_cant_decode_ask_windows(cx: &mut TestAppContext) {
     for name in ["broken.png", "print.tif"] {
         fs.set_content(
             format!(r"C:\pics824\{name}"),
-            b"nothing Arke knows".to_vec(),
+            b"nothing Mova knows".to_vec(),
         );
     }
     let shell = Arc::new(FakeShell::default());
@@ -1013,7 +1013,7 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-/// Design files show the thumbnail they carry (#365), read by Arke itself: Photoshop's from its
+/// Design files show the thumbnail they carry (#365), read by Mova itself: Photoshop's from its
 /// image resources, Illustrator's from its XMP. One without a thumbnail falls back to its type's
 /// icon from then on. Windows is never asked for their thumbnails.
 #[gpui::test]
@@ -1051,7 +1051,7 @@ fn design_files_show_the_thumbnail_they_carry(cx: &mut TestAppContext) {
             .map(|key| key.path)
     };
     let deadline = Instant::now() + Duration::from_secs(20);
-    // Nothing is asked for the one without: Arke has an icon for the type.
+    // Nothing is asked for the one without: Mova has an icon for the type.
     while loaded_media(&view, cx) != expected || plain_key().is_some() {
         assert!(
             Instant::now() < deadline,
@@ -1069,7 +1069,7 @@ fn design_files_show_the_thumbnail_they_carry(cx: &mut TestAppContext) {
     );
     assert!(
         shell.type_icons.lock().is_empty(),
-        "nor its icon: Arke has one for the type"
+        "nor its icon: Mova has one for the type"
     );
 }
 
@@ -1296,7 +1296,7 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
     assert_eq!(ini, utf16(cover), "desktop.ini is left as it was");
 }
 
-/// A folder given its icon while Arke runs shows it once the shell says icons changed, or on F5
+/// A folder given its icon while Mova runs shows it once the shell says icons changed, or on F5
 /// (#2364): the folder keeps its date when its `desktop.ini` or the icon file is written over, so
 /// an icon that wasn't there when first looked for was never looked for again.
 #[gpui::test]
@@ -1643,7 +1643,7 @@ fn a_cached_thumbnail_on_a_share_does_not_wait_for_its_turn(cx: &mut TestAppCont
     });
 }
 
-/// Nothing is read from a server while Arke copies from or to it: the copy has the line. The
+/// Nothing is read from a server while Mova copies from or to it: the copy has the line. The
 /// pictures come once it is done (#1606).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "UNC paths")]
@@ -2019,7 +2019,7 @@ fn a_changed_folder_gets_its_picture(cx: &mut TestAppContext) {
     assert_eq!(picture_reads("C:\\change324").len(), 2, "read again once");
 }
 
-/// #280: Arke's own type icons wear the icon of their default app in a corner, asked once per
+/// #280: Mova's own type icons wear the icon of their default app in a corner, asked once per
 /// type (never for a type Windows' icon stands for, which shows the app already), in the icons
 /// view; on a list's small icons it would hide what the file is.
 #[gpui::test]

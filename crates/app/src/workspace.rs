@@ -90,7 +90,7 @@ pub(crate) use tabmove::MovedTab;
 pub(crate) use tooltips::tooltips_hidden;
 pub(crate) use tooltips::{Tooltip, TooltipBelowExt, tooltip};
 
-/// The Arke window used last, where folders from other programs open as tabs (#11). gpui has no
+/// The Mova window used last, where folders from other programs open as tabs (#11). gpui has no
 /// window order on Windows (`window_stack` is `None` there), so each window records activation.
 #[derive(Default)]
 pub(crate) struct LastActiveWindow(pub(crate) Option<gpui::AnyWindowHandle>);
@@ -106,7 +106,7 @@ actions!(
         /// A terminal in the current folder, as the menu's "Open in Terminal" with nothing
         /// selected (#632).
         OpenTerminal,
-        /// Ctrl+N: another Arke window, on the folder of this tab.
+        /// Ctrl+N: another Mova window, on the folder of this tab.
         NewWindow,
         OpenPalette,
         /// Ctrl+Shift+P: the same box, searching commands.
@@ -192,7 +192,7 @@ struct Pane {
     /// Folder this pane last finished opening, to tell what kind of move the next one was
     /// (synchronized browsing repeats it in the other pane).
     last: Option<PathBuf>,
-    /// The folder "Open folders in Arke" opened here after ending File Explorer's launcher (#285),
+    /// The folder "Open folders in Mova" opened here after ending File Explorer's launcher (#285),
     /// and the mark's place in order ([`requests::next_early_mark`]), until this side moves
     /// elsewhere or a File Explorer window that came anyway used it ([`Workspace::merge_early`]).
     early: Option<(PathBuf, u64)>,
@@ -492,7 +492,7 @@ pub(crate) struct Workspace {
     /// keyboard follows ([`Self::keys_follow_content`]).
     content_keys: Option<gpui::FocusHandle>,
     _appearance: Subscription,
-    /// Rechecks network folders when Arke regains focus.
+    /// Rechecks network folders when Mova regains focus.
     _activation: Subscription,
     /// Any key in this window closes the sidebar, tab or history menu, wherever the focus is.
     _menu_keys: Subscription,
@@ -632,9 +632,9 @@ impl Workspace {
         // On window activation, recheck visible network folders once. No polling; watchers cover the rest.
         let activation = cx.observe_window_activation(window, |this: &mut Self, window, cx| {
             if !window.is_window_active() {
-                // Told after the window taking over was activated: none of Arke's is active
+                // Told after the window taking over was activated: none of Mova's is active
                 // when another program came in front, and the session is saved then (not when
-                // moving between Arke's own windows).
+                // moving between Mova's own windows).
                 if cx.active_window().is_none() {
                     crate::session_state::save_soon(cx);
                 }
@@ -642,7 +642,7 @@ impl Workspace {
             }
             crate::session::activated(window.window_handle(), cx);
             crate::platform::sys::sync_ui_settings(cx);
-            // A package manager may have upgraded Arke while it ran in the background (#1920).
+            // A package manager may have upgraded Mova while it ran in the background (#1920).
             crate::update::landed_while_resident(cx);
             // "Follow Windows" accent: the system color may have just changed.
             this.sync_look(window, cx);
@@ -660,7 +660,7 @@ impl Workspace {
             }
             // Another program may have added or deleted files.
             this.refresh_disk_space(cx);
-            // Shelf items may have been moved or deleted outside Arke.
+            // Shelf items may have been moved or deleted outside Mova.
             let fs = Arc::clone(&this.services.fs);
             crate::shelf::ShelfStore::global(cx).update(cx, |s, cx| s.recheck(fs, cx));
             // Global search: probe network locations that were unreachable last time.
@@ -756,7 +756,7 @@ impl Workspace {
         if let Some(session) = restore {
             this.restore_session(&session, window, cx);
         }
-        // Settings may already be read (a resident Arke), or finish reading before the observer
+        // Settings may already be read (a resident Mova), or finish reading before the observer
         // above was in place: then no notification comes, and the window would stay on the user
         // folder whatever Startup says (#116). Check once now; the observer covers a later read.
         if this.startup == Startup::Default {
@@ -861,7 +861,7 @@ fn home() -> PathBuf {
     crate::platform::paths::home()
 }
 
-/// Window drag area (the system handles double click to maximize); right click opens Arke's window menu.
+/// Window drag area (the system handles double click to maximize); right click opens Mova's window menu.
 fn drag_area(id: &'static str, cx: &mut Context<Workspace>) -> gpui::Stateful<gpui::Div> {
     drag_area_of(id, cx.entity().downgrade())
 }

@@ -3,7 +3,7 @@
 //! (`explorer/drop_policy.rs`, which `explorer/dnd.rs` asks); this module runs the countdown.
 //!
 //! - Over a place, a thin bar fills over [`SPRING_DELAY`] and then it acts; moving away before it
-//!   fills cancels, so a brush-past doesn't jump in. The same for drags from Arke and from
+//!   fills cancels, so a brush-past doesn't jump in. The same for drags from Mova and from
 //!   another program.
 //! - A folder opens in the tab, a sidebar tree row expands, a background tab comes forward, the
 //!   Back button goes back, the path bar's "..." lists its levels.

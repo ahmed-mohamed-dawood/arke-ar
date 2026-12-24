@@ -437,7 +437,7 @@ fn text_run(len: usize, style: Style, weight: FontWeight, tone: Tone) -> TextRun
     }
 }
 
-/// `[x]` / `[ ]` drawn like Arke's check boxes (`components::Checkbox`'s box: 16 px, the strong
+/// `[x]` / `[ ]` drawn like Mova's check boxes (`components::Checkbox`'s box: 16 px, the strong
 /// line's edge).
 fn task_box(done: bool) -> AnyElement {
     div()

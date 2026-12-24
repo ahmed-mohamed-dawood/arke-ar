@@ -56,7 +56,7 @@ const REPORT_MAX: usize = 50_000;
 /// How long [`Armed::close`] waits for the watch's thread to let go of its folders.
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
 
-/// Arke's share of the user's inotify watches, for all its tree watches together.
+/// Mova's share of the user's inotify watches, for all its tree watches together.
 pub(crate) struct Budget {
     used: AtomicUsize,
     max: usize,

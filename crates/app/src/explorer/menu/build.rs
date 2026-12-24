@@ -344,11 +344,11 @@ impl Explorer {
         }
         let mut menu = ContextMenu::new(position, entries, cx.focus_handle(), targets, Some(&**cx));
         menu.timeline.made = asked;
-        menu.mark("Arke's rows built");
+        menu.mark("Mova's rows built");
         // Shift held, as File Explorer: the Windows menu includes commands registered to show
         // only then (#272).
         menu.extended = extended;
-        // A server's "New" and a zip's have Arke's own rows only, and keep them.
+        // A server's "New" and a zip's have Mova's own rows only, and keep them.
         menu.new_list = new_list.filter(|_| !off_disk);
         self.add_windows_menu(&mut menu, cx);
         menu.mark("made");
@@ -363,10 +363,10 @@ impl Explorer {
             .entries
             .iter()
             .position(|e| matches!(e, MenuEntry::Submenu { shell: true, .. }));
-        // The pinned commands go where the layout puts them among Arke's rows (#1431).
+        // The pinned commands go where the layout puts them among Mova's rows (#1431).
         if let Some(slot) = menu.shell_slot {
             let settings = &SettingsStore::global(cx).read(cx).settings;
-            // With Shift held what was turned off is there, as Arke's rows are (`as_set`).
+            // With Shift held what was turned off is there, as Mova's rows are (`as_set`).
             if !menu.extended {
                 let hidden = settings.menu_hidden.iter();
                 let names = hidden.filter_map(|hidden| crate::menu_layout::item_of(hidden));
@@ -850,7 +850,7 @@ impl Explorer {
                 C::SetBackground,
             ));
         }
-        // Settings backup. Whether it's really an Arke backup is checked in the background on
+        // Settings backup. Whether it's really an Mova backup is checked in the background on
         // import.
         if single && !*is_dir && name.to_lowercase().ends_with(".json") {
             entries.push(MenuEntry::Separator);
@@ -1418,7 +1418,7 @@ const fn local_only(command: &MenuCommand) -> bool {
 }
 
 /// The menu for items on a server: without local-only commands and "Show more options" (the
-/// Windows menu needs local files). Arke's own submenus lose theirs too ("New" › "Shortcut").
+/// Windows menu needs local files). Mova's own submenus lose theirs too ("New" › "Shortcut").
 pub(crate) fn remote_menu(entries: Vec<MenuEntry>) -> Vec<MenuEntry> {
     menu_without(entries, local_only)
 }

@@ -2,8 +2,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        This is for how to use Arke. For bugs and feature requests, please [open an issue](https://github.com/Koimsurai/Arke/issues/new/choose) instead, or they will be missed here.
-        这里用来问怎么使用 Arke。问题回报和功能建议请[开 issue](https://github.com/Koimsurai/Arke/issues/new/choose)，写在这里会被漏掉。
+        This is for how to use Mova. For bugs and feature requests, please [open an issue](https://github.com/ahmedmdawood/arke-ar/issues/new/choose) instead, or they will be missed here.
+        这里用来问怎么使用 Mova。问题回报和功能建议请[开 issue](https://github.com/ahmedmdawood/arke-ar/issues/new/choose)，写在这里会被漏掉。
   - type: textarea
     id: question
     attributes:
@@ -16,7 +16,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Arke version / Arke 版本
+      label: Mova version / Mova 版本
       description: |
         Settings › About and updates shows it.
         在 设置 › 关于与更新 里可以看到。

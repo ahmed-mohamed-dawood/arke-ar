@@ -1747,7 +1747,7 @@ fn hidden_tray(
 }
 
 /// The row of the box for `key`, one of `Settings::menu_hidden`, as it is dragged back: one of
-/// Arke's entries, or another program's item by the last part of its name, with the icon it last
+/// Mova's entries, or another program's item by the last part of its name, with the icon it last
 /// had. `None` for one this version doesn't know.
 fn hidden_row(s: &Settings, key: &str) -> Option<DraggedRow> {
     if let Some(name) = menu_layout::item_of(key) {
@@ -2292,7 +2292,7 @@ mod tests {
         assert!(s.menu_layout.is_empty(), "the order as built");
     }
 
-    /// Another program's item is turned off as Arke's rows are, in every kind of menu, and comes
+    /// Another program's item is turned off as Mova's rows are, in every kind of menu, and comes
     /// back where Windows has it, not pinned; one pinned comes back where it was put.
     #[test]
     fn another_programs_item_goes_into_the_box_and_back() {

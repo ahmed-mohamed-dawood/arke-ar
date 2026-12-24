@@ -1,5 +1,5 @@
 //! Whether a drive is a BitLocker drive that is locked (#623). A locked drive can't be listed, so
-//! Arke shows an Unlock button in place of its contents; the dialog it opens is Windows' own, run
+//! Mova shows an Unlock button in place of its contents; the dialog it opens is Windows' own, run
 //! with the shell's `unlock-bde` verb (`eject::run_shell_verb`). Nothing is written anywhere.
 
 use std::path::Path;

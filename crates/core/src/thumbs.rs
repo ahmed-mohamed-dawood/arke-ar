@@ -165,7 +165,7 @@ pub fn decode_thumbnail(bytes: &[u8], max_side: u32) -> Result<Thumbnail, Decode
     decode_photo(bytes, max_side).map(|p| p.image)
 }
 
-/// Decodes a whole picture of a known format that Arke or Windows made. For the user's own files
+/// Decodes a whole picture of a known format that Mova or Windows made. For the user's own files
 /// use [`decode_photo`], which limits memory.
 ///
 /// The other crates call this rather than the `image` crate: each crate that decodes a picture

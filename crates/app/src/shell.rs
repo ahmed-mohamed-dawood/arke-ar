@@ -63,7 +63,7 @@ pub(crate) enum RegionalPart {
 /// [`Shell::format_time_short`] for `then`, seen at `now`: the time only today and yesterday, the
 /// month and day this year, the full date before. `regional` gives the system's own spelling of
 /// a part of `then` where it has one (Windows' regional format, #467); without, 24-hour time and
-/// Arke's dates.
+/// Mova's dates.
 pub(crate) fn short_time_text(
     then: WallClock,
     now: WallClock,
@@ -280,7 +280,7 @@ pub(crate) fn runs_itself(path: &Path) -> bool {
     })
 }
 
-/// The localized reason a share could not be connected, disconnected or mapped, for Arke's dialog
+/// The localized reason a share could not be connected, disconnected or mapped, for Mova's dialog
 /// and notices.
 pub(crate) fn net_error_text(error: &NetError) -> String {
     match error {
@@ -334,9 +334,9 @@ pub(crate) enum ShellError {
     /// Launching was denied, usually by antivirus or policy blocking other programs.
     #[error("{}", t!("error.open_blocked", error = .0.message()))]
     OpenBlocked(#[source] OsError),
-    /// The file's type opens with Arke itself, so opening it would only come back here (#913).
+    /// The file's type opens with Mova itself, so opening it would only come back here (#913).
     #[error("{}", t!("error.opens_with_arke"))]
-    OpensWithArke,
+    OpensWithMova,
     /// A remote server sent the file on to another server (`https://host:port`) the user hasn't
     /// allowed for the location: they are asked (#381, #1404).
     #[error("{}", arke_remote::RemoteError::Elsewhere(.0.clone()))]
@@ -749,7 +749,7 @@ impl From<windows::core::Error> for ShellError {
     }
 }
 
-/// A platform call's failure, with the text Arke shows for it.
+/// A platform call's failure, with the text Mova shows for it.
 impl From<PlatformError> for ShellError {
     fn from(e: PlatformError) -> Self {
         match e {
@@ -940,9 +940,9 @@ pub(crate) fn redo_of(op: &FileOp, undo: &Undo) -> Option<FileOp> {
     expect(dead_code, reason = "only Windows' drag loop sees a drag come back")
 )]
 pub(crate) enum DragOutEnd {
-    /// Dropped in another program, or cancelled. Arke's drag ends too.
+    /// Dropped in another program, or cancelled. Mova's drag ends too.
     Finished,
-    /// Dragged back into an Arke window. Windows drag and drop is cancelled and Arke's own drag resumes
+    /// Dragged back into an Mova window. Windows drag and drop is cancelled and Mova's own drag resumes
     /// (the drop still picks move or copy as usual).
     Returned,
 }
@@ -954,7 +954,7 @@ pub(crate) enum DragOutEnd {
     expect(dead_code, reason = "only Windows asks a virtual machine's tools")
 )]
 pub(crate) enum BroughtOver {
-    /// They are here now, for Arke to copy.
+    /// They are here now, for Mova to copy.
     Here(Vec<PathBuf>),
     /// The shell copied them itself after all.
     Copied,
@@ -983,7 +983,7 @@ pub(crate) enum DriveFault {
 )]
 pub(crate) enum FolderAccess {
     /// Not refused by its permissions (it failed for another reason), or nothing can be done
-    /// about it here (a network folder, Arke already runs as administrator): nothing to offer.
+    /// about it here (a network folder, Mova already runs as administrator): nothing to offer.
     #[default]
     NotDenied,
     /// Its permissions refuse the user, and an administrator can add the user to them for good,
@@ -1089,7 +1089,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         FileDetails::default()
     }
     /// Folders pinned to Quick Access in Windows' File Explorer, in Explorer's order. `None` when
-    /// they could not be read; `Some` of an empty list when none are pinned. Read only: Arke never
+    /// they could not be read; `Some` of an empty list when none are pinned. Read only: Mova never
     /// changes Windows' Quick Access. Background thread.
     fn quick_access_pinned(&self) -> Option<Vec<PathBuf>> {
         None
@@ -1184,15 +1184,15 @@ pub(crate) trait Shell: Send + Sync + 'static {
             .filter_map(|path| Some((path.clone(), self.open(path, sort).err()?)))
             .collect()
     }
-    /// Whether the system opens `path`, a file, with this Arke: its type's default program is
-    /// Arke's own exe (#913). Handing such a file to [`Self::open`] only starts Arke with it again,
+    /// Whether the system opens `path`, a file, with this Mova: its type's default program is
+    /// Mova's own exe (#913). Handing such a file to [`Self::open`] only starts Mova with it again,
     /// so it is never handed over. Background thread.
     fn opens_with_arke(&self, path: &Path) -> bool {
         let _ = path;
         false
     }
     /// Whether the system shows `path`, an archive, as a folder in its file manager, or has no
-    /// program for its type: then Arke goes into it instead of handing it over. Asked each time one
+    /// program for its type: then Mova goes into it instead of handing it over. Asked each time one
     /// is opened (a couple of registry reads), so a program chosen meanwhile counts at once.
     /// Background thread.
     fn opens_as_folder(&self, path: &Path) -> bool {
@@ -1224,7 +1224,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     ) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
         (self.file_op(op, owner), None)
     }
-    /// Like `file_op_undoable` without the Windows progress window: progress goes to `progress` for Arke to draw,
+    /// Like `file_op_undoable` without the Windows progress window: progress goes to `progress` for Mova to draw,
     /// and setting `progress.cancel` stops it. A copy or move goes under its items' own names: one whose name is
     /// taken is refused, never replaced, and Windows shows no conflict dialog (`SettledOp::unchecked`). Background
     /// thread.
@@ -1237,7 +1237,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = progress;
         self.file_op_undoable(op, owner)
     }
-    /// Runs a copy or move whose name conflicts Arke has settled with the user (`explorer/conflicts.rs`): every
+    /// Runs a copy or move whose name conflicts Mova has settled with the user (`explorer/conflicts.rs`): every
     /// item lands where `op` says, nothing asks, and a target taken by anything the user didn't choose to replace
     /// is refused and reported (`FailReason::NameTaken`), never written over. Otherwise as `file_op_tracked`.
     /// Background thread.
@@ -1255,7 +1255,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         None
     }
     /// Whether an operation on `paths` that was refused for lack of permission could go through
-    /// as administrator (#586): Arke doesn't run as administrator already, and they are all on
+    /// as administrator (#586): Mova doesn't run as administrator already, and they are all on
     /// this computer (a network share or server has permissions of its own, and programs run as
     /// administrator don't see mapped drives). Reads no file, so it is fine on the UI thread.
     fn can_elevate(&self, paths: &[PathBuf]) -> bool {
@@ -1264,7 +1264,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Runs `op` as administrator: the system asks for permission (UAC), and that is the only
     /// window. Progress goes to `progress`, and setting `progress.cancel` stops it before the next
-    /// item. Arke has settled every name conflict (`op` says where each item lands); an item whose
+    /// item. Mova has settled every name conflict (`op` says where each item lands); an item whose
     /// name is taken after that stops the operation rather than replacing anything. Nothing is
     /// returned to undo: putting items back would need the permission again. Background thread.
     fn file_op_elevated(
@@ -1279,10 +1279,10 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Drags files into another program via Windows drag and drop; returns on drop or cancel with how it ended.
     /// Call on the UI thread while the left button is down (the drag loop needs a thread with a window). No file system access.
     /// `image` is the cursor image from [`Shell::drag_image`]; if it is not ready only the cursor shows.
-    /// `after_lost_press`: another program took the mouse in the middle of Arke's drag (Alt+Tab,
-    /// #326). Arke, now in the background, can't read whether the button is still down, so the
+    /// `after_lost_press`: another program took the mouse in the middle of Mova's drag (Alt+Tab,
+    /// #326). Mova, now in the background, can't read whether the button is still down, so the
     /// drag drops only once Windows has seen the button down (otherwise it is cancelled), and
-    /// coming back over Arke doesn't hand it back (Arke's own drag is over).
+    /// coming back over Mova doesn't hand it back (Mova's own drag is over).
     /// `offers` is what the program the drag ends in may do with them (the drop policy's
     /// [`crate::explorer::drop_policy::Op::HandOut`]).
     fn drag_out(
@@ -1313,7 +1313,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Whether another program's window is on top of `owner` at the cursor, such as a launcher
     /// toolbar or an always-on-top window: a drag over it belongs to Windows drag and drop even
-    /// inside Arke's bounds (#128). UI thread, no file system access.
+    /// inside Mova's bounds (#128). UI thread, no file system access.
     fn covered_at_cursor(&self, owner: Option<WindowRef>) -> bool {
         let _ = owner;
         false
@@ -1568,7 +1568,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
 
     /// The icon of the app that opens files of type `ext` (lowercase, no dot) by default, about
-    /// `px` physical pixels wide, for the badge on Arke's own type icons (#280); `None` when no
+    /// `px` physical pixels wide, for the badge on Mova's own type icons (#280); `None` when no
     /// app is associated or its icon can't be read. Reads no file of that type. Background thread.
     fn app_icon(&self, _ext: &str, _px: u32) -> Option<arke_core::thumbs::Thumbnail> {
         None
@@ -1637,9 +1637,9 @@ pub(crate) trait Shell: Send + Sync + 'static {
         None
     }
 
-    /// "More options": reads the Windows context menu entries (including third-party shell extensions) for Arke to draw.
+    /// "More options": reads the Windows context menu entries (including third-party shell extensions) for Mova to draw.
     /// With `background`, `paths` is one folder and the menu is its empty-space menu (New, Open in Terminal, ...).
-    /// Shell extensions are loaded in a separate process (`shell_host.rs`), never in Arke itself. Background thread.
+    /// Shell extensions are loaded in a separate process (`shell_host.rs`), never in Mova itself. Background thread.
     /// The menu object stays alive there; later calls invoke an entry or release it by `session`.
     /// `extended`: Shift was held, so commands registered to show only then are included (#272).
     fn shell_menu(
@@ -1661,7 +1661,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         true
     }
     /// Invokes entry `id` from [`Shell::shell_menu`]; the menu is released afterwards. `client_point` is where the
-    /// right click happened (physical pixels in Arke's client area); some commands open windows there. Background thread.
+    /// right click happened (physical pixels in Mova's client area); some commands open windows there. Background thread.
     fn invoke_shell_menu(
         &self,
         session: u64,
@@ -1724,7 +1724,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(Vec::new())
     }
     /// One extension's menu, read on its own beside the whole menu, and how long that took.
-    /// `group` is the Arke menu asking: older menus' extension menus are released. Invoked and
+    /// `group` is the Mova menu asking: older menus' extension menus are released. Invoked and
     /// released like [`Shell::shell_menu`]'s. Background thread.
     fn shell_menu_handler(
         &self,
@@ -1771,7 +1771,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(Vec::new())
     }
     /// One drag-and-drop handler's menu for `paths` let go on `folder`, and how long that took.
-    /// `group` is the Arke menu asking, as for [`Shell::shell_menu_handler`]; its items are
+    /// `group` is the Mova menu asking, as for [`Shell::shell_menu_handler`]; its items are
     /// invoked and released the same way. Background thread.
     fn shell_drop_handler(
         &self,
@@ -1800,7 +1800,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Err(ShellError::Unsupported)
     }
     /// Hands the drive at `root` to File Explorer (a blank disc to burn, #470): while File
-    /// Explorer keeps opening folders on it, "Open folders in Arke" leaves them to it.
+    /// Explorer keeps opening folders on it, "Open folders in Mova" leaves them to it.
     fn hand_drive_to_explorer(&self, root: &Path) {
         let _ = root;
     }
@@ -1855,7 +1855,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Where the system keeps what [`Shell::recent_files`] and [`Shell::quick_access_pinned`]
     /// read, to watch it: the folder of the recent files' shortcuts, and the file File
     /// Explorer's Quick Access pins are kept in. `None` where they aren't files (they are then
-    /// read again each time Arke's window is activated). Background thread.
+    /// read again each time Mova's window is activated). Background thread.
     fn recent_items_paths(&self) -> Option<(PathBuf, PathBuf)> {
         None
     }
@@ -1906,7 +1906,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         None
     }
     /// Windows' own unlock dialog for the locked drive at `root` (the shell's `unlock-bde` verb).
-    /// Returns once the drive can be listed (`true`) or Arke gave up waiting for it (`false`: the
+    /// Returns once the drive can be listed (`true`) or Mova gave up waiting for it (`false`: the
     /// dialog was closed, or is still open). Background thread.
     fn unlock_drive(&self, root: &Path) -> Result<bool, ShellError> {
         let _ = root;
@@ -1935,7 +1935,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Ejects a drive with the shell's own `eject` verb, as File Explorer's menu does, after
     /// [`Self::eject_drive`] was refused: when a program holds the drive Windows asks itself
-    /// (Retry, Continue), and forcing it is its call, not Arke's. Background thread.
+    /// (Retry, Continue), and forcing it is its call, not Mova's. Background thread.
     fn eject_with_windows(&self, root: &Path) -> Result<(), ShellError> {
         let _ = root;
         Err(ShellError::Unsupported)
@@ -1948,7 +1948,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         cfg!(windows)
     }
     /// Windows "Choose another app" dialog, as Explorer opens it, with "Always" (saved by
-    /// Windows itself, never by Arke). Background thread.
+    /// Windows itself, never by Mova). Background thread.
     fn choose_app(&self, path: &Path, owner: Option<WindowRef>) -> Result<(), ShellError> {
         let _ = (path, owner);
         Err(ShellError::Unsupported)
@@ -2060,18 +2060,18 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = on;
         Ok(())
     }
-    /// Adds or removes Arke's Start menu shortcut (a file in the user's Start menu folder, no
+    /// Adds or removes Mova's Start menu shortcut (a file in the user's Start menu folder, no
     /// registry). Background thread.
     fn set_start_menu(&self, on: bool) -> Result<(), ShellError> {
         let _ = on;
         Ok(())
     }
-    /// The ID Arke's windows go by on the taskbar (Windows: the AppUserModelID), `None` where
+    /// The ID Mova's windows go by on the taskbar (Windows: the AppUserModelID), `None` where
     /// there is none.
     fn taskbar_app_id(&self) -> Option<String> {
         None
     }
-    /// Gives Arke's pinned shortcuts [`Self::taskbar_app_id`] (Windows: those made before Arke
+    /// Gives Mova's pinned shortcuts [`Self::taskbar_app_id`] (Windows: those made before Mova
     /// had it, #589), so they share the taskbar button of its windows; how many changed.
     /// Background thread.
     fn update_pinned_shortcuts(&self) -> Result<usize, ShellError> {
@@ -2088,7 +2088,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(false)
     }
     /// Windows "Open" dialog for one existing file, owned by `owner`; `None` on cancel. Shown in
-    /// a separate process so its shell extensions never load into Arke (`platform/src/windows/picker.rs`).
+    /// a separate process so its shell extensions never load into Mova (`platform/src/windows/picker.rs`).
     /// Blocks until the dialog closes; background thread.
     fn pick_file(
         &self,
@@ -2107,7 +2107,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// The first page of a PDF as a thumbnail fitted within `max_side`, for file lists. Where
     /// the shell can, it renders in a separate process so a malformed file can't stall or crash
-    /// Arke; the default renders in this one. Background thread. `Ok(None)`: no thumbnail.
+    /// Mova; the default renders in this one. Background thread. `Ok(None)`: no thumbnail.
     fn pdf_thumbnail(
         &self,
         path: &Path,

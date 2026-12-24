@@ -110,7 +110,7 @@ impl Explorer {
                 .place_name(p)
                 .unwrap_or_else(|| tab_title_for(p))
                 .into(),
-            None => "Arke".into(),
+            None => "Mova".into(),
         }
     }
 
@@ -210,7 +210,7 @@ impl Explorer {
                 // Written with a separator at its end, an archive is a folder to the new tab.
                 let is_file = !arke_core::path::ends_with_separator(&probe)
                     && fs.stat(&probe).is_ok_and(|e| !e.is_dir_like());
-                // An archive Arke goes into is a folder to open a tab on.
+                // An archive Mova goes into is a folder to open a tab on.
                 let folder = super::enter::as_folder(&probe)
                     .filter(|_| is_file && super::enter::opens_here(&*shell, &probe));
                 let _ = stat_tx.send((is_file, folder));
@@ -394,7 +394,7 @@ impl Explorer {
             ErrorAction::OpenDefault(path) => self.open_file(path, cx),
             ErrorAction::ArchivePassword(path) => self.give_password(path),
             ErrorAction::Login(path) => {
-                // Arke's own dialog (opened by Workspace) asks for credentials and reopens this tab
+                // Mova's own dialog (opened by Workspace) asks for credentials and reopens this tab
                 // on success. The message and button stay as they are, to be used again after a
                 // cancel or failure. Not rewritten: a new message is read out (an alert) just as
                 // the dialog takes the keyboard, and the dialog's own reading was lost under it
@@ -514,7 +514,7 @@ impl Explorer {
         .detach();
     }
 
-    /// On returning to Arke, recheck network folders since SMB change notifications are sometimes
+    /// On returning to Mova, recheck network folders since SMB change notifications are sometimes
     /// missed. No-op for local folders.
     pub(crate) fn recheck_network(&self) {
         self.dir_service.recheck();
@@ -529,7 +529,7 @@ impl Explorer {
             || self.cloud.detected(path)
     }
 
-    /// Refreshes sidebar disk capacity (after delete or copy, on returning to Arke, after emptying
+    /// Refreshes sidebar disk capacity (after delete or copy, on returning to Mova, after emptying
     /// the recycle bin): the local drives with capacity bars (fixed and removable), and the
     /// network drives on threads of their own with a time limit (`net_space.rs`).
     pub(crate) fn refresh_disk_space(&self) {

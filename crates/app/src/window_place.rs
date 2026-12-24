@@ -71,7 +71,7 @@ fn remembered_size(
 /// ([`default_window_size`]) while nothing is saved yet, as on a first run. `None` for the first
 /// window.
 ///
-/// With no Arke window to go by (only a Properties window is open, say) it is centered on the main
+/// With no Mova window to go by (only a Properties window is open, say) it is centered on the main
 /// screen; on Windows without a remembered size `None`, the default size where the system places
 /// it.
 pub(crate) fn later_window_bounds(
@@ -560,7 +560,7 @@ mod tests {
         }
     }
 
-    /// No Arke window to open beside (only a Properties window, say): centered on the main screen.
+    /// No Mova window to open beside (only a Properties window, say): centered on the main screen.
     #[test]
     fn a_later_window_with_none_in_use_is_centered_on_the_main_screen() {
         assert_eq!(

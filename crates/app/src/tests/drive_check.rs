@@ -29,7 +29,7 @@ fn set_drives(shell: &FakeShell, letters: &[char]) {
     *shell.drives.lock() = Some(drives.collect());
 }
 
-/// Comes back to Arke from another program, well after the last time, and lets a look at the
+/// Comes back to Mova from another program, well after the last time, and lets a look at the
 /// drives that starts then end.
 fn come_back(cx: &mut VisualTestContext, shell: &FakeShell) {
     cx.deactivate_window();
@@ -225,7 +225,7 @@ fn a_dismounted_drive_is_looked_for_once_its_letter_had_time_to_go(cx: &mut Test
     wait_until(cx, &view, "Z: no longer listed", |v| !lists(r"Z:\")(v));
 }
 
-/// A drive Arke ejects whose letter goes without any notice (a virtual disc drive a program
+/// A drive Mova ejects whose letter goes without any notice (a virtual disc drive a program
 /// provides, #2111): the drives are looked at after the eject, whatever it answered, so the drive
 /// is not left in the lists. The fake shell's eject says the drive is in use, which is the answer
 /// that used to skip the look.
@@ -255,7 +255,7 @@ fn a_drive_gone_after_an_eject_without_a_notice_leaves_the_lists(cx: &mut TestAp
     assert!(!shell.ejects.lock().is_empty(), "the eject was asked for");
 }
 
-/// Without leaving Arke: Home reads the drives as it is shown.
+/// Without leaving Mova: Home reads the drives as it is shown.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "Windows drive letters")]
 fn a_drive_gone_without_a_notice_is_not_on_home_when_it_opens(cx: &mut TestAppContext) {

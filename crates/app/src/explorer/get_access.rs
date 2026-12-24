@@ -10,7 +10,7 @@
 //!   Windows' own (`arke_platform::windows::folder_access`).
 //! - Refused, and not Windows' own: the page that says the folder couldn't be opened (or the
 //!   error toast, when it was opened from another folder) offers "Get access permanently…" with
-//!   the UAC shield. It runs an elevated copy of Arke that changes the permissions
+//!   the UAC shield. It runs an elevated copy of Mova that changes the permissions
 //!   (`platform/windows/folder_continue.rs`); once done, the folder opens. A "no" at the prompt
 //!   changes nothing, and the button stays.
 //! - Windows' own (which File Explorer's Continue can't open either): the message says whose the

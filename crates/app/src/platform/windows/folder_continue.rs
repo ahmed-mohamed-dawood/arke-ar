@@ -2,16 +2,16 @@
 //! File Explorer's Continue does; what it grants, and which folders it leaves alone, is in
 //! `arke_platform::windows::folder_access`.
 //!
-//! - Arke itself never runs as administrator (`docs/what-arke-wont-do.md`). A separate, short run
+//! - Mova itself never runs as administrator (`docs/what-arke-wont-do.md`). A separate, short run
 //!   of the same exe does the change after the system's permission prompt ([`run_cli`]):
-//!   `arke.exe --grant-folder-access <SID> "<folder>"`. It takes exactly those two arguments:
+//!   `mova.exe --grant-folder-access <SID> "<folder>"`. It takes exactly those two arguments:
 //!   an account's SID (a local, domain or Microsoft Entra account, never a group such as
 //!   Everyone) and an absolute local folder that isn't a drive's root. It checks again that the
 //!   folder isn't one of Windows' own, changes that folder's permissions only, and exits.
-//! - The SID is the account Arke runs as, passed in: an administrator's account typed into the
+//! - The SID is the account Mova runs as, passed in: an administrator's account typed into the
 //!   prompt runs the elevated copy as that account, and File Explorer grants the user, not the
 //!   administrator.
-//! - It writes no registry key and no log (it runs before Arke's log is opened); the Arke that
+//! - It writes no registry key and no log (it runs before Mova's log is opened); the Mova that
 //!   started it logs the exit code.
 
 use std::path::{Path, PathBuf};
@@ -20,7 +20,7 @@ use std::process::ExitCode;
 use crate::shell::{AccessGrant, ShellError};
 use arke_platform::windows::folder_access;
 
-/// `arke.exe --grant-folder-access <SID> "<folder>"`.
+/// `mova.exe --grant-folder-access <SID> "<folder>"`.
 pub(crate) const ARG: &str = "--grant-folder-access";
 
 /// The elevated run's exit code when the folder's permissions changed.
@@ -103,7 +103,7 @@ fn perform(job: &Job) -> u8 {
     }
 }
 
-/// `arke.exe --grant-folder-access <SID> "<folder>"`, started elevated by [`grant`]; `None` for
+/// `mova.exe --grant-folder-access <SID> "<folder>"`, started elevated by [`grant`]; `None` for
 /// any other command line.
 pub(crate) fn run_cli(args: &[String]) -> Option<ExitCode> {
     if args.get(1).map(String::as_str) != Some(ARG) {
@@ -113,14 +113,14 @@ pub(crate) fn run_cli(args: &[String]) -> Option<ExitCode> {
     Some(ExitCode::from(code))
 }
 
-/// Asks for administrator approval and grants the account Arke runs as access to `folder`, for
+/// Asks for administrator approval and grants the account Mova runs as access to `folder`, for
 /// good. Blocks until the prompt is answered and the elevated run is done. Background thread.
 pub(crate) fn grant(folder: &Path) -> Result<AccessGrant, ShellError> {
     use arke_platform::windows::ElevateError;
     use windows::Win32::Foundation::ERROR_CANCELLED;
     let Some(sid) = super::elevation::user_sid() else {
         return Err(ShellError::Io(std::io::Error::other(
-            "the account Arke runs as can't be read",
+            "the account Mova runs as can't be read",
         )));
     };
     let exe = std::env::current_exe()?;
@@ -180,29 +180,29 @@ mod tests {
     #[test]
     fn the_elevated_run_only_takes_an_account_and_a_local_folder() {
         assert_eq!(
-            parse(&args(&["arke.exe", ARG, SID, r"C:\Users\other"])),
+            parse(&args(&["mova.exe", ARG, SID, r"C:\Users\other"])),
             Some(Job {
                 sid: SID.to_owned(),
                 folder: PathBuf::from(r"C:\Users\other"),
             })
         );
         let entra = "S-1-12-1-1234567890-1234567890-1234567890-1234567890";
-        assert!(parse(&args(&["arke.exe", ARG, entra, r"D:\Data\x"])).is_some());
+        assert!(parse(&args(&["mova.exe", ARG, entra, r"D:\Data\x"])).is_some());
         for list in [
-            &["arke.exe", ARG, SID][..],
-            &["arke.exe", ARG, SID, r"C:\x", r"C:\y"][..],
-            &["arke.exe", "--grant", SID, r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-1-0", r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-5-32-545", r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-5-18", r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-5-21-", r"C:\x"][..],
-            &["arke.exe", ARG, "S-1-5-21-1-x-3", r"C:\x"][..],
-            &["arke.exe", ARG, SID, r"C:\"][..],
-            &["arke.exe", ARG, SID, r"x\y"][..],
-            &["arke.exe", ARG, SID, r"\\server\share\x"][..],
-            &["arke.exe", ARG, SID, r"\\?\C:\x"][..],
-            &["arke.exe", ARG, SID, r#"C:\x" --y ""#][..],
-            &["arke.exe", ARG, SID, ""][..],
+            &["mova.exe", ARG, SID][..],
+            &["mova.exe", ARG, SID, r"C:\x", r"C:\y"][..],
+            &["mova.exe", "--grant", SID, r"C:\x"][..],
+            &["mova.exe", ARG, "S-1-1-0", r"C:\x"][..],
+            &["mova.exe", ARG, "S-1-5-32-545", r"C:\x"][..],
+            &["mova.exe", ARG, "S-1-5-18", r"C:\x"][..],
+            &["mova.exe", ARG, "S-1-5-21-", r"C:\x"][..],
+            &["mova.exe", ARG, "S-1-5-21-1-x-3", r"C:\x"][..],
+            &["mova.exe", ARG, SID, r"C:\"][..],
+            &["mova.exe", ARG, SID, r"x\y"][..],
+            &["mova.exe", ARG, SID, r"\\server\share\x"][..],
+            &["mova.exe", ARG, SID, r"\\?\C:\x"][..],
+            &["mova.exe", ARG, SID, r#"C:\x" --y ""#][..],
+            &["mova.exe", ARG, SID, ""][..],
         ] {
             assert_eq!(parse(&args(list)), None, "{list:?}");
         }

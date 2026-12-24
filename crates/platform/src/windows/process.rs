@@ -1,5 +1,5 @@
-//! Arke's own processes: their priority and memory while they wait in the background (the
-//! resident Arke, the context menu host), and how the helper processes Arke starts are started.
+//! Mova's own processes: their priority and memory while they wait in the background (the
+//! resident Mova, the context menu host), and how the helper processes Mova starts are started.
 
 use std::os::windows::io::AsRawHandle as _;
 use std::os::windows::process::CommandExt as _;
@@ -27,7 +27,7 @@ const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 /// No console at all for the new process, not even an inherited one.
 const DETACHED_PROCESS: u32 = 0x0000_0008;
 
-/// `command` starts its process without a console window (a debug build of Arke is a console
+/// `command` starts its process without a console window (a debug build of Mova is a console
 /// program).
 pub fn without_console(command: &mut Command) -> &mut Command {
     command.creation_flags(CREATE_NO_WINDOW)
@@ -45,14 +45,14 @@ pub fn as_background_helper(command: &mut Command) -> &mut Command {
     command.creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS)
 }
 
-/// Lets what the user just asked for bring its window to the front, while Arke owns the foreground;
+/// Lets what the user just asked for bring its window to the front, while Mova owns the foreground;
 /// Windows takes the leave back at the user's next click or key. Not for one process: the window
 /// is seldom the helper's own. A menu command runs in the menu host, a packaged app's in a process
 /// Windows starts for it, and that starts the program (#2337); leave given to the host alone does
 /// not reach the program.
 pub fn allow_foreground() {
     // Ignored: only a hint to Windows. When it is refused (this process isn't in front itself),
-    // the window opens behind Arke's instead of in front, and there is nothing else to try.
+    // the window opens behind Mova's instead of in front, and there is nothing else to try.
     // SAFETY: plain Win32 call, no pointers.
     let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
 }
@@ -71,7 +71,7 @@ pub fn owns_foreground() -> bool {
 }
 
 /// Keeps this process's standard input and output to itself: programs started from here don't
-/// inherit them, so nothing they print lands among a helper's answers to Arke, and they don't hold
+/// inherit them, so nothing they print lands among a helper's answers to Mova, and they don't hold
 /// its pipes open once it ends.
 pub fn keep_stdio_private() {
     use windows::Win32::Foundation::{HANDLE_FLAG_INHERIT, HANDLE_FLAGS, SetHandleInformation};
@@ -224,13 +224,13 @@ pub fn set_memory_priority_low(low: bool) {
     }
 }
 
-/// The job helper processes run in, created once and kept open until Arke exits (as a raw value:
+/// The job helper processes run in, created once and kept open until Mova exits (as a raw value:
 /// handles aren't Send).
 static JOB: OnceLock<Option<isize>> = OnceLock::new();
 
-/// Puts a helper process (the thumbnail host) in a job object that ends its processes when Arke's
-/// last handle to it closes, which happens when Arke exits however it exits. Without it a
-/// thumbnail host stuck in a decoder would outlive Arke.
+/// Puts a helper process (the thumbnail host) in a job object that ends its processes when Mova's
+/// last handle to it closes, which happens when Mova exits however it exits. Without it a
+/// thumbnail host stuck in a decoder would outlive Mova.
 pub fn end_with_arke(child: &Child) {
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::JobObjects::{
@@ -257,7 +257,7 @@ pub fn end_with_arke(child: &Child) {
         }
         .ok()?;
         let raw = (*job).0 as isize;
-        // Deliberately kept open for the process's lifetime: closing Arke's last handle to the job
+        // Deliberately kept open for the process's lifetime: closing Mova's last handle to the job
         // is what ends the helpers.
         std::mem::forget(job);
         Some(raw)
@@ -268,7 +268,7 @@ pub fn end_with_arke(child: &Child) {
             AssignProcessToJobObject(HANDLE(job as *mut _), HANDLE(child.as_raw_handle().cast()))
         };
         if let Err(err) = assigned {
-            log::info!("thumbnail host: not in a job ({err}); it may outlive Arke if stuck");
+            log::info!("thumbnail host: not in a job ({err}); it may outlive Mova if stuck");
         }
     }
 }

@@ -1,5 +1,5 @@
 //! GPUI tests for quiet updates (`update_quiet.rs`): a found update downloads in the background
-//! with nothing popping up, then goes in when Arke quits, or after a while with no window open;
+//! with nothing popping up, then goes in when Mova quits, or after a while with no window open;
 //! never while file operations run. The network, files and processes are a fake [`Host`].
 
 use std::sync::atomic::AtomicBool;
@@ -27,7 +27,7 @@ struct FakeHost {
     shutting_down: AtomicBool,
     /// The new copy doesn't start when put in place in the background (security software).
     background_blocked: AtomicBool,
-    /// The version an installer failed on before Arke started.
+    /// The version an installer failed on before Mova started.
     failed_before: Mutex<Option<String>>,
     /// The channels the app asked GitHub about.
     checks: Mutex<Vec<Channel>>,
@@ -518,7 +518,7 @@ fn ready_in_background(cx: &mut TestAppContext, host: &FakeHost) -> PathBuf {
 }
 
 /// Running in the background with no window open, a download that finishes goes in at once and
-/// Arke starts again in the background: the next window is the new version.
+/// Mova starts again in the background: the next window is the new version.
 #[gpui::test]
 fn in_the_background_it_goes_in_when_the_download_finishes(cx: &mut TestAppContext) {
     update_quiet::mark_resident(true, false);
@@ -559,7 +559,7 @@ fn an_open_window_keeps_it_waiting(cx: &mut TestAppContext) {
     assert_eq!(host.applied(), [(file, Launch::Background)]);
 }
 
-/// The update downloaded while a window was open, which is closed now, with Arke staying in the
+/// The update downloaded while a window was open, which is closed now, with Mova staying in the
 /// background. Nothing has gone in yet.
 fn ready_after_the_last_window(cx: &mut TestAppContext, host: &FakeHost) -> PathBuf {
     update_quiet::mark_resident(true, false);
@@ -639,7 +639,7 @@ fn a_blocked_background_update_waits_for_the_next_restart(cx: &mut TestAppContex
     ));
 }
 
-/// An installer that failed on this version before (#1723; Arke was started again since): it isn't
+/// An installer that failed on this version before (#1723; Mova was started again since): it isn't
 /// put in by itself again, over and over, and still waits for the next restart.
 #[gpui::test]
 fn an_update_that_failed_to_install_isnt_tried_again_by_itself(cx: &mut TestAppContext) {

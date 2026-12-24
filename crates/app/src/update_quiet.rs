@@ -9,9 +9,9 @@
 //! - Nothing pops up while it downloads; Settings > About shows one card that changes in place
 //!   (found, downloading, ready), never "available" with buttons. Once ready, the sidebar badge
 //!   says "Restart to update".
-//! - It goes in when Arke quits (tray Exit, or the last window closed without background mode),
+//! - It goes in when Mova quits (tray Exit, or the last window closed without background mode),
 //!   when Windows shuts down (the single exe only: an installer could be cut off halfway, so it
-//!   waits for the next start), and when Arke runs in the background with no window open: at once
+//!   waits for the next start), and when Mova runs in the background with no window open: at once
 //!   when the download finishes, [`AFTER_LAST_WINDOW`] after the last window closes, else once
 //!   nothing has been open or running for [`IDLE_MINUTES`] (also how an update waiting from before a restart goes in,
 //!   after a background start at sign-in). Never while a window is open or file operations run,
@@ -48,7 +48,7 @@ const RETRY_WAITS: [Duration; 3] = [
 pub(crate) const IDLE_MINUTES: u32 = 1;
 const MINUTE: Duration = Duration::from_mins(1);
 /// Wait after the last window closes before a downloaded update goes in, so a window opened
-/// again right away (closed by mistake, or a folder opened from elsewhere) doesn't find Arke
+/// again right away (closed by mistake, or a folder opened from elsewhere) doesn't find Mova
 /// restarting.
 pub(crate) const AFTER_LAST_WINDOW: Duration = Duration::from_mins(1);
 /// How long a quit waits for an update that is going in by itself to stop.
@@ -69,7 +69,7 @@ pub(crate) enum Report {
 /// What starts once the update is in place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Launch {
-    /// Nothing: Arke is quitting, and its next start is the new version.
+    /// Nothing: Mova is quitting, and its next start is the new version.
     Nothing,
     /// The new version in the background, no window.
     Background,
@@ -81,7 +81,7 @@ pub(crate) enum Launch {
 pub(crate) enum Applied {
     /// The update is in place, or the installer runs on its own: quit now.
     Quit,
-    /// The installer runs and closes Arke itself; its exit code arrives here.
+    /// The installer runs and closes Mova itself; its exit code arrives here.
     Installer(update::SetupExit),
     /// Nothing changed: a window was asked for before an update going in by itself was in
     /// ([`Launch::Background`] only).
@@ -102,10 +102,10 @@ pub(crate) trait Host: Send + Sync {
     /// Downloads `release` off the UI thread at low priority, continuing a partial download, and
     /// reports on `tx`; stops once `stop` is set.
     fn download(&self, release: Release, stop: Arc<AtomicBool>, tx: flume::Sender<Report>);
-    /// Whether the installer can run without Windows asking for approval (Arke is installed for
+    /// Whether the installer can run without Windows asking for approval (Mova is installed for
     /// this user, in a folder it can write to).
     fn installs_silently(&self) -> bool;
-    /// Whether the installer failed on `version` before this Arke started, which may be why it
+    /// Whether the installer failed on `version` before this Mova started, which may be why it
     /// started (`installer/arke.iss` put the old version back).
     fn failed_before(&self, version: &str) -> bool;
     /// Whether Windows is shutting down or signing out.
@@ -491,7 +491,7 @@ pub(crate) fn channel_changed(channel: Channel, cx: &mut App) -> bool {
     true
 }
 
-/// At startup: `file` was downloaded before Arke last quit and hasn't gone in yet (Windows shut
+/// At startup: `file` was downloaded before Mova last quit and hasn't gone in yet (Windows shut
 /// down, or the installer needed a start of its own). It waits for the next restart again, unless
 /// automatic updates were turned off or the channel no longer offers it.
 pub(crate) fn restore(file: PathBuf, cx: &mut App) {
@@ -534,14 +534,14 @@ pub(crate) fn restore(file: PathBuf, cx: &mut App) {
 
 // ───────────────────────── Applying ─────────────────────────
 
-/// Why Arke quits, for [`on_quit`].
+/// Why Mova quits, for [`on_quit`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum QuitReason {
     /// Tray Exit, or the last window closed without background mode: the update goes in.
     User = 1,
-    /// An update restarts Arke.
+    /// An update restarts Mova.
     Update = 2,
-    /// Asked by another process (the installer's `--quit`, the uninstaller) or by Remove Arke.
+    /// Asked by another process (the installer's `--quit`, the uninstaller) or by Remove Mova.
     Other = 3,
 }
 
@@ -562,18 +562,18 @@ pub(crate) fn quit_now(reason: QuitReason, cx: &mut App) {
     cx.quit();
 }
 
-/// Whether Arke was told to quit (tests: there `cx.quit` does nothing).
+/// Whether Mova was told to quit (tests: there `cx.quit` does nothing).
 #[cfg(test)]
 pub(crate) fn quit_noted() -> bool {
     QUIT_REASON.load(Ordering::Relaxed) != 0
 }
 
-/// Notes why Arke is about to quit.
+/// Notes why Mova is about to quit.
 pub(crate) fn note_quit(reason: QuitReason) {
     QUIT_REASON.store(reason as u8, Ordering::Relaxed);
 }
 
-/// Why Arke is quitting, as noted ([`note_quit`]); `None` when nothing was (Windows ending the
+/// Why Mova is quitting, as noted ([`note_quit`]); `None` when nothing was (Windows ending the
 /// session, a quit that didn't say). Read before [`on_quit`], which uses it up.
 pub(crate) fn quit_reason() -> Option<QuitReason> {
     match QUIT_REASON.load(Ordering::Relaxed) {
@@ -584,7 +584,7 @@ pub(crate) fn quit_reason() -> Option<QuitReason> {
     }
 }
 
-/// The download to put in place when Arke quits.
+/// The download to put in place when Mova quits.
 fn to_apply(cx: &App) -> Option<PathBuf> {
     let ready = cx.try_global::<Quiet>().and_then(|q| q.ready.clone());
     match UpdateState::get(cx) {
@@ -598,21 +598,21 @@ fn to_apply(cx: &App) -> Option<PathBuf> {
     }
 }
 
-/// Arke is quitting (on every quit, also when Windows shuts down): put a downloaded update in
+/// Mova is quitting (on every quit, also when Windows shuts down): put a downloaded update in
 /// place so the next start is the new version.
 pub(crate) fn on_quit(cx: &mut App) {
-    // One going in by itself this very moment: it is told to stop, and Arke waits for that. Ending
+    // One going in by itself this very moment: it is told to stop, and Mova waits for that. Ending
     // with the process instead could leave the program half swapped.
     if let Some(applying) = state(cx).applying.take() {
         window_wanted();
         match applying.recv_timeout(STOP_WAIT) {
             Ok(false) | Err(flume::RecvTimeoutError::Disconnected) => {}
             Ok(true) => {
-                log::info!("update: it went in just as Arke quits");
+                log::info!("update: it went in just as Mova quits");
                 return;
             }
             Err(flume::RecvTimeoutError::Timeout) => {
-                log::warn!("update: still going in as Arke quits");
+                log::warn!("update: still going in as Mova quits");
                 return;
             }
         }
@@ -641,13 +641,13 @@ pub(crate) fn on_quit(cx: &mut App) {
             if session_end {
                 "Windows is shutting down"
             } else {
-                "Arke's folder can't be written without approval: only \"Restart now\" runs it"
+                "Mova's folder can't be written without approval: only \"Restart now\" runs it"
             }
         );
         return;
     }
     match host.apply(&file, Launch::Nothing) {
-        Ok(_) => log::info!("update: {} goes in as Arke quits", file.display()),
+        Ok(_) => log::info!("update: {} goes in as Mova quits", file.display()),
         Err(err) => log::warn!("update: couldn't put {} in place: {err}", file.display()),
     }
 }
@@ -800,13 +800,13 @@ fn background_failed(cx: &App) -> bool {
             .is_some_and(|(release, _)| host(cx).failed_before(&release.version))
 }
 
-/// Whether Arke is in the background with nothing open or running: no window, no file operation.
+/// Whether Mova is in the background with nothing open or running: no window, no file operation.
 fn quiet_background(cx: &App) -> bool {
     RESIDENT.load(Ordering::Relaxed) && cx.windows().is_empty() && !ops_running(cx)
 }
 
-/// An update downloaded in the background goes in now when Arke runs in the background with no
-/// window open and no file operation running, and Arke starts again in the background: the next
+/// An update downloaded in the background goes in now when Mova runs in the background with no
+/// window open and no file operation running, and Mova starts again in the background: the next
 /// window is the new version. Called when a download finishes and [`AFTER_LAST_WINDOW`] after the
 /// last window closes.
 /// Returns whether it is going in now; otherwise "Restart to update" stays as the fallback.
@@ -852,8 +852,8 @@ pub(crate) fn last_window_closed(cx: &mut App) {
     .detach();
 }
 
-/// Counts minutes with no window open while Arke runs in the background with an update ready;
-/// after [`IDLE_MINUTES`] (and no file operations) the update goes in and Arke starts again in
+/// Counts minutes with no window open while Mova runs in the background with an update ready;
+/// after [`IDLE_MINUTES`] (and no file operations) the update goes in and Mova starts again in
 /// the background. The fallback of [`apply_when_idle`] for a copy that was still running.
 fn watch_idle(cx: &mut App) {
     let q = state(cx);
@@ -1035,7 +1035,7 @@ impl Host for RealHost {
 }
 
 /// Finds out on a background thread what [`Host::installs_silently`] says, which writes a file
-/// beside Arke the first time: the UI thread then only reads the answer.
+/// beside Mova the first time: the UI thread then only reads the answer.
 pub(crate) fn probe_install_folder() {
     RealHost.installs_silently();
 }
@@ -1082,7 +1082,7 @@ fn swap_in_background(file: &Path) -> Result<Applied, UpdateError> {
     Ok(Applied::Interrupted)
 }
 
-/// This thread at background priority: CPU, disk and memory, so a download never slows Arke or
+/// This thread at background priority: CPU, disk and memory, so a download never slows Mova or
 /// anything else down.
 fn background_priority() {
     if let Err(err) = crate::platform::sys::set_thread_background_priority() {

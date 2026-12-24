@@ -1,4 +1,4 @@
-//! Settings › Context menu: the names of Arke's own menu entries, as the menu names them (the
+//! Settings › Context menu: the names of Mova's own menu entries, as the menu names them (the
 //! box of hidden entries of `menu_editor.rs` shows them), and the extra "Open with" programs.
 //!
 //! The rows of the "Open with" programs are a list, one Tab stop that the arrows go along (#2013):
@@ -143,7 +143,7 @@ fn remove_row(
     window.focus(next.as_ref().unwrap_or(page), cx);
 }
 
-/// One of Arke's menu entries: its key, icon and the menu's own words for it.
+/// One of Mova's menu entries: its key, icon and the menu's own words for it.
 pub(crate) struct MenuPref {
     /// Its key (`menu_layout::ENTRIES`).
     pub(crate) key: &'static str,

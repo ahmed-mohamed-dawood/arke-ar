@@ -1,4 +1,4 @@
-//! Every cache Arke can throw away and rebuild, dropped from one place.
+//! Every cache Mova can throw away and rebuild, dropped from one place.
 //!
 //! [`drop_all`] runs when the last window closes (`resident::enter`) and when the system is short
 //! of memory (`low_memory`). It empties the caches of `arke_core::droppable` (anything that needs

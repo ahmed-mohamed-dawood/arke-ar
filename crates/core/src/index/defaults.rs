@@ -35,13 +35,13 @@ pub struct KnownFolders {
     pub temp: Vec<PathBuf>,
     /// `%USERPROFILE%`.
     pub profile: Option<PathBuf>,
-    /// Arke's own folders (settings, the log, caches, this index itself), as the app's paths name
-    /// them: what Arke writes all the time while it runs is not a change to index.
+    /// Mova's own folders (settings, the log, caches, this index itself), as the app's paths name
+    /// them: what Mova writes all the time while it runs is not a change to index.
     pub arke: Vec<PathBuf>,
 }
 
 impl KnownFolders {
-    /// This user's system folders, from the environment (Windows; none elsewhere), with Arke's
+    /// This user's system folders, from the environment (Windows; none elsewhere), with Mova's
     /// own folders `arke` (on every system).
     pub fn of_this_user(arke: Vec<PathBuf>) -> Self {
         if !cfg!(windows) {
@@ -315,8 +315,8 @@ mod tests {
             temp: vec![PathBuf::from(r"C:\Users\me\AppData\Local\Temp")],
             profile: Some(PathBuf::from(r"C:\Users\me")),
             arke: vec![
-                PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke"),
-                PathBuf::from(r"C:\Users\me\AppData\Local\Arke"),
+                PathBuf::from(r"C:\Users\me\AppData\Roaming\Mova"),
+                PathBuf::from(r"C:\Users\me\AppData\Local\Mova"),
             ],
         }
     }
@@ -369,25 +369,25 @@ mod tests {
         assert!(!shared.excludes(Path::new(r"D:\")));
     }
 
-    /// Arke's own folders (its settings, log, caches and this index) are left out: what it writes
-    /// there while it runs is no change to index. A folder of the user's named Arke isn't.
+    /// Mova's own folders (its settings, log, caches and this index) are left out: what it writes
+    /// there while it runs is no change to index. A folder of the user's named Mova isn't.
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn arkes_own_folders_are_left_out() {
         let rules = DefaultExclusions::new(&known(), &[]);
         let out = |p: &str| rules.excludes(Path::new(p));
-        assert!(out(r"C:\Users\me\AppData\Roaming\Arke"));
+        assert!(out(r"C:\Users\me\AppData\Roaming\Mova"));
         assert!(out(r"c:\users\me\appdata\local\arke"));
-        assert!(!out(r"D:\Projects\Arke"));
+        assert!(!out(r"D:\Projects\Mova"));
         assert_eq!(
             rules
-                .rule_of(Path::new(r"C:\Users\me\AppData\Local\Arke"))
+                .rule_of(Path::new(r"C:\Users\me\AppData\Local\Mova"))
                 .map(|r| r.id),
             Some("arke")
         );
         // Added back like any other.
         let back = DefaultExclusions::new(&known(), &["arke".to_owned()]);
-        assert!(!back.excludes(Path::new(r"C:\Users\me\AppData\Roaming\Arke")));
+        assert!(!back.excludes(Path::new(r"C:\Users\me\AppData\Roaming\Mova")));
         // Known on every system, from the app's own paths.
         let only = KnownFolders {
             arke: vec![PathBuf::from(r"C:\data")],

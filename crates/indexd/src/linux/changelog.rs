@@ -1,7 +1,7 @@
 //! One disk's journal: the paths that changed, numbered in order, as the USN journal numbers
-//! NTFS's records. Arke's [`Cursor`] is `(journal ID, number of the next change)`.
+//! NTFS's records. Mova's [`Cursor`] is `(journal ID, number of the next change)`.
 //!
-//! - Kept in memory, at most [`KEEP`] changes: older ones are dropped, and an Arke further behind
+//! - Kept in memory, at most [`KEEP`] changes: older ones are dropped, and an Mova further behind
 //!   than that is told it lost its place (it rebuilds that disk's index).
 //! - Saved on a clean stop and taken up again at the next start. A journal found at start is
 //!   deleted once read, so a crash leaves none: the disk then gets a new journal ID, since

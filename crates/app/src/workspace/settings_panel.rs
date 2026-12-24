@@ -229,7 +229,7 @@ pub(crate) struct SettingsPanel {
     slider_drag: Rc<Cell<bool>>,
     /// The details columns' labels while one is dragged or moved by key (#2229).
     column_moves: sorting::ColumnMoves,
-    /// "Remove Arke from this PC" confirmation, when open.
+    /// "Remove Mova from this PC" confirmation, when open.
     #[cfg(windows)]
     pub(super) uninstall: Option<super::uninstall_page::UninstallAsk>,
     /// The confirmation, cancelled and fading out.
@@ -237,7 +237,7 @@ pub(crate) struct SettingsPanel {
     pub(super) uninstall_closing:
         Option<crate::motion::Leaving<super::uninstall_page::UninstallAsk>>,
     /// Whether Windows sends the taskbar's File Explorer icon straight to File Explorer, read once
-    /// when the page opens (#1281); Integration says so under "Open folders in Arke".
+    /// when the page opens (#1281); Integration says so under "Open folders in Mova".
     pub(super) direct_launch: bool,
     /// The search box in the title bar and what it found (#400).
     search: search::Search,
@@ -322,7 +322,7 @@ fn nav_w_compact() -> gpui::Pixels {
     crate::theme::scaled_px(56.)
 }
 
-/// The line that sets the last category, about Arke itself, apart from the settings.
+/// The line that sets the last category, about Mova itself, apart from the settings.
 fn nav_line() -> AnyElement {
     div()
         .flex_none()
@@ -470,7 +470,7 @@ pub(super) struct Page<'a> {
     pub(super) window: &'a Window,
 }
 
-/// The General page, where the settings' backup is: the "Import Arke settings" context menu
+/// The General page, where the settings' backup is: the "Import Mova settings" context menu
 /// opens it.
 pub(super) const GENERAL: usize = 0;
 
@@ -689,8 +689,8 @@ impl Workspace {
         }
     }
 
-    /// Shows `path`, selected, in Arke (not in File Explorer: someone who opens folders in Arke
-    /// expects Arke here too). It goes through the same call as every other "show in Arke": a tab
+    /// Shows `path`, selected, in Mova (not in File Explorer: someone who opens folders in Mova
+    /// expects Mova here too). It goes through the same call as every other "show in Mova": a tab
     /// already showing the folder comes forward, else a new tab opens, and Settings stays where it
     /// is (#2045).
     fn reveal_in_tab(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
@@ -1694,7 +1694,7 @@ impl SettingsPanel {
 mod tests {
     use super::*;
 
-    /// The "Import Arke settings" menu opens General, where the backup is.
+    /// The "Import Mova settings" menu opens General, where the backup is.
     #[test]
     fn the_import_opens_the_page_with_the_backup() {
         assert_eq!(PAGES[GENERAL].id, registry::PageId::General);

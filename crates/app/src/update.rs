@@ -3,10 +3,10 @@
 //!
 //! - Channels: stable sees stable only; RC sees RC and stable; nightly sees everything. Versions
 //!   compare by SemVer (`0.2.0-nightly.20261110` < `0.2.0-rc.1` < `0.2.0`).
-//! - Downloads go to `%LOCALAPPDATA%\Arke\updates` and are installed only with a valid signature
-//!   from Arke's update key (`update_sig.rs`); the notes shown about an update are signed too.
-//! - Swap: a running exe can be renamed on Windows, so `arke.exe` -> `arke.exe.old` and the new one
-//!   becomes `arke.exe`, rolled back on failure. Then start the new one
+//! - Downloads go to `%LOCALAPPDATA%\Mova\updates` and are installed only with a valid signature
+//!   from Mova's update key (`update_sig.rs`); the notes shown about an update are signed too.
+//! - Swap: a running exe can be renamed on Windows, so `mova.exe` -> `mova.exe.old` and the new one
+//!   becomes `mova.exe`, rolled back on failure. Then start the new one
 //!   (`--after-update <old pid>`, which waits for this process to exit before taking over
 //!   residency) and exit; `.old` is deleted on next start.
 //! - Linux: the release has a tarball per architecture (`packaging/linux/bundle.sh`); the program
@@ -125,7 +125,7 @@ pub(crate) enum UpdateError {
     /// The download does not match its published SHA-256.
     #[error("{}", t!("update.bad_hash"))]
     BadHash,
-    /// The download has no signature from Arke's update key, or one for another file or version
+    /// The download has no signature from Mova's update key, or one for another file or version
     /// (`update_sig.rs`): not installed.
     #[error("{}", t!("update.bad_signature"))]
     BadSignature,
@@ -296,7 +296,7 @@ pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
     Ok(found.map(|release| with_signed_notes(release, repo)))
 }
 
-/// Release asset name of the notes Arke shows about `version` (`cargo xtask publish` signs it).
+/// Release asset name of the notes Mova shows about `version` (`cargo xtask publish` signs it).
 fn notes_asset(version: &str) -> String {
     format!("arke-{version}-notes.md")
 }
@@ -548,7 +548,7 @@ pub(crate) fn download_to(
                 })?;
             }
         }
-        // Nothing is installed without Arke's signature for this very file and version.
+        // Nothing is installed without Mova's signature for this very file and version.
         let signature = if direct {
             signature_direct(&release.sig_url)?
         } else {
@@ -611,7 +611,7 @@ pub(crate) struct Checked {
 }
 
 /// Checks the download `file` against the signature kept with it, right before it goes in or runs
-/// (and at startup, for one kept from before), as when it was downloaded: Arke's own, for the
+/// (and at startup, for one kept from before), as when it was downloaded: Mova's own, for the
 /// version its name says. A file that doesn't pass is deleted. Reads the whole file: background
 /// thread.
 pub(crate) fn check_download(file: &Path) -> Result<Checked, UpdateError> {
@@ -663,8 +663,8 @@ fn open_held(file: &Path) -> std::io::Result<std::fs::File> {
     options.open(file)
 }
 
-/// Replace the running exe (background thread): `arke.exe` -> `arke.exe.old`, the new one becomes
-/// `arke.exe`. Returns the new exe's path.
+/// Replace the running exe (background thread): `mova.exe` -> `mova.exe.old`, the new one becomes
+/// `mova.exe`. Returns the new exe's path.
 pub(crate) fn install(new_exe: &Path) -> Result<PathBuf, UpdateError> {
     // The installer replaces the exe itself when it runs (`restart`), checked then.
     if is_setup(new_exe) {
@@ -708,7 +708,7 @@ impl SwapSteps for DiskSteps {
 
 /// Puts `new_exe` where `exe` is, keeping the old one as `.old`. The slow copy goes to a file next
 /// to it first, so what's left between the two renames is a moment, not the copy: this also runs
-/// while Windows shuts down, which may end Arke at any point. A release tarball gives its program
+/// while Windows shuts down, which may end Mova at any point. A release tarball gives its program
 /// ([`TARBALL_PROGRAM`]) and the video host beside it ([`TARBALL_VIDEO_HOST`]); the rest of it
 /// (icons, menu entry, license texts) is install.sh's.
 ///
@@ -805,9 +805,9 @@ fn keep_program(steps: &dyn SwapSteps, exe: &Path) -> bool {
     }
 }
 
-/// The program `exe` is gone for good ([`keep_program`]). When it is this very Arke's and folders
-/// open in it, File Explorer opens them again, as removing Arke does; the setting stays on, so the
-/// next Arke that starts (installed again) registers itself again. Any other path (tests use
+/// The program `exe` is gone for good ([`keep_program`]). When it is this very Mova's and folders
+/// open in it, File Explorer opens them again, as removing Mova does; the setting stays on, so the
+/// next Mova that starts (installed again) registers itself again. Any other path (tests use
 /// folders of their own) is left alone.
 fn program_lost(exe: &Path) {
     if crate::paths::own_exe().ok().as_deref() != Some(exe) {
@@ -928,7 +928,7 @@ pub(crate) fn clean_up_old() -> Option<PathBuf> {
 /// The versions newer than this one whose installer failed here, as found at startup.
 static FAILED_SETUPS: parking_lot::Mutex<Vec<String>> = parking_lot::Mutex::new(Vec::new());
 
-/// Whether the installer of `version` failed before this Arke started.
+/// Whether the installer of `version` failed before this Mova started.
 pub(crate) fn setup_failed_on(version: &str) -> bool {
     FAILED_SETUPS.lock().iter().any(|v| v == version)
 }
@@ -1072,7 +1072,7 @@ pub(crate) fn wait_for_previous(args: &[String]) {
 
 // ───────────────────────── Package managers ─────────────────────────
 
-/// Package manager that installed this copy. It owns the exe, so Arke must not replace it.
+/// Package manager that installed this copy. It owns the exe, so Mova must not replace it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PackageManager {
     Scoop,
@@ -1109,11 +1109,11 @@ impl PackageManager {
         }
     }
 
-    /// Command that updates Arke through this package manager.
+    /// Command that updates Mova through this package manager.
     pub(crate) const fn update_command(self) -> &'static str {
         match self {
             Self::Scoop => "scoop update arke",
-            Self::Winget => "winget upgrade Koimsurai.Arke",
+            Self::Winget => "winget upgrade ahmedmdawood.Mova",
             Self::Apt => "sudo apt install --only-upgrade arke",
             Self::Dnf => "sudo dnf upgrade arke",
             Self::Zypper => "sudo zypper update arke",
@@ -1125,7 +1125,7 @@ impl PackageManager {
         }
     }
 
-    /// Command that removes Arke through this package manager.
+    /// Command that removes Mova through this package manager.
     #[cfg_attr(
         not(windows),
         expect(dead_code, reason = "only Windows' uninstall page shows it")
@@ -1133,7 +1133,7 @@ impl PackageManager {
     pub(crate) const fn uninstall_command(self) -> &'static str {
         match self {
             Self::Scoop => "scoop uninstall arke",
-            Self::Winget => "winget uninstall Koimsurai.Arke",
+            Self::Winget => "winget uninstall ahmedmdawood.Mova",
             Self::Apt => "sudo apt remove arke",
             Self::Dnf => "sudo dnf remove arke",
             Self::Zypper => "sudo zypper remove arke",
@@ -1172,10 +1172,10 @@ pub(crate) fn package_manager() -> Option<PackageManager> {
     })
 }
 
-/// Arke's own package repositories (github.com/Koimsurai/arke-packages): how to add them.
-pub(crate) const REPOSITORY_URL: &str = "https://github.com/Koimsurai/arke-packages#readme";
+/// Mova's own package repositories (github.com/ahmedmdawood/arke-ar): how to add them.
+pub(crate) const REPOSITORY_URL: &str = "https://github.com/ahmedmdawood/arke-ar#readme";
 
-/// Whether this Arke is one of its releases' own packages, installed with no Arke package
+/// Whether this Mova is one of its releases' own packages, installed with no Mova package
 /// repository set up: its package manager then never sees a new version. A distribution's own
 /// package (built with `ARKE_PACKAGED_BY`) comes from that distribution's repository. Cached.
 pub(crate) fn repository_missing() -> bool {
@@ -1186,7 +1186,7 @@ pub(crate) fn repository_missing() -> bool {
     })
 }
 
-/// Whether `manager`'s configuration under `root` names Arke's package repositories, as their
+/// Whether `manager`'s configuration under `root` names Mova's package repositories, as their
 /// instructions add them. `true` for a manager they don't serve.
 fn has_repository(manager: PackageManager, root: &Path) -> bool {
     let names = |file: &Path| {
@@ -1225,7 +1225,7 @@ fn nix_profiles(home: Option<&Path>) -> Vec<PathBuf> {
     ]
 }
 
-/// Who updates an Arke from the Nix store: NixOS's configuration, unless the program is the one
+/// Who updates an Mova from the Nix store: NixOS's configuration, unless the program is the one
 /// a user's profile (`profiles`) runs, or the system isn't NixOS (`nixos`).
 fn nix_install(exe: &Path, nixos: bool, profiles: &[PathBuf]) -> PackageManager {
     let exe = std::fs::canonicalize(exe).unwrap_or_else(|_| exe.to_path_buf());
@@ -1239,8 +1239,8 @@ fn nix_install(exe: &Path, nixos: bool, profiles: &[PathBuf]) -> PackageManager 
     }
 }
 
-/// Set when Arke is compiled for a distribution's own package (`ARKE_PACKAGED_BY=rpm cargo build
-/// ...`): its updates come from that package manager, never from Arke. The packages Arke's
+/// Set when Mova is compiled for a distribution's own package (`ARKE_PACKAGED_BY=rpm cargo build
+/// ...`): its updates come from that package manager, never from Mova. The packages Mova's
 /// releases have carry the same program as the tarball and say so with [`PACKAGED_BY_FILE`]
 /// instead. One of the words [`package_manager_named`] reads.
 const PACKAGED_BY: Option<&str> = option_env!("ARKE_PACKAGED_BY");
@@ -1250,7 +1250,7 @@ const PACKAGED_BY: Option<&str> = option_env!("ARKE_PACKAGED_BY");
 /// A tarball install has none and updates itself.
 const PACKAGED_BY_FILE: &str = "share/arke/packaged-by";
 
-/// The package manager for `exe` on Linux: the one Arke was compiled for (`built`), else the one
+/// The package manager for `exe` on Linux: the one Mova was compiled for (`built`), else the one
 /// named in the [`PACKAGED_BY_FILE`] of its prefix. `zypper` tells openSUSE's `.rpm` from
 /// Fedora's.
 fn packaged_by(exe: &Path, built: Option<&str>, zypper: bool) -> Option<PackageManager> {
@@ -1477,7 +1477,7 @@ fn restart_into(exe: &Path, cx: &mut App) {
         .spawn();
     match spawned {
         Ok(_) => crate::update_quiet::quit(crate::update_quiet::QuitReason::Update, cx),
-        // The exe was already swapped: put the old one back, or Arke's next start (or the next
+        // The exe was already swapped: put the old one back, or Mova's next start (or the next
         // folder opened) would run what can't start.
         Err(e) => {
             let message = match roll_back(exe) {
@@ -1504,11 +1504,11 @@ pub(crate) fn release_setup() {
     SETUP_RUNNING.store(false, std::sync::atomic::Ordering::SeqCst);
 }
 
-/// Run the installer without its wizard. Arke stays open: the installer closes it once it starts
+/// Run the installer without its wizard. Mova stays open: the installer closes it once it starts
 /// installing (`arke --quit`, then Windows) and starts the new version when done. Windows first
-/// asks for approval when Arke is installed for all users; if that's declined the installer exits
-/// without changing anything, and Arke, still open, says the update didn't happen. Quitting right
-/// away would leave the user with no Arke and nothing to say why.
+/// asks for approval when Mova is installed for all users; if that's declined the installer exits
+/// without changing anything, and Mova, still open, says the update didn't happen. Quitting right
+/// away would leave the user with no Mova and nothing to say why.
 fn run_setup(exe: &Path, cx: &mut App) {
     use crate::update_quiet::Host as _;
     use std::sync::atomic::Ordering;
@@ -1544,14 +1544,14 @@ fn run_setup(exe: &Path, cx: &mut App) {
 /// The installer's flags for an update: no wizard, no questions (`installer/arke.iss`).
 pub(crate) const SETUP_SILENT: [&str; 3] = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
 /// With [`SETUP_SILENT`] for a per-user install: no RedirectionGuard. Inno Setup would pass it on
-/// to the Arke it starts, which then couldn't open junctions a standard user made (#406), and a
+/// to the Mova it starts, which then couldn't open junctions a standard user made (#406), and a
 /// Setup that runs as the user without approval has nothing for it to guard. An all-users install's
-/// Setup runs elevated and keeps it (Inno Setup 6.7.4 doesn't pass it on to the Arke it starts as
+/// Setup runs elevated and keeps it (Inno Setup 6.7.4 doesn't pass it on to the Mova it starts as
 /// the user).
 pub(crate) const SETUP_NO_REDIRECTION_GUARD: &str = "/NOREDIRECTIONGUARD";
 
 /// What [`run_setup`] and a background update pass the installer: [`SETUP_SILENT`], and
-/// [`SETUP_NO_REDIRECTION_GUARD`] when Arke is installed for this user (`per_user`).
+/// [`SETUP_NO_REDIRECTION_GUARD`] when Mova is installed for this user (`per_user`).
 pub(crate) fn setup_flags(per_user: bool) -> Vec<&'static str> {
     let mut flags = SETUP_SILENT.to_vec();
     if per_user {
@@ -1582,12 +1582,12 @@ pub(crate) fn setup_command(setup: &Path, per_user: bool) -> std::process::Comma
 }
 
 /// Where the installer keeps its log when it fails (`installer/arke.iss`, `AfterFailure`):
-/// `setup-failed.log` beside Arke's own log.
+/// `setup-failed.log` beside Mova's own log.
 pub(crate) fn setup_failed_log() -> Option<PathBuf> {
     crate::crashlog::log_path().map(|log| log.with_file_name("setup-failed.log"))
 }
 
-/// The installer starts Arke again when it is done, with the tabs that were open.
+/// The installer starts Mova again when it is done, with the tabs that were open.
 pub(crate) const SETUP_LAUNCH: &str = "/LAUNCH";
 /// With [`SETUP_LAUNCH`]: in the background instead, no window (`--background`).
 pub(crate) const SETUP_BACKGROUND: &str = "/BACKGROUND";
@@ -1743,7 +1743,7 @@ pub(crate) fn auto_changed(cx: &mut App) {
 
 /// The version a pre-release will become (`0.12.0` for `0.12.0-rc.2`), when `current` is a
 /// pre-release and `channel` is Stable: a stable check found nothing newer, so this test version
-/// is ahead of the stable releases, and Arke has no downgrade to offer (it follows the stable
+/// is ahead of the stable releases, and Mova has no downgrade to offer (it follows the stable
 /// channel again once that release is out).
 pub(crate) fn ahead_of_stable(channel: Channel, current: &str) -> Option<String> {
     let version = Version::parse(current)?;
@@ -1755,7 +1755,7 @@ pub(crate) fn ahead_of_stable(channel: Channel, current: &str) -> Option<String>
 }
 
 /// Least time between two automatic checks. A release can follow another within hours (0.10.0
-/// and 0.10.1 came out the same day), so Arke looks about once an hour, as VS Code does; just
+/// and 0.10.1 came out the same day), so Mova looks about once an hour, as VS Code does; just
 /// under the hour, so the hourly timer in `lib.rs` isn't skipped by a few seconds' drift. When
 /// many people share one address the API limit falls back to the releases feed (`check`).
 const CHECK_EVERY_SECS: u64 = 50 * 60;
@@ -1780,7 +1780,7 @@ pub(crate) fn auto_check(cx: &mut App) {
     }
 }
 
-/// A package manager upgraded Arke while this process kept running in the background (#1920): the
+/// A package manager upgraded Mova while this process kept running in the background (#1920): the
 /// new program is on disk, but this one still shows the old version. It is told as a downloaded
 /// update waiting for a restart is ([`UpdateState::Ready`]): the sidebar badge, and Settings >
 /// About with "Restart", which starts the new program and quits this one ([`restart`]). Looked at on
@@ -1906,22 +1906,22 @@ mod tests {
             package_manager_for(Path::new(p), &roots)
         };
         assert_eq!(
-            pm(r"C:\Users\me\scoop\apps\arke\current\arke.exe", &[]),
+            pm(r"C:\Users\me\scoop\apps\arke\current\mova.exe", &[]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
-            pm(r"D:\Tools\apps\arke\0.2.0\arke.exe", &[r"D:\Tools\"]),
+            pm(r"D:\Tools\apps\arke\0.2.0\mova.exe", &[r"D:\Tools\"]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
             pm(
-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\arke.exe",
+                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\ahmedmdawood.Mova_x\mova.exe",
                 &[]
             ),
             Some(PackageManager::Winget)
         );
-        assert_eq!(pm(r"C:\Users\me\Downloads\arke.exe", &[r"D:\Tools"]), None);
-        assert_eq!(pm(r"D:\Tools-old\apps\arke.exe", &[r"D:\Tools"]), None);
+        assert_eq!(pm(r"C:\Users\me\Downloads\mova.exe", &[r"D:\Tools"]), None);
+        assert_eq!(pm(r"D:\Tools-old\apps\mova.exe", &[r"D:\Tools"]), None);
     }
 
     fn v(s: &str) -> Version {
@@ -2004,7 +2004,7 @@ mod tests {
             format!(
                 "<entry>\n<id>tag:github.com,2008:Repository/1/{tag}</id>\n\
                  <link rel=\"alternate\" type=\"text/html\" \
-                 href=\"https://github.com/o/r/releases/tag/{tag}\"/>\n<title>Arke {tag}</title>\n\
+                 href=\"https://github.com/o/r/releases/tag/{tag}\"/>\n<title>Mova {tag}</title>\n\
                  <content type=\"html\">{content}</content>\n</entry>\n"
             )
         };
@@ -2130,12 +2130,12 @@ mod tests {
     #[ignore = "network"]
     fn live_channels() {
         let json = crate::platform::http::get_text(
-            "https://api.github.com/repos/Koimsurai/Arke/releases?per_page=30",
+            "https://api.github.com/repos/ahmedmdawood/arke-ar/releases?per_page=30",
             &["Accept: application/vnd.github+json"],
         )
         .unwrap();
         let feed =
-            crate::platform::http::get_text("https://github.com/Koimsurai/Arke/releases.atom", &[])
+            crate::platform::http::get_text("https://github.com/ahmedmdawood/arke-ar/releases.atom", &[])
                 .unwrap();
         for (current, channel) in [
             (v("0.3.0"), Channel::Stable),
@@ -2144,7 +2144,7 @@ mod tests {
         ] {
             let api = pick_for(&json, channel, &current, "-setup.exe").unwrap();
             let from_feed =
-                pick_from_feed_for(&feed, "Koimsurai/Arke", channel, &current, "-setup.exe")
+                pick_from_feed_for(&feed, "ahmedmdawood/arke-ar", channel, &current, "-setup.exe")
                     .unwrap();
             assert_eq!(
                 (&from_feed.version, &from_feed.exe_url, &from_feed.sha_url),
@@ -2156,7 +2156,7 @@ mod tests {
         assert!(pick(&json, Channel::Stable, &v("0.3.0")).is_none_or(|r| !r.version.contains('-')));
         let latest = pick_from_feed_for(
             &feed,
-            "Koimsurai/Arke",
+            "ahmedmdawood/arke-ar",
             Channel::Stable,
             &v("0.5.2"),
             ".exe",
@@ -2175,7 +2175,7 @@ mod tests {
     fn live_download_through_a_proxy() {
         let proxy = std::env::var("ARKE_TEST_PROXY").expect("ARKE_TEST_PROXY=host:port");
         crate::update_route::set(&proxy);
-        let url = "https://github.com/Koimsurai/Arke/releases/download/v0.8.1/arke-0.8.1-setup.exe";
+        let url = "https://github.com/ahmedmdawood/arke-ar/releases/download/v0.8.1/arke-0.8.1-setup.exe";
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("arke-live-route.exe");
         let mut file = std::fs::OpenOptions::new()
@@ -2280,7 +2280,7 @@ mod tests {
     fn a_new_exe_that_cant_start_is_rolled_back() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("mova.exe");
         // What `install` leaves: the new exe in place, the running one beside it as .old.
         std::fs::write(&exe, b"new").unwrap();
         std::fs::write(old_path(&exe), b"old").unwrap();
@@ -2427,7 +2427,7 @@ mod tests {
         );
     }
 
-    /// Arke's repositories are found where their instructions put them, for each package manager.
+    /// Mova's repositories are found where their instructions put them, for each package manager.
     #[test]
     fn a_set_up_repository_is_found() {
         let tmp_dir = tempfile::tempdir().unwrap();
@@ -2459,7 +2459,7 @@ mod tests {
         );
         assert!(!has_repository(PackageManager::Pacman, root));
         assert!(!has_repository(PackageManager::Apt, root));
-        let site = "https://koimsurai.github.io/arke-packages";
+        let site = "https://movastore.github.io/arke-packages";
         write(
             "etc/apt/sources.list.d/arke.sources",
             &format!("URIs: {site}/deb\n"),
@@ -2482,7 +2482,7 @@ mod tests {
         assert!(has_repository(PackageManager::Nix, root));
     }
 
-    /// On NixOS an Arke from the store is the system configuration's, unless a user's profile
+    /// On NixOS an Mova from the store is the system configuration's, unless a user's profile
     /// runs it; elsewhere Nix installs only into profiles.
     #[cfg(unix)]
     #[test]
@@ -2653,14 +2653,14 @@ mod tests {
     fn swaps_the_exe_keeping_the_old_one() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("mova.exe");
         let new = dir.join("arke-0.5.0.exe");
         std::fs::write(&exe, b"old").unwrap();
         std::fs::write(&new, b"new").unwrap();
         swap_in(&new, &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"new");
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"old");
-        assert!(!dir.join("arke.exe.new").exists());
+        assert!(!dir.join("mova.exe.new").exists());
     }
 
     /// [`SwapSteps`] on the disk that fail on purpose: every copy when `copy` says so, and the
@@ -2704,14 +2704,14 @@ mod tests {
         }
     }
 
-    /// A folder with the program `arke.exe` holding `program` (none for `None`), what is set aside
-    /// as `arke.exe.old` (none for `None`), and the download `arke-0.6.0.exe`.
+    /// A folder with the program `mova.exe` holding `program` (none for `None`), what is set aside
+    /// as `mova.exe.old` (none for `None`), and the download `arke-0.6.0.exe`.
     fn update_folder(
         program: Option<&[u8]>,
         set_aside: Option<&[u8]>,
     ) -> (tempfile::TempDir, PathBuf, PathBuf) {
         let tmp_dir = tempfile::tempdir().unwrap();
-        let exe = tmp_dir.path().join("arke.exe");
+        let exe = tmp_dir.path().join("mova.exe");
         let new = tmp_dir.path().join("arke-0.6.0.exe");
         if let Some(program) = program {
             std::fs::write(&exe, program).unwrap();
@@ -2741,23 +2741,23 @@ mod tests {
         };
         assert!(swap_in_with(&copy, &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke.exe.new").exists());
+        assert!(!dir.path().join("mova.exe.new").exists());
 
         // The running program can't be set aside.
         let (dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke.exe.old", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("mova.exe.old", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke.exe.new").exists());
+        assert!(!dir.path().join("mova.exe.new").exists());
 
         // The new one can't be moved in: the one set aside is renamed back.
         let (dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke.exe", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("mova.exe", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
-        assert!(!dir.path().join("arke.exe.new").exists());
+        assert!(!dir.path().join("mova.exe.new").exists());
 
         // Nor can the one set aside be renamed back (a security program reads it): it is copied.
         let (_dir, exe, new) = update_folder(Some(b"old"), None);
-        assert!(swap_in_with(&Failing::renames("arke.exe", 2), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("mova.exe", 2), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
     }
 
@@ -2772,15 +2772,15 @@ mod tests {
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"running");
 
         let (_dir, exe, new) = update_folder(None, Some(b"running"));
-        assert!(swap_in_with(&Failing::renames("arke.exe", 1), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("mova.exe", 1), &new, &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"running");
 
         // Nothing to bring back: an error, and nothing else is touched (this isn't the running
         // program, so the folder handler is left alone).
         let (dir, exe, new) = update_folder(None, None);
-        assert!(swap_in_with(&Failing::renames("arke.exe", 3), &new, &exe).is_err());
+        assert!(swap_in_with(&Failing::renames("mova.exe", 3), &new, &exe).is_err());
         assert!(!exe.exists());
-        assert!(!dir.path().join("arke.exe.new").exists());
+        assert!(!dir.path().join("mova.exe.new").exists());
         assert!(new.exists(), "the download stays for another try");
     }
 
@@ -2795,12 +2795,12 @@ mod tests {
         assert!(!old_path(&exe).exists());
 
         let (_dir, exe, _new) = update_folder(None, Some(b"old"));
-        roll_back_with(&Failing::renames("arke.exe", 2), &exe).unwrap();
+        roll_back_with(&Failing::renames("mova.exe", 2), &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"old");
 
         // The new program is there but can't be replaced (still held): it stays, never none.
         let (_dir, exe, _new) = update_folder(Some(b"new"), Some(b"old"));
-        assert!(roll_back_with(&Failing::renames("arke.exe", 1), &exe).is_err());
+        assert!(roll_back_with(&Failing::renames("mova.exe", 1), &exe).is_err());
         assert_eq!(std::fs::read(&exe).unwrap(), b"new");
     }
 
@@ -2811,11 +2811,11 @@ mod tests {
     fn an_old_exe_still_running_doesnt_stop_the_next_update() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("mova.exe");
         let new = dir.join("arke-0.6.0.exe");
         std::fs::write(&exe, b"0.5.0").unwrap();
         std::fs::write(&new, b"0.6.0").unwrap();
-        // A program that runs for a while on its own, as arke.exe.old.
+        // A program that runs for a while on its own, as mova.exe.old.
         let system = std::env::var_os("SystemRoot").unwrap();
         let ping = Path::new(&system).join(r"System32\PING.EXE");
         std::fs::copy(ping, old_path(&exe)).unwrap();
@@ -2834,9 +2834,9 @@ mod tests {
         swapped.unwrap();
         assert!(still_runs);
         assert_eq!(std::fs::read(&exe).unwrap(), b"0.6.0");
-        assert_eq!(while_running, 3, "arke.exe, the download, what still runs");
+        assert_eq!(while_running, 3, "mova.exe, the download, what still runs");
         // The installer's name for it goes too.
-        std::fs::write(dir.join("arke.exe.kept"), b"x").unwrap();
+        std::fs::write(dir.join("mova.exe.kept"), b"x").unwrap();
         delete_old(&exe);
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
     }
@@ -2918,7 +2918,7 @@ mod tests {
     fn tells_installed_copies_by_the_uninstaller_next_to_them() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let dir = tmp_dir.path().to_path_buf();
-        let exe = dir.join("arke.exe");
+        let exe = dir.join("mova.exe");
         std::fs::write(&exe, b"").unwrap();
         assert!(!setup_install_at(&exe));
         std::fs::write(dir.join(SETUP_UNINSTALLER), b"").unwrap();

@@ -1,7 +1,7 @@
 //! Paths past `MAX_PATH` (#645).
 //!
 //! The file system takes any path as a `\\?\` path ([`arke_core::path::verbatim`]), but the shell
-//! doesn't. Measured in a process that isn't long-path aware, as Arke isn't:
+//! doesn't. Measured in a process that isn't long-path aware, as Mova isn't:
 //!
 //! - On a drive the shell parses a long path by looking up the 8.3 short names itself, and then
 //!   reports items by those (`C:\…\AAAAAA~1\ABCDEF~1.ZIP`): an undo that took them as recorded
@@ -34,7 +34,7 @@ use windows::core::HSTRING;
 use crate::windows::shell_notify::Change;
 
 /// Whether the Windows copy engine can't take `path` (a `\\?\` form or not) at all: it is past
-/// `MAX_PATH`. The one place that decides it: what the engine fails on for it is copied by Arke
+/// `MAX_PATH`. The one place that decides it: what the engine fails on for it is copied by Mova
 /// itself, after the engine ran (`fileops/perform.rs`, `fast_copy::copy_too_long`, #1905).
 pub fn engine_cannot_take(path: &Path) -> bool {
     over_max_path(&unverbatim(path))

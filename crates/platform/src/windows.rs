@@ -112,7 +112,7 @@ pub fn lower_io_priority() {
     }
 }
 
-/// Takes this thread out of EcoQoS, which the whole process is in while Arke waits in the
+/// Takes this thread out of EcoQoS, which the whole process is in while Mova waits in the
 /// background (`process::set_background_priority`): for a thread that other programs wait on, which
 /// sleeps until they ask and must answer at once then. A hint; `who` names the thread in the log
 /// line when Windows turns it down.
@@ -266,7 +266,7 @@ pub fn animations_enabled() -> bool {
 /// Whether Windows moves the pointer to a dialog's default button as it opens (Control Panel >
 /// Mouse > Pointer Options > "Automatically move pointer to the default button in a dialog box";
 /// `SPI_GETSNAPTODEFBUTTON`). Off if the query fails. Reads one system parameter, fine on the UI
-/// thread; ask it each time, the user can change it while Arke runs.
+/// thread; ask it each time, the user can change it while Mova runs.
 pub fn snap_to_default_button() -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{
         SPI_GETSNAPTODEFBUTTON, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
@@ -289,7 +289,7 @@ pub fn snap_to_default_button() -> bool {
 /// it is: a page at a time (`u32::MAX`) is that many lines a notch there too, so dividing by the
 /// same value gives notches back whatever the setting. None at all (0) makes every wheel event 0
 /// lines, which any divisor leaves at 0. A failed query counts as 3, the default. Asked each time:
-/// the user can change it while Arke runs. Reads one system parameter, fine on the UI thread.
+/// the user can change it while Mova runs. Reads one system parameter, fine on the UI thread.
 pub fn wheel_lines_per_notch() -> f32 {
     use windows::Win32::UI::WindowsAndMessaging::{
         SPI_GETWHEELSCROLLLINES, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
@@ -389,7 +389,7 @@ pub fn set_dark_frame(window: WindowRef, dark: bool) {
     use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
     let hwnd = window.raw();
     let value = windows::core::BOOL::from(dark);
-    // SAFETY: hwnd is Arke's own live window; value is valid and correctly sized for the call.
+    // SAFETY: hwnd is Mova's own live window; value is valid and correctly sized for the call.
     let set = unsafe {
         DwmSetWindowAttribute(
             HWND(hwnd as *mut _),
@@ -419,11 +419,11 @@ pub fn windows_version() -> Option<(u32, u32, u32)> {
         .then_some((info.dwMajorVersion, info.dwMinorVersion, info.dwBuildNumber))
 }
 
-/// The oldest Windows build Arke is made for: Windows 10 version 1809, which the installer asks
+/// The oldest Windows build Mova is made for: Windows 10 version 1809, which the installer asks
 /// for too (`MinVersion` in installer/arke.iss).
 const OLDEST_BUILD: u32 = 17763;
 
-/// Whether this Windows is older than Arke is made for and lacks what its windows need, so that
+/// Whether this Windows is older than Mova is made for and lacks what its windows need, so that
 /// opening one would end the program (#2352: Windows Server 2016). The portable exe has no
 /// installer in front of it that says so. A build in between that has it is let through.
 pub fn too_old_for_windows() -> bool {
@@ -504,10 +504,10 @@ pub fn raw_command_line() -> String {
     unsafe { line.to_string() }.unwrap_or_default()
 }
 
-/// The class of Arke's normal windows (`third_party/gpui-pre-windows`).
-const WINDOW_CLASS: &str = "ArkeWindow";
+/// The class of Mova's normal windows (`third_party/gpui-pre-windows`).
+const WINDOW_CLASS: &str = "MovaWindow";
 
-/// This process's `ArkeWindow`s (their HWNDs), front to back.
+/// This process's `MovaWindow`s (their HWNDs), front to back.
 pub fn windows_front_to_back() -> Vec<isize> {
     use windows::Win32::Foundation::{HWND, LPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -578,7 +578,7 @@ pub fn ui_locale() -> String {
     system_locale().to_owned()
 }
 
-/// The language Windows itself is shown in, or English when Arke has no translation for it,
+/// The language Windows itself is shown in, or English when Mova has no translation for it,
 /// ignoring `ARKE_LANG` and the Language setting. Not the regional format: an English Windows with
 /// German dates is English (#1076).
 pub(crate) fn system_locale() -> &'static str {
@@ -596,8 +596,8 @@ pub fn user_locale_name() -> String {
         .map_or_default(|n| String::from_utf16_lossy(&buf[..n - 1]))
 }
 
-/// The language Windows shows its own texts in (File Explorer's type names), as one of Arke's
-/// locales; `None` when Arke has no translation for it. Not the regional format
+/// The language Windows shows its own texts in (File Explorer's type names), as one of Mova's
+/// locales; `None` when Mova has no translation for it. Not the regional format
 /// ([`user_locale_name`]).
 pub fn system_display_locale() -> Option<&'static str> {
     let mut buf = [0u16; 85];

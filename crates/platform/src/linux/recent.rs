@@ -109,11 +109,11 @@ pub fn remove(path: &Path) -> std::io::Result<()> {
     write_list(&list, &rewritten)
 }
 
-/// Puts the file `path` on the list as opened just now by Arke with the program `exec` (its
+/// Puts the file `path` on the list as opened just now by Mova with the program `exec` (its
 /// desktop entry's command line), as GNOME Files does for the files it opens: GTK's file
-/// dialogs, GNOME's and Arke's Recent and the dock's recent files then show it. `mime` is its
+/// dialogs, GNOME's and Mova's Recent and the dock's recent files then show it. `mime` is its
 /// type. An entry it already had keeps when it was added and the other programs it was opened
-/// with; Arke's count goes up. Nothing is written when the list isn't kept ([`enabled`]) or can't
+/// with; Mova's count goes up. Nothing is written when the list isn't kept ([`enabled`]) or can't
 /// be read as one. Reads and writes a file: not on the UI thread.
 pub fn add(path: &Path, mime: &str, exec: &str) -> std::io::Result<()> {
     if !enabled() {
@@ -145,8 +145,8 @@ const EMPTY_LIST: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </xbel>
 "#;
 
-/// The name Arke's opens are recorded under, as GTK records a program's (`g_get_application_name`).
-const APP_NAME: &str = "Arke";
+/// The name Mova's opens are recorded under, as GTK records a program's (`g_get_application_name`).
+const APP_NAME: &str = "Mova";
 
 /// `xml` with `path` opened at `now` with `exec`: its old `<bookmark>`s cut ([`without`]) and a
 /// new one added at the end, which keeps the earliest `added` and the other programs' records.
@@ -206,7 +206,7 @@ pub(super) fn with_opened(
 struct Previous {
     /// When it was first added.
     added: Option<String>,
-    /// How many times Arke opened it.
+    /// How many times Mova opened it.
     count: u32,
     /// The other programs' `<bookmark:application>` elements, as they are.
     others: Vec<String>,
@@ -513,7 +513,7 @@ mod tests {
             "{out}"
         );
         assert!(
-            out.contains(r#"name="Arke" exec="&apos;gedit %U&apos;""#)
+            out.contains(r#"name="Mova" exec="&apos;gedit %U&apos;""#)
                 && out.contains(r#"count="1""#),
             "{out}"
         );
@@ -542,12 +542,12 @@ mod tests {
         );
         assert_eq!(out.matches("old.txt").count(), 1, "{out}");
         assert!(out.contains(r#"added="2024-05-01T10:00:00Z""#), "{out}");
-        // gedit's record of it stays beside Arke's.
+        // gedit's record of it stays beside Mova's.
         assert!(
             out.contains(r#"<bookmark:application name="gedit" exec="&apos;gedit %u&apos;" modified="2024-05-02T10:00:00Z" count="1"/>"#),
             "{out}"
         );
-        assert!(out.contains(r#"name="Arke""#));
+        assert!(out.contains(r#"name="Mova""#));
         assert_eq!(parse(&out)[0].path, path);
         assert_eq!(parse(&out).len(), 3);
     }

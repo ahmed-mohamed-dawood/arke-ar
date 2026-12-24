@@ -635,7 +635,7 @@ fn the_tabs_stack_when_the_sidebar_is_short(cx: &mut TestAppContext) {
     assert!(tab_shown(cx, 4));
 }
 
-/// The sidebar gets short (a smaller window, places that come in as Arke starts) while the active
+/// The sidebar gets short (a smaller window, places that come in as Mova starts) while the active
 /// tab's highlight is on its way to a tab just switched to: on the stack's card it is there at
 /// once, or the card would have none from then on (#1588).
 #[gpui::test]

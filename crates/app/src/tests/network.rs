@@ -111,7 +111,7 @@ fn a_folder_shortcut_to_itself_is_listed(cx: &mut TestAppContext) {
     });
 }
 
-/// Map network drive: Arke's dialog collects folder, letter and credentials and connects in the
+/// Map network drive: Mova's dialog collects folder, letter and credentials and connects in the
 /// background. Failures show in the dialog for editing; it closes only on success. The password
 /// never appears in debug output.
 #[gpui::test]

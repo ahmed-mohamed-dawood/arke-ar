@@ -31,7 +31,7 @@ pub fn undo(
     undo_with(undo, owner, silent, None)
 }
 
-/// Undo with progress shown in Arke instead of Windows' progress window.
+/// Undo with progress shown in Mova instead of Windows' progress window.
 pub fn undo_tracked(
     undo: &Undo,
     owner: Option<WindowRef>,
@@ -89,7 +89,7 @@ fn undo_with(
     silent: bool,
     sink: Option<&IFileOperationProgressSink>,
 ) -> Result<OpOutcome, PlatformError> {
-    // Arke's own folder watches inside the items would keep them where they are (#1131).
+    // Mova's own folder watches inside the items would keep them where they are (#1131).
     let touched = undo.touched();
     let _watches = arke_core::watches::hold(touched.iter().map(PathBuf::as_path));
     match undo {
@@ -177,9 +177,9 @@ fn undo_with(
                     .inspect_err(|e| log::warn!("copy engine didn't take the progress sink: {e}"))
                     .ok()
             });
-            // With Arke's sink, which refuses any old name that is taken now, a name taken in the
+            // With Mova's sink, which refuses any old name that is taken now, a name taken in the
             // moment after its look gets a new one instead of a question. Without it Windows asks
-            // as it always did, but only where its window is shown: with Arke's progress
+            // as it always did, but only where its window is shown: with Mova's progress
             // (`FOF_SILENT`) the engine would wait on a question nobody sees (#642), so the name
             // is renamed then too.
             let flags = if cookie.is_some() || HIDE_PROGRESS.get() {

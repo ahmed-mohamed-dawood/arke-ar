@@ -1,4 +1,4 @@
-//! Name conflicts of a copy or move, settled in Arke before anything runs, the way File Explorer
+//! Name conflicts of a copy or move, settled in Mova before anything runs, the way File Explorer
 //! settles them, so Windows' "Replace or Skip Files" dialog never appears.
 //!
 //! - [`scan`] reads, on the job's background thread, what is in the destination: an item that

@@ -4,11 +4,11 @@
 //! (`SHParseDisplayName`), and flush it so all formats were rendered at once. With thousands of
 //! files that takes seconds. Now `CF_HDROP` and `Preferred DropEffect` are put on the clipboard
 //! at once (cheap: one buffer of paths), and `Shell IDList Array` is promised and rendered only
-//! when a program asks for it (`WM_RENDERFORMAT`), so a paste into Explorer, Arke or an editor,
+//! when a program asks for it (`WM_RENDERFORMAT`), so a paste into Explorer, Mova or an editor,
 //! which read `CF_HDROP`, never pays for it.
 //!
 //! The clipboard owner is a hidden window on a thread of its own that keeps pumping messages for
-//! the life of the process, because Windows sends the render requests to it. Before Arke exits,
+//! the life of the process, because Windows sends the render requests to it. Before Mova exits,
 //! [`render_all_now`] renders what was not asked for yet, so the formats outlive the process.
 //! For paths on a network share, where parsing can take seconds, the ID list is made ahead of time,
 //! right after the files are on the clipboard, so another program's paste doesn't wait for it. Never
@@ -20,7 +20,7 @@
 //! render. So the thread stays out of EcoQoS, which the process is in while it waits in the
 //! background; it answers such messages between the paths while it makes an ID list
 //! ([`answer_sent_messages`]); and it never holds the clipboard open while it makes one. Once
-//! Arke's last window closes, what was promised is made and put there ([`render_all_soon`]), so
+//! Mova's last window closes, what was promised is made and put there ([`render_all_soon`]), so
 //! the clipboard no longer depends on a process in the background.
 
 use std::cell::{Cell, RefCell};
@@ -406,7 +406,7 @@ static OWNER: OnceLock<Option<Owner>> = OnceLock::new();
 /// The files the owner window put on the clipboard, until another program replaces them.
 static GIVEN: Mutex<Option<ClipboardFiles>> = Mutex::new(None);
 
-/// The files Arke put on the clipboard, while its owner window still owns it: what Arke's own paste
+/// The files Mova put on the clipboard, while its owner window still owns it: what Mova's own paste
 /// takes without opening the clipboard. A program that asks for a promised format holds the
 /// clipboard open until it is rendered (the ID list of 20,000 files took 35 s on a PC with
 /// real-time antivirus), and a paste that tried to open it meanwhile failed as busy. `None` once
@@ -448,7 +448,7 @@ fn current() -> Option<Rc<RefCell<Payload>>> {
 
 /// The owner thread: COM, the window, and messages until the process ends.
 fn owner_main(ready: &flume::Sender<Option<Owner>>) {
-    // Other programs wait for its answers, also while Arke waits in the background (#1888). It
+    // Other programs wait for its answers, also while Mova waits in the background (#1888). It
     // sleeps until they ask, so this costs nothing meanwhile.
     crate::windows::opt_out_of_ecoqos("clipboard owner");
     let Ok(_com) = Com::init() else {
@@ -484,7 +484,7 @@ fn create_window() -> Option<HWND> {
     let class = WNDCLASSW {
         lpfnWndProc: Some(wndproc),
         hInstance: instance,
-        lpszClassName: w!("ArkeClipboardOwner"),
+        lpszClassName: w!("MovaClipboardOwner"),
         ..Default::default()
     };
     // 0 if it exists already, which is fine: the window is created either way.
@@ -496,7 +496,7 @@ fn create_window() -> Option<HWND> {
     unsafe {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
-            w!("ArkeClipboardOwner"),
+            w!("MovaClipboardOwner"),
             w!("arke-clipboard"),
             WINDOW_STYLE(0),
             0,
@@ -715,7 +715,7 @@ fn on_render_format(cf: u32) {
 }
 
 /// Renders the promised formats nobody asked for and puts them on the clipboard, while this window
-/// still owns it (`WM_RENDERALLFORMATS`, before exit, or once Arke waits in the background).
+/// still owns it (`WM_RENDERALLFORMATS`, before exit, or once Mova waits in the background).
 ///
 /// They are made first, with the clipboard closed: the ID list of thousands of files takes
 /// seconds, and every other program that opens the clipboard meanwhile would fail or wait (#1888).
@@ -796,8 +796,8 @@ pub fn on_owner<T: Send + 'static>(
     })
 }
 
-/// Before Arke exits: renders what no program asked for yet, so every format outlives the process.
-/// Waits at most a few seconds; does nothing if Arke never put files on the clipboard.
+/// Before Mova exits: renders what no program asked for yet, so every format outlives the process.
+/// Waits at most a few seconds; does nothing if Mova never put files on the clipboard.
 pub(super) fn render_all_now() {
     let Some(Some(owner)) = OWNER.get() else {
         return;
@@ -808,9 +808,9 @@ pub(super) fn render_all_now() {
     }
 }
 
-/// Once Arke's last window closed: renders what no program asked for yet, on the owner thread,
-/// without waiting for it. Then a program reading the clipboard while Arke waits in the background
-/// gets every format from the clipboard itself (#1888). Does nothing if Arke never put files on
+/// Once Mova's last window closed: renders what no program asked for yet, on the owner thread,
+/// without waiting for it. Then a program reading the clipboard while Mova waits in the background
+/// gets every format from the clipboard itself (#1888). Does nothing if Mova never put files on
 /// the clipboard; any thread.
 pub(super) fn render_all_soon() {
     let Some(Some(owner)) = OWNER.get() else {
@@ -936,7 +936,7 @@ mod tests {
             "local files wait to be asked for"
         );
         assert_eq!(calls.get(), 0);
-        // #1888: once Arke waits in the background, they are made too.
+        // #1888: once Mova waits in the background, they are made too.
         assert!(make_ids_ahead(true, &|| true));
         assert_eq!(calls.get(), 1);
         assert!(matches!(payload.borrow().ids, Ids::Made(Some(_))));
@@ -1143,7 +1143,7 @@ mod tests {
         assert_eq!(ids_in_folder(tmp.path(), &missing, &|| true), None);
     }
 
-    /// Arke's own paste reads the files it put on the clipboard without opening it: a program
+    /// Mova's own paste reads the files it put on the clipboard without opening it: a program
     /// asking for the promised ID list holds the clipboard open until it is rendered, and with
     /// 20,000 files a paste meanwhile failed as busy (12-18). Once something else is put there,
     /// the clipboard is read again.

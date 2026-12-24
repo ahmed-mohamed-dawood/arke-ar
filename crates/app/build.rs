@@ -195,8 +195,8 @@ fn whats_new_media(manifest: &Path, channel: &str) {
 }
 
 /// DLLs that only the window (graphics, text, accessibility, networking, devices) needs are
-/// loaded on first use instead of at start. A short-lived `arke.exe` that only hands a folder to
-/// the running Arke (Win+E, opening a folder from another program, `--api`) then skips them.
+/// loaded on first use instead of at start. A short-lived `mova.exe` that only hands a folder to
+/// the running Mova (Win+E, opening a folder from another program, `--api`) then skips them.
 /// A delayed load that fails is an exception that ends the process, so what is here must be
 /// there or never called:
 /// - Core DLLs every Windows has (graphics, text, window manager, common controls, crypto,
@@ -239,9 +239,9 @@ fn delay_load() {
         return;
     }
     for dll in DELAY_LOADED {
-        println!("cargo:rustc-link-arg-bin=arke=/DELAYLOAD:{dll}");
+        println!("cargo:rustc-link-arg-bin=mova=/DELAYLOAD:{dll}");
     }
-    println!("cargo:rustc-link-arg-bin=arke=delayimp.lib");
+    println!("cargo:rustc-link-arg-bin=mova=delayimp.lib");
 }
 
 /// The checkout's git directory: `.git` itself, or in a linked worktree the folder its `.git` file
@@ -278,7 +278,7 @@ fn common_dir(git: &Path) -> PathBuf {
 }
 
 fn main() {
-    // Arke runs on Windows only for now: say so up front. On other systems the platform layer is
+    // Mova runs on Windows only for now: say so up front. On other systems the platform layer is
     // stand-ins that answer "unsupported" (`platform/unported.rs`), enough for CI to check that
     // shared code builds there, not for an app that works. `ARKE_UNPORTED=1` builds it anyway.
     println!("cargo:rerun-if-env-changed=ARKE_UNPORTED");
@@ -286,8 +286,8 @@ fn main() {
         && std::env::var_os("ARKE_UNPORTED").is_none()
     {
         println!(
-            "cargo::error=Arke builds for Windows only for now. See \"Will there be a Linux or \
-             macOS version?\" in the README: https://github.com/Koimsurai/Arke#faq"
+            "cargo::error=Mova builds for Windows only for now. See \"Will there be a Linux or \
+             macOS version?\" in the README: https://github.com/ahmedmdawood/arke-ar#faq"
         );
         return;
     }
@@ -297,7 +297,7 @@ fn main() {
     });
     let channel = env_or("ARKE_CHANNEL", || "dev".into());
     let commit = env_or("ARKE_COMMIT", git_commit);
-    let repo = env_or("ARKE_RELEASES_REPO", String::new);
+    let repo = env_or("ARKE_RELEASES_REPO", "ahmedmdawood/arke-ar".to_owned());
     println!("cargo:rustc-env=ARKE_VERSION={version}");
     println!("cargo:rustc-env=ARKE_CHANNEL={channel}");
     println!("cargo:rustc-env=ARKE_COMMIT={commit}");
@@ -330,7 +330,7 @@ fn main() {
     delay_load();
 
     println!("cargo:rerun-if-changed=arke.rc");
-    println!("cargo:rerun-if-changed=assets/brand/arke.ico");
+    println!("cargo:rerun-if-changed=assets/brand/mova.ico");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
@@ -349,7 +349,7 @@ fn main() {
         .map(u32::to_string)
         .collect::<Vec<_>>()
         .join(",");
-    let icon = manifest.join("assets/brand/arke.ico");
+    let icon = manifest.join("assets/brand/mova.ico");
     let template = std::fs::read_to_string(manifest.join("arke.rc"))
         .unwrap_or_else(|err| panic!("cannot read arke.rc: {err}"));
     let rc = template

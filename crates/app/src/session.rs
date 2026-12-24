@@ -2,7 +2,7 @@
 //! written at the moments `session_state.rs` names), so "New windows open to: Last tabs" brings
 //! all of them back, like a browser.
 //!
-//! The session is what was open when Arke last quit. Closing one of several windows drops it from
+//! The session is what was open when Mova last quit. Closing one of several windows drops it from
 //! the session; the last window closing keeps it, and Quit in the notification area or Windows
 //! shutting down closes no window one by one, so every window open then stays.
 //!

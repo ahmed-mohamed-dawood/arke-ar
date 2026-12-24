@@ -1,7 +1,7 @@
 # Changesets
 
 One file per user-visible change (the changesets and knope format), in English with a
-Traditional and a Simplified Chinese translation, since Arke shows the notes in the user's
+Traditional and a Simplified Chinese translation, since Mova shows the notes in the user's
 language (Settings › About › What's new):
 
 ```md
@@ -41,15 +41,15 @@ media: top-layout
 ---
 
 # Top layouts
-Choose how the top of the window looks: Arke's own, like File Explorer, or compact (#388)
+Choose how the top of the window looks: Mova's own, like File Explorer, or compact (#388)
 
 <!-- zh-TW -->
 # 三種頂部版面
-視窗頂部可以選三種排法：Arke 預設、像檔案總管、精簡 (#388)
+視窗頂部可以選三種排法：Mova 預設、像檔案總管、精簡 (#388)
 
 <!-- zh-CN -->
 # 三种顶部布局
-窗口顶部可以选三种排法：Arke 默认、像文件资源管理器、精简 (#388)
+窗口顶部可以选三种排法：Mova 默认、像文件资源管理器、精简 (#388)
 ```
 
 The picture is two files in `.changeset/media/`, `top-layout.webp` for the light theme and

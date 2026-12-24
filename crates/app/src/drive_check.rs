@@ -3,7 +3,7 @@
 //! Windows sends a notice for most drives (`platform/src/windows/devnotify.rs`), but not for all:
 //! a file system a program mounts as a local disk can come and go without one, and an image
 //! ejected by another program may only say that it is being dismounted. So the drives there are
-//! get compared with those there were when the user comes back to Arke, opens Home or fails to open
+//! get compared with those there were when the user comes back to Mova, opens Home or fails to open
 //! a drive, and a moment after a dismount. Only which letters there are and what kind each is gets
 //! read ([`Shell::drives_now`]), on a background thread and at most once every [`MIN_GAP`]; while
 //! nothing changed nothing else happens. A drive that is slow or whose server is away keeps its
@@ -61,8 +61,8 @@ pub(crate) fn dismounted(shell: &Arc<dyn Shell>, cx: &mut App) {
     .detach();
 }
 
-/// Arke ejected a drive, or tried to: its letter may go without the system saying so (a drive a
-/// program provides, such as a virtual disc drive, sends no removal notice that Arke is told of),
+/// Mova ejected a drive, or tried to: its letter may go without the system saying so (a drive a
+/// program provides, such as a virtual disc drive, sends no removal notice that Mova is told of),
 /// so the drives are read at once and once more after the letter had time to go. Done for a failed
 /// eject too: the program that holds the drive may let go of it a moment later.
 pub(crate) fn ejected(shell: &Arc<dyn Shell>, cx: &mut App) {

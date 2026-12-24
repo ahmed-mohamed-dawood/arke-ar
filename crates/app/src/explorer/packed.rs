@@ -21,16 +21,16 @@ use crate::shell::{OpOutcome, OpProgress, Shell, ShellError};
 const SHOW_AFTER: Duration = Duration::from_millis(700);
 
 impl Explorer {
-    /// Opens the files `paths`, which are in archives, with their programs. Arke goes into the
+    /// Opens the files `paths`, which are in archives, with their programs. Mova goes into the
     /// archives among them as it does outside of one (`enter.rs`).
     pub(super) fn open_packed(&self, paths: Vec<PathBuf>, cx: &mut App) {
         self.with_copies(
             paths,
             true,
             |shell, copies| {
-                // As for any file: what opens with Arke itself isn't handed over (#913).
+                // As for any file: what opens with Mova itself isn't handed over (#913).
                 if copies.iter().any(|copy| shell.opens_with_arke(copy)) {
-                    return Err(ShellError::OpensWithArke);
+                    return Err(ShellError::OpensWithMova);
                 }
                 match copies {
                     [copy] => shell.open(copy, None),
@@ -78,7 +78,7 @@ impl Explorer {
 
     /// Unpacks the files `paths`, asking for a password if it takes one, and gives their copies to
     /// `then`, in the background. What goes wrong is told as for opening them. `enter`: archives
-    /// Arke opens as folders are gone into instead.
+    /// Mova opens as folders are gone into instead.
     fn with_copies(
         &self,
         paths: Vec<PathBuf>,

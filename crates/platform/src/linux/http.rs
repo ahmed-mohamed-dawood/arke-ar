@@ -39,7 +39,7 @@ pub fn proxy_url(proxy: &str) -> String {
     }
 }
 
-/// A client with Arke's settings: the system's certificates, no compression, every status
+/// A client with Mova's settings: the system's certificates, no compression, every status
 /// returned as such (not an error), any method, redirects followed or returned as they are
 /// ([`Options::follow_redirects`]). Through the HTTP proxy
 /// `proxy` (`host:port`) when given, else the environment's. Resolve 10 s, connect
@@ -535,7 +535,7 @@ mod network_tests {
     #[ignore = "needs network"]
     fn reaches_github() {
         let text = super::get_text(
-            "Arke/test",
+            "Mova/test",
             "https://api.github.com/repos/rust-lang/rust/releases?per_page=2",
             &["Accept: application/vnd.github+json"],
         )

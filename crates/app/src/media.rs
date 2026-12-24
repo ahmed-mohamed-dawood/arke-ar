@@ -10,7 +10,7 @@
 //! - Office documents and types with a thumbnail provider registered in Windows (found out per
 //!   extension in the background, [`start_handler_probe`]) get Windows' thumbnail, made in the
 //!   thumbnail host like a video's frame (#777); one Windows makes none for keeps its icon.
-//! - An image or PDF Arke can't make a thumbnail of itself (an unusual TIFF, one too big to
+//! - An image or PDF Mova can't make a thumbnail of itself (an unusual TIFF, one too big to
 //!   decode, an encrypted PDF) gets Windows' the same way (#751, #824).
 //! - Photos and videos on a phone get the small picture the phone has of them, one at a time
 //!   (#1009); the files themselves aren't read.
@@ -19,9 +19,9 @@
 //!   #1660); every other shortcut keeps its icon.
 //! - System icons: 1 background thread (COM STA), only for `.exe`, `.lnk`, `.ico`, and folders'
 //!   custom icons from their `desktop.ini` (#274); the same read tells Windows' own folders
-//!   (Desktop, Downloads...) apart, which get Arke's icons for them (#915).
-//! - Type icons, one per extension (no file read): Windows' for types Arke has no icon for, and
-//!   the default app's icon that Arke's own type icons wear in a corner (#280,
+//!   (Desktop, Downloads...) apart, which get Mova's icons for them (#915).
+//! - Type icons, one per extension (no file read): Windows' for types Mova has no icon for, and
+//!   the default app's icon that Mova's own type icons wear in a corner (#280,
 //!   [`MediaKey::app_badge`]). On the same thread as the system icons.
 //! - Both only on local fixed drives (cached per drive letter, on unix per mount point; the check
 //!   itself runs in the background).
@@ -87,7 +87,7 @@ const TYPE_ICON_PREFIX: &str = "*.";
 const CACHE_BUDGET: usize = 16 * 1024 * 1024;
 /// Compressed thumbnails in memory: 5–15 KB each, so several thousand.
 const COMPRESSED_BUDGET: usize = 48 * 1024 * 1024;
-/// The disk cache folder's cap (`%LOCALAPPDATA%\Arke\thumbs`): tens of thousands of thumbnails.
+/// The disk cache folder's cap (`%LOCALAPPDATA%\Mova\thumbs`): tens of thousands of thumbnails.
 const DISK_CAP: u64 = 256 * 1024 * 1024;
 /// Time per frame for decoding compressed thumbnails on the UI thread (the rest go to the loader).
 const SYNC_DECODE: Duration = Duration::from_millis(3);
@@ -134,7 +134,7 @@ pub(crate) enum MediaKind {
     FolderPictures,
     /// The small picture a phone has of one of its photos or videos (#1009).
     Device,
-    /// The icon of the app that opens a type by default, which Arke's own type icons wear in a
+    /// The icon of the app that opens a type by default, which Mova's own type icons wear in a
     /// corner (#280): one per extension and size, read by the system icon thread from Windows'
     /// associations only (no file of that type is read).
     AppBadge,
@@ -187,7 +187,7 @@ pub(crate) fn is_preview(image: &RenderImage) -> bool {
 pub(crate) struct ItemPicture {
     pub(crate) image: Arc<RenderImage>,
     /// It is the file's own icon (a program's, a shortcut's), which fills a tile as a thumbnail
-    /// does (#2315); the icon of a type or of a folder keeps the size of Arke's icons.
+    /// does (#2315); the icon of a type or of a folder keeps the size of Mova's icons.
     pub(crate) own_icon: bool,
 }
 
@@ -319,7 +319,7 @@ fn remember(files: &mut HashSet<FileVersion>, key: &MediaKey) {
     files.insert((key.path.clone(), key.modified, key.size));
 }
 
-/// Images and PDFs Arke couldn't make a thumbnail of this run: Windows is asked instead (#751),
+/// Images and PDFs Mova couldn't make a thumbnail of this run: Windows is asked instead (#751),
 /// by the loader that waits for the thumbnail host, so the others' threads don't.
 static ASK_WINDOWS: LazyLock<Mutex<HashSet<FileVersion>>> = LazyLock::new(Mutex::default);
 
@@ -457,8 +457,8 @@ fn read_shortcut_target(
 ///   raw and design files are read only where their preview is, whatever their size, and
 ///   Windows' providers (videos, audio files, Office documents, PDFs) read only what they need, in
 ///   a host process that ends the attempt after a while.
-/// - A thumbnail already in Arke's cache reads nothing over the line: it doesn't wait for a turn.
-/// - Nothing while Arke copies from or to the place ([`crate::op_queue::transfers_at`]): the copy
+/// - A thumbnail already in Mova's cache reads nothing over the line: it doesn't wait for a turn.
+/// - Nothing while Mova copies from or to the place ([`crate::op_queue::transfers_at`]): the copy
 ///   has the line.
 /// - Not the icons of programs and shortcuts, which are read from each file (shortcuts from what
 ///   they point at too): they keep the type's icon, as with thumbnails off.
@@ -866,10 +866,10 @@ impl MediaKey {
         }
     }
 
-    /// Key for the icon of the app that opens files of `entry`'s type, as Arke's own type icon
+    /// Key for the icon of the app that opens files of `entry`'s type, as Mova's own type icon
     /// wears it in a corner (#280), `px` physical pixels wide: one per extension and size, shared
     /// by every file of that type, and read from Windows' associations alone, so also on network
-    /// shares. `None` for a file whose icon isn't Arke's own (folders, types Arke has no icon for,
+    /// shares. `None` for a file whose icon isn't Mova's own (folders, types Mova has no icon for,
     /// which show Windows' icon and with it the app's already), for programs (they open
     /// themselves) and files that show their own icon, and without an extension.
     pub(crate) fn app_badge(entry: &Entry, px: u32) -> Option<Self> {
@@ -960,7 +960,7 @@ impl MediaKey {
 enum MediaEvent {
     Loaded(MediaKey, Option<Thumbnail>),
     /// A folder's `desktop.ini` says it is one of Windows' own folders (#915): it has no picture,
-    /// and the list draws Arke's icon for that folder.
+    /// and the list draws Mova's icon for that folder.
     Known(MediaKey, KnownFolder),
     /// The thumbnail host couldn't be asked: nothing is kept, so the item is asked again the next
     /// time it's wanted (by then the host may start).
@@ -1115,13 +1115,13 @@ enum FolderLook {
     /// The icon it names (#274).
     Icon(Thumbnail),
     /// It is one of the folders Windows makes (Desktop, Downloads...), by the icon or name
-    /// Windows wrote for it: drawn with Arke's own icon for that folder (#915).
+    /// Windows wrote for it: drawn with Mova's own icon for that folder (#915).
     Known(KnownFolder),
 }
 
 /// The look of the folder `dir`, its icon at `px`, as its `desktop.ini` says (#274, #915);
 /// `None` when it says nothing the list shows, the folder isn't one Windows reads a
-/// `desktop.ini` for, or it names an icon Windows gives a folder of its own that Arke has no icon
+/// `desktop.ini` for, or it names an icon Windows gives a folder of its own that Mova has no icon
 /// for (those keep the plain folder). Reads the disk: background thread. Nothing is ever written.
 fn folder_look(
     fs: &dyn arke_core::Fs,
@@ -1737,7 +1737,7 @@ impl MediaStore {
                         remember_no_preview(key);
                         if design.is_some() {
                             // No thumbnail of its own: the provider of the type, if there is one,
-                            // is asked from now on, as for a picture Arke can't decode.
+                            // is asked from now on, as for a picture Mova can't decode.
                             remember(&mut ASK_WINDOWS.lock(), key);
                         }
                     }
@@ -2044,7 +2044,7 @@ impl MediaStore {
     /// wanted (the ones on screen right away): what they are made of can change without the item
     /// they belong to changing. A folder keeps its date when its `desktop.ini` or the `.ico` that
     /// names is written over, so an icon read too early, or not there yet, stayed as it was until
-    /// Arke was started again (#2364). What is shown stays until the new icon comes.
+    /// Mova was started again (#2364). What is shown stays until the new icon comes.
     pub(crate) fn reread_icons(cx: &mut App) {
         let Some(store) = Self::existing(cx) else {
             return;
@@ -2315,7 +2315,7 @@ impl MediaStore {
 
     /// Windows: drives came or went. What each drive letter seen so far is gets asked again,
     /// since the letter may be another disk now: a USB disk plugged in where there was none, or
-    /// one still mounting when first asked, had no thumbnails until Arke restarted (#1380). Each
+    /// one still mounting when first asked, had no thumbnails until Mova restarted (#1380). Each
     /// keeps what it had until the answer comes, so nothing shown blinks.
     #[cfg(windows)]
     pub(crate) fn drives_changed(cx: &mut App) {
@@ -2967,7 +2967,7 @@ mod app_badge_tests {
         Entry::new(name, EntryKind::File, 10, None, 0)
     }
 
-    /// The default app's badge is one per type and size, for Arke's own type icons only (#280).
+    /// The default app's badge is one per type and size, for Mova's own type icons only (#280).
     #[test]
     fn only_arke_type_icons_get_the_apps_badge() {
         let badge = |name: &str| MediaKey::app_badge(&file(name), 20);
@@ -3309,7 +3309,7 @@ mod mount_root_tests {
     }
 }
 
-/// Which loader a picture type goes to: Arke's own decoders where it has them, Windows' thumbnail
+/// Which loader a picture type goes to: Mova's own decoders where it has them, Windows' thumbnail
 /// providers (in the thumbnail host) for what it can't decode (#1392, #1339).
 #[cfg(test)]
 mod shell_fallback_tests {

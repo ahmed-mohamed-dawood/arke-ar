@@ -377,7 +377,7 @@ fn a_search_out_of_sight_waits(cx: &mut TestAppContext) {
     );
 }
 
-/// A file deleted by Arke leaves at once, and comes back once it is made again at the same place.
+/// A file deleted by Mova leaves at once, and comes back once it is made again at the same place.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_file_deleted_and_made_again_comes_back(cx: &mut TestAppContext) {

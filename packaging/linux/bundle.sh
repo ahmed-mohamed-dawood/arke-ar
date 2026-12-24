@@ -1,17 +1,17 @@
 #!/bin/sh
-# Packages a Linux release build of Arke (one program, several wrappers):
+# Packages a Linux release build of Mova (one program, several wrappers):
 #
 #   packaging/linux/bundle.sh <version> <x86_64|aarch64> <path to the arke program> <out dir>
 #
 # - arke-<version>-linux-<arch>.tar.gz: arke.app/ with bin/arke, bin/arke-video-host (Quick
 #   Look's video player, built beside arke: crates/video-host), the menu entry, the icons and
-#   the license texts. install.sh puts it in ~/.local; Arke updates itself from it (update.rs).
+#   the license texts. install.sh puts it in ~/.local; Mova updates itself from it (update.rs).
 # - with nFPM on the PATH (or NFPM naming it): the same program as
 #   arke-<version>-linux-<arch>.deb, .rpm and .pkg.tar.zst (nfpm.yaml). Those also hold
-#   /usr/share/arke/packaged-by, so Arke leaves their updates to the package manager.
+#   /usr/share/arke/packaged-by, so Mova leaves their updates to the package manager.
 #   ARKE_REQUIRE_PACKAGES=1 makes a missing nFPM an error (the release workflow sets it).
 #
-# The menu entry comes from the program itself (`arke --desktop-entry`), in all of Arke's
+# The menu entry comes from the program itself (`arke --desktop-entry`), in all of Mova's
 # languages, so the program must run here: build on the architecture it is for.
 # `cargo xtask build` runs this after compiling; it writes the .sha256 files.
 set -eu
@@ -38,7 +38,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 mkdir -p "$dist"
 dist=$(cd "$dist" && pwd)
-app_id=io.github.koimsurai.Arke
+app_id=io.github.movastore.Mova
 name="arke-$version-linux-$arch"
 
 work=$(mktemp -d)
@@ -47,7 +47,7 @@ app="$work/arke.app"
 
 install -Dm755 "$program" "$app/bin/arke"
 # Plays Quick Look's videos with GStreamer, which only it links: without GStreamer it doesn't
-# start and Arke shows videos' poster frames instead. Arke looks for it beside itself.
+# start and Mova shows videos' poster frames instead. Mova looks for it beside itself.
 video_host="$(dirname "$program")/arke-video-host"
 [ -f "$video_host" ] || {
     echo "bundle.sh: no $video_host (cargo build -p arke-video-host)" >&2
@@ -70,7 +70,7 @@ for size in 48 128 256; do
     install -Dm644 "$here/icons/arke-$size.png" \
         "$app/share/icons/hicolor/${size}x$size/apps/$app_id.png"
 done
-install -Dm644 "$root/crates/app/assets/brand/arke.svg" \
+install -Dm644 "$root/crates/app/assets/brand/mova.svg" \
     "$app/share/icons/hicolor/scalable/apps/$app_id.svg"
 for doc in LICENSE THIRD_PARTY_LICENSES.md THIRD_PARTY_NOTICES.md; do
     install -Dm644 "$root/$doc" "$app/share/doc/arke/$doc"

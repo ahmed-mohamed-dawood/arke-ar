@@ -35,7 +35,7 @@ pub(crate) struct ExtractJob {
     claim: Option<(PathBuf, String)>,
 }
 
-/// The file's name says it is an archive Arke extracts.
+/// The file's name says it is an archive Mova extracts.
 pub(super) fn is_archive(path: &Path) -> bool {
     path.file_name()
         .is_some_and(|name| archive_kind(&name.to_string_lossy()).is_some())
@@ -90,7 +90,7 @@ fn report(ops: &crate::shell::OpProgress, p: ExtractProgress) {
     });
 }
 
-/// The archive is fine but compressed in a way Arke has no reader for.
+/// The archive is fine but compressed in a way Mova has no reader for.
 const fn can_not_read(e: &archive::ArchiveError) -> bool {
     matches!(
         e,
@@ -244,7 +244,7 @@ impl Explorer {
                 {
                     log::warn!("extract: could not flatten {}: {e}", dest.display());
                 }
-                // Stopped before writing anything (a password to ask for, a method Arke can't
+                // Stopped before writing anything (a password to ask for, a method Mova can't
                 // read): the new folder goes. Only while it is empty, so nothing extracted is lost.
                 if folder.is_some() && result.is_err() {
                     let _ = std::fs::remove_dir(&dest);
@@ -557,7 +557,7 @@ impl Explorer {
                 let error = windows10_format(&e, crate::platform::sys::supports_mica())
                     .unwrap_or_else(|| e.to_string());
                 self.error = Some(t!("extract.failed", name = name, error = error).into_owned());
-                // Compressed in a way Arke can't read: the app Windows has for it may (#341).
+                // Compressed in a way Mova can't read: the app Windows has for it may (#341).
                 if can_not_read(&e) {
                     self.error_action = archive.map(crate::explorer::ErrorAction::OpenDefault);
                 }

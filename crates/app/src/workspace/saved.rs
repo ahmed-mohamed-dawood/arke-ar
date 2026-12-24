@@ -117,7 +117,7 @@ impl Workspace {
         let Some(pane) = tab.panes.get_mut(pane_ix) else {
             return;
         };
-        // The mark of "Open folders in Arke" (#285) holds only while this side stays on its folder.
+        // The mark of "Open folders in Mova" (#285) holds only while this side stays on its folder.
         if pane
             .early
             .as_ref()

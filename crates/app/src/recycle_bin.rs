@@ -1,8 +1,8 @@
-//! Recycle Bin (Arke's own page, opened from the sidebar in place of the pane).
+//! Recycle Bin (Mova's own page, opened from the sidebar in place of the pane).
 //!
 //! Lists the recycle bins of all drives: name, original location, deletion date, size. Restore or
 //! permanently delete the selection, restore all, or empty. Permanent delete always asks first
-//! (Arke's own dialog) and then runs as Arke's own operation, with no Windows dialogs: progress and
+//! (Mova's own dialog) and then runs as Mova's own operation, with no Windows dialogs: progress and
 //! Cancel in a toast, listed in the operation center, items that fail named in an error toast while
 //! the rest go. Name conflicts on restore are left to Windows. Listing, restore and delete run in
 //! the background.
@@ -445,7 +445,7 @@ pub(crate) struct RecycleBin {
 type BinWatch = (PathBuf, Box<dyn Send>);
 
 /// What follows the bins' folders for changes the page didn't make (File Explorer, another
-/// program, another Arke window): a watch on each drive's bin folder, a count of the changes the
+/// program, another Mova window): a watch on each drive's bin folder, a count of the changes the
 /// watches heard, and the way to wake the page.
 #[derive(Clone)]
 struct Outside {
@@ -536,7 +536,7 @@ impl gpui::Global for Running {}
 
 /// The items cut on the page (#739), for as long as the clipboard is the one they were cut to
 /// (`seq`). The clipboard holds only their names, as text, so another program has nothing to
-/// paste wrongly (the `$R` files it could take have other names); a folder of Arke that pastes
+/// paste wrongly (the `$R` files it could take have other names); a folder of Mova that pastes
 /// while the clipboard is still this one moves them out of the bin into it
 /// (`Explorer::paste_files`).
 #[derive(Clone)]
@@ -868,10 +868,10 @@ impl RecycleBin {
         }
     }
 
-    /// The bins' folders changed without the page (File Explorer, another program, another Arke
+    /// The bins' folders changed without the page (File Explorer, another program, another Mova
     /// window put items in or took them out): lists the bin again, unless a listing is running,
     /// which looks again when it ends if it began before the change ([`Self::listed`]). A change
-    /// the last listing began after (Arke's own delete lists the bin itself, and the watch
+    /// the last listing began after (Mova's own delete lists the bin itself, and the watch
     /// hears it later) is not listed for again.
     fn outside_changed(&mut self, cx: &mut Context<Self>) {
         let heard = self
@@ -1658,7 +1658,7 @@ impl RecycleBin {
     }
 
     /// Ctrl+X, or Cut in the menu: the selection waits to be pasted into a folder, which restores
-    /// it there (#739). The clipboard gets the names as text, so only Arke's folders paste them.
+    /// it there (#739). The clipboard gets the names as text, so only Mova's folders paste them.
     fn cut_chosen(&mut self, cx: &mut Context<Self>) {
         self.menu = None;
         let items = self.chosen();
@@ -1778,7 +1778,7 @@ impl RecycleBin {
 
     /// Enter: the question asked, or else the item's menu (Restore, its original location,
     /// Delete permanently), so Enter on a deleted item does something a screen reader user can
-    /// follow (#795). File Explorer shows the item's properties; Arke has no such page for a
+    /// follow (#795). File Explorer shows the item's properties; Mova has no such page for a
     /// deleted item, and its menu holds everything that can be done with one.
     fn confirm(&mut self, cx: &mut Context<Self>) {
         if let Some(ask) = self.ask.take() {
@@ -1797,7 +1797,7 @@ impl RecycleBin {
     }
 
     /// Restore or permanently delete in the background, then reload and report the count in the
-    /// command bar. A permanent delete is Arke's own (no Windows dialogs): it is listed in the
+    /// command bar. A permanent delete is Mova's own (no Windows dialogs): it is listed in the
     /// operation center and shows a progress toast with Cancel; failures stay in an error toast.
     ///
     /// A restore with a folder (`to`) moves the items there instead of back where they were

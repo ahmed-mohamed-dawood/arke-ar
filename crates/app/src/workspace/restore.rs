@@ -362,7 +362,7 @@ impl Workspace {
     }
 }
 
-/// Whether another Arke window is open besides this one. Menus open in windows of their own
+/// Whether another Mova window is open besides this one. Menus open in windows of their own
 /// (`popup.rs`), so not every window counts.
 fn other_explorer_windows(cx: &App) -> bool {
     cx.windows()

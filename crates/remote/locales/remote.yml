@@ -30,8 +30,8 @@ remote.host_unknown:
   en: "First connection to this server. Check that its key fingerprint is %{fingerprint}"
   ar: "أول اتصال بهذا الخادم. تحقّق من أن بصمة مفتاحه هي %{fingerprint}"
 remote.host_changed:
-  en: "The key of %{host} has changed. Someone may be intercepting the connection; Arke did not connect"
-  ar: "تغيّر مفتاح %{host}. قد يكون أحد يعترض الاتصال؛ ولم يتصل Arke"
+  en: "The key of %{host} has changed. Someone may be intercepting the connection; Mova did not connect"
+  ar: "تغيّر مفتاح %{host}. قد يكون أحد يعترض الاتصال؛ ولم يتصل Mova"
 remote.insecure:
   en: "This connection would not be encrypted; sign in to allow it"
   ar: "هذا الاتصال لن يكون مشفّرًا؛ سجّل الدخول للسماح به"

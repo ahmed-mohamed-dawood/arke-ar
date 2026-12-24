@@ -1,15 +1,15 @@
-//! Which of Arke's languages a system locale stands for: the same rules on every system, fed the
+//! Which of Mova's languages a system locale stands for: the same rules on every system, fed the
 //! locale names each system reports. Which names stand for which language is in `arke_lang`.
 
-/// The locale of Arke's for a system locale name (`zh-HK`, `de-AT`, `pt_PT`), or `None` for a
-/// language Arke has no texts in. The rules (Traditional Chinese for TW, HK, MO and Hant,
+/// The locale of Mova's for a system locale name (`zh-HK`, `de-AT`, `pt_PT`), or `None` for a
+/// language Mova has no texts in. The rules (Traditional Chinese for TW, HK, MO and Hant,
 /// Simplified for the other Chinese ones, Portugal's Portuguese as Brazilian) are the entries of
 /// [`arke_lang::LANGS`].
 pub(crate) fn display_locale_for(name: &str) -> Option<&'static str> {
     arke_lang::for_system(name).map(|lang| lang.code)
 }
 
-/// [`display_locale_for`], with English for a language Arke has no texts in, as the systems'
+/// [`display_locale_for`], with English for a language Mova has no texts in, as the systems'
 /// `system_locale` has it.
 #[cfg(test)]
 fn locale_for(system: &str) -> &'static str {

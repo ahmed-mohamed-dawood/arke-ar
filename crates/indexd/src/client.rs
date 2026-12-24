@@ -1,11 +1,11 @@
-//! Arke's side: connects to the background service and implements [`arke_core::journal::Journal`].
+//! Mova's side: connects to the background service and implements [`arke_core::journal::Journal`].
 //!
 //! - If the service isn't running, asks the system to start it (install granted this user that
 //!   right). Not installed means unsupported.
-//! - Connects with `SECURITY_IDENTIFICATION`, so the service can't act as Arke's user.
+//! - Connects with `SECURITY_IDENTIFICATION`, so the service can't act as Mova's user.
 //! - Checks that the pipe's server is the service itself (matching PID), not a squatter that
 //!   created the same name first.
-//! - Every step has a timeout: a stuck service only disables live updates, it never hangs Arke.
+//! - Every step has a timeout: a stuck service only disables live updates, it never hangs Mova.
 
 use std::io::{self, Read, Write};
 use std::path::Path;
@@ -46,7 +46,7 @@ const LIST_NEXT_TIMEOUT: Duration = Duration::from_secs(30);
 const LIST_ASK_EVERY: Duration = Duration::from_millis(100);
 
 /// In development, connect to a service run with `arke-indexd console` (`ARKE_INDEXD_PIPE`).
-/// Ignored in release so nobody can redirect Arke to another pipe; the server isn't verified then.
+/// Ignored in release so nobody can redirect Mova to another pipe; the server isn't verified then.
 fn dev_pipe() -> Option<String> {
     if cfg!(debug_assertions) {
         std::env::var("ARKE_INDEXD_PIPE").ok()
@@ -77,7 +77,7 @@ pub fn installed() -> bool {
 
 /// Version of the installed service's program (`ProductVersion` of the copy in Program Files);
 /// `None` if it can't be read (missing file, no version). The copy is made at install and isn't
-/// replaced when Arke updates, so Arke compares this with its own version.
+/// replaced when Mova updates, so Mova compares this with its own version.
 pub fn installed_version() -> Option<String> {
     product_version(&crate::install::install_path()?)
 }
@@ -208,7 +208,7 @@ fn connect(custom: Option<&str>) -> Result<OwnedHandle, ConnectError> {
     let name = wide(custom.unwrap_or(proto::PIPE_NAME));
     let started = Instant::now();
     let mut asked_to_start = false;
-    // What it waited for, logged when it gives up (Arke then watches instead, #1389).
+    // What it waited for, logged when it gives up (Mova then watches instead, #1389).
     let mut waiting: &str;
     let pipe = loop {
         match try_open(&name) {
@@ -230,20 +230,20 @@ fn connect(custom: Option<&str>) -> Result<OwnedHandle, ConnectError> {
                     if let Err(err) = unsafe { StartServiceW(*service.0, None) }
                         && err.code() != ERROR_SERVICE_ALREADY_RUNNING.to_hresult()
                     {
-                        log::warn!("could not start the Arke index service: {err}");
+                        log::warn!("could not start the Mova index service: {err}");
                         return Err(ConnectError::Failed);
                     }
                 }
                 std::thread::sleep(Duration::from_millis(100));
             }
             Err(err) => {
-                log::warn!("could not connect to the Arke index service: {err}");
+                log::warn!("could not connect to the Mova index service: {err}");
                 return Err(ConnectError::Failed);
             }
         }
         if started.elapsed() > CONNECT_TIMEOUT {
             log::warn!(
-                "Arke index service: gave up after {} s waiting for {waiting}",
+                "Mova index service: gave up after {} s waiting for {waiting}",
                 CONNECT_TIMEOUT.as_secs()
             );
             return Err(ConnectError::Failed);
@@ -255,7 +255,7 @@ fn connect(custom: Option<&str>) -> Result<OwnedHandle, ConnectError> {
         // SAFETY: pipe is a valid pipe handle; server is a valid out pointer.
         let ok = unsafe { GetNamedPipeServerProcessId(pipe.0, &raw mut server) }.is_ok();
         if !ok || service_pid(service) != Some(server) {
-            log::warn!("Arke index service pipe was not created by the service; not using it");
+            log::warn!("Mova index service pipe was not created by the service; not using it");
             return Err(ConnectError::Failed);
         }
     }
@@ -317,14 +317,14 @@ fn session(custom: Option<&str>) -> Option<(OwnedHandle, Agreed)> {
         Err(err) if !legacy => {
             log::debug!("index service: no answer to the newer Hello ({err}), asking in version 1");
             let session = hello_on(connect(custom).ok()?, true)
-                .inspect_err(|err| log::warn!("Arke index service didn't answer: {err}"))
+                .inspect_err(|err| log::warn!("Mova index service didn't answer: {err}"))
                 .ok()?;
-            log::info!("Arke index service speaks version 1 only: {err}");
+            log::info!("Mova index service speaks version 1 only: {err}");
             LEGACY_SERVICE.store(true, Ordering::Relaxed);
             Some(session)
         }
         Err(err) => {
-            log::warn!("Arke index service didn't answer: {err}");
+            log::warn!("Mova index service didn't answer: {err}");
             None
         }
     }
@@ -469,7 +469,7 @@ impl Journal for ServiceJournal {
             send(&pipe, &Request::List { root, background }).ok()?;
             Some(pipe)
         })?
-        .ok_or_else(|| io::Error::other("Arke index service unavailable"))?;
+        .ok_or_else(|| io::Error::other("Mova index service unavailable"))?;
         // Receive on another thread so a stuck service times out here (falling back to a walk)
         // instead of stalling the index build.
         let pipe = Arc::new(pipe);
@@ -549,7 +549,7 @@ impl Journal for ServiceJournal {
             send(&pipe, &Request::Follow { root, from }).ok()?;
             Some(pipe)
         })
-        .ok_or_else(|| io::Error::other("Arke index service unavailable"))?;
+        .ok_or_else(|| io::Error::other("Mova index service unavailable"))?;
         let follow = Arc::new(Follow {
             pipe,
             stopped: AtomicBool::new(false),
@@ -661,6 +661,6 @@ mod version_tests {
             version.chars().next().is_some_and(|c| c.is_ascii_digit()),
             "{version}"
         );
-        assert_eq!(product_version(Path::new(r"C:\no\such\arke.exe")), None);
+        assert_eq!(product_version(Path::new(r"C:\no\such\mova.exe")), None);
     }
 }

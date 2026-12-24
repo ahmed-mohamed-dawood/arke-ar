@@ -1,4 +1,4 @@
-//! Quitting never cuts off a file operation (#1078): Arke goes on without a window until they are
+//! Quitting never cuts off a file operation (#1078): Mova goes on without a window until they are
 //! done, then quits, as File Explorer does.
 //!
 //! What an operation still has to say once the tab that started it is gone (names taken in the
@@ -61,7 +61,7 @@ fn show(event: AppEvent, services: &Services, cx: &mut App) {
     }
     let open = last_window(cx);
     if open.is_none() && waiting_for(cx).is_some_and(|reason| reason != QuitReason::User) {
-        log::warn!("an operation failed while Arke was asked to quit");
+        log::warn!("an operation failed while Mova was asked to quit");
         return;
     }
     let window = open.or_else(|| {
@@ -85,7 +85,7 @@ fn show(event: AppEvent, services: &Services, cx: &mut App) {
     });
 }
 
-/// Why Arke quits once the operations are done; `None` when no quit waits.
+/// Why Mova quits once the operations are done; `None` when no quit waits.
 fn waiting_for(cx: &App) -> Option<QuitReason> {
     cx.try_global::<Waiting>().and_then(|w| w.reason)
 }
@@ -95,7 +95,7 @@ pub(crate) fn waiting(cx: &App) -> bool {
     waiting_for(cx).is_some()
 }
 
-/// Whether something must end before Arke may quit.
+/// Whether something must end before Mova may quit.
 pub(crate) fn busy(cx: &App) -> bool {
     ops_running(cx)
         || cx

@@ -204,7 +204,7 @@ pub fn registered_type_icon(ext: &str, px: u32) -> Option<Thumbnail> {
 
 /// Windows' type name for files with extension `ext` (no dot), as File Explorer's Type column
 /// has it ("AutoCAD Drawing"), but only for an extension some program registered: for any other
-/// Windows makes up "EXT File" in its own display language, which would replace Arke's translated
+/// Windows makes up "EXT File" in its own display language, which would replace Mova's translated
 /// one. Only the extension is looked at (a dummy name; no file is read), so network shares stay
 /// cheap. Background thread.
 pub fn registered_type_name(ext: &str) -> Option<String> {

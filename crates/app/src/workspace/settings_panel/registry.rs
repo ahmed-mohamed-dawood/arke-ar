@@ -55,7 +55,7 @@ pub(super) struct PageDef {
 }
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
-/// about Arke rather than a setting.
+/// about Mova rather than a setting.
 pub(super) const PAGES: [PageDef; 11] = [
     PageDef {
         id: PageId::General,
@@ -1146,7 +1146,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.fast_copy",
         files::fast_copy,
     )
-    // Windows' own copy engine is what it stands in for; elsewhere Arke always copies itself.
+    // Windows' own copy engine is what it stands in for; elsewhere Mova always copies itself.
     .when(|_| cfg!(windows))
     .holds(on_off!(fast_copy)),
     Row::new(
@@ -1260,7 +1260,7 @@ pub(super) static ROWS: &[Row] = &[
         search_page::history,
     )
     .holds(on_off!(search_history)),
-    // The other kinds of history Arke keeps, each with a switch of its own (#977).
+    // The other kinds of history Mova keeps, each with a switch of its own (#977).
     Row::new(
         (P::Search, G::Ranking, 20),
         "remember-folders",
@@ -1359,7 +1359,7 @@ pub(super) static ROWS: &[Row] = &[
         startup::START_MENU_TITLE,
         startup::start_menu,
     )
-    // The installer made its own shortcut; Arke's would only duplicate it.
+    // The installer made its own shortcut; Mova's would only duplicate it.
     .when(|_| !crate::update::installed_by_setup())
     .windows()
     .holds(on_off!(start_menu)),
@@ -1751,7 +1751,7 @@ mod tests {
         );
     }
 
-    /// "Reset all" leaves what changes Windows (opening folders in Arke, Win+E, the Start menu,
+    /// "Reset all" leaves what changes Windows (opening folders in Mova, Win+E, the Start menu,
     /// starting at sign-in, running in the background); "Reset this page" on their page doesn't.
     #[test]
     fn reset_all_leaves_windows_integration() {

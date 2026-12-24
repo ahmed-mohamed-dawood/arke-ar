@@ -1,5 +1,5 @@
 //! [`Shell`] on Linux: the freedesktop.org standards (places, mounts, apps, icons, the trash,
-//! file managers' actions), the desktop's clipboard, and Arke's own file operations. What isn't
+//! file managers' actions), the desktop's clipboard, and Mova's own file operations. What isn't
 //! ported keeps the trait's defaults.
 
 use std::collections::HashMap;
@@ -47,7 +47,7 @@ const fn wall(t: LocalTime) -> WallClock {
     }
 }
 
-/// The words of Arke's desktop entries in each of its languages, English first as the keys
+/// The words of Mova's desktop entries in each of its languages, English first as the keys
 /// without a locale suffix.
 fn entry_words() -> Vec<desktop_entry::Words> {
     let mut words: Vec<_> = crate::texts::locales()
@@ -67,9 +67,9 @@ fn entry_words() -> Vec<desktop_entry::Words> {
     words
 }
 
-/// `arke --desktop-entry`: prints Arke's application menu entry for the program on the `PATH`
-/// (`Exec=arke`), in every language Arke has, and exits. The release tarball and the
-/// distribution packages ship it (`packaging/linux/bundle.sh`), so it says what the entry Arke
+/// `arke --desktop-entry`: prints Mova's application menu entry for the program on the `PATH`
+/// (`Exec=arke`), in every language Mova has, and exits. The release tarball and the
+/// distribution packages ship it (`packaging/linux/bundle.sh`), so it says what the entry Mova
 /// writes itself says.
 pub(crate) const DESKTOP_ENTRY_ARG: &str = "--desktop-entry";
 
@@ -207,8 +207,8 @@ fn open_with(entry: &DesktopEntry, files: &[PathBuf]) -> Result<(), ShellError> 
     Ok(())
 }
 
-/// Hands `uri`, a place Arke doesn't show (`smb://server/share`, `network:///`, `recent:///`), to
-/// the desktop's other file manager, the first that opens folders after Arke (GNOME Files, Dolphin,
+/// Hands `uri`, a place Mova doesn't show (`smb://server/share`, `network:///`, `recent:///`), to
+/// the desktop's other file manager, the first that opens folders after Mova (GNOME Files, Dolphin,
 /// Nemo...), as Windows hands such places to File Explorer. Whether one was started. Reads the
 /// desktop's app lists: not on the UI thread.
 pub(crate) fn open_in_other_file_manager(uri: &str) -> bool {
@@ -235,9 +235,9 @@ pub(crate) fn open_in_other_file_manager(uri: &str) -> bool {
     }
 }
 
-/// Puts the files Arke opened with `entry` on the desktop's recent files (`recently-used.xbel`),
+/// Puts the files Mova opened with `entry` on the desktop's recent files (`recently-used.xbel`),
 /// as GNOME Files does for the files it opens, and as Windows lists the files File Explorer opens
-/// in Recent items: GTK's file dialogs, the desktop's and Arke's Recent show them. Background
+/// in Recent items: GTK's file dialogs, the desktop's and Mova's Recent show them. Background
 /// thread.
 fn note_opened(entry: &DesktopEntry, files: &[PathBuf]) {
     let db = MimeDb::system();
@@ -252,21 +252,21 @@ fn note_opened(entry: &DesktopEntry, files: &[PathBuf]) {
 }
 
 /// Whether opening `path` puts it on the recent files: not a folder, a launcher (`.desktop`, as
-/// Windows leaves out shortcuts), or one of Arke's own temporary files in `temp` (downloaded remote
+/// Windows leaves out shortcuts), or one of Mova's own temporary files in `temp` (downloaded remote
 /// files, drops).
 fn records_as_recent(path: &Path, temp: &Path) -> bool {
     let launcher = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("desktop"));
-    let in_arke_temp = [crate::paths::APP_DIR, "Arke drops"]
+    let in_arke_temp = [crate::paths::APP_DIR, "Mova drops"]
         .iter()
         .any(|name| path.starts_with(temp.join(name)));
     !launcher && !in_arke_temp && !path.is_dir()
 }
 
 /// Starts the program `line` names with the rest as its arguments, in `dir`, with `env` added,
-/// on its own: in a process group of its own (so it outlives Arke and doesn't get its signals),
-/// reading and writing nothing of Arke's. Returns once it has started.
+/// on its own: in a process group of its own (so it outlives Mova and doesn't get its signals),
+/// reading and writing nothing of Mova's. Returns once it has started.
 fn launch(
     line: &[OsString],
     dir: Option<&Path>,
@@ -287,7 +287,7 @@ fn launch(
         command.current_dir(dir);
     }
     let mut child = command.spawn()?;
-    // Waited for on a thread of its own, so it doesn't stay a zombie while Arke runs.
+    // Waited for on a thread of its own, so it doesn't stay a zombie while Mova runs.
     let reaper = std::thread::Builder::new()
         .name("launched".into())
         .stack_size(64 * 1024)
@@ -520,7 +520,7 @@ impl Shell for SystemShell {
         Ok(())
     }
 
-    /// By the lookup [`Self::open`] goes by: the type's default app is Arke's desktop entry.
+    /// By the lookup [`Self::open`] goes by: the type's default app is Mova's desktop entry.
     fn opens_with_arke(&self, path: &Path) -> bool {
         default_entry(path).is_some_and(|e| e.id == arke_platform::linux::DESKTOP_ID)
     }
@@ -677,7 +677,7 @@ impl Shell for SystemShell {
         super::trash::purge(items, progress)
     }
 
-    /// Run by Arke itself (`file_ops.rs`): there is no system copy engine, and nothing asks.
+    /// Run by Mova itself (`file_ops.rs`): there is no system copy engine, and nothing asks.
     fn file_op(&self, op: &FileOp, _owner: Option<WindowRef>) -> Result<OpOutcome, ShellError> {
         super::file_ops::run(op, &Arc::default()).0
     }
@@ -713,7 +713,7 @@ impl Shell for SystemShell {
         super::admin::can_elevate(paths)
     }
 
-    /// Arke's own program as root, started by `pkexec`, runs it with the same engine
+    /// Mova's own program as root, started by `pkexec`, runs it with the same engine
     /// (`admin.rs`).
     fn file_op_elevated(
         &self,
@@ -856,7 +856,7 @@ impl Shell for SystemShell {
     }
 
     /// In `arke-video-host`, GStreamer's player in a process of its own (`video_host.rs`), when
-    /// it is installed next to Arke and no host found GStreamer missing; otherwise Quick Look
+    /// it is installed next to Mova and no host found GStreamer missing; otherwise Quick Look
     /// shows the poster frame. Reads no file but the first time.
     fn open_video(&self, path: &Path, max: (u32, u32)) -> Option<crate::video_host::VideoSession> {
         crate::video_host::available().then(|| crate::video_host::open(path, 0, max))
@@ -964,12 +964,12 @@ impl Shell for SystemShell {
         super::clipboard::set_text(text)
     }
 
-    /// In the desktop's file manager, over its bus interface; without one, or when that is Arke
-    /// ("Open folders in Arke", `takeover.rs`), the folder opened with the app that opens folders
-    /// (not Arke itself).
+    /// In the desktop's file manager, over its bus interface; without one, or when that is Mova
+    /// ("Open folders in Mova", `takeover.rs`), the folder opened with the app that opens folders
+    /// (not Mova itself).
     fn reveal_in_explorer(&self, path: &Path, select: bool) -> Result<(), ShellError> {
         if super::takeover::file_manager_is_arke() {
-            log::info!("the bus's file manager is Arke: the folder opens with another app");
+            log::info!("the bus's file manager is Mova: the folder opens with another app");
         } else {
             let asked = if select {
                 file_manager::show_items(&[path.to_path_buf()])
@@ -1149,7 +1149,7 @@ impl Shell for SystemShell {
         arke_platform::linux::system::decode_ansi(bytes)
     }
 
-    /// Start at login: an entry in the user's autostart folder that starts Arke in the
+    /// Start at login: an entry in the user's autostart folder that starts Mova in the
     /// background.
     fn set_autostart(&self, on: bool) -> Result<(), ShellError> {
         debug_assert!(
@@ -1159,7 +1159,7 @@ impl Shell for SystemShell {
         Ok(desktop_entry::set_autostart(on, &entry_words())?)
     }
 
-    /// Arke in the application menu: its desktop entry and icon in the user's data folder.
+    /// Mova in the application menu: its desktop entry and icon in the user's data folder.
     fn set_start_menu(&self, on: bool) -> Result<(), ShellError> {
         debug_assert!(
             !arke_core::fs::is_ui_thread(),
@@ -1168,7 +1168,7 @@ impl Shell for SystemShell {
         // The icons are the Windows icon's PNG images; none to remove.
         let icons = if on {
             desktop_entry::ico_pngs(
-                include_bytes!("../../../assets/brand/arke.ico"),
+                include_bytes!("../../../assets/brand/mova.ico"),
                 &desktop_entry::ICON_SIZES,
             )
         } else {
@@ -1177,7 +1177,7 @@ impl Shell for SystemShell {
         Ok(desktop_entry::set_menu_entry(on, &icons, &entry_words())?)
     }
 
-    /// What the dock and the application menu know Arke's windows by.
+    /// What the dock and the application menu know Mova's windows by.
     fn taskbar_app_id(&self) -> Option<String> {
         Some(desktop_entry::APP_ID.to_owned())
     }
@@ -1200,6 +1200,6 @@ mod tests {
         assert!(!records_as_recent(Path::new("/home/me/app.desktop"), temp));
         let remote = temp.join(crate::paths::APP_DIR).join("remote/host/a.txt");
         assert!(!records_as_recent(&remote, temp));
-        assert!(!records_as_recent(&temp.join("Arke drops/1/a.txt"), temp));
+        assert!(!records_as_recent(&temp.join("Mova drops/1/a.txt"), temp));
     }
 }

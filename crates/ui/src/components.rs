@@ -1,4 +1,4 @@
-//! Reusable controls drawn the way Arke draws them everywhere: buttons, icon buttons, links,
+//! Reusable controls drawn the way Mova draws them everywhere: buttons, icon buttons, links,
 //! toggles, switches, checkboxes, cards, menu rows, a dropdown's list, dialogs and their buttons,
 //! the segmented control, keycaps and the frames of text boxes.
 //!

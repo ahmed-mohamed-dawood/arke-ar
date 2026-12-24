@@ -135,7 +135,7 @@ impl Properties {
         });
     }
 
-    /// Shows `path` in Arke: its folder in the window used last, with the item selected.
+    /// Shows `path` in Mova: its folder in the window used last, with the item selected.
     pub(crate) fn reveal(path: &Path, cx: &mut Context<Self>) {
         let (folder, select) = arke_core::path::folder_and_name(path).map_or_else(
             || (path.to_path_buf(), Vec::new()),
@@ -144,7 +144,7 @@ impl Properties {
         cx.defer(move |cx| show_in_arke(folder, select, false, cx));
     }
 
-    /// "Open": a file with its program, a folder or drive in Arke.
+    /// "Open": a file with its program, a folder or drive in Mova.
     pub(crate) fn open_item(&self, cx: &mut Context<Self>) {
         let Some(row) = self.single() else {
             return;
@@ -291,7 +291,7 @@ impl Properties {
     }
 }
 
-/// Brings Arke's window used last to the front on `folder`, with `select` selected; `new_tab`
+/// Brings Mova's window used last to the front on `folder`, with `select` selected; `new_tab`
 /// opens it in a tab of its own.
 fn show_in_arke(folder: PathBuf, select: Vec<Arc<str>>, new_tab: bool, cx: &mut App) {
     let last = cx

@@ -8,19 +8,19 @@ it that way. [CONTRIBUTING.md](../CONTRIBUTING.md) has the ground rules for the 
 
 | Crate | What it holds | Depends on |
 | --- | --- | --- |
-| `arke-formats` | File formats Arke reads: Office Open XML, Markdown, EXIF, text encodings, highlighting, design files' thumbnails | nothing of Arke |
-| `arke-lang` | The one list of Arke's languages: each one's own name, the system locales it stands for, how its menus put access keys, its plural forms (app, platform and xtask) | nothing of Arke |
-| `arke-notes` | The changeset format and the changelogs (app and xtask) | nothing of Arke |
+| `arke-formats` | File formats Mova reads: Office Open XML, Markdown, EXIF, text encodings, highlighting, design files' thumbnails | nothing of Mova |
+| `arke-lang` | The one list of Mova's languages: each one's own name, the system locales it stands for, how its menus put access keys, its plural forms (app, platform and xtask) | nothing of Mova |
+| `arke-notes` | The changeset format and the changelogs (app and xtask) | nothing of Mova |
 | `arke-core` | The directory model, sorting, filtering, the index, archives, `wide()` | formats |
 | `arke-remote` | SFTP, WebDAV, FTP and phones behind the `Fs` trait | core |
 | `arke-ui` | The design system and GPUI widgets: theme, icons, motion, text input, popups | core |
 | `arke-platform` | What the app asks of the operating system, behind neutral types | core, remote |
 | `arke-indexd` | The optional search service (Windows: the NTFS MFT and USN journal; Linux: fanotify and a journal of its own) | core |
-| `arke-video` | What Arke and its video host share: the protocol, the host's loop, and on Linux the frames' shared memory and the socket that hands it over | nothing of Arke |
+| `arke-video` | What Mova and its video host share: the protocol, the host's loop, and on Linux the frames' shared memory and the socket that hands it over | nothing of Mova |
 | `arke-app` | The app: windows, tabs, panes, settings, and the glue to the platform layer | all of the above |
 | `arke-video-host` | `arke-video-host`, Linux's video host: plays Quick Look's videos with GStreamer, and reads videos' details and thumbnails where the desktop has no tool for them | video |
 
-`arke-app` is a library (`arke_app`); `arke.exe` is a `main.rs` that calls `arke_app::run`, so
+`arke-app` is a library (`arke_app`); `mova.exe` is a `main.rs` that calls `arke_app::run`, so
 tests and benchmarks use the same code.
 
 Dependencies only point down the table. Nothing depends on `arke-app`, and only `arke-app` and
@@ -53,23 +53,23 @@ passes it in. The text users see for a platform error is the app's: `PlatformErr
 `ShellError`, whose messages are in the app's locales.
 
 Code that only exists on Windows by nature (the uninstaller, the legacy tools, the menu and
-thumbnail host processes that keep shell extensions and decoders out of Arke) is declared under
+thumbnail host processes that keep shell extensions and decoders out of Mova) is declared under
 `#[cfg(windows)]` and may call `arke_platform::windows` directly. Everything else goes through the
 facades, so a port adds modules instead of editing shared code.
 
-On systems Arke isn't ported to, the facades take stand-ins by the same names from
+On systems Mova isn't ported to, the facades take stand-ins by the same names from
 `crates/app/src/platform/unported.rs`: they find nothing, do nothing, or fail as unsupported, so
 the app builds there and shared code can't come to depend on Windows unnoticed. A port replaces
 them with a module of its own.
 
-The title bar and frame Arke draws go through `arke_ui::chrome`: an element marks itself as a drag
+The title bar and frame Mova draws go through `arke_ui::chrome`: an element marks itself as a drag
 area or a caption button with `caption_area`, which on Windows answers the system's hit test and
 elsewhere moves, maximizes and closes the window from the mouse events; `resize_frame` gives a
 window with client-side decorations edges to resize it by.
 
 ## Where a path is
 
-A `PathBuf` in Arke is a path on this PC's file system, the address of a folder on a server or a
+A `PathBuf` in Mova is a path on this PC's file system, the address of a folder on a server or a
 phone (`sftp://me@host/docs`), or a place in an archive (`archive://C:/docs/pack.zip!/photos`,
 `arke_core::archive_path`). Only the first kind means anything to the system. Code that reads a
 path itself, takes it apart, or hands it to Windows, another program, the search index or the
@@ -90,7 +90,7 @@ Use these instead of writing another copy:
 
 - `arke_core::wide(s)`: a NUL-terminated UTF-16 string for the Windows API.
 - `arke_platform::spawn_thread(name, f)`: a named background thread whose spawn failure is logged.
-- `arke_platform::paths`: Arke's folders under `%APPDATA%` and `%LOCALAPPDATA%` (the XDG config,
+- `arke_platform::paths`: Mova's folders under `%APPDATA%` and `%LOCALAPPDATA%` (the XDG config,
   state and cache folders elsewhere).
 
 ## Components

@@ -1,9 +1,9 @@
 //! Video thumbnails and audio files' cover art come from Windows (`IShellItemImageFactory`, the
-//! thumbnails File Explorer shows) and are asked for in a separate process, `arke.exe
+//! thumbnails File Explorer shows) and are asked for in a separate process, `mova.exe
 //! --thumb-host`, as are their details (frame size, length, bitrate) from the property system.
 //!
 //! Video decoders and media parsers crash and hang on damaged or unusual files, whoever made
-//! them, so they stay out of Arke's process twice over: Windows already runs thumbnail providers
+//! them, so they stay out of Mova's process twice over: Windows already runs thumbnail providers
 //! in its own surrogate process, and the call that waits on it runs in this host.
 //!
 //! - A request past [`TIMEOUT`] means the host is stuck on that file: it is killed and the file
@@ -12,11 +12,11 @@
 //!   once more in a new host; failing again, the file counts as having none.
 //! - A host that can't start (blocked by policy or antivirus) isn't tried again for
 //!   [`SPAWN_COOLDOWN`], and the files asked for meanwhile aren't marked as having none.
-//! - Hosts belong to a job object that ends them when Arke ends, even one stuck in a decoder.
+//! - Hosts belong to a job object that ends them when Mova ends, even one stuck in a decoder.
 //! - A host with nothing to do for [`IDLE`] exits; the next request starts another.
 //!
 //! Transport is one JSON message per line over stdin/stdout; the picture comes back compressed
-//! ([`arke_core::thumb_cache::encode`]) as hex. Only Arke's background loader thread talks to it.
+//! ([`arke_core::thumb_cache::encode`]) as hex. Only Mova's background loader thread talks to it.
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 use crate::host_pipe;
 use crate::shell::CloudThumb;
 
-/// Starts arke.exe as a thumbnail host only: no window, no tray, no settings.
+/// Starts mova.exe as a thumbnail host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--thumb-host";
 /// Longest a thumbnail may take; a cold one of a large 8K video takes a few seconds.
 #[cfg(not(test))]
@@ -110,7 +110,7 @@ pub(crate) enum HostError {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `arke.exe --thumb-host`: answers requests until Arke closes its input or none
+/// Entry point of `mova.exe --thumb-host`: answers requests until Mova closes its input or none
 /// comes for [`IDLE`].
 pub(crate) fn run() {
     let (tx, rx) = flume::unbounded::<Request>();
@@ -262,7 +262,7 @@ fn make(_kind: Kind, path: &Path, max_side: u32) -> Result<Thumbnail, String> {
     })
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Mova side ─────────────────────────
 
 struct Host {
     child: Child,
@@ -604,7 +604,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// The tests share one host (as Arke does); they run one after another.
+    /// The tests share one host (as Mova does); they run one after another.
     static SERIAL: Mutex<()> = Mutex::new(());
 
     fn ask_for(name: &str) -> Result<Option<Thumbnail>, HostError> {
@@ -793,7 +793,7 @@ pub(crate) mod tests {
         );
     }
 
-    /// The host is in Arke's job, so it ends with Arke even when stuck in a decoder.
+    /// The host is in Mova's job, so it ends with Mova even when stuck in a decoder.
     #[test]
     fn the_host_ends_with_arke() {
         let _serial = SERIAL.lock();

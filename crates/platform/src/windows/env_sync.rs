@@ -1,12 +1,12 @@
-//! Keeps Arke's own environment in step with the system's (#1568). Windows tells every top-level
+//! Keeps Mova's own environment in step with the system's (#1568). Windows tells every top-level
 //! window when the system or user variables change (`WM_SETTINGCHANGE`, "Environment"), and File
-//! Explorer starts what it starts with the new ones. Arke stays running, so what it starts (a
+//! Explorer starts what it starts with the new ones. Mova stays running, so what it starts (a
 //! terminal, a program from the menu) would get the values it had when it began.
 //!
 //! The variables the system holds are read in the background (`CreateEnvironmentBlock` for this
 //! process's token, without this process's own variables), compared with the set read before, and
 //! the difference is written into the process's environment with `SetEnvironmentVariableW`. Every
-//! place Arke starts something inherits that environment: `ShellExecuteExW` and the shell's menu
+//! place Mova starts something inherits that environment: `ShellExecuteExW` and the shell's menu
 //! verbs take no environment of their own, and `CreateProcess` without one takes the process's.
 //!
 //! `SetEnvironmentVariableW` is made for this: it and the calls that read the environment
@@ -14,7 +14,7 @@
 //! `CreateProcess` makes) hold the same lock, so another thread reading while this one writes sees
 //! the old value or the new, never half of one. `std::env::set_var` is `unsafe` for the C
 //! library's `getenv`, which Windows' version doesn't use. The C runtime's own copy of the
-//! environment (`getenv` in a native library Arke links) is not updated.
+//! environment (`getenv` in a native library Mova links) is not updated.
 
 use arke_core::wide;
 use windows::Win32::Foundation::HANDLE;
@@ -37,7 +37,7 @@ pub(crate) fn start() -> flume::Sender<()> {
 }
 
 fn run(notices: &flume::Receiver<()>) {
-    // What the system held when Arke began is what a change is measured from.
+    // What the system held when Mova began is what a change is measured from.
     let Some(mut before) = system_vars() else {
         log::info!("environment: the system's variables could not be read");
         return;

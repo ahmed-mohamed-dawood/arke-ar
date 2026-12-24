@@ -1,5 +1,5 @@
-//! What a program started by Arke gets when the system or user environment variables changed
-//! while Arke ran (Windows: `windows/env_sync.rs`, #1568): which of the process's own variables
+//! What a program started by Mova gets when the system or user environment variables changed
+//! while Mova ran (Windows: `windows/env_sync.rs`, #1568): which of the process's own variables
 //! to set or remove, kept pure so it can be tested.
 
 /// A variable: its name as spelled, and its value.
@@ -14,7 +14,7 @@ pub enum Change {
     Remove(String),
 }
 
-/// Variables that don't follow the system's while Arke runs: Arke's own settings (`ARKE_*`), and
+/// Variables that don't follow the system's while Mova runs: Mova's own settings (`ARKE_*`), and
 /// the folders its temporary files are in, which it would look for in two places if they moved.
 fn left_alone(name: &str) -> bool {
     name.as_bytes()
@@ -37,7 +37,7 @@ fn listed(entry: &str, list: &str) -> bool {
 }
 
 /// The process's PATH once the system's went from `old` to `new`: the system's new one, then
-/// what the process has that the system never had (a folder the program that started Arke added).
+/// what the process has that the system never had (a folder the program that started Mova added).
 fn merge_path(old: &str, new: &str, process: &str) -> String {
     let mut merged: Vec<&str> = new.split(';').filter(|e| !e.is_empty()).collect();
     merged.extend(
@@ -53,7 +53,7 @@ fn merge_path(old: &str, new: &str, process: &str) -> String {
 ///
 /// A variable that changed or is new is set, unless the process has that value already. One the
 /// system took away is removed, but only while the process still has the value the system gave it:
-/// a variable the program that started Arke gave it, or one it changed itself, stays.
+/// a variable the program that started Mova gave it, or one it changed itself, stays.
 #[must_use]
 pub fn plan(
     before: &[Var],
@@ -130,7 +130,7 @@ mod tests {
     }
 
     /// #1568: a changed variable, a new one and a removed one reach the process; one that didn't
-    /// change, a variable Arke was given that the system doesn't have, and a program's own
+    /// change, a variable Mova was given that the system doesn't have, and a program's own
     /// additions to PATH stay as they are.
     #[test]
     fn changes_reach_the_process_and_the_rest_stays() {
@@ -151,7 +151,7 @@ mod tests {
             ("JAVA_HOME", r"C:\j8"),
             ("GONE", "x"),
             ("SAME", "1"),
-            ("GIVEN", "by the program that started Arke"),
+            ("GIVEN", "by the program that started Mova"),
         ]);
         assert_eq!(
             plan(&before, &after, &now),
@@ -180,12 +180,12 @@ mod tests {
         assert!(plan(&before, &after, &now).is_empty());
     }
 
-    /// What Arke itself is configured by, and where it keeps its files, don't follow the system's
+    /// What Mova itself is configured by, and where it keeps its files, don't follow the system's
     /// variables while it runs.
     #[test]
     fn arke_s_own_variables_are_left_alone() {
         let before = vars(&[("ARKE_THEME", "dark"), ("TEMP", r"C:\a"), ("tmp", r"C:\a")]);
-        let after = vars(&[("Arke_Theme", "light"), ("TEMP", r"C:\b"), ("TMP", r"C:\b")]);
+        let after = vars(&[("Mova_Theme", "light"), ("TEMP", r"C:\b"), ("TMP", r"C:\b")]);
         assert!(plan(&before, &after, &process(&[])).is_empty());
     }
 

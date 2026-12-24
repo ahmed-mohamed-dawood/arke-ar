@@ -4,8 +4,8 @@
 //! could go on the clipboard as paths. Now the clipboard holds a data object that describes them
 //! (`FileGroupDescriptorW`: relative names, folders, sizes, times) and hands over each file's
 //! bytes as a stream (`FileContents`) when a program pastes, read from the server as the program
-//! reads. Nothing is downloaded at copy time and there is no size limit. Pasting inside Arke
-//! doesn't read these: Arke recognizes its own items (`RemoteShell`) and transfers the originals
+//! reads. Nothing is downloaded at copy time and there is no size limit. Pasting inside Mova
+//! doesn't read these: Mova recognizes its own items (`RemoteShell`) and transfers the originals
 //! with progress and Cancel.
 //!
 //! Threads: the clipboard's data object lives on the clipboard owner thread (`lazy_clipboard`),
@@ -969,14 +969,14 @@ impl IDataObject_Impl for RemoteData_Impl {
 
 // ───────────────────────── Clipboard and drags ─────────────────────────
 
-/// The clipboard sequence number, and the window that owned the clipboard, right after Arke put
+/// The clipboard sequence number, and the window that owned the clipboard, right after Mova put
 /// remote items there.
 static PLACED: Mutex<Option<(u32, usize)>> = Mutex::new(None);
 
 thread_local! {
     /// On the owner thread: whether it has OLE yet.
     static OLE: Cell<bool> = const { Cell::new(false) };
-    /// On the owner thread: the data object Arke last put on the clipboard.
+    /// On the owner thread: the data object Mova last put on the clipboard.
     static ON_CLIPBOARD: RefCell<Option<IDataObject>> = const { RefCell::new(None) };
 }
 
@@ -1029,7 +1029,7 @@ fn place(items: Arc<RemoteItems>) -> Result<u32, ShellError> {
     Ok(seq)
 }
 
-/// Whether the remote items Arke put on the clipboard with sequence number `seq` are still
+/// Whether the remote items Mova put on the clipboard with sequence number `seq` are still
 /// there. Programs that read a format rendered on request can move the number on, so the
 /// clipboard's owner window decides. Cheap; UI thread safe.
 pub(crate) fn clipboard_is(seq: u32) -> bool {
@@ -1042,8 +1042,8 @@ pub(crate) fn clipboard_is(seq: u32) -> bool {
     placed == seq && owner != 0 && still_ours
 }
 
-/// Before Arke exits: takes its remote items off the clipboard if they are still there. Their
-/// bytes can't be read without Arke, and Windows would try to copy every format out of the
+/// Before Mova exits: takes its remote items off the clipboard if they are still there. Their
+/// bytes can't be read without Mova, and Windows would try to copy every format out of the
 /// object as the owner goes. Waits a moment at most.
 pub(crate) fn clear_on_quit() {
     let cleared = super::fileops::lazy_clipboard::on_owner(false, Duration::from_secs(2), || {
@@ -1058,7 +1058,7 @@ pub(crate) fn clear_on_quit() {
         if ours {
             // SAFETY: OLE is up on this thread, which put the object there.
             let cleared = unsafe { OleSetClipboard(None::<&IDataObject>) };
-            // Arke is quitting; the items stay on the clipboard, which is worth a note only.
+            // Mova is quitting; the items stay on the clipboard, which is worth a note only.
             if let Err(err) = cleared {
                 log::debug!("remote items left on the clipboard: {err}");
             }
@@ -1234,7 +1234,7 @@ mod tests {
         assert_eq!((u64::from(high) << 32) | u64::from(low), 5_000_000_000);
     }
 
-    /// What another program does when it pastes: Arke's own reader of virtual files (the one
+    /// What another program does when it pastes: Mova's own reader of virtual files (the one
     /// that takes Outlook's and Remote Desktop's) takes the data object, reads the descriptor and
     /// each file's stream, and writes the folder tree out.
     #[test]
@@ -1509,7 +1509,7 @@ mod tests {
     }
 
     /// The real clipboard: copying puts a description there that Explorer can paste from, and
-    /// Arke knows it as its own until something else is copied.
+    /// Mova knows it as its own until something else is copied.
     #[test]
     #[ignore = "uses the real clipboard"]
     fn remote_items_go_on_the_real_clipboard() {

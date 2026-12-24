@@ -1,13 +1,13 @@
 //! Win+E where Windows no longer asks the registration (#34).
 //!
-//! "Win+E and the File Explorer icon open Arke too" registers Arke for the `opennewwindow` verb of
+//! "Win+E and the File Explorer icon open Mova too" registers Mova for the `opennewwindow` verb of
 //! `{52205fd8-...}` (`folder_handler.rs`). Since late 2026 Windows rolls out a "direct launch"
 //! path for Win+E: `explorer.exe` hands the key straight to a window File Explorer registered in
 //! `HKCU\...\Explorer\SessionInfo\<session>\DirectLaunchHandlers` (`microsoft.windows.explorer`)
 //! and never looks at the verb, so the registration is in place but File Explorer opens anyway.
 //!
-//! Only on those PCs, and only while Arke keeps running in the background, a low-level keyboard
-//! hook takes Win+E before Explorer sees it and opens an Arke window instead. Nothing flashes:
+//! Only on those PCs, and only while Mova keeps running in the background, a low-level keyboard
+//! hook takes Win+E before Explorer sees it and opens an Mova window instead. Nothing flashes:
 //! Explorer never gets the key. Other programs' keyboard hooks still see it, only see it, so a
 //! launcher that opens on the Windows key alone knows it wasn't alone (`answer`, #1143); the
 //! Start menu gets an unassigned key instead (`mask_start_menu`). The hook acts on nothing but
@@ -17,11 +17,11 @@
 //! was recognized (`win_seen`). It remembers only when a key last reached it, when a Windows key
 //! was pressed, and when an E right after one went on to Windows, with Shift, Ctrl or Alt or
 //! without, for one log line when File Explorer opens anyway (`Seen`), and what became of the last
-//! Win+E it took, for one line with each (`Took`). When Arke
+//! Win+E it took, for one line with each (`Took`). When Mova
 //! isn't running, or the foreground window belongs to an elevated program (Windows doesn't pass its
 //! keys to the hook), Win+E does what Windows does by itself. With a game or a tool run as
 //! administrator in front, the first Win+E opens File Explorer and the next, with File Explorer in
-//! front, opens Arke (#1915); only a hook in a process at that level could take it. The line logged
+//! front, opens Mova (#1915); only a hook in a process at that level could take it. The line logged
 //! as File Explorer opens says which case it was (`Opened`), from what the hook saw last: a Windows
 //! key released that it never saw pressed is such a press.
 //!
@@ -30,24 +30,24 @@
 //! hook that answers later than `LowLevelHooksTimeout` (since Windows 7, and there is no way to ask
 //! whether it did), after which every Win+E goes to File Explorer again. So:
 //!
-//! - The thread is kept responsive while the rest of Arke waits in the background: it opts out of
+//! - The thread is kept responsive while the rest of Mova waits in the background: it opts out of
 //!   EcoQoS, which `resident.rs` turns on for the whole process, and runs at time-critical
 //!   priority. It sleeps between key events, so this costs nothing.
 //! - It installs the hook again (the new one first, then the old one is removed, so no key slips
 //!   between them) when a key event reached it late, when it answered a key event late, when File
 //!   Explorer opened at Home or This PC while it runs (what a missed Win+E looks like, `refresh`),
 //!   and every few minutes as a backstop. Installing a hook is two cheap system calls; nothing
-//!   polls. Windows always puts a new hook first in line, so this moves Arke's ahead of hooks other
+//!   polls. Windows always puts a new hook first in line, so this moves Mova's ahead of hooks other
 //!   programs installed since; that changes nothing for them, since they see every key event
 //!   either way (`answer`).
-//! - Being first in line, Arke's hook passes each key event on to the hooks after it
+//! - Being first in line, Mova's hook passes each key event on to the hooks after it
 //!   (`CallNextHookEx`) before it answers, so Windows waits for theirs inside its own: when one of
 //!   them is slow (a busy program, or one running as administrator with several hooks, #1410),
-//!   Arke's answer is late and Windows may remove Arke's hook for it. The hook times its whole
+//!   Mova's answer is late and Windows may remove Mova's hook for it. The hook times its whole
 //!   answer and is installed again when one took too long (`SLOW_BY`).
 //!
 //! Where no hook runs because Windows doesn't seem to send Win+E straight to File Explorer, a File
-//! Explorer opening at Home or This PC while "Win+E opens Arke too" is on logs what the check read
+//! Explorer opening at Home or This PC while "Win+E opens Mova too" is on logs what the check read
 //! (`direct_launch_details`), so a report shows why Win+E went past the registration (#1384).
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -107,7 +107,7 @@ const LATE_MAX_MS: u32 = 60_000;
 const MIN_GAP_MS: u64 = 10_000;
 /// The backstop: installs again this long after the last install, whatever happened. A time,
 /// not an event, because Windows says nothing when it removes a hook that answered too slowly,
-/// nor when another program puts its own hook ahead of Arke's (#1143, #1384); the events there
+/// nor when another program puts its own hook ahead of Mova's (#1143, #1384); the events there
 /// are (a late key, File Explorer opening at Home) already reinstall at once.
 const PERIOD_MS: u64 = 5 * 60 * 1000;
 
@@ -209,7 +209,7 @@ pub(crate) fn describe_direct_launch(
 pub(crate) enum Verdict {
     /// Not ours: Windows and the foreground program get it as usual.
     Pass,
-    /// Win+E: keep it from Explorer and open Arke.
+    /// Win+E: keep it from Explorer and open Mova.
     Open,
     /// The rest of a Win+E already handled (key repeat, the E release): keep it from Explorer.
     Swallow,
@@ -218,13 +218,13 @@ pub(crate) enum Verdict {
 /// Follows the Windows keys as the hook sees them, for a PC where Windows doesn't say they are
 /// held (#34): whether one counts as held for this event. `at` is when one went down (`now` is the
 /// tick count), 0 when none is. Strict on purpose, since a release can go unseen (Win+L, a program
-/// above Arke's level coming up) and an E typed later must stay a letter: it counts only for
+/// above Mova's level coming up) and an E typed later must stay a letter: it counts only for
 /// [`WIN_SEEN_MS`], and any other key pressed ends it. A held Windows key repeats, which renews it.
 pub(crate) fn win_seen(vk: u16, down: bool, at: &mut u32, now: u32) -> bool {
     match (vk, down) {
         (VK_LWIN | VK_RWIN, true) => *at = now.max(1),
         (VK_LWIN | VK_RWIN, false) => *at = 0,
-        // `VK_MASK` is Arke's own, pressed with a Win+E it took.
+        // `VK_MASK` is Mova's own, pressed with a Win+E it took.
         (VK_E | VK_MASK, _) | (_, false) => {}
         (_, true) => *at = 0,
     }
@@ -238,7 +238,7 @@ pub(crate) fn win_seen(vk: u16, down: bool, at: &mut u32, now: u32) -> bool {
 
 /// Decides one key event. `held` answers whether a key was down before this event, `win_seen`
 /// whether the hook saw a Windows key go down ([`win_seen`]); `e_taken` remembers that the E press
-/// went to Arke, so its repeats and release don't reach Explorer.
+/// went to Mova, so its repeats and release don't reach Explorer.
 pub(crate) fn decide(
     vk: u16,
     down: bool,
@@ -287,7 +287,7 @@ pub(crate) struct KeyEvent {
 pub(crate) struct Press {
     /// When a Windows key went down ([`win_seen`]).
     pub(crate) win_at: u32,
-    /// The E press went to Arke ([`decide`]).
+    /// The E press went to Mova ([`decide`]).
     pub(crate) e_taken: bool,
 }
 
@@ -400,10 +400,10 @@ static BY_SEEN: AtomicBool = AtomicBool::new(false);
 /// Only the time is kept, never which key.
 static LATE_BY: AtomicU32 = AtomicU32::new(0);
 /// The longest time the hook took to answer a key event since it was last installed, when past
-/// [`LATE_MS`]; 0 when none was. Windows waits for the hooks after Arke's inside Arke's answer
-/// (`answer`), so a slow one there can get Arke's hook removed. Only the time is kept.
+/// [`LATE_MS`]; 0 when none was. Windows waits for the hooks after Mova's inside Mova's answer
+/// (`answer`), so a slow one there can get Mova's hook removed. Only the time is kept.
 static SLOW_BY: AtomicU32 = AtomicU32::new(0);
-/// Whether "Win+E opens Arke too" is on with Arke in the background, hook or not ([`set_wanted`]):
+/// Whether "Win+E opens Mova too" is on with Mova in the background, hook or not ([`set_wanted`]):
 /// with no hook running, [`refresh`] then logs why none runs.
 static WANTED: AtomicBool = AtomicBool::new(false);
 /// Set by [`refresh`] while a hook runs; its thread installs the hook again when it next wakes.
@@ -435,7 +435,7 @@ struct Seen {
     /// A Windows key went down and hasn't been seen released since.
     win_down: AtomicBool,
     /// That release came with no press seen before it: Windows gave the press to a program above
-    /// Arke's level, or a keyboard hook before Arke's kept it (#1915).
+    /// Mova's level, or a keyboard hook before Mova's kept it (#1915).
     win_up_unseen: AtomicBool,
     /// An E with a Windows key held, or within [`WIN_SEEN_MS`] of one being pressed, left to
     /// Windows.
@@ -459,7 +459,7 @@ static SEEN: Seen = Seen {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Opened {
     /// The hook saw a Windows key released but never saw it pressed: the press, and the E with
-    /// it, went past the hook. `above`: the program in use before runs above Arke's level.
+    /// it, went past the hook. `above`: the program in use before runs above Mova's level.
     PressUnseen { above: bool },
     /// This many milliseconds after a Win+E the hook took and kept from Windows.
     AfterTaken(u32),
@@ -476,11 +476,11 @@ impl Opened {
     fn describe(self) -> String {
         match self {
             Self::PressUnseen { above: true } => "the hook saw a Windows key released but not \
-                 pressed: that Win+E was typed into a program running above Arke's level, whose \
-                 keys Windows doesn't pass to Arke's hook"
+                 pressed: that Win+E was typed into a program running above Mova's level, whose \
+                 keys Windows doesn't pass to Mova's hook"
                 .to_owned(),
             Self::PressUnseen { above: false } => "the hook saw a Windows key released but not \
-                 pressed: a keyboard hook before Arke's kept the press, or Windows went past the \
+                 pressed: a keyboard hook before Mova's kept the press, or Windows went past the \
                  hooks"
                 .to_owned(),
             Self::AfterTaken(ms) => format!(
@@ -491,13 +491,13 @@ impl Opened {
                 "after a Win+E the hook left to Windows (Shift, Ctrl or Alt held)".to_owned()
             }
             Self::NoE => "the hook saw a Windows key pressed but no E after it: a keyboard hook \
-                 before Arke's kept the E, or Windows went past the hooks"
+                 before Mova's kept the E, or Windows went past the hooks"
                 .to_owned(),
             Self::NoKey { above: true } => "no Windows key reached the hook: a program running \
-                 above Arke's level was in front, and Windows doesn't pass its keys to Arke's hook"
+                 above Mova's level was in front, and Windows doesn't pass its keys to Mova's hook"
                 .to_owned(),
             Self::NoKey { above: false } => "no Windows key reached the hook: File Explorer was \
-                 opened another way (the taskbar, Start), or a keyboard hook before Arke's kept \
+                 opened another way (the taskbar, Start), or a keyboard hook before Mova's kept \
                  the keys"
                 .to_owned(),
         }
@@ -551,7 +551,7 @@ impl Seen {
 
     /// Why File Explorer opened at Home or This PC at `now` ([`Opened`]): `took` is when the hook
     /// last took a Win+E (0 for never), `above` whether the program in use before runs above
-    /// Arke's level. What happened last comes first: a press the hook never saw, typed after one it
+    /// Mova's level. What happened last comes first: a press the hook never saw, typed after one it
     /// took, explains the window rather than the one it took.
     fn why_opened(&self, now: u32, took: u32, above: bool) -> Opened {
         let recent = |at: u32| at != 0 && now.wrapping_sub(at) <= RECENT_MS;
@@ -610,8 +610,8 @@ impl Seen {
 }
 
 /// What became of the last Win+E the hook took, for the log. File Explorer or the Start menu coming
-/// up though Arke took the key (#1663, #1599) means that Windows stopped waiting for the hook, that
-/// a program whose hook comes after Arke's acted on the key, or that Windows doesn't go by the
+/// up though Mova took the key (#1663, #1599) means that Windows stopped waiting for the hook, that
+/// a program whose hook comes after Mova's acted on the key, or that Windows doesn't go by the
 /// hooks there; this tells them apart. Kept in memory only, overwritten by the next one.
 struct Took {
     /// When, by `GetTickCount`; 0 for never.
@@ -632,7 +632,7 @@ static TOOK: Took = Took {
 };
 
 impl Took {
-    /// A hook after Arke's kept the E for itself, so it most likely acts on Win+E.
+    /// A hook after Mova's kept the E for itself, so it most likely acts on Win+E.
     const E_KEPT: u32 = 1;
     /// The E came from a program, not a keyboard.
     const E_SENT: u32 = 2;
@@ -640,12 +640,12 @@ impl Took {
     const E_SENT_AGAIN: u32 = 4;
     /// Windows accepted the key of [`mask_start_menu`].
     const MASK_SENT: u32 = 8;
-    /// That key reached the hook, so no hook before Arke's kept it.
+    /// That key reached the hook, so no hook before Mova's kept it.
     const MASK_SEEN: u32 = 16;
-    /// A hook after Arke's kept it, so the Start menu doesn't know of it.
+    /// A hook after Mova's kept it, so the Start menu doesn't know of it.
     const MASK_KEPT: u32 = 32;
 
-    /// What one key event adds to `how`: `kept` when a hook after Arke's kept it.
+    /// What one key event adds to `how`: `kept` when a hook after Mova's kept it.
     fn bits(event: KeyEvent, verdict: Verdict, kept: bool) -> u32 {
         let when = |on: bool, bit: u32| if on { bit } else { 0 };
         if event.vk == VK_MASK && event.injected {
@@ -724,8 +724,8 @@ fn hooks_timeout() -> String {
 
 /// The program in use before File Explorer opened, for [`refresh`] (`takeover.rs`).
 pub struct UsedBefore {
-    /// It runs above Arke's level (or at one Arke can't read): Windows passes none of the keys
-    /// typed into it to Arke's hook.
+    /// It runs above Mova's level (or at one Mova can't read): Windows passes none of the keys
+    /// typed into it to Mova's hook.
     pub above: bool,
     /// The words for the log, its file name only when `above`.
     pub text: String,
@@ -734,14 +734,14 @@ pub struct UsedBefore {
 /// Asks the running hook, if there is one, to install itself again. Called when File Explorer
 /// opened at Home or This PC while the hook runs: either the user opened it on purpose (the
 /// taskbar icon, Start), or Win+E went past a hook Windows removed. Reinstalling is harmless in the
-/// first case and repairs the second, so the next Win+E opens Arke. Cheap; from any thread.
+/// first case and repairs the second, so the next Win+E opens Mova. Cheap; from any thread.
 ///
 /// Also logs why the window opened as far as the hook can tell ([`Opened`]), what it had seen by
 /// then, what became of the last Win+E it took (`Took`), and `before`: the program in use before
-/// and whether it runs above Arke's level, so a report says why Win+E was missed (#34, #1410), went
+/// and whether it runs above Mova's level, so a report says why Win+E was missed (#34, #1410), went
 /// to File Explorer as well (#1663), or never reached the hook (#1915: typed into a game running
 /// as administrator, whose keys Windows doesn't pass to a hook of a program below its level). With
-/// no hook running while "Win+E opens Arke too" is on ([`set_wanted`]), logs instead what the
+/// no hook running while "Win+E opens Mova too" is on ([`set_wanted`]), logs instead what the
 /// direct launch check reads now (#1384): if that was a Win+E, Windows went past the registration
 /// without the sign the check looks for.
 pub fn refresh(before: impl FnOnce() -> UsedBefore) {
@@ -781,7 +781,7 @@ pub fn refresh(before: impl FnOnce() -> UsedBefore) {
     }
 }
 
-/// Tells [`refresh`] whether "Win+E opens Arke too" is on with Arke in the background, whether or
+/// Tells [`refresh`] whether "Win+E opens Mova too" is on with Mova in the background, whether or
 /// not a hook runs for it. Cheap; from any thread.
 pub fn set_wanted(wanted: bool) {
     WANTED.store(wanted, Ordering::Relaxed);
@@ -970,7 +970,7 @@ impl Drop for Hook {
     }
 }
 
-/// Keeps the hook thread answering at once while the rest of Arke waits in the background: out of
+/// Keeps the hook thread answering at once while the rest of Mova waits in the background: out of
 /// EcoQoS, which the process may be in (`process::set_background_priority`), and at time-critical
 /// priority. Both are hints; the hook runs either way.
 fn keep_responsive() {
@@ -1149,7 +1149,7 @@ unsafe extern "system" fn on_key(code: i32, wparam: WPARAM, lparam: LPARAM) -> L
             later = unsafe { CallNextHookEx(None, code, wparam, lparam) };
             later
         });
-        // How long Windows waited for this answer, mostly for the hooks after Arke's: only the
+        // How long Windows waited for this answer, mostly for the hooks after Mova's: only the
         // time, the thread reinstalls the hook after this returns.
         // SAFETY: plain Win32 call; reads the tick count.
         let done = unsafe { GetTickCount() };
@@ -1169,12 +1169,12 @@ unsafe extern "system" fn on_key(code: i32, wparam: WPARAM, lparam: LPARAM) -> L
 }
 
 /// What the hook answers Windows for a key event it decided on. `later_hooks` passes the event to
-/// the hooks after Arke's in the chain (`CallNextHookEx`), and every event goes there, the keys
-/// Arke takes too. Windows asks the hook installed last first, and the hook is installed again
-/// every few minutes, so other programs' hooks usually come after Arke's. One that tells the
+/// the hooks after Mova's in the chain (`CallNextHookEx`), and every event goes there, the keys
+/// Mova takes too. Windows asks the hook installed last first, and the hook is installed again
+/// every few minutes, so other programs' hooks usually come after Mova's. One that tells the
 /// Windows key pressed alone from a shortcut, like a launcher opening on the Windows key, must see
 /// the E of Win+E, or releasing Windows looks like a lone press to it (#1143); many such hooks
-/// ignore injected keys, so [`mask_start_menu`] doesn't tell them. They only watch a key Arke
+/// ignore injected keys, so [`mask_start_menu`] doesn't tell them. They only watch a key Mova
 /// took: whatever they answer, it stops here, so neither Explorer nor the program in front gets it.
 pub(crate) fn answer(verdict: Verdict, later_hooks: impl FnOnce() -> LRESULT) -> LRESULT {
     let later = later_hooks();
@@ -1410,7 +1410,7 @@ mod tests {
     }
 
     /// The hook over whole presses: key events in, what it made of each out. Which keys Windows
-    /// says are held follows from what Windows was given, so an E Arke took isn't among them.
+    /// says are held follows from what Windows was given, so an E Mova took isn't among them.
     #[derive(Default)]
     struct Keyboard {
         press: Press,
@@ -1444,7 +1444,7 @@ mod tests {
     }
 
     /// Either Windows key, held long enough that the E repeats, let go before or after the E, with
-    /// time stamps that are right, all 0, or from long ago: Arke opens once, Windows gets no part
+    /// time stamps that are right, all 0, or from long ago: Mova opens once, Windows gets no part
     /// of the E, and nothing counts as late. An E typed afterwards is a letter.
     #[test]
     fn a_whole_win_e_opens_once_whatever_the_time_stamps_say() {
@@ -1505,7 +1505,7 @@ mod tests {
         assert_eq!(keyboard.key(VK_LWIN, true, 50_000, 0).late, None);
         let late = keyboard.key(VK_E, true, 50_400, 350);
         assert_eq!((late.verdict, late.late), (Verdict::Open, Some(350)));
-        // The hooks after Arke's took 400 ms over the E; the rest of the press comes after that.
+        // The hooks after Mova's took 400 ms over the E; the rest of the press comes after that.
         let answered = late_by(50_400, 50_800);
         assert_eq!(answered, Some(400));
         assert_eq!(
@@ -1527,7 +1527,7 @@ mod tests {
 
     /// Installed again between the E going down and coming up, the hook goes on where it was. A
     /// key event that goes through the new hook and the old one, both in place for a moment, opens
-    /// Arke once, and Windows gets neither the E nor its release.
+    /// Mova once, and Windows gets neither the E nor its release.
     #[test]
     fn a_reinstall_in_the_middle_of_a_press_opens_once() {
         use Verdict::{Open, Pass, Swallow};
@@ -1553,7 +1553,7 @@ mod tests {
             LRESULT(1),
             "the new hook answers Windows"
         );
-        // The Windows key still down: the next E opens Arke again.
+        // The Windows key still down: the next E opens Mova again.
         assert_eq!(keyboard.key(VK_E, true, 50_900, 0).verdict, Open);
     }
 
@@ -1577,13 +1577,13 @@ mod tests {
         assert_eq!(
             answer(Pass, || LRESULT(1)),
             LRESULT(1),
-            "a later hook may block a key Arke leaves alone"
+            "a later hook may block a key Mova leaves alone"
         );
     }
 
-    /// A hook after Arke's that opens something on the Windows key pressed alone, as a launcher
+    /// A hook after Mova's that opens something on the Windows key pressed alone, as a launcher
     /// does: the Windows key went down and up with no other key pressed in between. Injected keys
-    /// don't count, as with many such hooks, so Arke's `VK_MASK` doesn't tell it.
+    /// don't count, as with many such hooks, so Mova's `VK_MASK` doesn't tell it.
     #[derive(Default)]
     struct LoneWin {
         down: bool,
@@ -1614,7 +1614,7 @@ mod tests {
         }
     }
 
-    /// Key events (when, key, pressed, injected) through Arke's hook first, then the launcher's:
+    /// Key events (when, key, pressed, injected) through Mova's hook first, then the launcher's:
     /// what Windows gets for each, and how often the launcher opened.
     fn arke_then_launcher(events: &[(u32, u16, bool, bool)]) -> (Vec<LRESULT>, u32) {
         let (mut at, mut taken, mut launcher) = (0, false, LoneWin::default());
@@ -1629,7 +1629,7 @@ mod tests {
         (answers, launcher.opened)
     }
 
-    /// #1143: Arke's hook, installed again every few minutes, comes before a launcher that opens
+    /// #1143: Mova's hook, installed again every few minutes, comes before a launcher that opens
     /// on the Windows key alone. The launcher still sees the E, so Win+E isn't the Windows key
     /// alone to it.
     #[test]
@@ -1638,7 +1638,7 @@ mod tests {
         let win_e = [
             (5_000, VK_LWIN, true, false),
             (5_100, VK_E, true, false),
-            // Arke's mask key, injected while it takes the E.
+            // Mova's mask key, injected while it takes the E.
             (5_101, VK_MASK, true, true),
             (5_101, VK_MASK, false, true),
             (5_180, VK_E, false, false),
@@ -1684,7 +1684,7 @@ mod tests {
         seen.note(VK_LWIN, false, Verdict::Pass, |_| false, at + 340);
     }
 
-    /// #1915: File Explorer opened some seconds after a Win+E the hook took, the Arke window of that
+    /// #1915: File Explorer opened some seconds after a Win+E the hook took, the Mova window of that
     /// one long closed. The press that opened it was typed into a game running as administrator:
     /// the hook got none of it, or only the Windows key's release once File Explorer came up.
     #[test]
@@ -1696,7 +1696,7 @@ mod tests {
         let now = 48_125;
         let why = seen.why_opened(now, 40_866, true);
         assert_eq!(why, Opened::PressUnseen { above: true });
-        assert!(why.describe().contains("above Arke's level"));
+        assert!(why.describe().contains("above Mova's level"));
         assert_eq!(
             seen.describe(now),
             "last key 47 ms ago, Windows key 7449 ms ago, released 47 ms ago with no press seen, \
@@ -1724,7 +1724,7 @@ mod tests {
             seen.why_opened(10_320, 10_190, false),
             Opened::AfterTaken(130)
         );
-        // Then a press typed into a program above Arke's level, its release seen.
+        // Then a press typed into a program above Mova's level, its release seen.
         seen.note(VK_LWIN, false, Verdict::Pass, |_| false, 11_000);
         assert_eq!(
             seen.why_opened(11_100, 10_190, true),
@@ -1779,12 +1779,12 @@ mod tests {
                 .ends_with("Win+E left to Windows 1500 ms ago (no other key held)")
         );
         seen.clear();
-        // One Arke took is not one it left.
+        // One Mova took is not one it left.
         seen.note(VK_E, true, Verdict::Open, |k| k == VK_LWIN, 7_000);
         assert!(seen.describe(7_000).ends_with("no Win+E left to Windows"));
     }
 
-    /// #1663, #1599: File Explorer or the Start menu came up though Arke took the key. The log
+    /// #1663, #1599: File Explorer or the Start menu came up though Mova took the key. The log
     /// tells a program that acts on the key as well, or keeps the one that masks the Start menu,
     /// from a Windows that doesn't go by the hooks.
     #[test]
@@ -1881,8 +1881,8 @@ mod tests {
         );
     }
 
-    /// #1410: a slow keyboard hook after Arke's makes Arke's answer late, which Windows may punish
-    /// by removing Arke's hook; the reinstall says which kind of lateness it was.
+    /// #1410: a slow keyboard hook after Mova's makes Mova's answer late, which Windows may punish
+    /// by removing Mova's hook; the reinstall says which kind of lateness it was.
     #[test]
     fn a_reinstall_says_whether_a_key_came_late_or_was_answered_late() {
         assert_eq!(late_reason(250, 0), "a key event reached it 250 ms late");

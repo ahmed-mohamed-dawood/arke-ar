@@ -367,7 +367,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     ]);
     // Same as Explorer: Ctrl+Shift+6 details, Ctrl+Shift+1/2/3/4 extra large, large, medium and
     // small icons, Ctrl+Shift+5 list. The photo wall takes Ctrl+Shift+9, which Explorer leaves
-    // free (its 7 and 8 are views Arke doesn't have, and a press there shouldn't land on the
+    // free (its 7 and 8 are views Mova doesn't have, and a press there shouldn't land on the
     // wall).
     // On Windows Shift+digit produces a symbol (Shift+2 = @). KeyBinding::new doesn't map that, so
     // KeyBinding::load is needed to apply the platform keyboard mapping or the keys never match.
@@ -413,7 +413,7 @@ pub(crate) enum ErrorAction {
     /// Run this file operation again: the items of a failed one that are worth retrying (a
     /// program had them open, say).
     RetryOp(Box<crate::shell::FileOp>),
-    /// Open this archive with the app Windows has for it: Arke can't read how it is compressed
+    /// Open this archive with the app Windows has for it: Mova can't read how it is compressed
     /// (#341).
     OpenDefault(PathBuf),
     /// Windows' dialog that unlocks this BitLocker drive, then open it (#623).
@@ -506,9 +506,9 @@ pub(crate) enum AppEvent {
         verb: &'static str,
         items: Vec<PathBuf>,
     },
-    /// Open this folder in Arke (e.g. a shortcut to a folder).
+    /// Open this folder in Mova (e.g. a shortcut to a folder).
     OpenFolder(PathBuf),
-    /// Archives opened in a new tab or the other pane that Arke goes into, as folders
+    /// Archives opened in a new tab or the other pane that Mova goes into, as folders
     /// (`explorer/enter.rs`).
     EnterArchives {
         folders: Vec<PathBuf>,
@@ -830,7 +830,7 @@ pub(crate) enum ExplorerEvent {
     /// Right-click on the empty part of the top bar (window drag area): window menu, owned by
     /// Workspace.
     WindowMenu(gpui::Point<gpui::Pixels>),
-    /// "Import Arke settings" on a `.json` (the settings page is owned by Workspace).
+    /// "Import Mova settings" on a `.json` (the settings page is owned by Workspace).
     ImportSettings(PathBuf),
     /// Dual pane: turn synchronized browsing on or off for this tab.
     ToggleSync,
@@ -996,7 +996,7 @@ impl StartClock {
 
 /// When the process started (set by `main`, except for a launch in the background, which opens
 /// no window). The window created with exactly this time is the first one; any other window (one
-/// a resident Arke opens hours later) would log hours as a "cold start".
+/// a resident Mova opens hours later) would log hours as a "cold start".
 static PROCESS_START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
 
 pub(crate) fn mark_process_start(at: Instant) {
@@ -1215,7 +1215,7 @@ pub(crate) struct Explorer {
     pub(crate) view_cue: crate::motion::Cue,
     /// Space-bar Quick Look, open or fading out (`preview.rs` keeps it).
     pub(crate) quick_look: preview::QuickLook,
-    /// The external preview program's preview, as Arke believes it to be (`preview.rs` keeps it).
+    /// The external preview program's preview, as Mova believes it to be (`preview.rs` keeps it).
     pub(crate) external_look: preview::ExternalLook,
     /// Tests: how many times the pane rendered (a playing video's frames must not add to it).
     #[cfg(test)]

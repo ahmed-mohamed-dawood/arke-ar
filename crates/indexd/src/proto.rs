@@ -1,16 +1,16 @@
-//! Protocol between Arke and `arke-indexd`.
+//! Protocol between Mova and `arke-indexd`.
 //!
 //! A byte stream (Windows: a byte-mode named pipe; Linux: a Unix socket); each message is
 //! prefixed with a 4-byte little-endian length. Paths are sent as the system has them: UTF-16 on
 //! Windows, bytes on Linux, since names needn't be valid Unicode on either. The first message is
 //! always [`Request::Hello`]: each side says the newest version it speaks and, from version 2 on,
 //! what it can do ([`CAPS`]). Both then use the older of the two versions and what both can do
-//! ([`answer`], [`agreed`]), so an Arke and a service of different releases keep talking without
+//! ([`answer`], [`agreed`]), so an Mova and a service of different releases keep talking without
 //! either being updated. A service of version 1 can't read a Hello with capabilities and hangs up
-//! without an answer: Arke then opens again with the Hello of version 1 ([`hello`]).
+//! without an answer: Mova then opens again with the Hello of version 1 ([`hello`]).
 //!
 //! Later requests ([`Request::List`]) get new tags without a version bump: an older service
-//! doesn't understand them and disconnects, and Arke falls back to its old path.
+//! doesn't understand them and disconnects, and Mova falls back to its old path.
 
 use std::ffi::OsString;
 use std::io::{self, Read, Write};
@@ -28,7 +28,7 @@ pub const VERSION: u32 = 2;
 /// Oldest version still spoken: a peer of it is talked to in it.
 pub const MIN_VERSION: u32 = 1;
 /// Capability: changes may carry the folder's old path when it was renamed or moved
-/// (a [`Change`]'s `renamed_from`), so Arke moves what it has instead of listing the folder
+/// (a [`Change`]'s `renamed_from`), so Mova moves what it has instead of listing the folder
 /// again.
 pub const CAP_RENAMES: u64 = 1;
 /// Everything this build can read and send. A service sends only what it makes (see
@@ -118,14 +118,14 @@ pub fn agreed(sent: &Request, reply: &Reply) -> Option<Agreed> {
 pub const PIPE_NAME: &str = r"\\.\pipe\arke-indexd";
 /// Windows service name (SCM).
 #[cfg(windows)]
-pub const SERVICE_NAME: &str = "ArkeIndex";
+pub const SERVICE_NAME: &str = "MovaIndex";
 /// Socket the installed service listens on (systemd's `RuntimeDirectory`).
 #[cfg(target_os = "linux")]
 pub const SOCKET_PATH: &str = "/run/arke-indexd/socket";
 /// Maximum message length.
 pub const MAX_FRAME: usize = 16 * 1024 * 1024;
 
-/// Message from Arke to the service.
+/// Message from Mova to the service.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Request {
     /// First message on every connection.
@@ -153,14 +153,14 @@ pub enum Request {
     List {
         /// Volume root to list.
         root: PathBuf,
-        /// Read the MFT at very low I/O priority (Arke already has an older index to show, so
+        /// Read the MFT at very low I/O priority (Mova already has an older index to show, so
         /// the rescan can yield to whatever the user is doing). Sent as a trailing byte only
         /// when set, so a plain request is the same bytes an older service expects.
         background: bool,
     },
 }
 
-/// Message from the service to Arke.
+/// Message from the service to Mova.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reply {
     /// Answer to [`Request::Hello`] ([`answer`]).
@@ -662,7 +662,7 @@ mod tests {
         assert!(!agreed(&sent, &reply).unwrap().renames());
     }
 
-    /// An Arke of version 1 talking to this service: the reply is the bytes it expects, and the
+    /// An Mova of version 1 talking to this service: the reply is the bytes it expects, and the
     /// service goes on in version 1 with nothing more.
     #[test]
     fn an_older_arke_gets_the_answer_it_knows() {
@@ -672,7 +672,7 @@ mod tests {
         assert_eq!(theirs, Some(Agreed::LEGACY));
     }
 
-    /// This Arke talking to a service of version 1: it hangs up on the newer Hello without an
+    /// This Mova talking to a service of version 1: it hangs up on the newer Hello without an
     /// answer, and the Hello of version 1 it falls back on is the one it knows.
     #[test]
     fn an_older_service_is_talked_to_in_its_version() {
@@ -688,7 +688,7 @@ mod tests {
         assert_eq!(agreed(&legacy, &reply), Some(Agreed::LEGACY));
     }
 
-    /// A later Arke (a newer version, capabilities this one doesn't know) gets this version and
+    /// A later Mova (a newer version, capabilities this one doesn't know) gets this version and
     /// only what this one can do; an answer newer than asked, or older than any, is refused.
     #[test]
     fn a_newer_peer_is_talked_to_in_this_version() {

@@ -1,10 +1,10 @@
 //! "New" in a folder's menu (#735): Folder, Shortcut, then the file types programs register for
 //! it, as in File Explorer.
 //!
-//! Like Files, Arke reads those registrations itself (`ShellNew` and packaged apps' manifests,
+//! Like Files, Mova reads those registrations itself (`ShellNew` and packaged apps' manifests,
 //! `arke_platform::shell_new`) and lists them in its own "New"; Windows' "New" under "More options"
 //! goes
-//! (`windows_menu::without_duplicates`). Arke still makes the file and starts renaming it, as
+//! (`windows_menu::without_duplicates`). Mova still makes the file and starts renaming it, as
 //! "New text document" always did; a type's template, bytes or command are given to it once it is
 //! there (`Shell::fill_new_file`). "Shortcut" makes the file and starts Windows' shortcut wizard
 //! on it, as File Explorer does.
@@ -71,8 +71,8 @@ struct Known {
 impl Global for Known {}
 
 /// The rows of a folder's "New": Folder (F), Shortcut (S), then the types by name. The text
-/// document is Arke's own command (its name, its key T); without a registration for it (or before
-/// the first read) it is Arke's own row.
+/// document is Mova's own command (its name, its key T); without a registration for it (or before
+/// the first read) it is Mova's own row.
 pub(super) fn new_rows(list: &NewList) -> Vec<MenuEntry> {
     use MenuCommand as C;
     let mut rows = vec![item(

@@ -1,5 +1,5 @@
 //! HTTPS GETs for update checks and downloads on Linux: `arke_platform::linux::http` (ureq, the
-//! distribution's certificates, the environment's proxy) with Arke's User-Agent. Call from a
+//! distribution's certificates, the environment's proxy) with Mova's User-Agent. Call from a
 //! background thread.
 
 use crate::platform::http::{HttpError, user_agent};

@@ -422,7 +422,7 @@ fn pin_zone(
 /// The tabs in the sidebar: the drag that reorders them and the drops they take. The tabs' order
 /// and drag stay with the window, which the strip on top shares.
 impl Sidebar {
-    /// Tab `ix` as a place that takes file drags (from Arke or from Windows): a tab showing a
+    /// Tab `ix` as a place that takes file drags (from Mova or from Windows): a tab showing a
     /// folder drops into it, as a folder does, and one showing a page takes nothing. Either comes
     /// forward after a pause when it isn't the active tab, so the list shows where they go.
     pub(super) fn tab_drop_place(&self, ix: usize) -> DropPlace {

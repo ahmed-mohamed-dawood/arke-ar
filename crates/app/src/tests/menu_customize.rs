@@ -197,7 +197,7 @@ fn the_menu_order_page_opens_and_goes_back(cx: &mut TestAppContext) {
     );
 }
 
-/// Which menu the page shows is picked from its list with the keyboard. Enter used to end Arke:
+/// Which menu the page shows is picked from its list with the keyboard. Enter used to end Mova:
 /// the choice changes the page, which was still handling the key.
 #[gpui::test]
 fn the_kind_of_menu_is_picked_with_the_keyboard(cx: &mut TestAppContext) {
@@ -259,7 +259,7 @@ fn rows_are_dragged_to_their_place_and_into_the_box(cx: &mut TestAppContext) {
     assert!(settings(cx).menu_hidden.is_empty(), "Open stays");
 }
 
-/// Another program's item goes into the box like Arke's rows, from the mouse and with Delete, and
+/// Another program's item goes into the box like Mova's rows, from the mouse and with Delete, and
 /// is dragged back among the others; a row that is always shown says so while it is over the box.
 /// The line where a row lands is only there while the pointer is over the menu (#1431).
 #[gpui::test]
@@ -1027,7 +1027,7 @@ fn a_whole_windows_submenu_can_be_pinned(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("escape");
 }
 
-/// A pinned command the layout places among Arke's rows is drawn there, not above "More options",
+/// A pinned command the layout places among Mova's rows is drawn there, not above "More options",
 /// and works as a pinned command does (#1431).
 #[gpui::test]
 fn a_pinned_command_is_drawn_where_the_layout_puts_it(cx: &mut TestAppContext) {

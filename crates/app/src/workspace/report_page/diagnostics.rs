@@ -1,7 +1,7 @@
-//! The parts of a problem report that describe the PC, so a reporter isn't asked again: how Arke
+//! The parts of a problem report that describe the PC, so a reporter isn't asked again: how Mova
 //! is installed and where (the path masked), its memory and how many handles, GDI and USER
 //! objects and threads it holds, the Windows version in full, the
-//! libraries in Arke's process that other companies made, the latest crash's module, the context
+//! libraries in Mova's process that other companies made, the latest crash's module, the context
 //! menu extensions that held a menu up, how the monitors and the window are scaled, the security
 //! software, and the drives.
 //!
@@ -9,7 +9,7 @@
 //!   report's background thread; never in the background or on a timer. The platform layer reads
 //!   (`platform::sys::report_security`, `report_drives`, `report_edition`, `report_modules`,
 //!   `report_display`, and the memory counters: `memory_use`, `private_working_set`, `gpu_memory`);
-//!   this module only words it. What GPUI says of the window, and what Arke holds ([`Held`]: panes,
+//!   this module only words it. What GPUI says of the window, and what Mova holds ([`Held`]: panes,
 //!   listed items, searches, thumbnails), are read on the UI thread first. The crash and the menu
 //!   trouble come from the log's lines, so they are left out with the log.
 //! - Masking follows the report's: the exe's folder names are always `***` but for well-known
@@ -80,7 +80,7 @@ fn exe_roots() -> Vec<(ExePlace, &'static str, Option<String>)> {
     ]
 }
 
-/// The names of `rest` (`\Programs\Arke\arke.exe`), each masked by [`scrub::mask_name`].
+/// The names of `rest` (`\Programs\Mova\mova.exe`), each masked by [`scrub::mask_name`].
 fn mask_names(rest: &str) -> String {
     rest.split('\\')
         .map(scrub::mask_name)
@@ -138,7 +138,7 @@ pub(super) fn exe_place(
 }
 
 /// How this copy was installed, from what owns the exe: a package manager, the installer (for
-/// all users when it put Arke in Program Files), or nobody (a plain exe); and whether it keeps
+/// all users when it put Mova in Program Files), or nobody (a plain exe); and whether it keeps
 /// its files next to it (portable).
 pub(super) fn install_method(
     manager: Option<PackageManager>,
@@ -187,7 +187,7 @@ pub(super) const fn listing_line(old: bool) -> &'static str {
     }
 }
 
-/// What Arke holds that its memory goes to, read on the UI thread when the report is prepared:
+/// What Mova holds that its memory goes to, read on the UI thread when the report is prepared:
 /// counts kept as things are made and let go, so reading them walks no folder or list.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Held {
@@ -206,8 +206,8 @@ pub(super) struct Held {
     pub(super) compressed_bytes: usize,
 }
 
-/// Where Arke's memory goes, as the report tells it: what the system counts for the process
-/// (read on the report's thread) and what Arke holds ([`Held`], read on the UI thread).
+/// Where Mova's memory goes, as the report tells it: what the system counts for the process
+/// (read on the report's thread) and what Mova holds ([`Held`], read on the UI thread).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct MemoryReport {
     /// (peak working set, working set, peak commit, commit) in bytes.
@@ -271,7 +271,7 @@ pub(super) fn memory_lines(report: &MemoryReport) -> String {
 }
 
 /// The resources line of the Environment section: how many handles, GDI objects, USER objects and
-/// threads Arke holds (a leak shows here); nothing when the system tells none of them.
+/// threads Mova holds (a leak shows here); nothing when the system tells none of them.
 pub(super) fn resources_line(counts: &ResourceCounts) -> String {
     let text = crate::resource_growth::describe(counts);
     if text.is_empty() {
@@ -312,9 +312,9 @@ pub(super) fn edition_line(edition: Option<&WindowsEdition>) -> String {
 /// Libraries named in the report, at most; the rest are counted.
 const MODULES_SHOWN: usize = 40;
 
-/// The line about the libraries other companies made that Arke has loaded.
+/// The line about the libraries other companies made that Mova has loaded.
 pub(super) fn modules_line(modules: &[LoadedModule]) -> String {
-    const LABEL: &str = "- Libraries from other companies in Arke:";
+    const LABEL: &str = "- Libraries from other companies in Mova:";
     if modules.is_empty() {
         return format!("{LABEL} none\n");
     }
@@ -481,10 +481,10 @@ pub(super) fn display_lines(display: &DisplayReport, shown: Option<ShownWindow>)
     out
 }
 
-/// The Environment section's lines about the PC and Arke's run: install, whether folders are
+/// The Environment section's lines about the PC and Mova's run: install, whether folders are
 /// listed the old way, memory, the Windows version, libraries from other companies, the latest
 /// crash, context menu trouble, and the display. `shown` and `native` are the window as GPUI draws it and as the system knows it, read
-/// on the UI thread, as is `held` (what Arke holds); `log` is the log (the previous file's lines,
+/// on the UI thread, as is `held` (what Mova holds); `log` is the log (the previous file's lines,
 /// then the current file's), left out with the log itself, and so the lines taken from it.
 /// Background thread.
 pub(super) fn environment_lines(
@@ -646,33 +646,33 @@ mod tests {
     #[test]
     fn the_exe_path_shows_its_place_and_hides_names() {
         assert_eq!(
-            exe_place(r"C:\Program Files\Arke\arke.exe", &roots()),
+            exe_place(r"C:\Program Files\Mova\mova.exe", &roots()),
             (
                 ExePlace::ProgramFiles,
-                r"%ProgramFiles%\Arke\arke.exe".to_owned()
+                r"%ProgramFiles%\Mova\mova.exe".to_owned()
             )
         );
         assert_eq!(
-            exe_place(r"c:\program files (x86)\My Tools\arke.exe", &roots()),
+            exe_place(r"c:\program files (x86)\My Tools\mova.exe", &roots()),
             (
                 ExePlace::ProgramFiles,
-                r"%ProgramFiles(x86)%\***\arke.exe".to_owned()
+                r"%ProgramFiles(x86)%\***\mova.exe".to_owned()
             )
         );
         assert_eq!(
             exe_place(
-                r"C:\Users\alice\AppData\Local\Programs\Arke\arke.exe",
+                r"C:\Users\alice\AppData\Local\Programs\Mova\mova.exe",
                 &roots()
             ),
             (
                 ExePlace::LocalAppData,
-                r"%LOCALAPPDATA%\Programs\Arke\arke.exe".to_owned()
+                r"%LOCALAPPDATA%\Programs\Mova\mova.exe".to_owned()
             )
         );
         // A verbatim prefix and forward slashes change nothing.
         assert_eq!(
             exe_place(
-                r"\\?\C:/Users/alice/AppData/Local/Programs/Arke/arke.exe",
+                r"\\?\C:/Users/alice/AppData/Local/Programs/Mova/mova.exe",
                 &roots()
             )
             .0,
@@ -688,24 +688,24 @@ mod tests {
             (ExePlace::Other, r"D:\***\***\***.exe".to_owned())
         );
         assert_eq!(
-            exe_place(r"C:\Users\alice\scoop\apps\arke\current\arke.exe", &roots()),
+            exe_place(r"C:\Users\alice\scoop\apps\arke\current\mova.exe", &roots()),
             (
                 ExePlace::Other,
-                r"C:\Users\***\scoop\apps\arke\current\arke.exe".to_owned()
+                r"C:\Users\***\scoop\apps\arke\current\mova.exe".to_owned()
             )
         );
         assert_eq!(
-            exe_place(r"\\nas\tools\arke.exe", &roots()),
-            (ExePlace::Other, r"\\<server>\***\arke.exe".to_owned())
+            exe_place(r"\\nas\tools\mova.exe", &roots()),
+            (ExePlace::Other, r"\\<server>\***\mova.exe".to_owned())
         );
         assert_eq!(
-            exe_place(r"\\?\UNC\nas\tools\arke.exe", &roots()).1,
-            r"\\<server>\***\arke.exe"
+            exe_place(r"\\?\UNC\nas\tools\mova.exe", &roots()).1,
+            r"\\<server>\***\mova.exe"
         );
         // A root that merely starts the same isn't the root.
         assert_eq!(
-            exe_place(r"C:\Program Files2\arke.exe", &roots()),
-            (ExePlace::Other, r"C:\***\arke.exe".to_owned())
+            exe_place(r"C:\Program Files2\mova.exe", &roots()),
+            (ExePlace::Other, r"C:\***\mova.exe".to_owned())
         );
     }
 
@@ -877,12 +877,12 @@ mod tests {
         ];
         assert_eq!(
             modules_line(&modules),
-            "- Libraries from other companies in Arke: graphics.dll (Example Graphics Ltd), \
+            "- Libraries from other companies in Mova: graphics.dll (Example Graphics Ltd), \
              hook.dll (publisher unknown)\n"
         );
         assert_eq!(
             modules_line(&[]),
-            "- Libraries from other companies in Arke: none\n"
+            "- Libraries from other companies in Mova: none\n"
         );
     }
 
@@ -890,8 +890,8 @@ mod tests {
     #[test]
     fn the_last_crash_names_its_module_without_folders() {
         let log = "[t INFO  arke] a\n\
-            [crash] exception 0xC0000005 at 0x1 in module C:\\Users\\bob\\arke.exe+0x10 (thread main)\n\
-            [crash] called from arke.exe+0x2\n\
+            [crash] exception 0xC0000005 at 0x1 in module C:\\Users\\bob\\mova.exe+0x10 (thread main)\n\
+            [crash] called from mova.exe+0x2\n\
             [t INFO  arke] b\n\
             [crash] exception 0xC0000409 at 0x2 in module C:\\Program Files\\Foo\\hook.dll+0x1A2 \
             (thread ui), read of 0x0\n";

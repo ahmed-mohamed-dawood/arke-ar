@@ -1,4 +1,4 @@
-//! "Open folders in Arke": which File Explorer windows Arke takes over, and the bookkeeping for the
+//! "Open folders in Mova": which File Explorer windows Mova takes over, and the bookkeeping for the
 //! ones it must leave alone.
 //!
 //! The shell side (watching new Explorer windows, reading where they are, closing them) lives in
@@ -8,9 +8,9 @@
 //! line of File Explorer's launcher ([`parse_explorer_args`], [`launch_target`]), with the same
 //! answers.
 //!
-//! Only plain file-system folders Arke can list are taken over (local, mapped, UNC shares,
+//! Only plain file-system folders Mova can list are taken over (local, mapped, UNC shares,
 //! `\\wsl$`), archives it reads that Explorer shows as folders, plus Home / This PC / Quick access
-//! (Arke's Home page) and the Recycle Bin. Everything else stays in Explorer: Control Panel,
+//! (Mova's Home page) and the Recycle Bin. Everything else stays in Explorer: Control Panel,
 //! network neighbourhood, phones, cabinets, search results, libraries and any other shell
 //! namespace.
 
@@ -19,12 +19,12 @@ use std::time::{Duration, Instant};
 
 use crate::archive_path::ArchivePath;
 
-/// Where a taken-over Explorer window should open in Arke.
+/// Where a taken-over Explorer window should open in Mova.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
     /// A file-system folder.
     Folder(PathBuf),
-    /// Home, This PC or Quick access: Arke's Home page.
+    /// Home, This PC or Quick access: Mova's Home page.
     Home,
     /// The Recycle Bin page.
     RecycleBin,
@@ -73,7 +73,7 @@ pub fn classify(parsing_name: &str, attrs: ShellAttrs) -> Option<Target> {
         return None;
     }
     // A saved search (Phone Link's `Saved Searches`, say) is a query the shell runs: it has no
-    // folder Arke could list, so its window stays in Explorer.
+    // folder Mova could list, so its window stays in Explorer.
     if crate::path::is_saved_search(Path::new(name)) {
         return None;
     }
@@ -88,7 +88,7 @@ pub fn classify(parsing_name: &str, attrs: ShellAttrs) -> Option<Target> {
 }
 
 /// The place in an archive that Explorer's parsing name `name` means, `C:\d\pack.zip\photos`, when
-/// it leads through a file Arke reads as one. The last such name is it: Explorer doesn't go into an
+/// it leads through a file Mova reads as one. The last such name is it: Explorer doesn't go into an
 /// archive in another, and a folder on the way may be called like one.
 fn place_in_archive(name: &str) -> Option<PathBuf> {
     let ends = name.rmatch_indices('\\').map(|(at, _)| at);
@@ -124,24 +124,24 @@ pub fn archive_opens_as_folder(class: Option<&str>, program: Option<&Path>) -> b
         .any(|shell| shell.eq_ignore_ascii_case(name))
 }
 
-/// Whether `name` leads through a file Explorer or Arke shows as a folder, as far as names say.
+/// Whether `name` leads through a file Explorer or Mova shows as a folder, as far as names say.
 /// Only the folder itself tells then: a window known by its URL alone has to be looked at again.
 pub fn may_be_in_archive(name: &str) -> bool {
     inside_archive(name) || through_archive(name)
 }
 
-/// Whether a name in the path `name` is one of an archive Arke reads.
+/// Whether a name in the path `name` is one of an archive Mova reads.
 fn through_archive(name: &str) -> bool {
     name.split('\\')
         .any(|part| crate::archive::archive_kind(part).is_some())
 }
 
-/// What `arke.exe <argument>` does when the shell starts it as the folder handler.
+/// What `mova.exe <argument>` does when the shell starts it as the folder handler.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Route {
-    /// Arke shows it.
-    Arke(Target),
-    /// Arke can't: `explorer.exe` is started with this argument (which bypasses the folder verb,
+    /// Mova shows it.
+    Mova(Target),
+    /// Mova can't: `explorer.exe` is started with this argument (which bypasses the folder verb,
     /// so nothing loops).
     Explorer(String),
 }
@@ -150,15 +150,15 @@ pub enum Route {
 /// every folder it opens, virtual ones included (`::{CLSID}` for Control Panel, This PC, ...).
 /// Home, This PC, Quick access, the Recycle Bin and listable paths stay; Control Panel, search
 /// folders, URLs, device paths, cabinets and every other namespace go to Explorer. Plain relative
-/// paths (typed on a command line) are left to Arke. Uses [`classify`], so the Explorer window the
+/// paths (typed on a command line) are left to Mova. Uses [`classify`], so the Explorer window the
 /// watcher sees for such a target is one it leaves alone, too.
 pub fn route_argument(arg: &str) -> Route {
     let arg = arg.trim().trim_matches('"');
     let lower = arg.to_ascii_lowercase();
     let parsing = if let Some(rest) = lower.strip_prefix("shell:") {
         match rest {
-            "recyclebinfolder" => return Route::Arke(Target::RecycleBin),
-            "mycomputerfolder" | "homefolder" => return Route::Arke(Target::Home),
+            "recyclebinfolder" => return Route::Mova(Target::RecycleBin),
+            "mycomputerfolder" | "homefolder" => return Route::Mova(Target::Home),
             // `shell:::{CLSID}`
             _ if rest.starts_with("::{") => &arg["shell:".len()..],
             _ => return Route::Explorer(arg.to_owned()),
@@ -168,7 +168,7 @@ pub fn route_argument(arg: &str) -> Route {
     };
     if parsing.starts_with("::") {
         return classify(parsing, ShellAttrs::default())
-            .map_or_else(|| Route::Explorer(format!("shell:{parsing}")), Route::Arke);
+            .map_or_else(|| Route::Explorer(format!("shell:{parsing}")), Route::Mova);
     }
     let bytes = parsing.as_bytes();
     let absolute = (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':')
@@ -178,31 +178,31 @@ pub fn route_argument(arg: &str) -> Route {
             filesystem: true,
             stream: false,
         };
-        // Git Bash and friends pass `E:/notes`; the rest of Arke (and Explorer) want backslashes.
+        // Git Bash and friends pass `E:/notes`; the rest of Mova (and Explorer) want backslashes.
         // UNC paths are left alone.
         let drive = !parsing.starts_with(r"\\");
-        // A bare `\\server` (Win+R `\\192.168.1.5`): Arke lists its shares (#676). Only here: an
+        // A bare `\\server` (Win+R `\\192.168.1.5`): Mova lists its shares (#676). Only here: an
         // Explorer window showing one is still left to Explorer ([`classify`]).
         if let Some(server) = bare_server(parsing) {
-            return Route::Arke(Target::Folder(PathBuf::from(format!(r"\\{server}"))));
+            return Route::Mova(Target::Folder(PathBuf::from(format!(r"\\{server}"))));
         }
         let parsing = if drive && parsing.contains('/') {
             std::borrow::Cow::Owned(parsing.replace('/', "\\"))
         } else {
             std::borrow::Cow::Borrowed(parsing)
         };
-        // An archive Arke was asked to open (a type that opens with Arke, #1063), or a folder in
-        // one: Arke looks whether it is a file.
+        // An archive Mova was asked to open (a type that opens with Mova, #1063), or a folder in
+        // one: Mova looks whether it is a file.
         if is_listable_path(&parsing) && through_archive(&parsing) {
-            return Route::Arke(Target::Folder(PathBuf::from(&*parsing)));
+            return Route::Mova(Target::Folder(PathBuf::from(&*parsing)));
         }
         return classify(&parsing, attrs)
-            .map_or_else(|| Route::Explorer(parsing.to_string()), Route::Arke);
+            .map_or_else(|| Route::Explorer(parsing.to_string()), Route::Mova);
     }
-    // A place in an archive as Arke writes it (a new window of its own): nothing else knows it.
+    // A place in an archive as Mova writes it (a new window of its own): nothing else knows it.
     if crate::archive_path::in_archive(Path::new(parsing)) {
         let place = crate::site::canonical(PathBuf::from(parsing));
-        return Route::Arke(Target::Folder(place));
+        return Route::Mova(Target::Folder(place));
     }
     // `search-ms:...`, `ftp://...`, `ms-settings:`: a scheme, not a relative path.
     let scheme = parsing.split_once(':').is_some_and(|(s, _)| {
@@ -211,23 +211,23 @@ pub fn route_argument(arg: &str) -> Route {
     if scheme {
         return Route::Explorer(parsing.to_owned());
     }
-    Route::Arke(Target::Folder(PathBuf::from(parsing)))
+    Route::Mova(Target::Folder(PathBuf::from(parsing)))
 }
 
 /// What `arke <uri>` does with a URI a Linux desktop hands its file manager (GIO's names for
-/// places, through the desktop entry's `%U`) that Arke shows itself: `trash:` is the Recycle Bin
-/// page, and a server Arke connects to (`sftp://`, `ssh://`, `ftp://`, WebDAV's `dav://`,
+/// places, through the desktop entry's `%U`) that Mova shows itself: `trash:` is the Recycle Bin
+/// page, and a server Mova connects to (`sftp://`, `ssh://`, `ftp://`, WebDAV's `dav://`,
 /// `davs://`) is opened as a remote folder. `None` for anything else (`file://` is a path before it gets here;
 /// `smb://`, `network:///`, `http://` and the like go to [`route_argument`]).
 pub fn route_desktop_uri(arg: &str) -> Option<Route> {
     let arg = arg.trim();
     let (scheme, _) = arg.split_once(':')?;
     match scheme.to_ascii_lowercase().as_str() {
-        "trash" => Some(Route::Arke(Target::RecycleBin)),
-        // A URI's `%20`s decoded, in Arke's own spelling.
+        "trash" => Some(Route::Mova(Target::RecycleBin)),
+        // A URI's `%20`s decoded, in Mova's own spelling.
         "sftp" | "ssh" | "ftp" | "dav" | "davs" | "webdav" | "webdavs" => {
             crate::remote::RemoteUrl::parse_input(arg)
-                .map(|url| Route::Arke(Target::Folder(PathBuf::from(url.to_string()))))
+                .map(|url| Route::Mova(Target::Folder(PathBuf::from(url.to_string()))))
         }
         _ => None,
     }
@@ -268,9 +268,9 @@ fn inside_archive(name: &str) -> bool {
     })
 }
 
-/// Whether the window watcher moves an Explorer window showing `target` to Arke. A window that opens
+/// Whether the window watcher moves an Explorer window showing `target` to Mova. A window that opens
 /// at Home or This PC is File Explorer started on purpose (taskbar, Start, `explorer.exe`), so it
-/// stays; Win+E reaches Arke through the folder handler instead. Folders and the Recycle Bin, which
+/// stays; Win+E reaches Mova through the folder handler instead. Folders and the Recycle Bin, which
 /// some program asked Explorer to show, are moved.
 pub const fn watcher_takes(target: &Target) -> bool {
     !matches!(target, Target::Home)
@@ -439,7 +439,7 @@ fn explorer_tokens(args: &str) -> Option<Vec<String>> {
 
 /// The parsing name Explorer's window will show for one object, when that is certain from the text
 /// alone: absolute paths (trailing separators dropped, `.`/`..` and `/` refused) and the shell
-/// names Arke knows.
+/// names Mova knows.
 fn explorer_location(object: &str) -> Option<String> {
     let lower = object.to_ascii_lowercase();
     if let Some(rest) = lower.strip_prefix("shell:") {
@@ -496,7 +496,7 @@ pub enum OnDisk {
     File,
     /// Not looked at: a network location (`\\server\share\...`, `\\wsl$\...`, a mapped drive),
     /// whose server could keep the caller waiting longer than File Explorer's launcher takes to
-    /// hand over. Taken as a folder; Arke checks it after the launcher is ended and gives it back to
+    /// hand over. Taken as a folder; Mova checks it after the launcher is ended and gives it back to
     /// File Explorer if it is not one ([`Launched::unchecked`]).
     Network,
     /// Missing, or not looked at for another reason (a drive type that isn't a local disk or a
@@ -509,12 +509,12 @@ pub enum OnDisk {
 pub struct Launched {
     /// Where the window would open.
     pub target: Target,
-    /// The folder is on the network and was not looked at ([`OnDisk::Network`]): Arke checks it
+    /// The folder is on the network and was not looked at ([`OnDisk::Network`]): Mova checks it
     /// first and gives it back to File Explorer when it can't show it.
     pub unchecked: bool,
 }
 
-/// The target Arke would take from the window `launch` is about to open: the same answer
+/// The target Mova would take from the window `launch` is about to open: the same answer
 /// [`classify`] gives for that window. A folder must be one on disk (a file such as a .zip shown as
 /// a folder is a stream, left alone); a `/select,` item must exist (Explorer opens its default
 /// folder otherwise). `on_disk` is asked only for paths [`classify`] could take. A network folder
@@ -576,7 +576,7 @@ pub const JUDGED_BOUND: usize = 64;
 
 /// The processes the early path has judged (#285). Each is judged once, at the first window of it
 /// that shows up, and never again while it runs, however many windows it makes later: one that was
-/// left alone (Shift held, Arke's own, a `/separate` window) stays alone. `P` is what the caller
+/// left alone (Shift held, Mova's own, a `/separate` window) stays alone. `P` is what the caller
 /// keeps for each, normally an open handle, which also keeps the id from going to another process
 /// while it is noted: so on the hot path a process is found by id alone. The caller removes a
 /// process when it ends ([`Self::forget`]); one whose end it couldn't learn of is dropped when the
@@ -647,8 +647,8 @@ pub const fn started_after(created: u64, hooked: u64) -> bool {
     created > hooked
 }
 
-/// What Arke could not open after the early path ended its launcher, and gave back to File Explorer
-/// (#285). The launcher that reopens each is left alone once, so a folder Arke keeps failing on
+/// What Mova could not open after the early path ended its launcher, and gave back to File Explorer
+/// (#285). The launcher that reopens each is left alone once, so a folder Mova keeps failing on
 /// can't go round in a loop; the next launcher for that target uses the mark up.
 #[derive(Debug, Default)]
 pub struct GivenBack {
@@ -661,7 +661,7 @@ impl GivenBack {
         self.targets.push(target);
     }
 
-    /// Whether a launcher for `target` is one Arke started to give it back; uses up the mark.
+    /// Whether a launcher for `target` is one Mova started to give it back; uses up the mark.
     pub fn take(&mut self, target: &Target) -> bool {
         let Some(ix) = self.targets.iter().position(|t| same_target(t, target)) else {
             return false;
@@ -688,7 +688,7 @@ pub fn allowed_by_test_root(target: &Target, root: Option<&Path>) -> bool {
     }
 }
 
-/// Names of the selected items that sit directly in `folder` (what Arke can select there).
+/// Names of the selected items that sit directly in `folder` (what Mova can select there).
 /// `items` are full parsing names; anything elsewhere is dropped, duplicates once.
 pub fn selected_names(folder: &Path, items: &[String]) -> Vec<String> {
     // In an archive Explorer names them as the path bar does, `C:\d\pack.zip\photos\a.jpg`.
@@ -713,7 +713,7 @@ pub fn selected_names(folder: &Path, items: &[String]) -> Vec<String> {
 /// How long a "leave this one to Explorer" mark stays valid.
 pub const BYPASS_TTL: Duration = Duration::from_secs(10);
 
-/// Folders Arke itself just handed to Explorer ("Show in File Explorer"): the next Explorer window
+/// Folders Mova itself just handed to Explorer ("Show in File Explorer"): the next Explorer window
 /// on each is left alone once, within [`BYPASS_TTL`].
 #[derive(Debug, Default)]
 pub struct Bypass {
@@ -748,7 +748,7 @@ impl Bypass {
     }
 
     /// Whether there is a live mark for `location`, without using it up (the early path looks; the
-    /// watcher, which sees the window Arke asked for, takes it).
+    /// watcher, which sees the window Mova asked for, takes it).
     pub fn holds(&self, location: &Path, now: Instant) -> bool {
         self.entries
             .iter()
@@ -770,11 +770,11 @@ impl Bypass {
     }
 }
 
-/// How long a drive Arke handed to File Explorer stays with it after the last request for a folder
+/// How long a drive Mova handed to File Explorer stays with it after the last request for a folder
 /// on it (#470).
 pub const HANDOFF_TTL: Duration = Duration::from_mins(10);
 
-/// Drives Arke handed to File Explorer, a blank disc to burn (#470): every request for a folder on
+/// Drives Mova handed to File Explorer, a blank disc to burn (#470): every request for a folder on
 /// one is left to File Explorer while the mark lasts, so the windows Explorer opens on it while
 /// it burns (after preparing the disc, say) aren't taken back. Each request seen keeps the drive
 /// handed over for another [`HANDOFF_TTL`].
@@ -812,8 +812,8 @@ impl DriveHandoff {
     }
 }
 
-/// How many times the same request may come within [`REPEAT_WINDOW`] before Arke stops acting on
-/// it (#913): something Arke hands to the shell that the shell hands straight back to Arke would
+/// How many times the same request may come within [`REPEAT_WINDOW`] before Mova stops acting on
+/// it (#913): something Mova hands to the shell that the shell hands straight back to Mova would
 /// otherwise go round for ever, a window each time.
 pub const REPEAT_LIMIT: usize = 4;
 
@@ -832,7 +832,7 @@ pub enum Repeat {
     },
 }
 
-/// The requests of the last [`REPEAT_WINDOW`] for each target, to stop a loop between Arke and the
+/// The requests of the last [`REPEAT_WINDOW`] for each target, to stop a loop between Mova and the
 /// shell ([`REPEAT_LIMIT`]). Times are milliseconds of a clock the caller picks (Unix time when
 /// several processes share the record, [`Self::to_text`]); one that goes back drops what came
 /// "later". Targets compare without case and without trailing separators.
@@ -868,7 +868,7 @@ impl Repeats {
     }
 
     /// The record as text, for processes that each live too briefly to keep it (the folder
-    /// handler's `arke.exe`): one line per request, `<ms>\t<target>`, and `!\t<target>` for each
+    /// handler's `mova.exe`): one line per request, `<ms>\t<target>`, and `!\t<target>` for each
     /// target stopped.
     pub fn to_text(&self) -> String {
         let seen = self.seen.iter().map(|(key, at)| format!("{at}\t{key}\n"));
@@ -920,32 +920,32 @@ pub fn target_key(target: &Target) -> String {
 mod tests {
     use super::*;
 
-    /// The desktop's URIs for places Arke shows open there; the rest are left to the other rules.
+    /// The desktop's URIs for places Mova shows open there; the rest are left to the other rules.
     #[test]
     fn desktop_uris_of_arke_s_places_open_in_arke() {
         assert_eq!(
             route_desktop_uri("trash:///"),
-            Some(Route::Arke(Target::RecycleBin))
+            Some(Route::Mova(Target::RecycleBin))
         );
         assert_eq!(
             route_desktop_uri("TRASH:"),
-            Some(Route::Arke(Target::RecycleBin))
+            Some(Route::Mova(Target::RecycleBin))
         );
         assert_eq!(
             route_desktop_uri("sftp://me@nas:2222/srv/My%20Docs/"),
-            Some(Route::Arke(Target::Folder(PathBuf::from(
+            Some(Route::Mova(Target::Folder(PathBuf::from(
                 "sftp://me@nas:2222/srv/My Docs"
             ))))
         );
         assert_eq!(
             route_desktop_uri("davs://cloud.example.com/remote.php/dav"),
-            Some(Route::Arke(Target::Folder(PathBuf::from(
+            Some(Route::Mova(Target::Folder(PathBuf::from(
                 "https://cloud.example.com/remote.php/dav"
             ))))
         );
         assert_eq!(
             route_desktop_uri("ftp://nas/pub/My%20Files/"),
-            Some(Route::Arke(Target::Folder(PathBuf::from(
+            Some(Route::Mova(Target::Folder(PathBuf::from(
                 "ftp://nas/pub/My Files"
             ))))
         );
@@ -1074,7 +1074,7 @@ mod tests {
                 FS,
             ),
             (r"C:\Users\u\Searches\Recent.SEARCH-MS", FS),
-            // Inside files Arke doesn't read, and what may be a folder by an archive's name
+            // Inside files Mova doesn't read, and what may be a folder by an archive's name
             (
                 r"C:\Downloads\b.cab",
                 ShellAttrs {
@@ -1097,7 +1097,7 @@ mod tests {
         }
     }
 
-    /// File Explorer's own archive folders, and a type nothing opens, open in Arke; what another
+    /// File Explorer's own archive folders, and a type nothing opens, open in Mova; what another
     /// program opens stays with it.
     #[test]
     fn archives_open_as_folders_unless_a_program_has_them() {
@@ -1114,7 +1114,7 @@ mod tests {
         assert!(!opens(Some("AppX0000000000000000000000000000"), None));
     }
 
-    /// An archive a program opened as a folder in File Explorer is one to Arke, too (#1063).
+    /// An archive a program opened as a folder in File Explorer is one to Mova, too (#1063).
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn takes_over_archives_shown_as_folders() {
@@ -1146,7 +1146,7 @@ mod tests {
 
     #[test]
     fn routes_what_the_shell_passes_as_the_folder_handler() {
-        let arke = Route::Arke;
+        let arke = Route::Mova;
         assert_eq!(route_argument(r"C:\Users\me"), arke(folder(r"C:\Users\me")));
         assert_eq!(route_argument(r#""D:\a b""#), arke(folder(r"D:\a b")));
         assert_eq!(route_argument(r"C:\"), arke(folder(r"C:\")));
@@ -1159,7 +1159,7 @@ mod tests {
             arke(folder("docs")),
             "relative stays"
         );
-        // A bare server (Win+R `\\192.168.1.5`, #676): Arke lists its shares.
+        // A bare server (Win+R `\\192.168.1.5`, #676): Mova lists its shares.
         assert_eq!(route_argument(r"\\nas"), arke(folder(r"\\nas")));
         assert_eq!(
             route_argument(r"\\192.168.1.5\"),
@@ -1181,10 +1181,10 @@ mod tests {
         ] {
             assert_eq!(route_argument(bin), arke(Target::RecycleBin), "{bin}");
         }
-        // Arke's own spelling of a place in an archive, which nothing else can open.
+        // Mova's own spelling of a place in an archive, which nothing else can open.
         let place = "archive://C:/docs/pack.zip!/photos";
         assert_eq!(route_argument(place), arke(folder(place)));
-        // An archive file and a path through one, as they came: Arke looks what they are (#1063).
+        // An archive file and a path through one, as they came: Mova looks what they are (#1063).
         for archive in [r"C:\d\a.zip", r"C:\Temp\a.7z\inner", r"\\nas\s\b.rar"] {
             assert_eq!(route_argument(archive), arke(folder(archive)), "{archive}");
         }
@@ -1224,7 +1224,7 @@ mod tests {
 
     #[test]
     fn forward_slash_drive_paths_are_routed_as_backslash_paths() {
-        let folder = |p: &str| Route::Arke(Target::Folder(PathBuf::from(p)));
+        let folder = |p: &str| Route::Mova(Target::Folder(PathBuf::from(p)));
         assert_eq!(route_argument("E:/notes"), folder(r"E:\notes"));
         assert_eq!(route_argument("E:/a/b c/"), folder(r"E:\a\b c\"));
         assert_eq!(route_argument(r"E:\a/b"), folder(r"E:\a\b"));
@@ -1521,7 +1521,7 @@ mod tests {
             // Unquoted spaces split the path.
             r"/select,C:\a b\x.txt",
             r#""/select,C:\dir\x.txt""#,
-            // Relative, drive-relative and UNC forms Arke can't name for certain.
+            // Relative, drive-relative and UNC forms Mova can't name for certain.
             ".",
             r"..\dir",
             r"C:dir",
@@ -1677,7 +1677,7 @@ mod tests {
 
     #[test]
     fn an_ended_process_is_forgotten_at_once() {
-        // `P` is the serial the caller's exit wait reports, as Arke's entries carry one.
+        // `P` is the serial the caller's exit wait reports, as Mova's entries carry one.
         let mut judged = Judged::default();
         let never = |_: &ProcessKey, _: &u32| false;
         judged.note(key(7, 100), 1, never);
@@ -1882,7 +1882,7 @@ mod tests {
         }
     }
 
-    /// The folder handler's `arke.exe` lives too briefly to keep the count: it goes through a
+    /// The folder handler's `mova.exe` lives too briefly to keep the count: it goes through a
     /// file, which reads back what it wrote and skips what a cut-short write left.
     #[test]
     fn repeats_survive_as_text() {

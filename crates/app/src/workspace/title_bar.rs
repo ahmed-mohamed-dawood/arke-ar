@@ -267,7 +267,7 @@ impl Workspace {
     }
 
     /// The start of the title row while the sidebar's column isn't drawn (`theme::sidebar_gone`,
-    /// every section hidden with the tabs on top): the Arke mark and Settings, which its top row
+    /// every section hidden with the tabs on top): the Mova mark and Settings, which its top row
     /// and its foot had.
     pub(super) fn window_lead(cx: &mut Context<Self>) -> AnyElement {
         Self::window_lead_of(cx.entity().downgrade(), cx)

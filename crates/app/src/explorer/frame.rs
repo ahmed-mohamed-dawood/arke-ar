@@ -115,7 +115,7 @@ media_loaded: {}",
 
     fn bench_header(&self) -> String {
         let ms = |d: Option<Duration>| d.map_or(-1.0, |d| d.as_secs_f64() * 1e3);
-        // Wall clock (Unix ms) so external scripts can compare Arke and other file managers on the
+        // Wall clock (Unix ms) so external scripts can compare Mova and other file managers on the
         // same scale.
         let now_unix = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

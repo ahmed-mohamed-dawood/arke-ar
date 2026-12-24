@@ -510,11 +510,11 @@ fn photo_data(photo: arke_core::thumbs::Photo) -> PreviewData {
 /// Cases [`shell_picture`] logged as having no size to give in this run.
 static NO_SIZE_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
 
-/// A picture Arke has no decoder for (HEIC, AVIF, JPEG XL), or can't decode (too big, or damaged
+/// A picture Mova has no decoder for (HEIC, AVIF, JPEG XL), or can't decode (too big, or damaged
 /// as far as it is concerned): the picture Windows' provider for it makes (#1392, #1657), at the
 /// preview's size, in the thumbnail host. With no provider there is none and the preview is
 /// empty. That picture's size isn't the file's ([`shows_pixel_size`]), but the file's own is read
-/// from its header where Arke reads that (JPEG XL's, #1661, and a picture it decodes elsewhere)
+/// from its header where Mova reads that (JPEG XL's, #1661, and a picture it decodes elsewhere)
 /// and given instead, so the details and the zoom are the file's. A JPEG XL file whose header
 /// can't be read has no size to give, and no preview; another picture then keeps the size of
 /// the one Windows made.
@@ -793,7 +793,7 @@ pub(super) fn load(
         FileKind::Image if arke_core::filetype::can_shell_image_thumbnail(entry) => {
             shell_picture(fs, shell, path, entry)
         }
-        // Too big for Arke to decode itself: Windows' picture, as the thumbnail is (#824). Not on a
+        // Too big for Mova to decode itself: Windows' picture, as the thumbnail is (#824). Not on a
         // server, where making it could fetch all of the file.
         FileKind::Image
             if arke_core::filetype::can_oversized_thumbnail(entry) && !off_disk(path) =>
@@ -808,7 +808,7 @@ pub(super) fn load(
                 Ok(photo) => photo_data(photo),
                 Err(error) => {
                     note_undecoded(path, size, &error);
-                    // The thumbnail asks Windows for a picture Arke can't decode (#751, #824);
+                    // The thumbnail asks Windows for a picture Mova can't decode (#751, #824);
                     // so does the preview.
                     windows_picture(fs, shell, path, entry)
                 }
@@ -883,7 +883,7 @@ fn note_undecoded(path: &Path, size: u64, error: &arke_core::thumbs::DecodeError
     }
 }
 
-/// The picture Windows makes ([`shell_picture`]) of a file Arke has none of itself, for a file on
+/// The picture Windows makes ([`shell_picture`]) of a file Mova has none of itself, for a file on
 /// this disk (not a server, and not a cloud placeholder, which making it would download) of a
 /// size Windows is asked about for a thumbnail. Nothing for any other, or without a provider.
 fn windows_picture(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> PreviewData {

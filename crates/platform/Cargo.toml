@@ -1,6 +1,6 @@
 [package]
 name = "arke-platform"
-description = "Arke's operating system layer: what the app asks of the system (file operations, the shell's menus, drives, the Recycle Bin, ...), behind neutral types"
+description = "Mova's operating system layer: what the app asks of the system (file operations, the shell's menus, drives, the Recycle Bin, ...), behind neutral types"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -37,7 +37,7 @@ resvg.workspace = true
 zbus.workspace = true
 # The notification area icon (`linux/tray.rs`), on that same zbus
 ksni.workspace = true
-# Arke's windows under X11: moving and restoring them, their stacking order (`linux/x11_windows.rs`)
+# Mova's windows under X11: moving and restoring them, their stacking order (`linux/x11_windows.rs`)
 x11rb.workspace = true
 # HTTP for update checks and WebDAV places (`linux/http.rs`, `linux/dav.rs`)
 ureq.workspace = true
@@ -71,11 +71,11 @@ features = [
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Foundation",
     "Win32_Globalization",
-    # Video in Quick Look: the video host's device on Arke's adapter and the textures it shares
+    # Video in Quick Look: the video host's device on Mova's adapter and the textures it shares
     # (windows/video.rs)
     "Win32_Graphics_Direct3D",
     "Win32_Graphics_Direct3D11",
-    # Whether Windows has the text drawing Arke's windows need (IDWriteFactory5)
+    # Whether Windows has the text drawing Mova's windows need (IDWriteFactory5)
     "Win32_Graphics_DirectWrite",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Dxgi",
@@ -111,7 +111,7 @@ features = [
     "Win32_System_Ioctl",
     # Crash log: which module faulted
     "Win32_System_Diagnostics_Debug",
-    # Problem reports and the log: how many threads Arke has (a snapshot of the system's threads)
+    # Problem reports and the log: how many threads Mova has (a snapshot of the system's threads)
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_Kernel",
     "Win32_System_LibraryLoader",
@@ -141,15 +141,15 @@ features = [
     "Wdk_Storage_FileSystem",
     # RtlGetVersion, to detect Windows 11 for Mica
     "Wdk_System_SystemServices",
-    # Launcher command lines and parents for "Open folders in Arke" (NtQueryInformationProcess)
+    # Launcher command lines and parents for "Open folders in Mova" (NtQueryInformationProcess)
     "Wdk_System_Threading",
-    # New windows of File Explorer's launcher, for "Open folders in Arke" (SetWinEventHook)
+    # New windows of File Explorer's launcher, for "Open folders in Mova" (SetWinEventHook)
     "Win32_UI_Accessibility",
     # System image list (IImageList) for drag images
     "Win32_UI_Controls",
-    # Problem reports: the monitors' scale and how Arke's window handles scaling (windows/system_report.rs)
+    # Problem reports: the monitors' scale and how Mova's window handles scaling (windows/system_report.rs)
     "Win32_UI_HiDpi",
-    # Re-enable Arke's window if the file dialog process dies while modal (EnableWindow)
+    # Re-enable Mova's window if the file dialog process dies while modal (EnableWindow)
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",

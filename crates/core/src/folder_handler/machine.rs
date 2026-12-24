@@ -1,20 +1,20 @@
-//! Arke's COM class in the machine-wide registry, for programs running as administrator (#451,
+//! Mova's COM class in the machine-wide registry, for programs running as administrator (#451,
 //! #629).
 //!
 //! COM doesn't read per-user classes (`HKCU\Software\Classes`) for a caller running as
 //! administrator, so such a program (Task Manager's "Open file location", an editor started as
-//! administrator) got "Class not registered" from the folder verbs, which name Arke's class. The
+//! administrator) got "Class not registered" from the folder verbs, which name Mova's class. The
 //! class under `HKLM\Software\Classes` reaches those callers too; its AppID's `RunAs` "Interactive
-//! User" makes COM start `arke.exe` as the signed-in user, never as administrator.
+//! User" makes COM start `mova.exe` as the signed-in user, never as administrator.
 //!
 //! The installer writes these values for an all-users install (`installer/arke.iss`), and they
-//! are its own. For any other copy Arke writes the same values itself, from a short run of its
+//! are its own. For any other copy Mova writes the same values itself, from a short run of its
 //! exe with administrator approval, and marks them as its own ([`MARK_VALUE`]): turning the setting
-//! off then removes only what Arke wrote, never the installer's.
+//! off then removes only what Mova wrote, never the installer's.
 //!
 //! Keys here are relative to `HKEY_LOCAL_MACHINE`, through the same [`Registry`] trait as the
 //! per-user registration. On their own the values open nothing: only the folder verbs of an
-//! account with "Open folders in Arke" on name the class.
+//! account with "Open folders in Mova" on name the class.
 
 use std::path::Path;
 
@@ -22,13 +22,13 @@ use super::{ARKE_CLSID, CLASSES, Error, RegValue, Registry, check_allowed, comma
 
 /// The AppID's `RunAs`: COM starts the server as the user signed in at the console.
 pub const RUN_AS: &str = "Interactive User";
-/// The value under the class's key that marks the registration as Arke's own (not the
+/// The value under the class's key that marks the registration as Mova's own (not the
 /// installer's).
 pub const MARK_VALUE: &str = "RegisteredBy";
 /// [`MARK_VALUE`]'s text.
-pub const MARK: &str = "Open folders in Arke";
+pub const MARK: &str = "Open folders in Mova";
 /// The class's name, as the installer writes it.
-const NAME: &str = "Arke";
+const NAME: &str = "Mova";
 
 /// `Software\Classes\CLSID\{class}`.
 fn class_key() -> String {
@@ -45,35 +45,35 @@ fn app_id_key() -> String {
     format!(r"{CLASSES}\AppID\{ARKE_CLSID}")
 }
 
-/// What the machine-wide registration is, seen from one exe ([`read`]). `ours`: Arke wrote it
+/// What the machine-wide registration is, seen from one exe ([`read`]). `ours`: Mova wrote it
 /// (marked with [`MARK_VALUE`]); otherwise the installer did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Machine {
     /// Nothing COM could use safely: no server, or a server without the `RunAs` that keeps it
     /// from starting as administrator.
     Missing {
-        /// Arke wrote what is there.
+        /// Mova wrote what is there.
         ours: bool,
     },
     /// Complete, for this exe.
     This {
-        /// Arke wrote it.
+        /// Mova wrote it.
         ours: bool,
     },
     /// For another exe that is there: another copy's, or the installer's for all users.
     Other {
-        /// Arke wrote it (for another copy).
+        /// Mova wrote it (for another copy).
         ours: bool,
     },
-    /// For an exe that is gone (or a server value Arke can't read).
+    /// For an exe that is gone (or a server value Mova can't read).
     Gone {
-        /// Arke wrote it.
+        /// Mova wrote it.
         ours: bool,
     },
 }
 
 impl Machine {
-    /// Whether Arke wrote it.
+    /// Whether Mova wrote it.
     #[must_use]
     pub const fn ours(self) -> bool {
         match self {
@@ -84,10 +84,10 @@ impl Machine {
         }
     }
 
-    /// Whether programs running as administrator miss this Arke and [`register`] would change
-    /// that: nothing usable is there, the exe it names is gone, or it is Arke's registration for
+    /// Whether programs running as administrator miss this Mova and [`register`] would change
+    /// that: nothing usable is there, the exe it names is gone, or it is Mova's registration for
     /// another copy. Never the installer's for an exe that is there: that is the installer's to
-    /// keep, and the resident Arke answers its callers either way.
+    /// keep, and the resident Mova answers its callers either way.
     #[must_use]
     pub const fn wants_register(self) -> bool {
         matches!(
@@ -96,7 +96,7 @@ impl Machine {
         )
     }
 
-    /// Whether turning the setting off removes it ([`unregister`]): Arke wrote it, and not for
+    /// Whether turning the setting off removes it ([`unregister`]): Mova wrote it, and not for
     /// another copy that is still there.
     #[must_use]
     pub const fn wants_unregister(self) -> bool {
@@ -118,7 +118,7 @@ pub fn read(reg: &dyn Registry, exe: &Path, exists: &dyn Fn(&Path) -> bool) -> M
         && text(&class, "AppID").is_some_and(|id| id.eq_ignore_ascii_case(ARKE_CLSID));
     match command_exe(&server, "") {
         None if ours => Machine::Gone { ours },
-        // Not a value Arke or the installer writes: somebody else's, left alone.
+        // Not a value Mova or the installer writes: somebody else's, left alone.
         None => Machine::Other { ours },
         Some(path) if same_exe(&path, exe) => {
             if runs_as_user {
@@ -154,7 +154,7 @@ pub enum Ensured {
     Unchanged,
 }
 
-/// Registers Arke's class machine-wide for `exe` when [`Machine::wants_register`] says so.
+/// Registers Mova's class machine-wide for `exe` when [`Machine::wants_register`] says so.
 /// Needs administrator rights (the elevated helper runs it).
 ///
 /// # Errors
@@ -171,7 +171,7 @@ pub fn ensure(
     Ok(Ensured::Registered)
 }
 
-/// Writes the class for `exe`, marked as Arke's own. `RunAs` goes in first and the server last,
+/// Writes the class for `exe`, marked as Mova's own. `RunAs` goes in first and the server last,
 /// so COM never finds a server it would start as the caller (as administrator).
 ///
 /// # Errors
@@ -224,7 +224,7 @@ mod tests {
     use super::super::MemoryRegistry;
     use super::*;
 
-    const EXE: &str = r"C:\Users\me\Tools\Arke\arke.exe";
+    const EXE: &str = r"C:\Users\me\Tools\Mova\mova.exe";
     const SERVER: &str =
         r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
     const CLASS: &str = r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
@@ -234,7 +234,7 @@ mod tests {
         Path::new(EXE)
     }
 
-    /// A registry with the parent keys every Windows has, so a snapshot shows only what Arke
+    /// A registry with the parent keys every Windows has, so a snapshot shows only what Mova
     /// adds or leaves.
     fn machine() -> MemoryRegistry {
         let reg = MemoryRegistry::default();
@@ -245,7 +245,7 @@ mod tests {
 
     /// What `installer/arke.iss` writes for an all-users install at `exe`.
     fn installer(reg: &MemoryRegistry, exe: &str) {
-        reg.put(CLASS, "", "Arke");
+        reg.put(CLASS, "", "Mova");
         reg.put(CLASS, "AppID", ARKE_CLSID);
         reg.put(SERVER, "", &format!("\"{exe}\""));
         reg.put(APP_ID, "RunAs", RUN_AS);
@@ -294,7 +294,7 @@ mod tests {
         let reg = machine();
         installer(&reg, EXE);
         assert_eq!(read(&reg, exe(), THERE), Machine::This { ours: false });
-        let installed = r"C:\Program Files\Arke\arke.exe";
+        let installed = r"C:\Program Files\Mova\mova.exe";
         installer(&reg, installed);
         let before = reg.snapshot();
         let state = read(&reg, exe(), THERE);
@@ -304,13 +304,13 @@ mod tests {
         assert!(!unregister(&reg, exe(), THERE).unwrap());
         assert_eq!(reg.snapshot(), before);
 
-        // Its exe is gone (deleted without the uninstaller): this Arke may take it over.
+        // Its exe is gone (deleted without the uninstaller): this Mova may take it over.
         assert_eq!(read(&reg, exe(), NOT_THERE), Machine::Gone { ours: false });
         assert_eq!(ensure(&reg, exe(), NOT_THERE).unwrap(), Ensured::Registered);
         assert_eq!(read(&reg, exe(), THERE), Machine::This { ours: true });
     }
 
-    /// Arke's registration for another copy: this copy may point it at itself, but turning the
+    /// Mova's registration for another copy: this copy may point it at itself, but turning the
     /// setting off here doesn't remove the other copy's. One for an exe that is gone goes.
     #[test]
     fn the_registration_of_another_copy_is_pointed_here_but_not_removed() {
@@ -329,7 +329,7 @@ mod tests {
         assert_eq!(read(&reg, exe(), THERE), Machine::Missing { ours: false });
     }
 
-    /// A server without `RunAs` would start Arke as administrator: it counts as missing, and
+    /// A server without `RunAs` would start Mova as administrator: it counts as missing, and
     /// registering completes it.
     #[test]
     fn a_server_without_run_as_is_not_enough() {
@@ -347,7 +347,7 @@ mod tests {
     fn refuses_what_com_could_not_start_safely() {
         let reg = machine();
         for bad in [
-            r"arke.exe",
+            r"mova.exe",
             r"C:\Tools\arke.bat",
             r#"C:\Tools\ar"ke.exe"#,
             r"\\?\",
@@ -400,7 +400,7 @@ mod tests {
     }
 
     /// No moment, registering or unregistering, has a server without `RunAs`: COM would start
-    /// Arke as the administrator calling it.
+    /// Mova as the administrator calling it.
     #[test]
     fn never_a_server_without_run_as() {
         let rec = Recording::default();

@@ -3,7 +3,7 @@
 //!
 //! - Ctrl+Shift+1/2/3/4 jump to extra large, large, medium and small icons (Explorer's keys).
 //! - Ctrl+mouse wheel and the touchpad pinch walk one order, [`ZoomTarget::order`]: Details, List,
-//!   then [`IconSize::LADDER`] (Explorer's order, minus the views Arke doesn't have).
+//!   then [`IconSize::LADDER`] (Explorer's order, minus the views Mova doesn't have).
 //! - The size is remembered per folder together with the view (`folder_views.rs`). The four named
 //!   sizes are stored by name, as before sizes became continuous, so older builds still read them.
 //! - Thumbnails are decoded at a size matching the tile and the display scale

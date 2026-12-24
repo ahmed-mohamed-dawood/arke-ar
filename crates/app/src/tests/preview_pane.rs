@@ -38,11 +38,11 @@ fn preview_pane_empties_when_the_selection_is_cleared(cx: &mut TestAppContext) {
     });
 }
 
-/// #1625: a window tool rolls the window up to its title bar, far below the smallest size Arke
+/// #1625: a window tool rolls the window up to its title bar, far below the smallest size Mova
 /// asks for, and later back down, while the preview shows the file selected by its first `letter`.
 /// In Details and Icons, with the details under the preview and with them folded away: the
 /// preview's frame, no taller than a part of the window, got less than its least height, and that
-/// ended Arke. (A folder is laid out another way.)
+/// ended Mova. (A folder is laid out another way.)
 fn roll_up_and_down(cx: &mut TestAppContext, letter: &str, ready: fn(&PreviewBody) -> bool) {
     use crate::explorer::ViewMode;
     let picture = br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>"#;

@@ -878,7 +878,7 @@ fn dimensions_column_shows_picture_sizes_once_read(cx: &mut TestAppContext) {
     assert!(columns.iter().all(|(c, ..)| *c != Col::Dimensions));
 }
 
-/// A JPEG XL file's size is read from its header like a PNG's, though Arke can't decode it
+/// A JPEG XL file's size is read from its header like a PNG's, though Mova can't decode it
 /// (#1661).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

@@ -1,4 +1,4 @@
-//! The small services Arke asks of the system: how kindly its threads and process treat the CPU
+//! The small services Mova asks of the system: how kindly its threads and process treat the CPU
 //! and disk, its memory use, the power and network state that decide whether background work
 //! runs, a crash hook, the desktop's input and accent settings, and legacy text encodings.
 
@@ -187,7 +187,7 @@ pub fn set_process_background(background: bool) {
         *state = Some((base, if nicer { target } else { base }));
     } else if let Some((base, target)) = state.take() {
         for tid in thread_ids() {
-            // Only what was set here: a thread another part of Arke lowered stays lowered.
+            // Only what was set here: a thread another part of Mova lowered stays lowered.
             if io_priority(tid) == Some(IO_LOW) {
                 let _ = set_io_priority(tid, IO_DEFAULT);
             }

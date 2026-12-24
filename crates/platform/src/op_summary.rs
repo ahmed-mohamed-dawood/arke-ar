@@ -349,7 +349,7 @@ pub enum PathKind {
     Mapped,
     /// A `\\server\share` path.
     Unc,
-    /// A server reached by Arke itself (SFTP, WebDAV).
+    /// A server reached by Mova itself (SFTP, WebDAV).
     Remote,
     /// A phone or other portable device.
     Phone,

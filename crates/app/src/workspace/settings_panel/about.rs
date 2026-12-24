@@ -1,5 +1,5 @@
 //! Settings › About and updates: the version, the settings file, updates, What's New, the setup
-//! guide, reporting a problem, and removing Arke. The page's own state is the update route's box,
+//! guide, reporting a problem, and removing Mova. The page's own state is the update route's box,
 //! the report's scrolling and the removal's confirmation.
 
 use std::borrow::Cow;
@@ -13,7 +13,7 @@ use crate::assets::Icon;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 
-/// What Arke is, under its name: a file explorer for Windows, or for Linux.
+/// What Mova is, under its name: a file explorer for Windows, or for Linux.
 const TAGLINE: &str = if cfg!(windows) {
     "settings.about_tagline"
 } else {
@@ -135,7 +135,7 @@ pub(super) fn report(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
     )
 }
 
-/// "Remove Arke from this PC", only drawn on Windows and in a copy that isn't portable
+/// "Remove Mova from this PC", only drawn on Windows and in a copy that isn't portable
 /// (`registry.rs`).
 pub(super) fn uninstall(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     #[cfg(windows)]
@@ -172,7 +172,7 @@ fn about_header() -> AnyElement {
                     div()
                         .text_size(theme::fs_20())
                         .font_weight(theme::FW_STRONG)
-                        .child(readable("Arke")),
+                        .child(readable("Mova")),
                 )
                 .child(
                     div()
@@ -192,12 +192,68 @@ fn about_header() -> AnyElement {
                         )),
                 )
                 .child(about_legal())
+                .child(about_credits())
                 .child(about_star()),
         )
         .into_any_element()
 }
 
-/// "Star Arke on GitHub": only opens the repository in the browser. Nothing is recorded and
+/// Credits: who makes Mova, and where to find them. Each link opens in the browser.
+fn about_credits() -> AnyElement {
+    let link = |id: &'static str, label: String, url: &'static str| {
+        crate::components::Link::new(id, label)
+            .key_stop()
+            .on_click(move |_, _, cx| super::super::update_page::open_url(url, cx))
+    };
+    div()
+        .pt(theme::s_8())
+        .flex()
+        .flex_col()
+        .gap(theme::s_4())
+        .child(
+            div()
+                .debug_selector(|| "about-credits".to_owned())
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(readable(t!("settings.credits_made_by").into_owned())),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_x(theme::s_12())
+                .gap_y(theme::s_4())
+                .text_size(theme::fs_12())
+                .child(link(
+                    "credits-facebook",
+                    t!("settings.credits_facebook").into_owned(),
+                    "https://facebook.com/ahmed.mohamed.396070",
+                ))
+                .child(link(
+                    "credits-instagram",
+                    t!("settings.credits_instagram").into_owned(),
+                    "https://instagram.com/rzzx08",
+                ))
+                .child(link(
+                    "credits-linkedin",
+                    t!("settings.credits_linkedin").into_owned(),
+                    "https://linkedin.com/in/ahmedmohameddawood",
+                ))
+                .child(link(
+                    "credits-tiktok",
+                    t!("settings.credits_tiktok").into_owned(),
+                    "https://tiktok.com/@rzzx008",
+                ))
+                .child(link(
+                    "credits-whatsapp",
+                    t!("settings.credits_whatsapp").into_owned(),
+                    "https://wa.me/201556144593",
+                )),
+        )
+        .into_any_element()
+}
+
+/// "Star Mova on GitHub": only opens the repository in the browser. Nothing is recorded and
 /// nothing depends on it.
 fn about_star() -> AnyElement {
     // A row of its own so the button keeps its width instead of filling the column.
@@ -243,7 +299,7 @@ fn about_legal() -> AnyElement {
         .into_any_element()
 }
 
-/// "Licenses": writes the embedded third-party notices and license texts to `%LOCALAPPDATA%\Arke`
+/// "Licenses": writes the embedded third-party notices and license texts to `%LOCALAPPDATA%\Mova`
 /// as a `.txt`, which every PC can open (Notepad by default), and opens it. On a background thread.
 fn open_licenses() {
     crate::explorer::spawn_thread("open-licenses", || {

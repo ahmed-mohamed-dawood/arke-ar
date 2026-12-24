@@ -130,7 +130,7 @@ impl Privacy {
 /// A batch of records to deduplicated changed paths. With `renames` (the client takes them,
 /// [`crate::proto::Agreed::renames`]) a folder's rename, the record of its old name and the one
 /// of its new name (the same FRN, written one after the other), goes as one change with both
-/// paths ([`Change::renamed`]), so Arke moves what it has instead of listing the folder again.
+/// paths ([`Change::renamed`]), so Mova moves what it has instead of listing the folder again.
 /// When only one side is one the client may see (moved out of or into another user's profile,
 /// into the recycle bin), or the batch ends between the two, the two paths go as plain changes,
 /// as without `renames`.

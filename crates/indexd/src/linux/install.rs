@@ -32,7 +32,7 @@ const PROGRAM_DIRS: [&str; 6] = [
     "/sbin",
 ];
 
-/// The systemd unit that runs `program` (with `prefix`, `--indexd` in Arke's own program).
+/// The systemd unit that runs `program` (with `prefix`, `--indexd` in Mova's own program).
 pub(crate) fn unit(program: &Path, prefix: Option<&str>) -> String {
     let command = match prefix {
         Some(prefix) => format!("\"{}\" {prefix} run", program.display()),
@@ -42,10 +42,10 @@ pub(crate) fn unit(program: &Path, prefix: Option<&str>) -> String {
     format!(
         "\
 [Unit]
-Description=Arke index service: keeps whole-computer search up to date
-Documentation=https://github.com/Koimsurai/Arke/blob/main/docs/change-journal.md
+Description=Mova index service: keeps whole-computer search up to date
+Documentation=https://github.com/ahmedmdawood/arke-ar/blob/main/docs/change-journal.md
 After=local-fs.target
-# Arke removed without removing the service first (packages run no scripts): nothing to start.
+# Mova removed without removing the service first (packages run no scripts): nothing to start.
 ConditionPathExists={program}
 
 [Service]
@@ -157,7 +157,7 @@ fn not_nixos() -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "on NixOS, turn the service on in the system's configuration: \
-             programs.arke.searchService.enable = true; from github:Koimsurai/arke-packages \
+             programs.arke.searchService.enable = true; from github:ahmedmdawood/arke-ar \
              (see its README)",
         ))
     } else {
@@ -261,7 +261,7 @@ mod tests {
         assert!(text.contains("WantedBy=multi-user.target"));
         assert!(
             text.contains("ConditionPathExists=/usr/bin/arke\n"),
-            "removed with Arke"
+            "removed with Mova"
         );
         let text = unit(Path::new("/opt/x/arke-indexd"), None);
         assert!(text.contains("ExecStart=\"/opt/x/arke-indexd\" run\n"));

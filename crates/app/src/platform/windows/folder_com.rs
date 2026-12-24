@@ -1,16 +1,16 @@
-//! Arke's folder-open COM class (#340): the folder verbs' `DelegateExecute` once it was checked to
+//! Mova's folder-open COM class (#340): the folder verbs' `DelegateExecute` once it was checked to
 //! work (`arke_core::folder_handler::ARKE_CLSID`).
 //!
-//! With an empty `DelegateExecute` the shell starts `"arke.exe" "%1"` from the calling program's
+//! With an empty `DelegateExecute` the shell starts `"mova.exe" "%1"` from the calling program's
 //! process. Programs that block their own child processes (an "Open file location" command in
-//! some office suites) then fail. With Arke's class id the shell asks COM for the class instead:
-//! the resident Arke has registered it ([`serve`]), so the call reaches it over RPC and no process
-//! is started; with no Arke running, COM starts `arke.exe -Embedding`, which becomes the resident
-//! Arke.
+//! some office suites) then fail. With Mova's class id the shell asks COM for the class instead:
+//! the resident Mova has registered it ([`serve`]), so the call reaches it over RPC and no process
+//! is started; with no Mova running, COM starts `mova.exe -Embedding`, which becomes the resident
+//! Mova.
 //!
 //! `Execute` runs on an MTA thread of COM's and only queues the folders; a worker thread routes
-//! them the way `lib.rs` routes a folder argument and hands them to the resident Arke through
-//! its pipe, so the caller never waits for Arke's UI.
+//! them the way `lib.rs` routes a folder argument and hands them to the resident Mova through
+//! its pipe, so the caller never waits for Mova's UI.
 //!
 //! Whether COM accepts the class is checked before the verbs rely on it ([`works`]). On some
 //! per-machine installs (the exe under Program Files, a per-user `HKCU` class) DCOM was seen to
@@ -48,7 +48,7 @@ use arke_core::takeover::{Repeat, Route, Target};
 use crate::instance::{self, OpenRequest, Page, Request, SendOutcome};
 use crate::platform::windows::to_explorer::ItemId;
 
-/// `arke.exe --com-check`: asks COM for Arke's class and exits 0 when it got it ([`works`]).
+/// `mova.exe --com-check`: asks COM for Mova's class and exits 0 when it got it ([`works`]).
 pub(crate) const CHECK_ARG: &str = "--com-check";
 
 /// The class id; the same as `arke_core::folder_handler::ARKE_CLSID`.
@@ -61,7 +61,7 @@ const CHECK_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a forwarding server ([`forward_until_idle`]) stays after its last call.
 const IDLE_EXIT: Duration = Duration::from_secs(10);
 
-/// How long a folder waits for the resident Arke's pipe (COM started Arke a moment ago).
+/// How long a folder waits for the resident Mova's pipe (COM started Mova a moment ago).
 const PIPE_WAIT: Duration = Duration::from_secs(15);
 
 /// When COM last created or called an object here, in ms since [`START`].
@@ -312,8 +312,8 @@ pub(crate) fn serve() -> flume::Receiver<bool> {
     done
 }
 
-/// COM started this Arke (`-Embedding`) though another one is resident (it had not registered the
-/// class yet, or an older Arke is running): passes each call on to it, then returns once nothing
+/// COM started this Mova (`-Embedding`) though another one is resident (it had not registered the
+/// class yet, or an older Mova is running): passes each call on to it, then returns once nothing
 /// called for a while.
 pub(crate) fn forward_until_idle() {
     if !serve().recv().unwrap_or(false) {
@@ -324,14 +324,14 @@ pub(crate) fn forward_until_idle() {
         std::thread::sleep(Duration::from_millis(500));
         let last = Duration::from_millis(LAST_CALL_MS.load(Ordering::Relaxed));
         if START.elapsed().saturating_sub(last) >= IDLE_EXIT {
-            log::info!("folder COM: idle, the forwarding Arke exits");
+            log::info!("folder COM: idle, the forwarding Mova exits");
             return;
         }
     }
 }
 
 /// Hands the folder `id` to File Explorer (by its name `target` if that can't be), unless it keeps
-/// coming back to Arke through the folder verb (`open_request::hand_back`, #913): then it is left
+/// coming back to Mova through the folder verb (`open_request::hand_back`, #913): then it is left
 /// alone, and that is logged once.
 fn hand_to_explorer(target: &str, id: Option<ItemId>) {
     match crate::open_request::hand_back(target) {
@@ -350,7 +350,7 @@ fn hand_to_explorer(target: &str, id: Option<ItemId>) {
 }
 
 /// Routes one folder from `Execute` like a folder argument (`lib.rs`) and hands it to the
-/// resident Arke.
+/// resident Mova.
 fn open(
     Asked {
         name,
@@ -369,14 +369,14 @@ fn open(
             hand_to_explorer(&target, id);
             return;
         }
-        Route::Arke(Target::Home) if !crate::settings::home_opens_arke() => {
+        Route::Mova(Target::Home) if !crate::settings::home_opens_arke() => {
             hand_to_explorer(name, id);
             return;
         }
-        Route::Arke(Target::Home) => (None, None),
-        Route::Arke(Target::RecycleBin) => (None, Some(Page::RecycleBin)),
-        // A drive Arke handed to File Explorer (a blank disc it burns, #470) stays there.
-        Route::Arke(Target::Folder(path))
+        Route::Mova(Target::Home) => (None, None),
+        Route::Mova(Target::RecycleBin) => (None, Some(Page::RecycleBin)),
+        // A drive Mova handed to File Explorer (a blank disc it burns, #470) stays there.
+        Route::Mova(Target::Folder(path))
             if crate::platform::windows::takeover::handed_to_explorer(&path) =>
         {
             log::info!("folder COM: {name} is on a drive handed to Explorer, opening it there");
@@ -385,7 +385,7 @@ fn open(
             crate::platform::windows::open_in_explorer(name);
             return;
         }
-        Route::Arke(Target::Folder(path)) => (Some(path), None),
+        Route::Mova(Target::Folder(path)) => (Some(path), None),
     };
     // "Show in folder" looks the folder's window up next: the stand-in collects what it selects.
     // Nobody selects anything after "Open in new window".
@@ -421,7 +421,7 @@ fn open(
     }
 }
 
-/// Whether the shell would reach Arke through COM: runs `arke.exe --com-check` and waits for it
+/// Whether the shell would reach Mova through COM: runs `mova.exe --com-check` and waits for it
 /// for a few seconds at most. Blocking; call from a background thread.
 pub(crate) fn works() -> bool {
     use std::os::windows::process::CommandExt as _;
@@ -467,7 +467,7 @@ pub(crate) fn works() -> bool {
     passed
 }
 
-/// `arke.exe --com-check`: what the shell does, short of calling `Execute`.
+/// `mova.exe --com-check`: what the shell does, short of calling `Execute`.
 pub(crate) fn check_cli() -> std::process::ExitCode {
     // Ignored: without COM the activation below fails, and the check says so.
     // SAFETY: first COM call of this short-lived process.

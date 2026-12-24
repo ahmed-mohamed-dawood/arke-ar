@@ -10,7 +10,7 @@
 //!
 //! Windows' MTP driver can stall for minutes: it reads everything on the phone again (after
 //! certain changes) and answers nothing else meanwhile. [`Pulse`] notes when the driver last
-//! answered, so a stall is told apart from a big folder ([`Wpd::stalled`]). Arke runs this in a
+//! answered, so a stall is told apart from a big folder ([`Wpd::stalled`]). Mova runs this in a
 //! process of its own (`phone_host.rs`, [`Wpd::patient`]), which waits as long as the driver
 //! does: a process ended while a request is with the driver leaves the driver stuck until the
 //! phone is plugged in again.
@@ -107,7 +107,7 @@ impl Wpd {
     }
 
     /// As [`Self::new`], but a caller waits up to `wait` for each request and each chunk: for a
-    /// process that serves Arke and outlasts a stalled driver (`phone_host.rs`), where Arke
+    /// process that serves Mova and outlasts a stalled driver (`phone_host.rs`), where Mova
     /// itself says how long it waits.
     pub fn patient(wait: Duration) -> Self {
         Self::start(wait, wait)
@@ -834,7 +834,7 @@ impl Open {
             unsafe { CoCreateInstance(&PortableDeviceValues, None, CLSCTX_INPROC_SERVER) }
                 .map_err(wpd_error)?;
         // SAFETY: a COM call on the WPD thread; the key and the string are static.
-        unsafe { client.SetStringValue(&WPD_CLIENT_NAME, windows::core::w!("Arke")) }
+        unsafe { client.SetStringValue(&WPD_CLIENT_NAME, windows::core::w!("Mova")) }
             .map_err(wpd_error)?;
         // SAFETY: a COM call on the WPD thread; id is NUL-terminated and outlives it.
         unsafe { device.Open(PCWSTR(id.as_ptr()), &client) }.map_err(wpd_error)?;

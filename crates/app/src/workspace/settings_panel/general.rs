@@ -1,4 +1,4 @@
-//! Settings › General: the language, how Arke starts and stays in the background (`startup.rs`
+//! Settings › General: the language, how Mova starts and stays in the background (`startup.rs`
 //! draws those), and the settings' own data: the backup and "Reset all" (`reset.rs`). The
 //! portable copy's note heads this page and Integration.
 

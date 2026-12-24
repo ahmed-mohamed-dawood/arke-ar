@@ -153,16 +153,16 @@ fn start_menu_programs(appdata: &std::path::Path) -> PathBuf {
         .join("Programs")
 }
 
-/// Path of Arke's shortcut in the Startup folder ("Start when I sign in to Windows").
+/// Path of Mova's shortcut in the Startup folder ("Start when I sign in to Windows").
 pub(crate) fn autostart_shortcut(appdata: &std::path::Path) -> PathBuf {
     start_menu_programs(appdata)
         .join("Startup")
-        .join("Arke.lnk")
+        .join("Mova.lnk")
 }
 
-/// Path of Arke's Start menu shortcut.
+/// Path of Mova's Start menu shortcut.
 pub(crate) fn start_menu_shortcut(appdata: &std::path::Path) -> PathBuf {
-    start_menu_programs(appdata).join("Arke.lnk")
+    start_menu_programs(appdata).join("Mova.lnk")
 }
 
 fn appdata() -> Result<PathBuf, ShellError> {
@@ -215,13 +215,13 @@ fn set_shortcut(path: &std::path::Path, on: bool, args: &str) -> Result<(), Shel
     // SAFETY: as above, with args_w.
     unsafe { link.SetArguments(PCWSTR(args_w.as_ptr())) }?;
     if let Some(dir) = &dir_w {
-        // Ignored: a shortcut without a working directory still starts Arke, which doesn't
+        // Ignored: a shortcut without a working directory still starts Mova, which doesn't
         // depend on it.
         // SAFETY: as above, with dir.
         let _ = unsafe { link.SetWorkingDirectory(PCWSTR(dir.as_ptr())) };
     }
-    // Pinned from the Start menu, it shares the taskbar button of Arke's windows (#589). Logged:
-    // without it, the shortcut still starts Arke.
+    // Pinned from the Start menu, it shares the taskbar button of Mova's windows (#589). Logged:
+    // without it, the shortcut still starts Mova.
     if let Err(err) = app_id::set_for_link(&link, taskbar_identity().0) {
         log::info!("{} has no AppUserModelID: {err}", path.display());
     }
@@ -230,7 +230,7 @@ fn set_shortcut(path: &std::path::Path, on: bool, args: &str) -> Result<(), Shel
     Ok(unsafe { file.Save(PCWSTR(path_w.as_ptr()), true) }?)
 }
 
-/// Arke's AppUserModelID (`platform/src/windows/app_id.rs`: the installer's for the copy it put
+/// Mova's AppUserModelID (`platform/src/windows/app_id.rs`: the installer's for the copy it put
 /// here, else one from where the exe is) and the exe. Read once.
 fn taskbar_identity() -> (&'static str, &'static Path) {
     static IDENTITY: std::sync::OnceLock<(String, PathBuf)> = std::sync::OnceLock::new();
@@ -244,9 +244,9 @@ fn taskbar_identity() -> (&'static str, &'static Path) {
     (id.as_str(), exe.as_path())
 }
 
-/// Gives the user's pinned shortcuts to this exe Arke's AppUserModelID (#589,
+/// Gives the user's pinned shortcuts to this exe Mova's AppUserModelID (#589,
 /// `platform/src/windows/app_id.rs`): the taskbar's pins, the shortcuts Windows made for pins, and
-/// Arke's Start menu shortcut. Follows `%APPDATA%`, so a test profile stays in its temp folder.
+/// Mova's Start menu shortcut. Follows `%APPDATA%`, so a test profile stays in its temp folder.
 /// Background thread.
 fn update_pinned_shortcuts() -> Result<usize, ShellError> {
     let appdata = appdata()?;
@@ -269,8 +269,8 @@ fn update_pinned_shortcuts() -> Result<usize, ShellError> {
     Ok(done.updated.len())
 }
 
-/// Whether a pinned shortcut's arguments `args` are only flags of one of Arke's own processes,
-/// which a pin of a window took along before #589: `--background` (it started Arke with no
+/// Whether a pinned shortcut's arguments `args` are only flags of one of Mova's own processes,
+/// which a pin of a window took along before #589: `--background` (it started Mova with no
 /// window), the flags of a copy started again or after an update, COM's start. Never a folder.
 fn only_process_flags(args: &str) -> bool {
     let mut words = args
@@ -294,12 +294,12 @@ fn only_process_flags(args: &str) -> bool {
     any
 }
 
-/// Arke's AppUserModelID ([`taskbar_identity`]), for the uninstaller's jump list step.
+/// Mova's AppUserModelID ([`taskbar_identity`]), for the uninstaller's jump list step.
 pub(crate) fn taskbar_app_id() -> &'static str {
     taskbar_identity().0
 }
 
-/// Arke's identity on the taskbar for this process (#589): its windows and jump list go by Arke's
+/// Mova's identity on the taskbar for this process (#589): its windows and jump list go by Mova's
 /// AppUserModelID, and each window takes its taskbar properties off as it is destroyed. Before the
 /// first window and the jump list.
 pub(crate) fn take_taskbar_identity() {
@@ -392,7 +392,7 @@ pub(crate) fn wait_ui_busy(timeout: Option<std::time::Duration>) {
     gpui_windows::wait_for_busy(timeout);
 }
 
-/// Marks `window` as Arke's on the taskbar, so that pinned it starts a plain `arke.exe` (#589),
+/// Marks `window` as Mova's on the taskbar, so that pinned it starts a plain `mova.exe` (#589),
 /// whatever the process that opened it was started with (`--background`). UI thread, as the window
 /// opens. Not in tests, whose windows aren't the system's.
 pub(crate) fn label_app_window(window: WindowRef) {
@@ -677,9 +677,9 @@ fn bytes_under(dir: &Path) -> u64 {
     })
 }
 
-/// The one-shot helper commands of arke.exe that only Windows has, run before anything else:
+/// The one-shot helper commands of mova.exe that only Windows has, run before anything else:
 /// `--pick-file`, a Browse button's file dialog in its own process (`picker.rs`), and
-/// `--com-check`, whether the shell reaches Arke's folder-open COM class (`folder_com.rs`), and
+/// `--com-check`, whether the shell reaches Mova's folder-open COM class (`folder_com.rs`), and
 /// `--register-elevated` / `--unregister-elevated`, the short elevated run that registers that
 /// class for programs running as administrator (`machine_class.rs`). `None` for any other command
 /// line.
@@ -700,20 +700,20 @@ pub(crate) fn run_helper(args: &[String]) -> Option<std::process::ExitCode> {
     }
 }
 
-/// What Windows needs before Arke's process ends: Arke's windows leave the shell's window
+/// What Windows needs before Mova's process ends: Mova's windows leave the shell's window
 /// list (#319), and clipboard formats nobody asked for yet are made now, or they die with
-/// Arke.
+/// Mova.
 pub(crate) fn before_quit() {
     folder_visit::end_all();
     fileops::render_clipboard_on_quit();
-    // Remote items (virtual files) can't be read without Arke, so they are taken off instead.
+    // Remote items (virtual files) can't be read without Mova, so they are taken off instead.
     remote_clip::clear_on_quit();
 }
 
-/// What Windows needs once Arke's last window closes and it waits in the background: clipboard
-/// formats Arke promised and nobody asked for yet are made and put there now, so programs reading
+/// What Windows needs once Mova's last window closes and it waits in the background: clipboard
+/// formats Mova promised and nobody asked for yet are made and put there now, so programs reading
 /// the clipboard meanwhile don't wait for a process in the background (#1888). Doesn't wait;
-/// nothing to do if Arke put no files on the clipboard.
+/// nothing to do if Mova put no files on the clipboard.
 pub(crate) fn before_background() {
     fileops::render_clipboard_in_background();
 }
@@ -726,7 +726,7 @@ pub(crate) fn release_gpu() {
     gpui_windows::release_gpu_when_idle();
 }
 
-/// What else Arke keeps for a user who is there follows the same detector as the GPU: `callback`
+/// What else Mova keeps for a user who is there follows the same detector as the GPU: `callback`
 /// runs as the user goes away (`Some`, why: the session locked, the display off, the computer going
 /// to sleep) and as they come back (`None`), on the platform's thread, so it must only hand work
 /// to a thread of its own. Told once the GPU release has been asked for (`release_gpu`).
@@ -1095,7 +1095,7 @@ fn handler_exe(path: &Path) -> Option<PathBuf> {
 }
 
 /// Before `path` goes to a program the user picked: for an archive that may be File Explorer, whose
-/// window "Open folders in Arke" must leave alone.
+/// window "Open folders in Mova" must leave alone.
 fn note_archive_opened(path: &Path) {
     let name = path.file_name().map(|name| name.to_string_lossy());
     if name.is_some_and(|name| arke_core::archive::archive_kind(&name).is_some()) {
@@ -1440,9 +1440,9 @@ impl Shell for WinShell {
     }
 
     fn opens_with_arke(&self, path: &Path) -> bool {
-        // "Open with › Arke" (or "Always") makes the type's program `Applications\arke.exe`'s
+        // "Open with › Mova" (or "Always") makes the type's program `Applications\mova.exe`'s
         // command; a type Windows opens with anything else names another program, or none. By
-        // name: another copy of Arke (an older install, a portable one) hands the file to this
+        // name: another copy of Mova (an older install, a portable one) hands the file to this
         // one all the same.
         let Some(program) = handler_exe(path) else {
             return false;
@@ -1628,7 +1628,7 @@ impl Shell for WinShell {
     }
 
     fn can_elevate(&self, paths: &[PathBuf]) -> bool {
-        // An Arke already running as administrator (UAC off, the built-in Administrator) has
+        // An Mova already running as administrator (UAC off, the built-in Administrator) has
         // nothing more to ask for.
         static UNELEVATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *UNELEVATED.get_or_init(|| !elevation::is_elevated())
@@ -1657,7 +1657,7 @@ impl Shell for WinShell {
             !arke_core::fs::is_ui_thread(),
             "folder_access must not run on the UI thread"
         );
-        // Not on a network share (its server's permissions), nor when Arke already runs as
+        // Not on a network share (its server's permissions), nor when Mova already runs as
         // administrator (there is nothing more to ask for); not a drive's root either.
         if !self.can_elevate(&[path.to_path_buf()]) || arke_core::path::parent(path).is_none() {
             return FolderAccess::NotDenied;
@@ -2265,7 +2265,7 @@ impl Shell for WinShell {
             .ok_or(ShellError::Unsupported)?;
         let drive = u32::from(letter.to_ascii_uppercase()) - u32::from('A');
         let owner = windows::Win32::Foundation::HWND(owner.map_or(0, WindowRef::raw) as *mut _);
-        // SAFETY: shows Windows' modal Format dialog for the drive; owner is Arke's window or null.
+        // SAFETY: shows Windows' modal Format dialog for the drive; owner is Mova's window or null.
         let code = unsafe { SHFormatDrive(owner, drive, SHFMT_ID_DEFAULT, SHFMT_OPT_NONE) };
         format_drive_result(code)
     }
@@ -2315,7 +2315,7 @@ impl Shell for WinShell {
 
     fn unlock_drive(&self, root: &Path) -> Result<bool, ShellError> {
         use std::time::{Duration, Instant};
-        /// How long Arke waits for the unlock dialog's work to show, and how often it looks.
+        /// How long Mova waits for the unlock dialog's work to show, and how often it looks.
         const WAIT: Duration = Duration::from_secs(180);
         const EVERY: Duration = Duration::from_millis(1500);
         debug_assert!(
@@ -2407,7 +2407,7 @@ impl Shell for WinShell {
             !arke_core::fs::is_ui_thread(),
             "type_apps must not run on the UI thread"
         );
-        // Read in the menu host (Arke creates none of the shell's handler objects); a host that
+        // Read in the menu host (Mova creates none of the shell's handler objects); a host that
         // fails or doesn't answer leaves the submenu with "Choose another app".
         let apps = crate::shell_host::open_with_apps(path).unwrap_or_else(|e| {
             log::warn!("can't read the apps for {}: {e}", path.display());
@@ -2461,7 +2461,7 @@ impl Shell for WinShell {
 
     fn open_terminal(&self, dir: &Path) -> Result<(), ShellError> {
         use std::os::windows::process::CommandExt;
-        // Console programs get their own window (debug builds of Arke have a console).
+        // Console programs get their own window (debug builds of Mova have a console).
         const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
         debug_assert!(
             !arke_core::fs::is_ui_thread(),
@@ -3159,16 +3159,16 @@ pub(crate) fn restore_window(window: WindowRef) {
     let hwnd = window.raw();
     // Ignored: the answer only says whether the request was queued; a window that isn't restored
     // stays as it was, and there is nothing else to try.
-    // SAFETY: hwnd is Arke's own live window.
+    // SAFETY: hwnd is Mova's own live window.
     let _ = unsafe { ShowWindowAsync(HWND(hwnd as *mut _), SW_RESTORE) };
 }
 
-/// Opens `target` (a path or `shell:::{CLSID}`), something Arke can't show, in File Explorer. A
-/// place of the shell's is opened past Arke's folder verb ([`to_explorer`]); a path, or a place
+/// Opens `target` (a path or `shell:::{CLSID}`), something Mova can't show, in File Explorer. A
+/// place of the shell's is opened past Mova's folder verb ([`to_explorer`]); a path, or a place
 /// the shell can't read by its name, is given to `explorer.exe`. Should a target still come
-/// straight back to Arke (#913), the callers stop handing it over after a few rounds
+/// straight back to Mova (#913), the callers stop handing it over after a few rounds
 /// (`open_request::hand_back`). Runs before any other initialization (the folder handler path of
-/// `arke.exe`).
+/// `mova.exe`).
 pub(crate) fn open_in_explorer(target: &str) -> bool {
     use windows::Win32::UI::Shell::SEE_MASK_FLAG_NO_UI;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -3193,7 +3193,7 @@ pub(crate) fn open_in_explorer(target: &str) -> bool {
     unsafe { ShellExecuteExW(&raw mut info) }.is_ok()
 }
 
-/// Brings Arke's window to the foreground when another program owns it, without synthesized key
+/// Brings Mova's window to the foreground when another program owns it, without synthesized key
 /// presses or hooks: a short-lived thread briefly shares input state with the thread that holds the
 /// foreground (and `also`, e.g. the File Explorer window just replaced), which makes
 /// `SetForegroundWindow` allowed. It runs on its own thread because activating the window sends
@@ -3211,7 +3211,7 @@ pub(crate) fn bring_to_front(window: WindowRef, also: Option<u32>) {
     }
 }
 
-/// Moves Arke's window `hwnd` so its content is at `bounds`, in the logical pixels gpui gives
+/// Moves Mova's window `hwnd` so its content is at `bounds`, in the logical pixels gpui gives
 /// windows on the monitor `monitor` (whose bounds in those pixels are `screen`). Neither activates
 /// it nor changes which window is in front.
 pub(crate) fn move_window(
@@ -3242,7 +3242,7 @@ pub(crate) fn move_window(
     ) else {
         return;
     };
-    // SAFETY: a plain Win32 call on Arke's own window.
+    // SAFETY: a plain Win32 call on Mova's own window.
     let was_on = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
     if !set_window_rect(hwnd, bounds, scale) {
         return;
@@ -3266,7 +3266,7 @@ fn set_window_rect(
         GetClientRect, GetWindowRect, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos,
     };
     let (mut frame, mut client) = (RECT::default(), RECT::default());
-    // SAFETY: a plain Win32 call on Arke's own window; frame is a local.
+    // SAFETY: a plain Win32 call on Mova's own window; frame is a local.
     if unsafe { GetWindowRect(hwnd, &raw mut frame) }.is_err() {
         return false;
     }
@@ -3279,7 +3279,7 @@ fn set_window_rect(
         (frame.bottom - frame.top) - (client.bottom - client.top),
     );
     let [x, y, width, height] = crate::window_place::device_rect(bounds, scale, extra);
-    // SAFETY: a plain Win32 call on Arke's own window.
+    // SAFETY: a plain Win32 call on Mova's own window.
     if let Err(err) = unsafe {
         SetWindowPos(
             hwnd,
@@ -3297,7 +3297,7 @@ fn set_window_rect(
     true
 }
 
-/// Stacks Arke's windows as `front_to_back` lists them, each right behind the one before it,
+/// Stacks Mova's windows as `front_to_back` lists them, each right behind the one before it,
 /// without activating any (#1730): restored windows open in their taskbar order, so each new one
 /// came in front of the others.
 pub(crate) fn stack_windows(front_to_back: &[WindowRef]) {
@@ -3308,7 +3308,7 @@ pub(crate) fn stack_windows(front_to_back: &[WindowRef]) {
     for pair in front_to_back.windows(2) {
         let above = HWND(pair[0].raw() as *mut _);
         let hwnd = HWND(pair[1].raw() as *mut _);
-        // SAFETY: a plain Win32 call on Arke's own windows.
+        // SAFETY: a plain Win32 call on Mova's own windows.
         if let Err(err) = unsafe {
             SetWindowPos(
                 hwnd,
@@ -3332,8 +3332,8 @@ const RESTORE_WAIT: std::time::Duration = std::time::Duration::from_millis(400);
 /// switch a moment after the call returns, or refuse it at first: right after a restore, and while
 /// the Start menu or another shell flyout that asked for the folder is still closing. Until it is
 /// gone it holds the foreground, and its thread can't be attached to, so an open from it ("Documents"
-/// in the Start menu) only flashed Arke's taskbar button (#573). Once it has closed, the foreground
-/// is a window Arke can attach to, or none, and the switch is allowed.
+/// in the Start menu) only flashed Mova's taskbar button (#573). Once it has closed, the foreground
+/// is a window Mova can attach to, or none, and the switch is allowed.
 const RAISE_FOR: std::time::Duration = std::time::Duration::from_millis(800);
 const RAISE_RETRY_AFTER: std::time::Duration = std::time::Duration::from_millis(40);
 /// After how many refused tries (some 80 ms) an open Start is closed.
@@ -3346,14 +3346,14 @@ fn raise(hwnd: isize, also: Option<u32>) -> bool {
         GetForegroundWindow, IsIconic, SW_RESTORE, ShowWindowAsync,
     };
     let target = HWND(hwnd as *mut _);
-    // SAFETY: a plain Win32 call on Arke's own window.
+    // SAFETY: a plain Win32 call on Mova's own window.
     if unsafe { IsIconic(target) }.as_bool() {
         // Ignored: whether the window came to the front is read back at the end.
         // SAFETY: as above.
         let _ = unsafe { ShowWindowAsync(target, SW_RESTORE) };
         // The restore is carried out by the window's own thread, a moment later. Activating the
         // window before that leaves it minimized behind the foreground program with a flashing
-        // taskbar button, which is what Win+E on a minimized Arke did at times (#573).
+        // taskbar button, which is what Win+E on a minimized Mova did at times (#573).
         let waited = std::time::Instant::now();
         // SAFETY: as above.
         while unsafe { IsIconic(target) }.as_bool() && waited.elapsed() < RESTORE_WAIT {
@@ -3466,7 +3466,7 @@ fn take_foreground(target: windows::Win32::Foundation::HWND, also: Option<u32>) 
         .collect();
     // Ignored, both: whether the window came to the front is read back at the end, and the
     // caller logs it.
-    // SAFETY: a plain Win32 call on Arke's own window.
+    // SAFETY: a plain Win32 call on Mova's own window.
     let _ = unsafe { BringWindowToTop(target) };
     // SAFETY: as above.
     let _ = unsafe { SetForegroundWindow(target) };
@@ -3590,11 +3590,11 @@ mod tests {
     #[test]
     fn arke_temp_copies_are_not_recorded_as_recent() {
         let temp = Path::new(r"C:\Users\u\AppData\Local\Temp");
-        assert!(in_arke_temp(&temp.join(r"Arke\remote\h\a.txt"), temp));
+        assert!(in_arke_temp(&temp.join(r"Mova\remote\h\a.txt"), temp));
         assert!(in_arke_temp(&temp.join(r"ARKE\Remote\a.txt"), temp));
-        assert!(in_arke_temp(&temp.join(r"Arke drops\1\a.txt"), temp));
+        assert!(in_arke_temp(&temp.join(r"Mova drops\1\a.txt"), temp));
         assert!(!in_arke_temp(&temp.join("a.txt"), temp));
-        assert!(!in_arke_temp(&temp.join(r"Arkeology\a.txt"), temp));
+        assert!(!in_arke_temp(&temp.join(r"Movaology\a.txt"), temp));
         assert!(!in_arke_temp(Path::new(r"C:\Docs\a.txt"), temp));
     }
 
@@ -3692,7 +3692,7 @@ mod tests {
 
 /// The file type (`.pdf`) to open a file of a share's previous version as
 /// (`\\nas\share\@GMT-...\plan.pdf`, #1125): Windows takes such a path for a folder and hands it
-/// to the folders' program (Arke, when it opens folders), which can't list it, so its type's
+/// to the folders' program (Mova, when it opens folders), which can't list it, so its type's
 /// program is named instead. `None` for any other file.
 fn previous_version_class(path: &Path) -> Option<Vec<u16>> {
     if !arke_core::index::in_previous_version(path) {
@@ -3703,8 +3703,8 @@ fn previous_version_class(path: &Path) -> Option<Vec<u16>> {
     Some(wide(&dotted))
 }
 
-/// Whether a file Arke just opened goes into the Shell's recent documents: not folders and not
-/// shortcuts, which are resolved to their target before opening, and not Arke's own temporary
+/// Whether a file Mova just opened goes into the Shell's recent documents: not folders and not
+/// shortcuts, which are resolved to their target before opening, and not Mova's own temporary
 /// copies (remote downloads), whose entries would go dead once the cache is pruned.
 fn records_as_recent(path: &Path) -> bool {
     !is_lnk(path) && !in_arke_temp(path, &std::env::temp_dir()) && !path.is_dir()
@@ -3727,12 +3727,12 @@ fn open_group(files: &[PathBuf]) -> bool {
     true
 }
 
-/// Whether `path` is under Arke's folders in `temp`: `Arke` (holds the remote cache, see
-/// `paths::remote_cache_dir`) or `Arke drops` ([`arke_core::path::key`]), not the folder itself.
+/// Whether `path` is under Mova's folders in `temp`: `Mova` (holds the remote cache, see
+/// `paths::remote_cache_dir`) or `Mova drops` ([`arke_core::path::key`]), not the folder itself.
 /// Pure.
 fn in_arke_temp(path: &Path, temp: &Path) -> bool {
     let path = arke_core::path::key(path);
-    [crate::paths::APP_DIR, "Arke drops"].iter().any(|name| {
+    [crate::paths::APP_DIR, "Mova drops"].iter().any(|name| {
         let root = arke_core::path::key(&temp.join(name));
         path != root && arke_core::path::key_within(&path, &root)
     })
@@ -3746,7 +3746,7 @@ fn is_lnk(path: &Path) -> bool {
 /// Explorer's "Choose another app" for one file: the `openas` verb Windows registers on the
 /// `Unknown` class (`OpenWith.exe "%1"`, a COM local server). This dialog has "Always", and
 /// Windows itself saves that choice. `SHOpenWithDialog` ignores the registration flags since
-/// Windows 10 and only offers "Just once". Nothing third-party loads into Arke.
+/// Windows 10 and only offers "Just once". Nothing third-party loads into Mova.
 fn open_as(
     path: &Path,
     owner: Option<windows::Win32::Foundation::HWND>,
@@ -3768,7 +3768,7 @@ fn open_as(
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };
-    // SAFETY: the string pointers in info are valid for the call; owner is Arke's own window.
+    // SAFETY: the string pointers in info are valid for the call; owner is Mova's own window.
     unsafe { ShellExecuteExW(&raw mut info) }
 }
 
@@ -3788,7 +3788,7 @@ fn open_item_as(
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };
-    // SAFETY: the verb and the item are valid for the call; owner is Arke's own window.
+    // SAFETY: the verb and the item are valid for the call; owner is Mova's own window.
     unsafe { ShellExecuteExW(&raw mut info) }
 }
 
@@ -3822,8 +3822,8 @@ fn open_with_dialog(
         pcszClass: PCWSTR::null(),
         oaifInFlags: OAIF_EXEC,
     };
-    // SAFETY: info and file are valid for the call; owner is Arke's own window or none.
-    // The dialog is shown by OpenWith.exe, so no third-party extensions load into Arke.
+    // SAFETY: info and file are valid for the call; owner is Mova's own window or none.
+    // The dialog is shown by OpenWith.exe, so no third-party extensions load into Mova.
     match unsafe { SHOpenWithDialog(owner, &raw const info) } {
         Err(e) if e.code() == windows::Win32::Foundation::ERROR_CANCELLED.to_hresult() => Ok(()),
         other => other,
@@ -3848,8 +3848,8 @@ fn set_default_app_dialog(
         pcszClass: PCWSTR::null(),
         oaifInFlags: OAIF_ALLOW_REGISTRATION | OAIF_REGISTER_EXT | OAIF_FORCE_REGISTRATION,
     };
-    // SAFETY: info and file are valid for the call; owner is Arke's own window or none.
-    // The dialog is shown by OpenWith.exe, so no third-party extensions load into Arke.
+    // SAFETY: info and file are valid for the call; owner is Mova's own window or none.
+    // The dialog is shown by OpenWith.exe, so no third-party extensions load into Mova.
     match unsafe { SHOpenWithDialog(owner, &raw const info) } {
         Err(e) if e.code() == windows::Win32::Foundation::ERROR_CANCELLED.to_hresult() => Ok(()),
         other => other,
@@ -3863,7 +3863,7 @@ fn shell_execute(program: &str, args: &str, dir: &Path) -> Result<(), ShellError
     let directory = wide(dir.as_os_str());
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
-        // No Windows error dialog for a missing program; Arke reports it itself.
+        // No Windows error dialog for a missing program; Mova reports it itself.
         fMask: SEE_MASK_NOASYNC | windows::Win32::UI::Shell::SEE_MASK_FLAG_NO_UI,
         lpFile: PCWSTR(file.as_ptr()),
         lpParameters: PCWSTR(params.as_ptr()),
@@ -4209,7 +4209,7 @@ fn wsl_place(name: String) -> Place {
 
 /// Installed WSL distros, read from the registry where WSL keeps them (`Lxss\{id}`,
 /// `DistributionName`). No process is started: running `wsl.exe` on every drive listing made
-/// behavior-based antivirus flag Arke (#734), and it cost up to 3 seconds when WSL was slow.
+/// behavior-based antivirus flag Mova (#734), and it cost up to 3 seconds when WSL was slow.
 /// Called from a background thread.
 fn wsl_distros() -> Vec<String> {
     use windows::Win32::System::Registry::HKEY_CURRENT_USER;

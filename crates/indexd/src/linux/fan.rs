@@ -267,7 +267,7 @@ fn open(mount: libc::c_int, handle: &[u8]) -> Option<PathBuf> {
 }
 
 /// The changes events say, as paths the service sees (for [`super::mounts`] to turn into those
-/// Arke sees). `Err` when the queue overflowed.
+/// Mova sees). `Err` when the queue overflowed.
 pub(crate) fn changes(events: Vec<Event>, resolver: &mut Resolver) -> Result<Vec<Change>, ()> {
     let mut out = Vec::with_capacity(events.len());
     for event in events {

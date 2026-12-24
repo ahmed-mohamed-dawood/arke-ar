@@ -4,7 +4,7 @@
 use crate::locale::display_locale_for;
 
 /// UI language: `ARKE_LANG` wins, otherwise the language the desktop is shown in, or English when
-/// Arke has no translation for it.
+/// Mova has no translation for it.
 pub fn ui_locale() -> String {
     if let Ok(lang) = std::env::var("ARKE_LANG") {
         return lang;
@@ -12,7 +12,7 @@ pub fn ui_locale() -> String {
     system_display_locale().unwrap_or("en").to_owned()
 }
 
-/// The language the desktop shows its own texts in, as one of Arke's locales; `None` when Arke
+/// The language the desktop shows its own texts in, as one of Mova's locales; `None` when Mova
 /// has no translation for it, or the locale is plain C.
 pub fn system_display_locale() -> Option<&'static str> {
     display_locale_for(&messages_locale(env)?)

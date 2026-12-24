@@ -1,6 +1,6 @@
 //! Lines that carry file descriptors, over a Unix stream socket (Linux): the host's output is
 //! one, and the descriptor of a ring of frames ([`crate::ring`]) goes with the `opened` or
-//! `resized` line that names it (`SCM_RIGHTS`). The kernel puts each descriptor in Arke's process
+//! `resized` line that names it (`SCM_RIGHTS`). The kernel puts each descriptor in Mova's process
 //! as it receives the line, so a host that dies after sending leaves nothing half handed over.
 //!
 //! The descriptors are attached to a line's first bytes and arrive no later than its last, and
@@ -170,7 +170,7 @@ impl Receiver {
         msg.msg_controllen = length(space.0.len());
         let n = loop {
             // SAFETY: `msg` points to `iov` (over `buf`) and to `space`, alive for the call.
-            // CLOEXEC: the descriptors mustn't leak into programs Arke starts later.
+            // CLOEXEC: the descriptors mustn't leak into programs Mova starts later.
             let n = unsafe {
                 libc::recvmsg(
                     self.socket.as_raw_fd(),

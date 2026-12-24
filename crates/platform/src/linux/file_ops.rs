@@ -1079,7 +1079,7 @@ fn valid_name(name: &str) -> bool {
     !matches!(name, "" | "." | "..") && !name.contains(['/', '\0'])
 }
 
-/// A name for a copy of `name` that nothing in `folder` has, as Arke names a copy kept beside
+/// A name for a copy of `name` that nothing in `folder` has, as Mova names a copy kept beside
 /// another: `a (2).txt`, `folder (2)`, `.bashrc (2)`. Compared as written: Linux names are
 /// case-sensitive.
 fn free_name(folder: &Path, name: &OsStr, is_dir: bool) -> OsString {
@@ -1362,7 +1362,7 @@ fn rename_into(from: &Path, to: &Path, replace: bool) -> io::Result<()> {
     }
 }
 
-/// A path in `folder` nothing has, for a file being written; hidden, and marked as Arke's.
+/// A path in `folder` nothing has, for a file being written; hidden, and marked as Mova's.
 fn temp_name(folder: &Path) -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);

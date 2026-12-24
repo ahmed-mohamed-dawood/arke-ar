@@ -1,17 +1,17 @@
-//! The ring of frames a Linux video host shares with Arke: a few NV12 pictures in one memfd,
-//! which the host writes ([`Writer`]) and Arke's renderer reads in place ([`Reader`]).
+//! The ring of frames a Linux video host shares with Mova: a few NV12 pictures in one memfd,
+//! which the host writes ([`Writer`]) and Mova's renderer reads in place ([`Reader`]).
 //!
 //! The file is sealed against shrinking and growing before its descriptor leaves the host, so a
-//! host can't take memory away under Arke's mapping (a read past the end of a file would end
-//! Arke with `SIGBUS`); [`Reader::open`] refuses a file that isn't. Everything the reader learns
+//! host can't take memory away under Mova's mapping (a read past the end of a file would end
+//! Mova with `SIGBUS`); [`Reader::open`] refuses a file that isn't. Everything the reader learns
 //! from the file (the slots' size, each frame's size and strides) is checked against the mapping
 //! before it reads, so a host that writes nonsense gets a wrong picture or none, never a read
 //! outside the mapping.
 //!
 //! Neither side sees half a frame: each slot has a lock word in the header, which the host holds
-//! while it writes a frame and Arke while it reads one. The host never waits: it writes into a
+//! while it writes a frame and Mova while it reads one. The host never waits: it writes into a
 //! slot that is neither being read nor the one it handed over last, and drops the frame if there
-//! is none (with [`SLOTS`] slots there always is). Arke doesn't wait either: a slot being
+//! is none (with [`SLOTS`] slots there always is). Mova doesn't wait either: a slot being
 //! written is skipped, and the picture it drew last stays.
 //!
 //! Layout, little or big endian as the machine is (both processes are on it):
@@ -30,12 +30,12 @@ use std::io;
 use std::os::fd::{AsRawFd as _, BorrowedFd, FromRawFd as _, OwnedFd, RawFd};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-/// The slots a host makes: one Arke may be reading, the last one handed over (which Arke shows
+/// The slots a host makes: one Mova may be reading, the last one handed over (which Mova shows
 /// next), and one to write into.
 pub const SLOTS: usize = 3;
 /// The most slots a ring may have.
 pub const MAX_SLOTS: usize = 8;
-/// The largest ring Arke maps (a few 8K frames).
+/// The largest ring Mova maps (a few 8K frames).
 const MAX_FILE: usize = 1 << 30;
 const MAGIC: u32 = u32::from_le_bytes(*b"AKV1");
 const VERSION: u32 = 1;
@@ -46,7 +46,7 @@ const LOCKS: usize = 64;
 const SLOT_HEADER: usize = 64;
 /// Rows start on this boundary (the renderer copies them faster).
 const ROW_ALIGN: usize = 64;
-/// A lock word while the host writes its slot; otherwise it counts Arke's readers.
+/// A lock word while the host writes its slot; otherwise it counts Mova's readers.
 const WRITING: u32 = 1 << 31;
 
 /// Which conversion turns a frame's YCbCr into RGB.
@@ -383,7 +383,7 @@ impl Writer {
         })
     }
 
-    /// The ring's descriptor, to hand to Arke.
+    /// The ring's descriptor, to hand to Mova.
     pub fn fd(&self) -> BorrowedFd<'_> {
         use std::os::fd::AsFd as _;
         self.file.as_fd()
@@ -395,7 +395,7 @@ impl Writer {
     }
 
     /// Writes a frame at `position` seconds: `fill` fills its planes. Returns the slot it went
-    /// into, to report to Arke; `None` when every slot is busy (Arke reads the one, the other
+    /// into, to report to Mova; `None` when every slot is busy (Mova reads the one, the other
     /// was handed over last), and the frame is dropped.
     pub fn write(
         &mut self,
@@ -443,7 +443,7 @@ impl Writer {
     }
 }
 
-/// A frame as Arke reads it, in place.
+/// A frame as Mova reads it, in place.
 #[derive(Debug)]
 pub struct Frame<'a> {
     /// New for each frame the host writes: the same serial is the same picture.
@@ -460,7 +460,7 @@ pub struct Frame<'a> {
     pub color: Color,
 }
 
-/// Arke's end: reads the frames of a ring a host shares.
+/// Mova's end: reads the frames of a ring a host shares.
 pub struct Reader {
     map: Map,
     slots: usize,
@@ -579,7 +579,7 @@ impl Reader {
     }
 }
 
-/// Closes a descriptor a host handed over (a ring Arke is done with).
+/// Closes a descriptor a host handed over (a ring Mova is done with).
 pub fn close(handle: u64) {
     let Ok(fd) = RawFd::try_from(handle) else {
         return;
@@ -686,7 +686,7 @@ mod tests {
         });
     }
 
-    /// What the host writes, Arke reads back: the planes, the position, the color space, and a
+    /// What the host writes, Mova reads back: the planes, the position, the color space, and a
     /// new serial for each frame.
     #[test]
     fn frames_written_read_back() {
@@ -718,7 +718,7 @@ mod tests {
         assert_eq!(reader.read(SLOTS, |_| ()), None);
     }
 
-    /// The host never writes into the slot Arke reads, nor the one it handed over last; with
+    /// The host never writes into the slot Mova reads, nor the one it handed over last; with
     /// both taken it still has one, and only a ring with every slot taken drops a frame.
     #[test]
     fn the_host_keeps_out_of_slots_in_use() {
@@ -732,7 +732,7 @@ mod tests {
             let slot = writer.write(0., color, fill(value)).unwrap();
             assert_ne!(slot, read);
         }
-        // Arke holds a second slot too (two windows drawing): the only one left is the last.
+        // Mova holds a second slot too (two windows drawing): the only one left is the last.
         let both = (0..SLOTS)
             .find(|&s| s != read && Some(s) != writer.last)
             .unwrap();
@@ -740,13 +740,13 @@ mod tests {
         assert_eq!(writer.write(0., color, fill(9)), None);
         writer.map.lock(read).fetch_sub(1, Ordering::Release);
         assert_eq!(writer.write(0., color, fill(9)), Some(read));
-        // While the host writes a slot, Arke skips it.
+        // While the host writes a slot, Mova skips it.
         writer.map.lock(both).fetch_sub(1, Ordering::Release);
         writer.map.lock(both).store(WRITING, Ordering::Release);
         assert_eq!(reader.read(both, |_| ()), None);
     }
 
-    /// Arke maps only a sealed ring with a header that fits its file.
+    /// Mova maps only a sealed ring with a header that fits its file.
     #[test]
     fn only_a_sealed_ring_is_read() {
         let file = tempfile::tempfile().unwrap();
@@ -760,7 +760,7 @@ mod tests {
         assert!(Reader::open(writer.fd()).is_ok());
         writer.map.write(0, b"XXXX");
         assert!(Reader::open(writer.fd()).is_err());
-        // The seals hold: the host can't shrink the file under Arke's mapping.
+        // The seals hold: the host can't shrink the file under Mova's mapping.
         // SAFETY: changes the size of a descriptor this test owns (and fails, as it should).
         let shrunk = unsafe { libc::ftruncate(writer.fd().as_raw_fd(), 0) };
         assert_ne!(shrunk, 0);

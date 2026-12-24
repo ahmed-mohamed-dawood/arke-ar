@@ -4,12 +4,12 @@
 
 pub(crate) use arke_platform::http::HttpError;
 
-/// What Arke's requests call themselves (the User-Agent): `Arke/<version>`.
+/// What Mova's requests call themselves (the User-Agent): `Mova/<version>`.
 pub(super) fn user_agent() -> String {
-    format!("Arke/{}", crate::build_info::VERSION)
+    format!("Mova/{}", crate::build_info::VERSION)
 }
 
-// Where Arke isn't ported: every request fails.
+// Where Mova isn't ported: every request fails.
 #[cfg(not(windows))]
 pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via};
 

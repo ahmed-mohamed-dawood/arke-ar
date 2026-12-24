@@ -30,7 +30,7 @@ const PASTE_FLAGS: u32 = FOF_SILENT.0 | FOF_NOCONFIRMMKDIR.0 | FOF_RENAMEONCOLLI
 /// `inner` until an answer to `CF_HDROP` lists files that are there, the ones the virtual
 /// machine's tools have just brought over. They are kept in `brought`, and that answer and every
 /// call after it are refused, so the shell gives up its copy without a word (checked in a VM: no
-/// window, nothing written) and Arke copies them itself.
+/// window, nothing written) and Mova copies them itself.
 ///
 /// Only `IDataObject`: without `IDataObjectAsyncCapability` the shell copies within its `Drop`.
 /// Not agile: `inner`, the clipboard's, belongs to the thread that got it.

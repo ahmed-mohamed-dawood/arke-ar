@@ -29,7 +29,7 @@ fn background_menu_new_text_file_and_more_options(cx: &mut TestAppContext) {
             .open
             .as_ref()
             .map(|m| m.labels_at(1))),
-        // No file types registered for "New" in the fake: Folder and Arke's own text document.
+        // No file types registered for "New" in the fake: Folder and Mova's own text document.
         Some(vec![
             t!("menu.new_sub_folder").into_owned(),
             "—".to_owned(),
@@ -68,7 +68,7 @@ fn background_menu_new_text_file_and_more_options(cx: &mut TestAppContext) {
     );
 }
 
-/// Shortcuts to folders open inside Arke; shortcuts to files go to the default app. The menu has
+/// Shortcuts to folders open inside Mova; shortcuts to files go to the default app. The menu has
 /// "Open file location" (select the target in its folder) and "Open with...".
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "Windows shortcuts")]
@@ -488,7 +488,7 @@ fn context_menu_items_selection_and_keyboard(cx: &mut TestAppContext) {
     let wanted = vec![PathBuf::from(r"C:\c\a.txt"), PathBuf::from(r"C:\c\b.txt")];
     assert!(shell.system_menus.lock().contains(&wanted));
     let session = view.update(cx, |v, _| shell_state(v)).unwrap().1.unwrap();
-    // The Windows menu is drawn as an Arke menu: arrow keys enter and leave submenus, and the
+    // The Windows menu is drawn as an Mova menu: arrow keys enter and leave submenus, and the
     // choice
     // is sent back to the background.
     let at = |v: &Explorer, level| {

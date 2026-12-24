@@ -976,7 +976,7 @@ const FLASH: std::time::Duration = std::time::Duration::from_millis(150);
 /// subscriptions while the menu is open.
 ///
 /// A window that belongs to `window`, as a context menu extension makes one while the menu fills
-/// in, can take the activation and give it back at once: the menu closed by itself, with Arke in
+/// in, can take the activation and give it back at once: the menu closed by itself, with Mova in
 /// front all along (#1707). So unless another program's window is in front, it only closes if
 /// `window` isn't back in front after [`FLASH`].
 pub fn close_with_window<T: 'static>(
@@ -1197,7 +1197,7 @@ pub fn rect_to_screen(window: &Window, bounds: Bounds<Pixels>) -> ScreenRect {
     }
 }
 
-/// Lets the mouse through popup `window` (a menu fading out): presses reach Arke's window below.
+/// Lets the mouse through popup `window` (a menu fading out): presses reach Mova's window below.
 pub fn pass_mouse_through(window: &Window) {
     if let Some(hwnd) = hwnd_of(window) {
         crate::os_popup::pass_mouse_through(hwnd);

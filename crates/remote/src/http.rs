@@ -1,4 +1,4 @@
-//! The one WinHTTP layer in Arke: Windows' certificate store and proxy settings apply, and no TLS
+//! The one WinHTTP layer in Mova: Windows' certificate store and proxy settings apply, and no TLS
 //! stack is bundled. Blocking; background threads only.
 //!
 //! [`Session`], [`Exchange`], [`split_url`] and [`error_text`] are what both users build on:
@@ -350,7 +350,7 @@ impl WinHttp {
     /// Opens the session (no network access yet).
     pub fn new() -> RemoteResult<Self> {
         let session =
-            Session::open("Arke", None, 10_000).map_err(|e| RemoteError::Server(error_text(&e)))?;
+            Session::open("Mova", None, 10_000).map_err(|e| RemoteError::Server(error_text(&e)))?;
         Ok(Self { session })
     }
 }

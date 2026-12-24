@@ -1,14 +1,14 @@
-//! Where Arke keeps its files: the one place that reads the variables naming the user's folders
-//! for programs, and adds Arke's own folder to them.
+//! Where Mova keeps its files: the one place that reads the variables naming the user's folders
+//! for programs, and adds Mova's own folder to them.
 //!
 //! - **Roaming**: what the user would want on another PC: settings, saved workspaces, the shelf,
-//!   folder views, search history, trusted host keys. `%APPDATA%\Arke` on Windows,
+//!   folder views, search history, trusted host keys. `%APPDATA%\Mova` on Windows,
 //!   `$XDG_CONFIG_HOME/arke` (`~/.config/arke`) elsewhere.
 //! - **Local**: what belongs to this PC: the log, recycle bin usage records.
-//!   `%LOCALAPPDATA%\Arke` on Windows, `$XDG_STATE_HOME/arke` (`~/.local/state/arke`) elsewhere.
-//! - **Cache**: what Arke rebuilds: the search index, thumbnails, menu pictures, downloaded
+//!   `%LOCALAPPDATA%\Mova` on Windows, `$XDG_STATE_HOME/arke` (`~/.local/state/arke`) elsewhere.
+//! - **Cache**: what Mova rebuilds: the search index, thumbnails, menu pictures, downloaded
 //!   updates. The local folder on Windows, `$XDG_CACHE_HOME/arke` (`~/.cache/arke`) elsewhere.
-//! - **Temp** (`%TEMP%\Arke`, `$TMPDIR/arke`): downloads from remote places.
+//! - **Temp** (`%TEMP%\Mova`, `$TMPDIR/arke`): downloads from remote places.
 //!
 //! The variables are read on every call, never cached, so a process started with them pointing at
 //! a temp profile (the live checks and the crash log test do this) keeps all of its files there.
@@ -18,7 +18,7 @@
 //! must stay out of the real profile in tests (`cfg!(test)`) check that themselves.
 //!
 //! **Portable mode** (#345): when a file named `portable` or a folder named `data` sits next to
-//! Arke's executable, every file above (the roaming, local and cache ones) goes in that `data`
+//! Mova's executable, every file above (the roaming, local and cache ones) goes in that `data`
 //! folder instead, side by side, and the variables are not looked at. That is found once per
 //! process (a look at two names in the executable's folder, on the first call), since it doesn't
 //! move while it runs. [`portable_dir`] says whether it is on; what else portable mode turns off
@@ -29,12 +29,12 @@ use std::sync::OnceLock;
 
 /// The folder name under each root.
 #[cfg(windows)]
-pub const APP_DIR: &str = "Arke";
+pub const APP_DIR: &str = "Mova";
 /// The folder name under each root.
 #[cfg(not(windows))]
-pub const APP_DIR: &str = "arke";
+pub const APP_DIR: &str = "mova";
 
-/// The roaming root itself (`%APPDATA%`, `$XDG_CONFIG_HOME`), for what lives outside Arke's
+/// The roaming root itself (`%APPDATA%`, `$XDG_CONFIG_HOME`), for what lives outside Mova's
 /// folder, like the Start menu shortcuts.
 pub fn roaming_root() -> Option<PathBuf> {
     #[cfg(windows)]
@@ -47,7 +47,7 @@ pub fn roaming_root() -> Option<PathBuf> {
     }
 }
 
-/// The local root itself (`%LOCALAPPDATA%`, `$XDG_STATE_HOME`), for what lives outside Arke's
+/// The local root itself (`%LOCALAPPDATA%`, `$XDG_STATE_HOME`), for what lives outside Mova's
 /// folder, like other programs' install folders.
 pub(crate) fn local_root() -> Option<PathBuf> {
     #[cfg(windows)]
@@ -121,14 +121,14 @@ pub fn own_exe() -> std::io::Result<PathBuf> {
     }
 }
 
-/// The folder next to `arke.exe` that holds everything in portable mode.
+/// The folder next to `mova.exe` that holds everything in portable mode.
 pub const PORTABLE_DATA_DIR: &str = "data";
 
 /// Names of the marker file that turns portable mode on without a `data` folder (the second for
 /// a file Explorer shows without its extension).
 const PORTABLE_MARKERS: [&str; 2] = ["portable", "portable.txt"];
 
-/// The `data` folder next to `arke.exe` when this copy is portable, `None` otherwise. Found on
+/// The `data` folder next to `mova.exe` when this copy is portable, `None` otherwise. Found on
 /// the first call.
 pub fn portable_dir() -> Option<&'static Path> {
     static PORTABLE: OnceLock<Option<PathBuf>> = OnceLock::new();
@@ -140,7 +140,7 @@ pub fn portable_dir() -> Option<&'static Path> {
         .as_deref()
 }
 
-/// Whether this copy of Arke keeps its files next to its exe.
+/// Whether this copy of Mova keeps its files next to its exe.
 pub fn is_portable() -> bool {
     portable_dir().is_some()
 }
@@ -152,18 +152,18 @@ pub fn detect_portable(exe_dir: &Path) -> Option<PathBuf> {
     marked.then_some(data)
 }
 
-/// Arke's roaming folder, or the portable `data` folder.
+/// Mova's roaming folder, or the portable `data` folder.
 pub(crate) fn roaming_dir() -> Option<PathBuf> {
     roaming_dir_in(portable_dir())
 }
 
-/// Arke's local folder, or the portable `data` folder.
+/// Mova's local folder, or the portable `data` folder.
 pub fn local_dir() -> Option<PathBuf> {
     local_dir_in(portable_dir())
 }
 
-/// Every folder Arke keeps its own files in (roaming, local, cache; one `data` folder when
-/// portable), each once: what Arke writes there while it runs is left out of the search index.
+/// Every folder Mova keeps its own files in (roaming, local, cache; one `data` folder when
+/// portable), each once: what Mova writes there while it runs is left out of the search index.
 pub fn own_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     for dir in [roaming_dir(), local_dir(), cache_dir()]
@@ -177,7 +177,7 @@ pub fn own_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-/// Arke's cache folder, or the portable `data` folder.
+/// Mova's cache folder, or the portable `data` folder.
 fn cache_dir() -> Option<PathBuf> {
     match portable_dir() {
         Some(data) => Some(data.to_path_buf()),
@@ -274,7 +274,7 @@ pub(crate) fn bin_usage_dir() -> Option<PathBuf> {
     local_file("bin-usage")
 }
 
-/// `remote` in Arke's temp folder: where remote files are downloaded to. Always has a value (the
+/// `remote` in Mova's temp folder: where remote files are downloaded to. Always has a value (the
 /// temp folder falls back to the Windows folder, or to `/tmp`).
 pub fn remote_cache_dir() -> PathBuf {
     std::env::temp_dir().join(APP_DIR).join("remote")

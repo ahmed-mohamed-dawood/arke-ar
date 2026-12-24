@@ -2013,7 +2013,7 @@ struct ZipEntryInfo {
     index: usize,
     /// Needs the password (folders never do).
     encrypted: bool,
-    /// Its compression method's id, to name one Arke can't read.
+    /// Its compression method's id, to name one Mova can't read.
     method: u16,
     /// Where it goes under the destination; `None` for a name that isn't safe.
     rel: Option<PathBuf>,
@@ -2189,7 +2189,7 @@ fn zip_error(source: zip::result::ZipError, encrypted: bool, method: u16) -> Arc
     match source {
         ZipError::UnsupportedArchive(ZipError::PASSWORD_REQUIRED) => ArchiveError::Encrypted,
         ZipError::InvalidPassword => ArchiveError::WrongPassword,
-        // A method Arke doesn't decode (old PKZIP ones, JPEG, WavPack...): said so by name, not
+        // A method Mova doesn't decode (old PKZIP ones, JPEG, WavPack...): said so by name, not
         // called damage, so the app can offer another program (#341).
         ZipError::UnsupportedArchive(_) => ArchiveError::UnsupportedMethod {
             method: zip_method_name(method),

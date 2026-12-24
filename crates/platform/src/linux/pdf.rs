@@ -1,6 +1,6 @@
 //! PDF pages for the preview pane, rendered by poppler's command line tools when they are
 //! installed (`pdfinfo` and `pdftoppm`, in poppler-utils): each in a process of its own, ended
-//! past a time limit, so a damaged file can't stall or crash Arke. Without them there are no pages
+//! past a time limit, so a damaged file can't stall or crash Mova. Without them there are no pages
 //! and the pane shows what it shows for a PDF it can't read.
 //!
 //! And PDFs' thumbnails: the desktop's thumbnailer's (`thumbnailer.rs`, shared with the file

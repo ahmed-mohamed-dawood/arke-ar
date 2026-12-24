@@ -2,12 +2,12 @@
 //! and one taken after can be compared: a difference is something that was drawn from an old state.
 //!
 //! It is hidden. It exists only in a process started with `ARKE_TEST_COMMANDS` set (the sender
-//! and the Arke it asks both need it), is no command of the palette or a setting, and is asked for
+//! and the Mova it asks both need it), is no command of the palette or a setting, and is asked for
 //! through the integration API's channel (it is not in `docs/integration.md`):
 //!
 //! ```text
 //! set ARKE_TEST_COMMANDS=1
-//! arke.exe --api {"v":1,"cmd":"fresh_redraw"}
+//! mova.exe --api {"v":1,"cmd":"fresh_redraw"}
 //! ```
 //!
 //! What it forgets (the UI thread, once, then every window is drawn again):

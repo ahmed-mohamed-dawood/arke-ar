@@ -369,7 +369,7 @@ impl Properties {
                     .items_center()
                     .justify_between()
                     // Windows' own Properties dialog; other systems have no dialog of their own
-                    // to hand over to (the desktop's file manager may be Arke), so the space stays
+                    // to hand over to (the desktop's file manager may be Mova), so the space stays
                     // and Close keeps its corner. Nor has Windows one for what is in an archive.
                     .child(if cfg!(windows) && !self.is_archived() {
                         button(

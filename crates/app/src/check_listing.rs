@@ -1,5 +1,5 @@
 //! `arke --check-listing <folder> [--out <file>]`: lists every folder below `<folder>` the way
-//! Arke does and the way std does, and compares the two item by item
+//! Mova does and the way std does, and compares the two item by item
 //! ([`arke_core::listing_check`], which says what it leaves out). For checking a drive or a file
 //! system that behaves unlike the others.
 //!

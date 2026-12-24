@@ -30,7 +30,7 @@ pub(crate) fn in_recycle_bin(path: &Path) -> bool {
     }
 }
 
-/// Permanently deletes Recycle Bin items (Arke has already asked) with Arke's own walk, not
+/// Permanently deletes Recycle Bin items (Mova has already asked) with Mova's own walk, not
 /// the copy engine: no Windows dialogs, progress and cancel through `progress`, per-item
 /// failures reported while the rest continues (see [`purge::purge_bin`]). If any
 /// item is outside the Recycle Bin, the whole batch is rejected and nothing is deleted.

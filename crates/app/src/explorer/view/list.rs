@@ -705,7 +705,7 @@ impl Explorer {
 
     /// What the shortcuts and symbolic links among the `wanted` items of `entries` show for what
     /// they lead to, by item: a shortcut its target's thumbnail instead of its icon (#1660), a link
-    /// to a file its target's thumbnail or icon (#1854), `None` for one that shows Arke's icon for
+    /// to a file its target's thumbnail or icon (#1854), `None` for one that shows Mova's icon for
     /// its target's type. Each wanted is an item and the size of its thumbnail, if it shows one; for
     /// folders whose files may be read. The media cache reads each once, in the background, and has
     /// nothing until then. Only the wanted items' kinds and extensions are looked at.
@@ -769,7 +769,7 @@ impl Explorer {
             .collect()
     }
 
-    /// The default app's icon each of the items `items` of `entries` wears on Arke's own type icon
+    /// The default app's icon each of the items `items` of `entries` wears on Mova's own type icon
     /// (#280), once loaded: only for items drawn with that icon (`images`, the pictures of the
     /// same items, has none for them), `icon` wide.
     /// One badge per type and size is asked of the media cache, from Windows' associations alone,
@@ -814,7 +814,7 @@ impl Explorer {
     }
 
     /// Which of the items `items` of `dir`'s listing are known folders (Desktop, Downloads...),
-    /// drawn with Arke's icon for them (#915): the current user's, by path wherever they are
+    /// drawn with Mova's icon for them (#915): the current user's, by path wherever they are
     /// ([`KnownHere`]), and others (another profile's, an old install's) by what their
     /// `desktop.ini` says, which the media cache read when it looked for their custom icon.
     /// Reads nothing itself; empty when none is known.
@@ -1277,7 +1277,7 @@ impl Explorer {
             .into_any_element()
     }
 
-    /// A blank disc: nothing to list, and Arke doesn't burn (#470). File Explorer does.
+    /// A blank disc: nothing to list, and Mova doesn't burn (#470). File Explorer does.
     fn blank_disc_page(cx: &mut Context<Self>) -> AnyElement {
         Self::empty_state_with(
             kind_icon(FileKind::Folder, theme::icon_empty()),

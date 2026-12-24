@@ -14,7 +14,7 @@
 //! folders, browsers) is told the drop finishes later, and the worker asks it for the contents
 //! itself.
 //!
-//! The worker writes the items into a folder of Arke's own in the temp folder (folders, the
+//! The worker writes the items into a folder of Mova's own in the temp folder (folders, the
 //! relative names inside them, sizes and times from the descriptor), a chunk at a time with
 //! progress and Cancel, then moves them into the target like any other drop. Name conflicts in
 //! the target therefore get the same question as a copy. It never calls the source itself: a
@@ -26,7 +26,7 @@
 //! the file on disk (`CF_HDROP`), first, but only once the drop has returned, downloading it
 //! then; beside it, a link's shortcut comes as a virtual file. Such a drop takes the file, as
 //! File Explorer does ([`makes_files_later`]): the source's thread asks for it, which lasts as
-//! long as the download, and the worker copies it into the folder of Arke's own.
+//! long as the download, and the worker copies it into the folder of Mova's own.
 
 use std::cell::Cell;
 use std::io::Write as _;
@@ -1405,7 +1405,7 @@ impl Drop for AsyncOperation {
 /// File Explorer tells the data object what its paste or drop did once the items are in the
 /// folder (`Performed DropEffect`, `Logical Performed DropEffect`). A program that can only learn
 /// that way that its files were taken may wait for it before it sends the rest over: a tool that
-/// shares the clipboard between two computers put a stand-in folder on it, and a paste in Arke
+/// shares the clipboard between two computers put a stand-in folder on it, and a paste in Mova
 /// left only that stand-in, while File Explorer's got the files (#1705).
 pub struct Feedback(AgileReference<IDataObject>);
 
@@ -1417,7 +1417,7 @@ impl std::fmt::Debug for Feedback {
 
 impl Feedback {
     /// Tells the source that its items were copied where they were going, as File Explorer does
-    /// after a paste or drop of them. Never a move: Arke writes copies of virtual files, and a
+    /// after a paste or drop of them. Never a move: Mova writes copies of virtual files, and a
     /// source told of a move could delete its originals. On the thread that took the drop or
     /// paste, or any thread for a source any thread can call; a source that takes no word is
     /// only noted.

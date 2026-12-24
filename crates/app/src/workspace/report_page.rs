@@ -1,4 +1,4 @@
-//! Settings > About > Report a problem: collects version, Windows build, how Arke is installed, its
+//! Settings > About > Report a problem: collects version, Windows build, how Mova is installed, its
 //! memory, main settings, the security software, the drives and recent log lines into text that
 //! can be copied, saved, or used to open a prefilled GitHub issue.
 //!
@@ -39,7 +39,7 @@ const LOG_BYTES: usize = 128 * 1024;
 const MAX_PASTE: usize = 55_000;
 
 /// Where a report can also be sent, for people without a GitHub account.
-const SUPPORT_EMAIL: &str = "service@koimsurai.com";
+const SUPPORT_CONTACT: &str = "https://wa.me/201556144593";
 
 /// Result of the last action, shown in the card: a message or the error text.
 #[derive(Clone, Default)]
@@ -93,18 +93,18 @@ fn identity() -> arke_core::scrub::Identity {
 }
 
 /// The window the report is about, as it is known on the UI thread when the report is prepared:
-/// the report's own thread can't ask GPUI. With it, what Arke holds then (for the memory lines).
+/// the report's own thread can't ask GPUI. With it, what Mova holds then (for the memory lines).
 #[derive(Clone, Copy, Debug, Default)]
 struct WindowFacts {
     /// How GPUI draws it.
     shown: Option<diagnostics::ShownWindow>,
     /// The system's handle of it, for what the system says about it.
     native: Option<crate::shell::WindowRef>,
-    /// What Arke holds in all its windows.
+    /// What Mova holds in all its windows.
     held: diagnostics::Held,
 }
 
-/// What Arke holds now in all its windows: the panes and what they list, their subfolder searches,
+/// What Mova holds now in all its windows: the panes and what they list, their subfolder searches,
 /// the decoded and compressed thumbnails. Counts each keeps as it goes, read here: walks no folder
 /// or list. UI thread.
 fn memory_held(cx: &App) -> diagnostics::Held {
@@ -186,7 +186,7 @@ fn environment() -> String {
         "Windows"
     };
     format!(
-        "- Arke: {}\n- {label}: {}\n- Installed from: {}\n- Locale: {}\n",
+        "- Mova: {}\n- {label}: {}\n- Installed from: {}\n- Locale: {}\n",
         build_info::describe(),
         system_version(),
         installed_from(crate::update::package_manager()),
@@ -195,9 +195,9 @@ fn environment() -> String {
 }
 
 /// Where this copy came from, so a report about a package made elsewhere can be told apart: the
-/// package manager that owns it, or Arke's own download, which updates itself.
+/// package manager that owns it, or Mova's own download, which updates itself.
 fn installed_from(manager: Option<crate::update::PackageManager>) -> &'static str {
-    manager.map_or("Arke's download (updates itself)", |manager| manager.name())
+    manager.map_or("Mova's download (updates itself)", |manager| manager.name())
 }
 
 /// The system's version for the report and the issue form's version field: Windows' build, or on
@@ -255,11 +255,11 @@ fn settings_summary(s: &Settings) -> String {
     )
 }
 
-/// "Open folders in Arke" and Win+E: the settings, and who the registry says handles folders and
+/// "Open folders in Mova" and Win+E: the settings, and who the registry says handles folders and
 /// Win+E now (read only). `with_registry` is false on the UI thread (the issue URL).
 fn shell_integration(s: &Settings, with_registry: bool) -> String {
     let mut out = format!(
-        "- open folders in Arke {}, Win+E too {}, single window {}\n",
+        "- open folders in Mova {}, Win+E too {}, single window {}\n",
         s.open_folders_in_arke, s.win_e_opens_arke, s.single_window
     );
     if with_registry {
@@ -525,7 +525,7 @@ const AFTER_ERROR: usize = 6;
 /// Which of the log's `lines` the new-issue address keeps (flags, in the lines' order) when `room`
 /// bytes of it are left. First what helps: the lines around the latest error, then the crashes,
 /// errors and warnings, the newest of each first; a quarter of the room is kept back for the
-/// newest lines, which show what Arke was doing last. A line is kept whole or not at all, so no
+/// newest lines, which show what Mova was doing last. A line is kept whole or not at all, so no
 /// character or escape is cut, and a mark is reserved for every place lines may be missing.
 fn pick_for_url(lines: &[&str], room: usize) -> Vec<bool> {
     // What a line adds to the address: its escaped text and the escaped line break.
@@ -685,13 +685,13 @@ impl Workspace {
         .detach();
     }
 
-    /// Copies [`SUPPORT_EMAIL`] to the clipboard.
+    /// Copies [`SUPPORT_CONTACT`] to the clipboard.
     fn copy_support_email(&mut self, cx: &mut Context<Self>) {
         let shell = Arc::clone(&self.active_view().read(cx).services.shell);
         let (tx, rx) = flume::bounded::<Result<String, ReportError>>(1);
         crate::explorer::spawn_thread("report-email", move || {
             let result = shell
-                .set_clipboard_text(SUPPORT_EMAIL)
+                .set_clipboard_text(SUPPORT_CONTACT)
                 .map(|()| t!("report.email_copied").into_owned())
                 .map_err(ReportError::from);
             let _ = tx.send(result);
@@ -706,7 +706,7 @@ impl Workspace {
         .detach();
     }
 
-    /// Saves a timestamped report `.txt` to Downloads and selects it in the file list (in Arke,
+    /// Saves a timestamped report `.txt` to Downloads and selects it in the file list (in Mova,
     /// not File Explorer).
     fn save_report(&mut self, cx: &mut Context<Self>) {
         let settings = SettingsStore::global(cx).read(cx).settings.clone();
@@ -839,7 +839,7 @@ pub(super) fn report_card(
             div()
                 .text_size(theme::fs_12())
                 .text_color(theme::text_subtle())
-                .child(t!("report.email", address = SUPPORT_EMAIL).into_owned()),
+                .child(t!("report.email", address = SUPPORT_CONTACT).into_owned()),
         )
         .child(button(
             "report-email-copy",
@@ -1005,7 +1005,7 @@ mod tests {
     fn a_report_names_where_arke_was_installed_from() {
         assert_eq!(installed_from(Some(PackageManager::Aur)), "AUR");
         assert_eq!(installed_from(Some(PackageManager::Apt)), "APT");
-        assert_eq!(installed_from(None), "Arke's download (updates itself)");
+        assert_eq!(installed_from(None), "Mova's download (updates itself)");
     }
 
     #[test]
@@ -1029,7 +1029,7 @@ mod tests {
         );
         assert!(
             report.contains("\n- Installed from: "),
-            "where Arke came from"
+            "where Mova came from"
         );
         let url = issue_url("me/arke-releases", &report);
         assert!(
@@ -1072,7 +1072,7 @@ mod tests {
             .map(|i| format!("[2026-11-16T00:00:00Z INFO  arke] line number {i} with some words"))
             .collect();
         let report = format!(
-            "## Environment\n\n- Arke: x\n\n## {}\n\n```\n{}\n```\n",
+            "## Environment\n\n- Mova: x\n\n## {}\n\n```\n{}\n```\n",
             t!("report.log"),
             lines.join("\n")
         );
@@ -1083,7 +1083,7 @@ mod tests {
 
     fn report_of(log: &[String]) -> String {
         format!(
-            "## Environment\n\n- Arke: x\n\n## {}\n\n```\n{}\n```\n",
+            "## Environment\n\n- Mova: x\n\n## {}\n\n```\n{}\n```\n",
             t!("report.log"),
             log.join("\n")
         )
@@ -1096,8 +1096,8 @@ mod tests {
         let mut lines: Vec<String> = (0..3000)
             .map(|i| format!(r"[2026-12-15T00:00:00Z INFO  arke] 第 {i} 行 C:\使用者\文件\報告"))
             .collect();
-        lines[40] = "[crash] exception 0xC0000005 at 0x1 in module arke.exe+0x1".into();
-        lines[41] = "[crash] called from arke.exe+0x2".into();
+        lines[40] = "[crash] exception 0xC0000005 at 0x1 in module mova.exe+0x1".into();
+        lines[41] = "[crash] called from mova.exe+0x2".into();
         let report = report_of(&lines);
         let copied = to_paste(&report, MAX_PASTE);
         let length = copied.chars().count();
@@ -1109,7 +1109,7 @@ mod tests {
         );
         let log = format!("```\n…\n{}\n{}\n…\n[2026", lines[40], lines[41]);
         assert!(copied.contains(&log), "{}", &copied[..400]);
-        assert!(copied.starts_with("## Environment\n\n- Arke: x\n\n"));
+        assert!(copied.starts_with("## Environment\n\n- Mova: x\n\n"));
         assert!(copied.ends_with(&format!("{}\n```\n", lines[2999])));
         let whole = copied.lines().filter(|l| l.starts_with("[2026"));
         assert!(
@@ -1127,7 +1127,7 @@ mod tests {
     #[test]
     fn many_crashes_are_cut_too() {
         let lines: Vec<String> = (0..2000)
-            .map(|i| format!("[crash] exception {i} in module arke.exe, called from far away"))
+            .map(|i| format!("[crash] exception {i} in module mova.exe, called from far away"))
             .collect();
         let copied = to_paste(&report_of(&lines), MAX_PASTE).into_owned();
         assert!(copied.chars().count() <= MAX_PASTE);
@@ -1230,7 +1230,7 @@ mod tests {
             .map(|i| format!("[2026-11-16T00:00:00Z INFO  arke] line number {i} with some words"))
             .collect();
         let report = format!(
-            "## Environment\n\n- Arke: x\n\n## {}\n\n```\n{}\n```\n",
+            "## Environment\n\n- Mova: x\n\n## {}\n\n```\n{}\n```\n",
             t!("report.log"),
             lines.join("\n")
         );

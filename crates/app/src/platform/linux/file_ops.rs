@@ -1,4 +1,4 @@
-//! File operations as the app asks for them on Linux. Arke runs them itself
+//! File operations as the app asks for them on Linux. Mova runs them itself
 //! (`arke_platform::linux::file_ops`), with the trash the desktop's file managers share and the
 //! app's words for what the system has none for. Name conflicts are settled with the user before
 //! (`explorer/conflicts.rs`) and the progress center draws the progress, so nothing here shows a

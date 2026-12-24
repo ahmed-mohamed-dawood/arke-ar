@@ -1,5 +1,5 @@
 //! System icons (for `.exe`, `.lnk`, `.ico` only), icons from icon files and program resources
-//! (folders' custom icons, the default apps' icons on Arke's type icons), and local-disk
+//! (folders' custom icons, the default apps' icons on Mova's type icons), and local-disk
 //! detection.
 //!
 //! Icons come from `IShellItemImageFactory::GetImage(SIIGBF_ICONONLY)`, which skips
@@ -186,7 +186,7 @@ pub fn resource_icon(path: &Path, index: i32, px: u32) -> Option<Thumbnail> {
 const APP_LOGO_MAX: u64 = 1024 * 1024;
 
 /// The icon of the app that opens files of type `ext` (lowercase, no dot) by default, about `px`
-/// pixels wide, for the badge on Arke's own type icons (#280). Windows' associations name it
+/// pixels wide, for the badge on Mova's own type icons (#280). Windows' associations name it
 /// (`ASSOCSTR_APPICONREFERENCE`, as Default apps shows the app): a program's icon is read from
 /// its file as data, as [`resource_icon`] does, and a packaged app's from the logo its package
 /// names (`@{…}`). Nothing of the app runs and no file of the type is read. `None` when no app is
@@ -268,7 +268,7 @@ fn association_string(ext: &str, what: windows::Win32::UI::Shell::ASSOCSTR) -> O
 
 /// Windows' thumbnail of a file (for videos: a frame), fitted within `size`. `None` if Windows
 /// has none (no thumbnail provider or codec for it). Loads thumbnail providers, which Windows runs
-/// in its own surrogate process; Arke calls this only in its thumbnail host (`thumb_host.rs`).
+/// in its own surrogate process; Mova calls this only in its thumbnail host (`thumb_host.rs`).
 pub fn video_thumbnail(path: &Path, size: u32) -> Option<Thumbnail> {
     video_thumbnail_why(path, size).ok()
 }

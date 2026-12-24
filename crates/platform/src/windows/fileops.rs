@@ -2,11 +2,11 @@
 //!
 //! - File operations go through `IFileOperation`, Explorer's copy engine, which handles
 //!   progress, confirmations and the Recycle Bin. Each operation initializes an STA on the
-//!   caller's background thread. Name conflicts of copies and moves are Arke's: it settles them
+//!   caller's background thread. Name conflicts of copies and moves are Mova's: it settles them
 //!   with the user first ([`SettledOp`]), the engine asks about none, and the progress sink
 //!   refuses any target taken by something nobody chose to replace ([`guard`]).
 //! - The clipboard uses CF_HDROP + "Preferred DropEffect", the format Explorer reads and
-//!   writes, so copy/paste works between Arke and Explorer in both directions.
+//!   writes, so copy/paste works between Mova and Explorer in both directions.
 //!
 //! Everything here can block (dialogs, clipboard held by another app, network paths), so
 //! call only from background threads.
@@ -304,7 +304,7 @@ pub(crate) fn explain(failed: &mut [ItemFailure]) {
 }
 
 thread_local! {
-    /// Hide Windows' progress window for the operation on this thread; Arke draws its own.
+    /// Hide Windows' progress window for the operation on this thread; Mova draws its own.
     static HIDE_PROGRESS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// Windows may have to ask whether to delete items for good that don't fit the Recycle Bin
     /// ([`fast_recycle::Limits::take`] couldn't tell). It can only ask in its own progress window:
@@ -407,7 +407,7 @@ fn guard(
         return Err(source.map_or_default(Path::to_path_buf));
     };
     let target = folder.join(name);
-    // Arke itself may not be allowed to look (a folder only administrators can read): then it
+    // Mova itself may not be allowed to look (a folder only administrators can read): then it
     // can't be told free either.
     let found = match std::fs::symlink_metadata(arke_core::path::verbatim(&target)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,

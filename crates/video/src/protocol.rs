@@ -1,11 +1,11 @@
-//! The messages between Arke and a video host: one JSON object per line, over the host's input
+//! The messages between Mova and a video host: one JSON object per line, over the host's input
 //! ([`Command`]) and output ([`Report`]).
 //!
-//! Arke → host: `open` (path, Arke's adapter LUID and process id, the largest frame worth making),
+//! Mova → host: `open` (path, Mova's adapter LUID and process id, the largest frame worth making),
 //! then `play`, `pause`, `seek` (seconds), `volume` (0 to 1), `mute`, and `close`. Commands after
 //! an `open` are for that video; an `open` replaces whatever was playing.
 //!
-//! Host → Arke, each naming the session its `open` gave: `opened` (frame size, length, whether it
+//! Host → Mova, each naming the session its `open` gave: `opened` (frame size, length, whether it
 //! has sound, the handles of the frames' memory and the adapter the decoder got), `frame` (which
 //! picture of the ring holds the newest frame, and the position in seconds), `position` (while
 //! playing, so a picture that doesn't change still shows progress), `resized` (the picture changed
@@ -13,25 +13,25 @@
 //! the log; Quick Look shows its own words), `unavailable` (videos can't be played on this system
 //! at all), and `closed`.
 //!
-//! The handles in `opened` and `resized` are Arke's to close, also for a report that arrives
-//! after Arke moved on. What they are is the system's:
+//! The handles in `opened` and `resized` are Mova's to close, also for a report that arrives
+//! after Mova moved on. What they are is the system's:
 //! - Windows: a ring of Direct3D 11 textures, as NT handles the host already duplicated into
-//!   Arke's process.
+//!   Mova's process.
 //! - Linux: one sealed memfd holding the whole ring ([`crate::ring`]). The host writes its own
 //!   descriptor numbers; the descriptors themselves travel with the line ([`crate::wire`]), and
-//!   Arke's reader puts the numbers they got in its process in their place before anyone sees
+//!   Mova's reader puts the numbers they got in its process in their place before anyone sees
 //!   the report.
 
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// What Arke asks of the host.
+/// What Mova asks of the host.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum Command {
     /// Plays `path` (paused until `play`), replacing what was open. `adapter` is the LUID of the
-    /// adapter Arke renders with (Windows; 0 elsewhere), `pid` Arke's process; frames are made no
+    /// adapter Mova renders with (Windows; 0 elsewhere), `pid` Mova's process; frames are made no
     /// larger than `max_width` × `max_height`.
     Open {
         /// Names the video in the host's reports.
@@ -82,7 +82,7 @@ pub enum PlayState {
     Ended,
 }
 
-/// What the host tells Arke, about the session its `open` named.
+/// What the host tells Mova, about the session its `open` named.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "report", rename_all = "snake_case")]
 pub enum Report {
@@ -178,7 +178,7 @@ impl Report {
         }
     }
 
-    /// The handles the report hands over (Arke's to close).
+    /// The handles the report hands over (Mova's to close).
     pub fn handles(&self) -> &[u64] {
         match self {
             Self::Opened { handles, .. } | Self::Resized { handles, .. } => handles,
@@ -186,7 +186,7 @@ impl Report {
         }
     }
 
-    /// The same, to put the numbers they got in Arke's process in their place (Linux).
+    /// The same, to put the numbers they got in Mova's process in their place (Linux).
     pub fn handles_mut(&mut self) -> Option<&mut Vec<u64>> {
         match self {
             Self::Opened { handles, .. } | Self::Resized { handles, .. } => Some(handles),

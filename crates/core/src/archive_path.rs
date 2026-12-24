@@ -1,10 +1,10 @@
 //! A place inside an archive file, as a path.
 //!
-//! Like a server's URL ([`crate::remote`]), it travels through Arke as an ordinary `PathBuf`, so
+//! Like a server's URL ([`crate::remote`]), it travels through Mova as an ordinary `PathBuf`, so
 //! history, tabs, favorites and the directory service carry it unchanged:
 //! `archive://C:/docs/pack.zip!/photos/a.jpg` is `photos\a.jpg` in `C:\docs\pack.zip`. People see
 //! and type it as any other path, `C:\docs\pack.zip\photos\a.jpg` ([`ArchivePath::shown`]); that
-//! spelling isn't used inside Arke, where it would take a look at the disk to tell it from a
+//! spelling isn't used inside Mova, where it would take a look at the disk to tell it from a
 //! folder's, and code that doesn't ask would hand it to the system as a path on the disk.
 //!
 //! # The canonical form
@@ -119,7 +119,7 @@ fn archive_file(path: &Path) -> Option<PathBuf> {
     usable.then_some(file)
 }
 
-/// Whether a file called `name` is an archive Arke can read, by its name.
+/// Whether a file called `name` is an archive Mova can read, by its name.
 fn looks_like_archive(name: &str) -> bool {
     crate::archive::archive_kind(name).is_some()
 }

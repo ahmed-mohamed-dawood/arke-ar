@@ -3,7 +3,7 @@
 //! Drive letter -> disk device (matched by `IOCTL_STORAGE_GET_DEVICE_NUMBER` against the
 //! devices SetupAPI lists) -> its parent (the USB mass storage device) ->
 //! `CM_Request_Device_EjectW`. If a program still has files open, Windows vetoes and names
-//! it; Arke reports that and never forces the eject.
+//! it; Mova reports that and never forces the eject.
 //!
 //! Optical drives (`DRIVE_CDROM`) with a disc are different, as in File Explorer: Eject opens the
 //! tray (lock, dismount, allow removal, eject the media), it doesn't remove the device. Asking
@@ -512,7 +512,7 @@ fn wait_gone(
 
 /// Runs the shell's canonical `eject` verb on drive root `root`, as File Explorer's context menu
 /// does: it releases a mounted image for a standard user, who can't open its volume. Loads the
-/// drive's context menu extensions, so run it in the menu host, not in Arke. Runs on a thread of
+/// drive's context menu extensions, so run it in the menu host, not in Mova. Runs on a thread of
 /// its own that keeps pumping messages afterwards, as `drop_on_folder` does.
 pub fn eject_with_shell_verb(root: std::path::PathBuf) -> Result<(), PlatformError> {
     run_shell_verb(root, "eject".to_owned())

@@ -740,7 +740,7 @@ fn spawn_walk(fs: Arc<dyn Fs>, spec: WalkSpec, sink: Sink, notify: Notify) -> Wa
             progress.done.store(true, Ordering::Release);
             notify();
             // Watched only once the results are out, so opening the watch (a round trip on a
-            // file server) delays nothing. Through the watch registry, so it is closed while Arke
+            // file server) delays nothing. Through the watch registry, so it is closed while Mova
             // moves the folder or one above it (#1131). Where no watch opens, the items are
             // reused as before.
             if !cancel.load(Ordering::Relaxed) {

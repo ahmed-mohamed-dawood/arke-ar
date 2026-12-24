@@ -1,10 +1,10 @@
 # Features
 
-What Arke does, in more detail than the [README](../README.md). What changed when is in the
+What Mova does, in more detail than the [README](../README.md). What changed when is in the
 [changelog](../CHANGELOG.md), every shortcut in the [keyboard guide](keyboard.md).
 
 *Experimental* features are covered by automated tests and local test servers but not yet widely
-used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
+used. Feedback in [issues](https://github.com/ahmedmdawood/arke-ar/issues) is welcome.
 
 ## Browse
 
@@ -24,9 +24,9 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   current choice and opening the rest beside it.
 - Shortcuts (`.lnk`, `.url`) are shown by their name alone, even with file extensions shown, as in
   File Explorer.
-- File icons of Arke's own that tell about 40 kinds of file apart by shape; source code, PDF and
+- File icons of Mova's own that tell about 40 kinds of file apart by shape; source code, PDF and
   scripts say what they are even in a list, and zip, rar and 7z differ in color. In the icons view
-  they carry the icon of the app that opens the file in a corner. Types Arke has no icon for get
+  they carry the icon of the app that opens the file in a corner. Types Mova has no icon for get
   Windows' icon, or their extension on a page when Windows has none.
 - The Photos view (Ctrl+Shift+9) lays pictures out in close columns at their own shapes, none
   cropped, with the month on top and the years along the scrollbar.
@@ -45,7 +45,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   own or the default in Settings. Folders that are mostly pictures and videos open in Icons unless you
   picked another view there.
 - The Recycle Bin shows Details or icons at any size, with thumbnails of what was deleted, and
-  remembers which. An open Recycle Bin follows deletes and restores made anywhere (Arke, File
+  remembers which. An open Recycle Bin follows deletes and restores made anywhere (Mova, File
   Explorer, other programs) on every drive, and Refresh lists it again.
 - Dates follow Windows' regional format, and the Size column can show every size in KB, like
   File Explorer.
@@ -83,10 +83,10 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   isn't built or read). The same card turns the page off: so does hiding the last part, or Home in the sidebar. While it is off nothing opens
   it, and what would (a new window or tab, Win+E) opens the user folder.
 - Spring-loaded folders, and a shelf for collecting files from different folders.
-- One window by default: folders from other apps, Win+E and starting Arke again add a tab to the
+- One window by default: folders from other apps, Win+E and starting Mova again add a tab to the
   window you used last. Turn off "Single window" in Settings for a window each. Only a window on the
   virtual desktop you are on is used: with none there, a new window opens on it.
-- With "New windows open to: Last tabs", the windows open when you quit Arke (or Windows shuts
+- With "New windows open to: Last tabs", the windows open when you quit Mova (or Windows shuts
   down) come back with their tabs, in their order on the taskbar and stacked as they were. A window
   you close while others stay open isn't kept.
 - Opening folders and moving windows write nothing to the disk: the tabs, window places, recent
@@ -168,7 +168,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 - Search inside files, including PDF and Office documents, in a folder and its subfolders.
 - A search of a folder's subfolders goes through every item below it however many there are, and
   lets go of the memory it used as soon as you leave the search.
-- Files and folders you open often come first in whole-computer results. What Arke remembers (what
+- Files and folders you open often come first in whole-computer results. What Mova remembers (what
   you open, the folders you visit, the commands you run) has a switch each in Settings, and Home's
   recent files can be hidden.
 
@@ -182,13 +182,13 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   much faster than one by one; to and from Windows network shares too, four at a time, asking the
   network to compress files that aren't compressed already (text, code, disk images). Folders with
   paths longer than 260 characters, which the Windows engine can't copy or move, are copied and
-  moved by Arke itself to any drive. Hidden Windows attributes a NAS doesn't keep are left behind, as in File Explorer,
+  moved by Mova itself to any drive. Hidden Windows attributes a NAS doesn't keep are left behind, as in File Explorer,
   instead of stopping the copy.
 - Big folders go to the Recycle Bin at once on local drives, since Windows doesn't check every file
-  first. Restore works as usual, and anything Arke can't vouch for (network drives, OneDrive, files
+  first. Restore works as usual, and anything Mova can't vouch for (network drives, OneDrive, files
   in use, policies) is left to Windows. It can be turned off in Settings. Loose files take a few
   milliseconds each, still two to six times faster than Windows.
-- When some of what you delete doesn't fit the Recycle Bin, Arke asks before anything moves: delete
+- When some of what you delete doesn't fit the Recycle Bin, Mova asks before anything moves: delete
   all of it, only what fits, or nothing. Where a sync folder (a phone's, for one) lets nothing go to
   the Recycle Bin, it asks whether to delete permanently.
 - Ctrl+drag in the same folder makes a copy beside the files ("name - Copy"), as in File Explorer.
@@ -225,19 +225,19 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   answer oddly about an item that is not there are read by the standard replies). An address typed with its password
   (`ftp://user:password@host`) signs in with it for the session, as File Explorer does, without
   the password showing anywhere. Mapped drives and network places can get names of their own,
-  kept in Arke only.
+  kept in Mova only.
 - A shared folder can be added as a network location without a drive letter (choose None in "Add
   network location"): it is kept as one of Windows' own network locations, listed under Network as
   "share on server", signed in with Windows' stored credentials, and still there after a restart.
 - Network shares and mapped drives get thumbnails too (Settings › Browsing, "Thumbnails on network
   locations"; never SFTP, WebDAV, FTP or phones). They are read through a lane of their own: one
   file at a time from a server, the rest queued, never every thread that reads pictures, only what
-  is on screen (a big picture's read stops once it scrolls away), not while Arke copies from or to
-  that server, and nothing at all for a thumbnail Arke already keeps. Files of any size get one:
+  is on screen (a big picture's read stops once it scrolls away), not while Mova copies from or to
+  that server, and nothing at all for a thumbnail Mova already keeps. Files of any size get one:
   camera raw and design files are read only where their preview is, and videos, Office documents
   and PDFs are asked of Windows. Program and shortcut icons are not read from a share.
 - Files on a server or a phone can be dragged to other programs. Those that read the contents (File
-  Explorer, browsers, VS Code) get them straight from there; for the others Arke downloads the files
+  Explorer, browsers, VS Code) get them straight from there; for the others Mova downloads the files
   (up to 4 GB) as you let go, with progress and Cancel.
 - OneDrive and other cloud folders with sync status. Previews never download online-only files.
 - Phones, e-book readers, cameras and other devices connected by USB show under This PC: browse
@@ -246,7 +246,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   that is read-only, a locked card) isn't offered, and a copy that doesn't fit is refused before it
   starts. A file cut off partway is removed from the device, or named when it can't be. When
   Windows stops to read a whole device again (minutes on a full phone), the status bar says so
-  instead of failing after a minute; the tab can go elsewhere meanwhile, and quitting Arke never
+  instead of failing after a minute; the tab can go elsewhere meanwhile, and quitting Mova never
   leaves the device stuck until it is plugged in again.
 - A BitLocker drive that is locked has an Unlock button where its contents would be, which shows
   Windows' own dialog and opens the drive once it is unlocked.
@@ -258,17 +258,17 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   the folder opens. Windows' own folders, which File Explorer can't open either, say so instead.
 - Archives open as folders, with their own place in the path bar, tabs, history and favorites. A
   double click goes in unless another program is the default for the type; "Open as a folder" in the
-  menu always does. `arke.exe pack.zip`, a path through an archive, and an archive another program
-  opens as a folder (with "Open folders in Arke" on) lead into it too. A zip shows compressed size
+  menu always does. `mova.exe pack.zip`, a path through an archive, and an archive another program
+  opens as a folder (with "Open folders in Mova" on) lead into it too. A zip shows compressed size
   and ratio as columns, and what needs a password has a lock. Properties shows what the archive
   says of an item, and "Extract" in the toolbar and the background menu extracts all of it.
 - Out of an archive, files open, copy, drag to folders and other programs, compress and preview
   like any others. Programs get a copy, so changes aren't saved back. A password is asked for once,
-  when something is taken out or the archive hides its names, and kept until Arke quits.
+  when something is taken out or the archive hides its names, and kept until Mova quits.
 - A zip can be changed like a folder: paste into it, drop files in it or on its icon (in a list or
   among the sidebar's favorites), cut or move items out (dragged into another program they are
   always copied, as from a server; cut and paste moves them there), rename, delete (for good, after asking), make folders and files, and undo all but a
-  deletion or a replaced file, as long as nothing else changed the zip. Arke writes the new zip
+  deletion or a replaced file, as long as nothing else changed the zip. Mova writes the new zip
   beside the old one, reads it back and only then puts it in its place, so a full disk, a cancel or
   a crash leaves the old one whole; what isn't touched is copied as it is, without compressing it
   again. What goes into a zip with a password gets the same password. Other formats, split or
@@ -281,10 +281,10 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 
 ## Windows
 
-- Arke's windows are made without the system menu style, so tools that extend the window frame
-  into the client area can't draw Windows' own caption buttons over Arke's. The system menu itself
+- Mova's windows are made without the system menu style, so tools that extend the window frame
+  into the client area can't draw Windows' own caption buttons over Mova's. The system menu itself
   (Restore, Move, Size, Minimize, Maximize, Close) still opens with Alt+Space, a right click on the
-  title bar and Shift+right-click on the taskbar button; Arke shows it.
+  title bar and Shift+right-click on the taskbar button; Mova shows it.
 - A double-click on the empty title bar maximizes or restores the window, also when a program such
   as a mouse or macro tool sends it.
 - A context menu of its own, with the full Windows menu under "More options" or, if you like, in the
@@ -298,36 +298,36 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   empty space's, several items', in an archive, on a server or phone, a search result's, the
   sidebar's) as a right click shows it: drag its rows into one order shared by all of them, Cut,
   Copy, Rename and Delete out of the icon row or back, pinned commands of other programs among
-  Arke's own, add or remove separators, and drag what you don't use into Hidden items. From the
+  Mova's own, add or remove separators, and drag what you don't use into Hidden items. From the
   keyboard the menu (its icon-row buttons first) and Hidden items are one Tab stop each, with Add
   separator between them, which adds the line below the row you were on: the arrows go from row to
   row, Alt (or Shift+Alt) with Up or Down moves the row, and Space hides it or shows it again; a
   screen reader reads each row's key as in the menus themselves. The menus of
   tabs, the title bar, the sidebar's headings, the Recycle Bin page and the path bar keep their own
   order.
-- Optionally (experimental) open folders in Arke instead of File Explorer (folders opened from other
+- Optionally (experimental) open folders in Mova instead of File Explorer (folders opened from other
   apps included), also "Show in folder" from browsers and "Open file location" from other apps. File
   Explorer you start yourself (Win+E, the taskbar, Start) stays File Explorer unless you also turn on
-  "Win+E and the File Explorer icon open Arke too". On a PC where Windows opens File Explorer
-  directly from its taskbar icon, Settings says so under the option: pin Arke to the taskbar
+  "Win+E and the File Explorer icon open Mova too". On a PC where Windows opens File Explorer
+  directly from its taskbar icon, Settings says so under the option: pin Mova to the taskbar
   instead (#1281). A copy you didn't install hands folders back to File Explorer whenever it quits,
-  so moving or deleting it never leaves folders that don't open, and renaming or moving Arke's exe
+  so moving or deleting it never leaves folders that don't open, and renaming or moving Mova's exe
   on its drive while it runs is followed. See [what it changes](system-changes.md#open-folders-in-arke).
-- Launchers and scripts (Listary, ALTRun, AutoHotkey, PowerShell) can read Arke's windows, tabs and
+- Launchers and scripts (Listary, ALTRun, AutoHotkey, PowerShell) can read Mova's windows, tabs and
   selection, search the whole computer and open folders through one JSON interface
   ([integration](integration.md)).
-- Updates download quietly in the background and install the next time Arke restarts, never while
+- Updates download quietly in the background and install the next time Mova restarts, never while
   files are being copied and never over a metered connection. One that can't be installed leaves the
   version you have in place, also when a security program takes the new version away.
 - Quiet when idle: nothing on screen changing means nothing redrawn, minimized included. Folder sizes,
   indexing and the search service run at low priority in Windows' efficiency mode, and with only the
-  tray icon left Arke frees its caches and, once no copy runs and you are away (locked, screen off
+  tray icon left Mova frees its caches and, once no copy runs and you are away (locked, screen off
   or asleep), lets go of the graphics card, taking it back as you return. When Windows runs short
-  of memory, Arke drops the caches of what is not on screen (what a visible window shows stays)
+  of memory, Mova drops the caches of what is not on screen (what a visible window shows stays)
   and minimized windows give back their graphics memory until you restore them. A folder's size
   is worked out again only after something
   inside it changed, and on a hard disk folder sizes and thumbnails read one at a time.
-- File operations show their progress on Arke's taskbar button, yellow while one waits for your
+- File operations show their progress on Mova's taskbar button, yellow while one waits for your
   answer. One that took more than 10 seconds ends with a Windows notification while you are in
   another program.
 - Taskbar jump list, safe USB eject, system tray, settings backup. x64 and ARM64 builds, both tested
@@ -336,21 +336,21 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 ## Languages
 
 English, 繁體中文, 简体中文, Deutsch, Español, Português (Brasil), 日本語, Русский, Français, 한국어,
-ไทย, Tiếng Việt, Italiano, Polski and Українська. Arke follows the Windows display language until you
+ไทย, Tiếng Việt, Italiano, Polski and Українська. Mova follows the Windows display language until you
 pick one in Settings › General. Dates and numbers follow Windows' regional format.
 
 ## Linux (preview)
 
-Arke also runs on Linux, as a preview that comes with the release candidates for now: X11 and
+Mova also runs on Linux, as a preview that comes with the release candidates for now: X11 and
 Wayland, x86_64 and ARM64. `install.sh` installs it in your home folder without root and keeps it up
 to date; `.deb`, `.rpm` and Arch packages install it for the whole system and leave updates to the
 package manager ([packages and distributions](../packaging/linux/README.md)). Not everything on this
 page is there yet: what works so far is tracked in
-[#65](https://github.com/Koimsurai/Arke/issues/65).
+[#65](https://github.com/ahmedmdawood/arke-ar/issues/65).
 
 ## Accessibility
 
-Arke works with Windows screen readers through UI Automation, the interface Narrator and NVDA use;
+Mova works with Windows screen readers through UI Automation, the interface Narrator and NVDA use;
 JAWS should work too. It has been checked with NVDA and with UI Automation tools. Feedback from people
 who use a screen reader every day is very welcome, other screen readers included.
 
@@ -360,5 +360,5 @@ areas. Text on the Welcome page and the lines under Settings' row titles are rea
 "Read status line" in the command palette (no key by default, assignable in Settings › Keyboard
 shortcuts) reads the status line out, also where NVDA+End can't find the window's status bar.
 Some dialogs haven't been checked yet. If something can't be reached or isn't announced, please
-[open an issue](https://github.com/Koimsurai/Arke/issues) and mention your screen reader and its
+[open an issue](https://github.com/ahmedmdawood/arke-ar/issues) and mention your screen reader and its
 version.

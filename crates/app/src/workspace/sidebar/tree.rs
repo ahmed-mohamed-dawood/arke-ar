@@ -1240,7 +1240,7 @@ pub(in crate::workspace) fn place_default_name(
         .then(|| remote_label(path))
 }
 
-/// Button next to the Network header: opens Arke's "Add network location" dialog.
+/// Button next to the Network header: opens Mova's "Add network location" dialog.
 fn map_drive_button(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
     IconButton::new(
         "map-network-drive",

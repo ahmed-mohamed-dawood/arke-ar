@@ -1,7 +1,7 @@
 //! Files another program unlocks only while it is dragging them (#482).
 //!
 //! WeChat keeps the files it received read-only, and a file dragged out of a chat into File
-//! Explorer arrives writable all the same. File Explorer copies before the drop returns; Arke's
+//! Explorer arrives writable all the same. File Explorer copies before the drop returns; Mova's
 //! copy runs in the background after it, when the file is read-only again, and took that along.
 //! So which files could be written to is noted as they are dropped, and their copies are left the
 //! same.

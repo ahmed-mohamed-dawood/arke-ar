@@ -7,7 +7,7 @@
 #   ARKE_APP_DIR     the arke.app folder going into the tarball
 #   ARKE_PACKAGING   this folder
 #
-# /usr/share/arke/packaged-by tells Arke a package manager installed it, so it never replaces the
+# /usr/share/arke/packaged-by tells Mova a package manager installed it, so it never replaces the
 # program itself and points at the package manager instead (update.rs, `package_manager`).
 name: arke
 arch: ${ARKE_NFPM_ARCH}
@@ -17,13 +17,13 @@ version_schema: semver
 release: "1"
 section: utils
 priority: optional
-maintainer: Koimsurai <132542914+Koimsurai@users.noreply.github.com>
+maintainer: MovaStore <132542914+MovaStore@users.noreply.github.com>
 description: |-
   A file manager that never freezes
   GPU-rendered and written in Rust, with tabs, a preview pane and fast search;
   disks, networks and big folders never hold up the window.
-vendor: Koimsurai
-homepage: https://github.com/Koimsurai/Arke
+vendor: MovaStore
+homepage: https://github.com/MovaStore/Mova
 license: AGPL-3.0-only
 
 contents:
@@ -33,47 +33,47 @@ contents:
     file_info:
       mode: 0755
   # Quick Look's video player (crates/video-host): links GStreamer, which the packages only
-  # recommend; Arke runs without it and shows videos' poster frames.
+  # recommend; Mova runs without it and shows videos' poster frames.
   - src: ${ARKE_APP_DIR}/bin/arke-video-host
     dst: /usr/bin/arke-video-host
     expand: true
     file_info:
       mode: 0755
-  - src: ${ARKE_APP_DIR}/share/applications/io.github.koimsurai.Arke.desktop
-    dst: /usr/share/applications/io.github.koimsurai.Arke.desktop
+  - src: ${ARKE_APP_DIR}/share/applications/io.github.movastore.Mova.desktop
+    dst: /usr/share/applications/io.github.movastore.Mova.desktop
     expand: true
     file_info:
       mode: 0644
-  # What GNOME Software and KDE Discover show for Arke (AppStream).
-  - src: ${ARKE_APP_DIR}/share/metainfo/io.github.koimsurai.Arke.metainfo.xml
-    dst: /usr/share/metainfo/io.github.koimsurai.Arke.metainfo.xml
+  # What GNOME Software and KDE Discover show for Mova (AppStream).
+  - src: ${ARKE_APP_DIR}/share/metainfo/io.github.movastore.Mova.metainfo.xml
+    dst: /usr/share/metainfo/io.github.movastore.Mova.metainfo.xml
     expand: true
     file_info:
       mode: 0644
   # "Continue as administrator": the prompt's words and `auth_admin_keep` for /usr/bin/arke
   # --admin-helper (crates/app/src/platform/linux/admin.rs).
-  - src: ${ARKE_APP_DIR}/share/polkit-1/actions/io.github.koimsurai.Arke.policy
-    dst: /usr/share/polkit-1/actions/io.github.koimsurai.Arke.policy
+  - src: ${ARKE_APP_DIR}/share/polkit-1/actions/io.github.movastore.Mova.policy
+    dst: /usr/share/polkit-1/actions/io.github.movastore.Mova.policy
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/48x48/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/48x48/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/48x48/apps/io.github.movastore.Mova.png
+    dst: /usr/share/icons/hicolor/48x48/apps/io.github.movastore.Mova.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/128x128/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/128x128/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/128x128/apps/io.github.movastore.Mova.png
+    dst: /usr/share/icons/hicolor/128x128/apps/io.github.movastore.Mova.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/256x256/apps/io.github.koimsurai.Arke.png
-    dst: /usr/share/icons/hicolor/256x256/apps/io.github.koimsurai.Arke.png
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/256x256/apps/io.github.movastore.Mova.png
+    dst: /usr/share/icons/hicolor/256x256/apps/io.github.movastore.Mova.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/scalable/apps/io.github.koimsurai.Arke.svg
-    dst: /usr/share/icons/hicolor/scalable/apps/io.github.koimsurai.Arke.svg
+  - src: ${ARKE_APP_DIR}/share/icons/hicolor/scalable/apps/io.github.movastore.Mova.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.movastore.Mova.svg
     expand: true
     file_info:
       mode: 0644
@@ -189,4 +189,4 @@ overrides:
       - "gst-libav: playing more kinds of video (H.264, H.265...)"
 
 archlinux:
-  packager: Koimsurai <132542914+Koimsurai@users.noreply.github.com>
+  packager: MovaStore <132542914+MovaStore@users.noreply.github.com>

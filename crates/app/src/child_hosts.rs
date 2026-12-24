@@ -1,6 +1,6 @@
-//! The hidden helper processes `arke.exe` also runs as: the menu, video thumbnail and
+//! The hidden helper processes `mova.exe` also runs as: the menu, video thumbnail and
 //! video player hosts. The menu and thumbnail hosts keep shell extensions and decoders out of
-//! Arke on Windows; other systems have neither host.
+//! Mova on Windows; other systems have neither host.
 
 #[cfg(windows)]
 use std::time::Duration;
@@ -9,7 +9,7 @@ use crate::video_host;
 #[cfg(windows)]
 use crate::{phone_host, platform, shell_host, thumb_host};
 
-/// `arke.exe --thumb-host`: the video thumbnail process (see `thumb_host.rs`). No window, no
+/// `mova.exe --thumb-host`: the video thumbnail process (see `thumb_host.rs`). No window, no
 /// residency or settings.
 #[cfg(windows)]
 pub(crate) fn run_thumb_host() -> bool {
@@ -23,7 +23,7 @@ pub(crate) fn run_thumb_host() -> bool {
     true
 }
 
-/// `arke.exe --video-host`: plays Quick Look's videos (see `video_host.rs`). No window, no
+/// `mova.exe --video-host`: plays Quick Look's videos (see `video_host.rs`). No window, no
 /// residency or settings.
 pub(crate) fn run_video_host() -> bool {
     if std::env::args_os()
@@ -36,7 +36,7 @@ pub(crate) fn run_video_host() -> bool {
     true
 }
 
-/// `arke.exe --phone-host`: reaches phones and other portable devices (see `phone_host.rs`). No
+/// `mova.exe --phone-host`: reaches phones and other portable devices (see `phone_host.rs`). No
 /// window, no residency or settings.
 #[cfg(windows)]
 pub(crate) fn run_phone_host() -> bool {
@@ -50,8 +50,8 @@ pub(crate) fn run_phone_host() -> bool {
     true
 }
 
-/// `arke.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
-/// requests from Arke.
+/// `mova.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
+/// requests from Mova.
 #[cfg(windows)]
 pub(crate) fn run_shell_host() -> bool {
     if std::env::args_os()
@@ -77,8 +77,8 @@ pub(crate) fn prewarm_shell_host() {
         });
 }
 
-/// The menu process follows the user being away while Arke waits with no window, like the GPU
-/// devices (`shell_host/away.rs`): Arke needs no window until one is asked for.
+/// The menu process follows the user being away while Mova waits with no window, like the GPU
+/// devices (`shell_host/away.rs`): Mova needs no window until one is asked for.
 #[cfg(windows)]
 pub(crate) fn menu_host_no_window_needed() {
     shell_host::no_window_needed();

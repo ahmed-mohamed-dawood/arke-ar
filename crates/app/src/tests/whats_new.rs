@@ -681,7 +681,7 @@ fn opened_urls(cx: &mut VisualTestContext) -> Vec<String> {
     cx.update(|_, cx| crate::workspace::update_page::opened_urls_for_test(cx))
 }
 
-/// Settings › About › "Star Arke on GitHub" only opens the repository in the browser, once:
+/// Settings › About › "Star Mova on GitHub" only opens the repository in the browser, once:
 /// nothing is written to the settings.
 #[gpui::test]
 fn the_about_star_button_only_opens_github(cx: &mut TestAppContext) {
@@ -734,12 +734,12 @@ fn release(version: &str) -> Release {
         size: 1,
         sha_url: None,
         sig_url: String::new(),
-        notes: "### Features\n\n- Something new\n\nVirusTotal scans of this release:\n[arke.exe](https://www.virustotal.com/gui/file/x)".into(),
+        notes: "### Features\n\n- Something new\n\nVirusTotal scans of this release:\n[mova.exe](https://www.virustotal.com/gui/file/x)".into(),
         page: format!("https://example.test/v{version}"),
     }
 }
 
-/// A found update shows a corner notice; What's new opens its notes in Arke (the update first,
+/// A found update shows a corner notice; What's new opens its notes in Mova (the update first,
 /// then this version), and closing the notice hides it until a newer version comes.
 #[gpui::test]
 fn update_notice_shows_the_notes_and_can_be_closed(cx: &mut TestAppContext) {
@@ -927,7 +927,7 @@ fn a_screen_reader_hears_the_update_state(cx: &mut TestAppContext) {
 }
 
 /// An installer that exits before installing (Windows' approval prompt declined, for an all-users
-/// install) leaves Arke open and saying the update didn't happen, instead of Arke being gone.
+/// install) leaves Mova open and saying the update didn't happen, instead of Mova being gone.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "the Windows installer and its exit codes")]
 fn an_installer_that_stops_early_leaves_arke_open(cx: &mut TestAppContext) {
@@ -1007,7 +1007,7 @@ fn a_declined_installer_keeps_the_notice_with_a_retry(cx: &mut TestAppContext) {
 }
 
 /// "Restart now" when the new exe can't start (here: not a program at all; on real PCs often
-/// antivirus): the previous exe goes back in place, so Arke keeps working after it quits, and
+/// antivirus): the previous exe goes back in place, so Mova keeps working after it quits, and
 /// the page says why.
 #[gpui::test]
 fn a_new_version_that_cant_start_is_rolled_back(cx: &mut TestAppContext) {
@@ -1016,16 +1016,16 @@ fn a_new_version_that_cant_start_is_rolled_back(cx: &mut TestAppContext) {
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
     let tmp_dir = tempfile::tempdir().unwrap();
     let dir = tmp_dir.path().to_path_buf();
-    let exe = dir.join("arke.exe");
+    let exe = dir.join("mova.exe");
     std::fs::write(&exe, b"not a program").unwrap();
-    std::fs::write(dir.join("arke.exe.old"), b"the version that runs").unwrap();
+    std::fs::write(dir.join("mova.exe.old"), b"the version that runs").unwrap();
     cx.update(|_, cx| crate::update::restart(&exe, cx));
     cx.run_until_parked();
     assert_eq!(std::fs::read(&exe).unwrap(), b"the version that runs");
-    assert!(!dir.join("arke.exe.old").exists());
+    assert!(!dir.join("mova.exe.old").exists());
     match cx.update(|_, cx| UpdateState::get(cx)) {
         UpdateState::Failed(message) => {
-            assert!(message.contains("arke.exe"), "{message}");
+            assert!(message.contains("mova.exe"), "{message}");
         }
         other => panic!("{other:?}"),
     }

@@ -1,6 +1,6 @@
 [package]
 name = "arke-ui"
-description = "Arke's design system and GPUI widgets: theme, icons, motion, text input, popups"
+description = "Mova's design system and GPUI widgets: theme, icons, motion, text input, popups"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -16,7 +16,7 @@ serde.workspace = true
 unicode-segmentation.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-# Lets the mouse through a popup that is fading out (Arke's patch, see third_party/README.md)
+# Lets the mouse through a popup that is fading out (Mova's patch, see third_party/README.md)
 gpui_windows.workspace = true
 
 # Popups find the monitors and their work areas themselves (win_popup.rs)

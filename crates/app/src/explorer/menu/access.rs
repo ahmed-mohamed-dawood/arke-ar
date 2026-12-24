@@ -227,7 +227,7 @@ pub(super) const fn button_key(access: Option<Access>, cues: Cues) -> Option<cha
     }
 }
 
-/// Access keys in Arke's own menus (#422).
+/// Access keys in Mova's own menus (#422).
 #[cfg(test)]
 mod access_tests {
     use super::super::{MenuItem, action, decorate, item};
@@ -560,7 +560,7 @@ mod access_tests {
     }
 
     /// The letters File Explorer's menu has for the same commands (#702, M-1): Open with H, Copy
-    /// path A, Pin to Quick access Q, New › Folder F and Shortcut S; Arke's own ones made way
+    /// path A, Pin to Quick access Q, New › Folder F and Shortcut S; Mova's own ones made way
     /// (the shelf L), File Explorer itself is X everywhere, and More options keeps I. Chinese uses
     /// the same letters, written as `(H)` after the text.
     #[test]

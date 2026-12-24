@@ -74,7 +74,7 @@ fn waits(cx: &mut TestAppContext) {
     assert!(!update_quiet::quit_noted(), "the copy still runs");
 }
 
-/// Closing the last window lets the copy finish, then Arke quits.
+/// Closing the last window lets the copy finish, then Mova quits.
 #[gpui::test]
 fn closing_the_last_window_finishes_the_copy_first(cx: &mut TestAppContext) {
     let (shell, go) = copying(cx, false);
@@ -114,7 +114,7 @@ fn the_installer_waits_for_the_copy(cx: &mut TestAppContext) {
     until(cx, "quits", |_| update_quiet::quit_noted());
 }
 
-/// A copy that fails with no window open opens one to say so, and Arke stays until it closes.
+/// A copy that fails with no window open opens one to say so, and Mova stays until it closes.
 #[gpui::test]
 fn a_failure_without_a_window_opens_one(cx: &mut TestAppContext) {
     let (shell, go) = copying(cx, false);

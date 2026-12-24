@@ -181,7 +181,7 @@ impl Explorer {
     }
 
     /// What an archive without items to show says instead: its title, and at the top of one whether
-    /// there is something Arke leaves out; else, in a zip, how to put something in, as any folder.
+    /// there is something Mova leaves out; else, in a zip, how to put something in, as any folder.
     pub(crate) fn empty_archive_texts(&self, cx: &gpui::App) -> (String, Option<String>) {
         let here = self.current_path();
         let fixed = here.is_some_and(|here| self.fixed_archive(here).is_some());

@@ -5,7 +5,7 @@
 //! RC or nightly build also carries its pending changesets (`build.rs`), since its changes aren't in
 //! the changelogs yet.
 //!
-//! The first time a stable or RC build runs after an update, Arke says so once
+//! The first time a stable or RC build runs after an update, Mova says so once
 //! (`Settings::whats_new_seen` remembers the version): an update that brings highlights (the new
 //! version's, or those of a feature release it went past) opens the page, one without (a fix
 //! release) only shows a notice that opens it, and so does a version whose
@@ -245,14 +245,14 @@ pub(crate) fn since(all: &[Release], seen: Option<&str>, current: &str) -> Vec<R
         .collect()
 }
 
-/// What to do about What's new when Arke starts.
+/// What to do about What's new when Mova starts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Startup {
     /// Nothing changed (or a dev build): leave the setting alone.
     Nothing,
     /// Remember this version without showing anything.
     Record,
-    /// Show what changed since the version Arke remembers (if any), then remember this one.
+    /// Show what changed since the version Mova remembers (if any), then remember this one.
     Show,
     /// As [`Self::Show`], but only a notice that opens the page: see [`show_as`].
     Notice,
@@ -554,7 +554,7 @@ mod tests {
 
     #[test]
     fn an_available_update_drops_the_virustotal_links() {
-        let body = "### Features\n\n- New thing\n\n### Fixes\n\n- A fix\n\n\nVirusTotal scans of this release:\n[arke.exe](https://www.virustotal.com/gui/file/x)";
+        let body = "### Features\n\n- New thing\n\n### Fixes\n\n- A fix\n\n\nVirusTotal scans of this release:\n[mova.exe](https://www.virustotal.com/gui/file/x)";
         let r = available("0.4.0", body);
         assert_eq!(
             r.blocks,

@@ -487,7 +487,7 @@ fn assert_passes_everything_on(
     assert!(stale.is_empty(), "listed, but they call through: {stale:?}");
 }
 
-/// Arke only ever asks the system through `RemoteShell`, which sends what isn't on a server on to
+/// Mova only ever asks the system through `RemoteShell`, which sends what isn't on a server on to
 /// the system's own `Shell`. A function it leaves out answers with the trait's default there,
 /// silently: no thumbnail was ever asked of OneDrive in 0.13.0 (#1626), while the system's own
 /// answered in every test of it. So it has every one, also those the default would do for.
@@ -624,7 +624,7 @@ fn control_fn_name<'a>(code: &'a str, words: &[&str]) -> Option<&'a str> {
     (declares && words.iter().any(|w| name.contains(w))).then_some(name)
 }
 
-/// Arke's code isn't written for one third party: no source, tests included, names a particular
+/// Mova's code isn't written for one third party: no source, tests included, names a particular
 /// sync client or office suite, let alone checks for one by name (a sync provider's name, a
 /// ProgID). What a fix does for one program it does for every program that behaves the same way
 /// (#319). The names are spelled in pieces so that this file doesn't name them either.
@@ -1071,7 +1071,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "global_search.rs FROM_CONFIG",
-        "whether this is NixOS, read once; doesn't change while Arke runs",
+        "whether this is NixOS, read once; doesn't change while Mova runs",
     ),
     (
         "global_search.rs LOCAL_SERVICE",
@@ -1212,7 +1212,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "platform/linux/takeover.rs LAST_CALL",
-        "idle timer of an Arke that only passes calls on; never drawn",
+        "idle timer of an Mova that only passes calls on; never drawn",
     ),
     (
         "platform/linux/takeover.rs OWN_NAME",
@@ -1230,7 +1230,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ("platform/windows.rs LOGGED", "log-once guard; never drawn"),
     (
         "platform/windows.rs UNELEVATED",
-        "whether Arke runs elevated, read once",
+        "whether Mova runs elevated, read once",
     ),
     (
         "platform/windows.rs UI_THREAD",
@@ -1262,7 +1262,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "platform/windows/remote_clip.rs ON_CLIPBOARD",
-        "Arke's data object on the clipboard; never drawn",
+        "Mova's data object on the clipboard; never drawn",
     ),
     (
         "platform/windows/remote_clip.rs PLACED",
@@ -1414,7 +1414,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "host_pipe.rs SINK",
-        "a helper process: where its log lines go to Arke; never drawn",
+        "a helper process: where its log lines go to Mova; never drawn",
     ),
     (
         "shell_host.rs NEXT_GENERATION",
@@ -1521,14 +1521,14 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "thumb_host.rs STATE",
         "thumbnail helper process handle; never drawn",
     ),
-    ("update.rs FOUND", "how Arke was installed, read once"),
+    ("update.rs FOUND", "how Mova was installed, read once"),
     (
         "update.rs LAST_LOOK",
         "when the program file was last checked for a replacement; never drawn",
     ),
     (
         "update.rs MISSING",
-        "whether a package install has Arke's repository, read once",
+        "whether a package install has Mova's repository, read once",
     ),
     (
         "update.rs JUST_UPDATED",
@@ -2293,7 +2293,7 @@ const TEST_HOOKS: &[(&str, &str)] = &[
     ),
     // Stands in for a server that keeps no extended attributes (#2228).
     ("platform/windows/fast_copy.rs refuse_eas_for_test", SETS_UP),
-    // Stands in for security software that refuses Arke's own copy of a file.
+    // Stands in for security software that refuses Mova's own copy of a file.
     ("platform/windows/fast_copy.rs refuse_for_test", SETS_UP),
     // Stands in for a drive that refuses copy flags (Remote Desktop's redirected drives, #1804),
     // which a test can't have.
@@ -2391,7 +2391,7 @@ const ASKS_FOR_A_SERVER: &[(&str, usize, &str)] = &[
         "app/explorer/dnd.rs",
         1,
         "virtual files for another program come from a server; a drag with anything else off the \
-         disk stays in Arke",
+         disk stays in Mova",
     ),
     (
         "app/explorer/ops.rs",
@@ -2685,12 +2685,12 @@ fn window_refreshes_are_listed() {
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
 }
 
-/// Locale texts that name a key a command has by default although it isn't Arke's key, each with
+/// Locale texts that name a key a command has by default although it isn't Mova's key, each with
 /// why.
 const KEY_IN_TEXT_ALLOWED: &[(&str, &str)] = &[
     (
         "report.paste_hint",
-        "Ctrl+V in a web form of another program, not Paste in Arke",
+        "Ctrl+V in a web form of another program, not Paste in Mova",
     ),
     (
         "menuorder.keys",

@@ -1,43 +1,43 @@
-﻿; Arke's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
+﻿; Mova's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
 ;
 ;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\arke-0.4.0.exe /O..\dist installer\arke.iss
 ;
 ; `cargo xtask build` runs this when Inno Setup is installed. It installs for the current user by
-; default (%LOCALAPPDATA%\Programs\Arke, no administrator approval); the first dialog also offers
+; default (%LOCALAPPDATA%\Programs\Mova, no administrator approval); the first dialog also offers
 ; "all users" (Program Files). Besides the files it only writes the uninstall entry Windows lists
-; under Settings > Apps, and for all users Arke's COM class (see [Registry]).
+; under Settings > Apps, and for all users Mova's COM class (see [Registry]).
 ;
-; Arke's own updater runs a newer setup with /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-; /NOREDIRECTIONGUARD, and /LAUNCH to start Arke again when it is done (with /BACKGROUND: in the
-; background, no window). Without /LAUNCH (Arke was quit) nothing starts; the next start is the new
+; Mova's own updater runs a newer setup with /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+; /NOREDIRECTIONGUARD, and /LAUNCH to start Mova again when it is done (with /BACKGROUND: in the
+; background, no window). Without /LAUNCH (Mova was quit) nothing starts; the next start is the new
 ; version.
 ;
 ; RedirectionGuard (#406): Inno Setup 6.7.0 and later turn on this Windows mitigation for Setup,
 ; and a process with it can't follow junctions a standard user made (Scoop's `current`: os error
-; 448). 6.7.0 to 6.7.3 pass it on to the Arke started by [Run], and so does 6.7.4 when Setup didn't
-; have to ask for elevation, as in a per-user install; Arke then starts itself again through the
+; 448). 6.7.0 to 6.7.3 pass it on to the Mova started by [Run], and so does 6.7.4 when Setup didn't
+; have to ask for elevation, as in a per-user install; Mova then starts itself again through the
 ; desktop shell (crates/app/src/platform/windows/redirection_guard.rs). An update is per-user and
 ; silent, so the updater turns the mitigation off for it (/NOREDIRECTIONGUARD); an install started
 ; by hand keeps it.
-; Uninstalling runs `arke.exe --uninstall --quiet` first, which undoes what Arke changed itself
-; (the search service, "Open folders in Arke", saved passwords, its data folders). Settings are
-; kept or removed as asked; /KEEPSETTINGS or /REMOVESETTINGS answer for the in-app "Remove Arke".
+; Uninstalling runs `mova.exe --uninstall --quiet` first, which undoes what Mova changed itself
+; (the search service, "Open folders in Mova", saved passwords, its data folders). Settings are
+; kept or removed as asked; /KEEPSETTINGS or /REMOVESETTINGS answer for the in-app "Remove Mova".
 ;
-; The program file goes in as arke.exe.new, is started once to see that it runs, and takes the name
-; arke.exe by two renames, the old one becoming arke.exe.kept (`PutNewIn`). Left to Inno Setup, the
+; The program file goes in as mova.exe.new, is started once to see that it runs, and takes the name
+; mova.exe by two renames, the old one becoming mova.exe.kept (`PutNewIn`). Left to Inno Setup, the
 ; old file is deleted before the new one takes its name, and rolling back doesn't bring it back, so
-; a rename that failed left no Arke at all (#1723); and whatever runs from arke.exe had to be ended
-; first, with the windows of the programs in Arke's menu helper (#1739). A running program can be
+; a rename that failed left no Mova at all (#1723); and whatever runs from mova.exe had to be ended
+; first, with the windows of the programs in Mova's menu helper (#1739). A running program can be
 ; renamed, and goes on with the file it started from.
-; When an update fails, the old version is there or goes back, and is started again. If no arke.exe
+; When an update fails, the old version is there or goes back, and is started again. If no mova.exe
 ; can be had at all, folders are handed back to File Explorer. Setup's log is kept as
-; setup-failed.log beside Arke's own log, and the download's signature is renamed to .failed: no
-; Arke runs a download without its signature, and one that knows the mark doesn't put that version
+; setup-failed.log beside Mova's own log, and the download's signature is renamed to .failed: no
+; Mova runs a download without its signature, and one that knows the mark doesn't put that version
 ; in by itself again (crates/app/src/update.rs, `failed_setups`).
 
 ; 6.7.0 to 6.7.3 pass RedirectionGuard on to the programs [Run] starts (see above).
 #if Ver < EncodeVer(6,7,4)
-  #error Inno Setup 6.7.4 or later is needed (6.7.0 to 6.7.3 pass RedirectionGuard on to Arke, #406)
+  #error Inno Setup 6.7.4 or later is needed (6.7.0 to 6.7.3 pass RedirectionGuard on to Mova, #406)
 #endif
 
 #ifndef AppVersion
@@ -51,7 +51,7 @@
   #define WizardMode "dynamic"
 #endif
 #ifndef SourceExe
-  #error Pass /DSourceExe=<path to arke.exe>
+  #error Pass /DSourceExe=<path to mova.exe>
 #endif
 #if Arch == "arm64"
   #define ArchSuffix "-arm64"
@@ -63,17 +63,17 @@
 
 [Setup]
 AppId={{3593FF9D-559F-4CAF-98F5-21A310C846D4}
-AppName=Arke
+AppName=Mova
 AppVersion={#AppVersion}
-AppVerName=Arke {#AppVersion}
-AppPublisher=Arke contributors
-AppPublisherURL=https://github.com/Koimsurai/Arke
-AppSupportURL=https://github.com/Koimsurai/Arke/issues
-AppUpdatesURL=https://github.com/Koimsurai/Arke/releases
+AppVerName=Mova {#AppVersion}
+AppPublisher=Mova contributors
+AppPublisherURL=https://github.com/ahmedmdawood/arke-ar
+AppSupportURL=https://github.com/ahmedmdawood/arke-ar/issues
+AppUpdatesURL=https://github.com/ahmedmdawood/arke-ar/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
-VersionInfoProductName=Arke
-VersionInfoDescription=Arke setup
-DefaultDirName={autopf}\Arke
+VersionInfoProductName=Mova
+VersionInfoDescription=Mova setup
+DefaultDirName={autopf}\Mova
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 PrivilegesRequired=lowest
@@ -82,9 +82,9 @@ ArchitecturesAllowed={#ArchAllowed}
 ArchitecturesInstallIn64BitMode={#ArchAllowed}
 MinVersion=10.0.17763
 OutputBaseFilename=arke-{#AppVersion}{#ArchSuffix}-setup
-SetupIconFile=..\crates\app\assets\brand\arke.ico
-UninstallDisplayIcon={app}\arke.exe
-UninstallDisplayName=Arke
+SetupIconFile=..\crates\app\assets\brand\mova.ico
+UninstallDisplayIcon={app}\mova.exe
+UninstallDisplayName=Mova
 WizardStyle=modern {#WizardMode}
 WizardSizePercent=100
 WizardImageFile=wizard-100.bmp,wizard-125.bmp,wizard-150.bmp,wizard-175.bmp,wizard-200.bmp
@@ -98,13 +98,13 @@ WizardImageBackColor=$fbfbfb
 WizardImageBackColorDynamicDark=$272727
 Compression=lzma2/max
 SolidCompression=yes
-; Arke is asked to quit first (PrepareToInstall). Nothing else is closed: see above.
+; Mova is asked to quit first (PrepareToInstall). Nothing else is closed: see above.
 CloseApplications=no
 RestartApplications=no
 ; A log in the temp folder every time: an update runs unseen, and its log says why it failed.
 SetupLogging=yes
 
-; Arke has two languages, English and Arabic. Inno Setup has no Arabic translation file to
+; Mova has two languages, English and Arabic. Inno Setup has no Arabic translation file to
 ; install with, so the installer itself is English only.
 
 [Languages]
@@ -116,11 +116,11 @@ en.SelectTasksLabel2=Select the additional tasks you would like Setup to perform
 #if Arch == "arm64"
 ; What Setup says on a PC `ArchitecturesAllowed` leaves out (a Windows too old has a message of its
 ; own). Its usual text blames the version of Windows (#1507).
-en.WindowsVersionNotSupported=This is the ARM64 version of Arke, for Windows PCs with an ARM processor. This PC needs the other one: arke-setup.exe, on the same download page.
+en.WindowsVersionNotSupported=This is the ARM64 version of Mova, for Windows PCs with an ARM processor. This PC needs the other one: arke-setup.exe, on the same download page.
 #endif
 
 [CustomMessages]
-en.KeepSettings=Keep your Arke settings, pinned folders and workspaces for next time?
+en.KeepSettings=Keep your Mova settings, pinned folders and workspaces for next time?
 
 [Tasks]
 ; Shortcuts are made on a first install only (`Updating`, #1712): Setup would otherwise tick this
@@ -128,41 +128,41 @@ en.KeepSettings=Keep your Arke settings, pinned folders and workspaces for next 
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "arke.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
+Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "mova.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
 
 [UninstallDelete]
-; Setup only knows arke.exe.new.
-Type: files; Name: "{app}\arke.exe"
-Type: files; Name: "{app}\arke.exe.kept*"
+; Setup only knows mova.exe.new.
+Type: files; Name: "{app}\mova.exe"
+Type: files; Name: "{app}\mova.exe.kept*"
 
 [Icons]
 ; The installed copy's AppUserModelID (`crates/platform/src/windows/app_id.rs`): pinned from
-; these, Arke shares the taskbar button of its windows (#589).
+; these, Mova shares the taskbar button of its windows (#589).
 ; An update makes none (`Updating`): one the user deleted stays deleted, one they moved stays where
-; it is, and one that is there isn't touched (it points at the same arke.exe).
-Name: "{autoprograms}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Check: IsFirstInstall
-Name: "{autodesktop}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon; Check: IsFirstInstall
+; it is, and one that is there isn't touched (it points at the same mova.exe).
+Name: "{autoprograms}\Mova"; Filename: "{app}\mova.exe"; AppUserModelID: "ahmedmdawood.Mova"; Check: IsFirstInstall
+Name: "{autodesktop}\Mova"; Filename: "{app}\mova.exe"; AppUserModelID: "ahmedmdawood.Mova"; Tasks: desktopicon; Check: IsFirstInstall
 
 [Registry]
-; All users only (#451): "Open folders in Arke" points folders at Arke's COM class from HKCU, but a
+; All users only (#451): "Open folders in Mova" points folders at Mova's COM class from HKCU, but a
 ; program running as administrator doesn't read per-user COM classes, so it got "Class not
-; registered". The class in HKLM lets it reach Arke; RunAs "Interactive User" makes COM start
-; arke.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
+; registered". The class in HKLM lets it reach Mova; RunAs "Interactive User" makes COM start
+; mova.exe as the signed-in user, never as administrator. On its own (the setting off) nothing uses
 ; it. Uninstalling deletes both keys.
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: ""; ValueData: "Arke"; Flags: uninsdeletekey; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: ""; ValueData: "Mova"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: "AppID"; ValueData: "{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; Check: IsAdminInstallMode
-Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\arke.exe"""; Check: IsAdminInstallMode
+Root: HKLM; Subkey: "Software\Classes\CLSID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32"; ValueType: string; ValueName: ""; ValueData: """{app}\mova.exe"""; Check: IsAdminInstallMode
 Root: HKLM; Subkey: "Software\Classes\AppID\{{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}"; ValueType: string; ValueName: "RunAs"; ValueData: "Interactive User"; Flags: uninsdeletekey; Check: IsAdminInstallMode
 
 [Run]
-; Each Arke started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
+; Each Mova started here says so (`--from-setup`, and 0 in `--after-update 0`): it starts itself
 ; again through the desktop shell, or the programs it opens stay tied to Setup (#414).
-Filename: "{app}\arke.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Arke}"; Flags: nowait postinstall skipifsilent runasoriginaluser
-; After an update Arke reopens the tabs that were open (`--after-update`; 0: the old process is
+Filename: "{app}\mova.exe"; Parameters: "--from-setup"; Description: "{cm:LaunchProgram,Mova}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; After an update Mova reopens the tabs that were open (`--after-update`; 0: the old process is
 ; already gone, there is nothing to wait for).
-Filename: "{app}\arke.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
-; Updated while Arke ran in the background with no window open: back in the background.
-Filename: "{app}\arke.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
+Filename: "{app}\mova.exe"; Parameters: "--after-update 0"; Check: LaunchAfterUpdate; Flags: nowait runasoriginaluser
+; Updated while Mova ran in the background with no window open: back in the background.
+Filename: "{app}\mova.exe"; Parameters: "--from-setup --background"; Check: LaunchInBackground; Flags: nowait runasoriginaluser
 
 [Code]
 const
@@ -176,9 +176,9 @@ var
   Exe, Kept, KeptVersion: String;
   { The new program file is in place and starts. }
   Installed: Boolean;
-  { [Run] starts whatever arke.exe is there, the old one too. }
+  { [Run] starts whatever mova.exe is there, the old one too. }
   StartedByRun: Boolean;
-  { An Arke of this install mode is there already (set before anything is installed: Setup writes
+  { An Mova of this install mode is there already (set before anything is installed: Setup writes
     its own entry at the end). }
   Updating: Boolean;
 
@@ -200,13 +200,13 @@ begin
   Result := (PageID = wpSelectTasks) and RegKeyExists(HKA, UninstallKey);
 end;
 
-{ Arke's updater passes /LAUNCH so the new version starts when the silent update is done. }
+{ Mova's updater passes /LAUNCH so the new version starts when the silent update is done. }
 function LaunchAfterUpdate: Boolean;
 begin
   Result := WizardSilent and HasParam('/LAUNCH') and not HasParam('/BACKGROUND');
 end;
 
-{ /LAUNCH /BACKGROUND: Arke ran in the background with no window, and goes back to that. }
+{ /LAUNCH /BACKGROUND: Mova ran in the background with no window, and goes back to that. }
 function LaunchInBackground: Boolean;
 begin
   Result := WizardSilent and HasParam('/LAUNCH') and HasParam('/BACKGROUND');
@@ -234,8 +234,8 @@ begin
   Log(Format('%s to %s: %d', [ExtractFileName(From), ExtractFileName(Target), Ord(Result)]));
 end;
 
-{ Frees the name arke.exe.kept. What an update before left there is deleted, or moved aside while
-  something still runs from it; the next Arke that starts deletes those too
+{ Frees the name mova.exe.kept. What an update before left there is deleted, or moved aside while
+  something still runs from it; the next Mova that starts deletes those too
   (crates/app/src/update.rs, `clean_up_old`). }
 procedure FreeKept;
 var
@@ -272,10 +272,10 @@ begin
   Log('Handed back to File Explorer: ' + Key);
 end;
 
-{ No Arke is left to open folders with: File Explorer opens them again, and Win+E. What
+{ No Mova is left to open folders with: File Explorer opens them again, and Win+E. What
   `arke --restore-explorer` does, for when there is no program to run
-  (crates/core/src/folder_handler.rs). The setting and Arke's own record of what was there before
-  stay, so an Arke installed later takes folders over again. }
+  (crates/core/src/folder_handler.rs). The setting and Mova's own record of what was there before
+  stay, so an Mova installed later takes folders over again. }
 procedure HandFoldersBack;
 begin
   HandBack('Software\Classes\Folder\shell\open', 'Software\Classes\Folder');
@@ -284,25 +284,25 @@ begin
     'Software\Classes\CLSID');
 end;
 
-{ Ask a running Arke to quit. Nothing happens when none is running. }
+{ Ask a running Mova to quit. Nothing happens when none is running. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
 begin
   Result := '';
-  Exe := ExpandConstant('{app}\arke.exe');
+  Exe := ExpandConstant('{app}\mova.exe');
   Kept := Exe + '.kept';
   Updating := RegKeyExists(HKA, UninstallKey);
   if not RegQueryStringValue(HKA, UninstallKey, 'DisplayVersion', KeptVersion) then
     KeptVersion := '';
   if FileExists(Exe) then
   begin
-    { Returns once Arke is gone (up to 10 s). What still runs keeps the old file. }
+    { Returns once Mova is gone (up to 10 s). What still runs keeps the old file. }
     Exec(Exe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
   end;
 end;
 
-{ The new program file is there as arke.exe.new (before [Run]): it takes the place of the old one if
+{ The new program file is there as mova.exe.new (before [Run]): it takes the place of the old one if
   it starts, which security software may prevent. On a first install there is nothing to lose. }
 procedure PutNewIn;
 var
@@ -328,7 +328,7 @@ begin
     Exit;
   PutOldBack;
   DeleteFile(New);
-  { By hand: the last page says Arke was installed. }
+  { By hand: the last page says Mova was installed. }
   if not WizardSilent then
     MsgBox(SetupMessage(msgSetupAborted), mbError, MB_OK);
 end;
@@ -339,7 +339,7 @@ var
   Code: Integer;
   Source, Arguments: String;
 begin
-  { Arke would find the download again and put it in by itself, over and over. The file itself is
+  { Mova would find the download again and put it in by itself, over and over. The file itself is
     in use while Setup runs. }
   Source := ExpandConstant('{srcexe}');
   if Pos('\arke\updates\', Lowercase(Source)) > 0 then
@@ -359,9 +359,9 @@ begin
       Arguments := '--from-setup --background';
     ExecAsOriginalUser(Exe, Arguments, '', SW_SHOWNORMAL, ewNoWait, Code);
   end;
-  Log(Format('Arke was not installed. The version from before is there: %d', [Ord(Back)]));
-  if DirExists(ExpandConstant('{localappdata}\Arke')) then
-    FileCopy(ExpandConstant('{log}'), ExpandConstant('{localappdata}\Arke\setup-failed.log'), False);
+  Log(Format('Mova was not installed. The version from before is there: %d', [Ord(Back)]));
+  if DirExists(ExpandConstant('{localappdata}\Mova')) then
+    FileCopy(ExpandConstant('{log}'), ExpandConstant('{localappdata}\Mova\setup-failed.log'), False);
 end;
 
 { The last thing Setup does, after a failure and a cancel too. }
@@ -410,21 +410,21 @@ begin
     Params := '--uninstall --quiet';
     if KeepSettings then
       Params := Params + ' --keep-settings';
-    Exec(ExpandConstant('{app}\arke.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
-    { Arke has quit, but Windows may hold its exe a moment longer: wait until it can go. }
+    Exec(ExpandConstant('{app}\mova.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
+    { Mova has quit, but Windows may hold its exe a moment longer: wait until it can go. }
     for I := 1 to 30 do
     begin
-      if not FileExists(ExpandConstant('{app}\arke.exe')) then
+      if not FileExists(ExpandConstant('{app}\mova.exe')) then
         Break;
-      if DeleteFile(ExpandConstant('{app}\arke.exe')) then
+      if DeleteFile(ExpandConstant('{app}\mova.exe')) then
         Break;
       Sleep(500);
     end;
   end;
-  { There was no arke.exe to undo it (#1723): folders would stay with a program that is gone. }
+  { There was no mova.exe to undo it (#1723): folders would stay with a program that is gone. }
   if CurUninstallStep = usPostUninstall then
   begin
-    Exe := ExpandConstant('{app}\arke.exe');
+    Exe := ExpandConstant('{app}\mova.exe');
     if not FileExists(Exe) then
       HandFoldersBack;
   end;

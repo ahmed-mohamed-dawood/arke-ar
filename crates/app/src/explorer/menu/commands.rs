@@ -71,7 +71,7 @@ impl Explorer {
             return;
         };
         self.give_back_keys(&menu, window, cx);
-        // The menu of a place outside the list: the window runs Arke's rows, as they aren't about
+        // The menu of a place outside the list: the window runs Mova's rows, as they aren't about
         // what is selected here, and Windows' run as below.
         if menu.by_window && keep.is_none() {
             Self::run_side_row(command, cx);
@@ -90,7 +90,7 @@ impl Explorer {
                 {
                     match drop.virtual_files {
                         Some(files) => self.drop_virtual_files(files, dest, cx),
-                        // Held files are Arke's own copies: moved in either way.
+                        // Held files are Mova's own copies: moved in either way.
                         None => self.transfer_paths(
                             drop.sources,
                             dest,
@@ -604,7 +604,7 @@ impl Explorer {
         });
     }
 
-    /// Arke's own Properties window for `targets` (full path, whether it is a folder). None for
+    /// Mova's own Properties window for `targets` (full path, whether it is a folder). None for
     /// items on a server, whose menu has no Properties either: the window would walk their folders
     /// and read their pictures, which means downloading them. Of items in an archive it shows what
     /// the archive says (`properties/archived.rs`).

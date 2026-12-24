@@ -56,8 +56,8 @@ fn paste_one(view: &Entity<Explorer>, cx: &mut VisualTestContext, shell: &FakeSh
 }
 
 /// With an external copy program set, a paste starts it with the filled-in command line instead
-/// of copying in Arke; a move goes to it only when its arguments have `{op}`, and a setting that
-/// can't be used leaves the job to Arke.
+/// of copying in Mova; a move goes to it only when its arguments have `{op}`, and a setting that
+/// can't be used leaves the job to Mova.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn copies_go_to_the_external_copy_program_when_set(cx: &mut TestAppContext) {
@@ -75,7 +75,7 @@ fn copies_go_to_the_external_copy_program_when_set(cx: &mut TestAppContext) {
         runs(&shell),
         [(program.clone(), r#"Copy "C:\q\a.txt" "C:\q2""#.to_owned())]
     );
-    assert!(shell.ops().is_empty(), "Arke didn't copy it as well");
+    assert!(shell.ops().is_empty(), "Mova didn't copy it as well");
     paste_one(&view, cx, &shell, true);
     assert_eq!(
         runs(&shell)[1],
@@ -83,7 +83,7 @@ fn copies_go_to_the_external_copy_program_when_set(cx: &mut TestAppContext) {
     );
     assert!(shell.ops().is_empty());
 
-    // Without `{op}` the program couldn't tell a move from a copy: Arke moves.
+    // Without `{op}` the program couldn't tell a move from a copy: Mova moves.
     set_programs(cx, r"C:\Tools\copier.exe /y", "");
     paste_one(&view, cx, &shell, true);
     assert_eq!(
@@ -100,21 +100,21 @@ fn copies_go_to_the_external_copy_program_when_set(cx: &mut TestAppContext) {
         "copies still go"
     );
 
-    // A placeholder it doesn't know: Arke copies.
+    // A placeholder it doesn't know: Mova copies.
     set_programs(cx, r"C:\Tools\copier.exe {bogus}", "");
     paste_one(&view, cx, &shell, false);
     assert_eq!(runs(&shell).len(), 3);
     assert!(matches!(shell.ops().last(), Some(FileOp::Copy { .. })));
 
-    // Off again: Arke copies.
+    // Off again: Mova copies.
     set_programs(cx, "", "");
     paste_one(&view, cx, &shell, false);
     assert_eq!(runs(&shell).len(), 3);
     assert_eq!(shell.ops().len(), 3);
 }
 
-/// With the setting empty Space opens Arke's Quick Look; set, Space starts the program with the
-/// item every time (it toggles its own preview, so Space again closes it), and Arke's stays
+/// With the setting empty Space opens Mova's Quick Look; set, Space starts the program with the
+/// item every time (it toggles its own preview, so Space again closes it), and Mova's stays
 /// closed.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -128,7 +128,7 @@ fn space_goes_to_the_external_preview_program_when_set(cx: &mut TestAppContext) 
     cx.simulate_keystrokes("down space");
     assert!(
         view.update(cx, |v, _| v.quick_look.open),
-        "off: Arke's Quick Look"
+        "off: Mova's Quick Look"
     );
     cx.simulate_keystrokes("space");
     assert!(!view.update(cx, |v, _| v.quick_look.open));
@@ -138,7 +138,7 @@ fn space_goes_to_the_external_preview_program_when_set(cx: &mut TestAppContext) 
     let exe = r"C:\Users\u\AppData\Local\Programs\QuickLook\QuickLook.exe";
     set_programs(cx, "", &format!("\"{exe}\" {{file}}"));
     cx.simulate_keystrokes("space");
-    assert!(!view.update(cx, |v, _| v.quick_look.open), "on: not Arke's");
+    assert!(!view.update(cx, |v, _| v.quick_look.open), "on: not Mova's");
     wait_runs(cx, &shell, 1);
     let run = (PathBuf::from(exe), r#""C:\q\a b.txt""#.to_owned());
     assert_eq!(runs(&shell), std::slice::from_ref(&run));
@@ -149,7 +149,7 @@ fn space_goes_to_the_external_preview_program_when_set(cx: &mut TestAppContext) 
 }
 
 /// A preview program that can't be started (its exe is gone) or a setting that can't be read:
-/// Space opens Arke's Quick Look instead, with no error shown.
+/// Space opens Mova's Quick Look instead, with no error shown.
 #[gpui::test]
 fn space_falls_back_to_quick_look_when_the_preview_program_fails(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -222,11 +222,11 @@ fn space_writes_to_the_preview_pipe_without_starting_a_program(cx: &mut TestAppC
     assert_eq!(shell.pipe_writes.lock().clone(), [line.clone(), line]);
     cx.run_until_parked();
     assert!(runs(&shell).is_empty(), "the pipe was there");
-    assert!(!view.update(cx, |v, _| v.quick_look.open), "not Arke's");
+    assert!(!view.update(cx, |v, _| v.quick_look.open), "not Mova's");
 }
 
 /// No pipe (the program isn't running): its fallback command line starts it, and without one
-/// Arke's Quick Look opens, as for a program that doesn't start.
+/// Mova's Quick Look opens, as for a program that doesn't start.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn space_starts_the_fallback_when_the_pipe_is_missing(cx: &mut TestAppContext) {

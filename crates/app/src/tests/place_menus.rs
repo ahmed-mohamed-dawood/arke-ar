@@ -15,7 +15,7 @@ use crate::shell::{Place, PlaceKind, ShellMenuEntry};
 
 /// A command of another program in the Windows menu every [`FakeShell`] item has.
 const ZIP: &str = "Compress with 7-Zip";
-/// Windows Terminal's packaged command, which is Arke's own "Open in Terminal".
+/// Windows Terminal's packaged command, which is Mova's own "Open in Terminal".
 const TERMINAL: &str = "{9F156763-7844-4DC4-B2B1-901F640F5155}";
 
 /// What is right-clicked.
@@ -47,7 +47,7 @@ const ON_HOME: [(&str, Spot); 3] = [
     ("a recent file", Spot::Drawn("home-recent a.txt")),
 ];
 
-/// A place Arke has no Windows menu for.
+/// A place Mova has no Windows menu for.
 const SHARE: (&str, Spot) = ("a network share", Spot::Drawn("sidebar docs (nas)"));
 
 fn change(cx: &mut VisualTestContext, f: impl FnOnce(&mut crate::settings::Settings) + 'static) {
@@ -348,7 +348,7 @@ fn shift_shows_the_whole_menu_everywhere(cx: &mut TestAppContext) {
     });
 }
 
-/// "Show More options in the menu itself" does so in every menu, and what Arke's menu has is
+/// "Show More options in the menu itself" does so in every menu, and what Mova's menu has is
 /// there once: not again as Windows' row, nor as a packaged app's command read on its own.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -566,7 +566,7 @@ fn only_a_folder_of_the_tree_is_cut_renamed_and_deleted(cx: &mut TestAppContext)
     let words =
         |keys: &[&str]| -> Vec<String> { keys.iter().map(|key| t!(*key).into_owned()).collect() };
     let all = words(&["menu.cut", "menu.paste", "menu.rename", "menu.delete"]);
-    // A favorite and a network place have a "Rename" of their own, for the name Arke shows.
+    // A favorite and a network place have a "Rename" of their own, for the name Mova shows.
     let rest = words(&["menu.cut", "menu.delete"]);
     let windows_own = |rows: &[String]| rows.iter().any(|r| r.starts_with("Windows' "));
 
@@ -667,7 +667,7 @@ fn a_folder_of_the_tree_is_renamed_in_its_row(cx: &mut TestAppContext) {
     let given = settings(cx);
     assert!(
         given.place_names.is_empty(),
-        "no name of Arke's own for it: {:?}",
+        "no name of Mova's own for it: {:?}",
         given.place_names
     );
 }

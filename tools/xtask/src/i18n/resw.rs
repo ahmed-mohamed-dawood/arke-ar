@@ -3,7 +3,7 @@
 //! Files (files-community/Files, MIT) keeps its texts as `Strings/<language>/Resources.resw`.
 //! Nothing is downloaded: `--files <dir>` names a folder where a checkout of those files already
 //! is, `<dir>/en-US/Resources.resw` for their English and `<dir>/<language folder>/Resources.resw`
-//! for the language being added. Only where Arke's English text is, word for word, their English
+//! for the language being added. Only where Mova's English text is, word for word, their English
 //! text is their translation taken: the same words in the same program, not a guess at what ours
 //! should be. The rest becomes the glossary at the top of the file to translate.
 //!
@@ -17,7 +17,7 @@ use anyhow::{Context as _, Result, anyhow, bail};
 /// Most terms a glossary lists.
 const GLOSSARY_MAX: usize = 150;
 
-/// Fewest of Arke's English texts a term has to be in to be worth a line of the glossary.
+/// Fewest of Mova's English texts a term has to be in to be worth a line of the glossary.
 const GLOSSARY_MIN_TEXTS: usize = 3;
 
 /// The texts of a `.resw` file, by name.
@@ -263,7 +263,7 @@ impl Source {
         (found, several)
     }
 
-    /// Their terms that Arke's English texts use, with their translation: for the translator of
+    /// Their terms that Mova's English texts use, with their translation: for the translator of
     /// the rest to say the same word for the same thing. A term is a short English text of theirs
     /// (a word or three) that is, as a whole word, in at least a few of `ours`; the most used
     /// come first.

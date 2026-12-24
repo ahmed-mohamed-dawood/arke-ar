@@ -18,7 +18,7 @@ dist=$(cd "$1" && pwd)
 version=${2:-}
 arch=${3:-$(uname -m)}
 here=$(cd "$(dirname "$0")" && pwd)
-app_id=io.github.koimsurai.Arke
+app_id=io.github.movastore.Mova
 if [ -z "$version" ]; then
     for tarball in "$dist"/arke-*-linux-"$arch".tar.gz; do
         [ -z "$version" ] || {
@@ -41,7 +41,7 @@ fail() {
     exit 1
 }
 # The video host is there, and starts (it says how it's used: 2), or can't for want of GStreamer,
-# which the packages only recommend (the loader's 127). Arke runs either way.
+# which the packages only recommend (the loader's 127). Mova runs either way.
 check_video_host() {
     [ -x "$1" ] || fail "no $1"
     status=0

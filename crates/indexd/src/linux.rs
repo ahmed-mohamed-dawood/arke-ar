@@ -1,9 +1,9 @@
-//! The background service on Linux: what changed on the local disks, kept from boot on, so Arke's
-//! whole-computer index takes in changes made while Arke was closed, as with Windows' USN journal.
+//! The background service on Linux: what changed on the local disks, kept from boot on, so Mova's
+//! whole-computer index takes in changes made while Mova was closed, as with Windows' USN journal.
 //!
 //! Linux file systems keep no such journal, so the service keeps one ([`changelog`]): it follows
-//! each disk Arke indexes as a whole with fanotify ([`fan`]): one mark for the file system,
-//! however many folders it has (inotify, which Arke uses without the service, needs one per
+//! each disk Mova indexes as a whole with fanotify ([`fan`]): one mark for the file system,
+//! however many folders it has (inotify, which Mova uses without the service, needs one per
 //! folder and runs out). btrfs refuses that mark on a subvolume, which is how Fedora, openSUSE and
 //! others lay out `/` and `/home`; the service then mounts the file system's top level in its own
 //! mount namespace and marks that, which covers every subvolume ([`mounts`]).
@@ -15,8 +15,8 @@
 //! - Never reads a file's contents; its journal holds paths.
 //! - Each disk's journal is saved under `/var/lib/arke-indexd` and taken up again after a clean
 //!   stop. After a crash, or a disk changed while the service wasn't following it, its journal
-//!   starts anew under a new ID, and Arke rebuilds that disk's index ([`changelog`]).
-//! - Arke connects over `/run/arke-indexd/socket` ([`server`]). Only the users who installed or
+//!   starts anew under a new ID, and Mova rebuilds that disk's index ([`changelog`]).
+//! - Mova connects over `/run/arke-indexd/socket` ([`server`]). Only the users who installed or
 //!   were added get an answer, and each only paths they could list themselves: root sees every
 //!   user's files, the journal holds them all.
 

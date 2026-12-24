@@ -80,7 +80,7 @@ pub(crate) fn client_origin(hwnd: isize) -> Option<(i32, i32)> {
         .then_some((at.x, at.y))
 }
 
-/// Whose window is in front, as seen from Arke's window `hwnd`.
+/// Whose window is in front, as seen from Mova's window `hwnd`.
 #[cfg_attr(
     any(test, feature = "test-support"),
     expect(dead_code, reason = "tests say whose window is in front")
@@ -100,7 +100,7 @@ pub(crate) fn whose_in_front(hwnd: isize) -> crate::popup::InFront {
     InFront::Other
 }
 
-/// The window in front, for the log: whether it is one of Arke's, and its class (never its title,
+/// The window in front, for the log: whether it is one of Mova's, and its class (never its title,
 /// which can name files).
 pub(crate) fn in_front() -> String {
     let (mut process, mut class) = (0, [0u16; 64]);
@@ -114,7 +114,7 @@ pub(crate) fn in_front() -> String {
     // SAFETY: `class` is writable for its whole length.
     let len = unsafe { GetClassNameW(window, &mut class) };
     let whose = if process == std::process::id() {
-        "Arke"
+        "Mova"
     } else {
         "another program"
     };
@@ -144,7 +144,7 @@ pub(crate) fn move_popup(hwnd: isize, frame: ScreenRect) {
     }
 }
 
-/// Lets the mouse through popup window `hwnd` to Arke's window below it (a menu fading out).
+/// Lets the mouse through popup window `hwnd` to Mova's window below it (a menu fading out).
 pub(crate) fn pass_mouse_through(hwnd: isize) {
     gpui_windows::set_popup_mouse_passthrough(hwnd, true);
 }

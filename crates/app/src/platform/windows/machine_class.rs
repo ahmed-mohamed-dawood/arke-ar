@@ -1,19 +1,19 @@
-//! Arke's COM class for programs running as administrator (#451, #629): the machine-wide
+//! Mova's COM class for programs running as administrator (#451, #629): the machine-wide
 //! registration (`arke_core::folder_handler::machine`) for every copy the installer didn't install
 //! for all users, written with administrator approval.
 //!
-//! - Turning "Open folders in Arke" on asks once for approval (UAC) when the machine-wide class
-//!   doesn't reach this Arke. Declined, the setting is on all the same; only programs running as
+//! - Turning "Open folders in Mova" on asks once for approval (UAC) when the machine-wide class
+//!   doesn't reach this Mova. Declined, the setting is on all the same; only programs running as
 //!   administrator keep opening File Explorer, and Settings says so in the setting's row, with a
 //!   "Fix" button that asks again ([`fix`]).
-//! - Turning it off, or removing Arke, asks once to remove what Arke wrote for this exe. Declined,
+//! - Turning it off, or removing Mova, asks once to remove what Mova wrote for this exe. Declined,
 //!   it stays: on its own it opens nothing, as only the folder verbs of an account with the setting
 //!   on name the class, and [`run_job`] copes with it next time.
 //! - An all-users install already has the installer's registration: nothing is asked or changed.
-//! - Arke itself never runs as administrator. A separate, short run of the same exe does the
-//!   writing ([`run_cli`]): `arke.exe --register-elevated "<exe>"` or `--unregister-elevated
+//! - Mova itself never runs as administrator. A separate, short run of the same exe does the
+//!   writing ([`run_cli`]): `mova.exe --register-elevated "<exe>"` or `--unregister-elevated
 //!   "<exe>"`. It accepts exactly one argument, which must name its own exe, writes or deletes
-//!   only the keys of Arke's class, and exits.
+//!   only the keys of Mova's class, and exits.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -22,9 +22,9 @@ use arke_core::folder_handler::Registry;
 use arke_core::folder_handler::machine::{self, Machine};
 use gpui::{App, BorrowAppContext as _, Global};
 
-/// `arke.exe --register-elevated "<exe>"`: registers the class machine-wide for `<exe>`.
+/// `mova.exe --register-elevated "<exe>"`: registers the class machine-wide for `<exe>`.
 pub(crate) const REGISTER_ARG: &str = "--register-elevated";
-/// `arke.exe --unregister-elevated "<exe>"`: removes what Arke registered for `<exe>`.
+/// `mova.exe --unregister-elevated "<exe>"`: removes what Mova registered for `<exe>`.
 pub(crate) const UNREGISTER_ARG: &str = "--unregister-elevated";
 
 /// The elevated run's exit code when it refused its arguments.
@@ -32,7 +32,7 @@ const REFUSED: u8 = 2;
 /// The elevated run's exit code when a registry call failed.
 const FAILED: u8 = 1;
 
-/// The machine-wide class as this Arke sees it, and changing it with approval. Tests use a fake.
+/// The machine-wide class as this Mova sees it, and changing it with approval. Tests use a fake.
 pub(crate) trait MachineClass: Send + Sync {
     /// What is registered now. Reads only; no prompt.
     fn status(&self) -> Machine;
@@ -43,7 +43,7 @@ pub(crate) trait MachineClass: Send + Sync {
 
 /// The real thing: `HKEY_LOCAL_MACHINE`, changed by an elevated run of the exe.
 pub(crate) struct SystemMachine {
-    /// The exe; `None` for this one wherever it is now (`paths::own_exe`), so the resident Arke's
+    /// The exe; `None` for this one wherever it is now (`paths::own_exe`), so the resident Mova's
     /// worker follows it when it is renamed or moved while it runs (`exe_follow.rs`).
     exe: Option<PathBuf>,
 }
@@ -104,14 +104,14 @@ impl MachineClass for SystemMachine {
 pub(crate) enum Job {
     /// Find out what is there (startup with the setting on): never asks for approval.
     Check,
-    /// The setting was turned on, or "Fix" pressed: register when it doesn't reach this Arke.
+    /// The setting was turned on, or "Fix" pressed: register when it doesn't reach this Mova.
     Register,
-    /// The setting was turned off: remove what Arke wrote for this exe.
+    /// The setting was turned off: remove what Mova wrote for this exe.
     Unregister,
 }
 
 /// The job after the folder handler went from `last` (`None`: this is the run's first, at
-/// startup) to `now`. Only a change made while Arke runs asks for approval; startup only looks.
+/// startup) to `now`. Only a change made while Mova runs asks for approval; startup only looks.
 pub(crate) const fn job_after(last: Option<bool>, now: bool) -> Option<Job> {
     match (last, now) {
         (None, true) => Some(Job::Check),
@@ -122,7 +122,7 @@ pub(crate) const fn job_after(last: Option<bool>, now: bool) -> Option<Job> {
 }
 
 /// Does `job`, asking for approval only when it changes something. Returns whether programs
-/// running as administrator still miss this Arke afterwards, and "Fix" would change that.
+/// running as administrator still miss this Mova afterwards, and "Fix" would change that.
 /// Blocking.
 pub(crate) fn run_job(machine: &dyn MachineClass, job: Job) -> bool {
     let now = machine.status();
@@ -141,7 +141,7 @@ pub(crate) fn run_job(machine: &dyn MachineClass, job: Job) -> bool {
 /// What Settings shows about it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Status {
-    /// Programs running as administrator miss this Arke, and "Fix" would change that.
+    /// Programs running as administrator miss this Mova, and "Fix" would change that.
     pub(crate) missing: bool,
     /// A job runs (an approval prompt may be up).
     pub(crate) busy: bool,
@@ -221,7 +221,7 @@ pub(crate) fn set_for_test(status: Status, cx: &mut App) -> flume::Receiver<Job>
     queue
 }
 
-/// Removing Arke: removes what Arke registered machine-wide for `exe` (one approval prompt when
+/// Removing Mova: removes what Mova registered machine-wide for `exe` (one approval prompt when
 /// there is something). Declined, it stays (see the module's notes). Blocking.
 pub(crate) fn remove_for_uninstall(exe: &Path) {
     let _ = run_job(&SystemMachine::new(exe.to_path_buf()), Job::Unregister);
@@ -232,7 +232,7 @@ pub(crate) fn remove_for_uninstall(exe: &Path) {
 pub(crate) enum Elevated {
     /// Register the class for this exe.
     Register(PathBuf),
-    /// Remove what Arke registered for this exe.
+    /// Remove what Mova registered for this exe.
     Unregister(PathBuf),
 }
 
@@ -300,10 +300,10 @@ fn perform(reg: &dyn Registry, job: &Elevated) -> u8 {
     if done.is_ok() { 0 } else { FAILED }
 }
 
-/// `arke.exe --register-elevated "<exe>"` and `--unregister-elevated "<exe>"`, started elevated by
+/// `mova.exe --register-elevated "<exe>"` and `--unregister-elevated "<exe>"`, started elevated by
 /// [`SystemMachine::change`]; `None` for any other command line. Exits 0 when done,
 /// [`REFUSED`] for arguments [`parse`] refuses, [`FAILED`] when the registry refused. Writes no
-/// log (it runs before Arke's log is opened); the Arke that started it logs the exit code.
+/// log (it runs before Mova's log is opened); the Mova that started it logs the exit code.
 pub(crate) fn run_cli(args: &[String]) -> Option<std::process::ExitCode> {
     let flag = args.get(1)?;
     if flag != REGISTER_ARG && flag != UNREGISTER_ARG {
@@ -326,7 +326,7 @@ pub(super) mod tests {
     use parking_lot::Mutex;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    const EXE: &str = r"D:\APP\Tool\Arke\arke.exe";
+    const EXE: &str = r"D:\APP\Tool\Mova\mova.exe";
     const SERVER: &str =
         r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
 
@@ -341,45 +341,45 @@ pub(super) mod tests {
         let own = Path::new(EXE);
         let parse = |list: &[&str]| parse(&args(list), own, false);
         assert_eq!(
-            parse(&["arke.exe", REGISTER_ARG, EXE]),
+            parse(&["mova.exe", REGISTER_ARG, EXE]),
             Ok(Elevated::Register(own.to_path_buf()))
         );
         assert_eq!(
-            parse(&["arke.exe", UNREGISTER_ARG, &EXE.to_lowercase()]),
+            parse(&["mova.exe", UNREGISTER_ARG, &EXE.to_lowercase()]),
             Ok(Elevated::Unregister(own.to_path_buf())),
             "letter case aside"
         );
         let other_program = r"C:\Windows\System32\cmd.exe";
-        let round_about = r"D:\APP\Tool\Arke\..\Arke\arke.exe";
-        let script = r"D:\APP\Tool\Arke\arke.bat";
-        let injected = r#"D:\APP\Tool\Arke\arke.exe" --x ""#;
+        let round_about = r"D:\APP\Tool\Mova\..\Mova\mova.exe";
+        let script = r"D:\APP\Tool\Mova\arke.bat";
+        let injected = r#"D:\APP\Tool\Mova\mova.exe" --x ""#;
         for (list, why) in [
-            (&["arke.exe", REGISTER_ARG][..], Refused::Arguments),
+            (&["mova.exe", REGISTER_ARG][..], Refused::Arguments),
             (
-                &["arke.exe", REGISTER_ARG, EXE, EXE][..],
+                &["mova.exe", REGISTER_ARG, EXE, EXE][..],
                 Refused::Arguments,
             ),
-            (&["arke.exe", "--register", EXE][..], Refused::Arguments),
+            (&["mova.exe", "--register", EXE][..], Refused::Arguments),
             (
-                &["arke.exe", REGISTER_ARG, other_program][..],
+                &["mova.exe", REGISTER_ARG, other_program][..],
                 Refused::NotThisExe,
             ),
             (
-                &["arke.exe", REGISTER_ARG, round_about][..],
+                &["mova.exe", REGISTER_ARG, round_about][..],
                 Refused::NotThisExe,
             ),
             (
-                &["arke.exe", REGISTER_ARG, "arke.exe"][..],
+                &["mova.exe", REGISTER_ARG, "mova.exe"][..],
                 Refused::NotAnExe,
             ),
-            (&["arke.exe", REGISTER_ARG, script][..], Refused::NotAnExe),
-            (&["arke.exe", REGISTER_ARG, injected][..], Refused::NotAnExe),
-            (&["arke.exe", REGISTER_ARG, ""][..], Refused::NotAnExe),
+            (&["mova.exe", REGISTER_ARG, script][..], Refused::NotAnExe),
+            (&["mova.exe", REGISTER_ARG, injected][..], Refused::NotAnExe),
+            (&["mova.exe", REGISTER_ARG, ""][..], Refused::NotAnExe),
         ] {
             assert_eq!(parse(list), Err(why), "{list:?}");
         }
         assert_eq!(
-            super::parse(&args(&["arke.exe", REGISTER_ARG, EXE]), own, true),
+            super::parse(&args(&["mova.exe", REGISTER_ARG, EXE]), own, true),
             Err(Refused::Portable)
         );
     }
@@ -445,7 +445,7 @@ pub(super) mod tests {
         }
     }
 
-    /// Turning on asks once; declined, programs running as administrator still miss Arke (the
+    /// Turning on asks once; declined, programs running as administrator still miss Mova (the
     /// line shows), and approved, they don't. Turning off asks once to remove it. A check never
     /// asks, and nothing is asked when there is nothing to change.
     #[test]
@@ -459,7 +459,7 @@ pub(super) mod tests {
         assert_eq!(
             fake.asked.lock().len(),
             1,
-            "nothing of Arke's to remove: not asked"
+            "nothing of Mova's to remove: not asked"
         );
 
         fake.approve.store(true, Ordering::SeqCst);
@@ -481,7 +481,7 @@ pub(super) mod tests {
         fake.reg
             .put(class, "AppID", arke_core::folder_handler::ARKE_CLSID);
         fake.reg.put(app_id, "RunAs", machine::RUN_AS);
-        for exe in [EXE, r"C:\Program Files\Arke\arke.exe"] {
+        for exe in [EXE, r"C:\Program Files\Mova\mova.exe"] {
             fake.reg.put(SERVER, "", &format!("\"{exe}\""));
             assert!(!run_job(&fake, Job::Register), "{exe}");
             assert!(!run_job(&fake, Job::Unregister), "{exe}");
@@ -501,7 +501,7 @@ pub(super) mod tests {
     }
 
     /// The worker runs a job and Settings' status follows: busy while it runs, then whether
-    /// programs running as administrator still miss Arke.
+    /// programs running as administrator still miss Mova.
     #[gpui::test]
     fn the_status_follows_the_worker(cx: &mut gpui::TestAppContext) {
         // The worker is a real thread; its statuses wake the app from outside the test executor.

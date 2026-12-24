@@ -296,7 +296,7 @@ impl Explorer {
     /// Row `ix` at `level` is a submenu opening: if Windows fills it only when opened, ask the
     /// menu host to, once.
     pub(super) fn fill_lazy_submenu(&mut self, level: usize, ix: usize) {
-        // Arke's own submenu filled as it opens: a file's "Open with" (#821).
+        // Mova's own submenu filled as it opens: a file's "Open with" (#821).
         self.read_type_apps(level, ix);
         let Some(menu) = self.context_menu.open.as_mut() else {
             return;
@@ -445,10 +445,10 @@ impl Explorer {
             } else {
                 open_path.extend(&path);
             }
-            // Left filling and now in with nothing Arke can show (owner-drawn items): it goes,
-            // unless it is open. So does Windows' "New" or "Open with" beside Arke's own, only
+            // Left filling and now in with nothing Mova can show (owner-drawn items): it goes,
+            // unless it is open. So does Windows' "New" or "Open with" beside Mova's own, only
             // told by its rows (#702), and a submenu that only repeats rows beside it (#941:
-            // Bandizip's, still filling in the first menu after Arke starts).
+            // Bandizip's, still filling in the first menu after Mova starts).
             let goes = match &filled.result {
                 Ok(rows) if rows.is_empty() => true,
                 Ok(rows) => {

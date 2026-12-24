@@ -118,7 +118,7 @@ pub(crate) struct Sight {
 
 impl Sight {
     /// Whether the user could list the folder `path` is in (whether `path` itself still exists
-    /// or not). Not if that folder is gone: then the change that took it away is the one Arke
+    /// or not). Not if that folder is gone: then the change that took it away is the one Mova
     /// needs (it drops what was inside), and who could list it can't be told any more.
     pub(crate) fn sees(&mut self, path: &Path) -> bool {
         // `path` changed: if it's a folder, it may be new, gone or have other permissions now.

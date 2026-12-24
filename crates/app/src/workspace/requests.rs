@@ -1,5 +1,5 @@
 //! What other programs ask of this window: folders opened here, with the marks "Open folders in
-//! Arke" leaves on them (#285), the integration API (`api.rs`), and searches from the command
+//! Mova" leaves on them (#285), the integration API (`api.rs`), and searches from the command
 //! line or the global hotkey.
 
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use super::{Pane, Workspace};
 use crate::explorer::Explorer;
 use crate::shell::WindowRef;
 
-/// Orders the marks "Open folders in Arke" leaves on the tabs it opens early (#285), across windows:
+/// Orders the marks "Open folders in Mova" leaves on the tabs it opens early (#285), across windows:
 /// a late File Explorer window uses the newest. A count, not a clock.
 static EARLY_MARKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -22,7 +22,7 @@ fn next_early_mark() -> u64 {
 }
 
 impl Workspace {
-    /// A folder or the Recycle Bin another program asked Arke to show, in this window (#11). With
+    /// A folder or the Recycle Bin another program asked Mova to show, in this window (#11). With
     /// one tab per folder, a tab already showing the folder is reused (repeated "Show in folder"
     /// from a browser's downloads shouldn't pile up tabs); otherwise a new tab opens at the end,
     /// as for any other way of opening a folder in a tab ([`Self::open_folder_tab`], #1891).
@@ -53,7 +53,7 @@ impl Workspace {
         }
     }
 
-    /// "Open folders in Arke" just showed `target` here after ending File Explorer's launcher
+    /// "Open folders in Mova" just showed `target` here after ending File Explorer's launcher
     /// (#285; [`Self::open_external`] or [`Self::show_taken_over`]): marks the side of the active
     /// tab showing it, or the Recycle Bin page. The mark lives with that tab: it goes when the tab
     /// closes or moves elsewhere, or the page closes, or a late window used it. Marked again, it
@@ -105,7 +105,7 @@ impl Workspace {
         }
     }
 
-    /// A File Explorer window on `target` came although "Open folders in Arke" ended its launcher
+    /// A File Explorer window on `target` came although "Open folders in Mova" ended its launcher
     /// (#285: the launcher had handed it over already), or some other program opened it then: if a
     /// tab marked by [`Self::mark_early`] still shows it, the newest such tab comes forward with
     /// `select` selected there, and nothing else opens. The mark is used up: one launch merges at
@@ -281,7 +281,7 @@ impl Workspace {
         window.defer(cx, move |window, cx| window.dispatch_action(action, cx));
     }
 
-    /// `arke.exe --search <text>`: the active pane searches the whole computer for `text`.
+    /// `mova.exe --search <text>`: the active pane searches the whole computer for `text`.
     pub(crate) fn search_computer(
         &mut self,
         text: String,

@@ -1,5 +1,5 @@
-//! Which of Arke's windows are on the virtual desktop in use (#664): a folder from another program,
-//! Win+E or Arke started again reuse a window only from there, as File Explorer opens its window on
+//! Which of Mova's windows are on the virtual desktop in use (#664): a folder from another program,
+//! Win+E or Mova started again reuse a window only from there, as File Explorer opens its window on
 //! the desktop in use instead of switching to another one.
 //!
 //! The answer comes from `IVirtualDesktopManager::IsWindowOnCurrentVirtualDesktop`, the documented
@@ -133,7 +133,7 @@ mod tests {
     use crate::types::TaskbarProgress;
 
     /// The threads that wait for work between calls to the shell own no hidden window that never
-    /// answers: another program sending it something would wait for as long as Arke runs.
+    /// answers: another program sending it something would wait for as long as Mova runs.
     #[test]
     fn waiting_threads_leave_no_window_that_never_answers() {
         // SAFETY: plain call, no arguments.

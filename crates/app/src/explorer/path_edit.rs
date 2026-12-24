@@ -11,8 +11,8 @@ use super::{AppEvent, Explorer, FocusPathBar, TypingIn, spawn_thread};
 use crate::text_input::{InputEvent, TextInput};
 
 /// What File Explorer is to be given for `typed` when it names one of the shell's own places by
-/// prefix (`shell:Downloads`, `::{CLSID}`, `shell:::{CLSID}`) and Arke has no page for it (#504);
-/// `None` for anything else, and for the few places Arke does show (Home, the Recycle Bin), which
+/// prefix (`shell:Downloads`, `::{CLSID}`, `shell:::{CLSID}`) and Mova has no page for it (#504);
+/// `None` for anything else, and for the few places Mova does show (Home, the Recycle Bin), which
 /// go the way they did.
 fn namespace_argument(typed: &str) -> Option<String> {
     let typed = arke_core::path::unquote(typed);
@@ -22,7 +22,7 @@ fn namespace_argument(typed: &str) -> Option<String> {
     }
     match arke_core::takeover::route_argument(typed) {
         arke_core::takeover::Route::Explorer(arg) => Some(arg),
-        arke_core::takeover::Route::Arke(_) => None,
+        arke_core::takeover::Route::Mova(_) => None,
     }
 }
 
@@ -198,7 +198,7 @@ impl Explorer {
             None => text,
         };
         let expanded = self.services.shell.expand_env(&text);
-        // `shell:...` and `::{CLSID}`: Explorer's places Arke can't list (#504).
+        // `shell:...` and `::{CLSID}`: Explorer's places Mova can't list (#504).
         if let Some(arg) = namespace_argument(&expanded) {
             self.open_namespace(arg, cx);
             return;

@@ -1,17 +1,17 @@
-//! Videos playing in Quick Look (#37) are decoded in a separate process, never in Arke's: the
+//! Videos playing in Quick Look (#37) are decoded in a separate process, never in Mova's: the
 //! decoders the system picks may be anyone's, and one that crashes or hangs must cost only its
 //! video.
 //!
-//! - Windows: `arke.exe --video-host` runs Media Foundation's media engine (`arke_platform`'s
+//! - Windows: `mova.exe --video-host` runs Media Foundation's media engine (`arke_platform`'s
 //!   `windows/video.rs`), which decodes on the GPU and plays the sound; each new frame is copied
-//!   into a ring of textures shared with Arke, which GPUI draws as a surface
+//!   into a ring of textures shared with Mova, which GPUI draws as a surface
 //!   (`gpui::SharedTexture`). Decoders Windows picks (Store codec extensions, codec packs) never
-//!   load into Arke.
+//!   load into Mova.
 //! - Linux: `arke-video-host`, a program of its own next to `arke` (`crates/video-host`), plays
 //!   with GStreamer and its sound sink; each new frame is copied into a ring of NV12 pictures in
 //!   shared memory (`arke_video::ring`), whose descriptor comes over the host's output, a socket,
 //!   with the `opened` report. GPUI draws it as a surface too (`gpui::SharedFrames`,
-//!   `platform/linux/video.rs`). Arke itself never links GStreamer, so it starts where it isn't
+//!   `platform/linux/video.rs`). Mova itself never links GStreamer, so it starts where it isn't
 //!   installed: without the program, or when it can't start for want of GStreamer, Quick Look
 //!   shows videos as it does without a player ([`available`]).
 //!
@@ -23,15 +23,15 @@
 //!   host stays as a spare for the next video and exits after [`IDLE`] unused, any other ends. So
 //!   the processes cost memory only while videos are open, and for a minute after.
 //! - A host that crashes, or doesn't answer an open within [`OPEN_TIMEOUT`], ends that video with
-//!   an error: Quick Look falls back to the video's poster frame, and Arke carries on. Quick Look
+//!   an error: Quick Look falls back to the video's poster frame, and Mova carries on. Quick Look
 //!   also gives up on a video that stops making progress while it plays (see
 //!   `explorer/preview/video.rs`), and [`VideoSession::abandon`] then ends its host instead of
 //!   keeping it.
-//! - Hosts end when Arke ends: on Windows they belong to a job object; on Linux a host whose input
+//! - Hosts end when Mova ends: on Windows they belong to a job object; on Linux a host whose input
 //!   closes leaves even when its player is stuck.
 //!
-//! The handles in `opened` and `resized` are Arke's to close ([`VideoSession`] does it once the
-//! video, or that ring, is done with), also for one that arrives after Arke moved on.
+//! The handles in `opened` and `resized` are Mova's to close ([`VideoSession`] does it once the
+//! video, or that ring, is done with), also for one that arrives after Mova moved on.
 
 use std::io::Write;
 #[cfg(not(target_os = "linux"))]
@@ -46,7 +46,7 @@ pub(crate) use arke_video::protocol::{Command, PlayState, Report};
 use arke_video::protocol::{decode, encode};
 use parking_lot::Mutex;
 
-/// Starts arke.exe as the video host only: no window, no tray, no settings (Windows; Linux's host
+/// Starts mova.exe as the video host only: no window, no tray, no settings (Windows; Linux's host
 /// is a program of its own).
 pub(crate) const HOST_ARG: &str = "--video-host";
 /// The host exits after this long without a video (Linux's host keeps its own).
@@ -64,7 +64,7 @@ const OPEN_TIMEOUT: Duration = Duration::from_millis(1500);
 const SPAWN_COOLDOWN: Duration = Duration::from_secs(60);
 /// How long a closing video's host has to say it closed before it is ended instead of kept.
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
-/// Linux's host program, next to Arke's.
+/// Linux's host program, next to Mova's.
 #[cfg(target_os = "linux")]
 const HOST_PROGRAM: &str = "arke-video-host";
 
@@ -147,9 +147,9 @@ impl arke_video::host::Player for WindowsPlayer {
     }
 }
 
-/// Entry point of `arke.exe --video-host`: plays what Arke asks until Arke closes its input, or
+/// Entry point of `mova.exe --video-host`: plays what Mova asks until Mova closes its input, or
 /// for [`IDLE`] nothing is open. Test builds play with a fake player; on Linux the host is
-/// `arke-video-host`, and Arke itself plays nothing.
+/// `arke-video-host`, and Mova itself plays nothing.
 pub(crate) fn run() {
     crate::platform::sys::precise_video_timer();
     #[cfg(all(windows, not(test)))]
@@ -160,7 +160,7 @@ pub(crate) fn run() {
     log::info!("{HOST_ARG}: videos play in their own program here");
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Mova side ─────────────────────────
 
 /// A video opened in a host, as Quick Look holds it: commands go in, reports come out (only this
 /// session's). Dropping it closes the video in the host and closes the handles it was given.
@@ -301,7 +301,7 @@ static BLOCKED_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
 
 /// Whether videos can be played here, as far as is known: the host program is installed next to
-/// Arke's, and no host found what it plays with missing (GStreamer). Says so in the log once
+/// Mova's, and no host found what it plays with missing (GStreamer). Says so in the log once
 /// when not. Reads no file after the first call.
 #[cfg(target_os = "linux")]
 pub(crate) fn available() -> bool {
@@ -327,7 +327,7 @@ fn host_program() -> Option<std::path::PathBuf> {
 }
 
 /// Opens `path` in a video host, on a thread of its own: the caller gets the session at once and
-/// hears from it through its reports. `adapter` is the LUID of the adapter Arke renders with (0:
+/// hears from it through its reports. `adapter` is the LUID of the adapter Mova renders with (0:
 /// unknown, and the video falls back; always 0 on Linux); `max` the largest frame worth making,
 /// in device pixels.
 pub(crate) fn open(path: &Path, adapter: u64, max: (u32, u32)) -> VideoSession {
@@ -371,7 +371,7 @@ struct Drive {
     commands: flume::Receiver<Command>,
     reports: flume::Sender<Report>,
     abandoned: Arc<AtomicBool>,
-    /// Arke's adapter, to say in the log whether the decoder got it.
+    /// Mova's adapter, to say in the log whether the decoder got it.
     adapter: u64,
     /// The file, for the log.
     shown: String,
@@ -501,7 +501,7 @@ fn drive(d: &Drive) {
 }
 
 /// Logs the host's answer to the open, once per session, so a report says what happened: the
-/// size, the length, whether there's sound and whether the decoder got Arke's adapter, or why it
+/// size, the length, whether there's sound and whether the decoder got Mova's adapter, or why it
 /// can't play. Returns whether `report` is that answer.
 fn log_answer(d: &Drive, report: &Report) -> bool {
     match report {
@@ -516,9 +516,9 @@ fn log_answer(d: &Drive, report: &Report) -> bool {
             let length =
                 duration.map_or_else(|| "length unknown".to_owned(), |s| format!("{s:.1} s"));
             let whose = if *adapter == d.adapter {
-                "Arke's"
+                "Mova's"
             } else {
-                "not Arke's"
+                "not Mova's"
             };
             log::info!(
                 "video {}: opened, {width} x {height}, {length}, sound: {has_audio}, adapter \
@@ -558,7 +558,7 @@ fn start(open: &Command, spare: bool) -> Result<Host, StartError> {
     }
     let mut host = match spawn() {
         Ok(host) => host,
-        // The program isn't there (Linux, removed since Arke started): it won't be.
+        // The program isn't there (Linux, removed since Mova started): it won't be.
         Err(err) if cfg!(target_os = "linux") && err.kind() == std::io::ErrorKind::NotFound => {
             return Err(StartError::Unavailable(format!(
                 "the video host can't start: {err}"
@@ -672,7 +672,7 @@ fn spawn() -> std::io::Result<Host> {
     // the render node directly.
     #[cfg(target_os = "linux")]
     command.env_remove("WAYLAND_DISPLAY").env_remove("DISPLAY");
-    // Linux: when Arke's log takes debug lines, so does the host's (which decoder plays the
+    // Linux: when Mova's log takes debug lines, so does the host's (which decoder plays the
     // video...), read from its error output.
     #[cfg(target_os = "linux")]
     let log_host = !cfg!(test) && log::log_enabled!(log::Level::Debug);
@@ -1063,7 +1063,7 @@ pub(crate) mod tests {
         assert!(UNAVAILABLE.swap(false, Ordering::Relaxed));
     }
 
-    /// Linux: the ring's descriptor comes with the `opened` report, as a descriptor of Arke's
+    /// Linux: the ring's descriptor comes with the `opened` report, as a descriptor of Mova's
     /// own (not the host's number), and the frames the host writes into it read back here.
     #[cfg(target_os = "linux")]
     #[test]

@@ -50,7 +50,7 @@ fn remembered(cx: &mut VisualTestContext, kind: &str) -> Option<u32> {
 }
 
 /// With the switch on, a file's menu has no "More options" row: the items Windows and other
-/// programs add are in the main menu, below Arke's own rows, and what Arke has its own of is
+/// programs add are in the main menu, below Mova's own rows, and what Mova has its own of is
 /// still left out.
 #[gpui::test]
 fn the_items_are_in_the_main_menu(cx: &mut TestAppContext) {
@@ -75,11 +75,11 @@ fn the_items_are_in_the_main_menu(cx: &mut TestAppContext) {
     let labels = menu_labels(&view, cx).unwrap_or_default();
     assert!(!labels.contains(&more_row()), "{labels:?}");
     let at = |label: &str| labels.iter().position(|l| l == label);
-    let props = at(&t!("menu.properties")).expect("Arke's own rows are there");
+    let props = at(&t!("menu.properties")).expect("Mova's own rows are there");
     let compress = at("Compress with 7-Zip").expect("a Windows item is in the main menu");
     let send_to = at("Send to ›").expect("a Windows submenu is in the main menu");
     assert!(props < compress && compress < send_to, "{labels:?}");
-    // Windows' own Open and Copy are Arke's, as under "More options".
+    // Windows' own Open and Copy are Mova's, as under "More options".
     assert_eq!(
         labels.iter().filter(|l| *l == "Copy").count(),
         0,
@@ -536,7 +536,7 @@ fn a_pinned_item_that_is_gone_is_greyed_at_the_top_only(cx: &mut TestAppContext)
 
 /// An item Settings left out isn't in the main menu: not while it opens with the items it had, not
 /// once they are read, and no row moves for it. Pinned, it isn't drawn where it was put, and its
-/// source isn't asked for it. With Shift held it is there, as Arke's rows turned off are.
+/// source isn't asked for it. With Shift held it is there, as Mova's rows turned off are.
 #[gpui::test]
 fn an_item_left_out_in_settings_is_not_in_the_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();

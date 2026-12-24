@@ -53,7 +53,7 @@ impl Stores {
     pub(crate) const HOTKEY: Self = Self(1 << 11);
     /// The problem report as it will be sent, and the result of sending it (`report_page`).
     pub(crate) const REPORT: Self = Self(1 << 12);
-    /// Whether programs run as administrator reach this Arke, for Settings (`machine_class`,
+    /// Whether programs run as administrator reach this Mova, for Settings (`machine_class`,
     /// #451).
     pub(crate) const ADMIN_PROGRAMS: Self = Self(1 << 13);
     /// Folder sizes shown that went out of date (`SizesOutdated`, #1349).

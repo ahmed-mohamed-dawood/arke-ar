@@ -561,7 +561,7 @@ impl Portable for CountingPhone {
 }
 
 /// Copying a phone's folder puts it on the clipboard (as virtual files, for other programs)
-/// without reading a byte from the phone or staging anything (#529); pasting it in Arke copies
+/// without reading a byte from the phone or staging anything (#529); pasting it in Mova copies
 /// the originals straight from the phone, with progress in bytes.
 #[test]
 #[expect(
@@ -741,7 +741,7 @@ fn a_moved_folder_with_a_link_in_it_stays() {
 }
 
 /// A program moved cut remote items out of a folder (#529): every pane showing that folder
-/// relists, the way panes do after Arke's own operations on a server (which sends no change
+/// relists, the way panes do after Mova's own operations on a server (which sends no change
 /// notifications). The folder is a fake local one here; the relist only compares paths.
 #[gpui::test]
 fn a_folder_changed_outside_arke_is_relisted_where_it_shows(cx: &mut TestAppContext) {

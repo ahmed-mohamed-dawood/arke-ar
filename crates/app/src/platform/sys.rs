@@ -1,6 +1,6 @@
-//! System queries the rest of Arke makes, one implementation per operating system with the same
+//! System queries the rest of Mova makes, one implementation per operating system with the same
 //! signatures (no trait object: tests don't replace these). Grouped as in the port plan. Where
-//! Arke isn't ported, the stand-ins of `unported/sys.rs` take these names (on Linux through
+//! Mova isn't ported, the stand-ins of `unported/sys.rs` take these names (on Linux through
 //! `linux/sys.rs`, which replaces those it has ported); what only Windows'
 //! helper processes use (the menu and thumbnail hosts) has none.
 
@@ -28,7 +28,7 @@ pub(crate) use arke_indexd::client::{
 };
 #[cfg(windows)]
 pub(crate) use arke_indexd::sec::current_user_sid as search_service_user;
-// Whether the system's configuration (NixOS) decides if the service runs, not Arke's button
+// Whether the system's configuration (NixOS) decides if the service runs, not Mova's button
 #[cfg(target_os = "linux")]
 pub(crate) use arke_indexd::client::from_config as search_service_from_config;
 /// Whether the system's configuration decides if the search service runs: only on NixOS.
@@ -81,9 +81,9 @@ pub(crate) use super::windows::{
     system_accent, wheel_lines_per_notch,
 };
 
-// Arke's own windows
-// Requests other programs send to one of Arke's windows (Windows: `WM_COPYDATA`), answered with
-// the handler's bytes, and Arke's windows front to back (their HWNDs)
+// Mova's own windows
+// Requests other programs send to one of Mova's windows (Windows: `WM_COPYDATA`), answered with
+// the handler's bytes, and Mova's windows front to back (their HWNDs)
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::serve_window_requests;
 #[cfg(not(windows))]
@@ -96,7 +96,7 @@ pub(crate) use super::windows::windows_front_to_back;
 pub(crate) use super::windows::{bring_to_front, move_window, restore_window, stack_windows};
 #[cfg(windows)]
 pub(crate) use gpui_windows::set_copydata_handler as serve_window_requests;
-// Whether each of Arke's windows is on the virtual desktop in use, so a request from outside reuses
+// Whether each of Mova's windows is on the virtual desktop in use, so a request from outside reuses
 // only a window there (#664; where there are no virtual desktops, every window is)
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::on_current_desktop;
@@ -115,14 +115,14 @@ pub(crate) use super::windows::{note_ui_thread, ui_activity, wait_ui_busy, when_
 pub(crate) use super::unported::sys::set_taskbar_progress;
 #[cfg(windows)]
 pub(crate) use super::windows::taskbar_progress::set as set_taskbar_progress;
-// Whether the window in front on the desktop is one of Arke's (elsewhere than on Windows, GPUI's
+// Whether the window in front on the desktop is one of Mova's (elsewhere than on Windows, GPUI's
 // active window says it)
 #[cfg(not(windows))]
 pub(crate) use super::unported::sys::owns_foreground;
 #[cfg(windows)]
 pub(crate) use super::windows::process::owns_foreground;
-// Arke's identity on the taskbar: the process takes it before its first window, and each window
-// as it opens, so that a pin starts a plain Arke (#589)
+// Mova's identity on the taskbar: the process takes it before its first window, and each window
+// as it opens, so that a pin starts a plain Mova (#589)
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::{label_app_window, take_taskbar_identity};
 #[cfg(windows)]
@@ -299,7 +299,7 @@ pub(crate) use arke_platform::windows::diagnostics::{
     drives as report_drives, security as report_security,
 };
 // More of what a problem report says about the PC: the full Windows version, the libraries in
-// Arke's process that Microsoft didn't publish, and the monitors' and Arke's window's scaling
+// Mova's process that Microsoft didn't publish, and the monitors' and Mova's window's scaling
 #[cfg(not(windows))]
 pub(crate) use super::unported::sys::{report_display, report_edition, report_modules};
 #[cfg(windows)]
@@ -316,13 +316,13 @@ pub(crate) use arke_platform::windows::diagnostics::drive_type_of as drive_type;
 #[cfg(all(windows, test))]
 pub(crate) use super::windows::{long_tempdir, profile_label};
 
-// Arke's process: what the system needs as it starts, once it waits in the background with no
+// Mova's process: what the system needs as it starts, once it waits in the background with no
 // window, and before it ends
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::{before_background, before_quit};
 #[cfg(windows)]
 pub(crate) use super::windows::{before_background, before_quit};
-// Whether this Windows can't open Arke's windows (Windows only: elsewhere the package says what
+// Whether this Windows can't open Mova's windows (Windows only: elsewhere the package says what
 // it needs)
 #[cfg(windows)]
 pub(crate) use super::windows::too_old_for_windows;
@@ -338,11 +338,11 @@ pub(crate) use super::windows::{on_user_presence, prepare_gpu, release_gpu};
 pub(crate) use super::port::sys::{is_minimized, release_minimized_surface};
 #[cfg(windows)]
 pub(crate) use super::windows::{is_minimized, release_minimized_surface};
-// The platform's one-shot helper commands of arke.exe (`None`: not one of them)
+// The platform's one-shot helper commands of mova.exe (`None`: not one of them)
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::run_helper;
 // Off Windows, the helper that runs an operation as administrator, started by the system's
-// permission prompt (`pkexec`), and the only thing Arke's program does when started so (`None`:
+// permission prompt (`pkexec`), and the only thing Mova's program does when started so (`None`:
 // it wasn't)
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::admin_helper;
@@ -353,7 +353,7 @@ pub(crate) use super::windows::fast_recycle::warm_up as warm_up_recycle_bin;
 #[cfg(windows)]
 pub(crate) use super::windows::run_helper;
 
-// Arke's process: how it was started. A copy started with rights or restrictions the desktop's
+// Mova's process: how it was started. A copy started with rights or restrictions the desktop's
 // programs don't have (Windows: as administrator alone, or with the RedirectionGuard an installer
 // passed on) starts again through the desktop shell; `RELAUNCHED_ARG` marks that copy.
 #[cfg(not(windows))]
@@ -375,9 +375,9 @@ pub(crate) use super::windows::redirection_guard::{
     restart_outside_setup, restart_unguarded,
 };
 
-// Arke's processes: priority and memory while waiting in the background, and starting helpers
+// Mova's processes: priority and memory while waiting in the background, and starting helpers
 /// The program that replaced the running one on disk while it ran (a package manager's upgrade):
-/// Linux only. Windows' installer closes Arke before it replaces the file.
+/// Linux only. Windows' installer closes Mova before it replaces the file.
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::replaced_program;
 #[cfg(windows)]
@@ -422,7 +422,7 @@ pub(crate) use super::windows::icons::cloud_thumbnail as make_cloud_thumbnail;
 #[cfg(all(windows, not(test)))]
 pub(crate) use super::windows::pdf::render_page as render_pdf_page;
 // A video's or audio file's details (frame size, length, bitrate) from the system's property
-// handlers, which `thumb_host.rs` also keeps out of Arke's process.
+// handlers, which `thumb_host.rs` also keeps out of Mova's process.
 #[cfg(all(windows, not(test)))]
 pub(crate) use arke_platform::windows::media_info::media_details as read_media_details;
 
@@ -442,7 +442,7 @@ pub(crate) use arke_platform::windows::video::{
     close_shared_handle, precise_timer as precise_video_timer,
 };
 
-// Arke's own pipe: the resident process listens on it, later launches send it what to open
+// Mova's own pipe: the resident process listens on it, later launches send it what to open
 #[cfg(not(windows))]
 pub(crate) use super::port::sys::{
     Listener, ask, listen, process_exe, quit_resident_of, resident_exists, send, serve,
@@ -451,7 +451,7 @@ pub(crate) use super::port::sys::{
 pub(crate) use super::windows::pipe::{
     Listener, ask, listen, process_exe, quit_resident_of, resident_exists, send, serve,
 };
-// The activation token a request to the resident Arke came with, given to GPUI before it is
+// The activation token a request to the resident Mova came with, given to GPUI before it is
 // handled so the window it opens may take the focus (Wayland; Windows passes foreground rights
 // from the sender instead)
 #[cfg(target_os = "linux")]

@@ -454,7 +454,7 @@ impl Drop for Background {
 /// taken from the end, so the first files go first). Each share is a list of its own size: the
 /// items are moved out one by one. Splitting the list off from its end instead (`split_off`) left
 /// every share holding the whole list's room, so a folder with 360,000 files asked for some 70 GB
-/// and Arke ran out of memory (#1242).
+/// and Mova ran out of memory (#1242).
 fn in_shares<T>(node: usize, files: Vec<T>) -> Vec<(usize, Vec<T>)> {
     let mut files = files.into_iter();
     let mut shares = Vec::with_capacity(files.len().div_ceil(CHUNK));

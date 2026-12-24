@@ -1,5 +1,5 @@
-//! Phones and other portable devices are reached from a process of their own, `arke.exe
-//! --phone-host`, which runs the WPD backend (`arke_remote::wpd`). Arke's side is [`PhoneHost`],
+//! Phones and other portable devices are reached from a process of their own, `mova.exe
+//! --phone-host`, which runs the WPD backend (`arke_remote::wpd`). Mova's side is [`PhoneHost`],
 //! the [`Portable`] the remote hub is given on Windows.
 //!
 //! Windows' MTP driver can stall for minutes: after certain changes it reads everything on the
@@ -7,18 +7,18 @@
 //! ended while one of its requests is with the driver leaves the driver stuck: the device is gone
 //! until it is plugged in again (seen with a Pixel 8 Pro). Hence:
 //!
-//! - The host is never killed, nor put in the job that ends helpers with Arke. When Arke goes
+//! - The host is never killed, nor put in the job that ends helpers with Mova. When Mova goes
 //!   (quits, crashes or is ended) the host's input ends: it refuses what it hadn't begun,
 //!   withdraws what waits on the driver ([`Portable::give_up`]), waits until what is with the
 //!   driver comes back ([`GIVE_UP`] at most), closes the devices and exits.
-//! - Arke waits as long as the driver may take ([`GIVE_UP`]) instead of a minute. The host tells
-//!   Arke which devices are stalled ([`Answer::Stalled`]), so a folder's tab says so
-//!   (`explorer/held_up.rs`) and can be left; nothing else in Arke waits for the device.
-//! - The list of devices is read in Arke's own process: it asks Windows, not a device, and is
+//! - Mova waits as long as the driver may take ([`GIVE_UP`]) instead of a minute. The host tells
+//!   Mova which devices are stalled ([`Answer::Stalled`]), so a folder's tab says so
+//!   (`explorer/held_up.rs`) and can be left; nothing else in Mova waits for the device.
+//! - The list of devices is read in Mova's own process: it asks Windows, not a device, and is
 //!   read at every start. The host starts with the first request to a device.
 //! - A host with nothing to do for [`IDLE`] says so ([`Answer::Bye`]) and exits; what it hadn't
 //!   begun by then goes to the next host.
-//! - Its log lines go to Arke's log, among them what the driver said to a withdrawal.
+//! - Its log lines go to Mova's log, among them what the driver said to a withdrawal.
 //!
 //! Transport: `host_pipe.rs`, as the other hosts. A file's bytes go as they are, in frames of
 //! [`PIECE`] bytes at most; a file written goes at most [`WINDOW`] pieces ahead of what the host
@@ -38,12 +38,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::host_pipe::{self, Incoming, Out};
 
-/// Starts arke.exe as the phone host only: no window, no tray, no settings.
+/// Starts mova.exe as the phone host only: no window, no tray, no settings.
 pub(crate) const HOST_ARG: &str = "--phone-host";
 /// The longest the driver is waited for on one request: it took 13 minutes to read a full phone
 /// again.
 const GIVE_UP: Duration = Duration::from_mins(30);
-/// Arke waits a little longer than the host, which answers once it gives up.
+/// Mova waits a little longer than the host, which answers once it gives up.
 const ARKE_WAITS: Duration = Duration::from_secs(30 * 60 + 30);
 /// A host with nothing to do for this long exits.
 #[cfg(not(test))]
@@ -54,7 +54,7 @@ const IDLE: Duration = Duration::from_millis(1500);
 const SPAWN_COOLDOWN: Duration = Duration::from_secs(60);
 /// How often a request that waits for the host looks whether its caller gave up. The caller's
 /// `cancelled` is a question, not an event, so it is asked while the request is under way, never
-/// while the host or Arke is idle.
+/// while the host or Mova is idle.
 const POLL: Duration = Duration::from_millis(250);
 /// Bytes of a file in one message.
 #[cfg(not(test))]
@@ -124,7 +124,7 @@ enum What {
     },
     /// The file of write `id` was all sent (its pieces come in frames).
     End,
-    /// Arke stopped waiting for request `id`.
+    /// Mova stopped waiting for request `id`.
     Cancel,
     /// The user left a folder of the stalled device: withdraw what only looks at it.
     GiveUp {
@@ -387,7 +387,7 @@ impl Served for arke_remote::wpd::Wpd {
     }
 }
 
-/// Entry point of `arke.exe --phone-host`: serves Arke until its input ends, or none came for
+/// Entry point of `mova.exe --phone-host`: serves Mova until its input ends, or none came for
 /// [`IDLE`].
 pub(crate) fn run() {
     crate::platform::sys::keep_stdio_private();
@@ -450,7 +450,7 @@ impl Ledger {
         }
     }
 
-    /// Arke is gone: everything under way is given up on.
+    /// Mova is gone: everything under way is given up on.
     fn cancel_all(&mut self) {
         self.leaving = true;
         for flag in self.cancels.values() {
@@ -474,7 +474,7 @@ where
         move |text| say.say(0, Answer::Note(text))
     });
     // What the loop below sleeps on: a poke wakes it when a request begins or is done, when a
-    // stall may have begun or ended, and when Arke's input ends.
+    // stall may have begun or ended, and when Mova's input ends.
     let (poke, poked) = flume::bounded::<()>(1);
     let ledger = Arc::new(Mutex::new(Ledger {
         poke: Some(poke.clone()),
@@ -529,7 +529,7 @@ where
             busy_at = Instant::now();
         } else if busy_at.elapsed() >= idle {
             // Decided under the ledger's lock, which every request is taken under: one that
-            // comes after this is never begun, and Arke gives it to the next host.
+            // comes after this is never begun, and Mova gives it to the next host.
             let leave = {
                 let mut ledger = ledger.lock();
                 let leave = ledger.waiting.is_empty();
@@ -559,7 +559,7 @@ where
     }
 }
 
-/// Takes one line from Arke.
+/// Takes one line from Mova.
 fn take(devices: &Arc<dyn Served>, ledger: &Arc<Mutex<Ledger>>, say: &Sayer, ask: Ask) {
     let id = ask.id;
     match ask.what {
@@ -593,7 +593,7 @@ fn take(devices: &Arc<dyn Served>, ledger: &Arc<Mutex<Ledger>>, say: &Sayer, ask
             let pieces = {
                 let mut ledger = ledger.lock();
                 if ledger.leaving {
-                    // Never begun: Arke asks the next host.
+                    // Never begun: Mova asks the next host.
                     return;
                 }
                 ledger.begin(&device, id, what.errand());
@@ -695,7 +695,7 @@ fn answer(
     }
 }
 
-/// Arke is gone, or the host leaves: what wasn't begun is refused, what waits on the driver is
+/// Mova is gone, or the host leaves: what wasn't begun is refused, what waits on the driver is
 /// withdrawn, and what is with it is waited for, so the driver is never left with a request of a
 /// process that ended. Then the devices are closed.
 fn finish(devices: &dyn Served, ledger: &Mutex<Ledger>, poked: &flume::Receiver<()>) {
@@ -734,7 +734,7 @@ impl TransferSink for Flag {
     fn add_bytes(&self, _: u64) {}
 }
 
-/// Sends a file read to Arke, piece by piece.
+/// Sends a file read to Mova, piece by piece.
 struct Chunks {
     id: u64,
     say: Sayer,
@@ -752,7 +752,7 @@ impl Write for Chunks {
     }
 }
 
-/// A file written, as its pieces come from Arke; each one taken makes room for another.
+/// A file written, as its pieces come from Mova; each one taken makes room for another.
 struct Pieces {
     /// Where the pieces come from; `None` ends the file.
     from: flume::Receiver<Option<Vec<u8>>>,
@@ -775,7 +775,7 @@ impl Read for Pieces {
                 Err(_) => {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::BrokenPipe,
-                        "Arke stopped sending the file",
+                        "Mova stopped sending the file",
                     ));
                 }
             }
@@ -787,9 +787,9 @@ impl Read for Pieces {
     }
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Mova side ─────────────────────────
 
-/// What Arke and the thread that reads the host's answers share.
+/// What Mova and the thread that reads the host's answers share.
 #[derive(Default)]
 struct Shared {
     /// Who waits for the answers to each request.
@@ -997,7 +997,7 @@ impl PhoneHost {
     }
 }
 
-/// Starts a host: not in the job that ends helpers with Arke, and at normal priority, as files are
+/// Starts a host: not in the job that ends helpers with Mova, and at normal priority, as files are
 /// copied through it.
 fn spawn() -> std::io::Result<Link> {
     const STAND_IN: host_pipe::StandIn = host_pipe::StandIn {
@@ -1557,7 +1557,7 @@ pub(crate) mod tests {
         ));
     }
 
-    /// A stalled device is told to Arke while the request waits; giving up on it reaches the
+    /// A stalled device is told to Mova while the request waits; giving up on it reaches the
     /// host, which withdraws it, and the request ends as cancelled. Other devices aren't stalled.
     #[test]
     fn a_stall_is_told_and_giving_up_withdraws_it() {
@@ -1582,7 +1582,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// When Arke goes while a request is with the device, the host isn't ended with it: it waits
+    /// When Mova goes while a request is with the device, the host isn't ended with it: it waits
     /// until the request is answered, then exits by itself.
     #[test]
     fn the_host_outlasts_arke_until_its_request_returns() {
@@ -1610,7 +1610,7 @@ pub(crate) mod tests {
         writeln!(stdin, "{ask}").unwrap();
         stdin.flush().unwrap();
         std::thread::sleep(Duration::from_millis(300));
-        // Arke goes: the host's input ends.
+        // Mova goes: the host's input ends.
         drop(stdin);
         std::thread::sleep(Duration::from_millis(600));
         assert!(

@@ -2,7 +2,7 @@
 //!
 //! A virtual machine's tools put the files copied on the host on the guest's clipboard as paths in
 //! the temp folder, and only bring the files themselves over once they are pasted. File Explorer
-//! gets them; Arke read the paths and copied at once, and found nothing. So when the files a
+//! gets them; Mova read the paths and copied at once, and found nothing. So when the files a
 //! paste lists are in the temp folder and missing, or locked by whoever writes them, it waits:
 //! until they are there and the writer is done. Files that can be read, or are missing elsewhere,
 //! aren't waited for.

@@ -390,7 +390,7 @@ fn recycle_bin_page_restores_and_purges(cx: &mut TestAppContext) {
     assert_eq!(*shell.purged.lock(), ["mid.txt", "new.txt"]);
 }
 
-/// Emptying the bin is Arke's own operation: after Arke's confirmation it runs in the background
+/// Emptying the bin is Mova's own operation: after Mova's confirmation it runs in the background
 /// with a progress toast and an operation center entry, and Cancel in the toast stops it before
 /// the next item. What was already deleted is gone; the rest stays listed.
 #[gpui::test]

@@ -1,13 +1,13 @@
 //! Search history: which files the user opens and which folders they visit, so "This PC" search
 //! ranks the copy they actually use first (`arke_core::frecency`, `arke_core::rank`).
 //!
-//! Local only: `%APPDATA%\Arke\search_history.json`, next to the settings but not inside them (it
+//! Local only: `%APPDATA%\Mova\search_history.json`, next to the settings but not inside them (it
 //! holds this computer's paths, so it stays out of settings export and backups). At most
 //! [`arke_core::frecency::MAX_ITEMS`] items, each fading with time. Settings › Search turns it off
 //! (nothing is recorded or used) and clears it.
 //!
 //! Like `folder_views.rs`, the file is only read and written on background threads: read at
-//! startup, written with the session (`session_state.rs`): when Arke may not be used for a while
+//! startup, written with the session (`session_state.rs`): when Mova may not be used for a while
 //! or may end, not after every folder opened, which changes it every time. Clearing it is written
 //! at once.
 
@@ -155,7 +155,7 @@ fn save(path: &Path, file: &StoredFile) -> Result<(), HistoryError> {
     arke_core::fs::replace_file(path, &tmp, json).map_err(write_err)
 }
 
-/// `%APPDATA%\Arke\search_history.json`, next to the settings (string work only).
+/// `%APPDATA%\Mova\search_history.json`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("search_history.json")
 }

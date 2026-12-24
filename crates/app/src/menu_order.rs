@@ -1,4 +1,4 @@
-//! The order of Arke's context menu entries as Arke 0.13 and earlier let them be dragged in
+//! The order of Mova's context menu entries as Mova 0.13 and earlier let them be dragged in
 //! Settings › Context menu (#263): read only to make the layout that draws the menus as that
 //! order did (`menu_layout::from_old_order`, settings version 3).
 //!

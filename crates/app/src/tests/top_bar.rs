@@ -21,7 +21,7 @@ fn settle(cx: &mut VisualTestContext) {
     }
 }
 
-/// The title row has Windows' shield only while Arke runs as administrator on its own (#955).
+/// The title row has Windows' shield only while Mova runs as administrator on its own (#955).
 #[gpui::test]
 fn the_title_row_marks_an_administrators_arke(cx: &mut TestAppContext) {
     let fs = FakeFs::new();

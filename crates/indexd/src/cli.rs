@@ -1,6 +1,6 @@
 //! Command line for the background service: `arke-indexd.exe <command>`, or
-//! `arke.exe --indexd <command>` in the single-exe build. Reads the NTFS USN journal and hands
-//! changes to Arke as paths. Installing it is opt-in.
+//! `mova.exe --indexd <command>` in the single-exe build. Reads the NTFS USN journal and hands
+//! changes to Mova as paths. Installing it is opt-in.
 //!
 //! ```text
 //! arke-indexd install --user <SID>   install, or add a user (admin)
@@ -40,7 +40,7 @@ fn values<'a>(args: &'a [String], name: &str) -> Vec<&'a str> {
 }
 
 /// Arguments placed before the command in the service command line for the single-exe build
-/// (`arke.exe --indexd run ...`).
+/// (`mova.exe --indexd run ...`).
 static PREFIX: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
 pub(crate) fn prefix() -> Option<&'static str> {
@@ -120,7 +120,7 @@ pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     }
 }
 
-/// Reads the MFT once, builds the listing with Arke's rules and prints stats only (writes nothing).
+/// Reads the MFT once, builds the listing with Mova's rules and prints stats only (writes nothing).
 fn mft_probe(args: &[String]) -> ExitCode {
     let root = args.get(1).filter(|a| !a.starts_with("--"));
     let root = PathBuf::from(root.map_or(r"C:\", String::as_str));

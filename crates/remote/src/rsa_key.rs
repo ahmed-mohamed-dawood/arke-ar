@@ -1,6 +1,6 @@
 //! Signing in with an RSA key file (#1030).
 //!
-//! russh signs with RSA keys through the `rsa` crate, which Arke leaves out (RUSTSEC-2023-0071, a
+//! russh signs with RSA keys through the `rsa` crate, which Mova leaves out (RUSTSEC-2023-0071, a
 //! timing leak). ring, which russh already uses for everything else, signs with RSA safely, so the
 //! key is handed to it here. SHA-2 signatures only, with keys of 2048 bits or more: what OpenSSH
 //! servers have taken since 7.2, and all they take by default since 8.8.

@@ -1,16 +1,16 @@
-//! Dragging files out of Arke into other programs on Linux (file managers, a browser's upload
-//! box, a terminal, another Arke window), through GPUI's Wayland and X11 drag and drop
+//! Dragging files out of Mova into other programs on Linux (file managers, a browser's upload
+//! box, a terminal, another Mova window), through GPUI's Wayland and X11 drag and drop
 //! (`Window::start_file_drag_out`, in our GPUI patch).
 //!
 //! On Windows the drag loop runs inside `Shell::drag_out` until the drop. Here the drag runs in
-//! the window's own event loop, the one that draws Arke, so it is only started here, and how it
-//! ended comes later over a channel. GPUI keeps Arke's own drag aside meanwhile: dragged back
-//! over the window it left, it is Arke's drag again (a drop there is Arke's own, with Arke's
-//! move or copy); another Arke window takes it as files from another program. So unlike
+//! the window's own event loop, the one that draws Mova, so it is only started here, and how it
+//! ended comes later over a channel. GPUI keeps Mova's own drag aside meanwhile: dragged back
+//! over the window it left, it is Mova's drag again (a drop there is Mova's own, with Mova's
+//! move or copy); another Mova window takes it as files from another program. So unlike
 //! Windows it never comes back as [`DragOutEnd::Returned`].
 //!
 //! The program the files are let go on does the work itself, a move included (a file manager
-//! moves them by their URIs): Arke deletes nothing afterwards, whatever the outcome.
+//! moves them by their URIs): Mova deletes nothing afterwards, whatever the outcome.
 
 use std::path::PathBuf;
 
@@ -47,7 +47,7 @@ pub(super) fn start(
         return None;
     }
     // The drag card is hidden while the system draws the drag outside the window. GPUI draws
-    // nothing of Arke's drag while it is kept aside, and shows it again (card included) when
+    // nothing of Mova's drag while it is kept aside, and shows it again (card included) when
     // it comes back over the window: the card isn't hidden for that.
     if cx.has_global::<crate::explorer::DraggingOutside>() {
         cx.remove_global::<crate::explorer::DraggingOutside>();
@@ -56,7 +56,7 @@ pub(super) fn start(
     Some(rx)
 }
 
-/// What the program may do with the files, from what Arke offers.
+/// What the program may do with the files, from what Mova offers.
 const fn actions(offers: DragOffers) -> FileDragActions {
     FileDragActions {
         copy: offers.copy,
@@ -65,7 +65,7 @@ const fn actions(offers: DragOffers) -> FileDragActions {
     }
 }
 
-/// How the drag out ended, for Arke: over, whatever the program did (see the module's doc).
+/// How the drag out ended, for Mova: over, whatever the program did (see the module's doc).
 const fn end_of(outcome: FileDragOutcome) -> DragOutEnd {
     match outcome {
         FileDragOutcome::Copied

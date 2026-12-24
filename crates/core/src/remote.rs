@@ -1,6 +1,6 @@
 //! Remote locations (SFTP, WebDAV, FTP, phones and other portable devices over MTP) as paths.
 //!
-//! A remote folder travels through Arke as an ordinary `PathBuf` holding its URL, like
+//! A remote folder travels through Mova as an ordinary `PathBuf` holding its URL, like
 //! `sftp://alice@nas:2222/home/alice`, `https://dav.example.com/files`, `ftp://nas/pub` or
 //! `mtp://pixel-7-3fa2c1/Internal shared storage/DCIM` (a phone: the host is the device's key,
 //! see `arke-remote`'s `mtp.rs`). History, tabs, the

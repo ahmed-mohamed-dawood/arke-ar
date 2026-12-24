@@ -15,10 +15,10 @@
 //! (Full control), inherited by subfolders and files (`CONTAINER_INHERIT_ACE | OBJECT_INHERIT_ACE`),
 //! merged into the folder's own entries. `SetNamedSecurityInfoW` passes it on to everything inside
 //! that inherits from the folder; an item below that doesn't inherit keeps its own permissions, as
-//! it does after File Explorer's Continue. It runs in an elevated copy of Arke (the app's
-//! `folder_continue.rs`), never in Arke itself.
+//! it does after File Explorer's Continue. It runs in an elevated copy of Mova (the app's
+//! `folder_continue.rs`), never in Mova itself.
 //!
-//! Some folders are Windows' own, and Arke offers nothing there ([`protection`]):
+//! Some folders are Windows' own, and Mova offers nothing there ([`protection`]):
 //!
 //! - Hidden and System both set (`System Volume Information`, `$Recycle.Bin` and the bins of other
 //!   accounts inside it, `Config.Msi`, `Recovery`, compatibility junctions such as `Documents and
@@ -122,7 +122,7 @@ pub fn check(path: &Path) -> Access {
     protection(path).map_or(Access::Grantable, Access::Protected)
 }
 
-/// Why `path` is Windows' own folder, which Arke never changes the permissions of; `None` for any
+/// Why `path` is Windows' own folder, which Mova never changes the permissions of; `None` for any
 /// other. Reads its attributes and owner (an owner that can't be read counts as not
 /// TrustedInstaller; the path still decides). The elevated run asks this again before it changes
 /// anything.

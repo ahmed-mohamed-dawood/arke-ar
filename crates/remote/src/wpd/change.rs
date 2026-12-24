@@ -584,7 +584,7 @@ mod tests {
     use super::*;
 
     /// The list of one object that delete and move hand to the device frees nothing it
-    /// doesn't own: it once freed its string twice, and Arke closed on the first delete. No
+    /// doesn't own: it once freed its string twice, and Mova closed on the first delete. No
     /// phone is needed. (A freed string ends the test's process.)
     #[test]
     fn an_object_list_keeps_its_id() {

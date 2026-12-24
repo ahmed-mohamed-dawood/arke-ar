@@ -6,7 +6,7 @@
 //! rows `folder_menu` or `file_menu` give, which the window runs.
 //!
 //! The submenus open beside their row when the pointer rests on it, or with Right, Enter or a
-//! click, so every submenu in Arke behaves alike. This keeps the two in step: which row's submenu
+//! click, so every submenu in Mova behaves alike. This keeps the two in step: which row's submenu
 //! is open, and who closes whom.
 
 use std::cell::{Cell, RefCell};

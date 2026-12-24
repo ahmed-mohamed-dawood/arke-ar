@@ -193,7 +193,7 @@ pub struct NewFile {
     pub modified: Option<SystemTime>,
 }
 
-/// What Arke needs from the devices: the WPD backend, or a fake one in tests.
+/// What Mova needs from the devices: the WPD backend, or a fake one in tests.
 ///
 /// The changes come with defaults that refuse ([`RemoteError::ReadOnly`]), for devices reached in
 /// ways that can only read.

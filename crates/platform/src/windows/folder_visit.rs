@@ -1,12 +1,12 @@
-//! Tells the shell which cloud folder an Arke window shows, the way File Explorer announces every
+//! Tells the shell which cloud folder an Mova window shows, the way File Explorer announces every
 //! folder it opens (#319).
 //!
 //! Sync clients built on the Cloud Files API fill a folder with its online-only items in one of two
 //! ways. With the `CF_POPULATION_POLICY_FULL` policy the cloud filter asks the client when any
-//! program lists the folder, Arke included. With `CF_POPULATION_POLICY_ALWAYS_FULL` the filter
+//! program lists the folder, Mova included. With `CF_POPULATION_POLICY_ALWAYS_FULL` the filter
 //! never asks, and some clients only fill a folder once a shell window shows it: they follow the
-//! shell's window list (`IShellWindows`) and each window's navigation events. Arke
-//! isn't in that list, so such a folder stayed empty in Arke until it had been opened in File
+//! shell's window list (`IShellWindows`) and each window's navigation events. Mova
+//! isn't in that list, so such a folder stayed empty in Mova until it had been opened in File
 //! Explorer once.
 //!
 //! So while a pane shows a folder inside a sync root (any provider; the explorer already knows
@@ -29,7 +29,7 @@
 //!
 //! One registration per pane, the way each File Explorer tab has its own registration under the
 //! window's one `HWND`. It lasts exactly as long as the pane shows that folder: the pane going
-//! elsewhere, closing (its window closing with it) or Arke quitting ([`end_all`]) revokes it.
+//! elsewhere, closing (its window closing with it) or Mova quitting ([`end_all`]) revokes it.
 //! F5 on the folder ([`revisit`]) keeps it: `OnNavigate` once more on the same cookie, and every
 //! listener is told of the navigation again, as a window navigating to the folder would tell it.
 //!
@@ -59,7 +59,7 @@
 //! first heard from a listener.
 //!
 //! Nothing is downloaded: the folder is only named, never opened or read. Its parent is opened
-//! only to be watched (like any folder Arke shows), never listed.
+//! only to be watched (like any folder Mova shows), never listed.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -158,7 +158,7 @@ enum Trigger {
     ListenerRefresh,
     /// The navigation was announced (`OnNavigate` returned; the relist runs once the listeners
     /// already subscribed were told): a client may have filled the folder inside the navigation
-    /// events, after Arke listed it. Once per visit.
+    /// events, after Mova listed it. Once per visit.
     Navigated,
     /// Listeners were told of the navigation and their calls returned: they may have filled the
     /// folder inside them (a client may subscribe only once it hears the window was registered).
@@ -614,7 +614,7 @@ fn quit(running: &Running) {
     }
 }
 
-/// Arke is quitting: revokes every registration, so the shell's window list doesn't keep windows
+/// Mova is quitting: revokes every registration, so the shell's window list doesn't keep windows
 /// that are gone. Waits for each visit to finish, except one stuck in a listener's call.
 pub fn end_all() {
     let running: Vec<Arc<Running>> = VISITS.lock().drain().map(|(_, r)| r).collect();
@@ -1031,7 +1031,7 @@ mod com {
         }
         fn Type(&self) -> Res<BSTR> {
             self.state.note_call("Browser.Type");
-            Ok(BSTR::from("Arke"))
+            Ok(BSTR::from("Mova"))
         }
         fn Left(&self) -> Res<i32> {
             self.state.note_call("Browser.Left");
@@ -1082,7 +1082,7 @@ mod com {
     impl IWebBrowserApp_Impl for Browser_Impl {
         fn Quit(&self) -> Res<()> {
             self.state.note_call("Browser.Quit");
-            // Never closes Arke's window.
+            // Never closes Mova's window.
             Ok(())
         }
         fn ClientToWindow(&self, _: *mut i32, _: *mut i32) -> Res<()> {
@@ -1099,7 +1099,7 @@ mod com {
         }
         fn Name(&self) -> Res<BSTR> {
             self.state.note_call("Browser.Name");
-            Ok(BSTR::from("Arke"))
+            Ok(BSTR::from("Mova"))
         }
         fn HWND(&self) -> Res<SHANDLE_PTR> {
             self.state.note_call("Browser.HWND");
@@ -2037,7 +2037,7 @@ fn run(window: isize, visit: FolderVisit, running: &Arc<Running>) {
 
 /// The visit's message-only window.
 fn message_window() -> windows::core::Result<HWND> {
-    let class = windows::core::w!("ArkeFolderVisit");
+    let class = windows::core::w!("MovaFolderVisit");
     // SAFETY: the module handle of this executable; not freed.
     let instance = unsafe { GetModuleHandleW(None) }?;
     let wc = WNDCLASSW {
@@ -2212,7 +2212,7 @@ fn navigate_and_wait(
     log::debug!("folder visit registered for {}", state.dir.display());
     let mut msg = MSG::default();
     // SAFETY: msg is a valid out pointer; blocks until a message arrives. 0 is WM_QUIT: the pane
-    // left the folder, closed, or Arke is quitting.
+    // left the folder, closed, or Mova is quitting.
     while unsafe { GetMessageW(&raw mut msg, None, 0, 0) }.0 > 0 {
         // The result only says whether a character message was posted; nothing to do either way.
         // SAFETY: msg came from GetMessageW.

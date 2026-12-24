@@ -1,10 +1,10 @@
-//! How Arke was last used, apart from the settings: the folders visited lately, every open
+//! How Mova was last used, apart from the settings: the folders visited lately, every open
 //! window's tabs and place, and where the Properties window was. Kept in `session.json` beside
 //! `settings.json` (in neither a settings export nor a backup: it holds this computer's paths).
 //!
 //! It changes with every folder opened and every window moved or switched to, so it is never
-//! written as it changes, only when Arke may not be used for a while or may end: no Arke window is
-//! in front any more, a window closes, the last one goes (background mode), Arke quits (also when
+//! written as it changes, only when Mova may not be used for a while or may end: no Mova window is
+//! in front any more, a window closes, the last one goes (background mode), Mova quits (also when
 //! Windows ends the session), the system goes to sleep, or a panic is about to end the process
 //! ([`save_soon`], [`SessionKeeper::save_blocking`], [`SessionKeeper::save_after_panic`]). Each
 //! time it is written only if it differs from what the file holds. What a hard crash or a power cut
@@ -41,7 +41,7 @@ pub(crate) const OLD_KEYS: [&str; 6] = [
     "properties_window",
 ];
 
-/// What is kept of how Arke was last used.
+/// What is kept of how Mova was last used.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub(crate) struct SessionState {
     /// Folders visited, newest first (the path bar's list, Ctrl+T, the palette, the jump list).
@@ -51,7 +51,7 @@ pub(crate) struct SessionState {
     /// search's auto mode indexes. The ones the user took out of the list are a setting
     /// (`Settings::net_places_removed`).
     pub(crate) net_places: Vec<PathBuf>,
-    /// Every window open when Arke last quit, the one used last first, for "New windows open to:
+    /// Every window open when Mova last quit, the one used last first, for "New windows open to:
     /// Last tabs" (`session.rs`).
     pub(crate) session_windows: Vec<SessionWindow>,
     /// Where the last window was, and its size.
@@ -307,7 +307,7 @@ pub(crate) struct Loaded {
 /// file's contents (`settings`, when it could be read) still hold of it in place of its own (see
 /// [`SessionState::take_from_old_settings`]). That is written to `session.json` at once, so the
 /// settings file can be written without it: the folders and tabs are in one file or the other at
-/// every moment, whatever stops Arke in between.
+/// every moment, whatever stops Mova in between.
 pub(crate) fn read_at_start(path: &Path, settings: Option<&[u8]>) -> Loaded {
     let read = std::fs::read(path)
         .ok()
@@ -531,7 +531,7 @@ impl Shared {
     }
 }
 
-/// Arke may not be used for a while, or may end without warning (no Arke window in front any
+/// Mova may not be used for a while, or may end without warning (no Mova window in front any
 /// more, a window closed, the system going to sleep): what changed of the last session and of the
 /// search history goes into their files, in the background, and the jump list gets the recent
 /// folders. The one place that saves them all; nothing is written when nothing changed.

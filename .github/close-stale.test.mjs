@@ -11,7 +11,7 @@ const notice = (days) => ({
   user: { login: 'github-actions[bot]', type: 'Bot' },
   author_association: 'NONE',
   created_at: daysAgo(days),
-  body: 'The fix is out in Arke 0.12.2.\n<!-- release-notice:stable -->',
+  body: 'The fix is out in Mova 0.12.2.\n<!-- release-notice:stable -->',
 });
 const preview = (days) => ({ ...notice(days), body: 'The fix is in the preview.\n<!-- release-notice:preview -->' });
 const owner = (days) => ({ user: { login: 'o', type: 'User' }, author_association: 'OWNER', created_at: daysAgo(days), body: 'Which version?' });

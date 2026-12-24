@@ -2,9 +2,9 @@
 //! share and people still tell apart (source code, archives), the few letters on it or its color
 //! (#205, #500, #908, #1310). The pictures themselves are drawn by the UI (`arke_ui::file_art`).
 //!
-//! The kinds in [`FileKind`] say what Arke can do with a file; many formats that share a kind are
+//! The kinds in [`FileKind`] say what Mova can do with a file; many formats that share a kind are
 //! told apart here (a zip from a rar, TypeScript from Python, Markdown from plain text), and some
-//! that have no kind get a picture too (e-books, subtitles, databases). Arke's icon never depends
+//! that have no kind get a picture too (e-books, subtitles, databases). Mova's icon never depends
 //! on what is installed; the program that opens a file is the badge's to say (#280).
 
 use crate::filetype::FileKind;

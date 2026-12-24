@@ -1,4 +1,4 @@
-//! What Arke's helper processes and Arke share to talk (the menu host `shell_host.rs`, the
+//! What Mova's helper processes and Mova share to talk (the menu host `shell_host.rs`, the
 //! thumbnail host `thumb_host.rs`, the phone host `phone_host.rs`): one JSON message per line
 //! over the host's stdin and stdout, and raw bytes in frames ([`Out::Bytes`]) for what is big.
 //!
@@ -8,7 +8,7 @@
 //!   extension's own output, the test harness's); [`read_replies`] reads them on a thread, and
 //!   [`each_incoming`] frames as well.
 //! - [`start_writer`] owns one side's output, so messages can come from any of its threads.
-//! - [`notes`] sends a host's log lines to Arke, which writes them to its own log.
+//! - [`notes`] sends a host's log lines to Mova, which writes them to its own log.
 //!
 //! A frame is a header line, [`FRAME`] followed by the request's id and the length, then that many
 //! bytes as they are: a file's bytes go over the pipe once, with nothing to encode or decode.
@@ -224,17 +224,17 @@ pub(crate) fn start_writer<W: Write + Send + 'static>(
     (out_tx, writer)
 }
 
-/// Waits until everything sent so far is written, so Arke gets it even if this process ends now.
+/// Waits until everything sent so far is written, so Mova gets it even if this process ends now.
 pub(crate) fn wait_written(out_tx: &flume::Sender<Out>) {
     let (done, written) = flume::bounded(1);
     if out_tx.send(Out::Written(done)).is_ok() {
-        // An error means the writer is gone, and Arke with it.
+        // An error means the writer is gone, and Mova with it.
         let _ = written.recv();
     }
 }
 
-/// A host's log. A host has no file of its own, so while it serves Arke its lines go to Arke
-/// ([`send_with`]), and Arke writes them to its log: what a menu command did, or what a phone's
+/// A host's log. A host has no file of its own, so while it serves Mova its lines go to Mova
+/// ([`send_with`]), and Mova writes them to its log: what a menu command did, or what a phone's
 /// driver answered, shows there (#1877). Lines from before or after are dropped.
 pub(crate) mod notes {
     use parking_lot::Mutex;
@@ -265,7 +265,7 @@ pub(crate) mod notes {
         fn flush(&self) {}
     }
 
-    /// The text Arke is sent for `record`: info and above, with where it comes from.
+    /// The text Mova is sent for `record`: info and above, with where it comes from.
     pub(crate) fn line(record: &log::Record<'_>) -> Option<String> {
         (record.level() <= log::Level::Info)
             .then(|| format!("{} {}: {}", record.level(), record.target(), record.args()))
@@ -292,7 +292,7 @@ pub(crate) mod notes {
     mod tests {
         use super::*;
 
-        /// Info and above go to Arke with their level and source; debug lines stay out.
+        /// Info and above go to Mova with their level and source; debug lines stay out.
         #[test]
         fn info_lines_become_notes() {
             let sent = line(

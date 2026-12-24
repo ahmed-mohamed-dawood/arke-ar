@@ -1302,7 +1302,7 @@ mod tests {
     }
 
     /// Through the tar.exe and the archiveint.dll of this Windows: the DLL doesn't mind a wrong
-    /// checksum, Arke does.
+    /// checksum, Mova does.
     #[test]
     fn this_windows_refuses_a_damaged_rar() {
         let dir = tempfile::tempdir().unwrap();

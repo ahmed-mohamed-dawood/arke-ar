@@ -1,7 +1,7 @@
 //! [`RoutingFs`]: the app's `Fs`. Remote URLs go to [`Remotes`], places inside archives to an
 //! [`ArchiveFs`], everything on the disk to the local file system, and what only looks like one of
 //! the first two nowhere. Remote folders are not watched (no change notifications over
-//! SFTP/WebDAV); Arke relists them after its own changes and on F5. A folder in an archive is
+//! SFTP/WebDAV); Mova relists them after its own changes and on F5. A folder in an archive is
 //! listed again when the archive file changes.
 
 use std::io;

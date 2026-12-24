@@ -1,4 +1,4 @@
-//! The languages Arke has texts in, in one list ([`LANGS`]).
+//! The languages Mova has texts in, in one list ([`LANGS`]).
 //!
 //! What the app, the platform layer, the tests and `cargo xtask i18n` each used to repeat about a
 //! language is a field of its entry here: what it is called in its own words, which system locales
@@ -11,7 +11,7 @@
 //! (`arke_notes::LANGS`), the Inno Setup languages (`installer/arke.iss`), the language links of
 //! the READMEs, and the `.typos.toml` rule that skips the locale files' lines.
 
-/// The locale of the texts Arke falls back to: the source of every translation.
+/// The locale of the texts Mova falls back to: the source of every translation.
 pub const FALLBACK: &str = "en";
 
 /// Where a language's menus put the access keys: the letter that picks a row.
@@ -46,7 +46,7 @@ pub struct TextLocale {
     pub bare_counts: bool,
 }
 
-/// One language of Arke.
+/// One language of Mova.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lang {
     /// The locale code of its texts in `locales/*.yml` (`pt-BR`).
@@ -132,7 +132,7 @@ pub fn is_language(lower: &str, code: &str) -> bool {
 }
 
 /// The language a system locale name (`zh-HK`, `de-AT`, `pt_PT`) stands for; `None` for one
-/// Arke has no texts in (it would read as English).
+/// Mova has no texts in (it would read as English).
 pub fn for_system(system: &str) -> Option<&'static Lang> {
     // POSIX names (`zh_TW`) and Windows' (`zh-TW`) are the same locale.
     let lower = system.to_ascii_lowercase().replace('_', "-");

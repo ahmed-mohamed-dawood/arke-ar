@@ -528,7 +528,7 @@ impl<'a> Work<'a> {
                 if in_archive(&item.source) {
                     packed.push(item.source.clone());
                 } else if crate::explorer::in_drop_folder(&item.source) {
-                    // Arke's own copy of what another program or the clipboard gave it.
+                    // Mova's own copy of what another program or the clipboard gave it.
                     remove_tree(&item.source);
                     self.created.push(now.clone());
                     continue;
@@ -857,7 +857,7 @@ fn part(op: &SettledOp, items: Vec<Placed>, moves: bool) -> SettledOp {
 }
 
 /// Why `path` isn't in the zip it was to go into: it couldn't be read. `None` for a link, which no
-/// copy of Arke's own takes along.
+/// copy of Mova's own takes along.
 fn unread(path: &Path) -> Option<ItemFailure> {
     let error = match std::fs::symlink_metadata(path) {
         Ok(found) if found.is_symlink() => return None,

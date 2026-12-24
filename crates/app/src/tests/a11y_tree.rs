@@ -1,5 +1,5 @@
 //! What a screen reader is given (#322): the window's accessibility tree, as AccessKit builds it
-//! once a screen reader connects (`simulate_a11y_activation`, from Arke's patch of gpui-pre's test
+//! once a screen reader connects (`simulate_a11y_activation`, from Mova's patch of gpui-pre's test
 //! platform, see third_party/README.md).
 
 use std::sync::Arc;
@@ -1233,9 +1233,9 @@ fn tab_brings_the_control_into_view(cx: &mut TestAppContext) {
     );
 }
 
-/// Tab and Shift+Tab stay in the "Remove Arke" dialog over Settings (#322).
+/// Tab and Shift+Tab stay in the "Remove Mova" dialog over Settings (#322).
 #[gpui::test]
-#[cfg_attr(not(windows), ignore = "Remove Arke is Windows only")]
+#[cfg_attr(not(windows), ignore = "Remove Mova is Windows only")]
 fn tab_stays_in_the_remove_dialog(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     cx.dispatch_action(crate::workspace::OpenSettings);
@@ -1485,7 +1485,7 @@ fn tab_from_the_first_home_card_walks_on(cx: &mut TestAppContext) {
     assert!(went[1..].contains(&start), "and comes back: {went:?}");
 }
 
-/// #2233: turning off "Keep running" leaves "Open folders in Arke" and Win+E as they were, greyed
+/// #2233: turning off "Keep running" leaves "Open folders in Mova" and Win+E as they were, greyed
 /// and unclickable with a note of what they need, which its row says before it happens. Turned on
 /// again, both are usable, with the values they had.
 #[gpui::test]

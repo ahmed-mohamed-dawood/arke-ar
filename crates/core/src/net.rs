@@ -30,8 +30,8 @@ pub enum Reach {
 }
 
 /// Servers the probe found down while Windows listed them all the same: a firewall or a proxy
-/// that refuses Arke's own connections but not Windows' SMB client (#1161). They aren't probed
-/// again until Arke restarts; their listings decide, as for any other folder.
+/// that refuses Mova's own connections but not Windows' SMB client (#1161). They aren't probed
+/// again until Mova restarts; their listings decide, as for any other folder.
 static MISJUDGED: parking_lot::Mutex<Vec<String>> = parking_lot::Mutex::new(Vec::new());
 
 /// Notes that the probe found `server` down while Windows reached it (see [`probe_trusted`]).

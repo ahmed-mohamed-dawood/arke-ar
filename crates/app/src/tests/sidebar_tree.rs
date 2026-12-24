@@ -799,7 +799,7 @@ fn listed(ws: &Entity<Workspace>, cx: &mut VisualTestContext, dir: &str) -> Opti
     })
 }
 
-/// #914: a folder deleted with Arke, with things in it, leaves the tree at once, with what the
+/// #914: a folder deleted with Mova, with things in it, leaves the tree at once, with what the
 /// tree had open under it.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "Windows drive letters")]

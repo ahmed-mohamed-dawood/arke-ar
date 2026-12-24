@@ -1,13 +1,13 @@
 [package]
 name = "arke-app"
-description = "Arke: a fast file explorer for Windows (GPUI app and Windows integration)"
+description = "Mova: a fast file explorer for Windows (GPUI app and Windows integration)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# The app is a library (`arke_app`) so tests and benchmarks can use it; `arke.exe` is a thin
+# The app is a library (`arke_app`) so tests and benchmarks can use it; `mova.exe` is a thin
 # main around it. Doc comments here are prose, not examples: no doctests.
 [lib]
 name = "arke_app"
@@ -15,7 +15,7 @@ path = "src/lib.rs"
 doctest = false
 
 [[bin]]
-name = "arke"
+name = "mova"
 path = "src/main.rs"
 
 [dependencies]
@@ -56,7 +56,7 @@ gpui_platform = { workspace = true, features = ["wayland", "x11"] }
 # The whole-computer search service (`arke --indexd`), as on Windows.
 arke-indexd.workspace = true
 
-# Arke is Windows-only for now; on other targets build.rs stops with a clear message instead of
+# Mova is Windows-only for now; on other targets build.rs stops with a clear message instead of
 # these failing to build (#57).
 [target.'cfg(windows)'.dependencies]
 arke-indexd.workspace = true
@@ -87,7 +87,7 @@ features = [
     "Win32_System_Memory",
     "Win32_System_Ole",
     "Win32_System_Pipes",
-    # The uninstaller finds Arke's other processes (EnumProcesses)
+    # The uninstaller finds Mova's other processes (EnumProcesses)
     "Win32_System_ProcessStatus",
     # The HKEY field in SHELLEXECUTEINFOW, and the folder handler registration (folder_handler.rs)
     "Win32_System_Registry",

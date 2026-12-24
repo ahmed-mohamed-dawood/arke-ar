@@ -11,7 +11,7 @@
 //! A list of rows on such a page is one Tab stop, and the arrows go along it ([`list_stop`],
 //! [`list_row`]): the keyboard shortcuts, the "Open with" programs and the menu order's lists.
 //!
-//! Only Settings uses this; elsewhere Arke's areas keep their own keys (arrows, F6).
+//! Only Settings uses this; elsewhere Mova's areas keep their own keys (arrows, F6).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

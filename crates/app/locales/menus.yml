@@ -53,11 +53,11 @@ ctx.split_off:
   en: "Back to one pane"
   ar: "العودة إلى جزء واحد"
 menu.set_background:
-  en: Set as Arke background
-  ar: "تعيين كخلفية Arke"
+  en: Set as Mova background
+  ar: "تعيين كخلفية Mova"
 menu.import_settings:
-  en: Import as Arke settings
-  ar: "استيراد كإعدادات Arke"
+  en: Import as Mova settings
+  ar: "استيراد كإعدادات Mova"
 openwith.title:
   en: Open with
   ar: "فتح باستخدام"
@@ -285,14 +285,14 @@ tray.open:
   en: New window
   ar: "نافذة جديدة"
 tray.takeover:
-  en: Open folders in Arke
-  ar: "فتح المجلدات في Arke"
+  en: Open folders in Mova
+  ar: "فتح المجلدات في Mova"
 tray.quit:
-  en: Quit Arke
-  ar: "إنهاء Arke"
+  en: Quit Mova
+  ar: "إنهاء Mova"
 tray.update:
-  en: "Update to Arke %{version}"
-  ar: "التحديث إلى Arke %{version}"
+  en: "Update to Mova %{version}"
+  ar: "التحديث إلى Mova %{version}"
 menu.host_blocked:
   en: "The Windows menu was blocked (usually by antivirus)"
   ar: "حُجبت قائمة Windows (عادةً بواسطة برنامج الحماية)"
@@ -440,7 +440,7 @@ menu.redo_op:
 menu.add_to_shelf:
   en: Add to shelf
   ar: "إضافة إلى الرف"
-# ─── Access keys of Arke's own context menus: the letter only, in every language. The key is the
+# ─── Access keys of Mova's own context menus: the letter only, in every language. The key is the
 # first such letter in the matching menu.* label (the key names are in the access_tests of
 # explorer/menu/access.rs); Chinese and Japanese write it after the text, as "(C)". "-" is no key.
 # Within one menu level every letter must differ (a unit test checks it for each language).

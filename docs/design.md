@@ -1,6 +1,6 @@
 # Design rules
 
-How Arke looks and behaves, as the code has it. The values live in `arke_ui::theme`
+How Mova looks and behaves, as the code has it. The values live in `arke_ui::theme`
 (`crates/ui/src/theme.rs`) and `arke_ui::motion`; the controls in `arke_ui::components`. This page
 says which token or component goes with which role, so a new page looks like the others without
 reading them. [architecture.md](architecture.md#components) says how the components are built;

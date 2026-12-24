@@ -31,7 +31,7 @@ pub(super) fn crumbs(cx: &mut VisualTestContext) -> Vec<String> {
         .collect()
 }
 
-/// #1627: a web page's address goes to the browser, as in File Explorer, as it was typed. Arke
+/// #1627: a web page's address goes to the browser, as in File Explorer, as it was typed. Mova
 /// doesn't take it for a WebDAV folder, and asks that site for nothing, also while it is typed. A
 /// saved WebDAV server's address and one with a user name still open here.
 #[gpui::test]

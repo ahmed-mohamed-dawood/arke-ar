@@ -255,7 +255,7 @@ enum Kind {
     Results,
 }
 
-/// A surface of Arke's window.
+/// A surface of Mova's window.
 struct Surface {
     name: &'static str,
     kind: Kind,
@@ -419,7 +419,7 @@ const SURFACES: &[Surface] = &[
         sources: &["dialog:workspaces-panel"],
     },
     Surface {
-        name: "remove Arke",
+        name: "remove Mova",
         kind: Kind::Dialog,
         open: |_, cx| {
             cx.dispatch_action(crate::workspace::OpenSettings);
@@ -1346,7 +1346,7 @@ keyboard_reach_tests! {
     empty_bin_by_keyboard => "empty the Recycle Bin",
     workspaces_by_keyboard => "workspaces",
     #[cfg_attr(not(windows), ignore = "the uninstaller is Windows only")]
-    remove_arke_by_keyboard => "remove Arke",
+    remove_arke_by_keyboard => "remove Mova",
     reset_settings_by_keyboard => "reset settings",
     command_palette_by_keyboard => "command palette",
     quick_look_by_keyboard => "Quick look",

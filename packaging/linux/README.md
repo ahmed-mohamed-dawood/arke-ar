@@ -4,15 +4,15 @@ One program, several wrappers. Each Linux release has, per architecture (`x86_64
 
 | File | Installs | Updates |
 | --- | --- | --- |
-| `arke-<version>-linux-<arch>.tar.gz` | `install.sh`, per user in `~/.local`, no root | Arke itself (signed, like the Windows exe) |
+| `arke-<version>-linux-<arch>.tar.gz` | `install.sh`, per user in `~/.local`, no root | Mova itself (signed, like the Windows exe) |
 | `arke-<version>-linux-<arch>.deb` | `apt install ./arke-….deb` | the package manager |
 | `arke-<version>-linux-<arch>.rpm` | `dnf install` / `zypper install` | the package manager |
 | `arke-<version>-linux-<arch>.pkg.tar.zst` | `pacman -U` | the package manager |
 
-Every release, Linux or not, has `install.sh` itself, so Arke installs with
+Every release, Linux or not, has `install.sh` itself, so Mova installs with
 
 ```sh
-curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/ahmedmdawood/arke-ar/releases/latest/download/install.sh | sh
 ```
 
 `install.sh` installs the newest stable release that has Linux files, or the newest RC while none
@@ -23,17 +23,17 @@ again updates or repairs the install; `sh install.sh --uninstall` removes it.
 have.
 
 With `--package` it installs for the whole system through the package manager instead, which
-then keeps Arke up to date:
+then keeps Mova up to date:
 
 ```sh
-curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh -s -- --package
+curl -fsSL https://github.com/ahmedmdawood/arke-ar/releases/latest/download/install.sh | sh -s -- --package
 ```
 
-It finds apt, zypper, dnf or pacman, adds Arke's signed repository for it (see [Updates](#updates))
+It finds apt, zypper, dnf or pacman, adds Mova's signed repository for it (see [Updates](#updates))
 with sudo, and installs the package `arke`. The repository's key is trusted only if its file's
 SHA-256 is the one `install.sh` names (no gpg needed; pacman's `--lsign-key` takes the
-fingerprint as well). The channel is stable once that has Arke for Linux, else rc;
-`ARKE_CHANNEL=stable|rc` picks one, and a channel with no Arke yet stops it before anything on
+fingerprint as well). The channel is stable once that has Mova for Linux, else rc;
+`ARKE_CHANNEL=stable|rc` picks one, and a channel with no Mova yet stops it before anything on
 the system changes.
 
 ## Preview
@@ -54,7 +54,7 @@ it). To end the preview, set `LINUX_STABLE` to `true` before tagging the stable 
   `cargo xtask build <channel>` on Linux runs it after compiling and writes the `.sha256` files.
 - `install.sh`: the per-user installer (modelled on Zed's).
 - `nfpm.yaml`: the packages: the same program under `/usr`, and `/usr/share/arke/packaged-by`.
-- `io.github.koimsurai.Arke.metainfo.xml`: what GNOME Software and KDE Discover show (AppStream),
+- `io.github.movastore.Mova.metainfo.xml`: what GNOME Software and KDE Discover show (AppStream),
   in `/usr/share/metainfo` of the packages; `bundle.sh` fills in the release. Check it with
   `appstreamcli validate`.
 - `packaged-by/`: that file's text per package kind.
@@ -65,15 +65,15 @@ it). To end the preview, set `LINUX_STABLE` to `true` before tagging the stable 
   Arch, openSUSE Tumbleweed).
 
 The AUR package's recipe and the Nix flake are in
-[Koimsurai/arke-packages](https://github.com/Koimsurai/arke-packages) with the repositories, as
+[ahmedmdawood/arke-ar](https://github.com/ahmedmdawood/arke-ar) with the repositories, as
 they are made from a release after it is out.
 
-The menu entry comes from the program (`arke --desktop-entry`), in all of Arke's languages, so
+The menu entry comes from the program (`arke --desktop-entry`), in all of Mova's languages, so
 `bundle.sh` runs the program it packages: build each architecture on its own kind of machine.
 So does the polkit action (`arke --polkit-policy`,
-`/usr/share/polkit-1/actions/io.github.koimsurai.Arke.policy`), for "Continue as
+`/usr/share/polkit-1/actions/io.github.movastore.Mova.policy`), for "Continue as
 administrator": `pkexec` starts `/usr/bin/arke --admin-helper` as root, and the action gives its
-prompt Arke's words and keeps the permission a few minutes (`auth_admin_keep`). The tarball
+prompt Mova's words and keeps the permission a few minutes (`auth_admin_keep`). The tarball
 doesn't install it: the action names `/usr/bin/arke`, and a copy in `~/.local` is a program the
 user can replace, so root shouldn't trust it beyond what `pkexec` asks each time. There `pkexec`
 shows its own generic prompt, for every operation.
@@ -92,8 +92,8 @@ and Vulkan when it runs (EGL where Vulkan is missing). Every desktop has them; t
 depend on them.
 
 Quick Look plays videos in `arke-video-host` (`bin/` beside `arke`), which links GStreamer 1.x
-and nothing else of Arke's needs it. The packages only recommend GStreamer (its base plugins for
-the player, good and libav for the usual formats): without it the host doesn't start, Arke logs
+and nothing else of Mova's needs it. The packages only recommend GStreamer (its base plugins for
+the player, good and libav for the usual formats): without it the host doesn't start, Mova logs
 why once and shows videos' poster frames as before. Fedora's libav plugin leaves H.264 and AV1
 out, so the .rpm also recommends `gstreamer1-plugins-bad-free` (AV1, and the H.264 parser) and
 `gstreamer1-plugin-openh264`, from the `fedora-cisco-openh264` repository Fedora enables by
@@ -104,36 +104,36 @@ desktop has no video thumbnailer.
 
 ## Updates
 
-Arke's updater takes the tarball for its architecture from the release, checks its minisign
+Mova's updater takes the tarball for its architecture from the release, checks its minisign
 signature and SHA-256 as it does the Windows exe, and swaps in the program and its video host
 from it (`crates/app/src/update.rs`). A program a package installed doesn't update itself: the package's
 `/usr/share/arke/packaged-by` (`deb`, `rpm` or `archlinux`) makes Settings › Updates point at
-the package manager instead. A distribution that builds Arke from source says the same at build
+the package manager instead. A distribution that builds Mova from source says the same at build
 time with `ARKE_PACKAGED_BY=deb|rpm|archlinux|apt|dnf|zypper|pacman|aur|nix`. A program in the Nix
 store (`/nix/store/...`) is always left to Nix, which keeps it read-only: a Nix package needs
 neither.
 
-The package manager sees new versions through Arke's signed package repositories
-([Koimsurai/arke-packages](https://github.com/Koimsurai/arke-packages)): APT, RPM (dnf and
+The package manager sees new versions through Mova's signed package repositories
+([ahmedmdawood/arke-ar](https://github.com/ahmedmdawood/arke-ar)): APT, RPM (dnf and
 zypper) and pacman, a `stable` and an `rc` channel each. Within three hours of a release that
 has Linux packages, that repository's workflow downloads them, checks their SHA-256, signs and
 indexes them, and publishes them on GitHub Pages; its README has what users add. The signing
 key lives only in that repository's secrets (and the maintainer's offline backup), never in
-Arke's. A package installed from a release with no repository set up gets a line in Settings ›
+Mova's. A package installed from a release with no repository set up gets a line in Settings ›
 Updates saying how to add one.
 
 The same workflow keeps the official Nix flake (`nix profile install
-github:Koimsurai/arke-packages`) on each channel's newest release, after building it. Once
-Arke has an AUR account it also publishes each stable release there as `arke-bin` (its
-`packaged-by` says `aur`); until then nothing on the AUR is Arke's.
+github:ahmedmdawood/arke-ar`) on each channel's newest release, after building it. Once
+Mova has an AUR account it also publishes each stable release there as `arke-bin` (its
+`packaged-by` says `aur`); until then nothing on the AUR is Mova's.
 
 ## Official channels
 
-Arke is only published, by its maintainer, through: the GitHub releases and their `install.sh`;
-the package repositories and the flake from Koimsurai/arke-packages; Scoop's
-Koimsurai bucket and winget (`Koimsurai.Arke`). Anyone may package Arke elsewhere (it is
+Mova is only published, by its maintainer, through: the GitHub releases and their `install.sh`;
+the package repositories and the flake from ahmedmdawood/arke-ar; Scoop's
+ahmedmdawood bucket and winget (`ahmedmdawood.Mova`). Anyone may package Mova elsewhere (it is
 AGPL-3.0); such packages are their packagers'. A report about one is checked against an official
-build first: Settings › About › Report a problem says where Arke was installed from.
+build first: Settings › About › Report a problem says where Mova was installed from.
 
 ## Still to do (maintainer)
 

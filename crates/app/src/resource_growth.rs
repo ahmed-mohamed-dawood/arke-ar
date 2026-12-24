@@ -1,8 +1,8 @@
-//! The log's view of the system resources Arke holds (handles, GDI and USER objects, threads): a
+//! The log's view of the system resources Mova holds (handles, GDI and USER objects, threads): a
 //! line whenever one of them has doubled since the last line, so a leak shows in an ordinary
 //! user's log as a few lines a long way apart, however slowly it grows.
 //!
-//! No timer: [`check`] is called where Arke already looks at its own state (when a stall of the UI
+//! No timer: [`check`] is called where Mova already looks at its own state (when a stall of the UI
 //! thread is logged, when a problem report is prepared, when an index merge reports its memory).
 //! "Twice" is a ratio, not a number of handles: a process that has 80 handles at start is held to
 //! the same rule as one that has 8,000.

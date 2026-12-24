@@ -1,13 +1,13 @@
-//! Opens in File Explorer what Arke doesn't show (Control Panel, phones, network places), as
-//! Windows itself would without Arke.
+//! Opens in File Explorer what Mova doesn't show (Control Panel, phones, network places), as
+//! Windows itself would without Mova.
 //!
 //! The item itself is handed over, not its name: some parsing names can't be read back, Windows'
 //! own included. `control fonts` opens an item named `::{26EE...}\0\Fonts`, and given that text
 //! `explorer.exe` shows Documents (#1003).
 //!
 //! It is opened with the machine's own folder class (`HKLM\Software\Classes\Folder`), so the folder
-//! verbs "Open folders in Arke" registers for the user aren't asked and it never comes back to
-//! Arke (#913).
+//! verbs "Open folders in Mova" registers for the user aren't asked and it never comes back to
+//! Mova (#913).
 
 use windows::Win32::System::Com::{
     COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoTaskMemFree, CoUninitialize,

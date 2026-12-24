@@ -110,7 +110,7 @@ use crate::windows::stuck_io::IoThreads;
 /// The setting, mirrored for the file operation threads.
 static ENABLED: AtomicBool = AtomicBool::new(false);
 
-/// Follows the "fast copy" setting: whether copies and moves take Arke's own fast path.
+/// Follows the "fast copy" setting: whether copies and moves take Mova's own fast path.
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
 }
@@ -210,7 +210,7 @@ pub(crate) fn copy(sources: &[PathBuf], dest: &Path, progress: &OpProgress) -> C
     copy_with(sources, dest, progress, true, enabled())
 }
 
-/// Whether this copy is Arke's to try, with fast copy `on` or off: any copy with it on, and with
+/// Whether this copy is Mova's to try, with fast copy `on` or off: any copy with it on, and with
 /// it off one with items from WSL, which the engine can't copy (see the module docs).
 pub(crate) fn takes(sources: &[PathBuf], on: bool) -> bool {
     on || sources.iter().any(|source| from_wsl(source))
@@ -823,7 +823,7 @@ fn read_volume(root: &Path, ssd_only: bool) -> Option<Volume> {
 }
 
 /// Per volume (`\\?\Volume{GUID}\`), whether it is known to have no seek penalty. Asked once per
-/// volume while Arke runs: it is a property of the hardware.
+/// volume while Mova runs: it is a property of the hardware.
 static SOLID_STATE: Mutex<Vec<(String, bool)>> = Mutex::new(Vec::new());
 
 /// The volume is on a drive without a seek penalty (an SSD). `false` when that can't be read.
@@ -1757,7 +1757,7 @@ const fn no_buffering(size: u64, same_refs_volume: bool) -> bool {
 }
 
 /// Per volume root, whether it is ReFS (which includes a Dev Drive). The file system of a mounted
-/// volume doesn't change while Arke runs, so each root is asked once.
+/// volume doesn't change while Mova runs, so each root is asked once.
 static REFS_ROOTS: Mutex<Vec<(PathBuf, bool)>> = Mutex::new(Vec::new());
 
 /// Whether the volume mounted at `root` is ReFS. `false` when that can't be read.
@@ -2811,7 +2811,7 @@ mod tests {
     }
 
     /// Timing for 10,000 small files in 100 folders, this engine against Windows'. Run with
-    /// `cargo test -p arke-app --bin arke fast_copy_timing -- --ignored --nocapture`.
+    /// `cargo test -p arke-app --bin mova fast_copy_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP%"]
     #[expect(
@@ -2875,7 +2875,7 @@ mod tests {
         let share = PathBuf::from(std::env::var_os("ARKE_TEST_SHARE").expect("ARKE_TEST_SHARE"));
         assert!(on_share(&share), "{}", share.display());
         let sb = Scratch::new("share");
-        let line = b"Arke network fast copy test line, the same text again and again.\r\n";
+        let line = b"Mova network fast copy test line, the same text again and again.\r\n";
         let text: Vec<u8> = line.iter().copied().cycle().take(64 << 20).collect();
         sb.file(r"net\text.txt", &text);
         let mut seed = 0x2545_f491_4f6c_dd1d_u64;

@@ -1,6 +1,6 @@
 //! File type icons: turns a [`Look`] into an SVG, in full color.
 //!
-//! They are put together the way Arke's folders are: a few soft flat pieces, a darker one behind a
+//! They are put together the way Mova's folders are: a few soft flat pieces, a darker one behind a
 //! lighter one with a lit upper edge, no outlines, and letters on a flap in front. Every hue has
 //! the same lightness, so no type shouts, and the hues are those of the sidebar's places (blue
 //! documents, pink pictures, green-blue music, rose videos).

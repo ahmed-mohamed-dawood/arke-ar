@@ -2,7 +2,7 @@
 //!
 //! A copy is put on the clipboard off the UI thread, and that can take a while (another program
 //! holds the clipboard, a server's items). Until it is there the clipboard still has what was
-//! copied before it, so a paste in Arke meanwhile waits for the copy instead of taking that. Of
+//! copied before it, so a paste in Mova meanwhile waits for the copy instead of taking that. Of
 //! two copies the later one always ends up on the clipboard.
 
 use std::collections::HashSet;

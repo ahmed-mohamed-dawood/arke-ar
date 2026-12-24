@@ -208,7 +208,7 @@ fn link(
 }
 
 /// A check box row of the Attributes card: a Tab stop of the window, toggled by Space (and by
-/// Enter, as every check box in Arke), read as a check box with its state, mixed included (#795).
+/// Enter, as every check box in Mova), read as a check box with its state, mixed included (#795).
 fn check_row(
     id: &'static str,
     label: String,

@@ -9,7 +9,7 @@
 //!   `<server>`. GitHub hosts stay, since update checks log them.
 //! - With `mask_names`, names below the profile folder, on servers and on any drive (`D:\...`)
 //!   become `***` (an extension is kept: `***.pdf`), except well-known folders (Documents,
-//!   AppData, Program Files...) and Arke's own files, so the structure still helps to diagnose.
+//!   AppData, Program Files...) and Mova's own files, so the structure still helps to diagnose.
 //!
 //! Best effort on free text: a path in a log line has no clear end, so the user always sees the
 //! exact result before it is sent.
@@ -49,11 +49,11 @@ pub const SERVER: &str = "<server>";
 /// What a hidden file or folder name becomes.
 pub const HIDDEN: &str = "***";
 
-/// Folder names kept when names are masked: Windows' own and Arke's, never personal.
+/// Folder names kept when names are masked: Windows' own and Mova's, never personal.
 const KNOWN: &[&str] = &[
     "3D Objects",
     "AppData",
-    "Arke",
+    "Mova",
     "Contacts",
     "Desktop",
     "Documents",
@@ -89,8 +89,8 @@ const KNOWN: &[&str] = &[
     "scoop",
     "shims",
     "updates",
-    // Arke's own files
-    "arke.exe",
+    // Mova's own files
+    "mova.exe",
     "arke.log",
     "arke.old.log",
     "folder_views.json",
@@ -321,7 +321,7 @@ fn masked(name: &str) -> String {
     ext.map_or_else(|| HIDDEN.to_owned(), |ext| format!("{HIDDEN}.{ext}"))
 }
 
-/// A file or folder name as `mask_names` shows it: a well-known folder or one of Arke's own files
+/// A file or folder name as `mask_names` shows it: a well-known folder or one of Mova's own files
 /// stays, any other name becomes `***` (a file keeps its extension, `***.pdf`). For a path the
 /// report builds itself, which it masks name by name instead of leaving it to [`scrub`].
 #[must_use]
@@ -626,11 +626,11 @@ mod tests {
         );
         assert_eq!(
             scrub(
-                r"C:\Users\alice\AppData\Roaming\Arke\settings.json",
+                r"C:\Users\alice\AppData\Roaming\Mova\settings.json",
                 &who,
                 true
             ),
-            r"%USERPROFILE%\AppData\Roaming\Arke\settings.json"
+            r"%USERPROFILE%\AppData\Roaming\Mova\settings.json"
         );
         // A path at the end of a sentence: the words after `name.ext` stay.
         assert_eq!(
@@ -803,11 +803,11 @@ mod tests {
         assert_eq!(scrub(r"\\?\C:\x", &who, false), r"\\?\C:\x");
     }
 
-    /// One name at a time: well-known folders and Arke's files stay, the rest is hidden.
+    /// One name at a time: well-known folders and Mova's files stay, the rest is hidden.
     #[test]
     fn masks_a_single_name() {
         assert_eq!(mask_name("Programs"), "Programs");
-        assert_eq!(mask_name("arke.exe"), "arke.exe");
+        assert_eq!(mask_name("mova.exe"), "mova.exe");
         assert_eq!(mask_name("My Tools"), HIDDEN);
         assert_eq!(mask_name("arke-0.13.0.exe"), "***.exe");
         assert_eq!(mask_name(""), "");

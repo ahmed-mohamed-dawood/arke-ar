@@ -1,4 +1,4 @@
-//! The menu host processes while Arke waits in the background and the user is away (#2157).
+//! The menu host processes while Mova waits in the background and the user is away (#2157).
 //!
 //! Each host keeps the shell extensions it loaded, with their threads and handles, for a first
 //! right-click that may not come for days. It follows the rule the GPU devices follow
@@ -8,7 +8,7 @@
 //! window as the user comes back, or as a window is asked for while they are still away, so the
 //! first right-click doesn't wait for a host to start.
 //!
-//! A resident Arke with the user present keeps them: a window opened from the tray then is as
+//! A resident Mova with the user present keeps them: a window opened from the tray then is as
 //! quick as before, and a host started only then costs about a second (#278) that the user would
 //! wait for. Away is the one case where nobody is there to wait.
 //!
@@ -25,7 +25,7 @@ use parking_lot::Mutex;
 /// What the events so far say the hosts are to be.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct Follow {
-    /// Arke needs no window until one is asked for (`resident.rs`): the last window closed and the
+    /// Mova needs no window until one is asked for (`resident.rs`): the last window closed and the
     /// file operations that could need one are done.
     idle: bool,
     /// Why the user is away, or `None` while they are present.
@@ -89,7 +89,7 @@ pub(super) fn closed() -> bool {
     FOLLOW.lock().closed
 }
 
-/// Arke needs no window until one is asked for, and no file operation runs: `resident.rs`, with the
+/// Mova needs no window until one is asked for, and no file operation runs: `resident.rs`, with the
 /// GPU's own request.
 pub(crate) fn no_window_needed() {
     event("no window is needed", |f| f.idle = true);
@@ -194,7 +194,7 @@ fn close_all(why: &str) {
     );
 }
 
-/// Starts the standby host again (and a spare, if there was one), the way it starts with Arke.
+/// Starts the standby host again (and a spare, if there was one), the way it starts with Mova.
 #[cfg(not(test))]
 fn rebuild(cause: &str) {
     let began = Instant::now();

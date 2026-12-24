@@ -6,8 +6,8 @@ _version: 2
 # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
 
 start.too_old:
-  en: "This version of Windows is too old for Arke. It needs Windows 10 version 1809, Windows Server 2019 or later."
-  ar: "إصدار Windows هذا قديم جدًا لـArke. يحتاج Windows 10 إصدار 1809 أو Windows Server 2019 أو أحدث."
+  en: "This version of Windows is too old for Mova. It needs Windows 10 version 1809, Windows Server 2019 or later."
+  ar: "إصدار Windows هذا قديم جدًا لـMova. يحتاج Windows 10 إصدار 1809 أو Windows Server 2019 أو أحدث."
 update.title:
   en: Updates
   ar: "التحديثات"
@@ -15,8 +15,8 @@ update.desc_short:
   en: "Release channel, automatic checks and installing new versions"
   ar: "قناة الإصدار والفحص التلقائي وتثبيت الإصدارات الجديدة"
 update.desc:
-  en: "Current version: Arke %{version}"
-  ar: "الإصدار الحالي: Arke %{version}"
+  en: "Current version: Mova %{version}"
+  ar: "الإصدار الحالي: Mova %{version}"
 update.channel:
   en: Channel
   ar: "القناة"
@@ -27,8 +27,8 @@ update.auto:
   en: Update automatically
   ar: "التحديث تلقائيًا"
 update.auto_desc:
-  en: "Checks about once an hour and downloads in the background; installs the next time Arke restarts"
-  ar: "يفحص نحو مرة كل ساعة وينزّل في الخلفية؛ يُثبَّت عند تشغيل Arke في المرة التالية"
+  en: "Checks about once an hour and downloads in the background; installs the next time Mova restarts"
+  ar: "يفحص نحو مرة كل ساعة وينزّل في الخلفية؛ يُثبَّت عند تشغيل Mova في المرة التالية"
 update.check:
   en: Check now
   ar: "فحص الآن"
@@ -42,8 +42,8 @@ update.up_to_date:
   en: "You're up to date"
   ar: "لديك أحدث إصدار"
 update.available:
-  en: "Arke %{version} is available"
-  ar: "Arke %{version} متاح"
+  en: "Mova %{version} is available"
+  ar: "Mova %{version} متاح"
 update.notes:
   en: What's new
   ar: "ما الجديد"
@@ -57,8 +57,8 @@ update.downloading_short:
   en: Downloading…
   ar: "جارٍ التنزيل…"
 update.ready:
-  en: "%{version} downloaded; restart Arke to update"
-  ar: "تم تنزيل %{version}؛ أعد تشغيل Arke للتحديث"
+  en: "%{version} downloaded; restart Mova to update"
+  ar: "تم تنزيل %{version}؛ أعد تشغيل Mova للتحديث"
 update.ready_short:
   en: Restart to update
   ar: "أعد التشغيل للتحديث"
@@ -78,23 +78,23 @@ update.last_checked:
   en: "Last checked: %{when}"
   ar: "آخر فحص: %{when}"
 update.ahead_of_stable:
-  en: "This test version is newer than the stable release; Arke switches to the stable channel when %{version} is released"
-  ar: "إصدار الاختبار هذا أحدث من الإصدار المستقر؛ يتحوّل Arke إلى القناة المستقرة عند صدور %{version}"
+  en: "This test version is newer than the stable release; Mova switches to the stable channel when %{version} is released"
+  ar: "إصدار الاختبار هذا أحدث من الإصدار المستقر؛ يتحوّل Mova إلى القناة المستقرة عند صدور %{version}"
 update.failed:
   en: "Couldn't update: %{error}"
   ar: "تعذّر التحديث: %{error}"
 update.rolled_back:
-  en: "the new version couldn't start (antivirus software may have blocked it), so Arke stays on this version. Allow arke.exe in your antivirus and update again. (%{error})"
-  ar: "لم يتمكن الإصدار الجديد من البدء (قد يكون برنامج الحماية منعه)، فيبقى Arke على هذا الإصدار. اسمح لـarke.exe في برنامج الحماية وأعد التحديث. (%{error})"
+  en: "the new version couldn't start (antivirus software may have blocked it), so Mova stays on this version. Allow mova.exe in your antivirus and update again. (%{error})"
+  ar: "لم يتمكن الإصدار الجديد من البدء (قد يكون برنامج الحماية منعه)، فيبقى Mova على هذا الإصدار. اسمح لـmova.exe في برنامج الحماية وأعد التحديث. (%{error})"
 update.setup_canceled:
-  en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so Arke stays on this version. Update again to retry."
-  ar: "توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows)، فيبقى Arke على هذا الإصدار. أعد التحديث للمحاولة مرة أخرى."
+  en: "the installer stopped before installing (for example, the Windows approval prompt was declined), so Mova stays on this version. Update again to retry."
+  ar: "توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows)، فيبقى Mova على هذا الإصدار. أعد التحديث للمحاولة مرة أخرى."
 update.canceled_short:
   en: Not updated
   ar: "لم يُحدَّث"
 update.canceled:
-  en: "%{version} wasn't installed: the installer stopped before installing (for example, the Windows approval prompt was declined). Arke stays on this version."
-  ar: "لم يُثبَّت %{version}: توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows). يبقى Arke على هذا الإصدار."
+  en: "%{version} wasn't installed: the installer stopped before installing (for example, the Windows approval prompt was declined). Mova stays on this version."
+  ar: "لم يُثبَّت %{version}: توقف المثبّت قبل التثبيت (مثلًا رُفض طلب موافقة Windows). يبقى Mova على هذا الإصدار."
 update.retry:
   en: Try again
   ar: "المحاولة مرة أخرى"
@@ -105,8 +105,8 @@ update.managed:
   en: "Updates come through %{manager}. Run `%{command}` to update."
   ar: "التحديثات تأتي عبر %{manager}. شغّل `%{command}` للتحديث."
 update.repository:
-  en: "%{manager} sees new versions of Arke once Arke's package repository is added."
-  ar: "سيرى %{manager} إصدارات Arke الجديدة بمجرد إضافة مستودع حزم Arke."
+  en: "%{manager} sees new versions of Mova once Mova's package repository is added."
+  ar: "سيرى %{manager} إصدارات Mova الجديدة بمجرد إضافة مستودع حزم Mova."
 update.repository_how:
   en: "How to add it"
   ar: "كيفية إضافته"
@@ -117,8 +117,8 @@ update.bad_hash:
   en: the download doesn't match its checksum
   ar: "التنزيل لا يطابق بصمة التحقق"
 update.bad_signature:
-  en: the download isn't signed by Arke, so it wasn't installed
-  ar: "التنزيل غير موقّع من Arke، لذلك لم يُثبَّت"
+  en: the download isn't signed by Mova, so it wasn't installed
+  ar: "التنزيل غير موقّع من Mova، لذلك لم يُثبَّت"
 update.route:
   en: Download route
   ar: "مسار التنزيل"
@@ -144,14 +144,14 @@ update.route_fell_back:
   en: "%{host} didn't work (%{error}), so GitHub was used directly"
   ar: "%{host} لم يعمل (%{error})، فاستُخدم GitHub مباشرة"
 update.cannot_replace:
-  en: "couldn't replace arke.exe (%{error}); download it from the release page instead"
-  ar: "تعذّر استبدال arke.exe (%{error})؛ نزّله من صفحة الإصدارات بدلًا من ذلك"
+  en: "couldn't replace mova.exe (%{error}); download it from the release page instead"
+  ar: "تعذّر استبدال mova.exe (%{error})؛ نزّله من صفحة الإصدارات بدلًا من ذلك"
 update.badge:
   en: Update
   ar: "تحديث"
 update.notice_body:
-  en: "Nothing changes until you choose to update; the new version starts when Arke restarts"
-  ar: "لا شيء يتغيّر حتى تختار التحديث؛ يبدأ الإصدار الجديد عند إعادة تشغيل Arke"
+  en: "Nothing changes until you choose to update; the new version starts when Mova restarts"
+  ar: "لا شيء يتغيّر حتى تختار التحديث؛ يبدأ الإصدار الجديد عند إعادة تشغيل Mova"
 whats_new.title:
   en: "What's new"
   ar: "ما الجديد"
@@ -165,8 +165,8 @@ whats_new.auto_desc:
   en: "After an update, opens a tab once if the new version has highlights; other updates only show a notice"
   ar: "بعد التحديث، يفتح علامة تبويب مرة واحدة إن كان للإصدار الجديد أبرز الميزات؛ التحديثات الأخرى تعرض إشعارًا فقط"
 whats_new.updated:
-  en: "Arke is now %{version}"
-  ar: "أصبح Arke الآن %{version}"
+  en: "Mova is now %{version}"
+  ar: "أصبح Mova الآن %{version}"
 whats_new.since:
   en: "What changed since %{version}"
   ar: "ما تغيّر منذ %{version}"
@@ -189,8 +189,8 @@ whats_new.changelog:
   en: "Full changelog"
   ar: "سجل التغييرات الكامل"
 whats_new.star:
-  en: "If Arke is useful to you, a ⭐ on GitHub helps other people find it."
-  ar: "إن كان Arke مفيدًا لك، فنجمة ⭐ على GitHub تساعد الآخرين على إيجاده."
+  en: "If Mova is useful to you, a ⭐ on GitHub helps other people find it."
+  ar: "إن كان Mova مفيدًا لك، فنجمة ⭐ على GitHub تساعد الآخرين على إيجاده."
 whats_new.others:
   en: "Other new features and fixes"
   ar: "ميزات وإصلاحات جديدة أخرى"
@@ -208,14 +208,14 @@ welcome.later_hint:
   ar: "يمكنك تغيير هذه لاحقًا من الإعدادات › عام والإعدادات › التكامل"
 # ─── Welcome page sections (first run, Settings > About, command palette)
 onboarding.welcome:
-  en: "Welcome to Arke"
-  ar: "مرحبًا بك في Arke"
+  en: "Welcome to Mova"
+  ar: "مرحبًا بك في Mova"
 onboarding.source_title:
   en: "Where are you coming from?"
   ar: "من أي برنامج قادم؟"
 onboarding.source_desc:
-  en: "Arke can work the way you're used to. Everything can be changed later in Settings."
-  ar: "يستطيع Arke العمل بالطريقة التي اعتدتها. يمكن تغيير كل شيء لاحقًا من الإعدادات."
+  en: "Mova can work the way you're used to. Everything can be changed later in Settings."
+  ar: "يستطيع Mova العمل بالطريقة التي اعتدتها. يمكن تغيير كل شيء لاحقًا من الإعدادات."
 onboarding.from_explorer:
   en: "Windows File Explorer"
   ar: "مستكشف ملفات Windows"
@@ -223,8 +223,8 @@ onboarding.changes:
   en: "Get started changes:"
   ar: "تغييرات البدء:"
 onboarding.no_changes:
-  en: "Arke already works this way."
-  ar: "Arke يعمل بهذه الطريقة بالفعل."
+  en: "Mova already works this way."
+  ar: "Mova يعمل بهذه الطريقة بالفعل."
 onboarding.column:
   en: "%{name} column"
   ar: "عمود %{name}"
@@ -241,40 +241,40 @@ onboarding.look_desc:
   en: "Changes show right away."
   ar: "التغييرات تظهر فورًا."
 onboarding.connect_title:
-  en: "Open folders in Arke?"
-  ar: "فتح المجلدات في Arke؟"
+  en: "Open folders in Mova?"
+  ar: "فتح المجلدات في Mova؟"
 onboarding.connect_desc:
-  en: "Choose how much of File Explorer's work Arke takes on."
-  ar: "اختر قدر ما يتولاه Arke من عمل مستكشف الملفات."
+  en: "Choose how much of File Explorer's work Mova takes on."
+  ar: "اختر قدر ما يتولاه Mova من عمل مستكشف الملفات."
 onboarding.takeover_off:
   en: "Keep File Explorer"
   ar: "الإبقاء على مستكشف الملفات"
 # The same choice on Linux, where the desktop's own file manager (GNOME Files, Dolphin...) opens
-# folders until Arke does.
+# folders until Mova does.
 onboarding.takeover_off_linux:
   en: "Keep the current file manager"
   ar: "الإبقاء على مدير الملفات الحالي"
 onboarding.takeover_off_desc:
-  en: "Arke opens only when you start it"
-  ar: "يفتح Arke فقط عند تشغيله"
+  en: "Mova opens only when you start it"
+  ar: "يفتح Mova فقط عند تشغيله"
 onboarding.takeover_folders_desc:
-  en: "Folders from other apps open in Arke"
-  ar: "المجلدات من التطبيقات الأخرى تُفتح في Arke"
+  en: "Folders from other apps open in Mova"
+  ar: "المجلدات من التطبيقات الأخرى تُفتح في Mova"
 onboarding.takeover_all:
   en: "Also Win+E"
   ar: "أيضًا Win+E"
 onboarding.takeover_all_desc:
-  en: "Win+E and the File Explorer icon open Arke too"
-  ar: "Win+E وأيقونة مستكشف الملفات يفتحان Arke أيضًا"
+  en: "Win+E and the File Explorer icon open Mova too"
+  ar: "Win+E وأيقونة مستكشف الملفات يفتحان Mova أيضًا"
 onboarding.registry_note:
-  en: "Arke registers itself for your account only, under HKEY_CURRENT_USER\\Software\\Classes. Turning it off puts back exactly what was there."
-  ar: "يسجّل Arke نفسه لحسابك فقط، تحت HKEY_CURRENT_USER\\Software\\Classes. إيقاف الخيار يعيد بالضبط ما كان موجودًا."
+  en: "Mova registers itself for your account only, under HKEY_CURRENT_USER\\Software\\Classes. Turning it off puts back exactly what was there."
+  ar: "يسجّل Mova نفسه لحسابك فقط، تحت HKEY_CURRENT_USER\\Software\\Classes. إيقاف الخيار يعيد بالضبط ما كان موجودًا."
 onboarding.registry_none:
   en: "Nothing changes in Windows."
   ar: "لا شيء يتغيّر في Windows."
 onboarding.background_needed:
-  en: "Needed to open folders in Arke"
-  ar: "مطلوب لفتح المجلدات في Arke"
+  en: "Needed to open folders in Mova"
+  ar: "مطلوب لفتح المجلدات في Mova"
 onboarding.pins_title:
   en: "Bring your Quick access folders"
   ar: "نقل مجلدات الوصول السريع"
@@ -308,8 +308,8 @@ onboarding.whats_new_title:
   en: "New: the welcome page"
   ar: "جديد: صفحة الترحيب"
 onboarding.whats_new_body:
-  en: "Tell Arke which file manager you used before, pick a look and where the tabs go, and choose whether Arke opens your folders."
-  ar: "أخبر Arke بمدير الملفات الذي كنت تستخدمه، واختر مظهرًا ومكان علامات التبويب، وحدّد هل يفتح Arke مجلداتك."
+  en: "Tell Mova which file manager you used before, pick a look and where the tabs go, and choose whether Mova opens your folders."
+  ar: "أخبر Mova بمدير الملفات الذي كنت تستخدمه، واختر مظهرًا ومكان علامات التبويب، وحدّد هل يفتح Mova مجلداتك."
 onboarding.whats_new_open:
   en: "Open the welcome page"
   ar: "فتح صفحة الترحيب"
@@ -317,8 +317,8 @@ onboarding.settings_title:
   en: "Welcome page"
   ar: "صفحة الترحيب"
 onboarding.settings_desc:
-  en: "Where you're coming from, the look, and how Arke opens folders"
-  ar: "من أين أتيت، والمظهر، وكيف يفتح Arke المجلدات"
+  en: "Where you're coming from, the look, and how Mova opens folders"
+  ar: "من أين أتيت، والمظهر، وكيف يفتح Mova المجلدات"
 onboarding.settings_open:
   en: "Reopen"
   ar: "إعادة الفتح"
@@ -345,11 +345,11 @@ welcome.sum_pins:
   en: "Quick access"
   ar: "الوصول السريع"
 welcome.source_arke:
-  en: "Arke as it is"
-  ar: "Arke كما هو"
+  en: "Mova as it is"
+  ar: "Mova كما هو"
 welcome.source_keep:
-  en: "Arke's settings stay as they are."
-  ar: "تبقى إعدادات Arke كما هي."
+  en: "Mova's settings stay as they are."
+  ar: "تبقى إعدادات Mova كما هي."
 welcome.source_sub_one:
   en: "1 setting is set the way it works there"
   ar: "%{count} إعداد يُضبط كما يعمل هناك"

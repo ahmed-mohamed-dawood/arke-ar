@@ -3,7 +3,7 @@
 //! Phones came to each of these places one bug report at a time. [`ENTRIES`] lists them all with
 //! what each does with a place in an archive, so what is still missing is a line to read, not
 //! something to find out; what works and what is refused is tested below, in a zip and in an
-//! archive Arke can't write. In all of them the system ([`FakeShell`], behind the same
+//! archive Mova can't write. In all of them the system ([`FakeShell`], behind the same
 //! [`RemoteShell`] the app has) must never be told a place in an archive: to it that is no path.
 
 use super::*;
@@ -22,7 +22,7 @@ struct EntryPoint {
     what: &'static str,
     /// What it does in a zip once archives are folders.
     zip: &'static str,
-    /// The same in an archive Arke can read but not write (7z, RAR, tar).
+    /// The same in an archive Mova can read but not write (7z, RAR, tar).
     read_only: &'static str,
     /// What of that is missing: until then it isn't offered, or says it isn't available.
     open: Option<&'static str>,
@@ -219,13 +219,13 @@ const ENTRIES: &[EntryPoint] = &[
         "an_archive_is_extracted_from_inside",
     ),
     works(
-        "dragging out, in Arke and to another program",
+        "dragging out, in Mova and to another program",
         "copies out of it",
         "items_are_copied_out_of_an_archive",
     ),
     changes(
         "dragging out to move",
-        "moves out of it in Arke; another program gets a copy",
+        "moves out of it in Mova; another program gets a copy",
         "items_move_out_of_a_zip_and_back",
     ),
     changes("dropping in it", "adds to it", "what_is_dragged_in_and_out"),
@@ -315,13 +315,13 @@ const ENTRIES: &[EntryPoint] = &[
         "a_tool_is_told_the_archive",
     ),
     works(
-        "`arke <path>`, \"Open with\" and a type that opens with Arke",
+        "`arke <path>`, \"Open with\" and a type that opens with Mova",
         "goes into it",
         "an_archive_on_the_command_line_is_gone_into",
     ),
     works(
         "an archive a program opens as a folder in File Explorer",
-        "opens here with \"Open folders in Arke\" on",
+        "opens here with \"Open folders in Mova\" on",
         "takes_over_archives_shown_as_folders",
     ),
     works(
@@ -357,7 +357,7 @@ fn every_entry_point_has_its_test() {
 /// A folder row of the list, as a place to let go on.
 const ROW: Target = Target::Folder(Role::ListRow);
 
-/// The top of a zip and of an archive Arke can't write, both in `C:\t`, with the same in them:
+/// The top of a zip and of an archive Mova can't write, both in `C:\t`, with the same in them:
 /// `photos` (`c.txt` in it), `a.txt` and `b.jpg`, in the list's order.
 const ROOTS: [&str; 2] = ["archive://C:/t/pack.zip!", "archive://C:/t/pack.7z!"];
 
@@ -581,17 +581,17 @@ fn an_archive_opens_as_its_type_does(cx: &mut TestAppContext) {
     // With a separator at its end the path asks for a folder, whatever opens the file.
     type_path(cx, r"C:\t\pack.7z\");
     wait_until(cx, &view, "typed as a folder", loaded(ROOTS[1]));
-    // Set to open with Arke (#1063): into it, not back to Windows, which would start Arke again.
+    // Set to open with Mova (#1063): into it, not back to Windows, which would start Mova again.
     world.shell.arke_types.lock().push("7z".to_owned());
     type_path(cx, r"C:\t\docs");
     wait_until(cx, &view, "elsewhere again", loaded(r"C:\t\docs"));
     type_path(cx, r"C:\t\pack.7z");
-    wait_until(cx, &view, "Arke's own type", loaded(ROOTS[1]));
+    wait_until(cx, &view, "Mova's own type", loaded(ROOTS[1]));
     assert_eq!(opened().len(), 2);
     world.assert_kept_in(cx);
 }
 
-/// A tab for an archive Arke goes into, by the ways a folder gets one; none for the others.
+/// A tab for an archive Mova goes into, by the ways a folder gets one; none for the others.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn archives_open_in_tabs_and_the_other_pane(cx: &mut TestAppContext) {
@@ -1251,7 +1251,7 @@ fn an_archive_tells_more_of_its_items(cx: &mut TestAppContext) {
     world.assert_kept_in(cx);
 }
 
-/// An empty archive is told from an empty folder, and from one whose items Arke leaves out; one
+/// An empty archive is told from an empty folder, and from one whose items Mova leaves out; one
 /// that can't be read leaves the pane where it was with the reason, or has the error page.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

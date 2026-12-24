@@ -116,7 +116,7 @@ pub enum WatchEvent {
     /// Events were lost (buffer overflow etc.); relist the directory.
     Rescan,
     /// A tree watch covers only part of the tree from now on: the system's limit on watched
-    /// folders, or Arke's share of it, ran out (Linux's inotify, `tree_watch.rs`). Changes in the
+    /// folders, or Mova's share of it, ran out (Linux's inotify, `tree_watch.rs`). Changes in the
     /// folders left out aren't reported; those that are still are.
     Partial,
 }
@@ -674,7 +674,7 @@ impl crate::watches::Armed for crate::winfs::DirWatcher {
     }
 }
 
-/// Single folders use Arke's own watcher ([`crate::winfs::DirWatcher`]: no polling, one thread
+/// Single folders use Mova's own watcher ([`crate::winfs::DirWatcher`]: no polling, one thread
 /// for all of them, and a full change buffer asks for a relist). Whole trees for the search index
 /// stay on notify.
 #[cfg(windows)]

@@ -1017,7 +1017,7 @@ const CACHE_MAX_AGE: Duration = Duration::from_hours(24);
 /// Deletes what earlier runs left in the download cache `dir` (#529): staging folders older
 /// than [`CACHE_MAX_AGE`] (copies made for the clipboard or a drag out), and downloaded copies
 /// (opened files, previews) not used for as long and not open in a program now. Only touches
-/// the folders Arke makes there. Background thread.
+/// the folders Mova makes there. Background thread.
 pub(crate) fn prune_cache(dir: &Path, now: SystemTime) {
     let Ok(read) = std::fs::read_dir(dir) else {
         return;
@@ -1134,8 +1134,8 @@ fn system_portable() -> Arc<dyn arke_remote::mtp::Portable> {
     system
 }
 
-/// The app's remote hub: host keys in `%APPDATA%\Arke\known_hosts`, downloads
-/// under `%TEMP%\Arke\remote`, passwords in Credential Manager. Applies the saved locations' key
+/// The app's remote hub: host keys in `%APPDATA%\Mova\known_hosts`, downloads
+/// under `%TEMP%\Mova\remote`, passwords in Credential Manager. Applies the saved locations' key
 /// files. Touches no network.
 pub(crate) fn start(
     store: &gpui::Entity<crate::settings::SettingsStore>,
@@ -1198,9 +1198,9 @@ pub(crate) fn start(
 /// Where [`changed_elsewhere`] sends folders, for the UI ([`start`]).
 static CHANGED: std::sync::OnceLock<flume::Sender<PathBuf>> = std::sync::OnceLock::new();
 
-/// A remote folder changed outside Arke's own operations: a program moved cut items out of it
+/// A remote folder changed outside Mova's own operations: a program moved cut items out of it
 /// (#529). Servers send no change notifications, so the panes showing it relist, as after an
-/// operation of Arke's. Any thread.
+/// operation of Mova's. Any thread.
 #[cfg_attr(
     not(windows),
     expect(
@@ -1289,7 +1289,7 @@ pub(crate) struct RemoteShell {
     clip: Mutex<Option<ClipRecord>>,
 }
 
-/// Remote items Arke put on the clipboard: pasted inside Arke, the originals are copied or moved
+/// Remote items Mova put on the clipboard: pasted inside Mova, the originals are copied or moved
 /// straight from the server (with progress), whatever other programs are given.
 #[derive(Clone)]
 struct ClipRecord {
@@ -1979,7 +1979,7 @@ impl Shell for RemoteShell {
             return self.inner.set_clipboard_files(files);
         }
         // Other programs get virtual files, read from the server as they paste, or else local
-        // copies; inside Arke, a paste transfers the originals.
+        // copies; inside Mova, a paste transfers the originals.
         let seq = match self.set_virtual(files)? {
             Some(seq) => seq,
             None => self.set_staged(files)?,
@@ -2635,7 +2635,7 @@ fn keep_phones(devices: Vec<arke_remote::mtp::Device>) -> bool {
     changed
 }
 
-/// The names of the phones connected since Arke started, by key: a tab on one that was pulled out
+/// The names of the phones connected since Mova started, by key: a tab on one that was pulled out
 /// keeps its name.
 static PHONE_NAMES: parking_lot::Mutex<std::collections::BTreeMap<String, String>> =
     parking_lot::Mutex::new(std::collections::BTreeMap::new());
@@ -2765,7 +2765,7 @@ pub(crate) mod tests {
     }
 
     /// A phone's top goes by the name the phone gives itself, also once it was pulled out; one not
-    /// seen yet by its key without the part only Arke needs. Its folders keep their own names.
+    /// seen yet by its key without the part only Mova needs. Its folders keep their own names.
     #[test]
     fn a_phone_goes_by_its_name() {
         let name = |path: &str| phone_name(Path::new(path));
@@ -2938,7 +2938,7 @@ pub(crate) mod tests {
     }
 
     /// At start, old staging folders and old downloads go; recent ones, a download open in a
-    /// program and folders Arke doesn't make stay (#529).
+    /// program and folders Mova doesn't make stay (#529).
     #[test]
     #[cfg_attr(not(windows), ignore = "Windows creation times and sharing modes")]
     fn old_copies_are_pruned_and_recent_or_open_ones_kept() {
@@ -2983,7 +2983,7 @@ pub(crate) mod tests {
         assert!(!old.exists(), "an old download goes");
         assert!(open.exists(), "a download open in a program stays");
         assert!(fresh.exists());
-        assert!(foreign.exists(), "folders Arke doesn't make are left alone");
+        assert!(foreign.exists(), "folders Mova doesn't make are left alone");
 
         drop(held);
         prune_cache(root, now + 2 * DAY);

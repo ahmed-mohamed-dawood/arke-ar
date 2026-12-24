@@ -1,13 +1,13 @@
 //! The system's mounts (`/proc/self/mountinfo`) and what the service makes of them: which file
-//! system a root is on, whether it can follow it, and the path a changed item has where Arke sees
+//! system a root is on, whether it can follow it, and the path a changed item has where Mova sees
 //! it. The table and its readings are `arke_core::mounts`, shared with the index walk and the
 //! platform layer.
 //!
 //! fanotify names a changed item by its folder's handle; the service opens that handle through
 //! the mount it marked and reads the folder's path there. That path is turned into the item's
-//! place inside the file system ([`Mount::inner`]), then into its path under the mount Arke sees
+//! place inside the file system ([`Mount::inner`]), then into its path under the mount Mova sees
 //! it through ([`Mounts::visible`]): with btrfs the mark is on the top level, mounted by the
-//! service, while Arke sees subvolumes mounted elsewhere (`/` is the subvolume `/root`).
+//! service, while Mova sees subvolumes mounted elsewhere (`/` is the subvolume `/root`).
 
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
@@ -105,7 +105,7 @@ mod tests {
             .inner(Path::new("/run/arke-indexd/top/0/root/etc"))
             .unwrap();
         assert_eq!(m.visible(top, &inner, OURS).unwrap(), Path::new("/etc"));
-        // A snapshot no one mounted isn't anywhere Arke looks.
+        // A snapshot no one mounted isn't anywhere Mova looks.
         let inner = top
             .inner(Path::new(
                 "/run/arke-indexd/top/0/.snapshots/1/snapshot/etc",

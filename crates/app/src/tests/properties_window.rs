@@ -1060,7 +1060,7 @@ fn plain_click_still_opens_in_single_click_mode(cx: &mut TestAppContext) {
     wait_shell_in(cx, "a.txt opened", || !shell.opened.lock().is_empty());
 }
 
-/// The folder background menu has Arke's own Properties, for the folder shown (as Alt+Enter with
+/// The folder background menu has Mova's own Properties, for the folder shown (as Alt+Enter with
 /// nothing selected); Windows' one under "Show more options" opened Explorer's dialog.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

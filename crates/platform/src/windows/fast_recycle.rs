@@ -24,8 +24,8 @@
 //!   in place works), and then goes to the engine too.
 //!
 //! Everything else goes to the Windows engine. An item bigger than its drive's bin may hold at
-//! all is the exception: Windows would delete it permanently (asking behind Arke's window, or not
-//! at all without confirmations), so the caller keeps it and Arke asks instead. So are items that
+//! all is the exception: Windows would delete it permanently (asking behind Mova's window, or not
+//! at all without confirmations), so the caller keeps it and Mova asks instead. So are items that
 //! fit one by one but not together. A delete of several items is told apart before any of them
 //! moves ([`Limits::sort`]), so that a no leaves all of them (#1132); the sizes read for that are
 //! the ones the move then uses. One item alone needs no sorting: the fast path has its size before
@@ -71,7 +71,7 @@ const COUNT_PATIENCE: std::time::Duration = if cfg!(any(test, feature = "test-su
 /// The setting, mirrored for the file operation threads.
 static ENABLED: AtomicBool = AtomicBool::new(false);
 
-/// Follows the "fast recycle" setting: whether deletes to the Recycle Bin take Arke's own path.
+/// Follows the "fast recycle" setting: whether deletes to the Recycle Bin take Mova's own path.
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
 }
@@ -202,7 +202,7 @@ const PROBE_RECORDS: usize = 8;
 
 /// Puts `path` in its drive's Recycle Bin directly. Returns where it went (the `$R` item), or
 /// `None` when this path isn't eligible or anything failed before it moved, so the Windows
-/// engine should handle it. One item as a batch of its own (Arke deletes through [`Batch`]).
+/// engine should handle it. One item as a batch of its own (Mova deletes through [`Batch`]).
 #[cfg(test)]
 pub(crate) fn recycle(path: &Path) -> Option<PathBuf> {
     let mut batch = Batch::default();
@@ -247,7 +247,7 @@ impl Outcome {
 /// (they all change the same bin folder).
 #[derive(Default)]
 pub(crate) struct Batch {
-    /// This user's SID, if Group Policy leaves the bin to Arke; looked up when first needed.
+    /// This user's SID, if Group Policy leaves the bin to Mova; looked up when first needed.
     user: std::cell::OnceCell<Option<String>>,
     /// Per drive root; `None` for a drive whose bin stays with the engine.
     drives: std::collections::HashMap<PathBuf, Option<Drive>>,
@@ -389,7 +389,7 @@ impl Batch {
             declined(|| format!("{}: policy or user", path.display()));
             return Outcome::UNMEASURED;
         };
-        // Windows was seen not counting an item moved to a bin: the engine, until Arke restarts.
+        // Windows was seen not counting an item moved to a bin: the engine, until Mova restarts.
         if !counted().allowed() {
             declined(|| format!("{}: Windows was seen not counting", path.display()));
             return Outcome::UNMEASURED;
@@ -425,7 +425,7 @@ impl Batch {
                 declined(|| format!("{}: bin full, can't free {need}", path.display()));
                 return measured;
             }
-            // Windows would delete it permanently: Arke asks instead.
+            // Windows would delete it permanently: Mova asks instead.
             Room::TooBig => return Outcome::TooBig,
         }
         let Some(placed) = place(path, &drive.bin, size, &mut drive.writing, &mut self.steps)
@@ -881,8 +881,8 @@ fn room(used: u64, mine: u64, size: u64, max_mb: u32) -> Room {
     // This batch alone is over the maximum: making room would mean deleting its own first items,
     // which is never done. Windows asks once about a selection bigger than the bin ("These items
     // are too big to recycle") and then deletes all of it for good (seen on Windows 11, #1132).
-    // Arke recycles what fits: only the items past the maximum count as too big, like a single
-    // item that doesn't fit, and Arke asks before deleting those for good.
+    // Mova recycles what fits: only the items past the maximum count as too big, like a single
+    // item that doesn't fit, and Mova asks before deleting those for good.
     if mine.saturating_add(size) > max {
         return Room::TooBig;
     }
@@ -1051,7 +1051,7 @@ impl Layout {
     }
 }
 
-/// Verdicts per bin folder for this run of Arke.
+/// Verdicts per bin folder for this run of Mova.
 static LAYOUTS: LazyLock<parking_lot::Mutex<std::collections::HashMap<PathBuf, bool>>> =
     LazyLock::new(Default::default);
 
@@ -1234,7 +1234,7 @@ pub(crate) struct Item {
 /// The items of a delete, told apart before any of them moves ([`Limits::sort`]).
 #[derive(Debug, Default)]
 pub(crate) struct Sorted {
-    /// Don't fit their drive's bin, alone or with the items before them: Arke asks.
+    /// Don't fit their drive's bin, alone or with the items before them: Mova asks.
     pub(crate) over: Vec<PathBuf>,
     /// Windows takes these in one go and asks if it must: the rest of every drive with an item
     /// that can't be weighed. Together, since what Windows may let through there isn't known, and
@@ -1249,7 +1249,7 @@ pub(crate) struct Sorted {
 /// The engine adds up everything it is given for a drive. When that is more than the bin may
 /// hold, it deletes **all** of it for good after a single question, even items that would fit
 /// one by one (#1132); what the bin held before doesn't matter, as older items make room. So
-/// only as much as fits is handed over, and Arke asks about the rest.
+/// only as much as fits is handed over, and Mova asks about the rest.
 ///
 /// Registry and volume information are read once per drive; then a file costs its metadata and a
 /// folder the listings up to the limit.
@@ -1762,9 +1762,9 @@ fn decode(bytes: &[u8]) -> Option<Record> {
 ///
 /// On a version not seen before, the first item moved to a bin is checked: Windows' item count
 /// for that drive (`SHQueryRecycleBinW`, which lists the whole bin, so it is slow on a big one)
-/// must go up. The version is then noted in `%LOCALAPPDATA%\Arke\bin-usage\counted.txt` and never
+/// must go up. The version is then noted in `%LOCALAPPDATA%\Mova\bin-usage\counted.txt` and never
 /// checked again. If Windows didn't count it, the item is put back and every later one goes to
-/// the engine until Arke restarts; that isn't noted, since it may have been a one-off (the bin
+/// the engine until Mova restarts; that isn't noted, since it may have been a one-off (the bin
 /// emptied at the same moment). A bin that was empty proves nothing that way (the shell may not
 /// have noticed its first item yet): the item is put back and the rest of that delete goes to
 /// the engine, but the fast path stays on and the next delete checks again.
@@ -1817,7 +1817,7 @@ impl Counted {
         self.check() == Check::Confirmed
     }
 
-    /// The fast path may be used: Windows wasn't seen failing to count an item since Arke started.
+    /// The fast path may be used: Windows wasn't seen failing to count an item since Mova started.
     fn allowed(&self) -> bool {
         self.check() != Check::Failed
     }
@@ -1884,7 +1884,7 @@ fn counted() -> &'static Counted {
     &COUNTED
 }
 
-/// Starts summing the system drive's bin in the background a little after Arke starts, so the
+/// Starts summing the system drive's bin in the background a little after Mova starts, so the
 /// first delete there doesn't wait for it. Other drives start on their first delete (their disks
 /// may be asleep). Nothing happens with the fast Recycle Bin off.
 pub fn warm_up() {
@@ -2394,7 +2394,7 @@ mod tests {
         failing.fail();
         assert!(
             !failing.allowed() && !failing.confirmed(),
-            "off until Arke restarts"
+            "off until Mova restarts"
         );
         assert!(
             Counted::new(Some(file), "10.0.22631".into()).allowed(),
@@ -2974,7 +2974,7 @@ mod tests {
         assert!(recycled_from(&sb.0).is_empty(), "no record left behind");
     }
 
-    /// Recycles `path` through the Windows engine (silent), like Arke does without the fast path.
+    /// Recycles `path` through the Windows engine (silent), like Mova does without the fast path.
     fn engine(paths: Vec<PathBuf>) -> Result<OpOutcome, String> {
         crate::windows::fileops::perform(
             &FileOp::Delete {
@@ -3358,7 +3358,7 @@ mod tests {
     }
 
     /// Timing against the engine on the same kind of folder. Run with
-    /// `cargo test -p arke-app --bin arke fast_recycle_timing -- --ignored --nocapture`.
+    /// `cargo test -p arke-app --bin mova fast_recycle_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP% and uses the Recycle Bin"]
     #[expect(
@@ -3393,7 +3393,7 @@ mod tests {
             .collect()
     }
 
-    /// Deletes `paths` to the bin the way Arke's own progress does it.
+    /// Deletes `paths` to the bin the way Mova's own progress does it.
     fn delete_tracked(
         paths: Vec<PathBuf>,
         progress: &std::sync::Arc<crate::types::OpProgress>,
@@ -3448,7 +3448,7 @@ mod tests {
     }
 
     /// Timing for 20,000 loose files in one delete. Run with
-    /// `cargo test -p arke-app --bin arke loose_files_timing -- --ignored --nocapture`.
+    /// `cargo test -p arke-app --bin mova loose_files_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP% and uses the Recycle Bin"]
     #[expect(

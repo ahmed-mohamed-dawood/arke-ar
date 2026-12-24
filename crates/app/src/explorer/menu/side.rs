@@ -81,7 +81,7 @@ pub(crate) struct PlaceMenu {
     pub(crate) back: Option<FocusHandle>,
 }
 
-/// `text` for as long as Arke runs: a row's shortcut, which the menu holds as `&'static str`.
+/// `text` for as long as Mova runs: a row's shortcut, which the menu holds as `&'static str`.
 /// Each distinct text is kept once (a few, one per language at most), not once per menu.
 fn kept(text: &str) -> &'static str {
     static KEPT: parking_lot::Mutex<Vec<&'static str>> = parking_lot::Mutex::new(Vec::new());
@@ -105,8 +105,8 @@ const BUTTONS: [(MenuCommand, &str); 4] = [
 ];
 
 /// Windows' rows never shown in the menu of a place, whether the menu has a row for them or not.
-/// Open is a click there. The others change the place itself, and the menu has Arke's own where
-/// that is offered: Windows' would run without Arke's undo and questions, for a drive or a
+/// Open is a click there. The others change the place itself, and the menu has Mova's own where
+/// that is offered: Windows' would run without Mova's undo and questions, for a drive or a
 /// favorite too.
 const LEFT_OUT: [MenuCommand; 7] = [
     MenuCommand::Open,

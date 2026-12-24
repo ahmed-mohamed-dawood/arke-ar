@@ -892,7 +892,7 @@ impl TransferSink for CancelAfter {
     }
 }
 
-/// Prints what Arke logs, with the time since the first line.
+/// Prints what Mova logs, with the time since the first line.
 #[cfg(windows)]
 struct Printed(std::time::Instant);
 
@@ -1020,7 +1020,7 @@ fn a_real_phone_pulled_halfway_keeps_no_part() {
     );
 }
 
-/// #737: everything Arke does on a phone, on a real one. `ARKE_TEST_PHONE` is the folder on it to
+/// #737: everything Mova does on a phone, on a real one. `ARKE_TEST_PHONE` is the folder on it to
 /// work in, by the names the phone shows (`Pixel 7/Internal shared storage/Download`). It makes
 /// one folder of its own there, changes nothing else, and deletes the folder at the end, also
 /// when a step failed. Each step is printed, and all that went wrong is told at the end.

@@ -41,7 +41,7 @@ use crate::usn::{ReadError, Volume, Wait, Waiter};
 
 /// While reading the MFT for a listing, how often to look whether the client is still there.
 const CLIENT_CHECK: Duration = Duration::from_millis(100);
-/// Max concurrent connections (one per drive from Arke, plus short cursor queries).
+/// Max concurrent connections (one per drive from Mova, plus short cursor queries).
 const MAX_CLIENTS: usize = 16;
 /// Journal poll interval when there are no new changes and waiting reads aren't available.
 const POLL: Duration = Duration::from_millis(300);
@@ -346,7 +346,7 @@ impl Server {
         privacy: &Privacy,
     ) -> io::Result<()> {
         let _one = self.listing.lock();
-        // A client that has given up (Arke counted the folder another way, the window closed)
+        // A client that has given up (Mova counted the folder another way, the window closed)
         // closes the pipe: stop reading instead of reading the whole MFT for nobody.
         let checked = std::cell::Cell::new(Instant::now());
         let gone = || {
@@ -680,7 +680,7 @@ mod tests {
         };
         assert!(privacy.allows(&home.join(r"Desktop\a.txt")));
 
-        // MFT listing: without admin it's unsupported (Arke walks instead); with admin the
+        // MFT listing: without admin it's unsupported (Mova walks instead); with admin the
         // user's own profile shows up.
         let mut found_home = false;
         let listed = journal.list(Path::new(r"C:\"), &mut |batch| {
@@ -880,7 +880,7 @@ mod tests {
         });
     }
 
-    /// This Arke with a service of version 1, as at a start that resumes a saved index: the
+    /// This Mova with a service of version 1, as at a start that resumes a saved index: the
     /// journal position (the newer Hello refused, asked again in version 1), then following,
     /// which catches up; later connections go straight to version 1 and answer at once.
     #[test]
@@ -921,7 +921,7 @@ mod tests {
         drop(guard);
     }
 
-    /// The whole index over a service of version 1, as on a PC that updated Arke but not the
+    /// The whole index over a service of version 1, as on a PC that updated Mova but not the
     /// service: built once, then started again from the saved index and its log with a journal
     /// position. It follows the journal, an exclusion set then is brought in line, and it doesn't
     /// stay updating.

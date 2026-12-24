@@ -1,4 +1,4 @@
-//! Arke: a file explorer for Windows that never hangs.
+//! Mova: a file explorer for Windows that never hangs.
 //!
 //! Usage:
 //!   arke [path]
@@ -8,18 +8,18 @@
 //!                                           memory (see `bench_index.rs`)
 //!   arke [folder] --bench list [--bench-out file]   list and sort 100,000 items headless
 //!                                           (see `bench_list.rs`)
-//!   arke --check-listing <folder> [--out file]   (Windows) compare how Arke lists every folder
+//!   arke --check-listing <folder> [--out file]   (Windows) compare how Mova lists every folder
 //!                                           below it with how std does (see `check_listing.rs`)
 //!   arke --no-resident [path]   don't use or become the resident process
 //!   arke --quit                 quit the resident process
 //!   arke --api <json>           an integration API request; prints the JSON reply (see `api.rs`
 //!                               and `docs/integration.md`)
-//!   arke --home                 what Win+E runs while "Open folders in Arke" is on: opens a window
-//!                               like starting Arke (Settings › "New windows open to")
+//!   arke --home                 what Win+E runs while "Open folders in Mova" is on: opens a window
+//!                               like starting Mova (Settings › "New windows open to")
 //!   arke --search <text>        a new window searching the whole computer for <text>
 //!   arke --restore-explorer     undo the folder handler registration and turn the setting off
 //!   arke --uninstall [--keep-settings] [--quiet] [--dry-run]
-//!                               remove Arke from this PC (see `uninstall.rs`)
+//!                               remove Mova from this PC (see `uninstall.rs`)
 //!   arke --shell-host           (internal) hidden context menu process, see `shell_host.rs`
 //!   arke --thumb-host           (internal) hidden video thumbnail process, see `thumb_host.rs`
 //!   arke --video-host           (internal) hidden process playing Quick Look's videos, see `video_host.rs`
@@ -29,7 +29,7 @@
 //!   arke --admin-helper         (internal, Linux, started by pkexec as root) runs one operation as
 //!                               administrator, see `platform/linux/admin.rs`
 //!   arke --polkit-policy        (Linux) prints the polkit action the packages install for it
-//!   arke -Embedding             (internal) COM starts Arke for the folder verbs, see
+//!   arke -Embedding             (internal) COM starts Mova for the folder verbs, see
 //!                               `platform/windows/folder_com.rs`
 //!   arke --com-check            (internal) whether COM reaches that class
 //!   arke --register-elevated "<exe>" / --unregister-elevated "<exe>"
@@ -39,7 +39,7 @@
 //! With `ARKE_OLD_LISTING=1` in the environment folders are listed the way they were before 0.14
 //! (`arke_core::fs::old_listing`), for a PC where the new way goes wrong.
 //!
-//! By default the first Arke stays in the background after its last window closes, so later
+//! By default the first Mova stays in the background after its last window closes, so later
 //! launches only open a window without reinitializing the GPU. See `instance.rs`.
 
 // Tests may unwrap and panic.
@@ -131,7 +131,7 @@ mod page_filter;
 mod palette;
 #[cfg(windows)]
 mod phone_host;
-// Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
+// Where Mova keeps its files; part of the platform layer (`platform/src/paths.rs`)
 use platform::paths;
 mod place_names;
 mod platform;
@@ -222,7 +222,7 @@ use arke_core::takeover::Target;
 #[cfg(any(windows, target_os = "linux"))]
 pub(crate) const INDEXD_ARG: &str = "--indexd";
 
-/// Runs Arke with this process's command line: what `arke.exe` does (its `main` only calls
+/// Runs Mova with this process's command line: what `mova.exe` does (its `main` only calls
 /// this). Returns the process's exit code.
 pub fn run() -> std::process::ExitCode {
     text_input::set_edit_labels(edit_label);
@@ -240,7 +240,7 @@ pub fn run() -> std::process::ExitCode {
     if args.get(1).map(String::as_str) == Some(INDEXD_ARG) {
         return arke_indexd::cli::run(args[2..].to_vec(), Some(INDEXD_ARG));
     }
-    // Before app_main: no log file (it would hold %LOCALAPPDATA%\Arke open), residency or window.
+    // Before app_main: no log file (it would hold %LOCALAPPDATA%\Mova open), residency or window.
     #[cfg(windows)]
     if args.get(1).map(String::as_str) == Some(uninstall::ARG) {
         rust_i18n::set_locale(&platform::sys::ui_locale());
@@ -250,7 +250,7 @@ pub fn run() -> std::process::ExitCode {
     if args.get(1).map(String::as_str) == Some(check_listing::ARG) {
         return check_listing::run(std::env::args_os().skip(2));
     }
-    // `arke.exe --api <json>`: asks the running Arke, prints its reply and exits (`api.rs`).
+    // `mova.exe --api <json>`: asks the running Mova, prints its reply and exits (`api.rs`).
     // `--api -` reads the request from stdin: Windows PowerShell 5.1 drops the quotes inside an
     // argument it passes to a program, so piping the JSON is the way that works everywhere.
     if args.get(1).map(String::as_str) == Some(api::ARG) {
@@ -270,12 +270,12 @@ pub fn run() -> std::process::ExitCode {
         return run_api_cli(json.trim());
     }
     // The platform's own one-shot helpers (on Windows a Browse button's file dialog, and whether
-    // the shell reaches Arke's folder-open COM class).
+    // the shell reaches Mova's folder-open COM class).
     if let Some(code) = platform::sys::run_helper(&args) {
         return code;
     }
     let mut args = parse_args();
-    // As the folder handler the shell hands over every folder, virtual ones included: what Arke
+    // As the folder handler the shell hands over every folder, virtual ones included: what Mova
     // can't show goes to Explorer right away, before anything is initialized.
     if let Some(target) = args.path.as_deref().and_then(Path::to_str) {
         // A Linux desktop hands its file manager GIO's URIs too (`trash:///`, `sftp://`).
@@ -291,28 +291,28 @@ pub fn run() -> std::process::ExitCode {
             }
             // Home, This PC and Quick access are where File Explorer starts from Start or the
             // taskbar: File Explorer started on purpose stays File Explorer unless Win+E is meant to
-            // open Arke too.
-            arke_core::takeover::Route::Arke(Target::Home) if !settings::home_opens_arke() => {
+            // open Mova too.
+            arke_core::takeover::Route::Mova(Target::Home) if !settings::home_opens_arke() => {
                 hand_to_explorer(target);
                 return std::process::ExitCode::SUCCESS;
             }
-            // Win+E, Start or the taskbar meant "open the file explorer": start like Arke itself
+            // Win+E, Start or the taskbar meant "open the file explorer": start like Mova itself
             // does, where Settings › "New windows open to" says (last tabs included) (#73).
-            arke_core::takeover::Route::Arke(Target::Home) => {
+            arke_core::takeover::Route::Mova(Target::Home) => {
                 args.path = None;
             }
-            arke_core::takeover::Route::Arke(Target::RecycleBin) => {
+            arke_core::takeover::Route::Mova(Target::RecycleBin) => {
                 args.path = None;
                 args.page = Some(Page::RecycleBin);
             }
-            // A server's URI from the desktop, in Arke's own spelling (`route_desktop_uri`), or a
+            // A server's URI from the desktop, in Mova's own spelling (`route_desktop_uri`), or a
             // place in an archive.
-            arke_core::takeover::Route::Arke(Target::Folder(folder))
+            arke_core::takeover::Route::Mova(Target::Folder(folder))
                 if arke_core::site::off_disk(&folder) =>
             {
                 args.path = Some(folder);
             }
-            arke_core::takeover::Route::Arke(Target::Folder(_)) => {}
+            arke_core::takeover::Route::Mova(Target::Folder(_)) => {}
         }
     }
     // Nothing else starts: no log file, tray, window or resident process.
@@ -334,7 +334,7 @@ pub fn run() -> std::process::ExitCode {
     std::process::ExitCode::SUCCESS
 }
 
-/// The folder handler's `arke.exe` hands what Arke doesn't show to File Explorer, unless it keeps
+/// The folder handler's `mova.exe` hands what Mova doesn't show to File Explorer, unless it keeps
 /// coming back ([`open_request::hand_back`], #913): then nothing more is started, and that is
 /// logged once.
 fn hand_to_explorer(target: &str) {
@@ -369,8 +369,8 @@ fn app_main(mut args: Args) {
     }
     let launched_unix_ms = unix_ms_now();
     crashlog::init();
-    // Before any window or the jump list: they go by Arke's AppUserModelID, and a window pinned to
-    // the taskbar starts a plain Arke, not this process's command line (#589).
+    // Before any window or the jump list: they go by Mova's AppUserModelID, and a window pinned to
+    // the taskbar starts a plain Mova, not this process's command line (#589).
     platform::sys::take_taskbar_identity();
     platform::sys::refresh_ui_settings();
     rust_i18n::set_locale(&platform::sys::ui_locale());
@@ -393,7 +393,7 @@ fn app_main(mut args: Args) {
     }
     args.path = args.path.take().map(open_request::into_archive);
 
-    // `arke --quit` (the installer before it replaces the exe): returns once the resident Arke is
+    // `arke --quit` (the installer before it replaces the exe): returns once the resident Mova is
     // gone, so its files are free.
     if args.quit {
         // Only this copy: the installer and uninstaller of one copy must not close another.
@@ -401,10 +401,10 @@ fn app_main(mut args: Args) {
             return;
         };
         match instance::quit_resident_of(&exe, Duration::from_secs(10)) {
-            instance::Quit::Gone => log::info!("--quit: resident Arke gone"),
-            instance::Quit::StillRunning => log::info!("--quit: resident Arke still running"),
+            instance::Quit::Gone => log::info!("--quit: resident Mova gone"),
+            instance::Quit::StillRunning => log::info!("--quit: resident Mova still running"),
             instance::Quit::OtherCopy(other) => log::info!(
-                "--quit: the resident Arke is another copy ({}), left running",
+                "--quit: the resident Mova is another copy ({}), left running",
                 other.display()
             ),
         }
@@ -414,7 +414,7 @@ fn app_main(mut args: Args) {
     // resident one, which others would wait for while the message is up.
     #[cfg(windows)]
     if platform::sys::too_old_for_windows() {
-        log::error!("this Windows is too old for Arke's windows");
+        log::error!("this Windows is too old for Mova's windows");
         if !args.background && !args.embedding {
             uninstall::message_box(&rust_i18n::t!("start.too_old"), false, true);
         }
@@ -437,7 +437,7 @@ fn app_main(mut args: Args) {
         return;
     }
     // Started as administrator while the shell isn't (a program running elevated opened a folder,
-    // #451): hand over to the resident Arke as usual, but never become it. With none running, start
+    // #451): hand over to the resident Mova as usual, but never become it. With none running, start
     // again as the user through the desktop shell before anything else
     // (`platform/src/windows/elevation.rs`). Not when COM started this copy, for the same reason as
     // above (and COM doesn't start it elevated: its class is per user).
@@ -491,10 +491,10 @@ fn app_main(mut args: Args) {
                 }
                 return;
             }
-            // The resident Arke went away or doesn't answer: the copy started as the user deals
+            // The resident Mova went away or doesn't answer: the copy started as the user deals
             // with it; failing that, a window here without residency.
             outcome if elevated => {
-                // Closes the pipe first, so the new copy can become the resident Arke.
+                // Closes the pipe first, so the new copy can become the resident Mova.
                 drop(outcome);
                 if !relaunch_tried && platform::sys::start_unelevated(admin) {
                     crashlog::flush(Duration::from_millis(200));
@@ -509,7 +509,7 @@ fn app_main(mut args: Args) {
         None
     };
     if args.quit {
-        log::info!("no resident Arke running");
+        log::info!("no resident Mova running");
         return;
     }
 
@@ -529,7 +529,7 @@ fn app_main(mut args: Args) {
         .as_deref()
         .filter(|_| !background && bench.is_none())
         .and_then(explorer::ahead::ColdStart::begin);
-    // The folder verbs may call the resident Arke over COM (#340).
+    // The folder verbs may call the resident Mova over COM (#340).
     if resident && bench.is_none() && platform::takeover::registration_allowed() {
         let _ = platform::takeover::serve();
     }
@@ -547,7 +547,7 @@ fn app_main(mut args: Args) {
     // Logs where the UI thread is held up for more than half a second (`ui_stall.rs`).
     ui_stall::start();
 
-    // gpui on Windows quits when the last window closes; Arke decides itself: it may stay in the
+    // gpui on Windows quits when the last window closes; Mova decides itself: it may stay in the
     // background, and finishes file operations first (`finish_first.rs`).
     let app = application()
         .with_assets(Assets)
@@ -639,7 +639,7 @@ fn app_main(mut args: Args) {
             follow_takeover_setting(&store, &services, cx);
             follow_win_e_hook(&store, &services, cx);
         }
-        // The key that brings Arke forward from any program (#293); none is set by default.
+        // The key that brings Mova forward from any program (#293); none is set by default.
         if bench.is_none() {
             let services = services.clone();
             global_hotkey::follow(
@@ -650,7 +650,7 @@ fn app_main(mut args: Args) {
             );
         }
         // The shell registration follows the setting in every process that is running, resident
-        // or not; only the resident Arke decides whether the folder verbs call it.
+        // or not; only the resident Mova decides whether the folder verbs call it.
         if bench.is_none() {
             platform::takeover::follow_registration(&store, resident, cx);
         }
@@ -671,10 +671,10 @@ fn app_main(mut args: Args) {
             );
         }
         // Auto-update: delete the old binary left from last time; check a bit after startup so it
-        // doesn't compete, then every hour while Arke keeps running (it can stay in the
+        // doesn't compete, then every hour while Mova keeps running (it can stay in the
         // notification area for days). `auto_check` skips a tick that comes too soon after a check.
         // A download that is waiting (from before Windows restarted) waits again; with
-        // automatic updates on it goes in when Arke quits (`update_quiet.rs`).
+        // automatic updates on it goes in when Mova quits (`update_quiet.rs`).
         if bench.is_none() {
             let (pending_tx, pending_rx) = flume::bounded(1);
             explorer::spawn_thread("update-cleanup", move || {
@@ -686,7 +686,7 @@ fn app_main(mut args: Args) {
             });
             update_quiet::mark_resident(resident, background);
             cx.on_app_quit(|cx| {
-                // Before the update goes in, which uses up why Arke quits.
+                // Before the update goes in, which uses up why Mova quits.
                 platform::takeover::give_back_on_quit(update_quiet::quit_reason(), cx);
                 update_quiet::on_quit(cx);
                 platform::sys::before_quit();

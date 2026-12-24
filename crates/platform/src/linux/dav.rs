@@ -1,4 +1,4 @@
-//! HTTP for WebDAV places on Linux: [`arke_remote::dav::Transport`] over ureq (the part of Arke
+//! HTTP for WebDAV places on Linux: [`arke_remote::dav::Transport`] over ureq (the part of Mova
 //! that WinHTTP is on Windows, `arke-remote`'s `http.rs`). The distribution's certificate store and
 //! the environment's proxy apply; a certificate the system doesn't trust is
 //! [`RemoteError::Certificate`], which the app turns into its "allow this server" question, and
@@ -73,7 +73,7 @@ impl UreqTransport {
     /// The client can't be set up: the system's certificates can't be loaded.
     pub fn new() -> RemoteResult<Self> {
         let agent = agent(
-            "Arke",
+            "Mova",
             None,
             Options {
                 https_only: false,

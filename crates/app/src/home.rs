@@ -739,7 +739,7 @@ impl HomePage {
     }
 
     /// Reloads the recent files when Windows' list changed since this page read it, or when that
-    /// isn't known (no watch, `recent_watch.rs`): Arke came in front again.
+    /// isn't known (no watch, `recent_watch.rs`): Mova came in front again.
     pub(crate) fn reload_if_changed(&mut self, cx: &mut Context<Self>) {
         let now = crate::recent_watch::files_seen(cx);
         if now.is_none() || now != self.recent_seen {
@@ -891,7 +891,7 @@ impl HomePage {
         }
     }
 
-    /// Opens a recent file in its program, or as a folder when it is an archive Arke goes into.
+    /// Opens a recent file in its program, or as a folder when it is an archive Mova goes into.
     fn open_file(&self, path: PathBuf, cx: &mut Context<Self>) {
         crate::search_history::SearchHistory::record(&path, false, cx);
         let shell = Arc::clone(&self.shell);

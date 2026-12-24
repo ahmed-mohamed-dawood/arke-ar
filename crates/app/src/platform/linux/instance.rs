@@ -1,5 +1,5 @@
-//! The resident Arke's socket (`instance.rs` has the protocol, `arke_platform::linux::instance`
-//! the socket): the first Arke serves it on a thread; later launches connect, send one request
+//! The resident Mova's socket (`instance.rs` has the protocol, `arke_platform::linux::instance`
+//! the socket): the first Mova serves it on a thread; later launches connect, send one request
 //! with the activation token they were started with, and read the reply. Call for call as the
 //! Windows pipe (`platform/windows/pipe.rs`), with the same timeouts and fallbacks.
 
@@ -14,7 +14,7 @@ use crate::instance::{
     process_exe, same_file,
 };
 
-/// This user's socket for this Arke (its settings' folder) on this display; `None`, logged,
+/// This user's socket for this Mova (its settings' folder) on this display; `None`, logged,
 /// when there is no private folder for it, and every launch then runs on its own.
 fn endpoint() -> Option<Endpoint> {
     let settings = crate::platform::paths::settings_file();
@@ -22,7 +22,7 @@ fn endpoint() -> Option<Endpoint> {
     match Endpoint::for_user(cfg!(debug_assertions), config_dir) {
         Ok(endpoint) => Some(endpoint),
         Err(err) => {
-            log::warn!("no folder for the resident Arke's socket: {err}");
+            log::warn!("no folder for the resident Mova's socket: {err}");
             None
         }
     }
@@ -30,7 +30,7 @@ fn endpoint() -> Option<Endpoint> {
 
 /// The activation token this process was started with: `XDG_ACTIVATION_TOKEN` (Wayland), else
 /// `DESKTOP_STARTUP_ID` (X11 startup notification). Passed on with the request, so the window
-/// the resident Arke opens for it may take the focus, as the launcher meant this process's to.
+/// the resident Mova opens for it may take the focus, as the launcher meant this process's to.
 /// Left in the environment: when the handover fails, this process opens its window with it.
 fn own_activation_token() -> Option<String> {
     ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"]
@@ -242,14 +242,14 @@ fn talk_for_reply(connection: &mut Connection, token: Option<&str>, message: &[u
         return Asked::Failed;
     }
     match connection.read_reply() {
-        // A single status byte: no API reply, as from an Arke that can't read API requests.
+        // A single status byte: no API reply, as from an Mova that can't read API requests.
         Ok(reply) if reply.len() > 1 => Asked::Replied(reply),
         _ => Asked::Failed,
     }
 }
 
-/// Asks the resident Arke to quit and waits up to `timeout` for it to be gone (`--quit`), but only
-/// when it runs `exe`: the socket is per user and settings folder, and another copy of Arke may
+/// Asks the resident Mova to quit and waits up to `timeout` for it to be gone (`--quit`), but only
+/// when it runs `exe`: the socket is per user and settings folder, and another copy of Mova may
 /// share them. While file operations run in it, it waits as long as they take: stopping them
 /// would leave broken files (#1078).
 pub(crate) fn quit_resident_of(exe: &Path, timeout: Duration) -> Quit {
@@ -311,7 +311,7 @@ fn quit_at(endpoint: &Endpoint, exe: &Path, timeout: Duration) -> Quit {
         Ok(Answer::Plain) | Err(_) => {}
     }
     let deadline = Instant::now() + timeout;
-    // Only while that process is there: another Arke may take the socket over right after it.
+    // Only while that process is there: another Mova may take the socket over right after it.
     while Instant::now() < deadline || finishing.is_some_and(socket::process_running) {
         if !endpoint.exists() {
             // The socket stops being served as the process exits; give it a moment to finish.
@@ -335,7 +335,7 @@ mod tests {
 
     use crate::instance::OpenRequest;
 
-    /// Each test uses its own socket in a temp folder so it never touches a running Arke.
+    /// Each test uses its own socket in a temp folder so it never touches a running Mova.
     fn test_endpoint(dir: &tempfile::TempDir, tag: &str) -> Endpoint {
         Endpoint::in_dir(dir.path(), &format!("arke-test.{tag}"))
     }
@@ -385,7 +385,7 @@ mod tests {
         assert!(listen_at(&endpoint).is_none());
     }
 
-    /// `--quit` from one copy of Arke leaves another copy's resident process running.
+    /// `--quit` from one copy of Mova leaves another copy's resident process running.
     #[test]
     fn quit_only_asks_the_same_exe() {
         let dir = tempfile::tempdir().unwrap();
@@ -413,7 +413,7 @@ mod tests {
         assert_eq!(rx.recv_timeout(CLIENT_TIMEOUT).unwrap(), Request::Quit);
     }
 
-    /// An Arke that finishes its file operations first is waited for past the timeout (#1078).
+    /// An Mova that finishes its file operations first is waited for past the timeout (#1078).
     #[test]
     fn quit_waits_for_file_operations() {
         let dir = tempfile::tempdir().unwrap();
@@ -490,7 +490,7 @@ mod tests {
         );
     }
 
-    /// A socket a crashed Arke left behind is no resident: the next launch takes over.
+    /// A socket a crashed Mova left behind is no resident: the next launch takes over.
     #[test]
     fn a_stale_socket_is_taken_over() {
         let dir = tempfile::tempdir().unwrap();

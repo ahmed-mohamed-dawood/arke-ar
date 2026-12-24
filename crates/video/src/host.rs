@@ -1,6 +1,6 @@
-//! The host's side: plays what Arke asks, one video at a time, with a [`Player`] (Media
+//! The host's side: plays what Mova asks, one video at a time, with a [`Player`] (Media
 //! Foundation's on Windows, GStreamer's in `arke-video-host` on Linux, a fake one in tests), and
-//! reports what happens. It reads commands from its input until Arke closes it, or until it has
+//! reports what happens. It reads commands from its input until Mova closes it, or until it has
 //! had nothing open for the idle time it is given.
 
 use std::io::{BufRead, Write};
@@ -24,9 +24,9 @@ pub const HEARTBEAT: Duration = Duration::from_millis(500);
 pub struct OpenRequest<'a> {
     /// The video file.
     pub path: &'a Path,
-    /// The LUID of the adapter Arke renders with (Windows; 0 elsewhere).
+    /// The LUID of the adapter Mova renders with (Windows; 0 elsewhere).
     pub adapter_luid: u64,
-    /// Arke's process.
+    /// Mova's process.
     pub arke_pid: u32,
     /// The largest frame worth making, in device pixels.
     pub max_width: u32,
@@ -112,8 +112,8 @@ pub trait Player: Sized {
     fn tick(&mut self) -> Option<(usize, f64)>;
 }
 
-/// Plays what Arke asks on the host's input with `P`, telling it with `send`, until Arke closes
-/// the input or nothing has been open for `idle`. `send` returns false once Arke can't be told
+/// Plays what Mova asks on the host's input with `P`, telling it with `send`, until Mova closes
+/// the input or nothing has been open for `idle`. `send` returns false once Mova can't be told
 /// anything any more.
 pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
     let (tx, rx) = flume::unbounded::<Command>();
@@ -128,7 +128,7 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
                     return;
                 }
             }
-            // Arke closed the input: it is gone, or done with this host. A player stuck in its
+            // Mova closed the input: it is gone, or done with this host. A player stuck in its
             // decoder wouldn't notice; the process ends all the same.
             #[cfg(unix)]
             {
@@ -156,7 +156,7 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
                     break;
                 }
             }
-            // Idle long enough with nothing open, or Arke is gone.
+            // Idle long enough with nothing open, or Mova is gone.
             Err(flume::RecvTimeoutError::Timeout) => {
                 if open.is_none() {
                     break;
@@ -212,13 +212,13 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
             reported = Instant::now();
         }
         if !ok {
-            // Arke is gone.
+            // Mova is gone.
             break;
         }
     }
 }
 
-/// Carries out one command; false when Arke can't be told anything any more.
+/// Carries out one command; false when Mova can't be told anything any more.
 fn carry_out<P: Player>(
     command: Command,
     open: &mut Option<(u64, P)>,

@@ -1,4 +1,4 @@
-//! [`Shell`] where Arke isn't ported: no places, system menus, icons or clipboard, and every
+//! [`Shell`] where Mova isn't ported: no places, system menus, icons or clipboard, and every
 //! action the user asks for fails as unsupported. What the trait answers by default (most of
 //! it: nothing found, or unsupported) stays as it is.
 
@@ -11,7 +11,7 @@ use crate::shell::{
     Undo, WindowRef,
 };
 
-/// The operating system's shell, where Arke has none yet.
+/// The operating system's shell, where Mova has none yet.
 #[derive(Default)]
 pub(crate) struct SystemShell;
 

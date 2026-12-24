@@ -9,7 +9,7 @@ use std::sync::Arc;
 use arke_remote::mtp::Portable;
 use arke_remote::testing_mtp::{FakeDevices, Node};
 
-/// The devices Arke sees: the made-up phone when `ARKE_DEMO_PHONE` names one, else `system`.
+/// The devices Mova sees: the made-up phone when `ARKE_DEMO_PHONE` names one, else `system`.
 pub(crate) fn portable(system: Arc<dyn Portable>) -> Arc<dyn Portable> {
     let Some(spec) = std::env::var_os("ARKE_DEMO_PHONE") else {
         return system;

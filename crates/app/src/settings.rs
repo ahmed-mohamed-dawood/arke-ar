@@ -1,6 +1,6 @@
 //! User settings: pins, favorite tiles, tab layout, density, and the Settings page toggles.
 //!
-//! Stored in `%APPDATA%\Arke\settings.json`, never the registry. Reads and writes happen on background
+//! Stored in `%APPDATA%\Mova\settings.json`, never the registry. Reads and writes happen on background
 //! threads. Startup renders with defaults and updates once the file is read. Writes are debounced to
 //! coalesce bursts, and go to a temp file that is then renamed so a crash cannot leave a broken file.
 //! The file is written only when a setting changes: the recent folders, the last session's windows
@@ -25,7 +25,7 @@ mod read;
 /// Debounce for coalescing consecutive changes into one write.
 const SAVE_DELAY: Duration = Duration::from_millis(500);
 /// Most windows a restored session opens: each takes a moment to open, and many at once would
-/// keep a second `arke.exe` waiting.
+/// keep a second `mova.exe` waiting.
 pub(crate) const RESTORED_WINDOWS_MAX: usize = 20;
 /// Number of recent folders to remember.
 pub(crate) const RECENT_MAX: usize = 50;
@@ -288,7 +288,7 @@ pub(crate) enum ThemeMode {
 #[serde(from = "String", into = "String")]
 pub(crate) enum Accent {
     #[default]
-    Arke,
+    Mova,
     Windows,
     /// 0xRRGGBB
     Color(u32),
@@ -321,7 +321,7 @@ impl From<String> for Accent {
     fn from(text: String) -> Self {
         match text.trim().to_ascii_lowercase().as_str() {
             "windows" => Self::Windows,
-            other => Self::parse_hex(other).map_or(Self::Arke, Self::Color),
+            other => Self::parse_hex(other).map_or(Self::Mova, Self::Color),
         }
     }
 }
@@ -329,7 +329,7 @@ impl From<String> for Accent {
 impl From<Accent> for String {
     fn from(accent: Accent) -> Self {
         match accent {
-            Accent::Arke => "arke".into(),
+            Accent::Mova => "arke".into(),
             Accent::Windows => "windows".into(),
             Accent::Color(color) => Accent::hex(color).to_ascii_lowercase(),
         }
@@ -378,7 +378,7 @@ impl From<Tint> for String {
     }
 }
 
-/// Background of the dark theme: near-black (since 0.5) or the gray of Arke 0.4 and earlier.
+/// Background of the dark theme: near-black (since 0.5) or the gray of Mova 0.4 and earlier.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum DarkShade {
@@ -433,7 +433,7 @@ pub(crate) enum StartLocation {
     Home,
     /// The last folder visited.
     LastFolder,
-    /// Every window open when Arke last quit, with all its tabs and splits, like a browser. If a
+    /// Every window open when Mova last quit, with all its tabs and splits, like a browser. If a
     /// window is already open, new windows open Home.
     LastSession,
     /// Home page (recent files, drives, network locations).
@@ -1005,7 +1005,7 @@ pub(crate) struct Settings {
     /// Preview pane on the right.
     pub(crate) preview_pane: bool,
     /// External preview program: Space hands the item to this command line instead of opening
-    /// Arke's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
+    /// Mova's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
     /// `legacy_tools::migrate`).
     pub(crate) external_preview: String,
     /// What the external preview program is sent when the selection moves to another item while
@@ -1150,13 +1150,13 @@ pub(crate) struct Settings {
     pub(crate) remember_folder_views: bool,
     /// Keep running in the background after the last window closes, for faster reopening.
     pub(crate) keep_running: bool,
-    /// Show folders opened from anywhere in Arke instead of File Explorer (`platform/src/windows/takeover.rs`).
-    /// Only while Arke runs in the background; needs `keep_running`.
+    /// Show folders opened from anywhere in Mova instead of File Explorer (`platform/src/windows/takeover.rs`).
+    /// Only while Mova runs in the background; needs `keep_running`.
     pub(crate) open_folders_in_arke: bool,
     /// With `open_folders_in_arke`, Win+E and File Explorer started from the taskbar or Start
-    /// (the same verb) open Arke too. Off: File Explorer started on purpose stays File Explorer.
+    /// (the same verb) open Mova too. Off: File Explorer started on purpose stays File Explorer.
     pub(crate) win_e_opens_arke: bool,
-    /// One window: folders from other programs (#11), Win+E and Arke started again open as a tab
+    /// One window: folders from other programs (#11), Win+E and Mova started again open as a tab
     /// in the window used last instead of a window of their own. "Open in new window" still opens
     /// one. Before 0.7 `open_external_in_tab` (see [`Settings::migrate_single_window`]).
     pub(crate) single_window: bool,
@@ -1167,7 +1167,7 @@ pub(crate) struct Settings {
     /// Same-drive Recycle Bin moves done directly instead of through the Windows
     /// engine (`platform/src/windows/fast_recycle.rs`).
     pub(crate) fast_recycle: bool,
-    /// Copies of new items on local SSDs done by Arke, several files at once, instead of the
+    /// Copies of new items on local SSDs done by Mova, several files at once, instead of the
     /// Windows engine (`platform/src/windows/fast_copy.rs`).
     pub(crate) fast_copy: bool,
     pub(crate) language: Language,
@@ -1183,7 +1183,7 @@ pub(crate) struct Settings {
     pub(crate) queue_same_drive: bool,
     /// Read copies back and compare them with their sources.
     pub(crate) verify_copies: bool,
-    /// External copy program: copies and moves go to this command line instead of Arke's engine
+    /// External copy program: copies and moves go to this command line instead of Mova's engine
     /// (`external.rs`). Empty: off. Before 0.10 `use_teracopy` (see
     /// `legacy_tools::migrate`).
     pub(crate) external_copy: String,
@@ -1266,10 +1266,10 @@ pub(crate) struct Settings {
     pub(crate) kb_sizes: bool,
     /// Notification area icon while running in the background.
     pub(crate) tray_icon: bool,
-    /// Arke context menu entries turned off (keys from `menu_layout::ENTRIES`), and other programs'
+    /// Mova context menu entries turned off (keys from `menu_layout::ENTRIES`), and other programs'
     /// items left out of the main menu (`menu_layout::hidden_item`). What isn't known is kept.
     pub(crate) menu_hidden: Vec<String>,
-    /// Arke context menu entries in the order Arke 0.13 and earlier let them be dragged to (keys
+    /// Mova context menu entries in the order Mova 0.13 and earlier let them be dragged to (keys
     /// from `menu_order::DEFAULT`), empty for the built-in order (#263). Read only to make
     /// [`Settings::menu_layout`] from (`migrate_to_3`), and kept for those versions.
     pub(crate) menu_order: Vec<String>,
@@ -1327,17 +1327,17 @@ pub(crate) struct Settings {
     /// Download route for updates (`update_route.rs`): empty for GitHub directly, an https prefix
     /// or an HTTP proxy `host:port`. Only update checks and downloads use it.
     pub(crate) update_route: String,
-    /// Windows' RedirectionGuard is on for every program on this PC (a policy): the copy Arke
+    /// Windows' RedirectionGuard is on for every program on this PC (a policy): the copy Mova
     /// started again through the desktop shell still had it, so later starts don't try that
     /// (`platform/src/windows/redirection_guard.rs`). Cleared by a start without it. Per machine:
     /// not exported.
     pub(crate) redirection_guard_by_policy: bool,
-    /// The AppUserModelID Arke last gave the user's pinned shortcuts to it (#589,
+    /// The AppUserModelID Mova last gave the user's pinned shortcuts to it (#589,
     /// `platform/src/windows/app_id.rs`); done again only for another ID. Per machine: not
     /// exported.
     pub(crate) taskbar_pins_id: Option<String>,
     /// What's new (`whats_new.rs`): open it after an update, and the version it last saw (`None`
-    /// before Arke 0.4 recorded it).
+    /// before Mova 0.4 recorded it).
     pub(crate) whats_new_auto: bool,
     pub(crate) whats_new_seen: Option<String>,
     /// The update whose page was read before it was installed (`Some("0.12.0")`, from its
@@ -1347,7 +1347,7 @@ pub(crate) struct Settings {
     pub(crate) open_with_extra: Vec<PathBuf>,
     /// Start in the background at Windows sign-in, via a shortcut in the Startup folder (no registry).
     pub(crate) autostart: bool,
-    /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+    /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Mova.lnk`),
     /// rewritten at every start so it follows a moved exe. No registry.
     pub(crate) start_menu: bool,
     /// The first-run card offering the Start menu shortcut was answered or dismissed.
@@ -1941,7 +1941,7 @@ impl Settings {
         PinPlace::AsList
     }
 
-    /// Arke renamed items: the favorites that are one of them, or inside one, go on to the new
+    /// Mova renamed items: the favorites that are one of them, or inside one, go on to the new
     /// path, in their place and with the names they were given. Where the new path is a favorite
     /// already (of an item long gone), one stays.
     pub(crate) fn follow_renames(&mut self, renames: &crate::workspace::Renames) {
@@ -1987,7 +1987,7 @@ pub(crate) struct SettingsStore {
     pub(crate) loaded: bool,
     /// Last folder before the previous exit (first recent entry at load time), for "Open at last location".
     pub(crate) last_session_folder: Option<PathBuf>,
-    /// There was no settings file at startup: Arke runs for the first time with this profile.
+    /// There was no settings file at startup: Mova runs for the first time with this profile.
     pub(crate) first_run: bool,
     path: Option<PathBuf>,
     save_task: Option<Task<()>>,
@@ -2259,12 +2259,12 @@ fn save_change(path: &Path, settings: &Settings, change: u64, written: &parking_
     }
 }
 
-/// `%APPDATA%\Arke\settings.json` (string handling only).
+/// `%APPDATA%\Mova\settings.json` (string handling only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::settings_file()
 }
 
-/// Turns "Open folders in Arke" off in the settings file (for `--restore-explorer`, which runs
+/// Turns "Open folders in Mova" off in the settings file (for `--restore-explorer`, which runs
 /// without the UI). A missing file counts as off; an unreadable one is left untouched.
 pub(crate) fn turn_off_takeover(path: &Path) -> bool {
     if !path.exists() {
@@ -2285,7 +2285,7 @@ pub(crate) fn turn_off_takeover(path: &Path) -> bool {
     save(path, &settings).is_ok()
 }
 
-/// The "Win+E and the File Explorer icon open Arke too" switch, read straight from the settings
+/// The "Win+E and the File Explorer icon open Mova too" switch, read straight from the settings
 /// file before anything else starts (the folder handler deciding where Home goes). Off when the
 /// file is missing or unreadable; nothing is written.
 pub(crate) fn home_opens_arke() -> bool {
@@ -2513,7 +2513,7 @@ impl Settings {
         }
     }
 
-    /// Version 2 to 3: the order of Arke's own entries (`menu_order`) becomes the layout of the
+    /// Version 2 to 3: the order of Mova's own entries (`menu_order`) becomes the layout of the
     /// whole menu (`menu_layout`, #1431), which draws the menus as before: the same order, and
     /// the lines where Settings' preview of a folder's menu had them. `menu_order` stays as it
     /// was, for the versions that read it. "Compress" turned off took "Extract here" with it, which
@@ -2628,7 +2628,7 @@ impl Settings {
         self.hidden_sections.contains(&section)
     }
 
-    /// Whether folders other programs open go to Arke now: the choice, while Arke stays in the
+    /// Whether folders other programs open go to Mova now: the choice, while Mova stays in the
     /// background to answer them (#2233). With "Keep running" off the choice is kept as the user
     /// made it, and the registration, the watcher and the hook stand down until it is back on.
     /// Every part that acts on the choice asks here, none reads the two switches on its own.
@@ -2636,7 +2636,7 @@ impl Settings {
         self.open_folders_in_arke && self.keep_running
     }
 
-    /// Whether Win+E and the File Explorer icon go to Arke now: [`Self::folders_open_in_arke`] and
+    /// Whether Win+E and the File Explorer icon go to Mova now: [`Self::folders_open_in_arke`] and
     /// the choice of this one.
     pub(crate) fn win_e_opens_arke_now(&self) -> bool {
         self.folders_open_in_arke() && self.win_e_opens_arke
@@ -2812,15 +2812,15 @@ pub(crate) enum BackupError {
     /// The file is not JSON.
     #[error("{}", rust_i18n::t!("backup.not_json"))]
     NotJson(#[source] serde_json::Error),
-    /// The file is JSON but not Arke settings.
+    /// The file is JSON but not Mova settings.
     #[error("{}", rust_i18n::t!("backup.not_arke"))]
-    NotArke,
-    /// The file looks like Arke settings but a field does not fit.
+    NotMova,
+    /// The file looks like Mova settings but a field does not fit.
     #[error("{}", rust_i18n::t!("backup.broken", error = .0))]
     Broken(#[source] serde_json::Error),
 }
 
-/// Marker in exported files so import only accepts Arke settings, not arbitrary JSON.
+/// Marker in exported files so import only accepts Mova settings, not arbitrary JSON.
 const EXPORT_MARK: &str = "arke_settings_export";
 
 impl Settings {
@@ -2851,14 +2851,14 @@ pub(crate) fn export_json(settings: &Settings) -> Result<Vec<u8>, BackupError> {
     serde_json::to_vec_pretty(&value).map_err(BackupError::Serialize)
 }
 
-/// Parses an exported file (pure). Also accepts Arke's own `settings.json` (marker present, or settings-only fields).
+/// Parses an exported file (pure). Also accepts Mova's own `settings.json` (marker present, or settings-only fields).
 pub(crate) fn parse_export(bytes: &[u8]) -> Result<Settings, BackupError> {
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
     let value: serde_json::Value = serde_json::from_slice(bytes).map_err(BackupError::NotJson)?;
     let arke = value.get(EXPORT_MARK).is_some()
         || (value.get("tab_layout").is_some() && value.get("density").is_some());
     if !value.is_object() || !arke {
-        return Err(BackupError::NotArke);
+        return Err(BackupError::NotMova);
     }
     decode(bytes).map_err(BackupError::Broken)
 }
@@ -3392,7 +3392,7 @@ mod tests {
         assert!(s.home_on() && s.is_hidden(SidebarSection::Network));
     }
 
-    /// A file with both the old switch and single window mode (an older Arke ran after 0.7 and
+    /// A file with both the old switch and single window mode (an older Mova ran after 0.7 and
     /// kept the key it knew) is read, not replaced by the defaults; the new key wins.
     #[test]
     fn both_tab_switches_in_one_file_still_read() {
@@ -3497,13 +3497,13 @@ mod tests {
 
         assert!(matches!(
             parse_export(b"{\"name\": \"package\"}"),
-            Err(BackupError::NotArke)
+            Err(BackupError::NotMova)
         ));
         assert!(matches!(
             parse_export(b"not json"),
             Err(BackupError::NotJson(_))
         ));
-        assert!(matches!(parse_export(b"[1, 2]"), Err(BackupError::NotArke)));
+        assert!(matches!(parse_export(b"[1, 2]"), Err(BackupError::NotMova)));
     }
 
     /// Pinning fills the tiles first, then the list. Unpinning works from either. Entries can move
@@ -3844,7 +3844,7 @@ mod tests {
         assert_eq!(blue.density, Density::Compact);
         std::fs::write(&path, br#"{"accent":"sparkly","density":"compact"}"#).unwrap();
         let odd = load(&path).unwrap();
-        assert_eq!(odd.accent, Accent::Arke);
+        assert_eq!(odd.accent, Accent::Mova);
         assert_eq!(odd.density, Density::Compact);
         let windows = Settings {
             accent: Accent::Windows,

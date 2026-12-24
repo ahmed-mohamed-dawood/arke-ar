@@ -20,7 +20,7 @@ use crate::media::MenuIcon;
 use crate::settings::SettingsStore;
 use crate::shell::{MenuHandler, ShellMenu, ShellMenuEntry};
 
-/// Windows Terminal's "Open in Terminal" (its packaged command's class id): the same as Arke's
+/// Windows Terminal's "Open in Terminal" (its packaged command's class id): the same as Mova's
 /// own row (#735).
 const WINDOWS_TERMINAL: &str = "{9F156763-7844-4DC4-B2B1-901F640F5155}";
 
@@ -88,7 +88,7 @@ impl ContextMenu {
         find(&self.entries, command).or_else(|| find(&self.source, command))
     }
 
-    /// Arke's rows that Windows' rows may repeat: the menu's, and the ones it [covers] without
+    /// Mova's rows that Windows' rows may repeat: the menu's, and the ones it [covers] without
     /// having them.
     ///
     /// [covers]: ContextMenu::covers
@@ -249,7 +249,7 @@ impl ContextMenu {
         let mut rows = self.inline_rows();
         let old_len = self.inline_len;
         let old_end = (slot + old_len).min(self.entries.len());
-        // Two rows of a menu never share an access key: the items give up the ones Arke's rows
+        // Two rows of a menu never share an access key: the items give up the ones Mova's rows
         // have, as rows added to a menu do (`access::add_rows`).
         let taken: Vec<char> = self.entries[..slot]
             .iter()
@@ -367,7 +367,7 @@ impl ContextMenu {
     }
 
     /// Places the pinned Windows commands `pinned` in their spots ([`PinSpot`]: right above "Show
-    /// more options" unless the layout places them among Arke's rows, #1431), skipping ones not in
+    /// more options" unless the layout places them among Mova's rows, #1431), skipping ones not in
     /// this menu unless they were drawn ahead: those stay, greyed. The rows placed before are
     /// taken out first, so calling again after a pin change is enough. Open submenus and the
     /// highlighted row shift accordingly.
@@ -814,7 +814,7 @@ impl Explorer {
 
     /// Runs a Windows menu item on a background STA thread; some commands open windows. Then
     /// releases the menu's `others`. `at`: the items the menu was of, and where it opened. Any
-    /// command may be "Always keep on this device", which Windows runs without telling Arke, so
+    /// command may be "Always keep on this device", which Windows runs without telling Mova, so
     /// the items' cloud marks are read again once it is done.
     pub(super) fn invoke_shell_menu(
         &self,
@@ -915,11 +915,11 @@ fn remember_rows(kind: &'static str, count: usize, cx: &mut Context<Explorer>) {
 
 /// Windows menu items that are of no use outside File Explorer. Pinning to Start only works from
 /// there: to any other program Windows answers "access denied" (#344), and Files hides it too. A
-/// file's "Add to Favorites" adds it to File Explorer's Home, so in Arke, which has favorites of
+/// file's "Add to Favorites" adds it to File Explorer's Home, so in Mova, which has favorites of
 /// its own, it looked as if nothing happened (#666).
 const EXPLORER_ONLY_VERBS: &[&str] = &["pintostartscreen", "unpinfromstartscreen", "pintohomefile"];
 
-/// Windows' submenus Arke's menu may have its own of.
+/// Windows' submenus Mova's menu may have its own of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum WindowsOwn {
     /// "New" in a folder's empty space (#702, #735).
@@ -937,7 +937,7 @@ static WINDOWS_OWN: parking_lot::Mutex<Vec<(WindowsOwn, String)>> =
 impl WindowsOwn {
     /// Which one the submenu `label` with `children` is: by the verb of a row only it has
     /// (`NewFolder`, `openas`), or while it has no rows yet by its name, the one learned or
-    /// Arke's own word (Windows' too when both speak the same language).
+    /// Mova's own word (Windows' too when both speak the same language).
     fn of(label: &str, children: &[ShellMenuEntry]) -> Option<Self> {
         let by_verb = children.iter().find_map(|c| match c {
             ShellMenuEntry::Item {
@@ -974,7 +974,7 @@ impl WindowsOwn {
         })
     }
 
-    /// The key of Arke's own submenu.
+    /// The key of Mova's own submenu.
     const fn key(self) -> &'static str {
         match self {
             Self::New => "new",
@@ -983,7 +983,7 @@ impl WindowsOwn {
     }
 }
 
-/// Whether Windows' submenu `label` with `children` is one Arke's menu (`ours`) has its own of.
+/// Whether Windows' submenu `label` with `children` is one Mova's menu (`ours`) has its own of.
 /// One the user pinned, or pinned a row of, stays: the pinned row comes from it.
 pub(super) fn is_duplicate_submenu(
     label: &str,
@@ -999,7 +999,7 @@ pub(super) fn is_duplicate_submenu(
     has_submenu(ours, own.key()) && !pinned.iter().any(|p| *p == key || p.starts_with(&below))
 }
 
-/// Whether Arke's menu has its own submenu `name`.
+/// Whether Mova's menu has its own submenu `name`.
 fn has_submenu(ours: &[MenuEntry], name: &str) -> bool {
     ours.iter().any(|e| {
         matches!(
@@ -1014,9 +1014,9 @@ fn is_class_id(verb: Option<&str>) -> bool {
     verb.is_some_and(|v| v.len() == 38 && v.starts_with('{') && v.ends_with('}'))
 }
 
-/// Drops items from "Show more options" that Arke's menu already has (open, cut, copy, delete,
+/// Drops items from "Show more options" that Mova's menu already has (open, cut, copy, delete,
 /// ...), matched by standard Windows verbs like Files does, and the ones only File Explorer may
-/// run. Only the top level is filtered. Windows' "New" and "Open with" go where Arke's menu has
+/// run. Only the top level is filtered. Windows' "New" and "Open with" go where Mova's menu has
 /// its own (`is_duplicate_submenu`), and so does the lone "Open with..." Windows shows for a type
 /// no app opens. A program that adds the same row twice, once the classic way and once as a
 /// packaged command (Bandizip's "New folder"), keeps the classic one (#941).
@@ -1132,7 +1132,7 @@ pub(super) fn repeats_rows(
     repeated && items > 0 && !pinned.iter().any(|key| key.starts_with(inside.as_str()))
 }
 
-/// The canonical verbs of Windows' rows Arke's menu (`ours`) has its own of, and of the ones only
+/// The canonical verbs of Windows' rows Mova's menu (`ours`) has its own of, and of the ones only
 /// File Explorer may run.
 fn covered_verbs(ours: &[MenuEntry]) -> Vec<&'static str> {
     use MenuCommand as C;
@@ -1142,7 +1142,7 @@ fn covered_verbs(ours: &[MenuEntry]) -> Vec<&'static str> {
         &[]
     };
     ours.iter()
-        // The icon button row holds Arke commands too.
+        // The icon button row holds Mova commands too.
         .flat_map(|e| match e {
             MenuEntry::Item(i) => vec![i.command],
             MenuEntry::Actions(items) => items.iter().map(|i| i.command).collect(),
@@ -1242,7 +1242,7 @@ fn has_verb_in(entries: &[MenuEntry], verb: &str) -> bool {
 impl ContextMenu {
     /// Puts the packaged apps' commands read on their own (#809) under "More options", once the
     /// whole Windows menu is there: the ones it didn't bring (by class id or name, a submenu by
-    /// its name) and Arke's menu hasn't its own of (Open in Terminal, #702), after its rows and
+    /// its name) and Mova's menu hasn't its own of (Open in Terminal, #702), after its rows and
     /// before the line about pins.
     pub(super) fn add_packaged(&mut self) {
         self.put_packaged();
@@ -1363,7 +1363,7 @@ pub(super) fn classic_labels(rows: &[MenuEntry]) -> Vec<String> {
 
 /// Whether a packaged app's submenu read on its own only repeats classic rows of the Windows
 /// menu (`rows`), as [`repeats_rows`] finds in the whole menu: Bandizip's submenu, which the
-/// first menu after Arke starts reads on its own, came at the bottom beside its own rows (#941).
+/// first menu after Mova starts reads on its own, came at the bottom beside its own rows (#941).
 /// One still to be filled, or with a submenu inside, isn't.
 fn repeats_classic_rows(submenu: &[MenuEntry], rows: &[MenuEntry]) -> bool {
     let mut items = 0;
@@ -1725,7 +1725,7 @@ mod duplicate_tests {
             .collect()
     }
 
-    /// Windows' menu as it comes for a file and a folder's empty space, every kind of row Arke
+    /// Windows' menu as it comes for a file and a folder's empty space, every kind of row Mova
     /// has its own of, and some it hasn't.
     fn windows_menu() -> Vec<ShellMenuEntry> {
         vec![
@@ -1754,7 +1754,7 @@ mod duplicate_tests {
             item("Open with…".to_owned(), None, C::ChooseApp),
             arke_new(),
         ];
-        // Windows' "Open with" goes only beside Arke's "Open with" submenu (#821, below).
+        // Windows' "Open with" goes only beside Mova's "Open with" submenu (#821, below).
         let kept = without_duplicates(windows_menu(), &ours, &[]);
         assert_eq!(
             labels(&kept),
@@ -1773,7 +1773,7 @@ mod duplicate_tests {
     }
 
     /// Windows' "New" was slow once, so it comes empty and is filled after the menu (#941's log):
-    /// known by the name learned from a full read, or by Arke's own word. Another program's
+    /// known by the name learned from a full read, or by Mova's own word. Another program's
     /// empty submenu stays.
     #[test]
     fn a_new_still_filling_goes_too() {
@@ -1886,7 +1886,7 @@ mod duplicate_tests {
             item("Open in Terminal".to_owned(), None, C::OpenTerminal),
             super::super::open_with::open_with_submenu(&[]),
         ];
-        // A file's menu with Arke's "Open with" submenu (#821): Windows' submenu and its lone
+        // A file's menu with Mova's "Open with" submenu (#821): Windows' submenu and its lone
         // "Open with..." go; a submenu without "Choose another app" stays.
         let kept = without_duplicates(windows_menu(), &ours, &[]);
         assert_eq!(
@@ -1897,7 +1897,7 @@ mod duplicate_tests {
 
     #[test]
     fn rows_arke_hasnt_stay() {
-        // A file's menu: no "New" of Arke's, so Windows' stays whatever it is called; Open in
+        // A file's menu: no "New" of Mova's, so Windows' stays whatever it is called; Open in
         // Terminal and Open with hidden in Settings, so Windows' stay too.
         let kept = without_duplicates(windows_menu(), &[], &[]);
         assert_eq!(

@@ -1,10 +1,10 @@
-//! Arke's side on Linux: connects to the service's socket and implements
+//! Mova's side on Linux: connects to the service's socket and implements
 //! [`arke_core::journal::Journal`].
 //!
-//! - Not installed, or not running: no position, so Arke watches folders itself.
+//! - Not installed, or not running: no position, so Mova watches folders itself.
 //! - Checks that root is at the other end: only root can make the socket where it is, but a
 //!   service that isn't running leaves its folder for systemd to remove.
-//! - Every step has a timeout: a stuck service only stops live updates, it never hangs Arke.
+//! - Every step has a timeout: a stuck service only stops live updates, it never hangs Mova.
 
 use std::io;
 use std::os::unix::net::UnixStream;
@@ -27,13 +27,13 @@ pub fn installed() -> bool {
     Path::new(super::install::UNIT_PATH).exists()
 }
 
-/// Whether the system's configuration, not Arke, says whether the service runs: on NixOS, whose
-/// `/etc` is built from that configuration, `programs.arke.searchService` of Arke's flake.
+/// Whether the system's configuration, not Mova, says whether the service runs: on NixOS, whose
+/// `/etc` is built from that configuration, `programs.arke.searchService` of Mova's flake.
 pub fn from_config() -> bool {
     super::install::nixos()
 }
 
-/// The running service's version, which it writes down as it starts: Arke compares it with its
+/// The running service's version, which it writes down as it starts: Mova compares it with its
 /// own. `None` when it never ran.
 pub fn installed_version() -> Option<String> {
     let text = std::fs::read_to_string(Path::new(super::STATE_DIR).join("version")).ok()?;
@@ -41,7 +41,7 @@ pub fn installed_version() -> Option<String> {
     (!version.is_empty()).then(|| version.to_string())
 }
 
-/// Whose home folders the service lists without contents: none, as it lists nothing (Arke walks
+/// Whose home folders the service lists without contents: none, as it lists nothing (Mova walks
 /// the disks itself), and it hides changes in folders the user can't list.
 pub fn profiles() -> Option<arke_core::dirsize::Profiles> {
     None

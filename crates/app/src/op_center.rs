@@ -3,7 +3,7 @@
 //!
 //! The bottom-right toast only says "working" and "just finished"; this keeps the list. Each
 //! running job has progress, speed, time left and cancel; finished jobs keep their result (count,
-//! duration, failure reasons) for later. Memory only, gone when Arke quits.
+//! duration, failure reasons) for later. Memory only, gone when Mova quits.
 
 use std::collections::VecDeque;
 
@@ -797,7 +797,7 @@ impl OpCenter {
         }
     }
 
-    /// Shows the jobs' progress on the taskbar buttons of Arke's windows (#895). Called on each
+    /// Shows the jobs' progress on the taskbar buttons of Mova's windows (#895). Called on each
     /// tick, but a button is told only when what it shows changes (a whole percent at most, so a
     /// few times a second), and the platform layer makes the call off the UI thread.
     fn show_on_taskbar(cx: &mut App) {
@@ -823,7 +823,7 @@ impl OpCenter {
         }
     }
 
-    /// Long jobs that just ended get a notification of the system's when no window of Arke is in
+    /// Long jobs that just ended get a notification of the system's when no window of Mova is in
     /// front: whoever waits for them is in another program, where neither the list nor what a
     /// screen reader is told ([`crate::op_news`]) reaches them.
     fn notify_ended(cx: &mut App) {
@@ -1474,7 +1474,7 @@ mod tests {
     }
 
     /// #678: bytes coming with no total known (a virtual machine's tools bringing files over
-    /// before Arke copies them) show how much has come instead of "Getting ready".
+    /// before Mova copies them) show how much has come instead of "Getting ready".
     #[test]
     fn bytes_coming_with_no_total_show_how_much_has_come() {
         let progress = Arc::new(OpProgress::default());

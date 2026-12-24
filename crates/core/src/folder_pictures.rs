@@ -67,7 +67,7 @@ pub fn pick(listing: impl IntoIterator<Item = io::Result<Entry>>) -> Vec<Entry> 
 }
 
 /// Whether a file [`pick`] chose is a video, whose picture is a frame Windows makes rather than an
-/// image Arke decodes.
+/// image Mova decodes.
 pub fn is_video(entry: &Entry) -> bool {
     can_video_thumbnail(entry)
 }

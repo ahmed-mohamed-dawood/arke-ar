@@ -1,20 +1,20 @@
-//! `arke-video-host`: Arke's video host on Linux, a program of its own next to `arke`.
+//! `arke-video-host`: Mova's video host on Linux, a program of its own next to `arke`.
 //!
-//! - With no arguments, it plays the videos Arke's Quick Look asks for with GStreamer (#37),
-//!   speaking `arke_video`'s protocol on its input and output (`player.rs`). Arke starts it and
+//! - With no arguments, it plays the videos Mova's Quick Look asks for with GStreamer (#37),
+//!   speaking `arke_video`'s protocol on its input and output (`player.rs`). Mova starts it and
 //!   ends it (`crates/app/src/video_host.rs`).
 //! - `--details <file>` prints a video's details (frame size, length, bitrate) as `ffprobe`'s JSON
-//!   would give them, for Arke's preview where `ffprobe` isn't installed (`details.rs`).
+//!   would give them, for Mova's preview where `ffprobe` isn't installed (`details.rs`).
 //! - `--thumbnail <file> <out.png> <size>` writes a frame of a video as a PNG, as a desktop
-//!   thumbnailer would, for Arke's thumbnails where the desktop has no video thumbnailer
+//!   thumbnailer would, for Mova's thumbnails where the desktop has no video thumbnailer
 //!   (`thumbnail.rs`).
 //!
-//! It links GStreamer and Arke doesn't, so Arke starts on systems without GStreamer: there this
-//! program doesn't (the loader can't find GStreamer's libraries), and Arke goes without.
+//! It links GStreamer and Mova doesn't, so Mova starts on systems without GStreamer: there this
+//! program doesn't (the loader can't find GStreamer's libraries), and Mova goes without.
 //! Elsewhere it is a stub that does nothing.
 //!
 //! It logs on its standard error output: warnings, and with `ARKE_VIDEO_HOST_LOG=debug` (which
-//! Arke sets when its own log takes debug lines, and then logs what the host says) what it
+//! Mova sets when its own log takes debug lines, and then logs what the host says) what it
 //! plays with, such as the video decoder.
 
 #![cfg_attr(
@@ -78,14 +78,14 @@ fn linux() -> ExitCode {
     }
 }
 
-/// Says something on the standard error output (the command-line uses; Arke discards it).
+/// Says something on the standard error output (the command-line uses; Mova discards it).
 #[cfg(target_os = "linux")]
 fn say(text: &str) {
     use std::io::Write as _;
     let _ = writeln!(std::io::stderr(), "{text}");
 }
 
-/// The log: a line per record on the standard error output, which Arke reads (it adds the time).
+/// The log: a line per record on the standard error output, which Mova reads (it adds the time).
 #[cfg(target_os = "linux")]
 struct Stderr;
 

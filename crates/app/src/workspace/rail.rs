@@ -462,7 +462,7 @@ impl Sidebar {
         if editing { here } else { Self::fitting(here) }
     }
 
-    /// Vertical tabs: the sidebar top row has the Arke mark, then back, forward and refresh for the
+    /// Vertical tabs: the sidebar top row has the Mova mark, then back, forward and refresh for the
     /// active pane (like Arc); the rest is window drag area. The mark sits on the sidebar's icon
     /// column; no name, since the taskbar and Alt+Tab already show it.
     pub(super) fn render_brand_row(&self, cx: &App) -> Option<gpui::Div> {

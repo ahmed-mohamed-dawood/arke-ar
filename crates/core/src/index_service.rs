@@ -7,7 +7,7 @@
 //!   in the background (attributes only, no open, so cloud placeholders aren't downloaded) and
 //!   recorded in the [`Delta`] over the installed index (an index of its own that searches scan
 //!   beside it), whose log (`index.delta`) checkpoints append to (also when quitting), so a
-//!   restart that loads the saved index as is still has what was seen while Arke ran.
+//!   restart that loads the saved index as is still has what was seen while Mova ran.
 //! - **Merge**: once the changes come to 1/16 of the saved index, they are folded into a new
 //!   saved index without walking again, written to its file as it is worked out
 //!   ([`crate::index::MergePlan`]), at a quiet moment and at most 1% of the time
@@ -312,7 +312,7 @@ pub enum Rebuild {
     /// The saved index was built with other roots, build-folder or exclusion settings.
     SettingsChanged,
     /// Older than [`IndexOptions::refresh_after`] (volumes without the journal miss changes
-    /// made while Arke was closed).
+    /// made while Mova was closed).
     Stale,
     /// The saved journal position doesn't connect to the journal on disk (recreated, wrapped).
     JournalMismatch,
@@ -848,7 +848,7 @@ impl IndexService {
                     }
                     Start::Resume(_) => shared.build(Rebuild::Stale),
                     Start::NoJournal if shared.is_stale() => shared.build(shared.stale_reason()),
-                    // Cheap to rewalk (only changed folders): catch up on what changed while Arke
+                    // Cheap to rewalk (only changed folders): catch up on what changed while Mova
                     // was closed, so the index is current again.
                     Start::NoJournal
                         if shared.opts.incremental && shared.index.read().is_some() =>

@@ -657,7 +657,7 @@ fn service_control(cx: &App) -> AnyElement {
     if !(installed && outdated) {
         return toggle;
     }
-    // Installing again copies this Arke's program over the service's and keeps its settings.
+    // Installing again copies this Mova's program over the service's and keeps its settings.
     let update = text_button(
         "search-service-update",
         t!("settings.service_update"),
@@ -670,7 +670,7 @@ fn service_control(cx: &App) -> AnyElement {
     two_controls(update, theme::s_8(), toggle)
 }
 
-/// The service row's description: what it does, that it's from another version of Arke, or (on
+/// The service row's description: what it does, that it's from another version of Mova, or (on
 /// NixOS, until it's on) how the system's configuration turns it on.
 fn service_desc(cx: &App) -> Cow<'static, str> {
     let (installed, outdated) =

@@ -1,24 +1,24 @@
 #!/bin/sh
-# Installs Arke for the current user, without root:
+# Installs Mova for the current user, without root:
 #
-#   curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/ahmedmdawood/arke-ar/releases/latest/download/install.sh | sh
 #
 # - the program in ~/.local/arke.app, started by ~/.local/bin/arke
-# - Arke in the application menu: its entry and icons under ~/.local/share
+# - Mova in the application menu: its entry and icons under ~/.local/share
 #
-# Run it again to update or repair; Arke also updates itself from the same tarball (Settings ›
+# Run it again to update or repair; Mova also updates itself from the same tarball (Settings ›
 # Updates). `sh install.sh --uninstall` takes all of it away again (settings stay).
 #
 # Or, with --package, for the whole system through its package manager (apt, dnf, zypper or
-# pacman, with sudo), which then keeps Arke up to date:
+# pacman, with sudo), which then keeps Mova up to date:
 #
-#   curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh -s -- --package
+#   curl -fsSL https://github.com/ahmedmdawood/arke-ar/releases/latest/download/install.sh | sh -s -- --package
 #
-# That adds Arke's signed package repository (github.com/Koimsurai/arke-packages), trusting its
+# That adds Mova's signed package repository (github.com/ahmedmdawood/arke-ar), trusting its
 # key only if it is the one named below, and installs the package `arke`.
 #
 # ARKE_VERSION=0.13.0-rc.1  install that release instead of the newest one with Linux files
-# ARKE_CHANNEL=stable|rc    with --package: the repository's channel (stable once it has Arke for
+# ARKE_CHANNEL=stable|rc    with --package: the repository's channel (stable once it has Mova for
 #                           Linux, else rc)
 # ARKE_BUNDLE_PATH=<file>   install this tarball (arke-<version>-linux-<arch>.tar.gz) instead of
 #                           downloading one
@@ -26,10 +26,10 @@
 # Modelled on Zed's script/install.sh.
 set -eu
 
-repo=Koimsurai/Arke
-app_id=io.github.koimsurai.Arke
-packages_site=https://koimsurai.github.io/arke-packages
-# The key the package repositories are signed with (Koimsurai/arke-packages' README), and the
+repo=ahmedmdawood/arke-ar
+app_id=io.github.movastore.Mova
+packages_site=https://movastore.github.io/arke-packages
+# The key the package repositories are signed with (ahmedmdawood/arke-ar' README), and the
 # SHA-256 of its file there (arke-packages.asc), checked before the key is trusted.
 packages_key=2FFEA06ABAA89FB7BBD3D4A1279086394A167098
 packages_key_sha256=429e128ad2ec9f062f946633089797b7e72fe87c088e31dcec64c68c1cf578b2
@@ -62,7 +62,7 @@ main() {
     case "$(uname -m)" in
         x86_64 | amd64) arch=x86_64 ;;
         aarch64 | arm64) arch=aarch64 ;;
-        *) fail "Arke isn't built for $(uname -m) yet (x86_64 and aarch64 are)" ;;
+        *) fail "Mova isn't built for $(uname -m) yet (x86_64 and aarch64 are)" ;;
     esac
 
     mkdir -p "$local_dir"
@@ -82,13 +82,13 @@ main() {
     tar -xzf "$tarball" -C "$work/unpacked"
     [ -x "$work/unpacked/arke.app/bin/arke" ] || fail "$tarball has no arke.app/bin/arke"
 
-    # The new copy goes in by two renames; the old one (Arke may be running from it) goes after.
+    # The new copy goes in by two renames; the old one (Mova may be running from it) goes after.
     if [ -e "$app" ]; then
         mv "$app" "$work/previous"
     fi
     if ! mv "$work/unpacked/arke.app" "$app"; then
         [ -e "$work/previous" ] && mv "$work/previous" "$app"
-        fail "could not put Arke in $app"
+        fail "could not put Mova in $app"
     fi
 
     mkdir -p "$bin_dir"
@@ -98,7 +98,7 @@ main() {
     if version=$("$app/bin/arke" --version 2>/dev/null); then
         echo "Installed ${version#arke } in $app"
     else
-        echo "Installed Arke in $app, but it doesn't start here yet: it needs libraries every" >&2
+        echo "Installed Mova in $app, but it doesn't start here yet: it needs libraries every" >&2
         echo "desktop has (xcb, xkbcommon, xkbcommon-x11; see" >&2
         echo "https://github.com/$repo/blob/main/packaging/linux/README.md)." >&2
     fi
@@ -166,11 +166,11 @@ fetch() {
     elif command -v wget >/dev/null 2>&1; then
         wget -q --https-only -O "$2" "$1" || fail "downloading $1 failed"
     else
-        fail "curl or wget is needed to download Arke"
+        fail "curl or wget is needed to download Mova"
     fi
 }
 
-# The menu entry Arke ships (`arke --desktop-entry`, Exec=arke) with the full path to this copy,
+# The menu entry Mova ships (`arke --desktop-entry`, Exec=arke) with the full path to this copy,
 # since ~/.local/bin is often not on the PATH a desktop session starts programs with; the icons
 # where the icon theme looks for the user's own.
 install_menu_entry() {
@@ -217,7 +217,7 @@ exec_word() {
     esac
 }
 
-# --package: adds Arke's package repository for the system's package manager and installs `arke`
+# --package: adds Mova's package repository for the system's package manager and installs `arke`
 # from it, so the package manager updates it from then on.
 install_package() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -230,7 +230,7 @@ install_package() {
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT INT TERM
 
-    # Which channels have Arke, before anything on the system changes.
+    # Which channels have Mova, before anything on the system changes.
     fetch "$packages_site/state.txt" "$work/state.txt"
     channel=${ARKE_CHANNEL:-}
     case "$channel" in
@@ -247,9 +247,9 @@ install_package() {
     esac
     if ! grep -q "^$channel v" "$work/state.txt"; then
         if [ "$channel" = stable ]; then
-            fail "the stable channel has no Arke for Linux yet (it is in preview): use ARKE_CHANNEL=rc"
+            fail "the stable channel has no Mova for Linux yet (it is in preview): use ARKE_CHANNEL=rc"
         fi
-        fail "the package repositories have no Arke for Linux yet"
+        fail "the package repositories have no Mova for Linux yet"
     fi
 
     key="$work/arke-packages.asc"
@@ -287,9 +287,9 @@ install_package() {
         fail "found no apt, dnf, zypper or pacman; run this without --package to install for yourself"
     fi
 
-    echo "Installed Arke through the package manager, from the $channel channel; it updates Arke from now on."
+    echo "Installed Mova through the package manager, from the $channel channel; it updates Mova from now on."
     if [ -e "$HOME/.local/arke.app" ]; then
-        echo "An Arke installed for you alone is still in ~/.local/arke.app: \`sh install.sh --uninstall\` removes it."
+        echo "An Mova installed for you alone is still in ~/.local/arke.app: \`sh install.sh --uninstall\` removes it."
     fi
 }
 
@@ -304,7 +304,7 @@ uninstall() {
         update-desktop-database "$data_home/applications" >/dev/null 2>&1 || true
     fi
     refresh_icon_cache
-    echo "Removed Arke from $app (your settings in ~/.config/arke stay)"
+    echo "Removed Mova from $app (your settings in ~/.config/arke stay)"
 }
 
 main "$@"

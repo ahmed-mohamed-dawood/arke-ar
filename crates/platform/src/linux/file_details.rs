@@ -89,7 +89,7 @@ fn to_time(secs: i64, nanos: u32) -> SystemTime {
     }
 }
 
-/// The Windows attribute bits Arke's Properties window sets: only read-only has a meaning here.
+/// The Windows attribute bits Mova's Properties window sets: only read-only has a meaning here.
 const READONLY: u32 = 0x1;
 
 /// Applies the attribute bits `set` and `clear` to each of `paths`. Read-only is the write

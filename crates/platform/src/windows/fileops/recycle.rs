@@ -1,4 +1,4 @@
-//! Deleting to the Recycle Bin with Arke's progress.
+//! Deleting to the Recycle Bin with Mova's progress.
 //!
 //! The items are told apart before any of them moves ([`Limits::sort`]), and each part goes its
 //! own way, in this order, so that whoever says no still has everything (#1132):
@@ -14,7 +14,7 @@
 //!
 //! A sync client may let nothing out of its folder, and the bin is outside it: the engine then
 //! fails with "access to the cloud file is denied" (a phone's folder, #2143). Those items are
-//! reported as having no Recycle Bin ([`without_bin`]), so Arke asks about deleting them for good
+//! reported as having no Recycle Bin ([`without_bin`]), so Mova asks about deleting them for good
 //! as it does on such a drive; nothing here deletes them.
 
 use std::path::{Path, PathBuf};
@@ -256,7 +256,7 @@ fn recycle_sorted(
                 fast.extend(put_back(&path, &now));
                 continue;
             }
-            // The bin's settings changed since: reported, so Arke asks after all.
+            // The bin's settings changed since: reported, so Mova asks after all.
             Some(Outcome::TooBig) => {
                 too_big.push(path);
                 continue;

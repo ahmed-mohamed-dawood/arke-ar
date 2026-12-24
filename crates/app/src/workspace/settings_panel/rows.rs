@@ -833,7 +833,7 @@ pub(in crate::workspace) fn expander(
 }
 
 /// [`expander`] whose current value a screen reader reads with the header, before the
-/// description: a state, such as Updates' "Arke is up to date" (#322).
+/// description: a state, such as Updates' "Mova is up to date" (#322).
 pub(in crate::workspace) fn expander_spoken(
     id: &'static str,
     icon: Icon,

@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- What software centers (GNOME Software, KDE Discover) show for Arke. bundle.sh fills in
+<!-- What software centers (GNOME Software, KDE Discover) show for Mova. bundle.sh fills in
      the release (@VERSION@, @DATE@) and puts it in /usr/share/metainfo of the packages. -->
 <component type="desktop-application">
-  <id>io.github.koimsurai.Arke</id>
+  <id>io.github.movastore.Mova</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-only</project_license>
 
-  <name>Arke</name>
+  <name>Mova</name>
   <summary>A file manager that never freezes</summary>
-  <developer id="io.github.koimsurai">
-    <name>Koimsurai</name>
+  <developer id="io.github.movastore">
+    <name>ahmedmdawood</name>
   </developer>
 
   <description>
     <p>
-      Arke is a GPU-rendered file manager written in Rust. Listing, sorting, thumbnails, search
+      Mova is a GPU-rendered file manager written in Rust. Listing, sorting, thumbnails, search
       and file operations all run off the window's thread, so an offline network share or a
       folder with 100,000 files never stops you from scrolling, typing or switching tabs.
     </p>
@@ -27,14 +27,14 @@
     </ul>
   </description>
 
-  <launchable type="desktop-id">io.github.koimsurai.Arke.desktop</launchable>
+  <launchable type="desktop-id">io.github.movastore.Mova.desktop</launchable>
   <provides>
     <binary>arke</binary>
   </provides>
 
-  <url type="homepage">https://github.com/Koimsurai/Arke</url>
-  <url type="bugtracker">https://github.com/Koimsurai/Arke/issues</url>
-  <url type="vcs-browser">https://github.com/Koimsurai/Arke</url>
+  <url type="homepage">https://github.com/ahmedmdawood/arke-ar</url>
+  <url type="bugtracker">https://github.com/ahmedmdawood/arke-ar/issues</url>
+  <url type="vcs-browser">https://github.com/ahmedmdawood/arke-ar</url>
 
   <categories>
     <category>System</category>

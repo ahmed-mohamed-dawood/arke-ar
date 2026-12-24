@@ -1,7 +1,7 @@
 //! Live: a previewed file saved the way editors do it, on the real file system with the real
 //! watcher (#434). Only this test's own `arke-test-presave-*` temp folder is touched.
 //!
-//! Run with `cargo test -p arke-app --bin arke live_preview_save -- --ignored --nocapture --test-threads 1`.
+//! Run with `cargo test -p arke-app --bin mova live_preview_save -- --ignored --nocapture --test-threads 1`.
 
 use std::fs;
 

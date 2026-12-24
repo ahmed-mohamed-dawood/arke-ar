@@ -340,7 +340,7 @@ struct FakeShell {
     opened_batches: Mutex<Vec<Vec<PathBuf>>>,
     ops: Mutex<Vec<FileOp>>,
     clipboard: Mutex<Option<(ClipboardFiles, u32)>>,
-    /// Remote items Arke put on the clipboard as virtual files, and the sequence number then.
+    /// Remote items Mova put on the clipboard as virtual files, and the sequence number then.
     remote_clipboard: Mutex<Option<(Arc<crate::remote_shell::RemoteItems>, u32)>>,
     /// Virtual files on the clipboard (a Remote Desktop copy), read when there are no files.
     #[cfg(windows)]
@@ -463,7 +463,7 @@ struct FakeShell {
     drop_menus_read: Mutex<Vec<(Vec<PathBuf>, PathBuf)>>,
     /// What each of those drags offered the program it ended in.
     dragged_out_offers: Mutex<Vec<crate::shell::DragOffers>>,
-    /// Network connect requests sent by Arke's dialog.
+    /// Network connect requests sent by Mova's dialog.
     net_connects: Mutex<Vec<crate::shell::NetConnect>>,
     /// The shares `add_network_location` was asked for (#1291).
     network_locations: Mutex<Vec<PathBuf>>,
@@ -477,9 +477,9 @@ struct FakeShell {
     terminals: Mutex<Vec<PathBuf>>,
     /// A terminal and File Explorer can't be started.
     refuse_programs: std::sync::atomic::AtomicBool,
-    /// When dragging out to another app, simulate dragging back into Arke.
+    /// When dragging out to another app, simulate dragging back into Mova.
     drag_returns: std::sync::atomic::AtomicBool,
-    /// Another program's window is on top of Arke at the cursor.
+    /// Another program's window is on top of Mova at the cursor.
     covered: std::sync::atomic::AtomicBool,
     /// Esc was pressed since it was last asked about (`Shell::escape_pressed`).
     escape: std::sync::atomic::AtomicBool,
@@ -506,7 +506,7 @@ struct FakeShell {
     cloud_pins: Mutex<Vec<(Vec<PathBuf>, crate::shell::CloudPin)>>,
     /// Create-shortcut requests (sources, destination).
     shortcuts_made: Mutex<Vec<(Vec<PathBuf>, PathBuf)>>,
-    /// Windows' recent files list, newest first, and the limit Arke asked for.
+    /// Windows' recent files list, newest first, and the limit Mova asked for.
     recent: Mutex<Vec<crate::home::RecentFile>>,
     recent_limit: Mutex<Option<usize>>,
     /// How many times the recent files were read.
@@ -603,7 +603,7 @@ struct FakeShell {
     pub(crate) access_asked: Mutex<Vec<PathBuf>>,
     /// Drives that can be ejected (USB sticks); ejecting one fails as a drive in use does.
     ejectable: Mutex<Vec<PathBuf>>,
-    /// Drives Arke asked to eject itself, in order.
+    /// Drives Mova asked to eject itself, in order.
     ejects: Mutex<Vec<PathBuf>>,
     /// Drives handed to Windows' own eject (`eject_with_windows`), in order.
     windows_ejects: Mutex<Vec<PathBuf>>,
@@ -619,7 +619,7 @@ struct FakeShell {
     pub(crate) namespace_paths: Mutex<Vec<String>>,
     /// What was handed to File Explorer as typed (`open_namespace_in_explorer`).
     pub(crate) namespace_opened: Mutex<Vec<String>>,
-    /// Extensions (lowercase, no dot) Windows opens with Arke itself (`opens_with_arke`, #913).
+    /// Extensions (lowercase, no dot) Windows opens with Mova itself (`opens_with_arke`, #913).
     pub(crate) arke_types: Mutex<Vec<String>>,
     /// Extensions of archives File Explorer shows as folders (`opens_as_folder`); any other opens
     /// in a program of its own.
@@ -633,7 +633,7 @@ struct FakeShell {
     /// (`SettledOp::drop_properties`).
     lose_properties: Mutex<Vec<PathBuf>>,
     /// Copies and moves that reached `file_op_tracked` without being settled first: those are
-    /// what Windows could have asked about. Arke itself never sends one.
+    /// what Windows could have asked about. Mova itself never sends one.
     unsettled: Mutex<Vec<FileOp>>,
     /// Asking for administrator permission can help (`Shell::can_elevate`).
     elevation: std::sync::atomic::AtomicBool,
@@ -1518,7 +1518,7 @@ impl Shell for FakeShell {
             icon: None,
         };
         let item = |id, label: &str| verb_item(id, label, None);
-        // "Open" and "Copy" duplicate Arke's own items (matched by verb), so they're dropped
+        // "Open" and "Copy" duplicate Mova's own items (matched by verb), so they're dropped
         // along with the extra separator.
         let mut entries = vec![
             verb_item(4, "Open", Some("open")),

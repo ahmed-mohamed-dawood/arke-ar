@@ -1,4 +1,4 @@
-//! Arke's optional background service `arke-indexd`, plus the parts Arke itself uses (protocol,
+//! Mova's optional background service `arke-indexd`, plus the parts Mova itself uses (protocol,
 //! client).
 //!
 //! The service also lives here, entered through [`cli::run`]: release builds run it as

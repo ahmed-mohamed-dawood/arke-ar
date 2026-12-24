@@ -1,6 +1,6 @@
 //! The folder a window is asked to open on is listed while the window is still being made
 //! ([`ListAhead`]), with the options its pane will ask for. [`begin`] does so for a request that
-//! reaches a running Arke, [`ColdStart`] at a start, before there is an app. The first pane on that
+//! reaches a running Mova, [`ColdStart`] at a start, before there is an app. The first pane on that
 //! folder takes the listing over ([`take`]); one that nobody took ends with [`end`].
 //!
 //! Only for folders on this PC: a share, a server or a place in an archive is listed once its pane
@@ -84,7 +84,7 @@ pub(crate) fn listed(cx: &App) -> bool {
         .is_some_and(ListAhead::is_listed)
 }
 
-/// The folder Arke was started with, listed while the graphics device is made and the app set up.
+/// The folder Mova was started with, listed while the graphics device is made and the app set up.
 /// A thread reads the settings and the remembered views it needs for that itself.
 pub(crate) struct ColdStart(Arc<Mutex<Slot>>);
 

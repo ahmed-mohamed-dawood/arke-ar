@@ -108,7 +108,7 @@ pub(super) fn menu_place(items: &[SidebarRow]) -> Option<(PathBuf, bool)> {
     Some((path, !items.iter().any(file)))
 }
 
-/// The icon on the left of a menu row, as the file list's menu has one on each of Arke's own
+/// The icon on the left of a menu row, as the file list's menu has one on each of Mova's own
 /// rows. `None`: the row keeps the icon's room empty.
 pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
     use SidebarAction as A;
@@ -458,7 +458,7 @@ const fn works_without_folder(action: &SidebarAction) -> bool {
 
 /// The menu of a file outside the file list: a recent file on Home, or (`favorite`) a favorite
 /// that is a file (#348), each with a row only it has. "Open file location" goes to the file in
-/// Arke, as the same row does for a shortcut in the file list (File Explorer's rows say "Windows
+/// Mova, as the same row does for a shortcut in the file list (File Explorer's rows say "Windows
 /// File Explorer").
 pub(in crate::workspace) fn file_menu(
     path: &Path,
@@ -1489,7 +1489,7 @@ impl Workspace {
         )
     }
 
-    /// Right click on the draggable title bar area: Arke's window menu instead of the Windows system menu.
+    /// Right click on the draggable title bar area: Mova's window menu instead of the Windows system menu.
     pub(crate) fn open_window_menu(
         &mut self,
         position: Point<Pixels>,

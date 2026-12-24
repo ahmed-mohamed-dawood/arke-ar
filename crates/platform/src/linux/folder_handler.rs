@@ -1,8 +1,8 @@
-//! Arke as the desktop's file manager: the app that opens folders (`inode/directory`) in the
+//! Mova as the desktop's file manager: the app that opens folders (`inode/directory`) in the
 //! user's `mimeapps.list`, and the session bus's activation file for
-//! `org.freedesktop.FileManager1`, which starts Arke when a program asks the file manager to show
+//! `org.freedesktop.FileManager1`, which starts Mova when a program asks the file manager to show
 //! something while none runs (`file_manager_service.rs` answers it). What was there before is kept
-//! in a record of Arke's and put back when Arke stops being the file manager; an entry the user
+//! in a record of Mova's and put back when Mova stops being the file manager; an entry the user
 //! changed since is left as it is, and every other line of the files stays as it was.
 //!
 //! The XDG MIME Applications spec reads the user's `$desktop-mimeapps.list` files before their
@@ -23,9 +23,9 @@ pub const FOLDER_TYPES: [&str; 2] = [super::mime::DIRECTORY, "x-directory/normal
 /// The group of `mimeapps.list` that holds the defaults.
 const DEFAULTS: &str = "[Default Applications]";
 
-/// The first line of an activation file Arke wrote: only such a file is Arke's to remove.
-const MARK: &str = "# Written by Arke, which answers for the file manager while \"Open folders in \
-                    Arke\" is on; it removes this file when that is turned off.";
+/// The first line of an activation file Mova wrote: only such a file is Mova's to remove.
+const MARK: &str = "# Written by Mova, which answers for the file manager while \"Open folders in \
+                    Mova\" is on; it removes this file when that is turned off.";
 
 /// Where the registration goes: [`Places::user`] for this user; tests point it at a temp folder.
 #[derive(Clone, Debug)]
@@ -38,12 +38,12 @@ pub struct Places {
     /// `$XDG_DATA_HOME/dbus-1/services`, where the session bus looks for the user's activation
     /// files first.
     pub services: PathBuf,
-    /// Arke's record of what it replaced.
+    /// Mova's record of what it replaced.
     pub backup: PathBuf,
 }
 
 impl Places {
-    /// This user's folders, with Arke's record at `backup`; `None` without a home folder.
+    /// This user's folders, with Mova's record at `backup`; `None` without a home folder.
     pub fn user(backup: PathBuf) -> Option<Self> {
         Some(Self {
             config_home: super::xdg::config_home()?,
@@ -77,18 +77,18 @@ impl Places {
     }
 }
 
-/// What Arke replaced, to put back.
+/// What Mova replaced, to put back.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct Backup {
-    /// The folder defaults Arke wrote over.
+    /// The folder defaults Mova wrote over.
     #[serde(default)]
     defaults: Vec<Replaced>,
-    /// The text of another activation file that was where Arke put its own.
+    /// The text of another activation file that was where Mova put its own.
     #[serde(default)]
     service: Option<String>,
 }
 
-/// One default Arke wrote over.
+/// One default Mova wrote over.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct Replaced {
     /// The `mimeapps.list` it is in.
@@ -122,7 +122,7 @@ pub fn register(places: &Places, desktop_id: &str, exe: &Path, arg: &str) -> io:
         if current.as_deref().and_then(first_id) == Some(desktop_id) {
             continue;
         }
-        // The first value Arke replaced is the one to put back, however often it registers.
+        // The first value Mova replaced is the one to put back, however often it registers.
         if !backup
             .defaults
             .iter()
@@ -161,7 +161,7 @@ pub fn register(places: &Places, desktop_id: &str, exe: &Path, arg: &str) -> io:
 }
 
 /// Puts back what [`register`] replaced (by the record; a default the user changed since stays),
-/// removes Arke's activation file, and the record. Without a record only Arke's activation file
+/// removes Mova's activation file, and the record. Without a record only Mova's activation file
 /// goes, if it is there. Blocking file work.
 pub fn unregister(places: &Places, desktop_id: &str) -> io::Result<Changed> {
     let backup = load(&places.backup)?;
@@ -201,7 +201,7 @@ pub fn user_default(places: &Places) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Whether the activation file for the file manager is Arke's. Reads it.
+/// Whether the activation file for the file manager is Mova's. Reads it.
 pub fn service_is_ours(places: &Places) -> bool {
     read_optional(&places.service_file())
         .ok()
@@ -373,7 +373,7 @@ fn exec_word(word: &OsStr) -> String {
     }
 }
 
-/// Whether the activation file text `text` is one Arke wrote.
+/// Whether the activation file text `text` is one Mova wrote.
 fn is_ours(text: &str) -> bool {
     text.lines().next() == Some(MARK)
 }
@@ -387,7 +387,7 @@ fn read_optional(path: &Path) -> io::Result<Option<String>> {
     }
 }
 
-/// Arke's record; `None` when there is none.
+/// Mova's record; `None` when there is none.
 fn load(path: &Path) -> io::Result<Option<Backup>> {
     let Some(text) = read_optional(path)? else {
         return Ok(None);
@@ -437,7 +437,7 @@ fn write_over(temp: &Path, path: &Path, text: &str) -> io::Result<()> {
 mod tests {
     use super::*;
 
-    const ARKE: &str = "io.github.koimsurai.Arke.desktop";
+    const ARKE: &str = "io.github.movastore.Mova.desktop";
 
     fn places(root: &Path, desktops: &[&str]) -> Places {
         Places {
@@ -611,7 +611,7 @@ mod tests {
             default_value(&text, "inode/directory"),
             Some("dolphin.desktop;")
         );
-        // Arke's own entry for the other type had nothing before it: it goes.
+        // Mova's own entry for the other type had nothing before it: it goes.
         assert_eq!(default_value(&text, "x-directory/normal"), None);
     }
 
@@ -625,7 +625,7 @@ mod tests {
         assert!(service_is_ours(&places));
         unregister(&places, ARKE).unwrap();
         assert_eq!(read(&places.service_file()), theirs);
-        // Without a record, only Arke's own file goes.
+        // Without a record, only Mova's own file goes.
         assert_eq!(unregister(&places, ARKE).unwrap().files, 0);
         assert_eq!(read(&places.service_file()), theirs);
     }

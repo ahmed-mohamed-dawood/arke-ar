@@ -1,6 +1,6 @@
 //! Saved passwords: Windows Credential Manager, generic credential
-//! `Arke:<scheme>://<user>@<host>:<port>`, written only when the user ticks "Remember". Never in
-//! settings or any file of Arke's.
+//! `Mova:<scheme>://<user>@<host>:<port>`, written only when the user ticks "Remember". Never in
+//! settings or any file of Mova's.
 
 use arke_core::remote::RemoteUrl;
 #[cfg(windows)]
@@ -31,7 +31,7 @@ impl SecretStore for NoSecrets {
     fn forget(&self, _: &RemoteUrl) {}
 }
 
-/// Credential Manager target name: `Arke:<scheme>://<user>@<host>:<port>`, so a password is only
+/// Credential Manager target name: `Mova:<scheme>://<user>@<host>:<port>`, so a password is only
 /// read back for the location it was saved for.
 pub fn target_name(url: &RemoteUrl) -> String {
     let host = if url.host.contains(':') {
@@ -84,10 +84,10 @@ pub fn owners_of_host_passwords(places: &[RemoteUrl]) -> Vec<&RemoteUrl> {
     owners
 }
 
-/// Prefix of every target name Arke writes (`Arke:...`).
-pub const TARGET_PREFIX: &str = "Arke:";
+/// Prefix of every target name Mova writes (`Mova:...`).
+pub const TARGET_PREFIX: &str = "Mova:";
 
-/// Whether a Credential Manager target name is one of Arke's (case as Windows compares them).
+/// Whether a Credential Manager target name is one of Mova's (case as Windows compares them).
 #[must_use]
 pub fn is_arke_target(name: &str) -> bool {
     name.get(..TARGET_PREFIX.len())
@@ -95,7 +95,7 @@ pub fn is_arke_target(name: &str) -> bool {
         && name.len() > TARGET_PREFIX.len()
 }
 
-/// Deletes every saved Arke password (uninstall). Returns how many were removed.
+/// Deletes every saved Mova password (uninstall). Returns how many were removed.
 ///
 /// # Errors
 /// Listing the saved credentials failed (other than there being none).
@@ -322,7 +322,7 @@ mod tests {
     fn a_password_is_saved_for_its_location() {
         assert_eq!(
             target_name(&url("sftp://bob@NAS.local/home")),
-            "Arke:sftp://bob@nas.local:22"
+            "Mova:sftp://bob@nas.local:22"
         );
         let names = [
             target_name(&url("sftp://bob@nas.local")),
@@ -338,7 +338,7 @@ mod tests {
         }
         assert_eq!(
             target_name(&url("sftp://bob@[::1]:2222")),
-            "Arke:sftp://bob@[::1]:2222"
+            "Mova:sftp://bob@[::1]:2222"
         );
     }
 
@@ -358,7 +358,7 @@ mod tests {
             .into_iter()
             .map(target_name)
             .collect();
-        assert_eq!(owners, ["Arke:sftp://bob@solo.local:22"]);
+        assert_eq!(owners, ["Mova:sftp://bob@solo.local:22"]);
     }
 
     #[cfg(windows)]
@@ -379,10 +379,10 @@ mod tests {
 
     #[test]
     fn only_arke_targets_are_forgotten() {
-        assert!(is_arke_target("Arke:nas.local"));
+        assert!(is_arke_target("Mova:nas.local"));
         assert!(is_arke_target("arke:files.example.com"));
-        assert!(!is_arke_target("Arke:"));
-        assert!(!is_arke_target("Arkey:host"));
+        assert!(!is_arke_target("Mova:"));
+        assert!(!is_arke_target("Movay:host"));
         assert!(!is_arke_target("git:https://github.com"));
         assert!(!is_arke_target("Ark"));
     }

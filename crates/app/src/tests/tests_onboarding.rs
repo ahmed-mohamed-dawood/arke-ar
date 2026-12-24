@@ -145,7 +145,7 @@ fn a_first_run_starts_on_the_welcome_page_and_enter_gets_started(cx: &mut TestAp
         vec![t!("home.title").into_owned()],
         "the same tab is Home now"
     );
-    // No preset is picked: Arke's settings stay as they are.
+    // No preset is picked: Mova's settings stay as they are.
     assert_eq!(chosen(cx), done(before), "nothing but the page being done");
     assert!(
         cx.debug_bounds("welcome-tip").is_some(),
@@ -181,7 +181,7 @@ fn a_first_run_on_a_folder_keeps_the_folder(cx: &mut TestAppContext) {
     assert_eq!(tab_names(cx), folder_tab, "the folder is still there");
 }
 
-/// The recommended values change nothing outside Arke: folders stay with File Explorer, no
+/// The recommended values change nothing outside Mova: folders stay with File Explorer, no
 /// Start menu shortcut and no start at sign-in unless ticked; Quick access pins are all ticked.
 #[gpui::test]
 fn the_recommended_values_leave_windows_alone(cx: &mut TestAppContext) {
@@ -267,7 +267,7 @@ fn tab_goes_down_the_page(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("welcome-source-0").is_some(), "unfolded");
     cx.simulate_keystrokes("tab");
     let (_, at) = focused(cx).expect("something has the keyboard");
-    // The tiles are one stop, on the picked one: "Arke as it is" (no preset) on a first run.
+    // The tiles are one stop, on the picked one: "Mova as it is" (no preset) on a first run.
     assert!(
         at == t!("onboarding.source_title")
             || at == Source::Explorer.label()
@@ -380,8 +380,8 @@ fn folder_handling_waits_for_get_started(cx: &mut TestAppContext) {
     assert!(s.autostart && s.start_menu && s.start_menu_offered);
 }
 
-/// Keep File Explorer: nothing is registered, and keeping Arke in the background can be turned
-/// off; it can't while Arke opens folders.
+/// Keep File Explorer: nothing is registered, and keeping Mova in the background can be turned
+/// off; it can't while Mova opens folders.
 #[gpui::test]
 fn keep_running_can_only_go_off_without_taking_over(cx: &mut TestAppContext) {
     let (_ws, cx) = start(cx);

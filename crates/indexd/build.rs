@@ -7,7 +7,7 @@ fn main() {
     if os != "windows" && os != "linux" {
         println!(
             "cargo::error=arke-indexd is for Windows (the NTFS master file table) and Linux \
-             (fanotify) only: https://github.com/Koimsurai/Arke#faq"
+             (fanotify) only: https://github.com/ahmedmdawood/arke-ar#faq"
         );
     }
 }

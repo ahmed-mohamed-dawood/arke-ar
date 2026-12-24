@@ -8,7 +8,7 @@
 //! it. Not its grouping: that is the folder's own, or else the default in Settings (#478). A
 //! folder set later above it reaches it the next time it opens.
 //!
-//! Stored in its own file, `%APPDATA%\Arke\folder_views.json`, next to `settings.json` rather than
+//! Stored in its own file, `%APPDATA%\Mova\folder_views.json`, next to `settings.json` rather than
 //! inside it:
 //! - it can hold up to [`MAX_FOLDERS`] entries; inside `settings.json` they would bury the settings a
 //!   person might want to read or edit by hand;
@@ -165,11 +165,11 @@ struct StoredFolder {
     sort_by: SortBy,
     #[serde(default)]
     descending: bool,
-    /// Secondary and tertiary sort keys; left out when there are none. Older Arke ignores it.
+    /// Secondary and tertiary sort keys; left out when there are none. Older Mova ignores it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     then_by: Vec<StoredKey>,
-    /// Grouping picked here; left out when none was. One that can't be read (a newer Arke's) is
-    /// dropped, not the folder. Older Arke ignores these three.
+    /// Grouping picked here; left out when none was. One that can't be read (a newer Mova's) is
+    /// dropped, not the folder. Older Mova ignores these three.
     #[serde(
         default,
         deserialize_with = "lenient",
@@ -256,7 +256,7 @@ impl StoredColumns {
     }
 }
 
-/// A value that can't be read (a newer Arke's, or a hand edit) falls back to the default rather
+/// A value that can't be read (a newer Mova's, or a hand edit) falls back to the default rather
 /// than dropping the folder.
 fn lenient<'de, D, T>(d: D) -> Result<T, D::Error>
 where
@@ -514,7 +514,7 @@ impl FolderViews {
     }
 }
 
-/// Parse the file. Entries that can't be read (an unknown view mode from a newer Arke, a mangled
+/// Parse the file. Entries that can't be read (an unknown view mode from a newer Mova, a mangled
 /// hand edit) are skipped one by one instead of losing every folder.
 fn parse(bytes: &[u8], path: &Path) -> Result<Vec<StoredFolder>, FolderViewsError> {
     // Notepad and PowerShell add a byte order mark when saving UTF-8; serde_json rejects it
@@ -564,7 +564,7 @@ fn save(path: &Path, file: &StoredFile) -> Result<(), FolderViewsError> {
     arke_core::fs::replace_file(path, &tmp, json).map_err(write_err)
 }
 
-/// `%APPDATA%\Arke\folder_views.json`, next to the settings (string work only).
+/// `%APPDATA%\Mova\folder_views.json`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("folder_views.json")
 }

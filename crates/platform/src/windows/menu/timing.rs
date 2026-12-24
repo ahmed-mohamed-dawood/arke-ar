@@ -1,7 +1,7 @@
 //! Where the time of one extension's menu goes (#1925).
 //!
 //! The lower part of the right-click menu, the other programs' items, sometimes takes seconds
-//! after Arke has sat idle. The whole Windows menu loads its extensions inside one call, so it can't
+//! after Mova has sat idle. The whole Windows menu loads its extensions inside one call, so it can't
 //! say which one was slow; an extension read on its own can: creating it, initializing it and its
 //! `QueryContextMenu` are timed apart, and a slow one is named in the log with its COM class and
 //! library, and whether the menu was the first after the host sat idle.
@@ -98,7 +98,7 @@ fn ms(d: Duration) -> u128 {
 }
 
 /// Logs how long `handler` took for `what` ("menu" or "drop menu"): a slow one at info, a very
-/// slow one as a warning, the rest only for debugging. The log is the host's, which Arke writes to
+/// slow one as a warning, the rest only for debugging. The log is the host's, which Mova writes to
 /// its own.
 pub(super) fn report(handler: &MenuHandler, what: &str, steps: &Steps) {
     let total = steps.total();

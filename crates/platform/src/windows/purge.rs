@@ -1,5 +1,5 @@
 //! Permanent delete (Shift+Delete, and deleting from the Recycle Bin; already confirmed by
-//! Arke), done with a custom walk instead of the Windows copy engine.
+//! Mova), done with a custom walk instead of the Windows copy engine.
 //!
 //! `IFileOperation` fails on trees full of links, such as pnpm's `node_modules` junctions:
 //! it shows "Could not find this item" for dangling links, and after Skip the parent folder
@@ -582,7 +582,7 @@ mod tests {
     }
 
     /// Timing for #9, not a check. Run with
-    /// `cargo test -p arke-app --bin arke purge_timing -- --ignored --nocapture`.
+    /// `cargo test -p arke-app --bin mova purge_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP%"]
     #[expect(

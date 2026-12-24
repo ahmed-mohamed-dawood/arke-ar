@@ -80,7 +80,7 @@ pub(super) fn loader(services: &Services, tx: &flume::Sender<MediaEvent>) -> Loa
             whole
         });
         let answer = match asked {
-            // It was in Arke's own cache.
+            // It was in Mova's own cache.
             None => CloudThumb::from(cached),
             Some(Ok(answer)) => answer,
             Some(Err(_)) => {

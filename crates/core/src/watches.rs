@@ -9,7 +9,7 @@
 //!
 //! An open handle also makes Windows refuse to move, rename or delete any folder holding it, even
 //! one that shares delete as these do (#1131: a tab still showing `Projects\FolderA\dev` kept
-//! `FolderA` from being moved, "in use", 0x80270027). So before Arke moves, renames or deletes
+//! `FolderA` from being moved, "in use", 0x80270027). So before Mova moves, renames or deletes
 //! items, the file operation [`hold`]s them: every watch on them or inside them is closed the same
 //! way, and new ones there wait, until the operation ends. Then each opens again where its folder
 //! still is (an operation that failed or was cancelled) and its owner rescans; a folder that went

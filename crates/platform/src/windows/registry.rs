@@ -2,9 +2,9 @@
 //! ([`UserRegistry`]) and the machine-wide one ([`MachineRegistry`]).
 //!
 //! Every call is refused for keys outside `Software\Classes` (the registration logic checks too;
-//! this is the second lock). Nothing here writes unless the user turned on "Open folders in Arke"
+//! this is the second lock). Nothing here writes unless the user turned on "Open folders in Mova"
 //! or ran `arke --restore-explorer`; the machine-wide registry is only written by the short
-//! elevated run of Arke that registers its COM class for programs running as administrator
+//! elevated run of Mova that registers its COM class for programs running as administrator
 //! (`arke_core::folder_handler::machine`), and only read otherwise.
 
 use arke_core::folder_handler::{CLASSES, Error, RegValue, Registry};

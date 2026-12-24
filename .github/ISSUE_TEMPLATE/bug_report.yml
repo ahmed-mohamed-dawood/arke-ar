@@ -1,14 +1,14 @@
 name: Bug report / 问题回报
-description: Something in Arke doesn't work as it should. / Arke 有地方不正常。
+description: Something in Mova doesn't work as it should. / Mova 有地方不正常。
 labels: [bug, triage]
-# Arke's "Report a problem" fills in `version`, `windows`, `arch` and `log` by these ids, and tells
+# Mova's "Report a problem" fills in `version`, `windows`, `arch` and `log` by these ids, and tells
 # people to paste the whole report in the Log box: keep the ids and that label.
 body:
   - type: markdown
     attributes:
       value: |
-        Best sent from Arke: Settings › About and updates › Report a problem. It fills in most of this.
-        最好从 Arke 里发：设置 › 关于与更新 › 反馈问题，大部分会自动填好。
+        Best sent from Mova: Settings › About and updates › Report a problem. It fills in most of this.
+        最好从 Mova 里发：设置 › 关于与更新 › 反馈问题，大部分会自动填好。
   - type: textarea
     id: what-happened
     attributes:
@@ -23,15 +23,15 @@ body:
     attributes:
       label: Log / 日志
       description: |
-        Coming from Arke? Press Ctrl+V here for the whole report, or drag the saved file in. If Arke won't start, say so here.
-        从 Arke 过来的话，在这里按 Ctrl+V 贴上完整报告，或把保存的文件拖进来。Arke 打不开的话，在这里写明。
+        Coming from Mova? Press Ctrl+V here for the whole report, or drag the saved file in. If Mova won't start, say so here.
+        从 Mova 过来的话，在这里按 Ctrl+V 贴上完整报告，或把保存的文件拖进来。Mova 打不开的话，在这里写明。
       render: text
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Arke version / Arke 版本
+      label: Mova version / Mova 版本
       placeholder: "0.13.2"
     validations:
       required: true

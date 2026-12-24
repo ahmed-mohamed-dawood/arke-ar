@@ -1,4 +1,4 @@
-//! What other file managers add to their menus, for Arke's "More options" on Linux: KDE's
+//! What other file managers add to their menus, for Mova's "More options" on Linux: KDE's
 //! service menus (Dolphin's), Nemo's actions (Cinnamon's), Thunar's custom actions (`thunar.rs`),
 //! Caja's FileManager-Actions (`caja.rs`) and the scripts of GNOME Files, Nemo and Caja. Each
 //! kind is read from the folders its file manager reads, matched to the items as it matches them
@@ -763,7 +763,7 @@ impl NemoAction {
             .any(|pattern| lineage.iter().any(|m| glob_match(pattern, m)))
     }
 
-    /// One of `Conditions`. Arke is never the desktop, can't tell a removable disk or read
+    /// One of `Conditions`. Mova is never the desktop, can't tell a removable disk or read
     /// GSettings yet: those don't hold, as an unknown one doesn't.
     fn condition_holds(&self, condition: &str, probe: Probe) -> bool {
         let (word, rest) = condition

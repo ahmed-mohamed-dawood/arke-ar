@@ -115,7 +115,7 @@ pub struct StuckRead {
     /// Where it is, for the log.
     pub phase: String,
     /// File names of the modules with code on the reading thread's stack, innermost first, the
-    /// ones every read goes through (and Arke's own) left out.
+    /// ones every read goes through (and Mova's own) left out.
     pub modules: Vec<String>,
 }
 

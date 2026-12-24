@@ -620,8 +620,8 @@ fn the_collapsed_sidebar_shows_a_favorites_custom_icon(cx: &mut TestAppContext) 
 
 /// Ejecting a USB drive from its card on Home: when the drive is in use the notice says so on
 /// Home itself, which covers the folder's list where notices otherwise show. It offers Retry, by
-/// Arke again, and "Eject with Windows", by the shell's own eject, which asks Windows whether to
-/// force it: Arke never does.
+/// Mova again, and "Eject with Windows", by the shell's own eject, which asks Windows whether to
+/// force it: Mova never does.
 #[gpui::test]
 fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -683,7 +683,7 @@ fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
     press(cx, "toast-notice-action-1");
     wait_for(cx, &|_| !shell.windows_ejects.lock().is_empty());
     assert_eq!(*shell.windows_ejects.lock(), [PathBuf::from(r"E:\")]);
-    assert_eq!(shell.ejects.lock().len(), 2, "Arke didn't try again itself");
+    assert_eq!(shell.ejects.lock().len(), 2, "Mova didn't try again itself");
 }
 
 /// Where the shell has no eject of its own to hand a drive in use over to (Linux: udisks only

@@ -1151,7 +1151,7 @@ impl Explorer {
     }
 }
 
-/// The shortcut arrow where Arke draws it (symlinks, junctions, and a shortcut that shows its
+/// The shortcut arrow where Mova draws it (symlinks, junctions, and a shortcut that shows its
 /// target's thumbnail), over the icon's bottom-left corner, `icon` being the icon's size. It looks
 /// like the shell's overlay, which the icons of `.lnk` files have in them: the same shape, colors,
 /// corner and size, so the two don't differ side by side.

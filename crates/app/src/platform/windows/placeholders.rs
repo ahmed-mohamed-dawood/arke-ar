@@ -7,7 +7,7 @@
 //! drag is over: some read the hook's answer as soon as the drop returns, others wait a second for
 //! it. Others watch the drives for a folder of that name to turn up. Either way the folder has to
 //! go through the shell's copy engine, from where the program put it (the hook knows it by that
-//! path), into the folder it was let go on, before the drop returns. Arke's own transfer, run after
+//! path), into the folder it was let go on, before the drop returns. Mova's own transfer, run after
 //! the drop, told them nothing: they said they couldn't tell where it was dropped, and an empty
 //! folder was left there.
 //!
@@ -37,7 +37,7 @@ use crate::shell::ShellError;
 const MOST: usize = 16;
 
 /// How long the drop waits for the shell's copy. A copy hook only notes where the folder goes, so
-/// it takes milliseconds; one that hangs mustn't hold Arke's window longer than this.
+/// it takes milliseconds; one that hangs mustn't hold Mova's window longer than this.
 const PATIENCE: Duration = Duration::from_secs(10);
 
 /// What `SHFileOperationW` answers when a copy hook cancelled the copy: `ERROR_CANCELLED`, and
@@ -131,7 +131,7 @@ pub(crate) fn copy_placeholders(paths: &[PathBuf], dest: &Path) -> Option<Result
         }
         Ok(Looked::Copied(copied)) => copied,
         Err(flume::RecvTimeoutError::Timeout) => {
-            // It goes on meanwhile; Arke's own transfer would only add an empty folder.
+            // It goes on meanwhile; Mova's own transfer would only add an empty folder.
             log::warn!(
                 "placeholder drop into {}: the shell's copy hasn't answered in {PATIENCE:?}",
                 dest.display()

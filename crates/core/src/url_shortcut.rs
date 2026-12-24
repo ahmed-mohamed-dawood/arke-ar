@@ -1,6 +1,6 @@
 //! Internet shortcuts (`.url` files): the icon one names. Windows reads `IconFile` and `IconIndex`
 //! from the `[InternetShortcut]` section for the icon of the shortcut (Steam's game shortcuts
-//! point at an `.ico` it keeps), so Arke does the same. Pure: no file is read here.
+//! point at an `.ico` it keeps), so Mova does the same. Pure: no file is read here.
 
 /// The icon a `.url` file names: the file as written (environment variables not expanded, a
 /// relative name relative to the shortcut's folder) and the index in it (negative: a resource id).

@@ -515,7 +515,7 @@ fn opening_files_and_loading_places_run_off_ui_thread(cx: &mut TestAppContext) {
     );
 }
 
-/// A file opens in the view's order, so Photos' previous and next follow Arke's sort.
+/// A file opens in the view's order, so Photos' previous and next follow Mova's sort.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn opened_files_carry_the_view_sort(cx: &mut TestAppContext) {

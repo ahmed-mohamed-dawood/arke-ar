@@ -1,5 +1,5 @@
 //! Where the integration API (`api.rs`) meets the app: requests sent to a window or the
-//! resident pipe, and `arke.exe --api` on the command line.
+//! resident pipe, and `mova.exe --api` on the command line.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -14,7 +14,7 @@ use crate::workspace::Workspace;
 use crate::{api, bench_index, commands, instance, platform};
 
 /// The integration API (`api.rs`): requests sent to any window as `WM_COPYDATA` are answered in its
-/// window procedure, and those from `arke.exe --api` on the resident pipe thread; both queue their
+/// window procedure, and those from `mova.exe --api` on the resident pipe thread; both queue their
 /// `open` and `run` here, for the UI thread. Returns the queue for the pipe.
 pub(crate) fn start_api(cx: &mut App, services: &Services) -> flume::Sender<api::Action> {
     let (tx, rx) = flume::unbounded::<api::Action>();
@@ -98,7 +98,7 @@ fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     }
 }
 
-/// `arke.exe --api <json>`: asks the resident Arke and prints its reply. With no Arke running,
+/// `mova.exe --api <json>`: asks the resident Mova and prints its reply. With no Mova running,
 /// `state` and `commands` are answered here; `open` and `run` start one in the background first.
 pub(crate) fn run_api_cli(json: &str) -> std::process::ExitCode {
     // A GUI program has no console of its own: write to the one it was started from.
@@ -107,7 +107,7 @@ pub(crate) fn run_api_cli(json: &str) -> std::process::ExitCode {
     api::print_reply(&api_cli_reply(json))
 }
 
-/// How long `arke.exe --api` waits for an Arke it started to answer.
+/// How long `mova.exe --api` waits for an Mova it started to answer.
 const API_START_TIMEOUT: Duration = Duration::from_secs(20);
 
 fn api_cli_reply(json: &str) -> Vec<u8> {
@@ -143,11 +143,11 @@ fn api_cli_reply(json: &str) -> Vec<u8> {
 fn api_unavailable() -> Vec<u8> {
     api::error_reply(&api::ApiError::new(
         api::ErrorCode::Unavailable,
-        "Arke did not answer in time",
+        "Mova did not answer in time",
     ))
 }
 
-/// Starts Arke in the background (`--background`, no window) for an API request that needs one.
+/// Starts Mova in the background (`--background`, no window) for an API request that needs one.
 /// It gets no console handles, so a script reading this command's output isn't held open by it.
 fn start_background_arke() -> bool {
     let Ok(exe) = crate::paths::own_exe() else {

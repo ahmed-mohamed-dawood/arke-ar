@@ -1,8 +1,8 @@
-//! The notification area icon of the resident Arke on Linux, as a StatusNotifierItem with its
+//! The notification area icon of the resident Mova on Linux, as a StatusNotifierItem with its
 //! `com.canonical.dbusmenu` menu (what KDE Plasma, Cinnamon, XFCE, MATE, and GNOME with the
 //! AppIndicator extension, which Ubuntu ships, show), made by `ksni` on the same zbus the rest of
 //! the platform layer uses. The same as the Windows icon (`windows/tray.rs`): a click opens a
-//! window, the menu has "Open", the update that was found, the "Open folders in Arke" check mark
+//! window, the menu has "Open", the update that was found, the "Open folders in Mova" check mark
 //! and "Quit".
 //!
 //! Stock GNOME has no StatusNotifierWatcher and so no place for an icon: [`available`] says so.
@@ -20,9 +20,9 @@ use crate::tray::TrayCommand;
 pub struct Labels {
     /// Opens a window.
     pub open: String,
-    /// Switches "Open folders in Arke" on or off.
+    /// Switches "Open folders in Mova" on or off.
     pub takeover: String,
-    /// Quits Arke.
+    /// Quits Mova.
     pub quit: String,
     /// Shows the update that was found; `None` when there is none.
     pub update: Option<String>,
@@ -32,7 +32,7 @@ pub struct Labels {
 struct Setup {
     commands: flume::Sender<TrayCommand>,
     labels: fn(Option<&str>) -> Labels,
-    /// The icon as pixels, for a desktop that has no icon of Arke's name in its theme.
+    /// The icon as pixels, for a desktop that has no icon of Mova's name in its theme.
     pixmap: Vec<ksni::Icon>,
 }
 
@@ -163,7 +163,7 @@ pub fn set_visible(visible: bool) -> bool {
     }
 }
 
-/// The menu's "Open folders in Arke" check mark.
+/// The menu's "Open folders in Mova" check mark.
 pub fn set_takeover(on: bool) {
     let mut shown = SHOWN.lock();
     shown.takeover = on;
@@ -203,7 +203,7 @@ impl Item {
         // Only known while ksni runs this click's handler; kept for the UI thread, which handles
         // the command later. A click without one clears a token left from an earlier click.
         *ACTIVATION_TOKEN.lock() = ksni::current_xdg_activation_token();
-        // Ignored: the receiver is gone only as Arke quits.
+        // Ignored: the receiver is gone only as Mova quits.
         let _ = self.commands.send(command);
     }
 
@@ -224,10 +224,10 @@ impl ksni::Tray for Item {
     }
 
     fn title(&self) -> String {
-        "Arke".to_owned()
+        "Mova".to_owned()
     }
 
-    /// Arke's icon name only when the icon theme has it: GNOME's AppIndicator extension shows a
+    /// Mova's icon name only when the icon theme has it: GNOME's AppIndicator extension shows a
     /// placeholder for a name it can't find and never falls back to [`Self::icon_pixmap`], so a
     /// copy that isn't installed (a portable one, a build) gives no name and its pixels are shown.
     fn icon_name(&self) -> String {
@@ -244,7 +244,7 @@ impl ksni::Tray for Item {
 
     fn tool_tip(&self) -> ksni::ToolTip {
         ksni::ToolTip {
-            title: "Arke".to_owned(),
+            title: "Mova".to_owned(),
             ..Default::default()
         }
     }
@@ -279,7 +279,7 @@ impl ksni::Tray for Item {
     }
 }
 
-/// Whether Arke's icon is installed where every icon theme finds it, as the packages and
+/// Whether Mova's icon is installed where every icon theme finds it, as the packages and
 /// `install.sh` put it. Looked up once, on the UI thread (ksni asks as it makes the icon): so by
 /// the files alone, not through the desktop's icon theme, whose name may wait on the portal.
 fn themed_icon() -> bool {
@@ -327,7 +327,7 @@ mod tests {
     fn labels(update: Option<&str>) -> Labels {
         Labels {
             open: "Open".to_owned(),
-            takeover: "Open folders in Arke".to_owned(),
+            takeover: "Open folders in Mova".to_owned(),
             quit: "Quit".to_owned(),
             update: update.map(|v| format!("Update {v}")),
         }
@@ -389,10 +389,10 @@ mod tests {
         let (item, _) = item(false, None);
         assert_eq!(
             rows(&item),
-            ["Open", "[ ] Open folders in Arke", "---", "Quit"]
+            ["Open", "[ ] Open folders in Mova", "---", "Quit"]
         );
         let (item, _) = item_checked();
-        assert_eq!(rows(&item)[1], "[x] Open folders in Arke");
+        assert_eq!(rows(&item)[1], "[x] Open folders in Mova");
     }
 
     fn item_checked() -> (Item, flume::Receiver<TrayCommand>) {
@@ -407,7 +407,7 @@ mod tests {
             [
                 "Open",
                 "Update 1.2.3",
-                "[ ] Open folders in Arke",
+                "[ ] Open folders in Mova",
                 "---",
                 "Quit"
             ]

@@ -1,4 +1,4 @@
-//! The plain data the platform layer and the rest of Arke hand each other: file operations and
+//! The plain data the platform layer and the rest of Mova hand each other: file operations and
 //! their progress, undo records, Recycle Bin items, the system's context menu, failures and
 //! system errors. No behavior of its own beyond small helpers; the user-facing text for these
 //! (failure reports, error messages) is the app's (`shell.rs`).
@@ -328,7 +328,7 @@ pub enum FileOp {
         dest: PathBuf,
     },
     /// `recycle` moves to the Recycle Bin; false deletes permanently. Permanent deletes do not prompt
-    /// again, so the caller must confirm first (Arke's own dialog).
+    /// again, so the caller must confirm first (Mova's own dialog).
     Delete {
         /// The items deleted.
         paths: Vec<PathBuf>,
@@ -396,7 +396,7 @@ impl FileOp {
         }
     }
 
-    /// The items it takes away from where they are: moved, renamed or deleted. Arke closes its
+    /// The items it takes away from where they are: moved, renamed or deleted. Mova closes its
     /// own folder watches inside them first (`arke_core::watches::hold`, #1131).
     pub fn leaving(&self) -> Vec<&Path> {
         match self {
@@ -582,11 +582,11 @@ impl Seen {
     }
 }
 
-/// A file operation whose name conflicts Arke has settled with the user before it runs, so the
+/// A file operation whose name conflicts Mova has settled with the user before it runs, so the
 /// copy engine never asks about one. For a copy or move, `items` says where every item lands;
 /// skipped items are left out. Before each item the engine is about to write, the progress sink
 /// refuses a target that is taken by anything but what the user chose to replace (`replaced`), so
-/// a name taken after Arke looked is reported, never written over.
+/// a name taken after Mova looked is reported, never written over.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettledOp {
     /// The operation as asked, without the top-level items the user skipped.
@@ -719,7 +719,7 @@ pub struct ClipboardFiles {
     pub cut: bool,
 }
 
-/// What the clipboard holds when it has no files: a picture or text, which Arke pastes as a new
+/// What the clipboard holds when it has no files: a picture or text, which Mova pastes as a new
 /// file (#675).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ClipboardData {
@@ -792,7 +792,7 @@ pub struct RecycleIds {
     pub children: Vec<Vec<u8>>,
 }
 
-/// File operation progress. Arke draws its own progress instead of the Windows progress window.
+/// File operation progress. Mova draws its own progress instead of the Windows progress window.
 /// Written by the background thread, read by the UI thread.
 #[derive(Default)]
 pub struct OpProgress {
@@ -1014,7 +1014,7 @@ impl Pause {
     }
 }
 
-/// Parameters for connecting to a share, collected by Arke's dialog.
+/// Parameters for connecting to a share, collected by Mova's dialog.
 #[derive(Clone, PartialEq, Eq)]
 pub struct NetConnect {
     /// `\\server\share`
@@ -1204,7 +1204,7 @@ pub struct WindowsEdition {
     pub revision: Option<u32>,
 }
 
-/// A library loaded in Arke's process that Microsoft didn't publish.
+/// A library loaded in Mova's process that Microsoft didn't publish.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoadedModule {
     /// Its file name, without a folder.
@@ -1250,7 +1250,7 @@ pub struct WindowDisplay {
     pub awareness: &'static str,
 }
 
-/// The monitors, and how Arke handles their scaling, for a problem report.
+/// The monitors, and how Mova handles their scaling, for a problem report.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DisplayReport {
     /// Each monitor.
@@ -1262,7 +1262,7 @@ pub struct DisplayReport {
 }
 
 /// An app Windows offers for a file's type under "Open with" (#821), as the menu host reads it
-/// (`windows::open_with::recommended_apps`) and sends it to Arke.
+/// (`windows::open_with::recommended_apps`) and sends it to Mova.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct AssocApp {
     /// What Windows names it by (its program's path, or a packaged app's id).
@@ -1582,7 +1582,7 @@ mod tests {
         assert!(SettledOp::may_write(&replaced, Some(source), target, None));
         assert!(
             !SettledOp::may_write(&replaced, Some(source), target, Some(&file(10, then))),
-            "taken after Arke looked"
+            "taken after Mova looked"
         );
         assert!(!SettledOp::may_write(
             &[],

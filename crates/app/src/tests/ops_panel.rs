@@ -98,7 +98,7 @@ fn a_screen_reader_hears_that_a_long_copy_is_done(cx: &mut TestAppContext) {
     assert_eq!(lines.len(), 1, "{lines:?}");
 }
 
-/// A copy that took a while ends with a system notification when Arke isn't the program in front;
+/// A copy that took a while ends with a system notification when Mova isn't the program in front;
 /// not while it is, nor for a short one or one that was cancelled.
 #[gpui::test]
 fn a_long_copy_done_in_the_background_is_notified(cx: &mut TestAppContext) {
@@ -114,7 +114,7 @@ fn a_long_copy_done_in_the_background_is_notified(cx: &mut TestAppContext) {
     };
     cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
-    assert_eq!(end(cx, 30, &Ok(OpOutcome::Done)), [], "Arke is in front");
+    assert_eq!(end(cx, 30, &Ok(OpOutcome::Done)), [], "Mova is in front");
 
     cx.deactivate_window();
     assert_eq!(end(cx, 3, &Ok(OpOutcome::Done)), [], "too short");

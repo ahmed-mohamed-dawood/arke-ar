@@ -1,6 +1,6 @@
-//! Update signatures (#249): every file Arke downloads to update itself, and the notes it shows
+//! Update signatures (#249): every file Mova downloads to update itself, and the notes it shows
 //! about an update, comes with a minisign signature (`<file>.minisig`) made by the release
-//! workflow (`cargo xtask publish`). Arke installs or shows it only when the signature is from one
+//! workflow (`cargo xtask publish`). Mova installs or shows it only when the signature is from one
 //! of the keys built in here.
 //!
 //! A `.sha256` next to the file only proves the download wasn't cut short: whoever can change the
@@ -8,19 +8,19 @@
 //! user send downloads through a route of their own (a mirror, a proxy) without trusting it.
 //!
 //! The signature's trusted comment, which the key signs too, names the file and the version
-//! (`file:arke-0.9.0.exe version:0.9.0`). Both are checked against what Arke asked for, so a
+//! (`file:arke-0.9.0.exe version:0.9.0`). Both are checked against what Mova asked for, so a
 //! signed older release (or another signed file) can't be passed off as the new version.
 
 use minisign_verify::{PublicKey, Signature};
 
-/// Arke's update keys (minisign public keys). While a key is being replaced, the old and the new
+/// Mova's update keys (minisign public keys). While a key is being replaced, the old and the new
 /// one are both here for a few releases.
 const KEYS: [&str; 1] = ["RWTaWSr3SFSSunIocrKdQcaM3w3q2qEHs+gw6rfwWnfmm41uuixOzGNm"];
 
 /// Why a download wasn't accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub(crate) enum SigError {
-    /// The signature isn't one of Arke's keys over these bytes (or isn't a signature at all).
+    /// The signature isn't one of Mova's keys over these bytes (or isn't a signature at all).
     #[error("bad signature")]
     Invalid,
     /// A valid signature, but for another file or version.
@@ -28,7 +28,7 @@ pub(crate) enum SigError {
     Mismatch,
 }
 
-/// Whether `signature` (a `.minisig` file's text) is Arke's signature over `data` for the release
+/// Whether `signature` (a `.minisig` file's text) is Mova's signature over `data` for the release
 /// asset `asset` of `version`.
 pub(crate) fn verify(
     data: &[u8],
@@ -39,7 +39,7 @@ pub(crate) fn verify(
     verify_with(&KEYS, data, signature, asset, version)
 }
 
-/// [`verify`] with `keys` for Arke's (tests sign with a key of their own).
+/// [`verify`] with `keys` for Mova's (tests sign with a key of their own).
 pub(crate) fn verify_with(
     keys: &[&str],
     data: &[u8],
@@ -178,7 +178,7 @@ pub(crate) mod tests {
 
     /// A published release, downloaded whole (`gh release download`) into
     /// `ARKE_TEST_RELEASE_DIR`, of `ARKE_TEST_RELEASE_VERSION`: every file with a `.minisig`
-    /// passes what an update checks, with the key built into Arke.
+    /// passes what an update checks, with the key built into Mova.
     #[test]
     #[ignore = "needs a downloaded release"]
     fn live_release_is_signed() {

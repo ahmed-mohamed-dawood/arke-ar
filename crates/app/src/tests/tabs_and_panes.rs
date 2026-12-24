@@ -282,7 +282,7 @@ fn a_folder_opens_in_the_other_pane_from_its_command_and_menu(cx: &mut TestAppCo
     });
 }
 
-/// A pane whose folder Arke deletes from the other side of a split goes up to the nearest folder
+/// A pane whose folder Mova deletes from the other side of a split goes up to the nearest folder
 /// still there, as File Explorer does, instead of keeping a list that can't change any more.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

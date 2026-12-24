@@ -1,6 +1,6 @@
-//! What the menu hosts learn of this PC's menus as they read them (#726). It is Arke's, not a
+//! What the menu hosts learn of this PC's menus as they read them (#726). It is Mova's, not a
 //! host's, so it stays whatever becomes of the host that learned it, and it is written to disk, so
-//! the next start has it too, an updated Arke's as well: a host warmed up with arke.exe's menu only
+//! the next start has it too, an updated Mova's as well: a host warmed up with mova.exe's menu only
 //! took 2.5 to 9.4 s for its first one on a developer's PC.
 //!
 //! The file (`menu-learned.json` in the cache folder) has no path in it: of the items right-clicked
@@ -39,7 +39,7 @@ const FORMAT: u32 = 1;
 const SAVE_AFTER: Duration = Duration::from_secs(2);
 
 /// A menu for a host to warm up with: the kind of item (`item_kind_known`), and the one of that
-/// kind right-clicked last, if any was since Arke started.
+/// kind right-clicked last, if any was since Mova started.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct Warmer {
     pub(super) kind: String,
@@ -136,7 +136,7 @@ impl Learned {
         true
     }
 
-    /// Adds what an earlier Arke wrote down, after what this one has learned already.
+    /// Adds what an earlier Mova wrote down, after what this one has learned already.
     pub(super) fn add_saved(&mut self, saved: Self) {
         for warmer in saved.recent {
             if self.recent.len() < RECENT_KINDS
@@ -288,7 +288,7 @@ pub(super) fn is_stuck(kind: &str) -> bool {
     LEARNED.lock().learned.is_stuck(kind)
 }
 
-/// Reads what an earlier Arke learned, once. Background thread.
+/// Reads what an earlier Mova learned, once. Background thread.
 pub(super) fn load() {
     static READ: Once = Once::new();
     READ.call_once(|| {
@@ -318,7 +318,7 @@ pub(super) fn load() {
 }
 
 /// Whether kinds of items that were right-clicked are written down: follows the setting that lets
-/// Arke remember the folders visited.
+/// Mova remember the folders visited.
 pub(super) fn keep_kinds(keep: bool) {
     LEARNED.lock().keep_kinds = Some(keep);
     follow_the_setting();
@@ -368,7 +368,7 @@ fn save_soon() {
 }
 
 /// An item for a host to read a menu of, to warm up with a [`Warmer`]: the one right-clicked last
-/// while it is still there, else one Arke has or makes. An empty file is enough: the extensions
+/// while it is still there, else one Mova has or makes. An empty file is enough: the extensions
 /// are found by its type, and loaded.
 pub(super) struct StandIn {
     pub(super) path: PathBuf,
@@ -379,7 +379,7 @@ pub(super) struct StandIn {
 }
 
 /// Types of files that can be run. No such file is made up, not even an empty one: security
-/// software looks at who writes them. Arke's own program stands in.
+/// software looks at who writes them. Mova's own program stands in.
 const RUN: [&str; 28] = [
     ".exe", ".com", ".scr", ".pif", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse",
     ".wsf", ".wsh", ".hta", ".msi", ".msp", ".msix", ".appx", ".reg", ".cpl", ".dll", ".sys",
@@ -387,7 +387,7 @@ const RUN: [&str; 28] = [
 ];
 
 impl StandIn {
-    /// `exe` is Arke's program; files are made in `dir`.
+    /// `exe` is Mova's program; files are made in `dir`.
     pub(super) fn of(warmer: &Warmer, exe: &Path, dir: &Path) -> Option<Self> {
         let background = warmer.kind == BACKGROUND_KIND;
         let there = |path: PathBuf| Self {
@@ -536,13 +536,13 @@ mod tests {
     }
 
     /// With no item of a kind at hand (a fresh start, or the last one is gone), one stands in: an
-    /// empty file of the type, gone again afterwards, the folder it would be in, or Arke's own
+    /// empty file of the type, gone again afterwards, the folder it would be in, or Mova's own
     /// program for a type that can be run.
     #[test]
     fn an_item_stands_in_for_a_kind() {
         let root = tempfile::tempdir().unwrap();
         let dir = root.path().join("warm");
-        let exe = root.path().join("arke.exe");
+        let exe = root.path().join("mova.exe");
         let stand_in = |kind: &str, path: Option<PathBuf>| {
             let kind = kind.to_owned();
             StandIn::of(&Warmer { kind, path }, &exe, &dir)

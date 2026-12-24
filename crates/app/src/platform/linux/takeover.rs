@@ -1,14 +1,14 @@
-//! "Open folders in Arke" on Linux (`platform/takeover.rs` has what shared code needs of it):
-//! Arke is made the app that opens folders in the user's `mimeapps.list`, and, while it runs,
+//! "Open folders in Mova" on Linux (`platform/takeover.rs` has what shared code needs of it):
+//! Mova is made the app that opens folders in the user's `mimeapps.list`, and, while it runs,
 //! answers for the desktop's file manager on the session bus (`org.freedesktop.FileManager1`),
-//! which browsers' "Show in folder" and the desktops' own tools call. With no Arke running the
+//! which browsers' "Show in folder" and the desktops' own tools call. With no Mova running the
 //! bus starts one for the call (`arke --file-manager-service`, by an activation file in the
 //! user's data folder). Turning the setting off puts back what was there before
 //! (`arke_platform::linux::folder_handler`).
 //!
 //! The bus's calls reach the app the way a second `arke` does: as requests on the resident
-//! Arke's socket, from a thread of their own, so the bus never waits for Arke's UI. The name is
-//! only taken while the setting is on, so Arke's own "Show in the file manager" never asks
+//! Mova's socket, from a thread of their own, so the bus never waits for Mova's UI. The name is
+//! only taken while the setting is on, so Mova's own "Show in the file manager" never asks
 //! itself ([`file_manager_is_arke`]).
 //!
 //! Windows' other pieces have nothing to stand in for here and stay the stand-ins: no file
@@ -35,35 +35,35 @@ pub(crate) use super::super::unported::takeover::{
 use crate::instance::{self, OpenRequest, Request, SendOutcome};
 use crate::settings::SettingsStore;
 
-/// `arke --file-manager-service`: how the session bus starts Arke for a call to the file manager.
+/// `arke --file-manager-service`: how the session bus starts Mova for a call to the file manager.
 const SERVICE_ARG: &str = "--file-manager-service";
 
-/// Arke's record of what it replaced, in its settings folder.
+/// Mova's record of what it replaced, in its settings folder.
 const BACKUP_FILE: &str = "folder-handler.json";
 
-/// How long an Arke that only passes calls on ([`forward_until_idle`]) stays after the last one.
+/// How long an Mova that only passes calls on ([`forward_until_idle`]) stays after the last one.
 const IDLE_EXIT: Duration = Duration::from_secs(10);
 
-/// How long a call waits for the resident Arke's socket (the bus started Arke a moment ago).
+/// How long a call waits for the resident Mova's socket (the bus started Mova a moment ago).
 const SOCKET_WAIT: Duration = Duration::from_secs(15);
 
-/// Whether the resident Arke should own the file manager's bus name, for the thread that holds
+/// Whether the resident Mova should own the file manager's bus name, for the thread that holds
 /// its connection ([`serve`]).
 static OWN_NAME: OnceLock<flume::Sender<bool>> = OnceLock::new();
 
-/// When the last call came, for an Arke that only passes calls on.
+/// When the last call came, for an Mova that only passes calls on.
 static LAST_CALL: Mutex<Option<Instant>> = Mutex::new(None);
 
 fn touch() {
     *LAST_CALL.lock() = Some(Instant::now());
 }
 
-/// Whether `arg` is how the session bus starts Arke to answer for the file manager.
+/// Whether `arg` is how the session bus starts Mova to answer for the file manager.
 pub(crate) fn is_server_start_arg(arg: &str) -> bool {
     arg == SERVICE_ARG
 }
 
-/// Where the registration goes, with Arke's record in its settings folder (Arke's own, not a
+/// Where the registration goes, with Mova's record in its settings folder (Mova's own, not a
 /// portable copy's: that never registers, and `--restore-explorer` from one undoes the other's).
 /// String handling only.
 fn places() -> Option<Places> {
@@ -71,7 +71,7 @@ fn places() -> Option<Places> {
     Places::user(dir.join(BACKUP_FILE))
 }
 
-/// The program the activation file starts: the AppImage itself when Arke runs from one (its
+/// The program the activation file starts: the AppImage itself when Mova runs from one (its
 /// executable is in a folder that is gone once it quits), else this executable.
 fn own_exe() -> Option<PathBuf> {
     std::env::var_os("APPIMAGE")
@@ -91,8 +91,8 @@ fn env_allows() -> bool {
         && std::env::var_os("ARKE_NO_FOLDER_HANDLER").is_none()
 }
 
-/// Keeps the registration in step with the setting in every Arke that runs, resident or not
-/// (on its own thread; only the latest wish counts). Only the resident Arke answers on the bus,
+/// Keeps the registration in step with the setting in every Mova that runs, resident or not
+/// (on its own thread; only the latest wish counts). Only the resident Mova answers on the bus,
 /// so only it takes the bus name ([`serve`]) or gives it up.
 pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool, cx: &mut App) {
     if !registration_allowed() {
@@ -130,7 +130,7 @@ pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool,
         .detach();
 }
 
-/// Registers Arke (`wanted`) or puts back what it replaced. Blocking file and bus work.
+/// Registers Mova (`wanted`) or puts back what it replaced. Blocking file and bus work.
 fn sync(places: &Places, exe: &Path, wanted: bool) {
     let done = if wanted {
         folder_handler::register(places, DESKTOP_ID, exe, SERVICE_ARG)
@@ -159,7 +159,7 @@ fn sync(places: &Places, exe: &Path, wanted: bool) {
 }
 
 /// Serves the file manager's object on the session bus for this process's life, the resident
-/// Arke's. The name is taken at once when Arke's activation file is installed (Arke registered
+/// Mova's. The name is taken at once when Mova's activation file is installed (Mova registered
 /// at its last run, or the bus started it for a call), then as the setting says
 /// ([`follow_registration`]). Doesn't wait: the receiver says whether the bus was reached.
 pub(crate) fn serve() -> flume::Receiver<bool> {
@@ -203,7 +203,7 @@ pub(crate) fn serve() -> flume::Receiver<bool> {
     done
 }
 
-/// Asks for the file manager's bus name ([`Service::own`]); whether Arke has it or waits for it.
+/// Asks for the file manager's bus name ([`Service::own`]); whether Mova has it or waits for it.
 fn own(service: &Service, passing_on: bool) -> bool {
     match service.own(passing_on) {
         Ok(owned) => owned,
@@ -214,8 +214,8 @@ fn own(service: &Service, passing_on: bool) -> bool {
     }
 }
 
-/// The bus started this Arke for a call though another one is resident (it hadn't taken the name
-/// yet): takes the name, passes each call on to the resident Arke, and returns once nothing
+/// The bus started this Mova for a call though another one is resident (it hadn't taken the name
+/// yet): takes the name, passes each call on to the resident Mova, and returns once nothing
 /// called for a while.
 pub(crate) fn forward_until_idle() {
     let calls = start_router();
@@ -239,13 +239,13 @@ pub(crate) fn forward_until_idle() {
             .lock()
             .is_none_or(|last| last.elapsed() >= IDLE_EXIT)
         {
-            log::info!("file manager bus: idle, the forwarding Arke exits");
+            log::info!("file manager bus: idle, the forwarding Mova exits");
             return;
         }
     }
 }
 
-/// The thread that hands the bus's calls on to the resident Arke, one at a time.
+/// The thread that hands the bus's calls on to the resident Mova, one at a time.
 fn start_router() -> flume::Sender<Asked> {
     let (tx, rx) = flume::unbounded::<Asked>();
     crate::platform::spawn_thread("file-manager-open", move || {
@@ -258,7 +258,7 @@ fn start_router() -> flume::Sender<Asked> {
     tx
 }
 
-/// Hands one call to the resident Arke as the requests a second `arke` sends: a folder opened,
+/// Hands one call to the resident Mova as the requests a second `arke` sends: a folder opened,
 /// items selected in their folder, the Properties window. The caller's startup id goes with the
 /// first, whose window it lets take the focus (a token is good once).
 fn hand_over(Asked { call, startup_id }: Asked) {
@@ -317,8 +317,8 @@ fn select_requests(items: Vec<PathBuf>) -> Vec<Request> {
         .collect()
 }
 
-/// Sends `request` to the resident Arke with the activation token `token`, waiting for its socket
-/// a while when the bus started Arke a moment ago.
+/// Sends `request` to the resident Mova with the activation token `token`, waiting for its socket
+/// a while when the bus started Mova a moment ago.
 fn send(request: &Request, token: Option<String>) {
     let deadline = Instant::now() + SOCKET_WAIT;
     loop {
@@ -335,8 +335,8 @@ fn send(request: &Request, token: Option<String>) {
     }
 }
 
-/// Whether asking the desktop's file manager on the bus would reach Arke: an Arke answers for it
-/// now, or none does and the bus would start Arke by its activation file. Arke's "Show in the
+/// Whether asking the desktop's file manager on the bus would reach Mova: an Mova answers for it
+/// now, or none does and the bus would start Mova by its activation file. Mova's "Show in the
 /// file manager" then opens the folder with another app instead. Asks the bus: background
 /// thread.
 pub(crate) fn file_manager_is_arke() -> bool {
@@ -347,7 +347,7 @@ pub(crate) fn file_manager_is_arke() -> bool {
     }
 }
 
-/// Whether the process `pid` runs an Arke: its program has this one's name (another copy hands
+/// Whether the process `pid` runs an Mova: its program has this one's name (another copy hands
 /// its calls to this one all the same, as on Windows).
 fn runs_arke(pid: u32) -> bool {
     let name = |path: &Path| path.file_name().map(OsStr::to_owned);
@@ -378,16 +378,16 @@ pub(crate) fn describe_registration() -> Vec<String> {
     vec![
         format!("- folders open with: {handler}"),
         format!(
-            "- Arke's file manager activation file installed: {}",
+            "- Mova's file manager activation file installed: {}",
             folder_handler::service_is_ours(&places)
         ),
         format!("- the bus's file manager: {owner}"),
     ]
 }
 
-/// `arke --restore-explorer`: puts back the app that opened folders before Arke and turns the
+/// `arke --restore-explorer`: puts back the app that opened folders before Mova and turns the
 /// setting off so it is not registered again at the next start. Returns whether everything
-/// worked. A portable copy may do it too: it undoes the installed Arke's, by its record.
+/// worked. A portable copy may do it too: it undoes the installed Mova's, by its record.
 pub(crate) fn restore_cli() -> bool {
     if !env_allows() {
         return false;

@@ -451,7 +451,7 @@ pub(super) const fn known_glyph(kind: KnownFolder) -> Option<Icon> {
     }
 }
 
-/// A known folder's icon in the list (#915), as File Explorer draws them: Arke's own folder
+/// A known folder's icon in the list (#915), as File Explorer draws them: Mova's own folder
 /// ([`kind_icon`]'s layers, small or large) with the folder's glyph on its front flap, in the
 /// color the sidebar gives that place. Never Windows' icon for it. `None` for a known folder that
 /// keeps the plain folder.
@@ -535,7 +535,7 @@ pub(super) fn video_badge(
     )
 }
 
-/// The default app's badge on Arke's own type icons (#280): its side as a share of the icon's,
+/// The default app's badge on Mova's own type icons (#280): its side as a share of the icon's,
 /// the corner the icons' letters keep clear of.
 const APP_BADGE_SHARE: f32 = 0.42;
 /// Icons drawn smaller than this (at 100% interface scale) get no badge: in a list it would hide

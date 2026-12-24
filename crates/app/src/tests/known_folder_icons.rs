@@ -1,5 +1,5 @@
 //! GPUI tests: the user's special folders (Desktop, Downloads, Documents, Pictures, Music,
-//! Videos) are drawn with Arke's own icon for them, wherever they are, in every view (#915).
+//! Videos) are drawn with Mova's own icon for them, wherever they are, in every view (#915).
 
 use super::*;
 use crate::theme;
@@ -68,7 +68,7 @@ fn shell_with(places: &[(&str, KnownFolder)]) -> Arc<FakeShell> {
     shell
 }
 
-/// The current user's known folders, found by path among the places, get Arke's icon for them in
+/// The current user's known folders, found by path among the places, get Mova's icon for them in
 /// Details and in the icons view, in the standard place and moved to another drive (where nothing
 /// is read for them at all); a folder merely named like one doesn't. In the icons view they don't
 /// show the pictures they hold (#324), and one the user gave an icon of their own keeps it.
@@ -165,7 +165,7 @@ fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppCo
 
 /// Folders of another profile or an old install are known by what Windows wrote in their
 /// `desktop.ini`: the icon of Windows 11 (`IconResource`) or of older Windows (`IconFile`), or,
-/// with no icon named, the name. A Windows icon Arke has no icon for, an icon the user picked,
+/// with no icon named, the name. A Windows icon Mova has no icon for, an icon the user picked,
 /// and a folder Windows doesn't read a `desktop.ini` for keep what they showed before. Windows'
 /// own icons are never loaded.
 #[gpui::test]
@@ -245,7 +245,7 @@ fn desktop_ini_tells_windows_own_folders_apart(cx: &mut TestAppContext) {
         "Windows' own icons aren't loaded: {asked:?}"
     );
 
-    // Extra large icons: still Arke's icons.
+    // Extra large icons: still Mova's icons.
     cx.simulate_keystrokes("ctrl-shift-1");
     wait_for_icon(cx, "Downloads", Some(KnownFolder::Downloads));
     wait_for_icon(cx, "Docs", Some(KnownFolder::Documents));

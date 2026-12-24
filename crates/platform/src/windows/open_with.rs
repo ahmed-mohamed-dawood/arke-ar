@@ -1,11 +1,11 @@
 //! The apps a file's "Open with" submenu lists (#821): the ones Windows recommends for the
 //! file's type, as File Explorer's submenu lists them, and opening the file with one of them.
 //!
-//! Only the menu host calls these (`arke.exe --shell-host`, the app's `shell_host.rs`), never
-//! Arke's own process: opening a file with an app (`IAssocHandler::Invoke`) may create the app's
-//! own COM objects in the process that asks, and Arke loads nothing third-party. The list comes
+//! Only the menu host calls these (`mova.exe --shell-host`, the app's `shell_host.rs`), never
+//! Mova's own process: opening a file with an app (`IAssocHandler::Invoke`) may create the app's
+//! own COM objects in the process that asks, and Mova loads nothing third-party. The list comes
 //! from the registry (`SHAssocEnumHandlers`); each app's icon is sent as where it is (a file and
-//! an index), for Arke to read as data. Both run on a thread of the host, in an STA of their own.
+//! an index), for Mova to read as data. Both run on a thread of the host, in an STA of their own.
 
 use std::path::Path;
 

@@ -10,7 +10,7 @@
 //! and [`PICTURES`] bytes of icons together; on disk, where bytes take two letters, about 1 MB at
 //! most and some tens of KB in practice.
 //!
-//! On disk (`menu-rows.json` in the cache folder) for the next start, an updated Arke's too, unless
+//! On disk (`menu-rows.json` in the cache folder) for the next start, an updated Mova's too, unless
 //! "Remember folders you visit" is off (#977): which kinds are in it says what was right-clicked.
 //! A file that can't be read, or of another format, is ignored. Only a change is written, a moment
 //! later, on a thread of its own; nothing here waits for the disk.
@@ -69,7 +69,7 @@ impl Row {
     }
 }
 
-/// A number for an item that says `text`, the same one in every version of Arke (FNV-1a).
+/// A number for an item that says `text`, the same one in every version of Mova (FNV-1a).
 fn number(text: &str, submenu: bool) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for byte in text.bytes().chain([u8::from(submenu)]) {
@@ -234,7 +234,7 @@ pub(crate) fn recall(kind: &str) -> Option<Layout> {
 }
 
 /// The items known of the kinds `of` picks, each once, the kinds used last first: what Settings
-/// shows of the other programs' items, to be placed among Arke's own (#1431).
+/// shows of the other programs' items, to be placed among Mova's own (#1431).
 pub(crate) fn known_items(of: impl Fn(&str) -> bool) -> Vec<Row> {
     let memory = MEMORY.lock();
     let mut rows: Vec<Row> = Vec::new();
@@ -324,7 +324,7 @@ impl Memory {
     }
 }
 
-/// Whether the items may be kept for the next start: follows the setting that lets Arke remember
+/// Whether the items may be kept for the next start: follows the setting that lets Mova remember
 /// the folders visited. Turned off, the file goes.
 pub(crate) fn keep(keep: bool) {
     let mut memory = MEMORY.lock();

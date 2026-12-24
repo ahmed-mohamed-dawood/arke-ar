@@ -1,4 +1,4 @@
-//! Settings > About > "Remove Arke from this PC": a danger button and a confirmation dialog that
+//! Settings > About > "Remove Mova from this PC": a danger button and a confirmation dialog that
 //! lists what goes (from `uninstall::plan`, so it matches what runs), with "Keep my settings".
 //!
 //! Confirming starts `arke --uninstall --wait-pid <this process>` and quits; that process removes
@@ -102,7 +102,7 @@ impl SettingsPanel {
         }
     }
 
-    /// "Remove Arke": hands over to `arke --uninstall` and quits.
+    /// "Remove Mova": hands over to `arke --uninstall` and quits.
     fn confirm_uninstall(&mut self, cx: &mut Context<Self>) {
         let Some(ask) = self.uninstall.as_mut() else {
             return;
@@ -135,7 +135,7 @@ impl SettingsPanel {
         let steps = uninstall::plan(&machine, ask.keep_settings);
         let items = steps
             .iter()
-            .filter(|s| !matches!(s, Step::QuitArke))
+            .filter(|s| !matches!(s, Step::QuitMova))
             .map(|step| {
                 let kept = matches!(
                     step,

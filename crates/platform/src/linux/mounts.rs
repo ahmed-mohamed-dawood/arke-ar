@@ -78,7 +78,7 @@ pub fn space(path: &Path) -> Option<(u64, u64)> {
     if unsafe { libc::statvfs(path.as_ptr(), &raw mut stat) } != 0 {
         return None;
     }
-    // All three are 64-bit on the 64-bit systems Arke runs on.
+    // All three are 64-bit on the 64-bit systems Mova runs on.
     let block = stat.f_frsize;
     Some((
         stat.f_bavail.saturating_mul(block),

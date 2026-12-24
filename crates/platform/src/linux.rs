@@ -1,5 +1,5 @@
 //! Linux's own part of the platform layer: what is ported so far. The app takes the stand-ins of
-//! systems Arke isn't ported to for the rest (`crates/app/src/platform/unported`).
+//! systems Mova isn't ported to for the rest (`crates/app/src/platform/unported`).
 
 pub mod admin;
 pub mod apps;
@@ -47,10 +47,10 @@ pub mod user_dirs;
 pub mod x11_windows;
 pub mod xdg;
 
-/// Arke's application id (reverse DNS, as freedesktop.org names apps): its windows' app id on
+/// Mova's application id (reverse DNS, as freedesktop.org names apps): its windows' app id on
 /// Wayland and the name of its desktop entry, [`DESKTOP_ID`].
-pub const APP_ID: &str = "io.github.koimsurai.Arke";
+pub const APP_ID: &str = "io.github.movastore.Mova";
 
-/// Arke's desktop file id: its entry in `~/.local/share/applications`, which `mimeapps.list`
-/// names when Arke opens folders (`folder_handler.rs`).
-pub const DESKTOP_ID: &str = "io.github.koimsurai.Arke.desktop";
+/// Mova's desktop file id: its entry in `~/.local/share/applications`, which `mimeapps.list`
+/// names when Mova opens folders (`folder_handler.rs`).
+pub const DESKTOP_ID: &str = "io.github.movastore.Mova.desktop";

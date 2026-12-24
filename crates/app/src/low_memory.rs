@@ -50,7 +50,7 @@ pub(crate) fn watch(cx: &mut App) {
     .detach();
 }
 
-/// Each of Arke's windows that is minimized now gives back the memory its picture on screen takes
+/// Each of Mova's windows that is minimized now gives back the memory its picture on screen takes
 /// (Windows: its swap chain, about 4 bytes per window pixel for each of its buffers, and its depth
 /// buffer), which a minimized window doesn't draw into. Restoring it makes them again at its size
 /// before its first frame, a frame drawn in full. Only when memory is short, never on minimizing:

@@ -6,13 +6,13 @@
 //! that "Customize" unfolds on the same page (a summary cell unfolds them at its section):
 //!
 //! 1. Where you're coming from: File Explorer (picked on a first run), Total/Double Commander,
-//!    Directory Opus/XYplorer, Finder, or Arke as it is; each a preset of existing settings
+//!    Directory Opus/XYplorer, Finder, or Mova as it is; each a preset of existing settings
 //!    (`onboarding.rs`).
 //! 2. The look: theme, background material, list density and where the tabs go, which change as
 //!    they are picked, as in Settings.
-//! 3. Open folders in Arke: nothing (picked), folders from other apps, or Win+E as well, with
-//!    keeping Arke running, the Start menu shortcut and starting with Windows. Nothing outside
-//!    Arke is ticked unless the user ticks it.
+//! 3. Open folders in Mova: nothing (picked), folders from other apps, or Win+E as well, with
+//!    keeping Mova running, the Start menu shortcut and starting with Windows. Nothing outside
+//!    Mova is ticked unless the user ticks it.
 //! 4. Folders pinned to File Explorer's Quick access that aren't favorites yet, read in the
 //!    background when the page opens, all ticked.
 //!
@@ -101,7 +101,7 @@ impl Section {
     }
 }
 
-/// The source tiles: the four programs, then Arke as it is (no preset).
+/// The source tiles: the four programs, then Mova as it is (no preset).
 const SOURCES: [Option<Source>; 5] = [
     Some(Source::Explorer),
     Some(Source::Commander),
@@ -112,7 +112,7 @@ const SOURCES: [Option<Source>; 5] = [
 
 /// The page's state: what is picked, held until Get started.
 pub(crate) struct WelcomePage {
-    /// The preset Get started applies; `None`: Arke's settings stay as they are.
+    /// The preset Get started applies; `None`: Mova's settings stay as they are.
     source: Option<Source>,
     /// The tab position was picked here: it is set already, and the preset leaves it alone.
     tabs_picked: bool,
@@ -171,7 +171,7 @@ fn mark_done(cx: &mut App) {
 }
 
 impl WelcomePage {
-    /// No preset is picked, on the first run too: Get started keeps Arke's settings as they are,
+    /// No preset is picked, on the first run too: Get started keeps Mova's settings as they are,
     /// and someone used to another program picks it under Customize.
     fn new(shell: Arc<dyn Shell>, places: Arc<[Place]>, cx: &mut Context<Self>) -> Self {
         Self::read_pins(shell, Arc::clone(&places), cx);
@@ -421,7 +421,7 @@ fn tabs_name(layout: TabLayout) -> Cow<'static, str> {
     }
 }
 
-/// The source tile's name: the program, or Arke as it is.
+/// The source tile's name: the program, or Mova as it is.
 fn source_name(source: Option<Source>) -> Cow<'static, str> {
     source.map_or_else(|| t!("welcome.source_arke"), Source::label)
 }
@@ -927,7 +927,7 @@ impl WelcomePage {
         panel::radio_group_with(id, label, &focus, on_pick, at, tiles).into_any_element()
     }
 
-    /// Open folders in Arke, and keeping Arke running, the Start menu and starting with Windows.
+    /// Open folders in Mova, and keeping Mova running, the Start menu and starting with Windows.
     fn connect_section(&self, s: &Settings, window: &Window, cx: &Context<Self>) -> AnyElement {
         let connect = self.connect_now(s);
         let (focus, (focused, keys)) = self.held(Group::Takeover, window);
@@ -1208,7 +1208,7 @@ fn connect_checks(connect: Connect, page: &WeakEntity<WelcomePage>) -> AnyElemen
                 t!("settings.keep_running"),
                 connect.background(),
                 move |cx| {
-                    // Opening folders in Arke needs it running: the box stays ticked.
+                    // Opening folders in Mova needs it running: the box stays ticked.
                     if !needed {
                         keep_running(cx);
                     }
@@ -2077,7 +2077,7 @@ fn material_preview(material: Material, (width, height): (f32, f32)) -> gpui::Di
         )
 }
 
-/// File Explorer alone; a folder opening in Arke; Win+E opening Arke.
+/// File Explorer alone; a folder opening in Mova; Win+E opening Mova.
 fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Div {
     let c = colors();
     let glyph = |icon: Icon| {
@@ -2092,7 +2092,7 @@ fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Di
         .flex_none()
         .size(px(10.))
         .text_color(c.accent);
-    // A small Arke window: frame, paper and a selected row.
+    // A small Mova window: frame, paper and a selected row.
     let arke = div()
         .w(px(26.))
         .h(px(20.))
@@ -2138,7 +2138,7 @@ fn takeover_preview(takeover: Takeover, (width, height): (f32, f32)) -> gpui::Di
     }
 }
 
-/// Tabs in the sidebar (Arke's own) or on top (like a browser), beside or over a list.
+/// Tabs in the sidebar (Mova's own) or on top (like a browser), beside or over a list.
 fn tabs_preview(layout: TabLayout, (width, height): (f32, f32)) -> gpui::Div {
     let c = colors();
     let frame = div()

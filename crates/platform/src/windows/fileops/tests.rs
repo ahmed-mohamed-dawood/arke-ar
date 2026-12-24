@@ -541,7 +541,7 @@ fn permanent_delete_does_not_wait_for_a_windows_prompt() {
     assert!(progress.done.load(std::sync::atomic::Ordering::Relaxed) >= 1);
 }
 
-/// Runs an operation the way the app does (Arke's progress, no Windows error UI), failing the
+/// Runs an operation the way the app does (Mova's progress, no Windows error UI), failing the
 /// test instead of hanging if Windows shows a dialog.
 fn tracked(op: FileOp) -> (Result<OpOutcome, PlatformError>, Option<Undo>) {
     tracked_with(op, &Arc::new(crate::types::OpProgress::default()))
@@ -645,7 +645,7 @@ fn a_saved_web_page_and_its_folder_are_copied_once() {
 /// What the conflict dialog settles reaches the engine as it was decided, and Windows asks
 /// nothing: a folder merges into the folder of its name, item by item; inside it, a file the
 /// user chose to replace is replaced, one kept as both lands under its new name, and a
-/// skipped one stays as it is. A name taken after Arke looked is refused, not written over.
+/// skipped one stays as it is. A name taken after Mova looked is refused, not written over.
 /// A merging move removes the folder it emptied, and its undo brings it back.
 #[test]
 fn settled_operations_merge_replace_keep_both_and_refuse_late_names() {
@@ -700,7 +700,7 @@ fn settled_operations_merge_replace_keep_both_and_refuse_late_names() {
         "the folder merged into is not the copy's to remove: {made:?}"
     );
 
-    // Taken after Arke looked: refused and reported, and what is there stays.
+    // Taken after Mova looked: refused and reported, and what is there stays.
     let late = sb.file(r"src\late.txt", "new late");
     let there = sb.file(r"dest\late.txt", "old late");
     let (result, _) = settled(SettledOp::unchecked(FileOp::Copy {
@@ -1039,7 +1039,7 @@ fn tracked_move_renames_and_undoes() {
     assert_eq!(sb.names("dst"), Vec::<String>::new());
 }
 
-/// #1131: a folder whose subfolder Arke watches (a tab still showing it) moves, renames and is
+/// #1131: a folder whose subfolder Mova watches (a tab still showing it) moves, renames and is
 /// put back, though the watch's handle keeps Windows from moving it otherwise. A folder still
 /// shown in its place is watched again once it is back.
 #[test]
@@ -1220,7 +1220,7 @@ fn conflicting_items_count_only_once_settled() {
 
 /// The engine asks nothing about a copy or move (nor run as administrator) and replaces
 /// whatever has an item's name, so before each item the progress sink stops the operation when
-/// the name was taken after Arke settled the conflicts, and lets through only free names, the
+/// the name was taken after Mova settled the conflicts, and lets through only free names, the
 /// item itself and a file the user chose to replace while it is still the one they saw. A
 /// cancel stops it before the next item the same way. The sink is called as the engine calls
 /// it.
@@ -1477,7 +1477,7 @@ fn bulk_delete_timing() {
         &progress,
     );
     eprintln!(
-        "recycle, IFileOperation as Arke runs it: {:?} ({:?})",
+        "recycle, IFileOperation as Mova runs it: {:?} ({:?})",
         started.elapsed(),
         result.map_err(|e| e.to_string())
     );

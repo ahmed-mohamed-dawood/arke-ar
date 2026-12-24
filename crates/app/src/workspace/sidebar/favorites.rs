@@ -756,7 +756,7 @@ impl Workspace {
 
     // --- Renaming favorites (#259) ---
 
-    /// Starts renaming a favorite in its tile or row. The name is Arke's own and shows only for
+    /// Starts renaming a favorite in its tile or row. The name is Mova's own and shows only for
     /// the favorite; the folder keeps its name everywhere else.
     pub(super) fn start_favorite_rename(
         &mut self,

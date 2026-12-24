@@ -1,4 +1,4 @@
-//! The file operations the app runs: copies and moves Arke has settled, with its own fast paths
+//! The file operations the app runs: copies and moves Mova has settled, with its own fast paths
 //! for what they can take and the copy engine for the rest, recycling and permanent deletes,
 //! and operations run as administrator; and how their parts' results and undo steps merge.
 
@@ -65,7 +65,7 @@ pub fn perform_clipboard_paste(
 }
 
 /// Runs a file operation with progress reported to `progress` instead of Windows'
-/// progress window. A copy or move Arke hasn't settled goes under the items' own names, and one
+/// progress window. A copy or move Mova hasn't settled goes under the items' own names, and one
 /// whose name is taken is refused ([`SettledOp::unchecked`]); Windows shows no conflict dialog.
 pub fn perform_tracked(
     op: &FileOp,
@@ -75,7 +75,7 @@ pub fn perform_tracked(
     summarized(op, progress, || tracked(op, owner, progress))
 }
 
-/// Runs `run`, an operation of Arke's with `progress`, and leaves the line that sums it up on
+/// Runs `run`, an operation of Mova's with `progress`, and leaves the line that sums it up on
 /// `progress.log` for the app's log (see [`crate::op_summary`]). Only copies, moves and deletes
 /// get one: a rename or a new folder says all there is in the app's own line.
 fn summarized<T>(
@@ -142,7 +142,7 @@ fn tracked(
         return recycle_tracked(paths, owner, progress);
     }
     let _watches = arke_core::watches::hold(op.leaving());
-    // Permanent deletes are done by Arke (no Windows error UI, links removed without touching
+    // Permanent deletes are done by Mova (no Windows error UI, links removed without touching
     // their targets; see windows/purge.rs). Nothing to undo.
     if let FileOp::Delete {
         paths,
@@ -158,8 +158,8 @@ fn tracked(
     (result, undo.recorded())
 }
 
-/// Runs a copy or move whose name conflicts Arke has settled with the user ([`SettledOp`]), with
-/// Arke's progress: every item lands where it says, the engine asks nothing, and a target taken by
+/// Runs a copy or move whose name conflicts Mova has settled with the user ([`SettledOp`]), with
+/// Mova's progress: every item lands where it says, the engine asks nothing, and a target taken by
 /// anything the user didn't choose to replace is refused ([`guard`](super::guard)). Same-volume
 /// renames and fast copies take what they can of the items going under their own names, as before.
 /// A move removes the folders it emptied by moving their items one by one into folders of the same
@@ -192,7 +192,7 @@ fn settled(
     }
 }
 
-/// What undoes an operation that Arke did in part itself (`fast`) and in part through the
+/// What undoes an operation that Mova did in part itself (`fast`) and in part through the
 /// engine. Nothing when the engine's part went unrecorded: an undo of only some of the items
 /// would look like it undid the whole operation.
 pub(super) fn with_fast(engine: EngineUndo, fast: Vec<PutBack>) -> Option<Undo> {
@@ -228,7 +228,7 @@ fn goes_on(first: &Result<OpOutcome, PlatformError>) -> bool {
     )
 }
 
-/// Runs the items of a settled copy or move through the engine, with Arke's progress (and as
+/// Runs the items of a settled copy or move through the engine, with Mova's progress (and as
 /// administrator when `elevate`). The files to replace need the engine to write over them without
 /// asking (`FOF_NOCONFIRMATION`), everything else to get a new name rather than a question if its
 /// name is taken after all (see [`settled_flags`](super::engine::settled_flags)): when both kinds
@@ -339,9 +339,9 @@ fn free_in(placed: &Placed, dest: &Path) -> bool {
         && arke_core::path::key(&placed.folder) == arke_core::path::key(dest)
 }
 
-/// A settled copy with fast copy on, or with items from WSL (windows/fast_copy.rs): Arke copies
+/// A settled copy with fast copy on, or with items from WSL (windows/fast_copy.rs): Mova copies
 /// what it can take of the items going under their own names into the destination, then the
-/// engine copies the rest, so whatever it renames sees Arke's copies. Failures and undo are
+/// engine copies the rest, so whatever it renames sees Mova's copies. Failures and undo are
 /// merged.
 fn copy_tracked(
     op: &SettledOp,
@@ -363,8 +363,8 @@ fn copy_tracked(
 /// Runs a part of a settled copy through the engine.
 type Engine<'a> = dyn FnMut(&SettledOp) -> (Result<OpOutcome, PlatformError>, EngineUndo) + 'a;
 
-/// The rest of [`copy_tracked`] once Arke copied what it could (`fast`, of the items `free`): the
-/// `engine` copies what Arke left and the `others`, then tries what Arke was refused
+/// The rest of [`copy_tracked`] once Mova copied what it could (`fast`, of the items `free`): the
+/// `engine` copies what Mova left and the `others`, then tries what Mova was refused
 /// ([`retry_denied`]).
 fn finish_copy(
     op: &SettledOp,
@@ -414,7 +414,7 @@ fn finish_copy(
 /// How many refused items the engine tries before the others ([`retry_denied`]).
 const TRY_FIRST: usize = 16;
 
-/// Has the `engine`, without administrator permission, copy what Windows refused Arke
+/// Has the `engine`, without administrator permission, copy what Windows refused Mova
 /// ([`fast_copy::Denied`], #993, #2228), and only that: each refused item into the folder it was
 /// going to, where nothing has its name. Permission is asked for only after this fails too. When it gets none
 /// of the first few through, permission really is missing, and the others are reported as they
@@ -457,7 +457,7 @@ fn retry_denied(
             EngineUndo::Unrecorded => created = None,
         }
         let tried = match tried {
-            // It couldn't start: what Arke was told is what to report.
+            // It couldn't start: what Mova was told is what to report.
             Err(error) if !matches!(error, PlatformError::Items { .. }) => {
                 log::info!("fast copy: Windows could not try the refused items: {error}");
                 Err(PlatformError::Items { failed: refused() })
@@ -530,7 +530,7 @@ fn move_tracked(
     (result, with_fast(undo, fast))
 }
 
-/// Closes Arke's own folder watches inside what a settled operation takes away until the guard
+/// Closes Mova's own folder watches inside what a settled operation takes away until the guard
 /// drops: its items, and the folders a merging move empties and removes. A directory handle open
 /// anywhere inside a folder, even one that shares delete, makes Windows refuse to move, rename or
 /// delete the folder ("in use", #1131). See `arke_core::watches`.
@@ -604,7 +604,7 @@ pub(super) fn with_failures(
 /// that permission (UAC) once, before anything runs, and the copy engine then runs in an elevated
 /// server (`engine::Elevated`); a "no" comes back as a cancel. The engine shows no window of its
 /// own (`FOF_NO_UI`): progress goes to `progress`, and setting `progress.cancel` stops it before
-/// the next item, as for any operation Arke tracks. Arke has settled every name conflict
+/// the next item, as for any operation Mova tracks. Mova has settled every name conflict
 /// ([`SettledOp`]); a name taken after that stops the operation instead of being replaced
 /// ([`guard`](super::guard)). Items that don't fit the Recycle Bin are asked about first, before
 /// the system asks for permission, as in [`perform_tracked`]. Nothing is recorded to undo: putting the items back would
@@ -778,7 +778,7 @@ mod tests {
         engine_settled(part, None, &Arc::new(OpProgress::default()), false)
     }
 
-    /// #993: what Arke alone is refused goes through Windows, only that, and the copy ends as if
+    /// #993: what Mova alone is refused goes through Windows, only that, and the copy ends as if
     /// nothing had happened: complete, dated, and undone by its top-level copies in order.
     #[test]
     fn what_arke_is_refused_windows_copies() {
@@ -950,7 +950,7 @@ mod tests {
         assert_eq!(progress.log.take_line(), None, "given once");
     }
 
-    /// When the engine didn't take the progress sink, an operation it shared with Arke's own
+    /// When the engine didn't take the progress sink, an operation it shared with Mova's own
     /// fast path is not offered for undo, not even the fast part; recorded parts still merge.
     #[test]
     fn unrecorded_engine_part_makes_the_operation_not_undoable() {

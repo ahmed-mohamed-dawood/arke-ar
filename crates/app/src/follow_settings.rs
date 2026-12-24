@@ -1,7 +1,7 @@
-//! What the app keeps in step from its start: settings that reach outside Arke's windows
+//! What the app keeps in step from its start: settings that reach outside Mova's windows
 //! (startup and Start menu shortcuts, taskbar pins, the jump list, File Explorer's takeover,
 //! Win+E, the update route, the language), drives coming and going, folders renamed outside
-//! Arke, and file type names.
+//! Mova, and file type names.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -16,7 +16,7 @@ use crate::{
     theme, update, update_route, workspace,
 };
 
-/// Drives removed, locked or dismounted from outside Arke: watchers on them were already closed
+/// Drives removed, locked or dismounted from outside Mova: watchers on them were already closed
 /// on the notification thread (`platform/src/windows/devnotify.rs`); here every window moves its tabs off the drive.
 /// A drive plugged in or pulled out also has every sidebar read its drives again. One that comes or
 /// goes without a notice is found by `drive_check.rs`.
@@ -121,7 +121,7 @@ pub(crate) fn follow_start_menu_setting(
     services: &Services,
     cx: &mut App,
 ) {
-    // The installer made its own shortcut and removes it with Arke; the setting is hidden then.
+    // The installer made its own shortcut and removes it with Mova; the setting is hidden then.
     if update::installed_by_setup() {
         return;
     }
@@ -157,7 +157,7 @@ pub(crate) fn follow_start_menu_setting(
         .detach();
 }
 
-/// Pins made before Arke had its taskbar ID (#589): once per ID, Arke's pinned shortcuts get it
+/// Pins made before Mova had its taskbar ID (#589): once per ID, Mova's pinned shortcuts get it
 /// (`platform/src/windows/app_id.rs`), so they keep sharing the taskbar button of its windows.
 /// The ID they got is remembered in the settings (per machine); another ID (a portable copy moved
 /// elsewhere) does it again. A run that couldn't start (COM) tries again at the next start; a
@@ -190,7 +190,7 @@ pub(crate) fn follow_pin_identity(
                 Ok(_) => {
                     let _ = tx.send(id);
                 }
-                Err(err) => log::warn!("taskbar pins not given Arke's ID: {err}"),
+                Err(err) => log::warn!("taskbar pins not given Mova's ID: {err}"),
             }
         });
     };
@@ -211,7 +211,7 @@ pub(crate) fn follow_pin_identity(
     .detach();
 }
 
-/// "Open folders in Arke": while the setting is on (and Arke stays in the background), watch for new
+/// "Open folders in Mova": while the setting is on (and Mova stays in the background), watch for new
 /// File Explorer windows and show their folders here instead (`platform/src/windows/takeover.rs`). Turning the
 /// setting off stops the watcher at once.
 pub(crate) fn follow_takeover_setting(
@@ -251,8 +251,8 @@ pub(crate) fn follow_takeover_setting(
         .detach();
 }
 
-/// "Win+E opens Arke too" on PCs where Windows sends Win+E straight to File Explorer instead of
-/// asking the registration (`platform/src/windows/e_hook.rs`, #34): while the setting is on and Arke stays in the
+/// "Win+E opens Mova too" on PCs where Windows sends Win+E straight to File Explorer instead of
+/// asking the registration (`platform/src/windows/e_hook.rs`, #34): while the setting is on and Mova stays in the
 /// background, a keyboard hook takes Win+E there. Everywhere else the registration does the job and
 /// no hook runs. Windows can switch that path on or off when Explorer restarts, so it is read again
 /// when the registry says it changed or Explorer restarted (`DirectLaunchWatch`), not on a timer, and
@@ -277,7 +277,7 @@ pub(crate) fn follow_win_e_hook(
             // Logged here rather than in the hook, which must answer Windows at once. Only this
             // key is ever logged.
             note_open_by("Win+E hook", "took Win+E");
-            // Like starting Arke: where Settings › "New windows open to" says, last tabs
+            // Like starting Mova: where Settings › "New windows open to" says, last tabs
             // included (#73); in single window mode, a tab there.
             cx.update(|cx| open_fresh(cx, &services, Instant::now()));
         }
@@ -300,7 +300,7 @@ pub(crate) fn follow_win_e_hook(
             }
             let on = store.settings.win_e_opens_arke_now();
             // The platform logs a File Explorer at Home or This PC with no hook running only
-            // while Win+E is to open Arke.
+            // while Win+E is to open Mova.
             platform::takeover::set_key_wanted(on);
             let mut watch = watch.borrow_mut();
             if on && watch.is_none() {
@@ -375,7 +375,7 @@ impl gpui::Global for JumpList {}
 
 /// Keep the taskbar jump list in sync with pinned and recent folders: when the pins change, and
 /// the recent folders when the session is saved ([`crate::session_state::save_soon`]), which is
-/// before the taskbar button can be right-clicked (Arke is no longer in front then), not at every
+/// before the taskbar button can be right-clicked (Mova is no longer in front then), not at every
 /// folder opened. One background thread handles only the latest request, so changes don't queue.
 pub(crate) fn follow_jump_list(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
     // The jump list lives in the user's profile; portable mode writes nothing there (#345).
@@ -475,7 +475,7 @@ pub(crate) fn follow_language_setting(store: &gpui::Entity<settings::SettingsSto
     apply_language(&store.read(cx).settings.language.locale(), cx);
 }
 
-/// Starts looking up Windows' names for file types (all of them, when Arke speaks Windows' language); windows
+/// Starts looking up Windows' names for file types (all of them, when Mova speaks Windows' language); windows
 /// repaint (and re-sort by type) when names arrive.
 pub(crate) fn start_type_names(cx: &mut App) {
     let (tx, rx) = flume::bounded::<()>(1);

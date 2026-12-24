@@ -55,7 +55,7 @@ fn accent_hex_field_applies_complete_codes(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("enter");
     set(cx, Accent::Color(0x2e_8b3a));
     assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#2E8B3A");
-    set(cx, Accent::Arke);
+    set(cx, Accent::Mova);
     assert_eq!(input.update(cx, |i, _| i.text().to_string()), "#C2410C");
 }
 
@@ -279,7 +279,7 @@ fn a_dropdown_narrows_with_its_row(cx: &mut TestAppContext) {
     assert!(short.width >= least - gpui::px(0.5), "{short:?}");
 }
 
-/// "Show in folder" of other programs only reaches Arke through the folder handler setting, so its
+/// "Show in folder" of other programs only reaches Mova through the folder handler setting, so its
 /// description says so in every language (#215).
 #[test]
 fn takeover_setting_mentions_show_in_folder() {
@@ -290,7 +290,7 @@ fn takeover_setting_mentions_show_in_folder() {
 }
 
 /// Settings backup: export to Downloads (a temp folder here); importing after changes restores
-/// the exported state and can be undone. JSON that isn't Arke settings isn't applied.
+/// the exported state and can be undone. JSON that isn't Mova settings isn't applied.
 #[gpui::test]
 fn settings_export_import_and_undo(cx: &mut TestAppContext) {
     use crate::settings::{Density, SettingsStore};
@@ -464,7 +464,7 @@ fn the_wheel_over_dimmed_settings_scrolls_the_page(cx: &mut TestAppContext) {
     );
 }
 
-/// Settings › Search: a service installed by another version of Arke offers Update next to
+/// Settings › Search: a service installed by another version of Mova offers Update next to
 /// Remove, and says why; an up-to-date one shows only Remove.
 #[gpui::test]
 #[cfg_attr(
@@ -599,9 +599,9 @@ fn a_folder_to_exclude_is_found_by_name(cx: &mut TestAppContext) {
     assert_eq!(settings(cx).search_excluded.len(), 2);
 }
 
-/// Settings › Integration: while "Open folders in Arke" is on and programs running as
+/// Settings › Integration: while "Open folders in Mova" is on and programs running as
 /// administrator still open File Explorer, the setting's row says so with "Fix", which asks for
-/// approval again (#451, #629). Not while the setting is off, not once they reach Arke, and "Fix"
+/// approval again (#451, #629). Not while the setting is off, not once they reach Mova, and "Fix"
 /// can't be pressed while a prompt is up.
 #[cfg(windows)]
 #[gpui::test]
@@ -672,7 +672,7 @@ fn admin_programs_line_offers_a_fix_while_the_setting_is_on(cx: &mut TestAppCont
 }
 
 /// Opens Settings › Integration with Windows' direct launch `forced` on or off, and says whether
-/// the taskbar icon note shows with "Open folders in Arke" off, then on.
+/// the taskbar icon note shows with "Open folders in Mova" off, then on.
 fn icon_note_shown(cx: &mut TestAppContext, forced: bool) -> (bool, bool) {
     use crate::platform::takeover::DirectLaunchForTest;
     use crate::settings::SettingsStore;
@@ -708,9 +708,9 @@ fn taskbar_icon_note_is_absent_without_direct_launch(cx: &mut TestAppContext) {
     assert_eq!(icon_note_shown(cx, false), (false, false));
 }
 
-/// Settings › About › Show settings file shows the file in Arke, selected, in a tab of its own
-/// (as every other "show in Arke" does, #2045) and leaves File Explorer alone (someone who opens
-/// folders in Arke expects Arke there too).
+/// Settings › About › Show settings file shows the file in Mova, selected, in a tab of its own
+/// (as every other "show in Mova" does, #2045) and leaves File Explorer alone (someone who opens
+/// folders in Mova expects Mova there too).
 #[gpui::test]
 fn the_settings_file_is_shown_in_arke(cx: &mut TestAppContext) {
     let path = crate::settings::default_path().expect("APPDATA is set");
@@ -783,7 +783,7 @@ fn the_report_card_copies_the_support_address(cx: &mut TestAppContext) {
     wait_shell_in(cx, "the copy", || shell.clipboard_text.lock().is_some());
     assert_eq!(
         shell.clipboard_text.lock().as_deref(),
-        Some("service@koimsurai.com")
+        Some("https://wa.me/201556144593")
     );
 }
 
@@ -941,7 +941,7 @@ fn browse_buttons_apply_the_chosen_file(cx: &mut TestAppContext) {
     assert_eq!(request.patterns, "*.exe");
 }
 
-/// Settings › About › Remove Arke: the confirmation opens over the page, "Keep my settings"
+/// Settings › About › Remove Mova: the confirmation opens over the page, "Keep my settings"
 /// toggles, and Esc closes it without removing anything.
 #[cfg(windows)]
 #[gpui::test]
@@ -979,7 +979,7 @@ fn uninstall_asks_before_removing(cx: &mut TestAppContext) {
     );
 }
 
-/// Whether the Remove Arke confirmation is shown, as a screen reader finds it, and then whether
+/// Whether the Remove Mova confirmation is shown, as a screen reader finds it, and then whether
 /// its "Keep my settings" box is ticked.
 #[cfg(windows)]
 fn uninstall_asked(cx: &mut VisualTestContext) -> Option<bool> {

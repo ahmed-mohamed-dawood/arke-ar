@@ -1,7 +1,7 @@
-//! Arke's GPUI changes as patch files: `cargo xtask gpui-patches <export|apply|check>`.
+//! Mova's GPUI changes as patch files: `cargo xtask gpui-patches <export|apply|check>`.
 //!
 //! `third_party/gpui-pre`, `third_party/gpui-pre-windows`, `third_party/gpui-pre-linux` and
-//! `third_party/gpui-pre-wgpu` are crates.io packages with Arke's changes on top
+//! `third_party/gpui-pre-wgpu` are crates.io packages with Mova's changes on top
 //! (`[patch.crates-io]` in the workspace `Cargo.toml`). Kept only as edited copies, an upgrade
 //! meant redoing every change by hand, and nothing showed an edit that no one wrote down. So the changes also live as patches against the pristine package:
 //!
@@ -219,7 +219,7 @@ fn export(ctx: &Ctx, krate: &str, per_file: bool) -> Result<()> {
         written += usize::from(write_if_changed(&patch_dir.join(name), text)?);
     }
     let mut list = String::from(
-        "# Paths of the package that Arke's copy leaves out (folders end with /).\n\
+        "# Paths of the package that Mova's copy leaves out (folders end with /).\n\
          # Written by cargo xtask gpui-patches export.\n",
     );
     for path in &removed {
@@ -247,7 +247,7 @@ fn per_file_patches(repo: &Repo, base: &Tree, copy: &Tree) -> Result<Vec<Patch>>
     let mut patches = Vec::new();
     for (i, path) in repo.changed(&from, &to)?.iter().enumerate() {
         let mut text = format!(
-            "Arke's changes to {path}. (First export: one patch per file. Regroup them by \
+            "Mova's changes to {path}. (First export: one patch per file. Regroup them by \
              change, see third_party/README.md.)\n\n"
         )
         .into_bytes();
