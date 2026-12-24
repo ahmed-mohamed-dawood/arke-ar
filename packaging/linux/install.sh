@@ -20,7 +20,7 @@
 # ARKE_VERSION=0.13.0-rc.1  install that release instead of the newest one with Linux files
 # ARKE_CHANNEL=stable|rc    with --package: the repository's channel (stable once it has Mova for
 #                           Linux, else rc)
-# ARKE_BUNDLE_PATH=<file>   install this tarball (arke-<version>-linux-<arch>.tar.gz) instead of
+# ARKE_BUNDLE_PATH=<file>   install this tarball (mova-<version>-linux-<arch>.tar.gz) instead of
 #                           downloading one
 #
 # Modelled on Zed's script/install.sh.
@@ -123,7 +123,7 @@ download_release() {
     else
         version=$(newest_linux_release) || fail "found no release with Linux files for $arch"
     fi
-    url="https://github.com/$repo/releases/download/v$version/arke-$version-linux-$arch.tar.gz"
+    url="https://github.com/$repo/releases/download/v$version/mova-$version-linux-$arch.tar.gz"
     echo "Downloading $url"
     fetch "$url" "$tarball"
     fetch "$url.sha256" "$work/arke.tar.gz.sha256"

@@ -3,11 +3,11 @@
 #
 #   packaging/linux/bundle.sh <version> <x86_64|aarch64> <path to the arke program> <out dir>
 #
-# - arke-<version>-linux-<arch>.tar.gz: arke.app/ with bin/arke, bin/arke-video-host (Quick
+# - mova-<version>-linux-<arch>.tar.gz: arke.app/ with bin/arke, bin/arke-video-host (Quick
 #   Look's video player, built beside arke: crates/video-host), the menu entry, the icons and
 #   the license texts. install.sh puts it in ~/.local; Mova updates itself from it (update.rs).
 # - with nFPM on the PATH (or NFPM naming it): the same program as
-#   arke-<version>-linux-<arch>.deb, .rpm and .pkg.tar.zst (nfpm.yaml). Those also hold
+#   mova-<version>-linux-<arch>.deb, .rpm and .pkg.tar.zst (nfpm.yaml). Those also hold
 #   /usr/share/arke/packaged-by, so Mova leaves their updates to the package manager.
 #   ARKE_REQUIRE_PACKAGES=1 makes a missing nFPM an error (the release workflow sets it).
 #
@@ -39,7 +39,7 @@ root=$(cd "$here/../.." && pwd)
 mkdir -p "$dist"
 dist=$(cd "$dist" && pwd)
 app_id=io.github.movastore.Mova
-name="arke-$version-linux-$arch"
+name="mova-$version-linux-$arch"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT INT TERM

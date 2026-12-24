@@ -81,7 +81,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed={#ArchAllowed}
 ArchitecturesInstallIn64BitMode={#ArchAllowed}
 MinVersion=10.0.17763
-OutputBaseFilename=arke-{#AppVersion}{#ArchSuffix}-setup
+OutputBaseFilename=mova-{#AppVersion}{#ArchSuffix}-setup
 SetupIconFile=..\crates\app\assets\brand\mova.ico
 UninstallDisplayIcon={app}\mova.exe
 UninstallDisplayName=Mova
@@ -116,7 +116,7 @@ en.SelectTasksLabel2=Select the additional tasks you would like Setup to perform
 #if Arch == "arm64"
 ; What Setup says on a PC `ArchitecturesAllowed` leaves out (a Windows too old has a message of its
 ; own). Its usual text blames the version of Windows (#1507).
-en.WindowsVersionNotSupported=This is the ARM64 version of Mova, for Windows PCs with an ARM processor. This PC needs the other one: arke-setup.exe, on the same download page.
+en.WindowsVersionNotSupported=This is the ARM64 version of Mova, for Windows PCs with an ARM processor. This PC needs the other one: mova-setup.exe, on the same download page.
 #endif
 
 [CustomMessages]

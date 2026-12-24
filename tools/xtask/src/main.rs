@@ -40,14 +40,14 @@
 //! ```
 //!
 //! On Linux `build` makes this machine's architecture (`--arch x86_64|aarch64`):
-//! `arke-<version>-linux-<arch>.tar.gz` and, with nFPM, the .deb, .rpm and Arch packages of the
+//! `mova-<version>-linux-<arch>.tar.gz` and, with nFPM, the .deb, .rpm and Arch packages of the
 //! same program (`packaging/linux/bundle.sh`, see `packaging/linux/README.md`) with its video
 //! host `arke-video-host` beside it, and copies install.sh next to them; `publish --prebuilt`
 //! uploads the Linux files it finds in dist/.
 //!
-//! Both architectures are built unless `--arch` picks one: `arke-<version>.exe` (x64) and
-//! `arke-<version>-arm64.exe`, and with Inno Setup 6.7.4+ installed (or `ISCC` pointing at
-//! `ISCC.exe`) their installers `arke-<version>[-arm64]-setup.exe` (`installer/arke.iss`).
+//! Both architectures are built unless `--arch` picks one: `mova-<version>.exe` (x64) and
+//! `mova-<version>-arm64.exe`, and with Inno Setup 6.7.4+ installed (or `ISCC` pointing at
+//! `ISCC.exe`) their installers `mova-<version>[-arm64]-setup.exe` (`installer/arke.iss`).
 //! `ARKE_REQUIRE_SETUP` makes a missing Inno Setup an error, as the release workflow wants. ARM64 needs the MSVC ARM64 build tools (Visual Studio component
 //! "MSVC ARM64/ARM64EC build tools") and `rustup target add aarch64-pc-windows-msvc`.
 //!
@@ -920,8 +920,8 @@ fn setup_name(version: &str, arch: Arch) -> String {
 
 /// The exes and installers of a stable release by the name without a version that the README's
 /// `https://github.com/<repo>/releases/latest/download/<name>` links use: (name with the version,
-/// name without it), `arke-0.12.0-setup.exe` and `arke-setup.exe`, `arke-0.12.0-arm64.exe` and
-/// `arke-arm64.exe`. GitHub's `latest` link needs one name that stays the same from release to
+/// name without it), `arke-0.12.0-setup.exe` and `mova-setup.exe`, `arke-0.12.0-arm64.exe` and
+/// `mova-arm64.exe`. GitHub's `latest` link needs one name that stays the same from release to
 /// release. The Linux tarballs too (`arke-linux-x86_64.tar.gz`), for install.sh.
 fn latest_names(version: &str) -> Vec<(String, String)> {
     let windows = ARCHES.iter().flat_map(|arch| {
@@ -1196,7 +1196,7 @@ fn build_setup(iscc: &Path, version: &str, arch: Arch, exe: &Path, dist: &Path) 
     Ok(setup)
 }
 
-/// Packages release builds as dist/arke-<version>[-arm64].exe and, with Inno Setup, the
+/// Packages release builds as dist/mova-<version>[-arm64].exe and, with Inno Setup, the
 /// installers, each with a .sha256, plus release notes. Returns (version, file paths). On Linux
 /// it builds for this machine's architecture and packages with [`package_linux`] instead.
 fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
@@ -1665,16 +1665,16 @@ mod tests {
             [
                 (
                     "arke-0.12.0-setup.exe".to_owned(),
-                    "arke-setup.exe".to_owned()
+                    "mova-setup.exe".to_owned()
                 ),
                 ("arke-0.12.0.exe".to_owned(), "mova.exe".to_owned()),
                 (
                     "arke-0.12.0-arm64-setup.exe".to_owned(),
-                    "arke-arm64-setup.exe".to_owned()
+                    "mova-arm64-setup.exe".to_owned()
                 ),
                 (
                     "arke-0.12.0-arm64.exe".to_owned(),
-                    "arke-arm64.exe".to_owned()
+                    "mova-arm64.exe".to_owned()
                 ),
                 (
                     "arke-0.12.0-linux-x86_64.tar.gz".to_owned(),

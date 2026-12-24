@@ -154,7 +154,7 @@ pub(crate) struct Release {
     pub(crate) page: String,
 }
 
-/// Suffix of this build's release asset: `arke-<version>.exe` is x64, `arke-<version>-arm64.exe`
+/// Suffix of this build's release asset: `mova-<version>.exe` is x64, `mova-<version>-arm64.exe`
 /// is ARM64 (the names `cargo xtask build` gives them).
 pub(crate) const ARCH_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
     "-arm64"
@@ -163,7 +163,7 @@ pub(crate) const ARCH_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
 };
 
 /// Whether `name` is the release asset for `version` that ends in `suffix` (what follows
-/// `arke-<version>`: `.exe`, `-arm64-setup.exe`, `-linux-x86_64.tar.gz`, see [`asset_suffix`]).
+/// `mova-<version>`: `.exe`, `-arm64-setup.exe`, `-linux-x86_64.tar.gz`, see [`asset_suffix`]).
 fn is_exe_for(name: &str, version: &str, suffix: &str) -> bool {
     name.eq_ignore_ascii_case(&format!("arke-{version}{suffix}"))
 }
@@ -183,8 +183,8 @@ pub(crate) fn is_tarball(path: &Path) -> bool {
         .is_some_and(|name| name.to_string_lossy().ends_with(TARBALL_EXTENSION))
 }
 
-/// Added to the asset name for the installer (`installer/arke.iss`): `arke-<version>-setup.exe`,
-/// `arke-<version>-arm64-setup.exe`.
+/// Added to the asset name for the installer (`installer/arke.iss`): `mova-<version>-setup.exe`,
+/// `mova-<version>-arm64-setup.exe`.
 const SETUP_SUFFIX: &str = "-setup";
 
 /// Pick from the GitHub releases list the newest one visible on this channel, newer than `current`,
@@ -960,7 +960,7 @@ fn failed_setups(dir: &Path, current: &Version, suffix: &str) -> Vec<String> {
     versions
 }
 
-/// What follows `arke-<version>` in the name of the asset this copy updates from: on Windows the
+/// What follows `mova-<version>` in the name of the asset this copy updates from: on Windows the
 /// exe (`.exe`, `-arm64.exe`), or the installer's (`-setup.exe`) when the installer put it here;
 /// elsewhere the tarball for this system and processor (`-linux-x86_64.tar.gz`).
 pub(crate) fn asset_suffix() -> String {
@@ -975,7 +975,7 @@ pub(crate) fn asset_suffix() -> String {
 }
 
 /// The version a finished download in the updates folder is for, if it is one for this copy
-/// (`arke-<version><suffix>`).
+/// (`mova-<version><suffix>`).
 pub(crate) fn downloaded_version(name: &str, suffix: &str) -> Option<Version> {
     downloaded_number(name, suffix).and_then(Version::parse)
 }

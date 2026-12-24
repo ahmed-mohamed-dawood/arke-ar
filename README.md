@@ -31,8 +31,8 @@ GPU-rendered, written in Rust, one small exe.</p>
 
 | | x64 | ARM64 |
 | --- | --- | --- |
-| **Installer** | [arke-setup.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/arke-setup.exe) | [arke-arm64-setup.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/arke-arm64-setup.exe) |
-| **Portable** | [mova.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova.exe) | [arke-arm64.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/arke-arm64.exe) |
+| **Installer** | [mova-setup.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova-setup.exe) | [mova-arm64-setup.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova-arm64-setup.exe) |
+| **Portable** | [mova.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova.exe) | [mova-arm64.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova-arm64.exe) |
 
 Not sure which one? Most PCs are x64. Needs Windows 10 version 1809, Windows Server 2019 or later.
 
@@ -190,7 +190,7 @@ and updates › **Remove Mova from this PC** removes it all.
 <summary><b>Why does SmartScreen or my antivirus warn about it?</b></summary>
 
 The exes aren't code-signed, and a new unsigned exe has no reputation with SmartScreen. Each release
-comes with SHA-256 checksums and a VirusTotal scan, `gh attestation verify arke-<version>.exe -R
+comes with SHA-256 checksums and a VirusTotal scan, `gh attestation verify mova-<version>.exe -R
 ahmed-mohamed-dawood/arke-ar` confirms that an exe was built by this repository's release workflow, and you can
 build it from source yourself.
 
