@@ -69,23 +69,23 @@ pub enum ApiError {
 impl ApiError {
     /// Whether another model in the chain is worth trying.
     pub fn worth_another_model(&self) -> bool {
-        matches!(self, ApiError::NotFound | ApiError::Quota { .. } | ApiError::ToolsRejected)
+        matches!(self, Self::NotFound | Self::Quota { .. } | Self::ToolsRejected)
     }
 }
 
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ApiError::NotFound => f.write_str("this model isn't available to this key"),
-            ApiError::Quota { wait: Some(wait) } => {
+            Self::NotFound => f.write_str("this model isn't available to this key"),
+            Self::Quota { wait: Some(wait) } => {
                 write!(f, "the free quota is used up; try again in {}s", wait.as_secs())
             }
-            ApiError::Quota { wait: None } => f.write_str("the free quota is used up"),
-            ApiError::ToolsRejected => f.write_str("this model won't take the tools"),
-            ApiError::Auth => f.write_str("the key was refused: check it in Settings › Smart Assist"),
-            ApiError::Transport(message) => write!(f, "no answer from Google ({message})"),
-            ApiError::Other { status, message } => write!(f, "Google said {status}: {message}"),
-            ApiError::Shape(message) => write!(f, "the reply wasn't one: {message}"),
+            Self::Quota { wait: None } => f.write_str("the free quota is used up"),
+            Self::ToolsRejected => f.write_str("this model won't take the tools"),
+            Self::Auth => f.write_str("the key was refused: check it in Settings › Smart Assist"),
+            Self::Transport(message) => write!(f, "no answer from Google ({message})"),
+            Self::Other { status, message } => write!(f, "Google said {status}: {message}"),
+            Self::Shape(message) => write!(f, "the reply wasn't one: {message}"),
         }
     }
 }

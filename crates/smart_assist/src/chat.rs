@@ -222,7 +222,7 @@ mod tests {
         assert!(saved.len() <= KEPT_BYTES, "{} bytes", saved.len());
         let back = Conversation::load(&saved);
         assert!(back.messages.len() <= KEPT_MESSAGES);
-        assert!(back.messages.last().unwrap().pieces.len() == 1);
+        assert_eq!(back.messages.last().unwrap().pieces.len(), 1);
     }
 
     #[test]

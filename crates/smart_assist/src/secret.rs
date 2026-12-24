@@ -75,12 +75,12 @@ pub enum KeyError {
 impl fmt::Display for KeyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            KeyError::Empty => f.write_str("the key box is empty"),
-            KeyError::Length { len } => write!(
+            Self::Empty => f.write_str("the key box is empty"),
+            Self::Length { len } => write!(
                 f,
                 "a Gemini key is {MIN_LEN} to {MAX_LEN} characters; this one is {len}"
             ),
-            KeyError::Characters => f.write_str(
+            Self::Characters => f.write_str(
                 "a Gemini key is letters, digits, - and _ only; something else was pasted",
             ),
         }

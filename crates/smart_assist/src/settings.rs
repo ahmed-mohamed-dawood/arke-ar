@@ -35,9 +35,9 @@ impl PermissionMode {
     /// may ask for.
     pub fn tools(self) -> &'static [ToolName] {
         match self {
-            PermissionMode::ChatOnly => &[],
-            PermissionMode::ReadOnly => &[ToolName::ListCurrentFolder, ToolName::SearchFiles],
-            PermissionMode::SafeActions | PermissionMode::QuickApply => &[
+            Self::ChatOnly => &[],
+            Self::ReadOnly => &[ToolName::ListCurrentFolder, ToolName::SearchFiles],
+            Self::SafeActions | Self::QuickApply => &[
                 ToolName::ListCurrentFolder,
                 ToolName::SearchFiles,
                 ToolName::ProposeChanges,
@@ -48,13 +48,13 @@ impl PermissionMode {
 
     /// Whether the mode can propose changes at all.
     pub fn proposes(self) -> bool {
-        matches!(self, PermissionMode::SafeActions | PermissionMode::QuickApply)
+        matches!(self, Self::SafeActions | Self::QuickApply)
     }
 
     /// Whether a ticked plan runs without a second confirmation. Only Quick Apply, and only after
     /// the user turned it on.
     pub fn applies_without_preview(self) -> bool {
-        matches!(self, PermissionMode::QuickApply)
+        matches!(self, Self::QuickApply)
     }
 }
 
@@ -74,8 +74,8 @@ impl ModelChoice {
     /// The manual name, when there is one.
     pub fn manual(&self) -> Option<&str> {
         match self {
-            ModelChoice::Auto => None,
-            ModelChoice::Manual(name) => Some(name.as_str()),
+            Self::Auto => None,
+            Self::Manual(name) => Some(name.as_str()),
         }
     }
 }

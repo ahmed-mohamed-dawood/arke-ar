@@ -380,14 +380,13 @@ impl Assist {
                     .args
                     .get("paths")
                     .and_then(|paths| paths.as_array())
-                    .map(|paths| {
+                    .map_or_default(|paths| {
                         paths
                             .iter()
                             .filter_map(|path| path.as_str())
                             .filter_map(|path| gate.check(std::path::Path::new(path)).ok())
                             .collect()
-                    })
-                    .unwrap_or_default();
+                    });
                 let staged = host.stage(&paths);
                 answer.staged = staged;
                 (json!({ "staged": staged }), None)
@@ -461,7 +460,7 @@ fn outcome_for(err: ApiError) -> Outcome {
 }
 
 fn unix_now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|since| since.as_secs()).unwrap_or(0)
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs())
 }
 
 #[cfg(test)]
@@ -684,7 +683,7 @@ mod tests {
         let (mut assist, _stub) = assist(vec![quota(), quota(), quota(), quota()]);
         match assist.send("hello", &ctx(), &Room { listing: Listing::default() }) {
             Outcome::Wait(wait) => {
-                assert!(wait > Duration::from_secs(19) && wait <= Duration::from_secs(20), "{wait:?}")
+                assert!(wait > Duration::from_secs(19) && wait <= Duration::from_secs(20), "{wait:?}");
             }
             other => panic!("expected a wait, got {other:?}"),
         }
