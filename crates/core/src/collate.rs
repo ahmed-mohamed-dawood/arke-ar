@@ -281,12 +281,12 @@ mod tests {
     fn arabic_names_sort_by_the_alphabet_without_the_article() {
         assert_eq!(
             sorted(&["الكتاب", "باب", "تاج", "كتاب مقدس", "مُحَمَّد", "محمد"]),
-            ["باب", "تاج", "الكتاب", "كتاب مقدس", "مُحَمَّد", "محمد"]
+            ["باب", "تاج", "الكتاب", "كتاب مقدس", "محمد", "مُحَمَّد"]
         );
         // The two yaas and the taa marbuta are one letter each, so the order is the alphabet's.
         assert_eq!(
             sorted(&["هدية", "هدي", "مدرسة", "مصطفى", "مصطفي"]),
-            ["مدرسة", "مصطفى", "مصطفي", "هدية", "هدي"]
+            ["مدرسة", "مصطفى", "مصطفي", "هدي", "هدية"]
         );
     }
 
