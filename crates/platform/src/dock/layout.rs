@@ -217,6 +217,49 @@ mod tests {
     }
 
     #[test]
+    fn a_display_at_another_scale_keeps_the_glass_above_the_taskbar_and_centred() {
+        // 125 %: every design pixel is 1.25 device pixels, the margin included
+        let glass = island(WORK, 1.25, 720.0);
+        assert_eq!(glass.height(), 90, "72 design px at 125 %");
+        assert_eq!(glass.bottom, WORK.bottom - 5, "a 4 px margin is 5 device px");
+        assert_eq!(glass.left + glass.right, WORK.right);
+        // 150 %: the window around it grows with the glass, and no margin loses a pixel
+        let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.25);
+        assert_eq!(place.margins(), [55, 43, 55, 5], "44 / 34 / 44 / 4 at 125 %");
+        let glass = island(WORK, 1.5, 720.0);
+        let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.5);
+        assert_eq!(place.margins(), [66, 51, 66, 6], "44 / 34 / 44 / 4 at 150 %");
+        assert!(place.window.covers(&place.glass));
+    }
+
+    #[test]
+    fn a_screen_too_short_for_the_window_keeps_the_window_on_it() {
+        // a work area 80 px tall cannot hold a 72 px glass and 34 px of headroom above it: the
+        // headroom gives way, not the glass, and the window never leaves the monitor
+        let work = Rect::from_xywh(0, 0, 800, 80);
+        let monitor = Rect::from_xywh(0, 0, 800, 80);
+        let glass = island(work, 1.0, 720.0);
+        assert_eq!(glass, Rect::from_xywh(40, 4, 720, 72));
+        let place = placement(glass, monitor, 1.0);
+        assert!(place.window.covers(&glass), "the glass is whole: {:?}", place.window);
+        assert_eq!(place.window.top, 0, "no headroom left above it");
+        assert_eq!(place.window.bottom, 80);
+        // and a glass that does not fit at all is cut to the work area, never negative
+        let tiny = island(Rect::from_xywh(0, 0, 10, 40), 1.0, 720.0);
+        assert_eq!(tiny.width(), 10);
+        assert_eq!(tiny.height(), 72, "the height is the design height: the work area is shorter, not narrower");
+    }
+
+    #[test]
+    fn an_empty_row_is_a_glass_the_padding_wide() {
+        let width = middle_width(&[], 0);
+        assert_eq!(width, 2.0 * DOCK_PADDING);
+        let glass = island(WORK, 1.0, width);
+        assert_eq!(glass.width(), 24);
+        assert_eq!(glass.left + glass.right, WORK.right, "still centred");
+    }
+
+    #[test]
     fn the_width_is_the_items_the_gaps_and_the_padding() {
         assert_eq!(middle_width(&[], 0), 2.0 * DOCK_PADDING);
         // four icons of 44 and no separator: padding both sides and three gaps

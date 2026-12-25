@@ -43,7 +43,7 @@ const REFRESH: Duration = Duration::from_secs(2);
 const AFTER_CLICK: Duration = Duration::from_millis(500);
 
 /// The dock's window and what it shows.
-pub struct Dock {
+pub(crate) struct Dock {
     /// The window's handle, for everything the platform layer does to it.
     hwnd: isize,
     /// The window and the glass inside it, device px on the screen.
@@ -59,7 +59,7 @@ pub struct Dock {
 }
 
 /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
-pub fn open(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+pub(crate) fn open(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::new(Point::default(), size(px(320.), px(110.))))),
         titlebar: None,
@@ -95,7 +95,7 @@ impl Dock {
             log::error!("the dock's window could not be made an island");
         }
         dock.refresh(cx);
-        dock.relayout();
+        dock.relayout(cx);
         system::set_visible(hwnd, true);
         dock.watch(cx);
         dock
@@ -103,10 +103,12 @@ impl Dock {
 
     /// Puts the window where the row says it goes, and makes its region the glass: from then on
     /// the pointer is the dock's only over the glass, and reaches the taskbar everywhere else.
-    fn relayout(&mut self) {
+    /// A display at another scale is a new size for the pictures too, so the row is read again.
+    fn relayout(&mut self, cx: &mut Context<Self>) {
         let Some(screen) = system::screen(self.hwnd) else {
             return;
         };
+        let rescale = (screen.scale - self.scale).abs() > 0.01;
         let width = layout::middle_width(&self.sizes(), 0);
         let glass = layout::island(screen.work, screen.scale, width);
         let place = layout::placement(glass, screen.monitor, screen.scale);
@@ -120,6 +122,13 @@ impl Dock {
         system::set_region(self.hwnd, &parts);
         self.place = place;
         self.scale = screen.scale;
+        if rescale {
+            // the pictures were read for the old scale's pixels
+            self.icons.clear();
+            self.refresh(cx);
+        } else {
+            cx.notify();
+        }
     }
 
     /// The design width of every icon in the row, in order.
@@ -161,10 +170,7 @@ impl Dock {
         let events = system::layout_events();
         cx.spawn(async move |this, cx| {
             while events.recv_async().await.is_ok() {
-                let _ = this.update(cx, |dock, cx| {
-                    dock.relayout();
-                    cx.notify();
-                });
+                let _ = this.update(cx, |dock, cx| dock.relayout(cx));
             }
         })
         .detach();

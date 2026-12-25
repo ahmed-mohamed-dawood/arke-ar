@@ -150,6 +150,33 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_row_has_no_icons() {
+        assert!(merge(&[], &[]).is_empty(), "nothing pinned and nothing open: no icons at all");
+    }
+
+    #[test]
+    fn two_windows_of_one_app_are_one_icon_holding_both() {
+        let windows = [running(21, "C:\\Apps\\Files.exe"), running(22, "c:\\apps\\files.exe")];
+        let items = merge(&[], &windows);
+        assert_eq!(items.len(), 1, "one program, one icon");
+        assert_eq!(items[0].windows, vec![21, 22]);
+        // a click raises the first window, and with either of them in front it puts the app away
+        assert_eq!(click(&items[0], None), Click::Activate(21));
+        assert_eq!(click(&items[0], Some(22)), Click::Minimize(21), "the second window in front is still the app in front");
+        assert_eq!(click(&items[0], Some(99)), Click::Activate(21), "another app in front");
+    }
+
+    #[test]
+    fn a_pin_and_a_window_of_another_program_keep_their_own_icons() {
+        let pins = [pin("Files", "C:\\Apps\\Files.exe")];
+        let items = merge(&pins, &[running(31, "C:\\Apps\\Notes.exe")]);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].name, "Files");
+        assert_eq!(items[1].name, "Notes");
+        assert!(items[0].windows.is_empty() && items[1].windows == vec![31]);
+    }
+
+    #[test]
     fn the_pins_come_first_in_their_order_and_their_windows_gather_under_them() {
         let pins = [pin("Files", "C:\\Apps\\Files.exe"), pin("Notes", "C:\\Apps\\Notes.exe")];
         let windows = [running(10, "c:\\apps\\NOTES.exe"), running(11, "C:\\Other\\Paint.exe")];

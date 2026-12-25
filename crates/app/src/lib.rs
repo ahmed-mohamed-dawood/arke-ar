@@ -15,6 +15,10 @@
 //!   arke --check-listing <folder> [--out file]   (Windows) compare how Arke lists every folder
 //!                                           below it with how std does (see `check_listing.rs`)
 //!   arke --no-resident [path]   don't use or become the resident process
+//!   arke --dock [--no-resident] (Windows) the dock instead of a window: a floating bar of the
+//!                               taskbar's pins and the windows that are open, above the taskbar.
+//!                               It does not hide the taskbar and takes no screen space from the
+//!                               windows (see `dock.rs`).
 //!   arke --quit                 quit the resident process
 //!   arke --api <json>           an integration API request; prints the JSON reply (see `api.rs`
 //!                               and `docs/integration.md`)
@@ -806,7 +810,7 @@ fn app_main(mut args: Args) {
         // exactly as it was (`crate::dock`).
         #[cfg(windows)]
         if show_dock && bench.is_none() {
-            crate::dock::open(cx);
+            let _ = crate::dock::open(cx);
         }
         if !first_window_opened && !resident {
             cx.quit();
