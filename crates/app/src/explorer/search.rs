@@ -238,7 +238,7 @@ impl Explorer {
     /// Fresh results in the order the header chose (they arrive in relevance order). Sorting a
     /// few thousand hits takes about a millisecond, and only happens once a header was clicked.
     pub(super) fn arrange_results(&mut self, mut results: SearchResults) -> SearchResults {
-        results = without_quarantine(results);
+        results = Self::without_quarantine(results);
         self.search.relevance = None;
         if let Some(sort) = self.search.sort {
             self.search.relevance = Some(Arc::clone(&results.hits));

@@ -55,7 +55,9 @@ pub struct Manifest {
 pub struct Part {
     /// From 1: the number in its name.
     pub index: u32,
+    /// Its size in bytes, as the manifest says.
     pub size: u64,
+    /// Its CRC-32, to tell a part that arrived whole from one that didn't.
     pub crc: u32,
 }
 
@@ -76,6 +78,7 @@ pub enum SplitError {
     DamagedWhole,
     /// The user stopped it.
     Cancelled,
+    /// The disk said no, or the file could not be read or written.
     Io(io::Error),
 }
 

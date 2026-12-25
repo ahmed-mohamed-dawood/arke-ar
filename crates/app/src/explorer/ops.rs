@@ -561,7 +561,7 @@ pub(crate) struct OpFollowUp {
     job: Option<u64>,
     /// Say what happened once it's done, with an Undo button (quiet operations otherwise only
     /// show in the progress center).
-    announce: Option<Announce>,
+    pub(crate) announce: Option<Announce>,
     /// Subject known only later (paste has to read the clipboard first).
     subject: Option<(String, usize)>,
     /// The operation that ran, so its undo knows how to redo it (boxed: events stay small).
@@ -834,7 +834,7 @@ impl Awaited {
 /// Short "done" notice with Undo for the one operation whose slip needs an immediate way back:
 /// deleting by mistake. Every other finished operation stays quiet and is listed in the
 /// operation center.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Announce {
     /// Moved to the Recycle Bin, with the item count.
     Recycled(usize),
@@ -1139,7 +1139,7 @@ impl JobEnv {
         // and asked about by nobody. Only the items this can tell apart are taken out; the rest
         // of the operation is settled as it would be.
         let same = identical_sources(&*self.fs, op);
-        let settled = match &same {
+        let settled = match same.as_slice() {
             [] => super::conflicts::settle_with_user(op, &*self.fs, progress, &self.asks, earlier)?,
             same => {
                 log::info!("{} already the same there, left alone: {same:?}", same.len());
