@@ -63,6 +63,9 @@ impl SmartAssist {
         }
         let mut assist = Assist::new(arke_smart_assist::cache::load_settings(&dir));
         assist.attach_dir(dir.clone());
+        // The kept chat comes back with the settings that asked for it (nothing is read at
+        // startup: this runs the first time the panel or the page is opened).
+        assist.restore_history();
         *self.assist.borrow_mut() = Some(assist);
         *self.dir.borrow_mut() = Some(dir);
     }

@@ -11,7 +11,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::MODEL_CACHE_FILE;
+use crate::{CHAT_FILE, MODEL_CACHE_FILE};
 use crate::models::ModelCache;
 use crate::settings::Settings;
 
@@ -23,6 +23,22 @@ pub fn settings_path(dir: &Path) -> PathBuf {
 /// Where the model list is cached.
 pub fn cache_path(dir: &Path) -> PathBuf {
     dir.join(MODEL_CACHE_FILE)
+}
+
+/// Where the chat is kept, when the user chose to keep it.
+pub fn chat_path(dir: &Path) -> PathBuf {
+    dir.join(CHAT_FILE)
+}
+
+/// The kept chat, or an empty one.
+pub fn load_chat(dir: &Path) -> crate::chat::Conversation {
+    std::fs::read_to_string(chat_path(dir))
+        .map(|text| crate::chat::Conversation::load(&text))
+        .unwrap_or_default()
+}
+
+pub fn save_chat(dir: &Path, chat: &crate::chat::Conversation) -> io::Result<()> {
+    write_atomic(&chat_path(dir), &chat.save())
 }
 
 /// The settings, or the defaults when there is no file or it can't be read. A broken file is not
@@ -88,6 +104,18 @@ mod tests {
         let dir = a_folder();
         std::fs::write(settings_path(&dir), "{{{{").unwrap();
         assert_eq!(load_settings(&dir), Settings::default());
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn the_kept_chat_round_trips_and_stays_inside_its_size() {
+        let dir = a_folder();
+        let mut chat = crate::chat::Conversation::new();
+        chat.push_user("hello");
+        save_chat(&dir, &chat).unwrap();
+        let back = load_chat(&dir);
+        assert_eq!(back.messages.len(), 1);
+        assert!(std::fs::read_to_string(chat_path(&dir)).unwrap().len() <= crate::settings::KEPT_BYTES);
         std::fs::remove_dir_all(dir).ok();
     }
 

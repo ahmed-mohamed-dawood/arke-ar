@@ -66,3 +66,6 @@ pub const API_ROOT: &str = "https://generativelanguage.googleapis.com/v1beta";
 
 /// The file the chosen model and the fetched list are cached in, next to the settings (24 hours).
 pub const MODEL_CACHE_FILE: &str = "sa_model_cache.json";
+
+/// The file the chat is kept in, when the user chose to keep it (the last 50 messages).
+pub const CHAT_FILE: &str = "sa_chat.json";
