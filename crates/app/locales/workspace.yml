@@ -76,6 +76,13 @@ palette.hint_close:
 # ─── Sidebar：釘選、最愛、右鍵選單
 # The smart folders' heading in the sidebar (#15): saved searches drawn as folders.
 # A smart folder's right-click menu (#15): takes the saved search out of the sidebar.
+# A smart folder's right-click menu (#15): names it, and types a new query for it.
+sidebar.smart_rename:
+  en: "Rename"
+  ar: "إعادة تسمية"
+sidebar.smart_edit_query:
+  en: "Edit search"
+  ar: "تعديل البحث"
 sidebar.forget_smart_folder:
   en: "Remove from smart folders"
   ar: "إزالة من المجلدات الذكية"
