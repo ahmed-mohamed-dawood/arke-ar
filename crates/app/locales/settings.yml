@@ -1446,6 +1446,24 @@ settings.group_tabs:
 settings.group_windows:
   en: "Windows"
   ar: "النوافذ"
+settings.group_dock:
+  en: "Dock"
+  ar: "الدوك"
+settings.group_dock_note:
+  en: "The dock stands where the taskbar is, so the taskbar gets out of its way while the dock runs."
+  ar: "الدوك بيقف مكان شريط المهام، فالشريط بيتنحى وهو شغال."
+settings.dock_taskbar_custom:
+  en: "Move the taskbar aside while the dock runs"
+  ar: "تنحية شريط المهام والدوك شغال"
+settings.dock_taskbar_custom_desc:
+  en: "It hides itself and comes back when the pointer reaches the edge of the screen. Off: the taskbar is left alone."
+  ar: "بيختفي لوحده ويرجع لما المؤشر يوصل لحرف الشاشة. لو قفلته: الشريط يفضل زي ما هو."
+settings.dock_hide_taskbar:
+  en: "Hide the taskbar completely"
+  ar: "إخفاء شريط المهام خالص"
+settings.dock_hide_taskbar_desc:
+  en: "Off: the taskbar slides away but is still there. On: it leaves the screen until the dock stops."
+  ar: "مقفول: الشريط بيتزحلق لكنه لسه موجود. مفتوح: يخرج من الشاشة لحد ما الدوك يقف."
 settings.group_sidebar:
   en: "Sidebar"
   ar: "الشريط الجانبي"
