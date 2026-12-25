@@ -989,20 +989,11 @@ settings.about_all_features:
   en: "See everything Atheer can do"
   ar: "عرض جميع ميزات أثير"
 settings.source_code_desc:
-  en: "Atheer's official repository on GitHub"
-  ar: "مستودع أثير الرسمي على GitHub"
+  en: "Atheer's repository on GitHub, built on Koimsurai's project"
+  ar: "مستودع أثير على GitHub، مبني على مشروع Koimsurai"
 settings.licenses_desc:
   en: "AGPL-3.0 · copyright notice"
   ar: "AGPL-3.0 · إشعار الحقوق"
-settings.about_footer_author:
-  en: "© 2026 Ahmed Dawood (development and changes in Atheer)"
-  ar: "© 2026 أحمد داود (التطوير والتعديلات في أثير)"
-settings.about_footer_original:
-  en: "original copyright © Koimsurai"
-  ar: "حقوق النسخة الأصلية © Koimsurai"
-settings.about_footer_license:
-  en: "AGPL-3.0 licence, without any warranty"
-  ar: "ترخيص AGPL-3.0 دون أي ضمان"
 settings.about_tagline:
   en: A fast file explorer for Windows
   ar: "مستكشف ملفات سريع لويندوز"

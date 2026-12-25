@@ -8,7 +8,7 @@
 
 use std::borrow::Cow;
 
-use gpui::{AnyElement, ClickEvent, Context, Entity, Focusable as _, Window, div, prelude::*};
+use gpui::{AnyElement, ClickEvent, Context, Entity, Focusable as _, SharedString, Window, div, prelude::*};
 use rust_i18n::t;
 
 use super::rows::{card, readable, set, sub_row_from, switch, text_button, under_title};
@@ -291,27 +291,43 @@ fn about_bullet(key: &'static str) -> AnyElement {
         .into_any_element()
 }
 
-/// The notices, on one line under the whole page: who wrote the changes, who holds the original,
-/// and the licence. It wraps rather than truncating, at every window size.
+/// The notices, under the whole page: both copyright lines in the words the licence asks for,
+/// the original project's name with its source beside it, and the licence in full. English in
+/// every language, as the notices are.
 fn about_footer() -> AnyElement {
-    let part = |key: &'static str, bold: bool| {
+    let line = |text: SharedString| {
         div()
-            .when(bold, |d| d.font_weight(theme::FW_STRONG))
+            .text_size(theme::fs_12())
             .text_color(theme::text_muted())
-            .child(readable(t!(key).into_owned()))
+            .child(readable(text))
     };
     div()
         .debug_selector(|| "about-footer".to_owned())
         .w_full()
         .flex()
-        .items_center()
-        .gap(theme::s_6())
-        .text_size(theme::fs_12())
-        .child(part("settings.about_footer_author", false))
-        .child(div().text_color(theme::text_subtle()).child("·"))
-        .child(part("settings.about_footer_original", false))
-        .child(div().text_color(theme::text_subtle()).child("·"))
-        .child(part("settings.about_footer_license", false))
+        .flex_col()
+        .gap(theme::s_4())
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_8())
+                .child(line(crate::build_info::COPYRIGHT.into()))
+                .child(
+                    crate::components::Link::new("about-upstream", "github.com/Koimsurai/Arke")
+                        .key_stop()
+                        .on_click(|_, _, cx| {
+                            super::super::update_page::open_url(crate::build_info::UPSTREAM_URL, cx);
+                        }),
+                ),
+        )
+        .child(line(crate::build_info::MODIFICATIONS_COPYRIGHT.into()))
+        .child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_subtle())
+                .child(readable(t!("settings.about_legal").into_owned())),
+        )
         .into_any_element()
 }
 

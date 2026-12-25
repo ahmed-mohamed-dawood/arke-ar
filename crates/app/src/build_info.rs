@@ -12,6 +12,10 @@ pub(crate) const COMMIT: &str = env!("ARKE_COMMIT");
 pub(crate) const RELEASES_REPO: &str = env!("ARKE_RELEASES_REPO");
 /// Where Arke's source code is published (Settings › About › Source code).
 pub(crate) const SOURCE_URL: &str = "https://github.com/ahmed-mohamed-dawood/arke-ar";
+
+/// Where the program Atheer was built on is published. It stays on the About page next to whose
+/// copyright it is: the AGPL asks for both, and a name without its source is not the notice.
+pub(crate) const UPSTREAM_URL: &str = "https://github.com/Koimsurai/Arke";
 /// Whose Arke is, in Settings › About; the same words in every language (NOTICE, section 7(b)).
 #[cfg_attr(
     not(test),
