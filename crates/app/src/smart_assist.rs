@@ -228,6 +228,23 @@ pub(crate) fn explain_on(
     assist.explain_error(error)
 }
 
+/// "Suggest a pattern" for Batch Rename, on whichever thread the caller is on: the picked names
+/// go out, the pattern comes back, and the names it makes of the whole selection come back with
+/// it. The crate compiled and ran the pattern over them before this returned.
+pub(crate) fn suggest_pattern_on(
+    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+    samples: &[String],
+    names: &[String],
+) -> Result<(String, String, Vec<String>), String> {
+    let mut slot = handle.lock();
+    let Some(assist) = slot.as_mut() else {
+        return Err("the assistant isn't ready yet".to_owned());
+    };
+    let suggestion = assist.suggest_regex(samples)?;
+    let renumbered = arke_smart_assist::regex_samples::renumber(&suggestion, names)?;
+    Ok((suggestion.pattern, suggestion.note, renumbered))
+}
+
 /// Turns a plan's ticked rows into the operations the queue runs, and records one Undo for the
 /// whole batch. The steps are returned rather than run here: running them is the explorer's job
 /// (it owns the queue, the progress and the failure dialogs).

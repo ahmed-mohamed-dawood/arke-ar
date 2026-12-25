@@ -1579,6 +1579,24 @@ settings.search_default_arke:
   ar: "ملفات أثير الخاصة"
 
 # Smart Assist (المساعد الذكي): the page, its groups and its rows.
+smart.suggest_pattern:
+  en: Suggest a pattern
+  ar: "اقترح نمط"
+smart.pattern_title:
+  en: Suggested pattern
+  ar: "نمط مقترح"
+smart.pattern_asking:
+  en: Asking for a pattern…
+  ar: "بيسأل عن نمط…"
+smart.pattern_needs_two:
+  en: Pick two files or more first.
+  ar: "اختار ملفين على الأقل الأول."
+smart.pattern_apply:
+  en: Rename them
+  ar: "سمّيهم كده"
+smart.pattern_more:
+  en: "and %{count} more"
+  ar: "و%{count} كمان"
 smart.title:
   en: Smart Assist
   ar: "المساعد الذكي"
