@@ -665,6 +665,17 @@ fn app_main(mut args: Args) {
             },
             cx,
         );
+        // Smart Assist: an empty assistant in the globals, and where its files go. Nothing is
+        // read and no socket is opened here — the panel or its settings page does that on first
+        // use (`SmartAssist::ready`), which is the spec's lazy start.
+        smart_assist::SmartAssist::init(
+            cx,
+            if bench.is_some() {
+                None
+            } else {
+                paths::roaming_root()
+            },
+        );
         // The shelf, next to the settings file; benchmarks keep it in memory only
         shelf::ShelfStore::init(
             if bench.is_some() {

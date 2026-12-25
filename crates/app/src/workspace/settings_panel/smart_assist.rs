@@ -35,6 +35,8 @@ fn label(cow: Cow<'_, str>) -> Cow<'static, str> {
 
 /// The page's first card: what the assistant is, and whether it has a key.
 pub(super) fn header(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    // The page is the first thing that asks for the assistant: it is built here, not at startup.
+    SmartAssist::global(cx).ready();
     let ready = SmartAssist::global(cx).has_key();
     let line = if ready { t!("smart.key_saved") } else { t!("smart.key_missing") };
     rows::card_surface(vec![rows::row(

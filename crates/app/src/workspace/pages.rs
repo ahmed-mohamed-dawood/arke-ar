@@ -366,6 +366,7 @@ impl Workspace {
     /// Whether a page covers the active tab.
     pub(super) fn page_shown(&self) -> bool {
         self.home_open()
+            || self.assistant_open()
             || self.settings_open()
             || self.recycle_open()
             || self.whats_new_open()
