@@ -1,0 +1,37 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded crypto-primes v0.7.2
+  Downloaded pkcs1 v0.8.0
+  Downloaded rsa v0.10.0
+   Compiling nucleo-matcher v0.3.1 (D:\a\arke-ar\arke-ar\third_party\nucleo-matcher)
+   Compiling arke-core v0.0.0 (D:\a\arke-ar\arke-ar\crates\core)
+   Compiling arke-formats v0.0.0 (D:\a\arke-ar\arke-ar\crates\formats)
+   Compiling gpui-pre v0.3.14 (D:\a\arke-ar\arke-ar\third_party\gpui-pre)
+   Compiling nucleo v0.5.0
+   Compiling pkcs1 v0.8.0
+   Compiling crypto-primes v0.7.2
+   Compiling rsa v0.10.0
+   Compiling gpui-pre-windows v0.3.14 (D:\a\arke-ar\arke-ar\third_party\gpui-pre-windows)
+   Compiling ssh-key v0.7.0-rc.12
+   Compiling accesskit_windows v0.34.0 (D:\a\arke-ar\arke-ar\third_party\accesskit_windows)
+   Compiling arke-remote v0.0.0 (D:\a\arke-ar\arke-ar\crates\remote)
+   Compiling russh v0.65.2
+   Compiling arke-indexd v0.16.6 (D:\a\arke-ar\arke-ar\crates\indexd)
+   Compiling arke-platform v0.0.0 (D:\a\arke-ar\arke-ar\crates\platform)
+   Compiling arke-app v0.16.6 (D:\a\arke-ar\arke-ar\crates\app)
+   Compiling arke-lang v0.0.0 (D:\a\arke-ar\arke-ar\crates\lang)
+   Compiling arke-video v0.0.0 (D:\a\arke-ar\arke-ar\crates\video)
+   Compiling arke-notes v0.0.0 (D:\a\arke-ar\arke-ar\crates\notes)
+   Compiling arke-ui v0.0.0 (D:\a\arke-ar\arke-ar\crates\ui)
+   Compiling gpui-pre-platform v0.3.14
+warning: this lint expectation is unfulfilled
+  --> crates\app\src\build_info.rs:27:9
+   |
+27 |         dead_code,
+   |         ^^^^^^^^^
+   |
+   = note: the About page prints these words from its own texts; the notice test reads them
+   = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: `arke-app` (lib) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 13m 01s
