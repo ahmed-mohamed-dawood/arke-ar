@@ -224,6 +224,18 @@ pub(super) enum SidebarAction {
     WindowClose,
     OpenSettings,
     OpenRecycleInNewTab,
+    /// A smart folder (#15): a tab on the folder its search runs under, with the query in that
+    /// tab's search box. `behind`: the tab goes behind the one in front.
+    OpenSmartFolder {
+        at: usize,
+        behind: bool,
+    },
+    /// Names the smart folder drawn at this place, in its row (#15).
+    RenameSmartFolder(usize),
+    /// Types a new query for it, in its row (#15).
+    EditSmartFolderQuery(usize),
+    /// Takes the saved search out of the sidebar and the settings (#15).
+    ForgetSmartFolder(usize),
     /// "Empty Recycle Bin" from the Recycle Bin row's menu (#679): opens the page, which asks
     /// first as its own button does.
     EmptyRecycleBin,

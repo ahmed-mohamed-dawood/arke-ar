@@ -78,6 +78,25 @@ pub(crate) fn rename(at: usize, name: &str, cx: &mut gpui::App) -> bool {
     true
 }
 
+/// Gives the one drawn at `at` a new query, and says whether there was one.
+pub(crate) fn set_query(at: usize, query: &str, cx: &mut gpui::App) -> bool {
+    let settings = &SettingsStore::global(cx).read(cx).settings;
+    let folders = all(settings);
+    let Some(folder) = folders.all().get(at) else {
+        return false;
+    };
+    let mut next = SmartFolders::default();
+    for (ix, f) in folders.all().iter().enumerate() {
+        if ix == at {
+            next.add(SmartFolder::new(&folder.name, folder.root.clone(), query));
+        } else {
+            next.add(f.clone());
+        }
+    }
+    keep(&next, cx);
+    true
+}
+
 /// The smart folders a change on `path` falls under: the ones whose row is worth re-counting.
 #[must_use]
 pub(crate) fn watching<'a>(folders: &'a SmartFolders, path: &std::path::Path) -> Vec<&'a SmartFolder> {

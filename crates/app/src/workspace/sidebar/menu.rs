@@ -125,6 +125,10 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
     }
     Some(match action {
         A::OpenRecycleInNewTab | A::SwitchToTab(_) | A::ShelfOpenTab => Icon::TabOpen,
+        A::OpenSmartFolder { .. } => Icon::Search,
+        A::RenameSmartFolder(_) => Icon::Rename,
+        A::EditSmartFolderQuery(_) => Icon::Search,
+        A::ForgetSmartFolder(_) => Icon::Trash,
         A::ShelfOpen(_) => Icon::Open,
         A::Unsplit(_)
         | A::TabToOtherSide(_)
@@ -244,7 +248,10 @@ pub(in crate::workspace) enum MenuAt {
 fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
     use SidebarAction as A;
     Some(match action {
-        A::OpenInNewTab(_) | A::OpenRecycleInNewTab => "open_tab",
+        A::OpenInNewTab(_) | A::OpenRecycleInNewTab | A::OpenSmartFolder { .. } => "open_tab",
+        A::RenameSmartFolder(_) | A::EditSmartFolderQuery(_) | A::ForgetSmartFolder(_) => {
+            return None;
+        }
         // "Add" and "Remove" are one row with two texts, and each has its own letter.
         A::TogglePin(_) if label != t!("sidebar.remove_favorite") => "fav_add",
         A::TogglePin(_) => "fav_remove",
@@ -433,7 +440,9 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         A::ShelfClear | A::ShelfRemove(_) => 10,
         A::HistoryJump { .. } | A::TimelineStep { .. } => 11,
         A::SetSidebarPeek(_) => 12,
+        A::OpenSmartFolder { .. } => 13,
         A::ToggleFollow(_) => 14,
+        A::RenameSmartFolder(_) | A::EditSmartFolderQuery(_) | A::ForgetSmartFolder(_) => 13,
         A::FavoritesAsList(_) => 15,
         // The "All tabs" list: the tabs, then what the title row had no room for.
         A::SwitchToTab(_) => 16,
