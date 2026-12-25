@@ -49,9 +49,9 @@ pub(crate) fn bind_keys(cx: &mut App) {
 /// What the dialog tells the window when it closes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum LeftoversEvent {
-    /// Closed. `deleted` leftovers went to the Recycle Bin, so the pane showing them is listed
-    /// again.
-    Closed { deleted: usize },
+    /// Closed. `deleted` went to the Recycle Bin, so a pane showing one of them lists its
+    /// folder again.
+    Closed { deleted: Vec<PathBuf> },
 }
 
 /// How the scan or the delete stands.
@@ -79,8 +79,8 @@ pub(crate) struct LeftoversDialog {
     focus: FocusHandle,
     /// Cancelled, and fading out until the window drops it.
     leaving: bool,
-    /// Leftovers that went to the Recycle Bin.
-    deleted: usize,
+    /// What went to the Recycle Bin, for the pane that showed it.
+    gone: Vec<PathBuf>,
 }
 
 impl EventEmitter<LeftoversEvent> for LeftoversDialog {}
@@ -107,7 +107,7 @@ impl LeftoversDialog {
             scrollbar: ScrollbarDrag::default(),
             focus: cx.focus_handle(),
             leaving: false,
-            deleted: 0,
+            gone: Vec::new(),
         };
         this.start_scan(cx);
         this
@@ -116,7 +116,7 @@ impl LeftoversDialog {
     /// Reads the folder, on a background thread.
     fn start_scan(&mut self, cx: &mut Context<Self>) {
         self.state = State::Scanning;
-        self.deleted = 0;
+        self.gone.clear();
         let fs = Arc::clone(&self.fs);
         let shell = Arc::clone(&self.shell);
         let root = self.root.clone();
@@ -156,6 +156,7 @@ impl LeftoversDialog {
             return;
         }
         let count = paths.len();
+        let sent = paths.clone();
         self.state = State::Deleting { count };
         cx.notify();
         let shell = Arc::clone(&self.shell);
@@ -190,8 +191,8 @@ impl LeftoversDialog {
                     },
                     Err(error) => State::Failed(error.to_string().into()),
                 };
-                if let State::Done { deleted, .. } = &this.state {
-                    this.deleted = *deleted;
+                if matches!(&this.state, State::Done { .. }) {
+                    this.gone = sent;
                 }
                 cx.notify();
             });
@@ -205,7 +206,7 @@ impl LeftoversDialog {
         // The window keeps it a moment to fade out (`Workspace::on_leftovers`).
         self.leaving = true;
         cx.emit(LeftoversEvent::Closed {
-            deleted: self.deleted,
+            deleted: self.gone.clone(),
         });
     }
 

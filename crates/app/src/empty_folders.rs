@@ -48,9 +48,9 @@ pub(crate) fn bind_keys(cx: &mut App) {
 /// What the dialog tells the window when it closes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EmptyFoldersEvent {
-    /// Closed. `deleted` folders went to the Recycle Bin, so the pane showing them is listed
-    /// again.
-    Closed { deleted: usize },
+    /// Closed. `deleted` went to the Recycle Bin, so a pane showing one of them lists its
+    /// folder again.
+    Closed { deleted: Vec<PathBuf> },
 }
 
 /// How the scan or the delete stands.
@@ -80,8 +80,8 @@ pub(crate) struct EmptyFoldersDialog {
     focus: FocusHandle,
     /// Cancelled, and fading out until the window drops it.
     leaving: bool,
-    /// Folders that went to the Recycle Bin.
-    deleted: usize,
+    /// What went to the Recycle Bin, for the pane that showed it.
+    gone: Vec<PathBuf>,
 }
 
 impl EventEmitter<EmptyFoldersEvent> for EmptyFoldersDialog {}
@@ -110,7 +110,7 @@ impl EmptyFoldersDialog {
             scrollbar: ScrollbarDrag::default(),
             focus: cx.focus_handle(),
             leaving: false,
-            deleted: 0,
+            gone: Vec::new(),
         };
         this.start_scan(cx);
         this
@@ -119,7 +119,7 @@ impl EmptyFoldersDialog {
     /// Reads the folders below the one shown, on a background thread.
     fn start_scan(&mut self, cx: &mut Context<Self>) {
         self.state = State::Scanning;
-        self.deleted = 0;
+        self.gone.clear();
         self.cancel = Arc::new(AtomicBool::new(false));
         let fs = Arc::clone(&self.fs);
         let root = self.root.clone();
@@ -162,6 +162,7 @@ impl EmptyFoldersDialog {
             return;
         }
         let count = paths.len();
+        let sent = paths.clone();
         self.state = State::Deleting { count };
         cx.notify();
         let shell = Arc::clone(&self.shell);
@@ -196,8 +197,8 @@ impl EmptyFoldersDialog {
                     },
                     Err(error) => State::Failed(error.to_string().into()),
                 };
-                if let State::Done { deleted, .. } = &this.state {
-                    this.deleted = *deleted;
+                if matches!(&this.state, State::Done { .. }) {
+                    this.gone = sent;
                 }
                 cx.notify();
             });
@@ -214,7 +215,7 @@ impl EmptyFoldersDialog {
         // The window keeps it a moment to fade out (`Workspace::on_empty_folders`).
         self.leaving = true;
         cx.emit(EmptyFoldersEvent::Closed {
-            deleted: self.deleted,
+            deleted: self.gone.clone(),
         });
     }
 
