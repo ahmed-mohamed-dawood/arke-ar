@@ -18,6 +18,7 @@ use crate::archive_password::{
 };
 use crate::empty_folders::{EmptyFoldersDialog, EmptyFoldersEvent};
 use crate::explorer::Explorer;
+use crate::folder_limit::{FolderLimitDialog, FolderLimitEvent};
 use crate::folder_stats::{FolderStatsDialog, FolderStatsEvent};
 use crate::leftovers::{LeftoversDialog, LeftoversEvent};
 use crate::motion::Leaving;
@@ -54,6 +55,10 @@ pub(super) struct Dialogs {
     folder_stats_closing: Option<Leaving<Entity<FolderStatsDialog>>>,
     /// The open "folder structure" dialog's events.
     folder_stats_events: Option<Subscription>,
+    /// A folder's size limit, being set or taken off (addition 12, `crate::folder_limit`).
+    folder_limit: Option<Entity<FolderLimitDialog>>,
+    /// The open limit dialog's events.
+    folder_limit_events: Option<Subscription>,
 }
 
 impl Dialogs {
@@ -75,6 +80,11 @@ impl Dialogs {
                     .as_ref()
                     .map(|ghost| ghost.value.clone())
             })
+    }
+
+    /// The folder limit dialog to draw.
+    pub(super) fn folder_limit(&self) -> Option<Entity<FolderLimitDialog>> {
+        self.folder_limit.clone()
     }
 
     /// The "folder structure" dialog to draw: the open one, or a cancelled one fading out.
@@ -332,6 +342,63 @@ impl Workspace {
     }
 
     /// Opens "empty folders" for `folder`, as the pane `view` shows it.
+    /// Asks for the size limit of `folder` (addition 12), then saves it in the settings, where
+    /// the Properties window reads it.
+    pub(crate) fn open_folder_limit(
+        &mut self,
+        folder: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let at = folder.display().to_string();
+        let current = SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .folder_limits
+            .iter()
+            .find(|(folder, _)| folder == &at)
+            .map(|(_, bytes)| *bytes);
+        let dialog = cx.new(|cx| FolderLimitDialog::new(folder, current, window, cx));
+        window.focus(&dialog.focus_handle(cx), cx);
+        let events = cx.subscribe_in(&dialog, window, Self::on_folder_limit);
+        self.dialogs.folder_limit = Some(dialog);
+        self.dialogs.folder_limit_events = Some(events);
+        cx.notify();
+    }
+
+    /// The limit was set, taken off, or the dialog closed: saved in the settings either way.
+    fn on_folder_limit(
+        &mut self,
+        dialog: &Entity<FolderLimitDialog>,
+        event: &FolderLimitEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let folder = dialog.read(cx).folder().clone();
+        let saving = match event {
+            FolderLimitEvent::Save(bytes) => Some(Some(*bytes)),
+            FolderLimitEvent::Remove => Some(None),
+            FolderLimitEvent::Closed => None,
+        };
+        if let Some(bytes) = saving {
+            SettingsStore::global(cx).update(cx, |store, cx| {
+                store.update(
+                    |settings| {
+                        settings.folder_limits.retain(|(at, _)| at != &folder);
+                        if let Some(bytes) = bytes {
+                            settings.folder_limits.push((folder.clone(), bytes));
+                        }
+                    },
+                    cx,
+                );
+            });
+        }
+        self.dialogs.folder_limit = None;
+        self.dialogs.folder_limit_events = None;
+        self.focus_active(window, cx);
+        cx.notify();
+    }
+
     pub(crate) fn open_empty_folders(
         &mut self,
         view: Entity<Explorer>,

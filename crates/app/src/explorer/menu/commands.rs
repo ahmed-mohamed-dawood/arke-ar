@@ -113,6 +113,11 @@ impl Explorer {
                     cx.emit(ExplorerEvent::FolderStats(folder));
                 }
             }
+            C::SetFolderLimit => {
+                if let Some(folder) = self.current_path().map(Path::to_path_buf) {
+                    cx.emit(ExplorerEvent::FolderLimit(folder));
+                }
+            }
             C::DropMove | C::DropCopy => {
                 if let Some(drop) = pending_drop
                     && let Some(dest) = drop.dest

@@ -954,3 +954,6 @@ menu.find_leftovers:
 menu.folder_stats:
   en: Folder structure statistics
   ar: "إحصائيات بنية المجلد"
+menu.set_folder_limit:
+  en: Set a size limit…
+  ar: "حدد حد الحجم…"

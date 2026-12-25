@@ -823,6 +823,8 @@ pub(crate) enum ExplorerEvent {
     /// "Dead shortcuts and unfinished downloads": the window looks through this folder
     /// (`crate::leftovers`).
     Leftovers(PathBuf),
+    /// "Set a size limit": the window asks for it, and saves it on this folder (addition 12).
+    FolderLimit(PathBuf),
     /// Moved to another folder (recorded in Recent).
     /// Arrived at a folder; `stepped` when the history recorded a step back to where it was.
     /// `kind` is how it got there (a history menu jump moves the timeline only once it lands).

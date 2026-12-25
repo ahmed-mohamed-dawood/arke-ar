@@ -239,6 +239,9 @@ impl Workspace {
             ExplorerEvent::Leftovers(folder) => {
                 self.open_leftovers(source.clone(), folder.clone(), window, cx);
             }
+            ExplorerEvent::FolderLimit(folder) => {
+                self.open_folder_limit(folder.clone(), window, cx);
+            }
             ExplorerEvent::NetLogin(path) => {
                 // The pane that asked (`locate` found it at tab_ix, pane_ix) reopens the path.
                 let view = Some(source.clone());

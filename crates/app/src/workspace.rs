@@ -171,6 +171,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
     crate::net_dialog::bind_keys(cx);
     workspace_card::bind_keys(cx);
     crate::archive_password::bind_keys(cx);
+    crate::folder_limit::bind_keys(cx);
     crate::empty_folders::bind_keys(cx);
     crate::leftovers::bind_keys(cx);
     crate::folder_stats::bind_keys(cx);

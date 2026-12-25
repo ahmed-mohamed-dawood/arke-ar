@@ -377,6 +377,7 @@ impl Render for Workspace {
             .children(self.dialogs.empty_folders())
             .children(self.dialogs.leftovers())
             .children(self.dialogs.folder_stats())
+            .children(self.dialogs.folder_limit())
             .children(self.saved.card())
             .children(self.palette.open.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.

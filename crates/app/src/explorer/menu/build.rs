@@ -728,6 +728,11 @@ impl Explorer {
             KEYED,
             C::FolderStats,
         ));
+        rows.push(item(
+            lab("set_folder_limit", t!("menu.set_folder_limit")),
+            KEYED,
+            C::SetFolderLimit,
+        ));
         rows
     }
 

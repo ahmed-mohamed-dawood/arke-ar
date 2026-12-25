@@ -184,6 +184,8 @@ pub(crate) enum MenuCommand {
     FindLeftovers,
     /// Count this folder's structure.
     FolderStats,
+    /// Set, or take off, the folder's size limit (addition 12).
+    SetFolderLimit,
     /// Archives: into them here, or several each in a tab, whatever their program is (#515).
     OpenAsFolder,
     OpenInNewTab,

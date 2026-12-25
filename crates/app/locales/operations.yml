@@ -1367,3 +1367,25 @@ error.turn_decode:
 error.turn_write:
   en: "The turned copy couldn't be written beside the picture: %{error}"
   ar: "مقدرتش أكتب النسخة الملفوفة جنب الصورة: %{error}"
+# A folder's size limit (addition 12): the dialog that sets one or takes it off.
+folder_limit.title:
+  en: Size limit
+  ar: "حد الحجم"
+folder_limit.intro:
+  en: "The most “%{name}” may hold"
+  ar: "أقصى حجم ممكن لـ“%{name}”"
+folder_limit.amount:
+  en: The limit
+  ar: "الحد"
+folder_limit.hint:
+  en: "A size such as 5 gb or 700 mb. A number with no unit is bytes."
+  ar: "حجم زي ٥ جيجا أو ٧٠٠ ميجا. رقم من غير وحدة يعني بايت."
+folder_limit.invalid:
+  en: That isn't a size
+  ar: "ده مش حجم"
+folder_limit.ok:
+  en: Save
+  ar: "حفظ"
+folder_limit.remove:
+  en: Remove the limit
+  ar: "شيل الحد"
