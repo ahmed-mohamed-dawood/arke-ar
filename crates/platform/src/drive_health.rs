@@ -111,6 +111,7 @@ pub struct Health {
     pub kind: HealthKind,
     /// What it reports, or `None` for what it doesn't.
     pub ata: Option<AtaSmart>,
+    /// What it reports through the NVMe health log, or `None` for what doesn't.
     pub nvme: Option<NvmeHealth>,
 }
 
