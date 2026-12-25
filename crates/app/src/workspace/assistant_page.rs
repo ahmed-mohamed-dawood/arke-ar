@@ -45,6 +45,13 @@ pub(super) struct AssistantPage {
     input: Entity<TextInput>,
     lines: Vec<Line>,
     note: Option<SharedString>,
+    /// The folder's names are waiting for the user's yes (the spec's "the assistant needs to read
+    /// 84 files — [allow] [refuse]").
+    consent_ask: Option<usize>,
+    /// The user said yes to this folder's names.
+    consented: bool,
+    /// What was last typed, so "allow" can send it again.
+    last_text: String,
     _input_events: Subscription,
 }
 
@@ -147,6 +154,9 @@ impl AssistantPage {
             input: input.clone(),
             lines: Vec::new(),
             note: None,
+            consent_ask: None,
+            consented: false,
+            last_text: String::new(),
             _input_events: cx.subscribe(&input, |this: &mut Self, _input, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Confirm) {
                     this.send(cx);
@@ -168,8 +178,9 @@ impl AssistantPage {
             .upgrade()
             .and_then(|ws| ws.read(cx).active_view().read(cx).display_path().map(PathBuf::from))
             .unwrap_or_default();
-        let ctx = Ctx { folder, ..Ctx::default() };
+        let ctx = Ctx { folder, consented: self.consented, ..Ctx::default() };
         let host = Rc::new(host_now(cx, &self.workspace));
+        self.last_text = text.clone();
         self.lines.push(Line { from_user: true, text: SharedString::from(text.clone()) });
         let step = SmartAssist::global(cx).begin(&text, &ctx, &*host);
         self.input.update(cx, |input, cx| input.set_text(String::new(), cx));
@@ -194,6 +205,12 @@ impl AssistantPage {
                     break;
                 }
                 Step::Failed(outcome) => {
+                    if let Outcome::NeedsConsent { files } = outcome {
+                        self.consent_ask = Some(files);
+                        // The message wasn't sent: the question takes its place in the chat.
+                        self.lines.pop();
+                        break;
+                    }
                     self.note = Some(note_for(outcome));
                     break;
                 }
@@ -376,6 +393,28 @@ impl Render for AssistantPage {
             })
             .collect();
         let card = self.card(cx);
+        let consent = self.consent_ask;
+        // The buttons act on this page, so they hold it: "allow" answers the question by sending
+        // the same message again with the folder's names this time.
+        let page = cx.entity();
+        let allow: Rc<dyn Fn(&mut App)> = {
+            let page = page.clone();
+            Rc::new(move |cx: &mut App| {
+                let _ = page.update(cx, |page, cx| {
+                    page.consented = true;
+                    page.consent_ask = None;
+                    let text = page.last_text.clone();
+                    page.input.update(cx, |input, cx| input.set_text(text, cx));
+                    page.send(cx);
+                });
+            })
+        };
+        let refuse: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
+            let _ = page.update(cx, |page, cx| {
+                page.consent_ask = None;
+                cx.notify();
+            });
+        });
 
         div()
             .flex()
@@ -421,6 +460,22 @@ impl Render for AssistantPage {
                     .children(lines),
             )
             .children(card)
+            .children(consent.map(|files| {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .text_size(theme::fs_12())
+                    .child(SharedString::from(
+                        t!("smart.needs_consent", files = files).into_owned(),
+                    ))
+                    .child(button(SharedString::from(t!("smart.allow").into_owned()), cx, allow))
+                    .child(button(
+                        SharedString::from(t!("smart.refuse").into_owned()),
+                        cx,
+                        refuse,
+                    ))
+            }))
             .children(
                 note.map(|note| {
                     div().text_size(theme::fs_12()).text_color(theme::text_subtle()).child(note)
