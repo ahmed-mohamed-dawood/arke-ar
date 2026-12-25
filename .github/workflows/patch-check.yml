@@ -73,3 +73,33 @@ jobs:
           name: motion-check-log
           path: motion-check.log
           if-no-files-found: warn
+
+  dock:
+    name: dock patches (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: apply the dock patches in order
+        shell: pwsh
+        run: |
+          Get-ChildItem patches/dock/*.patch | Sort-Object Name | ForEach-Object {
+            Write-Host "applying $($_.Name)"
+            git apply --verbose $_.FullName
+            if ($LASTEXITCODE -ne 0) { Write-Host "FAILED TO APPLY $($_.Name)"; exit 1 }
+          }
+      - name: cargo check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cargo check --locked --workspace --all-targets 2>&1 | Tee-Object -FilePath dock-check.log
+          exit $LASTEXITCODE
+      - name: upload log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dock-check-log
+          path: dock-check.log
+          if-no-files-found: warn
