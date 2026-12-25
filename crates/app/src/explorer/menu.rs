@@ -202,6 +202,10 @@ pub(crate) enum MenuCommand {
     CopyNames,
     /// Copy the names of what is selected with each file's size beside it (#33).
     CopyNamesSize,
+    /// Move what is selected into this favorite folder (#31).
+    MoveToPlace(PathBuf),
+    /// Copy what is selected into this favorite folder (#31).
+    CopyToPlace(PathBuf),
     /// Delete's key with Shift: no Recycle Bin, after asking (Shift+Delete).
     DeleteForever,
     CopyPath,
@@ -388,8 +392,13 @@ pub(crate) const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::OpenInNewTab | C::OpenHitLocationInNewTab => Icon::TabOpen,
         C::OpenInSplit => Icon::Split,
         C::OpenInNewWindow | C::DropShortcut | C::NewShortcut | C::PasteShortcut => Icon::External,
-        C::Cut | C::DropMove | C::MoveToPeer => Icon::Cut,
-        C::Copy | C::CopyAddress | C::DropCopy | C::CopyToPeer | C::CopyText => Icon::Copy,
+        C::Cut | C::DropMove | C::MoveToPeer | C::MoveToPlace(_) => Icon::Cut,
+        C::Copy
+        | C::CopyAddress
+        | C::DropCopy
+        | C::CopyToPeer
+        | C::CopyText
+        | C::CopyToPlace(_) => Icon::Copy,
         C::Paste | C::PasteInto => Icon::Paste,
         C::Rename | C::EditAddress => Icon::Rename,
         C::Delete | C::DeleteForever | C::ClearHistory | C::DropRecycle | C::DropDelete => {
