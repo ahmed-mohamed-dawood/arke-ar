@@ -308,6 +308,9 @@ impl Properties {
         spawn_thread("properties-health", move || {
             let state = match crate::platform::sys::drive_health(&root) {
                 Ok(health) => HealthState::Read(health),
+                // A drive that answers only an administrator (#42): Windows asks for the rights
+                // here, and the raised copy of the program does the reading.
+                Err(err) if err.needs_elevation() => ask_elevated(&root),
                 Err(err) => HealthState::Unavailable(err),
             };
             let _ = tx.send(Msg::Health(state));
@@ -387,4 +390,49 @@ fn descendants(fs: &dyn arke_core::Fs, root: &Path) -> Vec<PathBuf> {
         }
     }
     found
+}
+
+/// Asks Windows for administrator rights and lets the raised copy of the program read the drive
+/// (#42), then reads what it found. The prompt is the system's own: answering it starts a second
+/// copy of this program with `--elevated-check`, which writes the reading to a file and exits.
+/// A "no" comes back as its own state, said in its own words: the drive wasn't read because the
+/// user didn't allow it, not because an administrator is needed.
+#[cfg(windows)]
+fn ask_elevated(root: &std::path::Path) -> HealthState {
+    use arke_platform::drive_health::HealthError;
+    use arke_platform::windows::drive_health::{ElevationError, relaunch_elevated};
+    let answer = crate::elevated_check::answer_path(root);
+    let _ = std::fs::remove_file(&answer);
+    let args = [
+        crate::elevated_check::ARG.to_owned(),
+        root.display().to_string(),
+        answer.display().to_string(),
+    ];
+    match relaunch_elevated(&args) {
+        Ok(()) => {
+            // The raised copy reads the drive, which can take seconds on one that had gone to
+            // sleep; the answer is the file it writes.
+            for _ in 0..240 {
+                std::thread::sleep(std::time::Duration::from_millis(250));
+                if let Some(read) = crate::elevated_check::read_answer(&answer) {
+                    let _ = std::fs::remove_file(&answer);
+                    return match read {
+                        Ok(health) => HealthState::Read(health),
+                        Err(err) => HealthState::Unavailable(err),
+                    };
+                }
+            }
+            HealthState::Unavailable(HealthError::Failed(
+                t!("props.health_no_answer").into_owned(),
+            ))
+        }
+        Err(ElevationError::Declined) => HealthState::Unavailable(HealthError::Declined),
+        Err(ElevationError::Failed) => HealthState::Unavailable(HealthError::NeedsElevation),
+    }
+}
+
+/// Nothing to ask on a system without that prompt: the drive stays as it answered.
+#[cfg(not(windows))]
+fn ask_elevated(_root: &std::path::Path) -> HealthState {
+    HealthState::Unavailable(arke_platform::drive_health::HealthError::NeedsElevation)
 }
