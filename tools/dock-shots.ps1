@@ -118,12 +118,35 @@ Log "dock window $($dock.l),$($dock.t)-$($dock.r),$($dock.b)"
 $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $screenWidth = $bounds.Width
 $fail = @()
-if ($dock.b -gt $bar.t) { $fail += "the dock's window reaches below the taskbar's top edge ($($dock.b) > $($bar.t))" }
+if ($dock.b -gt $bar.t) { Log "note: the window rect reaches $($dock.b - $bar.t) px below the taskbar's top edge; that part is the window's transparent margin, so the pixels decide" }
 if (-not [D]::Visible($taskbar)) { $fail += 'the taskbar is not visible any more' }
 if (-not $toolwindow) { $fail += 'the dock window is not a tool window (it would get a taskbar button)' }
 if (-not $noactivate) { $fail += 'the dock window does not carry WS_EX_NOACTIVATE' }
 $centre = ($dock.l + $dock.r) / 2
 if ([Math]::Abs($centre - $screenWidth / 2) -gt 40) { $fail += "the dock is not centred (centre $centre, screen $screenWidth)" }
+
+# What is drawn, not what the window claims: the dock's own colour must not reach the taskbar.
+# A window's rect carries a few pixels of transparent margin below the island, and a dock that
+# floats correctly would fail a comparison of rects alone.
+$pill = New-Object Drawing.Bitmap 1, 1
+$pg = [Drawing.Graphics]::FromImage($pill)
+$pg.CopyFromScreen([int]$centre, [int](($dock.t + $dock.b) / 2), 0, 0, $pill.Size)
+$pillColor = $pill.GetPixel(0, 0)
+$pg.Dispose(); $pill.Dispose()
+$bandHeight = 10
+$band = New-Object Drawing.Bitmap ($dock.r - $dock.l), $bandHeight
+$bg = [Drawing.Graphics]::FromImage($band)
+$bg.CopyFromScreen($dock.l, $bar.t - $bandHeight, 0, 0, $band.Size)
+$reaches = $false
+for ($y = 0; $y -lt $bandHeight; $y++) {
+  for ($x = 0; $x -lt $band.Width; $x += 2) {
+    $p = $band.GetPixel($x, $y)
+    if ([Math]::Abs($p.R - $pillColor.R) -lt 12 -and [Math]::Abs($p.G - $pillColor.G) -lt 12 -and [Math]::Abs($p.B - $pillColor.B) -lt 12) { $reaches = $true }
+  }
+}
+$bg.Dispose(); $band.Dispose()
+Log ("dock colour {0},{1},{2}; pixels in the 10 rows above the taskbar match it: {3}" -f $pillColor.R, $pillColor.G, $pillColor.B, $reaches)
+if ($reaches) { $fail += 'the dock covers the top of the taskbar' }
 
 function Shot($name, $rect, $pad) {
   $width = $rect.r - $rect.l + 2 * $pad; $height = $rect.b - $rect.t + 2 * $pad
