@@ -174,6 +174,8 @@ macro_rules! settings {
                 kept,
                 $($plain,)* $($lenient,)* $($list,)* $($unset_or_list,)* $($sections,)*
                 $($commands,)*
+                // A setting this list does not name (one a newer item added) keeps its default.
+                ..
             } = &mut settings;
             // New settings are of this version, and so is a file whose number can't be read; a file
             // without one is from before versions.
