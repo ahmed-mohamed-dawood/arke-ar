@@ -1580,13 +1580,6 @@ pub(super) static ROWS: &[Row] = &[
         smart_assist::mode,
     ),
     Row::new(
-        (P::SmartAssist, G::SmartMode, 20),
-        "smart-quick-apply",
-        "smart.quick_apply",
-        smart_assist::quick_apply,
-    )
-    .sub(),
-    Row::new(
         (P::SmartAssist, G::SmartMode, 30),
         "smart-no-trash",
         "smart.no_trash",

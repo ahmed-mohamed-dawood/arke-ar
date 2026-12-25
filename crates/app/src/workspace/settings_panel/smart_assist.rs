@@ -81,17 +81,15 @@ pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
     )
 }
 
-/// The four modes. Quick Apply is offered only once its advanced switch is on.
+/// The modes that are in force. Quick Apply isn't offered yet: the crate takes it as a mode, but
+/// nothing runs a plan without the card, so offering it would promise what doesn't happen.
 pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let settings = SmartAssist::global(cx).settings();
-    let mut options: Vec<(PermissionMode, Cow<'static, str>)> = vec![
+    let options: Vec<(PermissionMode, Cow<'static, str>)> = vec![
         (PermissionMode::ChatOnly, label(t!("smart.mode_chat"))),
         (PermissionMode::ReadOnly, label(t!("smart.mode_read"))),
         (PermissionMode::SafeActions, label(t!("smart.mode_safe"))),
     ];
-    if settings.quick_apply_enabled {
-        options.push((PermissionMode::QuickApply, label(t!("smart.mode_quick"))));
-    }
     let current = settings.effective_mode();
     rows::row(
         Icon::Bolt,
@@ -105,24 +103,6 @@ pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
             None,
             p.ui,
         ),
-    )
-}
-
-/// The advanced switch that lets Quick Apply be chosen at all.
-pub(super) fn quick_apply(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let on = SmartAssist::global(cx).settings().quick_apply_enabled;
-    on_off_row(
-        p,
-        "smart-quick-apply",
-        t!("smart.quick_apply"),
-        t!("smart.quick_apply_note"),
-        on,
-        |st| {
-            st.quick_apply_enabled = !st.quick_apply_enabled;
-            if !st.quick_apply_enabled && st.mode == PermissionMode::QuickApply {
-                st.mode = PermissionMode::SafeActions;
-            }
-        },
     )
 }
 
