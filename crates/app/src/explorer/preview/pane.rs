@@ -341,6 +341,9 @@ pub(crate) struct Previewer {
     /// Whether a text preview wraps (#23), for the file it was chosen for: `None` for what the
     /// file's type asks (a table stays on one line).
     pub(super) text_wrap: Option<(PathBuf, bool)>,
+    /// How a picture preview is turned (#22), for the file it was turned for: `None` for as the
+    /// file is.
+    pub(super) picture_turn: Option<(PathBuf, arke_core::picture_turn::Turn)>,
     /// The size of everything in the folder on screen, worked out in the background.
     pub(super) folder_total: super::folder_total::FolderTotal,
     /// The picture shown before the item now loading: Quick Look keeps drawing it while the next
@@ -378,6 +381,7 @@ impl Previewer {
             look_card_press: false,
             text_encoding: None,
             text_wrap: None,
+            picture_turn: None,
             folder_total: super::folder_total::FolderTotal::default(),
             leaving: None,
         }
@@ -1021,10 +1025,7 @@ impl PreviewPane {
             .text_wrap
             .as_ref()
             .filter(|(chosen, _)| *chosen == preview.path)
-            .map_or_else(
-                || !Self::is_table_text(preview),
-                |&(_, wrap)| wrap,
-            )
+            .map_or_else(|| !Self::is_table_text(preview), |&(_, wrap)| wrap)
     }
 
     /// A text preview wraps or doesn't from now on (#23).
@@ -1033,6 +1034,50 @@ impl PreviewPane {
             self.previewer.text_wrap = Some((preview.path.clone(), wrap));
             cx.notify();
         }
+    }
+
+    /// A picture preview is turned the way the reader asked (#22): the picture is read again
+    /// turned. `None` puts it back as the file is.
+    pub(super) fn set_picture_turn(
+        &mut self,
+        path: PathBuf,
+        entry: Entry,
+        turn: Option<arke_core::picture_turn::Turn>,
+        cx: &mut Context<Self>,
+    ) {
+        self.previewer.picture_turn = turn.map(|turn| (path.clone(), turn));
+        self.start_preview(path, entry, self.pdf_target(), cx);
+    }
+
+    /// "Save turned copy" (#22): the picture as it is shown, written beside the file. The
+    /// original is left as it was (`preview/turn_save.rs`).
+    pub(super) fn save_turned(
+        &mut self,
+        path: PathBuf,
+        turn: arke_core::picture_turn::Turn,
+        cx: &mut Context<Self>,
+    ) {
+        let tx = self.events_tx.clone();
+        super::super::spawn_thread("turn-save", move || {
+            match super::turn_save::save(&path, turn) {
+                Ok(made) => {
+                    let name = made
+                        .file_name()
+                        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                    let _ = tx.send(AppEvent::Notice(Ok(
+                        t!("notice.turned_saved", name = name).into_owned()
+                    )));
+                    // Ctrl+Z takes the copy away again.
+                    let _ = tx.send(AppEvent::Made {
+                        verb: "op.turn",
+                        items: vec![made],
+                    });
+                }
+                Err(why) => {
+                    let _ = tx.send(AppEvent::Notice(Err(why)));
+                }
+            }
+        });
     }
 
     /// A text preview is read as `encoding` from now on (#23): the file is read again with it.
