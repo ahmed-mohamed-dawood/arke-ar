@@ -1,0 +1,1912 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded windows-implement v0.57.0
+  Downloaded windows-implement v0.60.2
+  Downloaded windows-core v0.61.2
+  Downloaded windows-future v0.3.2
+  Downloaded accesskit v0.24.1
+  Downloaded windows-interface v0.59.3
+  Downloaded windows-threading v0.2.1
+  Downloaded windows-numerics v0.3.1
+  Downloaded windows-numerics v0.2.0
+  Downloaded windows-targets v0.52.6
+  Downloaded signature v3.0.0
+  Downloaded windows-future v0.2.1
+  Downloaded zune-core v0.5.3
+  Downloaded sponge-cursor v0.1.0
+  Downloaded simd_helpers v0.1.0
+  Downloaded windows-result v0.1.2
+  Downloaded simdutf8 v0.1.5
+  Downloaded slab v0.4.12
+  Downloaded smol_str v0.3.7
+  Downloaded spki v0.8.1
+  Downloaded simd-adler32 v0.3.10
+  Downloaded simplecss v0.2.2
+  Downloaded windows-core v0.62.2
+  Downloaded siphasher v1.0.4
+  Downloaded smallvec v1.16.5
+  Downloaded spin v0.9.9
+  Downloaded slotmap v1.1.1
+  Downloaded zeroize v1.9.1
+  Downloaded inventory v0.3.25
+  Downloaded jobserver v0.1.35
+  Downloaded lebe v0.5.3
+  Downloaded socket2 v0.6.5
+  Downloaded spin v0.10.1
+  Downloaded memchr v2.8.3
+  Downloaded windows-registry v0.6.1
+  Downloaded windows-result v0.3.4
+  Downloaded yoke v0.8.4
+  Downloaded yoke-derive v0.8.4
+  Downloaded hybrid-array v0.4.15
+  Downloaded ssh-cipher v0.3.0
+  Downloaded windows-link v0.1.3
+  Downloaded windows-interface v0.57.0
+  Downloaded windows-strings v0.5.1
+  Downloaded idna v1.1.0
+  Downloaded unicase v2.10.0
+  Downloaded windows-strings v0.4.2
+  Downloaded windows-link v0.2.1
+  Downloaded unicode-ccc v0.4.0
+  Downloaded tiny-skia-path v0.11.4
+  Downloaded windows-threading v0.1.0
+  Downloaded icu_locale_fallback_data v2.4.0
+  Downloaded utf8parse v0.2.2
+  Downloaded curve25519-dalek-derive v0.1.1
+  Downloaded ssh-encoding v0.3.0
+  Downloaded universal-hash v0.6.1
+  Downloaded utf8_iter v1.1.0
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded thiserror v1.0.69
+  Downloaded windows-result v0.4.1
+  Downloaded toml_datetime v0.6.11
+  Downloaded winnow v0.7.15
+  Downloaded zmij v1.0.23
+  Downloaded static_assertions v1.1.0
+  Downloaded untrusted v0.9.0
+  Downloaded windows-sys v0.61.2
+  Downloaded winreg v0.56.0
+  Downloaded icu_provider v2.4.0
+  Downloaded thiserror v2.0.21
+  Downloaded wasm-bindgen-shared v0.2.130
+  Downloaded kem v0.3.0
+  Downloaded strict-num v0.1.1
+  Downloaded svg_fmt v0.4.5
+  Downloaded twox-hash v2.1.5
+  Downloaded unicode-bidi v0.3.18
+  Downloaded weezl v0.1.12
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded subtle v2.6.1
+  Downloaded xmlwriter v0.1.0
+  Downloaded y4m v0.8.0
+  Downloaded md5 v0.8.1
+  Downloaded thiserror-impl v1.0.69
+  Downloaded weezl v0.2.1
+  Downloaded icu_collections v2.4.0
+  Downloaded inout v0.2.6
+  Downloaded imagesize v0.14.0
+  Downloaded lock_api v0.4.14
+  Downloaded pollster v0.2.5
+  Downloaded strum_macros v0.28.0
+  Downloaded tempfile v3.27.0
+  Downloaded utf_types v1.0.0
+  Downloaded writeable v0.6.4
+  Downloaded http-body v1.1.0
+  Downloaded loop9 v0.1.5
+  Downloaded wnaf v0.14.1
+  Downloaded maybe-rayon v0.1.1
+  Downloaded idna_adapter v1.2.2
+  Downloaded itoa v1.0.18
+  Downloaded zeroize_derive v1.5.0
+  Downloaded tokio-macros v2.7.2
+  Downloaded vswhom v0.1.0
+  Downloaded waker-fn v1.2.0
+  Downloaded futures-core v0.3.34
+  Downloaded crossbeam-queue v0.3.14
+  Downloaded toml_write v0.1.2
+  Downloaded unarray v0.1.4
+  Downloaded wait-timeout v0.2.1
+  Downloaded dunce v1.0.5
+  Downloaded zerofrom v0.1.8
+  Downloaded pollster v0.4.0
+  Downloaded strum v0.28.0
+  Downloaded unicode-vo v0.1.0
+  Downloaded futures-io v0.3.34
+  Downloaded stringprep v0.1.5
+  Downloaded synstructure v0.14.0
+  Downloaded unicode-bidi-mirroring v0.4.0
+  Downloaded unicode-script v0.5.9
+  Downloaded wasm-bindgen-macro v0.2.130
+  Downloaded which v8.0.6
+  Downloaded alloc-stdlib v0.2.4
+  Downloaded event-listener-strategy v0.5.4
+  Downloaded float-cmp v0.9.0
+  Downloaded gpui-pre-ztracing v0.3.14
+  Downloaded gpui-pre-ztracing-macro v0.3.14
+  Downloaded zerovec-derive v0.11.7
+  Downloaded icu_properties v2.4.0
+  Downloaded is_terminal_polyfill v1.70.2
+  Downloaded profiling v1.0.18
+  Downloaded ref-cast v1.0.27
+  Downloaded ref-cast-impl v1.0.27
+  Downloaded russh-cryptovec v0.62.0
+  Downloaded rustc_version v0.4.1
+  Downloaded serde_urlencoded v0.7.1
+  Downloaded thiserror-impl v2.0.21
+  Downloaded tinystr v0.8.5
+  Downloaded tinytemplate v1.2.1
+  Downloaded toml_writer v1.2.0+spec-1.1.0
+  Downloaded unicode-properties v0.1.5
+  Downloaded v_frame v0.3.9
+  Downloaded version_check v0.9.5
+  Downloaded vswhom-sys v0.1.3
+  Downloaded walkdir v2.5.0
+  Downloaded web-time v1.1.0
+  Downloaded aligned-vec v0.6.4
+  Downloaded alloc-no-stdlib v2.0.4
+  Downloaded alloca v0.4.0
+  Downloaded cfg-if v1.0.5
+  Downloaded defmt-parser v1.1.0
+  Downloaded embed-resource v3.0.12
+  Downloaded encoding_rs_io v0.1.8
+  Downloaded event-listener v5.4.2
+  Downloaded futures-executor v0.3.34
+  Downloaded ghash v0.6.0
+  Downloaded imgref v1.12.3
+  Downloaded keccak v0.2.2
+  Downloaded log v0.4.35
+  Downloaded lyon_geom v1.0.20
+  Downloaded lyon_path v1.0.19
+  Downloaded md-5 v0.11.0
+  Downloaded minisign-verify v0.2.5
+  Downloaded notify-types v2.2.0
+  Downloaded once_cell_polyfill v1.70.2
+  Downloaded oorandom v11.1.5
+  Downloaded pkcs1 v0.8.0
+  Downloaded rand_chacha v0.9.0
+  Downloaded rustversion v1.0.23
+  Downloaded seahash v4.1.0
+  Downloaded serde_bytes v0.11.19
+  Downloaded serdect v0.4.3
+  Downloaded shlex v2.0.1
+  Downloaded svgtypes v0.16.2
+  Downloaded tinyvec v1.13.3
+  Downloaded toml v0.8.23
+  Downloaded toml_datetime v1.1.3+spec-1.1.0
+  Downloaded toml_edit v0.22.27
+  Downloaded toml_parser v1.1.5+spec-1.1.0
+  Downloaded tracing-attributes v0.1.31
+  Downloaded tracing-core v0.1.36
+  Downloaded triomphe v0.1.17
+  Downloaded unicode-ident v1.0.27
+  Downloaded uuid v1.29.1
+  Downloaded winapi-util v0.1.11
+  Downloaded anes v0.1.6
+  Downloaded bit-set v0.11.1
+  Downloaded bit-vec v0.10.1
+  Downloaded blowfish v0.10.0
+  Downloaded built v0.8.1
+  Downloaded clap_lex v1.1.1
+  Downloaded color_quant v1.1.0
+  Downloaded defmt-macros v1.2.0
+  Downloaded delegate v0.13.5
+  Downloaded ed25519 v3.0.0
+  Downloaded futures-lite v2.6.1
+  Downloaded gif v0.14.2
+  Downloaded zune-inflate v0.2.54
+  Downloaded icu_locale_core v2.4.0
+  Downloaded icu_locale_fallback v2.4.0
+  Downloaded image-webp v0.2.4
+  Downloaded indexmap v2.14.2
+  Downloaded libbz2-rs-sys v0.2.6
+  Downloaded litemap v0.8.3
+  Downloaded memmap2 v0.9.12
+  Downloaded normpath v1.5.2
+  Downloaded notify v8.2.2
+  Downloaded p256 v0.14.0
+  Downloaded p384 v0.14.0
+  Downloaded pin-project-lite v0.2.17
+  Downloaded poly1305 v0.9.1
+  Downloaded proc-macro2 v1.0.107
+  Downloaded rangemap v1.8.0
+  Downloaded allocator-api2 v0.2.21
+  Downloaded async-task v4.7.1
+  Downloaded bzip2 v0.6.1
+  Downloaded ciborium v0.2.2
+  Downloaded crc32fast v1.5.5
+  Downloaded criterion-plot v0.8.2
+  Downloaded crossbeam-epoch v0.9.21
+  Downloaded either v1.19.0
+  Downloaded env_logger v0.11.11
+  Downloaded euclid v0.22.14
+  Downloaded fnv v1.0.7
+  Downloaded heck v0.5.0
+  Downloaded hex v0.4.3
+  Downloaded zerotrie v0.2.5
+  Downloaded zune-jpeg v0.5.15
+  Downloaded http v1.5.0
+  Downloaded icu_normalizer_data v2.4.0
+  Downloaded ignore v0.4.34
+  Downloaded itertools v0.14.0
+  Downloaded jiff-core v0.1.2
+  Downloaded miniz_oxide v0.8.9
+  Downloaded miniz_oxide v0.9.1
+  Downloaded noop_proc_macro v0.3.0
+  Downloaded tar v0.4.46
+  Downloaded toml v1.2.1+spec-1.1.0
+  Downloaded toml_edit v0.25.19+spec-1.1.0
+  Downloaded typenum v1.20.1
+  Downloaded url v2.5.9
+  Downloaded wasm-bindgen v0.2.130
+  Downloaded base64 v0.23.1
+  Downloaded clap v4.6.7
+  Downloaded cmov v0.5.4
+  Downloaded derive_more-impl v2.1.1
+  Downloaded fastrand v2.5.0
+  Downloaded fax v0.2.7
+  Downloaded fdeflate v0.3.7
+  Downloaded foldhash v0.2.0
+  Downloaded fontdb v0.23.0
+  Downloaded getrandom v0.2.17
+  Downloaded getrandom v0.3.4
+  Downloaded getrandom v0.4.3
+  Downloaded glob v0.3.4
+  Downloaded gpui-pre-platform v0.3.14
+  Downloaded gpui-pre-scheduler v0.3.14
+  Downloaded zerovec v0.11.9
+  Downloaded itertools v0.11.0
+  Downloaded libm v0.2.16
+  Downloaded nucleo v0.5.0
+  Downloaded num-complex v0.4.6
+  Downloaded num-derive v0.4.2
+  Downloaded num-integer v0.1.47
+  Downloaded num-rational v0.4.2
+  Downloaded num-traits v0.2.19
+  Downloaded num_cpus v1.17.0
+  Downloaded once_cell v1.21.4
+  Downloaded page_size v0.6.0
+  Downloaded pageant v0.2.5
+  Downloaded profiling-procmacros v1.0.18
+  Downloaded russh-sftp v3.0.1
+  Downloaded russh-util v0.52.0
+  Downloaded rust-i18n-support v4.2.4
+  Downloaded schemars v1.2.3
+  Downloaded scopeguard v1.2.0
+  Downloaded tiff v0.11.3
+  Downloaded tiny-skia v0.11.4
+  Downloaded tokio-util v0.7.20
+  Downloaded typed-path v0.13.0
+  Downloaded unicode-normalization v0.1.26
+  Downloaded unicode-segmentation v1.13.3
+  Downloaded usvg v0.46.0
+  Downloaded wasm-bindgen-macro-support v0.2.130
+  Downloaded colorchoice v1.0.5
+  Downloaded itertools v0.13.0
+  Downloaded p521 v0.14.1
+  Downloaded rand_xorshift v0.5.0
+  Downloaded raw-window-handle v0.6.2
+  Downloaded reborrow v0.5.5
+  Downloaded rfc6979 v0.6.0
+  Downloaded same-file v1.0.6
+  Downloaded schemars_derive v1.2.3
+  Downloaded scrypt v0.12.0
+  Downloaded ed25519-dalek v3.0.0
+  Downloaded heapless v0.9.3
+  Downloaded zerocopy-derive v0.8.63
+  Downloaded ravif v0.13.0
+  Downloaded rgb v0.8.53
+  Downloaded rust-i18n-macro v4.2.4
+  Downloaded rustc-demangle v0.1.28
+  Downloaded sec1 v0.8.1
+  Downloaded windows-collections v0.3.2
+  Downloaded bit_field v0.10.3
+  Downloaded criterion v0.8.2
+  Downloaded winnow v1.0.5
+  Downloaded icu_properties_data v2.4.0
+  Downloaded kurbo v0.13.1
+  Downloaded num-bigint v0.4.8
+  Downloaded password-hash v0.6.1
+  Downloaded rayon-core v1.13.0
+  Downloaded rust-i18n v4.2.4
+  Downloaded rustc-hash v2.1.3
+  Downloaded salsa20 v0.11.0
+  Downloaded semver v1.0.28
+  Downloaded serde_derive_internals v0.30.0
+  Downloaded serde_spanned v0.6.9
+  Downloaded serde_spanned v1.1.3
+  Downloaded ssh-key v0.7.0-rc.12
+  Downloaded sysinfo v0.31.4
+  Downloaded adler2 v2.0.1
+  Downloaded aligned v0.4.3
+  Downloaded anstream v1.0.0
+  Downloaded clap_builder v4.6.7
+  Downloaded concurrent-queue v2.5.0
+  Downloaded futures-macro v0.3.34
+  Downloaded globset v0.4.21
+  Downloaded hashbrown v0.16.1
+  Downloaded hex-literal v1.1.0
+  Downloaded lzma-rust2 v0.25.0
+  Downloaded ntapi v0.4.3
+  Downloaded num-bigint v0.5.1
+  Downloaded parking_lot_core v0.9.12
+  Downloaded resvg v0.46.0
+  Downloaded rusty-fork v0.3.1
+  Downloaded ryu v1.0.23
+  Downloaded serde_core v1.0.229
+  Downloaded serde_derive v1.0.229
+  Downloaded sha1 v0.11.0
+  Downloaded ttf-parser v0.25.1
+  Downloaded unicode-width v0.2.3
+  Downloaded windows-collections v0.2.0
+  Downloaded aead v0.6.1
+  Downloaded hashbrown v0.17.1
+  Downloaded zlib-rs v0.6.8
+  Downloaded multiversion_no_op v1.0.0
+  Downloaded nohash-hasher v0.2.0
+  Downloaded roxmltree v0.21.2
+  Downloaded serde v1.0.229
+  Downloaded taffy v0.15.1
+  Downloaded anstyle v1.0.14
+  Downloaded anstyle-query v1.1.5
+  Downloaded anstyle-wincon v3.0.11
+  Downloaded quick-error v2.0.1
+  Downloaded raw-cpuid v11.6.0
+  Downloaded accesskit_consumer v0.38.0
+  Downloaded annotate-snippets v0.12.17
+  Downloaded anstyle-parse v1.0.0
+  Downloaded pulp-wasm-simd-flag v0.1.1
+  Downloaded arg_enum_proc_macro v0.3.4
+  Downloaded atomic v0.5.3
+  Downloaded bitflags v1.3.2
+  Downloaded granit-parser v1.3.0
+  Downloaded zip v9.6.1
+  Downloaded no_std_io2 v0.9.4
+  Downloaded percent-encoding v2.3.2
+  Downloaded pico-args v0.5.0
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded regex v1.13.1
+  Downloaded sevenz-rust2 v0.25.0
+  Downloaded windows-core v0.57.0
+  Downloaded arrayref v0.3.9
+  Downloaded as-slice v0.2.1
+  Downloaded base64ct v1.8.3
+  Downloaded borsh v1.8.1
+  Downloaded cast v0.3.0
+  Downloaded constant_time_eq v0.6.1
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded derive_more v2.1.1
+  Downloaded elliptic-curve v0.14.3
+  Downloaded enum_dispatch v0.3.13
+  Downloaded form_urlencoded v1.2.3
+  Downloaded ml-kem v0.3.4
+  Downloaded module-lattice v0.2.4
+  Downloaded new_debug_unreachable v1.0.6
+  Downloaded parking v2.2.1
+  Downloaded pastey v0.1.1
+  Downloaded pin-project-internal v1.1.13
+  Downloaded pkcs5 v0.8.1
+  Downloaded ppmd-rust v1.5.2
+  Downloaded ppv-lite86 v0.2.21
+  Downloaded primefield v0.14.0
+  Downloaded primeorder v0.14.0
+  Downloaded proptest-macro v0.6.0
+  Downloaded quick-error v1.2.3
+  Downloaded quick-xml v0.42.0
+  Downloaded quote v1.0.47
+  Downloaded rand_core v0.9.5
+  Downloaded rand_core v0.10.1
+  Downloaded ruzstd v0.9.1
+  Downloaded sha2 v0.11.1
+  Downloaded windows-capture v1.5.0
+  Downloaded anyhow v1.0.104
+  Downloaded arc-swap v1.9.4
+  Downloaded argon2 v0.6.0
+  Downloaded arraydeque v0.5.1
+  Downloaded arrayvec v0.7.8
+  Downloaded async-channel v2.5.0
+  Downloaded autocfg v1.5.1
+  Downloaded av1-grain v0.2.5
+  Downloaded base62 v2.2.6
+  Downloaded blake2 v0.11.0
+  Downloaded bumpalo v3.20.3
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded convert_case v0.10.0
+  Downloaded equator v0.4.2
+  Downloaded zerocopy v0.8.63
+  Downloaded image v0.25.10
+  Downloaded paste v1.0.15
+  Downloaded pin-project v1.1.13
+  Downloaded polycool v0.4.0
+  Downloaded polyval v0.7.3
+  Downloaded qoi v0.4.1
+  Downloaded rand v0.9.5
+  Downloaded serde_json v1.0.157
+  Downloaded syn v2.0.119
+  Downloaded syn v3.0.9
+  Downloaded aes v0.9.4
+  Downloaded aes-gcm v0.11.1
+  Downloaded base16ct v1.0.0
+  Downloaded bitflags v2.13.2
+  Downloaded bitstream-io v4.10.0
+  Downloaded borsh-derive v1.8.1
+  Downloaded byteorder v1.5.0
+  Downloaded dyn-clone v1.0.20
+  Downloaded fixedbitset v0.5.7
+  Downloaded futures-sink v0.3.34
+  Downloaded hkdf v0.13.0
+  Downloaded parking_lot v0.12.5
+  Downloaded phc v0.6.1
+  Downloaded pkcs8 v0.11.0
+  Downloaded plotters-backend v0.3.7
+  Downloaded pulldown-cmark v0.13.6
+  Downloaded rand v0.10.3
+  Downloaded rayon v1.12.0
+  Downloaded russh v0.65.2
+  Downloaded sha1_smol v1.0.1
+  Downloaded aho-corasick v1.1.5
+  Downloaded block-buffer v0.12.1
+  Downloaded bytemuck v1.25.2
+  Downloaded byteorder-lite v0.1.0
+  Downloaded core_maths v0.1.1
+  Downloaded crypto-common v0.2.2
+  Downloaded equator-macro v0.4.2
+  Downloaded mio v1.2.4
+  Downloaded dashmap v6.2.1
+  Downloaded data-encoding v2.11.1
+  Downloaded equivalent v1.0.3
+  Downloaded globwalk v0.8.1
+  Downloaded pulp v0.22.3
+  Downloaded block-padding v0.4.2
+  Downloaded cfg_aliases v0.2.2
+  Downloaded ciborium-ll v0.2.2
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded env_filter v2.0.0
+  Downloaded futures-task v0.3.34
+  Downloaded plotters-svg v0.3.7
+  Downloaded ctr v0.10.1
+  Downloaded filetime v0.2.29
+  Downloaded base64 v0.22.1
+  Downloaded core_detect v1.0.0
+  Downloaded ctutils v0.4.8
+  Downloaded cpubits v0.1.1
+  Downloaded cpufeatures v0.3.1
+  Downloaded gpui-pre-collections v0.3.14
+  Downloaded curve25519-dalek v5.1.0
+  Downloaded digest v0.11.3
+  Downloaded displaydoc v0.2.7
+  Downloaded ecb v0.2.1
+  Downloaded gpui-pre-derive-refineable v0.3.14
+  Downloaded gpui-pre-refineable v0.3.14
+  Downloaded gpui-pre-shared-string v0.3.14
+  Downloaded gpui-pre-util v0.3.14
+  Downloaded hash32 v0.3.1
+  Downloaded lopdf v0.47.0
+  Downloaded bstr v1.13.1
+  Downloaded cipher v0.5.2
+  Downloaded data-url v0.3.2
+  Downloaded defmt v1.2.0
+  Downloaded des v0.9.0
+  Downloaded ecdsa v0.17.1
+  Downloaded enumn v0.1.14
+  Downloaded etagere v0.2.15
+  Downloaded find-msvc-tools v0.1.15
+  Downloaded gpui-pre-bench-metrics v0.3.14
+  Downloaded gpui-pre-macros v0.3.14
+  Downloaded sha3 v0.12.0
+  Downloaded tracing v0.1.44
+  Downloaded bcrypt-pbkdf v0.11.0
+  Downloaded ciborium-io v0.2.2
+  Downloaded convert_case v0.11.0
+  Downloaded ff v0.14.0
+  Downloaded generic-array v1.4.5
+  Downloaded gpui-pre-sum-tree v0.3.14
+  Downloaded rustybuzz v0.20.1
+  Downloaded avif-serialize v0.8.9
+  Downloaded bytes v1.12.1
+  Downloaded cbc v0.2.1
+  Downloaded flate2 v1.1.11
+  Downloaded potential_utf v0.1.6
+  Downloaded der v0.8.3
+  Downloaded backtrace v0.3.77
+  Downloaded hashbrown v0.14.5
+  Downloaded const-oid v0.10.3
+  Downloaded futures-util v0.3.34
+  Downloaded pbkdf2 v0.13.0
+  Downloaded shake v0.1.0
+  Downloaded crypto-primes v0.7.2
+  Downloaded deflate64 v0.1.12
+  Downloaded av-scenechange v0.14.1
+  Downloaded hmac v0.13.0
+  Downloaded nom v8.0.0
+  Downloaded gpui-pre-http-client v0.3.14
+  Downloaded rsa v0.10.0
+  Downloaded png v0.17.16
+  Downloaded flume v0.12.0
+  Downloaded futures-channel v0.3.34
+  Downloaded group v0.14.0
+  Downloaded pem-rfc7468 v1.0.0
+  Downloaded chacha20 v0.10.2
+  Downloaded futures v0.3.34
+  Downloaded png v0.18.1
+  Downloaded plotters v0.3.7
+  Downloaded tokio v1.54.1
+  Downloaded futures-concurrency v7.7.1
+  Downloaded half v2.7.1
+  Downloaded moxcms v0.8.1
+  Downloaded icu_normalizer v2.4.0
+  Downloaded regex-syntax v0.8.11
+  Downloaded proptest v1.12.0
+  Downloaded brotli-decompressor v5.0.3
+  Downloaded cc v1.11.1
+  Downloaded crypto-bigint v0.7.11
+  Downloaded exr v1.74.2
+  Downloaded encoding_rs v0.8.44
+  Downloaded ring v0.17.14
+  Downloaded chrono v0.4.45
+  Downloaded serde-saphyr v1.3.0
+  Downloaded jiff v0.2.39
+  Downloaded jpeg-decoder v0.3.2
+  Downloaded postage v0.5.0
+  Downloaded windows_x86_64_msvc v0.52.6
+  Downloaded libc v0.2.191
+  Downloaded regex-automata v0.4.18
+  Downloaded pxfm v0.1.30
+  Downloaded winapi v0.3.9
+  Downloaded rav1e v0.8.1
+  Downloaded icu_segmenter_data v2.4.0
+  Downloaded icu_segmenter v2.4.0
+  Downloaded zed-scap v0.0.8-zed
+  Downloaded windows v0.61.3
+  Downloaded windows v0.57.0
+  Downloaded windows v0.62.2
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling rand_core v0.10.1
+   Compiling subtle v2.6.1
+   Compiling getrandom v0.4.3
+   Compiling cmov v0.5.4
+   Compiling typenum v1.20.1
+   Compiling ctutils v0.4.8
+   Compiling serde_core v1.0.229
+   Compiling autocfg v1.5.1
+   Compiling windows-link v0.2.1
+   Compiling const-oid v0.10.3
+   Compiling libm v0.2.16
+   Compiling memchr v2.8.3
+   Compiling syn v2.0.119
+   Compiling syn v3.0.9
+   Compiling num-traits v0.2.19
+   Compiling cpufeatures v0.3.1
+   Compiling cpubits v0.1.1
+   Compiling rustversion v1.0.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling stable_deref_trait v1.2.1
+   Compiling log v0.4.35
+   Compiling smallvec v1.16.5
+   Compiling crossbeam-deque v0.8.8
+   Compiling windows-sys v0.61.2
+   Compiling zeroize_derive v1.5.0
+   Compiling serde_derive v1.0.229
+   Compiling zeroize v1.9.1
+   Compiling hybrid-array v0.4.15
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling block-padding v0.4.2
+   Compiling inout v0.2.6
+   Compiling sha2 v0.11.1
+   Compiling hmac v0.13.0
+   Compiling cipher v0.5.2
+   Compiling zmij v1.0.23
+   Compiling base64ct v1.8.3
+   Compiling aes v0.9.4
+   Compiling simd-adler32 v0.3.10
+   Compiling synstructure v0.14.0
+   Compiling pin-project-lite v0.2.17
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.5
+   Compiling pem-rfc7468 v1.0.0
+   Compiling pbkdf2 v0.13.0
+   Compiling serde v1.0.229
+   Compiling crossbeam-utils v0.8.23
+   Compiling scopeguard v1.2.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling miniz_oxide v0.9.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling futures-core v0.3.34
+   Compiling zlib-rs v0.6.8
+   Compiling shlex v2.0.1
+   Compiling cc v1.11.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling cbc v0.2.1
+   Compiling universal-hash v0.6.1
+   Compiling bitflags v2.13.2
+   Compiling futures-sink v0.3.34
+   Compiling libc v0.2.191
+   Compiling lock_api v0.4.14
+   Compiling yoke v0.8.4
+   Compiling flate2 v1.1.11
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.3
+   Compiling foldhash v0.2.0
+   Compiling bytes v1.12.1
+   Compiling indexmap v2.14.2
+   Compiling polyval v0.7.3
+   Compiling der v0.8.3
+   Compiling crypto-bigint v0.7.11
+   Compiling zerovec-derive v0.11.7
+   Compiling itoa v1.0.18
+   Compiling semver v1.0.28
+   Compiling zerovec v0.11.9
+   Compiling rustc_version v0.4.1
+   Compiling ghash v0.6.0
+   Compiling aho-corasick v1.1.5
+   Compiling ctr v0.10.1
+   Compiling aead v0.6.1
+   Compiling displaydoc v0.2.7
+   Compiling encoding_rs v0.8.44
+   Compiling windows-result v0.4.1
+   Compiling windows-strings v0.5.1
+   Compiling zerocopy v0.8.63
+   Compiling parking_lot_core v0.9.12
+   Compiling regex-syntax v0.8.11
+   Compiling aes-gcm v0.11.1
+   Compiling spki v0.8.1
+   Compiling salsa20 v0.11.0
+   Compiling winapi-util v0.1.11
+   Compiling windows-interface v0.59.3
+   Compiling windows-implement v0.60.2
+   Compiling zerocopy-derive v0.8.63
+   Compiling writeable v0.6.4
+   Compiling regex-automata v0.4.18
+   Compiling windows-core v0.62.2
+   Compiling same-file v1.0.6
+   Compiling scrypt v0.12.0
+   Compiling bstr v1.13.1
+   Compiling futures-channel v0.3.34
+   Compiling futures-macro v0.3.34
+   Compiling slab v0.4.12
+   Compiling thiserror v2.0.21
+   Compiling bytemuck v1.25.2
+   Compiling rayon-core v1.13.0
+   Compiling serde_json v1.0.157
+   Compiling futures-task v0.3.34
+   Compiling futures-io v0.3.34
+   Compiling multiversion_no_op v1.0.0
+   Compiling futures-util v0.3.34
+   Compiling globset v0.4.21
+   Compiling pkcs5 v0.8.1
+   Compiling walkdir v2.5.0
+   Compiling tinystr v0.8.5
+   Compiling thiserror-impl v2.0.21
+   Compiling byteorder v1.5.0
+   Compiling tinyvec v1.13.3
+   Compiling litemap v0.8.3
+   Compiling winnow v1.0.5
+   Compiling icu_locale_core v2.4.0
+   Compiling ignore v0.4.34
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling pkcs8 v0.11.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling windows-threading v0.2.1
+   Compiling ff v0.14.0
+   Compiling core_detect v1.0.0
+   Compiling bitflags v1.3.2
+   Compiling simdutf8 v0.1.5
+   Compiling either v1.19.0
+   Compiling unicode-properties v0.1.5
+   Compiling utf_types v1.0.0
+   Compiling siphasher v1.0.4
+   Compiling utf8_iter v1.1.0
+   Compiling globwalk v0.8.1
+   Compiling windows-future v0.3.2
+   Compiling icu_provider v2.4.0
+   Compiling parking_lot v0.12.5
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling windows-numerics v0.3.1
+   Compiling windows-collections v0.3.2
+   Compiling vswhom-sys v0.1.3
+   Compiling chacha20 v0.10.2
+   Compiling zune-core v0.5.3
+   Compiling quick-error v2.0.1
+   Compiling arraydeque v0.5.1
+   Compiling toml_write v0.1.2
+   Compiling once_cell v1.21.4
+   Compiling winnow v0.7.15
+   Compiling anstyle v1.0.14
+   Compiling arrayvec v0.7.8
+   Compiling weezl v0.1.12
+   Compiling unicode-bidi v0.3.18
+   Compiling unicode-width v0.2.3
+   Compiling percent-encoding v2.3.2
+   Compiling base16ct v1.0.0
+   Compiling annotate-snippets v0.12.17
+   Compiling granit-parser v1.3.0
+   Compiling windows v0.62.2
+   Compiling toml_edit v0.22.27
+   Compiling zune-jpeg v0.5.15
+   Compiling encoding_rs_io v0.1.8
+   Compiling rayon v1.12.0
+   Compiling icu_collections v2.4.0
+   Compiling group v0.14.0
+   Compiling futures-executor v0.3.34
+   Compiling spin v0.9.9
+   Compiling signature v3.0.0
+   Compiling arc-swap v1.9.4
+   Compiling version_check v0.9.5
+   Compiling color_quant v1.1.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling fastrand v2.5.0
+   Compiling byteorder-lite v0.1.0
+   Compiling memmap2 v0.9.12
+   Compiling nohash-hasher v0.2.0
+   Compiling base64 v0.23.1
+   Compiling image-webp v0.2.4
+   Compiling serde-saphyr v1.3.0
+   Compiling flume v0.12.0
+   Compiling triomphe v0.1.17
+   Compiling slotmap v1.1.1
+   Compiling gif v0.14.2
+   Compiling itertools v0.11.0
+   Compiling futures v0.3.34
+   Compiling toml v0.8.23
+   Compiling sec1 v0.8.1
+   Compiling half v2.7.1
+   Compiling hkdf v0.13.0
+   Compiling normpath v1.5.2
+   Compiling serde_spanned v1.1.3
+   Compiling unicode-segmentation v1.13.3
+   Compiling base62 v2.2.6
+   Compiling getrandom v0.3.4
+   Compiling pxfm v0.1.30
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling fax v0.2.7
+   Compiling toml v1.2.1+spec-1.1.0
+   Compiling tiff v0.11.3
+   Compiling rust-i18n-support v4.2.4
+   Compiling moxcms v0.8.1
+   Compiling elliptic-curve v0.14.3
+   Compiling vswhom v0.1.0
+   Compiling rand v0.10.3
+   Compiling primefield v0.14.0
+   Compiling png v0.18.1
+   Compiling hashbrown v0.16.1
+   Compiling winreg v0.56.0
+   Compiling sha1 v0.11.0
+   Compiling constant_time_eq v0.6.1
+   Compiling core_maths v0.1.1
+   Compiling float-cmp v0.9.0
+   Compiling anyhow v1.0.104
+   Compiling libbz2-rs-sys v0.2.6
+   Compiling strict-num v0.1.1
+   Compiling ttf-parser v0.25.1
+   Compiling bzip2 v0.6.1
+   Compiling embed-resource v3.0.12
+   Compiling image v0.25.10
+   Compiling wnaf v0.14.1
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling polycool v0.4.0
+   Compiling regex v1.13.1
+   Compiling rfc6979 v0.6.0
+   Compiling chrono v0.4.45
+   Compiling lzma-rust2 v0.25.0
+   Compiling mio v1.2.4
+   Compiling socket2 v0.6.5
+   Compiling tokio-macros v2.7.2
+   Compiling roxmltree v0.21.2
+   Compiling sha1_smol v1.0.1
+   Compiling ppmd-rust v1.5.2
+   Compiling base64 v0.22.1
+   Compiling ref-cast v1.0.27
+   Compiling alloc-no-stdlib v2.0.4
+   Compiling pulldown-cmark v0.13.6
+   Compiling jiff-core v0.1.2
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling arrayref v0.3.9
+   Compiling tiny-skia-path v0.11.4
+   Compiling jiff v0.2.39
+   Compiling alloc-stdlib v0.2.4
+   Compiling uuid v1.29.1
+   Compiling tokio v1.54.1
+   Compiling ecdsa v0.17.1
+   Compiling rust-i18n v4.2.4
+   Compiling kurbo v0.13.1
+   Compiling rand_core v0.9.5
+   Compiling idna_adapter v1.2.2
+   Compiling primeorder v0.14.0
+   Compiling form_urlencoded v1.2.3
+   Compiling tracing-core v0.1.36
+   Compiling unicode-normalization v0.1.26
+   Compiling ppv-lite86 v0.2.21
+   Compiling curve25519-dalek v5.1.0
+   Compiling ref-cast-impl v1.0.27
+   Compiling enumn v0.1.14
+   Compiling tracing-attributes v0.1.31
+   Compiling serde_derive_internals v0.30.0
+   Compiling euclid v0.22.14
+   Compiling parking v2.2.1
+   Compiling unicode-script v0.5.9
+   Compiling deflate64 v0.1.12
+   Compiling unicase v2.10.0
+   Compiling unicode-ccc v0.4.0
+   Compiling typed-path v0.13.0
+   Compiling icu_segmenter_data v2.4.0
+   Compiling glob v0.3.4
+   Compiling gpui-pre-ztracing v0.3.14
+   Compiling unicode-bidi-mirroring v0.4.0
+   Compiling heapless v0.9.3
+   Compiling heck v0.5.0
+   Compiling zip v9.6.1
+   Compiling convert_case v0.10.0
+   Compiling png v0.17.16
+   Compiling rustybuzz v0.20.1
+   Compiling rust-i18n-macro v4.2.4
+   Compiling tracing v0.1.44
+   Compiling event-listener v5.4.2
+   Compiling schemars_derive v1.2.3
+   Compiling accesskit v0.24.1
+   Compiling stringprep v0.1.5
+   Compiling rand_chacha v0.9.0
+   Compiling idna v1.1.0
+   Compiling svgtypes v0.16.2
+   Compiling brotli-decompressor v5.0.3
+   Compiling fontdb v0.23.0
+   Compiling nucleo-matcher v0.3.1 (D:\a\arke-ar\arke-ar\third_party\nucleo-matcher)
+   Compiling toml_edit v0.25.19+spec-1.1.0
+   Compiling hash32 v0.3.1
+   Compiling ssh-encoding v0.3.0
+   Compiling http v1.5.0
+   Compiling ring v0.17.14
+   Compiling notify-types v2.2.0
+   Compiling ecb v0.2.1
+   Compiling md-5 v0.11.0
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling simplecss v0.2.2
+   Compiling quick-xml v0.42.0
+   Compiling nom v8.0.0
+   Compiling filetime v0.2.29
+   Compiling keccak v0.2.2
+   Compiling xmlwriter v0.1.0
+   Compiling weezl v0.2.1
+   Compiling dyn-clone v1.0.20
+   Compiling which v8.0.6
+   Compiling sponge-cursor v0.1.0
+   Compiling rangemap v1.8.0
+   Compiling rustc-demangle v0.1.28
+   Compiling imagesize v0.14.0
+   Compiling pico-args v0.5.0
+   Compiling gpui-pre-ztracing-macro v0.3.14
+   Compiling ryu v1.0.23
+   Compiling unicode-vo v0.1.0
+   Compiling twox-hash v2.1.5
+   Compiling arke-core v0.0.0 (D:\a\arke-ar\arke-ar\crates\core)
+   Compiling data-url v0.3.2
+   Compiling ruzstd v0.9.1
+   Compiling lopdf v0.47.0
+   Compiling usvg v0.46.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling backtrace v0.3.77
+   Compiling gpui-pre-util v0.3.14
+   Compiling schemars v1.2.3
+   Compiling arke-formats v0.0.0 (D:\a\arke-ar\arke-ar\crates\formats)
+   Compiling tar v0.4.46
+   Compiling windows-registry v0.6.1
+   Compiling http-body v1.1.0
+   Compiling notify v8.2.2
+   Compiling proc-macro-crate v3.5.0
+   Compiling nucleo v0.5.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling url v2.5.9
+   Compiling rand v0.9.5
+   Compiling event-listener-strategy v0.5.4
+   Compiling tiny-skia v0.11.4
+   Compiling derive_more-impl v2.1.1
+   Compiling strum_macros v0.28.0
+   Compiling lyon_geom v1.0.20
+   Compiling sevenz-rust2 v0.25.0
+   Compiling gpui-pre v0.3.14 (D:\a\arke-ar\arke-ar\third_party\gpui-pre)
+   Compiling ed25519 v3.0.0
+   Compiling blowfish v0.10.0
+   Compiling rgb v0.8.53
+   Compiling pkcs1 v0.8.0
+   Compiling crypto-primes v0.7.2
+   Compiling poly1305 v0.9.1
+   Compiling concurrent-queue v2.5.0
+   Compiling blake2 v0.11.0
+   Compiling profiling-procmacros v1.0.18
+   Compiling gpui-pre-derive-refineable v0.3.14
+   Compiling pin-project-internal v1.1.13
+   Compiling smol_str v0.3.7
+   Compiling rustc-hash v2.1.3
+   Compiling jpeg-decoder v0.3.2
+   Compiling async-task v4.7.1
+   Compiling web-time v1.1.0
+   Compiling svg_fmt v0.4.5
+   Compiling gpui-pre-scheduler v0.3.14
+   Compiling etagere v0.2.15
+   Compiling pin-project v1.1.13
+   Compiling gpui-pre-refineable v0.3.14
+   Compiling gpui-pre-collections v0.3.14
+   Compiling rsa v0.10.0
+   Compiling gpui-pre-shared-string v0.3.14
+   Compiling profiling v1.0.18
+   Compiling argon2 v0.6.0
+   Compiling async-channel v2.5.0
+   Compiling ssh-cipher v0.3.0
+   Compiling resvg v0.46.0
+   Compiling bcrypt-pbkdf v0.11.0
+   Compiling ed25519-dalek v3.0.0
+   Compiling strum v0.28.0
+   Compiling lyon_path v1.0.19
+   Compiling derive_more v2.1.1
+   Compiling icu_segmenter v2.4.0
+   Compiling gpui-pre-http-client v0.3.14
+   Compiling gpui-pre-macros v0.3.14
+   Compiling gpui-pre-sum-tree v0.3.14
+   Compiling gpui-pre-windows v0.3.14 (D:\a\arke-ar\arke-ar\third_party\gpui-pre-windows)
+   Compiling sha3 v0.12.0
+   Compiling shake v0.1.0
+   Compiling accesskit_consumer v0.38.0
+   Compiling p521 v0.14.1
+   Compiling p384 v0.14.0
+   Compiling p256 v0.14.0
+   Compiling taffy v0.15.1
+   Compiling itertools v0.14.0
+   Compiling spin v0.10.1
+   Compiling kem v0.3.0
+   Compiling module-lattice v0.2.4
+   Compiling delegate v0.13.5
+   Compiling num-integer v0.1.47
+   Compiling getrandom v0.2.17
+   Compiling pollster v0.4.0
+   Compiling seahash v4.1.0
+   Compiling static_assertions v1.1.0
+   Compiling hex v0.4.3
+   Compiling utf8parse v0.2.2
+   Compiling waker-fn v1.2.0
+   Compiling untrusted v0.9.0
+   Compiling raw-window-handle v0.6.2
+   Compiling once_cell_polyfill v1.70.2
+   Compiling inventory v0.3.25
+   Compiling num_cpus v1.17.0
+   Compiling hashbrown v0.14.5
+   Compiling anstyle-wincon v3.0.11
+   Compiling dashmap v6.2.1
+   Compiling ssh-key v0.7.0-rc.12
+   Compiling anstyle-parse v1.0.0
+   Compiling enum_dispatch v0.3.13
+   Compiling accesskit_windows v0.34.0 (D:\a\arke-ar\arke-ar\third_party\accesskit_windows)
+   Compiling num-bigint v0.5.1
+   Compiling pageant v0.2.5
+   Compiling ml-kem v0.3.4
+   Compiling russh-cryptovec v0.62.0
+   Compiling tokio-util v0.7.20
+   Compiling russh-util v0.52.0
+   Compiling anstyle-query v1.1.5
+   Compiling generic-array v1.4.5
+   Compiling serde_bytes v0.11.19
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling data-encoding v2.11.1
+   Compiling colorchoice v1.0.5
+   Compiling arke-remote v0.0.0 (D:\a\arke-ar\arke-ar\crates\remote)
+   Compiling hex-literal v1.1.0
+   Compiling md5 v0.8.1
+   Compiling dunce v1.0.5
+   Compiling russh v0.65.2
+   Compiling anstream v1.0.0
+   Compiling russh-sftp v3.0.1
+   Compiling env_filter v2.0.0
+   Compiling arke-platform v0.0.0 (D:\a\arke-ar\arke-ar\crates\platform)
+   Compiling arke-indexd v0.15.0 (D:\a\arke-ar\arke-ar\crates\indexd)
+   Compiling env_logger v0.11.11
+   Compiling arke-app v0.15.0 (D:\a\arke-ar\arke-ar\crates\app)
+   Compiling arke-lang v0.0.0 (D:\a\arke-ar\arke-ar\crates\lang)
+   Compiling gpui-pre-platform v0.3.14
+   Compiling arke-ui v0.0.0 (D:\a\arke-ar\arke-ar\crates\ui)
+   Compiling arke-smart-assist v0.15.0 (D:\a\arke-ar\arke-ar\crates\smart_assist)
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\assist.rs:48:5
+   |
+48 |     pub text: String,
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = note: requested on the command line with `-W missing-docs`
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\assist.rs:60:5
+   |
+60 |     Answered(Answer),
+   |     ^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\assist.rs:64:20
+   |
+64 |     NeedsConsent { files: usize },
+   |                    ^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+   --> crates\smart_assist\src\assist.rs:130:5
+    |
+130 | /     pub fn with_parts(
+131 | |         mut settings: Settings,
+132 | |         store: Box<dyn KeyStore>,
+133 | |         transport: Arc<dyn Transport>,
+134 | |     ) -> Self {
+    | |_____________^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\assist.rs:161:5
+    |
+161 |     pub fn settings(&self) -> &Settings {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\assist.rs:180:5
+    |
+180 |     pub fn has_key(&self) -> bool {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\assist.rs:190:5
+    |
+190 |     pub fn delete_key(&mut self) -> Result<(), String> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\assist.rs:610:5
+    |
+610 |     pub fn clear_chat(&mut self) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\assist.rs:619:5
+    |
+619 |     pub fn cancel_wait(&mut self) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a function
+  --> crates\smart_assist\src\cache.rs:40:1
+   |
+40 | pub fn save_chat(dir: &Path, chat: &crate::chat::Conversation) -> io::Result<()> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a function
+  --> crates\smart_assist\src\cache.rs:53:1
+   |
+53 | pub fn save_settings(dir: &Path, settings: &Settings) -> io::Result<()> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a function
+  --> crates\smart_assist\src\cache.rs:66:1
+   |
+66 | pub fn save_cache(dir: &Path, cache: &ModelCache) -> io::Result<()> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\chat.rs:23:5
+   |
+23 |     Text { text: String },
+   |     ^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\chat.rs:23:12
+   |
+23 |     Text { text: String },
+   |            ^^^^^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\chat.rs:24:5
+   |
+24 |     Call { name: String, args: Value },
+   |     ^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\chat.rs:24:12
+   |
+24 |     Call { name: String, args: Value },
+   |            ^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\chat.rs:24:26
+   |
+24 |     Call { name: String, args: Value },
+   |                          ^^^^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\chat.rs:25:5
+   |
+25 |     Result { name: Value, answer: Value },
+   |     ^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\chat.rs:25:14
+   |
+25 |     Result { name: Value, answer: Value },
+   |              ^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\chat.rs:25:27
+   |
+25 |     Result { name: Value, answer: Value },
+   |                           ^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\chat.rs:31:5
+   |
+31 |     pub from_user: bool,
+   |     ^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\chat.rs:32:5
+   |
+32 |     pub pieces: Vec<Piece>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\chat.rs:41:5
+   |
+41 |     pub messages: Vec<Message>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+  --> crates\smart_assist\src\chat.rs:45:5
+   |
+45 |     pub fn new() -> Self {
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+  --> crates\smart_assist\src\chat.rs:49:5
+   |
+49 |     pub fn is_empty(&self) -> bool {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\error_explain.rs:44:5
+   |
+44 |     pub cause: String,
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\error_explain.rs:45:5
+   |
+45 |     pub fix: String,
+   |     ^^^^^^^^^^^^^^^
+
+warning: missing documentation for a function
+  --> crates\smart_assist\src\error_explain.rs:48:1
+   |
+48 | pub fn parse(reply: &str) -> Option<Explanation> {
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\gemini.rs:29:5
+   |
+29 |     pub text: String,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\gemini.rs:39:5
+   |
+39 |     pub name: String,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\gemini.rs:40:5
+   |
+40 |     pub args: Value,
+   |     ^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\gemini.rs:56:13
+   |
+56 |     Quota { wait: Option<Duration> },
+   |             ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\gemini.rs:64:13
+   |
+64 |     Other { status: u16, message: String },
+   |             ^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\gemini.rs:64:26
+   |
+64 |     Other { status: u16, message: String },
+   |                          ^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:19:5
+   |
+19 |     pub name: String,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:20:5
+   |
+20 |     pub folder: bool,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:21:5
+   |
+21 |     pub size: u64,
+   |     ^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:24:5
+   |
+24 |     pub ext: String,
+   |     ^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:30:5
+   |
+30 |     pub entries: Vec<Listed>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:38:5
+   |
+38 |     pub path: PathBuf,
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:39:5
+   |
+39 |     pub size: u64,
+   |     ^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:40:5
+   |
+40 |     pub changed: String,
+   |     ^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:46:5
+   |
+46 |     pub ext: Option<String>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:47:5
+   |
+47 |     pub min_size_mb: Option<u64>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:48:5
+   |
+48 |     pub modified_days: Option<u64>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:49:5
+   |
+49 |     pub name_contains: Option<String>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:50:5
+   |
+50 |     pub folder: Option<PathBuf>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\host.rs:51:5
+   |
+51 |     pub limit: usize,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\http.rs:19:5
+   |
+19 |     pub status: u16,
+   |     ^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\http.rs:20:5
+   |
+20 |     pub body: String,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+  --> crates\smart_assist\src\http.rs:31:5
+   |
+31 |     pub fn is_success(&self) -> bool {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\http.rs:40:5
+   |
+40 |     pub message: String,
+   |     ^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+  --> crates\smart_assist\src\http.rs:44:5
+   |
+44 |     pub fn new(message: impl Into<String>) -> Self {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates\smart_assist\src\models.rs:136:5
+    |
+136 |     pub models: Vec<ModelInfo>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\models.rs:145:5
+    |
+145 |     pub fn is_fresh(&self, now: u64) -> bool {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\plan.rs:24:5
+   |
+24 |     CreateFolder,
+   |     ^^^^^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\plan.rs:25:5
+   |
+25 |     MoveFile,
+   |     ^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\plan.rs:26:5
+   |
+26 |     RenameFile,
+   |     ^^^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\plan.rs:27:5
+   |
+27 |     MoveToTrash,
+   |     ^^^^^^^^^^^
+
+warning: missing documentation for a method
+  --> crates\smart_assist\src\plan.rs:31:5
+   |
+31 |     pub fn as_str(self) -> &'static str {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+  --> crates\smart_assist\src\plan.rs:40:5
+   |
+40 |     pub fn parse(name: &str) -> Option<Self> {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\plan.rs:61:5
+   |
+61 |     pub kind: ActionKind,
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\plan.rs:86:5
+   |
+86 |     pub target: PathBuf,
+   |     ^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\plan.rs:87:5
+   |
+87 |     pub resolved: Option<PathBuf>,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\plan.rs:93:5
+   |
+93 |     pub action: Action,
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates\smart_assist\src\plan.rs:112:5
+    |
+112 |     pub summary: String,
+    |     ^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates\smart_assist\src\plan.rs:113:5
+    |
+113 |     pub items: Vec<PlanItem>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a variant
+   --> crates\smart_assist\src\plan.rs:119:5
+    |
+119 |     NoActions,
+    |     ^^^^^^^^^
+
+warning: missing documentation for a variant
+   --> crates\smart_assist\src\plan.rs:120:5
+    |
+120 |     Refused { at: usize, why: Refusal },
+    |     ^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates\smart_assist\src\plan.rs:120:15
+    |
+120 |     Refused { at: usize, why: Refusal },
+    |               ^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates\smart_assist\src\plan.rs:120:26
+    |
+120 |     Refused { at: usize, why: Refusal },
+    |                          ^^^^^^^^^^^^
+
+warning: missing documentation for a variant
+   --> crates\smart_assist\src\plan.rs:121:5
+    |
+121 |     NotAllowed(ActionKind),
+    |     ^^^^^^^^^^
+
+warning: missing documentation for a variant
+   --> crates\smart_assist\src\plan.rs:122:5
+    |
+122 |     MissingTarget { at: usize },
+    |     ^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates\smart_assist\src\plan.rs:122:21
+    |
+122 |     MissingTarget { at: usize },
+    |                     ^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\prompt.rs:67:5
+   |
+67 |     pub name: &'a str,
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\prompt.rs:68:5
+   |
+68 |     pub folder: bool,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\prompt.rs:69:5
+   |
+69 |     pub size: u64,
+   |     ^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\prompt.rs:70:5
+   |
+70 |     pub changed: &'a str,
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\prompt.rs:71:5
+   |
+71 |     pub ext: &'a str,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+  --> crates\smart_assist\src\rate_limit.rs:42:5
+   |
+42 |     pub fn new(rpm: u32) -> Self {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+  --> crates\smart_assist\src\rate_limit.rs:46:5
+   |
+46 |     pub fn set_rpm(&mut self, rpm: u32) {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+  --> crates\smart_assist\src\rate_limit.rs:50:5
+   |
+50 |     pub fn rpm(&self) -> u32 {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\regex_samples.rs:34:5
+   |
+34 |     pub pattern: String,
+   |     ^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\regex_samples.rs:35:5
+   |
+35 |     pub note: String,
+   |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\safety.rs:168:5
+    |
+168 |     pub fn is_empty(&self) -> bool {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates\smart_assist\src\safety.rs:214:5
+    |
+214 |     pub ignore: IgnoreList,
+    |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates\smart_assist\src\safety.rs:215:5
+    |
+215 |     pub scope: Scope,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+   --> crates\smart_assist\src\safety.rs:219:5
+    |
+219 |     pub fn new(scope: Scope, extra: &[String]) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\secret.rs:70:5
+   |
+70 |     Empty,
+   |     ^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\secret.rs:71:5
+   |
+71 |     Length { len: usize },
+   |     ^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\secret.rs:71:14
+   |
+71 |     Length { len: usize },
+   |              ^^^^^^^^^^
+
+warning: missing documentation for a variant
+  --> crates\smart_assist\src\secret.rs:72:5
+   |
+72 |     Characters,
+   |     ^^^^^^^^^^
+
+warning: missing documentation for a struct field
+  --> crates\smart_assist\src\secret.rs:95:5
+   |
+95 |     pub message: String,
+   |     ^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+  --> crates\smart_assist\src\secret.rs:99:5
+   |
+99 |     pub fn new(message: impl Into<String>) -> Self {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\secret.rs:117:5
+    |
+117 |     fn save(&self, key: &ApiKey) -> Result<(), StoreError>;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a method
+   --> crates\smart_assist\src\secret.rs:118:5
+    |
+118 |     fn delete(&self) -> Result<(), StoreError>;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+   --> crates\smart_assist\src\secret.rs:130:5
+    |
+130 |     pub fn new() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct
+   --> crates\smart_assist\src\secret.rs:286:1
+    |
+286 | pub struct WindowsVault {
+    | ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for an associated function
+   --> crates\smart_assist\src\secret.rs:296:5
+    |
+296 |     pub fn new() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:180:5
+    |
+180 |     pub type Bool = i32;
+    |     ---^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+    = note: requested on the command line with `-W unreachable-pub`
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:181:5
+    |
+181 |     pub type Dword = u32;
+    |     ---^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:182:5
+    |
+182 |     pub type Lpcwstr = *const u16;
+    |     ---^^^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:183:5
+    |
+183 |     pub type Lpwstr = *mut u16;
+    |     ---^^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:185:5
+    |
+185 |     pub const CRED_TYPE_GENERIC: Dword = 1;
+    |     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:186:5
+    |
+186 |     pub const CRED_PERSIST_LOCAL_MACHINE: Dword = 2;
+    |     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:187:5
+    |
+187 |     pub const CRYPTPROTECT_UI_FORBIDDEN: Dword = 0x1;
+    |     ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:190:5
+    |
+190 |     pub struct FileTime {
+    |     ---^^^^^^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:196:5
+    |
+196 |     pub struct CredentialW {
+    |     ---^^^^^^^^^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:212:5
+    |
+212 |     pub struct DataBlob {
+    |     ---^^^^^^^^^^^^^^^^
+    |     |
+    |     help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:219:9
+    |
+219 |         pub fn CredWriteW(credential: *const CredentialW, flags: Dword) -> Bool;
+    |         ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         |
+    |         help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:220:9
+    |
+220 |           pub fn CredReadW(
+    |           ^--
+    |           |
+    |  _________help: consider restricting its visibility: `pub(super)`
+    | |
+221 | |             target: Lpcwstr,
+222 | |             kind: Dword,
+223 | |             flags: Dword,
+224 | |             out: *mut *mut CredentialW,
+225 | |         ) -> Bool;
+    | |__________________^
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:226:9
+    |
+226 |         pub fn CredDeleteW(target: Lpcwstr, kind: Dword, flags: Dword) -> Bool;
+    |         ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         |
+    |         help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:227:9
+    |
+227 |         pub fn CredFree(buffer: *mut c_void);
+    |         ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         |
+    |         help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:232:9
+    |
+232 |           pub fn CryptProtectData(
+    |           ^--
+    |           |
+    |  _________help: consider restricting its visibility: `pub(super)`
+    | |
+233 | |             data_in: *const DataBlob,
+234 | |             description: Lpcwstr,
+235 | |             entropy: *const DataBlob,
+...   |
+239 | |             data_out: *mut DataBlob,
+240 | |         ) -> Bool;
+    | |__________________^
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:241:9
+    |
+241 |           pub fn CryptUnprotectData(
+    |           ^--
+    |           |
+    |  _________help: consider restricting its visibility: `pub(super)`
+    | |
+242 | |             data_in: *const DataBlob,
+243 | |             description: *mut Lpwstr,
+244 | |             entropy: *const DataBlob,
+...   |
+248 | |             data_out: *mut DataBlob,
+249 | |         ) -> Bool;
+    | |__________________^
+    |
+    = help: or consider exporting it for use by other crates
+
+warning: unreachable `pub` item
+   --> crates\smart_assist\src\secret.rs:254:9
+    |
+254 |         pub fn LocalFree(memory: *mut c_void) -> *mut c_void;
+    |         ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         |
+    |         help: consider restricting its visibility: `pub(super)`
+    |
+    = help: or consider exporting it for use by other crates
+
+   Compiling arke-video v0.0.0 (D:\a\arke-ar\arke-ar\crates\video)
+   Compiling arke-notes v0.0.0 (D:\a\arke-ar\arke-ar\crates\notes)
+   Compiling minisign-verify v0.2.5
+warning: `arke-smart-assist` (lib) generated 116 warnings (run `cargo fix --lib -p arke-smart-assist` to apply 17 suggestions)
+warning: unused import: `serde_json::Value`
+  --> crates\app\src\smart_assist.rs:18:5
+   |
+18 | use serde_json::Value;
+   |     ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `post_json` is never used
+  --> crates\app\src\platform\http.rs:29:15
+   |
+29 | pub(crate) fn post_json(
+   |               ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `begin`, `feed`, `settle_clashes`, and `forget_plan` are never used
+   --> crates\app\src\smart_assist.rs:144:19
+    |
+ 46 | impl SmartAssist {
+    | ---------------- methods in this implementation
+...
+144 |     pub(crate) fn begin(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
+    |                   ^^^^^
+...
+159 |     pub(crate) fn feed(&self, result: serde_json::Value, host: &dyn Host) -> Step {
+    |                   ^^^^
+...
+214 |     pub(crate) fn settle_clashes(&self, number: bool, host: &dyn Host) {
+    |                   ^^^^^^^^^^^^^^
+...
+223 |     pub(crate) fn forget_plan(&self) {
+    |                   ^^^^^^^^^^^
+
+warning: struct `AppTransport` is never constructed
+   --> crates\app\src\smart_assist.rs:348:19
+    |
+348 | pub(crate) struct AppTransport;
+    |                   ^^^^^^^^^^^^
+
+warning: field `owner` is never read
+  --> crates\app\src\workspace\assistant_page.rs:51:16
+   |
+49 | pub(super) struct AssistantPage {
+   |                   ------------- field in this struct
+50 |     /// The tab that owns the page.
+51 |     pub(super) owner: Owner,
+   |                ^^^^^
+
+warning: constant `KIND` is never used
+   --> crates\app\src\workspace\assistant_page.rs:819:18
+    |
+819 | pub(super) const KIND: PageKind = PageKind::Assistant;
+    |                  ^^^^
+
+warning: binding has unit type `()`
+   --> crates\app\src\workspace\assistant_page.rs:559:13
+    |
+559 |               let _ = page.update(cx, |page, cx| {
+    |               ^   - this pattern is inferred to be the unit type `()`
+    |  _____________|
+    | |
+560 | |                 page.pattern = None;
+561 | |                 cx.notify();
+562 | |             });
+    | |_______________^
+    |
+    = note: requested on the command line with `-W unit-bindings`
+
+warning: binding has unit type `()`
+   --> crates\app\src\workspace\assistant_page.rs:646:17
+    |
+646 |                   let _ = page.update(cx, |page, cx| {
+    |                   ^   - this pattern is inferred to be the unit type `()`
+    |  _________________|
+    | |
+647 | |                     page.consented = true;
+648 | |                     page.consent_ask = None;
+649 | |                     let text = page.last_text.clone();
+650 | |                     page.input.update(cx, |input, cx| input.set_text(text, cx));
+651 | |                     page.send(cx);
+652 | |                 });
+    | |___________________^
+
+warning: binding has unit type `()`
+   --> crates\app\src\workspace\assistant_page.rs:656:13
+    |
+656 |               let _ = page.update(cx, |page, cx| {
+    |               ^   - this pattern is inferred to be the unit type `()`
+    |  _____________|
+    | |
+657 | |                 page.consent_ask = None;
+658 | |                 cx.notify();
+659 | |             });
+    | |_______________^
+
+warning: `arke-app` (lib) generated 9 warnings (run `cargo fix --lib -p arke-app` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 24m 28s
