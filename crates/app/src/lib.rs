@@ -582,10 +582,10 @@ fn app_main(mut args: Args) {
     // stays to keep the dock's window on the screen.
     // A benchmark's window is not the dock's: decided here, while `bench` is still ours to read
     // (it is moved into the window that opens below).
-    let show_dock = args.dock && bench.is_none();
     let bench = args
         .window_bench()
         .map(|mode| Bench::new(mode, args.bench_out));
+    let show_dock = args.dock && bench.is_none();
     let start_path = args.path;
     let start_page = args.page;
     let start_new_window = args.new_window;
