@@ -301,7 +301,6 @@ impl PreviewPane {
                 .rounded(theme::R_FULL)
                 .cursor_pointer()
                 .hover(|s| s.bg(theme::wash_strong()).text_color(theme::text()))
-                .tooltip_below(tip)
                 .child(label)
         };
         let left = turn.and_then(|turn| turn.then(arke_core::picture_turn::Turn::Left));
@@ -381,7 +380,6 @@ impl PreviewPane {
                 .rounded(theme::R_FULL)
                 .cursor_pointer()
                 .hover(|s| s.bg(theme::wash_strong()).text_color(theme::text()))
-                .tooltip_below(tip)
                 .child(label)
         };
         let wrap_tip = t!(if wrap {
