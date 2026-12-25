@@ -202,6 +202,8 @@ icons![
     Image => "image",
     Sort => "sort",
     Globe => "globe",
+    // The mark of the site the source lives on, on the button that opens it
+    Github => "github",
     Power => "power",
     Info => "info",
     // What only administrators may change (#586)

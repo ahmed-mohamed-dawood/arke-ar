@@ -226,7 +226,7 @@ fn about_app() -> AnyElement {
                     "about-star-github",
                     t!("settings.star_on_github").to_string(),
                 )
-                .icon(Icon::Globe)
+                .icon(Icon::Github)
                 .on_click(|_, _, cx| {
                     super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx)
                 })
