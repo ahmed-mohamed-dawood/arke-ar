@@ -18,7 +18,15 @@
 
 use core::mem::size_of;
 
+/// A zeroed `APPBARDATA` with its size set: the shape every appbar message expects.
+fn empty() -> APPBARDATA {
+    let mut data: APPBARDATA = unsafe { core::mem::zeroed() };
+    data.cbSize = size_of::<APPBARDATA>() as u32;
+    data
+}
+
 use windows::Win32::Foundation::{HWND, LPARAM};
+use windows::core::w;
 use windows::Win32::UI::Shell::{
     ABM_GETSTATE, ABM_SETSTATE, ABS_ALWAYSONTOP, ABS_AUTOHIDE, APPBARDATA, SHAppBarMessage,
 };
@@ -39,17 +47,14 @@ pub struct State {
 fn bar() -> Option<HWND> {
     // SAFETY: FindWindowW takes two optional wide strings and returns a handle or null; nothing is
     // written and nothing is freed.
-    let handle = unsafe { FindWindowW(windows::core::w!("Shell_TrayWnd"), None) }.ok()?;
+    let handle = unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }.unwrap_or_default();
     (!handle.is_invalid()).then_some(handle)
 }
 
 /// How the taskbar is now, as the shell reports it. `None` when there is no taskbar to ask.
 #[must_use]
 pub fn state() -> Option<State> {
-    let mut data = APPBARDATA {
-        cbSize: size_of::<APPBARDATA>() as u32,
-        ..Default::default()
-    };
+    let mut data = empty();
     // SAFETY: `data` is a live APPBARDATA with its size set, which is what the message reads.
     let answer = unsafe { SHAppBarMessage(ABM_GETSTATE, &mut data) };
     if answer == 0 {
@@ -70,10 +75,7 @@ pub fn state() -> Option<State> {
 /// Sets the taskbar's auto-hide and always-on-top bits, keeping every other bit the shell has.
 /// Returns whether the shell took it.
 pub fn set_autohide(autohide: bool, always_on_top: bool) -> bool {
-    let mut data = APPBARDATA {
-        cbSize: size_of::<APPBARDATA>() as u32,
-        ..Default::default()
-    };
+    let mut data = empty();
     // SAFETY: as in [`state`]: a live APPBARDATA with its size set.
     let answer = unsafe { SHAppBarMessage(ABM_GETSTATE, &mut data) };
     if answer == 0 {
