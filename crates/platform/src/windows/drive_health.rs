@@ -30,12 +30,12 @@ use windows::Win32::Storage::IscsiDisc::{
 use windows::Win32::System::Ioctl::{
     IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_QUERY_PROPERTY, NVMeDataTypeLogPage,
     ProtocolTypeNvme, PropertyStandardQuery, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_QUERY,
-    STORAGE_PROTOCOL_SPECIFIC_DATA, StorageAdapterProtocolSpecificProperty,
+    STORAGE_PROTOCOL_SPECIFIC_DATA, StorageAdapterProtocolSpecificProperty, StorageDeviceProperty,
 };
 use windows::core::PCWSTR;
 
 use crate::drive_health::{AtaSmart, Health, HealthError, NvmeHealth};
-use crate::windows::eject::{bus_type_of, letter};
+use crate::windows::eject::{bus_type, letter};
 
 /// The NVMe health information log page.
 const NVME_HEALTH_LOG: u32 = 0x02;
@@ -53,7 +53,7 @@ pub fn read(root: &Path) -> Result<Health, HealthError> {
     let volume = open(&format!(r"\\.\{c}:"), 0)?;
     let disk = device_number(&volume).ok_or(HealthError::NotSupported)?;
     let physical = open(&format!(r"\\.\PhysicalDrive{disk}"), GENERIC_READ.0)?;
-    let bus = bus_type_of(physical).unwrap_or_default();
+    let bus = bus_type(&physical).unwrap_or_default();
     if bus == BusTypeNvme {
         return nvme(&physical).map(Health::nvme);
     }
