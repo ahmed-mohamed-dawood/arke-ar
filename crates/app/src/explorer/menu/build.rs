@@ -704,6 +704,33 @@ impl Explorer {
         clippy::too_many_lines,
         reason = "One section per menu kind (background, single, multi), listed top to bottom as on screen"
     )]
+    /// The rows that scan the folder itself: empty folders, dead shortcuts and unfinished
+    /// downloads, and its structure. Not about the selection, so they show with none.
+    fn folder_tool_rows(&self) -> Vec<MenuEntry> {
+        use MenuCommand as C;
+        let mut rows = Vec::new();
+        // A scan needs a folder to scan.
+        if self.current_path().is_none() {
+            return rows;
+        }
+        rows.push(item(
+            lab("find_empty_folders", t!("menu.find_empty_folders")),
+            KEYED,
+            C::FindEmptyFolders,
+        ));
+        rows.push(item(
+            lab("find_leftovers", t!("menu.find_leftovers")),
+            KEYED,
+            C::FindLeftovers,
+        ));
+        rows.push(item(
+            lab("folder_stats", t!("menu.folder_stats")),
+            KEYED,
+            C::FolderStats,
+        ));
+        rows
+    }
+
     fn build_menu(
         &self,
         targets: &[(PathBuf, bool)],
@@ -761,6 +788,9 @@ impl Explorer {
                 item(lab("refresh", t!("menu.refresh")), KEYED, C::Refresh),
                 MenuEntry::Separator,
             ]);
+            // What the folder itself is made of: these scan the folder, not what is selected.
+            entries.extend(self.folder_tool_rows());
+            entries.push(MenuEntry::Separator);
             // In an archive: all of it, beside the archive, as File Explorer's "Extract all".
             if let Some(archive) = self.archive_to_extract() {
                 let folder = menu_name(&folder_name_for(&shown_name(&archive)));

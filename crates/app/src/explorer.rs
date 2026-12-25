@@ -817,23 +817,11 @@ pub(crate) enum ExplorerEvent {
     /// Extracting an archive needs its password (Workspace asks, then calls `extract_archive`).
     ArchivePassword(crate::archive_password::PasswordAsk),
     /// "Empty folders": the window looks for them below this folder (`crate::empty_folders`).
-    #[allow(
-        dead_code,
-        reason = "the folder menu row that sends it is in explorer/menu/build.rs, another path's file"
-    )]
     EmptyFolders(PathBuf),
     /// "Folder structure": the window counts what is below this folder (`crate::folder_stats`).
-    #[allow(
-        dead_code,
-        reason = "the folder menu row that sends it is in explorer/menu/build.rs, another path's file"
-    )]
     FolderStats(PathBuf),
     /// "Dead shortcuts and unfinished downloads": the window looks through this folder
     /// (`crate::leftovers`).
-    #[allow(
-        dead_code,
-        reason = "the folder menu row that sends it is in explorer/menu/build.rs, another path's file"
-    )]
     Leftovers(PathBuf),
     /// Moved to another folder (recorded in Recent).
     /// Arrived at a folder; `stepped` when the history recorded a step back to where it was.
