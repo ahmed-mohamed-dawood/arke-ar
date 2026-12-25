@@ -145,6 +145,10 @@ name.too_long:
 name.reserved:
   en: This name is reserved by Windows
   ar: "هذا الاسم محجوز في Windows"
+# The quarantine bin's name, kept for the bin (#35).
+name.quarantine:
+  en: "This name is kept for the quarantine bin"
+  ar: "الاسم ده محجوز لسلة الحجر"
 # ─── Listing errors (service)
 io.internal:
   en: "Internal error (logged); please report it"
