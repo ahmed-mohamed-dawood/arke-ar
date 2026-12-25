@@ -1,0 +1,418 @@
+name: atheer 0.16.7 pass v3
+
+# From the published 0.16.7 exe only, no build: the agreed screenshots (About footer 4x, preview
+# pane open and collapsed with the rail width measured, the settings header) and a one-minute real
+# capture of the app with ffmpeg gdigrab.
+
+on:
+  push:
+    branches: [exp/pass11]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pass:
+    name: 0.16.7 pass (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download the published exe and check its sha256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path C:\probe | Out-Null
+          $url = 'https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.16.7/atheer-0.16.7.exe'
+          $exe = 'C:\probe\atheer.exe'
+          Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
+          $bytes = (Get-Item $exe).Length
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          $want = 'f828639f57fd60acf4816102607b2fe231c5be31da76acce2199e6e3a6a3ec75'
+          "EXE_BYTES=$bytes"
+          "EXE_SHA256=$hash"
+          "SHA_MATCHES=" + ($hash -eq $want)
+          if ($hash -ne $want) { throw 'sha256 mismatch: the exe is not the published one' }
+
+      - name: ffmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress | Out-Null
+            $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+          }
+          "ffmpeg=" + (& ffmpeg -hide_banner -version | Select-Object -First 1)
+          (& ffmpeg -hide_banner -devices 2>&1 | Select-String 'gdigrab' | Out-String)
+
+      - name: Screenshots from the published exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path C:\probe\shots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          using System.Text;
+          public static class W {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool GetCursorPos(out System.Drawing.Point p);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint dd, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            delegate bool Each(IntPtr h, IntPtr l);
+            static string Class(IntPtr h){ var s=new StringBuilder(256); GetClassName(h,s,256); return s.ToString(); }
+            static string Title(IntPtr h){ var s=new StringBuilder(512); GetWindowText(h,s,512); return s.ToString(); }
+            public static uint PidOf(IntPtr h){ uint p; GetWindowThreadProcessId(h,out p); return p; }
+            public static IntPtr Best(uint pid){
+              IntPtr best=IntPtr.Zero; long bestA=0;
+              EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p);
+                if(p==pid && IsWindowVisible(h)){ RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;} }
+                return true; }, IntPtr.Zero);
+              return best;
+            }
+            public static IntPtr ByClass(string cls){
+              IntPtr best=IntPtr.Zero; long bestA=0;
+              EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; if(Class(h)!=cls) return true;
+                RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;}
+                return true; }, IntPtr.Zero);
+              return best;
+            }
+            public static int Count(uint pid){ int n=0;
+              EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && IsWindowVisible(h)) n++; return true; }, IntPtr.Zero);
+              return n;
+            }
+            public static string ListWindows(){
+              var sb=new StringBuilder();
+              EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; string t=Title(h); if(t.Length==0) return true;
+                RECT r; GetWindowRect(h,out r);
+                sb.AppendLine(string.Format("win {0} cls={1} rect={2},{3},{4},{5} title={6}", h.ToInt64(), Class(h), r.Left, r.Top, r.Right, r.Bottom, t));
+                return true; }, IntPtr.Zero);
+              return sb.ToString();
+            }
+            public static int MinimizeOthers(IntPtr keep){
+              int n=0; uint kp=PidOf(keep);
+              EnumWindows((h,l)=>{ if(h==keep) return true; if(!IsWindowVisible(h)) return true;
+                uint p; GetWindowThreadProcessId(h,out p); if(p==kp) return true;
+                RECT r; GetWindowRect(h,out r); if((r.Right-r.Left)<200) return true;
+                ShowWindow(h,6); n++; return true; }, IntPtr.Zero);
+              return n;
+            }
+            public static bool Force(IntPtr h){
+              ShowWindow(h,9);
+              SetWindowPos(h,new IntPtr(-1),0,0,0,0,0x0003);
+              BringWindowToTop(h);
+              SetForegroundWindow(h);
+              return GetForegroundWindow()==h;
+            }
+            public static string Click(int x,int y){
+              int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+              uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x02,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(70);
+              mouse_event(0x04,0,0,0,IntPtr.Zero);
+              System.Drawing.Point p; GetCursorPos(out p); return p.X+","+p.Y;
+            }
+            public static string Hover(int x,int y){
+              int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+              uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero);
+              System.Drawing.Point p; GetCursorPos(out p); return p.X+","+p.Y;
+            }
+            public static void Key(byte vk){ keybd_event(vk,0,0,IntPtr.Zero); keybd_event(vk,0,2,IntPtr.Zero); }
+            public static void CtrlComma(){ keybd_event(0x11,0,0,IntPtr.Zero); keybd_event(0xBC,0,0,IntPtr.Zero); keybd_event(0xBC,0,2,IntPtr.Zero); keybd_event(0x11,0,2,IntPtr.Zero); }
+            public static void Esc(){ Key(0x1B); }
+            public static void F6(){ Key(0x75); }
+            public static void End(){ Key(0x23); }
+            public static void PageDown(){ Key(0x22); }
+            public static void AltF4(){ keybd_event(0x12,0,0,IntPtr.Zero); keybd_event(0x73,0,0,IntPtr.Zero); keybd_event(0x73,0,2,IntPtr.Zero); keybd_event(0x12,0,2,IntPtr.Zero); }
+            public static void Wheel(int d){ mouse_event(0x0800,0,0,(uint)d,IntPtr.Zero); }
+          }
+          '@
+          $t0 = Get-Date
+          function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
+          $shots = 'C:\probe\shots'
+          function Shot([string]$name) { $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save((Join-Path $shots $name)); $g.Dispose(); $bmp.Dispose(); Say "shot $name" }
+          function ShotRect([string]$name,[int]$x,[int]$y,[int]$w,[int]$h,[int]$scale) {
+            $src = New-Object System.Drawing.Bitmap($w,$h)
+            $sg = [System.Drawing.Graphics]::FromImage($src)
+            $sg.CopyFromScreen($x,$y,0,0,(New-Object System.Drawing.Size($w,$h)))
+            $dst = New-Object System.Drawing.Bitmap(($w*$scale),($h*$scale))
+            $dg = [System.Drawing.Graphics]::FromImage($dst)
+            $dg.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $dg.DrawImage($src,0,0,($w*$scale),($h*$scale))
+            $dst.Save((Join-Path $shots $name))
+            $sg.Dispose(); $src.Dispose(); $dg.Dispose(); $dst.Dispose()
+            Say "shot $name ($w x $h at $scale x from $x,$y)"
+          }
+          $homeDir = $env:USERPROFILE
+          $demo = Join-Path $homeDir 'AAA-atheer-demo.txt'
+          $lines = 1..40 | ForEach-Object { "سطر $_ من ملف العرض في أثير — Atheer preview line $_" }
+          Set-Content -Path $demo -Value $lines -Encoding UTF8
+          Say ("demo_file=" + $demo + " bytes=" + (Get-Item $demo).Length)
+          $sp = Join-Path $env:APPDATA 'Arke\settings.json'
+          New-Item -ItemType Directory -Force -Path (Split-Path $sp -Parent) | Out-Null
+          @{ language = 'ar'; preview_pane = $true } | ConvertTo-Json | Set-Content -Path $sp -Encoding UTF8
+          $exe = 'C:\probe\atheer.exe'
+          $docsDir = $env:GITHUB_WORKSPACE
+          Say ("launch_with_path=" + $docsDir + " exists=" + (Test-Path $docsDir))
+          Say ("settings_now=" + ((Get-Content $sp -Raw) -replace "`r?`n",' '))
+          $app = Start-Process $exe -ArgumentList $docsDir -PassThru
+          Start-Sleep -Seconds 18
+          $app.Refresh()
+          Say ("app pid={0} exited={1} title='{2}'" -f $app.Id, $app.HasExited, $app.MainWindowTitle)
+          if ($app.HasExited) { Shot '90-died.png'; Say 'APP_DIED_ON_START'; exit 0 }
+          $h = [W]::Best([uint32]$app.Id)
+          if ($h -eq [IntPtr]::Zero) { $h = [W]::ByClass('ArkeWindow'); Say 'window_by_class_fallback' }
+          $apid = [W]::PidOf($h)
+          $r = New-Object W+RECT
+          [void][W]::GetWindowRect($h, [ref]$r)
+          Say ("rect={0},{1},{2},{3}" -f $r.Left, $r.Top, $r.Right, $r.Bottom)
+          Say ("minimized={0}" -f [W]::MinimizeOthers($h))
+          Start-Sleep -Seconds 2
+          Say ("force_ok={0}" -f [W]::Force($h))
+          Start-Sleep -Seconds 2
+          Shot '00-home.png'
+
+          Say 'select-a-file-row'
+          Say ("row1 cursor={0}" -f [W]::Click(400, 168))
+          Start-Sleep -Seconds 2
+          Shot '01-preview-row1.png'
+          Say ("row2 cursor={0}" -f [W]::Click(400, 200))
+          Start-Sleep -Seconds 2
+          Shot '02-preview-row2.png'
+
+          Say 'collapse-candidates'
+          $pts = @( @(715,78), @(700,78), @(715,95) )
+          $i = 0
+          foreach ($p in $pts) {
+            $i++
+            [void][W]::Force($h)
+            Start-Sleep -Milliseconds 300
+            Say ("cand {0} cursor={1}" -f $i, [W]::Click($p[0], $p[1]))
+            Start-Sleep -Milliseconds 1200
+            Shot ("03-collapse-cand{0}.png" -f $i)
+          }
+
+          Say 'open-settings'
+          [void][W]::Force($h)
+          Start-Sleep -Milliseconds 500
+          [W]::CtrlComma()
+          Start-Sleep -Seconds 4
+          Shot '60-settings.png'
+          ShotRect '61-settings-header.png' 330 55 400 90 3
+          Say 'open-about'
+          [W]::F6()
+          Start-Sleep -Milliseconds 900
+          [W]::End()
+          Start-Sleep -Milliseconds 2500
+          $app.Refresh()
+          Say ("ABOUT_GATE exited={0} appwindows={1} title='{2}'" -f $app.HasExited, [W]::Count($apid), $app.MainWindowTitle)
+          if ($app.HasExited) { Say 'APP_DIED_ON_ABOUT'; Shot '91-final.png'; exit 0 }
+          Say ("toast_close cursor={0}" -f [W]::Click(71, 613))
+          Start-Sleep -Milliseconds 1200
+          Shot '70-about-top.png'
+          ShotRect '71-about-header.png' 330 55 400 220 3
+          Say 'scroll-to-bottom-then-up-two'
+          [void][W]::Hover(420, 400)
+          Start-Sleep -Milliseconds 400
+          for ($k=1; $k -le 10; $k++) { [W]::Wheel(-360); Start-Sleep -Milliseconds 500 }
+          Start-Sleep -Milliseconds 600
+          [W]::Wheel(360); Start-Sleep -Milliseconds 500
+          [W]::Wheel(360); Start-Sleep -Milliseconds 800
+          Shot '85-footer-full.png'
+          ShotRect '86-footer-a.png' 320 360 360 120 5
+          ShotRect '87-footer-b.png' 320 420 360 120 5
+          $app.Refresh()
+          Say ("end exited={0}" -f $app.HasExited)
+          if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 2
+          Say 'stills-done'
+
+      - name: One-minute video with gdigrab
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          using System.Text;
+          public static class W {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint dd, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            delegate bool Each(IntPtr h, IntPtr l);
+            static string Class(IntPtr h){ var s=new StringBuilder(256); GetClassName(h,s,256); return s.ToString(); }
+            static string Title(IntPtr h){ var s=new StringBuilder(512); GetWindowText(h,s,512); return s.ToString(); }
+            public static uint PidOf(IntPtr h){ uint p; GetWindowThreadProcessId(h,out p); return p; }
+            public static IntPtr Best(uint pid){
+              IntPtr best=IntPtr.Zero; long bestA=0;
+              EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p);
+                if(p==pid && IsWindowVisible(h)){ RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;} }
+                return true; }, IntPtr.Zero);
+              return best;
+            }
+            public static int MinimizeOthers(IntPtr keep){
+              int n=0; uint kp=PidOf(keep);
+              EnumWindows((h,l)=>{ if(h==keep) return true; if(!IsWindowVisible(h)) return true;
+                uint p; GetWindowThreadProcessId(h,out p); if(p==kp) return true;
+                RECT r; GetWindowRect(h,out r); if((r.Right-r.Left)<200) return true;
+                ShowWindow(h,6); n++; return true; }, IntPtr.Zero);
+              return n;
+            }
+            public static bool Force(IntPtr h){
+              ShowWindow(h,9);
+              SetWindowPos(h,new IntPtr(-1),0,0,0,0,0x0003);
+              BringWindowToTop(h);
+              SetForegroundWindow(h);
+              return GetForegroundWindow()==h;
+            }
+            public static string Click(int x,int y){
+              int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+              uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x02,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(70);
+              mouse_event(0x04,0,0,0,IntPtr.Zero);
+              return "ok";
+            }
+            public static string Hover(int x,int y){
+              int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+              uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero);
+              return "ok";
+            }
+            public static void Key(byte vk){ keybd_event(vk,0,0,IntPtr.Zero); keybd_event(vk,0,2,IntPtr.Zero); }
+            public static void CtrlComma(){ keybd_event(0x11,0,0,IntPtr.Zero); keybd_event(0xBC,0,0,IntPtr.Zero); keybd_event(0xBC,0,2,IntPtr.Zero); keybd_event(0x11,0,2,IntPtr.Zero); }
+            public static void F6(){ Key(0x75); }
+            public static void End(){ Key(0x23); }
+            public static void PageDown(){ Key(0x22); }
+            public static void AltF4(){ keybd_event(0x12,0,0,IntPtr.Zero); keybd_event(0x73,0,0,IntPtr.Zero); keybd_event(0x73,0,2,IntPtr.Zero); keybd_event(0x12,0,2,IntPtr.Zero); }
+            public static void Wheel(int d){ mouse_event(0x0800,0,0,(uint)d,IntPtr.Zero); }
+          }
+          '@
+          $t0 = Get-Date
+          function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
+          $code = 'C:\probe\code.txt'
+          $files = @('crates/app/src/workspace/assistant_page.rs','crates/app/src/explorer/preview/pane.rs','crates/app/src/workspace/settings_panel/about.rs','crates/core/src/sort.rs','crates/app/src/lib.rs')
+          $out = New-Object System.Collections.Generic.List[string]
+          foreach ($f in $files) {
+            if (Test-Path $f) {
+              $out.Add("// ===== $f =====")
+              Get-Content $f -TotalCount 120 | ForEach-Object { $out.Add($_) }
+            }
+          }
+          Set-Content -Path $code -Value $out -Encoding UTF8
+          Say ("code.txt lines=" + $out.Count)
+          $mp4 = 'C:\probe\atheer-0.16.7-tour.mp4'
+          if (Test-Path $mp4) { Remove-Item $mp4 -Force }
+          $ff = Start-Process ffmpeg -ArgumentList @('-hide_banner','-loglevel','warning','-y','-f','gdigrab','-framerate','15','-t','62','-i','desktop','-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast',$mp4) -PassThru -NoNewWindow
+          Say ("ffmpeg pid={0} started" -f $ff.Id)
+          Start-Sleep -Seconds 2
+          $np = Start-Process notepad -ArgumentList $code -PassThru
+          Start-Sleep -Seconds 3
+          $nh = [W]::Best([uint32]$np.Id)
+          if ($nh -ne [IntPtr]::Zero) { [void][W]::Force($nh); [void][W]::ShowWindow($nh,3) }
+          Say 'code-scrolling'
+          for ($k=0; $k -lt 8; $k++) { [W]::PageDown(); Start-Sleep -Milliseconds 1100 }
+          Start-Sleep -Milliseconds 500
+          Say 'close-notepad'
+          [W]::AltF4()
+          Start-Sleep -Seconds 2
+          Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 1
+          Say 'launch-atheer'
+          $app = Start-Process 'C:\probe\atheer.exe' -ArgumentList $env:GITHUB_WORKSPACE -PassThru
+          Start-Sleep -Seconds 16
+          $h = [W]::Best([uint32]$app.Id)
+          if ($h -ne [IntPtr]::Zero) { [void][W]::MinimizeOthers($h); [void][W]::Force($h) }
+          Start-Sleep -Seconds 2
+          Say 'file-view'
+          [void][W]::Hover(400, 200)
+          Start-Sleep -Seconds 1
+          [void][W]::Click(400, 168)
+          Start-Sleep -Seconds 4
+          Say 'preview-collapse-attempt'
+          [void][W]::Click(715, 78)
+          Start-Sleep -Seconds 4
+          Say 'settings'
+          [void][W]::Force($h)
+          Start-Sleep -Milliseconds 500
+          [W]::CtrlComma()
+          Start-Sleep -Seconds 4
+          [void][W]::Hover(420, 400)
+          [W]::Wheel(-360); Start-Sleep -Milliseconds 700
+          [W]::Wheel(-360); Start-Sleep -Milliseconds 700
+          Say 'about-credit-page'
+          [W]::F6()
+          Start-Sleep -Milliseconds 900
+          [W]::End()
+          Start-Sleep -Seconds 4
+          for ($k=1; $k -le 10; $k++) { [W]::Wheel(-360); Start-Sleep -Milliseconds 600 }
+          Start-Sleep -Seconds 6
+          Say 'video-window-over-waiting-for-ffmpeg'
+          $ff.WaitForExit(90000) | Out-Null
+          Say ("ffmpeg exit={0}" -f $ff.ExitCode)
+          if (Test-Path $mp4) {
+            Say ("mp4 bytes=" + (Get-Item $mp4).Length)
+            & ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,nb_frames,codec_name -of default=noprint_wrappers=1 $mp4 2>&1 | Out-String | Write-Host
+            foreach ($ts in 2,20,40,55) {
+              $f = "C:\probe\frame-$ts.png"
+              & ffmpeg -hide_banner -loglevel error -y -ss $ts -i $mp4 -frames:v 1 $f 2>&1 | Out-Null
+              if (Test-Path $f) { Say ("frame {0}s sha={1} bytes={2}" -f $ts, (Get-FileHash $f -Algorithm SHA256).Hash.Substring(0,16), (Get-Item $f).Length) }
+              else { Say ("frame {0}s MISSING" -f $ts) }
+            }
+          } else { Say 'NO_MP4' }
+          Get-Process atheer -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+
+      - name: Publish
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Force -Path proof23 | Out-Null
+          if (Test-Path C:\probe\shots) { Copy-Item C:\probe\shots\*.png proof23\ -ErrorAction SilentlyContinue }
+          if (Test-Path C:\probe\atheer-0.16.7-tour.mp4) { Copy-Item C:\probe\atheer-0.16.7-tour.mp4 proof23\ }
+          if (Test-Path C:\probe\frame-2.png) { Copy-Item C:\probe\frame-*.png proof23\ -ErrorAction SilentlyContinue }
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots23/proof23"
+          git checkout -B ci/sa-shots23
+          git add -f proof23
+          git -c user.name="proof-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "proof: atheer 0.16.7 pass [skip ci]"
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote ci/sa-shots23
+          "PROOF_BASE=$base"
