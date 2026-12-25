@@ -174,6 +174,7 @@ pub mod url_shortcut;
 pub mod vcs;
 pub mod verify;
 pub mod watches;
+pub mod waveform;
 #[cfg(windows)]
 mod wide;
 pub mod wildcard;
