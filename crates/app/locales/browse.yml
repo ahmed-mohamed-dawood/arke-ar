@@ -1302,6 +1302,14 @@ props.health_failing:
 props.health_unknown:
   en: "The drive answered, but says nothing about how it is"
   ar: "القرص رد، بس مش بيقول حالته"
+# A drive's health, when Windows asked for administrator rights (#42): the user said no, or the
+# raised copy never answered. The second is a fragment: it lands inside "Couldn't read it (%{why})".
+props.health_declined:
+  en: "You didn't allow the check: reading a drive's own health needs administrator rights"
+  ar: "إنت ما وافقتش على الفحص: قراءة صحة القرص محتاجة صلاحيات مدير"
+props.health_no_answer:
+  en: "the check Windows started didn't answer in time"
+  ar: "الفحص اللي ويندوز شغّله مردّش في الوقت"
 props.health_needs_admin:
   en: "Needs administrator rights: run Arke as administrator to read it"
   ar: "محتاج صلاحية أدمن: شغّل أثير كمسؤول عشان يقراه"
