@@ -62,6 +62,55 @@ pub fn check(pattern: &str, samples: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// The names a suggested pattern makes of the samples: what the pattern leaves alone is kept, and
+/// the one group that changes from name to name becomes the item's place in the list, at the same
+/// width. `Err` says why the pattern can't be used that way.
+pub fn renumber(suggestion: &Suggestion, names: &[String]) -> Result<Vec<String>, String> {
+    let regex = Regex::new(&suggestion.pattern)
+        .map_err(|err| format!("the pattern doesn't compile: {err}"))?;
+    let mut whole = Vec::with_capacity(names.len());
+    for name in names {
+        let captures = regex
+            .captures(name)
+            .ok_or_else(|| format!("the pattern doesn't match {name}"))?;
+        // A pattern that matches part of a name would rename the item to that part.
+        if captures.get(0).is_none_or(|m| m.as_str() != name) {
+            return Err(format!("the pattern doesn't match {name} whole"));
+        }
+        whole.push(captures);
+    }
+    // The part that changes: digits in every name, and not the same digits in all of them.
+    let group = (1..whole[0].len()).find(|&group| {
+        let mut seen = std::collections::HashSet::new();
+        whole.iter().all(|captures| {
+            captures
+                .get(group)
+                .is_some_and(|m| !m.as_str().is_empty() && m.as_str().bytes().all(|b| b.is_ascii_digit()))
+        }) && whole.iter().all(|captures| {
+            captures.get(group).is_some_and(|m| seen.insert(m.as_str().to_owned()))
+        })
+    });
+    let Some(group) = group else {
+        return Err("the pattern doesn't pick out the part that changes".to_owned());
+    };
+    let width = whole[0].get(group).map_or(0, |m| m.as_str().len());
+    Ok(whole
+        .iter()
+        .enumerate()
+        .map(|(at, captures)| {
+            let number = format!("{:0width$}", at + 1);
+            let (Some(matched), Some(part)) = (captures.get(0), captures.get(group)) else {
+                return String::new();
+            };
+            let mut name = String::with_capacity(matched.as_str().len() + width);
+            name.push_str(&matched.as_str()[..part.start() - matched.start()]);
+            name.push_str(&number);
+            name.push_str(&matched.as_str()[part.end() - matched.start()..]);
+            name
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,6 +128,41 @@ mod tests {
         let suggestion = parse(reply).expect("a suggestion");
         assert!(suggestion.pattern.starts_with("^IMG_"));
         assert_eq!(suggestion.note, "رقم الصورة");
+    }
+
+    #[test]
+    fn the_changing_number_becomes_the_place_in_the_list() {
+        let suggestion = Suggestion {
+            pattern: r"^IMG_(\d+)\.jpg$".to_owned(),
+            note: "رقم الصورة".to_owned(),
+        };
+        let names: Vec<String> =
+            vec!["IMG_2031.jpg".to_owned(), "IMG_9999.jpg".to_owned(), "IMG_0007.jpg".to_owned()];
+        assert_eq!(
+            renumber(&suggestion, &names),
+            Ok(vec![
+                "IMG_0001.jpg".to_owned(),
+                "IMG_0002.jpg".to_owned(),
+                "IMG_0003.jpg".to_owned()
+            ])
+        );
+    }
+
+    #[test]
+    fn a_pattern_without_a_changing_part_is_refused() {
+        let suggestion = Suggestion { pattern: r"^IMG_(\d+)\.jpg$".to_owned(), note: String::new() };
+        let same = vec!["IMG_2031.jpg".to_owned(), "IMG_2031.jpg".to_owned()];
+        assert!(renumber(&suggestion, &same).is_err());
+        let letters = Suggestion { pattern: r"^IMG_([a-z]+)\.jpg$".to_owned(), note: String::new() };
+        let named = vec!["IMG_ab.jpg".to_owned(), "IMG_cd.jpg".to_owned()];
+        assert!(renumber(&letters, &named).is_err());
+    }
+
+    #[test]
+    fn a_pattern_that_matches_only_part_of_a_name_is_refused() {
+        let suggestion = Suggestion { pattern: r"(\d+)".to_owned(), note: String::new() };
+        let names = vec!["IMG_2031.jpg".to_owned(), "IMG_2032.jpg".to_owned()];
+        assert!(renumber(&suggestion, &names).is_err());
     }
 
     #[test]

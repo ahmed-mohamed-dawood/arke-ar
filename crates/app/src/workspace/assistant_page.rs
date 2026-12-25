@@ -24,10 +24,20 @@ use super::Workspace;
 use super::pages::{Owner, PageKind};
 use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
 use arke_smart_assist::host::{Filter, Found, Host, Listing};
+use arke_platform::types::FileOp;
+
 use crate::assets::Icon;
 use crate::smart_assist::SmartAssist;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
+
+/// What "suggest a pattern" came back with: the pattern the model proposed, its one-line note,
+/// and the names it turns the whole selection into.
+struct PatternAsk {
+    pattern: String,
+    note: String,
+    renames: Vec<(PathBuf, String)>,
+}
 
 /// One line of the chat.
 struct Line {
@@ -54,6 +64,8 @@ pub(super) struct AssistantPage {
     wait_left: Option<std::time::Duration>,
     /// What was last typed, so "allow" can send it again.
     last_text: String,
+    /// The last "suggest a pattern", waiting for the user's apply.
+    pattern: Option<PatternAsk>,
     _input_events: Subscription,
 }
 
@@ -174,6 +186,7 @@ impl AssistantPage {
             consented: false,
             wait_left: None,
             last_text: String::new(),
+            pattern: None,
             _input_events: cx.subscribe(&input, |this: &mut Self, _input, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Confirm) {
                     this.send(cx);
@@ -336,6 +349,45 @@ impl AssistantPage {
     }
 
     /// The preview card, when the crate has a plan for this window.
+    /// "Suggest a pattern" for Batch Rename: the picked names go out, and the pattern that comes
+    /// back is run over the whole selection here, so the card shows the names it would make.
+    fn suggest_pattern(&mut self, cx: &mut Context<Self>) {
+        let Some(workspace) = self.workspace.upgrade() else {
+            return;
+        };
+        let targets = workspace.read(cx).active_view().read(cx).selected_targets();
+        if targets.len() < 2 {
+            self.note = Some(SharedString::from(t!("smart.pattern_needs_two").into_owned()));
+            cx.notify();
+            return;
+        }
+        let samples: Vec<String> = targets.iter().take(3).map(|(_, name)| name.to_string()).collect();
+        let names: Vec<String> = targets.iter().map(|(_, name)| name.to_string()).collect();
+        let paths: Vec<PathBuf> = targets.iter().map(|(path, _)| path.clone()).collect();
+        let handle = SmartAssist::global(cx).handle();
+        self.note = Some(SharedString::from(t!("smart.pattern_asking").into_owned()));
+        cx.spawn(async move |this, cx| {
+            let answer = cx
+                .background_executor()
+                .spawn(async move {
+                    crate::smart_assist::suggest_pattern_on(&handle, &samples, &names)
+                })
+                .await;
+            let _ = this.update(cx, |page, cx| {
+                match answer {
+                    Ok((pattern, note, made)) => {
+                        let renames = paths.into_iter().zip(made).collect();
+                        page.pattern = Some(PatternAsk { pattern, note, renames });
+                        page.note = None;
+                    }
+                    Err(why) => page.note = Some(SharedString::from(why)),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let plan = SmartAssist::global(cx).plan()?;
         let mut rows: Vec<AnyElement> = Vec::new();
@@ -435,6 +487,104 @@ impl AssistantPage {
     }
 }
 
+impl AssistantPage {
+    /// The suggested pattern and the names it makes of the selection, with one button that turns
+    /// them into one rename the queue runs and one Undo takes back.
+    fn pattern_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let ask = self.pattern.as_ref()?;
+        let shown: Vec<AnyElement> = ask
+            .renames
+            .iter()
+            .take(6)
+            .map(|(path, made)| {
+                let was = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_muted())
+                    .child(SharedString::from(format!("{was} → {made}")))
+                    .into_any_element()
+            })
+            .collect();
+        let more = ask.renames.len().saturating_sub(shown.len());
+        let page = cx.entity();
+        let workspace = self.workspace.clone();
+        let renames = ask.renames.clone();
+        let apply: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
+            if renames.is_empty() {
+                return;
+            }
+            let items = renames.clone();
+            let _ = workspace.update(cx, |ws, cx| {
+                let view = ws.active_view().clone();
+                view.update(cx, |explorer, cx| {
+                    explorer.run_op(
+                        FileOp::RenameMany { items },
+                        crate::explorer::ops::OpFollowUp::default(),
+                        cx,
+                    );
+                });
+            });
+            let _ = page.update(cx, |page, cx| {
+                page.pattern = None;
+                cx.notify();
+            });
+        });
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .gap(theme::s_4())
+                .p(theme::s_12())
+                .rounded(theme::r_8())
+                .bg(theme::wash())
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .font_weight(theme::FW_STRONG)
+                        .child(SharedString::from(t!("smart.pattern_title").into_owned())),
+                )
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .child(SharedString::from(ask.pattern.clone())),
+                )
+                .when(!ask.note.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .text_size(theme::fs_12())
+                            .text_color(theme::text_muted())
+                            .child(SharedString::from(ask.note.clone())),
+                    )
+                })
+                .children(shown)
+                .when(more > 0, |d| {
+                    d.child(
+                        div()
+                            .text_size(theme::fs_12())
+                            .text_color(theme::text_subtle())
+                            .child(SharedString::from(
+                                t!("smart.pattern_more", count = more).into_owned(),
+                            )),
+                    )
+                })
+                .child(
+                    div()
+                        .flex()
+                        .gap(theme::s_8())
+                        .child(button(
+                            SharedString::from(t!("smart.pattern_apply").into_owned()),
+                            cx,
+                            apply,
+                        )),
+                )
+                .into_any_element(),
+        )
+    }
+}
+
 impl Render for AssistantPage {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let note = self.note.clone();
@@ -451,6 +601,8 @@ impl Render for AssistantPage {
             })
             .collect();
         let card = self.card(cx);
+        let pattern = self.pattern_card(cx);
+        let suggest = suggest_button(cx);
         let consent = self.consent_ask;
         let wait = self.wait_left;
         let cancel_wait: Rc<dyn Fn(&mut App)> = Rc::new(|cx: &mut App| {
@@ -521,6 +673,8 @@ impl Render for AssistantPage {
                     .overflow_y_scroll()
                     .children(lines),
             )
+            .children(suggest)
+            .children(pattern)
             .children(card)
             .children(consent.map(|files| {
                 div()
@@ -575,6 +729,21 @@ fn chip(label: SharedString, fills: &'static str, cx: &mut Context<AssistantPage
             cx.notify();
         }))
         .child(label)
+        .into_any_element()
+}
+
+/// "Suggest a pattern" for Batch Rename, over whatever is selected in the folder behind the panel.
+fn suggest_button(cx: &mut Context<AssistantPage>) -> AnyElement {
+    div()
+        .id("smart-suggest")
+        .px(theme::s_8())
+        .py(theme::s_4())
+        .rounded(theme::r_8())
+        .bg(theme::wash())
+        .text_size(theme::fs_12())
+        .cursor_pointer()
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.suggest_pattern(cx)))
+        .child(SharedString::from(t!("smart.suggest_pattern").into_owned()))
         .into_any_element()
 }
 
