@@ -1,0 +1,75 @@
+name: patch check
+
+# A branch of patches that are not in the tree yet: each one is applied to a clean checkout of
+# this branch and checked for Windows, so a patch gets a real compiler's answer before anyone
+# merges it. Nothing here is published, and nothing here runs on the release branch.
+
+on:
+  push:
+    branches:
+      - 'ci/patches-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    name: convert patches (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: apply the convert patches in order
+        shell: pwsh
+        run: |
+          Get-ChildItem patches/convert/*.patch | Sort-Object Name | ForEach-Object {
+            Write-Host "applying $($_.Name)"
+            git apply --verbose $_.FullName
+            if ($LASTEXITCODE -ne 0) { Write-Host "FAILED TO APPLY $($_.Name)"; exit 1 }
+          }
+      - name: cargo check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cargo check --locked --workspace --all-targets 2>&1 | Tee-Object -FilePath convert-check.log
+          exit $LASTEXITCODE
+      - name: upload log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: convert-check-log
+          path: convert-check.log
+          if-no-files-found: warn
+
+  motion:
+    name: motion patch (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: apply the motion patch
+        shell: pwsh
+        run: |
+          Get-ChildItem patches/motion/*.patch | Sort-Object Name | ForEach-Object {
+            Write-Host "applying $($_.Name)"
+            git apply --verbose $_.FullName
+            if ($LASTEXITCODE -ne 0) { Write-Host "FAILED TO APPLY $($_.Name)"; exit 1 }
+          }
+      - name: cargo check
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cargo check --locked --workspace --all-targets 2>&1 | Tee-Object -FilePath motion-check.log
+          exit $LASTEXITCODE
+      - name: upload log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-check-log
+          path: motion-check.log
+          if-no-files-found: warn
