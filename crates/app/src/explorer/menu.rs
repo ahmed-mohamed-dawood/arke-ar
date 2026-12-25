@@ -178,6 +178,12 @@ pub(crate) enum MenuCommand {
     DropDelete,
     DropCancel,
     Open,
+    /// Find the empty folders below this one.
+    FindEmptyFolders,
+    /// Find dead shortcuts and unfinished downloads below this one.
+    FindLeftovers,
+    /// Count this folder's structure.
+    FolderStats,
     /// Archives: into them here, or several each in a tab, whatever their program is (#515).
     OpenAsFolder,
     OpenInNewTab,

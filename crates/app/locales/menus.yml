@@ -945,3 +945,12 @@ access.restore_all:
 access.empty_bin:
   en: "E"
   ar: "غ"
+menu.find_empty_folders:
+  en: Find empty folders
+  ar: "ابحث عن مجلدات فاضية"
+menu.find_leftovers:
+  en: Find dead shortcuts and unfinished downloads
+  ar: "ابحث عن لينكات ميتة وملفات ناقصة"
+menu.folder_stats:
+  en: Folder structure statistics
+  ar: "إحصائيات بنية المجلد"
