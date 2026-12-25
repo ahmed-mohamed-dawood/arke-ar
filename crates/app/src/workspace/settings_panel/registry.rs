@@ -140,6 +140,7 @@ pub(super) enum GroupId {
     Details,
     Tabs,
     Windows,
+    Dock,
     Sidebar,
     Copy,
     Delete,
@@ -292,6 +293,14 @@ pub(super) static GROUPS: &[GroupDef] = &[
         PageId::TabsWindows,
         Some("settings.group_windows"),
     ),
+    // The taskbar the dock stands on. Its rows are Windows only, so on a Linux desktop the group
+    // has nothing to draw and is left out.
+    GroupDef::boxed(
+        GroupId::Dock,
+        PageId::TabsWindows,
+        Some("settings.group_dock"),
+    )
+    .note("settings.group_dock_note"),
     GroupDef::boxed(
         GroupId::Sidebar,
         PageId::SidebarHome,
@@ -1215,6 +1224,28 @@ pub(super) static ROWS: &[Row] = &[
         startup::single_window,
     )
     .holds(on_off!(single_window)),
+    // The dock: the taskbar it stands on top of.
+    Row::new(
+        (P::TabsWindows, G::Dock, 10),
+        "dock-taskbar-custom",
+        "settings.dock_taskbar_custom",
+        startup::dock_taskbar_custom,
+    )
+    // The dock is Windows only, and so is the taskbar it moves.
+    .when(|_| cfg!(windows))
+    .words(&["taskbar", "dock", "auto hide"])
+    .holds(on_off!(dock_taskbar_custom)),
+    Row::new(
+        (P::TabsWindows, G::Dock, 20),
+        "dock-hide-taskbar",
+        "settings.dock_hide_taskbar",
+        startup::dock_taskbar_hidden,
+    )
+    // Hiding it altogether is a choice inside "move it aside": with that off, this one means
+    // nothing.
+    .when(|p| cfg!(windows) && p.s.dock_taskbar_custom)
+    .words(&["taskbar", "dock", "hide"])
+    .holds(on_off!(dock_hide_taskbar)),
     // Sidebar and Home.
     Row::new(
         (P::SidebarHome, G::Sidebar, 10),

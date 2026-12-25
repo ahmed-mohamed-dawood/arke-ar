@@ -15,6 +15,10 @@
 //!   arke --check-listing <folder> [--out file]   (Windows) compare how Arke lists every folder
 //!                                           below it with how std does (see `check_listing.rs`)
 //!   arke --no-resident [path]   don't use or become the resident process
+//!   arke --dock [--no-resident] (Windows) the dock instead of a window: a floating bar of the
+//!                               taskbar's pins and the windows that are open, above the taskbar.
+//!                               It does not hide the taskbar and takes no screen space from the
+//!                               windows (see `dock.rs`).
 //!   arke --quit                 quit the resident process
 //!   arke --api <json>           an integration API request; prints the JSON reply (see `api.rs`
 //!                               and `docs/integration.md`)
@@ -96,6 +100,12 @@ mod custom_commands;
 #[cfg(feature = "demo-devices")]
 mod demo_phone;
 mod disk_turns;
+/// The dock (`--dock`): a floating bar of the taskbar's pins and the windows that are open, above
+/// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
+#[cfg(windows)]
+mod dock;
+#[cfg(windows)]
+mod dock_taskbar;
 mod drive_check;
 mod drive_looks;
 mod droppable;
@@ -360,7 +370,13 @@ pub fn run() -> std::process::ExitCode {
     if args.bench == Some(BenchArg::List) {
         return bench_list::run(args.path.as_deref(), args.bench_out.as_deref());
     }
+    #[cfg(windows)]
+    crate::dock_taskbar::restore_leftover();
     app_main(args);
+    // The dock is gone with the window: whatever it did to the taskbar goes back before this
+    // process ends, so the next thing the user sees is their own taskbar.
+    #[cfg(windows)]
+    crate::dock_taskbar::put_back();
     std::process::ExitCode::SUCCESS
 }
 
@@ -523,7 +539,7 @@ fn app_main(mut args: Args) {
         return;
     }
     let linger = shell_window(&args);
-    let listener = if args.background || args.embedding {
+    let listener = if args.background || args.embedding || args.dock {
         // Background launch: if a resident process exists we're not needed; otherwise become
         // resident without a window. Started by COM, the folders come through the class.
         // Elevated, there is nothing to do (see above).
@@ -583,10 +599,15 @@ fn app_main(mut args: Args) {
         return;
     }
 
-    let background = args.background || args.embedding;
+    let background = args.background || args.embedding || args.dock;
+    // The dock shows instead of a window (`--dock`): no explorer window opens, and this copy
+    // stays to keep the dock's window on the screen.
+    // A benchmark's window is not the dock's: decided here, while `bench` is still ours to read
+    // (it is moved into the window that opens below).
     let bench = args
         .window_bench()
         .map(|mode| Bench::new(mode, args.bench_out));
+    let show_dock = args.dock && bench.is_none();
     let start_path = args.path;
     let start_page = args.page;
     let start_new_window = args.new_window;
@@ -820,6 +841,17 @@ fn app_main(mut args: Args) {
             open_explorer(cx, &services, start_path, bench, started_at)
         };
         explorer::ahead::end(cx);
+        // The dock, when it was asked for: its own window, above the taskbar, and the taskbar left
+        // exactly as it was (`crate::dock`).
+        #[cfg(windows)]
+        if show_dock {
+            // The taskbar goes out of the dock's way first, so the two are never both in it.
+            crate::dock_taskbar::put_aside(cx);
+            if crate::dock::open(cx).is_none() {
+                // No dock: the taskbar has nothing to make room for.
+                crate::dock_taskbar::put_back();
+            }
+        }
         if !first_window_opened && !resident {
             cx.quit();
             return;

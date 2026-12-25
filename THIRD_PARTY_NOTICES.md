@@ -16,6 +16,45 @@ Arke depends on GPUI as a library. `crates/ui/src/text_input.rs` is adapted from
 the changes. Full license text: in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) (under
 gpui-pre) and at <https://www.apache.org/licenses/LICENSE-2.0>
 
+## rustyfiles (the dock, ported)
+
+- License: MIT
+- Copyright (c) 2026 Özer Güzel (gelenmedya)
+- Source: <https://github.com/gelenmedya/rustyfiles>, commit
+  `6598638280356b5477dfdb42015b336fca84b72e` (2026-12-25)
+
+Arke's dock (`crates/platform/src/dock*`, `crates/app/src/dock.rs`) is ported from rustyfiles'
+`crates/rf-win/src/dock`: the window region that lets the pointer through to the taskbar
+(`hit.rs`), the island window's style and procedure (`island.rs`), the layout numbers
+(`layout.rs`) and the row of pins and open windows (`model.rs`). Each ported file says so in its
+first lines, with the file it came from. What Arke took is Rust source only: no icon, image,
+font or theme file of theirs is used, so nothing whose own licence would need checking is
+carried over. MIT is compatible with Arke's AGPL-3.0-only; the combined work ships as AGPL.
+
+```
+MIT License
+
+Copyright (c) 2026 Özer Güzel (gelenmedya)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## nucleo (0.5) / nucleo-matcher
 
 - License: Mozilla Public License 2.0

@@ -3,9 +3,10 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The rows about how Arke starts and runs: starting with Windows, the tray and staying in the
-//! background (General), where a new window opens and the single window (Tabs and windows), and
-//! opening folders in place of File Explorer, Win+E and the Start menu (Integration). A portable
-//! copy writes nothing outside its folder, so what would is dimmed there (#345).
+//! background (General), where a new window opens, the single window, and the dock with the
+//! taskbar it stands on (Tabs and windows), and opening folders in place of File Explorer, Win+E
+//! and the Start menu (Integration). A portable copy writes nothing outside its folder, so what
+//! would is dimmed there (#345).
 
 use std::borrow::Cow;
 use std::path::Path;
@@ -186,6 +187,31 @@ pub(super) fn single_window(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> Any
         Some(t!("settings.single_window_desc")),
         switch("single-window", p.s.single_window, |st| {
             st.single_window = !st.single_window;
+        }),
+    )
+}
+
+/// The dock may put the taskbar aside while it runs, and put it back after (`crate::dock_taskbar`).
+/// Windows only, like the taskbar itself.
+pub(super) fn dock_taskbar_custom(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_taskbar_custom"),
+        Some(t!("settings.dock_taskbar_custom_desc")),
+        switch("dock-taskbar-custom", p.s.dock_taskbar_custom, |st| {
+            st.dock_taskbar_custom = !st.dock_taskbar_custom;
+        }),
+    )
+}
+
+/// While the dock runs, the taskbar is taken off the screen altogether, not only told to hide.
+pub(super) fn dock_taskbar_hidden(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::EyeOff,
+        t!("settings.dock_hide_taskbar"),
+        Some(t!("settings.dock_hide_taskbar_desc")),
+        switch("dock-hide-taskbar", p.s.dock_hide_taskbar, |st| {
+            st.dock_hide_taskbar = !st.dock_hide_taskbar;
         }),
     )
 }

@@ -8,7 +8,7 @@ on:
   # The screenshots of a release candidate run from its own branch: the workflow file has to be on
   # the default branch to be dispatched by hand, and this one is only on the release branches.
   push:
-    branches: [ci/rel-0170]
+    branches: [ci/rel-0170, ci/dock-2]
   workflow_dispatch:
     inputs:
       theme:
@@ -35,6 +35,34 @@ env:
   CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
 
 jobs:
+  dock:
+    name: dock shots (Server 2022)
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: window-shots
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build
+        run: cargo build -p arke-app
+      # The dock on a real Windows: `atheer.exe --dock` opens it above the taskbar, the script
+      # checks that the taskbar is still there and visible, that the window is a tool window that
+      # no click activates, and that it sits above the taskbar's top edge, then saves the whole
+      # screen (dock and taskbar in one picture) and a crop of the dock. It fails the job when the
+      # dock is not where it should be, so a broken dock is not a green run.
+      - name: Dock shots
+        shell: powershell
+        run: ./tools/dock-shots.ps1 -Theme dark
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: dock-shots-${{ github.sha }}
+          path: shots
+
   shots:
     name: window shots (Server 2022)
     runs-on: windows-2022

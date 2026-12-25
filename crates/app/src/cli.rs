@@ -34,6 +34,9 @@ pub(crate) struct Args {
     pub(crate) quit: bool,
     /// Stay in the background without opening a window (used for autostart at Windows sign-in)
     pub(crate) background: bool,
+    /// Show the dock instead of a window: a floating bar above the taskbar (`dock.rs`). It leaves
+    /// the taskbar alone and takes no screen space from the windows.
+    pub(crate) dock: bool,
     /// Open a page instead of a folder (`--home`, or the folder handler got Home / the Recycle Bin)
     pub(crate) page: Option<Page>,
     /// Undo the folder handler registration, then exit
@@ -97,6 +100,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
         resident: true,
         quit: false,
         background: false,
+        dock: false,
         page: None,
         restore_explorer: false,
         new_window: false,
@@ -119,6 +123,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
             Some("--no-resident") => args.resident = false,
             Some("--quit") => args.quit = true,
             Some("--background") => args.background = true,
+            Some("--dock") => args.dock = true,
             // Win+E's registration (platform/windows/folder_handler.rs). It used to open Home; now
             // Win+E starts like Arke itself, last tabs included (#73). The name stays: it is in the
             // registry.
