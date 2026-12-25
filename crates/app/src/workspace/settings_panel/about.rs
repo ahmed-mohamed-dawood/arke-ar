@@ -181,15 +181,20 @@ fn about_app() -> AnyElement {
             .flex()
             .gap(theme::s_8())
             .child(
+                div().flex_1().min_w_0().child(
                 crate::components::Button::new(
                     "about-check-updates",
                     t!("settings.about_check_updates").to_string(),
                 )
                 .variant(crate::components::ButtonVariant::Primary)
                 .icon(Icon::Refresh)
-                .disabled(true),
+                .disabled(true)
+                .into_div()
+                .w_full(),
+                ),
             )
             .child(
+                div().flex_1().min_w_0().child(
                 crate::components::Button::new(
                     "about-star-github",
                     t!("settings.star_on_github").to_string(),
@@ -197,7 +202,10 @@ fn about_app() -> AnyElement {
                 .icon(Icon::Globe)
                 .on_click(|_, _, cx| {
                     super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx)
-                }),
+                })
+                .into_div()
+                .w_full(),
+                ),
             )
             .into_any_element(),
     ])
