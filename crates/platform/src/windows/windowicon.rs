@@ -11,7 +11,8 @@
 
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateIconFromResourceEx, DestroyIcon, HICON, ICON_BIG, ICON_SMALL, SendMessageW, WM_SETICON,
+    CreateIconFromResourceEx, DestroyIcon, HICON, ICON_BIG, ICON_SMALL, LR_DEFAULTCOLOR,
+    SendMessageW, WM_SETICON,
 };
 
 use crate::types::WindowRef;
@@ -46,12 +47,12 @@ pub fn set(window: WindowRef, png: &[u8], size: u16) -> bool {
     // SAFETY: the bytes are ours and live for the call; Windows copies what it needs.
     let Ok(icon) = (unsafe {
         CreateIconFromResourceEx(
-            data.as_ptr(),
-            data.len() as u32,
+            &data,
             true,
             0x0003_0000, // version 3, the one Vista and later write
             i32::from(size),
             i32::from(size),
+            LR_DEFAULTCOLOR,
         )
     }) else {
         return false;
