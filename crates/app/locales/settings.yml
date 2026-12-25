@@ -35,6 +35,21 @@ settings.theme_dark:
 settings.group_colors:
   en: "Theme and color"
   ar: "السمة واللون"
+settings.group_motion:
+  en: "Motion"
+  ar: "الحركة"
+settings.motion_on:
+  en: "Interface animations"
+  ar: "حركة الواجهة"
+settings.motion_on_desc:
+  en: "Opening, closing and the file operations. Windows' animation setting still applies"
+  ar: "الفتح والقفل وعمليات الملفات. إعداد الحركة في ويندوز بيفضل شغّال"
+settings.motion_pack:
+  en: "Animation pack"
+  ar: "باكدج الحركة"
+settings.motion_pack_desc:
+  en: "Ten packs from the themes site: each one's duration and curve"
+  ar: "عشر باكدجات من موقع الثيمات: مدة ومنحنى كل واحد"
 settings.group_details:
   en: "Details view"
   ar: "عرض التفاصيل"
@@ -973,6 +988,9 @@ settings.folder_sizes_desc:
 settings.back:
   en: "Back"
   ar: "رجوع"
+settings.start_this_pc:
+  en: "This PC"
+  ar: "هذا الكمبيوتر"
 settings.about:
   en: "About and updates"
   ar: "حول والتحديثات"
