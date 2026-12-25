@@ -17,24 +17,25 @@ use std::fmt;
 #[derive(Clone, PartialEq, Eq)]
 pub struct ApiKey(String);
 
-/// What a pasted string must look like to be a key at all. Not the full alphabet Google uses
-/// forever, but enough to catch a paste of the wrong thing (a URL, a password with a space in it,
-/// half a key).
-const MIN_LEN: usize = 20;
-const MAX_LEN: usize = 200;
+/// The longest thing that can still be one key. Only there to catch a paste of a whole document;
+/// the shape of a Gemini key is Google's to change (they already went from `AIza…` to `AQ.Ab8RN6…`
+/// with a dot in it), so nothing here guesses at it.
+const MAX_LEN: usize = 400;
 
 impl ApiKey {
-    /// Checks what the user pasted. The message says what is wrong without repeating it.
+    /// Checks what the user pasted: one non-empty string with no spaces or line breaks in it. The
+    /// real test of a key is the call that uses it ("Test the connection"), never a pattern here.
+    /// The message says what is wrong without repeating what was pasted.
     pub fn new(raw: impl AsRef<str>) -> Result<Self, KeyError> {
         let trimmed = raw.as_ref().trim();
         if trimmed.is_empty() {
             return Err(KeyError::Empty);
         }
-        if !(MIN_LEN..=MAX_LEN).contains(&trimmed.len()) {
-            return Err(KeyError::Length { len: trimmed.len() });
+        if trimmed.chars().any(char::is_whitespace) {
+            return Err(KeyError::Whitespace);
         }
-        if !trimmed.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
-            return Err(KeyError::Characters);
+        if trimmed.len() > MAX_LEN {
+            return Err(KeyError::TooLong { len: trimmed.len() });
         }
         Ok(Self(trimmed.to_owned()))
     }
@@ -68,20 +69,22 @@ impl fmt::Display for ApiKey {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyError {
     Empty,
-    Length { len: usize },
-    Characters,
+    /// A space or a line break in the middle: two things were pasted, or the key wrapped.
+    Whitespace,
+    /// Longer than any key: something bigger than a key was pasted.
+    TooLong { len: usize },
 }
 
 impl fmt::Display for KeyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Empty => f.write_str("the key box is empty"),
-            Self::Length { len } => write!(
-                f,
-                "a Gemini key is {MIN_LEN} to {MAX_LEN} characters; this one is {len}"
+            Self::Empty => f.write_str("the key box is empty; paste the key first"),
+            Self::Whitespace => f.write_str(
+                "the key has a space or a line break in it; paste it as one continuous string",
             ),
-            Self::Characters => f.write_str(
-                "a Gemini key is letters, digits, - and _ only; something else was pasted",
+            Self::TooLong { len } => write!(
+                f,
+                "what was pasted is {len} characters, longer than any key ({MAX_LEN} at most); paste only the key"
             ),
         }
     }
@@ -464,11 +467,27 @@ mod tests {
     #[test]
     fn a_paste_that_is_not_a_key_is_refused_without_repeating_it() {
         assert_eq!(ApiKey::new("   ").unwrap_err(), KeyError::Empty);
-        assert_eq!(ApiKey::new("short").unwrap_err(), KeyError::Length { len: 5 });
         let with_space = "AIzaSyD something with spaces in it";
         let err = ApiKey::new(with_space).unwrap_err();
-        assert_eq!(err, KeyError::Characters);
+        assert_eq!(err, KeyError::Whitespace);
         assert!(!err.to_string().contains("AIza"));
+        let too_long = "A".repeat(MAX_LEN + 1);
+        assert_eq!(
+            ApiKey::new(&too_long).unwrap_err(),
+            KeyError::TooLong { len: MAX_LEN + 1 }
+        );
+    }
+
+    /// The two shapes Google has handed out: the old `AIza…` and the new `AQ.Ab8RN6…`, dot and
+    /// all. Nothing in the check guesses at either.
+    #[test]
+    fn both_key_shapes_google_hands_out_are_keys() {
+        let old = "AIzaSyD-1234567890abcdefghijklmnopqrstu";
+        assert_eq!(ApiKey::new(old).map(|key| key.expose().to_owned()), Ok(old.to_owned()));
+        let new = "AQ.Ab8RN6Jk2mN0pQrStUvWxYz1234567890abcd";
+        assert_eq!(ApiKey::new(new).map(|key| key.expose().to_owned()), Ok(new.to_owned()));
+        // And a short one is not refused for its length: only the call can say if it works.
+        assert!(ApiKey::new("AQ.Ab8RN6").is_ok());
     }
 
     #[test]
