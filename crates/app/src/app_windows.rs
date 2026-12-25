@@ -615,6 +615,9 @@ fn open_workspace_window(
                 if start.asked == AskedFolder::Plain {
                     workspace.list_in_first_frame(cx);
                 }
+                // The taskbar's and title bar's icon, in the colour chosen in Settings: Windows
+                // takes it from the exe unless the window is given one.
+                crate::icon::apply(window);
                 workspace
             })
         },

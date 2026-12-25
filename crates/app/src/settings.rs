@@ -1366,6 +1366,9 @@ pub(crate) struct Settings {
     /// The preview pane's details under the preview are folded away, so the preview takes their
     /// room (#180).
     pub(crate) preview_info_hidden: bool,
+    /// The colour the mark is drawn in: `0` follows the interface (dark mark on a dark one, blue
+    /// on a light), `1..=12` is a place in `brand::COLORS`.
+    pub(crate) icon_color: u8,
     /// The preview pane is folded away to the window's edge, put there by its own button rather
     /// than by the setting that turns the pane on. Kept, so the next start has it as it was left.
     pub(crate) preview_collapsed: bool,
@@ -1629,6 +1632,7 @@ impl Default for Settings {
             preview_room: None,
             preview_split: None,
             preview_info_hidden: false,
+            icon_color: 0,
             preview_collapsed: false,
             look_width: None,
             look_height: None,

@@ -347,6 +347,68 @@ fn slider_w() -> gpui::Pixels {
 }
 
 /// Accent color for the hex input; defaults to Arke orange.
+/// The colour the mark is drawn in: automatic (the dark mark on a dark interface, blue on a
+/// light), or one of the twelve it comes in. Each choice is the mark itself in that colour.
+pub(super) fn icon_color(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let current = p.s.icon_color;
+    let count = crate::brand::COLORS.len() as u8;
+    let name = |choice: u8| {
+        if choice == 0 {
+            t!("settings.icon_color_auto").into_owned()
+        } else {
+            crate::brand::COLORS[(choice as usize - 1).min(count as usize - 1)].to_owned()
+        }
+    };
+    let picks = (0..=count).map(|choice| {
+        let selected = current == choice;
+        div()
+            .id(("icon-color", choice as usize))
+            .debug_selector(move || format!("icon-color-{choice}"))
+            .size(theme::scaled_px(44.))
+            .rounded(theme::r_card())
+            .flex()
+            .items_center()
+            .justify_center()
+            .cursor_pointer()
+            .when(selected, |d| d.border_2().border_color(theme::signal()))
+            .when(!selected, |d| d.border_1().border_color(theme::line()))
+            .hover(|d| d.bg(theme::wash()))
+            .on_click(move |_, window, cx| {
+                crate::prefs::set_icon_color(choice, cx);
+                crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+                    store.update(|st| st.icon_color = choice, cx);
+                });
+                // This window's taskbar button takes the new colour now; another window's on the
+                // next frame it is drawn for.
+                crate::icon::apply(window);
+            })
+            .child(crate::brand::mark_in(
+                if choice == 0 {
+                    crate::brand::shown()
+                } else {
+                    crate::brand::COLORS[(choice as usize - 1).min(count as usize - 1)]
+                },
+                theme::scaled_px(28.),
+            ))
+            .into_any_element()
+    });
+    let note = (current == 0 && crate::theme::is_dark())
+        .then(|| t!("settings.icon_color_auto_dark").into_owned());
+    row_over(
+        Icon::Image,
+        t!("settings.icon_color"),
+        Some(t!("settings.icon_color_desc")),
+        Some(name(current)),
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_6())
+            .child(div().flex().flex_wrap().gap(theme::s_6()).children(picks))
+            .children(note)
+            .into_any_element(),
+    )
+}
+
 pub(super) fn accent_color(accent: Accent) -> u32 {
     chosen_accent(accent).unwrap_or(theme::ARKE_ACCENT)
 }

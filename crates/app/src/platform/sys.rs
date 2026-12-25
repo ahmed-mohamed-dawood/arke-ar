@@ -398,6 +398,34 @@ pub(crate) use super::windows::elevation::{
     Plan as ElevationPlan, desktop_user_light_theme, plan as elevation_plan, start_unelevated,
 };
 #[cfg(windows)]
+pub(crate) use super::windows::elevation::system_dark;
+
+/// Whether Windows draws its own apps dark: what the taskbar follows, so a window's icon does too.
+#[cfg(not(windows))]
+pub(crate) fn system_dark() -> bool {
+    false
+}
+
+/// Sets `window`'s icon from `png`, a square picture with alpha. The exe's own icon in File
+/// Explorer is a PE resource and can't be changed while running.
+#[cfg(windows)]
+pub(crate) fn set_window_icon(
+    window: arke_platform::WindowRef,
+    png: &'static [u8],
+    size: u16,
+) -> bool {
+    arke_platform::windows::windowicon::set(window, png, size)
+}
+
+#[cfg(not(windows))]
+pub(crate) fn set_window_icon(
+    _: arke_platform::WindowRef,
+    _: &'static [u8],
+    _: u16,
+) -> bool {
+    false
+}
+#[cfg(windows)]
 pub(crate) use super::windows::redirection_guard::{
     FROM_SETUP_ARG, RELAUNCHED_ARG, remembered_policy as remembered_redirection_policy,
     restart_outside_setup, restart_unguarded,

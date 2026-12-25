@@ -110,6 +110,7 @@ mod frame_probe;
 mod fresh_redraw;
 mod global_hotkey;
 mod global_search;
+mod icon;
 mod home;
 #[cfg(windows)]
 mod host_pipe;
