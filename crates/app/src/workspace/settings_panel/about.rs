@@ -7,9 +7,17 @@
 //! the report's scrolling and the removal's confirmation.
 
 use std::borrow::Cow;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 use gpui::{AnyElement, ClickEvent, Context, Entity, Focusable as _, SharedString, Window, div, prelude::*};
 use rust_i18n::t;
+/// Five clicks on the mark in About reveal the line below it. Page-local state on purpose: the
+/// counter belongs to this page, not to the settings panel or the navigation between pages.
+static MARK_CLICKS: AtomicU8 = AtomicU8::new(0);
+
+/// Said on the fifth click, in the owner's own words.
+const EGG_LINE: &str = "مفيش شركة ورا البرنامج ده. فيه واحد اسمه أحمد، ولسه بيظبط فيه دلوقتي.";
+
 
 use super::rows::{card, readable, set, sub_row_from, switch, text_button, under_title};
 use super::{Page, SettingsEvent, SettingsPanel};
@@ -140,7 +148,17 @@ fn about_app() -> AnyElement {
             .flex()
             .items_center()
             .gap(theme::s_16())
-            .child(crate::brand::about_mark_at(theme::scaled_px(56.)))
+            .child(
+                div()
+                    .id("about-mark")
+                    .cursor_pointer()
+                    .on_click(|_, _, cx| {
+                        if MARK_CLICKS.fetch_add(1, Ordering::Relaxed) >= 4 {
+                            cx.refresh_windows();
+                        }
+                    })
+                    .child(crate::brand::about_mark_at(theme::scaled_px(56.))),
+            )
             .child(
                 div()
                     .flex_1()
@@ -172,7 +190,16 @@ fn about_app() -> AnyElement {
                             .text_color(theme::text_muted())
                             .child(readable(t!(TAGLINE).into_owned())),
                     )
-                    .child(about_version_pills()),
+                    .child(about_version_pills())
+                    .when(MARK_CLICKS.load(Ordering::Relaxed) >= 5, |d| {
+                        d.child(
+                            div()
+                                .pt(theme::s_8())
+                                .text_size(theme::fs_13())
+                                .text_color(theme::text_muted())
+                                .child(readable(EGG_LINE)),
+                        )
+                    }),
             )
             .into_any_element(),
         div()
