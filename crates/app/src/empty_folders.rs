@@ -140,7 +140,7 @@ impl EmptyFoldersDialog {
                 this.state = State::Found(Box::new(found));
                 cx.notify();
             });
-        });
+        }).detach();
         cx.notify();
     }
 
@@ -202,7 +202,7 @@ impl EmptyFoldersDialog {
                 }
                 cx.notify();
             });
-        });
+        }).detach();
     }
 
     fn cancel(&mut self, cx: &mut Context<Self>) {

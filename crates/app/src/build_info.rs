@@ -23,7 +23,7 @@ pub(crate) const MODIFICATIONS_COPYRIGHT: &str = "Copyright (C) 2026 Ahmed Dawoo
 /// Whose Arke is, in Settings › About; the same words in every language (NOTICE, section 7(b)).
 #[cfg_attr(
     not(test),
-    expect(
+    allow(
         dead_code,
         reason = "the About page prints these words from its own texts; the notice test reads them"
     )

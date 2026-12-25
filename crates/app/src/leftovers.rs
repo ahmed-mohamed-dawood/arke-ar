@@ -134,7 +134,7 @@ impl LeftoversDialog {
                 this.state = State::Found(Box::new(found));
                 cx.notify();
             });
-        });
+        }).detach();
         cx.notify();
     }
 
@@ -196,7 +196,7 @@ impl LeftoversDialog {
                 }
                 cx.notify();
             });
-        });
+        }).detach();
     }
 
     fn cancel(&mut self, cx: &mut Context<Self>) {

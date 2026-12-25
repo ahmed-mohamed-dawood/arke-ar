@@ -18,6 +18,7 @@ use crate::settings::{Settings, SettingsStore};
 
 /// The smart folders as the settings hold them, in the order the rows are drawn.
 #[must_use]
+#[allow(dead_code, reason = "the sidebar rows that read these come in the next phases")]
 pub(crate) fn all(settings: &Settings) -> SmartFolders {
     let mut folders = SmartFolders::default();
     for (name, root, query) in &settings.smart_folders {
@@ -28,6 +29,7 @@ pub(crate) fn all(settings: &Settings) -> SmartFolders {
 
 /// Keeps `folders` in the settings, in the order they are drawn, and lets the window know: the
 /// sidebar redraws from the store, and the file is written by the settings' own writer.
+#[allow(dead_code, reason = "the sidebar rows that read these come in the next phases")]
 pub(crate) fn keep(folders: &SmartFolders, cx: &mut gpui::App) {
     let rows: Vec<(String, String, String)> = folders
         .all()
@@ -46,6 +48,7 @@ pub(crate) fn keep(folders: &SmartFolders, cx: &mut gpui::App) {
 }
 
 /// Adds one, unless the same search is already kept. Returns whether it was added.
+#[allow(dead_code, reason = "the sidebar rows that read these come in the next phases")]
 pub(crate) fn add(folder: SmartFolder, cx: &mut gpui::App) -> bool {
     let settings = &SettingsStore::global(cx).read(cx).settings;
     let mut folders = all(settings);
@@ -57,6 +60,7 @@ pub(crate) fn add(folder: SmartFolder, cx: &mut gpui::App) -> bool {
 }
 
 /// Removes the one drawn at `at`, and says whether there was one.
+#[allow(dead_code, reason = "the sidebar rows that read these come in the next phases")]
 pub(crate) fn remove(at: usize, cx: &mut gpui::App) -> bool {
     let settings = &SettingsStore::global(cx).read(cx).settings;
     let mut folders = all(settings);
@@ -68,6 +72,7 @@ pub(crate) fn remove(at: usize, cx: &mut gpui::App) -> bool {
 }
 
 /// Renames the one drawn at `at`, and says whether there was one.
+#[allow(dead_code, reason = "the sidebar rows that read these come in the next phases")]
 pub(crate) fn rename(at: usize, name: &str, cx: &mut gpui::App) -> bool {
     let settings = &SettingsStore::global(cx).read(cx).settings;
     let mut folders = all(settings);
@@ -80,6 +85,7 @@ pub(crate) fn rename(at: usize, name: &str, cx: &mut gpui::App) -> bool {
 
 /// The smart folders a change on `path` falls under: the ones whose row is worth re-counting.
 #[must_use]
+#[allow(dead_code, reason = "the sidebar rows that read these come in the next phases")]
 pub(crate) fn watching<'a>(folders: &'a SmartFolders, path: &std::path::Path) -> Vec<&'a SmartFolder> {
     folders.watching(path).collect()
 }
