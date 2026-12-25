@@ -1,4 +1,4 @@
-name: sa-about4
+name: sa-about5
 
 # Tests the shipped 0.16.3 binary (downloaded from the release, sha256 checked), not a fresh build.
 on:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   shots:
-    name: about page gate (shipped 0.16.4)
+    name: about page gate (shipped 0.16.5)
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -118,9 +118,9 @@ jobs:
           function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
           $shots = 'C:\probe\shots'
           function Shot([string]$name) { $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save((Join-Path $shots $name)); $g.Dispose(); $bmp.Dispose(); Say "shot $name" }
-          $want = 'a00c2225671662ea2825e410dcc2112bc594515f4ff3c72af318941dbf2dbaa7'
-          $exe = 'C:\probe\atheer-0.16.4.exe'
-          $url = 'https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.16.4/atheer-0.16.4.exe'
+          $want = 'b4a8e683fd95843e28b55e42443dafaf86ca3b42362d9d9707076b8c21c4226f'
+          $exe = 'C:\probe\atheer-0.16.5.exe'
+          $url = 'https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.16.5/atheer-0.16.5.exe'
           Say 'downloading the released exe'
           Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
           $bytes = (Get-Item $exe).Length
@@ -201,18 +201,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if (-not (Test-Path C:\probe\shots)) { 'no screenshots'; exit 0 }
-          New-Item -ItemType Directory -Force -Path proof11 | Out-Null
-          Copy-Item C:\probe\shots\*.png proof11\
-          git checkout -b ci/sa-shots11
-          git add -f proof11
-          git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: 0.16.4 about page gate [skip ci]'
+          New-Item -ItemType Directory -Force -Path proof12 | Out-Null
+          Copy-Item C:\probe\shots\*.png proof12\
+          git checkout -b ci/sa-shots12
+          git add -f proof12
+          git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: 0.16.5 about page gate [skip ci]'
           $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
-          git push --force $remote ci/sa-shots11
-          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots11/proof11"
+          git push --force $remote ci/sa-shots12
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots12/proof12"
           "PROOF_BASE=$base"
           if ($env:GITHUB_STEP_SUMMARY) {
             $md = New-Object System.Collections.Generic.List[string]
-            $md.Add("### 0.16.4 about page gate") | Out-Null
+            $md.Add("### 0.16.5 about page gate") | Out-Null
             Get-ChildItem C:\probe\shots\*.png | ForEach-Object { $md.Add("- $base/$($_.Name)") | Out-Null }
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($md -join [Environment]::NewLine)
           }
