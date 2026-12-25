@@ -272,6 +272,82 @@ impl PreviewPane {
         ))
     }
 
+    /// A text preview's own controls (#23), beside the arrows: whether its lines wrap, and the
+    /// encoding it is read as, which a click moves on to the next of the four Arke knows. No
+    /// other kind of file has them.
+    fn text_look_controls(
+        &self,
+        preview: &Preview,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let PreviewBody::Text { encoding, .. } = &preview.body else {
+            return None;
+        };
+        let path = preview.path.clone();
+        let entry = preview.entry.clone();
+        let chosen = self
+            .previewer
+            .text_encoding
+            .as_ref()
+            .filter(|(chosen, _)| *chosen == preview.path)
+            .map_or(*encoding, |&(_, encoding)| encoding);
+        let wrap = self.text_wraps(preview);
+        let pill = |id: &'static str, tip: String, label: String| {
+            div()
+                .id(id)
+                .a11y_button(tip.clone())
+                .h(theme::h_ctl())
+                .px(theme::s_12())
+                .flex()
+                .items_center()
+                .rounded(theme::R_FULL)
+                .cursor_pointer()
+                .hover(|s| s.bg(theme::wash_strong()).text_color(theme::text()))
+                .tooltip_below(tip)
+                .child(label)
+        };
+        let wrap_tip = t!(
+            if wrap {
+                "preview.unwrap_tip"
+            } else {
+                "preview.wrap_tip"
+            }
+        )
+        .into_owned();
+        let encoding_tip = t!(
+            "preview.encoding_tip",
+            encoding = chosen.label()
+        )
+        .into_owned();
+        let next = match chosen {
+            arke_core::text::TextEncoding::Utf8 => arke_core::text::TextEncoding::Utf16Le,
+            arke_core::text::TextEncoding::Utf16Le => arke_core::text::TextEncoding::Utf16Be,
+            arke_core::text::TextEncoding::Utf16Be => arke_core::text::TextEncoding::Legacy,
+            arke_core::text::TextEncoding::Legacy => arke_core::text::TextEncoding::Utf8,
+        };
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(theme::s_2())
+                .child(pill("ql-text-wrap", wrap_tip, t!("preview.wrap").into_owned()).on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.set_text_wrap(!wrap, cx)),
+                ))
+                .child(
+                    pill(
+                        "ql-text-encoding",
+                        encoding_tip,
+                        chosen.label().to_owned(),
+                    )
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.set_text_encoding(path.clone(), entry.clone(), next, cx);
+                    })),
+                )
+                .into_any_element(),
+        )
+    }
+
     /// Quick Look's PDF page on the stage, with the page control. Zoomed past fitting, the page
     /// sits in a scroll view: the wheel scrolls it, then turns the page.
     pub(super) fn pdf_look(&self, view: &PdfView, cx: &mut Context<Self>) -> AnyElement {
@@ -677,6 +753,7 @@ impl PreviewPane {
                     .flex_none()
                     .items_center()
                     .gap(theme::s_2())
+                    .children(self.text_look_controls(preview, cx))
                     .child(super::super::view::buttons::ghost_button_turned(
                         "ql-prev-item",
                         crate::assets::Icon::ChevronRight,
@@ -937,7 +1014,7 @@ impl PreviewPane {
             } => (*width, *height, image),
             PreviewBody::Pdf(view) => return self.pdf_look(view, cx),
             PreviewBody::Text { doc, .. } => {
-                let wrap = !Self::is_table_text(preview);
+                let wrap = self.text_wraps(preview);
                 let text = super::text::code_view(
                     doc,
                     Some(zoom),

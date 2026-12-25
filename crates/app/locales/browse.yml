@@ -656,6 +656,18 @@ list.access_body:
 list.cannot_show:
   en: This location can't be shown
   ar: "لا يمكن عرض هذا الموقع"
+preview.wrap:
+  en: Wrap
+  ar: "لفّ"
+preview.wrap_tip:
+  en: "Wrap this file's lines to the window"
+  ar: "لفّ سطور الملف على عرض النافذة"
+preview.unwrap_tip:
+  en: "Stop wrapping this file's lines"
+  ar: "إيقاف لفّ سطور الملف"
+preview.encoding_tip:
+  en: "Read as %{encoding}. Click for the next encoding."
+  ar: "بيتقرا كـ%{encoding}. اضغط للترميز اللي بعده."
 preview.encoding:
   en: Encoding
   ar: "الترميز"
