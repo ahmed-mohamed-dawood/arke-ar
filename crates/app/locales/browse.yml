@@ -1278,3 +1278,69 @@ tabs.drop_into_window:
 tabs.all:
   en: All tabs
   ar: "كل علامات التبويب"
+props.health:
+  en: "Drive health"
+  ar: "صحة القرص"
+props.health_check:
+  en: "Check"
+  ar: "افحص"
+props.health_not_asked:
+  en: "Not checked yet"
+  ar: "لسه ما اتفحصش"
+props.health_reading:
+  en: "Reading the drive…"
+  ar: "بيقرا من القرص…"
+props.health_good:
+  en: "Nothing wrong reported"
+  ar: "مفيش حاجة غلط"
+props.health_warning:
+  en: "Worth watching: back up what matters"
+  ar: "محتاج متابعة: خد نسخة من المهم"
+props.health_failing:
+  en: "The drive reports a failure"
+  ar: "القرص بيقول إنه بايظ"
+props.health_unknown:
+  en: "The drive answered, but says nothing about how it is"
+  ar: "القرص رد، بس مش بيقول حالته"
+props.health_needs_admin:
+  en: "Needs administrator rights: run Arke as administrator to read it"
+  ar: "محتاج صلاحية أدمن: شغّل أثير كمسؤول عشان يقراه"
+props.health_unsupported:
+  en: "This drive doesn't report its health"
+  ar: "القرص ده مش بيبلّغ عن حالته"
+props.health_failed:
+  en: "Couldn't read it (%{why})"
+  ar: "مش قادر أقراه (%{why})"
+props.health_not_reported:
+  en: "Not reported by the drive"
+  ar: "القرص مش بيبلّغ عنه"
+props.health_state:
+  en: "State"
+  ar: "الحالة"
+props.health_temperature:
+  en: "Temperature"
+  ar: "الحرارة"
+props.health_celsius:
+  en: "%{degrees} °C"
+  ar: "%{degrees} °م"
+props.health_hours:
+  en: "Hours powered on"
+  ar: "ساعات التشغيل"
+props.health_wear:
+  en: "Write life used"
+  ar: "من عمر الكتابة"
+props.health_percent:
+  en: "%{percent}%"
+  ar: "%{percent}%"
+props.health_spare:
+  en: "Spare left"
+  ar: "الاحتياطي الفاضي"
+props.health_reallocated:
+  en: "Reallocated sectors"
+  ar: "قطاعات بديلة"
+props.health_pending:
+  en: "Sectors waiting to be read"
+  ar: "قطاعات مستنية تتقرا"
+props.health_uncorrectable:
+  en: "Uncorrectable sectors"
+  ar: "قطاعات مش بتتصحح"
