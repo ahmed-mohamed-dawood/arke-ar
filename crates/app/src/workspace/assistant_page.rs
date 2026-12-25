@@ -169,9 +169,16 @@ impl AssistantPage {
             .and_then(|ws| ws.read(cx).active_view().read(cx).display_path().map(PathBuf::from))
             .unwrap_or_default();
         let ctx = Ctx { folder, ..Ctx::default() };
-        let host = host_now(cx, &self.workspace);
+        let host = Rc::new(host_now(cx, &self.workspace));
         self.lines.push(Line { from_user: true, text: SharedString::from(text.clone()) });
-        let mut step = SmartAssist::global(cx).begin(&text, &ctx, &host);
+        let step = SmartAssist::global(cx).begin(&text, &ctx, &*host);
+        self.input.update(cx, |input, cx| input.set_text(String::new(), cx));
+        self.walk(step, host, cx);
+    }
+
+    /// One step after another, until the message is answered: a search goes to the index on a
+    /// background task, the shelf takes its paths here, and everything else is the crate's.
+    fn walk(&mut self, mut step: Step, host: Rc<SnapshotHost>, cx: &mut Context<Self>) {
         loop {
             match step {
                 Step::Done(answer) => {
@@ -190,13 +197,66 @@ impl AssistantPage {
                     self.note = Some(note_for(outcome));
                     break;
                 }
-                Step::Ask(ask) => {
-                    let result = answer_ask(&ask, &host);
-                    step = SmartAssist::global(cx).feed(result, &host);
+                Step::Ask(ToolAsk::Search(filter)) => {
+                    let query = query_for(&filter);
+                    let task = query.as_ref().and_then(|query| {
+                        let global = crate::global_search::GlobalSearch::global(cx)?;
+                        if !global.read(cx).enabled() {
+                            return None;
+                        }
+                        global.read(cx).search(
+                            query.clone(),
+                            filter.limit,
+                            false,
+                            arke_core::index_query::BestBy::Match,
+                            cx,
+                        )
+                    });
+                    let Some(task) = task else {
+                        // No index yet: the answer is "nothing found", and the message goes on.
+                        step = SmartAssist::global(cx).feed(
+                            serde_json::json!({ "found": 0, "files": [] }),
+                            &*host,
+                        );
+                        continue;
+                    };
+                    self.note = Some(SharedString::from(t!("smart.searching").into_owned()));
+                    cx.notify();
+                    let host = Rc::clone(&host);
+                    cx.spawn(async move |this, cx| {
+                        let found = task.await;
+                        let files: Vec<serde_json::Value> = found
+                            .exact
+                            .iter()
+                            .map(|hit| {
+                                serde_json::json!({
+                                    "p": hit.path.to_string_lossy(),
+                                    "s": hit.size,
+                                    "d": "",
+                                })
+                            })
+                            .collect();
+                        let result =
+                            serde_json::json!({ "found": files.len(), "files": files });
+                        let _ = this.update(cx, |page, cx| {
+                            page.note = None;
+                            let step = SmartAssist::global(cx).feed(result, &*host);
+                            page.walk(step, host, cx);
+                        });
+                    })
+                    .detach();
+                    return;
+                }
+                Step::Ask(ToolAsk::Stage(paths)) => {
+                    let shelf = crate::shelf::Shelf::global(cx);
+                    let staged = shelf.update(cx, |shelf, cx| {
+                        shelf.add(paths.into_iter().map(|path| (path, false)), cx)
+                    });
+                    step = SmartAssist::global(cx)
+                        .feed(serde_json::json!({ "staged": staged }), &*host);
                 }
             }
         }
-        self.input.update(cx, |input, cx| input.set_text(String::new(), cx));
         cx.notify();
     }
 
@@ -407,6 +467,7 @@ fn button(label: SharedString, cx: &mut Context<AssistantPage>, on_click: Rc<dyn
 
 /// What a step asked for, answered here: the search runs over the index the host holds, and the
 /// shelf takes the paths. Both are the app's work, not the crate's.
+#[expect(dead_code, reason = "kept for the synchronous path: a host that answers at once")]
 fn answer_ask(ask: &ToolAsk, host: &SnapshotHost) -> serde_json::Value {
     match ask {
         ToolAsk::Search(filter) => {
@@ -428,6 +489,26 @@ fn answer_ask(ask: &ToolAsk, host: &SnapshotHost) -> serde_json::Value {
             serde_json::json!({ "staged": staged })
         }
     }
+}
+
+/// A tool's filter as the index's own query: the language the search box speaks
+/// (`docs/search.md`), so `ext:`, `size:` and `dm:` mean what they mean there. `None` when the
+/// filter asks for nothing, since the index has nothing to look for then.
+fn query_for(filter: &Filter) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(name) = &filter.name_contains {
+        parts.push(name.clone());
+    }
+    if let Some(ext) = &filter.ext {
+        parts.push(format!("ext:{ext}"));
+    }
+    if let Some(mb) = filter.min_size_mb {
+        parts.push(format!("size:>{mb}mb"));
+    }
+    if let Some(days) = filter.modified_days {
+        parts.push(format!("dm:{days}d"));
+    }
+    (!parts.is_empty()).then(|| parts.join(" "))
 }
 
 /// The note under the chat for a step that stopped.
