@@ -1950,7 +1950,7 @@ impl Render for PreviewPane {
             .h_full()
             .flex()
             .flex_col()
-            .child(Self::collapse_bar())
+            .child(collapse_bar())
             .child(column)
             .into_any_element()
     }
