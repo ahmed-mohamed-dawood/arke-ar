@@ -350,6 +350,12 @@ error.command_failed:
 notice.address_copied:
   en: Copied the address
   ar: "تم نسخ العنوان"
+notice.names_copied_one:
+  en: "Copied 1 name"
+  ar: "تم نسخ %{count} اسم"
+notice.names_copied_other:
+  en: "Copied %{count} names"
+  ar: "تم نسخ %{count} اسم"
 notice.paths_copied_one:
   en: "Copied 1 path"
   ar: "تم نسخ %{count} مسار"

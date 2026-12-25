@@ -198,6 +198,10 @@ pub(crate) enum MenuCommand {
     PasteShortcut,
     Rename,
     Delete,
+    /// Copy the names of what is selected, one per line (#33).
+    CopyNames,
+    /// Copy the names of what is selected with each file's size beside it (#33).
+    CopyNamesSize,
     /// Delete's key with Shift: no Recycle Bin, after asking (Shift+Delete).
     DeleteForever,
     CopyPath,
@@ -391,7 +395,7 @@ pub(crate) const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::Delete | C::DeleteForever | C::ClearHistory | C::DropRecycle | C::DropDelete => {
             Icon::Trash
         }
-        C::CopyPath | C::CopyRelativePath => Icon::CopyPath,
+        C::CopyPath | C::CopyRelativePath | C::CopyNames | C::CopyNamesSize => Icon::CopyPath,
         C::NewFolder | C::NewFolderIn | C::MoveToNewFolder => Icon::FolderPlus,
         C::Undo => Icon::Undo,
         C::Redo => Icon::Redo,
