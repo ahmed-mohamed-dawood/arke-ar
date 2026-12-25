@@ -56,6 +56,13 @@ public static class D {
     var d = new ABD(); d.cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(ABD));
     SHAppBarMessage(4, ref d); return (int)d.lParam;
   }
+  // Whether the shell answered at all: a call that returns 0 leaves lParam as it was, which reads
+  // as "no auto-hide" and hides the real answer.
+  public static string BarAnswer() {
+    var d = new ABD(); d.cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(ABD));
+    var rc = SHAppBarMessage(4, ref d);
+    return "rc=" + rc.ToInt64() + " lParam=0x" + ((int)d.lParam).ToString("X");
+  }
   // WM_CLOSE: how the app is asked to stop on purpose, which is when it puts the taskbar back.
   public static bool Close(IntPtr h) { return PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
   // Minimizes every console window: the runner's agent, and a debug build's own console.
@@ -111,7 +118,7 @@ for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
 if ($window -eq [IntPtr]::Zero) {
   Log 'FAIL: no dock window after 60 s'
   Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-  Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
+  Get-ChildItem $profileDir -Recurse -Include *.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $out ("log-" + $_.Name)) -ErrorAction SilentlyContinue }
   exit 1
 }
 Start-Sleep 4
@@ -139,6 +146,9 @@ $barAway = [D]::Rect($taskbar)
 $autoHide = ($barState -band 1) -ne 0
 $offScreen = (-not [D]::Visible($taskbar)) -or ([Math]::Abs($barAway.t - $bar.t) -gt 2) -or ([Math]::Abs($barAway.b - $bar.b) -gt 2)
 Log ("while the dock runs: taskbar state 0x{0:X}, rect {1},{2}-{3},{4}, visible {5}" -f $barState, $barAway.l, $barAway.t, $barAway.r, $barAway.b, [D]::Visible($taskbar))
+Log ("the shell's answer to ABM_GETSTATE: " + [D]::BarAnswer())
+$marker = Join-Path $profileDir 'Roaming\Arke\dock-taskbar.state'
+if (Test-Path $marker) { Log ("the dock wrote its marker: " + ((Get-Content $marker) -join '; ')) } else { Log 'no marker: the dock never got as far as moving the taskbar' }
 if (-not ($autoHide -or $offScreen)) { $fail += 'the taskbar did not get out of the dock''s way' }
 if (-not $toolwindow) { $fail += 'the dock window is not a tool window (it would get a taskbar button)' }
 if (-not $noactivate) { $fail += 'the dock window does not carry WS_EX_NOACTIVATE' }
@@ -198,7 +208,7 @@ Log ("after the dock stopped: taskbar state 0x{0:X}, rect {1},{2}-{3},{4}, visib
 if (-not [D]::Visible($taskbar)) { $fail += 'the taskbar did not come back after the dock stopped' }
 if (($barStateAfter -band 1) -ne ($barStateBefore -band 1)) { $fail += 'the taskbar is not as it was before the dock started (auto-hide)' }
 if ([Math]::Abs($barBack.t - $bar.t) -gt 2 -or [Math]::Abs($barBack.b - $bar.b) -gt 2) { $fail += 'the taskbar is not back where it was' }
-Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
+Get-ChildItem $profileDir -Recurse -Include *.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $out ("log-" + $_.Name)) -ErrorAction SilentlyContinue }
 if ($fail.Count -gt 0) {
   foreach ($why in $fail) { Log "FAIL: $why" }
   exit 1
