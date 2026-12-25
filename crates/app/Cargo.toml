@@ -27,6 +27,8 @@ arke-remote.workspace = true
 arke-ui.workspace = true
 # The video host's protocol and loop; on Linux its frames' shared memory (#37)
 arke-video.workspace = true
+# Smart Assist: the assistant's own crate, with no GPUI in it (`smart_assist.rs`)
+arke-smart-assist.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 flume.workspace = true

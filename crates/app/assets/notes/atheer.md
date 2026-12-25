@@ -1,5 +1,25 @@
 # What's new in Atheer
 
+## 0.17.2 (2026-12-25)
+
+### Fixes
+
+- The test-connection button now says the result on the page itself (whether it worked, and why not) instead of staying silent.
+- **The assistant's key is saved for real**: Windows Credential Manager, sealed with DPAPI for this user, with a Save button and a confirmation. Before this it only lived in memory.
+- **Deleting the key really deletes it** from Windows Credential Manager, clears the box, and says what happened.
+- The assistant is a **side panel inside the tab**, on the same edge the preview pane takes, and the list stays where it was. A second press on the lightning button puts it away.
+
+## 0.17.1 (2026-12-25)
+
+### New
+
+- Smart Assist: a chat inside Atheer that reads the folder you are in, answers, and proposes steps you see and tick before anything runs.
+- The assistant's key lives in the Windows vault and does not leave it: not into a log, a settings file or an error message.
+- A safety gate before anything leaves the machine: the ignore list, the `..` refusal, the scope check and the `C:\Windows` refusal all run in Rust first.
+- Four permission modes: Chat Only, Read-Only, Safe Actions (the default) and Quick Apply.
+- A failed operation explains itself: the assistant says why, and what to do next.
+- A pattern for the selection, and one rename out of it.
+
 ## 0.17.0 (2026-12-25)
 
 ### New

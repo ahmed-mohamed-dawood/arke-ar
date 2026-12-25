@@ -742,6 +742,9 @@ ops.center_title:
 ops.center_running:
   en: "File operations (%{count} running)"
   ar: "عمليات الملفات (%{count} جارية)"
+ops.explain_error:
+  en: Explain this error
+  ar: "اشرح الخطأ ده"
 ops.center_clear:
   en: "Clear finished"
   ar: "مسح المنتهية"

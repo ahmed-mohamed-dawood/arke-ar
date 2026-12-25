@@ -53,6 +53,9 @@ pub enum HealthError {
     NotSupported,
     /// The call was made and the drive said no, with the system's code for why.
     Failed(String),
+    /// Windows asked the user for administrator rights and they said no, so nothing was read.
+    /// Not the same as [`Self::NeedsElevation`]: there the question was never asked.
+    Declined,
 }
 
 impl HealthError {
@@ -111,6 +114,7 @@ pub struct Health {
     pub kind: HealthKind,
     /// What it reports, or `None` for what it doesn't.
     pub ata: Option<AtaSmart>,
+    /// What it reports through the NVMe health log, or `None` for what doesn't.
     pub nvme: Option<NvmeHealth>,
 }
 

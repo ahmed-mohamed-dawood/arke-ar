@@ -1,0 +1,910 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! The assistant itself: one message in, one answer out, with the gate, the limiter and the model
+//! chain in between.
+//!
+//! Nothing here is built at startup. Constructing [`Assist`] reads no file and opens no socket;
+//! the first network use is [`Assist::test_connection`] or the first [`Assist::send`], which is the
+//! spec's lazy init.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use serde_json::{Value, json};
+
+use crate::chat::Conversation;
+use crate::error_explain::{self, Explanation};
+use crate::gemini::{self, ApiError, Turn};
+use crate::host::{Filter, Found, Host};
+use crate::http::{NoTransport, Transport};
+use crate::models::ModelCache;
+use crate::plan::{self, Plan};
+use crate::prompt::{Entry, compact_listing, system_prompt};
+use crate::rate_limit::{Limiter, Slot};
+use crate::safety::{Gate, Scope, untrusted};
+use crate::regex_samples::{self, Suggestion};
+use crate::secret::{ApiKey, KeyStore, MemoryStore};
+use crate::settings::{AttachMode, PermissionMode, Settings};
+use crate::tools::ToolName;
+use crate::{MAX_TOOL_ROUNDS, cache};
+
+/// What the assistant is looking at, when the user sends a message.
+#[derive(Clone, Debug, Default)]
+pub struct Ctx {
+    /// The folder the user is in.
+    pub folder: PathBuf,
+    /// Folders they attached on purpose.
+    pub extra_roots: Vec<PathBuf>,
+    /// Whether they already agreed to this folder's names being sent.
+    pub consented: bool,
+}
+
+/// What came back, when it all worked.
+#[derive(Clone, Debug, Default)]
+pub struct Answer {
+    pub text: String,
+    /// The batch the card shows, when the model proposed one.
+    pub plan: Option<Plan>,
+    /// What a search found.
+    pub found: Vec<Found>,
+    /// How many files went on the shelf.
+    pub staged: usize,
+}
+
+/// The result of one message.
+#[derive(Clone, Debug)]
+pub enum Outcome {
+    Answered(Answer),
+    /// No key saved yet: the panel shows the settings link.
+    NeedsKey,
+    /// The folder has names in it and the user hasn't agreed to send them.
+    NeedsConsent { files: usize },
+    /// Too soon: a request is in the air, the minute's budget is spent, or the server asked for a
+    /// pause. The panel shows a countdown.
+    Wait(Duration),
+    /// Something went wrong, in words the user can act on.
+    Error(String),
+}
+
+/// One step of a message: an answer, or something the caller must do first.
+///
+/// The crate asks its host for the folder's own data synchronously, but a search of the whole
+/// computer and a place on the shelf are the app's to run — the index answers in the background
+/// and the shelf is a view of its own. So a message is a few steps rather than one call:
+/// [`Assist::begin`], then [`Assist::feed`] with what the app found, until [`Step::Done`].
+#[derive(Clone, Debug)]
+pub enum Step {
+    /// The message is answered.
+    Done(Answer),
+    /// The caller runs this and feeds the result back.
+    Ask(ToolAsk),
+    /// It stopped: no key, no consent, a wait, or an error.
+    Failed(Outcome),
+}
+
+/// What the app is asked to do between two steps.
+#[derive(Clone, Debug)]
+pub enum ToolAsk {
+    /// Run `search_files`' filter over the local index and answer
+    /// `{"found": n, "files": [{"p": …, "s": …, "d": …}]}`.
+    Search(Filter),
+    /// Put these paths on the shelf and answer `{"staged": n}`.
+    Stage(Vec<PathBuf>),
+}
+
+/// The assistant.
+pub struct Assist {
+    settings: Settings,
+    store: Box<dyn KeyStore>,
+    transport: Arc<dyn Transport>,
+    /// The model list and the one that answered last.
+    pub cache: ModelCache,
+    limiter: Limiter,
+    chat: Conversation,
+    /// The model that answered last, for the status line.
+    active: Option<String>,
+    /// Where the cache is written; `None` keeps it in memory (tests, a portable run).
+    dir: Option<PathBuf>,
+    /// The gate for the message in flight, kept between steps.
+    gate: Option<Gate>,
+    /// What the message has answered so far.
+    answer: Answer,
+    /// The calls the model asked for that are still to run.
+    queue: std::collections::VecDeque<gemini::Call>,
+    /// The call waiting for the app's answer, and what it asked for.
+    pending: Option<(String, ToolAsk)>,
+    /// How many times the model has been asked in this message.
+    rounds: usize,
+}
+
+impl Assist {
+    /// A bare assistant: settings, a session-only key store and no transport. The app replaces the
+    /// last two with its own.
+    pub fn new(settings: Settings) -> Self {
+        Self::with_parts(settings, Box::new(MemoryStore::new()), Arc::new(NoTransport))
+    }
+
+    pub fn with_parts(
+        mut settings: Settings,
+        store: Box<dyn KeyStore>,
+        transport: Arc<dyn Transport>,
+    ) -> Self {
+        settings.clamp();
+        let limiter = Limiter::new(settings.rpm);
+        Self {
+            settings,
+            store,
+            transport,
+            cache: ModelCache::default(),
+            limiter,
+            chat: Conversation::new(),
+            active: None,
+            dir: None,
+            gate: None,
+            answer: Answer::default(),
+            queue: std::collections::VecDeque::new(),
+            pending: None,
+            rounds: 0,
+        }
+    }
+
+    /// The folder the two small files live in, and the cache read from it. Called once, by the
+    /// app, when the panel is first opened — never at startup.
+    pub fn attach_dir(&mut self, dir: PathBuf) {
+        self.cache = cache::load_cache(&dir);
+        self.dir = Some(dir);
+    }
+
+    pub fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    /// Changes the settings; the limiter follows the new budget at once.
+    pub fn set_settings(&mut self, mut settings: Settings) {
+        settings.clamp();
+        self.limiter.set_rpm(settings.rpm);
+        self.settings = settings;
+        if let Some(dir) = &self.dir {
+            cache::save_settings(dir, &self.settings).ok();
+        }
+    }
+
+    /// The model that answered last, for the "Active: …" line.
+    pub fn active_model(&self) -> Option<&str> {
+        self.active.as_deref()
+    }
+
+    pub fn has_key(&self) -> bool {
+        matches!(self.store.load(), Ok(Some(_)))
+    }
+
+    /// Saves a pasted key into the vault. It is never written anywhere else.
+    pub fn save_key(&mut self, raw: &str) -> Result<(), String> {
+        let key = ApiKey::new(raw).map_err(|err| err.to_string())?;
+        self.store.save(&key).map_err(|err| err.to_string())
+    }
+
+    pub fn delete_key(&mut self) -> Result<(), String> {
+        self.store.delete().map_err(|err| err.to_string())
+    }
+
+    /// The settings page's "test the connection and find the model": one `GET /v1beta/models`,
+    /// then the chain is cached for a day.
+    pub fn test_connection(&mut self) -> Result<Vec<String>, ApiError> {
+        let key = self.store.load().ok().flatten().ok_or(ApiError::Auth)?;
+        let models = gemini::list_models(&*self.transport, &key)?;
+        self.cache = ModelCache {
+            fetched_at: unix_now(),
+            models,
+            chosen: self.cache.chosen.clone(),
+        };
+        if let Some(dir) = &self.dir {
+            cache::save_cache(dir, &self.cache).ok();
+        }
+        let chain = self.chain();
+        if chain.is_empty() {
+            // Models came back but none of them can chat: the count and the first name are what
+            // makes this actionable instead of "no result".
+            return Err(ApiError::Shape(format!(
+                "{} models came back and none of them can chat; the first was \"{}\"",
+                self.cache.models.len(),
+                self.cache.models.first().map_or("", |model| model.name.as_str())
+            )));
+        }
+        self.active = chain.first().cloned();
+        Ok(chain)
+    }
+
+    /// The chain of models to try: the manual pick first when there is one, else the cache's
+    /// order.
+    fn chain(&self) -> Vec<String> {
+        let mut chain = self.cache.chain();
+        if let Some(manual) = self.settings.model.manual() {
+            chain.retain(|name| name != manual);
+            chain.insert(0, manual.to_owned());
+        }
+        chain
+    }
+
+    /// One message.
+    /// One message, start to finish, with a host that answers at once: the tests' way, and the
+    /// way a caller with no background work of its own uses.
+    pub fn send(&mut self, text: &str, ctx: &Ctx, host: &dyn Host) -> Outcome {
+        let mut step = self.begin(text, ctx, host);
+        loop {
+            match step {
+                Step::Done(answer) => return Outcome::Answered(answer),
+                Step::Failed(outcome) => return outcome,
+                Step::Ask(ask) => {
+                    let result = self.answer_with(ask, host);
+                    step = self.feed(result, host);
+                }
+            }
+        }
+    }
+
+    /// Starts a message: the key, the consent, the folder's names, then the first step.
+    pub fn begin(&mut self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
+        let key = match self.store.load() {
+            Ok(Some(key)) => key,
+            Ok(None) => return Step::Failed(Outcome::NeedsKey),
+            Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
+        };
+        let mode = self.settings.effective_mode();
+        let gate = Gate::new(
+            Scope::roots(std::iter::once(ctx.folder.clone()).chain(ctx.extra_roots.iter().cloned())),
+            &self.settings.ignore_extra,
+        );
+        self.chat.push_user(text);
+
+        // The folder's own names, when the mode can use them and the user agreed.
+        if mode != PermissionMode::ChatOnly {
+            let listing = host.listing();
+            if self.settings.attach == AttachMode::Ask
+                && !ctx.consented
+                && !listing.entries.is_empty()
+            {
+                self.chat.messages.pop();
+                return Step::Failed(Outcome::NeedsConsent { files: listing.entries.len() });
+            }
+            if !listing.entries.is_empty() {
+                let entries: Vec<Entry<'_>> = listing
+                    .entries
+                    .iter()
+                    .map(|item| Entry {
+                        name: &item.name,
+                        folder: item.folder,
+                        size: item.size,
+                        changed: &item.changed,
+                        ext: &item.ext,
+                    })
+                    .collect();
+                let compact = compact_listing(&entries, listing.more);
+                self.chat.push_user(format!(
+                    "The folder the user is in right now, as data: {compact}"
+                ));
+            }
+        }
+
+        self.gate = Some(gate);
+        self.answer = Answer::default();
+        self.queue.clear();
+        self.pending = None;
+        self.rounds = 0;
+        self.drive(&key, host)
+    }
+
+    /// The app's answer to a [`ToolAsk`]: the message goes on from there.
+    pub fn feed(&mut self, result: Value, host: &dyn Host) -> Step {
+        let Some((name, _ask)) = self.pending.take() else {
+            return Step::Failed(Outcome::Error("there was nothing to answer".to_owned()));
+        };
+        self.chat.push_result(&name, result);
+        let key = match self.store.load() {
+            Ok(Some(key)) => key,
+            Ok(None) => return Step::Failed(Outcome::NeedsKey),
+            Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
+        };
+        self.drive(&key, host)
+    }
+
+    /// The loop: run the calls the model asked for, ask again with their answers, and stop when
+    /// it answers in words, asks for something the app must do, or runs out of rounds.
+    fn drive(&mut self, key: &ApiKey, host: &dyn Host) -> Step {
+        let mode = self.settings.effective_mode();
+        let tools = self.settings.tools();
+        let system = system_prompt(mode);
+        loop {
+            if let Some(call) = self.queue.pop_front() {
+                if let Some(ask) = self.ask_for(&call) {
+                    self.pending = Some((call.name.clone(), ask.clone()));
+                    return Step::Ask(ask);
+                }
+                let (result, note) = self.run_call(&call, host);
+                self.chat.push_result(&call.name, result);
+                if let Some(note) = note {
+                    self.answer.text = note;
+                }
+                continue;
+            }
+            if self.rounds >= MAX_TOOL_ROUNDS {
+                break;
+            }
+            self.rounds += 1;
+            let request = gemini::build_request(&system, tools, self.chat.contents());
+            let turn = match self.turn(key, &request) {
+                Ok(turn) => turn,
+                Err(err) => return Step::Failed(outcome_for(err)),
+            };
+            self.chat.push_model(&turn);
+            if !turn.text.trim().is_empty() {
+                self.answer.text = turn.text.clone();
+            }
+            if turn.calls.is_empty() {
+                break;
+            }
+            self.queue.extend(turn.calls);
+        }
+        // The tool round has done its work: the big JSON in it is replaced by one line, so the
+        // next message doesn't carry a listing the model has already read.
+        let note = match (&self.answer.plan, self.answer.staged, self.answer.found.len()) {
+            (Some(plan), _, _) => format!("[Proposed {} changes]", plan.items.len()),
+            (None, staged, _) if staged > 0 => format!("[Put {staged} files on the shelf]"),
+            (None, 0, found) if found > 0 => format!("[Found {found} files]"),
+            _ => "[Answered with a tool]".to_owned(),
+        };
+        if self.chat.messages.iter().any(|message| message.note.is_none()) {
+            self.chat.prune(note);
+        }
+        self.keep_history();
+        Step::Done(self.answer.clone())
+    }
+
+    /// Whether this call is one the app must run, and which.
+    fn ask_for(&self, call: &gemini::Call) -> Option<ToolAsk> {
+        match ToolName::parse(&call.name) {
+            Some(ToolName::SearchFiles) => {
+                let filter = Filter::from_args(&call.args);
+                Some(ToolAsk::Search(filter))
+            }
+            Some(ToolName::StageToShelf) => {
+                let gate = self.gate.as_ref()?;
+                let paths: Vec<PathBuf> = call
+                    .args
+                    .get("paths")
+                    .and_then(|paths| paths.as_array())
+                    .map(|paths| {
+                        paths
+                            .iter()
+                            .filter_map(|path| path.as_str())
+                            .filter_map(|path| gate.check(std::path::Path::new(path)).ok())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                Some(ToolAsk::Stage(paths))
+            }
+            _ => None,
+        }
+    }
+
+    /// The answer to an ask, for a host that answers at once.
+    fn answer_with(&mut self, ask: ToolAsk, host: &dyn Host) -> Value {
+        match ask {
+            ToolAsk::Search(filter) => {
+                if let Some(folder) = &filter.folder
+                    && let Some(gate) = &self.gate
+                    && let Err(why) = gate.check(folder)
+                {
+                    return json!({ "refused": why.to_string() });
+                }
+                let found = host.search(&filter);
+                let files: Vec<Value> = found
+                    .iter()
+                    .map(|file| {
+                        json!({
+                            "p": untrusted(&file.path.to_string_lossy()),
+                            "s": file.size,
+                            "d": file.changed,
+                        })
+                    })
+                    .collect();
+                let count = found.len();
+                self.answer.found = found;
+                json!({ "found": count, "files": files })
+            }
+            ToolAsk::Stage(paths) => {
+                let staged = host.stage(&paths);
+                self.answer.staged = staged;
+                json!({ "staged": staged })
+            }
+        }
+    }
+
+    /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool.
+    fn turn(&mut self, key: &ApiKey, request: &Value) -> Result<Turn, ApiError> {
+        let chain = match self.chain_for(key) {
+            Ok(chain) if !chain.is_empty() => chain,
+            Ok(_) => return Err(ApiError::Shape("no model to talk to".to_owned())),
+            Err(err) => return Err(err),
+        };
+        let mut last = ApiError::NotFound;
+        for model in chain.iter().take(4) {
+            match self.limiter.try_acquire(Instant::now()) {
+                Slot::Go => {}
+                // A pause is not a failure: it is the same quota answer, with the time the
+                // server itself asked for, and the panel shows it as a countdown.
+                Slot::Busy => return Err(ApiError::Quota { wait: None }),
+                Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
+            }
+            let result = gemini::generate(&*self.transport, key, model, request);
+            self.limiter.release();
+            match result {
+                Ok(turn) => {
+                    self.active = Some(model.clone());
+                    self.cache.remember(model);
+                    if let Some(dir) = &self.dir {
+                        cache::save_cache(dir, &self.cache).ok();
+                    }
+                    return Ok(turn);
+                }
+                Err(err) if err.worth_another_model() => {
+                    if let ApiError::Quota { wait: Some(wait) } = &err {
+                        self.limiter.cooldown(Instant::now(), *wait);
+                    }
+                    last = err;
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        Err(last)
+    }
+
+    /// The chain, fetching the list first when the cache is a day old or empty.
+    fn chain_for(&mut self, key: &ApiKey) -> Result<Vec<String>, ApiError> {
+        if !self.cache.is_fresh(unix_now()) {
+            let models = gemini::list_models(&*self.transport, key)?;
+            self.cache = ModelCache {
+                fetched_at: unix_now(),
+                models,
+                chosen: self.cache.chosen.clone(),
+            };
+            if let Some(dir) = &self.dir {
+                cache::save_cache(dir, &self.cache).ok();
+            }
+        }
+        Ok(self.chain())
+    }
+
+    /// Runs one call locally. The answer is what the model reads next round; a note is something
+    /// the user must see even when the model's own reply is thin.
+    fn run_call(&mut self, call: &gemini::Call, host: &dyn Host) -> (Value, Option<String>) {
+        let gate = match self.gate.clone() {
+            Some(gate) => gate,
+            None => return (json!({ "error": "no folder" }), None),
+        };
+        let tool = ToolName::parse(&call.name);
+        match tool {
+            Some(ToolName::ListCurrentFolder) => {
+                let listing = host.listing();
+                (json!({ "items": listing.entries.len(), "more": listing.more }), None)
+            }
+            Some(ToolName::SearchFiles) => {
+                let filter = Filter::from_args(&call.args);
+                if let Some(folder) = &filter.folder
+                    && let Err(why) = gate.check(folder)
+                {
+                    return (json!({ "refused": why.to_string() }), Some(why.to_string()));
+                }
+                let found = host.search(&filter);
+                let files: Vec<Value> = found
+                    .iter()
+                    .map(|file| {
+                        json!({
+                            "p": untrusted(&file.path.to_string_lossy()),
+                            "s": file.size,
+                            "d": file.changed,
+                        })
+                    })
+                    .collect();
+                let count = found.len();
+                self.answer.found = found;
+                (json!({ "found": count, "files": files }), None)
+            }
+            Some(ToolName::ProposeChanges) => {
+                let settings = self.settings.clone();
+                match plan::from_args(
+                    &call.args,
+                    &gate,
+                    |kind| settings.allows_action(kind),
+                    |path| host.exists(path),
+                ) {
+                    Ok(plan) => {
+                        let count = plan.items.len();
+                        self.answer.plan = Some(plan);
+                        (json!({ "proposed": count }), None)
+                    }
+                    Err(err) => {
+                        let text = err.to_string();
+                        (json!({ "refused": text }), Some(text))
+                    }
+                }
+            }
+            Some(ToolName::StageToShelf) => {
+                let paths: Vec<PathBuf> = call
+                    .args
+                    .get("paths")
+                    .and_then(|paths| paths.as_array())
+                    .map_or_default(|paths| {
+                        paths
+                            .iter()
+                            .filter_map(|path| path.as_str())
+                            .filter_map(|path| gate.check(std::path::Path::new(path)).ok())
+                            .collect()
+                    });
+                let staged = host.stage(&paths);
+                self.answer.staged = staged;
+                (json!({ "staged": staged }), None)
+            }
+            None => (json!({ "error": "unknown tool" }), None),
+        }
+    }
+
+    /// Writes the chat when the user asked for it to be kept: the newest fifty messages, inside
+    /// the size the spec gives. In memory only (the default) nothing is written at all.
+    fn keep_history(&self) {
+        if self.settings.history != crate::settings::HistoryMode::Keep {
+            return;
+        }
+        if let Some(dir) = &self.dir {
+            cache::save_chat(dir, &self.chat).ok();
+        }
+    }
+
+    /// Reads the kept chat back, when there is one and the user keeps it.
+    pub fn restore_history(&mut self) {
+        if self.settings.history != crate::settings::HistoryMode::Keep {
+            return;
+        }
+        if let Some(dir) = &self.dir {
+            self.chat = cache::load_chat(dir);
+        }
+    }
+
+    /// "Suggest a pattern from these samples", for Batch Rename. The samples go out; the folder
+    /// does not.
+    pub fn suggest_regex(&mut self, samples: &[String]) -> Result<Suggestion, String> {
+        let key = self.key()?;
+        let prompt = regex_samples::prompt(samples);
+        let request = gemini::build_request(
+            "You write regular expressions for the Rust regex crate. Reply with JSON only.",
+            &[],
+            json!([{ "role": "user", "parts": [{ "text": prompt }] }]),
+        );
+        let turn = self.turn(&key, &request).map_err(|err| err.to_string())?;
+        let suggestion =
+            regex_samples::parse(&turn.text).ok_or_else(|| "the reply wasn't a pattern".to_owned())?;
+        regex_samples::check(&suggestion.pattern, samples)?;
+        Ok(suggestion)
+    }
+
+    /// "Explain this error", for the operations queue.
+    pub fn explain_error(&mut self, error: &str) -> Result<Explanation, String> {
+        let key = self.key()?;
+        let prompt = error_explain::prompt(error);
+        let request = gemini::build_request(
+            "You explain Windows file-operation errors briefly and safely. Reply with JSON only.",
+            &[],
+            json!([{ "role": "user", "parts": [{ "text": prompt }] }]),
+        );
+        let turn = self.turn(&key, &request).map_err(|err| err.to_string())?;
+        error_explain::parse(&turn.text).ok_or_else(|| "the reply wasn't an explanation".to_owned())
+    }
+
+    fn key(&self) -> Result<ApiKey, String> {
+        match self.store.load() {
+            Ok(Some(key)) => Ok(key),
+            Ok(None) => Err("no key saved yet".to_owned()),
+            Err(err) => Err(err.to_string()),
+        }
+    }
+
+    /// The chat, for the panel to draw and for the settings page to clear.
+    pub fn chat(&self) -> &Conversation {
+        &self.chat
+    }
+
+    pub fn clear_chat(&mut self) {
+        self.chat = Conversation::new();
+    }
+
+    /// How long a `429` pause has left, for the countdown.
+    pub fn waiting(&self) -> Option<Duration> {
+        self.limiter.waiting(Instant::now())
+    }
+
+    pub fn cancel_wait(&mut self) {
+        self.limiter.cancel_cooldown();
+    }
+}
+
+fn outcome_for(err: ApiError) -> Outcome {
+    match err {
+        ApiError::Quota { wait: Some(wait) } => Outcome::Wait(wait),
+        other => Outcome::Error(other.to_string()),
+    }
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::http::{Reply, TransportError};
+    use crate::host::{Empty, Listed, Listing};
+    use parking_lot::Mutex;
+
+    /// A transport that answers from a script and keeps every request body it was given.
+    struct Stub {
+        replies: Mutex<Vec<Reply>>,
+        bodies: Mutex<Vec<String>>,
+    }
+
+    impl Stub {
+        fn new(replies: Vec<Reply>) -> Arc<Self> {
+            Arc::new(Self { replies: Mutex::new(replies), bodies: Mutex::new(Vec::new()) })
+        }
+
+        fn bodies(&self) -> Vec<String> {
+            self.bodies.lock().clone()
+        }
+    }
+
+    impl Transport for Stub {
+        fn get(&self, _url: &str, _headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
+            Ok(Reply::new(
+                200,
+                r#"{"models":[
+                    {"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent"]},
+                    {"name":"models/gemini-2.5-flash-lite","supportedGenerationMethods":["generateContent"]}
+                ]}"#,
+            ))
+        }
+
+        fn post_json(
+            &self,
+            _url: &str,
+            _headers: &[(&str, &str)],
+            body: &str,
+        ) -> Result<Reply, TransportError> {
+            self.bodies.lock().push(body.to_owned());
+            let mut replies = self.replies.lock();
+            if replies.is_empty() {
+                return Ok(Reply::new(500, r#"{"error":{"message":"out of script"}}"#));
+            }
+            Ok(replies.remove(0))
+        }
+    }
+
+    fn text_reply(text: &str) -> Reply {
+        Reply::new(
+            200,
+            json!({ "candidates": [{ "content": { "parts": [{ "text": text }] } }] }).to_string(),
+        )
+    }
+
+    fn call_reply(name: &str, args: Value) -> Reply {
+        Reply::new(
+            200,
+            json!({ "candidates": [{ "content": { "parts": [
+                { "functionCall": { "name": name, "args": args } }
+            ] } }] }).to_string(),
+        )
+    }
+
+    struct Room {
+        listing: Listing,
+    }
+
+    impl Host for Room {
+        fn listing(&self) -> Listing {
+            self.listing.clone()
+        }
+        fn search(&self, filter: &Filter) -> Vec<Found> {
+            vec![Found {
+                path: PathBuf::from(format!(r"C:\Users\ahmed\Downloads\trip.{}", filter.ext.clone().unwrap_or_default())),
+                size: 300 * 1024 * 1024,
+                changed: "2026-06-01".into(),
+            }]
+        }
+        fn stage(&self, paths: &[PathBuf]) -> usize {
+            paths.len()
+        }
+        fn exists(&self, _path: &std::path::Path) -> bool {
+            false
+        }
+    }
+
+    fn assist(replies: Vec<Reply>) -> (Assist, Arc<Stub>) {
+        let stub = Stub::new(replies);
+        let mut assist =
+            Assist::with_parts(Settings::default(), Box::new(MemoryStore::new()), stub.clone());
+        assist.save_key("AIzaSyD-EXAMPLE-example_example_example").unwrap();
+        (assist, stub)
+    }
+
+    fn ctx() -> Ctx {
+        Ctx { folder: r"C:\Users\ahmed\Downloads".into(), ..Ctx::default() }
+    }
+
+    #[test]
+    fn without_a_key_nothing_is_sent() {
+        let stub = Stub::new(vec![]);
+        let mut assist = Assist::with_parts(Settings::default(), Box::new(MemoryStore::new()), stub.clone());
+        assert!(matches!(assist.send("hello", &ctx(), &Empty), Outcome::NeedsKey));
+        assert!(stub.bodies().is_empty());
+    }
+
+    #[test]
+    fn a_folder_with_names_in_it_is_agreed_to_before_it_is_sent() {
+        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
+        let room = Room {
+            listing: Listing {
+                entries: vec![Listed { name: "secret-plan.docx".into(), ..Listed::default() }],
+                more: 0,
+            },
+        };
+        assert!(matches!(
+            assist.send("شوف الفولدر", &ctx(), &room),
+            Outcome::NeedsConsent { files: 1 }
+        ));
+        assert!(stub.bodies().is_empty());
+        // Nothing was left in the chat, so agreeing and sending again asks once.
+        assert!(assist.chat().is_empty());
+    }
+
+    #[test]
+    fn chat_only_sends_no_tools_and_no_names() {
+        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
+        assist.set_settings(Settings { mode: PermissionMode::ChatOnly, ..Settings::default() });
+        let room = Room {
+            listing: Listing {
+                entries: vec![Listed { name: "secret-plan.docx".into(), ..Listed::default() }],
+                more: 0,
+            },
+        };
+        let outcome = assist.send("إزاي ألاقي ملفات PDF كبيرة؟", &ctx(), &room);
+        assert!(matches!(outcome, Outcome::Answered(_)));
+        let body = &stub.bodies()[0];
+        assert!(!body.contains("secret-plan"), "a name went out in Chat Only");
+        assert!(!body.contains("\"tools\""), "Chat Only must send no tools");
+    }
+
+    #[test]
+    fn a_message_is_steps_when_the_app_must_do_the_work() {
+        let (mut assist, _stub) = assist(vec![
+            call_reply("search_files", json!({ "ext": "mp4", "min_size_mb": 200 })),
+            text_reply("لقيت فيديو واحد كبير."),
+        ]);
+        let room = Room { listing: Listing::default() };
+        let step = assist.begin("هاتلي فيديوهات كبيرة", &ctx(), &room);
+        let ask = match step {
+            Step::Ask(ToolAsk::Search(filter)) => filter,
+            other => panic!("expected a search, got {other:?}"),
+        };
+        assert_eq!(ask.ext.as_deref(), Some("mp4"));
+        // The app runs it and feeds the answer back.
+        let found = room.search(&ask);
+        let result = json!({ "found": found.len(), "files": [] });
+        match assist.feed(result, &room) {
+            Step::Done(answer) => assert_eq!(answer.text, "لقيت فيديو واحد كبير."),
+            other => panic!("expected the answer, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_tool_round_comes_back_with_what_the_search_found() {
+        let (mut assist, stub) = assist(vec![
+            call_reply("search_files", json!({ "ext": "mp4", "min_size_mb": 200 })),
+            text_reply("لقيت فيديو واحد كبير."),
+        ]);
+        let room = Room { listing: Listing::default() };
+        let outcome = assist.send("هاتلي فيديوهات أكبر من 200 ميجا", &ctx(), &room);
+        match outcome {
+            Outcome::Answered(answer) => {
+                assert_eq!(answer.text, "لقيت فيديو واحد كبير.");
+                assert_eq!(answer.found.len(), 1);
+            }
+            other => panic!("expected an answer, got {other:?}"),
+        }
+        // The second request carries the tool's answer, pruned to one line.
+        let second = &stub.bodies()[1];
+        assert!(second.contains("functionResponse"));
+        assert!(second.contains("trip.mp4"));
+    }
+
+    #[test]
+    fn a_proposed_batch_becomes_a_plan_and_runs_nothing() {
+        let (mut assist, _stub) = assist(vec![
+            call_reply(
+                "propose_changes",
+                json!({
+                    "summary": "رتّب التنزيلات",
+                    "actions": [
+                        {"op": "create_folder", "path": r"C:\Users\ahmed\Downloads\PDFs"},
+                        {"op": "move_to_trash", "path": r"C:\Users\ahmed\Downloads\old.zip"}
+                    ]
+                }),
+            ),
+            text_reply("جهزتلك خطة، بص عليها."),
+        ]);
+        let room = Room { listing: Listing::default() };
+        match assist.send("رتّبلي Downloads", &ctx(), &room) {
+            Outcome::Answered(answer) => {
+                let plan = answer.plan.expect("a plan");
+                assert_eq!(plan.items.len(), 2);
+                assert!(plan.items.iter().all(|item| item.selected));
+            }
+            other => panic!("expected a plan, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_path_out_of_scope_is_refused_locally_and_the_user_is_told() {
+        let (mut assist, _stub) = assist(vec![
+            call_reply(
+                "propose_changes",
+                json!({ "actions": [{ "op": "create_folder", "path": r"C:\Windows\System32\bad" }] }),
+            ),
+            text_reply("مش هينفع أعمل كده."),
+        ]);
+        let room = Room { listing: Listing::default() };
+        match assist.send("اعمل فولدر في السيستم", &ctx(), &room) {
+            Outcome::Answered(answer) => {
+                assert!(answer.plan.is_none());
+                assert!(answer.text.contains("Windows") || answer.text.contains("مش هينفع"));
+            }
+            other => panic!("expected an answer, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_spent_quota_becomes_a_wait_not_an_error() {
+        let quota = || {
+            Reply::new(
+                429,
+                r#"{"error":{"code":429,"message":"Quota exceeded","details":[{"retryDelay":"20s"}]}}"#,
+            )
+        };
+        let (mut assist, _stub) = assist(vec![quota(), quota(), quota(), quota()]);
+        match assist.send("hello", &ctx(), &Room { listing: Listing::default() }) {
+            Outcome::Wait(wait) => {
+                assert!(wait > Duration::from_secs(19) && wait <= Duration::from_secs(20), "{wait:?}");
+            }
+            other => panic!("expected a wait, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_model_that_answered_is_the_one_tried_first_next_time() {
+        let (mut assist, _stub) = assist(vec![text_reply("ok")]);
+        let _ = assist.send("hello", &ctx(), &Room { listing: Listing::default() });
+        assert_eq!(assist.active_model(), Some("gemini-2.5-flash"));
+        assert_eq!(assist.cache.chosen.as_deref(), Some("gemini-2.5-flash"));
+    }
+
+    #[test]
+    fn a_pattern_from_samples_is_checked_before_it_is_offered() {
+        let (mut assist, _stub) = assist(vec![text_reply(
+            r#"{"pattern":"^IMG_(\\d+)\\.jpg$","note":"رقم الصورة"}"#,
+        )]);
+        let suggestion = assist
+            .suggest_regex(&["IMG_2031.jpg".to_owned(), "IMG_2032.jpg".to_owned()])
+            .expect("a suggestion");
+        assert!(suggestion.pattern.starts_with("^IMG_"));
+    }
+}

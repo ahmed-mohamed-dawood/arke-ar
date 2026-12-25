@@ -15,12 +15,44 @@ pub(super) fn user_agent() -> String {
 
 // Where Arke isn't ported: every request fails.
 #[cfg(not(windows))]
-pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via};
+pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via, post_json};
 
 /// GETs `url` and returns the body as text.
 #[cfg(windows)]
 pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError> {
     super::windows::http::get_text(&user_agent(), url, headers)
+}
+
+/// POSTs a JSON body and returns the status and the reply as text: Smart Assist's calls, whose
+/// 404 and 429 the caller reads to pick the next model.
+#[cfg(windows)]
+pub(crate) fn post_json(
+    url: &str,
+    headers: &[&str],
+    body: &str,
+) -> Result<(u16, String), HttpError> {
+    super::windows::http::post_json(&user_agent(), url, headers, body)
+}
+
+/// GETs `url` and returns the status and the body, so a 403 is read as Google's own message
+/// rather than as a dead network.
+#[cfg(windows)]
+pub(crate) fn get_text_with_status(
+    url: &str,
+    headers: &[&str],
+) -> Result<(u16, String), HttpError> {
+    super::windows::http::get_text_with_status(&user_agent(), url, headers)
+}
+
+/// Where Arke isn't ported: every request fails.
+#[cfg(not(windows))]
+pub(crate) fn get_text_with_status(
+    _url: &str,
+    _headers: &[&str],
+) -> Result<(u16, String), HttpError> {
+    Err(HttpError::System(
+        "HTTP is not supported on this system yet".to_owned(),
+    ))
 }
 
 /// [`get_text`] through the HTTP proxy `proxy` (`host:port`) when given.

@@ -1606,3 +1606,206 @@ settings.unsaved_note:
 settings.search_default_arke:
   en: Atheer's own files
   ar: "ملفات أثير الخاصة"
+
+# Smart Assist (المساعد الذكي): the page, its groups and its rows.
+smart.suggest_pattern:
+  en: Suggest a pattern
+  ar: "اقترح نمط"
+smart.pattern_title:
+  en: Suggested pattern
+  ar: "نمط مقترح"
+smart.pattern_asking:
+  en: Asking for a pattern…
+  ar: "بيسأل عن نمط…"
+smart.pattern_needs_two:
+  en: "Two files or more, please — %{count} is what the list has selected."
+  ar: "محتاج ملفين على الأقل — المختار في القائمة %{count}."
+smart.pattern_apply:
+  en: Rename them
+  ar: "سمّيهم كده"
+smart.pattern_more:
+  en: "and %{count} more"
+  ar: "و%{count} كمان"
+smart.title:
+  en: Smart Assist
+  ar: "المساعد الذكي"
+smart.group_mode:
+  en: Safety and permissions
+  ar: "الأمان والصلاحيات"
+smart.group_privacy:
+  en: Privacy and attachments
+  ar: "الخصوصية وإرفاق الملفات"
+smart.group_chat:
+  en: Chat history
+  ar: "سجل المحادثة"
+smart.group_advanced:
+  en: Advanced
+  ar: "إعدادات متقدمة"
+smart.key:
+  en: Gemini API key
+  ar: "مفتاح Gemini API"
+smart.key_saved:
+  en: Saved in Windows' vault. It is never written to a file.
+  ar: "محفوظ في خزنة ويندوز. مش بيتكتب في أي ملف."
+smart.key_missing:
+  en: No key yet. Get one from Google AI Studio and paste it here.
+  ar: "مفيش مفتاح لسه. هاته من Google AI Studio والزقه هنا."
+smart.delete_key:
+  en: Delete the key
+  ar: "احذف المفتاح"
+smart.test:
+  en: Test the connection
+  ar: "اختبر الاتصال"
+smart.test_ok:
+  en: Connected. The model is %{model}.
+  ar: "اتصل. الموديل هو %{model}."
+smart.test_no_model:
+  en: The key works, but no chat model was found for it.
+  ar: "المفتاح شغال، بس مفيش موديل محادثة متاح ليه."
+smart.save_key:
+  en: Save the key
+  ar: "احفظ المفتاح"
+smart.key_saved_now:
+  en: The key is saved in Windows Credential Manager
+  ar: "المفتاح اتحفظ في Windows Credential Manager"
+smart.key_empty:
+  en: Paste the key first
+  ar: "الصق المفتاح الأول"
+smart.key_failed:
+  en: "The key couldn't be saved: %{error}"
+  ar: "المفتاح ماتحفظش: %{error}"
+smart.key_forgotten:
+  en: The key was removed from Windows
+  ar: "المفتاح اتشال من ويندوز"
+smart.test_failed:
+  en: "It didn't work: %{error}"
+  ar: "مجابتش نتيجة: %{error}"
+smart.mode:
+  en: Permission mode
+  ar: "وضع الصلاحيات"
+smart.mode_note:
+  en: What the assistant may do with your files. Safe Actions is the default; nothing runs before you tick it.
+  ar: "المساعد يقدر يعمل إيه في ملفاتك. الوضع الآمن هو الافتراضي؛ مفيش حاجة بتتنفذ قبل ما توافق."
+smart.mode_chat:
+  en: Chat only
+  ar: "محادثة فقط"
+smart.mode_read:
+  en: Read-only
+  ar: "قراءة فقط"
+smart.mode_safe:
+  en: Safe Actions
+  ar: "إجراءات آمنة"
+smart.mode_quick:
+  en: Quick Apply (advanced)
+  ar: "تنفيذ سريع (متقدم)"
+smart.quick_apply:
+  en: Allow Quick Apply
+  ar: "اسمح بالتنفيذ السريع"
+smart.quick_apply_note:
+  en: The advanced mode, off by default. Permanent deletion and the ignore list stay blocked in it.
+  ar: "الوضع المتقدم، مقفول افتراضيًا. الحذف النهائي والقائمة السوداء بيفضلوا محظورين فيه."
+smart.no_trash:
+  en: Never move to the recycle bin
+  ar: "ممنوع النقل لسلة المحذوفات"
+smart.no_trash_note:
+  en: The assistant may still propose it; the row is shown but cannot run.
+  ar: "المساعد ممكن يقترحها، بس الصف بيظهر ومش بيتنفذ."
+smart.attach:
+  en: Sending the folder's file names
+  ar: "إرسال أسماء ملفات المجلد"
+smart.attach_note:
+  en: Ask me every time (the default), or attach them with a badge saying how many were read.
+  ar: "اسألني كل مرة (الافتراضي)، أو ارفقهم مع شارة بتقول اتقرأ كام ملف."
+smart.attach_ask:
+  en: Ask me first
+  ar: "اسألني الأول"
+smart.attach_auto:
+  en: Attach automatically
+  ar: "إرفاق تلقائي"
+smart.quick_look:
+  en: Read file contents in Quick Look
+  ar: "قراءة محتوى الملفات في العرض السريع"
+smart.quick_look_note:
+  en: Off by default. Text and PDFs, or a shrunk picture, and only when you press the button.
+  ar: "مقفول افتراضيًا. نصوص وPDF أو صورة مصغّرة، وبس لما تدوس الزرار."
+smart.history:
+  en: Chat history
+  ar: "سجل المحادثة"
+smart.history_note:
+  en: In memory only (the default), or the last 50 messages, up to 256 KB.
+  ar: "في الذاكرة فقط (الافتراضي)، أو آخر 50 رسالة بحد أقصى 256 كيلوبايت."
+smart.history_memory:
+  en: In memory only
+  ar: "في الذاكرة فقط"
+smart.history_keep:
+  en: Keep the last 50 messages
+  ar: "احفظ آخر 50 رسالة"
+smart.model:
+  en: Model
+  ar: "الموديل"
+smart.model_note:
+  en: Automatic picks Flash, then Flash-Lite. Advanced lets you name one.
+  ar: "التلقائي بيختار Flash وبعده Flash-Lite. المتقدم بيخليك تحدد واحد."
+smart.rpm:
+  en: Requests per minute
+  ar: "الطلبات في الدقيقة"
+smart.rpm_note:
+  en: Function-calling rounds count too. The key's own quota is Google's to set.
+  ar: "جولات استدعاء الأدوات بتتحسب كمان. حصة المفتاح بتحددها جوجل."
+smart.key_placeholder:
+  en: Paste the Gemini API key and press Enter
+  ar: "الزق مفتاح Gemini API واضغط Enter"
+smart.ask:
+  en: Ask about this folder…
+  ar: "اسأل عن المجلد ده…"
+smart.chip_tidy:
+  en: Tidy this folder
+  ar: "رتّب المجلد ده"
+smart.chip_big:
+  en: Find the big files
+  ar: "هاتلي الملفات الكبيرة"
+smart.chip_shelf:
+  en: Put the videos on the shelf
+  ar: "جمّعلي الفيديوهات على الرف"
+smart.card_ready:
+  en: A batch is ready below. Tick what should run, then Apply.
+  ar: "في دفعة جاهزة تحت. علّم على اللي عايزه يتنفذ وبعدين اضغط تطبيق."
+smart.needs_key:
+  en: Add your Gemini API key in Settings › Smart Assist first.
+  ar: "ضيف مفتاح Gemini API من الإعدادات › المساعد الذكي الأول."
+smart.needs_consent:
+  en: The assistant would read the names of %{files} files in this folder. Allow it?
+  ar: "المساعد محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
+smart.wait:
+  en: Google asked to wait %{seconds} seconds.
+  ar: "جوجل طلبت استنى %{seconds} ثانية."
+smart.select_all:
+  en: Select all
+  ar: "تحديد الكل"
+smart.select_none:
+  en: Clear
+  ar: "إلغاء التحديد"
+smart.apply:
+  en: Apply
+  ar: "تطبيق"
+smart.on:
+  en: "On"
+  ar: "مفعّل"
+smart.off:
+  en: "Off"
+  ar: "مقفول"
+smart.allow:
+  en: Allow
+  ar: "سماح"
+smart.refuse:
+  en: Refuse
+  ar: "رفض"
+smart.allow_always:
+  en: "Don't ask again"
+  ar: "متسألنيش تاني"
+smart.searching:
+  en: Searching the index…
+  ar: "بيدوّر في الفهرس…"
+smart.cancel:
+  en: Cancel
+  ar: "إلغاء"

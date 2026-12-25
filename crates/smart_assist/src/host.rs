@@ -1,0 +1,135 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! The local work the crate asks the app for: what is in the folder, a search of the index, and
+//! the shelf.
+//!
+//! The crate never reads a disk itself. Atheer already has the folder listing, the NTFS/MFT index
+//! and the shelf; asking through this trait keeps the crate free of file IO and makes every tool
+//! testable with a stub.
+
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+
+/// One item of the current folder, as the app knows it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Listed {
+    pub name: String,
+    pub folder: bool,
+    pub size: u64,
+    /// `YYYY-MM-DD`, empty when unknown.
+    pub changed: String,
+    pub ext: String,
+}
+
+/// The current folder, cut to what a panel can send.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Listing {
+    pub entries: Vec<Listed>,
+    /// How many were left out.
+    pub more: usize,
+}
+
+/// A file the index found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Found {
+    pub path: PathBuf,
+    pub size: u64,
+    pub changed: String,
+}
+
+/// What `search_files` was asked for.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Filter {
+    pub ext: Option<String>,
+    pub min_size_mb: Option<u64>,
+    pub modified_days: Option<u64>,
+    pub name_contains: Option<String>,
+    pub folder: Option<PathBuf>,
+    pub limit: usize,
+}
+
+impl Filter {
+    /// The tool's arguments, read without trusting them: a limit over 200 is cut, and an
+    /// extension with a dot in it loses the dot.
+    pub fn from_args(args: &Value) -> Self {
+        let text = |key: &str| {
+            args.get(key)
+                .and_then(|value| value.as_str())
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned)
+        };
+        let number = |key: &str| args.get(key).and_then(serde_json::Value::as_u64);
+        Self {
+            ext: text("ext").map(|ext| ext.trim_start_matches('.').to_lowercase()),
+            min_size_mb: number("min_size_mb"),
+            modified_days: number("modified_days"),
+            name_contains: text("name_contains"),
+            folder: text("folder").map(PathBuf::from),
+            limit: number("limit").unwrap_or(50).clamp(1, 200) as usize,
+        }
+    }
+}
+
+/// What the app gives the crate.
+pub trait Host {
+    /// The folder the user is looking at.
+    fn listing(&self) -> Listing;
+    /// A search of the local index.
+    fn search(&self, filter: &Filter) -> Vec<Found>;
+    /// Puts paths on the shelf; returns how many were added.
+    fn stage(&self, paths: &[PathBuf]) -> usize;
+    /// Whether something is already at this path (for the card's clash marks).
+    fn exists(&self, path: &Path) -> bool;
+}
+
+/// A host with nothing in it: for tests and for a build with no window open.
+#[derive(Default)]
+pub struct Empty;
+
+impl Host for Empty {
+    fn listing(&self) -> Listing {
+        Listing::default()
+    }
+
+    fn search(&self, _filter: &Filter) -> Vec<Found> {
+        Vec::new()
+    }
+
+    fn stage(&self, _paths: &[PathBuf]) -> usize {
+        0
+    }
+
+    fn exists(&self, _path: &Path) -> bool {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn the_filter_is_read_without_trusting_it() {
+        let filter = Filter::from_args(&json!({
+            "ext": ".PDF", "min_size_mb": 200, "modified_days": 180,
+            "name_contains": "trip", "limit": 5000
+        }));
+        assert_eq!(filter.ext.as_deref(), Some("pdf"));
+        assert_eq!(filter.min_size_mb, Some(200));
+        assert_eq!(filter.modified_days, Some(180));
+        assert_eq!(filter.name_contains.as_deref(), Some("trip"));
+        assert_eq!(filter.limit, 200);
+    }
+
+    #[test]
+    fn an_empty_filter_is_a_search_for_anything() {
+        let filter = Filter::from_args(&json!({}));
+        assert_eq!(filter.ext, None);
+        assert_eq!(filter.limit, 50);
+    }
+}

@@ -1136,6 +1136,9 @@ pub(crate) struct Explorer {
     /// instead ([`ExplorerEvent::LockedNav`]), and its own back and forward are off. Set by the
     /// workspace.
     pub(crate) locked: bool,
+    /// Smart Assist, when it is open beside this pane: the panel's own element, drawn in a column
+    /// of its own next to the list (`view.rs`, `render_assistant_dock`).
+    pub(crate) assistant: Option<Entity<crate::workspace::assistant_page::AssistantPage>>,
     pub(crate) sort: SortSpec,
     /// Per-folder view memory as this tab sees it (`explorer/folder_view.rs`).
     folder_view: folder_view::State,
@@ -1645,6 +1648,7 @@ impl Explorer {
             page: None,
             global_nav: None,
             locked: false,
+            assistant: None,
             sort: defaults.0,
             // A benchmark measures a fixed view, never one saved by the user
             folder_view: folder_view::State::new(

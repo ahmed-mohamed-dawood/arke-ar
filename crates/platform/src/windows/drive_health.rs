@@ -18,7 +18,7 @@
 use std::path::Path;
 
 use arke_core::wide;
-use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, GENERIC_READ};
+use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_CANCELLED, GENERIC_READ};
 use windows::Win32::Storage::FileSystem::{
     BusTypeNvme, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE,
     OPEN_EXISTING,
@@ -32,6 +32,8 @@ use windows::Win32::System::Ioctl::{
     ProtocolTypeNvme, PropertyStandardQuery, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_QUERY,
     STORAGE_PROTOCOL_SPECIFIC_DATA, StorageAdapterProtocolSpecificProperty,
 };
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{Owned, PCWSTR};
 
 use crate::drive_health::{AtaSmart, Health, HealthError, NvmeHealth};
@@ -263,7 +265,57 @@ mod tests {
         root.push("\\");
         match read(Path::new(&root)) {
             Ok(health) => assert!(health.says_anything() || health.verdict() != crate::drive_health::Verdict::Good),
-            Err(HealthError::NeedsElevation | HealthError::NotSupported | HealthError::Failed(_)) => {}
+            Err(
+                HealthError::NeedsElevation
+                | HealthError::Declined
+                | HealthError::NotSupported
+                | HealthError::Failed(_),
+            ) => {}
         }
+    }
+}
+
+/// Why the program could not be started again, asking Windows for administrator rights.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ElevationError {
+    /// The user said no at the prompt, or closed it: nothing was started.
+    Declined,
+    /// Windows could not start it at all: no prompt, no run.
+    Failed,
+}
+
+/// Starts this program again with `args`, asking Windows for administrator rights first (the
+/// prompt Windows shows, which the user answers). Returns once that prompt was answered: the run
+/// itself goes on in its own process, and what it found it leaves in a file the caller named.
+///
+/// The drive page uses this for a drive that answers only an administrator (#42): the reading
+/// happens in the raised copy, so the window the user is looking at keeps its place.
+pub fn relaunch_elevated(args: &[String]) -> Result<(), ElevationError> {
+    let exe = std::env::current_exe().map_err(|_| ElevationError::Failed)?;
+    // Every argument quoted: a drive root or a folder under a user's profile can hold spaces.
+    let params: Vec<String> = args.iter().map(|arg| format!("\"{arg}\"")).collect();
+    let verb = wide("runas");
+    let program = wide(&exe);
+    let parameters = wide(&params.join(" "));
+    // SAFETY: the three strings live until the call returns, and a null window and folder are
+    // what a call with no owner window takes.
+    let started = unsafe {
+        ShellExecuteW(
+            None,
+            PCWSTR(verb.as_ptr()),
+            PCWSTR(program.as_ptr()),
+            PCWSTR(parameters.as_ptr()),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    // The call answers with a number under 32 for each way it failed; the rest are handles.
+    let code = started.0 as usize;
+    if code > 32 {
+        Ok(())
+    } else if code == ERROR_CANCELLED.0 as usize {
+        Err(ElevationError::Declined)
+    } else {
+        Err(ElevationError::Failed)
     }
 }

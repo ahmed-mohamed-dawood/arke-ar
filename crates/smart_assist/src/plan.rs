@@ -1,0 +1,394 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! The preview card's data: a batch of changes, checked, with the conflicts named.
+//!
+//! `propose_changes` never touches the disk. Its arguments become a [`Plan`]: every path through
+//! the gate, every command through the mode, every clash with what is already there marked so the
+//! card can say "skip it" or "number it". What runs is the ticked items, in the plan's order, as
+//! one batch in Atheer's own operations queue — which is what makes one Undo enough.
+
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::safety::{Gate, Refusal};
+
+/// The four commands. `move_to_trash` is the one the user may switch off in Safe Actions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionKind {
+    CreateFolder,
+    MoveFile,
+    RenameFile,
+    MoveToTrash,
+}
+
+impl ActionKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::CreateFolder => "create_folder",
+            Self::MoveFile => "move_file",
+            Self::RenameFile => "rename_file",
+            Self::MoveToTrash => "move_to_trash",
+        }
+    }
+
+    pub fn parse(name: &str) -> Option<Self> {
+        [
+            Self::CreateFolder,
+            Self::MoveFile,
+            Self::RenameFile,
+            Self::MoveToTrash,
+        ]
+        .into_iter()
+        .find(|kind| kind.as_str() == name)
+    }
+}
+
+impl fmt::Display for ActionKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// One change.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Action {
+    pub kind: ActionKind,
+    /// The file or folder it acts on.
+    pub path: PathBuf,
+    /// `move_file`'s destination folder (or full new path).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<PathBuf>,
+    /// `rename_file`'s new name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+/// How a name that is already taken is handled.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OnClash {
+    /// Leave the item out.
+    #[default]
+    Skip,
+    /// Add " (1)", " (2)" until the name is free.
+    Number,
+}
+
+/// What a clash is.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Clash {
+    pub target: PathBuf,
+    pub resolved: Option<PathBuf>,
+}
+
+/// One row of the card.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlanItem {
+    pub action: Action,
+    /// Whether its checkbox is ticked.
+    pub selected: bool,
+    /// A name that is taken, when one is.
+    pub clash: Option<Clash>,
+    /// Why the item can't run at all (a refusal from the gate, a command the mode doesn't allow).
+    pub refused: Option<String>,
+}
+
+impl PlanItem {
+    /// Whether ticking it would do something.
+    pub fn runnable(&self) -> bool {
+        self.selected && self.refused.is_none() && self.clash.as_ref().is_none_or(|clash| clash.resolved.is_some())
+    }
+}
+
+/// The batch the card shows.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Plan {
+    pub summary: String,
+    pub items: Vec<PlanItem>,
+}
+
+/// Why the arguments couldn't become a plan at all.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PlanError {
+    NoActions,
+    Refused { at: usize, why: Refusal },
+    NotAllowed(ActionKind),
+    MissingTarget { at: usize },
+}
+
+impl fmt::Display for PlanError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoActions => f.write_str("the plan had no actions in it"),
+            Self::Refused { at, why } => write!(f, "action {} was refused: {why}", at + 1),
+            Self::NotAllowed(kind) => write!(f, "{kind} is switched off in Settings"),
+            Self::MissingTarget { at } => write!(f, "action {} has no destination", at + 1),
+        }
+    }
+}
+
+impl std::error::Error for PlanError {}
+
+/// Builds the plan from the tool's arguments. `exists` answers whether a path is taken, which the
+/// app knows and a test fakes.
+pub fn from_args(
+    args: &Value,
+    gate: &Gate,
+    allows: impl Fn(ActionKind) -> bool,
+    exists: impl Fn(&Path) -> bool,
+) -> Result<Plan, PlanError> {
+    let summary = args
+        .get("summary")
+        .and_then(|summary| summary.as_str())
+        .unwrap_or_default()
+        .to_owned();
+    let actions = args
+        .get("actions")
+        .and_then(|actions| actions.as_array())
+        .ok_or(PlanError::NoActions)?;
+    if actions.is_empty() {
+        return Err(PlanError::NoActions);
+    }
+    let mut plan = Plan { summary, items: Vec::with_capacity(actions.len()) };
+    for (at, action) in actions.iter().enumerate() {
+        let kind = action
+            .get("op")
+            .and_then(|op| op.as_str())
+            .and_then(ActionKind::parse)
+            .ok_or(PlanError::MissingTarget { at })?;
+        let raw = action
+            .get("path")
+            .and_then(|path| path.as_str())
+            .ok_or(PlanError::MissingTarget { at })?;
+        let path = gate
+            .check(Path::new(raw))
+            .map_err(|why| PlanError::Refused { at, why })?;
+        let to = action
+            .get("to")
+            .and_then(|to| to.as_str())
+            .map(|to| gate.check(Path::new(to)).map_err(|why| PlanError::Refused { at, why }))
+            .transpose()?;
+        let name = action
+            .get("name")
+            .and_then(|name| name.as_str())
+            .map(str::to_owned)
+            .filter(|name| !name.trim().is_empty() && !name.contains(['\\', '/']));
+        if matches!(kind, ActionKind::MoveFile | ActionKind::RenameFile) && to.is_none() && name.is_none() {
+            return Err(PlanError::MissingTarget { at });
+        }
+        let allowed = allows(kind);
+        let action = Action { kind, path, to, name };
+        let target = destination(&action);
+        let clash = match (&target, allowed) {
+            (Some(target), true) if exists(target) => {
+                Some(Clash { target: target.clone(), resolved: None })
+            }
+            _ => None,
+        };
+        plan.items.push(PlanItem {
+            action,
+            selected: allowed,
+            clash,
+            refused: (!allowed).then(|| PlanError::NotAllowed(kind).to_string()),
+        });
+    }
+    Ok(plan)
+}
+
+/// A path's parent and its own name, split on either separator.
+///
+/// `Path::parent` splits on the host's separator only, and these paths are Windows ones even when
+/// the tests run on Linux; so the split is done on the text, where both `\\` and `/` count.
+fn split_name(path: &Path) -> (PathBuf, Option<String>) {
+    let text = path.to_string_lossy().into_owned();
+    match text.rfind(['\\', '/']) {
+        Some(at) => {
+            let name = text[at + 1..].to_owned();
+            (PathBuf::from(&text[..at]), (!name.is_empty()).then_some(name))
+        }
+        None => (PathBuf::new(), (!text.is_empty()).then_some(text)),
+    }
+}
+
+/// Where an action would land, when that is a name something else may already have.
+pub fn destination(action: &Action) -> Option<PathBuf> {
+    match action.kind {
+        ActionKind::CreateFolder => Some(action.path.clone()),
+        ActionKind::RenameFile => {
+            let name = action.name.as_deref()?;
+            let (parent, _) = split_name(&action.path);
+            Some(parent.join(name))
+        }
+        ActionKind::MoveFile => match (&action.to, split_name(&action.path).1) {
+            (Some(to), Some(file)) => {
+                // A destination that is a folder keeps the file's name.
+                Some(if to.extension().is_some() { to.clone() } else { to.join(file) })
+            }
+            _ => None,
+        },
+        ActionKind::MoveToTrash => None,
+    }
+}
+
+impl Plan {
+    /// Ticks or unticks every runnable row at once (the card's "select all").
+    pub fn select_all(&mut self, selected: bool) {
+        for item in &mut self.items {
+            if item.refused.is_none() {
+                item.selected = selected;
+            }
+        }
+    }
+
+    /// Settles the clashes the way the card's dropdown says, and returns how many moved.
+    pub fn resolve(&mut self, on_clash: OnClash, exists: impl Fn(&Path) -> bool) -> usize {
+        let mut moved = 0;
+        for item in &mut self.items {
+            let Some(clash) = &item.clash else { continue };
+            match on_clash {
+                OnClash::Skip => {}
+                OnClash::Number => {
+                    let mut attempt = 1;
+                    loop {
+                        let candidate = numbered(&clash.target, attempt);
+                        if !exists(&candidate) {
+                            item.clash = Some(Clash {
+                                target: clash.target.clone(),
+                                resolved: Some(candidate),
+                            });
+                            moved += 1;
+                            break;
+                        }
+                        attempt += 1;
+                        if attempt > 999 {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        moved
+    }
+
+    /// The rows that will run, in order.
+    pub fn runnable(&self) -> Vec<&PlanItem> {
+        self.items.iter().filter(|item| item.runnable()).collect()
+    }
+
+    /// The plan's one-line summary for the card, when the model didn't write one.
+    pub fn title(&self) -> String {
+        if self.summary.trim().is_empty() {
+            format!("{} changes", self.items.len())
+        } else {
+            self.summary.clone()
+        }
+    }
+}
+
+/// "report.pdf" at attempt 1 is "report (1).pdf".
+fn numbered(path: &Path, attempt: u32) -> PathBuf {
+    let (parent, name) = split_name(path);
+    let name = name.unwrap_or_default();
+    let (stem, ext) = match name.rfind('.') {
+        Some(at) if at > 0 => (name[..at].to_owned(), name[at..].to_owned()),
+        _ => (name, String::new()),
+    };
+    parent.join(format!("{stem} ({attempt}){ext}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::safety::Scope;
+
+    fn gate() -> Gate {
+        Gate::new(Scope::folder(r"C:\Users\ahmed\Downloads"), &[])
+    }
+
+    fn args() -> Value {
+        serde_json::json!({
+            "summary": "رتّب مجلد التنزيلات",
+            "actions": [
+                {"op": "create_folder", "path": r"C:\Users\ahmed\Downloads\PDFs"},
+                {"op": "move_file", "path": r"C:\Users\ahmed\Downloads\a.pdf", "to": r"C:\Users\ahmed\Downloads\PDFs"},
+                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\b.pdf", "name": "b-final.pdf"},
+                {"op": "move_to_trash", "path": r"C:\Users\ahmed\Downloads\old.zip"}
+            ]
+        })
+    }
+
+    fn plan() -> Plan {
+        from_args(&args(), &gate(), |_| true, |_| false).expect("a plan")
+    }
+
+    #[test]
+    fn the_arguments_become_rows_and_nothing_runs_yet() {
+        let plan = plan();
+        assert_eq!(plan.items.len(), 4);
+        assert_eq!(plan.items[0].action.kind, ActionKind::CreateFolder);
+        assert!(plan.items.iter().all(|item| item.selected));
+        assert!(plan.items.iter().all(|item| item.clash.is_none()));
+        assert_eq!(plan.title(), "رتّب مجلد التنزيلات");
+    }
+
+    #[test]
+    fn a_path_outside_the_folder_stops_the_whole_plan() {
+        let mut args = args();
+        args["actions"][1]["to"] = serde_json::json!(r"C:\Windows\System32");
+        let error = from_args(&args, &gate(), |_| true, |_| false).unwrap_err();
+        assert!(matches!(error, PlanError::Refused { .. }));
+    }
+
+    #[test]
+    fn a_command_switched_off_is_shown_but_cannot_run() {
+        let plan = from_args(&args(), &gate(), |kind| kind != ActionKind::MoveToTrash, |_| false)
+            .expect("a plan");
+        let trash = &plan.items[3];
+        assert!(!trash.selected);
+        assert!(trash.refused.is_some());
+        assert_eq!(plan.runnable().len(), 3);
+    }
+
+    #[test]
+    fn a_name_that_is_taken_is_marked_and_can_be_numbered() {
+        let taken = |path: &Path| path.to_string_lossy().ends_with("Downloads\\PDFs");
+        let mut plan = from_args(&args(), &gate(), |_| true, taken).expect("a plan");
+        assert!(plan.items[0].clash.is_some());
+        assert_eq!(plan.resolve(OnClash::Number, taken), 1);
+        let resolved = plan.items[0].clash.as_ref().unwrap().resolved.clone().unwrap();
+        assert!(resolved.to_string_lossy().ends_with("PDFs (1)"), "{resolved:?}");
+        assert!(plan.items[0].runnable());
+    }
+
+    #[test]
+    fn a_clash_left_to_skip_keeps_the_row_out() {
+        let taken = |path: &Path| path.to_string_lossy().ends_with("b-final.pdf");
+        let mut plan = from_args(&args(), &gate(), |_| true, taken).expect("a plan");
+        assert_eq!(plan.resolve(OnClash::Skip, taken), 0);
+        assert!(!plan.items[2].runnable());
+    }
+
+    #[test]
+    fn select_all_leaves_a_refused_row_alone() {
+        let mut plan = from_args(&args(), &gate(), |kind| kind != ActionKind::MoveToTrash, |_| false)
+            .expect("a plan");
+        plan.select_all(false);
+        assert_eq!(plan.runnable().len(), 0);
+        plan.select_all(true);
+        assert_eq!(plan.runnable().len(), 3);
+    }
+
+    #[test]
+    fn an_empty_plan_is_an_error() {
+        assert_eq!(
+            from_args(&serde_json::json!({"actions": []}), &gate(), |_| true, |_| false),
+            Err(PlanError::NoActions)
+        );
+    }
+}
