@@ -15,7 +15,7 @@
 //! it.
 
 use std::ops::Range;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -24,7 +24,7 @@ use arke_core::empty_folders::{self, EmptyFolders};
 use arke_core::fs::Fs;
 use gpui::{
     AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding,
-    SharedString, UniformListScrollHandle, Window, actions, div, prelude::*, px, uniform_list,
+    SharedString, UniformListScrollHandle, Window, actions, div, prelude::*, uniform_list,
 };
 use rust_i18n::t;
 
@@ -46,7 +46,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
 }
 
 /// What the dialog tells the window when it closes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum EmptyFoldersEvent {
     /// Closed. `deleted` went to the Recycle Bin, so a pane showing one of them lists its
     /// folder again.
@@ -265,10 +265,6 @@ impl EmptyFoldersDialog {
                     .to_string();
                 let note =
                     (!folder.empty_now).then(|| t!("empty_folders.nested_note").into_owned());
-                let read_out = match &note {
-                    Some(note) => format!("{shown}: {note}"),
-                    None => shown.clone(),
-                };
                 div()
                     .h(row_h())
                     .w_full()
@@ -276,7 +272,6 @@ impl EmptyFoldersDialog {
                     .flex_col()
                     .justify_center()
                     .px(theme::s_8())
-                    .a11y_text(move || read_out.clone())
                     .child(div().text_color(theme::text()).child(shown))
                     .children(note.map(|note| div().text_color(theme::text_muted()).child(note)))
                     .into_any_element()
@@ -285,7 +280,7 @@ impl EmptyFoldersDialog {
     }
 
     /// The list of folders, with its scrollbar.
-    fn render_list(&self, count: usize, cx: &mut Context<Self>) -> gpui::Div {
+    fn render_list(&self, count: usize, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
         let list = uniform_list(
             "empty-folders-rows",
             count,
