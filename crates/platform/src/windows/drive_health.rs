@@ -265,7 +265,12 @@ mod tests {
         root.push("\\");
         match read(Path::new(&root)) {
             Ok(health) => assert!(health.says_anything() || health.verdict() != crate::drive_health::Verdict::Good),
-            Err(HealthError::NeedsElevation | HealthError::NotSupported | HealthError::Failed(_)) => {}
+            Err(
+                HealthError::NeedsElevation
+                | HealthError::Declined
+                | HealthError::NotSupported
+                | HealthError::Failed(_),
+            ) => {}
         }
     }
 }
