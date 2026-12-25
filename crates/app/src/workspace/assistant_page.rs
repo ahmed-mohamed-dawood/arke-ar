@@ -48,11 +48,44 @@ pub(super) struct AssistantPage {
     _input_events: Subscription,
 }
 
-/// A host with nothing in it until the panel is given the explorer's own: the listing, the index
-/// and the shelf belong to the explorer (see the report).
-fn empty_host() -> SnapshotHost {
+/// The folder the panel's tab is showing, as the crate's host wants it: the explorer's own
+/// listing, cut to what a panel can send. `None` when no folder is showing.
+fn listing_of(cx: &App, workspace: &WeakEntity<Workspace>) -> Listing {
+    const MOST: usize = 200;
+    let Some(ws) = workspace.upgrade() else {
+        return Listing::default();
+    };
+    let view = ws.read(cx).active_view().clone();
+    let Some(entries) = view.read(cx).view() else {
+        return Listing::default();
+    };
+    let more = entries.len().saturating_sub(MOST);
+    let listed = entries
+        .iter()
+        .take(MOST)
+        .map(|entry| arke_smart_assist::host::Listed {
+            name: entry.name.to_string(),
+            folder: entry.is_dir_like(),
+            size: entry.size,
+            // The list formats dates its own way; the crate only needs a day, and the model can
+            // work without one.
+            changed: String::new(),
+            ext: entry
+                .name
+                .rsplit_once('.')
+                .map(|(_, ext)| ext.to_lowercase())
+                .filter(|ext| !ext.is_empty() && ext.len() <= 8)
+                .unwrap_or_default(),
+        })
+        .collect();
+    Listing { entries: listed, more }
+}
+
+/// A host with the listing the panel can see now. The index and the shelf are not here yet: both
+/// need the `App` inside the call, and the crate asks its host synchronously (see the report).
+fn host_now(cx: &App, workspace: &WeakEntity<Workspace>) -> SnapshotHost {
     SnapshotHost {
-        listing: Listing::default(),
+        listing: listing_of(cx, workspace),
         found: Rc::new(|_: &Filter| Vec::<Found>::new()),
         stage: Rc::new(|_: &[PathBuf]| 0usize),
         // The card marks a name that is taken; that much the panel can answer itself.
@@ -128,9 +161,14 @@ impl AssistantPage {
         if text.is_empty() {
             return;
         }
-        let folder = std::env::current_dir().unwrap_or_default();
+        // The folder the panel is over: the tab's own folder, which is what the model is told.
+        let folder = self
+            .workspace
+            .upgrade()
+            .and_then(|ws| ws.read(cx).active_view().read(cx).display_path().map(PathBuf::from))
+            .unwrap_or_default();
         let ctx = Ctx { folder, ..Ctx::default() };
-        let host = empty_host();
+        let host = host_now(cx, &self.workspace);
         let outcome = SmartAssist::global(cx).send(&text, &ctx, &host);
         self.lines.push(Line { from_user: true, text: SharedString::from(text) });
         match outcome {
