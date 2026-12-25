@@ -383,6 +383,7 @@ impl Render for Workspace {
             .children(self.dialogs.pattern())
             .children(self.dialogs.empty_folders())
             .children(self.dialogs.leftovers())
+            .children(self.dialogs.folder_stats())
             .children(self.saved.card())
             .children(self.shortcuts.as_ref().map(|card| {
                 // Clicking the scrim closes the sheet, as the palette's does.
