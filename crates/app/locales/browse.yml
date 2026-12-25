@@ -982,6 +982,12 @@ preview.hide_info:
 preview.show_info:
   en: Show details
   ar: "إظهار التفاصيل"
+preview.collapse:
+  en: "Hide the preview pane"
+  ar: "إخفاء لوحة المعاينة"
+preview.expand:
+  en: "Show the preview pane"
+  ar: "إظهار لوحة المعاينة"
 preview.md_link_tip:
   en: "%{url}\nCtrl+click to open"
   ar: "%{url}\nCtrl+اضغط للفتح"

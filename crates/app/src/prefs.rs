@@ -44,6 +44,9 @@ static PREVIEW_ROOM: AtomicU32 = AtomicU32::new(0);
 static PREVIEW_SPLIT: AtomicU32 = AtomicU32::new(0);
 /// The preview pane's details are folded away, so the preview takes their room (#180).
 static PREVIEW_INFO_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// Whether the preview pane is folded to the window's edge by its own button. Apart from the
+/// setting that turns the pane on: that one says whether the pane belongs in the window.
+static PREVIEW_COLLAPSED: AtomicBool = AtomicBool::new(false);
 /// Dragged width of Quick Look's card (px, 0 = automatic, from the window).
 static LOOK_W: AtomicU32 = AtomicU32::new(0);
 /// Dragged height of Quick Look's card (px, 0 = automatic).
@@ -535,6 +538,19 @@ pub(crate) fn set_preview_info_hidden(hidden: bool, cx: &mut App) {
     }
 }
 
+/// Whether the preview pane is folded to the window's edge.
+pub(crate) fn preview_collapsed() -> bool {
+    PREVIEW_COLLAPSED.load(Ordering::Relaxed)
+}
+
+/// Folds the preview pane to the window's edge or brings it back; every window redraws it. Saved
+/// by the caller.
+pub(crate) fn set_preview_collapsed(collapsed: bool, cx: &mut App) {
+    if PREVIEW_COLLAPSED.swap(collapsed, Ordering::Relaxed) != collapsed {
+        note_change(cx);
+    }
+}
+
 /// Current share for saving (`None` if automatic).
 pub(crate) fn stored_preview_split() -> Option<u16> {
     u16::try_from(PREVIEW_SPLIT.load(Ordering::Relaxed))
@@ -728,6 +744,8 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) {
     changed |= PREVIEW_SPLIT.swap(split, Ordering::Relaxed) != split;
     let info_hidden = settings.preview_info_hidden;
     changed |= PREVIEW_INFO_HIDDEN.swap(info_hidden, Ordering::Relaxed) != info_hidden;
+    let collapsed = settings.preview_collapsed;
+    changed |= PREVIEW_COLLAPSED.swap(collapsed, Ordering::Relaxed) != collapsed;
     for (slot, value) in [
         (&LOOK_W, settings.look_width),
         (&LOOK_H, settings.look_height),

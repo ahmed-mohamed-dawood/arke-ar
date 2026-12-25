@@ -1366,6 +1366,9 @@ pub(crate) struct Settings {
     /// The preview pane's details under the preview are folded away, so the preview takes their
     /// room (#180).
     pub(crate) preview_info_hidden: bool,
+    /// The preview pane is folded away to the window's edge, put there by its own button rather
+    /// than by the setting that turns the pane on. Kept, so the next start has it as it was left.
+    pub(crate) preview_collapsed: bool,
     /// Size Quick Look's card was dragged to, app-wide (`None`: follows the window).
     pub(crate) look_width: Option<u16>,
     pub(crate) look_height: Option<u16>,
@@ -1626,6 +1629,7 @@ impl Default for Settings {
             preview_room: None,
             preview_split: None,
             preview_info_hidden: false,
+            preview_collapsed: false,
             look_width: None,
             look_height: None,
             video_volume: 100,

@@ -608,6 +608,10 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let shared = self.pane.preview_host?;
+        // Folded away by its own button: the strip at the edge stands in for the preview.
+        if crate::prefs::preview_collapsed() {
+            return Some(self.preview_rail());
+        }
         // The workspace draws this before the pane renders: catch up with the cursor now, so
         // switching sides never shows the other side's item for a frame.
         self.sync_preview(cx);

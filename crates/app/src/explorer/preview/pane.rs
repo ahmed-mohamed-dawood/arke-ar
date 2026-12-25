@@ -1922,6 +1922,19 @@ pub(in crate::explorer) fn toggle_info(cx: &mut gpui::App) {
     });
 }
 
+/// Folds the preview pane away to the window's edge, or brings it back: its own button, so it is
+/// put away and brought back where it is seen, without a trip to Settings. The setting that turns
+/// the pane on stays the one that says whether the pane belongs in the window at all.
+pub(in crate::explorer) fn set_collapsed(collapsed: bool, cx: &mut gpui::App) {
+    if crate::prefs::preview_collapsed() == collapsed {
+        return;
+    }
+    crate::prefs::set_preview_collapsed(collapsed, cx);
+    crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+        store.update(|st| st.preview_collapsed = collapsed, cx);
+    });
+}
+
 /// The side preview draws itself, so a read that lands redraws it and not the pane around it.
 /// Its pane puts the entity where the preview goes (`Explorer::side_preview`) and draws a
 /// multiple selection's summary there instead; Quick Look is the pane's floating layer
@@ -1932,8 +1945,41 @@ impl Render for PreviewPane {
         let frame = preview_frame(self.props.width).when(self.props.bordered, |frame| {
             frame.border_l_1().border_color(theme::line())
         });
-        self.preview_column(frame, window, cx)
+        let column = self.preview_column(frame, window, cx);
+        div()
+            .h_full()
+            .flex()
+            .flex_col()
+            .child(Self::collapse_bar())
+            .child(column)
+            .into_any_element()
     }
+}
+
+/// The pane's top bar: one small button that folds the pane away to the window's edge. Drawn
+/// over the pane rather than in its content, so a preview of any kind has it in the same place.
+fn collapse_bar() -> impl IntoElement {
+    use crate::workspace::TooltipBelowExt as _;
+    let label = SharedString::from(t!("preview.collapse").into_owned());
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_end()
+        .px(theme::s_8())
+        .pt(theme::s_6())
+        .child(
+            crate::components::IconButton::new(
+                "preview-collapse",
+                crate::assets::Icon::ChevronRight,
+                label.clone(),
+            )
+            .size(crate::components::IconButtonSize::Small)
+            .quiet()
+            .on_click(|_, _, cx| set_collapsed(true, cx))
+            .into_div()
+            .tooltip_below(label),
+        )
 }
 
 /// The side preview's box, `width` wide.

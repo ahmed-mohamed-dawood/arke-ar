@@ -1122,6 +1122,10 @@ impl Explorer {
         if !self.preview_shown() {
             return None;
         }
+        // Put away by its own button: the strip at the edge stays, so it comes back in one click.
+        if crate::prefs::preview_collapsed() {
+            return Some(self.preview_rail());
+        }
         let frame = || {
             preview_frame(self.measured.fit.preview_w)
                 .border_l_1()
@@ -1134,6 +1138,51 @@ impl Explorer {
             return Some(frame().into_any_element());
         }
         Some(self.side_preview(frame))
+    }
+
+    /// The preview pane folded away to the window's edge: a narrow strip with the chevron that
+    /// brings it back, so the pane is put away and brought back where it is seen. Faded in over
+    /// the first frames, so it arrives rather than appears.
+    pub(super) fn preview_rail(&self) -> AnyElement {
+        use crate::workspace::TooltipBelowExt as _;
+        let label = SharedString::from(t!("preview.expand").into_owned());
+        let rail = div()
+            .id("preview-rail")
+            .debug_selector(|| "preview-rail".to_owned())
+            .w(theme::scaled_px(26.))
+            .flex_none()
+            .h_full()
+            .flex()
+            .flex_col()
+            .items_center()
+            .pt(theme::s_6())
+            .border_l_1()
+            .border_color(theme::line())
+            .cursor_pointer()
+            .hover(|s| s.bg(theme::wash()))
+            .on_click(|_, _, cx| pane::set_collapsed(false, cx))
+            .child(
+                crate::components::IconButton::new(
+                    "preview-expand",
+                    crate::assets::Icon::ChevronLeft,
+                    label.clone(),
+                )
+                .size(crate::components::IconButtonSize::Small)
+                .quiet()
+                .on_click(|_, _, cx| pane::set_collapsed(false, cx))
+                .into_div()
+                .tooltip_below(label),
+            );
+        if !crate::motion::enabled() {
+            return rail.into_any_element();
+        }
+        gpui::AnimationExt::with_animation(
+            rail,
+            "preview-rail-in",
+            gpui::Animation::new(Duration::from_millis(140)),
+            |d, t| d.opacity(t),
+        )
+        .into_any_element()
     }
 
     /// What the side preview shows: a summary of a multiple selection in `frame` (previewing the
