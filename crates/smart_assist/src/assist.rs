@@ -69,6 +69,32 @@ pub enum Outcome {
     Error(String),
 }
 
+/// One step of a message: an answer, or something the caller must do first.
+///
+/// The crate asks its host for the folder's own data synchronously, but a search of the whole
+/// computer and a place on the shelf are the app's to run — the index answers in the background
+/// and the shelf is a view of its own. So a message is a few steps rather than one call:
+/// [`Assist::begin`], then [`Assist::feed`] with what the app found, until [`Step::Done`].
+#[derive(Clone, Debug)]
+pub enum Step {
+    /// The message is answered.
+    Done(Answer),
+    /// The caller runs this and feeds the result back.
+    Ask(ToolAsk),
+    /// It stopped: no key, no consent, a wait, or an error.
+    Failed(Outcome),
+}
+
+/// What the app is asked to do between two steps.
+#[derive(Clone, Debug)]
+pub enum ToolAsk {
+    /// Run `search_files`' filter over the local index and answer
+    /// `{"found": n, "files": [{"p": …, "s": …, "d": …}]}`.
+    Search(Filter),
+    /// Put these paths on the shelf and answer `{"staged": n}`.
+    Stage(Vec<PathBuf>),
+}
+
 /// The assistant.
 pub struct Assist {
     settings: Settings,
@@ -82,6 +108,16 @@ pub struct Assist {
     active: Option<String>,
     /// Where the cache is written; `None` keeps it in memory (tests, a portable run).
     dir: Option<PathBuf>,
+    /// The gate for the message in flight, kept between steps.
+    gate: Option<Gate>,
+    /// What the message has answered so far.
+    answer: Answer,
+    /// The calls the model asked for that are still to run.
+    queue: std::collections::VecDeque<gemini::Call>,
+    /// The call waiting for the app's answer, and what it asked for.
+    pending: Option<(String, ToolAsk)>,
+    /// How many times the model has been asked in this message.
+    rounds: usize,
 }
 
 impl Assist {
@@ -107,6 +143,11 @@ impl Assist {
             chat: Conversation::new(),
             active: None,
             dir: None,
+            gate: None,
+            answer: Answer::default(),
+            queue: std::collections::VecDeque::new(),
+            pending: None,
+            rounds: 0,
         }
     }
 
@@ -180,11 +221,28 @@ impl Assist {
     }
 
     /// One message.
+    /// One message, start to finish, with a host that answers at once: the tests' way, and the
+    /// way a caller with no background work of its own uses.
     pub fn send(&mut self, text: &str, ctx: &Ctx, host: &dyn Host) -> Outcome {
+        let mut step = self.begin(text, ctx, host);
+        loop {
+            match step {
+                Step::Done(answer) => return Outcome::Answered(answer),
+                Step::Failed(outcome) => return outcome,
+                Step::Ask(ask) => {
+                    let result = self.answer_with(ask, host);
+                    step = self.feed(result, host);
+                }
+            }
+        }
+    }
+
+    /// Starts a message: the key, the consent, the folder's names, then the first step.
+    pub fn begin(&mut self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
         let key = match self.store.load() {
             Ok(Some(key)) => key,
-            Ok(None) => return Outcome::NeedsKey,
-            Err(err) => return Outcome::Error(err.to_string()),
+            Ok(None) => return Step::Failed(Outcome::NeedsKey),
+            Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
         };
         let mode = self.settings.effective_mode();
         let gate = Gate::new(
@@ -201,7 +259,7 @@ impl Assist {
                 && !listing.entries.is_empty()
             {
                 self.chat.messages.pop();
-                return Outcome::NeedsConsent { files: listing.entries.len() };
+                return Step::Failed(Outcome::NeedsConsent { files: listing.entries.len() });
             }
             if !listing.entries.is_empty() {
                 let entries: Vec<Entry<'_>> = listing
@@ -222,37 +280,68 @@ impl Assist {
             }
         }
 
+        self.gate = Some(gate);
+        self.answer = Answer::default();
+        self.queue.clear();
+        self.pending = None;
+        self.rounds = 0;
+        self.drive(&key, host)
+    }
+
+    /// The app's answer to a [`ToolAsk`]: the message goes on from there.
+    pub fn feed(&mut self, result: Value, host: &dyn Host) -> Step {
+        let Some((name, _ask)) = self.pending.take() else {
+            return Step::Failed(Outcome::Error("there was nothing to answer".to_owned()));
+        };
+        self.chat.push_result(&name, result);
+        let key = match self.store.load() {
+            Ok(Some(key)) => key,
+            Ok(None) => return Step::Failed(Outcome::NeedsKey),
+            Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
+        };
+        self.drive(&key, host)
+    }
+
+    /// The loop: run the calls the model asked for, ask again with their answers, and stop when
+    /// it answers in words, asks for something the app must do, or runs out of rounds.
+    fn drive(&mut self, key: &ApiKey, host: &dyn Host) -> Step {
+        let mode = self.settings.effective_mode();
         let tools = self.settings.tools();
         let system = system_prompt(mode);
-        let mut answer = Answer::default();
-        for _ in 0..MAX_TOOL_ROUNDS {
+        loop {
+            if let Some(call) = self.queue.pop_front() {
+                if let Some(ask) = self.ask_for(&call) {
+                    self.pending = Some((call.name.clone(), ask.clone()));
+                    return Step::Ask(ask);
+                }
+                let (result, note) = self.run_call(&call, host);
+                self.chat.push_result(&call.name, result);
+                if let Some(note) = note {
+                    self.answer.text = note;
+                }
+                continue;
+            }
+            if self.rounds >= MAX_TOOL_ROUNDS {
+                break;
+            }
+            self.rounds += 1;
             let request = gemini::build_request(&system, tools, self.chat.contents());
-            let turn = match self.turn(&key, &request) {
+            let turn = match self.turn(key, &request) {
                 Ok(turn) => turn,
-                Err(err) => return outcome_for(err),
+                Err(err) => return Step::Failed(outcome_for(err)),
             };
             self.chat.push_model(&turn);
             if !turn.text.trim().is_empty() {
-                answer.text = turn.text.clone();
+                self.answer.text = turn.text.clone();
             }
             if turn.calls.is_empty() {
                 break;
             }
-            let mut refused = Vec::new();
-            for call in &turn.calls {
-                let (result, note) = self.run_call(call, &gate, host, &mut answer);
-                self.chat.push_result(&call.name, result);
-                if let Some(note) = note {
-                    refused.push(note);
-                }
-            }
-            if !refused.is_empty() {
-                answer.text = refused.join(" · ");
-            }
+            self.queue.extend(turn.calls);
         }
         // The tool round has done its work: the big JSON in it is replaced by one line, so the
         // next message doesn't carry a listing the model has already read.
-        let note = match (&answer.plan, answer.staged, answer.found.len()) {
+        let note = match (&self.answer.plan, self.answer.staged, self.answer.found.len()) {
             (Some(plan), _, _) => format!("[Proposed {} changes]", plan.items.len()),
             (None, staged, _) if staged > 0 => format!("[Put {staged} files on the shelf]"),
             (None, 0, found) if found > 0 => format!("[Found {found} files]"),
@@ -261,7 +350,67 @@ impl Assist {
         if self.chat.messages.iter().any(|message| message.note.is_none()) {
             self.chat.prune(note);
         }
-        Outcome::Answered(answer)
+        Step::Done(self.answer.clone())
+    }
+
+    /// Whether this call is one the app must run, and which.
+    fn ask_for(&self, call: &gemini::Call) -> Option<ToolAsk> {
+        match ToolName::parse(&call.name) {
+            Some(ToolName::SearchFiles) => {
+                let filter = Filter::from_args(&call.args);
+                Some(ToolAsk::Search(filter))
+            }
+            Some(ToolName::StageToShelf) => {
+                let gate = self.gate.as_ref()?;
+                let paths: Vec<PathBuf> = call
+                    .args
+                    .get("paths")
+                    .and_then(|paths| paths.as_array())
+                    .map(|paths| {
+                        paths
+                            .iter()
+                            .filter_map(|path| path.as_str())
+                            .filter_map(|path| gate.check(std::path::Path::new(path)).ok())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                Some(ToolAsk::Stage(paths))
+            }
+            _ => None,
+        }
+    }
+
+    /// The answer to an ask, for a host that answers at once.
+    fn answer_with(&mut self, ask: ToolAsk, host: &dyn Host) -> Value {
+        match ask {
+            ToolAsk::Search(filter) => {
+                if let Some(folder) = &filter.folder
+                    && let Some(gate) = &self.gate
+                    && let Err(why) = gate.check(folder)
+                {
+                    return json!({ "refused": why.to_string() });
+                }
+                let found = host.search(&filter);
+                let files: Vec<Value> = found
+                    .iter()
+                    .map(|file| {
+                        json!({
+                            "p": untrusted(&file.path.to_string_lossy()),
+                            "s": file.size,
+                            "d": file.changed,
+                        })
+                    })
+                    .collect();
+                let count = found.len();
+                self.answer.found = found;
+                json!({ "found": count, "files": files })
+            }
+            ToolAsk::Stage(paths) => {
+                let staged = host.stage(&paths);
+                self.answer.staged = staged;
+                json!({ "staged": staged })
+            }
+        }
     }
 
     /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool.
@@ -321,13 +470,11 @@ impl Assist {
 
     /// Runs one call locally. The answer is what the model reads next round; a note is something
     /// the user must see even when the model's own reply is thin.
-    fn run_call(
-        &mut self,
-        call: &gemini::Call,
-        gate: &Gate,
-        host: &dyn Host,
-        answer: &mut Answer,
-    ) -> (Value, Option<String>) {
+    fn run_call(&mut self, call: &gemini::Call, host: &dyn Host) -> (Value, Option<String>) {
+        let gate = match self.gate.clone() {
+            Some(gate) => gate,
+            None => return (json!({ "error": "no folder" }), None),
+        };
         let tool = ToolName::parse(&call.name);
         match tool {
             Some(ToolName::ListCurrentFolder) => {
@@ -353,20 +500,20 @@ impl Assist {
                     })
                     .collect();
                 let count = found.len();
-                answer.found = found;
+                self.answer.found = found;
                 (json!({ "found": count, "files": files }), None)
             }
             Some(ToolName::ProposeChanges) => {
                 let settings = self.settings.clone();
                 match plan::from_args(
                     &call.args,
-                    gate,
+                    &gate,
                     |kind| settings.allows_action(kind),
                     |path| host.exists(path),
                 ) {
                     Ok(plan) => {
                         let count = plan.items.len();
-                        answer.plan = Some(plan);
+                        self.answer.plan = Some(plan);
                         (json!({ "proposed": count }), None)
                     }
                     Err(err) => {
@@ -388,7 +535,7 @@ impl Assist {
                             .collect()
                     });
                 let staged = host.stage(&paths);
-                answer.staged = staged;
+                self.answer.staged = staged;
                 (json!({ "staged": staged }), None)
             }
             None => (json!({ "error": "unknown tool" }), None),
@@ -604,6 +751,28 @@ mod tests {
         let body = &stub.bodies()[0];
         assert!(!body.contains("secret-plan"), "a name went out in Chat Only");
         assert!(!body.contains("\"tools\""), "Chat Only must send no tools");
+    }
+
+    #[test]
+    fn a_message_is_steps_when_the_app_must_do_the_work() {
+        let (mut assist, _stub) = assist(vec![
+            call_reply("search_files", json!({ "ext": "mp4", "min_size_mb": 200 })),
+            text_reply("لقيت فيديو واحد كبير."),
+        ]);
+        let room = Room { listing: Listing::default() };
+        let step = assist.begin("هاتلي فيديوهات كبيرة", &ctx(), &room);
+        let ask = match step {
+            Step::Ask(ToolAsk::Search(filter)) => filter,
+            other => panic!("expected a search, got {other:?}"),
+        };
+        assert_eq!(ask.ext.as_deref(), Some("mp4"));
+        // The app runs it and feeds the answer back.
+        let found = room.search(&ask);
+        let result = json!({ "found": found.len(), "files": [] });
+        match assist.feed(result, &room) {
+            Step::Done(answer) => assert_eq!(answer.text, "لقيت فيديو واحد كبير."),
+            other => panic!("expected the answer, got {other:?}"),
+        }
     }
 
     #[test]

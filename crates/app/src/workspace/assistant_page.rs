@@ -22,7 +22,7 @@ use rust_i18n::t;
 
 use super::Workspace;
 use super::pages::{Owner, PageKind};
-use arke_smart_assist::assist::{Ctx, Outcome};
+use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
 use arke_smart_assist::host::{Filter, Found, Listing};
 use crate::assets::Icon;
 use crate::smart_assist::{SmartAssist, SnapshotHost};
@@ -155,7 +155,8 @@ impl AssistantPage {
         })
     }
 
-    /// Sends what is in the box.
+    /// Sends what is in the box, one step at a time: the crate asks for the work only the app can
+    /// do, the panel does it, and the message goes on.
     fn send(&mut self, cx: &mut Context<Self>) {
         let text = self.input.read(cx).text().trim().to_owned();
         if text.is_empty() {
@@ -169,33 +170,31 @@ impl AssistantPage {
             .unwrap_or_default();
         let ctx = Ctx { folder, ..Ctx::default() };
         let host = host_now(cx, &self.workspace);
-        let outcome = SmartAssist::global(cx).send(&text, &ctx, &host);
-        self.lines.push(Line { from_user: true, text: SharedString::from(text) });
-        match outcome {
-            Outcome::Answered(answer) => {
-                if !answer.text.trim().is_empty() {
-                    self.lines.push(Line {
-                        from_user: false,
-                        text: SharedString::from(answer.text),
-                    });
+        self.lines.push(Line { from_user: true, text: SharedString::from(text.clone()) });
+        let mut step = SmartAssist::global(cx).begin(&text, &ctx, &host);
+        loop {
+            match step {
+                Step::Done(answer) => {
+                    if !answer.text.trim().is_empty() {
+                        self.lines.push(Line {
+                            from_user: false,
+                            text: SharedString::from(answer.text),
+                        });
+                    }
+                    if answer.plan.is_some() {
+                        self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+                    }
+                    break;
                 }
-                if answer.plan.is_some() {
-                    self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+                Step::Failed(outcome) => {
+                    self.note = Some(note_for(outcome));
+                    break;
+                }
+                Step::Ask(ask) => {
+                    let result = answer_ask(&ask, &host);
+                    step = SmartAssist::global(cx).feed(result, &host);
                 }
             }
-            Outcome::NeedsKey => {
-                self.note = Some(SharedString::from(t!("smart.needs_key").into_owned()));
-            }
-            Outcome::NeedsConsent { files } => {
-                self.note =
-                    Some(SharedString::from(t!("smart.needs_consent", files = files).into_owned()));
-            }
-            Outcome::Wait(wait) => {
-                self.note = Some(SharedString::from(
-                    t!("smart.wait", seconds = wait.as_secs()).into_owned(),
-                ));
-            }
-            Outcome::Error(err) => self.note = Some(SharedString::from(err)),
         }
         self.input.update(cx, |input, cx| input.set_text(String::new(), cx));
         cx.notify();
@@ -404,6 +403,46 @@ fn button(label: SharedString, cx: &mut Context<AssistantPage>, on_click: Rc<dyn
         .on_click(cx.listener(move |_this, _: &ClickEvent, _, cx| on_click(cx)))
         .child(label)
         .into_any_element()
+}
+
+/// What a step asked for, answered here: the search runs over the index the host holds, and the
+/// shelf takes the paths. Both are the app's work, not the crate's.
+fn answer_ask(ask: &ToolAsk, host: &SnapshotHost) -> serde_json::Value {
+    match ask {
+        ToolAsk::Search(filter) => {
+            let found = host.search(filter);
+            let files: Vec<serde_json::Value> = found
+                .iter()
+                .map(|file| {
+                    serde_json::json!({
+                        "p": file.path.to_string_lossy(),
+                        "s": file.size,
+                        "d": file.changed,
+                    })
+                })
+                .collect();
+            serde_json::json!({ "found": found.len(), "files": files })
+        }
+        ToolAsk::Stage(paths) => {
+            let staged = host.stage(paths);
+            serde_json::json!({ "staged": staged })
+        }
+    }
+}
+
+/// The note under the chat for a step that stopped.
+fn note_for(outcome: Outcome) -> SharedString {
+    match outcome {
+        Outcome::NeedsKey => SharedString::from(t!("smart.needs_key").into_owned()),
+        Outcome::NeedsConsent { files } => {
+            SharedString::from(t!("smart.needs_consent", files = files).into_owned())
+        }
+        Outcome::Wait(wait) => {
+            SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
+        }
+        Outcome::Error(err) => SharedString::from(err),
+        Outcome::Answered(answer) => SharedString::from(answer.text),
+    }
 }
 
 impl Focusable for AssistantPage {
