@@ -8,7 +8,7 @@ on:
   # The screenshots of a release candidate run from its own branch: the workflow file has to be on
   # the default branch to be dispatched by hand, and this one is only on the release branches.
   push:
-    branches: [ci/rel-0170]
+    branches: [ci/rel-0170, ci/dock-2]
   workflow_dispatch:
     inputs:
       theme:
