@@ -147,6 +147,7 @@ pub mod once;
 pub mod path;
 pub mod pdf_text;
 pub mod photo_meta;
+pub mod quarantine;
 mod pinyin;
 pub mod rank;
 pub mod remote;
