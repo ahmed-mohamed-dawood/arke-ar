@@ -103,6 +103,8 @@ fn row_h() -> gpui::Pixels {
 enum Press {
     /// One of the buttons above the list.
     All(Choice),
+    /// "Skip all identical": the conflicts whose two sides are the same file (#34).
+    SkipIdentical,
     /// Row `.0`'s choice `.1` (an index into [`Choice::ALL`]).
     Row(usize, usize),
     Cancel,
@@ -327,6 +329,7 @@ impl Explorer {
     fn conflict_press(&mut self, press: Press, window: &mut Window, cx: &mut Context<Self>) {
         match press {
             Press::All(choice) => self.choose_all(choice, window, cx),
+            Press::SkipIdentical => self.choose_identical(window, cx),
             Press::Row(ix, k) => {
                 if let Some(choice) = Choice::ALL.get(k).copied() {
                     self.choose_conflict(ix, choice, cx);
@@ -529,6 +532,31 @@ impl Explorer {
         cx.notify();
     }
 
+    /// Skips the conflicts that are the same file on both sides (#34), and only those: the rest
+    /// keep the choices they have, so the items that really differ are still looked at one by one.
+    fn choose_identical(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(open) = self.confirm_dialog.conflicts.open.as_mut() else {
+            return;
+        };
+        let mut set = 0;
+        for (slot, conflict) in open.choices.iter_mut().zip(&open.ask.scan.conflicts) {
+            if conflict.identical() {
+                *slot = Choice::Skip;
+                set += 1;
+            }
+        }
+        open.say(
+            t!(
+                "conflict.said_identical",
+                count = format_count(set),
+                go = t!("conflict.go")
+            )
+            .into_owned(),
+        );
+        window.focus(&open.key(Press::SkipIdentical, cx), cx);
+        cx.notify();
+    }
+
     /// The open dialog's rows and their choices (tests): the item's path from the destination,
     /// whether it may be replaced, and its choice.
     #[cfg(test)]
@@ -656,7 +684,24 @@ impl Explorer {
                         "conflict-all-skip",
                         Choice::Skip,
                         t!("conflict.all_skip").into_owned(),
-                    )),
+                    ))
+                    // Only while there is one: the button says nothing otherwise (#34).
+                    .when(
+                        open.ask.scan.conflicts.iter().any(Conflict::identical),
+                        |d| {
+                            d.child(
+                                Button::new(
+                                    "conflict-all-identical",
+                                    t!("conflict.all_skip_identical").into_owned(),
+                                )
+                                .key_stop()
+                                .track_focus(&open.key(Press::SkipIdentical, cx))
+                                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                                    this.choose_identical(window, cx);
+                                })),
+                            )
+                        },
+                    ),
             )
             .child(
                 div()

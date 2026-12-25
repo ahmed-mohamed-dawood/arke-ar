@@ -1032,6 +1032,13 @@ conflict.all_replace:
 conflict.all_skip:
   en: "Skip all"
   ar: "تخطي الكل"
+# The name conflicts where both sides are the same file, skipped in one go (#34).
+conflict.all_skip_identical:
+  en: "Skip all identical"
+  ar: "تخطي كل المتطابق"
+conflict.said_identical:
+  en: "%{count} identical skipped. %{go} to go on."
+  ar: "اتخطى %{count} متطابق. %{go} للمتابعة."
 conflict.keep_both:
   en: "Keep both"
   ar: "الاحتفاظ بكليهما"
