@@ -1,9 +1,13 @@
-<p align="center"><img src="crates/app/assets/brand/mova.svg" width="96" alt="Mova logo"></p>
+<p align="center"><img src="crates/app/assets/brand/atheer-96.png" width="96" alt="Atheer logo"></p>
 
-<h1 align="center">Mova</h1>
+<h1 align="center">Atheer</h1>
+
+<p align="center"><img src="crates/app/assets/brand/atheer-author-round.png" width="104" height="104" alt="Ahmed Dawood"></p>
 
 <p align="center"><b>A file explorer for Windows that never freezes.</b><br>
 GPU-rendered, written in Rust, one small exe.</p>
+
+<p align="center">Built on <a href="https://github.com/Koimsurai/Arke">Arke</a> by Koimsurai, under the <a href="LICENSE">AGPL-3.0</a>.</p>
 
 <p align="center">
   <a href="https://github.com/ahmed-mohamed-dawood/arke-ar/releases"><img src="https://img.shields.io/github/v/release/ahmed-mohamed-dawood/arke-ar?label=version&color=c2410c" alt="Latest release"></a>
@@ -18,21 +22,18 @@ GPU-rendered, written in Rust, one small exe.</p>
   <a href="https://upstar.dev/r/ahmed-mohamed-dawood/arke-ar"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/ahmed-mohamed-dawood/arke-ar/award/windows-dark.svg"><img src="https://upstar.dev/badge/ahmed-mohamed-dawood/arke-ar/award/windows.svg" width="250" height="55" alt="Upstar, Windows: #1 riser of the week"></picture></a>
 </p>
 
-<p align="center"><b>English</b></p>
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
-  <img src=".github/assets/hero.webp" alt="Mova showing a folder with the preview pane and its context menu">
+  <img src=".github/assets/hero.webp" alt="Atheer showing a folder with the preview pane and its context menu">
 </picture>
 
 <div align="center">
 
 ### Download
 
-| | x64 | ARM64 |
-| --- | --- | --- |
-| **Installer** | [mova-setup.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova-setup.exe) | [mova-arm64-setup.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova-arm64-setup.exe) |
-| **Portable** | [mova.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova.exe) | [mova-arm64.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/mova-arm64.exe) |
+| | x64 |
+| --- | --- |
+| **Portable** | [atheer-0.16.5.exe](https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/download/atheer-0.16.5.exe) |
 
 Not sure which one? Most PCs are x64. Needs Windows 10 version 1809, Windows Server 2019 or later.
 
@@ -41,7 +42,7 @@ Not sure which one? Most PCs are x64. Needs Windows 10 version 1809, Windows Ser
 </div>
 
 > [!IMPORTANT]
-> Mova is published only here on [GitHub Releases](https://github.com/ahmed-mohamed-dawood/arke-ar/releases) and through the [Scoop bucket](https://github.com/ahmed-mohamed-dawood/arke-ar), with a mirror on [SourceForge](https://sourceforge.net/projects/arke/). Other download sites aren't run by me, and their files don't match the official releases; `arke-explorer.com` and `github.com/arke-file-explorer` [serve malware](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/1034). Every release lists SHA-256 checksums to check against, and Mova never asks for administrator rights when it first starts.
+> Atheer is published only here on [GitHub Releases](https://github.com/ahmed-mohamed-dawood/arke-ar/releases) and through the [Scoop bucket](https://github.com/ahmed-mohamed-dawood/arke-ar), with a mirror on [SourceForge](https://sourceforge.net/projects/arke/). Other download sites aren't run by me, and their files don't match the official releases; `arke-explorer.com` and `github.com/arke-file-explorer` [serve malware](https://github.com/ahmed-mohamed-dawood/arke-ar/issues/1034). Every release lists SHA-256 checksums to check against, and Atheer never asks for administrator rights when it first starts.
 
 <table align="center">
   <tr>
@@ -52,22 +53,22 @@ Not sure which one? Most PCs are x64. Needs Windows 10 version 1809, Windows Ser
   </tr>
 </table>
 
-## Why Mova
+## Why Atheer
 
 - **It stays responsive.** Listing, sorting, thumbnails, search and file operations all run off the UI
   thread. An offline network share or a folder with 100,000 files doesn't stop you from scrolling,
   typing or switching tabs.
 - **It's quick with files too.** Copies run several files at once, and a whole folder goes to the
   Recycle Bin in one step, however many files it holds.
-- **It finds anything, instantly.** Mova keeps a file name index of your local drives, current the
+- **It finds anything, instantly.** Atheer keeps a file name index of your local drives, current the
   moment you open it.
 - **It's built for many folders at once.** Tabs in a vertical sidebar, workspaces, and two panes that
   browse in sync or compare their contents.
 - **It's safe with your system.** Nothing in Windows changes unless you ask for it ([what can change,
   and how it is undone](docs/system-changes.md)). Shell extensions from other programs run in a
-  separate process, so a buggy one can't take Mova down.
+  separate process, so a buggy one can't take Atheer down.
 
-If Mova is useful to you, a ⭐ on GitHub helps other people find it.
+If Atheer is useful to you, a ⭐ on GitHub helps other people find it.
 
 ## Features
 
@@ -81,7 +82,7 @@ If Mova is useful to you, a ⭐ on GitHub helps other people find it.
     <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/quick-look-dark.webp"><img src=".github/assets/quick-look.webp" alt="Quick Look showing a Markdown file"></picture><br><b>Quick Look</b><br>Space previews images, camera raw files, PDF, Office, Markdown, code, archives, videos and audio.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="Mova's context menu"></picture><br><b>A fast context menu</b><br>Mova's own, with the full Windows menu one click away.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="Atheer's context menu"></picture><br><b>A fast context menu</b><br>Atheer's own, with the full Windows menu one click away.</td>
     <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/themes-dark.webp"><img src=".github/assets/themes.webp" alt="Theme and accent color settings, light and dark"></picture><br><b>Your colors</b><br>Light, dark and dark gray themes, accent colors, and a background tint or image.</td>
   </tr>
 </table>
@@ -103,18 +104,18 @@ If Mova is useful to you, a ⭐ on GitHub helps other people find it.
 
 ## Performance
 
-<p align="center"><img src=".github/assets/responsive.gif" alt="Mova on a folder of 100,000 files: scrolling, reversing the sort and opening search while it lists them, then reporting an offline server while browsing goes on (real time)"></p>
+<p align="center"><img src=".github/assets/responsive.gif" alt="Atheer on a folder of 100,000 files: scrolling, reversing the sort and opening search while it lists them, then reporting an offline server while browsing goes on (real time)"></p>
 
 Side by side on the same PC and the same files, each timed from the key press (the timers show real
 seconds):
 
-<p align="center"><img src=".github/assets/copy-compare.gif" alt="Copying a folder of 20,011 files (154 MB) into another folder: Mova in 22.2 s, File Explorer in 208.1 s (8× speed; the timers show real seconds)"><br><sub>Copying 20,011 files (154 MB) into another folder · 8× speed</sub></p>
+<p align="center"><img src=".github/assets/copy-compare.gif" alt="Copying a folder of 20,011 files (154 MB) into another folder: Atheer in 22.2 s, File Explorer in 208.1 s (8× speed; the timers show real seconds)"><br><sub>Copying 20,011 files (154 MB) into another folder · 8× speed</sub></p>
 
-<p align="center"><img src=".github/assets/delete-compare.gif" alt="Sending a folder of 20,011 files to the Recycle Bin: Mova in 0.2 s, File Explorer in 22.0 s (2× speed; the timers show real seconds)"><br><sub>Sending that folder to the Recycle Bin · 2× speed</sub></p>
+<p align="center"><img src=".github/assets/delete-compare.gif" alt="Sending a folder of 20,011 files to the Recycle Bin: Atheer in 0.2 s, File Explorer in 22.0 s (2× speed; the timers show real seconds)"><br><sub>Sending that folder to the Recycle Bin · 2× speed</sub></p>
 
-<p align="center"><img src=".github/assets/search-compare.gif" alt="Searching all of C: for mintty.exe, outside the folders Windows Search indexes: Mova finds it in 3.4 s, File Explorer has no result after 90 s (6× speed; the timers show real seconds)"><br><sub>Finding one file anywhere on C: · 6× speed</sub></p>
+<p align="center"><img src=".github/assets/search-compare.gif" alt="Searching all of C: for mintty.exe, outside the folders Windows Search indexes: Atheer finds it in 3.4 s, File Explorer has no result after 90 s (6× speed; the timers show real seconds)"><br><sub>Finding one file anywhere on C: · 6× speed</sub></p>
 
-| | Mova 0.14 | For comparison |
+| | Atheer 0.14 | For comparison |
 | --- | --- | --- |
 | Copy 20,011 files (154 MB) into another folder | 22.2 s | File Explorer: 208.1 s |
 | Send a folder of 20,011 files to the Recycle Bin | 0.2 s | File Explorer: 22.0 s |
@@ -130,19 +131,19 @@ seconds):
 All on one PC with company-managed antivirus, which slows every program down. With Microsoft Defender
 alone the gaps are smaller: [numbers from another PC](docs/benchmarks.md#with-microsoft-defender-alone).<br>
 \* Outside the folders Windows Search indexes; inside them, File Explorer is much faster.<br>
-† Mova's window took 2 to 4 s to appear at each start while the antivirus checked it. From the
-window appearing to the full list: Mova 0.3 s, File Pilot 2.7 s, File Explorer 5.3 s.<br>
-‡ A Windows share on a laptop over Wi-Fi (about 20 MB/s). Mova copies several files at once and asks
+† Atheer's window took 2 to 4 s to appear at each start while the antivirus checked it. From the
+window appearing to the full list: Atheer 0.3 s, File Pilot 2.7 s, File Explorer 5.3 s.<br>
+‡ A Windows share on a laptop over Wi-Fi (about 20 MB/s). Atheer copies several files at once and asks
 for SMB compression, which helps text most; already compressed files gain less.<br>
 [How this was measured](docs/benchmarks.md)
 
 ## Install
 
-Both downloads are the same Mova, with the same features and updates:
+Both downloads are the same Atheer, with the same features and updates:
 
-- **Installer**: adds Mova to the Start menu and to Settings › Apps, for your account without
+- **Installer**: adds Atheer to the Start menu and to Settings › Apps, for your account without
   administrator approval, or for all users.
-- **Portable**: a single exe that runs from any folder. Settings › About and updates › **Remove Mova
+- **Portable**: a single exe that runs from any folder. Settings › About and updates › **Remove Atheer
   from this PC** removes it.
 
 With [Scoop](https://scoop.sh), which then keeps it up to date:
@@ -152,12 +153,12 @@ scoop bucket add arke https://github.com/ahmed-mohamed-dawood/arke-ar
 scoop install arke/arke
 ```
 
-Mova checks GitHub for a new version about once an hour and installs only files signed with its own
+Atheer checks GitHub for a new version about once an hour and installs only files signed with its own
 key. The exes aren't code-signed for Windows, so SmartScreen may ask for confirmation the first time.
 
 ### Linux preview
 
-Mova runs on Linux too, as a preview that comes with the release candidates for now: X11 and Wayland,
+Atheer runs on Linux too, as a preview that comes with the release candidates for now: X11 and Wayland,
 x86_64 and ARM64. This installs it in your home folder, without root:
 
 ```bash
@@ -171,7 +172,7 @@ curl -fsSL https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest/downl
 <details>
 <summary><b>Does AGPL affect me if I just use it, at home or at work?</b></summary>
 
-No. The license only adds obligations when you distribute a modified Mova (or offer it over a
+No. The license only adds obligations when you distribute a modified Atheer (or offer it over a
 network); using it, including inside a company, carries none.
 
 </details>
@@ -180,9 +181,9 @@ network); using it, including inside a company, carries none.
 <summary><b>What does it change on my system, and how do I remove it?</b></summary>
 
 Nothing unless you ask. The installer, the optional search service and the optional "Open folders in
-Mova" setting write to the registry, and each is undone when you remove it or turn it off.
-[What Mova changes on your system](docs/system-changes.md) lists every key and file. Settings › About
-and updates › **Remove Mova from this PC** removes it all.
+Atheer" setting write to the registry, and each is undone when you remove it or turn it off.
+[What Atheer changes on your system](docs/system-changes.md) lists every key and file. Settings › About
+and updates › **Remove Atheer from this PC** removes it all.
 
 </details>
 
@@ -190,57 +191,57 @@ and updates › **Remove Mova from this PC** removes it all.
 <summary><b>Why does SmartScreen or my antivirus warn about it?</b></summary>
 
 The exes aren't code-signed, and a new unsigned exe has no reputation with SmartScreen. Each release
-comes with SHA-256 checksums and a VirusTotal scan, `gh attestation verify mova-<version>.exe -R
+comes with SHA-256 checksums and a VirusTotal scan, `gh attestation verify atheer-<version>.exe -R
 ahmed-mohamed-dawood/arke-ar` confirms that an exe was built by this repository's release workflow, and you can
 build it from source yourself.
 
 Some antivirus software blocks each new version until you allow it. If it stops the new version after
-an update, Mova puts the version you had back and says so; allow `mova.exe` and update again.
+an update, Atheer puts the version you had back and says so; allow `atheer.exe` and update again.
 
 </details>
 
 <details>
 <summary><b>Will there be a Linux or macOS version?</b></summary>
 
-Linux is in [preview](#linux-preview). macOS comes later: a first round of research shows Mova can run
+Linux is in [preview](#linux-preview). macOS comes later: a first round of research shows Atheer can run
 there, but there is no date yet ([where it stands](https://github.com/ahmed-mohamed-dawood/arke-ar/discussions/1314)).
 
 </details>
 
-## What Mova won't do
+## What Atheer won't do
 
 These come up often and are settled; [the reasons and what to use instead](docs/what-arke-wont-do.md).
 
-- **Plugins that run inside Mova.** Other programs work with it through the
+- **Plugins that run inside Atheer.** Other programs work with it through the
   [integration API](docs/integration.md).
 - **Put code into other programs by default.** Replacing their Open and Save dialogs would need it;
   [where that stands](https://github.com/ahmed-mohamed-dawood/arke-ar/discussions/1288).
 - **Run as administrator on its own.** Only the operation that needs it asks.
 - **Special support for a single program.**
-- **Windows' own context menu** in place of Mova's. Other programs' items are in Mova's menu too, all in
+- **Windows' own context menu** in place of Atheer's. Other programs' items are in Atheer's menu too, all in
   the first level if you like.
 - **Network access you didn't ask for**, or telemetry.
-- **A web browser** inside Mova.
-- **A setting for every preference**, or **anything that makes Mova slower**.
+- **A web browser** inside Atheer.
+- **A setting for every preference**, or **anything that makes Atheer slower**.
 - **Pull requests**, until around 1.0.
 
 ## Feedback
 
 **Settings › About and updates › Report a problem** fills in an issue with your versions, the main
 settings and the latest log lines, with your account, computer, server and file names taken out. On
-Windows it also says how Mova is installed (folder names hidden) and its memory use, the antivirus
+Windows it also says how Atheer is installed (folder names hidden) and its memory use, the antivirus
 products Windows Security lists and whether they are on, the antivirus file system filters, and each
 drive's type, file system, Dev Drive, BitLocker lock and free space (labels hidden). You see the exact
-text before anything is sent. If Mova won't start, the log is `%LOCALAPPDATA%\Mova\arke.log` (on
+text before anything is sent. If Atheer won't start, the log is `%LOCALAPPDATA%\Arke\arke.log` (on
 Linux, `~/.local/state/arke/arke.log`). Ideas and wording corrections are welcome as
 [issues](https://github.com/ahmed-mohamed-dawood/arke-ar/issues) too.
 
-## Supporting Mova
+## Supporting Atheer
 
-Mova is free and open source, with no paid version, and every feature is for everyone. If you'd like to
+Atheer is free and open source, with no paid version, and every feature is for everyone. If you'd like to
 say thanks, you can on [Ko-fi](https://ko-fi.com/movastore) or, with WeChat Pay or Alipay, on
 [爱发电 (Afdian)](https://afdian.com/a/movastore).
-The money goes only to the AI tools Mova is built with and to machines to test it on. It unlocks nothing,
+The money goes only to the AI tools Atheer is built with and to machines to test it on. It unlocks nothing,
 and not supporting is completely fine.
 
 ## Building from source
@@ -265,18 +266,18 @@ signed.
 
 ## Privacy
 
-Mova doesn't collect or send any data about you or your files. It goes online only to check GitHub for
+Atheer doesn't collect or send any data about you or your files. It goes online only to check GitHub for
 a new version (can be turned off), to download one, and to reach the network locations you open
 yourself ([details](docs/system-changes.md#network-access)).
 
 ## Acknowledgements
 
-Mova is built on [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui), the UI framework
+Atheer is built on [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui), the UI framework
 of the Zed editor. The search syntax follows [Everything](https://www.voidtools.com/), the look owes a
 lot to the [Files](https://files.community/) app, and the tab sidebar is a nod to the Arc browser.
 Thanks to the [LINUX DO](https://linux.do) community.
 
-Mova was the app pick of [Windows Weekly 1013](https://twit.tv/shows/windows-weekly/episodes/1013) and has
+Atheer was the app pick of [Windows Weekly 1013](https://twit.tv/shows/windows-weekly/episodes/1013) and has
 been covered by [Thurrott](https://www.thurrott.com/windows/windows-11/344630/tip-get-this-free-rust-based-file-explorer-replacement),
 [Neowin](https://www.neowin.net/news/all-new-windows-11-file-explorer-shows-insane-speed-feats-vs-official-microsoft-app/),
 [Wccftech](https://wccftech.com/this-free-rust-based-windows-11-file-explorer-alternative-sends-20000-files-to-the-recycle-bin-in-just-0-2-seconds-over-200x-faster-than-microsofts-own/),
@@ -288,20 +289,12 @@ It is listed in [awesome-rust](https://github.com/rust-unofficial/awesome-rust),
 [awesome-gpui](https://github.com/zed-industries/awesome-gpui) and on
 [AlternativeTo](https://alternativeto.net/software/arke/about/).
 
-## The name
-
-Mova (AR-kee) is the twin sister of Iris, the Greek goddess of the rainbow and messenger of the gods.
-I first wanted to call it Iris: fast, beautiful, and always carrying things from one place to another.
-But everyone already knows Iris. Mova had shimmering wings too, until she sided with the Titans and
-Zeus took them away. Some say she is the second, fainter rainbow beside her sister's, so look for her
-next time you see a double one. The name is also a nod to the Arc browser.
-
 ## Star history
 
 <a href="https://www.star-history.com/#ahmed-mohamed-dawood/arke-ar&Date">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ahmed-mohamed-dawood/arke-ar&type=Date&theme=dark">
-    <img src="https://api.star-history.com/svg?repos=ahmed-mohamed-dawood/arke-ar&type=Date" alt="Mova's GitHub stars over time">
+    <img src="https://api.star-history.com/svg?repos=ahmed-mohamed-dawood/arke-ar&type=Date" alt="Atheer's GitHub stars over time">
   </picture>
 </a>
 
@@ -309,5 +302,7 @@ next time you see a double one. The name is also a nod to the Arc browser.
 
 [AGPL-3.0](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), the
 dependencies' license texts in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+Copyright © 2026 Koimsurai
 
 Copyright © 2026 ahmed-mohamed-dawood ([NOTICE](NOTICE))
