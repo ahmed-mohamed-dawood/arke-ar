@@ -357,6 +357,29 @@ fn about_footer() -> AnyElement {
                 ),
         )
         .child(line(crate::build_info::MODIFICATIONS_COPYRIGHT.into()))
+        // The dock is ported from rustyfiles, whose MIT licence asks for its notice to travel with
+        // every copy of the parts taken: the full text is in THIRD_PARTY_NOTICES.md, which
+        // Settings › About › Licenses shows. Kept in English, like the other copyright lines, and
+        // not translated (`cargo xtask i18n check` wants a key in every locale otherwise).
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_8())
+                .child(line(
+                    "The dock is taken from rustyfiles (MIT) © 2026 Özer Güzel (gelenmedya)".into(),
+                ))
+                .child(
+                    crate::components::Link::new("about-rustyfiles", "github.com/gelenmedya/rustyfiles")
+                        .key_stop()
+                        .on_click(|_, _, cx| {
+                            super::super::update_page::open_url(
+                                "https://github.com/gelenmedya/rustyfiles",
+                                cx,
+                            );
+                        }),
+                ),
+        )
         .child(
             div()
                 .text_size(theme::fs_12())

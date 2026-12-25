@@ -96,6 +96,10 @@ mod custom_commands;
 #[cfg(feature = "demo-devices")]
 mod demo_phone;
 mod disk_turns;
+/// The dock (`--dock`): a floating bar of the taskbar's pins and the windows that are open, above
+/// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
+#[cfg(windows)]
+mod dock;
 mod drive_check;
 mod drive_looks;
 mod droppable;
@@ -509,7 +513,7 @@ fn app_main(mut args: Args) {
         return;
     }
     let linger = shell_window(&args);
-    let listener = if args.background || args.embedding {
+    let listener = if args.background || args.embedding || args.dock {
         // Background launch: if a resident process exists we're not needed; otherwise become
         // resident without a window. Started by COM, the folders come through the class.
         // Elevated, there is nothing to do (see above).
@@ -569,7 +573,10 @@ fn app_main(mut args: Args) {
         return;
     }
 
-    let background = args.background || args.embedding;
+    let background = args.background || args.embedding || args.dock;
+    // The dock shows instead of a window (`--dock`): no explorer window opens, and this copy
+    // stays to keep the dock's window on the screen.
+    let show_dock = args.dock;
     let bench = args
         .window_bench()
         .map(|mode| Bench::new(mode, args.bench_out));
@@ -795,6 +802,12 @@ fn app_main(mut args: Args) {
             open_explorer(cx, &services, start_path, bench, started_at)
         };
         explorer::ahead::end(cx);
+        // The dock, when it was asked for: its own window, above the taskbar, and the taskbar left
+        // exactly as it was (`crate::dock`).
+        #[cfg(windows)]
+        if show_dock && bench.is_none() {
+            crate::dock::open(cx);
+        }
         if !first_window_opened && !resident {
             cx.quit();
             return;

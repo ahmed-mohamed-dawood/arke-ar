@@ -20,6 +20,7 @@ pub mod devnotify;
 pub mod diagnostics;
 pub mod disk_seeks;
 pub mod dll;
+pub mod dock;
 pub mod dragimage;
 pub mod drive_look;
 pub mod e_hook;

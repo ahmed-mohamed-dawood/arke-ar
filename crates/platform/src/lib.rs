@@ -25,6 +25,7 @@
     )
 )]
 pub mod disc;
+pub mod dock;
 pub mod drive_look;
 pub mod env_sync;
 pub mod error;

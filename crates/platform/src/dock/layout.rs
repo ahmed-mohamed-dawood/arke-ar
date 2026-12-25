@@ -1,0 +1,227 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+// Taken from rustyfiles (MIT), crates/rf-win/src/dock/layout.rs, commit 6598638280356b5477dfdb42015b336fca84b72e
+
+//! Where the dock's glass goes and how big the window around it is, from a work area and a
+//! scale. All of it is arithmetic on rectangles: nothing here touches a window, so it is tested
+//! on every system.
+//!
+//! The numbers are rustyfiles' own, so that the port stays comparable with it: the glass is
+//! [`MIDDLE_HEIGHT`] design pixels tall, [`MARGIN_BOTTOM`] above the work area's bottom edge (and
+//! so above the taskbar), and centred on the work area. The WINDOW is larger than the glass on
+//! every side: [`EDGE_MARGIN`] all around, [`WINDOW_HEADROOM`] above (an icon grown under the
+//! pointer stands over the glass's top edge) and [`MIDDLE_RESERVE`] more on the left and the
+//! right (the glass widens while the icons grow). What is outside the glass is transparent and
+//! lets the pointer through, see [`super::hit`].
+
+/// A rectangle in device pixels, in screen coordinates. `right` and `bottom` are exclusive, as
+/// Windows' own `RECT` has them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Rect {
+    /// The left edge.
+    pub left: i32,
+    /// The top edge.
+    pub top: i32,
+    /// The right edge, not included.
+    pub right: i32,
+    /// The bottom edge, not included.
+    pub bottom: i32,
+}
+
+impl Rect {
+    /// The rectangle between these edges.
+    pub const fn new(left: i32, top: i32, right: i32, bottom: i32) -> Rect {
+        Rect { left, top, right, bottom }
+    }
+
+    /// The rectangle at (`x`, `y`) this many pixels wide and tall.
+    pub const fn from_xywh(x: i32, y: i32, w: i32, h: i32) -> Rect {
+        Rect { left: x, top: y, right: x + w, bottom: y + h }
+    }
+
+    /// How wide it is, never negative for a rectangle this module made.
+    pub const fn width(&self) -> i32 {
+        self.right - self.left
+    }
+
+    /// How tall it is, never negative for a rectangle this module made.
+    pub const fn height(&self) -> i32 {
+        self.bottom - self.top
+    }
+
+    /// Whether it has no area.
+    pub const fn is_empty(&self) -> bool {
+        self.width() <= 0 || self.height() <= 0
+    }
+
+    /// Whether it holds all of `other`.
+    pub const fn covers(&self, other: &Rect) -> bool {
+        other.left >= self.left && other.top >= self.top && other.right <= self.right && other.bottom <= self.bottom
+    }
+
+    /// Whether the point (`x`, `y`) is inside it (`right` and `bottom` are not).
+    pub const fn contains(&self, x: i32, y: i32) -> bool {
+        x >= self.left && x < self.right && y >= self.top && y < self.bottom
+    }
+}
+
+/// How far above the work area's bottom edge the glass's bottom edge stands, design px: the
+/// gap Windows' own taskbar leaves between itself and a window above it.
+pub const MARGIN_BOTTOM: f32 = 4.0;
+/// The glass's height, design px.
+pub const MIDDLE_HEIGHT: f32 = 72.0;
+/// The glass's corner radius, design px.
+pub const DEFAULT_RADIUS: f32 = 24.0;
+/// An icon's side at rest, design px.
+pub const ICON_REST: f32 = 44.0;
+/// The glass's padding on every side, design px.
+pub const DOCK_PADDING: f32 = 12.0;
+/// The room between two neighbouring items, design px.
+pub const ICON_GAP: f32 = 10.0;
+/// A separator's width, design px.
+pub const SEPARATOR_WIDTH: f32 = 1.0;
+
+/// Room kept around the glass inside its window, design px: the glass's anti-aliased edge and
+/// the pixel the region keeps beyond it must lie inside the window, and nothing more. This is
+/// all a window has on its sides and below, because of what the region does (see [`super::hit`]):
+/// the system shows nothing of a window outside its region, so room for a shadow would be paid
+/// for and never seen.
+pub const EDGE_MARGIN: f32 = 4.0;
+/// The room above the glass, design px: an icon grown 1.55 times and standing 12 px above the
+/// glass's bottom edge reaches 21.2 px over its top edge, and a bounce takes it 10 px higher.
+pub const WINDOW_HEADROOM: f32 = 34.0;
+/// What the window keeps beyond the side margin on each side, design px, for the glass widening
+/// while the icons grow under the pointer.
+pub const MIDDLE_RESERVE: f32 = 40.0;
+
+/// Design pixels to device pixels, at a monitor's scale.
+pub fn px(logical: f32, scale: f32) -> i32 {
+    (logical * scale).round() as i32
+}
+
+/// The width of the glass for these item sizes (design px, in order) and this many thin
+/// separators: the padding on both sides, the items, and a gap between every two neighbouring
+/// items (separators are items too). Pure.
+pub fn middle_width(icon_sizes: &[f32], separators: usize) -> f32 {
+    let items = icon_sizes.len() + separators;
+    if items == 0 {
+        return 2.0 * DOCK_PADDING;
+    }
+    let icons: f32 = icon_sizes.iter().sum();
+    2.0 * DOCK_PADDING + icons + separators as f32 * SEPARATOR_WIDTH + (items - 1) as f32 * ICON_GAP
+}
+
+/// The glass for a dock `width` design pixels wide, in `work` (the monitor's work area: the
+/// screen without the taskbar). Its bottom edge is [`MARGIN_BOTTOM`] above the work area's, and
+/// it is centred on the work area; a dock wider than the work area is cut to it. Pure.
+pub fn island(work: Rect, scale: f32, width: f32) -> Rect {
+    let bottom = work.bottom - px(MARGIN_BOTTOM, scale);
+    let height = px(MIDDLE_HEIGHT, scale);
+    let w = px(width, scale).max(0).min(work.width().max(0));
+    let x = work.left + (work.width() - w) / 2;
+    Rect::from_xywh(x, bottom - height, w, height)
+}
+
+/// An island's window and the glass inside it, device px, screen coordinates.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Placement {
+    /// The window: the glass plus its margins. The margins are transparent and let the pointer
+    /// through.
+    pub window: Rect,
+    /// The glass at rest: exactly the rectangle [`island`] gave.
+    pub glass: Rect,
+}
+
+impl Placement {
+    /// The distances from the window's edges to the glass: left, top, right, bottom.
+    pub fn margins(&self) -> [i32; 4] {
+        [self.glass.left - self.window.left, self.glass.top - self.window.top, self.window.right - self.glass.right, self.window.bottom - self.glass.bottom]
+    }
+
+    /// The glass in the window's own coordinates: x, y, width, height.
+    pub fn glass_in_window(&self) -> [f32; 4] {
+        let [left, top, ..] = self.margins();
+        [left as f32, top as f32, self.glass.width() as f32, self.glass.height() as f32]
+    }
+}
+
+/// The window for this glass: [`EDGE_MARGIN`] on every side, [`WINDOW_HEADROOM`] above it and
+/// [`MIDDLE_RESERVE`] more on the left and the right, all cut to `monitor` (a margin that would
+/// reach into the next monitor, or off the screen, holds nothing that could be seen). The glass
+/// stays exactly where [`island`] put it, so only the window grows. Pure.
+pub fn placement(glass: Rect, monitor: Rect, scale: f32) -> Placement {
+    let edge = px(EDGE_MARGIN, scale);
+    let head = px(WINDOW_HEADROOM, scale);
+    let reserve = px(MIDDLE_RESERVE, scale);
+    Placement { window: inflate_within(glass, edge + reserve, edge + reserve, head, edge, monitor), glass }
+}
+
+/// Grows `glass` by these margins and keeps it inside `monitor`. Pure.
+fn inflate_within(glass: Rect, left: i32, right: i32, top: i32, bottom: i32, monitor: Rect) -> Rect {
+    Rect {
+        left: (glass.left - left).max(monitor.left.min(glass.left)),
+        top: (glass.top - top).max(monitor.top.min(glass.top)),
+        right: (glass.right + right).min(monitor.right.max(glass.right)),
+        bottom: (glass.bottom + bottom).min(monitor.bottom.max(glass.bottom)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
+    const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+
+    #[test]
+    fn the_glass_sits_above_the_taskbar_and_is_centred() {
+        // 720 design px wide, at 100 %
+        let glass = island(WORK, 1.0, 720.0);
+        assert_eq!(glass, Rect::from_xywh(600, 1040 - 4 - 72, 720, 72));
+        assert_eq!(glass.bottom, WORK.bottom - MARGIN_BOTTOM as i32, "the margin is what keeps it off the taskbar");
+        assert_eq!(glass.left + glass.right, WORK.right, "centred on the work area");
+        // at 150 % everything scales with it
+        let big = island(WORK, 1.5, 720.0);
+        assert_eq!(big.height(), 108);
+        assert_eq!(big.bottom, WORK.bottom - 6);
+        assert_eq!(big.width(), 1080);
+    }
+
+    #[test]
+    fn a_dock_wider_than_the_work_area_is_cut_to_it() {
+        let glass = island(Rect::from_xywh(0, 0, 300, 200), 1.0, 720.0);
+        assert_eq!(glass.width(), 300);
+        assert_eq!(glass.left, 0);
+    }
+
+    #[test]
+    fn the_window_holds_the_glass_and_the_room_an_icon_grows_into() {
+        let glass = island(WORK, 1.0, 720.0);
+        let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
+        assert_eq!(place.glass, glass);
+        assert_eq!(place.margins(), [44, 34, 44, 4]);
+        assert!(place.window.covers(&glass));
+        // the glass's own coordinates inside the window
+        assert_eq!(place.glass_in_window(), [44.0, 34.0, 720.0, 72.0]);
+    }
+
+    #[test]
+    fn a_window_never_reaches_into_the_next_monitor() {
+        // a dock whose left side stands on the screen's edge keeps only the margin that is on it
+        let glass = Rect::from_xywh(0, 100, 720, 72);
+        let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
+        assert_eq!(place.window.left, 0, "no room to the left of the screen");
+        assert_eq!(place.margins()[0], 0);
+        assert_eq!(place.window.right, 720 + 44);
+    }
+
+    #[test]
+    fn the_width_is_the_items_the_gaps_and_the_padding() {
+        assert_eq!(middle_width(&[], 0), 2.0 * DOCK_PADDING);
+        // four icons of 44 and no separator: padding both sides and three gaps
+        assert_eq!(middle_width(&[44.0; 4], 0), 24.0 + 176.0 + 30.0);
+        // a separator counts as an item: one more gap and its own width
+        assert_eq!(middle_width(&[44.0; 2], 1), 24.0 + 88.0 + 1.0 + 20.0);
+    }
+}
