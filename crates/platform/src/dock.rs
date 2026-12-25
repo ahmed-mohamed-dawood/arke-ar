@@ -36,6 +36,10 @@ pub mod model;
 #[cfg(windows)]
 pub use crate::windows::dock::system;
 
+/// The taskbar while the dock is up: `crate::windows::dock::taskbar`.
+#[cfg(windows)]
+pub use crate::windows::dock::taskbar;
+
 pub use hit::Part;
 pub use layout::{Placement, Rect};
 pub use model::{Click, Item, Pinned, Running};

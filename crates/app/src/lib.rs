@@ -104,6 +104,8 @@ mod disk_turns;
 /// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
 #[cfg(windows)]
 mod dock;
+#[cfg(windows)]
+mod dock_taskbar;
 mod drive_check;
 mod drive_looks;
 mod droppable;
@@ -361,7 +363,13 @@ pub fn run() -> std::process::ExitCode {
     if args.bench == Some(BenchArg::List) {
         return bench_list::run(args.path.as_deref(), args.bench_out.as_deref());
     }
+    #[cfg(windows)]
+    crate::dock_taskbar::restore_leftover();
     app_main(args);
+    // The dock is gone with the window: whatever it did to the taskbar goes back before this
+    // process ends, so the next thing the user sees is their own taskbar.
+    #[cfg(windows)]
+    crate::dock_taskbar::put_back();
     std::process::ExitCode::SUCCESS
 }
 
@@ -819,7 +827,12 @@ fn app_main(mut args: Args) {
         // exactly as it was (`crate::dock`).
         #[cfg(windows)]
         if show_dock {
-            let _ = crate::dock::open(cx);
+            // The taskbar goes out of the dock's way first, so the two are never both in it.
+            crate::dock_taskbar::put_aside(cx);
+            if crate::dock::open(cx).is_none() {
+                // No dock: the taskbar has nothing to make room for.
+                crate::dock_taskbar::put_back();
+            }
         }
         if !first_window_opened && !resident {
             cx.quit();

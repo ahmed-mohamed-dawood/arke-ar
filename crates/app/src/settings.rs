@@ -1302,6 +1302,12 @@ pub(crate) struct Settings {
     /// drive, a copy to another) or always a copy, as in Total Commander and Double Commander
     /// (`explorer/drop_policy.rs`). No row in Settings yet; the setup guide's preset sets it.
     pub(crate) drag_default: crate::explorer::drop_policy::DragDefault,
+    /// The dock may move the Windows taskbar out of its way while it runs (`dock_taskbar.rs`). On
+    /// unless the user turns the whole thing off, which leaves their taskbar alone.
+    pub(crate) dock_taskbar_custom: bool,
+    /// While the dock runs, the taskbar is hidden altogether, not only told to hide itself. Off by
+    /// default: auto-hide leaves a taskbar that survives this process dying.
+    pub(crate) dock_hide_taskbar: bool,
     /// Smart folders (#15): a saved search the sidebar draws as a folder — its name, the folder
     /// it searches under, and the query. Kept in order; `smart_folders.rs` reads and writes them.
     pub(crate) smart_folders: Vec<(String, String, String)>,
@@ -1626,6 +1632,8 @@ impl Default for Settings {
             language: Language::default(),
             drag_default: crate::explorer::drop_policy::DragDefault::Explorer,
             confirm_recycle: false,
+            dock_taskbar_custom: true,
+            dock_hide_taskbar: false,
             folder_limits: Vec::new(),
             smart_folders: Vec::new(),
             quarantine: true,
