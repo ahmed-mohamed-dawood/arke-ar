@@ -73,6 +73,7 @@ $settingsJson = @"
  "folder_limits":[["C:\\Windows",1073741824]]}
 "@
 [IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", $settingsJson)
+Log "settings: $settingsJson"
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 
@@ -132,7 +133,8 @@ if ($Shots -eq 'features') {
   Key '+{F10}'; Start-Sleep 3; ShotTop 'context-menu'
   Key '{ESC}'
   # The drive's own Properties needs the drive root: a second run of the same exe, opened on C:\.
-  Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+  try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
+  Start-Sleep 2
   $drive = Start-Process (Join-Path $PWD 'target\debugtheer.exe') 'C:' -PassThru
   $dwin = [IntPtr]::Zero
   for ($i = 0; $i -lt 120 -and $dwin -eq [IntPtr]::Zero; $i++) {
@@ -144,9 +146,11 @@ if ($Shots -eq 'features') {
     [W]::SetForegroundWindow($dwin) | Out-Null; Start-Sleep 2
     Key '%{ENTER}'; Start-Sleep 4; ShotTop 'drive-properties'; Key '{ESC}'
   }
-  Stop-Process -Id $drive.Id -Force -ErrorAction SilentlyContinue
+  try { Stop-Process -Id $drive.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop drive: $_" }
 }
 Stop-Process -Id $notepad.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
+Get-Content "$profileDir\Roaming\Arke\settings.json" -ErrorAction SilentlyContinue | Add-Content "$out\settings-after.txt"
+Copy-Item "$profileDir\Roaming\Arke\settings.json" $out -ErrorAction SilentlyContinue
 Log 'done'
