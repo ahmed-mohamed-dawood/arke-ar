@@ -5,25 +5,22 @@
 //! The smart folders' section (#15): the saved searches the settings keep, drawn as folders.
 //!
 //! A row opens its search in a tab: a tab on the folder the search runs under, with the query in
-//! its search box, as if it had been typed there. The rules of a search are
+//! its search box, as if it had been typed there. Its menu renames it, types a new query for it,
+//! or forgets it, the way a favorite's menu does. The rules of a search are
 //! `arke_core::smart_folder`; the rows are only how one is reached. A section with nothing saved
 //! draws nothing at all, heading and all, so a window that never made one looks as it always did.
 
-use std::path::PathBuf;
-
-use arke_core::smart_folder::SmartFolder;
 use gpui::{
-    AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, SharedString, Window, div,
-    prelude::*, svg,
+    AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, SharedString, div, prelude::*, svg,
 };
+use rust_i18n::t;
 
-use super::Sidebar;
+use super::{Sidebar, SidebarAction};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::layout::Item;
 use crate::settings::SettingsStore;
 use crate::theme;
-use crate::workspace::Workspace;
 
 impl Sidebar {
     /// The smart folders' rows, or none when nothing is saved.
@@ -33,29 +30,47 @@ impl Sidebar {
             .all()
             .iter()
             .enumerate()
-            .map(|(at, folder)| self.render_smart_row(at, folder))
+            .map(|(at, folder)| {
+                // Its name, or its query, being typed in its row (#15).
+                let boxed = self
+                    .smart_rename_box(at, false)
+                    .or_else(|| self.smart_rename_box(at, true));
+                self.render_smart_row(at, folder, boxed)
+            })
             .collect()
     }
 
     /// One saved search: its name, with its query as the row's tooltip. A click opens it here,
-    /// Ctrl or the middle click in a tab behind.
-    fn render_smart_row(&self, at: usize, folder: &SmartFolder) -> AnyElement {
+    /// Ctrl or the middle click in a tab behind, and the right click its menu.
+    fn render_smart_row(
+        &self,
+        at: usize,
+        folder: &arke_core::smart_folder::SmartFolder,
+        boxed: Option<gpui::Entity<crate::text_input::TextInput>>,
+    ) -> AnyElement {
         let label: SharedString = folder.label().to_owned().into();
         let tip = format!("{}  ·  {}", folder.label(), folder.query);
-        let root: PathBuf = folder.root.clone();
-        let query: String = folder.query.clone();
         let id = SharedString::from(format!("smart-folder-{at}"));
-        let click_root = root.clone();
-        let click_query = query.clone();
-        let middle_root = root.clone();
-        let middle_query = query.clone();
+        let menu = smart_menu(at);
+        let row_menu = menu.clone();
+        let middle_menu = menu.clone();
+        let label_child: AnyElement = match boxed {
+            Some(input) => div().flex_1().min_w_0().child(input).into_any_element(),
+            None => div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .pl(theme::s_4())
+                .child(label.clone())
+                .into_any_element(),
+        };
         let row = div()
             .id(id.clone())
             .debug_selector({
                 let id = id.clone();
                 move || id.to_string()
             })
-            .a11y(gpui::Role::TreeItem, label.clone())
+            .a11y(gpui::Role::TreeItem, label)
             // Where the layout editor finds the section (`layout/marks.rs`).
             .map(|d| crate::layout::marks::mark(d, crate::layout::marks::Mark::Item(Item::Smart)))
             .h(theme::h_row_side())
@@ -77,36 +92,47 @@ impl Sidebar {
                     .flex_none()
                     .text_color(theme::text_muted()),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .pl(theme::s_4())
-                    .child(label),
-            )
+            .child(label_child)
             .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
                 // Ctrl opens it behind, as the favorites' rows do.
-                open_search(this, click_root.clone(), click_query.clone(), e.modifiers().control, window, cx);
+                let action = SidebarAction::OpenSmartFolder {
+                    at,
+                    behind: e.modifiers().control,
+                };
+                this.run_sidebar_action(action, window, cx);
             }))
             .on_mouse_down(
                 MouseButton::Middle,
                 self.on_window(move |this, _: &MouseDownEvent, window, cx| {
-                    open_search(this, middle_root.clone(), middle_query.clone(), true, window, cx);
+                    this.run_sidebar_action(
+                        SidebarAction::OpenSmartFolder { at, behind: true },
+                        window,
+                        cx,
+                    );
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                self.on_window(move |this, e: &MouseDownEvent, _, cx| {
+                    this.open_sidebar_menu(e.position, middle_menu.clone(), cx);
                 }),
             );
         self.nav_row(
             row,
-            id.clone(),
+            id,
             false,
             move || crate::workspace::sidebar_keys::NavRow {
                 depth: 1,
                 expanded: None,
                 open: std::rc::Rc::new(move |this, window, cx| {
-                    open_search(this, root.clone(), query.clone(), false, window, cx);
+                    this.run_sidebar_action(
+                        SidebarAction::OpenSmartFolder { at, behind: false },
+                        window,
+                        cx,
+                    );
                 }),
                 expand: None,
-                menu: None,
+                menu: Some(std::rc::Rc::new(move |_, _| row_menu.clone())),
                 pin: None,
                 section: None,
             },
@@ -116,28 +142,25 @@ impl Sidebar {
     }
 }
 
-/// Opens the search kept at `root` and `query`: a tab on that folder, its search box asked for
-/// what the smart folder keeps. `behind`: the tab goes behind the one in front and is not
-/// searched until it is shown (`Workspace::run_kept_searches`).
-fn open_search(
-    this: &mut Workspace,
-    root: PathBuf,
-    query: String,
-    behind: bool,
-    window: &mut Window,
-    cx: &mut Context<Workspace>,
-) {
-    let at = this.end_of_tabs();
-    this.open_folder_tab(root, at, !behind, window, cx);
-    if behind {
-        return;
-    }
-    let search = crate::settings::SessionSearch {
-        text: query,
-        scope: crate::explorer::scope::Scope::default(),
-        within: None,
-    };
-    let view = this.active_view().clone();
-    view.update(cx, |explorer, cx| explorer.keep_search(search, cx));
-    this.run_kept_searches(cx);
+/// A saved search's right-click menu (#15): opening it in a tab of its own, naming it, typing a
+/// new query for it, and forgetting it.
+pub(super) fn smart_menu(at: usize) -> Vec<(SharedString, SidebarAction)> {
+    vec![
+        (
+            t!("sidebar.open_in_new_tab").to_string().into(),
+            SidebarAction::OpenSmartFolder { at, behind: false },
+        ),
+        (
+            t!("sidebar.smart_rename").to_string().into(),
+            SidebarAction::RenameSmartFolder(at),
+        ),
+        (
+            t!("sidebar.smart_edit_query").to_string().into(),
+            SidebarAction::EditSmartFolderQuery(at),
+        ),
+        (
+            t!("sidebar.forget_smart_folder").to_string().into(),
+            SidebarAction::ForgetSmartFolder(at),
+        ),
+    ]
 }

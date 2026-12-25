@@ -627,6 +627,21 @@ impl Sidebar {
             .map(|r| r.input.clone())
     }
 
+    /// The box to draw for the smart folder at `at` while its name, or with `query` its query,
+    /// is typed (#15).
+    pub(in crate::workspace) fn smart_rename_box(
+        &self,
+        at: usize,
+        query: bool,
+    ) -> Option<Entity<TextInput>> {
+        self.favorite_rename
+            .as_ref()
+            .filter(|r| {
+                matches!(&r.what, Renamed::Smart { at: a, query: q } if *a == at && *q == query)
+            })
+            .map(|r| r.input.clone())
+    }
+
     /// Whether the box to rename the group called `name` in is drawn for the first time.
     pub(super) fn group_rename_starts(&self, name: &str) -> bool {
         self.favorite_rename
@@ -701,6 +716,8 @@ enum Renamed {
     },
     /// A group of them (#1272), by the name it has; typing nothing keeps it.
     Group(String),
+    /// A smart folder (#15) drawn at this place: its name, or with `query` its query.
+    Smart { at: usize, query: bool },
 }
 
 /// A favorite or a group being renamed in place, and the box it is typed in.
@@ -857,6 +874,26 @@ impl Workspace {
         self.start_rename(Renamed::Favorite { path, default }, text, window, cx);
     }
 
+    /// Starts renaming the smart folder drawn at `at`, or typing a new query for it (#15).
+    pub(super) fn start_smart_rename(
+        &mut self,
+        at: usize,
+        query: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let folders = crate::smart_folders::all(&SettingsStore::global(cx).read(cx).settings);
+        let Some(folder) = folders.all().get(at) else {
+            return;
+        };
+        let text = if query {
+            folder.query.clone()
+        } else {
+            folder.label().to_owned()
+        };
+        self.start_rename(Renamed::Smart { at, query }, text, window, cx);
+    }
+
     /// Starts renaming the group called `name` (#1272) in its title.
     pub(super) fn start_group_rename(
         &mut self,
@@ -932,6 +969,12 @@ impl Workspace {
                 });
             }
             Renamed::Group(name) => self.rename_group(name, &typed, cx),
+            Renamed::Smart { at, query: true } => {
+                crate::smart_folders::set_query(*at, &typed, cx);
+            }
+            Renamed::Smart { at, query: false } => {
+                crate::smart_folders::rename(*at, &typed, cx);
+            }
         }
         self.focus_back(rename.back.as_ref(), window, cx);
         cx.notify();
