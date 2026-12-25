@@ -244,6 +244,8 @@ pub(super) fn section_id(section: SidebarSection) -> (&'static str, SharedString
         SidebarSection::Shelf => ("shelf-row", t!("shelf.title")),
         // The Recycle Bin's row, not a heading, as for the Shelf.
         SidebarSection::RecycleBin => ("open-recycle", t!("recycle.title")),
+        // The smart folders' heading: a saved search is drawn as a folder (#15).
+        SidebarSection::Smart => ("smart-folders-header", t!("sidebar.smart_folders")),
     };
     (id, title.into_owned().into())
 }
@@ -258,6 +260,7 @@ const fn section_icon(section: SidebarSection) -> Icon {
         SidebarSection::Network => Icon::Globe,
         SidebarSection::Shelf => Icon::Shelf,
         SidebarSection::RecycleBin => Icon::Trash,
+        SidebarSection::Smart => Icon::Search,
     }
 }
 
