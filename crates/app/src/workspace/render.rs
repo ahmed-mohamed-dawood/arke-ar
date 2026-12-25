@@ -193,6 +193,10 @@ impl Render for Workspace {
             .on_mouse_move(cx.listener(|this, e: &gpui::MouseMoveEvent, window, cx| {
                 this.peek_pointer_moved(e, window, cx);
             }))
+            .on_action(cx.listener(Self::show_shortcuts))
+            .on_action(cx.listener(|this, _: &crate::workspace::shortcut_card::ShortcutsClose, window, cx| {
+                this.close_shortcuts(window, cx);
+            }))
             .on_action(cx.listener(Self::open_palette))
             .on_action(cx.listener(Self::open_command_palette))
             .on_action(cx.listener(Self::open_settings))
@@ -375,6 +379,32 @@ impl Render for Workspace {
             .children(self.dialogs.net())
             .children(self.dialogs.archive_password())
             .children(self.saved.card())
+            .children(self.shortcuts.as_ref().map(|card| {
+                // Clicking the scrim closes the sheet, as the palette's does.
+                let veil = div()
+                    .id("shortcuts-veil")
+                    .absolute()
+                    .inset_0()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .occlude()
+                    .bg(theme::scrim())
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _: &MouseDownEvent, window, cx| {
+                            this.close_shortcuts(window, cx);
+                        }),
+                    )
+                    .child(above_palette())
+                    .child(crate::motion::appear(
+                        div().child(card.clone()),
+                        "shortcuts-appear",
+                        0.,
+                        -crate::motion::SLIDE,
+                    ));
+                crate::motion::appear(veil, "shortcuts-veil-appear", 0., 0.)
+            }))
             .children(self.palette.open.as_ref().map(|(palette, _)| {
                 // Ctrl+T: clicking the backdrop closes it.
                 let veil = div()

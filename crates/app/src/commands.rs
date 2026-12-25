@@ -124,6 +124,11 @@ impl Command {
         }
     }
 
+    /// The key contexts its keys are bound in: what decides whether it is "available here".
+    pub(crate) const fn contexts(&self) -> &'static [&'static str] {
+        self.contexts
+    }
+
     #[cfg(test)]
     pub(crate) const fn default_keys(&self) -> &'static [&'static str] {
         self.keys
@@ -162,6 +167,12 @@ macro_rules! command {
 }
 
 pub(crate) static COMMANDS: &[Command] = &[
+    command!(
+        "show_shortcuts",
+        WORKSPACE,
+        ["ctrl-/"],
+        crate::workspace::ShowShortcuts
+    ),
     command!(
         "command_palette",
         WORKSPACE,

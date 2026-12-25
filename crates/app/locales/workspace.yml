@@ -898,3 +898,23 @@ layout.hidden_done:
 layout.shown_done:
   en: "%{name} shown"
   ar: "%{name} ظاهر"
+
+# ─── The shortcut card (Ctrl+/)
+cmd.show_shortcuts:
+  en: Keyboard shortcuts
+  ar: "اختصارات لوحة المفاتيح"
+shortcuts.title:
+  en: Keys that work here
+  ar: "المفاتيح اللي شغالة هنا"
+shortcuts.hint:
+  en: Escape closes it
+  ar: "اضغط Esc للقفل"
+shortcuts.group_page:
+  en: On this page
+  ar: "في الصفحة دي"
+shortcuts.group_list:
+  en: In the file list
+  ar: "في قائمة الملفات"
+shortcuts.group_window:
+  en: In the window
+  ar: "في النافذة"

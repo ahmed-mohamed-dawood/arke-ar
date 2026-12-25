@@ -83,6 +83,7 @@ mod uninstall_page;
 pub(crate) mod update_page;
 mod welcome;
 pub(crate) mod whats_new_page;
+mod shortcut_card;
 mod workspace_card;
 pub(crate) use follow_rename::{Renames, follow_own_renames, follow_rename_everywhere};
 pub(crate) use home_page::home_on;
@@ -154,6 +155,8 @@ actions!(
         GoHome,
         /// Reads the active pane's status line out to a screen reader (#2206; no key by default).
         ReadStatusLine,
+        /// The sheet of keys that work where the user is (item 50).
+        ShowShortcuts,
         /// Opens the shelf in the sidebar, with the keyboard on it (#2203).
         ShowShelf,
         /// The shelf's "Copy here", "Move here" and "Clear shelf" (#2203).
@@ -189,6 +192,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-shift-s", ToggleSyncBrowsing, ctx),
         KeyBinding::new("ctrl-shift-d", CompareFolders, ctx),
         KeyBinding::new("ctrl-b", ToggleSidebar, ctx),
+        KeyBinding::new("ctrl-/", ShowShortcuts, ctx),
         KeyBinding::new("f6", sidebar_keys::FocusNextRegion, ctx),
         KeyBinding::new("shift-f6", sidebar_keys::FocusPrevRegion, ctx),
     ]);
@@ -476,6 +480,8 @@ pub(crate) struct Workspace {
     opener_run: Option<(u64, u64)>,
     /// The Ctrl+T palette, open or fading out.
     pub(crate) palette: PaletteOverlay,
+    /// The sheet of keys (Ctrl+/), while it is up.
+    pub(crate) shortcuts: Option<gpui::Entity<shortcut_card::ShortcutCard>>,
     /// The network sign-in dialog and the archive password dialog (`dialogs.rs` keeps them).
     dialogs: dialogs::Dialogs,
     /// The card of a workspace and the saved one this window shows (`saved.rs` keeps it).
@@ -757,6 +763,7 @@ impl Workspace {
             tab_flash: None,
             opener_run: None,
             palette: PaletteOverlay::default(),
+            shortcuts: None,
             dialogs: dialogs::Dialogs::default(),
             saved: saved::Saved::new(),
             pages: pages::Pages::default(),
