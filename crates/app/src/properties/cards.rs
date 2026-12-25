@@ -865,6 +865,9 @@ impl Properties {
                     arke_platform::drive_health::HealthError::Failed(why) => {
                         t!("props.health_failed", why = why).into_owned()
                     }
+                    arke_platform::drive_health::HealthError::Declined => {
+                        t!("props.health_declined").into_owned()
+                    }
                 };
                 (why, Vec::new())
             }

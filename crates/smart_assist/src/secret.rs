@@ -27,7 +27,15 @@ impl ApiKey {
     /// real test of a key is the call that uses it ("Test the connection"), never a pattern here.
     /// The message says what is wrong without repeating what was pasted.
     pub fn new(raw: impl AsRef<str>) -> Result<Self, KeyError> {
-        let trimmed = raw.as_ref().trim();
+        // A copy from a web page often brings a zero-width or right-to-left mark with it. Those
+        // are not part of any key, and one of them in an HTTP header makes Windows refuse the
+        // whole request, so they go before anything is checked.
+        let cleaned: String = raw
+            .as_ref()
+            .chars()
+            .filter(|ch| !is_invisible(*ch))
+            .collect();
+        let trimmed = cleaned.trim();
         if trimmed.is_empty() {
             return Err(KeyError::Empty);
         }
@@ -36,6 +44,11 @@ impl ApiKey {
         }
         if trimmed.len() > MAX_LEN {
             return Err(KeyError::TooLong { len: trimmed.len() });
+        }
+        // What is left has to be printable ASCII: a key is never a letter from another alphabet,
+        // and anything else cannot go in a header at all.
+        if !trimmed.chars().all(|ch| ch.is_ascii_graphic()) {
+            return Err(KeyError::NotAscii);
         }
         Ok(Self(trimmed.to_owned()))
     }
@@ -73,6 +86,8 @@ pub enum KeyError {
     Whitespace,
     /// Longer than any key: something bigger than a key was pasted.
     TooLong { len: usize },
+    /// A character no key has: a letter from another alphabet, or something a copy brought along.
+    NotAscii,
 }
 
 impl fmt::Display for KeyError {
@@ -85,6 +100,9 @@ impl fmt::Display for KeyError {
             Self::TooLong { len } => write!(
                 f,
                 "what was pasted is {len} characters, longer than any key ({MAX_LEN} at most); paste only the key"
+            ),
+            Self::NotAscii => f.write_str(
+                "the key has a character a key never has (a letter from another alphabet?); paste it again from the Google page",
             ),
         }
     }
@@ -478,6 +496,16 @@ mod tests {
         );
     }
 
+    /// A copy from a web page can bring a right-to-left mark along; it is not part of the key and
+    /// in a header it makes Windows refuse the request outright.
+    #[test]
+    fn an_invisible_mark_is_taken_out_and_another_alphabet_is_refused() {
+        let copied = "AQ.Ab8RN6Jk2mN0pQr\u{200f}";
+        let key = ApiKey::new(copied).expect("a key with a mark in it");
+        assert_eq!(key.expose(), "AQ.Ab8RN6Jk2mN0pQr");
+        assert_eq!(ApiKey::new("مفتاح-جوجل-طويل-بزيادة"), Err(KeyError::NotAscii));
+    }
+
     /// The two shapes Google has handed out: the old `AIza…` and the new `AQ.Ab8RN6…`, dot and
     /// all. Nothing in the check guesses at either.
     #[test]
@@ -505,4 +533,11 @@ mod tests {
         let err = StoreError::new("Windows refused to save the key in the Credential Manager");
         assert!(!err.to_string().contains("AIza"));
     }
+}
+
+/// Zero-width and direction marks: what a copy from a page brings along, and what makes a header
+/// invalid. They are never part of a key.
+fn is_invisible(ch: char) -> bool {
+    matches!(ch,
+        '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
 }

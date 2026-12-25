@@ -1600,8 +1600,8 @@ smart.pattern_asking:
   en: Asking for a pattern…
   ar: "بيسأل عن نمط…"
 smart.pattern_needs_two:
-  en: Pick two files or more first.
-  ar: "اختار ملفين على الأقل الأول."
+  en: "Two files or more, please — %{count} is what the list has selected."
+  ar: "محتاج ملفين على الأقل — المختار في القائمة %{count}."
 smart.pattern_apply:
   en: Rename them
   ar: "سمّيهم كده"
@@ -1756,8 +1756,8 @@ smart.needs_key:
   en: Add your Gemini API key in Settings › Smart Assist first.
   ar: "ضيف مفتاح Gemini API من الإعدادات › المساعد الذكي الأول."
 smart.needs_consent:
-  en: The assistant needs to read %{files} files — allow it in Settings › Smart Assist.
-  ar: "المساعد محتاج يقرأ %{files} ملف — اسمحله من الإعدادات › المساعد الذكي."
+  en: The assistant would read the names of %{files} files in this folder. Allow it?
+  ar: "المساعد محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
 smart.wait:
   en: Google asked to wait %{seconds} seconds.
   ar: "جوجل طلبت استنى %{seconds} ثانية."
@@ -1782,6 +1782,9 @@ smart.allow:
 smart.refuse:
   en: Refuse
   ar: "رفض"
+smart.allow_always:
+  en: "Don't ask again"
+  ar: "متسألنيش تاني"
 smart.searching:
   en: Searching the index…
   ar: "بيدوّر في الفهرس…"

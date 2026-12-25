@@ -205,6 +205,15 @@ impl Assist {
             cache::save_cache(dir, &self.cache).ok();
         }
         let chain = self.chain();
+        if chain.is_empty() {
+            // Models came back but none of them can chat: the count and the first name are what
+            // makes this actionable instead of "no result".
+            return Err(ApiError::Shape(format!(
+                "{} models came back and none of them can chat; the first was \"{}\"",
+                self.cache.models.len(),
+                self.cache.models.first().map_or("", |model| model.name.as_str())
+            )));
+        }
         self.active = chain.first().cloned();
         Ok(chain)
     }

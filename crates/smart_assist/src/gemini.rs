@@ -106,7 +106,16 @@ pub fn list_models(transport: &dyn Transport, key: &ApiKey) -> Result<Vec<ModelI
     if !reply.is_success() {
         return Err(classify(reply.status, &reply.body, reply.retry_after.as_deref()));
     }
-    parse_models(&reply.body).map_err(|err| ApiError::Shape(err.to_string()))
+    let models = parse_models(&reply.body).map_err(|err| ApiError::Shape(err.to_string()))?;
+    if models.is_empty() {
+        // A 200 with an empty list is not a working connection, and "no model" alone would hide
+        // what actually came back.
+        return Err(ApiError::Shape(format!(
+            "Google answered 200 with no models in it; the reply began: {}",
+            reply.body.chars().take(200).collect::<String>()
+        )));
+    }
+    Ok(models)
 }
 
 /// One turn: the contents so far, the system prompt and the mode's tools.

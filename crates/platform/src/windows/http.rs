@@ -237,6 +237,42 @@ pub fn post_json(
     Ok((status, String::from_utf8_lossy(&out).into_owned()))
 }
 
+/// GETs `url` and returns the status and the body as text, whatever the status: Smart Assist
+/// needs to read Google's own message for a 400 or a 403, which [`get_text`] turns into a bare
+/// status error. `agent` is the User-Agent.
+pub fn get_text_with_status(
+    agent: &str,
+    url: &str,
+    headers: &[&str],
+) -> Result<(u16, String), HttpError> {
+    let parts = https_url(url)?;
+    if !crate::windows::dll::system_dll("winhttp.dll") {
+        return Err(windows::core::Error::from(
+            windows::Win32::Foundation::ERROR_MOD_NOT_FOUND.to_hresult(),
+        )
+        .into());
+    }
+    let session = Session::open(agent, None, 15_000)?;
+    let exchange = session.exchange(&parts, "GET")?;
+    for header in headers {
+        exchange.add_header(header)?;
+    }
+    exchange.send_bytes(&[])?;
+    exchange.receive()?;
+    let status = exchange.status()?;
+    let mut out = Vec::new();
+    let mut buf = vec![0u8; 64 * 1024];
+    loop {
+        let read = exchange.read(&mut buf)?;
+        if read == 0 {
+            break;
+        }
+        out.extend_from_slice(&buf[..read]);
+    }
+    let status = u16::try_from(status).unwrap_or(500);
+    Ok((status, String::from_utf8_lossy(&out).into_owned()))
+}
+
 /// GETs `url` and returns the body as text; `agent` is the User-Agent.
 pub fn get_text(agent: &str, url: &str, headers: &[&str]) -> Result<String, HttpError> {
     get_text_via(agent, url, headers, None)
