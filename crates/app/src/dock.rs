@@ -225,7 +225,10 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
     let width = thumbnail.width;
     let height = thumbnail.height;
     let buffer = image::RgbaImage::from_raw(width, height, thumbnail.rgba)?;
-    Some(Arc::new(RenderImage::new(image::Frame::new(buffer))))
+    // a `Vec` of frames, as every other picture Arke makes of pixels (`media.rs`, `grain.rs`):
+    // `RenderImage::new` takes `Into<SmallVec<[Frame; 1]>>`, which a `Vec` is and a bare `Frame`
+    // is not
+    Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
 }
 
 impl Render for Dock {
@@ -236,7 +239,10 @@ impl Render for Dock {
         let mut row: Vec<AnyElement> = Vec::with_capacity(self.items.len());
         for ix in 0..self.items.len() {
             let picture = self.items.get(ix).and_then(|item| item.target.as_deref()).map(|target| target.display().to_string()).and_then(|key| self.icons.get(&key).cloned());
+            // `.id` first: `on_click` is a stateful element's (an element without an id has no
+            // state to keep a listener in), and the id is the item's place in the row.
             let mut cell = div()
+                .id(ix)
                 .flex_none()
                 .size(px(layout::ICON_REST))
                 .flex()

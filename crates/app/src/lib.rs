@@ -580,7 +580,9 @@ fn app_main(mut args: Args) {
     let background = args.background || args.embedding || args.dock;
     // The dock shows instead of a window (`--dock`): no explorer window opens, and this copy
     // stays to keep the dock's window on the screen.
-    let show_dock = args.dock;
+    // A benchmark's window is not the dock's: decided here, while `bench` is still ours to read
+    // (it is moved into the window that opens below).
+    let show_dock = args.dock && bench.is_none();
     let bench = args
         .window_bench()
         .map(|mode| Bench::new(mode, args.bench_out));
@@ -809,7 +811,7 @@ fn app_main(mut args: Args) {
         // The dock, when it was asked for: its own window, above the taskbar, and the taskbar left
         // exactly as it was (`crate::dock`).
         #[cfg(windows)]
-        if show_dock && bench.is_none() {
+        if show_dock {
             let _ = crate::dock::open(cx);
         }
         if !first_window_opened && !resident {
