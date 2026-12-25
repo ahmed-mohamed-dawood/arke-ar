@@ -69,7 +69,7 @@ $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $fa
   smart_folders = @(, @('Screenshots', 'C:\Windows', 'ext:png'))
   # A limit on the folder the app opens, so its Properties page has the row to draw.
   folder_limits = @(, @('C:\Windows', 1073741824)) }
-[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
+[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 8))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 
@@ -123,9 +123,25 @@ if ($Shots -eq 'features') {
   # Up to the drive root, then its Properties: the drive's own health card.
   [W]::SetForegroundWindow($window) | Out-Null; Key '%{UP}'; Start-Sleep 2
   Key '%{ENTER}'; Start-Sleep 4; ShotTop 'drive-properties'; Key '{ESC}'; Start-Sleep 2
-  # The list's own menu, where the cleanup rows live.
-  [W]::SetForegroundWindow($window) | Out-Null; Key '+{F10}'; Start-Sleep 3; ShotTop 'context-menu'
+  # The list's own menu, where the cleanup rows live: the background menu, so the selection
+  # (if the window made one) is cleared first.
+  [W]::SetForegroundWindow($window) | Out-Null; Key '{ESC}'; Start-Sleep 1
+  Key '+{F10}'; Start-Sleep 3; ShotTop 'context-menu'
   Key '{ESC}'
+  # The drive's own Properties needs the drive root: a second run of the same exe, opened on C:\.
+  Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+  $drive = Start-Process (Join-Path $PWD 'target\debugtheer.exe') 'C:' -PassThru
+  $dwin = [IntPtr]::Zero
+  for ($i = 0; $i -lt 120 -and $dwin -eq [IntPtr]::Zero; $i++) {
+    Start-Sleep -Milliseconds 500; $dwin = [W]::WindowOf([uint32]$drive.Id)
+  }
+  if ($dwin -eq [IntPtr]::Zero) { Log 'no Arke window for the drive run' }
+  else {
+    Start-Sleep 6; [W]::HideConsoles() | Out-Null
+    [W]::SetForegroundWindow($dwin) | Out-Null; Start-Sleep 2
+    Key '%{ENTER}'; Start-Sleep 4; ShotTop 'drive-properties'; Key '{ESC}'
+  }
+  Stop-Process -Id $drive.Id -Force -ErrorAction SilentlyContinue
 }
 Stop-Process -Id $notepad.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
