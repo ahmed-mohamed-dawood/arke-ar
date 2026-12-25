@@ -26,3 +26,4 @@ pub mod hit;
 pub mod island;
 pub mod pins;
 pub mod system;
+pub mod taskbar;
