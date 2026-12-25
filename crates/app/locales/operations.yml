@@ -362,6 +362,14 @@ notice.recycled_one:
 notice.recycled_other:
   en: "Moved %{count} items to Recycle Bin"
   ar: "نُقل %{count} عنصر إلى سلة المحذوفات"
+# A delete for good went to the quarantine bin instead (#35): where it is, and when what is in
+# it goes for good.
+notice.quarantined_one:
+  en: "Moved to the quarantine bin — it goes for good in %{days} days (%{folder})"
+  ar: "اتنقل لسلة الحجر — هيتشال نهائي بعد %{days} يوم (%{folder})"
+notice.quarantined_other:
+  en: "Moved %{count} items to the quarantine bin — they go for good in %{days} days (%{folder})"
+  ar: "اتنقل %{count} عنصر لسلة الحجر — هيتشالوا نهائي بعد %{days} يوم (%{folder})"
 error.open_failed:
   en: "Couldn't open %{name}: %{error}"
   ar: "تعذّر فتح %{name}: %{error}"
@@ -687,6 +695,10 @@ recycle.purged_partial_one:
 recycle.purged_partial_other:
   en: "Permanently deleted %{count} items; %{failed} couldn't be deleted"
   ar: "حُذف نهائيًا %{count} عنصر؛ تعذّر حذف %{failed}"
+# The question before a delete for good that goes to the quarantine bin (#35).
+recycle.confirm_quarantine:
+  en: "%{count} will move to the quarantine bin, not disappear: it goes for good after %{days} days. You can bring it back from %{folder} until then."
+  ar: "%{count} هيتنقل لسلة الحجر مش هيختفي: هيتشال نهائي بعد %{days} يوم. تقدر ترجّعه من %{folder} لحد ما الوقت ده يخلص."
 recycle.confirm_purge_title:
   en: "Delete permanently?"
   ar: "حذف نهائي؟"
