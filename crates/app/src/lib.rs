@@ -168,7 +168,6 @@ mod session;
 mod session_state;
 mod settings;
 mod shelf;
-mod smart_folders;
 mod shell;
 #[cfg(windows)]
 mod shell_host;

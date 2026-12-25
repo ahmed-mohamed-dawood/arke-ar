@@ -79,7 +79,7 @@ Log "settings: $settingsJson"
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 
-$proc = Start-Process $exe 'C:\Windows' -PassThru
+$proc = Start-Process $exe 'C:\Windows' -PassThru -RedirectStandardOutput "$out\app-out.log" -RedirectStandardError "$out\app-err.log"
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 500; $window = [W]::WindowOf([uint32]$proc.Id)
@@ -137,7 +137,7 @@ if ($Shots -eq 'features') {
   # The drive's own page (#42) is the drive root's, not a folder's: a second run, opened on C:\.
   try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
   Start-Sleep 2
-  $drive = Start-Process $exe 'C:\' -PassThru
+  $drive = Start-Process $exe 'C:\' -PassThru -RedirectStandardOutput "$out\app-out2.log" -RedirectStandardError "$out\app-err2.log"
   $dwin = [IntPtr]::Zero
   for ($i = 0; $i -lt 120 -and $dwin -eq [IntPtr]::Zero; $i++) {
     Start-Sleep -Milliseconds 500; $dwin = [W]::WindowOf([uint32]$drive.Id)
