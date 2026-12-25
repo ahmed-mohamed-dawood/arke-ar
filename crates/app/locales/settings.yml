@@ -926,6 +926,17 @@ settings.confirm_recycle:
 settings.confirm_recycle_desc:
   en: "Permanent deletion always needs confirmation"
   ar: "الحذف النهائي يحتاج تأكيدًا دائمًا"
+# The quarantine bin before a permanent delete (#35): the switch, how long it keeps what is in
+# it, and the line under both. Kept together, in this order.
+settings.quarantine:
+  en: "Quarantine bin before permanent delete"
+  ar: "سلة حجر قبل الحذف النهائي"
+settings.quarantine_days:
+  en: "Days before it goes for good"
+  ar: "المدة قبل الحذف النهائي (أيام)"
+settings.quarantine_help:
+  en: "A permanent delete (Shift+Delete) moves the items to a hidden bin on their drive instead of removing them, and they go for good after this many days. They can be brought back from the bin until then."
+  ar: "الحذف النهائي (Shift+Delete) بينقل العناصر لسلة مخفية على نفس الدرايف بدل ما يشيلها، وبتتشال نهائي بعد المدة دي. تقدر ترجّعها من السلة لحد ما الوقت ده يخلص."
 settings.drag_default:
   en: "Dragging files with no key held"
   ar: "سحب الملفات دون ضغط أي مفتاح"
