@@ -335,6 +335,12 @@ pub(crate) struct Previewer {
     pub(super) look_drag: Option<super::quick_look::LookDrag>,
     /// The last press in Quick Look was on its card: letting go on the veil doesn't close it.
     pub(super) look_card_press: bool,
+    /// A text preview's own encoding (#23), for the file it was chosen for: the one guessed is
+    /// the default, and another file starts from its own guess.
+    pub(super) text_encoding: Option<(PathBuf, arke_core::text::TextEncoding)>,
+    /// Whether a text preview wraps (#23), for the file it was chosen for: `None` for what the
+    /// file's type asks (a table stays on one line).
+    pub(super) text_wrap: Option<(PathBuf, bool)>,
     /// The size of everything in the folder on screen, worked out in the background.
     pub(super) folder_total: super::folder_total::FolderTotal,
     /// The picture shown before the item now loading: Quick Look keeps drawing it while the next
@@ -370,6 +376,8 @@ impl Previewer {
             look_select: TextSelect::default(),
             look_drag: None,
             look_card_press: false,
+            text_encoding: None,
+            text_wrap: None,
             folder_total: super::folder_total::FolderTotal::default(),
             leaving: None,
         }
@@ -1006,6 +1014,39 @@ impl PreviewPane {
 
     /// Text that is a table (CSV, TSV): lines stay whole and the preview scrolls sideways instead
     /// of wrapping, so the columns stay lined up.
+    /// Whether a text preview wraps: what the reader asked for (#23), or else what the file's
+    /// type asks.
+    pub(super) fn text_wraps(&self, preview: &Preview) -> bool {
+        self.previewer
+            .text_wrap
+            .as_ref()
+            .filter(|(chosen, _)| *chosen == preview.path)
+            .map_or_else(
+                || !Self::is_table_text(preview),
+                |&(_, wrap)| wrap,
+            )
+    }
+
+    /// A text preview wraps or doesn't from now on (#23).
+    pub(super) fn set_text_wrap(&mut self, wrap: bool, cx: &mut Context<Self>) {
+        if let Some(preview) = &self.preview {
+            self.previewer.text_wrap = Some((preview.path.clone(), wrap));
+            cx.notify();
+        }
+    }
+
+    /// A text preview is read as `encoding` from now on (#23): the file is read again with it.
+    pub(super) fn set_text_encoding(
+        &mut self,
+        path: PathBuf,
+        entry: Entry,
+        encoding: arke_core::text::TextEncoding,
+        cx: &mut Context<Self>,
+    ) {
+        self.previewer.text_encoding = Some((path.clone(), encoding));
+        self.start_preview(path, entry, self.pdf_target(), cx);
+    }
+
     pub(super) fn is_table_text(preview: &Preview) -> bool {
         matches!(preview.body, PreviewBody::Text { .. })
             && std::path::Path::new(preview.entry.name.as_ref())
@@ -1105,7 +1146,7 @@ impl PreviewPane {
                 .object_fit(ObjectFit::Contain)
                 .into_any_element(),
             PreviewBody::Text { doc, .. } => {
-                super::text::code_view(doc, None, !Self::is_table_text(preview), scroll, select)
+                super::text::code_view(doc, None, self.text_wraps(preview), scroll, select)
             }
             PreviewBody::Archive(listing) => Self::archive_list(listing, scroll),
             PreviewBody::Gzip(inner) => div()

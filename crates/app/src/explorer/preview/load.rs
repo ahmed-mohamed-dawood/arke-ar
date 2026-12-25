@@ -760,6 +760,8 @@ pub(super) fn load(
     show_hidden: bool,
     sort: arke_core::SortSpec,
     pdf_target: (u32, u32),
+    /// The encoding a text file is to be read as, when the reader picked one (#23).
+    text_encoding: Option<arke_core::text::TextEncoding>,
     svg: &gpui::SvgRenderer,
 ) -> PreviewData {
     // A `.ts` recording is a video (D703), told by its first bytes; so is what a file of a type
@@ -834,7 +836,7 @@ pub(super) fn load(
             .ok()
             .flatten()
             .map_or(PreviewData::Nothing, picture_data),
-        FileKind::Text | FileKind::Code => load_text(fs, shell, path, entry),
+        FileKind::Text | FileKind::Code => load_text(fs, shell, path, entry, text_encoding),
         _ => PreviewData::Nothing,
     }
 }
@@ -859,23 +861,37 @@ fn handler_picture(
 }
 
 /// The start of a text file, its code colored.
-fn load_text(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> PreviewData {
+fn load_text(
+    fs: &dyn Fs,
+    shell: &dyn Shell,
+    path: &Path,
+    entry: &Entry,
+    chosen: Option<arke_core::text::TextEncoding>,
+) -> PreviewData {
     let Ok(bytes) = fs.read_head(path, TEXT_HEAD) else {
         return PreviewData::Nothing;
     };
     // Detect the encoding (legacy code pages like Big5 go to the system decoder); skip
     // binary-looking files.
     let decode = |bytes: &[u8]| shell.decode_ansi(bytes);
-    let decoded = decode_text(&bytes, &decode);
-    note_decoding(
-        path,
-        &bytes,
-        decoded.as_ref().map(|(_, encoding)| *encoding),
-    );
+    // What the reader picked wins over what the bytes look like (#23); a guess is noted in the
+    // log, a choice is not.
+    let decoded = match chosen {
+        Some(encoding) => Some((arke_core::text::decode_as(&bytes, encoding, &decode), encoding)),
+        None => decode_text(&bytes, &decode),
+    };
+    if chosen.is_none() {
+        note_decoding(
+            path,
+            &bytes,
+            decoded.as_ref().map(|(_, encoding)| *encoding),
+        );
+    }
     // Of a type Arke doesn't know, all that was read has to look like text: a few unlucky bytes of
     // something else would show as gibberish.
     let decoded = decoded.filter(|(text, _)| {
-        !arke_core::filetype::is_unknown_type(entry)
+        chosen.is_some()
+            || !arke_core::filetype::is_unknown_type(entry)
             || text
                 .chars()
                 .all(|c| arke_core::filetype::is_text_unit(c.into()))
@@ -1052,6 +1068,13 @@ impl PreviewPane {
         cx: &mut Context<Self>,
     ) {
         let generation = self.previewer.next_generation();
+        // The text preview's own encoding (#23), when it was chosen for this file.
+        let text_encoding = self
+            .previewer
+            .text_encoding
+            .as_ref()
+            .filter(|(chosen, _)| *chosen == path)
+            .map(|&(_, encoding)| encoding);
         let show_hidden = self.props.show_hidden;
         let sort = self.props.sort;
         let target = entry.clone();
@@ -1170,6 +1193,7 @@ impl PreviewPane {
                     show_hidden,
                     sort,
                     pdf_target,
+                    text_encoding,
                     &svg,
                 );
                 // The pictures a Markdown file shows from its folder (#554) come after its text,

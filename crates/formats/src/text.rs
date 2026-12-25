@@ -72,6 +72,23 @@ pub fn decode_text(
     }
 }
 
+/// Decodes `bytes` as `encoding`, whatever they look like: what a preview does when the reader
+/// says the encoding guessed for the file is wrong (a Chinese log opened as ANSI, a UTF-16 file
+/// whose bytes happen to read as something else). The byte order mark of that same encoding is
+/// dropped; another encoding's is left in, since those bytes are what is being read.
+pub fn decode_as(bytes: &[u8], encoding: TextEncoding, legacy: &dyn Fn(&[u8]) -> String) -> String {
+    match encoding {
+        TextEncoding::Utf8 => utf8_prefix(bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes)),
+        TextEncoding::Utf16Le => {
+            utf16_prefix(bytes.strip_prefix(&[0xFF, 0xFE]).unwrap_or(bytes), true)
+        }
+        TextEncoding::Utf16Be => {
+            utf16_prefix(bytes.strip_prefix(&[0xFE, 0xFF]).unwrap_or(bytes), false)
+        }
+        TextEncoding::Legacy => legacy(bytes),
+    }
+}
+
 /// Which way [`decode_text`] reached `encoding` for `bytes`, in words for the log: what told the
 /// encoding apart, or that the system's decoder was the fallback.
 pub fn decode_route(bytes: &[u8], encoding: TextEncoding) -> &'static str {
@@ -351,6 +368,48 @@ mod tests {
         assert_eq!(
             decode_text(bytes, &fake_big5),
             Some(("abc".to_owned(), TextEncoding::Utf8))
+        );
+    }
+
+    /// A chosen encoding wins over what the bytes look like: that is the point of choosing it.
+    #[test]
+    fn a_chosen_encoding_is_read_that_way() {
+        // Stands in for the system's code page decoder: one byte, one letter (Latin-1).
+        let ansi = |bytes: &[u8]| {
+            let text: String = bytes.iter().map(|&byte| char::from(byte)).collect();
+            format!("ansi:{text}")
+        };
+        let text = "héllo";
+        // UTF-8 bytes read as the system code page: one byte one letter, so "é" comes out as two.
+        assert_eq!(
+            decode_as(text.as_bytes(), TextEncoding::Legacy, &ansi),
+            "ansi:hÃ©llo"
+        );
+        assert_eq!(decode_as(text.as_bytes(), TextEncoding::Utf8, &ansi), text);
+        assert_eq!(
+            decode_text(&[0xE9, 0x6C], &ansi).map(|(_, e)| e),
+            Some(TextEncoding::Legacy)
+        );
+        assert_eq!(
+            decode_as(&[0xE9, 0x6C], TextEncoding::Legacy, &ansi),
+            "ansi:él"
+        );
+        // UTF-16 with its byte order mark, read either way.
+        let mut little = vec![0xFF, 0xFE];
+        little.extend_from_slice(&[b'a', 0, b'b', 0]);
+        assert_eq!(decode_as(&little, TextEncoding::Utf16Le, &ansi), "ab");
+        let mut big = vec![0xFE, 0xFF];
+        big.extend_from_slice(&[0, b'a', 0, b'b']);
+        assert_eq!(decode_as(&big, TextEncoding::Utf16Be, &ansi), "ab");
+        // A byte order mark of the encoding chosen is not text.
+        assert_eq!(
+            decode_as(&[0xEF, 0xBB, 0xBF, b'h', b'i'], TextEncoding::Utf8, &ansi),
+            "hi"
+        );
+        // Another encoding's mark is bytes the reader asked to see as they are.
+        assert_eq!(
+            decode_as(&[0xEF, 0xBB, 0xBF, b'h', b'i'], TextEncoding::Legacy, &ansi),
+            "ansi:ï»¿hi"
         );
     }
 }
