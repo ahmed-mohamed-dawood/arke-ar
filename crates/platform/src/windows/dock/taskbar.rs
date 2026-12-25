@@ -94,7 +94,9 @@ pub fn set_autohide(autohide: bool, always_on_top: bool) -> bool {
     };
     data.lParam = LPARAM(flags);
     // SAFETY: the same struct, now carrying the state to set; the message reads it.
-    unsafe { SHAppBarMessage(ABM_SETSTATE, &mut data) } != 0
+    // The block is a value here: without the parentheses it reads as a statement and the `!= 0`
+    // is left as an expression of its own.
+    (unsafe { SHAppBarMessage(ABM_SETSTATE, &mut data) }) != 0
 }
 
 /// Shows the taskbar, or takes it off the screen. `false` when there is no taskbar to move.
