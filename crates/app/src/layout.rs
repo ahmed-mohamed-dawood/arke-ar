@@ -153,6 +153,7 @@ impl Region {
                 Item::Shelf,
                 Item::ThisPc,
                 Item::Network,
+                Item::Smart,
                 Item::Tabs,
             ],
         }
