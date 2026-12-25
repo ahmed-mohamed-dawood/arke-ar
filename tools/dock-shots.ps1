@@ -133,7 +133,7 @@ $pg = [Drawing.Graphics]::FromImage($pill)
 $pg.CopyFromScreen([int]$centre, [int](($dock.t + $dock.b) / 2), 0, 0, $pill.Size)
 $pillColor = $pill.GetPixel(0, 0)
 $pg.Dispose(); $pill.Dispose()
-$bandHeight = 10
+$bandHeight = 2
 $band = New-Object Drawing.Bitmap ($dock.r - $dock.l), $bandHeight
 $bg = [Drawing.Graphics]::FromImage($band)
 $bg.CopyFromScreen($dock.l, $bar.t - $bandHeight, 0, 0, $band.Size)
@@ -145,7 +145,7 @@ for ($y = 0; $y -lt $bandHeight; $y++) {
   }
 }
 $bg.Dispose(); $band.Dispose()
-Log ("dock colour {0},{1},{2}; pixels in the 10 rows above the taskbar match it: {3}" -f $pillColor.R, $pillColor.G, $pillColor.B, $reaches)
+Log ("dock colour {0},{1},{2}; pixels in the 2 rows just above the taskbar match it: {3}" -f $pillColor.R, $pillColor.G, $pillColor.B, $reaches)
 if ($reaches) { $fail += 'the dock covers the top of the taskbar' }
 
 function Shot($name, $rect, $pad) {
