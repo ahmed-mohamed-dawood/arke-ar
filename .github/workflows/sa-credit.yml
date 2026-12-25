@@ -1,0 +1,248 @@
+name: credit gate
+
+# Throwaway gate: takes the 0.16.6 credit bundle, publishes ci/sa-credit, builds it and
+# captures the About page footer so the credit lines can be read.
+
+on:
+  push:
+    branches: [exp/credit]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  credit:
+    name: credit gate (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bring in the credit bundle and publish ci/sa-credit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Continue"
+          "BASE_SHA=$(git rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          git fetch origin exp/bundle
+          "FETCH_BUNDLE_BRANCH_EXIT=$LASTEXITCODE"
+          git checkout FETCH_HEAD -- gate-credit.part1 gate-credit.part2 gate-credit.part3
+          "PARTS=" + ((Test-Path "gate-credit.part1"), (Test-Path "gate-credit.part2"), (Test-Path "gate-credit.part3"))
+          $b64 = ((Get-Content "gate-credit.part1","gate-credit.part2","gate-credit.part3" -Raw) -join "") -replace "\s",""
+          [IO.File]::WriteAllBytes((Join-Path (Get-Location) "credit.bundle"), [Convert]::FromBase64String($b64))
+          "BUNDLE_BYTES=" + (Get-Item "credit.bundle").Length
+          git bundle list-heads credit.bundle
+          git bundle verify credit.bundle
+          "VERIFY_EXIT=$LASTEXITCODE"
+          git fetch credit.bundle "refs/heads/v6:sa-credit"
+          "BUNDLE_FETCH_EXIT=$LASTEXITCODE"
+          git rev-parse --verify sa-credit
+          "SA_CREDIT_SHA=" + (git rev-parse sa-credit)
+          git log -1 --pretty="%H | %h %ad %s" sa-credit
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote sa-credit:ci/sa-credit
+          "PUSH_CI_SA_CREDIT_EXIT=$LASTEXITCODE"
+
+      - name: Check out the commit under test
+        shell: pwsh
+        run: |
+          git checkout -f sa-credit
+          "UNDER_TEST=" + (git rev-parse HEAD)
+          git log -1 --pretty="%h %ad %s"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: smart-assist-proof
+
+      - name: Build release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          cargo build --release -p arke-app 2>&1 | Tee-Object -FilePath build.log
+          $b = $LASTEXITCODE
+          "BUILD_EXIT=$b"
+          if ($b -ne 0) {
+            "FIRST_ERRORS:"
+            Select-String -Path build.log -Pattern "^error" | Select-Object -First 10 | ForEach-Object { $_.Line }
+          }
+          "EXE_EXISTS=" + (Test-Path "target/release/atheer.exe")
+
+      - name: Capture the About footer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path C:\probe\shots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+                    using System.Runtime.InteropServices;
+                    using System.Text;
+                    public static class W {
+                      [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+                      [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+                      [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+                      [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+                      [DllImport("user32.dll")] public static extern bool GetCursorPos(out System.Drawing.Point p);
+                      [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint dd, IntPtr e);
+                      [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+                      [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, IntPtr e);
+                      [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+                      [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+                      [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+                      [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+                      [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
+                      [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+                      [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+                      [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+                      delegate bool Each(IntPtr h, IntPtr l);
+                      static string Class(IntPtr h){ var s=new StringBuilder(256); GetClassName(h,s,256); return s.ToString(); }
+                      static string Title(IntPtr h){ var s=new StringBuilder(512); GetWindowText(h,s,512); return s.ToString(); }
+                      public static uint PidOf(IntPtr h){ uint p; GetWindowThreadProcessId(h,out p); return p; }
+                      public static IntPtr Best(uint pid){
+                        IntPtr best=IntPtr.Zero; long bestA=0;
+                        EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p);
+                          if(p==pid && IsWindowVisible(h)){ RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;} }
+                          return true; }, IntPtr.Zero);
+                        return best;
+                      }
+                      public static IntPtr ByClass(string cls){
+                        IntPtr best=IntPtr.Zero; long bestA=0;
+                        EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; if(Class(h)!=cls) return true;
+                          RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;}
+                          return true; }, IntPtr.Zero);
+                        return best;
+                      }
+                      public static int Count(uint pid){ int n=0;
+                        EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && IsWindowVisible(h)) n++; return true; }, IntPtr.Zero);
+                        return n;
+                      }
+                      public static string ListWindows(){
+                        var sb=new StringBuilder();
+                        EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; string t=Title(h); if(t.Length==0) return true;
+                          RECT r; GetWindowRect(h,out r);
+                          sb.AppendLine(string.Format("win {0} cls={1} rect={2},{3},{4},{5} title={6}", h.ToInt64(), Class(h), r.Left, r.Top, r.Right, r.Bottom, t));
+                          return true; }, IntPtr.Zero);
+                        return sb.ToString();
+                      }
+                      public static int MinimizeOthers(IntPtr keep){
+                        int n=0; uint kp=PidOf(keep);
+                        EnumWindows((h,l)=>{ if(h==keep) return true; if(!IsWindowVisible(h)) return true;
+                          uint p; GetWindowThreadProcessId(h,out p); if(p==kp) return true;
+                          RECT r; GetWindowRect(h,out r); if((r.Right-r.Left)<200) return true;
+                          ShowWindow(h,6); n++; return true; }, IntPtr.Zero);
+                        return n;
+                      }
+                      public static bool Force(IntPtr h){
+                        ShowWindow(h,9);
+                        SetWindowPos(h,new IntPtr(-1),0,0,0,0,0x0003);
+                        BringWindowToTop(h);
+                        SetForegroundWindow(h);
+                        return GetForegroundWindow()==h;
+                      }
+                      public static string Click(int x,int y){
+                        int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+                        uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+                        mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+                        mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+                        mouse_event(0x02,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(70);
+                        mouse_event(0x04,0,0,0,IntPtr.Zero);
+                        System.Drawing.Point p; GetCursorPos(out p); return p.X+","+p.Y;
+                      }
+                      public static string Hover(int x,int y){
+                        int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+                        uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+                        mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+                        mouse_event(0x8001,ax,ay,0,IntPtr.Zero);
+                        System.Drawing.Point p; GetCursorPos(out p); return p.X+","+p.Y;
+                      }
+                      public static void Key(byte vk){ keybd_event(vk,0,0,IntPtr.Zero); keybd_event(vk,0,2,IntPtr.Zero); }
+                      public static void CtrlComma(){ keybd_event(0x11,0,0,IntPtr.Zero); keybd_event(0xBC,0,0,IntPtr.Zero); keybd_event(0xBC,0,2,IntPtr.Zero); keybd_event(0x11,0,2,IntPtr.Zero); }
+                      public static void Esc(){ Key(0x1B); }
+                    }
+
+          '@
+          $t0 = Get-Date
+          function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
+          $shots = 'C:\probe\shots'
+          function Shot([string]$name) { $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save((Join-Path $shots $name)); $g.Dispose(); $bmp.Dispose(); Say "shot $name" }
+          $sp = Join-Path $env:APPDATA 'Arke\settings.json'
+          New-Item -ItemType Directory -Force -Path (Split-Path $sp -Parent) | Out-Null
+          @{ language = 'ar' } | ConvertTo-Json | Set-Content -Path $sp -Encoding UTF8
+          Say ("settings=" + ((Get-Content $sp -Raw) -replace "`r?`n", ' '))
+          $exe = 'target\release\atheer.exe'
+          if (-not (Test-Path $exe)) { Say 'NO_EXE_CAPTURE_SKIPPED'; exit 0 }
+          $app = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 18
+          $app.Refresh()
+          Say ("app pid={0} exited={1} title='{2}'" -f $app.Id, $app.HasExited, $app.MainWindowTitle)
+          if ($app.HasExited) { Shot '90-died.png'; Say 'APP_DIED_ON_START'; exit 0 }
+          $h = [W]::Best([uint32]$app.Id)
+          if ($h -eq [IntPtr]::Zero) { $h = [W]::ByClass('ArkeWindow'); Say 'window_by_class_fallback' }
+          $apid = [W]::PidOf($h)
+          $r = New-Object W+RECT
+          [void][W]::GetWindowRect($h, [ref]$r)
+          Say ("rect={0},{1},{2},{3}" -f $r.Left, $r.Top, $r.Right, $r.Bottom)
+          Say ("minimized={0}" -f [W]::MinimizeOthers($h))
+          Start-Sleep -Seconds 2
+          Say ("force_ok={0}" -f [W]::Force($h))
+          Start-Sleep -Seconds 2
+          Say ("fg_is_app={0}" -f ([W]::GetForegroundWindow() -eq $h))
+          Shot '00-home.png'
+          Say 'open-settings-then-about'
+          [void][W]::Force($h)
+          Start-Sleep -Milliseconds 500
+          [W]::CtrlComma()
+          Start-Sleep -Seconds 4
+          [W]::F6()
+          Start-Sleep -Milliseconds 900
+          [W]::End()
+          Start-Sleep -Milliseconds 2500
+          $app.Refresh()
+          Say ("ABOUT_GATE fg_is_app={0} exited={1} appwindows={2} title='{3}'" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited, [W]::Count($apid), $app.MainWindowTitle)
+          Shot '01-about-top.png'
+          if ($app.HasExited) { Say 'APP_DIED_ON_ABOUT'; Shot '91-final.png'; Say 'done'; exit 0 }
+          Say 'dismiss-toast'
+          Say ("toast_close cursor={0}" -f [W]::Click(71, 613))
+          Start-Sleep -Milliseconds 1200
+          Shot '02-about-clean.png'
+          Say 'scroll-to-bottom'
+          [void][W]::Hover(420, 400)
+          Start-Sleep -Milliseconds 400
+          for ($k=1; $k -le 8; $k++) {
+            [W]::Wheel(-360)
+            Start-Sleep -Milliseconds 900
+            Shot ("03-scroll-{0}.png" -f $k)
+          }
+          Start-Sleep -Milliseconds 800
+          Shot '04-footer-a.png'
+          Start-Sleep -Milliseconds 800
+          Shot '05-footer-b.png'
+          $app.Refresh()
+          Say ("end exited={0} fg_is_app={1}" -f $app.HasExited, ([W]::GetForegroundWindow() -eq $h))
+          Say 'windows:'
+          Write-Host ([W]::ListWindows())
+          if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          Say 'done'
+
+      - name: Publish the screenshots
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if (-not (Test-Path C:\probe\shots)) { "no screenshots"; exit 0 }
+          git checkout -B ci/sa-shots14 $env:BASE_SHA
+          New-Item -ItemType Directory -Force -Path proof14 | Out-Null
+          Copy-Item C:\probe\shots\*.png proof14\
+          Copy-Item build.log proof14\ -ErrorAction SilentlyContinue
+          git add -f proof14
+          git -c user.name="proof-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "proof: credit gate [skip ci]"
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote ci/sa-shots14
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots14/proof14"
+          "PROOF_BASE=$base"
