@@ -27,7 +27,7 @@ use arke_smart_assist::host::{Filter, Found, Host, Listing};
 use arke_platform::types::FileOp;
 
 use crate::assets::Icon;
-use crate::smart_assist::SmartAssist;
+use crate::smart_assist::{AttachMode, SmartAssist};
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 
@@ -697,6 +697,28 @@ impl Render for AssistantPage {
                 .detach();
             })
         };
+        // "Don't ask me again" answers now and stops the question for good: it turns the setting
+        // the message used to point at, so the next folder doesn't interrupt the user at all.
+        let allow_always: Rc<dyn Fn(&mut App)> = {
+            let page = page.clone();
+            Rc::new(move |cx: &mut App| {
+                SmartAssist::global(cx).change(|st| st.attach = AttachMode::Auto);
+                let page = page.clone();
+                let text = last_text.clone();
+                cx.spawn(async move |cx| {
+                    cx.update(|cx| {
+                        let _ = page.update(cx, |page, cx| {
+                            page.consented = true;
+                            page.consent_ask = None;
+                            page.note = None;
+                            page.send_text(text, cx);
+                            cx.notify();
+                        });
+                    });
+                })
+                .detach();
+            })
+        };
         let refuse: Rc<dyn Fn(&mut App)> = {
             let page = page.clone();
             Rc::new(move |cx: &mut App| {
@@ -784,6 +806,11 @@ impl Render for AssistantPage {
                                 SharedString::from(t!("smart.refuse").into_owned()),
                                 cx,
                                 refuse,
+                            ))
+                            .child(button(
+                                SharedString::from(t!("smart.allow_always").into_owned()),
+                                cx,
+                                allow_always,
                             )),
                     )
             }))
