@@ -105,7 +105,8 @@ pub fn set_hidden(hidden: bool) -> bool {
         return false;
     };
     // SAFETY: the handle is the taskbar's own window; ShowWindow only changes its visibility.
-    unsafe { ShowWindow(handle, if hidden { SW_HIDE } else { SW_SHOW }) };
+    // The shell answers with the window's previous visibility, which is not what this says.
+    let _ = unsafe { ShowWindow(handle, if hidden { SW_HIDE } else { SW_SHOW }) };
     true
 }
 
