@@ -4,7 +4,11 @@
 # can be compared with the border DWM draws on the other three. Used by window-shots.yml.
 param(
   [ValidateSet('light', 'dark')] [string] $Theme = 'light',
-  [ValidateSet('system', 'ar')] [string] $Lang = 'system'
+  [ValidateSet('system', 'ar')] [string] $Lang = 'system',
+  # 'frame' is the window border pair the window-shots workflow compares. 'features' opens the
+  # pages a release note talks about: the drive's Properties, the folder's Properties, the
+  # sidebar with a saved search in it, and the list's own menu.
+  [ValidateSet('frame', 'features')] [string] $Shots = 'frame'
 )
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
@@ -21,6 +25,7 @@ public static class W {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool p);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
@@ -59,7 +64,11 @@ public static class W {
 $profileDir = Join-Path $env:RUNNER_TEMP 'arke-profile'
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
-  welcome_seen = $true; theme = $Theme; language = $Lang; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false } }
+  welcome_seen = $true; theme = $Theme; language = $Lang; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false }
+  # A saved search, so the sidebar's smart folders section has a row to draw.
+  smart_folders = @(, @('Screenshots', 'C:\Windows', 'ext:png'))
+  # A limit on the folder the app opens, so its Properties page has the row to draw.
+  folder_limits = @(, @('C:\Windows', 1073741824)) }
 [IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
@@ -97,6 +106,27 @@ $notepad = Start-Process notepad -PassThru; Start-Sleep 3; $notepad.Refresh()
 Shot 'inactive'
 $screen = New-Object Drawing.Bitmap 1280, 900; $g = [Drawing.Graphics]::FromImage($screen)
 $g.CopyFromScreen(0, 0, 0, 0, $screen.Size); $screen.Save("$out\screen.png"); $g.Dispose(); $screen.Dispose()
+if ($Shots -eq 'features') {
+  Add-Type -AssemblyName System.Windows.Forms
+  function Key($k) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 900 }
+  function ShotTop($name) {
+    $h = [W]::GetForegroundWindow(); $f = [W]::Frame($h); $pad = 16
+    $w = $f.r - $f.l + 2 * $pad; $hh = $f.b - $f.t + 2 * $pad
+    $bmp = New-Object Drawing.Bitmap $w, $hh; $g = [Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($f.l - $pad, $f.t - $pad, 0, 0, $bmp.Size); $bmp.Save("$out\$name.png")
+    Log "$name window $($f.l),$($f.t)-$($f.r),$($f.b)"; $g.Dispose(); $bmp.Dispose()
+  }
+  [W]::SetForegroundWindow($window) | Out-Null; Start-Sleep 2
+  ShotTop 'sidebar'
+  # The folder the app opened, its own Properties: the size limit row when it is over it.
+  Key '%{ENTER}'; Start-Sleep 3; ShotTop 'folder-properties'; Key '{ESC}'; Start-Sleep 2
+  # Up to the drive root, then its Properties: the drive's own health card.
+  [W]::SetForegroundWindow($window) | Out-Null; Key '%{UP}'; Start-Sleep 2
+  Key '%{ENTER}'; Start-Sleep 4; ShotTop 'drive-properties'; Key '{ESC}'; Start-Sleep 2
+  # The list's own menu, where the cleanup rows live.
+  [W]::SetForegroundWindow($window) | Out-Null; Key '+{F10}'; Start-Sleep 3; ShotTop 'context-menu'
+  Key '{ESC}'
+}
 Stop-Process -Id $notepad.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
