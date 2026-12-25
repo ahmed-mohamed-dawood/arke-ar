@@ -24,6 +24,9 @@ use windows::Win32::Storage::FileSystem::{
     OPEN_EXISTING,
 };
 use windows::Win32::System::IO::DeviceIoControl;
+use windows::Win32::Storage::IscsiDisc::{
+    ATA_FLAGS_DATA_IN, ATA_FLAGS_DRDY_REQUIRED, ATA_PASS_THROUGH_DIRECT, IOCTL_ATA_PASS_THROUGH_DIRECT,
+};
 use windows::Win32::System::Ioctl::{
     IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_QUERY_PROPERTY, NVMeDataTypeLogPage,
     ProtocolTypeNvme, PropertyStandardQuery, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_QUERY,
@@ -31,7 +34,7 @@ use windows::Win32::System::Ioctl::{
 };
 use windows::core::PCWSTR;
 
-use crate::drive_health::{Health, HealthError, NvmeHealth};
+use crate::drive_health::{AtaSmart, Health, HealthError, NvmeHealth};
 use crate::windows::eject::{bus_type, letter};
 
 /// The NVMe health information log page.
@@ -54,11 +57,7 @@ pub fn read(root: &Path) -> Result<Health, HealthError> {
     if bus == BusTypeNvme {
         return nvme(&physical).map(Health::nvme);
     }
-    // TODO(#42): a SATA disk's SMART attributes (IOCTL_ATA_PASS_THROUGH, SMART READ DATA), read
-    // into `AtaSmart`. Until that call is written and checked on a real disk, a disk that isn't
-    // NVMe is reported as one this build can't ask: saying "not supported" is true of this build,
-    // and it is the only honest thing left rather than drawing a healthy disk.
-    Err(HealthError::NotSupported)
+    ata(&physical).map(Health::ata)
 }
 
 /// Opens `path` with `access`, asking only to share it: a drive that is in use is still asked
@@ -178,6 +177,65 @@ fn nvme(disk: &HANDLE) -> Result<NvmeHealth, HealthError> {
     let at = size_of::<STORAGE_PROTOCOL_SPECIFIC_DATA>();
     let page = out.get(at..at + page_len).unwrap_or_default();
     Ok(NvmeHealth::read(page))
+}
+
+/// The SMART READ DATA task file: what a SATA disk is asked to answer with its attribute table.
+/// The command is `SMART` (0xB0), its feature `SMART READ DATA` (0xD0), and the "key" in the
+/// cylinder registers is what tells a disk the command is really meant (`4F C2`), as the ATA
+/// specification has it.
+const SMART: u8 = 0xB0;
+const SMART_READ_DATA: u8 = 0xD0;
+const SMART_KEY: [u8; 2] = [0x4F, 0xC2];
+
+/// A SATA disk's SMART attribute table, read with the ATA pass-through call.
+///
+/// The table is 512 bytes. A disk on a USB bridge that doesn't pass the call on answers with an
+/// error, and one whose driver refuses it is `NotSupported`: both are the page's "this drive
+/// doesn't report", not a fault.
+fn ata(disk: &HANDLE) -> Result<AtaSmart, HealthError> {
+    let mut table = [0u8; 512];
+    let mut request = ATA_PASS_THROUGH_DIRECT {
+        Length: size_of::<ATA_PASS_THROUGH_DIRECT>() as u16,
+        // The answer comes back into the buffer, and the disk is given time to spin up.
+        AtaFlags: (ATA_FLAGS_DRDY_REQUIRED | ATA_FLAGS_DATA_IN) as u16,
+        DataTransferLength: table.len() as u32,
+        // Seconds: a disk that has stopped answering is given a while, and then let go.
+        TimeOutValue: 10,
+        DataBuffer: table.as_mut_ptr().cast(),
+        CurrentTaskFile: [
+            SMART_READ_DATA,
+            0x01,
+            0x01,
+            SMART_KEY[0],
+            SMART_KEY[1],
+            0xA0,
+            SMART,
+            0x00,
+        ],
+        ..ATA_PASS_THROUGH_DIRECT::default()
+    };
+    let mut returned = 0u32;
+    // SAFETY: the request points at a 512-byte buffer that outlives the call, and both are valid
+    // for it; synchronous.
+    let ok = unsafe {
+        DeviceIoControl(
+            *disk,
+            IOCTL_ATA_PASS_THROUGH_DIRECT,
+            Some((&raw mut request).cast()),
+            size_of::<ATA_PASS_THROUGH_DIRECT>() as u32,
+            Some((&raw mut request).cast()),
+            size_of::<ATA_PASS_THROUGH_DIRECT>() as u32,
+            Some(&raw mut returned),
+            None,
+        )
+    };
+    ok.map_err(|err| match err.code().0 as u32 & 0xFFFF {
+        code if code == ERROR_ACCESS_DENIED.0 => HealthError::NeedsElevation,
+        // A bridge, a virtual disk or a driver that doesn't pass the call on.
+        code if code == 1 || code == 50 || code == 87 || code == 1117 => HealthError::NotSupported,
+        _ => HealthError::Failed(err.message()),
+    })?;
+    Ok(AtaSmart::read(&table))
 }
 
 #[cfg(test)]
