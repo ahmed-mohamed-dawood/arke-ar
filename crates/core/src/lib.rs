@@ -158,6 +158,7 @@ pub mod service;
 pub mod site;
 pub mod smart_folder;
 pub mod sort;
+pub mod split_file;
 pub mod tags;
 pub mod takeover;
 pub mod thumb_cache;

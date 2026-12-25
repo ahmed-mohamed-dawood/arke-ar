@@ -145,6 +145,29 @@ name.too_long:
 name.reserved:
   en: This name is reserved by Windows
   ar: "هذا الاسم محجوز في Windows"
+# Cutting a file into parts and putting them back (#43).
+split.bad_size:
+  en: "The part size is too small (at least %{smallest} bytes)"
+  ar: "مقاس الجزء صغير أوي (أقل حاجة %{smallest} بايت)"
+split.too_many:
+  en: "That would make more than %{most} parts"
+  ar: "كده هيبقى أكتر من %{most} جزء"
+split.bad_manifest:
+  en: "The manifest of the parts can't be read (%{why})"
+  ar: "ملف بيانات الأجزاء مش مقروء (%{why})"
+split.missing_part:
+  en: "A part is missing: %{name}"
+  ar: "فيه جزء ناقص: %{name}"
+split.damaged_part:
+  en: "A part is damaged: %{name}"
+  ar: "فيه جزء تالف: %{name}"
+split.damaged_whole:
+  en: "The joined file doesn't match its checksum"
+  ar: "الملف اللي اتجمّع مش مطابق للـchecksum بتاعه"
+split.cancelled:
+  en: "Cancelled"
+  ar: "اتلغى"
+
 # The quarantine bin's name, kept for the bin (#35).
 name.quarantine:
   en: "This name is kept for the quarantine bin"
