@@ -48,3 +48,5 @@ jobs:
           path: compile-check.log
           if-no-files-found: error
           retention-days: 7
+
+# warm-run probe: no functional change
