@@ -97,22 +97,6 @@ impl Explorer {
         let targets = menu.targets;
         let pending_drop = self.pending_drop.take();
         match command {
-            // The scans of the folder itself: the window runs them, not the pane.
-            C::FindEmptyFolders => {
-                if let Some(folder) = self.current_path().map(Path::to_path_buf) {
-                    cx.emit(ExplorerEvent::EmptyFolders(folder));
-                }
-            }
-            C::FindLeftovers => {
-                if let Some(folder) = self.current_path().map(Path::to_path_buf) {
-                    cx.emit(ExplorerEvent::Leftovers(folder));
-                }
-            }
-            C::FolderStats => {
-                if let Some(folder) = self.current_path().map(Path::to_path_buf) {
-                    cx.emit(ExplorerEvent::FolderStats(folder));
-                }
-            }
             C::DropMove | C::DropCopy => {
                 if let Some(drop) = pending_drop
                     && let Some(dest) = drop.dest
