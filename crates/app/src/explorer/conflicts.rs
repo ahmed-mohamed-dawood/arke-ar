@@ -98,6 +98,20 @@ impl Conflict {
         choice != Choice::Replace || self.replaceable
     }
 
+    /// Whether the two sides are the same file: the same size, written in the same second, and
+    /// neither a folder. What a "skip all identical" leaves alone (#34).
+    pub(crate) fn identical(&self) -> bool {
+        if self.incoming.is_dir || self.existing.is_dir || self.incoming.size != self.existing.size {
+            return false;
+        }
+        let second = |side: &Side| {
+            side.modified
+                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|since| since.as_secs())
+        };
+        second(&self.incoming).is_some() && second(&self.incoming) == second(&self.existing)
+    }
+
     /// Which side is newer: `Some(true)` the item being copied or moved, `Some(false)` what is
     /// there, `None` when they are as old or either time is unknown.
     pub(crate) fn incoming_newer(&self) -> Option<bool> {
