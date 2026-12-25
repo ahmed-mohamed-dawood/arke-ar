@@ -18,7 +18,7 @@
 use std::path::Path;
 
 use arke_core::wide;
-use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, GENERIC_READ, HANDLE};
+use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, GENERIC_READ};
 use windows::Win32::Storage::FileSystem::{
     BusTypeNvme, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE,
     OPEN_EXISTING,
@@ -30,12 +30,12 @@ use windows::Win32::Storage::IscsiDisc::{
 use windows::Win32::System::Ioctl::{
     IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_QUERY_PROPERTY, NVMeDataTypeLogPage,
     ProtocolTypeNvme, PropertyStandardQuery, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_QUERY,
-    STORAGE_PROTOCOL_SPECIFIC_DATA, StorageAdapterProtocolSpecificProperty, StorageDeviceProperty,
+    STORAGE_PROTOCOL_SPECIFIC_DATA, StorageAdapterProtocolSpecificProperty,
 };
-use windows::core::PCWSTR;
+use windows::core::{Owned, PCWSTR};
 
 use crate::drive_health::{AtaSmart, Health, HealthError, NvmeHealth};
-use crate::windows::eject::{bus_type, letter};
+use crate::windows::eject::{Handle, bus_type, letter};
 
 /// The NVMe health information log page.
 const NVME_HEALTH_LOG: u32 = 0x02;
@@ -53,8 +53,9 @@ pub fn read(root: &Path) -> Result<Health, HealthError> {
     let volume = open(&format!(r"\\.\{c}:"), 0)?;
     let disk = device_number(&volume).ok_or(HealthError::NotSupported)?;
     let physical = open(&format!(r"\\.\PhysicalDrive{disk}"), GENERIC_READ.0)?;
-    let bus = bus_type(&physical).unwrap_or_default();
-    if bus == BusTypeNvme {
+    // The bus decides how it is asked: a disk that doesn't say which bus it is on is asked the
+    // way a SATA disk is, the older of the two calls and the one more disks answer.
+    if bus_type(&physical) == Some(BusTypeNvme) {
         return nvme(&physical).map(Health::nvme);
     }
     ata(&physical).map(Health::ata)
@@ -62,7 +63,7 @@ pub fn read(root: &Path) -> Result<Health, HealthError> {
 
 /// Opens `path` with `access`, asking only to share it: a drive that is in use is still asked
 /// about, as CrystalDiskInfo and Windows' own tools do.
-fn open(path: &str, access: u32) -> Result<HANDLE, HealthError> {
+fn open(path: &str, access: u32) -> Result<Handle, HealthError> {
     let name = wide(path);
     // SAFETY: name is NUL-terminated and outlives the call.
     let handle = unsafe {
@@ -76,17 +77,20 @@ fn open(path: &str, access: u32) -> Result<HANDLE, HealthError> {
             None,
         )
     };
-    handle.map_err(|err| match err.code().0 as u32 & 0xFFFF {
+    let handle = handle.map_err(|err| match err.code().0 as u32 & 0xFFFF {
         // Reading a disk's own log is an administrator's call, as Windows' own tools say.
         code if code == ERROR_ACCESS_DENIED.0 => HealthError::NeedsElevation,
         // A bridge, a card reader or a virtual disk that answers no call at all.
         code if code == 1 || code == 50 || code == 87 => HealthError::NotSupported,
         _ => HealthError::Failed(err.message()),
-    })
+    })?;
+    // SAFETY: CreateFileW returned a new handle that only this wrapper holds, so it is closed
+    // when the wrapper goes.
+    Ok(Handle(unsafe { Owned::new(handle) }))
 }
 
 /// The physical disk number the volume is on (`\\.\PhysicalDrive<n>`).
-fn device_number(volume: &HANDLE) -> Option<u32> {
+fn device_number(volume: &Handle) -> Option<u32> {
     let mut number = STORAGE_DEVICE_NUMBER {
         DeviceType: 0,
         DeviceNumber: 0,
@@ -96,7 +100,7 @@ fn device_number(volume: &HANDLE) -> Option<u32> {
     // SAFETY: the output buffer is a full STORAGE_DEVICE_NUMBER and the call only writes it.
     let ok = unsafe {
         DeviceIoControl(
-            *volume,
+            *volume.0,
             IOCTL_STORAGE_GET_DEVICE_NUMBER,
             None,
             0,
@@ -111,7 +115,7 @@ fn device_number(volume: &HANDLE) -> Option<u32> {
 }
 
 /// The NVMe health log page, read through the storage protocol query.
-fn nvme(disk: &HANDLE) -> Result<NvmeHealth, HealthError> {
+fn nvme(disk: &Handle) -> Result<NvmeHealth, HealthError> {
     // The query is the property, then the protocol it is asked of; the page comes back in the
     // buffer after the descriptor that heads it.
     let page_len = 512usize;
@@ -157,7 +161,7 @@ fn nvme(disk: &HANDLE) -> Result<NvmeHealth, HealthError> {
     // SAFETY: input and output buffers are valid for the call with their sizes given; synchronous.
     let ok = unsafe {
         DeviceIoControl(
-            *disk,
+            *disk.0,
             IOCTL_STORAGE_QUERY_PROPERTY,
             Some(query.as_ptr().cast()),
             (size_of::<STORAGE_PROPERTY_QUERY>() + size_of::<STORAGE_PROTOCOL_SPECIFIC_DATA>())
@@ -192,7 +196,7 @@ const SMART_KEY: [u8; 2] = [0x4F, 0xC2];
 /// The table is 512 bytes. A disk on a USB bridge that doesn't pass the call on answers with an
 /// error, and one whose driver refuses it is `NotSupported`: both are the page's "this drive
 /// doesn't report", not a fault.
-fn ata(disk: &HANDLE) -> Result<AtaSmart, HealthError> {
+fn ata(disk: &Handle) -> Result<AtaSmart, HealthError> {
     let mut table = [0u8; 512];
     let mut request = ATA_PASS_THROUGH_DIRECT {
         Length: size_of::<ATA_PASS_THROUGH_DIRECT>() as u16,
@@ -219,7 +223,7 @@ fn ata(disk: &HANDLE) -> Result<AtaSmart, HealthError> {
     // for it; synchronous.
     let ok = unsafe {
         DeviceIoControl(
-            *disk,
+            *disk.0,
             IOCTL_ATA_PASS_THROUGH_DIRECT,
             Some((&raw mut request).cast()),
             size_of::<ATA_PASS_THROUGH_DIRECT>() as u32,
