@@ -6,6 +6,12 @@
 //! and the Windows code that needs the app. The rest of the Windows code is arke-platform's
 //! `windows` module, re-exported here so the app names it as before.
 
+/// What the drive at a root says about its own health (#42). The call is arke-platform's; this
+/// is the name the app reaches it by, as with the rest of that crate's Windows code.
+pub(crate) mod drive_health {
+    pub(crate) use arke_platform::windows::drive_health::read;
+}
+
 pub(crate) mod exe_follow;
 pub(crate) mod folder_com;
 pub(crate) mod folder_continue;
