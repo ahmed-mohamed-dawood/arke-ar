@@ -90,21 +90,46 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
     let mut items: Vec<Item> = Vec::with_capacity(pins.len() + running.len());
     for pin in pins {
         // two pins of one program would be two icons of one app: the first keeps it
-        if items.iter().any(|i| i.target.as_deref().is_some_and(|t| same_program(t, &pin.target))) {
+        if items.iter().any(|i| {
+            i.target
+                .as_deref()
+                .is_some_and(|t| same_program(t, &pin.target))
+        }) {
             continue;
         }
-        items.push(Item { name: pin.name.clone(), target: Some(pin.target.clone()), shortcut: pin.shortcut.clone(), windows: Vec::new(), pinned: true });
+        items.push(Item {
+            name: pin.name.clone(),
+            target: Some(pin.target.clone()),
+            shortcut: pin.shortcut.clone(),
+            windows: Vec::new(),
+            pinned: true,
+        });
     }
     for window in running {
         let Some(exe) = window.exe.as_deref() else {
             // a window whose program cannot be read is still something the user can go back to:
             // it gets an item of its own rather than being dropped
-            items.push(Item { name: window.title.clone(), target: None, shortcut: None, windows: vec![window.window], pinned: false });
+            items.push(Item {
+                name: window.title.clone(),
+                target: None,
+                shortcut: None,
+                windows: vec![window.window],
+                pinned: false,
+            });
             continue;
         };
-        match items.iter_mut().find(|i| i.target.as_deref().is_some_and(|t| same_program(t, exe))) {
+        match items
+            .iter_mut()
+            .find(|i| i.target.as_deref().is_some_and(|t| same_program(t, exe)))
+        {
             Some(item) => item.windows.push(window.window),
-            None => items.push(Item { name: name_of(exe), target: Some(exe.to_path_buf()), shortcut: None, windows: vec![window.window], pinned: false }),
+            None => items.push(Item {
+                name: name_of(exe),
+                target: Some(exe.to_path_buf()),
+                shortcut: None,
+                windows: vec![window.window],
+                pinned: false,
+            }),
         }
     }
     items
@@ -129,10 +154,17 @@ fn name_of(exe: &std::path::Path) -> String {
 pub fn click(item: &Item, foreground: Option<isize>) -> Click {
     if let Some(&window) = item.windows.first() {
         let in_front = foreground.is_some_and(|front| item.windows.contains(&front));
-        return if in_front { Click::Minimize(window) } else { Click::Activate(window) };
+        return if in_front {
+            Click::Minimize(window)
+        } else {
+            Click::Activate(window)
+        };
     }
     match &item.target {
-        Some(target) => Click::Launch { target: target.clone(), shortcut: item.shortcut.clone() },
+        Some(target) => Click::Launch {
+            target: target.clone(),
+            shortcut: item.shortcut.clone(),
+        },
         None => Click::Nothing,
     }
 }
@@ -142,28 +174,50 @@ mod tests {
     use super::*;
 
     fn pin(name: &str, exe: &str) -> Pinned {
-        Pinned { name: name.to_owned(), target: PathBuf::from(exe), shortcut: Some(PathBuf::from(format!("{name}.lnk"))) }
+        Pinned {
+            name: name.to_owned(),
+            target: PathBuf::from(exe),
+            shortcut: Some(PathBuf::from(format!("{name}.lnk"))),
+        }
     }
 
     fn running(window: isize, exe: &str) -> Running {
-        Running { window, title: format!("{exe} - a window"), exe: Some(PathBuf::from(exe)) }
+        Running {
+            window,
+            title: format!("{exe} - a window"),
+            exe: Some(PathBuf::from(exe)),
+        }
     }
 
     #[test]
     fn an_empty_row_has_no_icons() {
-        assert!(merge(&[], &[]).is_empty(), "nothing pinned and nothing open: no icons at all");
+        assert!(
+            merge(&[], &[]).is_empty(),
+            "nothing pinned and nothing open: no icons at all"
+        );
     }
 
     #[test]
     fn two_windows_of_one_app_are_one_icon_holding_both() {
-        let windows = [running(21, "C:\\Apps\\Files.exe"), running(22, "c:\\apps\\files.exe")];
+        let windows = [
+            running(21, "C:\\Apps\\Files.exe"),
+            running(22, "c:\\apps\\files.exe"),
+        ];
         let items = merge(&[], &windows);
         assert_eq!(items.len(), 1, "one program, one icon");
         assert_eq!(items[0].windows, vec![21, 22]);
         // a click raises the first window, and with either of them in front it puts the app away
         assert_eq!(click(&items[0], None), Click::Activate(21));
-        assert_eq!(click(&items[0], Some(22)), Click::Minimize(21), "the second window in front is still the app in front");
-        assert_eq!(click(&items[0], Some(99)), Click::Activate(21), "another app in front");
+        assert_eq!(
+            click(&items[0], Some(22)),
+            Click::Minimize(21),
+            "the second window in front is still the app in front"
+        );
+        assert_eq!(
+            click(&items[0], Some(99)),
+            Click::Activate(21),
+            "another app in front"
+        );
     }
 
     #[test]
@@ -178,21 +232,37 @@ mod tests {
 
     #[test]
     fn the_pins_come_first_in_their_order_and_their_windows_gather_under_them() {
-        let pins = [pin("Files", "C:\\Apps\\Files.exe"), pin("Notes", "C:\\Apps\\Notes.exe")];
-        let windows = [running(10, "c:\\apps\\NOTES.exe"), running(11, "C:\\Other\\Paint.exe")];
+        let pins = [
+            pin("Files", "C:\\Apps\\Files.exe"),
+            pin("Notes", "C:\\Apps\\Notes.exe"),
+        ];
+        let windows = [
+            running(10, "c:\\apps\\NOTES.exe"),
+            running(11, "C:\\Other\\Paint.exe"),
+        ];
         let items = merge(&pins, &windows);
         assert_eq!(items.len(), 3);
         assert_eq!(items[0].name, "Files");
         assert!(items[0].pinned && !items[0].is_running());
         assert_eq!(items[1].name, "Notes");
-        assert_eq!(items[1].windows, vec![10], "a window joins its pin whatever the case of its path");
-        assert_eq!(items[2].name, "Paint", "an app with no pin follows, named by its program");
+        assert_eq!(
+            items[1].windows,
+            vec![10],
+            "a window joins its pin whatever the case of its path"
+        );
+        assert_eq!(
+            items[2].name, "Paint",
+            "an app with no pin follows, named by its program"
+        );
         assert!(!items[2].pinned);
     }
 
     #[test]
     fn two_pins_of_one_program_are_one_icon() {
-        let pins = [pin("Files", "C:\\Apps\\Files.exe"), pin("Files again", "c:\\apps\\files.exe")];
+        let pins = [
+            pin("Files", "C:\\Apps\\Files.exe"),
+            pin("Files again", "c:\\apps\\files.exe"),
+        ];
         let items = merge(&pins, &[]);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].name, "Files");
@@ -200,7 +270,11 @@ mod tests {
 
     #[test]
     fn a_window_whose_program_cannot_be_read_is_still_an_icon() {
-        let windows = [Running { window: 7, title: "A window".to_owned(), exe: None }];
+        let windows = [Running {
+            window: 7,
+            title: "A window".to_owned(),
+            exe: None,
+        }];
         let items = merge(&[], &windows);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].name, "A window");
@@ -213,8 +287,16 @@ mod tests {
         let items = merge(&pins, &[running(10, "C:\\Apps\\Files.exe")]);
         let files = &items[0];
         assert_eq!(click(files, None), Click::Activate(10));
-        assert_eq!(click(files, Some(99)), Click::Activate(10), "another app is in front");
-        assert_eq!(click(files, Some(10)), Click::Minimize(10), "the app in front goes away");
+        assert_eq!(
+            click(files, Some(99)),
+            Click::Activate(10),
+            "another app is in front"
+        );
+        assert_eq!(
+            click(files, Some(10)),
+            Click::Minimize(10),
+            "the app in front goes away"
+        );
     }
 
     #[test]
@@ -223,11 +305,25 @@ mod tests {
         let items = merge(&pins, &[]);
         assert_eq!(
             click(&items[0], None),
-            Click::Launch { target: PathBuf::from("C:\\Apps\\Files.exe"), shortcut: Some(PathBuf::from("Files.lnk")) }
+            Click::Launch {
+                target: PathBuf::from("C:\\Apps\\Files.exe"),
+                shortcut: Some(PathBuf::from("Files.lnk"))
+            }
         );
         // a running app with no program to start does nothing
-        let orphans = merge(&[], &[Running { window: 7, title: "A window".to_owned(), exe: None }]);
-        assert_eq!(click(&orphans[0], None), Click::Activate(7), "its window can still be raised");
+        let orphans = merge(
+            &[],
+            &[Running {
+                window: 7,
+                title: "A window".to_owned(),
+                exe: None,
+            }],
+        );
+        assert_eq!(
+            click(&orphans[0], None),
+            Click::Activate(7),
+            "its window can still be raised"
+        );
         assert_eq!(click(&orphans[0], Some(7)), Click::Minimize(7));
     }
 }

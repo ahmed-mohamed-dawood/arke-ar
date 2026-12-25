@@ -138,7 +138,6 @@ mod leftovers;
 mod legacy_tools;
 mod localized;
 mod low_memory;
-mod quarantine_sweep;
 mod media;
 mod media_budget;
 mod menu_layout;
@@ -157,6 +156,7 @@ mod page_filter;
 mod palette;
 #[cfg(windows)]
 mod phone_host;
+mod quarantine_sweep;
 // Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
 use platform::paths;
 mod pick_file;
@@ -177,12 +177,12 @@ mod saved_workspaces;
 mod search_history;
 mod session;
 mod session_state;
-mod smart_assist;
 mod settings;
 mod shelf;
 mod shell;
 #[cfg(windows)]
 mod shell_host;
+mod smart_assist;
 mod smart_folders;
 mod spring;
 mod startup_wait;

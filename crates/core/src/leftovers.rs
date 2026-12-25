@@ -488,4 +488,3 @@ mod tests {
         assert_eq!(fs.listings_of(Path::new(r"C:\w\in")), 0);
     }
 }
-

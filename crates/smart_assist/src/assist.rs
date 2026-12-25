@@ -24,8 +24,8 @@ use crate::models::ModelCache;
 use crate::plan::{self, Plan};
 use crate::prompt::{Entry, compact_listing, system_prompt};
 use crate::rate_limit::{Limiter, Slot};
-use crate::safety::{Gate, Scope, untrusted};
 use crate::regex_samples::{self, Suggestion};
+use crate::safety::{Gate, Scope, untrusted};
 use crate::secret::{ApiKey, KeyStore, MemoryStore};
 use crate::settings::{AttachMode, PermissionMode, Settings};
 use crate::tools::ToolName;
@@ -61,7 +61,9 @@ pub enum Outcome {
     /// No key saved yet: the panel shows the settings link.
     NeedsKey,
     /// The folder has names in it and the user hasn't agreed to send them.
-    NeedsConsent { files: usize },
+    NeedsConsent {
+        files: usize,
+    },
     /// Too soon: a request is in the air, the minute's budget is spent, or the server asked for a
     /// pause. The panel shows a countdown.
     Wait(Duration),
@@ -124,7 +126,11 @@ impl Assist {
     /// A bare assistant: settings, a session-only key store and no transport. The app replaces the
     /// last two with its own.
     pub fn new(settings: Settings) -> Self {
-        Self::with_parts(settings, Box::new(MemoryStore::new()), Arc::new(NoTransport))
+        Self::with_parts(
+            settings,
+            Box::new(MemoryStore::new()),
+            Arc::new(NoTransport),
+        )
     }
 
     pub fn with_parts(
@@ -211,7 +217,10 @@ impl Assist {
             return Err(ApiError::Shape(format!(
                 "{} models came back and none of them can chat; the first was \"{}\"",
                 self.cache.models.len(),
-                self.cache.models.first().map_or("", |model| model.name.as_str())
+                self.cache
+                    .models
+                    .first()
+                    .map_or("", |model| model.name.as_str())
             )));
         }
         self.active = chain.first().cloned();
@@ -255,7 +264,9 @@ impl Assist {
         };
         let mode = self.settings.effective_mode();
         let gate = Gate::new(
-            Scope::roots(std::iter::once(ctx.folder.clone()).chain(ctx.extra_roots.iter().cloned())),
+            Scope::roots(
+                std::iter::once(ctx.folder.clone()).chain(ctx.extra_roots.iter().cloned()),
+            ),
             &self.settings.ignore_extra,
         );
         self.chat.push_user(text);
@@ -268,7 +279,9 @@ impl Assist {
                 && !listing.entries.is_empty()
             {
                 self.chat.messages.pop();
-                return Step::Failed(Outcome::NeedsConsent { files: listing.entries.len() });
+                return Step::Failed(Outcome::NeedsConsent {
+                    files: listing.entries.len(),
+                });
             }
             if !listing.entries.is_empty() {
                 let entries: Vec<Entry<'_>> = listing
@@ -350,13 +363,22 @@ impl Assist {
         }
         // The tool round has done its work: the big JSON in it is replaced by one line, so the
         // next message doesn't carry a listing the model has already read.
-        let note = match (&self.answer.plan, self.answer.staged, self.answer.found.len()) {
+        let note = match (
+            &self.answer.plan,
+            self.answer.staged,
+            self.answer.found.len(),
+        ) {
             (Some(plan), _, _) => format!("[Proposed {} changes]", plan.items.len()),
             (None, staged, _) if staged > 0 => format!("[Put {staged} files on the shelf]"),
             (None, 0, found) if found > 0 => format!("[Found {found} files]"),
             _ => "[Answered with a tool]".to_owned(),
         };
-        if self.chat.messages.iter().any(|message| message.note.is_none()) {
+        if self
+            .chat
+            .messages
+            .iter()
+            .any(|message| message.note.is_none())
+        {
             self.chat.prune(note);
         }
         self.keep_history();
@@ -489,7 +511,10 @@ impl Assist {
         match tool {
             Some(ToolName::ListCurrentFolder) => {
                 let listing = host.listing();
-                (json!({ "items": listing.entries.len(), "more": listing.more }), None)
+                (
+                    json!({ "items": listing.entries.len(), "more": listing.more }),
+                    None,
+                )
             }
             Some(ToolName::SearchFiles) => {
                 let filter = Filter::from_args(&call.args);
@@ -584,8 +609,8 @@ impl Assist {
             json!([{ "role": "user", "parts": [{ "text": prompt }] }]),
         );
         let turn = self.turn(&key, &request).map_err(|err| err.to_string())?;
-        let suggestion =
-            regex_samples::parse(&turn.text).ok_or_else(|| "the reply wasn't a pattern".to_owned())?;
+        let suggestion = regex_samples::parse(&turn.text)
+            .ok_or_else(|| "the reply wasn't a pattern".to_owned())?;
         regex_samples::check(&suggestion.pattern, samples)?;
         Ok(suggestion)
     }
@@ -638,14 +663,16 @@ fn outcome_for(err: ApiError) -> Outcome {
 }
 
 fn unix_now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs())
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::http::{Reply, TransportError};
     use crate::host::{Empty, Listed, Listing};
+    use crate::http::{Reply, TransportError};
     use parking_lot::Mutex;
 
     /// A transport that answers from a script and keeps every request body it was given.
@@ -656,7 +683,10 @@ mod tests {
 
     impl Stub {
         fn new(replies: Vec<Reply>) -> Arc<Self> {
-            Arc::new(Self { replies: Mutex::new(replies), bodies: Mutex::new(Vec::new()) })
+            Arc::new(Self {
+                replies: Mutex::new(replies),
+                bodies: Mutex::new(Vec::new()),
+            })
         }
 
         fn bodies(&self) -> Vec<String> {
@@ -702,7 +732,8 @@ mod tests {
             200,
             json!({ "candidates": [{ "content": { "parts": [
                 { "functionCall": { "name": name, "args": args } }
-            ] } }] }).to_string(),
+            ] } }] })
+            .to_string(),
         )
     }
 
@@ -716,7 +747,10 @@ mod tests {
         }
         fn search(&self, filter: &Filter) -> Vec<Found> {
             vec![Found {
-                path: PathBuf::from(format!(r"C:\Users\ahmed\Downloads\trip.{}", filter.ext.clone().unwrap_or_default())),
+                path: PathBuf::from(format!(
+                    r"C:\Users\ahmed\Downloads\trip.{}",
+                    filter.ext.clone().unwrap_or_default()
+                )),
                 size: 300 * 1024 * 1024,
                 changed: "2026-06-01".into(),
             }]
@@ -731,21 +765,36 @@ mod tests {
 
     fn assist(replies: Vec<Reply>) -> (Assist, Arc<Stub>) {
         let stub = Stub::new(replies);
-        let mut assist =
-            Assist::with_parts(Settings::default(), Box::new(MemoryStore::new()), stub.clone());
-        assist.save_key("AIzaSyD-EXAMPLE-example_example_example").unwrap();
+        let mut assist = Assist::with_parts(
+            Settings::default(),
+            Box::new(MemoryStore::new()),
+            stub.clone(),
+        );
+        assist
+            .save_key("AIzaSyD-EXAMPLE-example_example_example")
+            .unwrap();
         (assist, stub)
     }
 
     fn ctx() -> Ctx {
-        Ctx { folder: r"C:\Users\ahmed\Downloads".into(), ..Ctx::default() }
+        Ctx {
+            folder: r"C:\Users\ahmed\Downloads".into(),
+            ..Ctx::default()
+        }
     }
 
     #[test]
     fn without_a_key_nothing_is_sent() {
         let stub = Stub::new(vec![]);
-        let mut assist = Assist::with_parts(Settings::default(), Box::new(MemoryStore::new()), stub.clone());
-        assert!(matches!(assist.send("hello", &ctx(), &Empty), Outcome::NeedsKey));
+        let mut assist = Assist::with_parts(
+            Settings::default(),
+            Box::new(MemoryStore::new()),
+            stub.clone(),
+        );
+        assert!(matches!(
+            assist.send("hello", &ctx(), &Empty),
+            Outcome::NeedsKey
+        ));
         assert!(stub.bodies().is_empty());
     }
 
@@ -754,7 +803,10 @@ mod tests {
         let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
         let room = Room {
             listing: Listing {
-                entries: vec![Listed { name: "secret-plan.docx".into(), ..Listed::default() }],
+                entries: vec![Listed {
+                    name: "secret-plan.docx".into(),
+                    ..Listed::default()
+                }],
                 more: 0,
             },
         };
@@ -770,17 +822,26 @@ mod tests {
     #[test]
     fn chat_only_sends_no_tools_and_no_names() {
         let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
-        assist.set_settings(Settings { mode: PermissionMode::ChatOnly, ..Settings::default() });
+        assist.set_settings(Settings {
+            mode: PermissionMode::ChatOnly,
+            ..Settings::default()
+        });
         let room = Room {
             listing: Listing {
-                entries: vec![Listed { name: "secret-plan.docx".into(), ..Listed::default() }],
+                entries: vec![Listed {
+                    name: "secret-plan.docx".into(),
+                    ..Listed::default()
+                }],
                 more: 0,
             },
         };
         let outcome = assist.send("إزاي ألاقي ملفات PDF كبيرة؟", &ctx(), &room);
         assert!(matches!(outcome, Outcome::Answered(_)));
         let body = &stub.bodies()[0];
-        assert!(!body.contains("secret-plan"), "a name went out in Chat Only");
+        assert!(
+            !body.contains("secret-plan"),
+            "a name went out in Chat Only"
+        );
         assert!(!body.contains("\"tools\""), "Chat Only must send no tools");
     }
 
@@ -790,7 +851,9 @@ mod tests {
             call_reply("search_files", json!({ "ext": "mp4", "min_size_mb": 200 })),
             text_reply("لقيت فيديو واحد كبير."),
         ]);
-        let room = Room { listing: Listing::default() };
+        let room = Room {
+            listing: Listing::default(),
+        };
         let step = assist.begin("هاتلي فيديوهات كبيرة", &ctx(), &room);
         let ask = match step {
             Step::Ask(ToolAsk::Search(filter)) => filter,
@@ -812,7 +875,9 @@ mod tests {
             call_reply("search_files", json!({ "ext": "mp4", "min_size_mb": 200 })),
             text_reply("لقيت فيديو واحد كبير."),
         ]);
-        let room = Room { listing: Listing::default() };
+        let room = Room {
+            listing: Listing::default(),
+        };
         let outcome = assist.send("هاتلي فيديوهات أكبر من 200 ميجا", &ctx(), &room);
         match outcome {
             Outcome::Answered(answer) => {
@@ -842,7 +907,9 @@ mod tests {
             ),
             text_reply("جهزتلك خطة، بص عليها."),
         ]);
-        let room = Room { listing: Listing::default() };
+        let room = Room {
+            listing: Listing::default(),
+        };
         match assist.send("رتّبلي Downloads", &ctx(), &room) {
             Outcome::Answered(answer) => {
                 let plan = answer.plan.expect("a plan");
@@ -862,7 +929,9 @@ mod tests {
             ),
             text_reply("مش هينفع أعمل كده."),
         ]);
-        let room = Room { listing: Listing::default() };
+        let room = Room {
+            listing: Listing::default(),
+        };
         match assist.send("اعمل فولدر في السيستم", &ctx(), &room) {
             Outcome::Answered(answer) => {
                 assert!(answer.plan.is_none());
@@ -881,9 +950,18 @@ mod tests {
             )
         };
         let (mut assist, _stub) = assist(vec![quota(), quota(), quota(), quota()]);
-        match assist.send("hello", &ctx(), &Room { listing: Listing::default() }) {
+        match assist.send(
+            "hello",
+            &ctx(),
+            &Room {
+                listing: Listing::default(),
+            },
+        ) {
             Outcome::Wait(wait) => {
-                assert!(wait > Duration::from_secs(19) && wait <= Duration::from_secs(20), "{wait:?}");
+                assert!(
+                    wait > Duration::from_secs(19) && wait <= Duration::from_secs(20),
+                    "{wait:?}"
+                );
             }
             other => panic!("expected a wait, got {other:?}"),
         }
@@ -892,7 +970,13 @@ mod tests {
     #[test]
     fn the_model_that_answered_is_the_one_tried_first_next_time() {
         let (mut assist, _stub) = assist(vec![text_reply("ok")]);
-        let _ = assist.send("hello", &ctx(), &Room { listing: Listing::default() });
+        let _ = assist.send(
+            "hello",
+            &ctx(),
+            &Room {
+                listing: Listing::default(),
+            },
+        );
         assert_eq!(assist.active_model(), Some("gemini-2.5-flash"));
         assert_eq!(assist.cache.chosen.as_deref(), Some("gemini-2.5-flash"));
     }

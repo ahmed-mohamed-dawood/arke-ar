@@ -85,7 +85,9 @@ pub enum KeyError {
     /// A space or a line break in the middle: two things were pasted, or the key wrapped.
     Whitespace,
     /// Longer than any key: something bigger than a key was pasted.
-    TooLong { len: usize },
+    TooLong {
+        len: usize,
+    },
     /// A character no key has: a letter from another alphabet, or something a copy brought along.
     NotAscii,
 }
@@ -118,7 +120,9 @@ pub struct StoreError {
 
 impl StoreError {
     pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into() }
+        Self {
+            message: message.into(),
+        }
     }
 }
 
@@ -324,13 +328,22 @@ impl WindowsVault {
     const TARGET: &'static str = "Atheer/SmartAssist/gemini-api-key";
 
     pub fn new() -> Self {
-        Self { target: win::wide(Self::TARGET), user: win::wide("gemini") }
+        Self {
+            target: win::wide(Self::TARGET),
+            user: win::wide("gemini"),
+        }
     }
 
     /// DPAPI's turn: what goes into the vault is ciphertext bound to this Windows user.
     fn seal(plain: &[u8]) -> Result<Vec<u8>, StoreError> {
-        let input = win::DataBlob { size: plain.len() as u32, data: plain.as_ptr() as *mut u8 };
-        let mut output = win::DataBlob { size: 0, data: std::ptr::null_mut() };
+        let input = win::DataBlob {
+            size: plain.len() as u32,
+            data: plain.as_ptr() as *mut u8,
+        };
+        let mut output = win::DataBlob {
+            size: 0,
+            data: std::ptr::null_mut(),
+        };
         // SAFETY: both blobs point at live memory for the call; the API allocates `output`.
         let ok = unsafe {
             win::CryptProtectData(
@@ -351,8 +364,14 @@ impl WindowsVault {
 
     /// And back: only this Windows user on this machine can turn it into a key again.
     fn open(sealed: &[u8]) -> Result<Vec<u8>, StoreError> {
-        let input = win::DataBlob { size: sealed.len() as u32, data: sealed.as_ptr() as *mut u8 };
-        let mut output = win::DataBlob { size: 0, data: std::ptr::null_mut() };
+        let input = win::DataBlob {
+            size: sealed.len() as u32,
+            data: sealed.as_ptr() as *mut u8,
+        };
+        let mut output = win::DataBlob {
+            size: 0,
+            data: std::ptr::null_mut(),
+        };
         // SAFETY: as `seal`; the description out-parameter is left null on purpose.
         let ok = unsafe {
             win::CryptUnprotectData(
@@ -401,9 +420,9 @@ impl KeyStore for WindowsVault {
         let text = String::from_utf8(plain.clone()).ok();
         win::wipe(&mut plain);
         match text {
-            Some(text) => ApiKey::new(text).map(Some).map_err(|err| {
-                StoreError::new(format!("the saved key can't be used: {err}"))
-            }),
+            Some(text) => ApiKey::new(text)
+                .map(Some)
+                .map_err(|err| StoreError::new(format!("the saved key can't be used: {err}"))),
             None => Err(StoreError::new("the saved key isn't readable text")),
         }
     }
@@ -503,7 +522,10 @@ mod tests {
         let copied = "AQ.Ab8RN6Jk2mN0pQr\u{200f}";
         let key = ApiKey::new(copied).expect("a key with a mark in it");
         assert_eq!(key.expose(), "AQ.Ab8RN6Jk2mN0pQr");
-        assert_eq!(ApiKey::new("مفتاح-جوجل-طويل-بزيادة"), Err(KeyError::NotAscii));
+        assert_eq!(
+            ApiKey::new("مفتاح-جوجل-طويل-بزيادة"),
+            Err(KeyError::NotAscii)
+        );
     }
 
     /// The two shapes Google has handed out: the old `AIza…` and the new `AQ.Ab8RN6…`, dot and
@@ -511,9 +533,15 @@ mod tests {
     #[test]
     fn both_key_shapes_google_hands_out_are_keys() {
         let old = "AIzaSyD-1234567890abcdefghijklmnopqrstu";
-        assert_eq!(ApiKey::new(old).map(|key| key.expose().to_owned()), Ok(old.to_owned()));
+        assert_eq!(
+            ApiKey::new(old).map(|key| key.expose().to_owned()),
+            Ok(old.to_owned())
+        );
         let new = "AQ.Ab8RN6Jk2mN0pQrStUvWxYz1234567890abcd";
-        assert_eq!(ApiKey::new(new).map(|key| key.expose().to_owned()), Ok(new.to_owned()));
+        assert_eq!(
+            ApiKey::new(new).map(|key| key.expose().to_owned()),
+            Ok(new.to_owned())
+        );
         // And a short one is not refused for its length: only the call can say if it works.
         assert!(ApiKey::new("AQ.Ab8RN6").is_ok());
     }

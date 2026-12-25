@@ -195,7 +195,10 @@ mod tests {
         fs.insert_dir(r"C:\w", vec![dir("empty"), file("a.txt")]);
         fs.insert_dir(below("empty"), Vec::new());
         let found = scan_all(&fs);
-        assert_eq!(listed(&found), [(below("empty").display().to_string(), true)]);
+        assert_eq!(
+            listed(&found),
+            [(below("empty").display().to_string(), true)]
+        );
         assert!(!found.partial);
         assert!(!found.stopped);
     }
@@ -252,7 +255,10 @@ mod tests {
         fs.insert_dir(below("empty"), Vec::new());
         fs.fail(below("locked"), std::io::ErrorKind::PermissionDenied);
         let found = scan_all(&fs);
-        assert_eq!(listed(&found), [(below("empty").display().to_string(), true)]);
+        assert_eq!(
+            listed(&found),
+            [(below("empty").display().to_string(), true)]
+        );
         assert!(found.partial);
     }
 
@@ -285,7 +291,12 @@ mod tests {
         fs.insert_dir(below("a/in"), Vec::new());
         fs.insert_dir(below("b"), Vec::new());
         let _ = scan_all(&fs);
-        for folder in [PathBuf::from(r"C:\w"), below("a"), below("a/in"), below("b")] {
+        for folder in [
+            PathBuf::from(r"C:\w"),
+            below("a"),
+            below("a/in"),
+            below("b"),
+        ] {
             assert_eq!(fs.listings_of(&folder), 1, "{}", folder.display());
         }
     }

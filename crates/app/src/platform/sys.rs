@@ -184,14 +184,14 @@ pub(crate) use super::windows::disk_seeks::seek_penalty_at as drive_seek_penalty
 pub(crate) use super::windows::tree_watch_is_free;
 // Where file systems are mounted, the volumes thumbnails go by where there are no drive letters
 #[cfg(not(windows))]
+pub(crate) use super::port::sys::drive_health;
+#[cfg(not(windows))]
 pub(crate) use super::port::sys::{mount_point_of, mount_points};
 #[cfg(windows)]
 pub(crate) use super::windows::disk_seeks::seeks as drive_seeks;
 /// What the drive at a root says about its own health (#42), asked for on the drive page.
 #[cfg(windows)]
 pub(crate) use super::windows::drive_health::read as drive_health;
-#[cfg(not(windows))]
-pub(crate) use super::port::sys::drive_health;
 #[cfg(windows)]
 pub(crate) use super::windows::{dos_device, fixed_drive_roots, network_drive_roots};
 // Whether a path is on the network (a UNC path or a mapped drive), without network access
@@ -399,11 +399,11 @@ pub(crate) use super::port::sys::{
     restart_unguarded,
 };
 #[cfg(windows)]
+pub(crate) use super::windows::elevation::system_dark;
+#[cfg(windows)]
 pub(crate) use super::windows::elevation::{
     Plan as ElevationPlan, desktop_user_light_theme, plan as elevation_plan, start_unelevated,
 };
-#[cfg(windows)]
-pub(crate) use super::windows::elevation::system_dark;
 
 /// Whether Windows draws its own apps dark: what the taskbar follows, so a window's icon does too.
 #[cfg(not(windows))]

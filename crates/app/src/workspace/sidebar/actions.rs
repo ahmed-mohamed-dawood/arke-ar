@@ -266,7 +266,9 @@ impl Workspace {
                 self.open_smart_folder(at, behind, window, cx);
             }
             SidebarAction::RenameSmartFolder(at) => self.start_smart_rename(at, false, window, cx),
-            SidebarAction::EditSmartFolderQuery(at) => self.start_smart_rename(at, true, window, cx),
+            SidebarAction::EditSmartFolderQuery(at) => {
+                self.start_smart_rename(at, true, window, cx)
+            }
             SidebarAction::ForgetSmartFolder(at) => {
                 crate::smart_folders::remove(at, cx);
             }

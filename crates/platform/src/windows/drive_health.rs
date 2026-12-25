@@ -23,13 +23,14 @@ use windows::Win32::Storage::FileSystem::{
     BusTypeNvme, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE,
     OPEN_EXISTING,
 };
-use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::Storage::IscsiDisc::{
-    ATA_FLAGS_DATA_IN, ATA_FLAGS_DRDY_REQUIRED, ATA_PASS_THROUGH_DIRECT, IOCTL_ATA_PASS_THROUGH_DIRECT,
+    ATA_FLAGS_DATA_IN, ATA_FLAGS_DRDY_REQUIRED, ATA_PASS_THROUGH_DIRECT,
+    IOCTL_ATA_PASS_THROUGH_DIRECT,
 };
+use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Ioctl::{
     IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_QUERY_PROPERTY, NVMeDataTypeLogPage,
-    ProtocolTypeNvme, PropertyStandardQuery, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_QUERY,
+    PropertyStandardQuery, ProtocolTypeNvme, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_QUERY,
     STORAGE_PROTOCOL_SPECIFIC_DATA, StorageAdapterProtocolSpecificProperty,
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
@@ -152,9 +153,7 @@ fn nvme(disk: &Handle) -> Result<NvmeHealth, HealthError> {
     unsafe {
         std::ptr::copy_nonoverlapping(
             (&raw const protocol).cast::<u8>(),
-            query
-                .as_mut_ptr()
-                .add(size_of::<STORAGE_PROPERTY_QUERY>()),
+            query.as_mut_ptr().add(size_of::<STORAGE_PROPERTY_QUERY>()),
             size_of::<STORAGE_PROTOCOL_SPECIFIC_DATA>(),
         );
     }
@@ -264,7 +263,9 @@ mod tests {
         let mut root = std::env::var_os("SystemDrive").expect("a system drive");
         root.push("\\");
         match read(Path::new(&root)) {
-            Ok(health) => assert!(health.says_anything() || health.verdict() != crate::drive_health::Verdict::Good),
+            Ok(health) => assert!(
+                health.says_anything() || health.verdict() != crate::drive_health::Verdict::Good
+            ),
             Err(
                 HealthError::NeedsElevation
                 | HealthError::Declined

@@ -47,7 +47,11 @@ pub fn parse(reply: &str) -> Option<Suggestion> {
     if pattern.trim().is_empty() {
         return None;
     }
-    let note = value.get("note").and_then(|note| note.as_str()).unwrap_or_default().to_owned();
+    let note = value
+        .get("note")
+        .and_then(|note| note.as_str())
+        .unwrap_or_default()
+        .to_owned();
     Some(Suggestion { pattern, note })
 }
 
@@ -83,11 +87,13 @@ pub fn renumber(suggestion: &Suggestion, names: &[String]) -> Result<Vec<String>
     let group = (1..whole[0].len()).find(|&group| {
         let mut seen = std::collections::HashSet::new();
         whole.iter().all(|captures| {
+            captures.get(group).is_some_and(|m| {
+                !m.as_str().is_empty() && m.as_str().bytes().all(|b| b.is_ascii_digit())
+            })
+        }) && whole.iter().all(|captures| {
             captures
                 .get(group)
-                .is_some_and(|m| !m.as_str().is_empty() && m.as_str().bytes().all(|b| b.is_ascii_digit()))
-        }) && whole.iter().all(|captures| {
-            captures.get(group).is_some_and(|m| seen.insert(m.as_str().to_owned()))
+                .is_some_and(|m| seen.insert(m.as_str().to_owned()))
         })
     });
     let Some(group) = group else {
@@ -136,8 +142,11 @@ mod tests {
             pattern: r"^IMG_(\d+)\.jpg$".to_owned(),
             note: "رقم الصورة".to_owned(),
         };
-        let names: Vec<String> =
-            vec!["IMG_2031.jpg".to_owned(), "IMG_9999.jpg".to_owned(), "IMG_0007.jpg".to_owned()];
+        let names: Vec<String> = vec![
+            "IMG_2031.jpg".to_owned(),
+            "IMG_9999.jpg".to_owned(),
+            "IMG_0007.jpg".to_owned(),
+        ];
         assert_eq!(
             renumber(&suggestion, &names),
             Ok(vec![
@@ -150,17 +159,26 @@ mod tests {
 
     #[test]
     fn a_pattern_without_a_changing_part_is_refused() {
-        let suggestion = Suggestion { pattern: r"^IMG_(\d+)\.jpg$".to_owned(), note: String::new() };
+        let suggestion = Suggestion {
+            pattern: r"^IMG_(\d+)\.jpg$".to_owned(),
+            note: String::new(),
+        };
         let same = vec!["IMG_2031.jpg".to_owned(), "IMG_2031.jpg".to_owned()];
         assert!(renumber(&suggestion, &same).is_err());
-        let letters = Suggestion { pattern: r"^IMG_([a-z]+)\.jpg$".to_owned(), note: String::new() };
+        let letters = Suggestion {
+            pattern: r"^IMG_([a-z]+)\.jpg$".to_owned(),
+            note: String::new(),
+        };
         let named = vec!["IMG_ab.jpg".to_owned(), "IMG_cd.jpg".to_owned()];
         assert!(renumber(&letters, &named).is_err());
     }
 
     #[test]
     fn a_pattern_that_matches_only_part_of_a_name_is_refused() {
-        let suggestion = Suggestion { pattern: r"(\d+)".to_owned(), note: String::new() };
+        let suggestion = Suggestion {
+            pattern: r"(\d+)".to_owned(),
+            note: String::new(),
+        };
         let names = vec!["IMG_2031.jpg".to_owned(), "IMG_2032.jpg".to_owned()];
         assert!(renumber(&suggestion, &names).is_err());
     }

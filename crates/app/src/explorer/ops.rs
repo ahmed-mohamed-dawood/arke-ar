@@ -1142,7 +1142,10 @@ impl JobEnv {
         let settled = match same.as_slice() {
             [] => super::conflicts::settle_with_user(op, &*self.fs, progress, &self.asks, earlier)?,
             same => {
-                log::info!("{} already the same there, left alone: {same:?}", same.len());
+                log::info!(
+                    "{} already the same there, left alone: {same:?}",
+                    same.len()
+                );
                 let kept = without(op, same);
                 super::conflicts::settle_with_user(&kept, &*self.fs, progress, &self.asks, earlier)?
             }
@@ -1504,11 +1507,19 @@ fn identical_sources(fs: &dyn arke_core::Fs, op: &FileOp) -> Vec<PathBuf> {
 fn without(op: &FileOp, same: &[PathBuf]) -> FileOp {
     match op {
         FileOp::Copy { sources, dest } => FileOp::Copy {
-            sources: sources.iter().filter(|p| !same.contains(p)).cloned().collect(),
+            sources: sources
+                .iter()
+                .filter(|p| !same.contains(p))
+                .cloned()
+                .collect(),
             dest: dest.clone(),
         },
         FileOp::Move { sources, dest } => FileOp::Move {
-            sources: sources.iter().filter(|p| !same.contains(p)).cloned().collect(),
+            sources: sources
+                .iter()
+                .filter(|p| !same.contains(p))
+                .cloned()
+                .collect(),
             dest: dest.clone(),
         },
         other => other.clone(),
@@ -2548,7 +2559,12 @@ impl Explorer {
     /// that says what the whole was and what each part is. Listed in the operation center like any
     /// copy: Cancel stops it between parts, and a cut that stops takes the parts it made with it,
     /// so a folder never holds half a set that looks whole.
-    pub(crate) fn split_file_into(&mut self, path: PathBuf, part_size: u64, cx: &mut Context<Self>) {
+    pub(crate) fn split_file_into(
+        &mut self,
+        path: PathBuf,
+        part_size: u64,
+        cx: &mut Context<Self>,
+    ) {
         let tx = self.events_tx.clone();
         let subject = path
             .file_name()
@@ -2578,7 +2594,9 @@ impl Explorer {
                     follow.select = manifest
                         .parts
                         .iter()
-                        .map(|part| Arc::from(arke_core::split_file::part_name(&manifest.name, part.index)))
+                        .map(|part| {
+                            Arc::from(arke_core::split_file::part_name(&manifest.name, part.index))
+                        })
                         .collect();
                     Ok(OpOutcome::Done)
                 }
@@ -2629,7 +2647,8 @@ impl Explorer {
             let read = std::fs::read_to_string(&manifest)
                 .map_err(|err| failed(err.to_string()))
                 .and_then(|text| {
-                    arke_core::split_file::read_manifest(&text).map_err(|err| failed(err.to_string()))
+                    arke_core::split_file::read_manifest(&text)
+                        .map_err(|err| failed(err.to_string()))
                 });
             let result = match read {
                 Err(err) => Err(err),
@@ -2651,7 +2670,9 @@ impl Explorer {
                         },
                     ) {
                         Ok(()) => Ok(OpOutcome::Done),
-                        Err(arke_core::split_file::SplitError::Cancelled) => Ok(OpOutcome::Cancelled),
+                        Err(arke_core::split_file::SplitError::Cancelled) => {
+                            Ok(OpOutcome::Cancelled)
+                        }
                         Err(err) => Err(failed(err.to_string())),
                     }
                 }

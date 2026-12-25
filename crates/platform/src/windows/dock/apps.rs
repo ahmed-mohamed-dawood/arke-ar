@@ -15,16 +15,16 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM};
-use windows::core::BOOL;
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, EnumWindows, GWL_EXSTYLE, GW_OWNER, GetWindow, GetWindowLongPtrW,
+    BringWindowToTop, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW,
     GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
     SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow, WS_EX_TOOLWINDOW,
 };
+use windows::core::BOOL;
 
 use crate::dock::model::Running;
 
@@ -71,7 +71,11 @@ pub fn running() -> Vec<Running> {
     }
     windows
         .into_iter()
-        .map(|window| Running { window, title: window_title(window), exe: exe_of(window) })
+        .map(|window| Running {
+            window,
+            title: window_title(window),
+            exe: exe_of(window),
+        })
         .collect()
 }
 
@@ -111,11 +115,20 @@ fn path_of_process(process: HANDLE) -> Option<PathBuf> {
     let mut buf = vec![0u16; 32_768];
     let mut len = buf.len() as u32;
     // SAFETY: the buffer is writable for the length given, which is its own length.
-    let read = unsafe { QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &raw mut len) };
+    let read = unsafe {
+        QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            windows::core::PWSTR(buf.as_mut_ptr()),
+            &raw mut len,
+        )
+    };
     if read.is_err() || len == 0 {
         return None;
     }
-    Some(PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
+    Some(PathBuf::from(String::from_utf16_lossy(
+        &buf[..len as usize],
+    )))
 }
 
 /// Brings a window forward, restoring it first if it is minimised. Windows lets only the program
@@ -151,7 +164,11 @@ pub fn minimize(hwnd: isize) {
 /// folder the user pinned), else the program itself. Returns whether Windows started it.
 pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
     let file = shortcut.unwrap_or(target);
-    let wide: Vec<u16> = file.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let wide: Vec<u16> = file
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
     let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
@@ -180,9 +197,17 @@ mod tests {
         assert!(is_app_window(true, true, 0, false));
         assert!(!is_app_window(false, true, 0, false), "hidden");
         assert!(!is_app_window(true, false, 0, false), "no title");
-        assert!(!is_app_window(true, true, WS_EX_TOOLWINDOW.0, false), "a tool window");
+        assert!(
+            !is_app_window(true, true, WS_EX_TOOLWINDOW.0, false),
+            "a tool window"
+        );
         assert!(!is_app_window(true, true, 0, true), "an owned window");
         // other bits of the extended style say nothing about it
-        assert!(is_app_window(true, true, 0x0004_0000 /* WS_EX_APPWINDOW */, false));
+        assert!(is_app_window(
+            true,
+            true,
+            0x0004_0000, /* WS_EX_APPWINDOW */
+            false
+        ));
     }
 }

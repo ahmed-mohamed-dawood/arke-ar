@@ -40,7 +40,12 @@ pub struct Limiter {
 
 impl Limiter {
     pub fn new(rpm: u32) -> Self {
-        Self { rpm: rpm.max(1), hits: VecDeque::new(), in_flight: false, cooldown_until: None }
+        Self {
+            rpm: rpm.max(1),
+            hits: VecDeque::new(),
+            in_flight: false,
+            cooldown_until: None,
+        }
     }
 
     pub fn set_rpm(&mut self, rpm: u32) {
@@ -225,9 +230,18 @@ mod tests {
     fn the_wait_is_read_from_the_details_or_the_sentence() {
         let details = r#"{"error":{"code":429,"message":"Resource exhausted","details":[
             {"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"12.5s"}]}}"#;
-        assert_eq!(retry_after(None, details), Some(Duration::from_millis(12_500)));
+        assert_eq!(
+            retry_after(None, details),
+            Some(Duration::from_millis(12_500))
+        );
         let sentence = r#"{"error":{"code":429,"message":"Please retry in 30.2s."}}"#;
-        assert_eq!(retry_after(None, sentence), Some(Duration::from_millis(30_200)));
-        assert_eq!(retry_after(None, r#"{"error":{"code":429,"message":"no delay here"}}"#), None);
+        assert_eq!(
+            retry_after(None, sentence),
+            Some(Duration::from_millis(30_200))
+        );
+        assert_eq!(
+            retry_after(None, r#"{"error":{"code":429,"message":"no delay here"}}"#),
+            None
+        );
     }
 }

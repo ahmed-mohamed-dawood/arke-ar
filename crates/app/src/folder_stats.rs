@@ -109,7 +109,8 @@ impl FolderStatsDialog {
                 this.state = State::Ready(Box::new(stats));
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
         cx.notify();
     }
 

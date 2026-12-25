@@ -1052,9 +1052,8 @@ impl Sidebar {
                 // The smart folders (#15): one button per saved search, as the full sidebar
                 // draws one row per search.
                 Item::Smart => {
-                    let folders = crate::smart_folders::all(
-                        &SettingsStore::global(cx).read(cx).settings,
-                    );
+                    let folders =
+                        crate::smart_folders::all(&SettingsStore::global(cx).read(cx).settings);
                     let mut first = true;
                     for (at, folder) in folders.all().iter().enumerate() {
                         if std::mem::take(&mut first) && !places.is_empty() {

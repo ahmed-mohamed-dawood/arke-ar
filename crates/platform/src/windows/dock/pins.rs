@@ -47,10 +47,17 @@ pub fn pinned() -> Vec<Pinned> {
                 continue;
             };
             // two shortcuts of one program would be two icons of one app: the first keeps it
-            if out.iter().any(|p| crate::dock::model::same_program(&p.target, &target)) {
+            if out
+                .iter()
+                .any(|p| crate::dock::model::same_program(&p.target, &target))
+            {
                 continue;
             }
-            out.push(Pinned { name: name_of(&shortcut), target, shortcut: Some(shortcut) });
+            out.push(Pinned {
+                name: name_of(&shortcut),
+                target,
+                shortcut: Some(shortcut),
+            });
         }
     }
     out
@@ -71,7 +78,8 @@ pub fn name_of(shortcut: &Path) -> String {
 fn target_of(shortcut: &Path) -> Option<PathBuf> {
     // SAFETY: COM is started on this thread by `pinned`, and ShellLink is a built-in Windows
     // component, not a third-party extension.
-    let link: IShellLinkW = unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER) }.ok()?;
+    let link: IShellLinkW =
+        unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER) }.ok()?;
     let file: IPersistFile = link.cast().ok()?;
     let path_w = arke_core::wide(shortcut.as_os_str());
     // SAFETY: a COM call on the link; path_w is NUL-terminated and outlives it.

@@ -9,7 +9,9 @@
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use gpui::{AnyElement, ClickEvent, Context, Entity, Focusable as _, SharedString, Window, div, prelude::*};
+use gpui::{
+    AnyElement, ClickEvent, Context, Entity, Focusable as _, SharedString, Window, div, prelude::*,
+};
 use rust_i18n::t;
 /// Five clicks on the mark in About reveal the line below it. Page-local state on purpose: the
 /// counter belongs to this page, not to the settings panel or the navigation between pages.
@@ -17,7 +19,6 @@ static MARK_CLICKS: AtomicU8 = AtomicU8::new(0);
 
 /// Said on the fifth click, in the owner's own words.
 const EGG_LINE: &str = "مفيش شركة ورا البرنامج ده. فيه واحد اسمه أحمد، ولسه بيظبط فيه دلوقتي.";
-
 
 use super::rows::{card, readable, set, sub_row_from, switch, text_button, under_title};
 use super::{Page, SettingsEvent, SettingsPanel};

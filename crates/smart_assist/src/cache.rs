@@ -11,9 +11,9 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::{CHAT_FILE, MODEL_CACHE_FILE};
 use crate::models::ModelCache;
 use crate::settings::Settings;
+use crate::{CHAT_FILE, MODEL_CACHE_FILE};
 
 /// Where the settings page's choices live.
 pub fn settings_path(dir: &Path) -> PathBuf {
@@ -83,7 +83,9 @@ mod tests {
         let folder = std::env::temp_dir().join(format!(
             "smart-assist-test-{}-{:?}",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap()
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
         ));
         std::fs::create_dir_all(&folder).unwrap();
         folder
@@ -93,7 +95,10 @@ mod tests {
     fn the_settings_come_back_as_they_went_in() {
         let dir = a_folder();
         assert_eq!(load_settings(&dir), Settings::default());
-        let settings = Settings { rpm: 4, ..Settings::default() };
+        let settings = Settings {
+            rpm: 4,
+            ..Settings::default()
+        };
         save_settings(&dir, &settings).unwrap();
         assert_eq!(load_settings(&dir), settings);
         std::fs::remove_dir_all(dir).ok();
@@ -115,7 +120,9 @@ mod tests {
         save_chat(&dir, &chat).unwrap();
         let back = load_chat(&dir);
         assert_eq!(back.messages.len(), 1);
-        assert!(std::fs::read_to_string(chat_path(&dir)).unwrap().len() <= crate::settings::KEPT_BYTES);
+        assert!(
+            std::fs::read_to_string(chat_path(&dir)).unwrap().len() <= crate::settings::KEPT_BYTES
+        );
         std::fs::remove_dir_all(dir).ok();
     }
 

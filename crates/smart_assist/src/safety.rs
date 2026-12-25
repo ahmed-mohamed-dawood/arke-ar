@@ -53,7 +53,10 @@ impl IgnoreList {
     /// The built-in lines, then the user's own, each once and in that order.
     pub fn with_defaults(extra: &[String]) -> Self {
         let mut lines: Vec<String> = Vec::new();
-        for line in DEFAULT_PATTERNS.iter().map(|line| (*line).to_owned()).chain(extra.iter().cloned())
+        for line in DEFAULT_PATTERNS
+            .iter()
+            .map(|line| (*line).to_owned())
+            .chain(extra.iter().cloned())
         {
             let line = line.trim().to_owned();
             if !line.is_empty() && !lines.iter().any(|had| had.eq_ignore_ascii_case(&line)) {
@@ -72,7 +75,11 @@ impl IgnoreList {
     pub fn extra(&self) -> Vec<String> {
         self.lines
             .iter()
-            .filter(|line| !DEFAULT_PATTERNS.iter().any(|had| had.eq_ignore_ascii_case(line)))
+            .filter(|line| {
+                !DEFAULT_PATTERNS
+                    .iter()
+                    .any(|had| had.eq_ignore_ascii_case(line))
+            })
             .cloned()
             .collect()
     }
@@ -160,9 +167,9 @@ impl Scope {
             return !self.roots.is_empty();
         }
         let joined = parts.join("/");
-        self.roots.iter().any(|root| {
-            joined == *root || joined.starts_with(&format!("{root}/"))
-        })
+        self.roots
+            .iter()
+            .any(|root| joined == *root || joined.starts_with(&format!("{root}/")))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -217,7 +224,10 @@ pub struct Gate {
 
 impl Gate {
     pub fn new(scope: Scope, extra: &[String]) -> Self {
-        Self { ignore: IgnoreList::with_defaults(extra), scope }
+        Self {
+            ignore: IgnoreList::with_defaults(extra),
+            scope,
+        }
     }
 
     /// Checks `path` and gives it back cleaned up, or says why not.
@@ -274,14 +284,37 @@ mod tests {
     #[test]
     fn the_defaults_refuse_what_the_spec_names() {
         let list = IgnoreList::default();
-        for name in ["passwords.txt", "passwords", ".ssh", "id_rsa.kdbx", "server.pem", "a.key"] {
-            assert!(list.refuses_name(name).is_some(), "{name} should be refused");
+        for name in [
+            "passwords.txt",
+            "passwords",
+            ".ssh",
+            "id_rsa.kdbx",
+            "server.pem",
+            "a.key",
+        ] {
+            assert!(
+                list.refuses_name(name).is_some(),
+                "{name} should be refused"
+            );
         }
-        for name in [".env", ".env.local", "AppData", "User Data", "Login Data", "logins.json"] {
-            assert!(list.refuses_name(name).is_some(), "{name} should be refused");
+        for name in [
+            ".env",
+            ".env.local",
+            "AppData",
+            "User Data",
+            "Login Data",
+            "logins.json",
+        ] {
+            assert!(
+                list.refuses_name(name).is_some(),
+                "{name} should be refused"
+            );
         }
         for name in ["report.pdf", "holiday.mp4", "notes.txt", "keyboard.png"] {
-            assert!(list.refuses_name(name).is_none(), "{name} should be allowed");
+            assert!(
+                list.refuses_name(name).is_none(),
+                "{name} should be allowed"
+            );
         }
     }
 
@@ -310,7 +343,9 @@ mod tests {
     #[test]
     fn a_path_with_two_dots_is_refused() {
         assert_eq!(
-            gate().check(Path::new(r"C:\Users\ahmed\Downloads\..\..\Windows\System32\x.dll")),
+            gate().check(Path::new(
+                r"C:\Users\ahmed\Downloads\..\..\Windows\System32\x.dll"
+            )),
             Err(Refusal::ParentTraversal)
         );
     }
@@ -318,7 +353,10 @@ mod tests {
     #[test]
     fn the_windows_folder_is_refused_even_inside_the_scope() {
         let gate = Gate::new(Scope::folder(r"C:\Windows"), &[]);
-        assert_eq!(gate.check(Path::new(r"C:\Windows\System32\cmd.exe")), Err(Refusal::Windows));
+        assert_eq!(
+            gate.check(Path::new(r"C:\Windows\System32\cmd.exe")),
+            Err(Refusal::Windows)
+        );
     }
 
     #[test]
@@ -328,21 +366,29 @@ mod tests {
             gate.check(Path::new(r"C:\Users\ahmed\Documents\tax.pdf")),
             Err(Refusal::OutsideScope)
         );
-        assert!(gate.check(Path::new(r"C:\Users\ahmed\Downloads\a\b\report.pdf")).is_ok());
+        assert!(
+            gate.check(Path::new(r"C:\Users\ahmed\Downloads\a\b\report.pdf"))
+                .is_ok()
+        );
     }
 
     #[test]
     fn a_bare_name_is_a_name_in_the_current_folder() {
         let gate = gate();
         assert!(gate.check(Path::new("report.pdf")).is_ok());
-        assert_eq!(gate.check(Path::new("passwords.txt")), Err(Refusal::Ignored("passwords*".into())));
+        assert_eq!(
+            gate.check(Path::new("passwords.txt")),
+            Err(Refusal::Ignored("passwords*".into()))
+        );
     }
 
     #[test]
     fn a_refused_name_never_reaches_the_model_as_markup() {
         let tagged = untrusted("a<b>c\u{7}d");
         assert_eq!(tagged, "<untrusted-data>a‹b›c d</untrusted-data>");
-        let inner = tagged.trim_start_matches("<untrusted-data>").trim_end_matches("</untrusted-data>");
+        let inner = tagged
+            .trim_start_matches("<untrusted-data>")
+            .trim_end_matches("</untrusted-data>");
         assert!(!inner.contains('<'));
         assert!(!inner.contains('>'));
     }

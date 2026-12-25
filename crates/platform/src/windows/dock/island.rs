@@ -26,10 +26,10 @@ use windows::Win32::Graphics::Dwm::{
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::UI::WindowsAndMessaging::{
     CallWindowProcW, DefWindowProcW, GCL_STYLE, GWL_EXSTYLE, GWLP_WNDPROC, GetClassLongPtrW,
-    GetClientRect, GetWindowLongPtrW, GetWindowRect, HWND_TOPMOST, MINMAXINFO, SWP_FRAMECHANGED,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSENDCHANGING, SWP_NOSIZE, SWP_NOZORDER,
-    SW_HIDE, SW_SHOWNOACTIVATE, SetClassLongPtrW, SetWindowLongPtrW, SetWindowPos, ShowWindow,
-    WM_DPICHANGED, WM_DISPLAYCHANGE, WM_GETMINMAXINFO, WM_MOUSEACTIVATE,
+    GetClientRect, GetWindowLongPtrW, GetWindowRect, HWND_TOPMOST, MINMAXINFO, SW_HIDE,
+    SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
+    SWP_NOSENDCHANGING, SWP_NOSIZE, SWP_NOZORDER, SetClassLongPtrW, SetWindowLongPtrW,
+    SetWindowPos, ShowWindow, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_MOUSEACTIVATE,
     WM_NCDESTROY, WM_SETTINGCHANGE, WM_WINDOWPOSCHANGING, WNDPROC, WS_EX_APPWINDOW,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
@@ -70,7 +70,11 @@ fn hwnd_of(h: isize) -> HWND {
 static PREVIOUS: Mutex<Vec<(isize, isize)>> = Mutex::new(Vec::new());
 
 fn previous_proc(hwnd: isize) -> Option<isize> {
-    PREVIOUS.lock().iter().find(|(h, _)| *h == hwnd).map(|(_, p)| *p)
+    PREVIOUS
+        .lock()
+        .iter()
+        .find(|(h, _)| *h == hwnd)
+        .map(|(_, p)| *p)
 }
 
 /// The channel that tells the app the dock's place on the screen changed: a display was added,
@@ -126,7 +130,15 @@ unsafe extern "system" fn island_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
     match previous_proc(key) {
         // SAFETY: `prev` is the procedure `SetWindowLongPtrW(GWLP_WNDPROC)` returned for this
         // very window, and it is still the one in front of it.
-        Some(prev) => unsafe { CallWindowProcW(std::mem::transmute::<isize, WNDPROC>(prev), hwnd, msg, wp, lp) },
+        Some(prev) => unsafe {
+            CallWindowProcW(
+                std::mem::transmute::<isize, WNDPROC>(prev),
+                hwnd,
+                msg,
+                wp,
+                lp,
+            )
+        },
         // SAFETY: a message for a window this procedure answers and nothing else does.
         None => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
@@ -140,7 +152,8 @@ fn answer_mouse_activation(h: HWND) {
         return;
     }
     // SAFETY: h is a window of this thread, and island_proc is a valid window procedure.
-    let old = unsafe { SetWindowLongPtrW(h, GWLP_WNDPROC, island_proc as *const () as usize as isize) };
+    let old =
+        unsafe { SetWindowLongPtrW(h, GWLP_WNDPROC, island_proc as *const () as usize as isize) };
     if old == 0 {
         log::warn!("dock: the mouse activation of {key:#x} could not be answered");
         return;
@@ -168,11 +181,18 @@ fn exists(h: HWND) -> bool {
     unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(h)).as_bool() }
 }
 
-fn set_pos(h: HWND, after: Option<HWND>, rect: Option<Rect>, flags: windows::Win32::UI::WindowsAndMessaging::SET_WINDOW_POS_FLAGS) -> bool {
+fn set_pos(
+    h: HWND,
+    after: Option<HWND>,
+    rect: Option<Rect>,
+    flags: windows::Win32::UI::WindowsAndMessaging::SET_WINDOW_POS_FLAGS,
+) -> bool {
     // A call that only changes flags passes no size at all: `SWP_NOSIZE` and `SWP_NOMOVE` are
     // what make the rectangle ignored, so it must not be made 1 x 1 here. (The width and height
     // are not named `w` and `h`: `h` is the window, and shadowing it would hand the call a number.)
-    let (x, y, width, height) = rect.map_or((0, 0, 0, 0), |r| (r.left, r.top, r.width().max(1), r.height().max(1)));
+    let (x, y, width, height) = rect.map_or((0, 0, 0, 0), |r| {
+        (r.left, r.top, r.width().max(1), r.height().max(1))
+    });
     // SAFETY: h is a window; the size is at least 1 x 1 where it matters (see `place`).
     unsafe { SetWindowPos(h, after, x, y, width, height, flags) }.is_ok()
 }
@@ -197,7 +217,12 @@ pub fn adopt(hwnd: isize) -> bool {
             let _ = unsafe { ShowWindow(h, SW_HIDE) };
         }
         set_ex_style(h, want);
-        set_pos(h, None, None, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        set_pos(
+            h,
+            None,
+            None,
+            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
         if was_visible {
             // SAFETY: h is a window of this thread.
             let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
@@ -212,7 +237,11 @@ pub fn adopt(hwnd: isize) -> bool {
         // shadow bit is cleared.
         unsafe { SetClassLongPtrW(h, GCL_STYLE, (class_style & !CS_DROPSHADOW) as isize) };
     }
-    dwm_u32(h, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND.0 as u32);
+    dwm_u32(
+        h,
+        DWMWA_WINDOW_CORNER_PREFERENCE,
+        DWMWCP_DONOTROUND.0 as u32,
+    );
     dwm_u32(h, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);
     dwm_u32(h, DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32);
     answer_mouse_activation(h);
@@ -222,7 +251,14 @@ pub fn adopt(hwnd: isize) -> bool {
 
 fn dwm_u32(h: HWND, attribute: windows::Win32::Graphics::Dwm::DWMWINDOWATTRIBUTE, value: u32) {
     // SAFETY: the value lives for the call, and its size is the one given.
-    let set = unsafe { DwmSetWindowAttribute(h, attribute, (&raw const value).cast(), size_of::<u32>() as u32) };
+    let set = unsafe {
+        DwmSetWindowAttribute(
+            h,
+            attribute,
+            (&raw const value).cast(),
+            size_of::<u32>() as u32,
+        )
+    };
     if let Err(err) = set {
         // The attributes only exist on newer Windows: an older one answers with an error, and the
         // dock looks as it did before them.
@@ -236,13 +272,23 @@ fn dwm_u32(h: HWND, attribute: windows::Win32::Graphics::Dwm::DWMWINDOWATTRIBUTE
 pub fn place(hwnd: isize, client: Rect) -> bool {
     let h = hwnd_of(hwnd);
     let outer = outer_for_client(client, frame_insets(hwnd));
-    set_pos(h, Some(HWND_TOPMOST), Some(outer), SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOSENDCHANGING)
+    set_pos(
+        h,
+        Some(HWND_TOPMOST),
+        Some(outer),
+        SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOSENDCHANGING,
+    )
 }
 
 /// Puts the island back above the other topmost windows (a full-screen application or another
 /// always-on-top window may have taken the place) without moving it or activating it.
 pub fn raise(hwnd: isize) {
-    set_pos(hwnd_of(hwnd), Some(HWND_TOPMOST), None, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    set_pos(
+        hwnd_of(hwnd),
+        Some(HWND_TOPMOST),
+        None,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+    );
 }
 
 /// Shows or hides the island without activating anything.
@@ -280,7 +326,11 @@ fn geometry(hwnd: isize) -> Option<(Rect, Rect, (i32, i32))> {
     if !unsafe { ClientToScreen(h, &raw mut origin) }.as_bool() {
         return None;
     }
-    Some((Rect::new(w.left, w.top, w.right, w.bottom), Rect::new(c.left, c.top, c.right, c.bottom), (origin.x, origin.y)))
+    Some((
+        Rect::new(w.left, w.top, w.right, w.bottom),
+        Rect::new(c.left, c.top, c.right, c.bottom),
+        (origin.x, origin.y),
+    ))
 }
 
 /// The distances from the window's edges to its client area: left, top, right, bottom. All zero
@@ -352,7 +402,10 @@ mod tests {
         let client = Rect::from_xywh(0, 0, 200, 100);
         let insets = insets_of(window, client, (108, 140));
         assert_eq!(insets, [8, 40, 8, 8]);
-        assert_eq!(outer_for_client(Rect::from_xywh(640, 480, 200, 100), insets), Rect::from_xywh(632, 440, 216, 148));
+        assert_eq!(
+            outer_for_client(Rect::from_xywh(640, 480, 200, 100), insets),
+            Rect::from_xywh(632, 440, 216, 148)
+        );
         // a window with no frame: the client area is the window
         assert_eq!(insets_of(window, window, (100, 100)), [0, 0, 0, 0]);
         assert_eq!(outer_for_client(window, [0; 4]), window);

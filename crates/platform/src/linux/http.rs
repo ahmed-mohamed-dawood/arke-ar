@@ -417,7 +417,11 @@ pub fn post_json(
     let client = self::agent(
         agent,
         None,
-        Options { https_only: true, follow_redirects: false, connect: Duration::from_secs(10) },
+        Options {
+            https_only: true,
+            follow_redirects: false,
+            connect: Duration::from_secs(10),
+        },
     )
     .map_err(|err| HttpError::System(error_text(&err)))?;
     let mut request = client.post(url);
@@ -426,9 +430,14 @@ pub fn post_json(
             request = request.header(*name, *value);
         }
     }
-    let mut reply = request.send(body).map_err(|err| HttpError::System(error_text(&err)))?;
+    let mut reply = request
+        .send(body)
+        .map_err(|err| HttpError::System(error_text(&err)))?;
     let status = reply.status().as_u16();
-    let text = reply.body_mut().read_to_string().map_err(|err| HttpError::System(error_text(&err)))?;
+    let text = reply
+        .body_mut()
+        .read_to_string()
+        .map_err(|err| HttpError::System(error_text(&err)))?;
     Ok((status, text))
 }
 

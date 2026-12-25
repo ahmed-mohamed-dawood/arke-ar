@@ -669,15 +669,12 @@ pub(super) static ROWS: &[Row] = &[
         appearance::icon_color,
     )
     .words(&["logo", "mark", "icon colour", "icon color", "atheer icon"])
-    .holds(plain!(icon_color, |s| Cow::Owned(
-        if s.icon_color == 0 {
-            t!("settings.icon_color_auto").into_owned()
-        } else {
-            crate::brand::COLORS
-                [(s.icon_color as usize - 1).min(crate::brand::COLORS.len() - 1)]
-                .to_owned()
-        }
-    ))),
+    .holds(plain!(icon_color, |s| Cow::Owned(if s.icon_color == 0 {
+        t!("settings.icon_color_auto").into_owned()
+    } else {
+        crate::brand::COLORS[(s.icon_color as usize - 1).min(crate::brand::COLORS.len() - 1)]
+            .to_owned()
+    }))),
     // The window background: the material (Windows 11), and the tint as its line, or the card's
     // own row where there is no material.
     Row::new(

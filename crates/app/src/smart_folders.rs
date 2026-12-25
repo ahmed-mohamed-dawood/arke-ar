@@ -21,7 +21,11 @@ use crate::settings::{Settings, SettingsStore};
 pub(crate) fn all(settings: &Settings) -> SmartFolders {
     let mut folders = SmartFolders::default();
     for (name, root, query) in &settings.smart_folders {
-        folders.add(SmartFolder::new(name, std::path::PathBuf::from(root), query));
+        folders.add(SmartFolder::new(
+            name,
+            std::path::PathBuf::from(root),
+            query,
+        ));
     }
     folders
 }

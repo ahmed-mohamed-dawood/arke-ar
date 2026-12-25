@@ -25,7 +25,11 @@ pub struct Reply {
 impl Reply {
     /// A reply for the tests and for a transport that has nothing but a status and a body.
     pub fn new(status: u16, body: impl Into<String>) -> Self {
-        Self { status, body: body.into(), retry_after: None }
+        Self {
+            status,
+            body: body.into(),
+            retry_after: None,
+        }
     }
 
     pub fn is_success(&self) -> bool {
@@ -42,7 +46,9 @@ pub struct TransportError {
 
 impl TransportError {
     pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into() }
+        Self {
+            message: message.into(),
+        }
     }
 }
 
@@ -76,7 +82,9 @@ pub struct NoTransport;
 
 impl Transport for NoTransport {
     fn get(&self, _url: &str, _headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
-        Err(TransportError::new("no HTTPS transport is wired into this build"))
+        Err(TransportError::new(
+            "no HTTPS transport is wired into this build",
+        ))
     }
 
     fn post_json(
@@ -85,6 +93,8 @@ impl Transport for NoTransport {
         _headers: &[(&str, &str)],
         _body: &str,
     ) -> Result<Reply, TransportError> {
-        Err(TransportError::new("no HTTPS transport is wired into this build"))
+        Err(TransportError::new(
+            "no HTTPS transport is wired into this build",
+        ))
     }
 }

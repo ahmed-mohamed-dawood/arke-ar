@@ -25,7 +25,9 @@ pub struct ModelInfo {
 impl ModelInfo {
     /// Whether it can hold a conversation at all.
     pub fn chats(&self) -> bool {
-        self.methods.iter().any(|method| method == "generateContent")
+        self.methods
+            .iter()
+            .any(|method| method == "generateContent")
     }
 }
 
@@ -100,7 +102,10 @@ fn rank(name: &str) -> (u8, u8, u32) {
         .find_map(|token| {
             let mut parts = token.split('.');
             let major: u32 = parts.next()?.parse().ok()?;
-            let minor: u32 = parts.next().and_then(|minor| minor.parse().ok()).unwrap_or(0);
+            let minor: u32 = parts
+                .next()
+                .and_then(|minor| minor.parse().ok())
+                .unwrap_or(0);
             Some(major * 10 + minor.min(9))
         })
         .unwrap_or(0);
@@ -109,8 +114,10 @@ fn rank(name: &str) -> (u8, u8, u32) {
 
 /// The chain for a listing: the names to try, best first.
 pub fn order(models: &[ModelInfo]) -> Vec<String> {
-    let mut candidates: Vec<&ModelInfo> =
-        models.iter().filter(|model| model.chats() && chats(&model.name)).collect();
+    let mut candidates: Vec<&ModelInfo> = models
+        .iter()
+        .filter(|model| model.chats() && chats(&model.name))
+        .collect();
     // A stable name before a preview of anything, then Flash before Flash-Lite, then the newest
     // version. A preview of next year's Flash comes after today's stable Flash-Lite on purpose:
     // the point of the chain is that the first two rungs work.
@@ -122,7 +129,10 @@ pub fn order(models: &[ModelInfo]) -> Vec<String> {
             .then_with(|| rank(&b.name).2.cmp(&rank(&a.name).2))
             .then_with(|| a.name.cmp(&b.name))
     });
-    let mut names: Vec<String> = candidates.into_iter().map(|model| model.name.clone()).collect();
+    let mut names: Vec<String> = candidates
+        .into_iter()
+        .map(|model| model.name.clone())
+        .collect();
     names.dedup();
     names
 }
@@ -191,7 +201,10 @@ mod tests {
         let chain = order(&listing());
         assert_eq!(chain.first().map(String::as_str), Some("gemini-2.5-flash"));
         assert_eq!(chain.get(1).map(String::as_str), Some("gemini-2.0-flash"));
-        assert_eq!(chain.get(2).map(String::as_str), Some("gemini-2.5-flash-lite"));
+        assert_eq!(
+            chain.get(2).map(String::as_str),
+            Some("gemini-2.5-flash-lite")
+        );
         assert!(chain.iter().any(|name| name == "gemini-3-flash-preview"));
         assert!(!chain.iter().any(|name| name.contains("pro")));
         assert!(!chain.iter().any(|name| name.contains("tts")));
@@ -214,7 +227,11 @@ mod tests {
 
     #[test]
     fn the_model_that_answered_goes_first_next_time() {
-        let mut cache = ModelCache { fetched_at: 1, models: listing(), chosen: None };
+        let mut cache = ModelCache {
+            fetched_at: 1,
+            models: listing(),
+            chosen: None,
+        };
         assert_eq!(cache.chain()[0], "gemini-2.5-flash");
         cache.remember("gemini-2.5-flash-lite");
         assert_eq!(cache.chain()[0], "gemini-2.5-flash-lite");
@@ -222,7 +239,11 @@ mod tests {
 
     #[test]
     fn a_list_is_good_for_a_day() {
-        let cache = ModelCache { fetched_at: 1000, models: listing(), chosen: None };
+        let cache = ModelCache {
+            fetched_at: 1000,
+            models: listing(),
+            chosen: None,
+        };
         assert!(cache.is_fresh(1000 + CACHE_TTL_SECS - 1));
         assert!(!cache.is_fresh(1000 + CACHE_TTL_SECS));
         assert!(!ModelCache::default().is_fresh(0));
