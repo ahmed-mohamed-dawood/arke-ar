@@ -9,7 +9,6 @@
 //! the WINDOW's, and the two differ by the frame's insets (nothing at all for the dock's window,
 //! which GPUI makes without a frame, but a window that has one must not have its glass shifted).
 
-use windows::Win32::Foundation::BOOL;
 use windows::Win32::Graphics::Gdi::{
     CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, HRGN, OffsetRgn, RGN_OR,
     SetWindowRgn,
@@ -51,7 +50,7 @@ pub fn set_region(hwnd: isize, parts: &[Part]) -> bool {
     let hwnd = windows::Win32::Foundation::HWND(hwnd as *mut core::ffi::c_void);
     // SAFETY: hwnd is a window of this thread and region is a valid region; the system owns it
     // from here on. `false`: no repaint of the window's old area, the next frame covers it.
-    let taken = unsafe { SetWindowRgn(hwnd, Some(region), BOOL::from(false)) } != 0;
+    let taken = unsafe { SetWindowRgn(hwnd, Some(region), false) } != 0;
     if !taken {
         delete(region);
     }
@@ -79,5 +78,5 @@ fn empty_region() -> HRGN {
 
 fn delete(region: HRGN) {
     // SAFETY: region was made by GDI for this caller and is not the window's region.
-    unsafe { DeleteObject(region.into()) };
+    let _ = unsafe { DeleteObject(region.into()) };
 }

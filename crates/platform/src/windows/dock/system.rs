@@ -11,12 +11,13 @@
 use std::path::Path;
 
 use arke_core::thumbs::Thumbnail;
-use windows::Win32::Foundation::{HWND, MONITOR_DEFAULTTOPRIMARY, MONITOR_DEFAULTTONEAREST, RECT};
-use windows::Win32::Graphics::Gdi::MONITORINFO;
-use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetMonitorInfoW, MONITOR_FROM_FLAGS, MonitorFromWindow,
+use windows::Win32::Foundation::{HWND, RECT};
+// The monitors are GDI's in windows-rs, not the window manager's
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITOR_FROM_FLAGS, MONITORINFO, MonitorFromWindow,
 };
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::dock::layout::Rect;
 

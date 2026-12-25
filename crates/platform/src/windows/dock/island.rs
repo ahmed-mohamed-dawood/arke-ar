@@ -18,12 +18,12 @@
 use std::sync::OnceLock;
 
 use parking_lot::Mutex;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT as WinRect, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT as WinRect, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DWMNCRP_DISABLED, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_NCRENDERING_POLICY,
     DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DwmSetWindowAttribute,
 };
-use windows::Win32::Graphics::Gdi::{ClientToScreen, POINT};
+use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::UI::WindowsAndMessaging::{
     CallWindowProcW, DefWindowProcW, GCL_STYLE, GWL_EXSTYLE, GWLP_WNDPROC, GetClassLongPtrW,
     GetClientRect, GetWindowLongPtrW, GetWindowRect, HWND_TOPMOST, MINMAXINFO, SWP_FRAMECHANGED,
@@ -170,10 +170,11 @@ fn exists(h: HWND) -> bool {
 
 fn set_pos(h: HWND, after: Option<HWND>, rect: Option<Rect>, flags: windows::Win32::UI::WindowsAndMessaging::SET_WINDOW_POS_FLAGS) -> bool {
     // A call that only changes flags passes no size at all: `SWP_NOSIZE` and `SWP_NOMOVE` are
-    // what make the rectangle ignored, so it must not be made 1 x 1 here.
-    let (x, y, w, h) = rect.map_or((0, 0, 0, 0), |r| (r.left, r.top, r.width().max(1), r.height().max(1)));
+    // what make the rectangle ignored, so it must not be made 1 x 1 here. (The width and height
+    // are not named `w` and `h`: `h` is the window, and shadowing it would hand the call a number.)
+    let (x, y, width, height) = rect.map_or((0, 0, 0, 0), |r| (r.left, r.top, r.width().max(1), r.height().max(1)));
     // SAFETY: h is a window; the size is at least 1 x 1 where it matters (see `place`).
-    unsafe { SetWindowPos(h, after, x, y, w, h, flags) }.is_ok()
+    unsafe { SetWindowPos(h, after, x, y, width, height, flags) }.is_ok()
 }
 
 /// Makes the window an island: always on top, never activated by a click, no taskbar button, not
@@ -193,13 +194,13 @@ pub fn adopt(hwnd: isize) -> bool {
         let was_visible = is_visible(h);
         if was_visible {
             // SAFETY: h is a window of this thread.
-            unsafe { ShowWindow(h, SW_HIDE) };
+            let _ = unsafe { ShowWindow(h, SW_HIDE) };
         }
         set_ex_style(h, want);
         set_pos(h, None, None, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         if was_visible {
             // SAFETY: h is a window of this thread.
-            unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
+            let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
         }
     }
     // The shadow: no drop-shadow class style, and no non-client rendering (DWM draws the frame
@@ -248,7 +249,7 @@ pub fn raise(hwnd: isize) {
 pub fn set_visible(hwnd: isize, visible: bool) {
     let h = hwnd_of(hwnd);
     // SAFETY: h is a window of this thread.
-    unsafe { ShowWindow(h, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
+    let _ = unsafe { ShowWindow(h, if visible { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
     if visible {
         raise(hwnd);
     }
@@ -275,7 +276,10 @@ fn geometry(hwnd: isize) -> Option<(Rect, Rect, (i32, i32))> {
     unsafe { GetClientRect(h, &raw mut c) }.ok()?;
     let mut origin = POINT::default();
     // SAFETY: h is a window; the client area's top left corner is (0, 0) in its own coordinates.
-    unsafe { ClientToScreen(h, &raw mut origin) }.ok()?;
+    // (`BOOL::ok` is a `Result`, not an `Option`: this function answers with an `Option`.)
+    if !unsafe { ClientToScreen(h, &raw mut origin) }.as_bool() {
+        return None;
+    }
     Some((Rect::new(w.left, w.top, w.right, w.bottom), Rect::new(c.left, c.top, c.right, c.bottom), (origin.x, origin.y)))
 }
 

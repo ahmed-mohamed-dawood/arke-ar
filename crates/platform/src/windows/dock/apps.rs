@@ -14,7 +14,8 @@
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
-use windows::Win32::Foundation::{BOOL, CloseHandle, HANDLE, HWND, LPARAM};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM};
+use windows::core::BOOL;
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
@@ -127,22 +128,23 @@ pub fn activate(hwnd: isize) {
     let iconic = unsafe { IsIconic(h).as_bool() };
     if iconic {
         // SAFETY: h is a window of another process; the call only changes its state.
-        unsafe { ShowWindow(h, SW_RESTORE) };
+        // the window's state is the whole request: whether it was showing is not asked
+        let _ = unsafe { ShowWindow(h, SW_RESTORE) };
     }
     // SAFETY: as above.
     let taken = unsafe { SetForegroundWindow(h).as_bool() };
     if !taken {
         // SAFETY: as above.
-        unsafe { BringWindowToTop(h) };
+        let _ = unsafe { BringWindowToTop(h) };
         // SAFETY: as above.
-        unsafe { SetForegroundWindow(h) };
+        let _ = unsafe { SetForegroundWindow(h) };
     }
 }
 
 /// Puts a window away (its taskbar button stays, as with a minimise from the taskbar).
 pub fn minimize(hwnd: isize) {
     // SAFETY: hwnd is a window of another process; the call only changes its state.
-    unsafe { ShowWindow(hwnd_of(hwnd), SW_MINIMIZE) };
+    let _ = unsafe { ShowWindow(hwnd_of(hwnd), SW_MINIMIZE) };
 }
 
 /// Starts a program: the shortcut when there is one (it carries the arguments and the working
@@ -162,7 +164,8 @@ pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
     // SAFETY: the two strings live until the call returns, and info is a valid struct of the size
     // it says.
     let started = unsafe { ShellExecuteExW(&raw mut info) };
-    if let Err(err) = started {
+    // by reference: the error is borrowed, `started` is still whole for the answer below
+    if let Err(err) = &started {
         log::warn!("dock: {file:?} could not be started: {err}");
     }
     started.is_ok()
