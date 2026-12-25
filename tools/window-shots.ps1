@@ -69,7 +69,7 @@ New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Loc
 $settingsJson = @"
 {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
  "open_folders_in_arke":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
- "window":{"x":120,"y":120,"width":900,"height":560,"maximized":false},
+ "window":{"x":120,"y":110,"width":900,"height":760,"maximized":false},
  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"],
  "smart_folders":[["PDFs","C:\\Windows","ext:dll"]],
  "folder_limits":[["C:\\Windows",1073741824]]}
