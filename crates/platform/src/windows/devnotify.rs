@@ -544,13 +544,25 @@ fn on_setting_change(wparam: WPARAM, lparam: LPARAM) {
     // SAFETY: for this notice `lparam` is a NUL-terminated string that Windows keeps valid while
     // the message is handled.
     let area = unsafe { PCWSTR(lparam.0 as *const u16).to_string() };
-    if area.is_ok_and(|area| area == "Environment") {
+    let Ok(area) = area else { return };
+    if area == "Environment" {
         WATCHER.with(|cell| {
             if let Ok(watcher) = cell.try_borrow()
                 && let Some(watcher) = watcher.as_ref()
             {
                 // Full: a refresh is already waiting, which reads what changed since.
                 let _ = watcher.environment.try_send(());
+            }
+        });
+    }
+    // Windows' own apps went light or dark: the window's icon follows Windows' mode, so it is
+    // drawn again.
+    if area == "ImmersiveColorSet" {
+        WATCHER.with(|cell| {
+            if let Ok(watcher) = cell.try_borrow()
+                && let Some(watcher) = watcher.as_ref()
+            {
+                let _ = watcher.events.try_send(DriveEvent::Theme);
             }
         });
     }

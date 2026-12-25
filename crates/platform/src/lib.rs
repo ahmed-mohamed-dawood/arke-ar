@@ -96,6 +96,9 @@ pub enum DriveEvent {
     /// A program told the shell that icons or file types changed (a folder was given an icon, a
     /// program was installed): icons are read again (#2364).
     Icons,
+    /// Windows' own apps went light or dark (`WM_SETTINGCHANGE`, "ImmersiveColorSet"): what a
+    /// window's icon follows, since the taskbar is drawn in Windows' mode.
+    Theme,
     /// A folder was renamed (File Explorer, another program): tabs showing it or something
     /// under it follow it to the new path.
     Renamed {

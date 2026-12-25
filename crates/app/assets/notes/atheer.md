@@ -1,5 +1,12 @@
 # What's new in Atheer
 
+## 0.16.9 (2026-12-25)
+
+### New
+
+- Twelve icon colours, plus an automatic one that follows Windows' dark mode.
+- The mark inside Atheer follows Atheer's own theme; the window and taskbar icon follows Windows.
+
 ## 0.16.8 (2026-12-25)
 
 ### Fixed

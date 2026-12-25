@@ -54,6 +54,12 @@ pub(crate) fn follow_drive_removals(cx: &mut App, services: &Services) {
                     cx.update(|cx| remote_shell::phones_changed(remotes, cx));
                 }
                 platform::DriveEvent::Icons => cx.update(media::MediaStore::reread_icons),
+                // Windows' mode changed: every window's icon takes the colour that mode calls for,
+                // and the marks drawn inside follow Atheer's own theme, which is read as it draws.
+                platform::DriveEvent::Theme => cx.update(|cx| {
+                    crate::icon::refresh_all(cx);
+                    cx.refresh_windows();
+                }),
                 platform::DriveEvent::Renamed { from, to } => {
                     cx.update(|cx| workspace::follow_rename_everywhere(&from, &to, cx));
                 }

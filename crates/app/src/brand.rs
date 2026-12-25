@@ -13,10 +13,107 @@ use gpui::{AnyElement, Image, ImageFormat, IntoElement, ParentElement, Styled, d
 
 use crate::theme;
 
-static SMALL: LazyLock<Arc<Image>> =
-    LazyLock::new(|| png(include_bytes!("../assets/brand/atheer-32.png")));
-static LARGE: LazyLock<Arc<Image>> =
-    LazyLock::new(|| png(include_bytes!("../assets/brand/atheer-96.png")));
+/// The colours the mark comes in, in the order the settings page shows them (`0` there is
+/// automatic, which is none of these).
+pub(crate) const COLORS: [&str; 12] = [
+    "blue", "indigo", "violet", "purple", "magenta", "red", "orange", "amber", "green", "teal",
+    "cyan", "black",
+];
+
+/// Each colour's 32 px (the sidebar), 96 px (About) and 256 px (a window's icon) pictures. The
+/// 1024 px master stays out of the exe: only `genicon` needs it, for the `.ico`.
+static FILES: [(&str, &[u8], &[u8], &[u8]); 12] = [
+    (
+        "blue",
+        include_bytes!("../assets/brand/colors/blue-32.png"),
+        include_bytes!("../assets/brand/colors/blue-96.png"),
+        include_bytes!("../assets/brand/colors/blue-256.png"),
+    ),
+    (
+        "indigo",
+        include_bytes!("../assets/brand/colors/indigo-32.png"),
+        include_bytes!("../assets/brand/colors/indigo-96.png"),
+        include_bytes!("../assets/brand/colors/indigo-256.png"),
+    ),
+    (
+        "violet",
+        include_bytes!("../assets/brand/colors/violet-32.png"),
+        include_bytes!("../assets/brand/colors/violet-96.png"),
+        include_bytes!("../assets/brand/colors/violet-256.png"),
+    ),
+    (
+        "purple",
+        include_bytes!("../assets/brand/colors/purple-32.png"),
+        include_bytes!("../assets/brand/colors/purple-96.png"),
+        include_bytes!("../assets/brand/colors/purple-256.png"),
+    ),
+    (
+        "magenta",
+        include_bytes!("../assets/brand/colors/magenta-32.png"),
+        include_bytes!("../assets/brand/colors/magenta-96.png"),
+        include_bytes!("../assets/brand/colors/magenta-256.png"),
+    ),
+    (
+        "red",
+        include_bytes!("../assets/brand/colors/red-32.png"),
+        include_bytes!("../assets/brand/colors/red-96.png"),
+        include_bytes!("../assets/brand/colors/red-256.png"),
+    ),
+    (
+        "orange",
+        include_bytes!("../assets/brand/colors/orange-32.png"),
+        include_bytes!("../assets/brand/colors/orange-96.png"),
+        include_bytes!("../assets/brand/colors/orange-256.png"),
+    ),
+    (
+        "amber",
+        include_bytes!("../assets/brand/colors/amber-32.png"),
+        include_bytes!("../assets/brand/colors/amber-96.png"),
+        include_bytes!("../assets/brand/colors/amber-256.png"),
+    ),
+    (
+        "green",
+        include_bytes!("../assets/brand/colors/green-32.png"),
+        include_bytes!("../assets/brand/colors/green-96.png"),
+        include_bytes!("../assets/brand/colors/green-256.png"),
+    ),
+    (
+        "teal",
+        include_bytes!("../assets/brand/colors/teal-32.png"),
+        include_bytes!("../assets/brand/colors/teal-96.png"),
+        include_bytes!("../assets/brand/colors/teal-256.png"),
+    ),
+    (
+        "cyan",
+        include_bytes!("../assets/brand/colors/cyan-32.png"),
+        include_bytes!("../assets/brand/colors/cyan-96.png"),
+        include_bytes!("../assets/brand/colors/cyan-256.png"),
+    ),
+    (
+        "black",
+        include_bytes!("../assets/brand/colors/black-32.png"),
+        include_bytes!("../assets/brand/colors/black-96.png"),
+        include_bytes!("../assets/brand/colors/black-256.png"),
+    ),
+];
+
+static SMALL: LazyLock<Vec<Arc<Image>>> = LazyLock::new(|| FILES.iter().map(|f| png(f.1)).collect());
+static LARGE: LazyLock<Vec<Arc<Image>>> = LazyLock::new(|| FILES.iter().map(|f| png(f.2)).collect());
+
+/// Where `name` sits in [`COLORS`]; the first colour for a name that isn't one.
+pub(crate) fn ix(name: &str) -> usize {
+    COLORS.iter().position(|c| *c == name).unwrap_or_default()
+}
+
+/// The colour the mark is drawn in now: the one chosen, or automatic, which is the dark mark on a
+/// dark interface and the blue one on a light.
+pub(crate) fn shown() -> &'static str {
+    match crate::prefs::icon_color() {
+        0 if crate::theme::is_dark() => "black",
+        0 => "blue",
+        choice => COLORS[(choice as usize - 1).min(COLORS.len() - 1)],
+    }
+}
 
 fn png(bytes: &'static [u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))
@@ -29,12 +126,12 @@ pub(crate) fn sidebar_mark() -> impl IntoElement {
         .flex_none()
         .ml(theme::s_4())
         .mr(theme::s_8())
-        .child(img(SMALL.clone()).size(theme::icon()))
+        .child(img(SMALL[ix(shown())].clone()).size(theme::icon()))
 }
 
 /// The mark in a drawn Arke window, `size` wide (the welcome page's pictures).
 pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
-    img(LARGE.clone()).size(size).flex_none()
+    img(LARGE[ix(shown())].clone()).size(size).flex_none()
 }
 
 static AUTHOR: LazyLock<Arc<Image>> =
@@ -59,5 +156,28 @@ pub(crate) fn about_mark() -> AnyElement {
 /// [`about_mark`] at `size`, for the card that holds the app's identity on the About page, where
 /// the mark is the largest thing on the page.
 pub(crate) fn about_mark_at(size: gpui::Pixels) -> AnyElement {
-    img(LARGE.clone()).size(size).flex_none().into_any_element()
+    img(LARGE[ix(shown())].clone()).size(size).flex_none().into_any_element()
+}
+
+/// The colour a window's icon is drawn in: the one chosen, or automatic, which here follows
+/// **Windows** rather than Atheer's theme, because the taskbar and Alt+Tab are drawn in Windows'
+/// mode (see `crate::icon`).
+pub(crate) fn window_shown() -> &'static str {
+    match crate::prefs::icon_color() {
+        0 if crate::platform::sys::system_dark() => "black",
+        0 => "blue",
+        choice => COLORS[(choice as usize - 1).min(COLORS.len() - 1)],
+    }
+}
+
+/// The mark in the colour a window shows, as the bytes of its 256 px picture: Windows draws a
+/// window's icon at whatever size it needs.
+pub(crate) fn window_mark() -> &'static [u8] {
+    FILES[ix(window_shown())].3
+}
+
+/// The mark for one of the settings page's choices, as its 96 px picture, whether or not it is the
+/// one shown.
+pub(crate) fn mark_in(name: &str, size: gpui::Pixels) -> AnyElement {
+    img(LARGE[ix(name)].clone()).size(size).flex_none().into_any_element()
 }

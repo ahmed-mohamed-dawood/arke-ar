@@ -321,6 +321,27 @@ fn other_desktop_user() -> Option<&'static str> {
 /// as another account: "System" then follows the desktop it is drawn on, not its own account's
 /// profile, which nobody signs in to (#1118). `None` when Arke runs as the desktop's account, or
 /// that profile can't be read. Read at most every two seconds; registry reads only.
+/// Whether Windows draws its own apps dark (`AppsUseLightTheme`) for the signed-in account: what
+/// the taskbar and Alt+Tab follow, which is why a window's icon goes by this and not by the app's
+/// own theme. Read at most every two seconds; registry reads only.
+pub fn system_dark() -> bool {
+    use std::time::{Duration, Instant};
+    use windows::Win32::System::Registry::HKEY_CURRENT_USER;
+    static READ: parking_lot::Mutex<Option<(Instant, bool)>> = parking_lot::Mutex::new(None);
+    let mut read = READ.lock();
+    if let Some((at, dark)) = *read
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return dark;
+    }
+    let key = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    let light = crate::windows::read_reg_dword(HKEY_CURRENT_USER, key, "AppsUseLightTheme");
+    // A key that isn't there is Windows' light mode.
+    let dark = light.is_some_and(|v| v == 0);
+    *read = Some((Instant::now(), dark));
+    dark
+}
+
 pub fn desktop_user_light_theme() -> Option<bool> {
     use std::time::{Duration, Instant};
     use windows::Win32::System::Registry::HKEY_USERS;

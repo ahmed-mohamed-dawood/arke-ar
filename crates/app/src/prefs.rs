@@ -47,6 +47,8 @@ static PREVIEW_INFO_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// Whether the preview pane is folded to the window's edge by its own button. Apart from the
 /// setting that turns the pane on: that one says whether the pane belongs in the window.
 static PREVIEW_COLLAPSED: AtomicBool = AtomicBool::new(false);
+/// The colour the mark is drawn in (`0` follows the interface).
+static ICON_COLOR: AtomicU8 = AtomicU8::new(0);
 /// Dragged width of Quick Look's card (px, 0 = automatic, from the window).
 static LOOK_W: AtomicU32 = AtomicU32::new(0);
 /// Dragged height of Quick Look's card (px, 0 = automatic).
@@ -538,6 +540,19 @@ pub(crate) fn set_preview_info_hidden(hidden: bool, cx: &mut App) {
     }
 }
 
+/// The colour the mark is drawn in: `0` follows the interface, `1..=12` is a place in
+/// [`crate::brand::COLORS`].
+pub(crate) fn icon_color() -> u8 {
+    ICON_COLOR.load(Ordering::Relaxed)
+}
+
+/// Sets the colour the mark is drawn in; every window redraws. Saved by the caller.
+pub(crate) fn set_icon_color(choice: u8, cx: &mut App) {
+    if ICON_COLOR.swap(choice, Ordering::Relaxed) != choice {
+        note_change(cx);
+    }
+}
+
 /// Whether the preview pane is folded to the window's edge.
 pub(crate) fn preview_collapsed() -> bool {
     PREVIEW_COLLAPSED.load(Ordering::Relaxed)
@@ -744,6 +759,8 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) {
     changed |= PREVIEW_SPLIT.swap(split, Ordering::Relaxed) != split;
     let info_hidden = settings.preview_info_hidden;
     changed |= PREVIEW_INFO_HIDDEN.swap(info_hidden, Ordering::Relaxed) != info_hidden;
+    let choice = settings.icon_color.min(crate::brand::COLORS.len() as u8);
+    changed |= ICON_COLOR.swap(choice, Ordering::Relaxed) != choice;
     let collapsed = settings.preview_collapsed;
     changed |= PREVIEW_COLLAPSED.swap(collapsed, Ordering::Relaxed) != collapsed;
     for (slot, value) in [

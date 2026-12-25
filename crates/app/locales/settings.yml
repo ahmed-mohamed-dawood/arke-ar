@@ -38,6 +38,18 @@ settings.group_colors:
 settings.group_details:
   en: "Details view"
   ar: "عرض التفاصيل"
+settings.icon_color:
+  en: "Icon colour"
+  ar: "لون الأيقونة"
+settings.icon_color_desc:
+  en: "Automatic follows the interface: the dark mark on a dark one, blue on a light."
+  ar: "«تلقائي» يتبع الواجهة: العلامة السودا على واجهة داكنة، والأزرق على فاتحة."
+settings.icon_color_auto:
+  en: "Automatic"
+  ar: "تلقائي"
+settings.icon_color_auto_dark:
+  en: "The dark mark is showing now, because the interface is dark."
+  ar: "العلامة السودا شغالة دلوقتي لأن الواجهة داكنة."
 settings.accent:
   en: Accent color
   ar: "لون التمييز"
