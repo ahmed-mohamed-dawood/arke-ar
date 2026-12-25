@@ -62,10 +62,19 @@ jobs:
               $versions += [version]::new([int]$Matches.major, [int]$Matches.minor, [int]$Matches.patch)
             }
           }
+          # The version the tree says it is: a release that raises the minor (0.17.0 after
+          # 0.16.10) must not be published under a patch number the tags alone would pick.
+          $manifest = Select-String -Path 'Cargo.toml' -Pattern '^version = "(\d+\.\d+\.\d+)"' |
+            Select-Object -First 1
+          if ($null -eq $manifest) { throw 'Could not read the version from Cargo.toml.' }
+          $wanted = [version]$manifest.Matches[0].Groups[1].Value
           $minimum = [version]'0.16.0'
           $latest = $versions | Sort-Object -Descending | Select-Object -First 1
           if ($null -eq $latest -or $latest -lt $minimum) {
-            $version = '0.16.0'
+            $version = if ($wanted -gt $minimum) { "$wanted" } else { '0.16.0' }
+          } elseif ($wanted -gt $latest) {
+            # The tree is ahead of every tag: that is the release being built.
+            $version = '{0}.{1}.{2}' -f $wanted.Major, $wanted.Minor, $wanted.Build
           } else {
             $version = '{0}.{1}.{2}' -f $latest.Major, $latest.Minor, ($latest.Build + 1)
           }
