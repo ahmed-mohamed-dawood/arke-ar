@@ -11,7 +11,8 @@
 //! draws nothing at all, heading and all, so a window that never made one looks as it always did.
 
 use gpui::{
-    AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, SharedString, div, prelude::*, svg,
+    AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, SharedString, Window, div,
+    prelude::*, svg,
 };
 use rust_i18n::t;
 
@@ -21,6 +22,7 @@ use crate::assets::Icon;
 use crate::layout::Item;
 use crate::settings::SettingsStore;
 use crate::theme;
+use crate::workspace::Workspace;
 
 impl Sidebar {
     /// The smart folders' rows, or none when nothing is saved.
@@ -139,6 +141,37 @@ impl Sidebar {
             self.workspace.clone(),
         )
         .into_any_element()
+    }
+}
+
+impl Workspace {
+    /// Opens the saved search drawn at `at`: a tab on the folder it searches under, asked for its
+    /// query. `behind`: the tab goes behind the one in front and runs once it is shown.
+    pub(in crate::workspace) fn open_smart_folder(
+        &mut self,
+        at: usize,
+        behind: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let folders = crate::smart_folders::all(&SettingsStore::global(cx).read(cx).settings);
+        let Some(folder) = folders.all().get(at) else {
+            return;
+        };
+        let (root, query) = (folder.root.clone(), folder.query.clone());
+        let slot = self.end_of_tabs();
+        self.open_folder_tab(root, slot, !behind, window, cx);
+        if behind {
+            return;
+        }
+        let search = crate::settings::SessionSearch {
+            text: query,
+            scope: crate::explorer::scope::Scope::default(),
+            within: None,
+        };
+        let view = self.active_view().clone();
+        view.update(cx, |explorer, cx| explorer.keep_search(search, cx));
+        self.run_kept_searches(cx);
     }
 }
 

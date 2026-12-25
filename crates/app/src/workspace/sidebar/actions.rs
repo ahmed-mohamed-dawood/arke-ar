@@ -263,26 +263,7 @@ impl Workspace {
                 self.open_folder_tab(path, at, front, window, cx);
             }
             SidebarAction::OpenSmartFolder { at, behind } => {
-                let folders = crate::smart_folders::all(
-                    &crate::settings::SettingsStore::global(cx).read(cx).settings,
-                );
-                let Some(folder) = folders.all().get(at) else {
-                    return;
-                };
-                let (root, query) = (folder.root.clone(), folder.query.clone());
-                let slot = self.end_of_tabs();
-                self.open_folder_tab(root, slot, !behind, window, cx);
-                if !behind {
-                    // The tab it just opened, asked for what the row keeps.
-                    let search = crate::settings::SessionSearch {
-                        text: query,
-                        scope: crate::explorer::scope::Scope::default(),
-                        within: None,
-                    };
-                    let view = self.active_view().clone();
-                    view.update(cx, |explorer, cx| explorer.keep_search(search, cx));
-                    self.run_kept_searches(cx);
-                }
+                self.open_smart_folder(at, behind, window, cx);
             }
             SidebarAction::RenameSmartFolder(at) => self.start_smart_rename(at, false, window, cx),
             SidebarAction::EditSmartFolderQuery(at) => self.start_smart_rename(at, true, window, cx),

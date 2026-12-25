@@ -1048,6 +1048,31 @@ impl Sidebar {
                         places.extend(drives);
                     }
                 }
+                // The smart folders (#15): one button per saved search, as the full sidebar
+                // draws one row per search.
+                Item::Smart => {
+                    let folders = crate::smart_folders::all(
+                        &SettingsStore::global(cx).read(cx).settings,
+                    );
+                    let mut first = true;
+                    for (at, folder) in folders.all().iter().enumerate() {
+                        if std::mem::take(&mut first) && !places.is_empty() {
+                            places.push(divider());
+                        }
+                        places.push(
+                            rail_button(
+                                format!("rail-smart-{at}"),
+                                icon(Icon::Search, false),
+                                folder.label(),
+                                false,
+                            )
+                            .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
+                                this.open_smart_folder(at, e.modifiers().control, window, cx);
+                            }))
+                            .into_any_element(),
+                        );
+                    }
+                }
                 _ => {}
             }
         }

@@ -374,6 +374,17 @@ impl Sidebar {
                 // while none is saved.
                 Item::Smart => {
                     let rows = self.render_smart(cx);
+                    // Once a run: what the sidebar found, for a settings file that names a smart
+                    // folder and a sidebar that doesn't draw it.
+                    static SAID: std::sync::atomic::AtomicBool =
+                        std::sync::atomic::AtomicBool::new(false);
+                    if !SAID.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                        log::info!(
+                            "smart folders: {} saved, {} rows drawn",
+                            SettingsStore::global(cx).read(cx).settings.smart_folders.len(),
+                            rows.len()
+                        );
+                    }
                     if !rows.is_empty() {
                         let collapsed = smart_collapsed;
                         if rule {
