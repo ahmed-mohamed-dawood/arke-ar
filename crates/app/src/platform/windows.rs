@@ -452,7 +452,7 @@ pub(crate) fn label_app_window(window: WindowRef) {
         return;
     }
     let (id, exe) = taskbar_identity();
-    app_id::label_window(window, id, exe);
+    app_id::label_window(window, id, exe, &rust_i18n::t!("app.name"));
 }
 
 /// Whether the mouse message being handled was made by Windows from a finger or a pen (it marks

@@ -46,7 +46,7 @@ use crate::types::WindowRef;
 /// The installed copy's ID (the installer's shortcuts carry it too, `installer/arke.iss`).
 pub const INSTALLED: &str = "Koimsurai.Arke";
 
-/// What a relaunch shows: Arke's name.
+/// What a relaunch shows when the caller names nothing: the original project's name.
 const DISPLAY_NAME: &str = "Arke";
 
 /// The window properties Arke sets, the ID first.
@@ -157,7 +157,7 @@ fn store_of(hwnd: isize) -> windows::core::Result<IPropertyStore> {
 
 /// Gives `window`, one of Arke's live windows, the ID `id` and the relaunch command of the exe at
 /// `exe`: pinned, it starts a plain `atheer.exe` with its icon. UI thread.
-pub fn label_window(window: WindowRef, id: &str, exe: &Path) {
+pub fn label_window(window: WindowRef, id: &str, exe: &Path, display_name: &str) {
     let hwnd = window.raw();
     let store = match store_of(hwnd) {
         Ok(store) => store,
@@ -170,7 +170,13 @@ pub fn label_window(window: WindowRef, id: &str, exe: &Path) {
     let texts = [
         id.to_owned(),
         relaunch_command(exe),
-        DISPLAY_NAME.to_owned(),
+        // The name the taskbar's hover thumbnail and the jump list show. It was the original
+        // project's for every language; the app passes its own name now.
+        if display_name.is_empty() {
+            DISPLAY_NAME.to_owned()
+        } else {
+            display_name.to_owned()
+        },
         icon_resource(exe),
     ];
     for ((key, text), name) in KEYS.iter().zip(texts).zip(KEY_NAMES) {
