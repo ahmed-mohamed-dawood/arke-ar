@@ -1038,6 +1038,18 @@ impl Explorer {
             None,
             C::CopyPath,
         ));
+        // The names alone, and with each file's size, for pasting into a message or a sheet
+        // (#33).
+        entries.push(item(
+            lab("copy_names", t!("menu.copy_names")),
+            None,
+            C::CopyNames,
+        ));
+        entries.push(item(
+            lab("copy_names_size", t!("menu.copy_names_size")),
+            None,
+            C::CopyNamesSize,
+        ));
         // The tree names nested rows by their path below the folder shown.
         if self.tree_active() {
             entries.push(item(

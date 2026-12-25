@@ -216,6 +216,8 @@ impl Explorer {
             C::CollapseAllGroups => self.collapse_all_groups(cx),
             C::ExpandAllGroups => self.expand_all_groups(cx),
             C::CopyPath => self.copy_paths(&targets, cx),
+            C::CopyNames => self.copy_names(&targets, false, cx),
+            C::CopyNamesSize => self.copy_names(&targets, true, cx),
             C::CopyRelativePath => self.copy_relative_paths(&targets),
             C::CopyAddress => self.copy_address(&targets),
             C::EditAddress => self.start_edit_path(window, cx),
@@ -471,6 +473,46 @@ impl Explorer {
             let result = shell
                 .set_clipboard_text(&text)
                 .map(|()| tn!("notice.paths_copied", count).into_owned())
+                .map_err(|e| e.to_string());
+            let _ = tx.send(AppEvent::Notice(result));
+        });
+    }
+
+    /// "Copy names": the names of what is selected, one per line (#33). With `with_size`, a
+    /// file's size follows its name after a tab, so a sheet pastes it into a column of its own;
+    /// a folder keeps its name alone, as the listing has no size for it.
+    pub(crate) fn copy_names(&self, targets: &[(PathBuf, bool)], with_size: bool, cx: &gpui::App) {
+        if targets.is_empty() {
+            return;
+        }
+        let model = self.model.as_ref();
+        let lines: Vec<String> = targets
+            .iter()
+            .map(|(path, is_dir)| {
+                let name = path
+                    .file_name()
+                    .map_or_else(|| shown_text(path), |n| n.to_string_lossy().into_owned());
+                if !with_size || *is_dir {
+                    return name;
+                }
+                let size = model
+                    .and_then(|m| {
+                        m.entries
+                            .iter()
+                            .find(|entry| entry.name.as_ref() == name.as_str())
+                    })
+                    .map_or(0, |entry| entry.size);
+                format!("{name}\t{}", arke_core::format::format_size(size))
+            })
+            .collect();
+        let text = lines.join("\r\n");
+        let count = targets.len();
+        let shell = Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        spawn_thread("copy-names", move || {
+            let result = shell
+                .set_clipboard_text(&text)
+                .map(|()| tn!("notice.names_copied", count).into_owned())
                 .map_err(|e| e.to_string());
             let _ = tx.send(AppEvent::Notice(result));
         });

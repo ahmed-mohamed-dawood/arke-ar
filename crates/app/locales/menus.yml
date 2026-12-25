@@ -273,6 +273,12 @@ menu.view:
 menu.refresh:
   en: Refresh
   ar: "تحديث"
+menu.copy_names:
+  en: Copy names
+  ar: "نسخ الأسماء"
+menu.copy_names_size:
+  en: Copy names with size
+  ar: "نسخ الأسماء بالحجم"
 menu.copy_path:
   en: Copy path
   ar: "نسخ المسار"
