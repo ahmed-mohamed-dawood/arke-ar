@@ -23,6 +23,8 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::op_center::{JobState, OpCenter, TitleParts};
 use crate::shell::OpProgress;
+use crate::smart_assist::SmartAssist;
+use arke_smart_assist::error_explain::Explanation;
 use crate::theme;
 use crate::workspace::TooltipBelowExt as _;
 
@@ -605,7 +607,11 @@ fn job_row(ix: usize, mut row: Row, cx: &mut Context<Explorer>) -> AnyElement {
                 )
                 .when_some(failures, |d, list| {
                     d.child(failures_toggle(ix, job, &list, cx))
+                        .child(explain_button(ix, job, &list, cx))
                         .when(list.open, |d| d.child(failures_list(job, &list)))
+                        .when_some(SmartAssist::global(cx).explanation(job as u64), |d, lines| {
+                            d.child(explanation_lines(lines))
+                        })
                 })
                 .when(running, |d| {
                     d.child(
@@ -666,6 +672,61 @@ fn failures_toggle(
     .a11y_button(label)
     .self_start()
     .into_any_element()
+}
+
+/// "Explain this error": two lines back for the system's own message, asked for on a background
+/// thread so a slow answer never holds the window. Only the message itself goes, tagged as data by
+/// the crate; nothing else from the queue goes with it.
+fn explain_button(
+    ix: usize,
+    job: usize,
+    list: &crate::shell::FailureList,
+    cx: &mut Context<Explorer>,
+) -> AnyElement {
+    let label = t!("ops.explain_error").into_owned();
+    let error = list.lines.join("\n");
+    text_button(
+        ("op-center-explain", job),
+        label.clone(),
+        !error.is_empty(),
+        cx.listener(move |_, _: &ClickEvent, _, cx| {
+            let handle = SmartAssist::global(cx).handle();
+            let error = error.clone();
+            cx.spawn(async move |this, cx| {
+                let explained = cx
+                    .background_executor()
+                    .spawn(async move { crate::smart_assist::explain_on(&handle, &error) })
+                    .await;
+                let lines = explained.unwrap_or_else(|why| Explanation {
+                    cause: why,
+                    fix: String::new(),
+                });
+                let _ = this.update(cx, |_, cx| {
+                    SmartAssist::global(cx).set_explanation(job as u64, lines);
+                    cx.notify();
+                });
+            })
+            .detach();
+        }),
+    )
+    .debug_selector(move || format!("op-center-explain-{ix}"))
+    .a11y_button(label)
+    .self_start()
+    .into_any_element()
+}
+
+/// What went wrong and what to do about it, under the failed row's list.
+fn explanation_lines(lines: Explanation) -> AnyElement {
+    div()
+        .id("op-center-explanation")
+        .flex()
+        .flex_col()
+        .gap(theme::s_2())
+        .text_size(theme::fs_12())
+        .text_color(theme::text_muted())
+        .child(lines.cause)
+        .when(!lines.fix.is_empty(), |d| d.child(lines.fix))
+        .into_any_element()
 }
 
 /// Every failed item of a row, name and reason each; it scrolls when the list is long.
