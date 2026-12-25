@@ -4176,6 +4176,12 @@ impl Explorer {
     }
 
     pub(crate) fn run_op(&mut self, op: FileOp, follow: OpFollowUp, cx: &mut Context<Self>) {
+        // A read-only tab changes nothing, and says so rather than failing quietly.
+        if self.read_only {
+            self.notice.text = Some(t!("read_only.refused").into_owned());
+            cx.notify();
+            return;
+        }
         let env = JobEnv {
             merged: follow.merged.clone(),
             ..self.job_env(false, cx)

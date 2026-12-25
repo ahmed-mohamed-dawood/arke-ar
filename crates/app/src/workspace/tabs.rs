@@ -12,7 +12,10 @@ use arke_core::{History, NavKind, NavPage};
 use gpui::{App, Context, Entity, Focusable, KeyDownEvent, Window};
 
 use super::sides::{Pair, Slot};
-use super::{CloseTab, NewTab, NewWindow, NextTab, PrevTab, ReopenClosedTab, Tab, Workspace, home};
+use super::{
+    CloseTab, NewTab, NewWindow, NextTab, PrevTab, ReopenClosedTab, Tab, ToggleReadOnly, Workspace,
+    home,
+};
 use crate::explorer::Explorer;
 use crate::settings::{SessionPage, SessionSearch, SessionTab, SettingsStore};
 
@@ -1249,5 +1252,23 @@ mod tab_order_tests {
                 }
             }
         }
+    }
+}
+
+impl Workspace {
+    /// Ctrl+Shift+L: this tab stops changing files, or starts again. The flag lives on the tab's
+    /// view, so every pane keeps its own, and the queue and the menu both read it.
+    pub(super) fn toggle_read_only(
+        &mut self,
+        _: &ToggleReadOnly,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = self.active_view().clone();
+        view.update(cx, |explorer, cx| {
+            let on = !explorer.read_only();
+            explorer.set_read_only(on, cx);
+        });
+        cx.notify();
     }
 }

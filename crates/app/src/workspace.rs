@@ -157,6 +157,8 @@ actions!(
         ReadStatusLine,
         /// The sheet of keys that work where the user is (item 50).
         ShowShortcuts,
+        /// Read-only on this tab, or off again (item 12).
+        ToggleReadOnly,
         /// Opens the shelf in the sidebar, with the keyboard on it (#2203).
         ShowShelf,
         /// The shelf's "Copy here", "Move here" and "Clear shelf" (#2203).
@@ -193,6 +195,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-shift-d", CompareFolders, ctx),
         KeyBinding::new("ctrl-b", ToggleSidebar, ctx),
         KeyBinding::new("ctrl-/", ShowShortcuts, ctx),
+        KeyBinding::new("ctrl-shift-l", ToggleReadOnly, ctx),
         KeyBinding::new("f6", sidebar_keys::FocusNextRegion, ctx),
         KeyBinding::new("shift-f6", sidebar_keys::FocusPrevRegion, ctx),
     ]);

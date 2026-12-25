@@ -29,6 +29,25 @@ impl Explorer {
         clippy::too_many_lines,
         reason = "One arm per command; splitting it up would scatter them"
     )]
+    /// Read-only: the tab is looking, not changing. Undo and Redo are out too: they write.
+    pub(crate) fn read_only(&self) -> bool {
+        self.read_only
+    }
+
+    /// Turns read-only on or off for this tab, and says which it is.
+    pub(crate) fn set_read_only(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.read_only = on;
+        self.notice.text = Some(
+            if on {
+                t!("read_only.on")
+            } else {
+                t!("read_only.off")
+            }
+            .into_owned(),
+        );
+        cx.notify();
+    }
+
     pub(crate) fn run_menu_command(
         &mut self,
         command: MenuCommand,
@@ -36,6 +55,12 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         use MenuCommand as C;
+        // Read-only: nothing that writes runs from here, and the refusal is said out loud.
+        if self.read_only && !only_looks(&command) {
+            self.notice.text = Some(t!("read_only.refused").into_owned());
+            cx.notify();
+            return;
+        }
         if self.run_tag_row(command, cx) {
             return;
         }
@@ -767,4 +792,22 @@ impl Explorer {
             crate::properties::open(services, targets, cx);
         });
     }
+}
+
+/// The menu rows that only look: everything else is refused while the tab is read-only.
+fn only_looks(command: &MenuCommand) -> bool {
+    use MenuCommand as C;
+    matches!(
+        command,
+        C::Open
+            | C::OpenAsFolder
+            | C::OpenInNewTab
+            | C::OpenInSplit
+            | C::Copy
+            | C::CopyPath
+            | C::CopyRelativePath
+            | C::SearchInFolder
+            | C::OpenTerminal
+            | C::DropCancel
+    )
 }

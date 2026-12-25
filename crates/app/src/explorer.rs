@@ -1133,6 +1133,9 @@ pub(crate) struct Explorer {
     /// instead ([`ExplorerEvent::LockedNav`]), and its own back and forward are off. Set by the
     /// workspace.
     pub(crate) locked: bool,
+    /// Read-only (item 12): the tab shows its folder and nothing in it may change. The queue
+    /// refuses every operation here, and the menu offers only what looks.
+    pub(crate) read_only: bool,
     pub(crate) sort: SortSpec,
     /// Per-folder view memory as this tab sees it (`explorer/folder_view.rs`).
     folder_view: folder_view::State,
@@ -1642,6 +1645,7 @@ impl Explorer {
             page: None,
             global_nav: None,
             locked: false,
+            read_only: false,
             sort: defaults.0,
             // A benchmark measures a fixed view, never one saved by the user
             folder_view: folder_view::State::new(

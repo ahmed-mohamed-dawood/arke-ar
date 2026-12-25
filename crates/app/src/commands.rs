@@ -168,6 +168,12 @@ macro_rules! command {
 
 pub(crate) static COMMANDS: &[Command] = &[
     command!(
+        "toggle_read_only",
+        LIST,
+        ["ctrl-shift-l"],
+        crate::workspace::ToggleReadOnly
+    ),
+    command!(
         "show_shortcuts",
         WORKSPACE,
         ["ctrl-/"],

@@ -932,3 +932,17 @@ shortcuts.group_list:
 shortcuts.group_window:
   en: In the window
   ar: "في النافذة"
+
+# ─── Read-only tab (Ctrl+Shift+L)
+cmd.toggle_read_only:
+  en: Read-only tab
+  ar: "تاب للقراءة فقط"
+read_only.on:
+  en: This tab is read-only now
+  ar: "التاب ده بقى للقراءة بس"
+read_only.off:
+  en: This tab can change files again
+  ar: "التاب ده رجع يعدّل في الملفات"
+read_only.refused:
+  en: Read-only tab — this would change files
+  ar: "التاب للقراءة بس — العملية دي هتغيّر ملفات"

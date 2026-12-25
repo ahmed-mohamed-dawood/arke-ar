@@ -194,6 +194,7 @@ impl Render for Workspace {
                 this.peek_pointer_moved(e, window, cx);
             }))
             .on_action(cx.listener(Self::show_shortcuts))
+            .on_action(cx.listener(Self::toggle_read_only))
             .on_action(cx.listener(|this, _: &crate::workspace::shortcut_card::ShortcutsClose, window, cx| {
                 this.close_shortcuts(window, cx);
             }))
