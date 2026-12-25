@@ -167,6 +167,28 @@ impl Explorer {
                         .when(!summary, |d| d.child(self.filter_input.clone())),
                 )
             })
+            // Saves what is typed as a smart folder (#15), beside the × that clears it.
+            .when(!self.query.trim().is_empty() && !collapsed && !in_path, |d| {
+                let root = self.kept_path().map(Path::to_path_buf);
+                let query = self.query.clone();
+                d.child(
+                    crate::components::IconButton::new(
+                        "filter-save-smart",
+                        Icon::FolderPlus,
+                        t!("filter.save_smart_folder"),
+                    )
+                    .size(crate::components::IconButtonSize::Small)
+                    .into_div()
+                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                        if let Some(root) = root.clone() {
+                            crate::smart_folders::add(
+                                arke_core::smart_folder::SmartFolder::new("", root, &query),
+                                cx,
+                            );
+                        }
+                    })),
+                )
+            })
             .when(!self.query.is_empty() && !collapsed && !in_path, |d| {
                 d.child(Self::filter_clear(cx))
             })

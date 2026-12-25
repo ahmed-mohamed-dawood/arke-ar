@@ -49,6 +49,10 @@ nav.refresh:
 path.placeholder:
   en: Type a path, e.g. C:\Windows or %USERPROFILE%
   ar: "اكتب مسارًا، مثل C:\\Windows أو %USERPROFILE%"
+# The search box's button that keeps the search as a smart folder (#15).
+filter.save_smart_folder:
+  en: "Save this search"
+  ar: "احفظ هذا البحث"
 filter.placeholder:
   en: Search
   ar: "بحث"
