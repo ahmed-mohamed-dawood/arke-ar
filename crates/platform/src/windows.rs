@@ -1098,3 +1098,46 @@ mod drive_letter_tests {
         );
     }
 }
+
+/// The name File Explorer shows for `path`, in Windows' own language: a drive's "Local Disk", a
+/// known folder's "Downloads". `None` when the shell says nothing, which leaves the caller's own
+/// name in place. A drive root comes back with its letter in brackets, which [`drive_name`] takes
+/// off.
+pub fn shell_display_name(path: &std::path::Path) -> Option<String> {
+    use windows::Win32::UI::Shell::{SHFILEINFOW, SHGFI_DISPLAYNAME, SHGetFileInfoW};
+    let text = wide(path.as_os_str());
+    let mut info = SHFILEINFOW::default();
+    // SAFETY: info is sized for the call; it asks for the display name only.
+    let ok = unsafe {
+        SHGetFileInfoW(
+            PCWSTR(text.as_ptr()),
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            Some(&raw mut info),
+            size_of::<SHFILEINFOW>() as u32,
+            SHGFI_DISPLAYNAME,
+        )
+    } != 0;
+    let len = info.szDisplayName.iter().position(|&c| c == 0).unwrap_or(0);
+    let name = String::from_utf16_lossy(&info.szDisplayName[..len]);
+    (ok && !name.is_empty()).then_some(name)
+}
+
+/// A drive's name without its letter: "Local Disk" from "Local Disk (C:)". Only a suffix that is
+/// exactly this drive's own letter in brackets comes off, so a volume whose name has brackets in
+/// it keeps them.
+pub fn drive_name(root: &std::path::Path, shell: &str) -> String {
+    let letter = root
+        .to_str()
+        .and_then(|text| text.chars().next())
+        .filter(|c| c.is_ascii_alphabetic())
+        .map(|c| c.to_ascii_uppercase());
+    if let Some(letter) = letter {
+        let suffix = format!(" ({letter}:)");
+        if let Some(name) = shell.strip_suffix(&suffix)
+            && !name.is_empty()
+        {
+            return name.to_owned();
+        }
+    }
+    shell.to_owned()
+}

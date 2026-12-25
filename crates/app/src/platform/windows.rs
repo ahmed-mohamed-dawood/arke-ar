@@ -1321,8 +1321,19 @@ impl Shell for WinShell {
             // came with its space. Network drives can block.
             let (label, remote) = match drive_type {
                 DRIVE_REMOVABLE if floppy => (t!("drive.floppy").into_owned(), false),
+                // File Explorer's own name for a drive with no label of its own ("Local Disk"),
+                // in Windows' language, so it matches Explorer whatever language Arke speaks.
                 DRIVE_FIXED => (
-                    volume_label(&root_w).unwrap_or_else(|| t!("drive.local").into_owned()),
+                    volume_label(&root_w)
+                        .or_else(|| {
+                            let path = std::path::Path::new(&root);
+                            arke_platform::windows::shell_display_name(path)
+                                .map(|name| arke_platform::windows::drive_name(path, &name))
+                        })
+                        .unwrap_or_else(|| {
+                            log::debug!("drive {letter}: the shell had no name for it");
+                            t!("drive.local").into_owned()
+                        }),
                     false,
                 ),
                 // A remembered mapped drive that isn't connected has no root (listed by
