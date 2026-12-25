@@ -378,11 +378,11 @@ error.links_not_copied:
   ar: "ارتباطات المجلدات لا تُنسخ، لذا تُرك الأصل"
 error.share_list:
   en: "A server's shares can't be changed here"
+  ar: "لا يمكن تغيير مشاركات الخادم هنا"
 # A folder "Paste folders only" was told to make and did not find there afterwards (#32).
 error.structure_not_made:
   en: "The folder could not be made"
   ar: "مش قادر أعمل المجلد"
-  ar: "لا يمكن تغيير مشاركات الخادم هنا"
 error.open_blocked:
   en: "%{error} (antivirus or company policy may be blocking it)"
   ar: "%{error} (قد يمنعه برنامج الحماية أو سياسة الشركة)"
