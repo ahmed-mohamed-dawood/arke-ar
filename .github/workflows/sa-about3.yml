@@ -1,6 +1,8 @@
-name: sa-about5
+name: smart-assist gate
 
-# Tests the shipped 0.16.3 binary (downloaded from the release, sha256 checked), not a fresh build.
+# Throwaway gate: takes the developer bundle, publishes it as ci/sa-gate, builds the head of
+# feat/atheer-ar-smart-assist, runs the tests, then captures the assistant panel.
+
 on:
   push:
     branches: [exp/about3]
@@ -10,14 +12,88 @@ permissions:
   contents: write
 
 jobs:
-  shots:
-    name: about page gate (shipped 0.16.5)
+  gate:
+    name: smart assist gate (windows-latest)
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Run and capture
+      - name: Bring in the bundle and publish ci/sa-gate
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Continue"
+          $bundleName = "gate.bundle"
+          "BASE_SHA=$(git rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          git fetch origin exp/bundle
+          "FETCH_BUNDLE_BRANCH_EXIT=$LASTEXITCODE"
+          git checkout FETCH_HEAD -- gate.bundle.b64
+          "B64_PRESENT=" + (Test-Path 'gate.bundle.b64')
+          $b64 = (Get-Content 'gate.bundle.b64' -Raw) -replace '\s',''
+          [IO.File]::WriteAllBytes((Join-Path (Get-Location) $bundleName), [Convert]::FromBase64String($b64))
+          "BUNDLE_BYTES=" + (Get-Item $bundleName).Length
+          git bundle list-heads $bundleName
+          git bundle verify $bundleName
+          "VERIFY_EXIT=$LASTEXITCODE"
+          git fetch $bundleName 'refs/heads/feat/atheer-ar-smart-assist:sa-gate'
+          "BUNDLE_FETCH_EXIT=$LASTEXITCODE"
+          git rev-parse --verify sa-gate
+          "SA_GATE_SHA=" + (git rev-parse sa-gate)
+          git log -1 --pretty="%H | %h %ad %s" sa-gate
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote sa-gate:ci/sa-gate
+          "PUSH_CI_SA_GATE_EXIT=$LASTEXITCODE"
+
+      - name: Check out the commit under test
+        shell: pwsh
+        run: |
+          git checkout -f sa-gate
+          "UNDER_TEST=" + (git rev-parse HEAD)
+          git log -1 --pretty="%h %ad %s"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: smart-assist-proof
+
+      - name: Build release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          cargo build --release -p arke-app 2>&1 | Tee-Object -FilePath build.log
+          $b = $LASTEXITCODE
+          "BUILD_EXIT=$b"
+          if ($b -ne 0) {
+            "FIRST_ERRORS:"
+            Select-String -Path build.log -Pattern "^error" | Select-Object -First 10 | ForEach-Object { $_.Line }
+          }
+          "EXE_EXISTS=" + (Test-Path "target/release/atheer.exe")
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          cargo test --workspace --no-fail-fast 2>&1 | Tee-Object -FilePath test.log
+          "TEST_EXIT=$LASTEXITCODE"
+          "RESULT_LINES:"
+          $lines = Select-String -Path test.log -Pattern "test result:"
+          foreach ($l in $lines) { $l.Line }
+          $p = 0; $f = 0; $i = 0
+          foreach ($l in $lines) {
+            if ($l.Line -match "(\d+) passed") { $p += [int]$Matches[1] }
+            if ($l.Line -match "(\d+) failed") { $f += [int]$Matches[1] }
+            if ($l.Line -match "(\d+) ignored") { $i += [int]$Matches[1] }
+          }
+          "TESTS_TOTAL passed=$p failed=$f ignored=$i"
+          if ($f -gt 0) {
+            "FAILING_TESTS:"
+            Select-String -Path test.log -Pattern "FAILED|panicked at" | Select-Object -First 20 | ForEach-Object { $_.Line }
+          }
+
+      - name: Run app and capture the assistant panel
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
@@ -109,89 +185,70 @@ jobs:
             public static void Key(byte vk){ keybd_event(vk,0,0,IntPtr.Zero); keybd_event(vk,0,2,IntPtr.Zero); }
             public static void CtrlComma(){ keybd_event(0x11,0,0,IntPtr.Zero); keybd_event(0xBC,0,0,IntPtr.Zero); keybd_event(0xBC,0,2,IntPtr.Zero); keybd_event(0x11,0,2,IntPtr.Zero); }
             public static void Esc(){ Key(0x1B); }
-            public static void F6(){ Key(0x75); }
-            public static void End(){ Key(0x23); }
-            public static void Wheel(int d){ mouse_event(0x0800,0,0,(uint)d,IntPtr.Zero); }
           }
           '@
           $t0 = Get-Date
           function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
           $shots = 'C:\probe\shots'
           function Shot([string]$name) { $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save((Join-Path $shots $name)); $g.Dispose(); $bmp.Dispose(); Say "shot $name" }
-          $want = 'b4a8e683fd95843e28b55e42443dafaf86ca3b42362d9d9707076b8c21c4226f'
-          $exe = 'C:\probe\atheer-0.16.5.exe'
-          $url = 'https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.16.5/atheer-0.16.5.exe'
-          Say 'downloading the released exe'
-          Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
-          $bytes = (Get-Item $exe).Length
-          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-          Say ("exe_bytes={0}" -f $bytes)
-          Say ("exe_sha256={0}" -f $hash)
-          Say ("sha_matches={0}" -f ($hash -eq $want))
-          if ($hash -ne $want) { Say 'SHA_MISMATCH_STOPPING'; exit 1 }
-          $sp = Join-Path $env:APPDATA 'Arke\settings.json'
-          New-Item -ItemType Directory -Force -Path (Split-Path $sp -Parent) | Out-Null
-          Say ("settings_existed_before={0}" -f (Test-Path $sp))
-          @{ language = 'ar' } | ConvertTo-Json | Set-Content -Path $sp -Encoding UTF8
-          Say ("settings_language_after={0}" -f ((Get-Content $sp -Raw | ConvertFrom-Json).language))
-          $app = Start-Process $exe -PassThru
-          Start-Sleep -Seconds 18
-          $app.Refresh()
-          Say ("app pid={0} exited={1} title='{2}'" -f $app.Id, $app.HasExited, $app.MainWindowTitle)
-          $h = [W]::Best([uint32]$app.Id)
-          if ($h -eq [IntPtr]::Zero) { $h = [W]::ByClass('ArkeWindow'); Say 'window_by_class_fallback' }
-          $apid = [W]::PidOf($h)
-          Say ("window hwnd={0} owner_pid={1}" -f $h.ToInt64(), $apid)
-          $r = New-Object W+RECT
-          [void][W]::GetWindowRect($h, [ref]$r)
-          Say ("window rect={0},{1},{2},{3}" -f $r.Left, $r.Top, $r.Right, $r.Bottom)
-          Say ("minimized_others={0}" -f [W]::MinimizeOthers($h))
-          Start-Sleep -Seconds 2
-          Say ("force_ok={0}" -f [W]::Force($h))
-          Start-Sleep -Seconds 2
-          Say ("fg_is_app={0}" -f ([W]::GetForegroundWindow() -eq $h))
-          Shot '50-launch.png'
-          Say 'step1-open-settings'
-          [void][W]::Force($h)
-          Start-Sleep -Milliseconds 500
-          [W]::CtrlComma()
-          Start-Sleep -Seconds 4
-          Say ("settings_open fg_is_app={0} exited={1}" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited)
-          Shot '60-settings.png'
-          Say 'step2-about-directly'
-          [W]::F6()
-          Start-Sleep -Milliseconds 900
-          [W]::End()
-          Start-Sleep -Milliseconds 2500
-          $app.Refresh()
-          Say ("ABOUT_GATE fg_is_app={0} exited={1} appwindows={2} title='{3}'" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited, [W]::Count($apid), $app.MainWindowTitle)
-          Say 'windows-after-about:'
-          Write-Host ([W]::ListWindows())
-          Shot '69-about-with-toast.png'
-          if ($app.HasExited) { Say 'APP_DIED_ON_ABOUT'; Shot '79-final.png'; Say 'done'; exit 0 }
-          Say 'dismiss-the-update-toast'
-          Say ("toast_close cursor={0}" -f [W]::Click(71, 613))
-          Start-Sleep -Milliseconds 1200
-          Say ("after_toast_close exited={0}" -f $app.HasExited)
-          Shot '70-about-top.png'
-          Say 'about-alive-scrolling'
-          [void][W]::Hover(420, 400)
-          Start-Sleep -Milliseconds 400
-          [W]::Wheel(-360)
-          Start-Sleep -Milliseconds 1200
-          Shot '71-about-scroll1.png'
-          [W]::Wheel(-360)
-          Start-Sleep -Milliseconds 1200
-          Shot '72-about-scroll2.png'
-          Say 'step3-one-click-on-smart-assist-row-if-present'
-          [void][W]::Force($h)
-          Start-Sleep -Milliseconds 500
-          Say ("sa_click cursor={0}" -f [W]::Click(713, 426))
-          Start-Sleep -Milliseconds 2500
-          $app.Refresh()
-          Say ("after_sa_click fg_is_app={0} exited={1} appwindows={2}" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited, [W]::Count($apid))
-          Shot '80-after-sa-click.png'
-          Say ("end exited={0}" -f $app.HasExited)
+          function New-Settings([hashtable]$extra) {
+            $sp = Join-Path $env:APPDATA 'Arke\settings.json'
+            New-Item -ItemType Directory -Force -Path (Split-Path $sp -Parent) | Out-Null
+            $h = @{ language = 'ar' }
+            foreach ($k in $extra.Keys) { $h[$k] = $extra[$k] }
+            ($h | ConvertTo-Json) | Set-Content -Path $sp -Encoding UTF8
+            Say ("settings=" + ((Get-Content $sp -Raw) -replace "`r?`n", ' '))
+          }
+          function Capture-Panel([string]$tag) {
+            $app = Start-Process $exe -PassThru
+            Start-Sleep -Seconds 18
+            $app.Refresh()
+            Say ("[{0}] app pid={1} exited={2} title='{3}'" -f $tag, $app.Id, $app.HasExited, $app.MainWindowTitle)
+            if ($app.HasExited) { Shot ("{0}-00-died.png" -f $tag); return }
+            $h = [W]::Best([uint32]$app.Id)
+            if ($h -eq [IntPtr]::Zero) { $h = [W]::ByClass('ArkeWindow'); Say 'window_by_class_fallback' }
+            $apid = [W]::PidOf($h)
+            $r = New-Object W+RECT
+            [void][W]::GetWindowRect($h, [ref]$r)
+            Say ("[{0}] rect={1},{2},{3},{4}" -f $tag, $r.Left, $r.Top, $r.Right, $r.Bottom)
+            Say ("[{0}] minimized={1}" -f $tag, [W]::MinimizeOthers($h))
+            Start-Sleep -Seconds 2
+            Say ("[{0}] force_ok={1}" -f $tag, [W]::Force($h))
+            Start-Sleep -Seconds 2
+            Say ("[{0}] fg_is_app={1}" -f $tag, ([W]::GetForegroundWindow() -eq $h))
+            Shot ("{0}-00-home.png" -f $tag)
+            $bx = $r.Right - 70
+            $by = $r.Bottom - 27
+            Say ("[{0}] bolt={1},{2}" -f $tag, $bx, $by)
+            Say ("[{0}] hover={1}" -f $tag, [W]::Hover($bx, $by))
+            Start-Sleep -Milliseconds 1500
+            Shot ("{0}-01-hover-bolt.png" -f $tag)
+            [void][W]::Force($h)
+            Start-Sleep -Milliseconds 500
+            Say ("[{0}] click cursor={1}" -f $tag, [W]::Click($bx, $by))
+            Start-Sleep -Milliseconds 2500
+            $app.Refresh()
+            Say ("[{0}] after_click fg_is_app={1} exited={2} appwindows={3}" -f $tag, ([W]::GetForegroundWindow() -eq $h), $app.HasExited, [W]::Count($apid))
+            Say ("[{0}] windows:" -f $tag)
+            Write-Host ([W]::ListWindows())
+            Shot ("{0}-02-panel.png" -f $tag)
+            Start-Sleep -Milliseconds 1800
+            Shot ("{0}-03-panel-later.png" -f $tag)
+            Say ("[{0}] alive_at_end={1}" -f $tag, (-not $app.HasExited))
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Seconds 2
+          }
+          $exe = 'target\release\atheer.exe'
+          if (-not (Test-Path $exe)) { Say 'NO_EXE_CAPTURE_SKIPPED'; exit 0 }
+          Say 'attempt-A: system dark mode, settings language only'
+          $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          New-ItemProperty -Path $p -Name AppsUseLightTheme -Value 0 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $p -Name SystemUsesLightTheme -Value 0 -PropertyType DWord -Force | Out-Null
+          New-Settings @{}
+          Capture-Panel 'A-systemdark'
+          Say 'attempt-B: explicit theme key in settings.json'
+          New-Settings @{ theme = 'dark' }
+          Capture-Panel 'B-themedark'
           Say 'done'
 
       - name: Publish the screenshots
@@ -200,19 +257,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if (-not (Test-Path C:\probe\shots)) { 'no screenshots'; exit 0 }
-          New-Item -ItemType Directory -Force -Path proof12 | Out-Null
-          Copy-Item C:\probe\shots\*.png proof12\
-          git checkout -b ci/sa-shots12
-          git add -f proof12
-          git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: 0.16.5 about page gate [skip ci]'
+          if (-not (Test-Path C:\probe\shots)) { "no screenshots"; exit 0 }
+          git checkout -B ci/sa-shots13 $env:BASE_SHA
+          New-Item -ItemType Directory -Force -Path proof13 | Out-Null
+          Copy-Item C:\probe\shots\*.png proof13\
+          Copy-Item build.log,test.log proof13\ -ErrorAction SilentlyContinue
+          git add -f proof13
+          git -c user.name="proof-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "proof: smart assist gate [skip ci]"
           $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
-          git push --force $remote ci/sa-shots12
-          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots12/proof12"
+          git push --force $remote ci/sa-shots13
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots13/proof13"
           "PROOF_BASE=$base"
           if ($env:GITHUB_STEP_SUMMARY) {
             $md = New-Object System.Collections.Generic.List[string]
-            $md.Add("### 0.16.5 about page gate") | Out-Null
+            $md.Add("### smart assist gate") | Out-Null
             Get-ChildItem C:\probe\shots\*.png | ForEach-Object { $md.Add("- $base/$($_.Name)") | Out-Null }
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($md -join [Environment]::NewLine)
           }
