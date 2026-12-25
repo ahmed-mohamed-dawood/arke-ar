@@ -217,6 +217,14 @@ impl Explorer {
             C::ExpandAllGroups => self.expand_all_groups(cx),
             C::CopyPath => self.copy_paths(&targets, cx),
             C::CopyNames => self.copy_names(&targets, false, cx),
+            C::MoveToPlace(dest) => {
+                let sources: Vec<PathBuf> = targets.iter().map(|(p, _)| p.clone()).collect();
+                self.transfer_paths(sources, dest.clone(), true, cx);
+            }
+            C::CopyToPlace(dest) => {
+                let sources: Vec<PathBuf> = targets.iter().map(|(p, _)| p.clone()).collect();
+                self.transfer_paths(sources, dest.clone(), false, cx);
+            }
             C::CopyNamesSize => self.copy_names(&targets, true, cx),
             C::CopyRelativePath => self.copy_relative_paths(&targets),
             C::CopyAddress => self.copy_address(&targets),

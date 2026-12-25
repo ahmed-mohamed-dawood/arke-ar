@@ -308,6 +308,20 @@ impl Explorer {
             }
             _ => None,
         };
+        // The favorites, for "Move to" and "Copy to" (#31): the folders on disk the user keeps,
+        // as the sidebar lists them.
+        let places = {
+            let store = SettingsStore::global(cx).read(cx);
+            let settings = &store.settings;
+            settings
+                .pinned
+                .iter()
+                .filter(|path| !settings.is_favorite_file(path))
+                .filter(|path| !arke_core::site::off_disk(path))
+                .take(PLACES_MAX)
+                .map(|path| (path.clone(), place_name(path)))
+                .collect::<Vec<_>>()
+        };
         // A folder's "New" lists the file types read last (#735), never waiting for a read.
         let new_list = targets.is_empty().then(|| self.new_list(cx));
         let mut entries = self.build_menu(
@@ -317,6 +331,7 @@ impl Explorer {
             &apps,
             net_search,
             new_list.as_ref(),
+            &places,
         );
         if let Some(kept) = cloud {
             add_cloud_items(&mut entries, kept);
@@ -596,6 +611,41 @@ impl Explorer {
         }
     }
 
+    /// "Move to" / "Copy to" (#31): the favorites as destinations, so a selection goes to a place
+    /// the user keeps without a second pane or a dialog.
+    fn places_submenu(places: &[(PathBuf, String)], is_move: bool) -> MenuEntry {
+        let children: Vec<MenuEntry> = places
+            .iter()
+            .map(|(path, name)| {
+                let command = if is_move {
+                    MenuCommand::MoveToPlace(path.clone())
+                } else {
+                    MenuCommand::CopyToPlace(path.clone())
+                };
+                item(lab_with("to_place", name.clone(), name), None, command)
+            })
+            .collect();
+        let label = if is_move {
+            t!("menu.move_to")
+        } else {
+            t!("menu.copy_to")
+        };
+        let key = if is_move { "move_to" } else { "copy_to" };
+        let access = own_access(key, &label, None);
+        MenuEntry::Submenu {
+            label: label.into(),
+            access,
+            enabled: true,
+            icon: None,
+            glyph: Some(if is_move { Icon::Cut } else { Icon::Copy }),
+            children,
+            shell: false,
+            lazy: None,
+            key: Some(key),
+            pin: None,
+        }
+    }
+
     /// Background menu "Sort by": the Sort button's choices (#179), so Icons and Columns, which
     /// have no headers, can be sorted from here too.
     fn sort_submenu(&self) -> MenuEntry {
@@ -712,6 +762,7 @@ impl Explorer {
         apps: &[OpenWithApp],
         net_search: Option<bool>,
         new_list: Option<&NewList>,
+        places: &[(PathBuf, String)],
     ) -> Vec<MenuEntry> {
         use MenuCommand as C;
         if targets.is_empty() {
@@ -1050,6 +1101,11 @@ impl Explorer {
             None,
             C::CopyNamesSize,
         ));
+        // Straight to a favorite, without the other pane (#31).
+        if !places.is_empty() {
+            entries.push(Self::places_submenu(places, true));
+            entries.push(Self::places_submenu(places, false));
+        }
         // The tree names nested rows by their path below the folder shown.
         if self.tree_active() {
             entries.push(item(
@@ -1759,6 +1815,18 @@ pub(super) fn add_custom_rows(
         _ => entries.len(),
     };
     entries.splice(at..at, std::iter::once(MenuEntry::Separator).chain(rows));
+}
+
+/// How many favorites "Move to" and "Copy to" list: a long list would push the rest of the menu
+/// off the screen (#31).
+const PLACES_MAX: usize = 12;
+
+/// A favorite's name in the menu: its own name, or the folder's when it has none.
+fn place_name(path: &std::path::Path) -> String {
+    path.file_name().map_or_else(
+        || arke_core::path::shown_text(path),
+        |name| name.to_string_lossy().into_owned(),
+    )
 }
 
 /// Items for cloud folders: "Always keep on this device" (checked when all are, click again to

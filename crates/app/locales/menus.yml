@@ -273,6 +273,12 @@ menu.view:
 menu.refresh:
   en: Refresh
   ar: "تحديث"
+menu.move_to:
+  en: Move to
+  ar: "انقل إلى"
+menu.copy_to:
+  en: Copy to
+  ar: "انسخ إلى"
 menu.copy_names:
   en: Copy names
   ar: "نسخ الأسماء"
