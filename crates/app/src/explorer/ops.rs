@@ -836,12 +836,24 @@ impl Awaited {
 pub(crate) enum Announce {
     /// Moved to the Recycle Bin, with the item count.
     Recycled(usize),
+    /// Moved into the quarantine bin (#35), which empties it after `days`: the notice says where
+    /// the bin is and when what is in it goes, so a delete for good is never silent about it.
+    Quarantined {
+        count: usize,
+        days: u32,
+        folder: String,
+    },
 }
 
 impl Announce {
     pub(crate) fn text(self) -> String {
         match self {
             Self::Recycled(count) => tn!("notice.recycled", count).into_owned(),
+            Self::Quarantined {
+                count,
+                days,
+                folder,
+            } => tn!("notice.quarantined", count, days = days, folder = folder).into_owned(),
         }
     }
 }
@@ -3002,7 +3014,7 @@ impl Explorer {
                 cx,
             );
         } else if !recycle {
-            self.ask_delete_permanently(paths, follow, window, cx);
+            self.ask_delete_for_good(paths, follow, window, cx);
         } else if ask {
             self.ask_recycle(paths, follow, window, cx);
         } else {

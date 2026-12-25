@@ -1302,6 +1302,12 @@ pub(crate) struct Settings {
     pub(crate) drag_default: crate::explorer::drop_policy::DragDefault,
     /// Ask before moving to the Recycle Bin. Permanent deletes are always confirmed by Windows.
     pub(crate) confirm_recycle: bool,
+    /// A delete for good goes to the quarantine bin on its drive first (#35), and the bin empties
+    /// it after `quarantine_days`. On unless it was turned off: the point of it is protection.
+    pub(crate) quarantine: bool,
+    /// How many days the quarantine bin keeps what was deleted for good
+    /// (`arke_core::quarantine::DEFAULT_DAYS` unless the setting says otherwise).
+    pub(crate) quarantine_days: u32,
     /// Ask when a rename changes the extension.
     pub(crate) warn_extension_change: bool,
     /// Copies, moves and deletes on the same physical drive run one after another.
@@ -1614,6 +1620,8 @@ impl Default for Settings {
             language: Language::default(),
             drag_default: crate::explorer::drop_policy::DragDefault::Explorer,
             confirm_recycle: false,
+            quarantine: true,
+            quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
             warn_extension_change: true,
             queue_same_drive: true,
             verify_copies: false,
