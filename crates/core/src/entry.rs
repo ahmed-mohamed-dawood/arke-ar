@@ -300,6 +300,12 @@ impl Entry {
         dot_hidden: bool,
         show_protected: bool,
     ) -> bool {
+        // The quarantine bin (#35) is left out of every listing, "Show hidden items" or not: a
+        // folder the user can see is a folder the user can delete, and that would take away the
+        // way back the bin is there for.
+        if crate::quarantine::is_name(&self.name) {
+            return true;
+        }
         if self.is_hidden() && self.is_system() && !show_protected {
             return true;
         }
