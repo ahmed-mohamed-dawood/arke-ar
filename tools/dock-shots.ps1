@@ -39,6 +39,10 @@ public static class D {
   // GWL_EXSTYLE is a 32-bit value, so the plain call is the right one on both architectures.
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowLong(IntPtr h, int i);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  // The shell's own appbar state: the bits the dock sets on the taskbar (dock_taskbar.rs).
+  [StructLayout(LayoutKind.Sequential)] public struct ABD { public int cbSize; public IntPtr hWnd; public uint uCallbackMessage; public uint uEdge; public R rc; public IntPtr lParam; }
+  [DllImport("shell32.dll")] static extern IntPtr SHAppBarMessage(uint m, ref ABD d);
   delegate bool Each(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
   static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
@@ -47,6 +51,13 @@ public static class D {
   // The class name of a window, for the taskbar's own windows.
   public static string Name(IntPtr h) { return Class(h); }
   public static bool Visible(IntPtr h) { return IsWindowVisible(h); }
+  // ABS_AUTOHIDE and ABS_ALWAYSONTOP, as the shell reports them (ABM_GETSTATE).
+  public static int BarState() {
+    var d = new ABD(); d.cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(ABD));
+    SHAppBarMessage(4, ref d); return (int)d.lParam;
+  }
+  // WM_CLOSE: how the app is asked to stop on purpose, which is when it puts the taskbar back.
+  public static bool Close(IntPtr h) { return PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
   // Minimizes every console window: the runner's agent, and a debug build's own console.
   public static int HideConsoles() {
     int n = 0;
@@ -79,7 +90,7 @@ public static class D {
 $profileDir = Join-Path $env:RUNNER_TEMP 'arke-dock-profile'
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
-  welcome_seen = $true; theme = $Theme }
+  welcome_seen = $true; theme = $Theme; dock_taskbar_custom = $true; dock_hide_taskbar = $false }
 [IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
@@ -87,7 +98,8 @@ $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 $taskbar = [D]::Taskbar()
 if ($taskbar -eq [IntPtr]::Zero) { Log 'FAIL: no taskbar on this runner, nothing to float above'; exit 1 }
 $bar = [D]::Rect($taskbar)
-Log "taskbar $($bar.l),$($bar.t)-$($bar.r),$($bar.b), visible $([D]::Visible($taskbar))"
+$barStateBefore = [D]::BarState()
+Log ("taskbar $($bar.l),$($bar.t)-$($bar.r),$($bar.b), visible $([D]::Visible($taskbar)), state 0x{0:X}" -f $barStateBefore)
 
 $proc = Start-Process (Join-Path $PWD 'target\debug\atheer.exe') '--dock --no-resident' -PassThru
 $window = [IntPtr]::Zero
@@ -119,7 +131,15 @@ $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $screenWidth = $bounds.Width
 $fail = @()
 if ($dock.b -gt $bar.t) { Log "note: the window rect reaches $($dock.b - $bar.t) px below the taskbar's top edge; that part is the window's transparent margin, so the pixels decide" }
-if (-not [D]::Visible($taskbar)) { $fail += 'the taskbar is not visible any more' }
+# CHECK 1, the taskbar out of the way: the dock tells it to hide itself (ABS_AUTOHIDE, through the
+# shell's appbar message) or takes it off the screen. The bit is what the feature sets, so it says
+# so even where the slide leaves the window rect alone.
+$barState = [D]::BarState()
+$barAway = [D]::Rect($taskbar)
+$autoHide = ($barState -band 1) -ne 0
+$offScreen = (-not [D]::Visible($taskbar)) -or ([Math]::Abs($barAway.t - $bar.t) -gt 2) -or ([Math]::Abs($barAway.b - $bar.b) -gt 2)
+Log ("while the dock runs: taskbar state 0x{0:X}, rect {1},{2}-{3},{4}, visible {5}" -f $barState, $barAway.l, $barAway.t, $barAway.r, $barAway.b, [D]::Visible($taskbar))
+if (-not ($autoHide -or $offScreen)) { $fail += 'the taskbar did not get out of the dock''s way' }
 if (-not $toolwindow) { $fail += 'the dock window is not a tool window (it would get a taskbar button)' }
 if (-not $noactivate) { $fail += 'the dock window does not carry WS_EX_NOACTIVATE' }
 $centre = ($dock.l + $dock.r) / 2
@@ -134,6 +154,7 @@ $pg.CopyFromScreen([int]$centre, [int](($dock.t + $dock.b) / 2), 0, 0, $pill.Siz
 $pillColor = $pill.GetPixel(0, 0)
 $pg.Dispose(); $pill.Dispose()
 $bandHeight = 2
+if ([D]::Visible($taskbar)) {
 $band = New-Object Drawing.Bitmap ($dock.r - $dock.l), $bandHeight
 $bg = [Drawing.Graphics]::FromImage($band)
 $bg.CopyFromScreen($dock.l, $bar.t - $bandHeight, 0, 0, $band.Size)
@@ -147,6 +168,7 @@ for ($y = 0; $y -lt $bandHeight; $y++) {
 $bg.Dispose(); $band.Dispose()
 Log ("dock colour {0},{1},{2}; pixels in the 2 rows just above the taskbar match it: {3}" -f $pillColor.R, $pillColor.G, $pillColor.B, $reaches)
 if ($reaches) { $fail += 'the dock covers the top of the taskbar' }
+} else { Log 'the taskbar is off the screen, so there is no top of it to keep clear' }
 
 function Shot($name, $rect, $pad) {
   $width = $rect.r - $rect.l + 2 * $pad; $height = $rect.b - $rect.t + 2 * $pad
@@ -162,7 +184,20 @@ $g.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $screen.Size); $screen.Save("
 # Then the dock alone, with room around it for its edges.
 Shot 'dock-close' $dock 24
 
-Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+# Closing the window is how the app stops on purpose, and that is when it puts the taskbar back.
+$null = [D]::Close($window)
+if (-not $proc.WaitForExit(20000)) {
+  Log 'note: the dock did not close on its own, so it is ended and the taskbar has to come back on the next start'
+  Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+}
+Start-Sleep 3
+# CHECK 2, the taskbar back as it was: on the screen, where it was, with the auto-hide bit it had.
+$barStateAfter = [D]::BarState()
+$barBack = [D]::Rect($taskbar)
+Log ("after the dock stopped: taskbar state 0x{0:X}, rect {1},{2}-{3},{4}, visible {5}" -f $barStateAfter, $barBack.l, $barBack.t, $barBack.r, $barBack.b, [D]::Visible($taskbar))
+if (-not [D]::Visible($taskbar)) { $fail += 'the taskbar did not come back after the dock stopped' }
+if (($barStateAfter -band 1) -ne ($barStateBefore -band 1)) { $fail += 'the taskbar is not as it was before the dock started (auto-hide)' }
+if ([Math]::Abs($barBack.t - $bar.t) -gt 2 -or [Math]::Abs($barBack.b - $bar.b) -gt 2) { $fail += 'the taskbar is not back where it was' }
 Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
 if ($fail.Count -gt 0) {
   foreach ($why in $fail) { Log "FAIL: $why" }
