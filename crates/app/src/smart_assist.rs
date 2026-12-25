@@ -170,6 +170,14 @@ impl SmartAssist {
         step
     }
 
+    /// Stops waiting out a quota window: the next message goes out as soon as it is asked for.
+    pub(crate) fn cancel_wait(&self) {
+        let mut slot = self.assist.lock();
+        if let Some(assist) = slot.as_mut() {
+            assist.cancel_wait();
+        }
+    }
+
     /// "Explain this error": what the queue's own message means, and what to do that is safe.
     pub(crate) fn set_explanation(&self, job: u64, explanation: Explanation) {
         *self.explain.borrow_mut() = Some((job, explanation));

@@ -702,7 +702,7 @@ impl Render for AssistantPage {
                     .overflow_y_scroll()
                     .children(lines),
             )
-            .children(suggest)
+            .child(suggest)
             .children(pattern)
             .children(card)
             .children(consent.map(|files| {
