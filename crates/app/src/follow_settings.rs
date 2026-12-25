@@ -547,6 +547,10 @@ fn apply_language(locale: &str, cx: &mut App) {
         changed = true;
     }
     if changed {
+        // The places' names were built when they were read: a drive's, a known folder's. They are
+        // in the language the app had then, so they are read again now that it has the new one.
+        // Without this the sidebar keeps the old language until a restart.
+        workspace::reload_places_everywhere(cx);
         cx.refresh_windows();
     }
 }
