@@ -410,7 +410,7 @@ pub(crate) fn system_dark() -> bool {
 /// Explorer is a PE resource and can't be changed while running.
 #[cfg(windows)]
 pub(crate) fn set_window_icon(
-    window: arke_platform::WindowRef,
+    window: arke_platform::types::WindowRef,
     png: &'static [u8],
     size: u16,
 ) -> bool {
@@ -419,7 +419,7 @@ pub(crate) fn set_window_icon(
 
 #[cfg(not(windows))]
 pub(crate) fn set_window_icon(
-    _: arke_platform::WindowRef,
+    _: arke_platform::types::WindowRef,
     _: &'static [u8],
     _: u16,
 ) -> bool {

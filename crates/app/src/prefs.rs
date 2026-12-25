@@ -12,7 +12,7 @@
 //! (`redraw::Stores::PREFS`): they redraw in every window, also while a column is dragged in
 //! another.
 
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 
 use gpui::{App, Global, Pixels, px};
 use parking_lot::RwLock;
