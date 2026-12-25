@@ -241,8 +241,11 @@ pub(crate) struct Properties {
     counting: Counting,
     cancel: Arc<AtomicBool>,
     hash: HashState,
+ HEAD
     /// The drive's own health, once asked for (#42).
     health: HealthState,
+    /// The folder size limits, as the settings had them when the page opened (addition 12).
+    limits: Vec<arke_core::folder_limits::Limit>,
     hash_cancel: Arc<AtomicBool>,
     /// The checksum row's control (Calculate, Cancel, Copy): one handle, so the keyboard stays
     /// on the row as they replace each other (#795).
@@ -381,7 +384,18 @@ impl Properties {
             counting: Counting::Running,
             cancel: Arc::new(AtomicBool::new(false)),
             hash: HashState::Idle,
+ HEAD
             health: HealthState::Idle,
+            limits: crate::settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .folder_limits
+                .iter()
+                .map(|(folder, bytes)| arke_core::folder_limits::Limit {
+                    folder: std::path::PathBuf::from(folder),
+                    bytes: *bytes,
+                })
+                .collect(),
             hash_cancel: Arc::new(AtomicBool::new(false)),
             hash_focus: cx.focus_handle(),
             recursive: false,
