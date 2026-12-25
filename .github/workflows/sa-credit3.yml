@@ -1,0 +1,425 @@
+name: credit gate v3
+
+# Throwaway gate for 0.16.6: takes the credit bundle, builds it, then on the About page
+#   1. captures the whole page and a 2x close-up of the credit footer,
+#   2. captures the header close-up (font, the two buttons, the Atheer icon),
+#   3. clicks the Atheer icon five times and captures whatever appears under it,
+#   4. clicks the source-code row and the footer link for real, and reads where each one lands.
+
+on:
+  push:
+    branches: [exp/credit3]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  credit3:
+    name: credit gate v3 (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bring in the credit bundle and publish ci/sa-credit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Continue"
+          "BASE_SHA=$(git rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          git fetch origin exp/bundle
+          "FETCH_BUNDLE_BRANCH_EXIT=$LASTEXITCODE"
+          git checkout FETCH_HEAD -- gate-credit.part1 gate-credit.part2 gate-credit.part3
+          "PARTS=" + ((Test-Path "gate-credit.part1"), (Test-Path "gate-credit.part2"), (Test-Path "gate-credit.part3"))
+          $b64 = ((Get-Content "gate-credit.part1","gate-credit.part2","gate-credit.part3" -Raw) -join "") -replace "\s",""
+          [IO.File]::WriteAllBytes((Join-Path (Get-Location) "credit.bundle"), [Convert]::FromBase64String($b64))
+          "BUNDLE_BYTES=" + (Get-Item "credit.bundle").Length
+          "BUNDLE_SHA256=" + (Get-FileHash "credit.bundle" -Algorithm SHA256).Hash
+          git bundle list-heads credit.bundle
+          git bundle verify credit.bundle
+          "VERIFY_EXIT=$LASTEXITCODE"
+          $headLine = (git bundle list-heads credit.bundle | Select-Object -First 1)
+          $headParts = $headLine -split '\s+'
+          $bundleSha = $headParts[0]
+          $bundleRef = $headParts[1]
+          "BUNDLE_HEAD_SHA=$bundleSha"
+          "BUNDLE_HEAD_REF=$bundleRef"
+          git fetch credit.bundle "${bundleRef}:sa-credit"
+          "BUNDLE_FETCH_EXIT=$LASTEXITCODE"
+          "SA_CREDIT_SHA=" + (git rev-parse sa-credit)
+          git log -1 --pretty="%H | %h %ad %s" sa-credit
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote sa-credit:ci/sa-credit
+          "PUSH_CI_SA_CREDIT_EXIT=$LASTEXITCODE"
+
+      - name: Check out the commit under test
+        shell: pwsh
+        run: |
+          git checkout -f sa-credit
+          "UNDER_TEST=" + (git rev-parse HEAD)
+          git log -1 --pretty="%h %ad %s"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: credit-gate-v2
+
+      - name: Build release
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          cargo build --release -p arke-app 2>&1 | Tee-Object -FilePath build.log
+          $b = $LASTEXITCODE
+          "BUILD_EXIT=$b"
+          if ($b -ne 0) {
+            "FIRST_ERRORS:"
+            Select-String -Path build.log -Pattern "^error" | Select-Object -First 10 | ForEach-Object { $_.Line }
+          }
+          "EXE_EXISTS=" + (Test-Path "target/release/atheer.exe")
+
+      - name: Capture About, the egg and the two links
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path C:\probe\shots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          using System.Text;
+          public static class W {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool GetCursorPos(out System.Drawing.Point p);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint dd, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            delegate bool Each(IntPtr h, IntPtr l);
+            static string Class(IntPtr h){ var s=new StringBuilder(256); GetClassName(h,s,256); return s.ToString(); }
+            static string Title(IntPtr h){ var s=new StringBuilder(512); GetWindowText(h,s,512); return s.ToString(); }
+            public static uint PidOf(IntPtr h){ uint p; GetWindowThreadProcessId(h,out p); return p; }
+            public static IntPtr Best(uint pid){
+              IntPtr best=IntPtr.Zero; long bestA=0;
+              EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p);
+                if(p==pid && IsWindowVisible(h)){ RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;} }
+                return true; }, IntPtr.Zero);
+              return best;
+            }
+            public static IntPtr ByClass(string cls){
+              IntPtr best=IntPtr.Zero; long bestA=0;
+              EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; if(Class(h)!=cls) return true;
+                RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;}
+                return true; }, IntPtr.Zero);
+              return best;
+            }
+            public static int Count(uint pid){ int n=0;
+              EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && IsWindowVisible(h)) n++; return true; }, IntPtr.Zero);
+              return n;
+            }
+            public static int CountClass(string cls){ int n=0;
+              EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; if(Class(h)==cls) n++; return true; }, IntPtr.Zero);
+              return n;
+            }
+            public static string ListWindows(){
+              var sb=new StringBuilder();
+              EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; string t=Title(h); if(t.Length==0) return true;
+                RECT r; GetWindowRect(h,out r);
+                sb.AppendLine(string.Format("win {0} cls={1} rect={2},{3},{4},{5} title={6}", h.ToInt64(), Class(h), r.Left, r.Top, r.Right, r.Bottom, t));
+                return true; }, IntPtr.Zero);
+              return sb.ToString();
+            }
+            public static int MinimizeOthers(IntPtr keep){
+              int n=0; uint kp=PidOf(keep);
+              EnumWindows((h,l)=>{ if(h==keep) return true; if(!IsWindowVisible(h)) return true;
+                uint p; GetWindowThreadProcessId(h,out p); if(p==kp) return true;
+                RECT r; GetWindowRect(h,out r); if((r.Right-r.Left)<200) return true;
+                ShowWindow(h,6); n++; return true; }, IntPtr.Zero);
+              return n;
+            }
+            public static bool Force(IntPtr h){
+              ShowWindow(h,9);
+              SetWindowPos(h,new IntPtr(-1),0,0,0,0,0x0003);
+              BringWindowToTop(h);
+              SetForegroundWindow(h);
+              return GetForegroundWindow()==h;
+            }
+            public static string Click(int x,int y){
+              int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+              uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x02,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(70);
+              mouse_event(0x04,0,0,0,IntPtr.Zero);
+              System.Drawing.Point p; GetCursorPos(out p); return p.X+","+p.Y;
+            }
+            public static string Hover(int x,int y){
+              int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+              uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero);
+              System.Drawing.Point p; GetCursorPos(out p); return p.X+","+p.Y;
+            }
+            public static void Key(byte vk){ keybd_event(vk,0,0,IntPtr.Zero); keybd_event(vk,0,2,IntPtr.Zero); }
+            public static void CtrlComma(){ keybd_event(0x11,0,0,IntPtr.Zero); keybd_event(0xBC,0,0,IntPtr.Zero); keybd_event(0xBC,0,2,IntPtr.Zero); keybd_event(0x11,0,2,IntPtr.Zero); }
+            public static void Esc(){ Key(0x1B); }
+            public static void F6(){ Key(0x75); }
+            public static void End(){ Key(0x23); }
+            public static void Wheel(int d){ mouse_event(0x0800,0,0,(uint)d,IntPtr.Zero); }
+          }
+          '@
+          $t0 = Get-Date
+          function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
+          $shots = 'C:\probe\shots'
+          function Shot([string]$name) { $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save((Join-Path $shots $name)); $g.Dispose(); $bmp.Dispose(); Say "shot $name" }
+          function ShotRect([string]$name,[int]$x,[int]$y,[int]$w,[int]$h,[int]$scale) {
+            $src = New-Object System.Drawing.Bitmap($w,$h)
+            $sg = [System.Drawing.Graphics]::FromImage($src)
+            $sg.CopyFromScreen($x,$y,0,0,(New-Object System.Drawing.Size($w,$h)))
+            $dst = New-Object System.Drawing.Bitmap(($w*$scale),($h*$scale))
+            $dg = [System.Drawing.Graphics]::FromImage($dst)
+            $dg.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $dg.DrawImage($src,0,0,($w*$scale),($h*$scale))
+            $dst.Save((Join-Path $shots $name))
+            $sg.Dispose(); $src.Dispose(); $dg.Dispose(); $dst.Dispose()
+            Say "shot $name ($w x $h at $scale x from $x,$y)"
+          }
+          $apid = 0
+          $h = [IntPtr]::Zero
+          $browsersBefore = 0
+          function UiaWindow {
+            try {
+              $root = [System.Windows.Automation.AutomationElement]::RootElement
+              $pc = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty,[int]$apid)
+              return $root.FindFirst([System.Windows.Automation.TreeScope]::Children,$pc)
+            } catch { return $null }
+          }
+          function UiaDump([string]$tag) {
+            $w = UiaWindow
+            if (-not $w) { Say ("UIA_EMPTY {0} no-window" -f $tag); return }
+            $all = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+            Say ("UIA {0} elements={1}" -f $tag, $all.Count)
+            if ($all.Count -eq 0) { Say ("UIA_EMPTY {0} no-elements" -f $tag); return }
+            $i = 0
+            foreach ($e in $all) {
+              if ($i -ge 150) { Say 'UIA_TRUNCATED'; break }
+              try {
+                $n = $e.Current.Name
+                if ($n) {
+                  $r = $e.Current.BoundingRectangle
+                  $ct = $e.Current.ControlType.ProgrammaticName
+                  Say ("UIA|{0}|{1}|{2},{3},{4},{5}" -f $n, $ct, [int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height)
+                  $i++
+                }
+              } catch {}
+            }
+          }
+          function UiaFind([string]$needle) {
+            $w = UiaWindow
+            if (-not $w) { return $null }
+            $all = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+            foreach ($e in $all) {
+              try { $n = $e.Current.Name; if ($n -and $n.Contains($needle)) { return $e } } catch {}
+            }
+            return $null
+          }
+          function AddressBars {
+            try {
+              $root = [System.Windows.Automation.AutomationElement]::RootElement
+              $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty,'Chrome_WidgetWin_1')
+              $wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children,$cond)
+              $out = New-Object System.Collections.Generic.List[string]
+              foreach ($w in $wins) {
+                $ec = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit)
+                $edits = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants,$ec)
+                foreach ($e in $edits) {
+                  try { $vp = $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern); if ($vp.Current.Value) { $out.Add($vp.Current.Value) } } catch {}
+                }
+              }
+              return ($out -join ' || ')
+            } catch { return '' }
+          }
+          function ReadAddress {
+            $last = ''
+            for ($i=0; $i -lt 6; $i++) {
+              Start-Sleep -Milliseconds 1500
+              $last = AddressBars
+              if ($last -and $last.Length -gt 0) { return $last }
+            }
+            return $last
+          }
+          function ClickCheck([string]$tag,[int]$x,[int]$y) {
+            [void][W]::Force($h)
+            Start-Sleep -Milliseconds 350
+            [void][W]::Click($x,$y)
+            Start-Sleep -Milliseconds 1800
+            $n = [W]::CountClass('Chrome_WidgetWin_1')
+            Say ("CLICK {0} at {1},{2} browser_windows={3}" -f $tag,$x,$y,$n)
+            if ($n -gt $browsersBefore) {
+              $addr = ReadAddress
+              Say ("CLICK {0} ADDRESS={1}" -f $tag,$addr)
+              Shot ("80-link-{0}.png" -f $tag)
+              Say 'windows-with-browser:'
+              Write-Host ([W]::ListWindows())
+              Get-Process msedge,chrome -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 2
+              [void][W]::Force($h)
+              return $true
+            }
+            return $false
+          }
+
+          $sp = Join-Path $env:APPDATA 'Arke\settings.json'
+          New-Item -ItemType Directory -Force -Path (Split-Path $sp -Parent) | Out-Null
+          @{ language = 'ar' } | ConvertTo-Json | Set-Content -Path $sp -Encoding UTF8
+          Say ("settings=" + ((Get-Content $sp -Raw) -replace "`r?`n", ' '))
+          $exe = 'target\release\atheer.exe'
+          if (-not (Test-Path $exe)) { Say 'NO_EXE_CAPTURE_SKIPPED'; exit 0 }
+          $app = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 18
+          $app.Refresh()
+          Say ("app pid={0} exited={1} title='{2}'" -f $app.Id, $app.HasExited, $app.MainWindowTitle)
+          if ($app.HasExited) { Shot '90-died.png'; Say 'APP_DIED_ON_START'; exit 0 }
+          $h = [W]::Best([uint32]$app.Id)
+          if ($h -eq [IntPtr]::Zero) { $h = [W]::ByClass('ArkeWindow'); Say 'window_by_class_fallback' }
+          $apid = [W]::PidOf($h)
+          $r = New-Object W+RECT
+          [void][W]::GetWindowRect($h, [ref]$r)
+          Say ("rect={0},{1},{2},{3}" -f $r.Left, $r.Top, $r.Right, $r.Bottom)
+          Say ("minimized={0}" -f [W]::MinimizeOthers($h))
+          Start-Sleep -Seconds 2
+          Say ("force_ok={0}" -f [W]::Force($h))
+          Start-Sleep -Seconds 2
+          Say ("fg_is_app={0}" -f ([W]::GetForegroundWindow() -eq $h))
+          Shot '00-home.png'
+          $browsersBefore = [W]::CountClass('Chrome_WidgetWin_1')
+          Say ("browser_windows_before={0}" -f $browsersBefore)
+
+          Say 'open-settings'
+          [void][W]::Force($h)
+          Start-Sleep -Milliseconds 500
+          [W]::CtrlComma()
+          Start-Sleep -Seconds 4
+          Shot '60-settings.png'
+          Say 'open-about'
+          [W]::F6()
+          Start-Sleep -Milliseconds 900
+          [W]::End()
+          Start-Sleep -Milliseconds 2500
+          $app.Refresh()
+          Say ("ABOUT_GATE fg_is_app={0} exited={1} appwindows={2} title='{3}'" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited, [W]::Count($apid), $app.MainWindowTitle)
+          Shot '69-about-toast.png'
+          if ($app.HasExited) { Say 'APP_DIED_ON_ABOUT'; Shot '91-final.png'; Say 'done'; exit 0 }
+          Say 'dismiss-toast'
+          Say ("toast_close cursor={0}" -f [W]::Click(71, 613))
+          Start-Sleep -Milliseconds 1200
+          Shot '70-about-top.png'
+          ShotRect '71-header-closeup.png' 330 120 400 200 3
+          UiaDump 'about'
+
+          Say 'egg-five-clicks-on-the-atheer-icon'
+          for ($k=1; $k -le 5; $k++) {
+            [void][W]::Hover(615, 200)
+            Start-Sleep -Milliseconds 150
+            Say ("egg click {0} cursor={1}" -f $k, [W]::Click(615, 200))
+            Start-Sleep -Milliseconds 350
+            Shot ("72-egg-{0}.png" -f $k)
+            $app.Refresh()
+            if ($app.HasExited) { Say ("APP_DIED_ON_EGG_CLICK_{0}" -f $k); break }
+          }
+          Start-Sleep -Milliseconds 1200
+          Shot '73-egg-final.png'
+          ShotRect '74-egg-closeup.png' 300 120 460 300 3
+          UiaDump 'after-egg'
+
+          Say 'source-row-by-uia'
+          $okSrc = $false
+          foreach ($needle in 'الشيفرة المصدرية','Source code') {
+            $e = UiaFind $needle
+            if ($e) {
+              $rr = $e.Current.BoundingRectangle
+              $cx = [int]($rr.X + $rr.Width/2); $cy = [int]($rr.Y + $rr.Height/2)
+              Say ("source needle '{0}' rect={1},{2},{3},{4} center={5},{6}" -f $needle, [int]$rr.X, [int]$rr.Y, [int]$rr.Width, [int]$rr.Height, $cx, $cy)
+              if ($cy -gt 40 -and $cy -lt 700) {
+                if (ClickCheck 'source' $cx $cy) { $okSrc = $true; break }
+              }
+            } else { Say ("source needle not found: {0}" -f $needle) }
+          }
+          if (-not $okSrc) { Say 'source-uia-failed, trying the known row position'; if (ClickCheck 'source-fallback' 500 605) { $okSrc = $true } }
+          Say ("SOURCE_LINK_OPENED={0}" -f $okSrc)
+          Shot '81-after-source.png'
+
+          Say 'scroll-to-the-bottom'
+          [void][W]::Hover(420, 400)
+          Start-Sleep -Milliseconds 400
+          for ($k=1; $k -le 10; $k++) { [W]::Wheel(-360); Start-Sleep -Milliseconds 600 }
+          Start-Sleep -Seconds 1
+          Shot '85-bottom-full.png'
+          UiaDump 'bottom'
+
+          Say 'footer-link-by-uia'
+          $okFoot = $false
+          for ($k=0; $k -lt 10; $k++) {
+            $e = UiaFind 'Koimsurai/Arke'
+            if (-not $e) {
+              Say ("footer pass {0}: not in the tree, wheel up" -f $k)
+              [W]::Wheel(360); Start-Sleep -Milliseconds 700
+              Shot ("86-footer-pass{0}.png" -f $k)
+              continue
+            }
+            $rr = $e.Current.BoundingRectangle
+            $cx = [int]($rr.X + $rr.Width/2); $cy = [int]($rr.Y + $rr.Height/2)
+            Say ("footer pass {0}: rect={1},{2},{3},{4} center={5},{6}" -f $k, [int]$rr.X, [int]$rr.Y, [int]$rr.Width, [int]$rr.Height, $cx, $cy)
+            if ($cy -lt 40 -or $cy -gt 700) {
+              if ($cy -lt 40) { [W]::Wheel(360) } else { [W]::Wheel(-360) }
+              Start-Sleep -Milliseconds 700
+              Shot ("86-footer-pass{0}.png" -f $k)
+              continue
+            }
+            Shot ("86-footer-pass{0}.png" -f $k)
+            if (ClickCheck 'footer' $cx $cy) { $okFoot = $true; break }
+            Say 'footer click opened nothing, wheel up and retry'
+            [W]::Wheel(360)
+            Start-Sleep -Milliseconds 700
+          }
+          Say ("FOOTER_LINK_OPENED={0}" -f $okFoot)
+          Shot '88-after-footer.png'
+          ShotRect '89-footer-closeup.png' 40 100 680 560 2
+          $app.Refresh()
+          Say ("end exited={0} fg_is_app={1}" -f $app.HasExited, ([W]::GetForegroundWindow() -eq $h))
+          Say 'windows:'
+          Write-Host ([W]::ListWindows())
+          if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          Say 'done'
+
+      - name: Publish the screenshots
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if (-not (Test-Path C:\probe\shots)) { "no screenshots"; exit 0 }
+          git checkout -B ci/sa-shots16 $env:BASE_SHA
+          New-Item -ItemType Directory -Force -Path proof16 | Out-Null
+          Copy-Item C:\probe\shots\*.png proof16\
+          Copy-Item build.log proof16\ -ErrorAction SilentlyContinue
+          git add -f proof16
+          git -c user.name="proof-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "proof: credit gate v3 [skip ci]"
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote ci/sa-shots16
+          "PROOF_BASE=https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots16/proof16"
