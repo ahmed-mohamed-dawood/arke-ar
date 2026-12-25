@@ -14,7 +14,7 @@ use arke_core::takeover::Target;
 use gpui::{App, Context, Window};
 
 use super::hash::hash_file;
-use super::{CloseProperties, Counting, HashState, Msg, Properties, Tri};
+use super::{CloseProperties, Counting, HashState, HealthState, Msg, Properties, Tri};
 use crate::explorer::{Explorer, spawn_thread};
 use crate::settings::SettingsStore;
 

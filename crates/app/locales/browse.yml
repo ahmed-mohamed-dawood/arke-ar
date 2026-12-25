@@ -803,7 +803,6 @@ props.at_least:
 props.size_on_disk:
   en: Size on disk
   ar: "الحجم على القرص"
- HEAD
   zh-TW: 磁碟大小
   zh-CN: 磁盘大小
   de: Größe auf Datenträger
