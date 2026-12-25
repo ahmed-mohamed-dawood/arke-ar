@@ -23,7 +23,7 @@ use rust_i18n::t;
 use super::Workspace;
 use super::pages::{Owner, PageKind};
 use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
-use arke_smart_assist::host::{Filter, Found, Listing};
+use arke_smart_assist::host::{Filter, Found, Host, Listing};
 use crate::assets::Icon;
 use crate::smart_assist::{SmartAssist, SnapshotHost};
 use crate::text_input::{InputEvent, TextInput};
@@ -265,7 +265,7 @@ impl AssistantPage {
                     return;
                 }
                 Step::Ask(ToolAsk::Stage(paths)) => {
-                    let shelf = crate::shelf::Shelf::global(cx);
+                    let shelf = crate::shelf::ShelfStore::global(cx);
                     let staged = shelf.update(cx, |shelf, cx| {
                         shelf.add(paths.into_iter().map(|path| (path, false)), cx)
                     });
