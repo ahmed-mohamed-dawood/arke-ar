@@ -15,7 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SendMessageW, WM_SETICON,
 };
 
-use crate::WindowRef;
+use crate::types::WindowRef;
 
 /// An `.ico` holding one PNG picture: the directory and its single entry, then the picture as it
 /// is. Windows reads PNG inside an icon from Vista on, and `CreateIconFromResourceEx` wants the
@@ -47,8 +47,7 @@ pub fn set(window: WindowRef, png: &[u8], size: u16) -> bool {
     // SAFETY: the bytes are ours and live for the call; Windows copies what it needs.
     let Ok(icon) = (unsafe {
         CreateIconFromResourceEx(
-            data.as_ptr(),
-            data.len() as u32,
+            &data,
             true,
             0x0003_0000, // version 3, the one Vista and later write
             i32::from(size),
