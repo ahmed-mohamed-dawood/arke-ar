@@ -296,7 +296,16 @@ impl AssistantPage {
     /// A step's answer, back to the assistant on a thread of its own.
     fn feed_on_background(&mut self, result: serde_json::Value, cx: &mut Context<Self>) {
         let handle = SmartAssist::global(cx).handle();
-        let listing = listing_of(cx, &self.workspace);
+        // The listing is the pane the panel was opened in: the workspace's own view, not the
+        // window's active one, which a click elsewhere can move.
+        let listing = self
+            .workspace
+            .upgrade()
+            .map(|workspace| {
+                let view = workspace.read(cx).active_view().clone();
+                listing_of(cx, &view)
+            })
+            .unwrap_or_default();
         cx.spawn(async move |this, cx| {
             let step = cx
                 .background_executor()
