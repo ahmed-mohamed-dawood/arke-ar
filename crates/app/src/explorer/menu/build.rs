@@ -625,6 +625,39 @@ impl Explorer {
             KEYED,
             C::SelectAll,
         ));
+        // The same type needs a selected file to take the type from.
+        let first_is_file = self
+            .selection
+            .names()
+            .next()
+            .and_then(|name| {
+                let model = self.model.as_ref()?;
+                let entry = model.entries.iter().find(|entry| &*entry.name == &**name)?;
+                Some(!entry.is_dir_like())
+            })
+            .unwrap_or(false);
+        if first_is_file {
+            rows.push(item(
+                lab("select_same_type", t!("cmd.select_same_extension")),
+                KEYED,
+                C::SelectSameExtension,
+            ));
+        }
+        rows.push(item(
+            lab("select_today", t!("cmd.select_modified_today")),
+            KEYED,
+            C::SelectModifiedToday,
+        ));
+        rows.push(item(
+            lab("select_week", t!("cmd.select_modified_week")),
+            KEYED,
+            C::SelectModifiedThisWeek,
+        ));
+        rows.push(item(
+            lab("select_month", t!("cmd.select_modified_month")),
+            KEYED,
+            C::SelectModifiedThisMonth,
+        ));
         rows.push(item(
             lab("invert_selection", t!("menu.invert_selection")),
             KEYED,

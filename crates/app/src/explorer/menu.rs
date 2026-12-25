@@ -204,6 +204,12 @@ pub(crate) enum MenuCommand {
     CopyNamesSize,
     /// Select the whole listing (Ctrl+A).
     SelectAll,
+    /// Select every visible item of the same type as the one selected (#30).
+    SelectSameExtension,
+    /// Select what changed today, this week, this month (#30).
+    SelectModifiedToday,
+    SelectModifiedThisWeek,
+    SelectModifiedThisMonth,
     /// Select what isn't selected and deselect what is (#879).
     InvertSelection,
     /// Move what is selected into this favorite folder (#31).

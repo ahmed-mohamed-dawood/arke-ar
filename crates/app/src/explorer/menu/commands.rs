@@ -217,6 +217,26 @@ impl Explorer {
             C::ExpandAllGroups => self.expand_all_groups(cx),
             C::CopyPath => self.copy_paths(&targets, cx),
             C::SelectAll => self.select_all(&crate::explorer::SelectAll, window, cx),
+            C::SelectSameExtension => {
+                self.select_same_extension(&crate::explorer::SelectSameExtension, window, cx);
+            }
+            C::SelectModifiedToday => {
+                self.select_modified_today(&crate::explorer::SelectModifiedToday, window, cx);
+            }
+            C::SelectModifiedThisWeek => {
+                self.select_modified_this_week(
+                    &crate::explorer::SelectModifiedThisWeek,
+                    window,
+                    cx,
+                );
+            }
+            C::SelectModifiedThisMonth => {
+                self.select_modified_this_month(
+                    &crate::explorer::SelectModifiedThisMonth,
+                    window,
+                    cx,
+                );
+            }
             C::InvertSelection => {
                 self.invert_selection(&crate::explorer::InvertSelection, window, cx);
             }
