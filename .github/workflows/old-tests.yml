@@ -1,0 +1,44 @@
+name: old-tests
+
+# Runs the whole suite at the tags from before this branch's work, to tell a failure that was
+# already there from one this branch brought. Nothing here writes to the repository.
+on:
+  push:
+    branches:
+      - "ci/old-tests*"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: tests at ${{ matrix.tag }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ["v0.16.10", "v0.17.0"]
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.tag }}
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: old-tests
+          save-if: false
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-nextest
+      - name: test
+        run: cargo nextest run --locked --workspace
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: junit-${{ matrix.tag }}
+          path: junit.xml
+          if-no-files-found: ignore
+          retention-days: 7
