@@ -51,6 +51,10 @@ pub(crate) struct AssistantPage {
     pub(super) owner: Owner,
     /// The window, for the batch's hop into the explorer that runs it.
     workspace: WeakEntity<Workspace>,
+    /// The pane this panel was opened in: the list whose selection and folder it speaks about.
+    /// Not the window's active pane, which may be the other side of a split tab — that is how a
+    /// selection of three could be counted as none.
+    pane: Entity<crate::explorer::Explorer>,
     pub(crate) focus: FocusHandle,
     input: Entity<TextInput>,
     lines: Vec<Line>,
@@ -71,13 +75,9 @@ pub(crate) struct AssistantPage {
 
 /// The folder the panel's tab is showing, as the crate's host wants it: the explorer's own
 /// listing, cut to what a panel can send. `None` when no folder is showing.
-fn listing_of(cx: &App, workspace: &WeakEntity<Workspace>) -> Listing {
+fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
     const MOST: usize = 200;
-    let Some(ws) = workspace.upgrade() else {
-        return Listing::default();
-    };
-    let view = ws.read(cx).active_view().clone();
-    let Some(entries) = view.read(cx).view() else {
+    let Some(entries) = pane.read(cx).view() else {
         return Listing::default();
     };
     let more = entries.len().saturating_sub(MOST);
@@ -198,7 +198,7 @@ impl Workspace {
             return;
         }
         let owner = self.owner_here(true, cx);
-        let page = AssistantPage::new(owner, window, cx);
+        let page = AssistantPage::new(owner, view.clone(), window, cx);
         let focus = page.read(cx).focus.clone();
         view.update(cx, |explorer, cx| {
             explorer.assistant = Some(page);
@@ -210,12 +210,18 @@ impl Workspace {
 }
 
 impl AssistantPage {
-    fn new(owner: Owner, _window: &mut Window, cx: &mut Context<Workspace>) -> Entity<Self> {
+    fn new(
+        owner: Owner,
+        pane: Entity<crate::explorer::Explorer>,
+        _window: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) -> Entity<Self> {
         let input = cx.new(|cx| TextInput::new(t!("smart.ask").to_string(), cx).key_stop());
         let workspace = cx.entity().downgrade();
         cx.new(|cx| Self {
             owner,
             workspace,
+            pane,
             focus: cx.focus_handle(),
             input: input.clone(),
             lines: Vec::new(),
@@ -248,12 +254,13 @@ impl AssistantPage {
             return;
         }
         let folder = self
-            .workspace
-            .upgrade()
-            .and_then(|ws| ws.read(cx).active_view().read(cx).display_path().map(PathBuf::from))
+            .pane
+            .read(cx)
+            .display_path()
+            .map(PathBuf::from)
             .unwrap_or_default();
         let ctx = Ctx { folder, consented: self.consented, ..Ctx::default() };
-        let listing = listing_of(cx, &self.workspace);
+        let listing = listing_of(cx, &self.pane);
         self.last_text = text.clone();
         self.lines.push(Line { from_user: true, text: SharedString::from(text.clone()) });
         self.begin_on_background(text, ctx, listing, cx);
@@ -396,12 +403,14 @@ impl AssistantPage {
     /// "Suggest a pattern" for Batch Rename: the picked names go out, and the pattern that comes
     /// back is run over the whole selection here, so the card shows the names it would make.
     fn suggest_pattern(&mut self, cx: &mut Context<Self>) {
-        let Some(workspace) = self.workspace.upgrade() else {
-            return;
-        };
-        let targets = workspace.read(cx).active_view().read(cx).selected_targets();
+        // The pane's own selection: the same list the user is looking at, not the window's
+        // active pane.
+        let targets = self.pane.read(cx).selected_targets();
         if targets.len() < 2 {
-            self.note = Some(SharedString::from(t!("smart.pattern_needs_two").into_owned()));
+            // The count the check used is the count the message says: no second opinion.
+            self.note = Some(SharedString::from(
+                t!("smart.pattern_needs_two", count = targets.len()).into_owned(),
+            ));
             cx.notify();
             return;
         }
@@ -458,6 +467,8 @@ impl AssistantPage {
                             .when(ticked, |d| d.bg(theme::selection()))
                             .cursor_pointer()
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                // The tick is the crate's state; this page's own `this` is not
+                                // touched from inside its update beyond its note.
                                 SmartAssist::global(cx).tick(at, !ticked);
                                 this.note = None;
                                 cx.notify();
@@ -571,10 +582,17 @@ impl AssistantPage {
                     );
                 });
             });
-            let _ = page.update(cx, |page, cx| {
-                page.pattern = None;
-                cx.notify();
-            });
+            // The same rule as the consent buttons: never through the page's own context.
+            let page = page.clone();
+            cx.spawn(async move |cx| {
+                cx.update(|cx| {
+                    let _ = page.update(cx, |page, cx| {
+                        page.pattern = None;
+                        cx.notify();
+                    });
+                });
+            })
+            .detach();
         });
         Some(
             div()
@@ -655,14 +673,16 @@ impl Render for AssistantPage {
         // The buttons act on this page, so they hold it: "allow" answers the question by sending
         // the same message again with the folder's names this time.
         let page = cx.entity();
+        // The button's own context is this page's: asking the page for itself through it (a
+        // `read` or an `update`) is a second borrow of one entity, and gpui panics on that. So
+        // everything the buttons do happens on the next tick, through a context that isn't the
+        // page's, and what they need is read here, before the closure.
+        let last_text = self.last_text.clone();
         let allow: Rc<dyn Fn(&mut App)> = {
             let page = page.clone();
             Rc::new(move |cx: &mut App| {
-                // The answer and the message it sends are made on the next tick: the click's own
-                // handler finishes first, so the row it pressed is not taken out from under it
-                // and the page is never asked for itself while it is borrowed.
-                let text = page.read(cx).last_text.clone();
                 let page = page.clone();
+                let text = last_text.clone();
                 cx.spawn(async move |cx| {
                     cx.update(|cx| {
                         let _ = page.update(cx, |page, cx| {
@@ -677,12 +697,21 @@ impl Render for AssistantPage {
                 .detach();
             })
         };
-        let refuse: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
-            let _ = page.update(cx, |page, cx| {
-                page.consent_ask = None;
-                cx.notify();
-            });
-        });
+        let refuse: Rc<dyn Fn(&mut App)> = {
+            let page = page.clone();
+            Rc::new(move |cx: &mut App| {
+                let page = page.clone();
+                cx.spawn(async move |cx| {
+                    cx.update(|cx| {
+                        let _ = page.update(cx, |page, cx| {
+                            page.consent_ask = None;
+                            cx.notify();
+                        });
+                    });
+                })
+                .detach();
+            })
+        };
 
         div()
             .flex()
