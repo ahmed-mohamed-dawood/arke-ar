@@ -204,9 +204,6 @@ pub(crate) struct SettingsPanel {
     app_input: Entity<TextInput>,
     /// Smart Assist's key box: masked, and saved into the Windows vault on Enter.
     pub(super) assist_key: Entity<TextInput>,
-    /// What "Test the connection" (or forgetting the key) said, shown under the page's title
-    /// until the next thing replaces it.
-    pub(super) smart_test: Option<SharedString>,
     /// The keyboard on the rows of the "Open with" programs (#836).
     menu_rows: super::menuprefs::RowKeys,
     /// Context menu › Custom commands: the form, and the keyboard on the rows.
@@ -931,7 +928,6 @@ impl SettingsPanel {
             import_input,
             app_input,
             assist_key,
-            smart_test: None,
             menu_rows: super::menuprefs::RowKeys::default(),
             own_commands: own_commands::OwnCommands::new(cx),
             menu_editor: None,
@@ -1032,14 +1028,17 @@ impl SettingsPanel {
             Ok(()) => {
                 input.update(cx, |input, cx| input.set_text(String::new(), cx));
                 // Said on the page: a key that goes in silently reads as a key that didn't.
-                self.smart_test = Some(SharedString::from(t!("smart.key_saved_now").into_owned()));
-                cx.notify();
+                crate::smart_assist::SmartAssist::say(
+                    cx,
+                    t!("smart.key_saved_now").into_owned(),
+                );
             }
             Err(err) => {
                 log::warn!("smart assist: {err}");
-                self.smart_test =
-                    Some(SharedString::from(t!("smart.key_failed", error = err).into_owned()));
-                cx.notify();
+                crate::smart_assist::SmartAssist::say(
+                    cx,
+                    t!("smart.key_failed", error = err).into_owned(),
+                );
             }
         }
     }

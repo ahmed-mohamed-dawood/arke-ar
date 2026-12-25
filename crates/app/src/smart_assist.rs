@@ -44,6 +44,12 @@ pub(crate) struct SmartAssist {
 
 impl Global for SmartAssist {}
 
+/// What the settings page last said about the key — "saved in Windows", or why not. It lives here
+/// because the buttons get an `App`, not the page (`Page.panel` is a reference, not an entity).
+pub(crate) struct Said(pub(crate) RefCell<Option<String>>);
+
+impl Global for Said {}
+
 impl SmartAssist {
     /// The window's assistant, made empty. Nothing is read until [`Self::ready`] is asked for.
     pub(crate) fn new() -> Self {
@@ -98,6 +104,21 @@ impl SmartAssist {
         // The kept chat comes back with the settings that asked for it.
         assist.restore_history();
         *self.assist.lock() = Some(assist);
+    }
+
+    /// Says something on the Smart Assist settings page, and redraws it.
+    pub(crate) fn say(cx: &mut App, text: String) {
+        if !cx.has_global::<Said>() {
+            cx.set_global(Said(RefCell::new(None)));
+        }
+        *cx.global::<Said>().0.borrow_mut() = Some(text);
+        cx.refresh_windows();
+    }
+
+    /// The last thing said there, if anything has been.
+    pub(crate) fn said(cx: &App) -> Option<String> {
+        cx.try_global::<Said>()
+            .and_then(|said| said.0.borrow().clone())
     }
 
     /// The settings, as the page draws them. A copy: the page edits through [`Self::change`].

@@ -227,6 +227,15 @@ mod win {
         pub fn CredFree(buffer: *mut c_void);
     }
 
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        pub fn GetLastError() -> Dword;
+    }
+
+    /// "There is no credential by that name": what `CredDeleteW` says when there is nothing to
+    /// delete, which is not a failure.
+    pub const ERROR_NOT_FOUND: Dword = 1168;
+
     #[link(name = "crypt32")]
     unsafe extern "system" {
         pub fn CryptProtectData(
@@ -408,9 +417,23 @@ impl KeyStore for WindowsVault {
     }
 
     fn delete(&self) -> Result<(), StoreError> {
-        // SAFETY: the target is a live wide string. A missing entry is not a failure.
-        unsafe {
-            win::CredDeleteW(self.target.as_ptr(), win::CRED_TYPE_GENERIC, 0);
+        // SAFETY: the target is a live wide string.
+        let deleted = unsafe { win::CredDeleteW(self.target.as_ptr(), win::CRED_TYPE_GENERIC, 0) };
+        if deleted == 0 {
+            // Nothing saved is not a failure: either way there is no key afterwards.
+            // SAFETY: no arguments, no state.
+            let why = unsafe { win::GetLastError() };
+            if why != win::ERROR_NOT_FOUND {
+                return Err(StoreError::new(
+                    "Windows wouldn't remove the key from the Credential Manager",
+                ));
+            }
+        }
+        // Read it back: a vault that says it deleted and still answers has not deleted.
+        if self.load()?.is_some() {
+            return Err(StoreError::new(
+                "the key is still in the Credential Manager after deleting it",
+            ));
         }
         Ok(())
     }

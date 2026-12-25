@@ -39,8 +39,8 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
     // The page is the first thing that asks for the assistant: it is built here, not at startup.
     SmartAssist::global(cx).ready();
     let ready = SmartAssist::global(cx).has_key();
-    let line = match p.panel.smart_test.clone() {
-        Some(said) => said.to_string(),
+    let line = match SmartAssist::said(cx) {
+        Some(said) => said,
         None => if ready {
             t!("smart.key_saved")
         } else {
@@ -52,13 +52,10 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
         Icon::Bolt,
         title(t!("smart.title")),
         Some(readable(line)),
-        rows::text_button("smart-test", t!("smart.test"), {
-            let panel = cx.entity();
-            move |_: &ClickEvent, _: &mut Window, cx| {
+        rows::text_button("smart-test", t!("smart.test"), move |_: &ClickEvent, _: &mut Window, cx| {
             // The call goes to Google: off the window's thread, and the answer comes back to the
             // page as its line, so the button never looks dead.
             let handle = SmartAssist::global(cx).handle();
-            let panel = panel.clone();
             cx.spawn(async move |cx| {
                 let asked = cx
                     .background_executor()
@@ -72,13 +69,9 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
                     Err(err) => t!("smart.test_failed", error = err).into_owned(),
                 };
                 log::info!("smart assist: {text}");
-                let _ = panel.update(cx, |panel, cx| {
-                    panel.smart_test = Some(SharedString::from(text));
-                    cx.notify();
-                });
+                cx.update(|cx| SmartAssist::say(cx, text));
             })
             .detach();
-            }
         }),
     )])
 }
@@ -86,9 +79,7 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
 /// The key: the masked box, and the button that forgets it.
 pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let ready = SmartAssist::global(cx).has_key();
-    let panel = cx.entity();
     let field = p.panel.assist_key.clone();
-    let save_panel = panel.clone();
     let save_field = field.clone();
     let save = rows::text_button(
         "smart-save",
@@ -110,27 +101,26 @@ pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
                     }
                 }
             };
-            let _ = save_panel.update(cx, |panel, cx| {
-                panel.smart_test = Some(SharedString::from(text));
-                cx.notify();
-            });
+            SmartAssist::say(cx, text);
         },
     );
+    let forget_field = field.clone();
     let forget = rows::text_button(
         "smart-forget",
         t!("smart.delete_key"),
         move |_: &ClickEvent, _: &mut Window, cx| {
             let text = match SmartAssist::global(cx).delete_key() {
-                Ok(()) => t!("smart.key_forgotten").into_owned(),
+                Ok(()) => {
+                    // The box says nothing too: a key still in it reads as a key still saved.
+                    forget_field.update(cx, |input, cx| input.set_text(String::new(), cx));
+                    t!("smart.key_forgotten").into_owned()
+                }
                 Err(err) => {
                     log::warn!("smart assist: {err}");
                     t!("smart.key_failed", error = err).into_owned()
                 }
             };
-            let _ = panel.update(cx, |panel, cx| {
-                panel.smart_test = Some(SharedString::from(text));
-                cx.notify();
-            });
+            SmartAssist::say(cx, text);
         },
     );
     rows::row(
