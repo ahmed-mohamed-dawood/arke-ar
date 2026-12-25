@@ -339,6 +339,8 @@ fn about_footer() -> AnyElement {
     div()
         .debug_selector(|| "about-footer".to_owned())
         .w_full()
+        // In from the page's edge: flush against it, the notices read as part of the frame.
+        .px(theme::s_16())
         .flex()
         .flex_col()
         .gap(theme::s_4())
@@ -349,11 +351,19 @@ fn about_footer() -> AnyElement {
                 .gap(theme::s_8())
                 .child(line(crate::build_info::COPYRIGHT.into()))
                 .child(
-                    crate::components::Link::new("about-upstream", "github.com/Koimsurai/Arke")
-                        .key_stop()
+                    // Not `Link`: in the footer it read as an accent-coloured button beside the
+                    // small grey notices. The words are the address, and a click opens it.
+                    div()
+                        .id("about-upstream")
+                        .debug_selector(|| "about-upstream".to_owned())
+                        .cursor_pointer()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_muted())
+                        .hover(|s| s.text_color(theme::text()))
                         .on_click(|_, _, cx| {
                             super::super::update_page::open_url(crate::build_info::UPSTREAM_URL, cx);
-                        }),
+                        })
+                        .child(readable("github.com/Koimsurai/Arke")),
                 ),
         )
         .child(line(crate::build_info::MODIFICATIONS_COPYRIGHT.into()))
