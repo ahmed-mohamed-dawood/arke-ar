@@ -373,6 +373,15 @@ pub(crate) fn drive_seek_penalty(_root: &Path) -> Option<bool> {
     None
 }
 
+/// What the drive at `root` says about its own health (#42): Windows reads it with the disk's own
+/// calls, which this system's port doesn't have yet, so nothing is known and the page says so
+/// rather than drawing a healthy disk.
+pub(crate) fn drive_health(
+    _root: &Path,
+) -> Result<arke_platform::drive_health::Health, arke_platform::drive_health::HealthError> {
+    Err(arke_platform::drive_health::HealthError::NotSupported)
+}
+
 /// Whether watching a whole tree for changes costs nothing until something changes: not known
 /// here, so not.
 #[cfg(not(target_os = "linux"))] // Ported: `linux/sys.rs`.

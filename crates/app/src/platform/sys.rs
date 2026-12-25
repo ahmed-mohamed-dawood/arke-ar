@@ -187,6 +187,11 @@ pub(crate) use super::windows::tree_watch_is_free;
 pub(crate) use super::port::sys::{mount_point_of, mount_points};
 #[cfg(windows)]
 pub(crate) use super::windows::disk_seeks::seeks as drive_seeks;
+/// What the drive at a root says about its own health (#42), asked for on the drive page.
+#[cfg(windows)]
+pub(crate) use super::windows::drive_health::read as drive_health;
+#[cfg(not(windows))]
+pub(crate) use super::port::sys::drive_health;
 #[cfg(windows)]
 pub(crate) use super::windows::{dos_device, fixed_drive_roots, network_drive_roots};
 // Whether a path is on the network (a UNC path or a mapped drive), without network access
