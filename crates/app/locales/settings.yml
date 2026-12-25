@@ -1027,7 +1027,7 @@ settings.licenses:
   ar: "التراخيص"
 settings.star_on_github:
   en: "Star Atheer on GitHub"
-  ar: "ضع نجمة لأثير على GitHub"
+  ar: "نجمة على GitHub"
 settings.settings_file:
   en: Settings file
   ar: "ملف الإعدادات"

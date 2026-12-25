@@ -322,14 +322,14 @@ fn about_links() -> AnyElement {
             "about-source",
             Icon::Link,
             t!("settings.source_code"),
-            Some(Cow::Borrowed("settings.source_code_desc")),
+            Some(Cow::Owned(t!("settings.source_code_desc").into_owned())),
             |_, _, cx| super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx),
         ),
         super::rows::link_row(
             "about-licenses",
             Icon::FileExt,
             t!("settings.licenses"),
-            Some(Cow::Borrowed("settings.licenses_desc")),
+            Some(Cow::Owned(t!("settings.licenses_desc").into_owned())),
             |_, _, cx| open_licenses(cx),
         ),
     ])
