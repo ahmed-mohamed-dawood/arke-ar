@@ -16,6 +16,10 @@ pub(crate) const SOURCE_URL: &str = "https://github.com/ahmed-mohamed-dawood/ark
 /// Where the program Atheer was built on is published. It stays on the About page next to whose
 /// copyright it is: the AGPL asks for both, and a name without its source is not the notice.
 pub(crate) const UPSTREAM_URL: &str = "https://github.com/Koimsurai/Arke";
+
+/// The copyright of the changes made to the original, in the same words in every language
+/// (NOTICE, section 7(b)). The About page prints both lines.
+pub(crate) const MODIFICATIONS_COPYRIGHT: &str = "Copyright (C) 2026 Ahmed Dawood";
 /// Whose Arke is, in Settings › About; the same words in every language (NOTICE, section 7(b)).
 #[cfg_attr(
     not(test),
