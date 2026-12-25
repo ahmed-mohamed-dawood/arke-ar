@@ -1,0 +1,54 @@
+name: fmt-branch
+
+# Pushes a single formatting commit to ci/fmt, made by the toolchain the repo pins.
+# Nothing here touches feat/atheer-ar: it only writes the ci/fmt branch, and the PR is opened
+# for a person to merge.
+on:
+  push:
+    branches:
+      - "ci/fmt-run*"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  fmt:
+    name: format and push ci/fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 0
+      - name: the toolchain the repo pins
+        run: rustup show && cargo fmt --version
+      - name: format
+        run: |
+          set -euo pipefail
+          git config user.name "arke fmt"
+          git config user.email "arke-fmt@users.noreply.github.com"
+          git checkout -B ci/fmt
+          cargo fmt --all
+          if git diff --quiet; then
+            echo "nothing to format"
+            exit 0
+          fi
+          git diff --stat | tail -3
+          git add -A
+          git commit -m "style: cargo fmt --all (line breaks, trailing commas and import order only)"
+          git push --force origin ci/fmt
+      - name: the branch is clean now
+        run: |
+          set -euo pipefail
+          git checkout -B ci/fmt
+          cargo fmt --all --check
+          echo "cargo fmt --all --check is clean"
+      - name: open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr create --base feat/atheer-ar --head ci/fmt \
+            --title "style: cargo fmt --all" \
+            --body "One formatting commit from \`cargo fmt --all\` with the toolchain \`rust-toolchain.toml\` pins. No code changes: line breaks, trailing commas and import order only. \`cargo fmt --all --check\` is clean after it." \
+            || echo "a pull request for ci/fmt already exists"
