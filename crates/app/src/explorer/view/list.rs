@@ -592,7 +592,13 @@ impl Explorer {
         let single = self.selection.len() <= 1;
         let visible = names_in(&entries, range.clone());
         let flash = self.copy_flash_flags(&visible, cx);
-        let images = self.media_for(&entries, range.clone(), false, cx);
+        let thumb = theme::row_thumb(self.row_height());
+        let images = self.media_for(
+            &entries,
+            range.clone(),
+            Some((thumb, theme::icon(), false)),
+            cx,
+        );
         let marks = self.marks(&entries, &visible, range.clone(), images, theme::icon(), cx);
         let renaming = self
             .renaming
@@ -636,7 +642,7 @@ impl Explorer {
                                 entry,
                                 decor.visual(
                                     entry,
-                                    theme::icon(),
+                                    thumb,
                                     theme::icon(),
                                     self.measured.ui_scale,
                                 ),
@@ -658,11 +664,16 @@ impl Explorer {
 
     /// Thumbnails or system icons for visible items (once loaded), and hand the visible range plus
     /// a page ahead and a page back to the media cache.
+    ///
+    /// `pictures`: the sizes pictures are wanted at — a thumbnail, an icon, and whether a folder
+    /// shows the pictures it holds — or `None` for the type icons alone. The Details rows ask for
+    /// a thumbnail the height of a row and no folder pictures (#21); the icons view for one the
+    /// size of a tile.
     pub(crate) fn media_for(
         &mut self,
         entries: &[Entry],
         range: Range<usize>,
-        thumbnails: bool,
+        pictures: Option<(Pixels, Pixels, bool)>,
         cx: &mut Context<Self>,
     ) -> Vec<Option<ItemPicture>> {
         self.folder_sizes_shown(entries, range.clone(), cx);
@@ -673,11 +684,15 @@ impl Explorer {
         };
         // Elsewhere (network shares) only type icons: they read no file.
         let allowed = self.media_ok(&dir, cx);
-        let thumb_px = (thumbnails && self.display.show_thumbnails).then(|| self.thumbnail_px());
+        let shown = pictures.filter(|_| self.display.show_thumbnails);
+        let thumb_px = shown.map(|(image, _, _)| {
+            arke_core::thumbs::source_size(f32::from(image), self.measured.ui_scale)
+        });
         // A folder shows the pictures it holds (#324) in the icons view from medium icons up, with
         // thumbnails on, and only on local disks: it reads the folder, which a network share or a
         // cloud folder must not be made to do for every subfolder shown.
         let folder_px = thumb_px
+            .filter(|_| shown.is_some_and(|(_, _, folders)| folders))
             .filter(|_| self.icons.size >= crate::explorer::IconSize::MEDIUM)
             .filter(|_| self.media_is_local(&dir, cx));
         // Known folders (Desktop, Downloads...) show their own icon instead (#915). Those found by
@@ -685,12 +700,9 @@ impl Explorer {
         let known = folder_px.map(|_| KnownHere::new(&dir, &self.known));
         // System icons come at the size they are drawn at, so they map 1:1 onto screen pixels: a
         // program's or a shortcut's own as big as a thumbnail (#2315).
-        let (icon, own) = if thumbnails {
-            let tile = self.tile();
-            (tile.icon, tile.image)
-        } else {
-            (theme::icon(), theme::icon())
-        };
+        let (icon, own) = shown.map_or((theme::icon(), theme::icon()), |(image, icon, _)| {
+            (icon, image)
+        });
         let source_px =
             |side| crate::media::icon_source_px(f32::from(side), self.measured.ui_scale);
         let (icon_px, own_px) = (source_px(icon), source_px(own));
@@ -1060,8 +1072,13 @@ impl Explorer {
             .max(start);
         let names = names_in(&entries, start..end);
         let flash = self.copy_flash_flags(&names, cx);
-        let images = self.media_for(&entries, start..end, true, cx);
         let tile = self.tile();
+        let images = self.media_for(
+            &entries,
+            start..end,
+            Some((tile.image, tile.icon, true)),
+            cx,
+        );
         let marks = self.marks(&entries, &names, start..end, images, tile.icon, cx);
         let cursor = self.cursor;
         let single = self.selection.len() <= 1;

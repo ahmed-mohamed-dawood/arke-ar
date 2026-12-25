@@ -377,11 +377,11 @@ line_box!(h_row_tight, 28.);
 // List row height (comfortable).
 line_box!(h_row_comfortable, 40.);
 
-/// The square a Details row shows an item's thumbnail in: the row's height less the room it needs
-/// above and below, so the picture sits inside the row as the type icon did (#21). Never smaller
-/// than 16, which is the smallest a picture is still read at.
-pub fn row_thumb() -> Pixels {
-    (h_row() - s_8()).max(s_16())
+/// The square a Details row shows an item's thumbnail in, for a row `row` tall: the row less the
+/// room the picture needs above and below, so it sits inside the row as the type icon did (#21).
+/// Never smaller than 16, the smallest a picture is still read at; a compact row keeps one.
+pub fn row_thumb(row: Pixels) -> Pixels {
+    (row - s_8()).max(s_16())
 }
 
 /// Sidebar rows (folders, places, tabs, the Shelf, Home and Settings): compact rows in compact
