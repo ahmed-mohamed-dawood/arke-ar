@@ -12,7 +12,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Context, MouseDownEvent, Window, anchored, deferred, point,
     prelude::*, px,
 };
-use rust_i18n::t;
+use rust_i18n::{t, tn};
 
 use super::{Msg, Properties, is_drive_root};
 use crate::components::{Button, Dialog, DialogButtons};
@@ -22,8 +22,32 @@ use crate::explorer::{
     spawn_thread,
 };
 use crate::settings::SettingsStore;
-use crate::shell::{FileOp, OpOutcome};
+use crate::shell::{FileOp, OpOutcome, Undo};
+use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+/// How many pairs the preview lists before the rest are counted (#36).
+const PREVIEW_ROWS: usize = 6;
+
+/// Renaming several items from a list of names (#36): the names typed or pasted in the box, one
+/// per line, go to the items in the order the window shows them. Nothing changes until the run
+/// button is pressed, and the box says what will happen first: which items change and to what,
+/// which keep their names, and what stops the run (a name a name can't hold, or one given twice).
+pub(super) struct RenameList {
+    /// The names, one per line: a box of several lines, so a paste keeps its line breaks.
+    input: gpui::Entity<TextInput>,
+    /// Each item that changes: its name now, and the name it takes.
+    preview: Vec<(PathBuf, String, String)>,
+    /// How many items are left with the names they have.
+    unchanged: usize,
+    /// Why the run can't start, if it can't.
+    problem: Option<String>,
+    /// A run is under way.
+    running: bool,
+    _input: gpui::Subscription,
+}
 
 /// Where renaming the item stands.
 #[derive(Default)]
@@ -306,6 +330,231 @@ impl Properties {
             )
             .with_priority(2)
             .into_any_element(),
+        )
+    }
+}
+
+impl Properties {
+    /// "Rename from a list": opens the box of names for what is selected (#36).
+    pub(super) fn open_rename_list(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if self.rename_list.is_some() {
+            return;
+        }
+        let input = cx.new(|cx| {
+            let mut input = TextInput::new(t!("props.rename_list_hint"), cx);
+            // A box of several lines: a pasted column keeps its line breaks.
+            input.set_wrap(Some(6), cx);
+            input
+        });
+        let focus = input.read(cx).focus_handle(cx);
+        let subscribed = cx.subscribe_in(&input, window, |this, _, event: &InputEvent, _, cx| {
+            if matches!(event, InputEvent::Changed | InputEvent::Cancel) {
+                this.refresh_rename_list(cx);
+            }
+        });
+        self.rename_list = Some(RenameList {
+            input,
+            preview: Vec::new(),
+            unchanged: 0,
+            problem: None,
+            running: false,
+            _input: subscribed,
+        });
+        window.focus(&focus, cx);
+        cx.notify();
+    }
+
+    /// The names as they stand: what changes, what stays, and what stops it (#36).
+    fn refresh_rename_list(&mut self, cx: &mut Context<Self>) {
+        let Some(list) = self.rename_list.as_mut() else {
+            return;
+        };
+        let text = list.input.read(cx).text().to_owned();
+        let names: Vec<String> = text
+            .lines()
+            .map(|line| line.trim().to_owned())
+            .filter(|line| !line.is_empty())
+            .collect();
+        let mut preview = Vec::new();
+        let mut unchanged = 0;
+        let mut problem = None;
+        let mut seen: HashSet<String> = HashSet::new();
+        for (ix, (path, _)) in self.targets.iter().enumerate() {
+            let Some(name) = names.get(ix) else {
+                unchanged += 1;
+                continue;
+            };
+            let current = path.file_name().map_or_else(
+                || path.display().to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            );
+            if *name == current {
+                continue;
+            }
+            if problem.is_none()
+                && let Some(e) = crate::explorer::commit_problem(name)
+            {
+                problem = Some(e.to_string());
+            }
+            if problem.is_none() && !seen.insert(name.to_lowercase()) {
+                problem = Some(t!("props.rename_list_twice", name = name.as_str()).into_owned());
+            }
+            preview.push((path.clone(), current, name.clone()));
+        }
+        if let Some(list) = self.rename_list.as_mut() {
+            list.preview = preview;
+            list.unchanged = unchanged;
+            list.problem = problem;
+        }
+        cx.notify();
+    }
+
+    /// Runs the renames, one after another on one thread, in the order shown (#36).
+    pub(super) fn run_rename_list(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let Some(list) = self.rename_list.as_mut() else {
+            return;
+        };
+        if list.running || list.preview.is_empty() || list.problem.is_some() {
+            return;
+        }
+        list.running = true;
+        let ops: Vec<(PathBuf, String)> = list
+            .preview
+            .iter()
+            .map(|(path, _, name)| (path.clone(), name.clone()))
+            .collect();
+        let env = JobEnv::outside_pane(&self.services, Explorer::owner_from(window), cx);
+        let tx = self.tx.clone();
+        spawn_thread("properties-rename-list", move || {
+            let mut done: Vec<(PathBuf, String, Option<Undo>)> = Vec::new();
+            let mut failed: Vec<String> = Vec::new();
+            for (path, new_name) in ops {
+                let op = FileOp::Rename {
+                    path: path.clone(),
+                    new_name: new_name.clone(),
+                };
+                let end = env.rename(&op, false);
+                match end.result {
+                    Ok(OpOutcome::Done) => done.push((path, new_name, end.undo)),
+                    Ok(OpOutcome::Cancelled) => {}
+                    Err(error) => {
+                        failed.push(t!("props.rename_failed", error = error).into_owned());
+                    }
+                }
+            }
+            let _ = tx.send(Msg::RenamedList { done, failed });
+        });
+        cx.notify();
+    }
+
+    /// The run ended: what changed follows the rename as one item's does, and the box goes.
+    pub(super) fn rename_list_ended(
+        &mut self,
+        done: Vec<(PathBuf, String, Option<Undo>)>,
+        failed: Vec<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let mut followed: Vec<(PathBuf, PathBuf)> = Vec::new();
+        for (path, new_name, undo) in done {
+            let to = path.with_file_name(&new_name);
+            if let Some(undo) = undo {
+                crate::explorer::UndoHistory::push(cx, "rename", undo, None, true);
+            }
+            followed.push((path, to));
+        }
+        if !followed.is_empty() {
+            crate::workspace::follow_own_renames(&followed, cx);
+        }
+        self.rename_list = None;
+        self.name_error = failed.first().cloned();
+        cx.notify();
+    }
+
+    /// The box of names and its preview, or the button that opens it (#36). Shown for several
+    /// items: one item has the name box above.
+    pub(super) fn rename_list_section(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.targets.len() < 2 {
+            return None;
+        }
+        let Some(list) = self.rename_list.as_ref() else {
+            return Some(
+                div()
+                    .child(
+                        Button::new(
+                            "rename-list-open",
+                            t!("props.rename_list_open").into_owned(),
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| {
+                                this.open_rename_list(window, cx);
+                            },
+                        )),
+                    )
+                    .into_any_element(),
+            );
+        };
+        let mut rows: Vec<AnyElement> = list
+            .preview
+            .iter()
+            .take(PREVIEW_ROWS)
+            .map(|(_, from, to)| {
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_muted())
+                    .child(format!("{from}  →  {to}"))
+                    .into_any_element()
+            })
+            .collect();
+        let rest = list.preview.len().saturating_sub(PREVIEW_ROWS);
+        if rest > 0 {
+            rows.push(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(tn!("props.rename_list_more", rest).into_owned())
+                    .into_any_element(),
+            );
+        }
+        let stays = list.unchanged;
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .gap(theme::s_4())
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_subtle())
+                        .child(t!("props.rename_list_hint").into_owned()),
+                )
+                .child(list.input.clone())
+                .children(rows)
+                .when(stays > 0, |d| {
+                    d.child(
+                        div()
+                            .text_size(theme::fs_12())
+                            .text_color(theme::text_subtle())
+                            .child(tn!("props.rename_list_kept", stays).into_owned()),
+                    )
+                })
+                .when_some(list.problem.clone(), |d, problem| {
+                    d.child(
+                        div()
+                            .id("rename-list-problem")
+                            .a11y_live(gpui::Role::Alert, problem.clone())
+                            .text_size(theme::fs_12())
+                            .text_color(theme::danger())
+                            .child(problem),
+                    )
+                })
+                .child(
+                    Button::new("rename-list-run", t!("props.rename_list_run").into_owned())
+                        .disabled(list.running || list.preview.is_empty() || list.problem.is_some())
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                            this.run_rename_list(window, cx);
+                        })),
+                )
+                .into_any_element(),
         )
     }
 }

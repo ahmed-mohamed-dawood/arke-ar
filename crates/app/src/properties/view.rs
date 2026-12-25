@@ -204,6 +204,7 @@ impl Properties {
                     .flex_col()
                     .gap(theme::s_6())
                     .child(title)
+                    .children(self.rename_list_section(cx))
                     .when_some(self.name_error.as_ref(), |d, e| {
                         d.child(
                             div()

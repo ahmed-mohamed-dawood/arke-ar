@@ -185,6 +185,11 @@ enum Msg {
         end: crate::explorer::ops::RenameEnd,
         as_admin: bool,
     },
+    /// A rename from a list ended (#36): what changed, with what undoes each, and what failed.
+    RenamedList {
+        done: Vec<(std::path::PathBuf, String, Option<crate::shell::Undo>)>,
+        failed: Vec<String>,
+    },
     App(Result<Option<String>, String>),
     Native(Result<(), String>),
     /// The sharing window closed: whether the folder is shared now, or why it failed.
@@ -213,6 +218,8 @@ pub(crate) struct Properties {
     name: String,
     /// A rename under way, and what is asked about it.
     rename: rename::Rename,
+    /// Renaming several items from a list of names (#36), while its box is open.
+    rename_list: Option<rename::RenameList>,
     space: Option<Space>,
     counting: Counting,
     cancel: Arc<AtomicBool>,
@@ -350,6 +357,7 @@ impl Properties {
             name_input,
             name,
             rename: rename::Rename::default(),
+            rename_list: None,
             space: None,
             counting: Counting::Running,
             cancel: Arc::new(AtomicBool::new(false)),
@@ -483,6 +491,7 @@ impl Properties {
                 }
             },
             Msg::Renamed { op, end, as_admin } => self.rename_ended(op, end, as_admin, cx),
+            Msg::RenamedList { done, failed } => self.rename_list_ended(done, failed, cx),
             Msg::App(result) => match result {
                 Ok(app) => {
                     self.app_error = None;
