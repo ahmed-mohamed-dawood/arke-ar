@@ -238,11 +238,41 @@ impl Explorer {
     /// Fresh results in the order the header chose (they arrive in relevance order). Sorting a
     /// few thousand hits takes about a millisecond, and only happens once a header was clicked.
     pub(super) fn arrange_results(&mut self, mut results: SearchResults) -> SearchResults {
+        results = without_quarantine(results);
         self.search.relevance = None;
         if let Some(sort) = self.search.sort {
             self.search.relevance = Some(Arc::clone(&results.hits));
             results.hits = Arc::new(similar::sort_hits(&results.hits, results.similar, sort));
         }
+        results
+    }
+
+    /// `results` without what is inside a drive's quarantine bin (#35). The index has it, the
+    /// listing doesn't (the bin is never shown, hidden items or not), and a search that shows what
+    /// the folder leaves out would be a way round the bin. The similar hits after the exact ones
+    /// are counted again so the two stay apart.
+    fn without_quarantine(mut results: SearchResults) -> SearchResults {
+        if !results
+            .hits
+            .iter()
+            .any(|hit| arke_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)))
+        {
+            return results;
+        }
+        let exact = results.hits.len().saturating_sub(results.similar);
+        let mut kept = Vec::with_capacity(results.hits.len());
+        let mut similar = 0;
+        for (ix, hit) in results.hits.iter().enumerate() {
+            if arke_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)) {
+                continue;
+            }
+            if ix >= exact {
+                similar += 1;
+            }
+            kept.push(Arc::clone(hit));
+        }
+        results.hits = Arc::new(kept);
+        results.similar = similar;
         results
     }
 
