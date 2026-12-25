@@ -1259,3 +1259,56 @@ leftovers.target:
 leftovers.unfinished:
   en: "Download that never finished, %{size}"
   ar: "تنزيل لم يكتمل، %{size}"
+
+# ─── Folder structure (folder_stats.rs, arke_core::folder_stats)
+folder_stats.title:
+  en: "Folder structure"
+  ar: "بنية المجلد"
+folder_stats.intro:
+  en: "How the folders and files below this one are spread."
+  ar: "توزيع المجلدات والملفات داخل هذا المجلد."
+folder_stats.scanning:
+  en: "Looking through the folders…"
+  ar: "جارٍ البحث في المجلدات…"
+folder_stats.folders:
+  en: "Folders"
+  ar: "المجلدات"
+folder_stats.deepest:
+  en: "Deepest level"
+  ar: "أعمق مستوى"
+folder_stats.files:
+  en: "Files"
+  ar: "الملفات"
+folder_stats.size:
+  en: "Total size"
+  ar: "الحجم الكلي"
+folder_stats.sizes:
+  en: "Sizes"
+  ar: "الأحجام"
+folder_stats.size_under_kb:
+  en: "Under 1 KB"
+  ar: "أقل من ١ ك.ب"
+folder_stats.size_under_mb:
+  en: "1 KB to 1 MB"
+  ar: "١ ك.ب إلى ١ م.ب"
+folder_stats.size_under_gb:
+  en: "1 MB to 1 GB"
+  ar: "١ م.ب إلى ١ ج.ب"
+folder_stats.size_over_gb:
+  en: "1 GB and more"
+  ar: "١ ج.ب وأكثر"
+folder_stats.extensions:
+  en: "Commonest extensions"
+  ar: "أكثر الامتدادات شيوعًا"
+folder_stats.no_extension:
+  en: "No extension"
+  ar: "بلا امتداد"
+folder_stats.partial:
+  en: "Some folders couldn't be read, so these numbers are a floor."
+  ar: "تعذّرت قراءة بعض المجلدات، فهذه الأرقام حد أدنى."
+folder_stats.scan_again:
+  en: "Scan again"
+  ar: "عدّ من جديد"
+folder_stats.close:
+  en: "Close"
+  ar: "إغلاق"

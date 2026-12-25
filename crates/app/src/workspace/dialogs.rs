@@ -18,6 +18,7 @@ use crate::archive_password::{
 };
 use crate::empty_folders::{EmptyFoldersDialog, EmptyFoldersEvent};
 use crate::explorer::Explorer;
+use crate::folder_stats::{FolderStatsDialog, FolderStatsEvent};
 use crate::leftovers::{LeftoversDialog, LeftoversEvent};
 use crate::motion::Leaving;
 use crate::net_dialog::{NetDialog, NetDialogEvent, NetDialogKind};
@@ -47,6 +48,12 @@ pub(super) struct Dialogs {
     leftovers: Option<LeftoversSlot>,
     /// A cancelled "leftovers" dialog fading out.
     leftovers_closing: Option<Leaving<Entity<LeftoversDialog>>>,
+    /// "Folder structure": what is below one folder, counted on request (`crate::folder_stats`).
+    folder_stats: Option<Entity<FolderStatsDialog>>,
+    /// A cancelled "folder structure" dialog fading out.
+    folder_stats_closing: Option<Leaving<Entity<FolderStatsDialog>>>,
+    /// The open "folder structure" dialog's events.
+    folder_stats_events: Option<Subscription>,
 }
 
 impl Dialogs {
@@ -68,6 +75,15 @@ impl Dialogs {
                     .as_ref()
                     .map(|ghost| ghost.value.clone())
             })
+    }
+
+    /// The "folder structure" dialog to draw: the open one, or a cancelled one fading out.
+    pub(super) fn folder_stats(&self) -> Option<Entity<FolderStatsDialog>> {
+        self.folder_stats.clone().or_else(|| {
+            self.folder_stats_closing
+                .as_ref()
+                .map(|ghost| ghost.value.clone())
+        })
     }
 
     /// The "dead shortcuts and unfinished downloads" dialog to draw: the open one, or a cancelled
@@ -357,6 +373,46 @@ impl Workspace {
             self,
             slot.dialog,
             |this| &mut this.dialogs.empty_folders_closing,
+            cx,
+        );
+        cx.notify();
+    }
+
+    /// Opens "folder structure" for `folder`, as the pane `view` shows it.
+    pub(crate) fn open_folder_stats(
+        &mut self,
+        _view: Entity<Explorer>,
+        folder: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let fs = Arc::clone(&self.services.fs);
+        let dialog = cx.new(|cx| FolderStatsDialog::new(folder, fs, cx));
+        window.focus(&dialog.focus_handle(cx), cx);
+        let events = cx.subscribe_in(&dialog, window, Self::on_folder_stats);
+        self.dialogs.folder_stats = Some(dialog);
+        // The subscription lives with the slot: nothing else is kept for this dialog.
+        self.dialogs.folder_stats_events = Some(events);
+        cx.notify();
+    }
+
+    fn on_folder_stats(
+        &mut self,
+        _: &Entity<FolderStatsDialog>,
+        _: &FolderStatsEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(dialog) = self.dialogs.folder_stats.take() else {
+            return;
+        };
+        self.dialogs.folder_stats_events = None;
+        self.focus_active(window, cx);
+        // The window keeps it a moment to fade out (`Dialogs::folder_stats`).
+        Leaving::start(
+            self,
+            dialog,
+            |this| &mut this.dialogs.folder_stats_closing,
             cx,
         );
         cx.notify();
