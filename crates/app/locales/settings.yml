@@ -956,6 +956,53 @@ settings.about_author:
 settings.about_author_signature:
   en: "Developer by Ahmed Dawood"
   ar: "Developer by Ahmed Dawood"
+# The line under the headline of the developer card on About. One key, so the wording can change
+# without touching the layout. True to the work: the program began as open source and became an
+# Arabic one. It does not open with "built from nothing": the card carries the upstream copyright
+# line, and the two would contradict each other.
+settings.about_hero_praise:
+  en: "Continuous development, substantial fixes and a complete Arabic experience for Windows."
+  ar: "تطوير مستمر وإصلاحات جوهرية وتجربة عربية كاملة لنظام ويندوز."
+settings.about_author_role:
+  en: "Developer and maintainer of Atheer"
+  ar: "مطوّر ومشرف مشروع أثير"
+# The pill over his photo. English in every language, like the signature line.
+settings.about_author_pill:
+  en: "rzzx08 · Lead Developer"
+  ar: "rzzx08 · Lead Developer"
+settings.about_check_updates:
+  en: "Check for updates"
+  ar: "تحقق من التحديثات"
+settings.about_changed:
+  en: "What changed in Atheer"
+  ar: "ما الذي تغيّر في أثير"
+settings.about_changed_1:
+  en: "A complete Arabic interface with a careful RTL experience"
+  ar: "واجهة عربية كاملة وتجربة RTL متقنة"
+settings.about_changed_2:
+  en: "Fast tabs and Arabic search"
+  ar: "تبويبات سريعة وبحث عربي ذكي"
+settings.about_changed_3:
+  en: "Substantial fixes to performance and the keyboard shortcuts"
+  ar: "إصلاحات جوهرية في الأداء واختصارات الكيبورد"
+settings.about_all_features:
+  en: "See everything Atheer can do"
+  ar: "عرض جميع ميزات أثير"
+settings.source_code_desc:
+  en: "Atheer's official repository on GitHub"
+  ar: "مستودع أثير الرسمي على GitHub"
+settings.licenses_desc:
+  en: "AGPL-3.0 · copyright notice"
+  ar: "AGPL-3.0 · إشعار الحقوق"
+settings.about_footer_author:
+  en: "© 2026 Ahmed Dawood (development and changes in Atheer)"
+  ar: "© 2026 أحمد داود (التطوير والتعديلات في أثير)"
+settings.about_footer_original:
+  en: "original copyright © Koimsurai"
+  ar: "حقوق النسخة الأصلية © Koimsurai"
+settings.about_footer_license:
+  en: "AGPL-3.0 licence, without any warranty"
+  ar: "ترخيص AGPL-3.0 دون أي ضمان"
 settings.about_tagline:
   en: A fast file explorer for Windows
   ar: "مستكشف ملفات سريع لويندوز"

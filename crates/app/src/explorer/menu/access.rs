@@ -239,9 +239,7 @@ mod access_tests {
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 1] = [
-        ("en", "tags"),
-    ];
+    const NO_KEY: [(&str, &str); 1] = [("en", "tags")];
 
     /// The own items each menu can show at once, by their `access.*` key. An item that never shows
     /// with another (a folder's "Add to favorites" and "Remove from favorites") is in its own
@@ -509,9 +507,7 @@ mod access_tests {
 
     /// On Linux, "Show in File Manager" in the languages where a row of the file menus has every
     /// letter of it: File Explorer's X, after the text (`access.reveal_linux`).
-    const LINUX_AFTER_THE_TEXT: [(&str, &str); 1] = [
-        ("en", "reveal"),
-    ];
+    const LINUX_AFTER_THE_TEXT: [(&str, &str); 1] = [("en", "reveal")];
 
     #[test]
     fn no_two_items_of_a_menu_share_an_access_key() {

@@ -25,198 +25,293 @@ const TAGLINE: &str = if cfg!(windows) {
 };
 
 pub(super) fn header(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    about_card()
+    div()
+        .flex()
+        .items_start()
+        .gap(theme::s_16())
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(theme::s_12())
+                .child(about_app())
+                .child(about_changed())
+                .child(about_links()),
+        )
+        .child(about_person())
+        .child(about_footer())
+        .into_any_element()
 }
 
-/// What the program is, in one card: who it is (mark, name, what it is for, version), who made it,
-/// the places to go for its source and its licenses, and the notices it has to show.
-///
-/// The card stands on the page by itself, its rows held apart by a hairline rather than by space
-/// (`rows::card_surface`), and every row's icon and trailing mark sit in columns of their own.
-fn about_card() -> AnyElement {
+/// The card the page turns on: his photo, the pill naming him, his name, what he does and what the
+/// program is. One card, one column, on the side the layout ends at (the left in Arabic).
+fn about_person() -> AnyElement {
+    div()
+        .debug_selector(|| "about-person".to_owned())
+        .flex_none()
+        .w(theme::scaled_px(290.))
+        .rounded(theme::r_card())
+        .bg(theme::card_raised())
+        .shadow(theme::elev_card())
+        .p(theme::s_10())
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .child(
+            // The photo as it is: square, its own background, never cropped or darkened. 16 px of
+            // room from the top and the sides, 12 px corners.
+            div().p(theme::s_16()).child(
+                div()
+                    .rounded(theme::scaled_px(12.))
+                    .overflow_hidden()
+                    .child(crate::brand::author_photo(theme::scaled_px(258.))),
+            ),
+        )
+        .child(
+            // The pill, in English in every language, under the photo rather than over it.
+            div()
+                .debug_selector(|| "about-person-pill".to_owned())
+                .self_end()
+                .rounded_full()
+                .bg(theme::wash())
+                .px(theme::s_8())
+                .py(theme::s_2())
+                .text_size(theme::fs_11())
+                .text_color(theme::text_muted())
+                .child(readable(t!("settings.about_author_pill").into_owned())),
+        )
+        .child(
+            div()
+                .px(theme::s_6())
+                .flex()
+                .flex_col()
+                .gap(theme::s_4())
+                .child(
+                    div()
+                        .text_size(theme::fs_20())
+                        .font_weight(theme::FW_STRONG)
+                        .child(readable(t!("settings.about_author").into_owned())),
+                )
+                .child(
+                    div()
+                        .text_size(theme::fs_13())
+                        .text_color(theme::text_muted())
+                        .child(readable(t!("settings.about_author_role").into_owned())),
+                )
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_subtle())
+                        .child(readable(t!("settings.about_hero_praise").into_owned())),
+                ),
+        )
+        .into_any_element()
+}
+
+/// What the program is, and the two things one does from here: the mark, the name in both scripts,
+/// what it is for, the version's three pills, and the buttons under them.
+fn about_app() -> AnyElement {
     super::rows::card_surface(vec![
-        about_identity(),
+        div()
+            .px(theme::s_16())
+            .pt(theme::s_16())
+            .flex()
+            .items_center()
+            .gap(theme::s_16())
+            .child(crate::brand::about_mark_at(theme::scaled_px(56.)))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(theme::s_4())
+                    .child(
+                        div()
+                            .flex()
+                            .items_baseline()
+                            .gap(theme::s_8())
+                            .child(
+                                div()
+                                    .text_size(theme::fs_20())
+                                    .font_weight(theme::FW_STRONG)
+                                    .child(readable(t!("app.name").into_owned())),
+                            )
+                            .child(
+                                div()
+                                    .text_size(theme::fs_14())
+                                    .text_color(theme::text_subtle())
+                                    .child(readable("Atheer")),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_size(theme::fs_14())
+                            .text_color(theme::text_muted())
+                            .child(readable(t!(TAGLINE).into_owned())),
+                    )
+                    .child(about_version_pills()),
+            )
+            .into_any_element(),
+        div()
+            .px(theme::s_16())
+            .pb(theme::s_16())
+            .flex()
+            .gap(theme::s_8())
+            .child(
+                crate::components::Button::new(
+                    "about-check-updates",
+                    t!("settings.about_check_updates").to_string(),
+                )
+                .variant(crate::components::ButtonVariant::Primary)
+                .icon(Icon::Refresh)
+                .disabled(true),
+            )
+            .child(
+                crate::components::Button::new(
+                    "about-star-github",
+                    t!("settings.star_on_github").to_string(),
+                )
+                .icon(Icon::Globe)
+                .on_click(|_, _, cx| {
+                    super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+                }),
+            )
+            .into_any_element(),
+    ])
+}
+
+/// The version's three pills: the number, the channel, the commit. The order is the design's for
+/// now; the first is the one Settings writes.
+fn about_version_pills() -> AnyElement {
+    let pill = |text: String| {
+        div()
+            .rounded_full()
+            .bg(theme::wash())
+            .px(theme::s_8())
+            .py(theme::s_2())
+            .text_size(theme::fs_11())
+            .text_color(theme::text_muted())
+            .child(readable(text))
+    };
+    div()
+        .flex()
+        .gap(theme::s_6())
+        .child(pill(crate::build_info::VERSION.to_owned()))
+        .child(pill(t!("settings.channel_stable").into_owned()))
+        .child(pill(crate::build_info::COMMIT.to_owned()))
+        .into_any_element()
+}
+
+/// What changed, in his three lines, with the way to the whole list.
+fn about_changed() -> AnyElement {
+    super::rows::card_surface(vec![
+        div()
+            .px(theme::s_16())
+            .py(theme::s_12())
+            .flex()
+            .flex_col()
+            .gap(theme::s_6())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .child(
+                        div()
+                            .text_size(theme::fs_15())
+                            .text_color(theme::signal())
+                            .child("✦"),
+                    )
+                    .child(
+                        div()
+                            .text_size(theme::fs_15())
+                            .font_weight(theme::FW_STRONG)
+                            .child(readable(t!("settings.about_changed").into_owned())),
+                    ),
+            )
+            .child(about_bullet("settings.about_changed_1"))
+            .child(about_bullet("settings.about_changed_2"))
+            .child(about_bullet("settings.about_changed_3"))
+            .into_any_element(),
+        super::rows::link_row(
+            "about-all-features",
+            Icon::Bolt,
+            t!("settings.about_all_features"),
+            None,
+            |_, _, cx| super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx),
+        ),
+    ])
+}
+
+fn about_bullet(key: &'static str) -> AnyElement {
+    div()
+        .flex()
+        .items_start()
+        .gap(theme::s_8())
+        .pl(theme::s_24())
+        .child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_subtle())
+                .child("•"),
+        )
+        .child(
+            div()
+                .text_size(theme::fs_13())
+                .text_color(theme::text_muted())
+                .child(readable(t!(key).into_owned())),
+        )
+        .into_any_element()
+}
+
+/// The notices, on one line under the whole page: who wrote the changes, who holds the original,
+/// and the licence. It wraps rather than truncating, at every window size.
+fn about_footer() -> AnyElement {
+    let part = |key: &'static str, bold: bool| {
+        div()
+            .when(bold, |d| d.font_weight(theme::FW_STRONG))
+            .text_color(theme::text_muted())
+            .child(readable(t!(key).into_owned()))
+    };
+    div()
+        .debug_selector(|| "about-footer".to_owned())
+        .w_full()
+        .flex()
+        .items_center()
+        .gap(theme::s_6())
+        .text_size(theme::fs_12())
+        .child(part("settings.about_footer_author", false))
+        .child(div().text_color(theme::text_subtle()).child("·"))
+        .child(part("settings.about_footer_original", false))
+        .child(div().text_color(theme::text_subtle()).child("·"))
+        .child(part("settings.about_footer_license", false))
+        .into_any_element()
+}
+
+/// Where the source and the licences are.
+fn about_links() -> AnyElement {
+    super::rows::card_surface(vec![
         super::rows::link_row(
             "about-source",
             Icon::Link,
             t!("settings.source_code"),
-            Some(Cow::Borrowed(crate::build_info::SOURCE_URL)),
+            Some(Cow::Borrowed("settings.source_code_desc")),
             |_, _, cx| super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx),
         ),
         super::rows::link_row(
             "about-licenses",
             Icon::FileExt,
             t!("settings.licenses"),
-            None,
+            Some(Cow::Borrowed("settings.licenses_desc")),
             |_, _, cx| open_licenses(cx),
         ),
-        super::rows::link_row(
-            "about-star",
-            Icon::Globe,
-            t!("settings.star_on_github"),
-            None,
-            |_, _, cx| super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx),
-        ),
-        about_notices(),
     ])
 }
 
-/// Who the app is: the mark, the name, what it is for and the version, with who made it at the
-/// other end of the row, where a wide window has the room for both.
-fn about_identity() -> AnyElement {
-    div()
-        .debug_selector(|| "about-text".to_owned())
-        .px(theme::s_16())
-        .py(theme::s_16())
-        .flex()
-        .items_center()
-        .gap(theme::s_16())
-        .child(crate::brand::about_mark_at(theme::scaled_px(72.)))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_col()
-                .gap(theme::s_4())
-                .child(
-                    div()
-                        .text_size(theme::fs_24())
-                        .font_weight(theme::FW_STRONG)
-                        .child(readable(t!("app.name").into_owned())),
-                )
-                .child(
-                    div()
-                        .text_size(theme::fs_14())
-                        .text_color(theme::text_muted())
-                        .child(readable(t!(TAGLINE).into_owned())),
-                )
-                .child(
-                    div()
-                        .text_size(theme::fs_12())
-                        .text_color(theme::text_subtle())
-                        .child(readable(
-                            t!(
-                                "settings.version_line",
-                                version = crate::build_info::describe()
-                            )
-                            .into_owned(),
-                        )),
-                ),
-        )
-        .child(about_author())
-        .into_any_element()
-}
-
-/// Who made it: the picture, the name in the reader's language, and his signature under it, so the
-/// card says whose program this is without a row of its own.
-fn about_author() -> AnyElement {
-    div()
-        .debug_selector(|| "about-author".to_owned())
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap(theme::s_12())
-        .child(
-            div()
-                .flex_none()
-                .rounded_full()
-                .overflow_hidden()
-                .child(crate::brand::author_photo(crate::theme::scaled_px(40.))),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap(theme::s_2())
-                .child(
-                    div()
-                        .text_size(theme::fs_14())
-                        .font_weight(theme::FW_STRONG)
-                        .child(readable(t!("settings.about_author").into_owned())),
-                )
-                .child(
-                    // His signature, in his own words and in English in every language: a hairline
-                    // with room above it sets it off from the name, so it reads as a signature
-                    // rather than as a footnote under one.
-                    div()
-                        .debug_selector(|| "about-author-signature".to_owned())
-                        .mt(theme::s_12())
-                        .pt(theme::s_8())
-                        .border_t_1()
-                        .border_color(theme::divider())
-                        .text_size(theme::fs_13())
-                        .font_weight(gpui::FontWeight::MEDIUM)
-                        .text_color(theme::text())
-                        .child(readable(
-                            t!("settings.about_author_signature").into_owned(),
-                        )),
-                ),
-        )
-        .into_any_element()
-}
-
-/// The notices the AGPL asks for, as the card's footer: the copyright lines on the start side and
-/// the license line on the end side, so a wide window gets two columns of small print rather than
-/// one line running its whole width.
-fn about_notices() -> AnyElement {
-    div()
-        .px(theme::s_16())
-        .py(theme::s_12())
-        .flex()
-        .gap(theme::s_32())
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_col()
-                .gap(theme::s_4())
-                .child(
-                    div()
-                        .text_size(theme::fs_12())
-                        .font_weight(theme::FW_STRONG)
-                        .text_color(theme::text_muted())
-                        .child(readable(t!("settings.about_copyright").into_owned())),
-                )
-                .child(
-                    // Who holds the copyright of the original, then of the changes made to it:
-                    // both lines, in the same words in every language (NOTICE, section 7(b)).
-                    div()
-                        .debug_selector(|| "about-copyright".to_owned())
-                        .flex()
-                        .flex_col()
-                        .gap(theme::s_2())
-                        .text_size(theme::fs_12())
-                        .text_color(theme::text_muted())
-                        .child(readable(crate::build_info::COPYRIGHT))
-                        .child(readable(crate::build_info::MODIFICATIONS_COPYRIGHT)),
-                ),
-        )
-        .child(
-            div()
-                .debug_selector(|| "about-legal".to_owned())
-                .flex_1()
-                .min_w_0()
-                .max_w_full()
-                .text_size(theme::fs_12())
-                .text_color(theme::text_subtle())
-                .child(readable(t!("settings.about_legal").into_owned())),
-        )
-        .into_any_element()
-}
-
-/// Where the rows under the update card start: in line with what it shows open, with its title
-/// closed.
-fn under_update(p: &Page<'_>) -> gpui::Pixels {
-    if p.panel.expanded.contains("update") {
-        theme::s_16()
-    } else {
-        under_title()
-    }
-}
-
-// The sections the Settings search index still names (registry.rs): the About card no longer
+// The sections the Settings search index still names (registry.rs): the card below no longer
 // shows them as rows, but the registry needs them to exist and to be findable by search.
 
 pub(super) fn settings_file(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
@@ -273,6 +368,16 @@ pub(super) fn update_route(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
                 )),
         )
         .into_any_element()
+}
+
+/// Where the rows under the update card start: in line with what it shows open, with its title
+/// closed.
+fn under_update(p: &Page<'_>) -> gpui::Pixels {
+    if p.panel.expanded.contains("update") {
+        theme::s_16()
+    } else {
+        under_title()
+    }
 }
 
 /// "What's new in this version": a link under the update card, in its box.

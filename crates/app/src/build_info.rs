@@ -11,12 +11,16 @@ pub(crate) const COMMIT: &str = env!("ARKE_COMMIT");
 /// GitHub repo with releases (`owner/name`); empty disables update checks
 pub(crate) const RELEASES_REPO: &str = env!("ARKE_RELEASES_REPO");
 /// Where Arke's source code is published (Settings › About › Source code).
-pub(crate) const SOURCE_URL: &str = "https://github.com/Koimsurai/Arke";
+pub(crate) const SOURCE_URL: &str = "https://github.com/ahmed-mohamed-dawood/arke-ar";
 /// Whose Arke is, in Settings › About; the same words in every language (NOTICE, section 7(b)).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the About page prints these words from its own texts; the notice test reads them"
+    )
+)]
 pub(crate) const COPYRIGHT: &str = "Copyright (C) 2026 Koimsurai";
-/// The copyright of the changes made to it, under the original's line in Settings › About: the
-/// same words in every language, as [`COPYRIGHT`] is.
-pub(crate) const MODIFICATIONS_COPYRIGHT: &str = "Copyright (C) 2026 Ahmed Dawood";
 /// Arke's own notice and license, first in Settings › About › Licenses.
 const NOTICE: &str = include_str!("../../../NOTICE");
 const LICENSE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/LICENSE.z"));

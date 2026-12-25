@@ -199,10 +199,7 @@ impl WhatsNewPage {
         let mut versions: Vec<(Release, bool)> = Vec::new();
         match &mode {
             Mode::Available(release) => {
-                versions.push((
-                    whats_new::available(&release.version, lang),
-                    false,
-                ));
+                versions.push((whats_new::available(&release.version, lang), false));
                 versions.extend(released(whats_new::since(&all, None, &version)));
             }
             Mode::Updated { seen } => {
@@ -1396,7 +1393,7 @@ impl Render for WhatsNewPage {
                                     .text_color(theme::text_muted())
                                     .when(matches!(self.mode, Mode::Updated { .. }), |d| {
                                         d.child(t!("whats_new.reopen").into_owned())
-                                    })
+                                    }),
                             )
                             .child(div().flex().child(star_line())),
                     ),

@@ -235,7 +235,9 @@ mod tests {
         }
         assert_eq!(code("EN-us"), Some("en"));
         // A language the program has no texts in: none of them.
-        for none in ["", "nl-NL", "de_AT", "ja-JP", "zh-CN", "pt-BR", "dex", "are"] {
+        for none in [
+            "", "nl-NL", "de_AT", "ja-JP", "zh-CN", "pt-BR", "dex", "are",
+        ] {
             assert_eq!(code(none), None, "{none:?}");
         }
         assert_eq!(for_locale("ar-EG").map(|l| l.code), Some("ar"));

@@ -1020,7 +1020,10 @@ fn latest_names(version: &str) -> Vec<(String, String)> {
                 setup_name(version, *arch),
                 format!("atheer{}-setup.exe", arch.suffix),
             ),
-            (exe_name(version, *arch), format!("atheer{}.exe", arch.suffix)),
+            (
+                exe_name(version, *arch),
+                format!("atheer{}.exe", arch.suffix),
+            ),
         ]
     });
     let linux = LINUX_ARCHES.iter().map(|arch| {
@@ -1749,7 +1752,10 @@ mod tests {
         let args = |a: &[&str]| a.iter().map(ToString::to_string).collect::<Vec<_>>();
         let all = arches(&args(&["nightly"])).unwrap();
         let names: Vec<String> = all.iter().map(|a| exe_name("0.3.0-rc.1", *a)).collect();
-        assert_eq!(names, ["atheer-0.3.0-rc.1.exe", "atheer-0.3.0-rc.1-arm64.exe"]);
+        assert_eq!(
+            names,
+            ["atheer-0.3.0-rc.1.exe", "atheer-0.3.0-rc.1-arm64.exe"]
+        );
         let arm = arches(&args(&["stable", "--arch", "arm64"])).unwrap();
         let targets: Vec<&str> = arm.iter().map(|a| a.target).collect();
         assert_eq!(targets, ["aarch64-pc-windows-msvc"]);

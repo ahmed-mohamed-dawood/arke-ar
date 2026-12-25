@@ -60,6 +60,10 @@ fn line(what: &str, bytes: u64, files: u64, seconds: f64) -> String {
 
 #[test]
 #[ignore = "needs MOVA_BENCH_SRC and MOVA_BENCH_DST: it copies gigabytes"]
+#[expect(
+    clippy::print_stdout,
+    reason = "a manual benchmark reports its numbers on the terminal"
+)]
 fn copy_speed() {
     let (Ok(source), Ok(target)) = (
         std::env::var("MOVA_BENCH_SRC"),

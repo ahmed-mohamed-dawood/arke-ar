@@ -1380,7 +1380,7 @@ impl OpCenter {
     /// Stops every operation still running, and every one still waiting for its turn (#2821).
     /// It needs no window: closing the window that showed the operations must never leave one with
     /// no way to stop it, so a tray item, a hotkey or a command can call this.
-    #[allow(
+    #[expect(
         dead_code,
         reason = "the way to stop operations with no window open: the tray item or hotkey that calls it is the builder's"
     )]

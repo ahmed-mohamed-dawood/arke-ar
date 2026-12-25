@@ -13,6 +13,10 @@
 use std::borrow::Cow;
 
 /// The letter `c` folds to, or `None` when the fold drops it.
+#[expect(
+    clippy::match_same_arms,
+    reason = "each arm carries the reason for its own group of characters; merging loses it"
+)]
 fn fold_char(c: char) -> Option<char> {
     Some(match c {
         // The hamza forms of alef, and alef wasla.

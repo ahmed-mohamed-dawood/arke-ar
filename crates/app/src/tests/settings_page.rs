@@ -287,10 +287,7 @@ fn a_dropdown_narrows_with_its_row(cx: &mut TestAppContext) {
 /// description says so in every language (#215).
 #[test]
 fn takeover_setting_mentions_show_in_folder() {
-    for (locale, phrase) in [
-        ("en", "Show in folder"),
-        ("ar", "إظهار في المجلد"),
-    ] {
+    for (locale, phrase) in [("en", "Show in folder"), ("ar", "إظهار في المجلد")] {
         let text = rust_i18n::t!("settings.takeover_desc", locale = locale).into_owned();
         assert!(text.contains(phrase), "{locale}: {text}");
     }

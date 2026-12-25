@@ -2290,7 +2290,8 @@ mod tests {
     fn live_download_through_a_proxy() {
         let proxy = std::env::var("ARKE_TEST_PROXY").expect("ARKE_TEST_PROXY=host:port");
         crate::update_route::set(&proxy);
-        let url = "https://github.com/Koimsurai/Arke/releases/download/v0.8.1/atheer-0.8.1-setup.exe";
+        let url =
+            "https://github.com/Koimsurai/Arke/releases/download/v0.8.1/atheer-0.8.1-setup.exe";
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("atheer-live-route.exe");
         let mut file = std::fs::OpenOptions::new()
@@ -2487,7 +2488,9 @@ mod tests {
             )
             .is_none()
         );
-        assert!(is_tarball(Path::new("/u/atheer-0.14.0-linux-x86_64.tar.gz")));
+        assert!(is_tarball(Path::new(
+            "/u/atheer-0.14.0-linux-x86_64.tar.gz"
+        )));
         assert!(!is_tarball(Path::new(r"C:\u\atheer-0.14.0.exe")));
         assert!(!is_setup(Path::new("/u/atheer-0.14.0-linux-x86_64.tar.gz")));
     }
@@ -2983,7 +2986,11 @@ mod tests {
         };
         let gone = |file: &Path| !file.exists() && !signature_path(file).exists();
 
-        let good = signed("atheer-0.9.0.exe", b"new arke", ("atheer-0.9.0.exe", "0.9.0"));
+        let good = signed(
+            "atheer-0.9.0.exe",
+            b"new arke",
+            ("atheer-0.9.0.exe", "0.9.0"),
+        );
         let held = check_download_with(&good, ".exe", &verify).unwrap();
         #[cfg(windows)]
         {
@@ -3020,7 +3027,11 @@ mod tests {
         assert!(check_download_with(&good, ".exe", &verify).is_err());
         assert!(gone(&good));
         // Signed, but for another version than its name says.
-        let renamed = signed("atheer-2.0.0.exe", b"new arke", ("atheer-0.9.0.exe", "0.9.0"));
+        let renamed = signed(
+            "atheer-2.0.0.exe",
+            b"new arke",
+            ("atheer-0.9.0.exe", "0.9.0"),
+        );
         assert!(check_download_with(&renamed, ".exe", &verify).is_err());
         assert!(gone(&renamed));
         // Not a download of this copy's kind.

@@ -357,6 +357,7 @@ scaled!(s_2, 2.);
 scaled!(s_4, 4.);
 scaled!(s_6, 6.);
 scaled!(s_8, 8.);
+scaled!(s_10, 10.);
 scaled!(s_12, 12.);
 scaled!(s_16, 16.);
 scaled!(s_20, 20.);

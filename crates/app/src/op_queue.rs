@@ -639,7 +639,7 @@ impl Queue {
 
     /// The waiting jobs in the order they will start, and every job with where it is: what the
     /// operation center shows when it lists the queue. Reads only.
-    #[allow(
+    #[expect(
         dead_code,
         reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
     )]
@@ -648,7 +648,7 @@ impl Queue {
     }
 
     /// The waiting jobs in the order they will start.
-    #[allow(
+    #[expect(
         dead_code,
         reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
     )]
@@ -658,7 +658,7 @@ impl Queue {
 
     /// Moves a waiting job in front of another: the queue view's "move up". The classes and the
     /// priorities still come before the order a person sets.
-    #[allow(
+    #[expect(
         dead_code,
         reason = "the queue view calls this; it is the builder's, and no window draws a queue yet"
     )]
@@ -758,7 +758,7 @@ pub(crate) fn paused() -> bool {
 }
 
 /// The queue as the operation center lists it: every job, with where it is.
-#[allow(
+#[expect(
     dead_code,
     reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
 )]
@@ -767,7 +767,7 @@ pub(crate) fn jobs() -> Vec<arke_platform::queue::Job> {
 }
 
 /// The waiting jobs in the order they will start.
-#[allow(
+#[expect(
     dead_code,
     reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
 )]
@@ -776,7 +776,7 @@ pub(crate) fn order() -> Vec<JobId> {
 }
 
 /// Moves a waiting job in front of another (the queue view's "move up").
-#[allow(
+#[expect(
     dead_code,
     reason = "the queue view calls this; it is the builder's, and no window draws a queue yet"
 )]

@@ -428,7 +428,7 @@ impl Scheduler {
     /// were put in (and any reordering). The sort is stable, so equal jobs keep that order.
     fn in_order(&self) -> Vec<Id> {
         let mut order = self.line.clone();
-        order.sort_by(|a, b| self.rank(*b).cmp(&self.rank(*a)));
+        order.sort_by_key(|id| std::cmp::Reverse(self.rank(*id)));
         order
     }
 

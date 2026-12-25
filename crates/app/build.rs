@@ -84,11 +84,7 @@ fn pack(name: &str, text: &str) {
 
 /// The changelogs and license texts, each compressed as its file name with `.z`.
 fn pack_documents(root: &Path) {
-    for name in [
-        "CHANGELOG.md",
-        "LICENSE",
-        "THIRD_PARTY_LICENSES.md",
-    ] {
+    for name in ["CHANGELOG.md", "LICENSE", "THIRD_PARTY_LICENSES.md"] {
         let path = root.join(name);
         println!("cargo:rerun-if-changed={}", path.display());
         let text = std::fs::read_to_string(&path)
@@ -359,7 +355,9 @@ fn main() {
     // Where an update is looked for. `release.toml` holds it for `cargo xtask build`, which passes
     // it here; this default keeps a plain `cargo build` from silently making a build that never
     // checks, which is what the first release must not be.
-    let repo = env_or("ARKE_RELEASES_REPO", || "ahmed-mohamed-dawood/arke-ar".into());
+    let repo = env_or("ARKE_RELEASES_REPO", || {
+        "ahmed-mohamed-dawood/arke-ar".into()
+    });
     println!("cargo:rustc-env=ARKE_VERSION={version}");
     println!("cargo:rustc-env=ARKE_CHANNEL={channel}");
     println!("cargo:rustc-env=ARKE_COMMIT={commit}");
