@@ -11,8 +11,8 @@
 //! index's search, the shelf, and the queue that runs a batch with one Undo.
 
 use std::cell::RefCell;
-use std::sync::Arc;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use gpui::{App, Global};
 use serde_json::Value;
@@ -140,7 +140,10 @@ impl SmartAssist {
 
     /// The key, as the page shows it: saved or not.
     pub(crate) fn has_key(&self) -> bool {
-        self.assist.lock().as_ref().is_some_and(|assist| assist.has_key())
+        self.assist
+            .lock()
+            .as_ref()
+            .is_some_and(|assist| assist.has_key())
     }
 
     pub(crate) fn save_key(&self, key: &str) -> Result<(), String> {
@@ -204,7 +207,11 @@ impl SmartAssist {
 
     /// The explanation for this job, if the model has given one.
     pub(crate) fn explanation(&self, job: u64) -> Option<Explanation> {
-        self.explain.borrow().as_ref().filter(|(about, _)| *about == job).map(|(_, lines)| lines.clone())
+        self.explain
+            .borrow()
+            .as_ref()
+            .filter(|(about, _)| *about == job)
+            .map(|(_, lines)| lines.clone())
     }
 
     /// The plan the card is showing.
@@ -233,7 +240,11 @@ impl SmartAssist {
     pub(crate) fn settle_clashes(&self, number: bool, host: &dyn Host) {
         if let Some(plan) = self.plan.borrow_mut().as_mut() {
             plan.resolve(
-                if number { arke_smart_assist::plan::OnClash::Number } else { arke_smart_assist::plan::OnClash::Skip },
+                if number {
+                    arke_smart_assist::plan::OnClash::Number
+                } else {
+                    arke_smart_assist::plan::OnClash::Skip
+                },
                 |path| host.exists(path),
             );
         }
@@ -318,7 +329,11 @@ pub(crate) fn batch_ops(
     if steps.is_empty() {
         return steps;
     }
-    let undo = if put_back.is_empty() { Undo::Remove(created) } else { Undo::PutBack(put_back) };
+    let undo = if put_back.is_empty() {
+        Undo::Remove(created)
+    } else {
+        Undo::PutBack(put_back)
+    };
     crate::explorer::ops::UndoHistory::push(cx, "op.smart_assist", undo, None, true);
     steps
 }
@@ -333,22 +348,37 @@ enum BatchUndo {
 fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
     let action = &item.action;
     let name = |path: &std::path::Path| {
-        path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
+        path.file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default()
     };
     let parent = |path: &std::path::Path| path.parent().map(std::path::Path::to_path_buf);
     match action.kind {
         ActionKind::CreateFolder => {
             let parent = parent(&action.path)?;
             Some((
-                FileOp::NewFolder { parent, name: name(&action.path) },
+                FileOp::NewFolder {
+                    parent,
+                    name: name(&action.path),
+                },
                 Some(BatchUndo::Remove(action.path.clone())),
             ))
         }
         ActionKind::MoveFile => {
             let dest = action.to.clone()?;
             let from = action.path.clone();
-            let back = PutBack { now: from.to_string_lossy().into_owned(), parent: parent(&from)?, name: name(&from) };
-            Some((FileOp::Move { sources: vec![from], dest }, Some(BatchUndo::PutBack(back))))
+            let back = PutBack {
+                now: from.to_string_lossy().into_owned(),
+                parent: parent(&from)?,
+                name: name(&from),
+            };
+            Some((
+                FileOp::Move {
+                    sources: vec![from],
+                    dest,
+                },
+                Some(BatchUndo::PutBack(back)),
+            ))
         }
         ActionKind::RenameFile => {
             let new_name = action.name.clone()?;
@@ -358,14 +388,20 @@ fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
                 name: name(&action.path),
             };
             Some((
-                FileOp::Rename { path: action.path.clone(), new_name },
+                FileOp::Rename {
+                    path: action.path.clone(),
+                    new_name,
+                },
                 Some(BatchUndo::PutBack(back)),
             ))
         }
         // A recycle is undone from the Recycle Bin itself, which Atheer already does; the batch
         // entry here covers the rest of the steps.
         ActionKind::MoveToTrash => Some((
-            FileOp::Delete { paths: vec![action.path.clone()], recycle: true },
+            FileOp::Delete {
+                paths: vec![action.path.clone()],
+                recycle: true,
+            },
             None,
         )),
     }

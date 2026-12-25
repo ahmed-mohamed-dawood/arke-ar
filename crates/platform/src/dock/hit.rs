@@ -59,7 +59,13 @@ pub enum Part {
 /// stand out of it, all grown by [`EDGE_SLACK`] and cut to the window (`window_w` x
 /// `window_h`). A glass or an icon that has no area contributes nothing. Pure: nothing here
 /// touches a window.
-pub fn parts(glass: [f32; 4], radius: f32, icons: &[[f32; 4]], window_w: i32, window_h: i32) -> Vec<Part> {
+pub fn parts(
+    glass: [f32; 4],
+    radius: f32,
+    icons: &[[f32; 4]],
+    window_w: i32,
+    window_h: i32,
+) -> Vec<Part> {
     let window = Rect::new(0, 0, window_w.max(0), window_h.max(0));
     // outward to whole pixels, then the slack, then the window
     let grown = |r: [f32; 4]| -> Option<Rect> {
@@ -72,14 +78,23 @@ pub fn parts(glass: [f32; 4], radius: f32, icons: &[[f32; 4]], window_w: i32, wi
             (r[0] + r[2]).ceil() as i32 + EDGE_SLACK,
             (r[1] + r[3]).ceil() as i32 + EDGE_SLACK,
         );
-        let c = Rect::new(g.left.max(window.left), g.top.max(window.top), g.right.min(window.right), g.bottom.min(window.bottom));
+        let c = Rect::new(
+            g.left.max(window.left),
+            g.top.max(window.top),
+            g.right.min(window.right),
+            g.bottom.min(window.bottom),
+        );
         (c.width() > 0 && c.height() > 0).then_some(c)
     };
     let mut out = Vec::with_capacity(1 + icons.len());
     if let Some(r) = grown(glass) {
         // the radius belongs to the outline; the slack grows it by as much
         let most = (r.width().min(r.height()) / 2).max(0);
-        let radius = if radius.is_finite() { (radius.max(0.0).round() as i32 + EDGE_SLACK).min(most) } else { 0 };
+        let radius = if radius.is_finite() {
+            (radius.max(0.0).round() as i32 + EDGE_SLACK).min(most)
+        } else {
+            0
+        };
         out.push(Part::Round(RoundRect { rect: r, radius }));
     }
     out.extend(icons.iter().filter_map(|&i| grown(i)).map(Part::Rect));
@@ -130,7 +145,14 @@ pub fn bounds(parts: &[Part]) -> Option<Rect> {
             Part::Rect(r) => *r,
             Part::Round(rr) => rr.rect,
         })
-        .reduce(|a, b| Rect::new(a.left.min(b.left), a.top.min(b.top), a.right.max(b.right), a.bottom.max(b.bottom)))
+        .reduce(|a, b| {
+            Rect::new(
+                a.left.min(b.left),
+                a.top.min(b.top),
+                a.right.max(b.right),
+                a.bottom.max(b.bottom),
+            )
+        })
 }
 
 /// Makes `parts` the window's region (replacing the one it has): from now on the system shows
@@ -152,10 +174,24 @@ mod tests {
     #[test]
     fn the_glass_alone_is_a_rounded_rectangle_a_pixel_larger_than_it() {
         let p = parts(GLASS, 24.0, &[], 808, 110);
-        assert_eq!(p, vec![Part::Round(RoundRect { rect: Rect::new(43, 33, 765, 107), radius: 25 })]);
+        assert_eq!(
+            p,
+            vec![Part::Round(RoundRect {
+                rect: Rect::new(43, 33, 765, 107),
+                radius: 25
+            })]
+        );
         // the margin lets the pointer through: beside the glass, above it, below it, and the
         // window's own corners
-        for (x, y) in [(36, 60), (400, 10), (400, 108), (400, 109), (0, 0), (807, 109), (807, 0)] {
+        for (x, y) in [
+            (36, 60),
+            (400, 10),
+            (400, 108),
+            (400, 109),
+            (0, 0),
+            (807, 109),
+            (807, 0),
+        ] {
             assert!(!takes_pointer(&p, x, y), "({x}, {y}) is margin");
         }
         // the glass takes it, also at its edge row and column
@@ -174,10 +210,16 @@ mod tests {
         let icon = [300.0, 26.0, 68.0, 68.0];
         let p = parts(GLASS, 24.0, &[icon], 808, 110);
         assert_eq!(p.len(), 2);
-        assert!(takes_pointer(&p, 330, 28), "over the glass's top edge, on the icon");
+        assert!(
+            takes_pointer(&p, 330, 28),
+            "over the glass's top edge, on the icon"
+        );
         assert!(takes_pointer(&p, 300, 26) && takes_pointer(&p, 367, 93));
         assert!(!takes_pointer(&p, 330, 23), "above the icon: the margin");
-        assert!(!takes_pointer(&p, 290, 28), "beside the icon, above the glass: the margin");
+        assert!(
+            !takes_pointer(&p, 290, 28),
+            "beside the icon, above the glass: the margin"
+        );
         assert!(!takes_pointer(&p, 372, 28));
         // beside the icon but level with the glass: the glass
         assert!(takes_pointer(&p, 380, 46));
@@ -199,15 +241,27 @@ mod tests {
             for y in 0..110 {
                 for x in 0..808 {
                     let in_glass_bbox = (42..=765).contains(&x) && (32..=107).contains(&y);
-                    let in_icon = (x as f32) >= icon[0] - 2.0 && (x as f32) <= icon[0] + icon[2] + 2.0 && (y as f32) >= icon[1] - 2.0 && (y as f32) <= icon[1] + icon[3] + 2.0;
+                    let in_icon = (x as f32) >= icon[0] - 2.0
+                        && (x as f32) <= icon[0] + icon[2] + 2.0
+                        && (y as f32) >= icon[1] - 2.0
+                        && (y as f32) <= icon[1] + icon[3] + 2.0;
                     if takes_pointer(&p, x, y) {
-                        assert!(in_glass_bbox || in_icon, "({x}, {y}) takes the pointer but is margin (growth {grow})");
+                        assert!(
+                            in_glass_bbox || in_icon,
+                            "({x}, {y}) takes the pointer but is margin (growth {grow})"
+                        );
                     }
                 }
             }
             // and the whole box of the icon is the island's, so a grown icon is never half dead
-            assert!(takes_pointer(&p, (icon[0] + 1.0) as i32, (icon[1] + 1.0) as i32), "the top left of the icon (growth {grow})");
-            assert!(takes_pointer(&p, (icon[0] + icon[2] - 2.0) as i32, (icon[1] + 1.0) as i32), "the top right of the icon (growth {grow})");
+            assert!(
+                takes_pointer(&p, (icon[0] + 1.0) as i32, (icon[1] + 1.0) as i32),
+                "the top left of the icon (growth {grow})"
+            );
+            assert!(
+                takes_pointer(&p, (icon[0] + icon[2] - 2.0) as i32, (icon[1] + 1.0) as i32),
+                "the top right of the icon (growth {grow})"
+            );
         }
     }
 
@@ -216,20 +270,45 @@ mod tests {
         // a glass sticking out of the window is cut to it
         let p = parts([-10.0, -10.0, 50.0, 50.0], 8.0, &[], 100, 100);
         match p[0] {
-            Part::Round(r) => assert_eq!((r.rect.left, r.rect.top, r.rect.right, r.rect.bottom), (0, 0, 41, 41)),
+            Part::Round(r) => assert_eq!(
+                (r.rect.left, r.rect.top, r.rect.right, r.rect.bottom),
+                (0, 0, 41, 41)
+            ),
             Part::Rect(_) => panic!("a rounded piece"),
         }
         // empty, negative, not a number, outside: nothing
         assert!(parts([0.0, 0.0, 0.0, 10.0], 8.0, &[], 100, 100).is_empty());
-        assert!(parts([f32::NAN, 0.0, 10.0, 10.0], 8.0, &[[0.0, 0.0, f32::INFINITY, 4.0], [5.0, 5.0, -3.0, 3.0], [500.0, 500.0, 10.0, 10.0]], 100, 100).is_empty());
+        assert!(
+            parts(
+                [f32::NAN, 0.0, 10.0, 10.0],
+                8.0,
+                &[
+                    [0.0, 0.0, f32::INFINITY, 4.0],
+                    [5.0, 5.0, -3.0, 3.0],
+                    [500.0, 500.0, 10.0, 10.0]
+                ],
+                100,
+                100
+            )
+            .is_empty()
+        );
         assert!(parts(GLASS, 24.0, &[], 0, 0).is_empty());
         assert_eq!(bounds(&[]), None);
         assert!(!takes_pointer(&[], 5, 5));
         // a radius larger than the piece is a capsule, a radius that is not a number is square
         let capsule = parts([0.0, 0.0, 100.0, 40.0], 90.0, &[], 200, 200);
-        assert!(matches!(capsule[0], Part::Round(RoundRect { radius: 20, .. })), "{capsule:?}");
+        assert!(
+            matches!(capsule[0], Part::Round(RoundRect { radius: 20, .. })),
+            "{capsule:?}"
+        );
         let square = parts([10.0, 10.0, 100.0, 40.0], f32::NAN, &[], 200, 200);
-        assert!(matches!(square[0], Part::Round(RoundRect { radius: 0, .. })));
-        assert!(takes_pointer(&square, 9, 9), "no rounding: the corner is taken");
+        assert!(matches!(
+            square[0],
+            Part::Round(RoundRect { radius: 0, .. })
+        ));
+        assert!(
+            takes_pointer(&square, 9, 9),
+            "no rounding: the corner is taken"
+        );
     }
 }

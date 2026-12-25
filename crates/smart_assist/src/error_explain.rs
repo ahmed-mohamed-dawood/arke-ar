@@ -19,7 +19,13 @@ const LIMIT: usize = 400;
 pub fn clean(text: &str) -> String {
     let cleaned: String = text
         .chars()
-        .map(|ch| if ch.is_control() && ch != '\n' { ' ' } else { ch })
+        .map(|ch| {
+            if ch.is_control() && ch != '\n' {
+                ' '
+            } else {
+                ch
+            }
+        })
         .take(LIMIT)
         .collect();
     untrusted(cleaned.trim())

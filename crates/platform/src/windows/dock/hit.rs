@@ -66,7 +66,14 @@ fn piece_region(part: &Part) -> HRGN {
         Part::Rect(r) => unsafe { CreateRectRgn(r.left, r.top, r.right, r.bottom) },
         // SAFETY: as above.
         Part::Round(rr) => unsafe {
-            CreateRoundRectRgn(rr.rect.left, rr.rect.top, rr.rect.right + 1, rr.rect.bottom + 1, rr.radius * 2, rr.radius * 2)
+            CreateRoundRectRgn(
+                rr.rect.left,
+                rr.rect.top,
+                rr.rect.right + 1,
+                rr.rect.bottom + 1,
+                rr.radius * 2,
+                rr.radius * 2,
+            )
         },
     }
 }

@@ -88,7 +88,10 @@ pub fn compact_listing(entries: &[Entry<'_>], more: usize) -> String {
                 }
             }
             if !entry.changed.is_empty() {
-                object.insert("d".into(), serde_json::Value::String(entry.changed.to_owned()));
+                object.insert(
+                    "d".into(),
+                    serde_json::Value::String(entry.changed.to_owned()),
+                );
             }
             serde_json::Value::Object(object)
         })
@@ -121,8 +124,20 @@ mod tests {
     #[test]
     fn a_listing_is_compressed_and_tagged() {
         let entries = [
-            Entry { name: "report.pdf", folder: false, size: 2400, changed: "2026-12-20", ext: "pdf" },
-            Entry { name: "Photos", folder: true, size: 0, changed: "", ext: "" },
+            Entry {
+                name: "report.pdf",
+                folder: false,
+                size: 2400,
+                changed: "2026-12-20",
+                ext: "pdf",
+            },
+            Entry {
+                name: "Photos",
+                folder: true,
+                size: 0,
+                changed: "",
+                ext: "",
+            },
         ];
         let json: serde_json::Value =
             serde_json::from_str(&compact_listing(&entries, 7)).expect("a listing is JSON");

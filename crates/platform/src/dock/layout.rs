@@ -32,12 +32,22 @@ pub struct Rect {
 impl Rect {
     /// The rectangle between these edges.
     pub const fn new(left: i32, top: i32, right: i32, bottom: i32) -> Rect {
-        Rect { left, top, right, bottom }
+        Rect {
+            left,
+            top,
+            right,
+            bottom,
+        }
     }
 
     /// The rectangle at (`x`, `y`) this many pixels wide and tall.
     pub const fn from_xywh(x: i32, y: i32, w: i32, h: i32) -> Rect {
-        Rect { left: x, top: y, right: x + w, bottom: y + h }
+        Rect {
+            left: x,
+            top: y,
+            right: x + w,
+            bottom: y + h,
+        }
     }
 
     /// How wide it is, never negative for a rectangle this module made.
@@ -57,7 +67,10 @@ impl Rect {
 
     /// Whether it holds all of `other`.
     pub const fn covers(&self, other: &Rect) -> bool {
-        other.left >= self.left && other.top >= self.top && other.right <= self.right && other.bottom <= self.bottom
+        other.left >= self.left
+            && other.top >= self.top
+            && other.right <= self.right
+            && other.bottom <= self.bottom
     }
 
     /// Whether the point (`x`, `y`) is inside it (`right` and `bottom` are not).
@@ -136,13 +149,23 @@ pub struct Placement {
 impl Placement {
     /// The distances from the window's edges to the glass: left, top, right, bottom.
     pub fn margins(&self) -> [i32; 4] {
-        [self.glass.left - self.window.left, self.glass.top - self.window.top, self.window.right - self.glass.right, self.window.bottom - self.glass.bottom]
+        [
+            self.glass.left - self.window.left,
+            self.glass.top - self.window.top,
+            self.window.right - self.glass.right,
+            self.window.bottom - self.glass.bottom,
+        ]
     }
 
     /// The glass in the window's own coordinates: x, y, width, height.
     pub fn glass_in_window(&self) -> [f32; 4] {
         let [left, top, ..] = self.margins();
-        [left as f32, top as f32, self.glass.width() as f32, self.glass.height() as f32]
+        [
+            left as f32,
+            top as f32,
+            self.glass.width() as f32,
+            self.glass.height() as f32,
+        ]
     }
 }
 
@@ -154,11 +177,21 @@ pub fn placement(glass: Rect, monitor: Rect, scale: f32) -> Placement {
     let edge = px(EDGE_MARGIN, scale);
     let head = px(WINDOW_HEADROOM, scale);
     let reserve = px(MIDDLE_RESERVE, scale);
-    Placement { window: inflate_within(glass, edge + reserve, edge + reserve, head, edge, monitor), glass }
+    Placement {
+        window: inflate_within(glass, edge + reserve, edge + reserve, head, edge, monitor),
+        glass,
+    }
 }
 
 /// Grows `glass` by these margins and keeps it inside `monitor`. Pure.
-fn inflate_within(glass: Rect, left: i32, right: i32, top: i32, bottom: i32, monitor: Rect) -> Rect {
+fn inflate_within(
+    glass: Rect,
+    left: i32,
+    right: i32,
+    top: i32,
+    bottom: i32,
+    monitor: Rect,
+) -> Rect {
     Rect {
         left: (glass.left - left).max(monitor.left.min(glass.left)),
         top: (glass.top - top).max(monitor.top.min(glass.top)),
@@ -179,8 +212,16 @@ mod tests {
         // 720 design px wide, at 100 %
         let glass = island(WORK, 1.0, 720.0);
         assert_eq!(glass, Rect::from_xywh(600, 1040 - 4 - 72, 720, 72));
-        assert_eq!(glass.bottom, WORK.bottom - MARGIN_BOTTOM as i32, "the margin is what keeps it off the taskbar");
-        assert_eq!(glass.left + glass.right, WORK.right, "centred on the work area");
+        assert_eq!(
+            glass.bottom,
+            WORK.bottom - MARGIN_BOTTOM as i32,
+            "the margin is what keeps it off the taskbar"
+        );
+        assert_eq!(
+            glass.left + glass.right,
+            WORK.right,
+            "centred on the work area"
+        );
         // at 150 % everything scales with it
         let big = island(WORK, 1.5, 720.0);
         assert_eq!(big.height(), 108);
@@ -221,14 +262,26 @@ mod tests {
         // 125 %: every design pixel is 1.25 device pixels, the margin included
         let glass = island(WORK, 1.25, 720.0);
         assert_eq!(glass.height(), 90, "72 design px at 125 %");
-        assert_eq!(glass.bottom, WORK.bottom - 5, "a 4 px margin is 5 device px");
+        assert_eq!(
+            glass.bottom,
+            WORK.bottom - 5,
+            "a 4 px margin is 5 device px"
+        );
         assert_eq!(glass.left + glass.right, WORK.right);
         // 150 %: the window around it grows with the glass, and no margin loses a pixel
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.25);
-        assert_eq!(place.margins(), [55, 43, 55, 5], "44 / 34 / 44 / 4 at 125 %");
+        assert_eq!(
+            place.margins(),
+            [55, 43, 55, 5],
+            "44 / 34 / 44 / 4 at 125 %"
+        );
         let glass = island(WORK, 1.5, 720.0);
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.5);
-        assert_eq!(place.margins(), [66, 51, 66, 6], "44 / 34 / 44 / 4 at 150 %");
+        assert_eq!(
+            place.margins(),
+            [66, 51, 66, 6],
+            "44 / 34 / 44 / 4 at 150 %"
+        );
         assert!(place.window.covers(&place.glass));
     }
 
@@ -241,13 +294,21 @@ mod tests {
         let glass = island(work, 1.0, 720.0);
         assert_eq!(glass, Rect::from_xywh(40, 4, 720, 72));
         let place = placement(glass, monitor, 1.0);
-        assert!(place.window.covers(&glass), "the glass is whole: {:?}", place.window);
+        assert!(
+            place.window.covers(&glass),
+            "the glass is whole: {:?}",
+            place.window
+        );
         assert_eq!(place.window.top, 0, "no headroom left above it");
         assert_eq!(place.window.bottom, 80);
         // and a glass that does not fit at all is cut to the work area, never negative
         let tiny = island(Rect::from_xywh(0, 0, 10, 40), 1.0, 720.0);
         assert_eq!(tiny.width(), 10);
-        assert_eq!(tiny.height(), 72, "the height is the design height: the work area is shorter, not narrower");
+        assert_eq!(
+            tiny.height(),
+            72,
+            "the height is the design height: the work area is shorter, not narrower"
+        );
     }
 
     #[test]

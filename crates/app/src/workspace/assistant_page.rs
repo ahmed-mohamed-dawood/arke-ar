@@ -22,10 +22,10 @@ use rust_i18n::t;
 
 use super::Workspace;
 use super::pages::Owner;
+use arke_platform::types::FileOp;
 use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
 use arke_smart_assist::host::{Filter, Found, Host, Listing};
 use arke_smart_assist::settings::AttachMode;
-use arke_platform::types::FileOp;
 
 use crate::assets::Icon;
 use crate::smart_assist::SmartAssist;
@@ -100,7 +100,10 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
                 .unwrap_or_default(),
         })
         .collect();
-    Listing { entries: listed, more }
+    Listing {
+        entries: listed,
+        more,
+    }
 }
 
 /// The filter the model asked for, as the index's own query: `ext:jpg size:>10mb dm:30d name`.
@@ -126,7 +129,11 @@ fn query_for(filter: &Filter) -> Option<String> {
             terms.push(format!("\"{name}\""));
         }
     }
-    if terms.is_empty() { None } else { Some(terms.join(" ")) }
+    if terms.is_empty() {
+        None
+    } else {
+        Some(terms.join(" "))
+    }
 }
 
 /// What the assistant needs on a background thread: the folder's listing and nothing else. The
@@ -232,11 +239,14 @@ impl AssistantPage {
             wait_left: None,
             last_text: String::new(),
             pattern: None,
-            _input_events: cx.subscribe(&input, |this: &mut Self, _input, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Confirm) {
-                    this.send(cx);
-                }
-            }),
+            _input_events: cx.subscribe(
+                &input,
+                |this: &mut Self, _input, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Confirm) {
+                        this.send(cx);
+                    }
+                },
+            ),
         })
     }
 
@@ -260,10 +270,17 @@ impl AssistantPage {
             .display_path()
             .map(PathBuf::from)
             .unwrap_or_default();
-        let ctx = Ctx { folder, consented: self.consented, ..Ctx::default() };
+        let ctx = Ctx {
+            folder,
+            consented: self.consented,
+            ..Ctx::default()
+        };
         let listing = listing_of(cx, &self.pane);
         self.last_text = text.clone();
-        self.lines.push(Line { from_user: true, text: SharedString::from(text.clone()) });
+        self.lines.push(Line {
+            from_user: true,
+            text: SharedString::from(text.clone()),
+        });
         self.begin_on_background(text, ctx, listing, cx);
     }
 
@@ -370,10 +387,7 @@ impl AssistantPage {
                 });
                 let Some(task) = task else {
                     // No index yet: the answer is "nothing found", and the message goes on.
-                    self.feed_on_background(
-                        serde_json::json!({ "found": 0, "files": [] }),
-                        cx,
-                    );
+                    self.feed_on_background(serde_json::json!({ "found": 0, "files": [] }), cx);
                     return;
                 };
                 self.note = Some(SharedString::from(t!("smart.searching").into_owned()));
@@ -424,23 +438,31 @@ impl AssistantPage {
             cx.notify();
             return;
         }
-        let samples: Vec<String> = targets.iter().take(3).map(|(_, name)| name.to_string()).collect();
+        let samples: Vec<String> = targets
+            .iter()
+            .take(3)
+            .map(|(_, name)| name.to_string())
+            .collect();
         let names: Vec<String> = targets.iter().map(|(_, name)| name.to_string()).collect();
         let paths: Vec<PathBuf> = targets.iter().map(|(path, _)| path.clone()).collect();
         let handle = SmartAssist::global(cx).handle();
         self.note = Some(SharedString::from(t!("smart.pattern_asking").into_owned()));
         cx.spawn(async move |this, cx| {
-            let answer = cx
-                .background_executor()
-                .spawn(async move {
-                    crate::smart_assist::suggest_pattern_on(&handle, &samples, &names)
-                })
-                .await;
+            let answer =
+                cx.background_executor()
+                    .spawn(async move {
+                        crate::smart_assist::suggest_pattern_on(&handle, &samples, &names)
+                    })
+                    .await;
             let _ = this.update(cx, |page, cx| {
                 match answer {
                     Ok((pattern, note, made)) => {
                         let renames = paths.into_iter().zip(made).collect();
-                        page.pattern = Some(PatternAsk { pattern, note, renames });
+                        page.pattern = Some(PatternAsk {
+                            pattern,
+                            note,
+                            renames,
+                        });
                         page.note = None;
                     }
                     Err(why) => page.note = Some(SharedString::from(why)),
@@ -515,11 +537,7 @@ impl AssistantPage {
                 let view = ws.active_view().clone();
                 for op in steps {
                     view.update(cx, |explorer, cx| {
-                        explorer.run_op(
-                            op,
-                            crate::explorer::ops::OpFollowUp::default(),
-                            cx,
-                        );
+                        explorer.run_op(op, crate::explorer::ops::OpFollowUp::default(), cx);
                     });
                 }
             });
@@ -543,9 +561,21 @@ impl AssistantPage {
                     div()
                         .flex()
                         .gap(theme::s_8())
-                        .child(button(SharedString::from(t!("smart.select_all").into_owned()), cx, select_all))
-                        .child(button(SharedString::from(t!("smart.select_none").into_owned()), cx, select_none))
-                        .child(button(SharedString::from(t!("smart.apply").into_owned()), cx, apply)),
+                        .child(button(
+                            SharedString::from(t!("smart.select_all").into_owned()),
+                            cx,
+                            select_all,
+                        ))
+                        .child(button(
+                            SharedString::from(t!("smart.select_none").into_owned()),
+                            cx,
+                            select_none,
+                        ))
+                        .child(button(
+                            SharedString::from(t!("smart.apply").into_owned()),
+                            cx,
+                            apply,
+                        )),
                 )
                 .into_any_element(),
         )
@@ -642,16 +672,11 @@ impl AssistantPage {
                             )),
                     )
                 })
-                .child(
-                    div()
-                        .flex()
-                        .gap(theme::s_8())
-                        .child(button(
-                            SharedString::from(t!("smart.pattern_apply").into_owned()),
-                            cx,
-                            apply,
-                        )),
-                )
+                .child(div().flex().gap(theme::s_8()).child(button(
+                    SharedString::from(t!("smart.pattern_apply").into_owned()),
+                    cx,
+                    apply,
+                )))
                 .into_any_element(),
         )
     }
@@ -778,9 +803,21 @@ impl Render for AssistantPage {
                     .flex()
                     .flex_wrap()
                     .gap(theme::s_8())
-                    .child(chip(SharedString::from(t!("smart.chip_tidy").into_owned()), "رتّب المجلد ده", cx))
-                    .child(chip(SharedString::from(t!("smart.chip_big").into_owned()), "هاتلي الملفات الكبيرة", cx))
-                    .child(chip(SharedString::from(t!("smart.chip_shelf").into_owned()), "جمّعلي الفيديوهات على الرف", cx)),
+                    .child(chip(
+                        SharedString::from(t!("smart.chip_tidy").into_owned()),
+                        "رتّب المجلد ده",
+                        cx,
+                    ))
+                    .child(chip(
+                        SharedString::from(t!("smart.chip_big").into_owned()),
+                        "هاتلي الملفات الكبيرة",
+                        cx,
+                    ))
+                    .child(chip(
+                        SharedString::from(t!("smart.chip_shelf").into_owned()),
+                        "جمّعلي الفيديوهات على الرف",
+                        cx,
+                    )),
             )
             .child(
                 div()
@@ -836,13 +873,18 @@ impl Render for AssistantPage {
                     .child(SharedString::from(
                         t!("smart.wait", seconds = wait.as_secs()).into_owned(),
                     ))
-                    .child(button(SharedString::from(t!("smart.cancel").into_owned()), cx, cancel_wait))
+                    .child(button(
+                        SharedString::from(t!("smart.cancel").into_owned()),
+                        cx,
+                        cancel_wait,
+                    ))
             }))
-            .children(
-                note.map(|note| {
-                    div().text_size(theme::fs_12()).text_color(theme::text_subtle()).child(note)
-                }),
-            )
+            .children(note.map(|note| {
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(note)
+            }))
             .child(self.input.clone())
     }
 }
@@ -859,7 +901,8 @@ fn chip(label: SharedString, fills: &'static str, cx: &mut Context<AssistantPage
         .text_size(theme::fs_12())
         .cursor_pointer()
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-            this.input.update(cx, |input, cx| input.set_text(fills.to_owned(), cx));
+            this.input
+                .update(cx, |input, cx| input.set_text(fills.to_owned(), cx));
             cx.notify();
         }))
         .child(label)
@@ -882,7 +925,11 @@ fn suggest_button(cx: &mut Context<AssistantPage>) -> AnyElement {
 }
 
 /// A small button of the card's own.
-fn button(label: SharedString, cx: &mut Context<AssistantPage>, on_click: Rc<dyn Fn(&mut App)>) -> AnyElement {
+fn button(
+    label: SharedString,
+    cx: &mut Context<AssistantPage>,
+    on_click: Rc<dyn Fn(&mut App)>,
+) -> AnyElement {
     let id = SharedString::from(format!("smart-btn-{label}"));
     div()
         .id(id)

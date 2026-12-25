@@ -61,7 +61,10 @@ pub(crate) struct Dock {
 /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
 pub(crate) fn open(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
     let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(Bounds::new(Point::default(), size(px(320.), px(110.))))),
+        window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+            Point::default(),
+            size(px(320.), px(110.)),
+        ))),
         titlebar: None,
         // It never takes the keyboard: no click on the dock may take the user out of what they are
         // typing in, and the window is shown by the platform layer (`SW_SHOWNOACTIVATE`).
@@ -86,7 +89,17 @@ pub(crate) fn open(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
 impl Dock {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hwnd = crate::shell::window_ref(window).map_or(0, |handle| handle.raw());
-        let mut dock = Dock { hwnd, place: Placement { window: layout::Rect::default(), glass: layout::Rect::default() }, scale: 1.0, items: Vec::new(), icons: HashMap::new(), seen: Vec::new() };
+        let mut dock = Dock {
+            hwnd,
+            place: Placement {
+                window: layout::Rect::default(),
+                glass: layout::Rect::default(),
+            },
+            scale: 1.0,
+            items: Vec::new(),
+            icons: HashMap::new(),
+            seen: Vec::new(),
+        };
         if hwnd == 0 {
             log::error!("the dock's window has no handle to work with");
             return dock;
@@ -113,12 +126,21 @@ impl Dock {
         let glass = layout::island(screen.work, screen.scale, width);
         let place = layout::placement(glass, screen.monitor, screen.scale);
         if !system::place(self.hwnd, place.window) {
-            log::warn!("the dock's window could not be placed at {:?}", place.window);
+            log::warn!(
+                "the dock's window could not be placed at {:?}",
+                place.window
+            );
         }
         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
         // what the magnification (the next phase) adds to it.
         let radius = layout::px(layout::DEFAULT_RADIUS, screen.scale) as f32;
-        let parts = hit::parts(place.glass_in_window(), radius, &[], place.window.width(), place.window.height());
+        let parts = hit::parts(
+            place.glass_in_window(),
+            radius,
+            &[],
+            place.window.width(),
+            place.window.height(),
+        );
         system::set_region(self.hwnd, &parts);
         self.place = place;
         self.scale = screen.scale;
@@ -143,7 +165,10 @@ impl Dock {
         let pins = system::pinned();
         let running = system::running();
         let items = model::merge(&pins, &running);
-        let seen: Vec<(isize, String)> = running.iter().map(|w| (w.window, w.title.clone())).collect();
+        let seen: Vec<(isize, String)> = running
+            .iter()
+            .map(|w| (w.window, w.title.clone()))
+            .collect();
         let px_needed = (layout::ICON_REST * self.scale * 2.0).round().max(16.0) as u32;
         let mut icons: HashMap<String, Arc<RenderImage>> = HashMap::new();
         for item in &items {
@@ -174,19 +199,26 @@ impl Dock {
             }
         })
         .detach();
-        cx.spawn(async move |this, cx| loop {
-            cx.background_executor().timer(REFRESH).await;
-            let _ = this.update(cx, |dock, cx| {
-                let mut before = dock.seen.clone();
-                before.sort_by_key(|(window, _)| *window);
-                let mut now = system::running();
-                now.sort_by_key(|w| w.window);
-                let same = before.len() == now.len()
-                    && before.iter().zip(now.iter()).all(|((window, title), open)| *window == open.window && *title == open.title);
-                if !same {
-                    dock.refresh(cx);
-                }
-            });
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(REFRESH).await;
+                let _ = this.update(cx, |dock, cx| {
+                    let mut before = dock.seen.clone();
+                    before.sort_by_key(|(window, _)| *window);
+                    let mut now = system::running();
+                    now.sort_by_key(|w| w.window);
+                    let same = before.len() == now.len()
+                        && before
+                            .iter()
+                            .zip(now.iter())
+                            .all(|((window, title), open)| {
+                                *window == open.window && *title == open.title
+                            });
+                    if !same {
+                        dock.refresh(cx);
+                    }
+                });
+            }
         })
         .detach();
     }
@@ -238,7 +270,12 @@ impl Render for Dock {
         let radius = layout::DEFAULT_RADIUS;
         let mut row: Vec<AnyElement> = Vec::with_capacity(self.items.len());
         for ix in 0..self.items.len() {
-            let picture = self.items.get(ix).and_then(|item| item.target.as_deref()).map(|target| target.display().to_string()).and_then(|key| self.icons.get(&key).cloned());
+            let picture = self
+                .items
+                .get(ix)
+                .and_then(|item| item.target.as_deref())
+                .map(|target| target.display().to_string())
+                .and_then(|key| self.icons.get(&key).cloned());
             // `.id` first: `on_click` is a stateful element's (an element without an id has no
             // state to keep a listener in), and the id is the item's place in the row.
             let mut cell = div()
@@ -248,12 +285,21 @@ impl Render for Dock {
                 .flex()
                 .items_center()
                 .justify_center()
-                .on_click(cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| this.clicked(ix, cx)));
+                .on_click(
+                    cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
+                        this.clicked(ix, cx)
+                    }),
+                );
             cell = match picture {
                 Some(picture) => cell.child(img(picture).size(px(layout::ICON_REST))),
                 // a program whose picture could not be read: a plain tile, so the row keeps its
                 // order and the click still works
-                None => cell.child(div().size(px(layout::ICON_REST - 8.0)).rounded(px(10.0)).bg(gpui::rgba(0xffffff24))),
+                None => cell.child(
+                    div()
+                        .size(px(layout::ICON_REST - 8.0))
+                        .rounded(px(10.0))
+                        .bg(gpui::rgba(0xffffff24)),
+                ),
             };
             row.push(cell.into_any_element());
         }

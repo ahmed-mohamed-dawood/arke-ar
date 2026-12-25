@@ -381,7 +381,11 @@ impl Sidebar {
                     if !SAID.swap(true, std::sync::atomic::Ordering::Relaxed) {
                         log::info!(
                             "smart folders: {} saved, {} rows drawn",
-                            SettingsStore::global(cx).read(cx).settings.smart_folders.len(),
+                            SettingsStore::global(cx)
+                                .read(cx)
+                                .settings
+                                .smart_folders
+                                .len(),
                             rows.len()
                         );
                     }

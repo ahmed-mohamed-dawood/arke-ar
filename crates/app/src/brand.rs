@@ -97,8 +97,10 @@ static FILES: [(&str, &[u8], &[u8], &[u8]); 12] = [
     ),
 ];
 
-static SMALL: LazyLock<Vec<Arc<Image>>> = LazyLock::new(|| FILES.iter().map(|f| png(f.1)).collect());
-static LARGE: LazyLock<Vec<Arc<Image>>> = LazyLock::new(|| FILES.iter().map(|f| png(f.2)).collect());
+static SMALL: LazyLock<Vec<Arc<Image>>> =
+    LazyLock::new(|| FILES.iter().map(|f| png(f.1)).collect());
+static LARGE: LazyLock<Vec<Arc<Image>>> =
+    LazyLock::new(|| FILES.iter().map(|f| png(f.2)).collect());
 
 /// Where `name` sits in [`COLORS`]; the first colour for a name that isn't one.
 pub(crate) fn ix(name: &str) -> usize {
@@ -156,7 +158,10 @@ pub(crate) fn about_mark() -> AnyElement {
 /// [`about_mark`] at `size`, for the card that holds the app's identity on the About page, where
 /// the mark is the largest thing on the page.
 pub(crate) fn about_mark_at(size: gpui::Pixels) -> AnyElement {
-    img(LARGE[ix(shown())].clone()).size(size).flex_none().into_any_element()
+    img(LARGE[ix(shown())].clone())
+        .size(size)
+        .flex_none()
+        .into_any_element()
 }
 
 /// The colour a window's icon is drawn in: the one chosen, or automatic, which here follows
@@ -179,5 +184,8 @@ pub(crate) fn window_mark() -> &'static [u8] {
 /// The mark for one of the settings page's choices, as its 96 px picture, whether or not it is the
 /// one shown.
 pub(crate) fn mark_in(name: &str, size: gpui::Pixels) -> AnyElement {
-    img(LARGE[ix(name)].clone()).size(size).flex_none().into_any_element()
+    img(LARGE[ix(name)].clone())
+        .size(size)
+        .flex_none()
+        .into_any_element()
 }

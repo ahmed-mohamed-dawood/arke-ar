@@ -26,11 +26,11 @@ fn empty() -> APPBARDATA {
 }
 
 use windows::Win32::Foundation::{HWND, LPARAM};
-use windows::core::w;
 use windows::Win32::UI::Shell::{
     ABM_GETSTATE, ABM_SETSTATE, ABS_ALWAYSONTOP, ABS_AUTOHIDE, APPBARDATA, SHAppBarMessage,
 };
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SW_HIDE, SW_SHOW, ShowWindow};
+use windows::core::w;
 
 /// How the taskbar was, before the dock touched it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

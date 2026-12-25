@@ -14,7 +14,8 @@ use arke_core::thumbs::Thumbnail;
 use windows::Win32::Foundation::{HWND, RECT};
 // The monitors are GDI's in windows-rs, not the window manager's
 use windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITOR_FROM_FLAGS, MONITORINFO, MonitorFromWindow,
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITOR_FROM_FLAGS,
+    MONITORINFO, MonitorFromWindow,
 };
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
@@ -42,20 +43,31 @@ pub struct Screen {
 /// does not exist yet the primary one. UI thread.
 pub fn screen(hwnd: isize) -> Option<Screen> {
     let window = HWND(hwnd as *mut core::ffi::c_void);
-    let flags = if hwnd == 0 { MONITOR_DEFAULTTOPRIMARY } else { MONITOR_DEFAULTTONEAREST };
+    let flags = if hwnd == 0 {
+        MONITOR_DEFAULTTOPRIMARY
+    } else {
+        MONITOR_DEFAULTTONEAREST
+    };
     Some(monitor_screen(window, flags, hwnd))
 }
 
 fn monitor_screen(window: HWND, flags: MONITOR_FROM_FLAGS, hwnd: isize) -> Screen {
     // SAFETY: MonitorFromWindow answers for any handle, valid or not, and never blocks.
     let monitor = unsafe { MonitorFromWindow(window, flags) };
-    let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
     // SAFETY: the monitor is one Windows knows and info is a valid out struct of the size it says.
     let read = unsafe { GetMonitorInfoW(monitor, &raw mut info) }.as_bool();
     if !read {
         log::warn!("dock: the monitor of {hwnd:#x} could not be read");
     }
-    Screen { monitor: rect_of(info.rcMonitor), work: rect_of(info.rcWork), scale: scale_of(hwnd) }
+    Screen {
+        monitor: rect_of(info.rcMonitor),
+        work: rect_of(info.rcWork),
+        scale: scale_of(hwnd),
+    }
 }
 
 fn rect_of(r: RECT) -> Rect {

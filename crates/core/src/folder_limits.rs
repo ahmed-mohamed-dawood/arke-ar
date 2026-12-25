@@ -184,14 +184,11 @@ mod tests {
     #[test]
     fn only_the_crossing_is_said() {
         let limits = [limit(r"C:\video", 1000)];
-        let sizes = |now: Option<u64>, was: Option<u64>| {
-            crossings(
-                &limits,
-                |_| was,
-                |_| now,
-            )
-        };
-        assert_eq!(sizes(Some(1200), Some(900)), vec![(PathBuf::from(r"C:\video"), Standing::Over { by: 200 })]);
+        let sizes = |now: Option<u64>, was: Option<u64>| crossings(&limits, |_| was, |_| now);
+        assert_eq!(
+            sizes(Some(1200), Some(900)),
+            vec![(PathBuf::from(r"C:\video"), Standing::Over { by: 200 })]
+        );
         // Already over before: said once, when it happened.
         assert!(sizes(Some(1300), Some(1200)).is_empty());
         // Still under.
@@ -206,7 +203,10 @@ mod tests {
     fn sizes_are_read_as_written() {
         assert_eq!(parse_size("5gb"), Some(5 * 1024 * 1024 * 1024));
         assert_eq!(parse_size("700 mb"), Some(700 * 1024 * 1024));
-        assert_eq!(parse_size("1.5g"), Some(1024 * 1024 * 1024 + 512 * 1024 * 1024));
+        assert_eq!(
+            parse_size("1.5g"),
+            Some(1024 * 1024 * 1024 + 512 * 1024 * 1024)
+        );
         assert_eq!(parse_size("1024"), Some(1024));
         assert_eq!(parse_size("1kb"), Some(1024));
         assert_eq!(parse_size(""), None);

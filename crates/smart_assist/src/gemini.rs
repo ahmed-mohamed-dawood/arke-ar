@@ -69,7 +69,10 @@ pub enum ApiError {
 impl ApiError {
     /// Whether another model in the chain is worth trying.
     pub fn worth_another_model(&self) -> bool {
-        matches!(self, Self::NotFound | Self::Quota { .. } | Self::ToolsRejected)
+        matches!(
+            self,
+            Self::NotFound | Self::Quota { .. } | Self::ToolsRejected
+        )
     }
 }
 
@@ -78,7 +81,11 @@ impl fmt::Display for ApiError {
         match self {
             Self::NotFound => f.write_str("this model isn't available to this key"),
             Self::Quota { wait: Some(wait) } => {
-                write!(f, "the free quota is used up; try again in {}s", wait.as_secs())
+                write!(
+                    f,
+                    "the free quota is used up; try again in {}s",
+                    wait.as_secs()
+                )
             }
             Self::Quota { wait: None } => f.write_str("the free quota is used up"),
             Self::ToolsRejected => f.write_str("this model won't take the tools"),
@@ -104,7 +111,11 @@ pub fn list_models(transport: &dyn Transport, key: &ApiKey) -> Result<Vec<ModelI
         .get(&url, &key_header(key))
         .map_err(|err: TransportError| ApiError::Transport(err.message))?;
     if !reply.is_success() {
-        return Err(classify(reply.status, &reply.body, reply.retry_after.as_deref()));
+        return Err(classify(
+            reply.status,
+            &reply.body,
+            reply.retry_after.as_deref(),
+        ));
     }
     let models = parse_models(&reply.body).map_err(|err| ApiError::Shape(err.to_string()))?;
     if models.is_empty() {
@@ -131,7 +142,11 @@ pub fn generate(
         .post_json(&url, &key_header(key), &body)
         .map_err(|err: TransportError| ApiError::Transport(err.message))?;
     if !reply.is_success() {
-        return Err(classify(reply.status, &reply.body, reply.retry_after.as_deref()));
+        return Err(classify(
+            reply.status,
+            &reply.body,
+            reply.retry_after.as_deref(),
+        ));
     }
     parse_turn(&reply.body)
 }
@@ -216,10 +231,15 @@ pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
     let lower = message.to_lowercase();
     match status {
         404 => ApiError::NotFound,
-        429 => ApiError::Quota { wait: retry_after(header, body) },
+        429 => ApiError::Quota {
+            wait: retry_after(header, body),
+        },
         400 | 422 if mentions_tools(&lower) => ApiError::ToolsRejected,
         401 | 403 => ApiError::Auth,
-        other => ApiError::Other { status: other, message },
+        other => ApiError::Other {
+            status: other,
+            message,
+        },
     }
 }
 
@@ -233,7 +253,8 @@ mod tests {
 
     #[test]
     fn a_text_reply_is_a_turn_with_text() {
-        let body = r#"{"candidates":[{"content":{"parts":[{"text":"مرحبا"}]},"finishReason":"STOP"}]}"#;
+        let body =
+            r#"{"candidates":[{"content":{"parts":[{"text":"مرحبا"}]},"finishReason":"STOP"}]}"#;
         let turn = parse_turn(body).expect("a turn");
         assert_eq!(turn.text, "مرحبا");
         assert!(turn.calls.is_empty());
@@ -253,10 +274,19 @@ mod tests {
     fn the_modes_tools_are_what_a_request_carries() {
         let contents = json!([{ "role": "user", "parts": [{ "text": "hi" }] }]);
         let none = build_request("s", &[], contents.clone());
-        assert!(none.get("tools").is_none(), "Chat Only must not send a tools key");
+        assert!(
+            none.get("tools").is_none(),
+            "Chat Only must not send a tools key"
+        );
         let some = build_request("s", &[ToolName::SearchFiles], contents);
-        assert_eq!(some["tools"][0]["functionDeclarations"][0]["name"], "search_files");
-        assert_eq!(some["generationConfig"]["thinkingConfig"]["thinkingBudget"], 0);
+        assert_eq!(
+            some["tools"][0]["functionDeclarations"][0]["name"],
+            "search_files"
+        );
+        assert_eq!(
+            some["generationConfig"]["thinkingConfig"]["thinkingBudget"],
+            0
+        );
     }
 
     #[test]
@@ -265,9 +295,14 @@ mod tests {
             {"retryDelay":"9s"}]}}"#;
         assert_eq!(
             classify(429, body, None),
-            ApiError::Quota { wait: Some(Duration::from_secs(9)) }
+            ApiError::Quota {
+                wait: Some(Duration::from_secs(9))
+            }
         );
-        assert_eq!(classify(429, r#"{"error":{"message":"limit: 0"}}"#, None), ApiError::Quota { wait: None });
+        assert_eq!(
+            classify(429, r#"{"error":{"message":"limit: 0"}}"#, None),
+            ApiError::Quota { wait: None }
+        );
     }
 
     #[test]
@@ -275,13 +310,17 @@ mod tests {
         assert!(classify(404, "{}", None).worth_another_model());
         let refused = r#"{"error":{"message":"Function calling is not supported for this model"}}"#;
         assert_eq!(classify(400, refused, None), ApiError::ToolsRejected);
-        assert!(!classify(403, r#"{"error":{"message":"API key not valid"}}"#, None).worth_another_model());
+        assert!(
+            !classify(403, r#"{"error":{"message":"API key not valid"}}"#, None)
+                .worth_another_model()
+        );
     }
 
     #[test]
     fn an_error_never_carries_the_key() {
         let key = ApiKey::new("AIzaSyD-EXAMPLE-example_example_example").unwrap();
-        let body = r#"{"error":{"code":400,"message":"API key not valid. Please pass a valid API key."}}"#;
+        let body =
+            r#"{"error":{"code":400,"message":"API key not valid. Please pass a valid API key."}}"#;
         let error = classify(400, body, None);
         let shown = format!("{error}");
         assert!(!shown.contains(key.expose()));

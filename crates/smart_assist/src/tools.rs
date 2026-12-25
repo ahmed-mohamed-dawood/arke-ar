@@ -199,7 +199,11 @@ mod tests {
     fn every_tool_has_a_name_a_description_and_a_schema() {
         for tool in ToolName::ALL {
             assert!(!tool.as_str().is_empty());
-            assert!(tool.description().len() > 40, "{} needs a real description", tool.as_str());
+            assert!(
+                tool.description().len() > 40,
+                "{} needs a real description",
+                tool.as_str()
+            );
             assert_eq!(tool.schema()["type"], "object");
             assert_eq!(ToolName::parse(tool.as_str()), Some(tool));
         }
@@ -207,7 +211,11 @@ mod tests {
 
     #[test]
     fn a_description_says_that_nothing_runs_on_its_own() {
-        assert!(ToolName::ProposeChanges.description().contains("Nothing is executed"));
+        assert!(
+            ToolName::ProposeChanges
+                .description()
+                .contains("Nothing is executed")
+        );
     }
 
     #[test]

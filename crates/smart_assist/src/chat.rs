@@ -63,15 +63,24 @@ impl Conversation {
     pub fn push_model(&mut self, turn: &Turn) {
         let mut pieces = Vec::new();
         if !turn.text.trim().is_empty() {
-            pieces.push(Piece::Text { text: turn.text.clone() });
+            pieces.push(Piece::Text {
+                text: turn.text.clone(),
+            });
         }
         for call in &turn.calls {
-            pieces.push(Piece::Call { name: call.name.clone(), args: call.args.clone() });
+            pieces.push(Piece::Call {
+                name: call.name.clone(),
+                args: call.args.clone(),
+            });
         }
         if pieces.is_empty() {
             return;
         }
-        self.messages.push(Message { from_user: false, pieces, note: None });
+        self.messages.push(Message {
+            from_user: false,
+            pieces,
+            note: None,
+        });
     }
 
     /// A tool's answer, as the model reads it next round.
@@ -173,7 +182,10 @@ mod tests {
         chat.push_user("رتّبلي فولدر Downloads");
         chat.push_model(&Turn {
             text: String::new(),
-            calls: vec![Call { name: "propose_changes".into(), args: json!({ "actions": [] }) }],
+            calls: vec![Call {
+                name: "propose_changes".into(),
+                args: json!({ "actions": [] }),
+            }],
             finish: None,
         });
         chat.push_result("propose_changes", json!({ "proposed": 18 }));

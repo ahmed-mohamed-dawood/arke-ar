@@ -118,7 +118,11 @@ impl Pages {
         if self.welcome.as_ref().is_some_and(|p| owns(&p.owner)) {
             return Some(PageKind::Welcome);
         }
-        if self.assistant.as_ref().is_some_and(|p| p.owner.view == view) {
+        if self
+            .assistant
+            .as_ref()
+            .is_some_and(|p| p.owner.view == view)
+        {
             return Some(PageKind::Assistant);
         }
         None
@@ -148,7 +152,11 @@ impl Pages {
         if self.welcome.as_ref().is_some_and(|p| p.owner.view == view) {
             self.welcome = None;
         }
-        if self.assistant.as_ref().is_some_and(|p| p.owner.view == view) {
+        if self
+            .assistant
+            .as_ref()
+            .is_some_and(|p| p.owner.view == view)
+        {
             self.assistant = None;
         }
     }
@@ -404,7 +412,11 @@ impl Workspace {
     /// Focus handle of the page the active tab shows, if one covers its list.
     pub(super) fn page_focus(&self, cx: &App) -> Option<gpui::FocusHandle> {
         if self.assistant_open() {
-            return self.pages.assistant.as_ref().map(|p| p.page.read(cx).focus.clone());
+            return self
+                .pages
+                .assistant
+                .as_ref()
+                .map(|p| p.page.read(cx).focus.clone());
         }
         if self.settings_open() {
             return self.pages.settings.as_ref().map(|p| p.focus.clone());

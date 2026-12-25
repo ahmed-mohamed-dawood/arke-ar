@@ -102,7 +102,12 @@ pub struct PlanItem {
 impl PlanItem {
     /// Whether ticking it would do something.
     pub fn runnable(&self) -> bool {
-        self.selected && self.refused.is_none() && self.clash.as_ref().is_none_or(|clash| clash.resolved.is_some())
+        self.selected
+            && self.refused.is_none()
+            && self
+                .clash
+                .as_ref()
+                .is_none_or(|clash| clash.resolved.is_some())
     }
 }
 
@@ -155,7 +160,10 @@ pub fn from_args(
     if actions.is_empty() {
         return Err(PlanError::NoActions);
     }
-    let mut plan = Plan { summary, items: Vec::with_capacity(actions.len()) };
+    let mut plan = Plan {
+        summary,
+        items: Vec::with_capacity(actions.len()),
+    };
     for (at, action) in actions.iter().enumerate() {
         let kind = action
             .get("op")
@@ -172,23 +180,35 @@ pub fn from_args(
         let to = action
             .get("to")
             .and_then(|to| to.as_str())
-            .map(|to| gate.check(Path::new(to)).map_err(|why| PlanError::Refused { at, why }))
+            .map(|to| {
+                gate.check(Path::new(to))
+                    .map_err(|why| PlanError::Refused { at, why })
+            })
             .transpose()?;
         let name = action
             .get("name")
             .and_then(|name| name.as_str())
             .map(str::to_owned)
             .filter(|name| !name.trim().is_empty() && !name.contains(['\\', '/']));
-        if matches!(kind, ActionKind::MoveFile | ActionKind::RenameFile) && to.is_none() && name.is_none() {
+        if matches!(kind, ActionKind::MoveFile | ActionKind::RenameFile)
+            && to.is_none()
+            && name.is_none()
+        {
             return Err(PlanError::MissingTarget { at });
         }
         let allowed = allows(kind);
-        let action = Action { kind, path, to, name };
+        let action = Action {
+            kind,
+            path,
+            to,
+            name,
+        };
         let target = destination(&action);
         let clash = match (&target, allowed) {
-            (Some(target), true) if exists(target) => {
-                Some(Clash { target: target.clone(), resolved: None })
-            }
+            (Some(target), true) if exists(target) => Some(Clash {
+                target: target.clone(),
+                resolved: None,
+            }),
             _ => None,
         };
         plan.items.push(PlanItem {
@@ -210,7 +230,10 @@ fn split_name(path: &Path) -> (PathBuf, Option<String>) {
     match text.rfind(['\\', '/']) {
         Some(at) => {
             let name = text[at + 1..].to_owned();
-            (PathBuf::from(&text[..at]), (!name.is_empty()).then_some(name))
+            (
+                PathBuf::from(&text[..at]),
+                (!name.is_empty()).then_some(name),
+            )
         }
         None => (PathBuf::new(), (!text.is_empty()).then_some(text)),
     }
@@ -228,7 +251,11 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
         ActionKind::MoveFile => match (&action.to, split_name(&action.path).1) {
             (Some(to), Some(file)) => {
                 // A destination that is a folder keeps the file's name.
-                Some(if to.extension().is_some() { to.clone() } else { to.join(file) })
+                Some(if to.extension().is_some() {
+                    to.clone()
+                } else {
+                    to.join(file)
+                })
             }
             _ => None,
         },
@@ -347,8 +374,13 @@ mod tests {
 
     #[test]
     fn a_command_switched_off_is_shown_but_cannot_run() {
-        let plan = from_args(&args(), &gate(), |kind| kind != ActionKind::MoveToTrash, |_| false)
-            .expect("a plan");
+        let plan = from_args(
+            &args(),
+            &gate(),
+            |kind| kind != ActionKind::MoveToTrash,
+            |_| false,
+        )
+        .expect("a plan");
         let trash = &plan.items[3];
         assert!(!trash.selected);
         assert!(trash.refused.is_some());
@@ -361,8 +393,17 @@ mod tests {
         let mut plan = from_args(&args(), &gate(), |_| true, taken).expect("a plan");
         assert!(plan.items[0].clash.is_some());
         assert_eq!(plan.resolve(OnClash::Number, taken), 1);
-        let resolved = plan.items[0].clash.as_ref().unwrap().resolved.clone().unwrap();
-        assert!(resolved.to_string_lossy().ends_with("PDFs (1)"), "{resolved:?}");
+        let resolved = plan.items[0]
+            .clash
+            .as_ref()
+            .unwrap()
+            .resolved
+            .clone()
+            .unwrap();
+        assert!(
+            resolved.to_string_lossy().ends_with("PDFs (1)"),
+            "{resolved:?}"
+        );
         assert!(plan.items[0].runnable());
     }
 
@@ -376,8 +417,13 @@ mod tests {
 
     #[test]
     fn select_all_leaves_a_refused_row_alone() {
-        let mut plan = from_args(&args(), &gate(), |kind| kind != ActionKind::MoveToTrash, |_| false)
-            .expect("a plan");
+        let mut plan = from_args(
+            &args(),
+            &gate(),
+            |kind| kind != ActionKind::MoveToTrash,
+            |_| false,
+        )
+        .expect("a plan");
         plan.select_all(false);
         assert_eq!(plan.runnable().len(), 0);
         plan.select_all(true);
@@ -387,7 +433,12 @@ mod tests {
     #[test]
     fn an_empty_plan_is_an_error() {
         assert_eq!(
-            from_args(&serde_json::json!({"actions": []}), &gate(), |_| true, |_| false),
+            from_args(
+                &serde_json::json!({"actions": []}),
+                &gate(),
+                |_| true,
+                |_| false
+            ),
             Err(PlanError::NoActions)
         );
     }

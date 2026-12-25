@@ -52,27 +52,31 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
         Icon::Bolt,
         title(t!("smart.title")),
         Some(readable(line)),
-        rows::text_button("smart-test", t!("smart.test"), move |_: &ClickEvent, _: &mut Window, cx| {
-            // The call goes to Google: off the window's thread, and the answer comes back to the
-            // page as its line, so the button never looks dead.
-            let handle = SmartAssist::global(cx).handle();
-            cx.spawn(async move |cx| {
-                let asked = cx
-                    .background_executor()
-                    .spawn(async move { crate::smart_assist::test_connection_on(&handle) })
-                    .await;
-                let text = match asked {
-                    Ok(chain) => match chain.first() {
-                        Some(model) => t!("smart.test_ok", model = model.clone()).into_owned(),
-                        None => t!("smart.test_no_model").into_owned(),
-                    },
-                    Err(err) => t!("smart.test_failed", error = err).into_owned(),
-                };
-                log::info!("smart assist: {text}");
-                cx.update(|cx| SmartAssist::say(cx, text));
-            })
-            .detach();
-        }),
+        rows::text_button(
+            "smart-test",
+            t!("smart.test"),
+            move |_: &ClickEvent, _: &mut Window, cx| {
+                // The call goes to Google: off the window's thread, and the answer comes back to the
+                // page as its line, so the button never looks dead.
+                let handle = SmartAssist::global(cx).handle();
+                cx.spawn(async move |cx| {
+                    let asked = cx
+                        .background_executor()
+                        .spawn(async move { crate::smart_assist::test_connection_on(&handle) })
+                        .await;
+                    let text = match asked {
+                        Ok(chain) => match chain.first() {
+                            Some(model) => t!("smart.test_ok", model = model.clone()).into_owned(),
+                            None => t!("smart.test_no_model").into_owned(),
+                        },
+                        Err(err) => t!("smart.test_failed", error = err).into_owned(),
+                    };
+                    log::info!("smart assist: {text}");
+                    cx.update(|cx| SmartAssist::say(cx, text));
+                })
+                .detach();
+            },
+        ),
     )])
 }
 
@@ -127,7 +131,12 @@ pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
         Icon::Bolt,
         title(t!("smart.key")),
         Some(readable(
-            if ready { t!("smart.key_saved") } else { t!("smart.key_missing") }.into_owned(),
+            if ready {
+                t!("smart.key_saved")
+            } else {
+                t!("smart.key_missing")
+            }
+            .into_owned(),
         )),
         rows::two_controls(
             rows::command_field((&field, false)),
@@ -164,8 +173,10 @@ pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
 
 /// The one command a user most often wants switched off.
 pub(super) fn trash_off(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let blocked =
-        SmartAssist::global(cx).settings().disabled_actions.contains(&ActionKind::MoveToTrash);
+    let blocked = SmartAssist::global(cx)
+        .settings()
+        .disabled_actions
+        .contains(&ActionKind::MoveToTrash);
     on_off_row(
         p,
         "smart-no-trash",
@@ -174,7 +185,8 @@ pub(super) fn trash_off(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEle
         blocked,
         |st| {
             if st.disabled_actions.contains(&ActionKind::MoveToTrash) {
-                st.disabled_actions.retain(|kind| *kind != ActionKind::MoveToTrash);
+                st.disabled_actions
+                    .retain(|kind| *kind != ActionKind::MoveToTrash);
             } else {
                 st.disabled_actions.push(ActionKind::MoveToTrash);
             }
@@ -262,10 +274,14 @@ pub(super) fn rpm(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         Icon::Bolt,
         title(t!("smart.rpm")),
         Some(readable(t!("smart.rpm_note").into_owned())),
-        rows::text_button("smart-rpm", format!("{rpm}"), move |_: &ClickEvent, _: &mut Window, cx| {
-            let next = if rpm >= 30 { 5 } else { rpm + 5 };
-            SmartAssist::global(cx).change(move |st| st.rpm = next);
-        }),
+        rows::text_button(
+            "smart-rpm",
+            format!("{rpm}"),
+            move |_: &ClickEvent, _: &mut Window, cx| {
+                let next = if rpm >= 30 { 5 } else { rpm + 5 };
+                SmartAssist::global(cx).change(move |st| st.rpm = next);
+            },
+        ),
     )
 }
 
@@ -279,8 +295,10 @@ fn on_off_row(
     on: bool,
     toggle: impl Fn(&mut arke_smart_assist::Settings) + Clone + 'static,
 ) -> AnyElement {
-    let options: Vec<(bool, Cow<'static, str>)> =
-        vec![(false, label(t!("smart.off"))), (true, label(t!("smart.on")))];
+    let options: Vec<(bool, Cow<'static, str>)> = vec![
+        (false, label(t!("smart.off"))),
+        (true, label(t!("smart.on"))),
+    ];
     rows::row(
         Icon::Bolt,
         title(title_text),

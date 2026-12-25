@@ -58,8 +58,8 @@ mod reset;
 mod rows;
 mod search;
 mod search_page;
-mod smart_assist;
 mod shortcuts;
+mod smart_assist;
 mod sorting;
 mod startup;
 mod tabs_sidebar;
@@ -1028,10 +1028,7 @@ impl SettingsPanel {
             Ok(()) => {
                 input.update(cx, |input, cx| input.set_text(String::new(), cx));
                 // Said on the page: a key that goes in silently reads as a key that didn't.
-                crate::smart_assist::SmartAssist::say(
-                    cx,
-                    t!("smart.key_saved_now").into_owned(),
-                );
+                crate::smart_assist::SmartAssist::say(cx, t!("smart.key_saved_now").into_owned());
             }
             Err(err) => {
                 log::warn!("smart assist: {err}");

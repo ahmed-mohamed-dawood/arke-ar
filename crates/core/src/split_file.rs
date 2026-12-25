@@ -144,7 +144,9 @@ pub fn part_count(size: u64, part: u64) -> Option<u32> {
         return None;
     }
     let count = size.div_ceil(part);
-    u32::try_from(count).ok().filter(|count| *count <= MAX_PARTS)
+    u32::try_from(count)
+        .ok()
+        .filter(|count| *count <= MAX_PARTS)
 }
 
 /// CRC-32 (the one zip and PNG use), over `bytes`.
@@ -240,10 +242,7 @@ pub fn split_reporting(
     manifest.crc = !whole_crc;
     // The last part of a file that fits in one is still a part: a set of one, which joining gives
     // back like any other.
-    fs::write(
-        folder.join(manifest_name(&name)),
-        manifest_text(&manifest),
-    )?;
+    fs::write(folder.join(manifest_name(&name)), manifest_text(&manifest))?;
     Ok(manifest)
 }
 
@@ -366,7 +365,9 @@ pub fn read_manifest(text: &str) -> Result<Manifest, SplitError> {
                 size = words.next().and_then(|word| word.parse::<u64>().ok());
             }
             Some("crc") => {
-                crc = words.next().and_then(|word| u32::from_str_radix(word, 16).ok());
+                crc = words
+                    .next()
+                    .and_then(|word| u32::from_str_radix(word, 16).ok());
             }
             Some("part") => {
                 let index = words.next().and_then(|word| word.parse::<u32>().ok());
@@ -398,7 +399,11 @@ pub fn read_manifest(text: &str) -> Result<Manifest, SplitError> {
     if total != size {
         return Err(SplitError::BadManifest("the parts don't add up".into()));
     }
-    if parts.iter().enumerate().any(|(n, part)| part.index as usize != n + 1) {
+    if parts
+        .iter()
+        .enumerate()
+        .any(|(n, part)| part.index as usize != n + 1)
+    {
         return Err(SplitError::BadManifest("the parts aren't numbered".into()));
     }
     Ok(Manifest {
@@ -446,7 +451,10 @@ mod tests {
         assert_eq!(crc32(b""), 0x0000_0000);
         assert_eq!(crc32(b"a"), 0xE8B7_BE43);
         assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
-        assert_eq!(crc32(b"The quick brown fox jumps over the lazy dog"), 0x414F_A339);
+        assert_eq!(
+            crc32(b"The quick brown fox jumps over the lazy dog"),
+            0x414F_A339
+        );
     }
 
     /// A manifest reads back as it was written, whatever the name holds.
@@ -457,9 +465,21 @@ mod tests {
             size: 300,
             crc: 0x1234_5678,
             parts: vec![
-                Part { index: 1, size: 100, crc: 0x0000_0001 },
-                Part { index: 2, size: 100, crc: 0x0000_0002 },
-                Part { index: 3, size: 100, crc: 0x0000_0003 },
+                Part {
+                    index: 1,
+                    size: 100,
+                    crc: 0x0000_0001,
+                },
+                Part {
+                    index: 2,
+                    size: 100,
+                    crc: 0x0000_0002,
+                },
+                Part {
+                    index: 3,
+                    size: 100,
+                    crc: 0x0000_0003,
+                },
             ],
         };
         let text = manifest_text(&manifest);
@@ -470,10 +490,7 @@ mod tests {
     /// on.
     #[test]
     fn a_broken_manifest_is_refused() {
-        assert!(matches!(
-            read_manifest(""),
-            Err(SplitError::BadManifest(_))
-        ));
+        assert!(matches!(read_manifest(""), Err(SplitError::BadManifest(_))));
         assert!(matches!(
             read_manifest("atheer-split 1\nname a\nsize 10\ncrc 00000000\n"),
             Err(SplitError::BadManifest(_))

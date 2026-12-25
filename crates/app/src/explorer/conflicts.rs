@@ -101,7 +101,8 @@ impl Conflict {
     /// Whether the two sides are the same file: the same size, written in the same second, and
     /// neither a folder. What a "skip all identical" leaves alone (#34).
     pub(crate) fn identical(&self) -> bool {
-        if self.incoming.is_dir || self.existing.is_dir || self.incoming.size != self.existing.size {
+        if self.incoming.is_dir || self.existing.is_dir || self.incoming.size != self.existing.size
+        {
             return false;
         }
         let second = |side: &Side| {

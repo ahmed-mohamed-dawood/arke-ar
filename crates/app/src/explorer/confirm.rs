@@ -459,7 +459,11 @@ impl Explorer {
             let settings = &store.read(cx).settings;
             (settings.quarantine, settings.quarantine_days)
         };
-        let folder = if on { Self::quarantine_bin(&paths) } else { None };
+        let folder = if on {
+            Self::quarantine_bin(&paths)
+        } else {
+            None
+        };
         let Some(folder) = folder else {
             self.ask_delete_permanently(paths, follow, window, cx);
             return;

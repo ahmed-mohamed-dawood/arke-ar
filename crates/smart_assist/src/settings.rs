@@ -217,7 +217,10 @@ mod tests {
 
     #[test]
     fn quick_apply_is_not_in_force_until_it_is_enabled() {
-        let mut settings = Settings { mode: PermissionMode::QuickApply, ..Settings::default() };
+        let mut settings = Settings {
+            mode: PermissionMode::QuickApply,
+            ..Settings::default()
+        };
         assert_eq!(settings.effective_mode(), PermissionMode::SafeActions);
         settings.quick_apply_enabled = true;
         assert_eq!(settings.effective_mode(), PermissionMode::QuickApply);
@@ -237,7 +240,10 @@ mod tests {
 
     #[test]
     fn a_hand_edited_file_is_clamped() {
-        let mut settings = Settings { rpm: 5000, ..Settings::default() };
+        let mut settings = Settings {
+            rpm: 5000,
+            ..Settings::default()
+        };
         settings.ignore_extra = vec!["  ".into(), "secret*".into()];
         settings.model = ModelChoice::Manual("   ".into());
         settings.clamp();

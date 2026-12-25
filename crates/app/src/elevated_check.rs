@@ -145,7 +145,9 @@ fn health_of(value: &serde_json::Value) -> Option<Health> {
             .get("temperature")
             .and_then(serde_json::Value::as_u64)
             .and_then(|t| u8::try_from(t).ok()),
-        self_assessed: ata.get("self_assessed").and_then(serde_json::Value::as_bool),
+        self_assessed: ata
+            .get("self_assessed")
+            .and_then(serde_json::Value::as_bool),
     });
     let nvme = value.get("nvme").map(|nvme| NvmeHealth {
         critical_warning: nvme
@@ -167,7 +169,9 @@ fn health_of(value: &serde_json::Value) -> Option<Health> {
             .and_then(|u| u8::try_from(u).ok()),
         power_on_hours: nvme.get("hours").and_then(serde_json::Value::as_u64),
         power_cycles: nvme.get("cycles").and_then(serde_json::Value::as_u64),
-        unsafe_shutdowns: nvme.get("unsafe_shutdowns").and_then(serde_json::Value::as_u64),
+        unsafe_shutdowns: nvme
+            .get("unsafe_shutdowns")
+            .and_then(serde_json::Value::as_u64),
         media_errors: nvme.get("media_errors").and_then(serde_json::Value::as_u64),
     });
     Some(Health { kind, ata, nvme })

@@ -24,9 +24,9 @@ use crate::assets::Icon;
 use crate::op_center::{JobState, OpCenter, TitleParts};
 use crate::shell::OpProgress;
 use crate::smart_assist::SmartAssist;
-use arke_smart_assist::error_explain::Explanation;
 use crate::theme;
 use crate::workspace::TooltipBelowExt as _;
+use arke_smart_assist::error_explain::Explanation;
 
 /// As wide as the toasts, so a running job's status line fits beside its Cancel button.
 fn panel_w() -> gpui::Pixels {
@@ -609,9 +609,10 @@ fn job_row(ix: usize, mut row: Row, cx: &mut Context<Explorer>) -> AnyElement {
                     d.child(failures_toggle(ix, job, &list, cx))
                         .child(explain_button(ix, job, &list, cx))
                         .when(list.open, |d| d.child(failures_list(job, &list)))
-                        .when_some(SmartAssist::global(cx).explanation(job as u64), |d, lines| {
-                            d.child(explanation_lines(lines))
-                        })
+                        .when_some(
+                            SmartAssist::global(cx).explanation(job as u64),
+                            |d, lines| d.child(explanation_lines(lines)),
+                        )
                 })
                 .when(running, |d| {
                     d.child(

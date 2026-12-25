@@ -199,7 +199,9 @@ mod tests {
     #[test]
     fn a_smart_folder_shows_what_its_query_matches() {
         let pdfs = SmartFolder::new("PDFs", PathBuf::from(r"C:\docs"), "ext:pdf");
-        let hits = pdfs.matching(&listing(), Clock::default()).expect("a query");
+        let hits = pdfs
+            .matching(&listing(), Clock::default())
+            .expect("a query");
         let names: Vec<&str> = hits.iter().map(|e| e.name.as_ref()).collect();
         assert_eq!(names, vec!["report.pdf", "notes.pdf"]);
 
@@ -236,7 +238,11 @@ mod tests {
         assert!(all.add(SmartFolder::new("A", PathBuf::from(r"C:\a"), "ext:pdf")));
         assert!(all.add(SmartFolder::new("B", PathBuf::from(r"C:\b"), "ext:png")));
         // The same search again: no second row.
-        assert!(!all.add(SmartFolder::new("A again", PathBuf::from(r"C:\a"), " ext:pdf ")));
+        assert!(!all.add(SmartFolder::new(
+            "A again",
+            PathBuf::from(r"C:\a"),
+            " ext:pdf "
+        )));
         assert_eq!(all.all().len(), 2);
         assert!(all.rename(1, "Pictures"));
         assert_eq!(all.all()[1].name, "Pictures");

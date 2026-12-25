@@ -31,7 +31,6 @@ pub(crate) mod env_sync;
 pub mod external_pipe;
 pub mod fast_copy;
 pub(crate) mod fast_move;
-pub mod windowicon;
 pub mod fast_recycle;
 pub mod fileops;
 pub mod folder_access;
@@ -88,6 +87,7 @@ pub mod video;
 pub mod viewsite;
 pub mod virtual_desktop;
 pub mod virtual_drop;
+pub mod windowicon;
 
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};

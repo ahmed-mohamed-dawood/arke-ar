@@ -107,7 +107,11 @@ pub fn is_quarantine(path: &Path) -> bool {
 /// setting keeps them. An item whose time isn't known stays: emptying the bin is not worth losing
 /// something that was never timed.
 #[must_use]
-pub fn expired(items: &[(PathBuf, Option<SystemTime>)], now: SystemTime, days: u32) -> Vec<PathBuf> {
+pub fn expired(
+    items: &[(PathBuf, Option<SystemTime>)],
+    now: SystemTime,
+    days: u32,
+) -> Vec<PathBuf> {
     let keep = Duration::from_secs(u64::from(days.min(MOST_DAYS)) * 24 * 60 * 60);
     items
         .iter()
@@ -151,9 +155,21 @@ pub fn time_of_name(name: &str) -> Option<SystemTime> {
         return None;
     }
     let number = |text: &str| text.parse::<u64>().ok();
-    let (year, month, day) = (number(&date[0..4])?, number(&date[4..6])?, number(&date[6..8])?);
-    let (hour, minute, second) = (number(&time[0..2])?, number(&time[2..4])?, number(&time[4..6])?);
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 23 || minute > 59 || second > 59
+    let (year, month, day) = (
+        number(&date[0..4])?,
+        number(&date[4..6])?,
+        number(&date[6..8])?,
+    );
+    let (hour, minute, second) = (
+        number(&time[0..2])?,
+        number(&time[2..4])?,
+        number(&time[4..6])?,
+    );
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 23
+        || minute > 59
+        || second > 59
     {
         return None;
     }
@@ -207,7 +223,9 @@ mod tests {
         assert!(is_quarantine(Path::new(
             r"c:\.ATHEER-QUARANTINE\20261225-160000-a.txt"
         )));
-        assert!(!is_quarantine(Path::new(r"C:\.atheer-quarantine-old\a.txt")));
+        assert!(!is_quarantine(Path::new(
+            r"C:\.atheer-quarantine-old\a.txt"
+        )));
         assert!(!is_quarantine(Path::new(r"C:\work\a.txt")));
     }
 
@@ -218,12 +236,21 @@ mod tests {
         let now = at(1_798_000_000);
         let day = 24 * 60 * 60;
         let items = vec![
-            (PathBuf::from(r"C:\.atheer-quarantine\old.txt"), Some(at(1_798_000_000 - 31 * day))),
-            (PathBuf::from(r"C:\.atheer-quarantine\new.txt"), Some(at(1_798_000_000 - 29 * day))),
+            (
+                PathBuf::from(r"C:\.atheer-quarantine\old.txt"),
+                Some(at(1_798_000_000 - 31 * day)),
+            ),
+            (
+                PathBuf::from(r"C:\.atheer-quarantine\new.txt"),
+                Some(at(1_798_000_000 - 29 * day)),
+            ),
             (PathBuf::from(r"C:\.atheer-quarantine\never.txt"), None),
         ];
         let emptied = expired(&items, now, DEFAULT_DAYS);
-        assert_eq!(emptied, vec![PathBuf::from(r"C:\.atheer-quarantine\old.txt")]);
+        assert_eq!(
+            emptied,
+            vec![PathBuf::from(r"C:\.atheer-quarantine\old.txt")]
+        );
         // Nothing is emptied while the setting keeps everything.
         assert!(expired(&items, now, 400).is_empty());
     }
@@ -242,7 +269,10 @@ mod tests {
     /// A stamp names the moment it was written, and anything that isn't one names nothing.
     #[test]
     fn a_stamp_is_read_back() {
-        assert_eq!(time_of_name(&stamp(at(1_798_000_000))), Some(at(1_798_000_000)));
+        assert_eq!(
+            time_of_name(&stamp(at(1_798_000_000))),
+            Some(at(1_798_000_000))
+        );
         assert_eq!(time_of_name("20261225-160000"), Some(at(1_798_214_400)));
         assert_eq!(time_of_name("20261225-1600000"), None);
         assert_eq!(time_of_name("20261325-160000"), None);
