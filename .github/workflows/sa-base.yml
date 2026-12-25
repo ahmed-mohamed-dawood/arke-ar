@@ -1,0 +1,72 @@
+name: baseline tests on the base
+
+# Throwaway baseline run. Same test command as the smart-assist gate, but on the base commit
+# 729f8142 that the developer bundles are built on, and with no app launch and no screenshots.
+# Purpose only: say which of the branch's failures already fail on the base.
+
+on:
+  push:
+    branches: [exp/base]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  base:
+    name: baseline tests (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 729f8142664d2d67be1f9d45f50eb2b0e5c3b61f
+          fetch-depth: 0
+
+      - name: Confirm the commit under test
+        shell: pwsh
+        run: |
+          "UNDER_TEST=" + (git rev-parse HEAD)
+          git log -1 --pretty="%h %ad %s"
+          "BASE_SHA=$(git rev-parse HEAD)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: baseline-729f8142
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          cargo test --workspace --exclude arke-app --no-fail-fast 2>&1 | Tee-Object -FilePath test.log
+          "TEST_EXIT=$LASTEXITCODE"
+          "RESULT_LINES:"
+          $lines = Select-String -Path test.log -Pattern "test result:"
+          foreach ($l in $lines) { $l.Line }
+          $p = 0; $f = 0; $i = 0
+          foreach ($l in $lines) {
+            if ($l.Line -match "(\d+) passed") { $p += [int]$Matches[1] }
+            if ($l.Line -match "(\d+) failed") { $f += [int]$Matches[1] }
+            if ($l.Line -match "(\d+) ignored") { $i += [int]$Matches[1] }
+          }
+          "TESTS_TOTAL passed=$p failed=$f ignored=$i"
+          $names = New-Object System.Collections.Generic.List[string]
+          foreach ($line in Get-Content test.log) { if ($line -match '^---- (\S+) stdout ----') { $names.Add($Matches[1]) } }
+          "FAILED_COUNT=" + $names.Count
+          "FAILED_NAMES:"
+          $names | Sort-Object -Unique | ForEach-Object { "  $_" }
+
+      - name: Publish the log
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git checkout -B ci/sa-base $env:BASE_SHA
+          New-Item -ItemType Directory -Force -Path proofbase | Out-Null
+          Copy-Item test.log proofbase\ -ErrorAction SilentlyContinue
+          git add -f proofbase
+          git -c user.name="proof-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "proof: baseline tests [skip ci]"
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote ci/sa-base
+          "PROOF_BASE=https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-base/proofbase"
