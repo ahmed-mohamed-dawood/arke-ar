@@ -822,6 +822,12 @@ pub(crate) enum ExplorerEvent {
         reason = "the folder menu row that sends it is in explorer/menu/build.rs, another path's file"
     )]
     EmptyFolders(PathBuf),
+    /// "Folder structure": the window counts what is below this folder (`crate::folder_stats`).
+    #[allow(
+        dead_code,
+        reason = "the folder menu row that sends it is in explorer/menu/build.rs, another path's file"
+    )]
+    FolderStats(PathBuf),
     /// "Dead shortcuts and unfinished downloads": the window looks through this folder
     /// (`crate::leftovers`).
     #[allow(
