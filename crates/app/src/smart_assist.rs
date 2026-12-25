@@ -371,6 +371,16 @@ fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
     }
 }
 
+/// The headers as the system's HTTP call wants them: one `Name: value` line each. It takes whole
+/// lines — a bare name and a bare value on their own are not headers, and Windows answers that
+/// with "the parameter is incorrect" before anything leaves the machine.
+fn header_lines(headers: &[(&str, &str)]) -> Vec<String> {
+    headers
+        .iter()
+        .map(|(name, value)| format!("{name}: {}", value.trim()))
+        .collect()
+}
+
 /// Where the key is kept: Windows' Credential Manager (DPAPI-sealed, per user), or the session's
 /// own store where there is no vault — there the key lasts as long as Arke runs.
 fn key_store() -> Box<dyn KeyStore> {
@@ -393,10 +403,14 @@ pub(crate) struct AppTransport;
 
 impl Transport for AppTransport {
     fn get(&self, url: &str, headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
-        let flat: Vec<&str> = headers.iter().flat_map(|(name, value)| [*name, *value]).collect();
-        let body = crate::platform::http::get_text(url, &flat)
+        let lines = header_lines(headers);
+        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+        let (status, body) = crate::platform::http::get_text_with_status(url, &flat)
             .map_err(|err| TransportError::new(err.to_string()))?;
-        Ok(Reply::new(200, body))
+        // The URL carries no key (it goes in a header), so it is safe to write down; the status
+        // is what tells a 403 from a dead network.
+        log::info!("smart assist: GET {url} -> {status}");
+        Ok(Reply::new(status, body))
     }
 
     fn post_json(
@@ -405,10 +419,10 @@ impl Transport for AppTransport {
         headers: &[(&str, &str)],
         body: &str,
     ) -> Result<Reply, TransportError> {
-        let flat: Vec<&str> = headers.iter().flat_map(|(name, value)| [*name, *value]).collect();
+        let lines = header_lines(headers);
+        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
         let (status, text) = crate::platform::http::post_json(url, &flat, body)
             .map_err(|err| TransportError::new(err.to_string()))?;
         Ok(Reply::new(status, text))
     }
 }
-
