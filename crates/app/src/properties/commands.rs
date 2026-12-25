@@ -289,6 +289,32 @@ impl Properties {
         cx.notify();
     }
 
+    /// Asks the drive shown for its own health (#42). On demand only: the call wakes a disk that
+    /// may have been idle, and some drives take a while to answer.
+    pub(crate) fn start_health(&mut self, cx: &mut Context<Self>) {
+        let Some(root) = self
+            .targets
+            .first()
+            .map(|(path, _)| path.clone())
+            .filter(|path| crate::properties::is_drive_root(path))
+        else {
+            return;
+        };
+        if self.health == HealthState::Reading {
+            return;
+        }
+        let tx = self.tx.clone();
+        self.health = HealthState::Reading;
+        spawn_thread("properties-health", move || {
+            let state = match crate::platform::sys::drive_health(&root) {
+                Ok(health) => HealthState::Read(health),
+                Err(err) => HealthState::Unavailable(err),
+            };
+            let _ = tx.send(Msg::Health(state));
+        });
+        cx.notify();
+    }
+
     pub(crate) fn cancel_hash(&mut self, cx: &mut Context<Self>) {
         self.hash_cancel.store(true, Ordering::Relaxed);
         if matches!(self.hash, HashState::Running(_)) {
