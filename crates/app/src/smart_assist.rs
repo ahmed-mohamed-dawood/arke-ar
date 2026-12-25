@@ -11,6 +11,7 @@
 //! index's search, the shelf, and the queue that runs a batch with one Undo.
 
 use std::cell::RefCell;
+use std::sync::Arc;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -29,7 +30,9 @@ use arke_platform::types::{FileOp, PutBack, Undo};
 pub(crate) struct SmartAssist {
     /// Built on first use: opening Settings › Smart Assist or the panel. Nothing here reads a
     /// cache or opens a socket at startup.
-    assist: RefCell<Option<Assist>>,
+    /// Behind a lock, so the network call can run on a background thread while the window keeps
+    /// drawing: the panel clones the handle and takes the assistant there.
+    assist: Arc<parking_lot::Mutex<Option<Assist>>>,
     /// Where `sa_settings.json` and `sa_model_cache.json` live.
     dir: RefCell<Option<PathBuf>>,
     /// The last plan the model proposed, waiting for the card's ticks.
@@ -41,7 +44,11 @@ impl Global for SmartAssist {}
 impl SmartAssist {
     /// The window's assistant, made empty. Nothing is read until [`Self::ready`] is asked for.
     pub(crate) fn new() -> Self {
-        Self { assist: RefCell::new(None), dir: RefCell::new(None), plan: RefCell::new(None) }
+        Self {
+            assist: Arc::new(parking_lot::Mutex::new(None)),
+            dir: RefCell::new(None),
+            plan: RefCell::new(None),
+        }
     }
 
     /// Puts the window's assistant in the app's globals, once per window.
@@ -55,10 +62,16 @@ impl SmartAssist {
         cx.global::<Self>()
     }
 
+    /// The assistant itself, for a background thread: the panel takes it there so a slow answer
+    /// never holds the window.
+    pub(crate) fn handle(&self) -> Arc<parking_lot::Mutex<Option<Assist>>> {
+        Arc::clone(&self.assist)
+    }
+
     /// The assistant, built the first time it is needed with the settings and the cache from
     /// `dir`. Every other method is a no-op until this has been called once.
     pub(crate) fn ready(&self, dir: PathBuf) {
-        if self.assist.borrow().is_some() {
+        if self.assist.lock().is_some() {
             return;
         }
         let mut assist = Assist::new(arke_smart_assist::cache::load_settings(&dir));
@@ -66,13 +79,13 @@ impl SmartAssist {
         // The kept chat comes back with the settings that asked for it (nothing is read at
         // startup: this runs the first time the panel or the page is opened).
         assist.restore_history();
-        *self.assist.borrow_mut() = Some(assist);
+        *self.assist.lock() = Some(assist);
         *self.dir.borrow_mut() = Some(dir);
     }
 
     /// The settings, as the page draws them. A copy: the page edits through [`Self::change`].
     pub(crate) fn settings(&self) -> Settings {
-        match self.assist.borrow().as_ref() {
+        match self.assist.lock().as_ref() {
             Some(assist) => assist.settings().clone(),
             None => Settings::default(),
         }
@@ -80,7 +93,7 @@ impl SmartAssist {
 
     /// Changes the settings and writes them next to the cache.
     pub(crate) fn change(&self, f: impl FnOnce(&mut Settings)) {
-        let mut slot = self.assist.borrow_mut();
+        let mut slot = self.assist.lock();
         let Some(assist) = slot.as_mut() else { return };
         let mut settings = assist.settings().clone();
         f(&mut settings);
@@ -89,11 +102,11 @@ impl SmartAssist {
 
     /// The key, as the page shows it: saved or not.
     pub(crate) fn has_key(&self) -> bool {
-        self.assist.borrow().as_ref().is_some_and(|assist| assist.has_key())
+        self.assist.lock().as_ref().is_some_and(|assist| assist.has_key())
     }
 
     pub(crate) fn save_key(&self, key: &str) -> Result<(), String> {
-        let mut slot = self.assist.borrow_mut();
+        let mut slot = self.assist.lock();
         let Some(assist) = slot.as_mut() else {
             return Err("the assistant isn't ready yet".to_owned());
         };
@@ -101,7 +114,7 @@ impl SmartAssist {
     }
 
     pub(crate) fn delete_key(&self) -> Result<(), String> {
-        let mut slot = self.assist.borrow_mut();
+        let mut slot = self.assist.lock();
         let Some(assist) = slot.as_mut() else {
             return Err("the assistant isn't ready yet".to_owned());
         };
@@ -110,7 +123,7 @@ impl SmartAssist {
 
     /// "Test the connection and find the model": the chain that came back, best first.
     pub(crate) fn test_connection(&self) -> Result<Vec<String>, String> {
-        let mut slot = self.assist.borrow_mut();
+        let mut slot = self.assist.lock();
         let Some(assist) = slot.as_mut() else {
             return Err("the assistant isn't ready yet".to_owned());
         };
@@ -119,7 +132,7 @@ impl SmartAssist {
 
     /// Starts a message. The panel feeds it what the app found until it is answered.
     pub(crate) fn begin(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
-        let mut slot = self.assist.borrow_mut();
+        let mut slot = self.assist.lock();
         let Some(assist) = slot.as_mut() else {
             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
         };
@@ -134,7 +147,7 @@ impl SmartAssist {
 
     /// The app's answer to a step's ask.
     pub(crate) fn feed(&self, result: serde_json::Value, host: &dyn Host) -> Step {
-        let mut slot = self.assist.borrow_mut();
+        let mut slot = self.assist.lock();
         let Some(assist) = slot.as_mut() else {
             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
         };
@@ -145,22 +158,6 @@ impl SmartAssist {
             *self.plan.borrow_mut() = Some(plan.clone());
         }
         step
-    }
-
-    /// One message. Runs on the caller's thread; the panel calls it from a background task so
-    /// the window never waits on the network.
-    pub(crate) fn send(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Outcome {
-        let mut slot = self.assist.borrow_mut();
-        let Some(assist) = slot.as_mut() else {
-            return Outcome::Error("the assistant isn't ready yet".to_owned());
-        };
-        let outcome = assist.send(text, ctx, host);
-        if let Outcome::Answered(answer) = &outcome
-            && let Some(plan) = &answer.plan
-        {
-            *self.plan.borrow_mut() = Some(plan.clone());
-        }
-        outcome
     }
 
     /// The plan the card is showing.

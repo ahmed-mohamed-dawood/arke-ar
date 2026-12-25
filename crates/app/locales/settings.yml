@@ -1741,3 +1741,6 @@ smart.refuse:
 smart.searching:
   en: Searching the index…
   ar: "بيدوّر في الفهرس…"
+smart.cancel:
+  en: Cancel
+  ar: "إلغاء"
