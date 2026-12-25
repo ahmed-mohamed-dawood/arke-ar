@@ -1,0 +1,213 @@
+name: sa-about3
+
+# Tests the shipped 0.16.3 binary (downloaded from the release, sha256 checked), not a fresh build.
+on:
+  push:
+    branches: [exp/about3]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    name: about page gate (shipped 0.16.3)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run and capture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path C:\probe\shots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          using System.Text;
+          public static class W {
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool GetCursorPos(out System.Drawing.Point p);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint dd, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, IntPtr e);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            delegate bool Each(IntPtr h, IntPtr l);
+            static string Class(IntPtr h){ var s=new StringBuilder(256); GetClassName(h,s,256); return s.ToString(); }
+            static string Title(IntPtr h){ var s=new StringBuilder(512); GetWindowText(h,s,512); return s.ToString(); }
+            public static uint PidOf(IntPtr h){ uint p; GetWindowThreadProcessId(h,out p); return p; }
+            public static IntPtr Best(uint pid){
+              IntPtr best=IntPtr.Zero; long bestA=0;
+              EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p);
+                if(p==pid && IsWindowVisible(h)){ RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;} }
+                return true; }, IntPtr.Zero);
+              return best;
+            }
+            public static IntPtr ByClass(string cls){
+              IntPtr best=IntPtr.Zero; long bestA=0;
+              EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; if(Class(h)!=cls) return true;
+                RECT r; GetWindowRect(h,out r); long a=(long)(r.Right-r.Left)*(r.Bottom-r.Top); if(a>bestA){bestA=a;best=h;}
+                return true; }, IntPtr.Zero);
+              return best;
+            }
+            public static int Count(uint pid){ int n=0;
+              EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && IsWindowVisible(h)) n++; return true; }, IntPtr.Zero);
+              return n;
+            }
+            public static string ListWindows(){
+              var sb=new StringBuilder();
+              EnumWindows((h,l)=>{ if(!IsWindowVisible(h)) return true; string t=Title(h); if(t.Length==0) return true;
+                RECT r; GetWindowRect(h,out r);
+                sb.AppendLine(string.Format("win {0} cls={1} rect={2},{3},{4},{5} title={6}", h.ToInt64(), Class(h), r.Left, r.Top, r.Right, r.Bottom, t));
+                return true; }, IntPtr.Zero);
+              return sb.ToString();
+            }
+            public static int MinimizeOthers(IntPtr keep){
+              int n=0; uint kp=PidOf(keep);
+              EnumWindows((h,l)=>{ if(h==keep) return true; if(!IsWindowVisible(h)) return true;
+                uint p; GetWindowThreadProcessId(h,out p); if(p==kp) return true;
+                RECT r; GetWindowRect(h,out r); if((r.Right-r.Left)<200) return true;
+                ShowWindow(h,6); n++; return true; }, IntPtr.Zero);
+              return n;
+            }
+            public static bool Force(IntPtr h){
+              ShowWindow(h,9);
+              SetWindowPos(h,new IntPtr(-1),0,0,0,0,0x0003);
+              BringWindowToTop(h);
+              SetForegroundWindow(h);
+              return GetForegroundWindow()==h;
+            }
+            public static string Click(int x,int y){
+              int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+              uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x02,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(70);
+              mouse_event(0x04,0,0,0,IntPtr.Zero);
+              System.Drawing.Point p; GetCursorPos(out p); return p.X+","+p.Y;
+            }
+            public static string Hover(int x,int y){
+              int w=GetSystemMetrics(0); int hh=GetSystemMetrics(1);
+              uint ax=(uint)(x*65535.0/w); uint ay=(uint)(y*65535.0/hh);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero); System.Threading.Thread.Sleep(200);
+              mouse_event(0x8001,ax,ay,0,IntPtr.Zero);
+              System.Drawing.Point p; GetCursorPos(out p); return p.X+","+p.Y;
+            }
+            public static void Key(byte vk){ keybd_event(vk,0,0,IntPtr.Zero); keybd_event(vk,0,2,IntPtr.Zero); }
+            public static void CtrlComma(){ keybd_event(0x11,0,0,IntPtr.Zero); keybd_event(0xBC,0,0,IntPtr.Zero); keybd_event(0xBC,0,2,IntPtr.Zero); keybd_event(0x11,0,2,IntPtr.Zero); }
+            public static void Esc(){ Key(0x1B); }
+            public static void F6(){ Key(0x75); }
+            public static void End(){ Key(0x23); }
+            public static void Wheel(int d){ mouse_event(0x0800,0,0,(uint)d,IntPtr.Zero); }
+          }
+          '@
+          $t0 = Get-Date
+          function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
+          $shots = 'C:\probe\shots'
+          function Shot([string]$name) { $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save((Join-Path $shots $name)); $g.Dispose(); $bmp.Dispose(); Say "shot $name" }
+          $want = '67042af121c7aa6b4b2168277866c37c8f9c9d8105428d6c64561a76785d16f5'
+          $exe = 'C:\probe\atheer-0.16.3.exe'
+          $url = 'https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.16.3/atheer-0.16.3.exe'
+          Say 'downloading the released exe'
+          Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
+          $bytes = (Get-Item $exe).Length
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          Say ("exe_bytes={0}" -f $bytes)
+          Say ("exe_sha256={0}" -f $hash)
+          Say ("sha_matches={0}" -f ($hash -eq $want))
+          if ($hash -ne $want) { Say 'SHA_MISMATCH_STOPPING'; exit 1 }
+          $sp = Join-Path $env:APPDATA 'Arke\settings.json'
+          New-Item -ItemType Directory -Force -Path (Split-Path $sp -Parent) | Out-Null
+          Say ("settings_existed_before={0}" -f (Test-Path $sp))
+          @{ language = 'ar' } | ConvertTo-Json | Set-Content -Path $sp -Encoding UTF8
+          Say ("settings_language_after={0}" -f ((Get-Content $sp -Raw | ConvertFrom-Json).language))
+          $app = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 18
+          $app.Refresh()
+          Say ("app pid={0} exited={1} title='{2}'" -f $app.Id, $app.HasExited, $app.MainWindowTitle)
+          $h = [W]::Best([uint32]$app.Id)
+          if ($h -eq [IntPtr]::Zero) { $h = [W]::ByClass('ArkeWindow'); Say 'window_by_class_fallback' }
+          $apid = [W]::PidOf($h)
+          Say ("window hwnd={0} owner_pid={1}" -f $h.ToInt64(), $apid)
+          $r = New-Object W+RECT
+          [void][W]::GetWindowRect($h, [ref]$r)
+          Say ("window rect={0},{1},{2},{3}" -f $r.Left, $r.Top, $r.Right, $r.Bottom)
+          Say ("minimized_others={0}" -f [W]::MinimizeOthers($h))
+          Start-Sleep -Seconds 2
+          Say ("force_ok={0}" -f [W]::Force($h))
+          Start-Sleep -Seconds 2
+          Say ("fg_is_app={0}" -f ([W]::GetForegroundWindow() -eq $h))
+          Shot '50-launch.png'
+          Say 'step1-open-settings'
+          [void][W]::Force($h)
+          Start-Sleep -Milliseconds 500
+          [W]::CtrlComma()
+          Start-Sleep -Seconds 4
+          Say ("settings_open fg_is_app={0} exited={1}" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited)
+          Shot '60-settings.png'
+          Say 'step2-about-directly'
+          [W]::F6()
+          Start-Sleep -Milliseconds 900
+          [W]::End()
+          Start-Sleep -Milliseconds 2500
+          $app.Refresh()
+          Say ("ABOUT_GATE fg_is_app={0} exited={1} appwindows={2} title='{3}'" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited, [W]::Count($apid), $app.MainWindowTitle)
+          Say 'windows-after-about:'
+          Write-Host ([W]::ListWindows())
+          Shot '70-about-top.png'
+          if ($app.HasExited) { Say 'APP_DIED_ON_ABOUT'; Shot '79-final.png'; Say 'done'; exit 0 }
+          Say 'about-alive-scrolling'
+          [void][W]::Hover(420, 400)
+          Start-Sleep -Milliseconds 400
+          [W]::Wheel(-360)
+          Start-Sleep -Milliseconds 1200
+          Shot '71-about-scroll1.png'
+          [W]::Wheel(-360)
+          Start-Sleep -Milliseconds 1200
+          Shot '72-about-scroll2.png'
+          Say 'step3-one-click-on-smart-assist-row-if-present'
+          [void][W]::Force($h)
+          Start-Sleep -Milliseconds 500
+          Say ("sa_click cursor={0}" -f [W]::Click(713, 426))
+          Start-Sleep -Milliseconds 2500
+          $app.Refresh()
+          Say ("after_sa_click fg_is_app={0} exited={1} appwindows={2}" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited, [W]::Count($apid))
+          Shot '80-after-sa-click.png'
+          Say ("end exited={0}" -f $app.HasExited)
+          Say 'done'
+
+      - name: Publish the screenshots
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if (-not (Test-Path C:\probe\shots)) { 'no screenshots'; exit 0 }
+          New-Item -ItemType Directory -Force -Path proof10 | Out-Null
+          Copy-Item C:\probe\shots\*.png proof10\
+          git checkout -b ci/sa-shots10
+          git add -f proof10
+          git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: 0.16.3 about page gate [skip ci]'
+          $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git push --force $remote ci/sa-shots10
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots10/proof10"
+          "PROOF_BASE=$base"
+          if ($env:GITHUB_STEP_SUMMARY) {
+            $md = New-Object System.Collections.Generic.List[string]
+            $md.Add("### 0.16.3 about page gate") | Out-Null
+            Get-ChildItem C:\probe\shots\*.png | ForEach-Object { $md.Add("- $base/$($_.Name)") | Out-Null }
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($md -join [Environment]::NewLine)
+          }
