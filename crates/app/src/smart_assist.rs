@@ -131,15 +131,6 @@ impl SmartAssist {
         assist.delete_key()
     }
 
-    /// "Test the connection and find the model": the chain that came back, best first.
-    pub(crate) fn test_connection(&self) -> Result<Vec<String>, String> {
-        let mut slot = self.assist.lock();
-        let Some(assist) = slot.as_mut() else {
-            return Err("the assistant isn't ready yet".to_owned());
-        };
-        assist.test_connection().map_err(|err| err.to_string())
-    }
-
     /// Starts a message. The panel feeds it what the app found until it is answered.
     pub(crate) fn begin(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
         let mut slot = self.assist.lock();
@@ -229,6 +220,18 @@ impl SmartAssist {
     pub(crate) fn take_plan(&self) -> Option<Plan> {
         self.plan.borrow_mut().take()
     }
+}
+
+/// "Test the connection and find the model", on whichever thread the caller is on: the settings
+/// page runs it on a background one, so a slow network never holds the window.
+pub(crate) fn test_connection_on(
+    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+) -> Result<Vec<String>, String> {
+    let mut slot = handle.lock();
+    let Some(assist) = slot.as_mut() else {
+        return Err("the assistant isn't ready yet".to_owned());
+    };
+    assist.test_connection().map_err(|err| err.to_string())
 }
 
 /// "Explain this error", on whichever thread the caller is on: the queue's button calls it on a

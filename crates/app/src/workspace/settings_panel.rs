@@ -204,6 +204,9 @@ pub(crate) struct SettingsPanel {
     app_input: Entity<TextInput>,
     /// Smart Assist's key box: masked, and saved into the Windows vault on Enter.
     pub(super) assist_key: Entity<TextInput>,
+    /// What "Test the connection" (or forgetting the key) said, shown under the page's title
+    /// until the next thing replaces it.
+    pub(super) smart_test: Option<SharedString>,
     /// The keyboard on the rows of the "Open with" programs (#836).
     menu_rows: super::menuprefs::RowKeys,
     /// Context menu › Custom commands: the form, and the keyboard on the rows.
@@ -928,6 +931,7 @@ impl SettingsPanel {
             import_input,
             app_input,
             assist_key,
+            smart_test: None,
             menu_rows: super::menuprefs::RowKeys::default(),
             own_commands: own_commands::OwnCommands::new(cx),
             menu_editor: None,
