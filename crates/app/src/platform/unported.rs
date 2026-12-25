@@ -301,6 +301,15 @@ pub(crate) mod http {
         Err(unsupported())
     }
 
+    /// POSTs `body` to `url`: fails, see the module.
+    pub(crate) fn post_json(
+        _url: &str,
+        _headers: &[&str],
+        _body: &str,
+    ) -> Result<(u16, String), HttpError> {
+        Err(unsupported())
+    }
+
     /// GETs `url` as text through `proxy`: fails, see the module.
     pub(crate) fn get_text_via(
         _url: &str,

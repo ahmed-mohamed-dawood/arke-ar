@@ -38,6 +38,8 @@ pub(super) struct Pages {
     pub(super) settings: Option<super::settings_panel::SettingsPage>,
     /// Open Recycle Bin page.
     pub(super) recycle: Option<super::recycle_page::RecyclePage>,
+    /// Open Smart Assist panel.
+    pub(super) assistant: Option<AssistantView>,
     /// A question about the whole Recycle Bin asked without its page (#1057).
     pub(super) recycle_ask: Option<(
         gpui::Entity<crate::recycle_bin::RecycleBin>,
@@ -69,6 +71,7 @@ pub(super) enum PageKind {
     Home,
     WhatsNew,
     Welcome,
+    Assistant,
 }
 
 impl PageKind {
@@ -79,6 +82,7 @@ impl PageKind {
             Self::Home => rust_i18n::t!("home.title"),
             Self::WhatsNew => rust_i18n::t!("whats_new.title"),
             Self::Welcome => rust_i18n::t!("onboarding.welcome"),
+            Self::Assistant => rust_i18n::t!("smart.title"),
         };
         title.into_owned()
     }
@@ -90,6 +94,7 @@ impl PageKind {
             Self::Home => Icon::KfHome,
             Self::WhatsNew => Icon::Bolt,
             Self::Welcome => Icon::Explorer,
+            Self::Assistant => Icon::Bolt,
         }
     }
 }
@@ -112,6 +117,9 @@ impl Pages {
         }
         if self.welcome.as_ref().is_some_and(|p| owns(&p.owner)) {
             return Some(PageKind::Welcome);
+        }
+        if self.assistant.as_ref().is_some_and(|p| p.owner.view == view) {
+            return Some(PageKind::Assistant);
         }
         None
     }
@@ -139,6 +147,9 @@ impl Pages {
         }
         if self.welcome.as_ref().is_some_and(|p| p.owner.view == view) {
             self.welcome = None;
+        }
+        if self.assistant.as_ref().is_some_and(|p| p.owner.view == view) {
+            self.assistant = None;
         }
     }
 
@@ -203,6 +214,14 @@ impl Workspace {
         let view = self.active_view().clone();
         view.update(cx, |e, cx| act(e, window, cx));
         cx.notify();
+    }
+
+    /// The panel is showing in the active tab.
+    pub(super) fn assistant_open(&self) -> bool {
+        self.pages
+            .assistant
+            .as_ref()
+            .is_some_and(|p| self.shows(&p.owner))
     }
 
     /// The page the active tab shows, as its search box sees it (`None`: a folder shows, or a
@@ -329,6 +348,8 @@ impl Workspace {
     fn take_shown_page(&mut self) -> Option<Owner> {
         if self.home_open() {
             self.take_home_here().map(|p| p.owner)
+        } else if self.assistant_open() {
+            self.pages.assistant.take().map(|p| p.owner)
         } else if self.settings_open() {
             self.pages.settings.take().map(|p| p.owner)
         } else if self.recycle_open() {
@@ -345,6 +366,7 @@ impl Workspace {
     /// Whether a page covers the active tab.
     pub(super) fn page_shown(&self) -> bool {
         self.home_open()
+            || self.assistant_open()
             || self.settings_open()
             || self.recycle_open()
             || self.whats_new_open()
@@ -381,6 +403,9 @@ impl Workspace {
 
     /// Focus handle of the page the active tab shows, if one covers its list.
     pub(super) fn page_focus(&self, cx: &App) -> Option<gpui::FocusHandle> {
+        if self.assistant_open() {
+            return self.pages.assistant.as_ref().map(|p| p.page.read(cx).focus.clone());
+        }
         if self.settings_open() {
             return self.pages.settings.as_ref().map(|p| p.focus.clone());
         }
@@ -511,11 +536,13 @@ impl Workspace {
                 PageKind::Home => self.open_home_fresh(true, true, window, cx),
                 PageKind::Settings => self.open_settings(&super::OpenSettings, window, cx),
                 PageKind::Recycle => self.open_recycle(true, window, cx),
+                PageKind::Assistant => self.show_assistant(window, cx),
                 PageKind::WhatsNew | PageKind::Welcome => {}
             }
             return;
         }
         let existing = match kind {
+            PageKind::Assistant => None,
             PageKind::Settings => self.pages.settings.as_ref().map(|p| &p.owner),
             PageKind::Recycle => self.pages.recycle.as_ref().map(|p| &p.owner),
             PageKind::Home | PageKind::WhatsNew | PageKind::Welcome => None,
@@ -531,6 +558,7 @@ impl Workspace {
             PageKind::Home => self.open_home_fresh(true, true, window, cx),
             PageKind::Settings => self.open_settings(&super::OpenSettings, window, cx),
             PageKind::Recycle => self.open_recycle(true, window, cx),
+            PageKind::Assistant => self.show_assistant(window, cx),
             PageKind::WhatsNew | PageKind::Welcome => return,
         }
         // The page took the tab it opened as the active one: the tab that was shown comes back.
@@ -623,4 +651,11 @@ impl Workspace {
             self.window_title = title;
         }
     }
+}
+
+/// The Smart Assist panel open in this window: its view, which knows its owning tab.
+pub(super) struct AssistantView {
+    /// The tab that owns the panel.
+    pub(super) owner: Owner,
+    pub(super) page: gpui::Entity<super::assistant_page::AssistantPage>,
 }

@@ -8,6 +8,15 @@
 
 use crate::platform::http::{HttpError, user_agent};
 
+/// POSTs `body` to `url`: the status and the reply as text (Smart Assist's calls).
+pub(crate) fn post_json(
+    url: &str,
+    headers: &[&str],
+    body: &str,
+) -> Result<(u16, String), HttpError> {
+    arke_platform::linux::http::post_json(&user_agent(), url, headers, body)
+}
+
 /// GETs `url` and returns the body as text.
 pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError> {
     arke_platform::linux::http::get_text(&user_agent(), url, headers)

@@ -58,6 +58,7 @@ mod reset;
 mod rows;
 mod search;
 mod search_page;
+mod smart_assist;
 mod shortcuts;
 mod sorting;
 mod startup;
@@ -201,6 +202,8 @@ pub(crate) struct SettingsPanel {
     import_input: Entity<TextInput>,
     /// Path input for adding an "Open with" app.
     app_input: Entity<TextInput>,
+    /// Smart Assist's key box: masked, and saved into the Windows vault on Enter.
+    pub(super) assist_key: Entity<TextInput>,
     /// The keyboard on the rows of the "Open with" programs (#836).
     menu_rows: super::menuprefs::RowKeys,
     /// Context menu › Custom commands: the form, and the keyboard on the rows.
@@ -800,6 +803,12 @@ impl SettingsPanel {
         let app_input =
             cx.new(|cx| TextInput::new(t!("openwith.placeholder").to_string(), cx).key_stop());
         subscriptions.push(cx.subscribe_in(&app_input, window, Self::on_app_input));
+        let assist_key = cx.new(|cx| {
+            let mut input = TextInput::new(t!("smart.key_placeholder").to_string(), cx).key_stop();
+            input.set_masked(true, cx);
+            input
+        });
+        subscriptions.push(cx.subscribe_in(&assist_key, window, Self::on_assist_key));
         let route_input = cx.new(|cx| {
             let mut input =
                 TextInput::new(t!("update.route_placeholder").to_string(), cx).key_stop();
@@ -918,6 +927,7 @@ impl SettingsPanel {
             exclude_box: exclude_box::ExcludeBox::new(window, cx),
             import_input,
             app_input,
+            assist_key,
             menu_rows: super::menuprefs::RowKeys::default(),
             own_commands: own_commands::OwnCommands::new(cx),
             menu_editor: None,
@@ -998,6 +1008,31 @@ impl SettingsPanel {
     }
 
     /// Opens or closes the expanding card `id`.
+    /// Enter in Smart Assist's key box saves the key into the vault and empties the box: the key
+    /// is never kept in the box, in a settings file or in a log line.
+    fn on_assist_key(
+        &mut self,
+        input: &Entity<TextInput>,
+        event: &crate::text_input::InputEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !matches!(event, crate::text_input::InputEvent::Confirm) {
+            return;
+        }
+        let key = input.read(cx).text().to_owned();
+        if key.trim().is_empty() {
+            return;
+        }
+        match crate::smart_assist::SmartAssist::global(cx).save_key(&key) {
+            Ok(()) => {
+                input.update(cx, |input, cx| input.set_text(String::new(), cx));
+                cx.notify();
+            }
+            Err(err) => log::warn!("smart assist: {err}"),
+        }
+    }
+
     pub(super) fn toggle_card(&mut self, id: &'static str, cx: &mut Context<Self>) {
         if !self.expanded.remove(id) {
             self.expanded.insert(id);

@@ -19,7 +19,8 @@ use rust_i18n::t;
 use super::rows::{self, group_with, needs};
 use super::{
     Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
-    own_commands, reset, search, search_page, shortcuts, sorting, startup, tabs_sidebar,
+    own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup,
+    tabs_sidebar,
 };
 use crate::assets::Icon;
 use crate::settings::{HomePart, NewTabAction, Settings, StartLocation};
@@ -41,6 +42,7 @@ pub(super) enum PageId {
     ContextMenu,
     Shortcuts,
     Integration,
+    SmartAssist,
     About,
 }
 
@@ -60,7 +62,7 @@ pub(super) struct PageDef {
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Arke rather than a setting.
-pub(super) const PAGES: [PageDef; 11] = [
+pub(super) const PAGES: [PageDef; 12] = [
     PageDef {
         id: PageId::General,
         title: "settings.page_general",
@@ -112,6 +114,11 @@ pub(super) const PAGES: [PageDef; 11] = [
         icon: Icon::WindowStart,
     },
     PageDef {
+        id: PageId::SmartAssist,
+        title: "smart.title",
+        icon: Icon::Bolt,
+    },
+    PageDef {
         id: PageId::About,
         title: "settings.about",
         icon: Icon::Info,
@@ -148,6 +155,11 @@ pub(super) enum GroupId {
     IntegrationNote,
     WindowsShell,
     Programs,
+    SmartTop,
+    SmartMode,
+    SmartPrivacy,
+    SmartChat,
+    SmartAdvanced,
     AboutRows,
     AboutAdvanced,
 }
@@ -341,6 +353,27 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::Programs,
         PageId::Integration,
         Some("settings.group_programs"),
+    ),
+    GroupDef::cards(GroupId::SmartTop, PageId::SmartAssist, None),
+    GroupDef::boxed(
+        GroupId::SmartMode,
+        PageId::SmartAssist,
+        Some("smart.group_mode"),
+    ),
+    GroupDef::boxed(
+        GroupId::SmartPrivacy,
+        PageId::SmartAssist,
+        Some("smart.group_privacy"),
+    ),
+    GroupDef::boxed(
+        GroupId::SmartChat,
+        PageId::SmartAssist,
+        Some("smart.group_chat"),
+    ),
+    GroupDef::boxed(
+        GroupId::SmartAdvanced,
+        PageId::SmartAssist,
+        Some("smart.group_advanced"),
     ),
     GroupDef::cards(GroupId::AboutRows, PageId::About, None),
     GroupDef::cards(
@@ -1526,6 +1559,65 @@ pub(super) static ROWS: &[Row] = &[
         files::external_copy,
     )
     .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
+    // Smart Assist: the card that says whether there is a key, then the key itself, the mode and
+    // what may leave the machine. Everything the rows change lives in `arke_smart_assist::Settings`.
+    Row::new(
+        (P::SmartAssist, G::SmartTop, 5),
+        "smart-header",
+        "smart.title",
+        smart_assist::header,
+    ),
+    Row::new(
+        (P::SmartAssist, G::SmartTop, 10),
+        "smart-key",
+        "smart.key",
+        smart_assist::key_row,
+    ),
+    Row::new(
+        (P::SmartAssist, G::SmartMode, 10),
+        "smart-mode",
+        "smart.mode",
+        smart_assist::mode,
+    ),
+    Row::new(
+        (P::SmartAssist, G::SmartMode, 30),
+        "smart-no-trash",
+        "smart.no_trash",
+        smart_assist::trash_off,
+    )
+    .sub(),
+    Row::new(
+        (P::SmartAssist, G::SmartPrivacy, 10),
+        "smart-attach",
+        "smart.attach",
+        smart_assist::privacy,
+    ),
+    Row::new(
+        (P::SmartAssist, G::SmartPrivacy, 20),
+        "smart-quick-look",
+        "smart.quick_look",
+        smart_assist::quick_look,
+    )
+    .sub(),
+    Row::new(
+        (P::SmartAssist, G::SmartChat, 10),
+        "smart-history",
+        "smart.history",
+        smart_assist::history,
+    ),
+    Row::new(
+        (P::SmartAssist, G::SmartAdvanced, 10),
+        "smart-model",
+        "smart.model",
+        smart_assist::model,
+    ),
+    Row::new(
+        (P::SmartAssist, G::SmartAdvanced, 20),
+        "smart-rpm",
+        "smart.rpm",
+        smart_assist::rpm,
+    )
+    .sub(),
     // About and updates. The header is the first of the page's cards, so it stands on the page
     // like the rest of them.
     Row::new(

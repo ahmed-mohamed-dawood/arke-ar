@@ -1,5 +1,16 @@
 # What's new in Atheer
 
+## 0.17.1 (2026-12-25)
+
+### New
+
+- Smart Assist: a chat inside Atheer that reads the folder you are in, answers, and proposes steps you see and tick before anything runs.
+- The assistant's key lives in the Windows vault and does not leave it: not into a log, a settings file or an error message.
+- A safety gate before anything leaves the machine: the ignore list, the `..` refusal, the scope check and the `C:\Windows` refusal all run in Rust first.
+- Four permission modes: Chat Only, Read-Only, Safe Actions (the default) and Quick Apply.
+- A failed operation explains itself: the assistant says why, and what to do next.
+- A pattern for the selection, and one rename out of it.
+
 ## 0.17.0 (2026-12-25)
 
 ### New

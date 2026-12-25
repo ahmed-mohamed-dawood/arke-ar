@@ -10,6 +10,7 @@ members = [
     "crates/recap",
     "crates/platform",
     "crates/remote",
+    "crates/smart_assist",
     "crates/ui",
     "crates/video",
     "crates/video-host",
@@ -24,7 +25,7 @@ exclude = ["third_party"]
 [workspace.package]
 # Arke's version. Only the crates that use it take it (`arke-app` and `arke-indexd`): a crate with a
 # version is rebuilt, with everything that depends on it, each time the version changes.
-version = "0.17.0"
+version = "0.17.1"
 edition = "2024"
 rust-version = "1.100"
 license = "AGPL-3.0-only"
@@ -56,6 +57,7 @@ arke-lang = { path = "crates/lang" }
 arke-notes = { path = "crates/notes" }
 arke-platform = { path = "crates/platform" }
 arke-remote = { path = "crates/remote" }
+arke-smart-assist = { path = "crates/smart_assist" }
 arke-ui = { path = "crates/ui" }
 arke-video = { path = "crates/video" }
 
@@ -131,6 +133,8 @@ tempfile = "3"
 rust-i18n = "4"
 # Settings file (%APPDATA%\Arke\settings.json)
 serde = { version = "1", features = ["derive"] }
+# Smart Assist checks a Batch Rename pattern against the samples before offering it
+regex = "1"
 serde_json = "1"
 # `.gitignore` rules, for what Git doesn't track; its glob engine is in the build through regex
 ignore = "0.4"
