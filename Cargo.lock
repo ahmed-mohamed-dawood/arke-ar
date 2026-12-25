@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "arke-app"
-version = "0.16.9"
+version = "0.17.0"
 dependencies = [
  "accesskit",
  "arke-core",

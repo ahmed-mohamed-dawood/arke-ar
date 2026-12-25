@@ -1,5 +1,16 @@
 # What's new in Atheer
 
+## 0.17.0 (2026-12-25)
+
+### New
+
+- Empty folders: Atheer finds the folders below one that hold nothing, and the ones that will be empty once what is inside them goes, with a preview before anything is deleted.
+- Dead shortcuts and unfinished downloads: one scan in a folder lists both, so what was left behind can be cleared.
+- A folder's structure on request: how many folders and files sit below it, counted when asked.
+- A drive's own health, on its Properties page: the reading the drive itself gives (SMART for a SATA disk, the health log for an NVMe one), with a Check button.
+- Folder size limits: set the most bytes a folder may hold, and Properties says when it is over.
+- Smart folders: a saved search kept in the settings, shown in the sidebar as its own section.
+
 ## 0.16.9 (2026-12-25)
 
 ### New
