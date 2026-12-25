@@ -649,6 +649,27 @@ pub(super) fn own_visual(
         .into_any_element()
 }
 
+/// A Details row's picture: the item's thumbnail, `size` square and rounded like a tile's, or the
+/// icon of its type when it has none (#21). The row keeps its height: the picture fills the square
+/// the row leaves for it, as the type icon did.
+#[expect(
+    dead_code,
+    reason = "the Details rows draw it in view/list.rs, which a parallel change holds; remove \
+              this once they do"
+)]
+pub(super) fn row_picture(
+    entry: &Entry,
+    image: Option<ItemPicture>,
+    size: Pixels,
+    scale: f32,
+) -> AnyElement {
+    match image {
+        Some(own) if own.own_icon => file_icon(own.image, size),
+        Some(own) => own_visual(own.image, size, size, scale),
+        None => entry_icon(entry, size),
+    }
+}
+
 /// A folder holding pictures in the icons view (#324): the large folder icon with its pictures,
 /// two small prints on a transparent square (`pictures`, made by the media cache), between the
 /// folder's back and its front flap, so they look tucked into it. They replace the sheet of paper

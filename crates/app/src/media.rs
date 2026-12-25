@@ -576,6 +576,18 @@ impl MediaKey {
         Self::at(dir.join(&*entry.name), entry, thumbnail_px)
     }
 
+    /// The pixels a Details row's thumbnail is decoded at: the square it is drawn in
+    /// ([`crate::theme::row_thumb`]) on a display scaled by `scale`. That is the same small step the
+    /// icons view uses, so a folder shown both ways decodes its pictures once (#21).
+    #[expect(
+        dead_code,
+        reason = "the Details rows ask for it in view/list.rs, which a parallel change holds; remove \
+              this once they do"
+    )]
+    pub(crate) fn row_thumb_px(scale: f32) -> u32 {
+        arke_core::thumbs::source_size(f32::from(crate::theme::row_thumb()), scale)
+    }
+
     /// Key for the file at `path` (whose listing entry is `entry`).
     pub(crate) fn at(path: PathBuf, entry: &Entry, thumbnail_px: Option<u32>) -> Option<Self> {
         if entry.is_dir_like() {
