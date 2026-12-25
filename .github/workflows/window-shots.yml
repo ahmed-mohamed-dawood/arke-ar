@@ -17,6 +17,11 @@ on:
         type: choice
         options: [system, ar]
         default: system
+      shots:
+        description: What to capture
+        type: choice
+        options: [frame, features]
+        default: frame
 
 permissions:
   contents: read
@@ -45,9 +50,10 @@ jobs:
         env:
           THEME: ${{ inputs.theme }}
           SHOT_LANG: ${{ inputs.lang }}
-        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:SHOT_LANG
+          SHOT_KIND: ${{ inputs.shots }}
+        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:SHOT_LANG -Shots $env:SHOT_KIND
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: window-shots-${{ inputs.theme }}-${{ github.sha }}
+          name: window-shots-${{ inputs.shots }}-${{ inputs.theme }}-${{ github.sha }}
           path: shots
