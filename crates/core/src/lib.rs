@@ -132,6 +132,7 @@ pub mod index;
 pub mod index_query;
 pub mod index_service;
 pub mod journal;
+pub mod leftovers;
 pub mod link;
 pub mod loader;
 pub mod media_info;
