@@ -2544,6 +2544,134 @@ impl Explorer {
         cx.notify();
     }
 
+    /// Cuts the file at `path` into parts of `part_size` bytes (#43), beside it, with the manifest
+    /// that says what the whole was and what each part is. Listed in the operation center like any
+    /// copy: Cancel stops it between parts, and a cut that stops takes the parts it made with it,
+    /// so a folder never holds half a set that looks whole.
+    pub(crate) fn split_file_into(&mut self, path: PathBuf, part_size: u64, cx: &mut Context<Self>) {
+        let tx = self.events_tx.clone();
+        let subject = path
+            .file_name()
+            .map(|name| (name.to_string_lossy().into_owned(), 1));
+        self.running.start();
+        let (job, progress) = self.track_op("op.split", subject, true, cx);
+        spawn_thread("split-file", move || {
+            let bar = Arc::clone(&progress);
+            let result = arke_core::split_file::split_reporting(
+                &path,
+                part_size,
+                &progress.cancel,
+                // The bar counts parts: the bytes of a part are not known before it is written,
+                // and a count put in `bytes_total` would be read as bytes.
+                &mut |done, _count| {
+                    use std::sync::atomic::Ordering;
+                    bar.done.store(u64::from(done), Ordering::Relaxed);
+                },
+            );
+            let mut follow = OpFollowUp {
+                job,
+                ..OpFollowUp::default()
+            };
+            let result = match result {
+                Ok(manifest) => {
+                    // What it made is what to select once it shows up beside the file.
+                    follow.select = manifest
+                        .parts
+                        .iter()
+                        .map(|part| Arc::from(arke_core::split_file::part_name(&manifest.name, part.index)))
+                        .collect();
+                    Ok(OpOutcome::Done)
+                }
+                // A cancelled cut is not a failure: nothing was left behind.
+                Err(arke_core::split_file::SplitError::Cancelled) => Ok(OpOutcome::Cancelled),
+                Err(err) => Err(ShellError::Items {
+                    failed: vec![ItemFailure::new(
+                        path.clone(),
+                        arke_core::failure::FailReason::Other,
+                        err.to_string(),
+                    )],
+                }),
+            };
+            deliver(
+                &tx,
+                AppEvent::OpFinished {
+                    verb: "op.split",
+                    result,
+                    follow: Box::new(follow),
+                },
+            );
+        });
+        cx.notify();
+    }
+
+    /// Puts a set of parts back together (#43): reads the manifest beside them, checks every part
+    /// against it, and only then writes the file. A part that is damaged or missing is named and
+    /// nothing is written; a stop in the middle takes the half file with it.
+    pub(crate) fn join_parts(&mut self, manifest: PathBuf, cx: &mut Context<Self>) {
+        let tx = self.events_tx.clone();
+        let subject = manifest
+            .file_name()
+            .map(|name| (name.to_string_lossy().into_owned(), 1));
+        self.running.start();
+        let (job, progress) = self.track_op("op.join", subject, true, cx);
+        spawn_thread("join-parts", move || {
+            let folder = manifest
+                .parent()
+                .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
+            let bar = Arc::clone(&progress);
+            let failed = |why: String| ShellError::Items {
+                failed: vec![ItemFailure::new(
+                    manifest.clone(),
+                    arke_core::failure::FailReason::Other,
+                    why,
+                )],
+            };
+            let read = std::fs::read_to_string(&manifest)
+                .map_err(|err| failed(err.to_string()))
+                .and_then(|text| {
+                    arke_core::split_file::read_manifest(&text).map_err(|err| failed(err.to_string()))
+                });
+            let result = match read {
+                Err(err) => Err(err),
+                Ok(parts) => {
+                    // The name the file had, and a free one if it is there already: nothing is
+                    // written over what the folder holds.
+                    let name = arke_core::path::unique_name(&parts.name, |candidate| {
+                        folder.join(candidate).exists()
+                    });
+                    let target = folder.join(&name);
+                    match arke_core::split_file::join_reporting(
+                        &parts,
+                        &folder,
+                        &target,
+                        &progress.cancel,
+                        &mut |done, _count| {
+                            use std::sync::atomic::Ordering;
+                            bar.done.store(u64::from(done), Ordering::Relaxed);
+                        },
+                    ) {
+                        Ok(()) => Ok(OpOutcome::Done),
+                        Err(arke_core::split_file::SplitError::Cancelled) => Ok(OpOutcome::Cancelled),
+                        Err(err) => Err(failed(err.to_string())),
+                    }
+                }
+            };
+            let follow = OpFollowUp {
+                job,
+                ..OpFollowUp::default()
+            };
+            deliver(
+                &tx,
+                AppEvent::OpFinished {
+                    verb: "op.join",
+                    result,
+                    follow: Box::new(follow),
+                },
+            );
+        });
+        cx.notify();
+    }
+
     /// "Paste the folders only" (#32): the tree the copied folders have, made in `dest`, and none
     /// of their files. Each folder is made through the same operation the rest of the file
     /// operations go through (`FileOp::NewFolder`), in the destination drive's turn, and read back
