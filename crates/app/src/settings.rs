@@ -1302,6 +1302,9 @@ pub(crate) struct Settings {
     pub(crate) drag_default: crate::explorer::drop_policy::DragDefault,
     /// Ask before moving to the Recycle Bin. Permanent deletes are always confirmed by Windows.
     pub(crate) confirm_recycle: bool,
+    /// Folder size limits (addition 12): a folder and the most bytes it may hold, as
+    /// `arke_core::folder_limits` reads them. Empty until the user sets one.
+    pub(crate) folder_limits: Vec<(String, u64)>,
     /// Ask when a rename changes the extension.
     pub(crate) warn_extension_change: bool,
     /// Copies, moves and deletes on the same physical drive run one after another.
@@ -1612,6 +1615,7 @@ impl Default for Settings {
             language: Language::default(),
             drag_default: crate::explorer::drop_policy::DragDefault::Explorer,
             confirm_recycle: false,
+            folder_limits: Vec::new(),
             warn_extension_change: true,
             queue_same_drive: true,
             verify_copies: false,

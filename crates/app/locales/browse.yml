@@ -800,6 +800,13 @@ props.bytes_only:
 props.at_least:
   en: "%{size}, at least"
   ar: "%{size}، على الأقل"
+# A folder over the size limit the user set for it (addition 12).
+props.folder_limit:
+  en: "Size limit"
+  ar: "حد الحجم"
+props.folder_over_limit:
+  en: "Over the limit of %{limit}: %{size}, %{over} over it"
+  ar: "عدّى الحد %{limit}: %{size}، زيادته %{over}"
 props.size_on_disk:
   en: Size on disk
   ar: "الحجم على القرص"
