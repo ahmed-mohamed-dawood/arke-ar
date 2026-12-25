@@ -1645,6 +1645,7 @@ impl Explorer {
             page: None,
             global_nav: None,
             locked: false,
+            assistant: None,
             sort: defaults.0,
             // A benchmark measures a fixed view, never one saved by the user
             folder_view: folder_view::State::new(

@@ -1644,6 +1644,18 @@ smart.test_ok:
 smart.test_no_model:
   en: The key works, but no chat model was found for it.
   ar: "المفتاح شغال، بس مفيش موديل محادثة متاح ليه."
+smart.save_key:
+  en: Save the key
+  ar: "احفظ المفتاح"
+smart.key_saved_now:
+  en: The key is saved in Windows Credential Manager
+  ar: "المفتاح اتحفظ في Windows Credential Manager"
+smart.key_empty:
+  en: Paste the key first
+  ar: "الصق المفتاح الأول"
+smart.key_failed:
+  en: "The key couldn't be saved: %{error}"
+  ar: "المفتاح ماتحفظش: %{error}"
 smart.key_forgotten:
   en: The key was removed from Windows
   ar: "المفتاح اتشال من ويندوز"

@@ -31,7 +31,7 @@ use crate::settings::{SettingsStore, TabLayout};
 use crate::theme::{self, UiFont as _};
 
 mod arrange;
-mod assistant_page;
+pub(crate) mod assistant_page;
 mod dialogs;
 mod drag_watch;
 mod edit_layout;

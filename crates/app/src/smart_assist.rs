@@ -22,6 +22,7 @@ use arke_smart_assist::error_explain::Explanation;
 use arke_smart_assist::host::Host;
 use arke_smart_assist::http::{Reply, Transport, TransportError};
 use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
+use arke_smart_assist::secret::KeyStore;
 use arke_smart_assist::settings::Settings;
 
 use arke_platform::types::{FileOp, PutBack, Undo};
@@ -86,7 +87,13 @@ impl SmartAssist {
         let Some(dir) = self.dir.borrow().clone() else {
             return;
         };
-        let mut assist = Assist::new(arke_smart_assist::cache::load_settings(&dir));
+        // The real parts, not `Assist::new`'s session-only ones: the key goes to Windows'
+        // Credential Manager and the calls go through Arke's own HTTPS.
+        let mut assist = Assist::with_parts(
+            arke_smart_assist::cache::load_settings(&dir),
+            key_store(),
+            Arc::new(AppTransport),
+        );
         assist.attach_dir(dir);
         // The kept chat comes back with the settings that asked for it.
         assist.restore_history();
@@ -340,6 +347,19 @@ fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
             FileOp::Delete { paths: vec![action.path.clone()], recycle: true },
             None,
         )),
+    }
+}
+
+/// Where the key is kept: Windows' Credential Manager (DPAPI-sealed, per user), or the session's
+/// own store where there is no vault — there the key lasts as long as Arke runs.
+fn key_store() -> Box<dyn KeyStore> {
+    #[cfg(windows)]
+    {
+        Box::new(arke_smart_assist::secret::WindowsVault::new())
+    }
+    #[cfg(not(windows))]
+    {
+        Box::new(arke_smart_assist::secret::MemoryStore::new())
     }
 }
 

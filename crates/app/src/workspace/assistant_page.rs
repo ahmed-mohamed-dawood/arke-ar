@@ -21,7 +21,7 @@ use gpui::{
 use rust_i18n::t;
 
 use super::Workspace;
-use super::pages::{Owner, PageKind};
+use super::pages::Owner;
 use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
 use arke_smart_assist::host::{Filter, Found, Host, Listing};
 use arke_platform::types::FileOp;
@@ -46,12 +46,12 @@ struct Line {
 }
 
 /// The panel's own state: what was said, what is in the box, and the note under it.
-pub(super) struct AssistantPage {
+pub(crate) struct AssistantPage {
     /// The tab that owns the page.
     pub(super) owner: Owner,
     /// The window, for the batch's hop into the explorer that runs it.
     workspace: WeakEntity<Workspace>,
-    pub(super) focus: FocusHandle,
+    pub(crate) focus: FocusHandle,
     input: Entity<TextInput>,
     lines: Vec<Line>,
     note: Option<SharedString>,
@@ -181,21 +181,30 @@ impl Workspace {
         )
     }
 
-    /// Opens the panel over the active tab, in a tab of its own as Settings does.
+    /// Opens the assistant beside the list, in a column of the tab's own pane — the same edge
+    /// the preview pane takes — and closes it again on a second press.
     pub(super) fn show_assistant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // The first time the panel is opened: its settings, the model cache and the kept chat are
-        // read here, never at startup.
+        // The first time it is opened: its settings, the model cache and the kept chat are read
+        // here, never at startup.
         SmartAssist::global(cx).ready();
-        if let Some(page) = &self.pages.assistant {
-            let owner = page.owner.clone();
-            self.go_to_page(Some(&owner), window, cx);
+        let view = self.active_view().clone();
+        if view.read(cx).assistant.is_some() {
+            view.update(cx, |explorer, cx| {
+                explorer.assistant = None;
+                cx.notify();
+            });
+            self.focus_active(window, cx);
+            cx.notify();
             return;
         }
         let owner = self.owner_here(true, cx);
-        let page = AssistantPage::new(owner.clone(), window, cx);
+        let page = AssistantPage::new(owner, window, cx);
         let focus = page.read(cx).focus.clone();
+        view.update(cx, |explorer, cx| {
+            explorer.assistant = Some(page);
+            cx.notify();
+        });
         window.focus(&focus, cx);
-        self.pages.assistant = Some(super::pages::AssistantView { owner, page });
         cx.notify();
     }
 }
@@ -815,5 +824,3 @@ impl Focusable for AssistantPage {
     }
 }
 
-/// The kind of page, for the tab's title.
-pub(super) const KIND: PageKind = PageKind::Assistant;

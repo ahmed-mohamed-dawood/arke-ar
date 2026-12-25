@@ -85,6 +85,52 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
 pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let ready = SmartAssist::global(cx).has_key();
     let panel = p.panel.clone();
+    let field = p.panel.read(cx).assist_key.clone();
+    let save_panel = panel.clone();
+    let save_field = field.clone();
+    let save = rows::text_button(
+        "smart-save",
+        t!("smart.save_key"),
+        move |_: &ClickEvent, _: &mut Window, cx| {
+            let key = save_field.read(cx).text().trim().to_owned();
+            let text = if key.is_empty() {
+                t!("smart.key_empty").into_owned()
+            } else {
+                match SmartAssist::global(cx).save_key(&key) {
+                    Ok(()) => {
+                        // Out of the box at once: the vault has it now, not the window.
+                        save_field.update(cx, |input, cx| input.set_text(String::new(), cx));
+                        t!("smart.key_saved_now").into_owned()
+                    }
+                    Err(err) => {
+                        log::warn!("smart assist: {err}");
+                        t!("smart.key_failed", error = err).into_owned()
+                    }
+                }
+            };
+            let _ = save_panel.update(cx, |panel, cx| {
+                panel.smart_test = Some(SharedString::from(text));
+                cx.notify();
+            });
+        },
+    );
+    let forget = rows::text_button(
+        "smart-forget",
+        t!("smart.delete_key"),
+        move |_: &ClickEvent, _: &mut Window, cx| {
+            let text = match SmartAssist::global(cx).delete_key() {
+                Ok(()) => t!("smart.key_forgotten").into_owned(),
+                Err(err) => {
+                    log::warn!("smart assist: {err}");
+                    t!("smart.key_failed", error = err).into_owned()
+                }
+            };
+            let _ = panel.update(cx, |panel, cx| {
+                panel.smart_test = Some(SharedString::from(text));
+                cx.notify();
+            });
+        },
+    );
     rows::row(
         Icon::Bolt,
         title(t!("smart.key")),
@@ -92,25 +138,9 @@ pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
             if ready { t!("smart.key_saved") } else { t!("smart.key_missing") }.into_owned(),
         )),
         rows::two_controls(
-            rows::command_field((&p.panel.assist_key, false)),
+            rows::command_field((&field, false)),
             theme::s_8(),
-            rows::text_button(
-                "smart-forget",
-                t!("smart.delete_key"),
-                move |_: &ClickEvent, _: &mut Window, cx| {
-                    let text = match SmartAssist::global(cx).delete_key() {
-                        Ok(()) => t!("smart.key_forgotten").into_owned(),
-                        Err(err) => {
-                            log::warn!("smart assist: {err}");
-                            err
-                        }
-                    };
-                    let _ = panel.update(cx, |panel, cx| {
-                        panel.smart_test = Some(SharedString::from(text));
-                        cx.notify();
-                    });
-                },
-            ),
+            rows::two_controls(save, theme::s_8(), forget),
         ),
     )
 }

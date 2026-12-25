@@ -1031,9 +1031,16 @@ impl SettingsPanel {
         match crate::smart_assist::SmartAssist::global(cx).save_key(&key) {
             Ok(()) => {
                 input.update(cx, |input, cx| input.set_text(String::new(), cx));
+                // Said on the page: a key that goes in silently reads as a key that didn't.
+                self.smart_test = Some(SharedString::from(t!("smart.key_saved_now").into_owned()));
                 cx.notify();
             }
-            Err(err) => log::warn!("smart assist: {err}"),
+            Err(err) => {
+                log::warn!("smart assist: {err}");
+                self.smart_test =
+                    Some(SharedString::from(t!("smart.key_failed", error = err).into_owned()));
+                cx.notify();
+            }
         }
     }
 

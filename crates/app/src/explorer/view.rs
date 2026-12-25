@@ -382,6 +382,7 @@ impl Render for Explorer {
                                     // its divider and details with it.
                                     .children(self.render_status_row(window, cx)),
                             )
+                            .children(self.render_assistant_dock(cx))
                             .children(self.render_preview_appearing(window, cx)),
                     )
                     .children((self.pane.split && self.pane.active).then(active_outline))
@@ -391,6 +392,25 @@ impl Render for Explorer {
             )
             .children(self.render_floating(window, cx))
             .children(self.render_right_drag_listener(cx))
+    }
+}
+
+impl Explorer {
+    /// Smart Assist beside the list, in a column of its own: the same edge the preview pane
+    /// takes, so the assistant is next to the work instead of over it.
+    fn render_assistant_dock(&self, _cx: &mut Context<Self>) -> Option<AnyElement> {
+        let page = self.assistant.as_ref()?;
+        Some(
+            div()
+                .debug_selector(|| "assistant-dock".to_owned())
+                .flex_none()
+                .h_full()
+                .w(theme::width_for_text(360.))
+                .border_l_1()
+                .border_color(theme::divider())
+                .child(page.clone())
+                .into_any_element(),
+        )
     }
 }
 
