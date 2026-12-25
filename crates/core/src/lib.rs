@@ -119,6 +119,7 @@ pub mod fake;
 pub mod file_look;
 pub mod filetype;
 pub mod filter;
+pub mod folder_limits;
 pub mod folder_handler;
 pub mod folder_pictures;
 pub mod folder_shortcut;
