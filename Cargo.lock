@@ -345,6 +345,7 @@ dependencies = [
  "arke-notes",
  "arke-platform",
  "arke-remote",
+ "arke-smart-assist",
  "arke-ui",
  "arke-video",
  "base64 0.22.1",
@@ -506,6 +507,16 @@ dependencies = [
  "tokio",
  "windows 0.62.2",
  "windows-core 0.62.2",
+]
+
+[[package]]
+name = "arke-smart-assist"
+version = "0.16.9"
+dependencies = [
+ "parking_lot",
+ "regex",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

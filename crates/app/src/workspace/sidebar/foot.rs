@@ -292,6 +292,7 @@ impl Sidebar {
                     .items_center()
                     .gap(theme::s_2())
                     .child(self.foot_settings(Shape::Row, cx))
+                    .child(self.foot_assistant(Shape::Row, cx))
                     .child(self.foot_workspaces_row(cx))
                     .children(items.into_iter().map(|(item, hidden)| {
                         let button = match item {
@@ -389,6 +390,47 @@ impl Sidebar {
                 }),
             );
         self.foot_keys(el, shape, "settings", Rc::new(toggle), None)
+    }
+
+    /// Smart Assist: the assistant's panel, beside Settings.
+    pub(in crate::workspace) fn foot_assistant(&self, shape: Shape, _cx: &App) -> AnyElement {
+        let open = self.props.assistant_open;
+        let id = match shape {
+            Shape::Row => "open-assistant",
+            Shape::Rail => "rail-assistant",
+        };
+        let tip = rust_i18n::t!("smart.title").into_owned();
+        let label = tip.clone();
+        let toggle =
+            move |this: &mut Workspace, window: &mut gpui::Window, cx: &mut Context<Workspace>| {
+                if open {
+                    this.drop_shown_page();
+                } else {
+                    this.show_assistant(window, cx);
+                }
+                cx.notify();
+            };
+        let button = Button {
+            id: id.into(),
+            selector: "open-assistant".to_owned(),
+            label: label.into(),
+            lit: open,
+        };
+        let el = Self::foot_button(button, shape, glyph(Icon::Bolt, open))
+            .tooltip(crate::workspace::tooltip(tip))
+            .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
+                if !this.ctrl_clicked_page(PageKind::Assistant, e.modifiers(), window, cx) {
+                    toggle(this, window, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Middle,
+                self.on_window(|this, e: &MouseDownEvent, window, cx| {
+                    let ctrl = e.modifiers.control;
+                    this.open_page_in_background(PageKind::Assistant, ctrl, window, cx);
+                }),
+            );
+        self.foot_keys(el, shape, "assistant", Rc::new(toggle), None)
     }
 
     /// The Recycle Bin: what is let go on it is deleted.
