@@ -821,6 +821,32 @@ props.hidden:
 props.attr_failed:
   en: "Could not change the attribute: %{error}"
   ar: "تعذّر تغيير السمة: %{error}"
+# ─── Renaming several items from a list of names (#36)
+props.rename_list_open:
+  en: "Rename from a list…"
+  ar: "غيّر الأسماء من قايمة…"
+props.rename_list_hint:
+  en: "Paste one name per line, in the order shown."
+  ar: "الصق اسم في كل سطر، بالترتيب المعروض."
+props.rename_list_run:
+  en: "Rename"
+  ar: "غيّر الأسماء"
+props.rename_list_twice:
+  en: "“%{name}” is given twice: every name has to be its own."
+  ar: "“%{name}” مكرر: كل اسم لازم يكون لوحده."
+props.rename_list_more_one:
+  en: "and %{count} more"
+  ar: "و%{count} كمان"
+props.rename_list_more_other:
+  en: "and %{count} more"
+  ar: "و%{count} كمان"
+props.rename_list_kept_one:
+  en: "%{count} item keeps its name: there are fewer names than items."
+  ar: "%{count} عنصر هيفضل باسمه: الأسماء أقل من العناصر."
+props.rename_list_kept_other:
+  en: "%{count} items keep their names: there are fewer names than items."
+  ar: "%{count} عنصر هيفضل باسمه: الأسماء أقل من العناصر."
+
 props.rename_failed:
   en: "Could not rename: %{error}"
   ar: "تعذّرت إعادة التسمية: %{error}"
