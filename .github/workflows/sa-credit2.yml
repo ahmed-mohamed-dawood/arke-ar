@@ -42,7 +42,13 @@ jobs:
           git bundle list-heads credit.bundle
           git bundle verify credit.bundle
           "VERIFY_EXIT=$LASTEXITCODE"
-          git fetch credit.bundle 'refs/heads/feat/atheer-ar-smart-assist:sa-credit'
+          $headLine = (git bundle list-heads credit.bundle | Select-Object -First 1)
+          $headParts = $headLine -split '\s+'
+          $bundleSha = $headParts[0]
+          $bundleRef = $headParts[1]
+          "BUNDLE_HEAD_SHA=$bundleSha"
+          "BUNDLE_HEAD_REF=$bundleRef"
+          git fetch credit.bundle "${bundleRef}:sa-credit"
           "BUNDLE_FETCH_EXIT=$LASTEXITCODE"
           "SA_CREDIT_SHA=" + (git rev-parse sa-credit)
           git log -1 --pretty="%H | %h %ad %s" sa-credit
@@ -268,7 +274,7 @@ jobs:
           }
           Start-Sleep -Milliseconds 1200
           Shot '73-egg-final.png'
-          ShotRect '74-egg-closeup.png' 330 120 400 260 3
+          ShotRect '74-egg-closeup.png' 300 120 460 300 3
 
           $browsersBefore = [W]::CountClass('Chrome_WidgetWin_1')
           Say ("browser_windows_before={0}" -f $browsersBefore)
@@ -318,8 +324,8 @@ jobs:
 
           Say 'footer-link-sweep'
           $found2 = $false
-          foreach ($yy in 660,672,684,696,648,636) {
-            foreach ($xx in 480,300,560,180) {
+          foreach ($yy in 648,636,660,672,684,696,624) {
+            foreach ($xx in 480,300,620,560,180,660) {
               if (TryLink 'footer' $xx $yy) { $found2 = $true; break }
               $app.Refresh()
               if ($app.HasExited) { Say 'APP_DIED_IN_FOOTER_SWEEP'; break }
