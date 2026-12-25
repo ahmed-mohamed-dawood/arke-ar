@@ -17,6 +17,10 @@ use crate::assets::Icon;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 
+/// Diagnostic switch for the silent exit when the About page opens: with `false` the photo is never
+/// decoded, so the page draws a plain block of its size instead. Flip back once the cause is known.
+const PHOTO: bool = true;
+
 /// What Arke is, under its name: a file explorer for Windows, or for Linux.
 const TAGLINE: &str = if cfg!(windows) {
     "settings.about_tagline"
@@ -25,22 +29,31 @@ const TAGLINE: &str = if cfg!(windows) {
 };
 
 pub(super) fn header(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    // One page, two parts: the row of the two columns, then the notices under it. The notices are
+    // a row of their own and not a third column, which is what pushed the page to one side.
     div()
         .flex()
-        .items_start()
+        .flex_col()
         .gap(theme::s_16())
+        .max_w(theme::scaled_px(1120.))
         .child(
             div()
-                .flex_1()
-                .min_w_0()
                 .flex()
-                .flex_col()
-                .gap(theme::s_12())
-                .child(about_app())
-                .child(about_changed())
-                .child(about_links()),
+                .items_start()
+                .gap(theme::s_16())
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(theme::s_12())
+                        .child(about_app())
+                        .child(about_changed())
+                        .child(about_links()),
+                )
+                .child(about_person()),
         )
-        .child(about_person())
         .child(about_footer())
         .into_any_element()
 }
@@ -66,7 +79,14 @@ fn about_person() -> AnyElement {
                 div()
                     .rounded(theme::scaled_px(12.))
                     .overflow_hidden()
-                    .child(crate::brand::author_photo(theme::scaled_px(258.))),
+                    .when(PHOTO, |d| {
+                        d.child(crate::brand::author_photo(theme::scaled_px(258.)))
+                    })
+                    .when(!PHOTO, |d| {
+                        d.w(theme::scaled_px(258.))
+                            .h(theme::scaled_px(258.))
+                            .bg(theme::wash())
+                    }),
             ),
         )
         .child(
@@ -176,7 +196,7 @@ fn about_app() -> AnyElement {
                 )
                 .icon(Icon::Globe)
                 .on_click(|_, _, cx| {
-                    super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+                    super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx)
                 }),
             )
             .into_any_element(),
@@ -196,12 +216,16 @@ fn about_version_pills() -> AnyElement {
             .text_color(theme::text_muted())
             .child(readable(text))
     };
+    // `describe()` is "version · channel · commit", the three the design shows as pills.
     div()
         .flex()
         .gap(theme::s_6())
-        .child(pill(crate::build_info::VERSION.to_owned()))
-        .child(pill(t!("settings.channel_stable").into_owned()))
-        .child(pill(crate::build_info::COMMIT.to_owned()))
+        .children(
+            crate::build_info::describe()
+                .split(" · ")
+                .map(|part| part.to_owned())
+                .map(pill),
+        )
         .into_any_element()
 }
 
