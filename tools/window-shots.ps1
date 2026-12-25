@@ -63,13 +63,16 @@ public static class W {
 # A profile of its own, so nothing of a real one is read or written.
 $profileDir = Join-Path $env:RUNNER_TEMP 'arke-profile'
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
-$settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
-  welcome_seen = $true; theme = $Theme; language = $Lang; window = @{ x = 120; y = 120; width = 900; height = 560; maximized = $false }
-  # A saved search, so the sidebar's smart folders section has a row to draw.
-  smart_folders = @(, @('Screenshots', 'C:\Windows', 'ext:png'))
-  # A limit on the folder the app opens, so its Properties page has the row to draw.
-  folder_limits = @(, @('C:\Windows', 1073741824)) }
-[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 8))
+# Written as text, not through ConvertTo-Json: the nested arrays have to come out exactly as the
+# settings reader takes them (a smart folder is three strings, a limit is a folder and a byte count).
+$settingsJson = @"
+{"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
+ "open_folders_in_arke":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
+ "window":{"x":120,"y":120,"width":900,"height":560,"maximized":false},
+ "smart_folders":[["PDFs","C:\\Windows","ext:dll"]],
+ "folder_limits":[["C:\\Windows",1073741824]]}
+"@
+[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", $settingsJson)
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 
