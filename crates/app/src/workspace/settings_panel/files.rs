@@ -371,6 +371,120 @@ pub(super) fn external_copy(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> An
     )
 }
 
+/// What the alias box shows when empty: a name, `=`, and the folder it stands for.
+pub(super) const ALIAS_PLACEHOLDER: &str = "proj=D:\\Projects";
+
+/// Short names for folders, typed in the path bar instead of the whole path: the box takes one
+/// line, `name=path`, and Enter adds it or replaces the path of a name already there. Each name
+/// added is listed under the box with the button that removes it.
+pub(super) fn path_aliases(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let input = &p.panel.alias_input;
+    let focused = input.focus_handle(cx).is_focused(p.window);
+    let aliases: Vec<(String, String)> = p
+        .s
+        .path_aliases
+        .iter()
+        .map(|(name, path)| (name.clone(), path.clone()))
+        .collect();
+    let list = div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_4())
+        .when(aliases.is_empty(), |d| {
+            d.child(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(t!("settings.path_aliases_empty").into_owned()),
+            )
+        })
+        .children(aliases.into_iter().map(|(name, path)| {
+            let remove = name.clone();
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_8())
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(theme::fs_12())
+                        .font_weight(theme::FW_STRONG)
+                        .child(name),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_muted())
+                        .child(path),
+                )
+                .child(
+                    crate::components::IconButton::new(
+                        "path-alias-remove",
+                        Icon::WinClose,
+                        t!("settings.path_aliases_remove").into_owned(),
+                    )
+                    .size(crate::components::IconButtonSize::Small)
+                    .quiet()
+                    .on_click(move |_, _, cx| {
+                        let remove = remove.clone();
+                        crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+                            store.update(|st| {
+                                st.path_aliases.remove(&remove);
+                            }, cx);
+                        });
+                    })
+                    .into_div(),
+                )
+        }));
+    card(
+        Icon::Link,
+        t!("settings.path_aliases"),
+        Some(t!("settings.path_aliases_desc")),
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_8())
+            .child(command_field((input, focused)))
+            .child(list)
+            .into_any_element(),
+    )
+}
+
+impl SettingsPanel {
+    /// A line typed in the aliases box: `name=path` adds a name, or replaces the path of one
+    /// already there. Enter and Esc return to the page.
+    pub(super) fn on_alias_input(
+        &mut self,
+        input: &Entity<TextInput>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if matches!(event, InputEvent::Confirm) {
+            let line = input.read(cx).committed_text().trim().to_owned();
+            if let Some((name, path)) = line.split_once('=') {
+                let (name, path) = (name.trim().to_owned(), path.trim().to_owned());
+                if !name.is_empty() && !path.is_empty() {
+                    crate::settings::SettingsStore::global(cx).update(cx, |store, cx| {
+                        store.update(
+                            |st| {
+                                st.path_aliases.insert(name, path);
+                            },
+                            cx,
+                        );
+                    });
+                    input.update(cx, |input, cx| input.set_text(String::new(), cx));
+                }
+            }
+        }
+        if matches!(event, InputEvent::Confirm | InputEvent::Cancel) {
+            window.focus(&self.focus, cx);
+        }
+    }
+}
+
 impl SettingsPanel {
     /// An external program's command line: saved as typed (it is only read when a copy starts or
     /// Space is pressed); Enter and Esc return to the page.

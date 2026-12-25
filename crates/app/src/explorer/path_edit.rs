@@ -215,6 +215,23 @@ impl Explorer {
             None => text,
         };
         let expanded = self.services.shell.expand_env(&text);
+        // A name from the aliases table stands for its path: `proj` opens the folder it was given.
+        // Only a bare name is looked up, so a path typed in full never matches one.
+        let aliases: Vec<(String, String)> = crate::settings::SettingsStore::global(cx)
+            .read(cx)
+            .settings
+            .path_aliases
+            .iter()
+            .map(|(name, path)| (name.clone(), path.clone()))
+            .collect();
+        if let Some(target) = arke_core::path::alias_target(&expanded, &aliases) {
+            if self.locked_elsewhere(&target) {
+                self.locked_nav(target, Vec::new(), cx);
+            } else {
+                self.open_from_path_bar(target, cx);
+            }
+            return;
+        }
         // `shell:...` and `::{CLSID}`: Explorer's places Arke can't list (#504).
         if let Some(arg) = namespace_argument(&expanded) {
             self.open_namespace(arg, cx);

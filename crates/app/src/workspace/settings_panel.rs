@@ -213,6 +213,8 @@ pub(crate) struct SettingsPanel {
     /// The external copy and preview programs' command lines (`external.rs`).
     copy_input: Entity<TextInput>,
     preview_input: Entity<TextInput>,
+    /// Path aliases: one line, `name=path`, added with Enter.
+    alias_input: Entity<TextInput>,
     /// The message the external preview program is sent when the selection changes.
     switch_input: Entity<TextInput>,
     /// Keyboard shortcuts: search and the key being recorded.
@@ -824,6 +826,13 @@ impl SettingsPanel {
             input.set_text(settings.external_preview.clone(), cx);
             input
         });
+        let alias_input = cx.new(|cx| TextInput::new(files::ALIAS_PLACEHOLDER.to_owned(), cx).key_stop());
+        subscriptions.push(cx.subscribe_in(
+            &alias_input,
+            window,
+            |this, input, event, window, cx| this.on_alias_input(input, event, window, cx),
+            app_input,
+        ));
         subscriptions.push(cx.subscribe_in(
             &preview_input,
             window,
@@ -924,6 +933,7 @@ impl SettingsPanel {
             route_input,
             copy_input,
             preview_input,
+            alias_input,
             switch_input,
             shortcuts,
             backup: None,

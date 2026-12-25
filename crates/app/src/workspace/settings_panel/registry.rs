@@ -1255,6 +1255,14 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["home", "hide", "history", "privacy"])
     .holds(on_off!(home_recent_files)),
     // File operations.
+        // Short names for folders, typed in the path bar.
+    Row::new(
+        (P::FileOps, G::Copy, 5),
+        "path-aliases",
+        "settings.path_aliases",
+        files::path_aliases,
+    )
+    .words(&["alias", "shortcut", "short name", "paths"]),
     Row::new(
         (P::FileOps, G::Copy, 10),
         "drag-default",

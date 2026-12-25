@@ -38,6 +38,18 @@ settings.group_colors:
 settings.group_details:
   en: "Details view"
   ar: "عرض التفاصيل"
+settings.path_aliases:
+  en: "Path aliases"
+  ar: "أسماء مختصرة للمسارات"
+settings.path_aliases_desc:
+  en: "A name you can type in the path bar instead of the whole path. Write it as name=path and press Enter."
+  ar: "اسم تكتبه في شريط المسار بدل المسار الكامل. اكتبه بالشكل name=path واضغط Enter."
+settings.path_aliases_empty:
+  en: "No aliases yet."
+  ar: "مفيش أسماء مختصرة لسه."
+settings.path_aliases_remove:
+  en: "Remove this alias"
+  ar: "حذف الاسم المختصر ده"
 settings.icon_color:
   en: "Icon colour"
   ar: "لون الأيقونة"

@@ -11,6 +11,22 @@ use std::path::{Component, Path, PathBuf, Prefix};
 use crate::archive_path::{ArchivePath, in_archive};
 use crate::site::{Site, off_disk, site_of};
 
+/// The path a typed alias stands for: `input` is a bare name (no separator and no colon) that
+/// matches one of `aliases` (name → path), ignoring case. Anything else is `None`, so a path typed
+/// in full is never taken for an alias, and a folder named like one keeps working when typed with
+/// a separator.
+pub fn alias_target(input: &str, aliases: &[(String, String)]) -> Option<PathBuf> {
+    let name = input.trim().trim_matches('"').trim();
+    if name.is_empty() || name.contains(['\\', '/', ':']) {
+        return None;
+    }
+    let wanted = name.to_lowercase();
+    aliases
+        .iter()
+        .find(|(alias, _)| alias.to_lowercase() == wanted)
+        .map(|(_, path)| PathBuf::from(path))
+}
+
 /// Turns path bar input into an absolute path. String handling only; never touches the
 /// file system (network paths could block). Environment variables are expanded in the app
 /// layer since that needs the Windows API.
