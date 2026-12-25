@@ -241,7 +241,6 @@ pub(crate) struct Properties {
     counting: Counting,
     cancel: Arc<AtomicBool>,
     hash: HashState,
- HEAD
     /// The drive's own health, once asked for (#42).
     health: HealthState,
     /// The folder size limits, as the settings had them when the page opened (addition 12).
@@ -384,7 +383,6 @@ impl Properties {
             counting: Counting::Running,
             cancel: Arc::new(AtomicBool::new(false)),
             hash: HashState::Idle,
- HEAD
             health: HealthState::Idle,
             limits: crate::settings::SettingsStore::global(cx)
                 .read(cx)

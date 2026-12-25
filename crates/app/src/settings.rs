@@ -1305,7 +1305,6 @@ pub(crate) struct Settings {
     pub(crate) smart_folders: Vec<(String, String, String)>,
     /// Ask before moving to the Recycle Bin. Permanent deletes are always confirmed by Windows.
     pub(crate) confirm_recycle: bool,
- HEAD
     /// A delete for good goes to the quarantine bin on its drive first (#35), and the bin empties
     /// it after `quarantine_days`. On unless it was turned off: the point of it is protection.
     pub(crate) quarantine: bool,
