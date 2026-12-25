@@ -21,6 +21,7 @@ pub mod diagnostics;
 pub mod disk_seeks;
 pub mod dll;
 pub mod dragimage;
+pub mod drive_health;
 pub mod drive_look;
 pub mod e_hook;
 pub mod eject;
