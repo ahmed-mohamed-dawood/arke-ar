@@ -5,6 +5,10 @@ name: window-shots
 # has a Windows 10 machine, so this is where window chrome is checked against it. Run by hand
 # (Actions › window-shots › Run workflow), on any branch.
 on:
+  # The screenshots of a release candidate run from its own branch: the workflow file has to be on
+  # the default branch to be dispatched by hand, and this one is only on the release branches.
+  push:
+    branches: [ci/rel-0170]
   workflow_dispatch:
     inputs:
       theme:
