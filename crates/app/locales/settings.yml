@@ -947,6 +947,9 @@ settings.folder_sizes:
 settings.folder_sizes_desc:
   en: "Local drives only"
   ar: "الأقراص المحلية فقط"
+settings.back:
+  en: "Back"
+  ar: "رجوع"
 settings.about:
   en: "About and updates"
   ar: "حول والتحديثات"

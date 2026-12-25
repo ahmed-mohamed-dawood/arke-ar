@@ -215,7 +215,15 @@ fn about_app() -> AnyElement {
                 )
                 .variant(crate::components::ButtonVariant::Primary)
                 .icon(Icon::Refresh)
-                .disabled(true)
+                // The same check the update card runs: the answer lands in `UpdateState`, which
+                // this page draws, so the button reports what it found rather than only starting.
+                .on_click(|_, _, cx| {
+                    let channel = crate::settings::SettingsStore::global(cx)
+                        .read(cx)
+                        .settings
+                        .update_channel();
+                    crate::update::start_check(channel, cx);
+                })
                 .into_div()
                 .w_full(),
                 ),

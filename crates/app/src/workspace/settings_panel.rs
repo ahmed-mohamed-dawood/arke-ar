@@ -181,6 +181,9 @@ pub(crate) struct SettingsPanel {
     font_weights: (SharedString, Rc<Vec<(u16, String)>>),
     /// Selected category index.
     category: usize,
+    /// The category shown before this one: the page the back arrow in the title returns to. Kept
+    /// so a setting found from another page can be left again without hunting the list.
+    previous: Option<usize>,
     /// Redraws the Search page now and then while it is open, so the index status follows the
     /// index (`search_page::index_status`). Dropped when another category is shown.
     index_watch: Option<gpui::Task<()>>,
@@ -907,6 +910,7 @@ impl SettingsPanel {
             fonts: Rc::default(),
             font_weights: Default::default(),
             category: 0,
+            previous: None,
             index_watch: None,
             hot_shown: RefCell::default(),
             hot_checked: RefCell::default(),
@@ -1174,6 +1178,7 @@ impl SettingsPanel {
     fn show_category(&mut self, ix: usize, cx: &mut Context<Self>) {
         let mut changed = self.search.left(cx);
         if self.category != ix {
+            self.previous = Some(self.category);
             self.category = ix;
             self.dropdown = None;
             self.menu_editor = None;
@@ -1500,6 +1505,23 @@ impl SettingsPanel {
                     .items_center()
                     .justify_between()
                     .gap(theme::s_16())
+                    .children(self.previous.filter(|ix| *ix != self.category).map(|previous| {
+                        let panel = cx.entity().downgrade();
+                        let label = SharedString::from(t!("settings.back").into_owned());
+                        crate::components::IconButton::new(
+                            "settings-back",
+                            Icon::ChevronRight,
+                            label.clone(),
+                        )
+                        .size(crate::components::IconButtonSize::Small)
+                        .quiet()
+                        .on_click(move |_, _, cx| {
+                            if let Some(panel) = panel.upgrade() {
+                                panel.update(cx, |panel, cx| panel.show_category(previous, cx));
+                            }
+                        })
+                        .into_div()
+                    }))
                     .child(
                         div()
                             .id("settings-page-title")
