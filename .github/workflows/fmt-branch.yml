@@ -36,7 +36,7 @@ jobs:
           fi
           git diff --stat | tail -3
           git add -A
-          git commit -m "style: cargo fmt --all (line breaks, trailing commas and import order only)"
+          git commit -m "style: cargo fmt --all (line breaks, commas, use order)"
           git push --force origin ci/fmt
       - name: the branch is clean now
         run: |
