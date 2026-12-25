@@ -111,8 +111,16 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
 }
 
 /// What an item with no pin of its own is called: its program's name without the extension.
+///
+/// Both separators are split on, so a Windows path is read the same on every system the tests run
+/// on (the dock itself is Windows-only, but this is pure and tested everywhere).
 fn name_of(exe: &std::path::Path) -> String {
-    exe.file_stem().map_or_else(|| exe.display().to_string(), |stem| stem.to_string_lossy().into_owned())
+    let text = exe.to_string_lossy();
+    let file = text.rsplit(['\\', '/']).next().unwrap_or(text.as_ref());
+    match file.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => stem.to_owned(),
+        _ => file.to_owned(),
+    }
 }
 
 /// What a click on `item` does, given the window in front (`None`: no window of Arke's is in

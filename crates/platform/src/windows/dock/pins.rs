@@ -58,7 +58,12 @@ pub fn pinned() -> Vec<Pinned> {
 
 /// A shortcut's name: its file name without `.lnk`. Pure.
 pub fn name_of(shortcut: &Path) -> String {
-    shortcut.file_stem().map_or_else(|| shortcut.display().to_string(), |stem| stem.to_string_lossy().into_owned())
+    let text = shortcut.to_string_lossy();
+    let file = text.rsplit(['\\', '/']).next().unwrap_or(text.as_ref());
+    match file.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => stem.to_owned(),
+        _ => file.to_owned(),
+    }
 }
 
 /// The program a shortcut starts, `None` when it starts no file (a URL, a shell item) or cannot
