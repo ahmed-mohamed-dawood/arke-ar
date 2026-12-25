@@ -1,5 +1,12 @@
 # What's new in Atheer
 
+## 0.16.8 (2026-12-25)
+
+### Fixed
+- The two buttons on About are the same quiet pair: the same size, the same thin frame, neither one pulling the eye.
+- The About card breathes: room between the name, the description, the version and the buttons.
+- The release notes are written for every version again: the page had been showing 0.16.2's notes under a newer version's title.
+
 ## 0.16.7 (2026-12-25)
 
 ### New
