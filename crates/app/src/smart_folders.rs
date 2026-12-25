@@ -78,22 +78,40 @@ pub(crate) fn rename(at: usize, name: &str, cx: &mut gpui::App) -> bool {
     true
 }
 
-/// Gives the one drawn at `at` a new query, and says whether there was one.
+/// Gives the one drawn at `at` a new query, and says whether there was one. A query another row
+/// already keeps is refused: the same search twice would be one row, and losing a row to an edit
+/// is worse than the edit not happening.
 pub(crate) fn set_query(at: usize, query: &str, cx: &mut gpui::App) -> bool {
     let settings = &SettingsStore::global(cx).read(cx).settings;
     let folders = all(settings);
     let Some(folder) = folders.all().get(at) else {
         return false;
     };
-    let mut next = SmartFolders::default();
-    for (ix, f) in folders.all().iter().enumerate() {
-        if ix == at {
-            next.add(SmartFolder::new(&folder.name, folder.root.clone(), query));
-        } else {
-            next.add(f.clone());
-        }
+    let wanted = SmartFolder::new(&folder.name, folder.root.clone(), query);
+    if folders
+        .all()
+        .iter()
+        .enumerate()
+        .any(|(ix, f)| ix != at && *f == wanted)
+    {
+        return false;
     }
-    keep(&next, cx);
+    let rows: Vec<(String, String, String)> = folders
+        .all()
+        .iter()
+        .enumerate()
+        .map(|(ix, f)| {
+            let query = if ix == at { query } else { f.query.as_str() };
+            (
+                f.name.clone(),
+                f.root.to_string_lossy().into_owned(),
+                query.to_owned(),
+            )
+        })
+        .collect();
+    SettingsStore::global(cx).update(cx, |store, cx| {
+        store.update(|settings| settings.smart_folders = rows, cx);
+    });
     true
 }
 
