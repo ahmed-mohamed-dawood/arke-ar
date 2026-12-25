@@ -19,6 +19,7 @@ use serde_json::Value;
 
 use arke_smart_assist::assist::{Assist, Ctx, Outcome, Step};
 use arke_smart_assist::error_explain::Explanation;
+use arke_smart_assist::host::Host;
 use arke_smart_assist::http::{Reply, Transport, TransportError};
 use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
 use arke_smart_assist::settings::Settings;
@@ -359,13 +360,3 @@ impl Transport for AppTransport {
     }
 }
 
-
-/// A listing item from the explorer's own row, so the crate doesn't have to know what a row is.
-pub(crate) fn listed(name: impl Into<String>, folder: bool, size: u64, changed: String, ext: String) -> Listed {
-    Listed { name: name.into(), folder, size, changed, ext }
-}
-
-/// The answer's text as the panel shows it.
-pub(crate) fn answer_text(value: &Value) -> String {
-    value.get("text").and_then(|text| text.as_str()).unwrap_or_default().to_owned()
-}

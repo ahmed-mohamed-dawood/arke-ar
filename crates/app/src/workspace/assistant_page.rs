@@ -102,6 +102,32 @@ fn listing_of(cx: &App, workspace: &WeakEntity<Workspace>) -> Listing {
     Listing { entries: listed, more }
 }
 
+/// The filter the model asked for, as the index's own query: `ext:jpg size:>10mb dm:30d name`.
+/// `None` when it asked for nothing the index can narrow on, so the whole folder is the answer.
+fn query_for(filter: &Filter) -> Option<String> {
+    let mut terms: Vec<String> = Vec::new();
+    if let Some(ext) = &filter.ext {
+        let ext = ext.trim().trim_start_matches('.');
+        if !ext.is_empty() {
+            terms.push(format!("ext:{ext}"));
+        }
+    }
+    if let Some(mb) = filter.min_size_mb {
+        terms.push(format!("size:>{mb}mb"));
+    }
+    if let Some(days) = filter.modified_days {
+        terms.push(format!("dm:{days}d"));
+    }
+    if let Some(name) = &filter.name_contains {
+        // A name with a space in it is one phrase, not two words that must both appear.
+        let name = name.trim().replace('"', "");
+        if !name.is_empty() {
+            terms.push(format!("\"{name}\""));
+        }
+    }
+    if terms.is_empty() { None } else { Some(terms.join(" ")) }
+}
+
 /// What the assistant needs on a background thread: the folder's listing and nothing else. The
 /// index and the shelf are the panel's, and it answers them itself.
 struct ListingHost(Listing);
