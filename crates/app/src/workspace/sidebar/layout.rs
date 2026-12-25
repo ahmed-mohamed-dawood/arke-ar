@@ -264,6 +264,7 @@ impl Sidebar {
         let shelf_hidden = settings.is_hidden(SidebarSection::Shelf);
         let recycle_hidden = settings.is_hidden(SidebarSection::RecycleBin);
         let favorites_hidden = settings.is_hidden(SidebarSection::Favorites);
+        let smart_collapsed = settings.is_collapsed(SidebarSection::Smart);
         // Whether the favorites draw a list of folder rows (not just tiles, or a heading folded).
         let favorites_listed = !favorites_hidden
             && !settings.is_collapsed(SidebarSection::Favorites)
@@ -367,6 +368,28 @@ impl Sidebar {
                         let start = items.len();
                         self.render_this_pc(places, current, network_hidden, &mut items, cx);
                         self.drop_in(SidebarSection::ThisPc, &mut items, start);
+                    }
+                }
+                // The smart folders (#15): a heading and a row per saved search, nothing at all
+                // while none is saved.
+                Item::Smart => {
+                    let rows = self.render_smart(cx);
+                    if !rows.is_empty() {
+                        let collapsed = smart_collapsed;
+                        if rule {
+                            items.push(section_rule(section_id(SidebarSection::Smart).0));
+                        }
+                        items.push(
+                            self.section_header(SidebarSection::Smart, collapsed, Vec::new(), cx)
+                                .into_any_element(),
+                        );
+                        if !collapsed {
+                            let start = items.len();
+                            items.extend(rows);
+                            self.drop_in(SidebarSection::Smart, &mut items, start);
+                        }
+                    } else if editing {
+                        items.push(hidden_section_row(Item::Smart));
                     }
                 }
                 Item::Network => {

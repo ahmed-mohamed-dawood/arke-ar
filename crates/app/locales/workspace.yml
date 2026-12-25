@@ -75,6 +75,10 @@ palette.hint_close:
   ar: "إغلاق"
 # ─── Sidebar：釘選、最愛、右鍵選單
 # The smart folders' heading in the sidebar (#15): saved searches drawn as folders.
+# A smart folder's right-click menu (#15): takes the saved search out of the sidebar.
+sidebar.forget_smart_folder:
+  en: "Remove from smart folders"
+  ar: "إزالة من المجلدات الذكية"
 sidebar.smart_folders:
   en: "Smart folders"
   ar: "مجلدات ذكية"

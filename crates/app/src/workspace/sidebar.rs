@@ -55,6 +55,7 @@ mod layout;
 mod menu;
 mod pin_drag;
 mod sections;
+mod smart;
 mod submenu;
 mod tabs;
 mod tiles;
