@@ -1121,8 +1121,18 @@ impl JobEnv {
         progress: &Arc<OpProgress>,
         earlier: &[(super::conflicts::Conflict, super::conflicts::Choice)],
     ) -> Result<SettledOp, OpOutcome> {
-        let settled =
-            super::conflicts::settle_with_user(op, &*self.fs, progress, &self.asks, earlier)?;
+        // Smart paste (#34): what the destination already holds, as the same file, is left alone
+        // and asked about by nobody. Only the items this can tell apart are taken out; the rest
+        // of the operation is settled as it would be.
+        let same = identical_sources(&*self.fs, op);
+        let settled = match &same {
+            [] => super::conflicts::settle_with_user(op, &*self.fs, progress, &self.asks, earlier)?,
+            same => {
+                log::info!("{} already the same there, left alone: {same:?}", same.len());
+                let kept = without(op, same);
+                super::conflicts::settle_with_user(&kept, &*self.fs, progress, &self.asks, earlier)?
+            }
+        };
         let Some(folder) = &self.merged else {
             return settled.ok_or(OpOutcome::Done);
         };
@@ -1434,6 +1444,63 @@ impl JobEnv {
 /// a paste of virtual files (#206, #221) share. Background thread with COM.
 /// Pastes the virtual files on the clipboard (a Remote Desktop copy, an Outlook attachment), saved
 /// into `dest` like a drop (#221); `verb` becomes the copy's when there are some.
+/// The items of a copy or move that the destination already holds as the same file (#34): the
+/// same name, the same size and the same write time, to the second. Folders are left out: they
+/// merge, and what is inside them is looked at as it lands.
+///
+/// Only what can be told apart without opening a file is compared: two files of the same size
+/// written in the same second are taken as the same one, which is what a backup tool does with the
+/// time and size it is given. A copy that wants them replaced is a copy made with "Keep both" or
+/// "Replace" in mind, which is the conflict dialog's job and not this one's.
+fn identical_sources(fs: &dyn arke_core::Fs, op: &FileOp) -> Vec<PathBuf> {
+    let (sources, dest) = match op {
+        FileOp::Copy { sources, dest } | FileOp::Move { sources, dest } => (sources, dest),
+        _ => return Vec::new(),
+    };
+    let second = |time: Option<std::time::SystemTime>| {
+        time.and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|since| since.as_secs())
+    };
+    let mut same = Vec::new();
+    for source in sources {
+        let Ok(from) = fs.stat(source) else {
+            continue;
+        };
+        if from.is_dir_like() {
+            continue;
+        }
+        let Some(name) = source.file_name() else {
+            continue;
+        };
+        let Ok(to) = fs.stat(&dest.join(name)) else {
+            continue;
+        };
+        if to.is_dir_like() || to.size != from.size {
+            continue;
+        }
+        // A write time neither of them has says nothing about them being the same file.
+        if second(to.modified).is_some() && second(to.modified) == second(from.modified) {
+            same.push(source.clone());
+        }
+    }
+    same
+}
+
+/// `op` without the items in `same`, for a copy or a move.
+fn without(op: &FileOp, same: &[PathBuf]) -> FileOp {
+    match op {
+        FileOp::Copy { sources, dest } => FileOp::Copy {
+            sources: sources.iter().filter(|p| !same.contains(p)).cloned().collect(),
+            dest: dest.clone(),
+        },
+        FileOp::Move { sources, dest } => FileOp::Move {
+            sources: sources.iter().filter(|p| !same.contains(p)).cloned().collect(),
+            dest: dest.clone(),
+        },
+        other => other.clone(),
+    }
+}
+
 /// Every folder under `sources`, as the folder it is and where it goes in `dest`, each parent
 /// before its children: made in this order, they make the tree. A folder that can't be read is
 /// reported and its part of the tree is left out, rather than the whole paste failing.
