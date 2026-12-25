@@ -1310,6 +1310,12 @@ pub(crate) struct Settings {
     /// Folder size limits (addition 12): a folder and the most bytes it may hold, as
     /// `arke_core::folder_limits` reads them. Empty until the user sets one.
     pub(crate) folder_limits: Vec<(String, u64)>,
+    /// A delete for good goes to the quarantine bin on its drive first (#35), and the bin empties
+    /// it after `quarantine_days`. On unless it was turned off: the point of it is protection.
+    pub(crate) quarantine: bool,
+    /// How many days the quarantine bin keeps what was deleted for good
+    /// (`arke_core::quarantine::DEFAULT_DAYS` unless the setting says otherwise).
+    pub(crate) quarantine_days: u32,
     /// Ask when a rename changes the extension.
     pub(crate) warn_extension_change: bool,
     /// Copies, moves and deletes on the same physical drive run one after another.
@@ -1622,6 +1628,8 @@ impl Default for Settings {
             confirm_recycle: false,
             folder_limits: Vec::new(),
             smart_folders: Vec::new(),
+            quarantine: true,
+            quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
             warn_extension_change: true,
             queue_same_drive: true,
             verify_copies: false,

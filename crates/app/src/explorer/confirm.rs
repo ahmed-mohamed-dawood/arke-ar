@@ -440,6 +440,86 @@ impl Explorer {
         );
     }
 
+    /// A delete for good, asked with where the items go (#35): with the quarantine bin on, they
+    /// move into the bin on their drive instead of being removed, and the question says how long
+    /// the bin keeps them. Ctrl+Z brings them back from it, as it would from any move.
+    ///
+    /// Without a bin (a server's share, a path with no drive of its own, or items on more than one
+    /// drive at once) it is the permanent delete it was, and that question already says the items
+    /// are gone for good.
+    pub(super) fn ask_delete_for_good(
+        &mut self,
+        paths: Vec<PathBuf>,
+        mut follow: OpFollowUp,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (on, days) = {
+            let store = crate::settings::SettingsStore::global(cx);
+            let settings = &store.read(cx).settings;
+            (settings.quarantine, settings.quarantine_days)
+        };
+        let folder = if on { quarantine_bin(&paths) } else { None };
+        let Some(folder) = folder else {
+            self.ask_delete_permanently(paths, follow, window, cx);
+            return;
+        };
+        let count = paths.len();
+        follow.announce = Some(Announce::Quarantined {
+            count,
+            days,
+            folder: folder.display().to_string(),
+        });
+        let body = t!(
+            "recycle.confirm_quarantine",
+            count = arke_core::format::format_count(count),
+            days = days,
+            folder = folder.display().to_string()
+        )
+        .into_owned();
+        self.ask(
+            t!("recycle.confirm_purge_title").into_owned(),
+            body,
+            t!("recycle.purge").into_owned(),
+            true,
+            ConfirmAction::Op(
+                FileOp::Move {
+                    sources: paths,
+                    dest: folder,
+                },
+                follow,
+            ),
+            window,
+            cx,
+        );
+    }
+
+    /// The bin's folder for deleting `paths` for good now:
+    /// `<root>\\.atheer-quarantine\\<stamp>`, made here (an empty folder if the question is then
+    /// answered no). `None` when a path has no drive of its own, or they are on more than one
+    /// drive: one move goes into one folder.
+    ///
+    /// The stamp is the folder's name rather than part of each item's name because a move keeps
+    /// the names it moves, and because the bin empties a whole delete at once: what was taken in
+    /// one moment goes in one moment.
+    fn quarantine_bin(paths: &[PathBuf]) -> Option<PathBuf> {
+        let at = std::time::SystemTime::now();
+        let stamp = arke_core::quarantine::stamp(at);
+        let mut folder: Option<PathBuf> = None;
+        for path in paths {
+            let bin = arke_core::quarantine::folder_of(path)?;
+            match &folder {
+                None => folder = Some(bin),
+                Some(known) if *known == bin => {}
+                // Two drives, one destination: no.
+                Some(_) => return None,
+            }
+        }
+        let folder = folder?.join(stamp);
+        std::fs::create_dir_all(&folder).ok()?;
+        Some(folder)
+    }
+
     /// Some items to recycle can't go to the Recycle Bin: where Windows has none (network share,
     /// USB stick), or too big for it. They would be deleted permanently, so ask like a permanent
     /// delete, naming why.
