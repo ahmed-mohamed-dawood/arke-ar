@@ -165,7 +165,7 @@ fn about_app() -> AnyElement {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .gap(theme::s_4())
+                    .gap(theme::s_8())
                     .child(
                         div()
                             .flex()
@@ -204,16 +204,16 @@ fn about_app() -> AnyElement {
             .into_any_element(),
         div()
             .px(theme::s_16())
+            .pt(theme::s_12())
             .pb(theme::s_16())
             .flex()
+            .items_center()
             .gap(theme::s_8())
             .child(
-                div().flex_1().min_w_0().child(
                 crate::components::Button::new(
                     "about-check-updates",
                     t!("settings.about_check_updates").to_string(),
                 )
-                .variant(crate::components::ButtonVariant::Primary)
                 .icon(Icon::Refresh)
                 // The same check the update card runs: the answer lands in `UpdateState`, which
                 // this page draws, so the button reports what it found rather than only starting.
@@ -223,13 +223,9 @@ fn about_app() -> AnyElement {
                         .settings
                         .update_channel();
                     crate::update::start_check(channel, cx);
-                })
-                .into_div()
-                .w_full(),
-                ),
+                }),
             )
             .child(
-                div().flex_1().min_w_0().child(
                 crate::components::Button::new(
                     "about-star-github",
                     t!("settings.star_on_github").to_string(),
@@ -237,10 +233,7 @@ fn about_app() -> AnyElement {
                 .icon(Icon::Github)
                 .on_click(|_, _, cx| {
                     super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx)
-                })
-                .into_div()
-                .w_full(),
-                ),
+                }),
             )
             .into_any_element(),
     ])

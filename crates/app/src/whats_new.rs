@@ -383,6 +383,20 @@ pub(crate) fn on_startup(
 mod tests {
     use super::*;
 
+    /// A version bumped without an entry in the notes shipped once: the page read "Atheer is now
+    /// 0.16.7" over the 0.16.2 notes. The build fails now instead, in both languages.
+    #[test]
+    fn the_notes_are_written_for_this_version() {
+        for (language, text) in CHANGELOGS {
+            let releases = notes::parse_changelog(text);
+            assert_eq!(
+                releases.first().map(|r| r.version.as_str()),
+                Some(env!("CARGO_PKG_VERSION")),
+                "the {language} notes stop before this version: add its entry at the top"
+            );
+        }
+    }
+
     fn rel(version: &str) -> Release {
         Release {
             version: version.into(),
