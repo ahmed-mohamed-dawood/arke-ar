@@ -11,11 +11,10 @@
 
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateIconFromResourceEx, DestroyIcon, HICON, ICON_BIG, ICON_SMALL, LR_DEFAULTCOLOR,
-    SendMessageW, WM_SETICON,
+    CreateIconFromResourceEx, DestroyIcon, HICON, ICON_BIG, ICON_SMALL, SendMessageW, WM_SETICON,
 };
 
-use crate::WindowRef;
+use crate::types::WindowRef;
 
 /// An `.ico` holding one PNG picture: the directory and its single entry, then the picture as it
 /// is. Windows reads PNG inside an icon from Vista on, and `CreateIconFromResourceEx` wants the
@@ -53,7 +52,6 @@ pub fn set(window: WindowRef, png: &[u8], size: u16) -> bool {
             0x0003_0000, // version 3, the one Vista and later write
             i32::from(size),
             i32::from(size),
-            LR_DEFAULTCOLOR,
         )
     }) else {
         return false;
