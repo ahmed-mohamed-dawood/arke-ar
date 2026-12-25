@@ -141,9 +141,34 @@ pub fn stamp(at: SystemTime) -> String {
     )
 }
 
+/// The time a stamp names, the other way round from [`stamp`]: `20261225-160000` is the moment
+/// the item went in the bin, which is what the bin ages it by. `None` for a name that isn't a
+/// stamp (something put in the bin by hand, or by an older Arke).
+#[must_use]
+pub fn time_of_name(name: &str) -> Option<SystemTime> {
+    let (date, time) = name.split_once('-')?;
+    if date.len() != 8 || time.len() != 6 {
+        return None;
+    }
+    let number = |text: &str| text.parse::<u64>().ok();
+    let (year, month, day) = (number(&date[0..4])?, number(&date[4..6])?, number(&date[6..8])?);
+    let (hour, minute, second) = (number(&time[0..2])?, number(&time[2..4])?, number(&time[4..6])?);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 23 || minute > 59 || second > 59
+    {
+        return None;
+    }
+    let days = crate::time::days_from_civil(year as i64, month as i64, day as i64);
+    let seconds = days * 86_400 + (hour * 3_600 + minute * 60 + second) as i64;
+    u64::try_from(seconds)
+        .ok()
+        .map(|seconds| UNIX_EPOCH + Duration::from_secs(seconds))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_DAYS, FOLDER, expired, fits, is_name, is_quarantine, place, stamp};
+    use super::{
+        DEFAULT_DAYS, FOLDER, expired, fits, is_name, is_quarantine, place, stamp, time_of_name,
+    };
     use std::path::{Path, PathBuf};
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -212,6 +237,17 @@ mod tests {
         assert!(!is_name(".atheer-quarantine-old"));
         assert!(!is_name("atheer-quarantine"));
         assert!(!is_name(""));
+    }
+
+    /// A stamp names the moment it was written, and anything that isn't one names nothing.
+    #[test]
+    fn a_stamp_is_read_back() {
+        assert_eq!(time_of_name(&stamp(at(1_798_000_000))), Some(at(1_798_000_000)));
+        assert_eq!(time_of_name("20261225-160000"), Some(at(1_798_214_400)));
+        assert_eq!(time_of_name("20261225-1600000"), None);
+        assert_eq!(time_of_name("20261325-160000"), None);
+        assert_eq!(time_of_name("not-a-stamp"), None);
+        assert_eq!(time_of_name(""), None);
     }
 
     /// A delete that doesn't fit the drive is refused, not made by emptying what the bin holds.
