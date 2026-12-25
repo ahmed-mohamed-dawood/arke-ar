@@ -25,8 +25,10 @@ env:
 # Actions are pinned to commit SHAs; Dependabot bumps them along with the version comment.
 # Lint and tests run as separate jobs so they finish in parallel. Coverage needs its own
 # instrumented build, the slowest step, so it runs nightly and on demand only.
-# Caches are saved on main only: PR caches can't be shared and would push main's out of the
-# 10 GB limit, leaving every PR to build from scratch.
+# Caches are saved on the default branch only: PR caches can't be shared and would push the
+# default branch's out of the 10 GB limit, leaving every PR to build from scratch. The condition
+# names the repository's own default branch (`feat/arabic-rtl` today) instead of a `main` that
+# does not exist here, which is why nothing was ever saved.
 jobs:
   changes:
     name: changes
@@ -78,7 +80,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: texts
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       # Every text of every language: the same %{variables} as the English one, no empty text,
       # the same line breaks, an access key that is one letter, and the places that list the
       # languages (the READMEs, the installer, .typos.toml) in step with crates/lang.
@@ -117,7 +119,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: lint
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-shear
@@ -151,7 +153,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: test-job
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-nextest
@@ -187,7 +189,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: portable
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       # GPUI's Linux platform (for arke-ui) links these system libraries, and the video host
       # (arke-video-host) GStreamer's.
       - name: system libraries
@@ -266,7 +268,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: coverage
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-nextest,cargo-llvm-cov
