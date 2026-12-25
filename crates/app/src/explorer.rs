@@ -233,6 +233,12 @@ actions!(
         SelectAll,
         /// Selects what isn't selected and deselects what is (no key by default, #879).
         InvertSelection,
+        /// Item 30: every visible item that shares the extension of the first one selected.
+        SelectSameExtension,
+        /// Item 30: what changed today, this week, this month.
+        SelectModifiedToday,
+        SelectModifiedThisWeek,
+        SelectModifiedThisMonth,
         ToggleCursor,
         /// Space: Quick Look (or the external preview program), a command like the others so its
         /// key can be changed or cleared.

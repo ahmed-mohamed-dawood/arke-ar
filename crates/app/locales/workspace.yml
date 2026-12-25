@@ -898,3 +898,17 @@ layout.hidden_done:
 layout.shown_done:
   en: "%{name} shown"
   ar: "%{name} ظاهر"
+
+# ─── Selecting by what the items are (item 30)
+cmd.select_same_extension:
+  en: Select the same type
+  ar: "حدّد نفس النوع"
+cmd.select_modified_today:
+  en: Select what changed today
+  ar: "حدّد اللي اتغيّر النهاردة"
+cmd.select_modified_week:
+  en: Select what changed this week
+  ar: "حدّد اللي اتغيّر الأسبوع ده"
+cmd.select_modified_month:
+  en: Select what changed this month
+  ar: "حدّد اللي اتغيّر الشهر ده"

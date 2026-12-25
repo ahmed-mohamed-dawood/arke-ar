@@ -18,7 +18,9 @@ use super::{
     Explorer, ExplorerEvent, ExtendFirst, ExtendLast, ExtendLeft, ExtendNext, ExtendPageDown,
     ExtendPageUp, ExtendPrev, ExtendRight, GoUp, InvertSelection, MoveLeft, MoveRight,
     OpenInNewTab, OpenInSplit, OpenLocation, OpenSelected, SelectAll, SelectFirst, SelectLast,
-    SelectNext, SelectPageDown, SelectPageUp, SelectPrev, ShowProperties, SpacePreview, Step,
+    SelectModifiedThisMonth, SelectModifiedThisWeek, SelectModifiedToday, SelectNext,
+    SelectPageDown, SelectPageUp, SelectPrev, SelectSameExtension, ShowProperties, SpacePreview,
+    Step,
     ToggleCursor, ViewColumns, ViewDetails, ViewMode, preview, spawn_thread,
 };
 use crate::press_guard::is_double_click;
@@ -577,6 +579,92 @@ impl Explorer {
             self.drop_hidden_selection();
             cx.notify();
         }
+    }
+
+    /// Item 30: the visible items that share the extension of the first one selected.
+    pub(super) fn select_same_extension(
+        &mut self,
+        _: &SelectSameExtension,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(ext) = self.selected_extension() else {
+            return;
+        };
+        self.select_matching(|entry| {
+            !entry.is_dir_like() && extension_of(entry.name.as_ref()).as_deref() == Some(ext.as_str())
+        }, cx);
+    }
+
+    /// Item 30: what changed today.
+    pub(super) fn select_modified_today(
+        &mut self,
+        _: &SelectModifiedToday,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_modified_within(1, cx);
+    }
+
+    /// Item 30: what changed in the last seven days.
+    pub(super) fn select_modified_this_week(
+        &mut self,
+        _: &SelectModifiedThisWeek,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_modified_within(7, cx);
+    }
+
+    /// Item 30: what changed in the last thirty days.
+    pub(super) fn select_modified_this_month(
+        &mut self,
+        _: &SelectModifiedThisMonth,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_modified_within(30, cx);
+    }
+
+    /// Selects every item of the view that `wants`, and nothing else. The search's own results
+    /// have their own selection, so it is the list that answers here.
+    fn select_matching(
+        &mut self,
+        wants: impl Fn(&arke_core::Entry) -> bool,
+        cx: &mut Context<Self>,
+    ) {
+        if self.search.mode {
+            return;
+        }
+        let Some(view) = self.view() else {
+            return;
+        };
+        let names: Vec<std::sync::Arc<str>> = view
+            .iter()
+            .filter(|entry| wants(*entry))
+            .map(|entry| std::sync::Arc::clone(&entry.name))
+            .collect();
+        self.selection.select_names(names);
+        self.drop_hidden_selection();
+        cx.notify();
+    }
+
+    /// Selects what was changed in the last `days` days.
+    fn select_modified_within(&mut self, days: u64, cx: &mut Context<Self>) {
+        let now = std::time::SystemTime::now();
+        let Some(cutoff) = now.checked_sub(std::time::Duration::from_secs(days * 86_400)) else {
+            return;
+        };
+        self.select_matching(
+            move |entry| entry.modified.is_some_and(|changed| changed >= cutoff),
+            cx,
+        );
+    }
+
+    /// The extension of the first selected item, lowercased: what "the same extension" means.
+    fn selected_extension(&self) -> Option<String> {
+        let (_, name) = self.selected_targets().into_iter().next()?;
+        extension_of(&name)
     }
 
     /// "Invert selection" (#879): every item that isn't selected, and none of the ones that are.
@@ -1410,4 +1498,14 @@ impl Explorer {
         }
         true
     }
+}
+
+/// A name's extension, lowercased: `None` for a name without one (and for ".gitignore"-like
+/// names, whose dot starts the name rather than an extension).
+fn extension_of(name: &str) -> Option<String> {
+    let (stem, ext) = name.rsplit_once('.')?;
+    if stem.is_empty() || ext.is_empty() {
+        return None;
+    }
+    Some(ext.to_lowercase())
 }

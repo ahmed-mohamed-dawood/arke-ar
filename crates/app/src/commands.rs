@@ -535,8 +535,32 @@ pub(crate) static COMMANDS: &[Command] = &[
     command!(
         "invert_selection",
         LIST,
-        [],
+        ["ctrl-shift-i"],
         crate::explorer::InvertSelection
+    ),
+    command!(
+        "select_same_extension",
+        LIST,
+        [],
+        crate::explorer::SelectSameExtension
+    ),
+    command!(
+        "select_modified_today",
+        LIST,
+        [],
+        crate::explorer::SelectModifiedToday
+    ),
+    command!(
+        "select_modified_week",
+        LIST,
+        [],
+        crate::explorer::SelectModifiedThisWeek
+    ),
+    command!(
+        "select_modified_month",
+        LIST,
+        [],
+        crate::explorer::SelectModifiedThisMonth
     ),
     command!(
         "quick_look",
