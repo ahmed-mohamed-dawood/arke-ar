@@ -10,6 +10,11 @@
 - A drive's own health, on its Properties page: the reading the drive itself gives (SMART for a SATA disk, the health log for an NVMe one), with a Check button.
 - Folder size limits: set the most bytes a folder may hold, and Properties says when it is over.
 - Smart folders: a saved search kept in the settings, shown in the sidebar as its own section.
+- The quarantine bin: a delete for good goes to a bin on the drive first, and the bin empties itself after the days the setting keeps.
+- Split and join: cut a file into parts, and put the parts back with a check.
+- The preview turns a picture and saves the turned copy, reads a text file in the encoding you pick, wraps on demand, and draws a sound file's waveform.
+- A drive's name is the one File Explorer shows, the places are read again when the language changes, and the taskbar name follows the UI's language.
+
 
 ## 0.16.9 (2026-12-25)
 
