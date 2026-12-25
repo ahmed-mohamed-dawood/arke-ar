@@ -47,7 +47,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
 }
 
 /// What the dialog tells the window when it closes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum LeftoversEvent {
     /// Closed. `deleted` went to the Recycle Bin, so a pane showing one of them lists its
     /// folder again.
@@ -269,7 +269,6 @@ impl LeftoversDialog {
                         t!("leftovers.unfinished", size = format_size(item.size)).into_owned()
                     }
                 };
-                let read_out = format!("{name}: {detail}");
                 div()
                     .h(row_h())
                     .w_full()
@@ -277,7 +276,6 @@ impl LeftoversDialog {
                     .flex_col()
                     .justify_center()
                     .px(theme::s_8())
-                    .a11y_text(move || read_out.clone())
                     .child(div().text_color(theme::text()).child(name))
                     .child(div().text_color(theme::text_muted()).child(detail))
                     .into_any_element()
@@ -286,7 +284,7 @@ impl LeftoversDialog {
     }
 
     /// The list of leftovers, with its scrollbar.
-    fn render_list(&self, count: usize, cx: &mut Context<Self>) -> gpui::Div {
+    fn render_list(&self, count: usize, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
         let list = uniform_list(
             "leftovers-rows",
             count,

@@ -21,12 +21,11 @@ use arke_core::folder_stats::{self, FolderStats};
 use arke_core::format::{format_count, format_size};
 use arke_core::fs::Fs;
 use gpui::{
-    App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, SharedString,
-    Window, actions, div, prelude::*,
+    AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Window,
+    actions, div, prelude::*,
 };
 use rust_i18n::t;
 
-use crate::a11y::A11yExt as _;
 use crate::components::{Button, Dialog, DialogButtons, DialogWidth, error_line};
 use crate::theme;
 
@@ -127,8 +126,7 @@ impl FolderStatsDialog {
     }
 
     /// A line of the summary: what it names and its number.
-    fn row(&self, label: String, value: String, id: &'static str) -> gpui::Div {
-        let read_out = format!("{label}: {value}");
+    fn row(&self, label: String, value: String, id: &'static str) -> AnyElement {
         div()
             .id(id)
             .flex()
@@ -136,13 +134,13 @@ impl FolderStatsDialog {
             .justify_between()
             .gap(theme::s_8())
             .py(theme::s_2())
-            .a11y_text(move || read_out.clone())
             .child(div().text_color(theme::text_muted()).child(label))
             .child(div().text_color(theme::text()).child(value))
+            .into_any_element()
     }
 
     /// What the walk counted, a line each.
-    fn summary(&self) -> Vec<gpui::Div> {
+    fn summary(&self) -> Vec<AnyElement> {
         let State::Ready(stats) = &self.state else {
             return Vec::new();
         };
@@ -205,12 +203,13 @@ impl FolderStatsDialog {
     }
 
     /// A line naming the rows under it.
-    fn heading(&self, label: String, id: &'static str) -> gpui::Div {
+    fn heading(&self, label: String, id: &'static str) -> AnyElement {
         div()
             .id(id)
             .pt(theme::s_8())
             .text_color(theme::text_muted())
             .child(label)
+            .into_any_element()
     }
 }
 
