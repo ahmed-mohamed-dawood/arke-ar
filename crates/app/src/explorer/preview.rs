@@ -77,6 +77,7 @@ mod pdf_pane;
 mod quick_look;
 mod select;
 mod text;
+mod turn_save;
 mod video;
 mod zoom;
 use crate::splitter::{DragEnd, Splitter};

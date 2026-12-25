@@ -656,6 +656,18 @@ list.access_body:
 list.cannot_show:
   en: This location can't be shown
   ar: "لا يمكن عرض هذا الموقع"
+preview.turn_left:
+  en: "Turn left"
+  ar: "لفّ لليسار"
+preview.turn_right:
+  en: "Turn right"
+  ar: "لفّ لليمين"
+preview.turn_save:
+  en: "Save a turned copy beside the picture, leaving the original as it is"
+  ar: "احفظ نسخة ملفوفة جنب الصورة، والأصل يفضل زي ما هو"
+preview.turn_save_label:
+  en: Save copy
+  ar: "حفظ نسخة"
 preview.wrap:
   en: Wrap
   ar: "لفّ"
