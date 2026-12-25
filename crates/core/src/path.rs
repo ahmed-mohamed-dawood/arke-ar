@@ -656,12 +656,20 @@ pub enum NameError {
     /// A reserved device name (CON, NUL, COM1...), with or without an extension.
     #[error("{}", t!("name.reserved"))]
     Reserved,
+    /// The quarantine bin's own name (#35): kept for the bin, so nothing made by hand is lost in
+    /// it or mistaken for it.
+    #[error("{}", t!("name.quarantine"))]
+    Quarantine,
 }
 
 /// Checks that a file name is valid on Windows.
 pub fn validate_file_name(name: &str) -> Result<(), NameError> {
     if name.trim().is_empty() {
         return Err(NameError::Empty);
+    }
+    // The bin's name is the bin's: nothing else may take it (#35).
+    if crate::quarantine::is_name(name.trim()) {
+        return Err(NameError::Quarantine);
     }
     if name.chars().any(|c| {
         matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') || c.is_control()

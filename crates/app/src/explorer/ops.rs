@@ -518,7 +518,9 @@ pub(crate) struct Renaming {
 /// Enter (see [`commit_problem`]).
 pub(crate) fn typing_problem(text: &str) -> Option<NameError> {
     match arke_core::path::validate_file_name(text.trim()) {
-        Err(problem @ (NameError::BadChars | NameError::TooLong)) => Some(problem),
+        Err(problem @ (NameError::BadChars | NameError::TooLong | NameError::Quarantine)) => {
+            Some(problem)
+        }
         _ => None,
     }
 }

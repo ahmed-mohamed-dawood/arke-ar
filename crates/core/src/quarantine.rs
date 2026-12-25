@@ -80,6 +80,13 @@ fn last_segment(path: &str) -> Option<&str> {
         .find(|part| !part.is_empty() && !part.ends_with(':'))
 }
 
+/// Whether `name` is the bin's own name: the one folder every listing leaves out and no file may
+/// be given, so nothing the user makes can be mistaken for the bin or lost in it.
+#[must_use]
+pub fn is_name(name: &str) -> bool {
+    name.eq_ignore_ascii_case(FOLDER)
+}
+
 /// The bin's own folder on the drive `path` is on (`C:\\.atheer-quarantine`).
 #[must_use]
 pub fn folder_of(path: &Path) -> Option<PathBuf> {
@@ -136,7 +143,7 @@ pub fn stamp(at: SystemTime) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_DAYS, FOLDER, expired, fits, is_quarantine, place, stamp};
+    use super::{DEFAULT_DAYS, FOLDER, expired, fits, is_name, is_quarantine, place, stamp};
     use std::path::{Path, PathBuf};
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -194,6 +201,17 @@ mod tests {
         assert_eq!(emptied, vec![PathBuf::from(r"C:\.atheer-quarantine\old.txt")]);
         // Nothing is emptied while the setting keeps everything.
         assert!(expired(&items, now, 400).is_empty());
+    }
+
+    /// The bin is known by its name alone, wherever the entry is met, and a name that only looks
+    /// like it is not the bin.
+    #[test]
+    fn the_bin_is_known_by_its_name() {
+        assert!(is_name(FOLDER));
+        assert!(is_name(".ATHEER-QUARANTINE"));
+        assert!(!is_name(".atheer-quarantine-old"));
+        assert!(!is_name("atheer-quarantine"));
+        assert!(!is_name(""));
     }
 
     /// A delete that doesn't fit the drive is refused, not made by emptying what the bin holds.
