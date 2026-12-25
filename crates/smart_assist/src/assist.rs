@@ -350,6 +350,7 @@ impl Assist {
         if self.chat.messages.iter().any(|message| message.note.is_none()) {
             self.chat.prune(note);
         }
+        self.keep_history();
         Step::Done(self.answer.clone())
     }
 
@@ -539,6 +540,27 @@ impl Assist {
                 (json!({ "staged": staged }), None)
             }
             None => (json!({ "error": "unknown tool" }), None),
+        }
+    }
+
+    /// Writes the chat when the user asked for it to be kept: the newest fifty messages, inside
+    /// the size the spec gives. In memory only (the default) nothing is written at all.
+    fn keep_history(&self) {
+        if self.settings.history != crate::settings::HistoryMode::Keep {
+            return;
+        }
+        if let Some(dir) = &self.dir {
+            cache::save_chat(dir, &self.chat).ok();
+        }
+    }
+
+    /// Reads the kept chat back, when there is one and the user keeps it.
+    pub fn restore_history(&mut self) {
+        if self.settings.history != crate::settings::HistoryMode::Keep {
+            return;
+        }
+        if let Some(dir) = &self.dir {
+            self.chat = cache::load_chat(dir);
         }
     }
 
