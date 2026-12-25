@@ -1434,6 +1434,110 @@ impl JobEnv {
 /// a paste of virtual files (#206, #221) share. Background thread with COM.
 /// Pastes the virtual files on the clipboard (a Remote Desktop copy, an Outlook attachment), saved
 /// into `dest` like a drop (#221); `verb` becomes the copy's when there are some.
+/// Every folder under `sources`, as the folder it is and where it goes in `dest`, each parent
+/// before its children: made in this order, they make the tree. A folder that can't be read is
+/// reported and its part of the tree is left out, rather than the whole paste failing.
+fn structure_plan(
+    fs: &dyn arke_core::Fs,
+    sources: &[PathBuf],
+    dest: &Path,
+) -> (Vec<(PathBuf, PathBuf)>, Vec<ItemFailure>) {
+    let mut plan: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let mut failed: Vec<ItemFailure> = Vec::new();
+    for source in sources {
+        let Some(name) = source.file_name() else {
+            continue;
+        };
+        let top = dest.join(name);
+        plan.push((source.clone(), top.clone()));
+        let mut open = vec![(source.clone(), top)];
+        while let Some((from, to)) = open.pop() {
+            let entries = match fs.read_dir(&from) {
+                Ok(entries) => entries,
+                Err(err) => {
+                    failed.push(ItemFailure::new(
+                        from.clone(),
+                        arke_core::failure::FailReason::Other,
+                        err.to_string(),
+                    ));
+                    continue;
+                }
+            };
+            for entry in entries.flatten() {
+                if !entry.is_dir_like() {
+                    continue;
+                }
+                let child = from.join(entry.name.as_ref());
+                let made = to.join(entry.name.as_ref());
+                plan.push((child.clone(), made.clone()));
+                open.push((child, made));
+            }
+        }
+    }
+    (plan, failed)
+}
+
+/// Makes the tree [`structure_plan`] found, folder by folder, and reads each one back: a folder
+/// that isn't there after the call is a failure, not a silence. The folders it made are what Ctrl+Z
+/// takes away.
+fn structure_only(
+    shell: &dyn crate::shell::Shell,
+    env: &JobEnv,
+    sources: &[PathBuf],
+    dest: &Path,
+    progress: &Arc<OpProgress>,
+    follow: &mut OpFollowUp,
+) -> Result<OpOutcome, ShellError> {
+    use std::sync::atomic::Ordering;
+    let (plan, mut failed) = structure_plan(&*env.fs, sources, dest);
+    let mut created: Vec<PathBuf> = Vec::new();
+    for (_, target) in plan {
+        if progress.cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        // Already there: the tree is merged into what the destination holds.
+        if env.fs.read_dir(&target).is_ok() {
+            continue;
+        }
+        let (Some(parent), Some(name)) = (target.parent(), target.file_name()) else {
+            continue;
+        };
+        let op = FileOp::NewFolder {
+            parent: parent.to_path_buf(),
+            name: name.to_string_lossy().into_owned(),
+        };
+        let (result, _) = shell.file_op_tracked(&op, env.owner, progress);
+        match result {
+            // Read back: the call saying it is done is not the folder being there.
+            Ok(_) if env.fs.read_dir(&target).is_ok() => {
+                created.push(target.clone());
+                progress.done.fetch_add(1, Ordering::Relaxed);
+            }
+            Ok(_) => failed.push(ItemFailure::new(
+                target,
+                arke_core::failure::FailReason::Other,
+                t!("error.structure_not_made").into_owned(),
+            )),
+            Err(ShellError::Items { failed: mut others }) => failed.append(&mut others),
+            Err(other) => return Err(other),
+        }
+    }
+    follow.select = created
+        .iter()
+        .filter_map(|path| path.file_name())
+        .map(|name| Arc::from(name.to_string_lossy().as_ref()))
+        .collect();
+    // What was made is kept for Ctrl+Z even when part of the tree failed: it is still there.
+    follow.undo = (!created.is_empty()).then_some(Undo::Remove(created));
+    if progress.cancel.load(Ordering::Relaxed) {
+        Ok(OpOutcome::Cancelled)
+    } else if failed.is_empty() {
+        Ok(OpOutcome::Done)
+    } else {
+        Err(ShellError::Items { failed })
+    }
+}
+
 fn paste_virtual(
     shell: &dyn crate::shell::Shell,
     dest: PathBuf,
@@ -2355,6 +2459,47 @@ impl Explorer {
                 follow: Box::new(follow),
             };
             deliver(&tx, finished);
+        });
+        cx.notify();
+    }
+
+    /// "Paste the folders only" (#32): the tree the copied folders have, made in `dest`, and none
+    /// of their files. Each folder is made through the same operation the rest of the file
+    /// operations go through (`FileOp::NewFolder`), in the destination drive's turn, and read back
+    /// once made; a folder the destination already holds is left as it is, as copying a tree into
+    /// a folder that has part of it would be. Ctrl+Z takes the whole tree away again.
+    pub(crate) fn paste_structure_into(&mut self, dest: PathBuf, cx: &mut Context<Self>) {
+        if self.refused_in_archive(&dest, cx) {
+            return;
+        }
+        let shell = Arc::clone(&self.services.shell);
+        let env = self.job_env(true, cx);
+        let tx = self.events_tx.clone();
+        self.running.start();
+        let (job, progress) = self.track_op("op.paste_structure", None, true, cx);
+        spawn_thread("paste-structure", move || {
+            let mut follow = OpFollowUp {
+                dest: Some(dest.clone()),
+                job,
+                ..OpFollowUp::default()
+            };
+            let result = match shell.clipboard_files() {
+                Err(e) => Err(e),
+                // Nothing to take a tree from.
+                Ok(None) => Err(ShellError::ClipboardEmpty),
+                Ok(Some((files, _))) => {
+                    follow.pasting(&files.paths);
+                    structure_only(&*shell, &env, &files.paths, &dest, &progress, &mut follow)
+                }
+            };
+            deliver(
+                &tx,
+                AppEvent::OpFinished {
+                    verb: "op.paste_structure",
+                    result,
+                    follow: Box::new(follow),
+                },
+            );
         });
         cx.notify();
     }

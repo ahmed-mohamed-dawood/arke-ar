@@ -246,6 +246,10 @@ menu.copy_relative_path:
 menu.paste:
   en: Paste
   ar: "لصق"
+# Pastes the folders the clipboard holds and none of their files (#32).
+menu.paste_structure:
+  en: "Paste folders only"
+  ar: "لصق المجلدات فقط"
 menu.paste_shortcut:
   en: Paste shortcut
   ar: لصق اختصار
