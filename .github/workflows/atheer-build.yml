@@ -44,6 +44,11 @@ jobs:
         run: cargo xtask licenses
       - name: Check locale files
         run: cargo xtask i18n check
+      # The check comes before the build, on the same Windows runner: an import behind
+      # cfg(windows) that names a module which is not there passes every Linux check and then
+      # costs the whole build. A check is minutes; the build it saves is half an hour.
+      - name: Check the app compiles for Windows
+        run: cargo check --locked --package arke-app --target x86_64-pc-windows-msvc
       - name: Select next stable version
         id: version
         shell: pwsh
