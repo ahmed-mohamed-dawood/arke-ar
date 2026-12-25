@@ -161,6 +161,21 @@ pub(crate) enum Tri {
     On,
 }
 
+/// What the drive page knows about the drive's own health (#42), asked for with a click and never
+/// on opening: the call wakes a disk that may have been idle.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum HealthState {
+    /// Not asked yet: the card shows the button and says nothing about the drive.
+    Idle,
+    /// Being asked now.
+    Reading,
+    /// What the drive said.
+    Read(arke_platform::drive_health::Health),
+    /// Why it couldn't be asked: an administrator is needed, the drive doesn't answer, or the call
+    /// failed. Each is said in its own words, never drawn as a healthy drive.
+    Unavailable(arke_platform::drive_health::HealthError),
+}
+
 /// A checksum, asked for with a click.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum HashState {
@@ -195,6 +210,8 @@ enum Msg {
     /// The sharing window closed: whether the folder is shared now, or why it failed.
     Shared(Result<Option<bool>, String>),
     Hash(HashState),
+    /// The drive's own health, read on demand (#42).
+    Health(HealthState),
     Unblocked(Result<(), String>),
     /// Reading this drive's file table took this long (ms): remembered for the next count.
     TableTime(String, crate::settings::TableTime),
@@ -224,6 +241,8 @@ pub(crate) struct Properties {
     counting: Counting,
     cancel: Arc<AtomicBool>,
     hash: HashState,
+    /// The drive's own health, once asked for (#42).
+    health: HealthState,
     hash_cancel: Arc<AtomicBool>,
     /// The checksum row's control (Calculate, Cancel, Copy): one handle, so the keyboard stays
     /// on the row as they replace each other (#795).
@@ -362,6 +381,7 @@ impl Properties {
             counting: Counting::Running,
             cancel: Arc::new(AtomicBool::new(false)),
             hash: HashState::Idle,
+            health: HealthState::Idle,
             hash_cancel: Arc::new(AtomicBool::new(false)),
             hash_focus: cx.focus_handle(),
             recursive: false,
@@ -511,6 +531,7 @@ impl Properties {
                 }
                 Err(error) => self.share_error = Some(error),
             },
+            Msg::Health(state) => self.health = state,
             Msg::Hash(state) => {
                 // Cancelled meanwhile: what arrives late is dropped.
                 if matches!(self.hash, HashState::Running(_)) {

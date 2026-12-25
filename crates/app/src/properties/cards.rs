@@ -13,7 +13,7 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use super::{Counting, Drive, EST_GAP, EST_HEADING, HashState, Properties, Tri};
+use super::{Counting, Drive, EST_GAP, EST_HEADING, HashState, HealthState, Properties, Tri};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::components::{CheckState, Checkbox};
@@ -837,5 +837,126 @@ impl Properties {
             });
         }
         Some(card(Icon::Sort, t!("props.space").into_owned(), rows))
+    }
+}
+
+/// The drive page's health card (#42): what the drive says about itself, asked for with a button
+/// and never on opening. Every reading the drive didn't give is a line saying so — the drive not
+/// reporting it, an administrator being needed, or the call failing — because a zero would read as
+/// a healthy new disk and a blank would read as nothing at all.
+impl Properties {
+    /// The card, when a drive is shown and the app can ask one: `None` for anything else.
+    pub(super) fn health_card(&self, cx: &mut Context<Self>) -> Option<(AnyElement, f32)> {
+        if !self.is_drive() {
+            return None;
+        }
+        let mut rows: Vec<CardRow> = Vec::new();
+        let (verdict, fields) = match &self.health {
+            HealthState::Idle => (t!("props.health_not_asked").into_owned(), Vec::new()),
+            HealthState::Reading => (t!("props.health_reading").into_owned(), Vec::new()),
+            HealthState::Unavailable(err) => {
+                let why = match err {
+                    arke_platform::drive_health::HealthError::NeedsElevation => {
+                        t!("props.health_needs_admin").into_owned()
+                    }
+                    arke_platform::drive_health::HealthError::NotSupported => {
+                        t!("props.health_unsupported").into_owned()
+                    }
+                    arke_platform::drive_health::HealthError::Failed(why) => {
+                        t!("props.health_failed", why = why).into_owned()
+                    }
+                };
+                (why, Vec::new())
+            }
+            HealthState::Read(health) => {
+                let verdict = match health.verdict() {
+                    arke_platform::drive_health::Verdict::Good => t!("props.health_good"),
+                    arke_platform::drive_health::Verdict::Warning => t!("props.health_warning"),
+                    arke_platform::drive_health::Verdict::Failing => t!("props.health_failing"),
+                    arke_platform::drive_health::Verdict::Unknown => t!("props.health_unknown"),
+                };
+                let mut fields: Vec<(String, String)> = Vec::new();
+                if let Some(ata) = health.ata.as_ref() {
+                    let mut push = |label: &str, reading: Option<String>| {
+                        fields.push((
+                            label.to_owned(),
+                            reading.unwrap_or_else(|| t!("props.health_not_reported").into_owned()),
+                        ));
+                    };
+                    push(
+                        &t!("props.health_temperature"),
+                        ata.temperature_c
+                            .map(|c| t!("props.health_celsius", degrees = c).into_owned()),
+                    );
+                    push(
+                        &t!("props.health_hours"),
+                        ata.power_on_hours.map(|hours| hours.to_string()),
+                    );
+                    push(
+                        &t!("props.health_reallocated"),
+                        ata.reallocated_sectors.map(|n| n.to_string()),
+                    );
+                    push(
+                        &t!("props.health_pending"),
+                        ata.pending_sectors.map(|n| n.to_string()),
+                    );
+                    push(
+                        &t!("props.health_uncorrectable"),
+                        ata.uncorrectable_sectors.map(|n| n.to_string()),
+                    );
+                }
+                if let Some(nvme) = health.nvme.as_ref() {
+                    let mut push = |label: &str, reading: Option<String>| {
+                        fields.push((
+                            label.to_owned(),
+                            reading.unwrap_or_else(|| t!("props.health_not_reported").into_owned()),
+                        ));
+                    };
+                    push(
+                        &t!("props.health_temperature"),
+                        nvme.temperature_c
+                            .map(|c| t!("props.health_celsius", degrees = c).into_owned()),
+                    );
+                    push(
+                        &t!("props.health_wear"),
+                        nvme.percentage_used
+                            .map(|p| t!("props.health_percent", percent = p).into_owned()),
+                    );
+                    push(
+                        &t!("props.health_spare"),
+                        nvme.available_spare
+                            .map(|p| t!("props.health_percent", percent = p).into_owned()),
+                    );
+                    push(
+                        &t!("props.health_hours"),
+                        nvme.power_on_hours.map(|hours| hours.to_string()),
+                    );
+                }
+                (verdict.into_owned(), fields)
+            }
+        };
+        rows.push(field(
+            t!("props.health_state").into_owned(),
+            text_value("props-health-state", verdict),
+            ROW_H,
+        ));
+        for (label, value) in fields {
+            rows.push(field(label, text_value("props-health-value", value), ROW_H));
+        }
+        // The button reads, and while it reads it says so: the call can take a few seconds on a
+        // disk that had gone to sleep.
+        if !matches!(self.health, HealthState::Reading) {
+            rows.push(field(
+                String::new(),
+                button(
+                    "props-health-check",
+                    t!("props.health_check"),
+                    cx.listener(|this, _: &ClickEvent, _, cx| this.start_health(cx)),
+                ),
+                ROW_H,
+            ));
+        }
+        let (element, height) = card(Icon::Drive, t!("props.health").into_owned(), rows);
+        Some((element, height))
     }
 }

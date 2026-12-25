@@ -443,6 +443,10 @@ impl Render for Properties {
             let mut left: Vec<(AnyElement, f32)> = vec![general];
             let mut right: Vec<(AnyElement, f32)> = Vec::new();
             right.extend(time);
+            // A drive's own health, asked for with its button and not before (#42).
+            if let Some(health) = self.health_card(cx) {
+                right.push(health);
+            }
             for (card, to_left) in [(space, space_left), (security, security_left)] {
                 if to_left {
                     left.extend(card);
