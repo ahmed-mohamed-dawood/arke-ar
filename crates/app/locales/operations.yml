@@ -384,11 +384,11 @@ error.links_not_copied:
   ar: "ارتباطات المجلدات لا تُنسخ، لذا تُرك الأصل"
 error.share_list:
   en: "A server's shares can't be changed here"
+  ar: "لا يمكن تغيير مشاركات الخادم هنا"
 # A folder "Paste folders only" was told to make and did not find there afterwards (#32).
 error.structure_not_made:
   en: "The folder could not be made"
   ar: "مش قادر أعمل المجلد"
-  ar: "لا يمكن تغيير مشاركات الخادم هنا"
 error.open_blocked:
   en: "%{error} (antivirus or company policy may be blocking it)"
   ar: "%{error} (قد يمنعه برنامج الحماية أو سياسة الشركة)"
@@ -1179,3 +1179,67 @@ error.turn_decode:
 error.turn_write:
   en: "The turned copy couldn't be written beside the picture: %{error}"
   ar: "مقدرتش أكتب النسخة الملفوفة جنب الصورة: %{error}"
+# ─── Empty folders (empty_folders.rs, arke_core::empty_folders)
+empty_folders.title:
+  en: "Empty folders"
+  ar: "المجلدات الفارغة"
+empty_folders.intro:
+  en: "Folders with nothing in them, and folders that will be empty once the ones inside them go."
+  ar: "مجلدات لا يوجد بداخلها شيء، ومجلدات ستفرغ بعد حذف ما بداخلها."
+empty_folders.scanning:
+  en: "Looking through the folders…"
+  ar: "جارٍ البحث في المجلدات…"
+empty_folders.list:
+  en: "Folders"
+  ar: "المجلدات"
+empty_folders.empty:
+  en: "No empty folders here."
+  ar: "لا توجد مجلدات فارغة هنا."
+empty_folders.count_one:
+  en: "1 folder"
+  ar: "%{count} مجلد"
+empty_folders.count_other:
+  en: "%{count} folders"
+  ar: "%{count} مجلد"
+empty_folders.nested_one:
+  en: "1 of them is empty only once the folders inside it go"
+  ar: "منها واحد يفرغ بعد حذف ما بداخله"
+empty_folders.nested_other:
+  en: "%{count} of them are empty only once the folders inside them go"
+  ar: "منها %{count} تفرغ بعد حذف ما بداخلها"
+empty_folders.nested_note:
+  en: "Empty once the folders inside it go"
+  ar: "يفرغ بعد حذف ما بداخله"
+empty_folders.partial:
+  en: "Some folders couldn't be read, so there may be more."
+  ar: "تعذّرت قراءة بعض المجلدات، فقد يكون هناك غيرها."
+empty_folders.deleting_label:
+  en: "Moving…"
+  ar: "جارٍ النقل…"
+empty_folders.deleting_one:
+  en: "Moving 1 folder to the Recycle Bin…"
+  ar: "جارٍ نقل %{count} مجلد إلى سلة المحذوفات…"
+empty_folders.deleting_other:
+  en: "Moving %{count} folders to the Recycle Bin…"
+  ar: "جارٍ نقل %{count} مجلد إلى سلة المحذوفات…"
+empty_folders.done_one:
+  en: "Moved 1 folder to the Recycle Bin"
+  ar: "نُقل %{count} مجلد إلى سلة المحذوفات"
+empty_folders.done_other:
+  en: "Moved %{count} folders to the Recycle Bin"
+  ar: "نُقل %{count} مجلد إلى سلة المحذوفات"
+empty_folders.failed_one:
+  en: "1 folder couldn't be moved"
+  ar: "تعذّر نقل %{count} مجلد"
+empty_folders.failed_other:
+  en: "%{count} folders couldn't be moved"
+  ar: "تعذّر نقل %{count} مجلد"
+empty_folders.stopped:
+  en: "Stopped before the end."
+  ar: "توقّف قبل النهاية."
+empty_folders.scan_again:
+  en: "Scan again"
+  ar: "بحث من جديد"
+empty_folders.close:
+  en: "Close"
+  ar: "إغلاق"

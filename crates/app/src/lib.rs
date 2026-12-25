@@ -100,6 +100,8 @@ mod disk_turns;
 mod drive_check;
 mod drive_looks;
 mod droppable;
+#[allow(dead_code, reason = "the window opens it: the menu command and the dialog slot land with the wiring")]
+mod empty_folders;
 mod explorer;
 mod external;
 mod file_icons;
