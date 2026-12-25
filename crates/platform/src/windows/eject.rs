@@ -125,6 +125,13 @@ fn device_number(handle: &Handle) -> Option<STORAGE_DEVICE_NUMBER> {
 /// rights; `None` when the device doesn't say. Also read for the report's disks
 /// (`diagnostics.rs`).
 pub(crate) fn bus_type(handle: &Handle) -> Option<STORAGE_BUS_TYPE> {
+    bus_type_of(*handle.0)
+}
+
+/// [`bus_type`] on a handle the caller keeps: taken by value, so the caller's handle is only
+/// copied and stays open for whatever it asks next (#42: a disk is asked for its bus and then for
+/// its health, on one handle).
+pub(crate) fn bus_type_of(handle: HANDLE) -> Option<STORAGE_BUS_TYPE> {
     let query = STORAGE_PROPERTY_QUERY {
         PropertyId: StorageDeviceProperty,
         QueryType: PropertyStandardQuery,
@@ -137,7 +144,7 @@ pub(crate) fn bus_type(handle: &Handle) -> Option<STORAGE_BUS_TYPE> {
     // SAFETY: input and output buffers are valid for the call with correct sizes; synchronous.
     let ok = unsafe {
         DeviceIoControl(
-            *handle.0,
+            handle,
             IOCTL_STORAGE_QUERY_PROPERTY,
             Some((&raw const query).cast()),
             size_of::<STORAGE_PROPERTY_QUERY>() as u32,

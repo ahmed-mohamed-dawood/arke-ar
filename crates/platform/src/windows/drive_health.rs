@@ -35,7 +35,7 @@ use windows::Win32::System::Ioctl::{
 use windows::core::{Owned, PCWSTR};
 
 use crate::drive_health::{AtaSmart, Health, HealthError, NvmeHealth};
-use crate::windows::eject::{Handle, bus_type, letter};
+use crate::windows::eject::{Handle, bus_type_of, letter};
 
 /// The NVMe health information log page.
 const NVME_HEALTH_LOG: u32 = 0x02;
@@ -55,7 +55,7 @@ pub fn read(root: &Path) -> Result<Health, HealthError> {
     let physical = open(&format!(r"\\.\PhysicalDrive{disk}"), GENERIC_READ.0)?;
     // The bus decides how it is asked: a disk that doesn't say which bus it is on is asked the
     // way a SATA disk is, the older of the two calls and the one more disks answer.
-    if bus_type(&physical) == Some(BusTypeNvme) {
+    if bus_type_of(*physical.0) == Some(BusTypeNvme) {
         return nvme(&physical).map(Health::nvme);
     }
     ata(&physical).map(Health::ata)
