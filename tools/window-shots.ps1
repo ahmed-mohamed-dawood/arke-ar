@@ -14,6 +14,7 @@ $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
 New-Item -ItemType Directory -Force $out | Out-Null
 function Log($m) { Write-Host $m; Add-Content "$out\log.txt" $m }
+$exe = Join-Path (Join-Path (Join-Path $PWD 'target') 'debug') 'atheer.exe'
 $build = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuild
 Log "OS build $build, theme $Theme, language $Lang"
 
@@ -77,7 +78,7 @@ Log "settings: $settingsJson"
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 
-$proc = Start-Process (Join-Path $PWD 'target\debug\atheer.exe') 'C:\Windows' -PassThru
+$proc = Start-Process $exe 'C:\Windows' -PassThru
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 500; $window = [W]::WindowOf([uint32]$proc.Id)
@@ -132,6 +133,21 @@ if ($Shots -eq 'features') {
   [W]::SetForegroundWindow($window) | Out-Null; Key '{ESC}'; Start-Sleep 1
   Key '+{F10}'; Start-Sleep 3; ShotTop 'context-menu'
   Key '{ESC}'
+  # The drive's own page (#42) is the drive root's, not a folder's: a second run, opened on C:\.
+  try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
+  Start-Sleep 2
+  $drive = Start-Process $exe 'C:\' -PassThru
+  $dwin = [IntPtr]::Zero
+  for ($i = 0; $i -lt 120 -and $dwin -eq [IntPtr]::Zero; $i++) {
+    Start-Sleep -Milliseconds 500; $dwin = [W]::WindowOf([uint32]$drive.Id)
+  }
+  if ($dwin -eq [IntPtr]::Zero) { Log 'no Arke window for the drive run' }
+  else {
+    Start-Sleep 6; [W]::HideConsoles() | Out-Null
+    [W]::SetForegroundWindow($dwin) | Out-Null; Start-Sleep 2
+    Key '%{ENTER}'; Start-Sleep 5; ShotTop 'drive-properties'; Key '{ESC}'
+  }
+  try { Stop-Process -Id $drive.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop drive: $_" }
 }
 Stop-Process -Id $notepad.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
