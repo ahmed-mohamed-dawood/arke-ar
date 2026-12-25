@@ -25,7 +25,22 @@ jobs:
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-about
+      # The release build recompiled every dependency on every run. Keyed on Cargo.lock, so the
+      # run after a lockfile change still builds once, and every run after that restores.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: atheer-release
+          # This workflow runs on the release branch only; that branch is the one to save from.
+          save-if: ${{ github.ref == 'refs/heads/feat/atheer-ar' }}
+      # The third-party text changes only when the lockfile does; it took 5m42s to regenerate.
+      - name: Cache the third-party license text
+        id: licenses-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: THIRD_PARTY_LICENSES.md
+          key: third-party-licenses-${{ hashFiles('Cargo.lock') }}
       - name: Generate third-party license text
+        if: steps.licenses-cache.outputs.cache-hit != 'true'
         run: cargo xtask licenses
       - name: Check locale files
         run: cargo xtask i18n check
