@@ -522,6 +522,13 @@ op.compress:
 op.copy:
   en: Copy
   ar: "نسخ"
+# Cutting a file into parts and putting them back (#43).
+op.split:
+  en: "Split"
+  ar: "تقسيم"
+op.join:
+  en: "Join"
+  ar: "ضم"
 # The folders of what was copied, made without its files (#32).
 op.paste_structure:
   en: "Paste folders only"

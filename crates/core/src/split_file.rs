@@ -163,10 +163,17 @@ pub fn crc32(bytes: &[u8]) -> u32 {
 ///
 /// Nothing is left behind if it stops part way: the parts written so far and the manifest are
 /// removed, so a folder never holds half a set that looks whole.
-pub fn split(
+pub fn split(source: &Path, size: u64, cancel: &AtomicBool) -> Result<Manifest, SplitError> {
+    split_reporting(source, size, cancel, &mut |_, _| {})
+}
+
+/// [`split`], with `each` told about every part once it is written: its number and how many parts
+/// there will be, which is what the operation's bar shows.
+pub fn split_reporting(
     source: &Path,
     size: u64,
     cancel: &AtomicBool,
+    each: &mut dyn FnMut(u32, u32),
 ) -> Result<Manifest, SplitError> {
     let meta = fs::metadata(source)?;
     let whole = meta.len();
@@ -216,6 +223,7 @@ pub fn split(
                 size: part_size,
                 crc: !part_crc,
             });
+            each(index, count);
         }
         Ok(())
     })();
@@ -238,7 +246,23 @@ pub fn split(
 
 /// Puts the set `manifest` describes back together as `target`, checking every part first and the
 /// whole after: nothing is written until every part has passed.
-pub fn join(manifest: &Manifest, folder: &Path, target: &Path, cancel: &AtomicBool) -> Result<(), SplitError> {
+pub fn join(
+    manifest: &Manifest,
+    folder: &Path,
+    target: &Path,
+    cancel: &AtomicBool,
+) -> Result<(), SplitError> {
+    join_reporting(manifest, folder, target, cancel, &mut |_, _| {})
+}
+
+/// [`join`], with `each` told about every part once it is read: its number and how many there are.
+pub fn join_reporting(
+    manifest: &Manifest,
+    folder: &Path,
+    target: &Path,
+    cancel: &AtomicBool,
+    each: &mut dyn FnMut(u32, u32),
+) -> Result<(), SplitError> {
     // Every part first: a set with one bad part writes nothing at all.
     for part in &manifest.parts {
         if cancel.load(Ordering::Relaxed) {
@@ -254,6 +278,7 @@ pub fn join(manifest: &Manifest, folder: &Path, target: &Path, cancel: &AtomicBo
     }
     let mut out = File::create(target)?;
     let mut whole_crc = 0xFFFF_FFFFu32;
+    let count = u32::try_from(manifest.parts.len()).unwrap_or(u32::MAX);
     for part in &manifest.parts {
         if cancel.load(Ordering::Relaxed) {
             // A half file would be taken for the real one: it goes.
@@ -272,6 +297,7 @@ pub fn join(manifest: &Manifest, folder: &Path, target: &Path, cancel: &AtomicBo
             whole_crc = crc_update(whole_crc, &buffer[..got]);
             out.write_all(&buffer[..got])?;
         }
+        each(part.index, count);
     }
     out.flush()?;
     drop(out);
