@@ -13,13 +13,12 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 use std::path::PathBuf;
-use std::rc::Rc;
 
 use gpui::{App, Global};
 use serde_json::Value;
 
 use arke_smart_assist::assist::{Assist, Ctx, Outcome, Step};
-use arke_smart_assist::host::{Filter, Found, Host, Listed, Listing};
+use arke_smart_assist::error_explain::Explanation;
 use arke_smart_assist::http::{Reply, Transport, TransportError};
 use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
 use arke_smart_assist::settings::Settings;
@@ -37,6 +36,8 @@ pub(crate) struct SmartAssist {
     dir: RefCell<Option<PathBuf>>,
     /// The last plan the model proposed, waiting for the card's ticks.
     plan: RefCell<Option<Plan>>,
+    /// The last "explain this error": which job it is about, and the two lines that came back.
+    explain: RefCell<Option<(u64, Explanation)>>,
 }
 
 impl Global for SmartAssist {}
@@ -48,6 +49,7 @@ impl SmartAssist {
             assist: Arc::new(parking_lot::Mutex::new(None)),
             dir: RefCell::new(None),
             plan: RefCell::new(None),
+            explain: RefCell::new(None),
         }
     }
 
@@ -160,6 +162,16 @@ impl SmartAssist {
         step
     }
 
+    /// "Explain this error": what the queue's own message means, and what to do that is safe.
+    pub(crate) fn set_explanation(&self, job: u64, explanation: Explanation) {
+        *self.explain.borrow_mut() = Some((job, explanation));
+    }
+
+    /// The explanation for this job, if the model has given one.
+    pub(crate) fn explanation(&self, job: u64) -> Option<Explanation> {
+        self.explain.borrow().as_ref().filter(|(about, _)| *about == job).map(|(_, lines)| lines.clone())
+    }
+
     /// The plan the card is showing.
     pub(crate) fn plan(&self) -> Option<Plan> {
         self.plan.borrow().clone()
@@ -201,6 +213,19 @@ impl SmartAssist {
     pub(crate) fn take_plan(&self) -> Option<Plan> {
         self.plan.borrow_mut().take()
     }
+}
+
+/// "Explain this error", on whichever thread the caller is on: the queue's button calls it on a
+/// background one, so the window keeps drawing while the model answers.
+pub(crate) fn explain_on(
+    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+    error: &str,
+) -> Result<Explanation, String> {
+    let mut slot = handle.lock();
+    let Some(assist) = slot.as_mut() else {
+        return Err("the assistant isn't ready yet".to_owned());
+    };
+    assist.explain_error(error)
 }
 
 /// Turns a plan's ticked rows into the operations the queue runs, and records one Undo for the
@@ -310,34 +335,6 @@ impl Transport for AppTransport {
     }
 }
 
-/// The folder the user is looking at, as the crate's host sees it.
-///
-/// The app builds one per request from what the explorer already has (its listing, its search,
-/// its shelf); the crate never reads a disk itself.
-pub(crate) struct SnapshotHost {
-    pub(crate) listing: Listing,
-    pub(crate) found: Rc<dyn Fn(&Filter) -> Vec<Found>>,
-    pub(crate) stage: Rc<dyn Fn(&[PathBuf]) -> usize>,
-    pub(crate) exists: Rc<dyn Fn(&std::path::Path) -> bool>,
-}
-
-impl Host for SnapshotHost {
-    fn listing(&self) -> Listing {
-        self.listing.clone()
-    }
-
-    fn search(&self, filter: &Filter) -> Vec<Found> {
-        (self.found)(filter)
-    }
-
-    fn stage(&self, paths: &[PathBuf]) -> usize {
-        (self.stage)(paths)
-    }
-
-    fn exists(&self, path: &std::path::Path) -> bool {
-        (self.exists)(path)
-    }
-}
 
 /// A listing item from the explorer's own row, so the crate doesn't have to know what a row is.
 pub(crate) fn listed(name: impl Into<String>, folder: bool, size: u64, changed: String, ext: String) -> Listed {
