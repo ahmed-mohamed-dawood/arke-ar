@@ -24,10 +24,11 @@ use super::Workspace;
 use super::pages::Owner;
 use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
 use arke_smart_assist::host::{Filter, Found, Host, Listing};
+use arke_smart_assist::settings::AttachMode;
 use arke_platform::types::FileOp;
 
 use crate::assets::Icon;
-use crate::smart_assist::{AttachMode, SmartAssist};
+use crate::smart_assist::SmartAssist;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 
@@ -680,6 +681,7 @@ impl Render for AssistantPage {
         let last_text = self.last_text.clone();
         let allow: Rc<dyn Fn(&mut App)> = {
             let page = page.clone();
+            let last_text = last_text.clone();
             Rc::new(move |cx: &mut App| {
                 let page = page.clone();
                 let text = last_text.clone();
@@ -701,6 +703,7 @@ impl Render for AssistantPage {
         // the message used to point at, so the next folder doesn't interrupt the user at all.
         let allow_always: Rc<dyn Fn(&mut App)> = {
             let page = page.clone();
+            let last_text = last_text.clone();
             Rc::new(move |cx: &mut App| {
                 SmartAssist::global(cx).change(|st| st.attach = AttachMode::Auto);
                 let page = page.clone();
