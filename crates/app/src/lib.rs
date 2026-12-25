@@ -674,6 +674,7 @@ fn app_main(mut args: Args) {
             cx,
         );
         follow_language_setting(&store, cx);
+        follow_settings::follow_icon_color_setting(&store, cx);
         follow_update_route(&store, cx);
         let remotes = remote_shell::start(&store, cx);
         let system: Arc<dyn shell::Shell> = Arc::new(SystemShell);

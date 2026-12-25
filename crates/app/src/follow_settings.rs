@@ -475,6 +475,26 @@ pub(crate) fn follow_update_route(store: &gpui::Entity<settings::SettingsStore>,
         .detach();
 }
 
+/// The mark's colour: a window's icon is set from it now, and again whenever it changes, so a
+/// colour that arrives from an imported or reset settings file reaches the taskbar as well.
+pub(crate) fn follow_icon_color_setting(
+    store: &gpui::Entity<settings::SettingsStore>,
+    cx: &mut App,
+) {
+    let mut applied: Option<u8> = None;
+    cx.observe(store, move |store, cx| {
+        let choice = store.read(cx).settings.icon_color;
+        if applied == Some(choice) {
+            return;
+        }
+        applied = Some(choice);
+        crate::prefs::set_icon_color(choice, cx);
+        crate::icon::refresh_all(cx);
+        cx.refresh_windows();
+    })
+    .detach();
+}
+
 pub(crate) fn follow_language_setting(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
     let mut applied: Option<settings::Language> = None;
     cx.observe(store, move |store, cx| {

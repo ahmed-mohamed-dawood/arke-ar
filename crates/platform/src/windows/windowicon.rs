@@ -10,6 +10,7 @@
 //! elsewhere (`IShellLink::SetIconLocation`, as the jump list already does).
 
 use windows::Win32::Foundation::{LPARAM, WPARAM};
+use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconFromResourceEx, DestroyIcon, HICON, ICON_BIG, ICON_SMALL, LR_DEFAULTCOLOR,
     SendMessageW, WM_SETICON,
@@ -74,5 +75,22 @@ pub fn set(window: WindowRef, png: &[u8], size: u16) -> bool {
     // The window has its own copy now; this handle would leak otherwise.
     // SAFETY: the handle came from `CreateIconFromResourceEx` and is not shared.
     let _ = unsafe { DestroyIcon(HICON(icon.0)) };
+    // The taskbar keeps the icon it first drew for the button and does not read `WM_SETICON` again.
+    // Taking the button off and putting it back makes it draw the new one.
+    relist_on_taskbar(hwnd);
     true
+}
+
+/// The taskbar's button for `hwnd`, taken off and added again, so it takes the icon just set.
+fn relist_on_taskbar(hwnd: windows::Win32::Foundation::HWND) {
+    use windows::Win32::UI::Shell::{ITaskbarList, TaskbarList};
+    // SAFETY: a COM call on the UI thread, which has COM; a failure leaves the icon set but the
+    // button drawn as it was, which is no worse than before.
+    unsafe {
+        if let Ok(list) = CoCreateInstance::<_, ITaskbarList>(&TaskbarList, None, CLSCTX_ALL) {
+            let _ = list.HrInit();
+            let _ = list.DeleteTab(hwnd);
+            let _ = list.AddTab(hwnd);
+        }
+    }
 }
