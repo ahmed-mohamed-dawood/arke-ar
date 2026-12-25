@@ -151,6 +151,7 @@ pub mod search;
 pub mod selection;
 pub mod service;
 pub mod site;
+pub mod smart_folder;
 pub mod sort;
 pub mod tags;
 pub mod takeover;
