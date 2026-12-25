@@ -109,6 +109,8 @@ pub(crate) enum SidebarSection {
     /// The Recycle Bin's row, a section of its own since 0.13 (#1026): hidden while it isn't
     /// pinned (`Settings::recycle_pinned`), never stored in `hidden_sections`.
     RecycleBin,
+    /// Smart folders (#15): saved searches drawn as folders of their own.
+    Smart,
 }
 
 /// A part of the Home page that can be hidden on its own (#1551), in the order Home draws them.
