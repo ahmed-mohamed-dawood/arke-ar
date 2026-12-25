@@ -54,34 +54,36 @@ fn bar() -> Option<HWND> {
 /// How the taskbar is now, as the shell reports it. `None` when there is no taskbar to ask.
 #[must_use]
 pub fn state() -> Option<State> {
+    // The taskbar's window says whether there is a taskbar; the shell's answer only says what its
+    // bits are. A session whose shell answers 0 to `ABM_GETSTATE` — a fresh Windows Server one
+    // does, and the dock ran over a taskbar there — still has a taskbar, and the dock still gets
+    // it out of the way. The bits read as 0, which is what writing them back puts there.
+    let handle = bar()?;
     let mut data = empty();
     // SAFETY: `data` is a live APPBARDATA with its size set, which is what the message reads.
     let answer = unsafe { SHAppBarMessage(ABM_GETSTATE, &mut data) };
-    if answer == 0 {
-        return None;
-    }
-    let flags = data.lParam.0;
+    let flags = if answer == 0 { 0 } else { data.lParam.0 };
     Some(State {
         autohide: flags & (ABS_AUTOHIDE as isize) != 0,
         always_on_top: flags & (ABS_ALWAYSONTOP as isize) != 0,
         // The shell does not know about this one; a hidden taskbar is still hidden until shown.
-        hidden: bar().is_none_or(|handle| {
+        hidden: {
             // SAFETY: the handle is the taskbar's; IsWindowVisible only reads.
             !unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(handle) }.as_bool()
-        }),
+        },
     })
 }
 
 /// Sets the taskbar's auto-hide and always-on-top bits, keeping every other bit the shell has.
 /// Returns whether the shell took it.
 pub fn set_autohide(autohide: bool, always_on_top: bool) -> bool {
+    if bar().is_none() {
+        return false;
+    }
     let mut data = empty();
     // SAFETY: as in [`state`]: a live APPBARDATA with its size set.
     let answer = unsafe { SHAppBarMessage(ABM_GETSTATE, &mut data) };
-    if answer == 0 {
-        return false;
-    }
-    let mut flags = data.lParam.0;
+    let mut flags = if answer == 0 { 0 } else { data.lParam.0 };
     flags = if autohide {
         flags | (ABS_AUTOHIDE as isize)
     } else {
