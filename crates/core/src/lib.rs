@@ -143,6 +143,7 @@ pub mod once;
 pub mod path;
 pub mod pdf_text;
 pub mod photo_meta;
+pub mod picture_turn;
 mod pinyin;
 pub mod rank;
 pub mod remote;

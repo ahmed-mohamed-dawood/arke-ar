@@ -272,14 +272,92 @@ impl PreviewPane {
         ))
     }
 
-    /// A text preview's own controls (#23), beside the arrows: whether its lines wrap, and the
-    /// encoding it is read as, which a click moves on to the next of the four Arke knows. No
-    /// other kind of file has them.
-    fn text_look_controls(
+    /// A picture preview's own controls (#22), beside the arrows: turn it left or right (four
+    /// quarters bring it back as it was), and once it is turned, save a copy of it that way.
+    fn picture_look_controls(
         &self,
         preview: &Preview,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
+        let PreviewBody::Image { .. } = &preview.body else {
+            return None;
+        };
+        let path = preview.path.clone();
+        let entry = preview.entry.clone();
+        let turn = self
+            .previewer
+            .picture_turn
+            .as_ref()
+            .filter(|(chosen, _)| *chosen == preview.path)
+            .map(|&(_, turn)| turn);
+        let pill = |id: &'static str, tip: String, label: String| {
+            div()
+                .id(id)
+                .a11y_button(tip.clone())
+                .h(theme::h_ctl())
+                .px(theme::s_12())
+                .flex()
+                .items_center()
+                .rounded(theme::R_FULL)
+                .cursor_pointer()
+                .hover(|s| s.bg(theme::wash_strong()).text_color(theme::text()))
+                .tooltip_below(tip)
+                .child(label)
+        };
+        let left = turn.and_then(|turn| turn.then(arke_core::picture_turn::Turn::Left));
+        let right = turn.and_then(|turn| turn.then(arke_core::picture_turn::Turn::Right));
+        let mut row = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(theme::s_2())
+            .child(
+                pill(
+                    "ql-turn-left",
+                    t!("preview.turn_left").into_owned(),
+                    "\u{21ba}".to_owned(),
+                )
+                .on_click(cx.listener({
+                    let path = path.clone();
+                    let entry = entry.clone();
+                    move |this, _: &ClickEvent, _, cx| {
+                        this.set_picture_turn(path.clone(), entry.clone(), left, cx);
+                    }
+                })),
+            )
+            .child(
+                pill(
+                    "ql-turn-right",
+                    t!("preview.turn_right").into_owned(),
+                    "\u{21bb}".to_owned(),
+                )
+                .on_click(cx.listener({
+                    let path = path.clone();
+                    let entry = entry.clone();
+                    move |this, _: &ClickEvent, _, cx| {
+                        this.set_picture_turn(path.clone(), entry.clone(), right, cx);
+                    }
+                })),
+            );
+        if let Some(turn) = turn {
+            row = row.child(
+                pill(
+                    "ql-turn-save",
+                    t!("preview.turn_save").into_owned(),
+                    t!("preview.turn_save_label").into_owned(),
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.save_turned(path.clone(), turn, cx);
+                })),
+            );
+        }
+        Some(row.into_any_element())
+    }
+
+    /// A text preview's own controls (#23), beside the arrows: whether its lines wrap, and the
+    /// encoding it is read as, which a click moves on to the next of the four Arke knows. No
+    /// other kind of file has them.
+    fn text_look_controls(&self, preview: &Preview, cx: &mut Context<Self>) -> Option<AnyElement> {
         let PreviewBody::Text { encoding, .. } = &preview.body else {
             return None;
         };
@@ -306,19 +384,13 @@ impl PreviewPane {
                 .tooltip_below(tip)
                 .child(label)
         };
-        let wrap_tip = t!(
-            if wrap {
-                "preview.unwrap_tip"
-            } else {
-                "preview.wrap_tip"
-            }
-        )
+        let wrap_tip = t!(if wrap {
+            "preview.unwrap_tip"
+        } else {
+            "preview.wrap_tip"
+        })
         .into_owned();
-        let encoding_tip = t!(
-            "preview.encoding_tip",
-            encoding = chosen.label()
-        )
-        .into_owned();
+        let encoding_tip = t!("preview.encoding_tip", encoding = chosen.label()).into_owned();
         let next = match chosen {
             arke_core::text::TextEncoding::Utf8 => arke_core::text::TextEncoding::Utf16Le,
             arke_core::text::TextEncoding::Utf16Le => arke_core::text::TextEncoding::Utf16Be,
@@ -331,18 +403,19 @@ impl PreviewPane {
                 .flex_none()
                 .items_center()
                 .gap(theme::s_2())
-                .child(pill("ql-text-wrap", wrap_tip, t!("preview.wrap").into_owned()).on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.set_text_wrap(!wrap, cx)),
-                ))
                 .child(
-                    pill(
-                        "ql-text-encoding",
-                        encoding_tip,
-                        chosen.label().to_owned(),
-                    )
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.set_text_encoding(path.clone(), entry.clone(), next, cx);
-                    })),
+                    pill("ql-text-wrap", wrap_tip, t!("preview.wrap").into_owned()).on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.set_text_wrap(!wrap, cx)
+                        }),
+                    ),
+                )
+                .child(
+                    pill("ql-text-encoding", encoding_tip, chosen.label().to_owned()).on_click(
+                        cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.set_text_encoding(path.clone(), entry.clone(), next, cx);
+                        }),
+                    ),
                 )
                 .into_any_element(),
         )
@@ -753,6 +826,7 @@ impl PreviewPane {
                     .flex_none()
                     .items_center()
                     .gap(theme::s_2())
+                    .children(self.picture_look_controls(preview, cx))
                     .children(self.text_look_controls(preview, cx))
                     .child(super::super::view::buttons::ghost_button_turned(
                         "ql-prev-item",

@@ -487,7 +487,15 @@ pub(super) fn load_markdown_images(
 
 /// A picture that stands for the file (a video's frame, cover art, a design file's thumbnail),
 /// shown like an image; its size is the picture's.
-pub(super) fn picture_data(picture: arke_core::thumbs::Thumbnail) -> PreviewData {
+pub(super) fn picture_data(
+    picture: arke_core::thumbs::Thumbnail,
+    turn: Option<arke_core::picture_turn::Turn>,
+) -> PreviewData {
+    // The picture the way the reader turned it (#22).
+    let picture = match turn {
+        Some(turn) => picture.turned(turn),
+        None => picture,
+    };
     let (width, height) = (picture.width, picture.height);
     crate::media::to_render_image(picture).map_or(PreviewData::Nothing, |image| {
         PreviewData::Image {
@@ -500,14 +508,29 @@ pub(super) fn picture_data(picture: arke_core::thumbs::Thumbnail) -> PreviewData
 }
 
 /// A decoded photo with its own size and capture info.
-fn photo_data(photo: arke_core::thumbs::Photo) -> PreviewData {
-    crate::media::to_render_image(photo.image).map_or(PreviewData::Nothing, |image| {
-        PreviewData::Image {
-            image,
-            width: photo.width,
-            height: photo.height,
-            info: photo.info,
-        }
+fn photo_data(
+    photo: arke_core::thumbs::Photo,
+    turn: Option<arke_core::picture_turn::Turn>,
+) -> PreviewData {
+    // The picture the way the reader turned it (#22); its own size turns with it.
+    let quarter = matches!(
+        turn,
+        Some(arke_core::picture_turn::Turn::Right | arke_core::picture_turn::Turn::Left)
+    );
+    let (width, height) = if quarter {
+        (photo.height, photo.width)
+    } else {
+        (photo.width, photo.height)
+    };
+    let image = match turn {
+        Some(turn) => photo.image.turned(turn),
+        None => photo.image,
+    };
+    crate::media::to_render_image(image).map_or(PreviewData::Nothing, |image| PreviewData::Image {
+        image,
+        width,
+        height,
+        info: photo.info,
     })
 }
 
@@ -522,13 +545,19 @@ static NO_SIZE_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
 /// and given instead, so the details and the zoom are the file's. A JPEG XL file whose header
 /// can't be read has no size to give, and no preview; another picture then keeps the size of
 /// the one Windows made.
-fn shell_picture(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> PreviewData {
+fn shell_picture(
+    fs: &dyn Fs,
+    shell: &dyn Shell,
+    path: &Path,
+    entry: &Entry,
+    turn: Option<arke_core::picture_turn::Turn>,
+) -> PreviewData {
     let Some(picture) = shell.video_thumbnail(path, IMAGE_SIDE).ok().flatten() else {
         return PreviewData::Nothing;
     };
     let jxl = arke_core::filetype::is_jxl_extension(entry.extension());
     if !jxl && !arke_core::filetype::can_read_photo_header(entry) {
-        return picture_data(picture);
+        return picture_data(picture, turn);
     }
     let cache = crate::media::thumb_cache();
     let meta = arke_core::photo_meta::load(cache, fs, path, entry.modified, entry.size);
@@ -545,7 +574,7 @@ fn shell_picture(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> 
             }
             PreviewData::Nothing
         } else {
-            picture_data(picture)
+            picture_data(picture, turn)
         };
     }
     crate::media::to_render_image(picture).map_or(PreviewData::Nothing, |image| {
@@ -762,6 +791,8 @@ pub(super) fn load(
     pdf_target: (u32, u32),
     /// The encoding a text file is to be read as, when the reader picked one (#23).
     text_encoding: Option<arke_core::text::TextEncoding>,
+    /// How a picture is turned, when the reader turned it (#22).
+    picture_turn: Option<arke_core::picture_turn::Turn>,
     svg: &gpui::SvgRenderer,
 ) -> PreviewData {
     // A `.ts` recording is a video (D703), told by its first bytes; so is what a file of a type
@@ -798,27 +829,27 @@ pub(super) fn load(
         return arke_core::thumbs::raw_photo(fs, path, IMAGE_SIDE)
             .map_or(PreviewData::Nothing, photo_data);
     }
-    if let Some(picture) = handler_picture(fs, shell, path, entry, kind) {
+    if let Some(picture) = handler_picture(fs, shell, path, entry, kind, picture_turn) {
         return picture;
     }
     match kind {
         FileKind::Image if entry.extension() == "svg" => load_svg(fs, svg, path, size),
         FileKind::Image if arke_core::filetype::can_shell_image_thumbnail(entry) => {
-            shell_picture(fs, shell, path, entry)
+            shell_picture(fs, shell, path, entry, picture_turn)
         }
         // Too big for Arke to decode itself: Windows' picture, as the thumbnail is (#824). Not on a
         // server, where making it could fetch all of the file.
         FileKind::Image
             if arke_core::filetype::can_oversized_thumbnail(entry) && !off_disk(path) =>
         {
-            shell_picture(fs, shell, path, entry)
+            shell_picture(fs, shell, path, entry, picture_turn)
         }
         FileKind::Image if size <= arke_core::filetype::MAX_THUMBNAIL_SOURCE => {
             let Ok(bytes) = fs.read(path, arke_core::filetype::MAX_THUMBNAIL_SOURCE) else {
                 return PreviewData::Nothing;
             };
             match arke_core::thumbs::decode_photo(&bytes, IMAGE_SIDE) {
-                Ok(photo) => photo_data(photo),
+                Ok(photo) => photo_data(photo, picture_turn),
                 Err(error) => {
                     note_undecoded(path, size, &error);
                     // The thumbnail asks Windows for a picture Arke can't decode (#751, #824);
@@ -850,13 +881,14 @@ fn handler_picture(
     path: &Path,
     entry: &Entry,
     kind: FileKind,
+    turn: Option<arke_core::picture_turn::Turn>,
 ) -> Option<PreviewData> {
     let asks = matches!(
         kind,
         FileKind::Other | FileKind::Font | FileKind::Text | FileKind::Code
     ) && arke_core::filetype::can_handler_thumbnail(entry)
         && crate::type_facts::THUMBNAILS.look_up(entry.extension());
-    asks.then(|| windows_picture(fs, shell, path, entry))
+    asks.then(|| windows_picture(fs, shell, path, entry, turn))
         .filter(|picture| !matches!(picture, PreviewData::Nothing))
 }
 
@@ -877,7 +909,10 @@ fn load_text(
     // What the reader picked wins over what the bytes look like (#23); a guess is noted in the
     // log, a choice is not.
     let decoded = match chosen {
-        Some(encoding) => Some((arke_core::text::decode_as(&bytes, encoding, &decode), encoding)),
+        Some(encoding) => Some((
+            arke_core::text::decode_as(&bytes, encoding, &decode),
+            encoding,
+        )),
         None => decode_text(&bytes, &decode),
     };
     if chosen.is_none() {
@@ -942,13 +977,19 @@ fn note_undecoded(path: &Path, size: u64, error: &arke_core::thumbs::DecodeError
 /// The picture Windows makes ([`shell_picture`]) of a file Arke has none of itself, for a file on
 /// this disk (not a server, and not a cloud placeholder, which making it would download) of a
 /// size Windows is asked about for a thumbnail. Nothing for any other, or without a provider.
-fn windows_picture(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> PreviewData {
+fn windows_picture(
+    fs: &dyn Fs,
+    shell: &dyn Shell,
+    path: &Path,
+    entry: &Entry,
+    turn: Option<arke_core::picture_turn::Turn>,
+) -> PreviewData {
     let may_try = !off_disk(path)
         && !entry.is_cloud_placeholder()
         && entry.size > 0
         && entry.size <= arke_core::filetype::MAX_OVERSIZED_SOURCE;
     if may_try {
-        shell_picture(fs, shell, path, entry)
+        shell_picture(fs, shell, path, entry, turn)
     } else {
         PreviewData::Nothing
     }
@@ -1075,6 +1116,13 @@ impl PreviewPane {
             .as_ref()
             .filter(|(chosen, _)| *chosen == path)
             .map(|&(_, encoding)| encoding);
+        // How the reader turned this picture (#22), when they did.
+        let picture_turn = self
+            .previewer
+            .picture_turn
+            .as_ref()
+            .filter(|(chosen, _)| *chosen == path)
+            .map(|&(_, turn)| turn);
         let show_hidden = self.props.show_hidden;
         let sort = self.props.sort;
         let target = entry.clone();
@@ -1194,6 +1242,7 @@ impl PreviewPane {
                     sort,
                     pdf_target,
                     text_encoding,
+                    picture_turn,
                     &svg,
                 );
                 // The pictures a Markdown file shows from its folder (#554) come after its text,

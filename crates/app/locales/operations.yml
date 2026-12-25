@@ -1117,3 +1117,25 @@ elevate.polkit_description:
 elevate.polkit_message:
   en: "Atheer needs administrator permission to change files that only an administrator may change"
   ar: "يحتاج أثير إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
+
+notice.turned_saved:
+  en: "Saved: %{name}"
+  ar: "تم الحفظ: %{name}"
+error.turn_off_disk:
+  en: "A picture on a server or in the cloud can't be turned and saved beside itself"
+  ar: "الصورة اللي على سيرفر أو في السحابة مش ممكن تتلف وتتحفظ جنب نفسها"
+error.turn_no_encoder:
+  en: "Arke can show this picture turned, but can't write it back in its format"
+  ar: "أرك يقدر يعرض الصورة ملفوفة، بس مش يقدر يكتبها تاني بصيغتها"
+error.turn_too_big:
+  en: "This picture is too big to turn and save"
+  ar: "الصورة دي كبيرة أوي على اللف والحفظ"
+error.turn_read:
+  en: "The picture couldn't be read: %{error}"
+  ar: "مقدرتش أقرا الصورة: %{error}"
+error.turn_decode:
+  en: "The picture couldn't be decoded: %{error}"
+  ar: "مقدرتش أفك ترميز الصورة: %{error}"
+error.turn_write:
+  en: "The turned copy couldn't be written beside the picture: %{error}"
+  ar: "مقدرتش أكتب النسخة الملفوفة جنب الصورة: %{error}"
