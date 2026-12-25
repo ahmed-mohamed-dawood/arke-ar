@@ -39,7 +39,7 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
     // The page is the first thing that asks for the assistant: it is built here, not at startup.
     SmartAssist::global(cx).ready();
     let ready = SmartAssist::global(cx).has_key();
-    let line = match p.panel.read(cx).smart_test.clone() {
+    let line = match p.panel.smart_test.clone() {
         Some(said) => said.to_string(),
         None => if ready {
             t!("smart.key_saved")
@@ -48,12 +48,13 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
         }
         .into_owned(),
     };
-    let panel = p.panel.clone();
     rows::card_surface(vec![rows::row(
         Icon::Bolt,
         title(t!("smart.title")),
         Some(readable(line)),
-        rows::text_button("smart-test", t!("smart.test"), move |_: &ClickEvent, _: &mut Window, cx| {
+        rows::text_button("smart-test", t!("smart.test"), {
+            let panel = cx.entity();
+            move |_: &ClickEvent, _: &mut Window, cx| {
             // The call goes to Google: off the window's thread, and the answer comes back to the
             // page as its line, so the button never looks dead.
             let handle = SmartAssist::global(cx).handle();
@@ -77,6 +78,7 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
                 });
             })
             .detach();
+            }
         }),
     )])
 }
@@ -84,8 +86,8 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
 /// The key: the masked box, and the button that forgets it.
 pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let ready = SmartAssist::global(cx).has_key();
-    let panel = p.panel.clone();
-    let field = p.panel.read(cx).assist_key.clone();
+    let panel = cx.entity();
+    let field = p.panel.assist_key.clone();
     let save_panel = panel.clone();
     let save_field = field.clone();
     let save = rows::text_button(

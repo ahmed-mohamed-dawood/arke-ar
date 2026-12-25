@@ -399,7 +399,7 @@ impl Explorer {
     /// Smart Assist beside the list, in a column of its own: the same edge the preview pane
     /// takes, so the assistant is next to the work instead of over it.
     fn render_assistant_dock(&self, _cx: &mut Context<Self>) -> Option<AnyElement> {
-        let page = self.assistant.as_ref()?;
+        let page = self.assistant.clone()?;
         Some(
             div()
                 .debug_selector(|| "assistant-dock".to_owned())

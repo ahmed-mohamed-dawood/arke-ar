@@ -1,5 +1,13 @@
 # What's new in Atheer
 
+## 0.17.2 (2026-12-25)
+
+### Fixes
+
+- The test-connection button now says the result on the page itself (whether it worked, and why not) instead of staying silent.
+- **The assistant's key is saved for real**: Windows Credential Manager, sealed with DPAPI for this user, with a Save button and a confirmation. Before this it only lived in memory.
+- The assistant is a **side panel inside the tab**, on the same edge the preview pane takes, and the list stays where it was. A second press on the lightning button puts it away.
+
 ## 0.17.1 (2026-12-25)
 
 ### New
