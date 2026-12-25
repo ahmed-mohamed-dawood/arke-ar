@@ -53,10 +53,14 @@ impl SmartAssist {
         }
     }
 
-    /// Puts the window's assistant in the app's globals, once per window.
-    pub(crate) fn init(cx: &mut App) {
+    /// Puts the assistant in the app's globals, once per app, with the folder its two files live
+    /// in. Nothing is read here: the settings, the cache and the kept chat wait for
+    /// [`Self::ready`], so opening Arke never touches the disk for this feature.
+    pub(crate) fn init(cx: &mut App, dir: Option<PathBuf>) {
         if !cx.has_global::<Self>() {
-            cx.set_global(Self::new());
+            let assist = Self::new();
+            *assist.dir.borrow_mut() = dir;
+            cx.set_global(assist);
         }
     }
 
@@ -70,19 +74,22 @@ impl SmartAssist {
         Arc::clone(&self.assist)
     }
 
-    /// The assistant, built the first time it is needed with the settings and the cache from
-    /// `dir`. Every other method is a no-op until this has been called once.
-    pub(crate) fn ready(&self, dir: PathBuf) {
-        if self.assist.lock().is_some() {
+    /// The assistant, built the first time something asks for it: the panel opening, its settings
+    /// page, or "explain this error". Every other method answers with defaults until then, and
+    /// nothing is read at startup.
+    pub(crate) fn ready(&self) {
+        let built = self.assist.lock().is_some();
+        if built {
             return;
         }
+        let Some(dir) = self.dir.borrow().clone() else {
+            return;
+        };
         let mut assist = Assist::new(arke_smart_assist::cache::load_settings(&dir));
-        assist.attach_dir(dir.clone());
-        // The kept chat comes back with the settings that asked for it (nothing is read at
-        // startup: this runs the first time the panel or the page is opened).
+        assist.attach_dir(dir);
+        // The kept chat comes back with the settings that asked for it.
         assist.restore_history();
         *self.assist.lock() = Some(assist);
-        *self.dir.borrow_mut() = Some(dir);
     }
 
     /// The settings, as the page draws them. A copy: the page edits through [`Self::change`].

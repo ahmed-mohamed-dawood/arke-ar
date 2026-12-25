@@ -157,6 +157,9 @@ impl Workspace {
 
     /// Opens the panel over the active tab, in a tab of its own as Settings does.
     pub(super) fn show_assistant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The first time the panel is opened: its settings, the model cache and the kept chat are
+        // read here, never at startup.
+        SmartAssist::global(cx).ready();
         if let Some(page) = &self.pages.assistant {
             let owner = page.owner.clone();
             self.go_to_page(Some(&owner), window, cx);
