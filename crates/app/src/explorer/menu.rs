@@ -202,6 +202,10 @@ pub(crate) enum MenuCommand {
     CopyNames,
     /// Copy the names of what is selected with each file's size beside it (#33).
     CopyNamesSize,
+    /// Select the whole listing (Ctrl+A).
+    SelectAll,
+    /// Select what isn't selected and deselect what is (#879).
+    InvertSelection,
     /// Move what is selected into this favorite folder (#31).
     MoveToPlace(PathBuf),
     /// Copy what is selected into this favorite folder (#31).

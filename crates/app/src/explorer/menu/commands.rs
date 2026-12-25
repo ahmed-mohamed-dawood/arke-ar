@@ -216,6 +216,10 @@ impl Explorer {
             C::CollapseAllGroups => self.collapse_all_groups(cx),
             C::ExpandAllGroups => self.expand_all_groups(cx),
             C::CopyPath => self.copy_paths(&targets, cx),
+            C::SelectAll => self.select_all(&crate::explorer::SelectAll, window, cx),
+            C::InvertSelection => {
+                self.invert_selection(&crate::explorer::InvertSelection, window, cx);
+            }
             C::CopyNames => self.copy_names(&targets, false, cx),
             C::MoveToPlace(dest) => {
                 let sources: Vec<PathBuf> = targets.iter().map(|(p, _)| p.clone()).collect();

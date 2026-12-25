@@ -339,6 +339,9 @@ menu.delete:
 menu.select_all:
   en: Select all
   ar: "تحديد الكل"
+menu.invert_selection:
+  en: Invert selection
+  ar: "اعكس التحديد"
 menu.move_to_new_folder:
   en: Move to new folder
   ar: "نقل إلى مجلد جديد"

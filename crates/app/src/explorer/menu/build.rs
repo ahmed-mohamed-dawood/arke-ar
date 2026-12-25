@@ -611,6 +611,28 @@ impl Explorer {
         }
     }
 
+    /// The selection commands, one group: the whole listing, then the rest. A row whose command
+    /// has nothing to act on here is left out, so the group is never there with nothing in it.
+    fn selection_rows(&self) -> Vec<MenuEntry> {
+        use MenuCommand as C;
+        let mut rows = Vec::new();
+        // No listing, no selection to change (a page over the tab, an empty folder's parent).
+        if self.view().is_none() {
+            return rows;
+        }
+        rows.push(item(
+            lab("select_all", t!("menu.select_all")),
+            KEYED,
+            C::SelectAll,
+        ));
+        rows.push(item(
+            lab("invert_selection", t!("menu.invert_selection")),
+            KEYED,
+            C::InvertSelection,
+        ));
+        rows
+    }
+
     /// "Move to" / "Copy to" (#31): the favorites as destinations, so a selection goes to a place
     /// the user keeps without a second pane or a dialog.
     fn places_submenu(places: &[(PathBuf, String)], is_move: bool) -> MenuEntry {
@@ -812,6 +834,12 @@ impl Explorer {
                 item(lab("refresh", t!("menu.refresh")), KEYED, C::Refresh),
                 MenuEntry::Separator,
             ]);
+            // Selecting: the whole listing first, then the other selection commands, one group.
+            let selecting = self.selection_rows();
+            if !selecting.is_empty() {
+                entries.extend(selecting);
+                entries.push(MenuEntry::Separator);
+            }
             // In an archive: all of it, beside the archive, as File Explorer's "Extract all".
             if let Some(archive) = self.archive_to_extract() {
                 let folder = menu_name(&folder_name_for(&shown_name(&archive)));
