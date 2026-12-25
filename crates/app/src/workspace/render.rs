@@ -195,6 +195,7 @@ impl Render for Workspace {
             }))
             .on_action(cx.listener(Self::show_shortcuts))
             .on_action(cx.listener(Self::toggle_read_only))
+            .on_action(cx.listener(Self::select_pattern))
             .on_action(cx.listener(|this, _: &crate::workspace::shortcut_card::ShortcutsClose, window, cx| {
                 this.close_shortcuts(window, cx);
             }))
@@ -379,6 +380,7 @@ impl Render for Workspace {
             .children(self.render_recycle_ask())
             .children(self.dialogs.net())
             .children(self.dialogs.archive_password())
+            .children(self.dialogs.pattern())
             .children(self.saved.card())
             .children(self.shortcuts.as_ref().map(|card| {
                 // Clicking the scrim closes the sheet, as the palette's does.

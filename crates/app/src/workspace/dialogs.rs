@@ -19,6 +19,7 @@ use crate::archive_password::{
 use crate::explorer::Explorer;
 use crate::motion::Leaving;
 use crate::net_dialog::{NetDialog, NetDialogEvent, NetDialogKind};
+use crate::select_pattern::{SelectPatternDialog, SelectPatternEvent};
 use crate::settings::SettingsStore;
 
 /// The window's dialogs: the network dialog and the archive password dialog while they are open,
@@ -37,6 +38,14 @@ pub(super) struct Dialogs {
     net_closing: Option<Leaving<Entity<NetDialog>>>,
     /// A cancelled archive password dialog fading out.
     password_closing: Option<Leaving<Entity<ArchivePasswordDialog>>>,
+    /// The box that asks for a pattern to select by (item 30).
+    pattern: Option<PatternSlot>,
+}
+
+/// The pattern box while it is open, and what tells the window what came of it.
+struct PatternSlot {
+    dialog: Entity<SelectPatternDialog>,
+    _events: Subscription,
 }
 
 impl Dialogs {
@@ -46,6 +55,11 @@ impl Dialogs {
             || self.net_closing.as_ref().map(|ghost| ghost.value.clone()),
             |slot| Some(slot.dialog.clone()),
         )
+    }
+
+    /// The pattern box to draw, while it is open (item 30).
+    pub(super) fn pattern(&self) -> Option<Entity<SelectPatternDialog>> {
+        self.pattern.as_ref().map(|slot| slot.dialog.clone())
     }
 
     /// The archive password dialog to draw: the open one, or a cancelled one fading out.
@@ -351,5 +365,42 @@ impl Workspace {
     #[cfg(test)]
     pub(crate) fn net_dialog_for_test(&self) -> Option<Entity<NetDialog>> {
         self.dialogs.net.as_ref().map(|slot| slot.dialog.clone())
+    }
+}
+
+impl Workspace {
+    /// "Select by pattern" (item 30): the box that asks for one, then the selection it makes.
+    pub(super) fn select_pattern(
+        &mut self,
+        _: &crate::explorer::SelectPattern,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.dialogs.pattern.is_some() {
+            return;
+        }
+        let dialog = cx.new(|cx| SelectPatternDialog::new(window, cx));
+        let events = cx.subscribe_in(&dialog, window, Self::on_pattern_event);
+        self.dialogs.pattern = Some(PatternSlot {
+            dialog,
+            _events: events,
+        });
+        cx.notify();
+    }
+
+    /// The pattern came back (or the box was closed): the list selects by it, and the box goes.
+    fn on_pattern_event(
+        &mut self,
+        _: &Entity<SelectPatternDialog>,
+        event: &SelectPatternEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.dialogs.pattern = None;
+        if let SelectPatternEvent::Submit(pattern) = event {
+            let view = self.active_view().clone();
+            view.update(cx, |explorer, cx| explorer.select_by_pattern(pattern, cx));
+        }
+        cx.notify();
     }
 }

@@ -946,3 +946,22 @@ read_only.off:
 read_only.refused:
   en: Read-only tab — this would change files
   ar: "التاب للقراءة بس — العملية دي هتغيّر ملفات"
+
+cmd.select_pattern:
+  en: Select by pattern
+  ar: "حدّد بنمط"
+select_pattern.title:
+  en: Select by pattern
+  ar: "التحديد بنمط"
+select_pattern.intro:
+  en: The items whose name matches are selected, and the rest are left as they are.
+  ar: "العناصر اللي اسمها يطابق هتتحدّد، والباقي زي ما هو."
+select_pattern.label:
+  en: Pattern
+  ar: "النمط"
+select_pattern.hint:
+  en: "*.jpg or report*"
+  ar: "*.jpg أو تقرير*"
+select_pattern.ok:
+  en: Select
+  ar: "حدّد"

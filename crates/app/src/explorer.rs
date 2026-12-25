@@ -235,6 +235,8 @@ actions!(
         InvertSelection,
         /// Item 30: every visible item that shares the extension of the first one selected.
         SelectSameExtension,
+        /// Item 30: a pattern to select by (`*.jpg`, `report?`), asked for in a box.
+        SelectPattern,
         /// Item 30: what changed today, this week, this month.
         SelectModifiedToday,
         SelectModifiedThisWeek,

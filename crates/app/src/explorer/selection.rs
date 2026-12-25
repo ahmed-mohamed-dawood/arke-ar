@@ -581,6 +581,20 @@ impl Explorer {
         }
     }
 
+    /// Item 30: everything the pattern matches. `*` is any run of characters and `?` one of
+    /// them, as in a shell; a pattern without either matches a name that contains it. Case is
+    /// not part of the question.
+    pub(crate) fn select_by_pattern(&mut self, pattern: &str, cx: &mut Context<Self>) {
+        let pattern = pattern.trim().to_lowercase();
+        if pattern.is_empty() {
+            return;
+        }
+        self.select_matching(
+            move |entry| matches_pattern(&pattern, &entry.name.to_lowercase()),
+            cx,
+        );
+    }
+
     /// Item 30: the visible items that share the extension of the first one selected.
     pub(super) fn select_same_extension(
         &mut self,
@@ -1508,4 +1522,37 @@ fn extension_of(name: &str) -> Option<String> {
         return None;
     }
     Some(ext.to_lowercase())
+}
+
+/// Whether a name matches a pattern of `*` and `?`. Both are already lowercased.
+fn matches_pattern(pattern: &str, name: &str) -> bool {
+    if !pattern.contains(['*', '?']) {
+        return name.contains(pattern);
+    }
+    let (pattern, name) = (pattern.as_bytes(), name.as_bytes());
+    let (mut pi, mut ni) = (0usize, 0usize);
+    // Where the last `*` was, and the name's place when it was met: the star takes one more
+    // character each time nothing else can match.
+    let mut star: Option<usize> = None;
+    let mut resumed = 0usize;
+    while ni < name.len() {
+        if pi < pattern.len() && (pattern[pi] == b'?' || pattern[pi] == name[ni]) {
+            pi += 1;
+            ni += 1;
+        } else if pi < pattern.len() && pattern[pi] == b'*' {
+            star = Some(pi);
+            pi += 1;
+            resumed = ni;
+        } else if let Some(at) = star {
+            pi = at + 1;
+            resumed += 1;
+            ni = resumed;
+        } else {
+            return false;
+        }
+    }
+    while pi < pattern.len() && pattern[pi] == b'*' {
+        pi += 1;
+    }
+    pi == pattern.len()
 }

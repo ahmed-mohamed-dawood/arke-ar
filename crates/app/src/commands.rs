@@ -555,6 +555,7 @@ pub(crate) static COMMANDS: &[Command] = &[
         ["ctrl-shift-i"],
         crate::explorer::InvertSelection
     ),
+    command!("select_pattern", LIST, [], crate::explorer::SelectPattern),
     command!(
         "select_same_extension",
         LIST,
