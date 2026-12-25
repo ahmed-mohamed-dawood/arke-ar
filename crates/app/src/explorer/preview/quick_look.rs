@@ -272,11 +272,13 @@ impl PreviewPane {
         ))
     }
 
-    /// A picture preview's own controls (#22), beside the arrows: turn it left or right (four
-    /// quarters bring it back as it was), and once it is turned, save a copy of it that way.
-    fn picture_look_controls(
+    /// A picture preview's own controls (#22), beside the arrows in Quick Look and in the pane's
+    /// title: turn it left or right (four quarters bring it back as it was), and once it is
+    /// turned, save a copy of it that way. `ids` keeps the two places' buttons apart.
+    pub(super) fn picture_controls(
         &self,
         preview: &Preview,
+        ids: &'static str,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let PreviewBody::Image { .. } = &preview.body else {
@@ -290,7 +292,7 @@ impl PreviewPane {
             .as_ref()
             .filter(|(chosen, _)| *chosen == preview.path)
             .map(|&(_, turn)| turn);
-        let pill = |id: &'static str, tip: String, label: String| {
+        let pill = |id: String, tip: String, label: String| {
             div()
                 .id(id)
                 .a11y_button(tip.clone())
@@ -312,7 +314,7 @@ impl PreviewPane {
             .gap(theme::s_2())
             .child(
                 pill(
-                    "ql-turn-left",
+                    format!("{ids}-turn-left"),
                     t!("preview.turn_left").into_owned(),
                     "\u{21ba}".to_owned(),
                 )
@@ -326,7 +328,7 @@ impl PreviewPane {
             )
             .child(
                 pill(
-                    "ql-turn-right",
+                    format!("{ids}-turn-right"),
                     t!("preview.turn_right").into_owned(),
                     "\u{21bb}".to_owned(),
                 )
@@ -341,7 +343,7 @@ impl PreviewPane {
         if let Some(turn) = turn {
             row = row.child(
                 pill(
-                    "ql-turn-save",
+                    format!("{ids}-turn-save"),
                     t!("preview.turn_save").into_owned(),
                     t!("preview.turn_save_label").into_owned(),
                 )
@@ -353,10 +355,15 @@ impl PreviewPane {
         Some(row.into_any_element())
     }
 
-    /// A text preview's own controls (#23), beside the arrows: whether its lines wrap, and the
-    /// encoding it is read as, which a click moves on to the next of the four Arke knows. No
-    /// other kind of file has them.
-    fn text_look_controls(&self, preview: &Preview, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// A text preview's own controls (#23), beside the arrows in Quick Look and in the pane's
+    /// title: whether its lines wrap, and the encoding it is read as, which a click moves on to
+    /// the next of the four Arke knows. No other kind of file has them.
+    pub(super) fn text_controls(
+        &self,
+        preview: &Preview,
+        ids: &'static str,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let PreviewBody::Text { encoding, .. } = &preview.body else {
             return None;
         };
@@ -369,7 +376,7 @@ impl PreviewPane {
             .filter(|(chosen, _)| *chosen == preview.path)
             .map_or(*encoding, |&(_, encoding)| encoding);
         let wrap = self.text_wraps(preview);
-        let pill = |id: &'static str, tip: String, label: String| {
+        let pill = |id: String, tip: String, label: String| {
             div()
                 .id(id)
                 .a11y_button(tip.clone())
@@ -402,18 +409,28 @@ impl PreviewPane {
                 .items_center()
                 .gap(theme::s_2())
                 .child(
-                    pill("ql-text-wrap", wrap_tip, t!("preview.wrap").into_owned()).on_click(
+                    pill(
+                        format!("{ids}-text-wrap"),
+                        wrap_tip,
+                        t!("preview.wrap").into_owned(),
+                    )
+                    .on_click(
                         cx.listener(move |this, _: &ClickEvent, _, cx| {
                             this.set_text_wrap(!wrap, cx)
                         }),
                     ),
                 )
                 .child(
-                    pill("ql-text-encoding", encoding_tip, chosen.label().to_owned()).on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    pill(
+                        format!("{ids}-text-encoding"),
+                        encoding_tip,
+                        chosen.label().to_owned(),
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.set_text_encoding(path.clone(), entry.clone(), next, cx);
-                        }),
-                    ),
+                        },
+                    )),
                 )
                 .into_any_element(),
         )
@@ -824,8 +841,8 @@ impl PreviewPane {
                     .flex_none()
                     .items_center()
                     .gap(theme::s_2())
-                    .children(self.picture_look_controls(preview, cx))
-                    .children(self.text_look_controls(preview, cx))
+                    .children(self.picture_controls(preview, "ql", cx))
+                    .children(self.text_controls(preview, "ql", cx))
                     .child(super::super::view::buttons::ghost_button_turned(
                         "ql-prev-item",
                         crate::assets::Icon::ChevronRight,
@@ -1240,6 +1257,7 @@ impl PreviewPane {
                             Rc::clone(&self.previewer.look_hscrollbar),
                         ),
                         PANE_IMAGE_RATIO,
+                        self.text_wraps(preview),
                         select,
                     ),
                 };

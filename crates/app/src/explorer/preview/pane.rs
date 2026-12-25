@@ -616,6 +616,13 @@ impl PreviewPane {
             )
             .child(
                 div()
+                    .debug_selector(|| "pane-controls".into())
+                    .flex_none()
+                    .children(self.picture_controls(preview, "pane", cx))
+                    .children(self.text_controls(preview, "pane", cx)),
+            )
+            .child(
+                div()
                     .debug_selector(|| "pane-actions".into())
                     .ml_auto()
                     .child(Self::pane_actions(preview, cx)),
@@ -1167,13 +1174,15 @@ impl PreviewPane {
         )
     }
 
-    /// `frame_ratio`: width over height of the frame the body is drawn in. Text is selectable on
+    /// `frame_ratio`: width over height of the frame the body is drawn in. `wrap`: whether a text
+    /// body wraps, which is the reader's choice when they made one (#23). Text is selectable on
     /// `select`'s surface.
     pub(super) fn preview_body(
         preview: &Preview,
         scroll: &gpui::ScrollHandle,
         bars: super::office::SheetBars,
         frame_ratio: f32,
+        wrap: bool,
         select: &TextSelect,
     ) -> AnyElement {
         match &preview.body {
@@ -1191,7 +1200,7 @@ impl PreviewPane {
                 .object_fit(ObjectFit::Contain)
                 .into_any_element(),
             PreviewBody::Text { doc, .. } => {
-                super::text::code_view(doc, None, !Self::is_table_text(preview), scroll, select)
+                super::text::code_view(doc, None, wrap, scroll, select)
             }
             PreviewBody::Archive(listing) => Self::archive_list(listing, scroll),
             PreviewBody::Gzip(inner) => div()
@@ -1881,6 +1890,7 @@ impl PreviewPane {
                                     Rc::clone(&self.previewer.hscrollbar),
                                 ),
                                 f32::from(shown.width) / f32::from(shown.height).max(1.),
+                                self.text_wraps(preview),
                                 &self.previewer.pane_select,
                             );
                             // A single slide with a thumbnail shows the picture.
@@ -1899,7 +1909,7 @@ impl PreviewPane {
                                     body,
                                     &self.previewer.scroll,
                                     &self.previewer.scrollbar,
-                                    Self::is_table_text(preview)
+                                    (!self.text_wraps(preview))
                                         .then_some(&self.previewer.hscrollbar),
                                 )
                             } else {
