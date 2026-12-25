@@ -123,6 +123,7 @@ mod layout;
 mod legacy_tools;
 mod localized;
 mod low_memory;
+mod quarantine_sweep;
 mod media;
 mod media_budget;
 mod menu_layout;
@@ -813,6 +814,13 @@ fn app_main(mut args: Args) {
         if !benchmarking {
             // After the first window: gives caches back when the system is short of memory.
             low_memory::watch(cx);
+            // The quarantine bin empties what has been in it longer than the setting keeps it
+            // (#35): a little after this, then once a day.
+            let keeps = settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .quarantine_days;
+            quarantine_sweep::watch(keeps);
             prewarm_shell_host();
             // What the system drive's Recycle Bin holds, for the first delete (#379).
             platform::sys::warm_up_recycle_bin();
