@@ -1,4 +1,4 @@
-name: sa-about3
+name: sa-about4
 
 # Tests the shipped 0.16.3 binary (downloaded from the release, sha256 checked), not a fresh build.
 on:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   shots:
-    name: about page gate (shipped 0.16.3)
+    name: about page gate (shipped 0.16.4)
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -118,9 +118,9 @@ jobs:
           function Say([string]$s) { Write-Host ("[{0,3}s] {1}" -f [int]((Get-Date) - $t0).TotalSeconds, $s) }
           $shots = 'C:\probe\shots'
           function Shot([string]$name) { $vs=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($vs.Width,$vs.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.X,$vs.Y,0,0,$bmp.Size); $bmp.Save((Join-Path $shots $name)); $g.Dispose(); $bmp.Dispose(); Say "shot $name" }
-          $want = '67042af121c7aa6b4b2168277866c37c8f9c9d8105428d6c64561a76785d16f5'
-          $exe = 'C:\probe\atheer-0.16.3.exe'
-          $url = 'https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.16.3/atheer-0.16.3.exe'
+          $want = 'a00c2225671662ea2825e410dcc2112bc594515f4ff3c72af318941dbf2dbaa7'
+          $exe = 'C:\probe\atheer-0.16.4.exe'
+          $url = 'https://github.com/ahmed-mohamed-dawood/arke-ar/releases/download/v0.16.4/atheer-0.16.4.exe'
           Say 'downloading the released exe'
           Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
           $bytes = (Get-Item $exe).Length
@@ -167,8 +167,13 @@ jobs:
           Say ("ABOUT_GATE fg_is_app={0} exited={1} appwindows={2} title='{3}'" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited, [W]::Count($apid), $app.MainWindowTitle)
           Say 'windows-after-about:'
           Write-Host ([W]::ListWindows())
-          Shot '70-about-top.png'
+          Shot '69-about-with-toast.png'
           if ($app.HasExited) { Say 'APP_DIED_ON_ABOUT'; Shot '79-final.png'; Say 'done'; exit 0 }
+          Say 'dismiss-the-update-toast'
+          Say ("toast_close cursor={0}" -f [W]::Click(71, 613))
+          Start-Sleep -Milliseconds 1200
+          Say ("after_toast_close exited={0}" -f $app.HasExited)
+          Shot '70-about-top.png'
           Say 'about-alive-scrolling'
           [void][W]::Hover(420, 400)
           Start-Sleep -Milliseconds 400
@@ -196,18 +201,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if (-not (Test-Path C:\probe\shots)) { 'no screenshots'; exit 0 }
-          New-Item -ItemType Directory -Force -Path proof10 | Out-Null
-          Copy-Item C:\probe\shots\*.png proof10\
-          git checkout -b ci/sa-shots10
-          git add -f proof10
-          git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: 0.16.3 about page gate [skip ci]'
+          New-Item -ItemType Directory -Force -Path proof11 | Out-Null
+          Copy-Item C:\probe\shots\*.png proof11\
+          git checkout -b ci/sa-shots11
+          git add -f proof11
+          git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: 0.16.4 about page gate [skip ci]'
           $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
-          git push --force $remote ci/sa-shots10
-          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots10/proof10"
+          git push --force $remote ci/sa-shots11
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots11/proof11"
           "PROOF_BASE=$base"
           if ($env:GITHUB_STEP_SUMMARY) {
             $md = New-Object System.Collections.Generic.List[string]
-            $md.Add("### 0.16.3 about page gate") | Out-Null
+            $md.Add("### 0.16.4 about page gate") | Out-Null
             Get-ChildItem C:\probe\shots\*.png | ForEach-Object { $md.Add("- $base/$($_.Name)") | Out-Null }
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($md -join [Environment]::NewLine)
           }
