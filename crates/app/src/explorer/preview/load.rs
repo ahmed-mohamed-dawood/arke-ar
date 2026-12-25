@@ -789,9 +789,9 @@ pub(super) fn load(
     show_hidden: bool,
     sort: arke_core::SortSpec,
     pdf_target: (u32, u32),
-    /// The encoding a text file is to be read as, when the reader picked one (#23).
+    // The encoding a text file is to be read as, when the reader picked one (#23), and how a
+    // picture is turned, when the reader turned it (#22).
     text_encoding: Option<arke_core::text::TextEncoding>,
-    /// How a picture is turned, when the reader turned it (#22).
     picture_turn: Option<arke_core::picture_turn::Turn>,
     svg: &gpui::SvgRenderer,
 ) -> PreviewData {
@@ -820,14 +820,18 @@ pub(super) fn load(
     {
         // None of its own: the picture the type's provider makes (the program that made the file
         // registers one), as the icons view asks it.
-        return arke_core::thumbs::design_thumbnail(fs, path, design, IMAGE_SIDE)
-            .map_or_else(|| windows_picture(fs, shell, path, entry), picture_data);
+        return arke_core::thumbs::design_thumbnail(fs, path, design, IMAGE_SIDE).map_or_else(
+            || windows_picture(fs, shell, path, entry, picture_turn),
+            |picture| picture_data(picture, picture_turn),
+        );
     }
     // A camera raw file: the preview it carries (#333), as in the icons view, with the raw
     // file's size and capture info. Not on a server, where opening it could fetch all of it.
     if arke_core::filetype::can_raw_thumbnail(entry) && !off_disk(path) {
         return arke_core::thumbs::raw_photo(fs, path, IMAGE_SIDE)
-            .map_or(PreviewData::Nothing, photo_data);
+            .map_or(PreviewData::Nothing, |photo| {
+                photo_data(photo, picture_turn)
+            });
     }
     if let Some(picture) = handler_picture(fs, shell, path, entry, kind, picture_turn) {
         return picture;
@@ -854,7 +858,7 @@ pub(super) fn load(
                     note_undecoded(path, size, &error);
                     // The thumbnail asks Windows for a picture Arke can't decode (#751, #824);
                     // so does the preview.
-                    windows_picture(fs, shell, path, entry)
+                    windows_picture(fs, shell, path, entry, picture_turn)
                 }
             }
         }
@@ -866,7 +870,9 @@ pub(super) fn load(
             .video_thumbnail(path, IMAGE_SIDE)
             .ok()
             .flatten()
-            .map_or(PreviewData::Nothing, picture_data),
+            .map_or(PreviewData::Nothing, |picture| {
+                picture_data(picture, picture_turn)
+            }),
         FileKind::Text | FileKind::Code => load_text(fs, shell, path, entry, text_encoding),
         _ => PreviewData::Nothing,
     }

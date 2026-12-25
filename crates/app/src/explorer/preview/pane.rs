@@ -1055,7 +1055,7 @@ impl PreviewPane {
         &mut self,
         path: PathBuf,
         turn: arke_core::picture_turn::Turn,
-        cx: &mut Context<Self>,
+        _cx: &mut Context<Self>,
     ) {
         let tx = self.events_tx.clone();
         super::super::spawn_thread("turn-save", move || {
@@ -1191,7 +1191,7 @@ impl PreviewPane {
                 .object_fit(ObjectFit::Contain)
                 .into_any_element(),
             PreviewBody::Text { doc, .. } => {
-                super::text::code_view(doc, None, self.text_wraps(preview), scroll, select)
+                super::text::code_view(doc, None, !Self::is_table_text(preview), scroll, select)
             }
             PreviewBody::Archive(listing) => Self::archive_list(listing, scroll),
             PreviewBody::Gzip(inner) => div()
