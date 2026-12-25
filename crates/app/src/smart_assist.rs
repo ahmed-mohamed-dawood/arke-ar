@@ -17,7 +17,7 @@ use std::rc::Rc;
 use gpui::{App, Global};
 use serde_json::Value;
 
-use arke_smart_assist::assist::{Assist, Ctx, Outcome};
+use arke_smart_assist::assist::{Assist, Ctx, Outcome, Step};
 use arke_smart_assist::host::{Filter, Found, Host, Listed, Listing};
 use arke_smart_assist::http::{Reply, Transport, TransportError};
 use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
@@ -112,6 +112,36 @@ impl SmartAssist {
             return Err("the assistant isn't ready yet".to_owned());
         };
         assist.test_connection().map_err(|err| err.to_string())
+    }
+
+    /// Starts a message. The panel feeds it what the app found until it is answered.
+    pub(crate) fn begin(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
+        let mut slot = self.assist.borrow_mut();
+        let Some(assist) = slot.as_mut() else {
+            return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
+        };
+        let step = assist.begin(text, ctx, host);
+        if let Step::Done(answer) = &step
+            && let Some(plan) = &answer.plan
+        {
+            *self.plan.borrow_mut() = Some(plan.clone());
+        }
+        step
+    }
+
+    /// The app's answer to a step's ask.
+    pub(crate) fn feed(&self, result: serde_json::Value, host: &dyn Host) -> Step {
+        let mut slot = self.assist.borrow_mut();
+        let Some(assist) = slot.as_mut() else {
+            return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
+        };
+        let step = assist.feed(result, host);
+        if let Step::Done(answer) = &step
+            && let Some(plan) = &answer.plan
+        {
+            *self.plan.borrow_mut() = Some(plan.clone());
+        }
+        step
     }
 
     /// One message. Runs on the caller's thread; the panel calls it from a background task so
