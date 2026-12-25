@@ -311,9 +311,11 @@ fn reveal_card(scroll: &ScrollHandle, card: Bounds<Pixels>, window: &mut Window)
 
 /// Recent files listed: enough to find today's work, few enough to stay a list and not a log.
 pub(crate) const RECENT_MAX: usize = 10;
-/// Content column width; centered on wide windows like Settings.
-fn page_max_w() -> gpui::Pixels {
-    crate::theme::scaled_px(1000.)
+/// Content column width: a share of the window, so the cards take the space they are given. A
+/// pixel count left a maximised window's edges empty (three columns at every size) and would break
+/// again on another screen; a share keeps the margins the same everywhere.
+fn page_max_w(window: &Window) -> gpui::Pixels {
+    window.viewport_size().width * 0.92
 }
 /// Quick access card size.
 fn quick_w() -> gpui::Pixels {
@@ -2313,7 +2315,7 @@ impl Render for HomePage {
                     .child(
                         div()
                             .w_full()
-                            .max_w(page_max_w())
+                            .max_w(page_max_w(window))
                             .flex()
                             .flex_col()
                             // No heading: the path bar above the page already says "Home" (#479).
