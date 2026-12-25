@@ -237,6 +237,13 @@ impl AssistantPage {
     /// answer never holds the window.
     fn send(&mut self, cx: &mut Context<Self>) {
         let text = self.input.read(cx).text().trim().to_owned();
+        self.send_text(text, cx);
+    }
+
+    /// Sends `text` itself. It never touches the input box: setting it from inside a send asks
+    /// the page for itself while it is already borrowed, and that is a panic in gpui.
+    fn send_text(&mut self, text: String, cx: &mut Context<Self>) {
+        let text = text.trim().to_owned();
         if text.is_empty() {
             return;
         }
@@ -249,7 +256,6 @@ impl AssistantPage {
         let listing = listing_of(cx, &self.workspace);
         self.last_text = text.clone();
         self.lines.push(Line { from_user: true, text: SharedString::from(text.clone()) });
-        self.input.update(cx, |input, cx| input.set_text(String::new(), cx));
         self.begin_on_background(text, ctx, listing, cx);
     }
 
@@ -652,13 +658,23 @@ impl Render for AssistantPage {
         let allow: Rc<dyn Fn(&mut App)> = {
             let page = page.clone();
             Rc::new(move |cx: &mut App| {
-                let _ = page.update(cx, |page, cx| {
-                    page.consented = true;
-                    page.consent_ask = None;
-                    let text = page.last_text.clone();
-                    page.input.update(cx, |input, cx| input.set_text(text, cx));
-                    page.send(cx);
-                });
+                // The answer and the message it sends are made on the next tick: the click's own
+                // handler finishes first, so the row it pressed is not taken out from under it
+                // and the page is never asked for itself while it is borrowed.
+                let text = page.read(cx).last_text.clone();
+                let page = page.clone();
+                cx.spawn(async move |cx| {
+                    cx.update(|cx| {
+                        let _ = page.update(cx, |page, cx| {
+                            page.consented = true;
+                            page.consent_ask = None;
+                            page.note = None;
+                            page.send_text(text, cx);
+                            cx.notify();
+                        });
+                    });
+                })
+                .detach();
             })
         };
         let refuse: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
@@ -715,20 +731,32 @@ impl Render for AssistantPage {
             .children(pattern)
             .children(card)
             .children(consent.map(|files| {
+                // The question takes its own line and the buttons the next one: in a 360-pixel
+                // column a sentence and two buttons on one line push the buttons out of reach.
                 div()
                     .flex()
-                    .items_center()
+                    .flex_col()
+                    .items_start()
                     .gap(theme::s_8())
                     .text_size(theme::fs_12())
                     .child(SharedString::from(
                         t!("smart.needs_consent", files = files).into_owned(),
                     ))
-                    .child(button(SharedString::from(t!("smart.allow").into_owned()), cx, allow))
-                    .child(button(
-                        SharedString::from(t!("smart.refuse").into_owned()),
-                        cx,
-                        refuse,
-                    ))
+                    .child(
+                        div()
+                            .flex()
+                            .gap(theme::s_8())
+                            .child(button(
+                                SharedString::from(t!("smart.allow").into_owned()),
+                                cx,
+                                allow,
+                            ))
+                            .child(button(
+                                SharedString::from(t!("smart.refuse").into_owned()),
+                                cx,
+                                refuse,
+                            )),
+                    )
             }))
             .children(wait.map(|wait| {
                 div()
@@ -823,4 +851,3 @@ impl Focusable for AssistantPage {
         self.focus.clone()
     }
 }
-
