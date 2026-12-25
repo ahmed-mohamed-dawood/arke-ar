@@ -368,6 +368,31 @@ fn hand_to_explorer(target: &str) {
     }
 }
 
+/// The UI font the app ships with: three weights of IBM Plex Sans Arabic, in `assets/fonts`.
+const BUNDLED_UI_FONT: &str = "IBM Plex Sans Arabic";
+
+/// Registers the bundled Arabic face with the text system and makes it the default UI font. A font
+/// the user chose still wins: it is kept apart from the default (`theme::set_font`).
+fn register_bundled_fonts(cx: &mut App) {
+    // Borrowed, not copied: the bytes are the executable's own, so registering them costs nothing.
+    let fonts = vec![
+        std::borrow::Cow::Borrowed(
+            include_bytes!("../assets/fonts/IBMPlexSansArabic-Regular.ttf").as_slice(),
+        ),
+        std::borrow::Cow::Borrowed(
+            include_bytes!("../assets/fonts/IBMPlexSansArabic-Medium.ttf").as_slice(),
+        ),
+        std::borrow::Cow::Borrowed(
+            include_bytes!("../assets/fonts/IBMPlexSansArabic-SemiBold.ttf").as_slice(),
+        ),
+    ];
+    if let Err(error) = cx.text_system().add_fonts(fonts) {
+        log::warn!("fonts: the bundled Arabic face was not registered: {error:#}");
+        return;
+    }
+    theme::set_system_fonts(Some(BUNDLED_UI_FONT), None);
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "Startup order (args, handoff to the resident process, window, settings-driven pieces) reads best top to bottom in one place"
@@ -589,6 +614,7 @@ fn app_main(mut args: Args) {
         }
         start_type_names(cx);
         platform::sys::sync_ui_settings(cx);
+        register_bundled_fonts(cx);
         // Dialogs follow Windows' "move the pointer to the default button" setting.
         components::set_snap_to_default(
             cx,
