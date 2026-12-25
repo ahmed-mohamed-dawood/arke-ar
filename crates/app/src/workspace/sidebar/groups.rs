@@ -504,7 +504,6 @@ impl Workspace {
         };
         let (at, block) = (e.event.position.y, e.bounds);
         let (start, len) = (block.top().into(), block.size.height.into());
-        // Down the list: right to left moves nothing on the vertical axis.
         if !crosses(from, over, at.into(), start, len, false) {
             return;
         }
