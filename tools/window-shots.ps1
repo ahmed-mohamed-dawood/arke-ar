@@ -132,21 +132,6 @@ if ($Shots -eq 'features') {
   [W]::SetForegroundWindow($window) | Out-Null; Key '{ESC}'; Start-Sleep 1
   Key '+{F10}'; Start-Sleep 3; ShotTop 'context-menu'
   Key '{ESC}'
-  # The drive's own Properties needs the drive root: a second run of the same exe, opened on C:\.
-  try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
-  Start-Sleep 2
-  $drive = Start-Process (Join-Path $PWD 'target\debugtheer.exe') 'C:' -PassThru
-  $dwin = [IntPtr]::Zero
-  for ($i = 0; $i -lt 120 -and $dwin -eq [IntPtr]::Zero; $i++) {
-    Start-Sleep -Milliseconds 500; $dwin = [W]::WindowOf([uint32]$drive.Id)
-  }
-  if ($dwin -eq [IntPtr]::Zero) { Log 'no Arke window for the drive run' }
-  else {
-    Start-Sleep 6; [W]::HideConsoles() | Out-Null
-    [W]::SetForegroundWindow($dwin) | Out-Null; Start-Sleep 2
-    Key '%{ENTER}'; Start-Sleep 4; ShotTop 'drive-properties'; Key '{ESC}'
-  }
-  try { Stop-Process -Id $drive.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop drive: $_" }
 }
 Stop-Process -Id $notepad.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
