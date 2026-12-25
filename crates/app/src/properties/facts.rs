@@ -188,6 +188,22 @@ impl Properties {
                     on_disk.map_or(calculating, Self::size_text),
                 ));
             }
+            // A folder over the limit the user set for it (addition 12): said here, against the
+            // size the page just counted, and only when it is over.
+            if let Some((limit, size, _)) = self.folder_limit() {
+                let by = size.saturating_sub(limit.bytes);
+                out.push(InfoRow::plain(
+                    "props-folder-limit",
+                    t!("props.folder_limit"),
+                    t!(
+                        "props.folder_over_limit",
+                        limit = format_size(limit.bytes),
+                        size = format_size(size),
+                        over = format_size(by)
+                    )
+                    .into_owned(),
+                ));
+            }
             if self.any_folder() {
                 out.push(InfoRow::plain(
                     "props-contains",
@@ -239,6 +255,22 @@ impl Properties {
             ));
         }
         out
+    }
+
+    /// The limit that covers the folder shown, its size now, and where it stands — when it is
+    /// over it. `None` for anything else: no limit on it, a size not counted yet, or under it.
+    fn folder_limit(
+        &self,
+    ) -> Option<(
+        arke_core::folder_limits::Limit,
+        u64,
+        arke_core::folder_limits::Standing,
+    )> {
+        let row = self.single().filter(|row| row.entry.is_dir_like())?;
+        let size = self.usage()?.bytes;
+        let limit = arke_core::folder_limits::covers(&self.limits, &row.path)?;
+        let standing = arke_core::folder_limits::standing(limit, size);
+        standing.is_over().then(|| (limit.clone(), size, standing))
     }
 
     /// Where the space goes: bytes per category (biggest first, none left out when empty), the
