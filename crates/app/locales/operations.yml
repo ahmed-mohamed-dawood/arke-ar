@@ -1182,3 +1182,80 @@ empty_folders.scan_again:
 empty_folders.close:
   en: "Close"
   ar: "إغلاق"
+
+# ─── Dead shortcuts and unfinished downloads (leftovers.rs, arke_core::leftovers)
+leftovers.title:
+  en: "Dead shortcuts and unfinished downloads"
+  ar: "مختصرات ميتة وتنزيلات ناقصة"
+leftovers.intro:
+  en: "Shortcuts whose target is gone, and downloads that never finished, in this folder."
+  ar: "اختصارات اختفى هدفها، وتنزيلات لم تكتمل، في هذا المجلد."
+leftovers.scanning:
+  en: "Looking through the folder…"
+  ar: "جارٍ البحث في المجلد…"
+leftovers.list:
+  en: "Files"
+  ar: "الملفات"
+leftovers.empty:
+  en: "No dead shortcuts and no unfinished downloads here."
+  ar: "لا توجد مختصرات ميتة ولا تنزيلات ناقصة هنا."
+leftovers.count_one:
+  en: "1 file"
+  ar: "%{count} ملف"
+leftovers.count_other:
+  en: "%{count} files"
+  ar: "%{count} ملف"
+leftovers.dead_one:
+  en: "1 shortcut whose target is gone"
+  ar: "%{count} اختصار هدفه غير موجود"
+leftovers.dead_other:
+  en: "%{count} shortcuts whose targets are gone"
+  ar: "%{count} اختصار هدفه غير موجود"
+leftovers.unfinished_count_one:
+  en: "1 download that never finished"
+  ar: "%{count} تنزيل لم يكتمل"
+leftovers.unfinished_count_other:
+  en: "%{count} downloads that never finished"
+  ar: "%{count} تنزيل لم يكتمل"
+leftovers.partial:
+  en: "A shortcut couldn't be read, so it isn't in the list."
+  ar: "تعذّرت قراءة أحد الاختصارات، فليس في القائمة."
+leftovers.deleting_label:
+  en: "Moving…"
+  ar: "جارٍ النقل…"
+leftovers.deleting_one:
+  en: "Moving 1 file to the Recycle Bin…"
+  ar: "جارٍ نقل %{count} ملف إلى سلة المحذوفات…"
+leftovers.deleting_other:
+  en: "Moving %{count} files to the Recycle Bin…"
+  ar: "جارٍ نقل %{count} ملف إلى سلة المحذوفات…"
+leftovers.done_one:
+  en: "Moved 1 file to the Recycle Bin"
+  ar: "نُقل %{count} ملف إلى سلة المحذوفات"
+leftovers.done_other:
+  en: "Moved %{count} files to the Recycle Bin"
+  ar: "نُقل %{count} ملف إلى سلة المحذوفات"
+leftovers.failed_one:
+  en: "1 file couldn't be moved"
+  ar: "تعذّر نقل %{count} ملف"
+leftovers.failed_other:
+  en: "%{count} files couldn't be moved"
+  ar: "تعذّر نقل %{count} ملف"
+leftovers.stopped:
+  en: "Stopped before the end."
+  ar: "توقّف قبل النهاية."
+leftovers.scan_again:
+  en: "Scan again"
+  ar: "بحث من جديد"
+leftovers.close:
+  en: "Close"
+  ar: "إغلاق"
+leftovers.dead_shortcut:
+  en: "Shortcut whose target is gone"
+  ar: "اختصار هدفه غير موجود"
+leftovers.target:
+  en: "Its target is gone: %{target}"
+  ar: "هدفه غير موجود: %{target}"
+leftovers.unfinished:
+  en: "Download that never finished, %{size}"
+  ar: "تنزيل لم يكتمل، %{size}"

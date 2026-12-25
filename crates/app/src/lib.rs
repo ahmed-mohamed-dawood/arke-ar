@@ -121,6 +121,8 @@ mod json_store;
 mod key_reorder;
 mod known_places;
 mod layout;
+#[allow(dead_code, reason = "the window opens it: the menu command and the dialog slot land with the wiring")]
+mod leftovers;
 #[cfg(windows)]
 mod legacy_tools;
 mod localized;
