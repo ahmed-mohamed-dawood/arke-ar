@@ -1,4 +1,4 @@
-name: sa-shots6
+name: sa-shots7
 
 # Throwaway v6: force the app topmost, settings walk, then assistant's own Smart Assist button (sidebar foot, beside Settings)
 # and open its Settings page. Fires on a push to this branch only.
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   shots:
-    name: smart assist shots v6 (windows-latest)
+    name: smart assist shots v7 (windows-latest)
     runs-on: windows-latest
     timeout-minutes: 60
     permissions:
@@ -141,10 +141,11 @@ jobs:
           $r = New-Object W+RECT
           [void][W]::GetWindowRect($h, [ref]$r)
           Say ("window rect={0},{1},{2},{3}" -f $r.Left, $r.Top, $r.Right, $r.Bottom)
-          $L = $r.Left; $T = $r.Top; $R = $r.Right; $B = $r.Bottom
-          $boltX = $R - 70; $boltY = $B - 27
-          $searchX = $L + 159; $searchY = $T + 58
-          $railX = $R - 294
+          Say ("edge L={0} T={1} R={2} B={3}" -f $r.Left, $r.Top, $r.Right, $r.Bottom)
+          if ($r.Right -ne 1007 -or $r.Bottom -ne 706) { Say 'WINDOW_GEOMETRY_DIFFERS' }
+          $boltX = 937; $boltY = 679
+          $searchX = 177; $searchY = 72
+          $railX = 713
           Say ("coords bolt={0},{1} search={2},{3} railx={4}" -f $boltX, $boltY, $searchX, $searchY, $railX)
           Say ("minimized_others={0}" -f [W]::MinimizeOthers([uint32]$app.Id))
           Start-Sleep -Seconds 2
@@ -161,10 +162,11 @@ jobs:
           Start-Sleep -Seconds 4
           Say ("settings_open fg_is_app={0}" -f ([W]::GetForegroundWindow() -eq $h))
           Shot '60-settings.png'
-          for ($k=0; $k -lt 12; $k++) {
-            [W]::Down()
-            Start-Sleep -Milliseconds 900
-            Shot ("61-down-{0}.png" -f $k)
+          for ($k=1; $k -le 11; $k++) {
+            $yy = 86 + 34*$k
+            [void][W]::Click($railX, $yy)
+            Start-Sleep -Milliseconds 1600
+            Shot ("61-rail-{0}.png" -f $k)
           }
           Say ("after_walk fg_is_app={0} exited={1}" -f ([W]::GetForegroundWindow() -eq $h), $app.HasExited)
           [void][W]::Force($h)
@@ -202,14 +204,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if (-not (Test-Path C:\probe\shots)) { 'no screenshots'; exit 0 }
-          New-Item -ItemType Directory -Force -Path proof6 | Out-Null
-          Copy-Item C:\probe\shots\*.png proof6\
-          git checkout -b ci/sa-shots6
-          git add -f proof6
+          New-Item -ItemType Directory -Force -Path proof7 | Out-Null
+          Copy-Item C:\probe\shots\*.png proof7\
+          git checkout -b ci/sa-shots7
+          git add -f proof7
           git -c user.name='proof-bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'proof: smart assist screens v5 [skip ci]'
           $remote = "https://x-access-token:$env:GH_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
-          git push --force $remote ci/sa-shots6
-          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots6/proof6"
+          git push --force $remote ci/sa-shots7
+          $base = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/ci/sa-shots7/proof7"
           "PROOF_BASE=$base"
           if ($env:GITHUB_STEP_SUMMARY) {
             $md = New-Object System.Collections.Generic.List[string]
