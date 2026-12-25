@@ -132,6 +132,7 @@ mod settings_search;
 mod shelf_panel;
 mod shortcut_drop;
 mod side_menus;
+mod smart_folders;
 mod sidebar_keys;
 mod sidebar_sections;
 mod sidebar_tree;
