@@ -216,6 +216,14 @@ impl Workspace {
         cx.notify();
     }
 
+    /// The panel is showing in the active tab.
+    pub(super) fn assistant_open(&self) -> bool {
+        self.pages
+            .assistant
+            .as_ref()
+            .is_some_and(|p| self.shows(&p.owner))
+    }
+
     /// The page the active tab shows, as its search box sees it (`None`: a folder shows, or a
     /// page without a box: Settings has its own search, What's new none).
     pub(super) fn shown_filter_page<'a>(
@@ -340,6 +348,8 @@ impl Workspace {
     fn take_shown_page(&mut self) -> Option<Owner> {
         if self.home_open() {
             self.take_home_here().map(|p| p.owner)
+        } else if self.assistant_open() {
+            self.pages.assistant.take().map(|p| p.owner)
         } else if self.settings_open() {
             self.pages.settings.take().map(|p| p.owner)
         } else if self.recycle_open() {
@@ -392,6 +402,9 @@ impl Workspace {
 
     /// Focus handle of the page the active tab shows, if one covers its list.
     pub(super) fn page_focus(&self, cx: &App) -> Option<gpui::FocusHandle> {
+        if self.assistant_open() {
+            return self.pages.assistant.as_ref().map(|p| p.page.read(cx).focus.clone());
+        }
         if self.settings_open() {
             return self.pages.settings.as_ref().map(|p| p.focus.clone());
         }
