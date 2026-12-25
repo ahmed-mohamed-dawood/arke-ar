@@ -1679,3 +1679,12 @@ smart.on:
 smart.off:
   en: "Off"
   ar: "مقفول"
+smart.allow:
+  en: Allow
+  ar: "سماح"
+smart.refuse:
+  en: Refuse
+  ar: "رفض"
+smart.searching:
+  en: Searching the index…
+  ar: "بيدوّر في الفهرس…"
