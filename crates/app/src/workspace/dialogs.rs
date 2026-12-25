@@ -9,14 +9,16 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use gpui::{AppContext as _, Context, Entity, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 
 use super::Workspace;
 use super::events::reopen_path_after_sign_in;
 use crate::archive_password::{
     ArchivePasswordDialog, ArchivePasswordEvent, PasswordAsk, PasswordQuestion,
 };
+use crate::empty_folders::{EmptyFoldersDialog, EmptyFoldersEvent};
 use crate::explorer::Explorer;
+use crate::leftovers::{LeftoversDialog, LeftoversEvent};
 use crate::motion::Leaving;
 use crate::net_dialog::{NetDialog, NetDialogEvent, NetDialogKind};
 use crate::select_pattern::{SelectPatternDialog, SelectPatternEvent};
@@ -38,8 +40,17 @@ pub(super) struct Dialogs {
     net_closing: Option<Leaving<Entity<NetDialog>>>,
     /// A cancelled archive password dialog fading out.
     password_closing: Option<Leaving<Entity<ArchivePasswordDialog>>>,
+
     /// The box that asks for a pattern to select by (item 30).
     pattern: Option<PatternSlot>,
+    /// "Empty folders": the folders below one that hold nothing (`crate::empty_folders`).
+    empty_folders: Option<EmptyFoldersSlot>,
+    /// A cancelled "empty folders" dialog fading out.
+    empty_folders_closing: Option<Leaving<Entity<EmptyFoldersDialog>>>,
+    /// "Dead shortcuts and unfinished downloads" in one folder (`crate::leftovers`).
+    leftovers: Option<LeftoversSlot>,
+    /// A cancelled "leftovers" dialog fading out.
+    leftovers_closing: Option<Leaving<Entity<LeftoversDialog>>>,
 }
 
 /// The pattern box while it is open, and what tells the window what came of it.
@@ -62,6 +73,31 @@ impl Dialogs {
         self.pattern.as_ref().map(|slot| slot.dialog.clone())
     }
 
+    /// The "empty folders" dialog to draw: the open one, or a cancelled one fading out.
+    pub(super) fn empty_folders(&self) -> Option<Entity<EmptyFoldersDialog>> {
+        self.empty_folders
+            .as_ref()
+            .map(|slot| slot.dialog.clone())
+            .or_else(|| {
+                self.empty_folders_closing
+                    .as_ref()
+                    .map(|ghost| ghost.value.clone())
+            })
+    }
+
+    /// The "dead shortcuts and unfinished downloads" dialog to draw: the open one, or a cancelled
+    /// one fading out.
+    pub(super) fn leftovers(&self) -> Option<Entity<LeftoversDialog>> {
+        self.leftovers
+            .as_ref()
+            .map(|slot| slot.dialog.clone())
+            .or_else(|| {
+                self.leftovers_closing
+                    .as_ref()
+                    .map(|ghost| ghost.value.clone())
+            })
+    }
+
     /// The archive password dialog to draw: the open one, or a cancelled one fading out.
     pub(super) fn archive_password(&self) -> Option<Entity<ArchivePasswordDialog>> {
         self.archive_password.as_ref().map_or_else(
@@ -73,6 +109,22 @@ impl Dialogs {
             |slot| Some(slot.dialog.clone()),
         )
     }
+}
+
+/// Open "empty folders" dialog, and the pane whose folder it looks through.
+struct EmptyFoldersSlot {
+    dialog: Entity<EmptyFoldersDialog>,
+    /// Listed again when the folders that went were in it (or held it).
+    pane: Entity<Explorer>,
+    _events: Subscription,
+}
+
+/// Open "dead shortcuts and unfinished downloads" dialog, and that pane.
+struct LeftoversSlot {
+    dialog: Entity<LeftoversDialog>,
+    /// Listed again when what went was in it.
+    pane: Entity<Explorer>,
+    _events: Subscription,
 }
 
 /// Open archive password dialog, and what wants the password.
@@ -276,6 +328,100 @@ impl Workspace {
             .archive_password
             .as_ref()
             .map(|slot| slot.dialog.clone())
+    }
+
+    /// Opens "empty folders" for `folder`, as the pane `view` shows it.
+    pub(crate) fn open_empty_folders(
+        &mut self,
+        view: Entity<Explorer>,
+        folder: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let fs = Arc::clone(&self.services.fs);
+        let shell = Arc::clone(&self.services.shell);
+        let dialog = cx.new(|cx| EmptyFoldersDialog::new(folder, fs, shell, cx));
+        window.focus(&dialog.focus_handle(cx), cx);
+        let events = cx.subscribe_in(&dialog, window, Self::on_empty_folders);
+        self.dialogs.empty_folders = Some(EmptyFoldersSlot {
+            dialog,
+            pane: view,
+            _events: events,
+        });
+        cx.notify();
+    }
+
+    fn on_empty_folders(
+        &mut self,
+        _: &Entity<EmptyFoldersDialog>,
+        event: &EmptyFoldersEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let EmptyFoldersEvent::Closed { deleted } = event;
+        let Some(slot) = self.dialogs.empty_folders.take() else {
+            return;
+        };
+        if !deleted.is_empty() {
+            slot.pane
+                .update(cx, |pane, cx| pane.relist_if_gone(deleted, cx));
+        }
+        self.focus_active(window, cx);
+        // The window keeps it a moment to fade out (`Dialogs::empty_folders`).
+        Leaving::start(
+            self,
+            slot.dialog,
+            |this| &mut this.dialogs.empty_folders_closing,
+            cx,
+        );
+        cx.notify();
+    }
+
+    /// Opens "dead shortcuts and unfinished downloads" for `folder`, as the pane `view` shows it.
+    pub(crate) fn open_leftovers(
+        &mut self,
+        view: Entity<Explorer>,
+        folder: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let fs = Arc::clone(&self.services.fs);
+        let shell = Arc::clone(&self.services.shell);
+        let dialog = cx.new(|cx| LeftoversDialog::new(folder, fs, shell, cx));
+        window.focus(&dialog.focus_handle(cx), cx);
+        let events = cx.subscribe_in(&dialog, window, Self::on_leftovers);
+        self.dialogs.leftovers = Some(LeftoversSlot {
+            dialog,
+            pane: view,
+            _events: events,
+        });
+        cx.notify();
+    }
+
+    fn on_leftovers(
+        &mut self,
+        _: &Entity<LeftoversDialog>,
+        event: &LeftoversEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let LeftoversEvent::Closed { deleted } = event;
+        let Some(slot) = self.dialogs.leftovers.take() else {
+            return;
+        };
+        if !deleted.is_empty() {
+            slot.pane
+                .update(cx, |pane, cx| pane.relist_if_gone(deleted, cx));
+        }
+        self.focus_active(window, cx);
+        // The window keeps it a moment to fade out (`Dialogs::leftovers`).
+        Leaving::start(
+            self,
+            slot.dialog,
+            |this| &mut this.dialogs.leftovers_closing,
+            cx,
+        );
+        cx.notify();
     }
 
     fn on_net_dialog(

@@ -423,26 +423,30 @@ mod tests {
     #[test]
     fn a_url_to_a_file_that_is_gone_is_a_dead_shortcut() {
         let fs = FakeFs::new();
-        fs.insert_dir(
-            r"C:\w",
-            vec![file("gone.url"), file("live.url"), file("web.url")],
-        );
-        fs.insert_dir(r"C:\docs", vec![file("there.txt")]);
+        let here = Path::new(r"C:\w");
+        fs.insert_dir(r"C:\w", vec![file("gone.url"), file("web.url")]);
         fs.set_content(
-            Path::new(r"C:\w\gone.url"),
+            here.join("gone.url"),
             url_file("file:///C:/docs/missing.txt"),
         );
-        fs.set_content(
-            Path::new(r"C:\w\live.url"),
-            url_file("file:///C:/docs/there.txt"),
-        );
-        fs.set_content(Path::new(r"C:\w\web.url"), url_file("https://example.com/"));
+        fs.set_content(here.join("web.url"), url_file("https://example.com/"));
         let found = scanned(&fs, r"C:\w", &|_: &Path| None);
         assert_eq!(names(&found), ["gone.url"]);
         assert_eq!(
             found.items[0].target.as_deref(),
             Some(Path::new(r"C:\docs\missing.txt"))
         );
+    }
+
+    #[test]
+    fn a_target_that_is_there_is_not_gone() {
+        let fs = FakeFs::new();
+        let folder = Path::new(r"C:\docs");
+        fs.insert_dir(folder, vec![file("there.txt")]);
+        assert!(!gone(fs.as_ref(), &folder.join("there.txt")));
+        assert!(gone(fs.as_ref(), &folder.join("missing.txt")));
+        // A share that isn't connected answers nothing, which isn't "gone".
+        assert!(!gone(fs.as_ref(), Path::new(r"\\server\share\a.txt")));
     }
 
     #[test]
@@ -484,3 +488,4 @@ mod tests {
         assert_eq!(fs.listings_of(Path::new(r"C:\w\in")), 0);
     }
 }
+
