@@ -1300,6 +1300,9 @@ pub(crate) struct Settings {
     /// drive, a copy to another) or always a copy, as in Total Commander and Double Commander
     /// (`explorer/drop_policy.rs`). No row in Settings yet; the setup guide's preset sets it.
     pub(crate) drag_default: crate::explorer::drop_policy::DragDefault,
+    /// Smart folders (#15): a saved search the sidebar draws as a folder — its name, the folder
+    /// it searches under, and the query. Kept in order; `smart_folders.rs` reads and writes them.
+    pub(crate) smart_folders: Vec<(String, String, String)>,
     /// Ask before moving to the Recycle Bin. Permanent deletes are always confirmed by Windows.
     pub(crate) confirm_recycle: bool,
     /// Folder size limits (addition 12): a folder and the most bytes it may hold, as
@@ -1616,6 +1619,7 @@ impl Default for Settings {
             drag_default: crate::explorer::drop_policy::DragDefault::Explorer,
             confirm_recycle: false,
             folder_limits: Vec::new(),
+            smart_folders: Vec::new(),
             warn_extension_change: true,
             queue_same_drive: true,
             verify_copies: false,
