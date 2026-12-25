@@ -97,6 +97,8 @@ features = [
     # Jump list titles (PKEY_Title)
     "Win32_Storage_EnhancedStorage",
     "Win32_Storage_FileSystem",
+    # A disk's own health: the ATA pass-through call (windows/drive_health.rs, #42)
+    "Win32_Storage_IscsiDisc",
     # Always keep on this device / free up space (CfSetPinState)
     "Win32_Storage_CloudFilters",
     "Win32_System_Com",
