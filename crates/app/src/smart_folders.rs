@@ -120,13 +120,6 @@ pub(crate) fn set_query(at: usize, query: &str, cx: &mut gpui::App) -> bool {
     true
 }
 
-/// The smart folders a change on `path` falls under: the ones whose row is worth re-counting.
-#[must_use]
-#[allow(dead_code, reason = "the sidebar rows that read these come in the next phases")]
-pub(crate) fn watching<'a>(folders: &'a SmartFolders, path: &std::path::Path) -> Vec<&'a SmartFolder> {
-    folders.watching(path).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::all;
