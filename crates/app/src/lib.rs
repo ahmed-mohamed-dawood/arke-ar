@@ -369,7 +369,7 @@ fn hand_to_explorer(target: &str) {
 }
 
 /// The UI font the app ships with: three weights of IBM Plex Sans Arabic, in `assets/fonts`.
-const BUNDLED_UI_FONT: &str = "IBM Plex Sans Arabic";
+pub(crate) const BUNDLED_UI_FONT: &str = "IBM Plex Sans Arabic";
 
 /// Registers the bundled Arabic face with the text system and makes it the default UI font. A font
 /// the user chose still wins: it is kept apart from the default (`theme::set_font`).
