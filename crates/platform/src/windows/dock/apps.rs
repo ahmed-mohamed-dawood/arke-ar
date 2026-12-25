@@ -1,0 +1,188 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+// Taken from rustyfiles (MIT), crates/rf-win/src/dock/{launch.rs,winops.rs}, commit 6598638280356b5477dfdb42015b336fca84b72e
+
+//! The programs that are open and what a click on one does: which windows are the user's apps,
+//! bringing one forward, putting it away, and starting a program.
+//!
+//! [`running`] walks the top-level windows the way Windows' own taskbar does: a window counts
+//! when it is visible, has a title, does not ask to be a tool window and has no owner. Nothing
+//! here blocks on another process: a window whose program cannot be read is still listed, with no
+//! program to compare it against.
+
+use std::os::windows::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
+
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM};
+use windows::core::BOOL;
+use windows::Win32::System::Threading::{
+    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+};
+use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
+use windows::Win32::UI::WindowsAndMessaging::{
+    BringWindowToTop, EnumWindows, GWL_EXSTYLE, GW_OWNER, GetWindow, GetWindowLongPtrW,
+    GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+    SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow, WS_EX_TOOLWINDOW,
+};
+
+use crate::dock::model::Running;
+
+fn hwnd_of(h: isize) -> HWND {
+    HWND(h as *mut core::ffi::c_void)
+}
+
+/// Whether a window is one of the user's apps, from what Windows answers about it: visible, with a
+/// title, not a tool window, and with no owner (an owner is a dialog or a utility of another
+/// window, which the taskbar does not list either). Pure.
+pub fn is_app_window(visible: bool, titled: bool, ex_style: u32, has_owner: bool) -> bool {
+    visible && titled && ex_style & WS_EX_TOOLWINDOW.0 == 0 && !has_owner
+}
+
+unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let out = lparam.0 as *mut Vec<isize>;
+    // SAFETY: EnumWindows is given the vector `running` made, which outlives the walk.
+    let out = unsafe { &mut *out };
+    // SAFETY: hwnd is one of the top-level windows being walked.
+    let visible = unsafe { IsWindowVisible(hwnd).as_bool() };
+    // SAFETY: as above.
+    let title_len = unsafe { GetWindowTextLengthW(hwnd) };
+    // SAFETY: as above; GWL_EXSTYLE needs no out pointer.
+    let ex = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32;
+    // SAFETY: as above; GW_OWNER answers 0 for a window with no owner.
+    let owner = unsafe { GetWindow(hwnd, GW_OWNER) };
+    let has_owner = owner.is_ok_and(|o| !o.0.is_null());
+    if is_app_window(visible, title_len > 0, ex, has_owner) {
+        out.push(hwnd.0 as isize);
+    }
+    BOOL::from(true)
+}
+
+/// The windows that are the user's apps now, in the order Windows keeps them (the most recently
+/// used first), each with its title and the program it belongs to. Nothing blocks on another
+/// process for longer than a handle open.
+pub fn running() -> Vec<Running> {
+    let mut windows: Vec<isize> = Vec::new();
+    let out: *mut core::ffi::c_void = (&raw mut windows).cast();
+    // SAFETY: the callback only appends to the vector the pointer is to, which outlives the walk.
+    let walked = unsafe { EnumWindows(Some(collect), LPARAM(out as isize)) };
+    if walked.is_err() {
+        return Vec::new();
+    }
+    windows
+        .into_iter()
+        .map(|window| Running { window, title: window_title(window), exe: exe_of(window) })
+        .collect()
+}
+
+/// A window's title, empty when it has none.
+fn window_title(hwnd: isize) -> String {
+    let h = hwnd_of(hwnd);
+    // SAFETY: h is a window.
+    let len = unsafe { GetWindowTextLengthW(h) };
+    if len <= 0 {
+        return String::new();
+    }
+    let mut buf = vec![0u16; len as usize + 1];
+    // SAFETY: h is a window and the buffer is as long as the title needs, plus its NUL.
+    let copied = unsafe { GetWindowTextW(h, &mut buf) };
+    String::from_utf16_lossy(&buf[..copied.max(0) as usize])
+}
+
+/// The program a window belongs to, `None` when it cannot be read (another user's process, a
+/// protected one, a window whose process is gone).
+fn exe_of(hwnd: isize) -> Option<PathBuf> {
+    let mut pid = 0u32;
+    // SAFETY: h is a window and pid is a valid out pointer.
+    unsafe { GetWindowThreadProcessId(hwnd_of(hwnd), Some(&raw mut pid)) };
+    if pid == 0 {
+        return None;
+    }
+    // SAFETY: the access asked for is the least that reads a program's path, and the handle is
+    // closed below whatever happens.
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+    let path = path_of_process(process);
+    // SAFETY: the handle came from OpenProcess and is closed once, here.
+    let _ = unsafe { CloseHandle(process) };
+    path
+}
+
+fn path_of_process(process: HANDLE) -> Option<PathBuf> {
+    let mut buf = vec![0u16; 32_768];
+    let mut len = buf.len() as u32;
+    // SAFETY: the buffer is writable for the length given, which is its own length.
+    let read = unsafe { QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &raw mut len) };
+    if read.is_err() || len == 0 {
+        return None;
+    }
+    Some(PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
+}
+
+/// Brings a window forward, restoring it first if it is minimised. Windows lets only the program
+/// in front hand the foreground to another: a request from a background program is refused, and
+/// the window is only flashed in the taskbar. The dock answers clicks while another program is in
+/// front, so the window is raised and activated as far as the system allows.
+pub fn activate(hwnd: isize) {
+    let h = hwnd_of(hwnd);
+    // SAFETY: h is a window.
+    let iconic = unsafe { IsIconic(h).as_bool() };
+    if iconic {
+        // SAFETY: h is a window of another process; the call only changes its state.
+        // the window's state is the whole request: whether it was showing is not asked
+        let _ = unsafe { ShowWindow(h, SW_RESTORE) };
+    }
+    // SAFETY: as above.
+    let taken = unsafe { SetForegroundWindow(h).as_bool() };
+    if !taken {
+        // SAFETY: as above.
+        let _ = unsafe { BringWindowToTop(h) };
+        // SAFETY: as above.
+        let _ = unsafe { SetForegroundWindow(h) };
+    }
+}
+
+/// Puts a window away (its taskbar button stays, as with a minimise from the taskbar).
+pub fn minimize(hwnd: isize) {
+    // SAFETY: hwnd is a window of another process; the call only changes its state.
+    let _ = unsafe { ShowWindow(hwnd_of(hwnd), SW_MINIMIZE) };
+}
+
+/// Starts a program: the shortcut when there is one (it carries the arguments and the working
+/// folder the user pinned), else the program itself. Returns whether Windows started it.
+pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
+    let file = shortcut.unwrap_or(target);
+    let wide: Vec<u16> = file.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOASYNC,
+        lpVerb: windows::core::PCWSTR(verb.as_ptr()),
+        lpFile: windows::core::PCWSTR(wide.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    // SAFETY: the two strings live until the call returns, and info is a valid struct of the size
+    // it says.
+    let started = unsafe { ShellExecuteExW(&raw mut info) };
+    // by reference: the error is borrowed, `started` is still whole for the answer below
+    if let Err(err) = &started {
+        log::warn!("dock: {file:?} could not be started: {err}");
+    }
+    started.is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_titled_visible_ownerless_window_that_is_not_a_tool_window_is_an_app() {
+        assert!(is_app_window(true, true, 0, false));
+        assert!(!is_app_window(false, true, 0, false), "hidden");
+        assert!(!is_app_window(true, false, 0, false), "no title");
+        assert!(!is_app_window(true, true, WS_EX_TOOLWINDOW.0, false), "a tool window");
+        assert!(!is_app_window(true, true, 0, true), "an owned window");
+        // other bits of the extended style say nothing about it
+        assert!(is_app_window(true, true, 0x0004_0000 /* WS_EX_APPWINDOW */, false));
+    }
+}
