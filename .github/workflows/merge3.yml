@@ -1,0 +1,40 @@
+name: rel merge 3
+
+# Reads patches/p0177.patch out of ci/sa-check2 with `git show` (git archive chokes on a junk file
+# in that branch's tree), applies it to feat/atheer-ar and pushes one commit, which starts the
+# release build.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rel/0177"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: retry and dock onto feat/atheer-ar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - name: apply and push
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          if git log -1 --format=%s | grep -q '^feat(assistant): retry'; then echo "already applied"; exit 0; fi
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          git fetch --depth 1 origin ci/sa-check2
+          git show FETCH_HEAD:patches/p0177.patch > /tmp/p0177.patch
+          wc -c /tmp/p0177.patch
+          git apply -v /tmp/p0177.patch
+          git add -A
+          git status --short | head -40
+          git commit -m "feat(assistant): retry, the Arabic message and the dock switch"
+          git push origin HEAD:feat/atheer-ar
+          git log --oneline -1
