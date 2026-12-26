@@ -585,13 +585,13 @@ access.open:
   ar: "ف"
 access.open_tab:
   en: "B"
-  ar: "ع"
+  ar: "ت"
 access.new:
   en: "W"
   ar: "ج"
 access.new_folder:
   en: "N"
-  ar: "م"
+  ar: "ل"
 access.new_sub_folder:
   en: "F"
   ar: "م"
@@ -612,37 +612,37 @@ access.search_folder:
   ar: "ب"
 access.fav_add:
   en: "Q"
-  ar: "إ"
+  ar: "ا"
 access.fav_remove:
   en: "Q"
-  ar: "إ"
+  ar: "ا"
 # The same rows in a file's menu (#348), whose own rows take other letters: "Set as background"
 # is A in German and F in Portuguese and French. In French every letter of "Retirer des favoris"
 # is taken by a file's rows, so it has none.
 access.fav_file_add:
   en: "Q"
-  ar: "إ"
+  ar: "ل"
 access.fav_file_remove:
   en: "Q"
-  ar: "إ"
+  ar: "ا"
 access.terminal:
   en: "T"
-  ar: "ي"
+  ar: "ح"
 access.extract_to:
   en: "T"
-  ar: "ج"
+  ar: "ت"
 access.extract_each:
   en: "T"
-  ar: "ك"
+  ar: "ا"
 access.extract_here:
   en: "E"
   ar: "س"
 access.set_bg:
   en: "S"
-  ar: "ك"
+  ar: "ت"
 access.import:
   en: "S"
-  ar: "ك"
+  ar: "ا"
 access.compress:
   en: "P"
   ar: "ض"
@@ -651,10 +651,10 @@ access.move_new:
   ar: "ى"
 access.new_window:
   en: "E"
-  ar: "ذ"
+  ar: "ي"
 access.open_split:
   en: "S"
-  ar: "س"
+  ar: "-"
 access.hide_place:
   en: "H"
   ar: "خ"
@@ -663,17 +663,17 @@ access.link:
   ar: "ه"
 access.file_location:
   en: "E"
-  ar: "م"
+  ar: "ت"
 access.choose_app:
   en: "H"
-  ar: "ب"
+  ar: "ح"
 # "Choose another app" in a file's "Open with" submenu (#821), C as in File Explorer.
 access.choose_other:
   en: "C"
   ar: "ا"
 access.tags:
   en: "-"
-  ar: "ا"
+  ar: "و"
 access.tags_off:
   en: "T"
   ar: "ا"
@@ -688,7 +688,7 @@ access.copy_path:
   ar: "خ"
 access.copy_rel:
   en: "V"
-  ar: "ل"
+  ar: "ن"
 access.reveal:
   en: "X"
   ar: "ظ"
@@ -703,7 +703,7 @@ access.props:
   ar: "ص"
 access.more:
   en: "I"
-  ar: "ز"
+  ar: "م"
 access.keep:
   en: "K"
   ar: "د"
@@ -732,13 +732,13 @@ access.delete:
   ar: "ح"
 access.paste_shortcut:
   en: "S"
-  ar: "ا"
+  ar: "ت"
 access.paste:
   en: "P"
   ar: "ل"
 access.undo:
   en: "U"
-  ar: "ت"
+  ar: "ر"
 access.undo_op:
   en: "U"
   ar: "ت"
@@ -757,13 +757,13 @@ access.open_explorer_linux:
   ar: "ف"
 access.view:
   en: "V"
-  ar: "ر"
+  ar: "ض"
 access.view_details:
   en: "D"
   ar: "ت"
 access.view_icons:
   en: "I"
-  ar: "أ"
+  ar: "ي"
 access.view_list:
   en: "L"
   ar: "ق"
@@ -775,7 +775,7 @@ access.view_photos:
   ar: "ا"
 access.sort_by:
   en: "O"
-  ar: "ح"
+  ar: "ب"
 access.asc:
   en: "A"
   ar: "ت"
@@ -802,7 +802,7 @@ access.fit_cols:
   ar: "ل"
 access.reset_cols:
   en: "R"
-  ar: "إ"
+  ar: "ت"
 access.drop_move:
   en: "M"
   ar: "ن"
@@ -811,7 +811,7 @@ access.drop_copy:
   ar: "س"
 access.drop_shortcut:
   en: "S"
-  ar: "إ"
+  ar: "ا"
 access.drop_recycle:
   en: "R"
   ar: "ل"
@@ -823,10 +823,10 @@ access.drop_cancel:
   ar: "ل"
 access.sync:
   en: "Y"
-  ar: "ء"
+  ar: "ز"
 access.compare:
   en: "M"
-  ar: "ئ"
+  ar: "ق"
 access.move_list:
   en: "L"
   ar: "ق"
@@ -835,13 +835,13 @@ access.move_tiles:
   ar: "ل"
 access.move_group:
   en: "U"
-  ar: "ا"
+  ar: "ج"
 access.change_icon:
   en: "G"
   ar: "غ"
 access.reset_icon:
   en: "F"
-  ar: "ج"
+  ar: "ع"
 access.disconnect:
   en: "D"
   ar: "م"
@@ -874,16 +874,16 @@ access.close_tab:
   ar: "غ"
 access.close_others:
   en: "O"
-  ar: "م"
+  ar: "ل"
 access.close_all:
   en: "T"
-  ar: "ع"
+  ar: "م"
 access.close_right:
   en: "L"
   ar: "ق"
 access.close_dups:
   en: "U"
-  ar: "ل"
+  ar: "ع"
 access.rename_tab:
   en: "M"
   ar: "د"
@@ -895,10 +895,10 @@ access.unsplit:
   ar: "و"
 access.tab_side:
   en: "S"
-  ar: "ا"
+  ar: "ن"
 access.tab_beside:
   en: "S"
-  ar: "ا"
+  ar: "ج"
 access.tab_copy_side:
   en: "N"
   ar: "ف"
@@ -919,7 +919,7 @@ access.win_restore:
   ar: "ا"
 access.win_close:
   en: "C"
-  ar: "إ"
+  ar: "غ"
 access.settings:
   en: "S"
   ar: "ل"
