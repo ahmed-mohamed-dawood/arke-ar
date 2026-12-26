@@ -41,8 +41,8 @@ jobs:
         shell: bash
         run: |
           set -e
-          git apply --verbose patches/smart-assist-crate-28e82162.patch
-          git apply --verbose patches/smart-assist-app-8b2cc8ad.patch
+          git apply --verbose patches/smart-assist-crate-e8366ecf.patch
+          git apply --verbose patches/smart-assist-app-88464b3e.patch
           git diff --stat | tail -3
       - name: fmt
         shell: bash
