@@ -1287,6 +1287,9 @@ props.health_check:
 props.health_not_asked:
   en: "Not checked yet"
   ar: "لسه ما اتفحصش"
+props.health_reading_button:
+  en: "Reading…"
+  ar: "بيقرا…"
 props.health_reading:
   en: "Reading the drive…"
   ar: "بيقرا من القرص…"
@@ -1317,11 +1320,37 @@ props.health_unsupported:
   en: "This drive doesn't report its health"
   ar: "القرص ده مش بيبلّغ عن حالته"
 props.health_failed:
-  en: "Couldn't read it (%{why})"
-  ar: "مش قادر أقراه (%{why})"
+  en: "The drive answered with a system error (%{why})"
+  ar: "القرص رجّع خطأ من النظام (%{why})"
+# The kinds of failure the page tells apart (drive_health::failure): the system's own message is a
+# sentence about an obscure code, and it reads as nonsense inside a sentence of ours.
+props.health_failed_not_ready:
+  en: "The drive isn't ready: asleep, spun down, or not connected any more"
+  ar: "القرص مش جاهز: نايم أو مش متوصل"
+props.health_failed_bad_sector:
+  en: "The drive handed back data that didn't check out: back up what matters"
+  ar: "القرص بيرجّع بيانات غلط: خد نسخة من المهم"
+props.health_failed_not_responding:
+  en: "The drive stopped answering"
+  ar: "القرص مش بيرد"
+props.health_failed_io:
+  en: "Reading the drive failed on the way"
+  ar: "القراءة من القرص فشلت في النص"
 props.health_not_reported:
   en: "Not reported by the drive"
   ar: "القرص مش بيبلّغ عنه"
+props.health_last_check:
+  en: "Last check"
+  ar: "آخر فحص"
+props.health_just_now:
+  en: "just now"
+  ar: "دلوقتي"
+props.health_a_minute:
+  en: "a minute ago"
+  ar: "من دقيقة"
+props.health_minutes:
+  en: "%{minutes} minutes ago"
+  ar: "من %{minutes} دقيقة"
 props.health_state:
   en: "State"
   ar: "الحالة"

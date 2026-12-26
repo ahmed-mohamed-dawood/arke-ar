@@ -85,7 +85,12 @@ fn open(path: &str, access: u32) -> Result<Handle, HealthError> {
         code if code == ERROR_ACCESS_DENIED.0 => HealthError::NeedsElevation,
         // A bridge, a card reader or a virtual disk that answers no call at all.
         code if code == 1 || code == 50 || code == 87 => HealthError::NotSupported,
-        _ => HealthError::Failed(err.message()),
+        other => {
+            // The system's own message is a sentence in its language about an obscure code, and
+            // it reads as nonsense inside ours: the log keeps it, the page gets the code.
+            log::warn!("drive health: the call failed with {other:#x}: {err}");
+            HealthError::Failed(arke_platform::drive_health::failure_token(other))
+        }
     })?;
     // SAFETY: CreateFileW returned a new handle that only this wrapper holds, so it is closed
     // when the wrapper goes.
@@ -176,7 +181,12 @@ fn nvme(disk: &Handle) -> Result<NvmeHealth, HealthError> {
     ok.map_err(|err| match err.code().0 as u32 & 0xFFFF {
         code if code == ERROR_ACCESS_DENIED.0 => HealthError::NeedsElevation,
         code if code == 1 || code == 50 || code == 87 => HealthError::NotSupported,
-        _ => HealthError::Failed(err.message()),
+        other => {
+            // The system's own message is a sentence in its language about an obscure code, and
+            // it reads as nonsense inside ours: the log keeps it, the page gets the code.
+            log::warn!("drive health: the call failed with {other:#x}: {err}");
+            HealthError::Failed(arke_platform::drive_health::failure_token(other))
+        }
     })?;
     // The answer is the descriptor, then the page itself.
     let at = size_of::<STORAGE_PROTOCOL_SPECIFIC_DATA>();
@@ -238,7 +248,12 @@ fn ata(disk: &Handle) -> Result<AtaSmart, HealthError> {
         code if code == ERROR_ACCESS_DENIED.0 => HealthError::NeedsElevation,
         // A bridge, a virtual disk or a driver that doesn't pass the call on.
         code if code == 1 || code == 50 || code == 87 || code == 1117 => HealthError::NotSupported,
-        _ => HealthError::Failed(err.message()),
+        other => {
+            // The system's own message is a sentence in its language about an obscure code, and
+            // it reads as nonsense inside ours: the log keeps it, the page gets the code.
+            log::warn!("drive health: the call failed with {other:#x}: {err}");
+            HealthError::Failed(arke_platform::drive_health::failure_token(other))
+        }
     })?;
     Ok(AtaSmart::read(&table))
 }

@@ -139,6 +139,17 @@ pub enum Across {
     End,
 }
 
+/// The smallest rectangle holding both: the window the glass sits in and the preview standing over
+/// it, so that one window holds the two. Pure.
+pub fn union(a: Rect, b: Rect) -> Rect {
+    Rect {
+        left: a.left.min(b.left),
+        top: a.top.min(b.top),
+        right: a.right.max(b.right),
+        bottom: a.bottom.max(b.bottom),
+    }
+}
+
 /// Whether two rectangles share any area: a window standing over the glass, for one. Pure.
 pub fn meets(a: Rect, b: Rect) -> bool {
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
@@ -164,6 +175,63 @@ pub fn island_at(
         Across::End => work.right - w,
     };
     Rect::from_xywh(x, bottom - h, w, h)
+}
+
+/// The islands of a split dock: the `widths` (design px) of the start, the centre and the end
+/// island, each `height` tall and `gap` above the work area's bottom edge, `space` apart, with the
+/// group standing `across` the work area. An island of no width is `None`, and a dock whose three
+/// islands do not fit is cut to the work area's width. Pure.
+pub fn islands_at(
+    work: Rect,
+    scale: f32,
+    widths: [f32; 3],
+    height: f32,
+    gap: f32,
+    space: f32,
+    across: Across,
+) -> [Option<Rect>; 3] {
+    let between = px(space, scale).max(0);
+    let sizes: [i32; 3] = widths.map(|width| px(width, scale).max(0));
+    let total = sizes[0] + sizes[1] + sizes[2] + between * 2;
+    let room = work.width().max(0);
+    let width = total.min(room);
+    let bottom = work.bottom - px(gap, scale);
+    let top = bottom - px(height, scale);
+    let mut left = match across {
+        Across::Middle => work.left + (room - width) / 2,
+        Across::Start => work.left,
+        Across::End => work.right - width,
+    };
+    let mut out: [Option<Rect>; 3] = [None; 3];
+    for (ix, size) in sizes.iter().enumerate() {
+        let size = if total > room {
+            // too wide: every island keeps a share of what is there
+            (i64::from(*size) * i64::from(room) / i64::from(total.max(1))) as i32
+        } else {
+            *size
+        };
+        if size > 0 {
+            let right = (left + size).min(work.right);
+            if right > left {
+                out[ix] = Some(Rect::from_xywh(left, top, right - left, bottom - top));
+            }
+            left = right + between;
+        }
+    }
+    out
+}
+
+/// The rectangle the dock stands across: the work area, widened to the monitor's own left and
+/// right edges. The work area is narrower than the monitor when the taskbar sits on a side, and
+/// centring on it would put the dock off the screen's middle; its bottom stays the work area's, so
+/// the dock still stands above the taskbar. Pure.
+pub fn across_area(monitor: Rect, work: Rect) -> Rect {
+    Rect {
+        left: monitor.left,
+        top: work.top,
+        right: monitor.right,
+        bottom: work.bottom,
+    }
 }
 
 /// [`island_at`] as the dock stood before it had settings: in the middle, [`MIDDLE_HEIGHT`] tall,
@@ -285,6 +353,145 @@ mod tests {
         assert_eq!(left.left, WORK.left, "against the left edge");
         let right = island_at(WORK, 1.0, 720.0, MIDDLE_HEIGHT, MARGIN_BOTTOM, Across::End);
         assert_eq!(right.right, WORK.right, "against the right edge");
+    }
+
+    #[test]
+    fn a_window_holds_the_glass_and_the_preview_over_it() {
+        let glass_window = Rect::from_xywh(600, 900, 400, 200);
+        let preview = Rect::from_xywh(700, 700, 240, 190);
+        let both = union(glass_window, preview);
+        assert_eq!(both, Rect::from_xywh(600, 700, 400, 400));
+        assert!(both.covers(&glass_window) && both.covers(&preview));
+        assert_eq!(union(preview, glass_window), both, "either order");
+        assert_eq!(union(glass_window, glass_window), glass_window);
+    }
+
+    #[test]
+    fn three_islands_stand_across_the_work_area_with_their_gaps() {
+        let work = Rect::from_xywh(0, 0, 1920, 1040);
+        let out = islands_at(
+            work,
+            1.0,
+            [200.0, 720.0, 160.0],
+            72.0,
+            4.0,
+            12.0,
+            Across::Middle,
+        );
+        let start = out[0].expect("a start island");
+        let middle = out[1].expect("a middle island");
+        let end = out[2].expect("an end island");
+        assert_eq!(start.width(), 200);
+        assert_eq!(middle.width(), 720);
+        assert_eq!(end.width(), 160);
+        assert_eq!(middle.left - start.right, 12, "the space between");
+        assert_eq!(end.left - middle.right, 12);
+        assert_eq!(
+            start.left + (end.right - start.left) / 2,
+            work.left + work.width() / 2,
+            "the group is centred"
+        );
+        assert_eq!(work.bottom - start.bottom, 4, "the gap under it");
+        assert_eq!(start.height(), 72);
+    }
+
+    #[test]
+    fn an_island_with_nothing_in_it_takes_no_room() {
+        let work = Rect::from_xywh(0, 0, 1920, 1040);
+        let out = islands_at(
+            work,
+            1.0,
+            [200.0, 720.0, 0.0],
+            72.0,
+            4.0,
+            12.0,
+            Across::Middle,
+        );
+        assert!(out[2].is_none(), "an empty end island");
+        let start = out[0].expect("a start island");
+        let middle = out[1].expect("a middle island");
+        assert_eq!(middle.right - start.left, 932);
+    }
+
+    #[test]
+    fn the_group_can_stand_against_either_edge() {
+        let work = Rect::from_xywh(0, 0, 1920, 1040);
+        let left = islands_at(
+            work,
+            1.0,
+            [200.0, 720.0, 160.0],
+            72.0,
+            4.0,
+            12.0,
+            Across::Start,
+        );
+        assert_eq!(left[0].expect("start").left, work.left);
+        let right = islands_at(
+            work,
+            1.0,
+            [200.0, 720.0, 160.0],
+            72.0,
+            4.0,
+            12.0,
+            Across::End,
+        );
+        assert_eq!(right[2].expect("end").right, work.right);
+    }
+
+    #[test]
+    fn a_split_dock_wider_than_the_screen_is_cut_to_it() {
+        let work = Rect::from_xywh(0, 0, 800, 600);
+        let out = islands_at(
+            work,
+            1.0,
+            [400.0, 400.0, 400.0],
+            72.0,
+            4.0,
+            0.0,
+            Across::Middle,
+        );
+        let start = out[0].expect("start");
+        let end = out[2].expect("end");
+        assert!(
+            start.left >= work.left && end.right <= work.right,
+            "on the screen"
+        );
+    }
+
+    #[test]
+    fn a_taskbar_on_a_side_does_not_move_the_dock_off_the_middle() {
+        // a 1920-wide screen with a 48 px taskbar down its right side
+        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
+        let work = Rect::from_xywh(0, 0, 1872, 1080);
+        assert_eq!(
+            across_area(monitor, work),
+            Rect::new(0, 0, 1920, 1080),
+            "the monitor's own width, the work area's bottom"
+        );
+        let glass = island_at(
+            across_area(monitor, work),
+            1.0,
+            720.0,
+            MIDDLE_HEIGHT,
+            MARGIN_BOTTOM,
+            Across::Middle,
+        );
+        assert_eq!(
+            glass.left + glass.width() / 2,
+            monitor.left + monitor.width() / 2,
+            "the screen's middle, not the work area's"
+        );
+        // the same on a monitor that is not the first one
+        let second = Rect::from_xywh(1920, 0, 1280, 1024);
+        let glass = island_at(
+            across_area(second, second),
+            1.0,
+            720.0,
+            MIDDLE_HEIGHT,
+            MARGIN_BOTTOM,
+            Across::Middle,
+        );
+        assert_eq!(glass.left + glass.width() / 2, 1920 + 640);
     }
 
     #[test]

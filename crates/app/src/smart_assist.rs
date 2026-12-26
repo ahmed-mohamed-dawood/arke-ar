@@ -10,9 +10,10 @@
 //! startup), and hands the crate what only the app knows — the folder the user is looking at, the
 //! index's search, the shelf, and the queue that runs a batch with one Undo.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use gpui::{App, Global};
 use serde_json::Value;
@@ -20,10 +21,12 @@ use serde_json::Value;
 use arke_smart_assist::assist::{Assist, Ctx, Outcome, Step};
 use arke_smart_assist::error_explain::Explanation;
 use arke_smart_assist::host::Host;
-use arke_smart_assist::http::{Reply, Transport, TransportError};
+use arke_smart_assist::http::{Reply, Transport, TransportError, TransportKind};
 use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
 use arke_smart_assist::secret::KeyStore;
 use arke_smart_assist::settings::{Lang, Settings};
+
+use crate::platform::http::HttpError;
 
 use arke_platform::types::{FileOp, PutBack, Undo};
 
@@ -40,6 +43,19 @@ pub(crate) struct SmartAssist {
     plan: RefCell<Option<Plan>>,
     /// The last "explain this error": which job it is about, and the two lines that came back.
     explain: RefCell<Option<(u64, Explanation)>>,
+    /// Whether a turn is out on the network right now. The assistant is taken out of its slot
+    /// while one is, so nothing may build a second one behind it.
+    busy: Cell<bool>,
+    /// What the window was last shown. A turn has the assistant out of its slot, and the window
+    /// draws on the main thread: these are what it reads then, instead of waiting for a network
+    /// answer to finish.
+    seen: RefCell<Settings>,
+    key_seen: Cell<bool>,
+    model_seen: RefCell<Option<String>>,
+    /// The wait the settings page writes, where the transport reads it.
+    timeout_ms: Arc<AtomicU32>,
+    /// The window's cancel button, where the crate reads it between attempts.
+    cancel: Arc<AtomicBool>,
 }
 
 impl Global for SmartAssist {}
@@ -58,6 +74,12 @@ impl SmartAssist {
             dir: RefCell::new(None),
             plan: RefCell::new(None),
             explain: RefCell::new(None),
+            busy: Cell::new(false),
+            seen: RefCell::new(Settings::default()),
+            key_seen: Cell::new(false),
+            model_seen: RefCell::new(None),
+            timeout_ms: Arc::new(AtomicU32::new(45_000)),
+            cancel: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -86,6 +108,12 @@ impl SmartAssist {
     /// page, or "explain this error". Every other method answers with defaults until then, and
     /// nothing is read at startup.
     pub(crate) fn ready(&self) {
+        // A turn has the assistant out of its slot. Building another one now would read the
+        // settings, the key and the kept chat again on the main thread, and then throw the
+        // running conversation away when it put the new one back.
+        if self.busy.get() {
+            return;
+        }
         let built = self.assist.lock().is_some();
         if built {
             return;
@@ -98,8 +126,12 @@ impl SmartAssist {
         let mut assist = Assist::with_parts(
             spoken(arke_smart_assist::cache::load_settings(&dir)),
             key_store(),
-            Arc::new(AppTransport),
+            Arc::new(AppTransport {
+                timeout_ms: Arc::clone(&self.timeout_ms),
+            }),
         );
+        assist.set_cancel(Arc::clone(&self.cancel));
+        self.remember_timeout(assist.settings());
         assist.attach_dir(dir);
         // The kept chat comes back with the settings that asked for it.
         assist.restore_history();
@@ -122,11 +154,19 @@ impl SmartAssist {
     }
 
     /// The settings, as the page draws them. A copy: the page edits through [`Self::change`].
+    /// This is called while the window draws, so it never waits: a turn holds the assistant for
+    /// as long as the network takes, and waiting for it here froze the whole window.
     pub(crate) fn settings(&self) -> Settings {
-        match self.assist.lock().as_ref() {
-            Some(assist) => assist.settings().clone(),
-            None => Settings::default(),
-        }
+        let Some(slot) = self.assist.try_lock() else {
+            return self.seen.borrow().clone();
+        };
+        let Some(assist) = slot.as_ref() else {
+            return self.seen.borrow().clone();
+        };
+        let settings = assist.settings().clone();
+        drop(slot);
+        *self.seen.borrow_mut() = settings.clone();
+        settings
     }
 
     /// Changes the settings and writes them next to the cache.
@@ -135,24 +175,38 @@ impl SmartAssist {
         let Some(assist) = slot.as_mut() else { return };
         let mut settings = assist.settings().clone();
         f(&mut settings);
-        assist.set_settings(spoken(settings));
+        let settings = spoken(settings);
+        self.remember_timeout(&settings);
+        assist.set_settings(settings);
     }
 
     /// The key, as the page shows it: saved or not.
     /// The model the crate will try first, once it has a list of them: the settings page's status
     /// line, and what makes a report like "no answer" diagnosable.
     pub(crate) fn active_model(&self) -> Option<String> {
-        self.assist
-            .lock()
-            .as_ref()
-            .and_then(|assist| assist.active_model().map(str::to_owned))
+        let Some(slot) = self.assist.try_lock() else {
+            return self.model_seen.borrow().clone();
+        };
+        let Some(assist) = slot.as_ref() else {
+            return self.model_seen.borrow().clone();
+        };
+        let model = assist.active_model().map(str::to_owned);
+        drop(slot);
+        *self.model_seen.borrow_mut() = model.clone();
+        model
     }
 
     pub(crate) fn has_key(&self) -> bool {
-        self.assist
-            .lock()
-            .as_ref()
-            .is_some_and(|assist| assist.has_key())
+        let Some(slot) = self.assist.try_lock() else {
+            return self.key_seen.get();
+        };
+        let Some(assist) = slot.as_ref() else {
+            return self.key_seen.get();
+        };
+        let has = assist.has_key();
+        drop(slot);
+        self.key_seen.set(has);
+        has
     }
 
     pub(crate) fn save_key(&self, key: &str) -> Result<(), String> {
@@ -173,11 +227,18 @@ impl SmartAssist {
 
     /// Starts a message. The panel feeds it what the app found until it is answered.
     pub(crate) fn begin(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
-        let mut slot = self.assist.lock();
-        let Some(assist) = slot.as_mut() else {
+        // Taken out of the slot, not locked inside it: a turn waits on the network, and the
+        // window draws on the main thread. Holding the lock across that wait is what froze the
+        // whole window in 0.17.8 — every reader on the main thread waited with it.
+        // A new message is a new intent: whatever the last cancel button set is done with.
+        self.cancel.store(false, Ordering::Relaxed);
+        let Some(mut assist) = self.assist.lock().take() else {
             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
         };
+        self.busy.set(true);
         let step = assist.begin(text, ctx, host);
+        *self.assist.lock() = Some(assist);
+        self.busy.set(false);
         if let Step::Done(answer) = &step
             && let Some(plan) = &answer.plan
         {
@@ -188,11 +249,14 @@ impl SmartAssist {
 
     /// The app's answer to a step's ask.
     pub(crate) fn feed(&self, result: serde_json::Value, host: &dyn Host) -> Step {
-        let mut slot = self.assist.lock();
-        let Some(assist) = slot.as_mut() else {
+        // As in [`Self::begin`]: out of the slot for the length of the call.
+        let Some(mut assist) = self.assist.lock().take() else {
             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
         };
+        self.busy.set(true);
         let step = assist.feed(result, host);
+        *self.assist.lock() = Some(assist);
+        self.busy.set(false);
         if let Step::Done(answer) = &step
             && let Some(plan) = &answer.plan
         {
@@ -201,9 +265,26 @@ impl SmartAssist {
         step
     }
 
+    /// Puts the settings' wait where the transport reads it.
+    fn remember_timeout(&self, settings: &Settings) {
+        self.timeout_ms
+            .store(settings.timeout_s.saturating_mul(1000), Ordering::Relaxed);
+    }
+
+    /// The window's cancel button. The call already on the wire cannot be interrupted (the HTTP
+    /// stack is inside a blocking read), but nothing is started after it: no retry, no next
+    /// model, no next round, and the answer that lands is dropped by the panel's generation.
+    /// Never waits, so a click cannot freeze the window.
+    pub(crate) fn cancel_turn(&self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+
     /// Stops waiting out a quota window: the next message goes out as soon as it is asked for.
+    /// A click on the window's thread never waits for a turn that is out on the network.
     pub(crate) fn cancel_wait(&self) {
-        let mut slot = self.assist.lock();
+        let Some(mut slot) = self.assist.try_lock() else {
+            return;
+        };
         if let Some(assist) = slot.as_mut() {
             assist.cancel_wait();
         }
@@ -452,20 +533,89 @@ fn key_store() -> Box<dyn KeyStore> {
 
 /// The app's HTTPS, as the crate wants it.
 ///
-/// Atheer's facade can GET a page as text but not POST one, and every Smart Assist call is a
-/// POST. So this transport says so plainly instead of pretending the network is down; the POST
-/// it needs is the second piece of this file still to be wired (`platform::http`).
-pub(crate) struct AppTransport;
+/// Arke's own HTTPS: a GET for the model list, a POST for a turn, both through
+/// `platform::http` so Windows' certificate store and proxy settings apply.
+pub(crate) struct AppTransport {
+    /// The wait the settings page writes, in milliseconds. The transport is built once and the
+    /// number changes under it, so it is read on every call.
+    timeout_ms: Arc<AtomicU32>,
+}
+
+/// The URL as it may be written down: no query string, which is where a key would ride if one
+/// ever did. The key itself travels in a header and never reaches a log line.
+fn shown_url(url: &str) -> &str {
+    url.split('?').next().unwrap_or(url)
+}
+
+/// The first words of a reply on one line: Google's own reason, capped so a log line stays a log
+/// line. The request's body never goes to a log, and the key travels in a header.
+fn head_of(text: &str) -> String {
+    let flat: String = text
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(200)
+        .collect();
+    flat.trim().to_owned()
+}
+
+/// Which kind of failure an HTTP error is. The user is told a different thing for each, because
+/// the thing to do about it is different: check the connection, wait longer, fix the key, or
+/// report the app. The system's own code decides it for a system failure, since that code is the
+/// only thing that tells a short wait from a dead line.
+fn kind_of(err: &HttpError) -> TransportKind {
+    match err {
+        // Something answered, and it wasn't Google: a proxy's 407, a captive portal's page.
+        HttpError::Status(_) => TransportKind::Refused,
+        // Nothing to do with the network: the URL was wrong, the HTTP stack wasn't there, or the
+        // system wouldn't take the request.
+        HttpError::NotHttps { .. }
+        | HttpError::BadUrl { .. }
+        | HttpError::Write(_)
+        | HttpError::NotText(_)
+        | HttpError::Stopped => TransportKind::Local,
+        // A model answers in one piece at the end, so 12002 is the wait running out on an answer
+        // that was still coming, not a dead line. The rest of WinHTTP's own codes are the
+        // network's (no such host, can't connect, TLS); the ones left over are the request the
+        // app built (87 is a parameter WinHTTP wouldn't take).
+        HttpError::System(_) => match err.code() {
+            Some(12002) => TransportKind::Slow,
+            Some(12007 | 12029 | 12037 | 12038 | 12044 | 12045 | 12057 | 12169 | 12175) => {
+                TransportKind::Network
+            }
+            Some(_) => TransportKind::Local,
+            // Nothing to read a code from: the network is the one worth assuming, because it is
+            // the one the user can do something about.
+            None => TransportKind::Network,
+        },
+    }
+}
+
+/// A failed call: written down by its reason and how long it waited, and handed to the crate as
+/// the kind of failure it is. The log line holds the address without its query string, the
+/// elapsed time and the system's own words: no key, no header, no request body.
+fn failed(verb: &str, url: &str, err: HttpError, began: std::time::Instant) -> TransportError {
+    log::warn!(
+        "smart assist: {verb} {} failed after {} ms: {err}",
+        shown_url(url),
+        began.elapsed().as_millis()
+    );
+    TransportError::of(kind_of(&err), err.to_string())
+}
 
 impl Transport for AppTransport {
     fn get(&self, url: &str, headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
         let lines = header_lines(headers);
         let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+        let began = std::time::Instant::now();
         let (status, body) = crate::platform::http::get_text_with_status(url, &flat)
-            .map_err(|err| TransportError::new(err.to_string()))?;
+            .map_err(|err| failed("GET", url, err, began))?;
         // The URL carries no key (it goes in a header), so it is safe to write down; the status
-        // is what tells a 403 from a dead network.
-        log::info!("smart assist: GET {url} -> {status}");
+        // is what tells a 403 from a dead network, and the time says whether the wait was long.
+        log::info!(
+            "smart assist: GET {} -> {status} in {} ms",
+            shown_url(url),
+            began.elapsed().as_millis()
+        );
         Ok(Reply::new(status, body))
     }
 
@@ -477,8 +627,19 @@ impl Transport for AppTransport {
     ) -> Result<Reply, TransportError> {
         let lines = header_lines(headers);
         let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
-        let (status, text) = crate::platform::http::post_json(url, &flat, body)
-            .map_err(|err| TransportError::new(err.to_string()))?;
+        let began = std::time::Instant::now();
+        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed)).unwrap_or(45_000);
+        let (status, text) = crate::platform::http::post_json(url, &flat, body, wait)
+            .map_err(|err| failed("POST", url, err, began))?;
+        // The status, how long the answer took and Google's own first words: a refused request,
+        // a slow answer and a dead line all read the same in the panel, and this is the line that
+        // tells them apart.
+        log::info!(
+            "smart assist: POST {} -> {status} in {} ms: {}",
+            shown_url(url),
+            began.elapsed().as_millis(),
+            head_of(&text)
+        );
         Ok(Reply::new(status, text))
     }
 }

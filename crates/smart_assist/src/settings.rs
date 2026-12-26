@@ -130,6 +130,8 @@ pub const KEPT_MESSAGES: usize = 50;
 pub const KEPT_BYTES: usize = 256 * 1024;
 /// The smallest and largest requests-per-minute the limiter takes from the Advanced section.
 pub const RPM_RANGE: (u32, u32) = (1, 60);
+/// The shortest and longest wait for an answer the settings page offers, in seconds.
+pub const TIMEOUT_RANGE: (u32, u32) = (15, 180);
 /// How many of the newest messages a request carries (the spec's 6–10).
 pub const SENT_MESSAGES: usize = 10;
 
@@ -147,6 +149,10 @@ pub struct Settings {
     pub model: ModelChoice,
     /// Requests per minute the limiter allows, function-calling rounds included.
     pub rpm: u32,
+    /// How long one message may wait for an answer, in seconds. It is written in the settings
+    /// page, not hidden: a slow line and a dead one look the same, and the user is the one who
+    /// knows which they have.
+    pub timeout_s: u32,
     /// The commands the user turned off inside Safe Actions (e.g. `move_to_trash`).
     pub disabled_actions: Vec<ActionKind>,
     /// Whether the folder's names may go out with a message.
@@ -169,6 +175,7 @@ impl Default for Settings {
             quick_apply_enabled: false,
             model: ModelChoice::Auto,
             rpm: 10,
+            timeout_s: 45,
             disabled_actions: Vec::new(),
             attach: AttachMode::Ask,
             ignore_extra: Vec::new(),
@@ -204,6 +211,7 @@ impl Settings {
     /// thousand requests a minute.
     pub fn clamp(&mut self) {
         self.rpm = self.rpm.clamp(RPM_RANGE.0, RPM_RANGE.1);
+        self.timeout_s = self.timeout_s.clamp(TIMEOUT_RANGE.0, TIMEOUT_RANGE.1);
         self.disabled_actions.sort();
         self.disabled_actions.dedup();
         self.ignore_extra.retain(|line| !line.trim().is_empty());

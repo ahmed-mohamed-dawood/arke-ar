@@ -102,9 +102,9 @@ mod demo_phone;
 mod disk_turns;
 /// The dock (`--dock`): a floating bar of the taskbar's pins and the windows that are open, above
 /// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
-#[cfg(windows)]
+#[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock;
-#[cfg(windows)]
+#[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock_taskbar;
 mod drive_check;
 mod drive_looks;

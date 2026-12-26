@@ -109,6 +109,9 @@ features = [
 [features]
 # A made-up phone for screenshots and recordings (`demo_phone.rs`); never in a release build.
 demo-devices = ["arke-remote/test-support"]
+# Type-check the dock's Windows-only code on any system (`cargo check -p arke-app --features
+# dock-typecheck`): it compiles a stand-in for the Windows layer instead of the real one.
+dock-typecheck = ["arke-platform/dock-typecheck"]
 
 [build-dependencies]
 embed-resource = "3"

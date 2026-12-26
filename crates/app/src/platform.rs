@@ -30,6 +30,12 @@
 //! nothing or fail as unsupported, so the app builds there. Linux's port (`linux.rs`) replaces
 //! them one by one and passes on the rest.
 
+/// Where the themes a user imports live: Arke's own roaming folder, one file each as the site
+/// gave it, so a theme can be applied again or removed. `None` when the system has no folder.
+pub(crate) fn themes_dir() -> Option<std::path::PathBuf> {
+    paths::roaming_file("themes")
+}
+
 // Read in the menu host (`shell_host.rs`), which only Windows has.
 #[cfg(windows)]
 pub(crate) mod context_menu;

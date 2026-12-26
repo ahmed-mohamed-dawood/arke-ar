@@ -162,6 +162,7 @@ pub mod sort;
 pub mod split_file;
 pub mod tags;
 pub mod takeover;
+pub mod theme_file;
 pub mod thumb_cache;
 pub mod thumbs;
 pub mod time;

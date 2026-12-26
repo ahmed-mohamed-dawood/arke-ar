@@ -102,6 +102,12 @@ unsafe extern "system" fn island_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
     if let Some(reply) = island_reply(msg) {
         return LRESULT(reply);
     }
+    if msg == super::appbar::CALLBACK {
+        // The shell's appbar notification: `wParam` is the bar's window, `lParam` the code. The
+        // app is told on a channel, so nothing here waits for it. Answered: it is ours.
+        super::appbar::note(lp.0);
+        return LRESULT(0);
+    }
     if msg == WM_GETMINMAXINFO && lp.0 != 0 {
         // Islands can be shorter than Windows' default SM_CYMINTRACK (~39 px at 100 %): without
         // this, SetWindowPos clamps the window taller than its glass and the content is pushed

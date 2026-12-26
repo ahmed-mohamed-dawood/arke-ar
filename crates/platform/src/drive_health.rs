@@ -58,6 +58,47 @@ pub enum HealthError {
     Declined,
 }
 
+/// What a failed read is worth telling the user, from the system's own code: the raw message the
+/// system gives is a sentence in its own language about an obscure code, and it reads as nonsense
+/// inside a sentence of ours. A code nothing here knows is `Other`, and the page shows the code.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Failure {
+    /// The drive is asleep, spun down, or not there any more.
+    NotReady,
+    /// The drive handed back data that did not check out: a bad sector, or a dying surface.
+    BadSector,
+    /// The drive stopped answering.
+    NotResponding,
+    /// The read itself failed on the way.
+    Io,
+    /// Anything else: the page shows the code.
+    Other,
+}
+
+/// The kind of a failure from the system's error code (`ERROR_*`, the low 16 bits). Pure.
+#[must_use]
+pub const fn failure(code: u32) -> Failure {
+    match code {
+        21 | 1167 => Failure::NotReady, // ERROR_NOT_READY, ERROR_DEVICE_NOT_CONNECTED
+        23 | 27 | 48 => Failure::BadSector, // ERROR_CRC, ERROR_CRC-ish, ERROR_DEVICE_IN_USE
+        121 | 1460 => Failure::NotResponding, // ERROR_SEM_TIMEOUT, ERROR_TIMEOUT
+        1117 | 29 | 30 | 31 => Failure::Io, // ERROR_IO_DEVICE, ERROR_WRITE_FAULT, ...
+        _ => Failure::Other,
+    }
+}
+
+/// A failure as the token the page reads back: the system's code, never its message. Pure.
+#[must_use]
+pub fn failure_token(code: u32) -> String {
+    format!("code:{}", code & 0xFFFF)
+}
+
+/// The code a [`failure_token`] carries, or `None` for a string that is not one. Pure.
+#[must_use]
+pub fn failure_code(token: &str) -> Option<u32> {
+    token.strip_prefix("code:")?.parse().ok()
+}
+
 impl HealthError {
     /// Whether the drive is worth asking again after the app was given administrator rights.
     #[must_use]
@@ -321,6 +362,29 @@ impl NvmeHealth {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_system_code_is_turned_into_something_a_person_can_read() {
+        use super::{Failure, failure};
+        assert_eq!(failure(21), Failure::NotReady);
+        assert_eq!(failure(23), Failure::BadSector);
+        assert_eq!(failure(121), Failure::NotResponding);
+        assert_eq!(failure(1117), Failure::Io);
+        assert_eq!(failure(0xDEAD), Failure::Other);
+    }
+
+    #[test]
+    fn the_token_carries_the_code_and_nothing_else() {
+        use super::{failure_code, failure_token};
+        let token = failure_token(0x1_0000 | 1117);
+        assert_eq!(
+            token, "code:1117",
+            "the low 16 bits, as the system gives them"
+        );
+        assert_eq!(failure_code(&token), Some(1117));
+        assert_eq!(failure_code("The device is not ready."), None, "no message");
+        assert_eq!(failure_code("code:"), None);
+    }
+
     use super::{AtaSmart, Health, HealthKind, NvmeHealth, Verdict};
 
     /// A SMART attribute table as a drive fills it: 12 bytes an attribute from offset 2, the raw

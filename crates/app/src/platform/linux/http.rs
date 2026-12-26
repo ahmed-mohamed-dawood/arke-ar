@@ -13,8 +13,9 @@ pub(crate) fn post_json(
     url: &str,
     headers: &[&str],
     body: &str,
+    timeout_ms: i32,
 ) -> Result<(u16, String), HttpError> {
-    arke_platform::linux::http::post_json(&user_agent(), url, headers, body)
+    arke_platform::linux::http::post_json(&user_agent(), url, headers, body, timeout_ms)
 }
 
 /// GETs `url` and returns the body as text.

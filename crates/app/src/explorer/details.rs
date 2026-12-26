@@ -974,11 +974,12 @@ impl Explorer {
 
     /// Each header column with its left edge (window x, scrolled sideways as drawn) and width.
     fn header_cells(&self) -> Vec<(Col, Pixels, Pixels)> {
-        let mut left = self.list_bounds.get().left()
-            + theme::list_inset()
+        let list = self.list_bounds.get();
+        let edge = theme::list_inset()
             + layout::row_pad_l()
             + self.measured.header_x.get().unwrap_or_default();
-        std::iter::once(Col::Name)
+        let mut left = list.left() + edge;
+        let mut cells: Vec<(Col, Pixels, Pixels)> = std::iter::once(Col::Name)
             .chain(self.detail_columns())
             .map(|col| {
                 let width = self.column_width(col);
@@ -986,7 +987,15 @@ impl Explorer {
                 left += width + layout::col_gap();
                 (col, at, width)
             })
-            .collect()
+            .collect();
+        // The header is a row the engine runs from the right there, so a column's left edge is
+        // the mirror of its place in a left-to-right header.
+        if arke_ui::direction::is_rtl() {
+            for (_, at, width) in &mut cells {
+                *at = list.right() - (*at - list.left()) - *width;
+            }
+        }
+        cells
     }
 
     /// Tests: the Details row's width (`None` where rows span the list).

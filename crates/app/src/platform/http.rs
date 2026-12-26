@@ -30,8 +30,9 @@ pub(crate) fn post_json(
     url: &str,
     headers: &[&str],
     body: &str,
+    timeout_ms: i32,
 ) -> Result<(u16, String), HttpError> {
-    super::windows::http::post_json(&user_agent(), url, headers, body)
+    super::windows::http::post_json(&user_agent(), url, headers, body, timeout_ms)
 }
 
 /// GETs `url` and returns the status and the body, so a 403 is read as Google's own message

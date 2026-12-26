@@ -299,6 +299,31 @@ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
     )
 }
 
+/// How long one message waits for an answer. Written down, not hidden: a slow line and a dead
+/// one look the same, and the user is the one who knows which they have.
+pub(super) fn timeout(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let seconds = SmartAssist::global(cx).settings().timeout_s;
+    rows::row(
+        Icon::Bolt,
+        title(t!("smart.timeout")),
+        Some(readable(t!("smart.timeout_note").into_owned())),
+        rows::text_button(
+            "smart-timeout",
+            format!("{seconds}"),
+            move |_: &ClickEvent, _: &mut Window, cx| {
+                let next = match seconds {
+                    0..=29 => 45,
+                    30..=44 => 60,
+                    45..=59 => 90,
+                    60..=89 => 120,
+                    _ => 30,
+                };
+                SmartAssist::global(cx).change(move |st| st.timeout_s = next);
+            },
+        ),
+    )
+}
+
 /// The minute's budget.
 pub(super) fn rpm(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let rpm = SmartAssist::global(cx).settings().rpm;

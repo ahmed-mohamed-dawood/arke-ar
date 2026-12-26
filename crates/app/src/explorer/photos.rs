@@ -860,8 +860,11 @@ impl Explorer {
         // The wall starts under the timeline bar.
         let bar = laid.bar_height();
         let at = |x: Pixels, y: Pixels| (f32::from(x), f32::from(y - bar));
-        laid.wall
-            .in_box(at(area.left(), area.top()), at(area.right(), area.bottom()))
+        laid.wall.in_box(
+            at(area.left(), area.top()),
+            at(area.right(), area.bottom()),
+            arke_ui::direction::is_rtl(),
+        )
     }
 
     /// Scrolls the wall to item `ix` (a year or month picked on the timeline), its top under the

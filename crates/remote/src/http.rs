@@ -122,6 +122,19 @@ impl Session {
     /// given, else the way Windows is set up to connect (its proxy settings included). Resolve
     /// 10 s, `connect_ms` to connect, send and receive 30 s each.
     pub fn open(agent: &str, proxy: Option<&str>, connect_ms: i32) -> windows::core::Result<Self> {
+        Self::open_with(agent, proxy, connect_ms, 30_000, 30_000)
+    }
+
+    /// [`Self::open`] with the send and receive windows given. A call whose answer arrives in one
+    /// piece at the end, like a model that thinks before it speaks, waits inside the receive
+    /// window: too short a window there is read as a dead line.
+    pub fn open_with(
+        agent: &str,
+        proxy: Option<&str>,
+        connect_ms: i32,
+        send_ms: i32,
+        receive_ms: i32,
+    ) -> windows::core::Result<Self> {
         let agent = wide(agent);
         let proxy = proxy.map(wide);
         let raw = match &proxy {
@@ -149,7 +162,8 @@ impl Session {
         let session = Handle::new(raw).ok_or_else(windows::core::Error::from_thread)?;
         // Logged, not returned: the session still works, with WinHTTP's default timeouts.
         // SAFETY: session is a valid handle.
-        let timeouts = unsafe { WinHttpSetTimeouts(session.0, 10_000, connect_ms, 30_000, 30_000) };
+        let timeouts =
+            unsafe { WinHttpSetTimeouts(session.0, 10_000, connect_ms, send_ms, receive_ms) };
         if let Err(err) = timeouts {
             log::debug!("WinHTTP timeouts not set: {err}");
         }

@@ -306,6 +306,7 @@ pub(crate) mod http {
         _url: &str,
         _headers: &[&str],
         _body: &str,
+        _timeout_ms: i32,
     ) -> Result<(u16, String), HttpError> {
         Err(unsupported())
     }

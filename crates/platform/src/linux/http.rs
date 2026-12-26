@@ -413,7 +413,11 @@ pub fn post_json(
     url: &str,
     headers: &[&str],
     body: &str,
+    timeout_ms: i32,
 ) -> Result<(u16, String), HttpError> {
+    // The Linux build's own 30 s windows are set in `agent`; the settings page's wait is a
+    // Windows-only knob for now, and reading it here keeps one signature on both.
+    let _ = timeout_ms;
     let client = self::agent(
         agent,
         None,

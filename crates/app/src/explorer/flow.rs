@@ -30,7 +30,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use arke_core::Entry;
-use gpui::{Bounds, Context, Pixels, ScrollStrategy, SharedString, Size, Window, px};
+use gpui::{Bounds, Context, Pixels, ScrollStrategy, SharedString, Size, Window, point, px};
 
 use super::groups::ListOf;
 use super::{Explorer, Step, ViewList, ViewMode};
@@ -838,6 +838,11 @@ impl Explorer {
 
     /// The items the marquee's box (`area`, list coordinates) reaches into, of `len`.
     pub(super) fn flow_marquee(&self, area: Bounds<Pixels>, len: usize) -> Vec<usize> {
+        // The List view is a row of columns, which the engine runs from the right in a
+        // right-to-left layout: the box is measured from that edge, so it reaches the columns
+        // drawn under it rather than the mirror of them.
+        let (x0, x1) = self.box_span(area);
+        let area = Bounds::from_corners(point(x0, area.top()), point(x1, area.bottom()));
         self.list_flow
             .laid()
             .map_or_else(Vec::new, |flow| flow.hits(area, len))

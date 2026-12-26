@@ -923,9 +923,10 @@ impl Explorer {
             .into_any_element()
     }
 
-    /// Where the current column starts, from the list's left edge: after the parent's and the
-    /// levels beside it, further right with the ones before them scrolled to.
-    pub(super) fn current_column_left(&self) -> Pixels {
+    /// Where the current column starts, from the list's start edge: after the parent's and the
+    /// levels beside it, further in with the ones before them scrolled to. That edge is the left
+    /// one, or the right one right to left, where the column's rows begin.
+    pub(super) fn current_column_start(&self) -> Pixels {
         let view = &self.column_view;
         let beside = if view.drawn { view.beside } else { px(0.) };
         self.parent_column_drawn() + beside + self.strip_back()
@@ -1070,7 +1071,7 @@ impl Explorer {
 
     /// How wide `col` is, as its divider sizes it (the current column: what the parent left of the
     /// list at the last paint, so also while it fills the room; the levels beside the parent have
-    /// theirs from it, [`Self::current_column_left`]).
+    /// theirs from it, [`Self::current_column_start`]).
     pub(super) fn view_column_shown_width(&self, col: ViewColumn) -> Pixels {
         let parent = self.parent_column_drawn();
         match col {

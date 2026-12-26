@@ -69,6 +69,14 @@ pub enum ApiError {
     Auth,
     /// The network or the transport failed.
     Transport(String),
+    /// The wait ran out before the answer came: the connection itself is fine.
+    Slow(String),
+    /// Something answered and refused us: a proxy, a captive portal.
+    Refused(String),
+    /// The request could not be made at all, and the network is not to blame.
+    Broken(String),
+    /// The user stopped the message.
+    Cancelled,
     /// Anything else the API said.
     Other {
         /// The status Google answered with.
@@ -106,6 +114,10 @@ impl fmt::Display for ApiError {
             Self::ToolsRejected => f.write_str("this model won't take the tools"),
             Self::Auth => f.write_str("the key was refused: check it in Settings › Smart Assist"),
             Self::Transport(message) => write!(f, "no answer from Google ({message})"),
+            Self::Slow(message) => write!(f, "the answer took longer than the wait ({message})"),
+            Self::Refused(message) => write!(f, "the connection was refused ({message})"),
+            Self::Broken(message) => write!(f, "the request could not be made ({message})"),
+            Self::Cancelled => f.write_str("the message was stopped"),
             Self::Other { status, message } => write!(f, "Google said {status}: {message}"),
             Self::Shape(message) => write!(f, "the reply wasn't one: {message}"),
         }
@@ -116,6 +128,18 @@ impl ApiError {
     /// Whether trying the same model again in a moment could work: Google is busy, the network
     /// blinked, or the request timed out. A refused key, a missing model or a reply that made no
     /// sense would answer the same way however many times it is asked.
+    /// What a failed transport means for the user: no answer at all, an answer that refused us,
+    /// a wait that ran out, or a request that could not be built. Each is a different thing to
+    /// do about it, so each gets its own sentence.
+    pub fn from_transport(err: TransportError) -> Self {
+        match err.kind {
+            crate::http::TransportKind::Network => Self::Transport(err.message),
+            crate::http::TransportKind::Refused => Self::Refused(err.message),
+            crate::http::TransportKind::Slow => Self::Slow(err.message),
+            crate::http::TransportKind::Local => Self::Broken(err.message),
+        }
+    }
+
     pub fn retryable(&self) -> bool {
         match self {
             Self::Quota { .. } | Self::Transport(_) => true,
@@ -138,6 +162,15 @@ impl ApiError {
                 "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.".to_owned()
             }
             Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
+            Self::Slow(_) => {
+                "جوجل اتأخر في الرد أكتر من المهلة. جرّب تاني، أو زوّد المهلة من الإعدادات.".to_owned()
+            }
+            Self::Refused(_) => {
+                "حاجة في الشبكة رفضت الاتصال بجوجل. لو بتستخدم VPN أو بروكسي، جرّب من غيرهم."
+                    .to_owned()
+            }
+            Self::Broken(_) => "المساعد مش قادر يجهّز الطلب ده.".to_owned(),
+            Self::Cancelled => "وقفت الرسالة.".to_owned(),
             Self::Auth => "إعدادات جوجل محتاجة مراجعة.".to_owned(),
             Self::Busy => "في رسالة تانية لسه بتترد.".to_owned(),
             // The chain steps past a model that isn't there or won't take the tools, so these
@@ -176,7 +209,7 @@ pub fn list_models(transport: &dyn Transport, key: &ApiKey) -> Result<Vec<ModelI
     let url = format!("{API_ROOT}/models?pageSize=1000");
     let reply = transport
         .get(&url, &key_header(key))
-        .map_err(|err: TransportError| ApiError::Transport(err.message))?;
+        .map_err(ApiError::from_transport)?;
     if !reply.is_success() {
         return Err(classify(
             reply.status,
@@ -207,7 +240,7 @@ pub fn generate(
     let body = request.to_string();
     let reply = transport
         .post_json(&url, &key_header(key), &body)
-        .map_err(|err: TransportError| ApiError::Transport(err.message))?;
+        .map_err(ApiError::from_transport)?;
     if !reply.is_success() {
         return Err(classify(
             reply.status,

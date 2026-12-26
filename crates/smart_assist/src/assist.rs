@@ -123,6 +123,10 @@ pub struct Assist {
     pending: Option<(String, ToolAsk)>,
     /// How many times the model has been asked in this message.
     rounds: usize,
+    /// Set by the window's cancel button. The call already in flight cannot be interrupted (the
+    /// HTTP stack is inside a blocking read), but nothing is started after it: no retry, no next
+    /// model, no next round.
+    cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 
 impl Assist {
@@ -158,6 +162,7 @@ impl Assist {
             queue: std::collections::VecDeque::new(),
             pending: None,
             rounds: 0,
+            cancel: None,
         }
     }
 
@@ -249,6 +254,19 @@ impl Assist {
             chain.insert(0, manual.to_owned());
         }
         chain
+    }
+
+    /// The window's cancel button: the flag it sets is read between attempts, never inside the
+    /// one that is already on the wire.
+    pub fn set_cancel(&mut self, flag: Arc<std::sync::atomic::AtomicBool>) {
+        self.cancel = Some(flag);
+    }
+
+    /// Whether the user stopped this message.
+    fn stopped(&self) -> bool {
+        self.cancel
+            .as_ref()
+            .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed))
     }
 
     /// One message.
@@ -472,8 +490,11 @@ impl Assist {
         let mut last = ApiError::NotFound;
         // One message gets this long in total: with the retries and the model chain, an
         // unbounded wait is what made the panel sit there for two minutes.
-        let deadline = Instant::now() + MESSAGE_BUDGET;
+        let deadline = Instant::now() + Duration::from_secs(u64::from(self.settings.timeout_s));
         for model in chain.iter().take(4) {
+            if self.stopped() {
+                return Err(ApiError::Cancelled);
+            }
             match self.limiter.try_acquire(Instant::now()) {
                 Slot::Go => {}
                 // A pause is not a failure: it is the same quota answer, with the time the
@@ -491,6 +512,9 @@ impl Assist {
                     break;
                 }
                 std::thread::sleep(*wait);
+                if self.stopped() {
+                    return Err(ApiError::Cancelled);
+                }
                 // No slot to retry with: whatever the limiter said is what the user hears.
                 if !matches!(self.limiter.try_acquire(Instant::now()), Slot::Go) {
                     break;
@@ -709,7 +733,6 @@ impl Assist {
 }
 
 /// How long one message may spend on the network, retries and the model chain included.
-const MESSAGE_BUDGET: Duration = Duration::from_secs(60);
 
 /// How long to wait before trying the same model again: Google is busy, not wrong.
 #[cfg(not(test))]

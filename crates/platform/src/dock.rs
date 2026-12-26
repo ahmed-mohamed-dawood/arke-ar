@@ -28,17 +28,31 @@
 //! region is the one thing that makes the margin outside the glass let the pointer through to
 //! whatever lies below, in any process, the taskbar included.
 
+pub mod appbar;
 pub mod hit;
 pub mod layout;
 pub mod model;
+pub mod preview;
+pub mod stay;
 
 /// The system's side of the dock: `crate::windows::dock::system`.
 #[cfg(windows)]
 pub use crate::windows::dock::system;
 
+/// The same names and signatures, answering with nothing: it lets the type checker see the dock's
+/// Windows code on every system (`--features dock-typecheck`). Never part of a real build.
+#[cfg(all(not(windows), feature = "dock-typecheck"))]
+#[path = "dock/typecheck_stub.rs"]
+pub mod system;
+
 /// The taskbar while the dock is up: `crate::windows::dock::taskbar`.
 #[cfg(windows)]
 pub use crate::windows::dock::taskbar;
+
+/// See [`system`]: the taskbar's half of the same stand-in.
+#[cfg(all(not(windows), feature = "dock-typecheck"))]
+#[path = "dock/typecheck_taskbar_stub.rs"]
+pub mod taskbar;
 
 pub use hit::Part;
 pub use layout::{Placement, Rect};

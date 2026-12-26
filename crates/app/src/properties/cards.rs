@@ -168,6 +168,22 @@ pub(super) fn button(
         .into_any_element()
 }
 
+/// [`button`], greyed out and taking no click while `disabled` says so: a control that is there
+/// and visibly not ready, rather than one that comes and goes.
+fn button_off(
+    id: &'static str,
+    label: impl std::fmt::Display,
+    disabled: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    crate::components::Button::new(id, label.to_string())
+        .in_row()
+        .key_stop()
+        .disabled(disabled)
+        .on_click(on_click)
+        .into_any_element()
+}
+
 /// [`button`] on the focus handle `focus`, which the control drawn in its place next keeps: the
 /// keyboard stays on the row when the button is swapped for another (#795).
 fn button_on(
@@ -863,7 +879,21 @@ impl Properties {
                         t!("props.health_unsupported").into_owned()
                     }
                     arke_platform::drive_health::HealthError::Failed(why) => {
-                        t!("props.health_failed", why = why).into_owned()
+                        use arke_platform::drive_health::{Failure, failure, failure_code};
+                        match failure_code(why).map(failure) {
+                            Some(Failure::NotReady) => {
+                                t!("props.health_failed_not_ready").into_owned()
+                            }
+                            Some(Failure::BadSector) => {
+                                t!("props.health_failed_bad_sector").into_owned()
+                            }
+                            Some(Failure::NotResponding) => {
+                                t!("props.health_failed_not_responding").into_owned()
+                            }
+                            Some(Failure::Io) => t!("props.health_failed_io").into_owned(),
+                            // a code nothing here knows: the code itself, never a system message
+                            _ => t!("props.health_failed", why = why).into_owned(),
+                        }
                     }
                     arke_platform::drive_health::HealthError::Declined => {
                         t!("props.health_declined").into_owned()
@@ -946,19 +976,39 @@ impl Properties {
         for (label, value) in fields {
             rows.push(field(label, text_value("props-health-value", value), ROW_H));
         }
-        // The button reads, and while it reads it says so: the call can take a few seconds on a
-        // disk that had gone to sleep.
-        if !matches!(self.health, HealthState::Reading) {
+        // What the last check did, and when: a press that ends the way the one before it did still
+        // shows that it happened.
+        if let Some(at) = self.health_checked {
+            let since = at.elapsed().as_secs();
+            let when = match since {
+                0..=45 => t!("props.health_just_now").into_owned(),
+                46..=90 => t!("props.health_a_minute").into_owned(),
+                _ => t!("props.health_minutes", minutes = since / 60).into_owned(),
+            };
             rows.push(field(
-                String::new(),
-                button(
-                    "props-health-check",
-                    t!("props.health_check"),
-                    cx.listener(|this, _: &ClickEvent, _, cx| this.start_health(cx)),
-                ),
+                t!("props.health_last_check").into_owned(),
+                text_value("props-health-when", when),
                 ROW_H,
             ));
         }
+        // The button reads, and while it reads it says so and cannot be pressed again: the call
+        // can take a few seconds on a disk that had gone to sleep, and a button that disappeared
+        // would read as one that was never there.
+        let reading = matches!(self.health, HealthState::Reading);
+        rows.push(field(
+            String::new(),
+            button_off(
+                "props-health-check",
+                if reading {
+                    t!("props.health_reading_button")
+                } else {
+                    t!("props.health_check")
+                },
+                reading,
+                cx.listener(|this, _: &ClickEvent, _, cx| this.start_health(cx)),
+            ),
+            ROW_H,
+        ));
         let (element, height) = card(Icon::Drive, t!("props.health").into_owned(), rows);
         Some((element, height))
     }

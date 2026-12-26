@@ -206,6 +206,7 @@ pub fn post_json(
     url: &str,
     headers: &[&str],
     body: &str,
+    timeout_ms: i32,
 ) -> Result<(u16, String), HttpError> {
     let parts = https_url(url)?;
     if !crate::windows::dll::system_dll("winhttp.dll") {
@@ -214,24 +215,36 @@ pub fn post_json(
         )
         .into());
     }
-    // Resolve 10 s, connect 15 s, send and receive 30 s each: the same session as a GET.
-    let session = Session::open(agent, None, 15_000)?;
+    // The wait the settings page writes: resolve 10 s, connect 15 s, and the same window for
+    // sending and for the answer. A model answers in one piece at the end, so the receive window
+    // is the whole wait for it, not the gap between its bytes.
+    let session = Session::open_with(agent, None, 15_000, timeout_ms, timeout_ms)?;
     let exchange = session.exchange(&parts, "POST")?;
     exchange.add_header("Content-Type: application/json")?;
     for header in headers {
         exchange.add_header(header)?;
     }
     exchange.send_bytes(body.as_bytes())?;
-    exchange.receive()?;
+    // A reply whose status arrived is an answer, even when reading the rest of it fails: a
+    // refusal often comes back with the connection closed, and WinHTTP reports that as a
+    // connection error. The status is what the caller acts on, so it is asked for first.
+    if let Err(err) = exchange.receive() {
+        return match exchange.status() {
+            Ok(status) => Ok((u16::try_from(status).unwrap_or(500), String::new())),
+            Err(_) => Err(err.into()),
+        };
+    }
     let status = exchange.status()?;
     let mut out = Vec::new();
     let mut buf = vec![0u8; 64 * 1024];
     loop {
-        let read = exchange.read(&mut buf)?;
-        if read == 0 {
-            break;
+        match exchange.read(&mut buf) {
+            Ok(0) => break,
+            Ok(read) => out.extend_from_slice(&buf[..read]),
+            // The status is in hand: half a body is still an answer, and the half is kept.
+            Err(_) if !out.is_empty() => break,
+            Err(err) => return Err(err.into()),
         }
-        out.extend_from_slice(&buf[..read]);
     }
     let status = u16::try_from(status).unwrap_or(500);
     Ok((status, String::from_utf8_lossy(&out).into_owned()))

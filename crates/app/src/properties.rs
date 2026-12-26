@@ -236,6 +236,9 @@ pub(crate) struct Properties {
     hash: HashState,
     /// The drive's own health, once asked for (#42).
     health: HealthState,
+    /// When the last health check finished: the card says so, so that a press of the button that
+    /// ends the way the one before it did still shows that it did something.
+    health_checked: Option<std::time::Instant>,
     /// The folder size limits, as the settings had them when the page opened (addition 12).
     limits: Vec<arke_core::folder_limits::Limit>,
     hash_cancel: Arc<AtomicBool>,
@@ -376,6 +379,7 @@ impl Properties {
             cancel: Arc::new(AtomicBool::new(false)),
             hash: HashState::Idle,
             health: HealthState::Idle,
+            health_checked: None,
             limits: crate::settings::SettingsStore::global(cx)
                 .read(cx)
                 .settings
@@ -534,7 +538,10 @@ impl Properties {
                 }
                 Err(error) => self.share_error = Some(error),
             },
-            Msg::Health(state) => self.health = state,
+            Msg::Health(state) => {
+                self.health = state;
+                self.health_checked = Some(std::time::Instant::now());
+            }
             Msg::Hash(state) => {
                 // Cancelled meanwhile: what arrives late is dropped.
                 if matches!(self.hash, HashState::Running(_)) {

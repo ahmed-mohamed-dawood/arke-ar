@@ -21,9 +21,11 @@
 //! leaves the taskbar alone: no code here hides it, moves it, or takes screen space from the
 //! windows, so whatever happens to the dock the taskbar keeps working.
 
+pub mod appbar;
 pub mod apps;
 pub mod hit;
 pub mod island;
 pub mod pins;
+pub mod shot;
 pub mod system;
 pub mod taskbar;

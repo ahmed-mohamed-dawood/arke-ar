@@ -70,6 +70,8 @@ pub(crate) struct Frame {
 #[derive(Debug, Default)]
 pub(crate) struct Wall {
     pub(crate) col_w: f32,
+    /// The width it was laid out in: the list's, which the cells are placed across.
+    width: f32,
     pub(crate) cells: Vec<Cell>,
     columns: Vec<Vec<u32>>,
     /// Which column each item is in.
@@ -371,6 +373,7 @@ fn stack(
     };
     Wall {
         col_w,
+        width: frame.width,
         cells,
         columns,
         column_of,
@@ -420,9 +423,20 @@ impl Wall {
         out
     }
 
-    /// The items a marquee from `(x0, y0)` to `(x1, y1)` reaches into, in list order.
-    pub(crate) fn in_box(&self, (x0, y0): (f32, f32), (x1, y1): (f32, f32)) -> Vec<usize> {
-        let (left, right) = (x0.min(x1), x0.max(x1));
+    /// The items a marquee from `(x0, y0)` to `(x1, y1)` reaches into, in list order. Right to
+    /// left the cells are drawn from the right edge, the layout engine trading the left inset, so
+    /// the box's span is measured from there: the same pictures, whichever way the wall runs.
+    pub(crate) fn in_box(
+        &self,
+        (x0, y0): (f32, f32),
+        (x1, y1): (f32, f32),
+        rtl: bool,
+    ) -> Vec<usize> {
+        let (left, right) = if rtl {
+            (self.width - x0.max(x1), self.width - x0.min(x1))
+        } else {
+            (x0.min(x1), x0.max(x1))
+        };
         let mut hits = self.visible(y0.min(y1), y0.max(y1));
         hits.retain(|&i| {
             let cell = self.cells[i];
@@ -618,7 +632,13 @@ mod tests {
         assert_eq!(wall.visible(0., 1000.).len(), 12);
         assert_eq!(wall.visible(500., 600.), Vec::<usize>::new());
         // A box from the middle of the first picture to the gap after the second row's second.
-        assert_eq!(wall.in_box((50., 50.), (205., 150.)), vec![0, 1, 3, 4]);
+        assert_eq!(wall.in_box((50., 50.), (205., 150.), false), vec![0, 1, 3, 4]);
+        // Right to left the same box is drawn from the right edge, over the mirror of those
+        // pictures: the wall counts its columns from where it starts.
+        assert_eq!(
+            wall.in_box((308. - 205., 50.), (308. - 50., 150.), true),
+            vec![1, 2, 4, 5]
+        );
         assert_eq!(wall.first_at(150.), Some(3));
         assert_eq!(wall.first_at(102.), Some(3), "in the gap: the row below");
     }

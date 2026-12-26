@@ -878,6 +878,18 @@ settings.dock_place_start:
 settings.dock_place_end:
   en: "Right"
   ar: "اليمين"
+settings.dock_split:
+  en: "One bar or three"
+  ar: "شريط واحد ولا تلاتة"
+settings.dock_split_desc:
+  en: "Three islands: what stands at the start, the apps in the middle, and the clock at the end"
+  ar: "تلات جزر: حاجة في الأول، والتطبيقات في النص، والساعة في الآخر"
+settings.dock_split_one:
+  en: "One"
+  ar: "واحد"
+settings.dock_split_three:
+  en: "Three"
+  ar: "تلاتة"
 settings.dock_glass:
   en: "Dock glass"
   ar: "زجاج الدوك"
@@ -1893,6 +1905,12 @@ smart.rpm:
 smart.rpm_note:
   en: Function-calling rounds count too. The key's own quota is Google's to set.
   ar: "جولات استدعاء الأدوات بتتحسب كمان. حصة المفتاح بتحددها جوجل."
+smart.timeout:
+  en: How long to wait for an answer
+  ar: "مدة الانتظار للرد"
+smart.timeout_note:
+  en: Seconds. A model that thinks before it speaks needs a longer wait than a page load.
+  ar: "بالثواني. الموديل اللي بيفكر قبل ما يرد محتاج انتظار أطول من تحميل صفحة."
 smart.key_placeholder:
   en: Paste the Gemini API key and press Enter
   ar: "الزق مفتاح Gemini API واضغط Enter"

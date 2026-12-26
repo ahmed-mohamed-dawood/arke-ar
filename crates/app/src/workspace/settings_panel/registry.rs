@@ -1317,6 +1317,14 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["dock", "glass", "theme", "transparent"])
     .when(|p| cfg!(windows) && p.s.dock_on),
     Row::new(
+        (P::Dock, G::Dock, 12),
+        "dock-split",
+        "settings.dock_split",
+        startup::dock_split,
+    )
+    .words(&["dock", "split", "three", "islands"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
         (P::Dock, G::Dock, 11),
         "dock-opacity",
         "settings.dock_opacity",
@@ -1761,6 +1769,13 @@ pub(super) static ROWS: &[Row] = &[
         "smart-rpm",
         "smart.rpm",
         smart_assist::rpm,
+    )
+    .sub(),
+    Row::new(
+        (P::SmartAssist, G::SmartAdvanced, 21),
+        "smart-timeout",
+        "smart.timeout",
+        smart_assist::timeout,
     )
     .sub(),
     // About and updates. The header is the first of the page's cards, so it stands on the page

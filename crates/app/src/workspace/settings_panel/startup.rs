@@ -19,7 +19,7 @@ use super::rows::{
 };
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::assets::Icon;
-use crate::settings::{DockGlass, DockPlace, DockSlot, Settings, StartLocation};
+use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
 
 /// The locale keys of the start at login row and the application menu row: each system's own
 /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
@@ -167,6 +167,27 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
 }
 
 /// What the dock's bar is made of.
+pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_split"),
+        Some(t!("settings.dock_split_desc")),
+        choice_with(
+            "dock-split",
+            &[
+                (DockSplit::One, t!("settings.dock_split_one")),
+                (DockSplit::Three, t!("settings.dock_split_three")),
+            ],
+            p.s.dock_split,
+            |split: DockSplit, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_split = split)
+            },
+            None,
+            p.ui,
+        ),
+    )
+}
+
 pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
         Icon::WindowStart,

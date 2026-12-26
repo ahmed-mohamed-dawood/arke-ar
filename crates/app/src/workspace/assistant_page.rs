@@ -53,10 +53,6 @@ const BUBBLE: f32 = 280.;
 /// How often the thinking row redraws: the dots step and the seconds count.
 const TICK: Duration = Duration::from_millis(250);
 
-/// From how long a wait on, the row offers to stop it: under three seconds a button there is
-/// something to click by mistake.
-const STOP_AFTER: Duration = Duration::from_secs(3);
-
 /// What "suggest a pattern" came back with: the pattern the model proposed, its one-line note,
 /// and the names it turns the whole selection into.
 struct PatternAsk {
@@ -821,18 +817,20 @@ impl AssistantPage {
                                         t!("smart.thinking_elapsed", seconds = seconds)
                                             .into_owned(),
                                     )),
+                            )
+                            // Cancelling the turn itself, not only this page's wait for it: the
+                            // assistant stops what it is doing (`smart_assist`), and the row goes
+                            // when the answer does not come.
+                            .child(
+                                Button::new("smart-cancel-turn", t!("smart.cancel").to_string())
+                                    .variant(ButtonVariant::Subtle)
+                                    .size(ButtonSize::Small)
+                                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                                        SmartAssist::global(cx).cancel_turn();
+                                        this.stop_waiting(cx);
+                                    })),
                             ),
-                    )
-                    .when(waited >= STOP_AFTER, |row| {
-                        row.child(
-                            Button::new("smart-stop", t!("smart.stop").to_string())
-                                .variant(ButtonVariant::Subtle)
-                                .size(ButtonSize::Small)
-                                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
-                                    this.stop_waiting(cx);
-                                })),
-                        )
-                    }),
+                    ),
             )
             .into_any_element()
     }

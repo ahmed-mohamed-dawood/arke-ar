@@ -1,0 +1,21 @@
+//! **A stand-in for the type checker, not for the product.** See `typecheck_stub.rs`; this is the
+//! taskbar half of the same idea.
+#![allow(dead_code)]
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct State {
+    pub autohide: bool,
+    pub always_on_top: bool,
+    pub hidden: bool,
+}
+
+pub fn state() -> Option<State> {
+    None
+}
+pub fn set_autohide(autohide: bool, always_on_top: bool) -> bool {
+    false
+}
+pub fn set_hidden(hidden: bool) -> bool {
+    false
+}
+pub fn restore(state: State) {}

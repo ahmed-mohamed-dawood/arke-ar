@@ -46,13 +46,41 @@ impl Reply {
 pub struct TransportError {
     /// What went wrong, as the system put it. Never holds the key.
     pub message: String,
+    /// Which kind of failure it was: the user is told a different thing for each, because the
+    /// thing to do about them is different.
+    pub kind: TransportKind,
+}
+
+/// The four kinds of transport failure.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TransportKind {
+    /// No answer at all: no network, a TLS failure, or the request timed out.
+    #[default]
+    Network,
+    /// Something answered and refused us: a proxy's 407, a captive portal's page.
+    Refused,
+    /// The answer was still on its way when the wait ran out: nothing is wrong with the
+    /// connection, the wait was shorter than the answer.
+    Slow,
+    /// Nothing to do with the network: the URL was wrong, the HTTP stack wasn't there, or the
+    /// system wouldn't take the request. This one is the app's own fault.
+    Local,
 }
 
 impl TransportError {
-    /// A transport failure with its own sentence.
+    /// A transport failure with its own sentence: a network one unless the caller says otherwise.
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
+            kind: TransportKind::Network,
+        }
+    }
+
+    /// A transport failure of a known kind.
+    pub fn of(kind: TransportKind, message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            kind,
         }
     }
 }

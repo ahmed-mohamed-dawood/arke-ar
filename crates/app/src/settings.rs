@@ -458,6 +458,127 @@ pub(crate) enum DockSlot {
     Cpu,
 }
 
+/// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
+/// theme file) — a start island, the apps, and an end island.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum DockSplit {
+    /// One bar across the screen.
+    #[default]
+    One,
+    /// Three islands: `start`, the apps, `end`.
+    Three,
+}
+
+/// What stands in each island of a split dock (the theme file's `dock.parts`). The default is the
+/// site's own: start and search at the start, the apps in the middle, the clock at the end.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct DockParts {
+    /// The island against the screen's start edge.
+    pub(crate) start: Vec<DockSlot>,
+    /// The island in the middle: where the apps stand.
+    pub(crate) center: Vec<DockSlot>,
+    /// The island against the screen's end edge.
+    pub(crate) end: Vec<DockSlot>,
+}
+
+impl DockSlot {
+    /// A slot from the id a theme file writes (the site's nine), or `None` for an id this Arke does
+    /// not draw — the site warns about those, and the dock leaves them out. Pure.
+    pub(crate) fn from_theme_id(id: &str) -> Option<DockSlot> {
+        Some(match id {
+            "apps" => DockSlot::Apps,
+            "search" => DockSlot::Search,
+            "start" => DockSlot::Start,
+            "clock" => DockSlot::Clock,
+            "network" => DockSlot::Network,
+            "volume" => DockSlot::Volume,
+            "language" => DockSlot::Language,
+            "battery" => DockSlot::Battery,
+            "cpu" => DockSlot::Cpu,
+            _ => return None,
+        })
+    }
+
+    /// The id a theme file writes for this slot: the one [`Self::from_theme_id`] reads back. Pure.
+    pub(crate) fn theme_id(self) -> &'static str {
+        match self {
+            DockSlot::Apps => "apps",
+            DockSlot::Search => "search",
+            DockSlot::Start => "start",
+            DockSlot::Clock => "clock",
+            DockSlot::Network => "network",
+            DockSlot::Volume => "volume",
+            DockSlot::Language => "language",
+            DockSlot::Battery => "battery",
+            DockSlot::Cpu => "cpu",
+        }
+    }
+}
+
+impl DockSplit {
+    /// `three` for a theme that splits the dock, `one` for anything else: the site's own rule for a
+    /// word outside its list. Pure.
+    pub(crate) fn from_theme(word: &str) -> DockSplit {
+        if word == "three" {
+            DockSplit::Three
+        } else {
+            DockSplit::One
+        }
+    }
+}
+
+impl DockPlace {
+    /// The theme's `align`: `start` and `end` as written, anything else centred. Pure.
+    pub(crate) fn from_theme(word: &str) -> DockPlace {
+        match word {
+            "start" => DockPlace::Start,
+            "end" => DockPlace::End,
+            _ => DockPlace::Center,
+        }
+    }
+}
+
+impl DockGlass {
+    /// The theme's `glass`: the app's own overlay, a dark glass, a light one, or none. Pure.
+    pub(crate) fn from_theme(word: &str) -> DockGlass {
+        match word {
+            "dark" => DockGlass::Dark,
+            "light" => DockGlass::Light,
+            "none" => DockGlass::None,
+            _ => DockGlass::Theme,
+        }
+    }
+}
+
+impl DockParts {
+    /// The three parts a theme names, with the ids this Arke draws: an id it does not know is left
+    /// out rather than turned into something else. A part the file leaves empty stays empty (the
+    /// dock draws no island for it). Pure.
+    pub(crate) fn from_theme(parts: &arke_core::theme_file::Parts) -> DockParts {
+        let slots = |list: &[String]| -> Vec<DockSlot> {
+            list.iter()
+                .filter_map(|id| DockSlot::from_theme_id(id))
+                .collect()
+        };
+        DockParts {
+            start: slots(&parts.start),
+            center: slots(&parts.center),
+            end: slots(&parts.end),
+        }
+    }
+}
+
+impl Default for DockParts {
+    fn default() -> Self {
+        DockParts {
+            start: vec![DockSlot::Start, DockSlot::Search],
+            center: vec![DockSlot::Apps],
+            end: vec![DockSlot::Clock],
+        }
+    }
+}
+
 /// What the dock's bar is made of: the app's own overlay (as it always has been), a dark glass, a
 /// light one, or no glass at all — only the icons.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1591,6 +1712,10 @@ pub(crate) struct Settings {
     /// The row, in the order it is drawn: the apps and whatever stands beside them. `[Apps]` is
     /// the row the dock has always had.
     pub(crate) dock_order: Vec<DockSlot>,
+    /// One island or three (`DockSplit`).
+    pub(crate) dock_split: DockSplit,
+    /// What stands in each island of a split dock (`DockParts`).
+    pub(crate) dock_parts: DockParts,
     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
     /// rewritten at every start so it follows a moved exe. No registry.
     pub(crate) start_menu: bool,
@@ -1805,6 +1930,8 @@ impl Default for Settings {
             dock_glass: DockGlass::default(),
             dock_opacity: 100,
             dock_order: vec![DockSlot::Apps],
+            dock_split: DockSplit::default(),
+            dock_parts: DockParts::default(),
             start_menu: false,
             start_menu_offered: false,
             onboarding_done: false,
@@ -3494,6 +3621,64 @@ pub(crate) fn parse_export(bytes: &[u8]) -> Result<Settings, BackupError> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_nine_slot_ids_a_theme_writes_read_back_as_themselves() {
+        use super::DockSlot;
+        for slot in [
+            DockSlot::Apps,
+            DockSlot::Search,
+            DockSlot::Start,
+            DockSlot::Clock,
+            DockSlot::Network,
+            DockSlot::Volume,
+            DockSlot::Language,
+            DockSlot::Battery,
+            DockSlot::Cpu,
+        ] {
+            assert_eq!(DockSlot::from_theme_id(slot.theme_id()), Some(slot));
+        }
+        assert_eq!(DockSlot::from_theme_id("weather"), None);
+        assert_eq!(DockSlot::from_theme_id(""), None);
+    }
+
+    #[test]
+    fn a_theme_word_is_read_into_the_setting_it_names() {
+        use super::{DockGlass, DockPlace, DockSplit};
+        assert_eq!(DockSplit::from_theme("three"), DockSplit::Three);
+        assert_eq!(DockSplit::from_theme("one"), DockSplit::One);
+        assert_eq!(
+            DockSplit::from_theme("four"),
+            DockSplit::One,
+            "not a word the site has"
+        );
+        assert_eq!(DockPlace::from_theme("start"), DockPlace::Start);
+        assert_eq!(DockPlace::from_theme("end"), DockPlace::End);
+        assert_eq!(DockPlace::from_theme("middle"), DockPlace::Center);
+        assert_eq!(DockGlass::from_theme("dark"), DockGlass::Dark);
+        assert_eq!(DockGlass::from_theme("light"), DockGlass::Light);
+        assert_eq!(DockGlass::from_theme("none"), DockGlass::None);
+        assert_eq!(DockGlass::from_theme("theme"), DockGlass::Theme);
+        assert_eq!(DockGlass::from_theme("glass"), DockGlass::Theme);
+    }
+
+    #[test]
+    fn a_themes_parts_keep_what_arke_draws_and_drop_the_rest() {
+        use super::{DockParts, DockSlot};
+        let parts = arke_core::theme_file::Parts {
+            start: vec!["start".into(), "weather".into()],
+            center: vec!["apps".into()],
+            end: vec!["clock".into(), "cpu".into()],
+        };
+        let read = DockParts::from_theme(&parts);
+        assert_eq!(
+            read.start,
+            vec![DockSlot::Start],
+            "weather is not a slot here"
+        );
+        assert_eq!(read.center, vec![DockSlot::Apps]);
+        assert_eq!(read.end, vec![DockSlot::Clock, DockSlot::Cpu]);
+    }
+
     use super::*;
 
     /// 0.10's enum: three variants, same rename rule. It must read what this version saves.

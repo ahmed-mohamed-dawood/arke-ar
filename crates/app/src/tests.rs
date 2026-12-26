@@ -122,6 +122,7 @@ mod quiet_update;
 mod remembered_drives;
 mod remote;
 mod row_marquee;
+mod rtl_marquee;
 mod scale;
 mod screen;
 mod search_columns;

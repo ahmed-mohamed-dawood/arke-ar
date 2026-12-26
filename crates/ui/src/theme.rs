@@ -18,7 +18,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, AtomicU32, Ordering};
 
 use arke_core::filetype::FileKind;
 use arke_core::tags::TagColor;
@@ -1513,6 +1513,65 @@ fn tinted() -> bool {
     TINT[usize::from(is_dark())].load(Ordering::Relaxed) != NO_ACCENT
 }
 
+impl Palette {
+    /// The palette a theme file asks for: its own colours over `base`'s. A colour the file leaves
+    /// out, or writes in a form this cannot read, stays the base's. Pure.
+    pub(crate) fn from_theme(theme: &arke_core::theme_file::Theme, base: &Palette) -> Palette {
+        let colors = &theme.colors;
+        let pick = |value: &Option<String>, fallback: Rgba| {
+            value.as_deref().and_then(hex_str).unwrap_or(fallback)
+        };
+        Palette {
+            ground: pick(&colors.bg, base.ground),
+            surface: pick(&colors.surface, base.surface),
+            // the floating layers: a theme's chrome is what stands over its paper
+            overlay: pick(&colors.chrome, base.overlay),
+            ink: pick(&colors.text, base.ink),
+            signal: pick(&colors.accent, base.signal),
+            on_signal: pick(&colors.accent_text, base.on_signal),
+            ..*base
+        }
+    }
+}
+
+/// A colour as a theme file writes it: `#rgb`, `#rrggbb` or `#rrggbbaa`, with or without the `#`.
+/// `None` for anything else, so a broken colour leaves the base's in place instead of turning the
+/// window black. Pure.
+fn hex_str(text: &str) -> Option<Rgba> {
+    let digits = text.trim().trim_start_matches('#');
+    if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let byte = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
+    let channel = |value: u8| f32::from(value) / 255.;
+    match digits.len() {
+        3 => {
+            let one = |at: usize| {
+                u8::from_str_radix(&digits[at..at + 1], 16)
+                    .ok()
+                    .map(|v| v * 17)
+            };
+            Some(Rgba {
+                r: channel(one(0)?),
+                g: channel(one(1)?),
+                b: channel(one(2)?),
+                a: 1.,
+            })
+        }
+        6 | 8 => Some(Rgba {
+            r: channel(byte(0)?),
+            g: channel(byte(2)?),
+            b: channel(byte(4)?),
+            a: if digits.len() == 8 {
+                channel(byte(6)?)
+            } else {
+                1.
+            },
+        }),
+        _ => None,
+    }
+}
+
 /// Switches theme to follow the system light/dark mode. Windows must repaint afterwards.
 pub fn set_dark(dark: bool) {
     if IS_DARK.swap(dark, Ordering::Relaxed) != dark {
@@ -1560,8 +1619,56 @@ fn dark_shade() -> &'static DarkShade {
     }
 }
 
+/// The palette a theme file has put in place, or null when the theme is Arke's own.
+static THEME: AtomicPtr<Palette> = AtomicPtr::new(core::ptr::null_mut());
+
 fn p() -> &'static Palette {
+    // A theme is data over the built-in palettes: its four colours are the ground, the paper, the
+    // ink and the accent, and everything else (the alphas, the danger and diff colours) stays the
+    // palette's own, so contrast targets keep holding.
+    let theme = THEME.load(Ordering::Relaxed);
+    if !theme.is_null() {
+        // SAFETY: `apply_theme` leaks the palette it stores and nothing ever frees it; a swap
+        // replaces the pointer with another leaked one (or null) and the old one stays alive.
+        return unsafe { &*theme };
+    }
     if is_dark() { dark_palette() } else { &LIGHT }
+}
+
+/// Applies a theme file's colours to the whole interface. Every semantic colour is derived from
+/// the palette, so one swap repaints everything; the built-in dark/light palettes stay underneath
+/// for what the file does not name. Takes effect from the next frame (a new `LOOK`).
+pub fn apply_theme(theme: &arke_core::theme_file::Theme) {
+    let base = if theme.mode.as_deref() == Some("dark") {
+        &DARK
+    } else if theme.mode.as_deref() == Some("light") {
+        &LIGHT
+    } else if is_dark() {
+        dark_palette()
+    } else {
+        &LIGHT
+    };
+    let palette = Palette::from_theme(theme, base);
+    // Leaked on purpose: `p()` hands out `&'static Palette` and every window may hold one. A user
+    // changes themes a handful of times, so the few dozen bytes each swap keeps are bounded.
+    let leaked = Box::leak(Box::new(palette));
+    THEME.store(leaked as *mut Palette, Ordering::Relaxed);
+    LOOK.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Goes back to Arke's own palette (the built-in light or dark one).
+pub fn clear_theme() {
+    if !THEME
+        .swap(core::ptr::null_mut(), Ordering::Relaxed)
+        .is_null()
+    {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Whether a theme's palette is in place.
+pub fn has_theme() -> bool {
+    !THEME.load(Ordering::Relaxed).is_null()
 }
 
 const fn alpha(c: Rgba, a: f32) -> Rgba {
@@ -2666,6 +2773,85 @@ pub(crate) fn to_oklch(color: Rgba) -> (f32, f32, f32) {
 
 #[cfg(test)]
 mod tests {
+    /// A theme file with only the fields this file reads.
+    fn theme(
+        colors: arke_core::theme_file::Colors,
+        mode: Option<&str>,
+    ) -> arke_core::theme_file::Theme {
+        arke_core::theme_file::Theme {
+            colors,
+            mode: mode.map(str::to_owned),
+            ..Default::default()
+        }
+    }
+
+    fn colors() -> arke_core::theme_file::Colors {
+        arke_core::theme_file::Colors::default()
+    }
+
+    #[test]
+    fn a_theme_paints_the_four_colours_it_names() {
+        let mut c = colors();
+        c.bg = Some("#101820".into());
+        c.surface = Some("#1b2430".into());
+        c.chrome = Some("#0b1016".into());
+        c.text = Some("#e8eef5".into());
+        c.accent = Some("#4ea1ff".into());
+        c.accent_text = Some("#000000".into());
+        let painted = Palette::from_theme(&theme(c, Some("dark")), &DARK);
+        assert_eq!(painted.ground, hex(0x101820));
+        assert_eq!(painted.surface, hex(0x1b2430));
+        assert_eq!(painted.overlay, hex(0x0b1016), "the chrome is what floats");
+        assert_eq!(painted.ink, hex(0xe8eef5));
+        assert_eq!(painted.signal, hex(0x4ea1ff));
+        assert_eq!(painted.on_signal, hex(0x000000));
+    }
+
+    #[test]
+    fn what_a_theme_leaves_out_stays_arkes_own() {
+        let mut c = colors();
+        c.bg = Some("#ffffff".into());
+        let painted = Palette::from_theme(&theme(c, Some("light")), &LIGHT);
+        assert_eq!(painted.ground, hex(0xffffff));
+        assert_eq!(painted.surface, LIGHT.surface, "the paper is the palette's");
+        assert_eq!(painted.ink, LIGHT.ink);
+        assert_eq!(painted.danger, LIGHT.danger, "what is not a theme colour");
+        assert_eq!(painted.a_muted, LIGHT.a_muted, "the alphas hold contrast");
+        assert_eq!(painted.kind_l, LIGHT.kind_l);
+    }
+
+    #[test]
+    fn a_colour_that_cannot_be_read_leaves_the_base_in_place() {
+        let mut c = colors();
+        c.bg = Some("not a colour".into());
+        c.text = Some("#zzzzzz".into());
+        c.accent = Some(String::new());
+        let painted = Palette::from_theme(&theme(c, None), &DARK);
+        assert_eq!(painted.ground, DARK.ground);
+        assert_eq!(painted.ink, DARK.ink);
+        assert_eq!(painted.signal, DARK.signal);
+    }
+
+    #[test]
+    fn a_colour_is_read_in_the_three_forms_a_theme_may_write_it() {
+        assert_eq!(hex_str("#ffffff"), Some(hex(0xffffff)));
+        assert_eq!(hex_str("ffffff"), Some(hex(0xffffff)), "no hash");
+        assert_eq!(hex_str("#fff"), Some(hex(0xffffff)), "three digits");
+        assert_eq!(hex_str(" #0A5AA4 "), Some(hex(0x0a5aa4)), "spaces and case");
+        assert_eq!(
+            hex_str("#11223380"),
+            Some(Rgba {
+                a: 128. / 255.,
+                ..hex(0x112233)
+            }),
+            "eight digits carry an alpha"
+        );
+        assert_eq!(hex_str("#12345"), None);
+        assert_eq!(hex_str("#"), None);
+        assert_eq!(hex_str(""), None);
+        assert_eq!(hex_str("rgb(1,2,3)"), None);
+    }
+
     use super::*;
 
     /// Inner corners follow the outer ones: a menu's rows, inset from its sides, round off with
