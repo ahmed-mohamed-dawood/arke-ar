@@ -63,7 +63,7 @@ jobs:
           cargo nextest run --locked --workspace --no-fail-fast > test.log 2>&1
           echo "TEST_EXIT=$?"
           grep -E 'Summary \[' test.log || echo "(no summary)"
-          grep -E '^[[:space:]]+FAIL \[' test.log | sed 's/^ *//' | sort -u | head -60 || true
+          grep -E '^[[:space:]]+FAIL \[' test.log | sed 's/^ *//' | sort -u | head -400 || true
           exit 0
       - name: clippy
         shell: bash
