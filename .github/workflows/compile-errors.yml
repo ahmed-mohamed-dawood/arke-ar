@@ -1,0 +1,46 @@
+name: compile errors
+
+# Checks out feat/atheer-ar and prints the Windows compile errors into the run summary, so the
+# rustc text is readable on the run page instead of inside the log viewer.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rel/0178"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: arke-app on windows
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: patch-check
+          save-if: false
+      - name: cargo check and surface the errors
+        shell: bash
+        run: |
+          git log --oneline -1
+          cargo check -p arke-app --all-targets --target x86_64-pc-windows-msvc --message-format short > check.log 2>&1
+          echo "CHECK_EXIT=$?"
+          {
+            echo "## Compile errors"
+            echo '```'
+            grep -E 'error(\[|:)' check.log | head -60
+            echo '```'
+            echo "## First blocks"
+            echo '```'
+            sed -n '/^error/,/^$/p' check.log | head -120
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
