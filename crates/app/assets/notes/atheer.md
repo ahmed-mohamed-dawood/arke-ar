@@ -1,5 +1,58 @@
 # What's new in Atheer
 
+## 0.17.7 (2026-12-26)
+
+### New
+
+- The dock has a setting: the taskbar follows it immediately, with no restart.
+
+### Fixes
+
+- The assistant retries a failed call, writes the error in plain Arabic instead of the provider name and code, and offers a "Try again" button.
+- A call stops at 60 seconds instead of hanging.
+
+## 0.17.6 (2026-12-25)
+
+### New
+
+- **A floating dock above the taskbar (first phase)**: two rows of icons over the bar. It runs with `--dock` on the command line, not from a setting.
+- The dock's settings rows on the tabs and windows page: the custom taskbar, and hiding the taskbar while it runs.
+- **The taskbar goes out of the way** while the dock runs, and comes back when it stops.
+- A program's name in the dock comes from its own path, whichever separator it is written with.
+- The dock's screenshots are part of CI now, comparing pixels to prove the dock does not cover the taskbar.
+
+### Fixes
+
+- The appbar struct is zeroed, and the taskbar window is found the way windows-rs returns it.
+- The appbar message is a value, not a statement.
+
+## 0.17.5 (2026-12-25)
+
+### New
+
+- The disk check asks Windows for the rights **itself** instead of telling the user to go get them.
+
+### Fixes
+
+- The assistant's headings are lines, not one block.
+- The assistant page's buttons no longer borrow their own page.
+- The multi-selection is counted and shown.
+- The panel asks for consent itself, and remembers the answer.
+- When the model-list call fails, the list falls back to the official names.
+- The safety gate: a refusal is an answer, `t!` is imported, and the listing comes from its own pane.
+
+## 0.17.4 (2026-12-25)
+
+### Fixes
+
+- The consent buttons on the assistant page stay in reach, and answering no longer re-enters the page.
+
+## 0.17.3 (2026-12-25)
+
+### Fixes
+
+- The assistant's key takes any one string, not a shape we guessed.
+
 ## 0.17.2 (2026-12-25)
 
 ### Fixes
