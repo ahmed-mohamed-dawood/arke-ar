@@ -1,0 +1,297 @@
+diff -ruN --exclude .git --exclude target v6b/crates/app/locales/settings.yml r4/crates/app/locales/settings.yml
+--- v6b/crates/app/locales/settings.yml	2026-12-26 12:10:32.990626292 +0200
++++ r4/crates/app/locales/settings.yml	2026-12-26 12:00:39.265295508 +0200
+@@ -878,6 +878,30 @@
+ settings.dock_place_end:
+   en: "Right"
+   ar: "اليمين"
++settings.dock_glass:
++  en: "Dock glass"
++  ar: "زجاج الدوك"
++settings.dock_glass_desc:
++  en: "The bar behind the icons: the app's own overlay, a dark glass, a light one, or none at all."
++  ar: "الخلفية اللي ورا الأيقونات: خلفية أثير نفسها، زجاج داكن، زجاج فاتح، أو من غير خلفية خالص."
++settings.dock_glass_theme:
++  en: "The app's theme"
++  ar: "ثيم أثير"
++settings.dock_glass_dark:
++  en: "Dark glass"
++  ar: "زجاج داكن"
++settings.dock_glass_light:
++  en: "Light glass"
++  ar: "زجاج فاتح"
++settings.dock_glass_none:
++  en: "No glass"
++  ar: "من غير زجاج"
++settings.dock_opacity:
++  en: "Glass opacity"
++  ar: "شفافية الزجاج"
++settings.dock_opacity_desc:
++  en: "How solid the glass is: 100% is as it comes, 60% lets what is behind it show through."
++  ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٦٠٪ بيبان اللي وراه."
+ settings.dock_height:
+   en: "Dock height"
+   ar: "ارتفاع الدوك"
+diff -ruN --exclude .git --exclude target v6b/crates/app/src/dock.rs r4/crates/app/src/dock.rs
+--- v6b/crates/app/src/dock.rs	2026-12-26 12:10:32.991826669 +0200
++++ r4/crates/app/src/dock.rs	2026-12-26 12:00:27.985947371 +0200
+@@ -71,6 +71,8 @@
+     /// Whether the window is on the screen: it goes while a window stands over the glass and the
+     /// pointer is elsewhere (`avoid`), and comes back when that window goes.
+     shown: bool,
++    /// How the settings have the dock: its size, where it stands, and what its bar is made of.
++    look: Look,
+ }
+ 
+ /// The dock's window while it is open, so the switch that shows it can close it again.
+@@ -148,6 +150,14 @@
+             seen: Vec::new(),
+             pins: Vec::new(),
+             shown: true,
++            look: Look {
++                width: 0.0,
++                height: layout::MIDDLE_HEIGHT,
++                gap: layout::MARGIN_BOTTOM,
++                across: layout::Across::Middle,
++                glass: crate::settings::DockGlass::Theme,
++                opacity: 100,
++            },
+         };
+         if hwnd == 0 {
+             log::error!("the dock's window has no handle to work with");
+@@ -186,6 +196,7 @@
+     /// (or the width the user chose), so a program opened or closed moves and resizes both, and
+     /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
+     fn fit(&mut self, screen: &system::Screen, look: Look) {
++        self.look = look;
+         let width = if look.width > 0.0 {
+             look.width
+         } else {
+@@ -401,6 +412,8 @@
+     height: f32,
+     gap: f32,
+     across: layout::Across,
++    glass: crate::settings::DockGlass,
++    opacity: u8,
+ }
+ 
+ /// [`Look`] from the settings. UI thread.
+@@ -416,6 +429,8 @@
+             DockPlace::Start => layout::Across::Start,
+             DockPlace::End => layout::Across::End,
+         },
++        glass: settings.dock_glass,
++        opacity: settings.dock_opacity,
+     }
+ }
+ 
+@@ -434,6 +449,19 @@
+     rx
+ }
+ 
++/// What the dock's bar is painted with: the theme's overlay as it always was, a glass of the
++/// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
++fn glass_fill(look: Look) -> gpui::Rgba {
++    use crate::settings::DockGlass;
++    match look.glass {
++        DockGlass::Theme => theme::overlay(),
++        DockGlass::Dark => theme::dock_glass(true, look.opacity),
++        DockGlass::Light => theme::dock_glass(false, look.opacity),
++        // Nothing: the same glass at no opacity, so no colour of its own is made up here.
++        DockGlass::None => theme::dock_glass(true, 0),
++    }
++}
++
+ /// A picture GPUI can draw from what the platform layer read.
+ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
+     let width = thumbnail.width;
+@@ -493,7 +521,7 @@
+                 .w(px(w))
+                 .h(px(h))
+                 .rounded(px(radius))
+-                .bg(theme::overlay())
++                .bg(glass_fill(self.look))
+                 .border_1()
+                 .border_color(theme::line())
+                 .flex()
+diff -ruN --exclude .git --exclude target v6b/crates/app/src/settings/read.rs r4/crates/app/src/settings/read.rs
+--- v6b/crates/app/src/settings/read.rs	2026-12-26 12:10:32.987506215 +0200
++++ r4/crates/app/src/settings/read.rs	2026-12-26 12:00:22.037806934 +0200
+@@ -232,7 +232,8 @@
+         menu_pin_types menu_pin_seen pin_hint_seen expand_more_options more_options_rows mft_list
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+-        whats_new_previewed autostart dock_on start_menu start_menu_offered
++        whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
++        dock_glass dock_opacity start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+     lenient:
+diff -ruN --exclude .git --exclude target v6b/crates/app/src/settings.rs r4/crates/app/src/settings.rs
+--- v6b/crates/app/src/settings.rs	2026-12-26 12:10:32.990660063 +0200
++++ r4/crates/app/src/settings.rs	2026-12-26 12:00:22.037641162 +0200
+@@ -432,6 +432,22 @@
+     Solid,
+ }
+ 
++/// What the dock's bar is made of: the app's own overlay (as it always has been), a dark glass, a
++/// light one, or no glass at all — only the icons.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum DockGlass {
++    /// The theme's overlay, as the dock has always been drawn.
++    #[default]
++    Theme,
++    /// A dark glass whatever the app's theme is.
++    Dark,
++    /// A light glass whatever the app's theme is.
++    Light,
++    /// Nothing: the icons alone, over whatever is behind them.
++    None,
++}
++
+ /// Where the dock stands across the screen: in the middle, as it always has, or against one of
+ /// the edges.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+@@ -1542,6 +1558,10 @@
+     /// The glass's width, design pixels; `0` is as wide as the row it holds, which is what the
+     /// dock did before it had a setting.
+     pub(crate) dock_width: u16,
++    /// What the bar is made of (`DockGlass`).
++    pub(crate) dock_glass: DockGlass,
++    /// How solid that glass is, percent: 100 as made, 0 gone.
++    pub(crate) dock_opacity: u8,
+     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+     /// rewritten at every start so it follows a moved exe. No registry.
+     pub(crate) start_menu: bool,
+@@ -1753,6 +1773,8 @@
+             dock_height: 72,
+             dock_gap: 4,
+             dock_width: 0,
++            dock_glass: DockGlass::default(),
++            dock_opacity: 100,
+             start_menu: false,
+             start_menu_offered: false,
+             onboarding_done: false,
+diff -ruN --exclude .git --exclude target v6b/crates/app/src/workspace/settings_panel/registry.rs r4/crates/app/src/workspace/settings_panel/registry.rs
+--- v6b/crates/app/src/workspace/settings_panel/registry.rs	2026-12-26 12:10:32.990660063 +0200
++++ r4/crates/app/src/workspace/settings_panel/registry.rs	2026-12-26 12:00:39.264720925 +0200
+@@ -1310,6 +1310,22 @@
+     .when(|p| cfg!(windows) && p.s.dock_on),
+     Row::new(
+         (P::Dock, G::Dock, 10),
++        "dock-glass",
++        "settings.dock_glass",
++        startup::dock_glass,
++    )
++    .words(&["dock", "glass", "theme", "transparent"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 11),
++        "dock-opacity",
++        "settings.dock_opacity",
++        startup::dock_opacity,
++    )
++    .words(&["dock", "opacity", "transparent"])
++    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
++    Row::new(
++        (P::Dock, G::Dock, 30),
+         "dock-taskbar-custom",
+         "settings.dock_taskbar_custom",
+         startup::dock_taskbar_custom,
+@@ -1319,7 +1335,7 @@
+     .words(&["taskbar", "dock", "auto hide"])
+     .holds(on_off!(dock_taskbar_custom)),
+     Row::new(
+-        (P::Dock, G::Dock, 20),
++        (P::Dock, G::Dock, 40),
+         "dock-hide-taskbar",
+         "settings.dock_hide_taskbar",
+         startup::dock_taskbar_hidden,
+diff -ruN --exclude .git --exclude target v6b/crates/app/src/workspace/settings_panel/startup.rs r4/crates/app/src/workspace/settings_panel/startup.rs
+--- v6b/crates/app/src/workspace/settings_panel/startup.rs	2026-12-26 12:10:32.990709595 +0200
++++ r4/crates/app/src/workspace/settings_panel/startup.rs	2026-12-26 12:10:26.214114206 +0200
+@@ -19,7 +19,7 @@
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::assets::Icon;
+-use crate::settings::{DockPlace, Settings, StartLocation};
++use crate::settings::{DockGlass, DockPlace, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -146,6 +146,53 @@
+             None,
+             p.ui,
+         ),
++    )
++}
++
++/// What the dock's bar is made of.
++pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_glass"),
++        Some(t!("settings.dock_glass_desc")),
++        choice_with(
++            "dock-glass",
++            &[
++                (DockGlass::Theme, t!("settings.dock_glass_theme")),
++                (DockGlass::Dark, t!("settings.dock_glass_dark")),
++                (DockGlass::Light, t!("settings.dock_glass_light")),
++                (DockGlass::None, t!("settings.dock_glass_none")),
++            ],
++            p.s.dock_glass,
++            |glass: DockGlass, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_glass = glass)
++            },
++            None,
++            p.ui,
++        ),
++    )
++}
++
++/// How solid that glass is.
++pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_opacity"),
++        Some(t!("settings.dock_opacity_desc")),
++        choice_with(
++            "dock-opacity",
++            &[
++                (60_u8, Cow::Borrowed("60%")),
++                (80_u8, Cow::Borrowed("80%")),
++                (100_u8, Cow::Borrowed("100%")),
++            ],
++            p.s.dock_opacity,
++            |opacity: u8, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity)
++            },
++            None,
++            p.ui,
++        ),
+     )
+ }
+ 
+diff -ruN --exclude .git --exclude target v6b/crates/ui/src/theme.rs r4/crates/ui/src/theme.rs
+--- v6b/crates/ui/src/theme.rs	2026-12-26 08:25:49.000000000 +0200
++++ r4/crates/ui/src/theme.rs	2026-12-26 12:00:22.035003884 +0200
+@@ -1748,6 +1748,17 @@
+ pub fn tray() -> Rgba {
+     alpha(hex(0xffffff), if is_dark() { 0.025 } else { 0.4 })
+ }
++/// The dock's glass when the user picks one of its own rather than the app's overlay: a dark one
++/// or a light one, at `percent` of the transparency it has (100: as made, 0: gone).
++pub fn dock_glass(dark: bool, percent: u8) -> Rgba {
++    let (colour, a) = if dark {
++        (hex(0x1c1c1e), 0.78)
++    } else {
++        (hex(0xf2f2f4), 0.86)
++    };
++    alpha(colour, a * f32::from(percent.min(100)) / 100.0)
++}
++
+ /// Paper: file list, preview.
+ pub fn surface() -> Rgba {
+     paper_tint(0).unwrap_or_else(|| p().surface)
