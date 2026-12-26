@@ -145,6 +145,52 @@ pub(crate) fn follow_autostart_setting(
     .detach();
 }
 
+/// The dock (`Settings::dock_on`): when on, its window opens above the taskbar and stays; when off
+/// it closes, and the taskbar comes back. The taskbar's own two switches are followed the same way
+/// while the dock runs. Windows only, where the dock is (`dock.rs`).
+#[cfg(windows)]
+pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
+    let mut applied: Option<bool> = None;
+    // The taskbar switches as the taskbar was last moved for: custom, hide.
+    let mut taskbar: Option<(bool, bool)> = None;
+    cx.observe(store, move |store, cx| {
+        let store = store.read(cx);
+        // Before settings load the values are defaults; a copy started with `--dock` is showing
+        // the dock already, and the default is off.
+        if !store.loaded {
+            return;
+        }
+        // Read before anything below takes `cx` mutably: the store is borrowed from it.
+        let wanted = store.settings.dock_on;
+        let now = (
+            store.settings.dock_taskbar_custom,
+            store.settings.dock_hide_taskbar,
+        );
+        if applied != Some(wanted) {
+            let first = applied.is_none();
+            applied = Some(wanted);
+            // A copy started with `--dock` is showing it already; the default is off.
+            if !(first && !wanted) {
+                crate::dock::set_open(wanted, cx);
+            }
+        }
+        // The taskbar follows its two switches while the dock runs: put back as it was and moved
+        // again, so a switch turned with the dock up takes effect at once. This is also what moves
+        // it as the settings say on a copy started with `--dock`, whose start read the defaults
+        // before they had loaded.
+        if taskbar == Some(now) {
+            return;
+        }
+        taskbar = Some(now);
+        // Always put back first: the marker holds what the taskbar had before the dock touched it.
+        crate::dock_taskbar::put_back();
+        if crate::dock::is_open(cx) {
+            crate::dock_taskbar::put_aside(cx);
+        }
+    })
+    .detach();
+}
+
 /// "Add to the Start menu": when on, write the Start menu shortcut at every start (so it follows a
 /// moved exe) and whenever it is turned on; when turned off, delete it. Background thread, no
 /// registry.

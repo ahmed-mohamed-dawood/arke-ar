@@ -37,6 +37,7 @@ use windows::Win32::Storage::EnhancedStorage::{
     PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource,
 };
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
+use windows::Win32::System::Variant::VT_LPWSTR;
 use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
 use windows::Win32::UI::Shell::{IShellLinkW, SetCurrentProcessExplicitAppUserModelID};
 use windows::core::PCWSTR;
@@ -143,6 +144,46 @@ pub fn set_for_link(link: &IShellLinkW, id: &str) -> windows::core::Result<()> {
     unsafe { store.SetValue(&raw const key, &raw const value) }?;
     // SAFETY: a COM call on the link's property store.
     unsafe { store.Commit() }
+}
+
+/// The AppUserModelID a window carries: what Windows groups its taskbar button by, and what a
+/// pin's shortcut names. `None` when it has none of its own, and Windows groups it by its program.
+/// COM on the window's store: the UI thread, and not on a path taken every couple of seconds.
+pub fn id_of_window(hwnd: isize) -> Option<String> {
+    let store = store_of(hwnd).ok()?;
+    let key = PKEY_AppUserModel_ID;
+    // SAFETY: a COM call on the window's store; key outlives it and the value it answers is ours.
+    let value = unsafe { store.GetValue(&raw const key) }.ok()?;
+    prop_string(&value)
+}
+
+/// The AppUserModelID a shortcut names, `None` when it names none. COM on the link's store.
+pub fn id_of_link(link: &IShellLinkW) -> Option<String> {
+    use windows::core::Interface as _;
+    let store: IPropertyStore = link.cast().ok()?;
+    let key = PKEY_AppUserModel_ID;
+    // SAFETY: a COM call on the link's property store; key outlives it and the value is ours.
+    let value = unsafe { store.GetValue(&raw const key) }.ok()?;
+    prop_string(&value)
+}
+
+/// The text a property value holds: `None` for one that holds none (an empty value, a number).
+fn prop_string(value: &PROPVARIANT) -> Option<String> {
+    // SAFETY: `value` is a PROPVARIANT COM filled for us: its type is read before the arm that
+    // type names, and the string in that arm is the value's own.
+    unsafe {
+        if value.Anonymous.Anonymous.vt != VT_LPWSTR {
+            return None;
+        }
+        let text = value
+            .Anonymous
+            .Anonymous
+            .Anonymous
+            .pwszVal
+            .to_string()
+            .ok()?;
+        (!text.is_empty()).then_some(text)
+    }
 }
 
 /// The property store of `hwnd`, one of this process's windows.

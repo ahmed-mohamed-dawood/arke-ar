@@ -14,7 +14,9 @@ use std::path::Path;
 use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*};
 use rust_i18n::t;
 
-use super::rows::{Ui, card, choice_with, needs, set, sub_row, sub_row_with, switch, text_button};
+use super::rows::{
+    Ui, card, choice_with, needs, set, sub_row, sub_row_with, switch, switch_disabled, text_button,
+};
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::assets::Icon;
 use crate::settings::{Settings, StartLocation};
@@ -46,6 +48,19 @@ pub(super) fn autostart(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
             st.autostart = !st.autostart;
         }),
     ))
+}
+
+/// The dock: a floating bar of the taskbar's pins and the open windows, above the taskbar, which
+/// it leaves exactly as it is (`dock.rs`). Shown or closed as soon as the switch is turned.
+pub(super) fn dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Window,
+        t!("settings.dock"),
+        Some(t!("settings.dock_desc")),
+        switch("dock", p.s.dock_on, |st| {
+            st.dock_on = !st.dock_on;
+        }),
+    )
 }
 
 pub(super) fn tray_icon(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
@@ -198,9 +213,13 @@ pub(super) fn dock_taskbar_custom(p: &Page<'_>, _: &mut Context<SettingsPanel>) 
         Icon::WindowStart,
         t!("settings.dock_taskbar_custom"),
         Some(t!("settings.dock_taskbar_custom_desc")),
-        switch("dock-taskbar-custom", p.s.dock_taskbar_custom, |st| {
-            st.dock_taskbar_custom = !st.dock_taskbar_custom;
-        }),
+        switch_disabled(
+            "dock-taskbar-custom",
+            p.s.dock_taskbar_custom,
+            |st| st.dock_taskbar_custom = !st.dock_taskbar_custom,
+            // Nothing for the taskbar to get out of the way of while the dock is off.
+            !p.s.dock_on,
+        ),
     )
 }
 
@@ -210,9 +229,12 @@ pub(super) fn dock_taskbar_hidden(p: &Page<'_>, _: &mut Context<SettingsPanel>) 
         Icon::EyeOff,
         t!("settings.dock_hide_taskbar"),
         Some(t!("settings.dock_hide_taskbar_desc")),
-        switch("dock-hide-taskbar", p.s.dock_hide_taskbar, |st| {
-            st.dock_hide_taskbar = !st.dock_hide_taskbar;
-        }),
+        switch_disabled(
+            "dock-hide-taskbar",
+            p.s.dock_hide_taskbar,
+            |st| st.dock_hide_taskbar = !st.dock_hide_taskbar,
+            !p.s.dock_on,
+        ),
     )
 }
 

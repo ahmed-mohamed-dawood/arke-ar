@@ -44,6 +44,9 @@ struct PatternAsk {
 struct Line {
     from_user: bool,
     text: SharedString,
+    /// What went wrong, rather than something said: drawn on its own, in the error colour, with
+    /// the way to try again under it.
+    failed: bool,
 }
 
 /// The panel's own state: what was said, what is in the box, and the note under it.
@@ -280,6 +283,7 @@ impl AssistantPage {
         self.lines.push(Line {
             from_user: true,
             text: SharedString::from(text.clone()),
+            failed: false,
         });
         self.begin_on_background(text, ctx, listing, cx);
     }
@@ -349,6 +353,7 @@ impl AssistantPage {
                     self.lines.push(Line {
                         from_user: false,
                         text: SharedString::from(answer.text),
+                        failed: false,
                     });
                 }
                 if answer.plan.is_some() {
@@ -360,6 +365,13 @@ impl AssistantPage {
             Step::Failed(outcome) => {
                 self.wait_left = None;
                 match outcome {
+                    // Not a note under the chat: a failure looks like a failure, and the button
+                    // under it sends the same message again.
+                    Outcome::Error(said) => self.lines.push(Line {
+                        from_user: false,
+                        text: SharedString::from(said),
+                        failed: true,
+                    }),
                     Outcome::Wait(wait) => self.wait_left = Some(wait),
                     Outcome::NeedsConsent { files } => {
                         self.consent_ask = Some(files);
@@ -693,10 +705,31 @@ impl Render for AssistantPage {
                     .py(theme::s_4())
                     .text_size(theme::fs_12())
                     .when(line.from_user, |d| d.text_color(theme::text_muted()))
+                    .when(line.failed, |d| d.text_color(theme::danger()))
                     .child(line.text.clone())
                     .into_any_element()
             })
             .collect();
+        // The way back from a failure: the same message again, from the box it came from.
+        let failed = self.lines.last().is_some_and(|line| line.failed);
+        let retry: Rc<dyn Fn(&mut App)> = {
+            let page = cx.entity();
+            let last_text = self.last_text.clone();
+            Rc::new(move |cx: &mut App| {
+                let page = page.clone();
+                let text = last_text.clone();
+                cx.spawn(async move |cx| {
+                    cx.update(|cx| {
+                        let _ = page.update(cx, |page, cx| {
+                            page.note = None;
+                            page.send_text(text, cx);
+                            cx.notify();
+                        });
+                    });
+                })
+                .detach();
+            })
+        };
         let card = self.card(cx);
         let pattern = self.pattern_card(cx);
         let suggest = suggest_button(cx);
@@ -828,6 +861,13 @@ impl Render for AssistantPage {
                     .children(lines),
             )
             .child(suggest)
+            .children(failed.then(|| {
+                button(
+                    SharedString::from(t!("smart.retry").into_owned()),
+                    cx,
+                    retry,
+                )
+            }))
             .children(pattern)
             .children(card)
             .children(consent.map(|files| {

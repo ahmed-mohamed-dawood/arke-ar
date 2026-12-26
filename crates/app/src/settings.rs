@@ -1514,6 +1514,10 @@ pub(crate) struct Settings {
     pub(crate) open_with_extra: Vec<PathBuf>,
     /// Start in the background at Windows sign-in, via a shortcut in the Startup folder (no registry).
     pub(crate) autostart: bool,
+    /// The dock: a floating bar of the taskbar's pins and the windows that are open, above the
+    /// taskbar, which it leaves exactly as it is (`dock.rs`, Windows only). Off by default: it is
+    /// turned on in Settings › General › Startup.
+    pub(crate) dock_on: bool,
     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
     /// rewritten at every start so it follows a moved exe. No registry.
     pub(crate) start_menu: bool,
@@ -1720,6 +1724,7 @@ impl Default for Settings {
             group_folders_own: false,
             details_tree: false,
             autostart: false,
+            dock_on: false,
             start_menu: false,
             start_menu_offered: false,
             onboarding_done: false,

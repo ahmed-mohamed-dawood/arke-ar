@@ -143,6 +143,8 @@ impl std::error::Error for KeyError {}
 pub struct StoreError {
     /// What the store said. Never the key, and never the sealed blob.
     pub message: String,
+    /// The same failure in Arabic, when the store knows it: the settings page shows this one.
+    arabic: Option<String>,
 }
 
 impl StoreError {
@@ -150,6 +152,23 @@ impl StoreError {
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
+            arabic: None,
+        }
+    }
+
+    /// A store failure said in both languages, so the page shows the user's own.
+    pub fn both(arabic: impl Into<String>, english: impl Into<String>) -> Self {
+        Self {
+            message: english.into(),
+            arabic: Some(arabic.into()),
+        }
+    }
+
+    /// The sentence the user reads, in the language the app is showing.
+    pub fn text(&self, lang: Lang) -> String {
+        match (lang, &self.arabic) {
+            (Lang::Ar, Some(arabic)) => arabic.clone(),
+            _ => self.message.clone(),
         }
     }
 }
@@ -401,7 +420,10 @@ impl WindowsVault {
             )
         };
         if ok == 0 {
-            return Err(StoreError::new("Windows could not encrypt the key (DPAPI)"));
+            return Err(StoreError::both(
+                "ويندوز مش قادر يشفّر المفتاح.",
+                "Windows could not encrypt the key (DPAPI)",
+            ));
         }
         Ok(win::take_blob(&output))
     }
@@ -469,7 +491,10 @@ impl KeyStore for WindowsVault {
             Some(text) => ApiKey::new(text)
                 .map(Some)
                 .map_err(|err| StoreError::new(format!("the saved key can't be used: {err}"))),
-            None => Err(StoreError::new("the saved key isn't readable text")),
+            None => Err(StoreError::both(
+                "المفتاح المحفوظ مش نص مقروء.",
+                "the saved key isn't readable text",
+            )),
         }
     }
 
@@ -492,11 +517,11 @@ impl KeyStore for WindowsVault {
             target_alias: std::ptr::null_mut(),
             user_name: self.user.as_ptr().cast_mut(),
         };
-        // SAFETY: every pointer in `credential` is live for the call.
         // SAFETY: every pointer inside `credential` is live for the length of the call.
         let ok = unsafe { win::CredWriteW(&raw const credential, 0) };
         if ok == 0 {
-            return Err(StoreError::new(
+            return Err(StoreError::both(
+                "ويندوز رفض يحفظ المفتاح.",
                 "Windows refused to save the key in the Credential Manager",
             ));
         }
@@ -511,14 +536,16 @@ impl KeyStore for WindowsVault {
             // SAFETY: no arguments, no state.
             let why = unsafe { win::GetLastError() };
             if why != win::ERROR_NOT_FOUND {
-                return Err(StoreError::new(
+                return Err(StoreError::both(
+                    "ويندوز مش عارف يشيل المفتاح.",
                     "Windows wouldn't remove the key from the Credential Manager",
                 ));
             }
         }
         // Read it back: a vault that says it deleted and still answers has not deleted.
         if self.load()?.is_some() {
-            return Err(StoreError::new(
+            return Err(StoreError::both(
+                "المفتاح لسه محفوظ بعد ما اتمسح.",
                 "the key is still in the Credential Manager after deleting it",
             ));
         }
@@ -632,7 +659,10 @@ mod tests {
 
     #[test]
     fn a_store_error_carries_no_key() {
-        let err = StoreError::new("Windows refused to save the key in the Credential Manager");
+        let err = StoreError::both(
+            "ويندوز رفض يحفظ المفتاح.",
+            "Windows refused to save the key in the Credential Manager",
+        );
         assert!(!err.to_string().contains("AIza"));
     }
 }

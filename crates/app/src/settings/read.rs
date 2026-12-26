@@ -232,7 +232,7 @@ settings! {
         menu_pin_types menu_pin_seen pin_hint_seen expand_more_options more_options_rows mft_list
         shortcuts update_auto update_checked update_dismissed update_route
         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
-        whats_new_previewed autostart start_menu start_menu_offered
+        whats_new_previewed autostart dock_on start_menu start_menu_offered
         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
     lenient:

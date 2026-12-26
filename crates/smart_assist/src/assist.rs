@@ -198,12 +198,16 @@ impl Assist {
     /// Saves a pasted key into the vault. It is never written anywhere else.
     pub fn save_key(&mut self, raw: &str) -> Result<(), String> {
         let key = ApiKey::new(raw).map_err(|err| err.text(self.settings.lang))?;
-        self.store.save(&key).map_err(|err| err.to_string())
+        self.store
+            .save(&key)
+            .map_err(|err| err.text(self.settings.lang))
     }
 
     /// Forgets the saved key. Nothing else about the assistant changes.
     pub fn delete_key(&mut self) -> Result<(), String> {
-        self.store.delete().map_err(|err| err.to_string())
+        self.store
+            .delete()
+            .map_err(|err| err.text(self.settings.lang))
     }
 
     /// The settings page's "test the connection and find the model": one `GET /v1beta/models`,
@@ -458,13 +462,17 @@ impl Assist {
         }
     }
 
-    /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool.
+    /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool, and
+    /// trying again when Google is merely busy.
     fn turn(&mut self, key: &ApiKey, request: &Value) -> Result<Turn, ApiError> {
         let chain = self.chain_for(key);
         if chain.is_empty() {
             return Err(ApiError::Shape("no model to talk to".to_owned()));
         }
         let mut last = ApiError::NotFound;
+        // One message gets this long in total: with the retries and the model chain, an
+        // unbounded wait is what made the panel sit there for two minutes.
+        let deadline = Instant::now() + MESSAGE_BUDGET;
         for model in chain.iter().take(4) {
             match self.limiter.try_acquire(Instant::now()) {
                 Slot::Go => {}
@@ -473,8 +481,23 @@ impl Assist {
                 Slot::Busy => return Err(ApiError::Busy),
                 Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
             }
-            let result = gemini::generate(&*self.transport, key, model, request);
+            let mut result = gemini::generate(&*self.transport, key, model, request);
             self.limiter.release();
+            // A 503, a 429 or a timeout is Google having a moment, not an answer: try the same
+            // model again, 1s and 3s and 7s apart, and only then say anything.
+            for wait in backoff() {
+                let Err(err) = &result else { break };
+                if !err.retryable() || Instant::now() + *wait >= deadline {
+                    break;
+                }
+                std::thread::sleep(*wait);
+                // No slot to retry with: whatever the limiter said is what the user hears.
+                if !matches!(self.limiter.try_acquire(Instant::now()), Slot::Go) {
+                    break;
+                }
+                result = gemini::generate(&*self.transport, key, model, request);
+                self.limiter.release();
+            }
             match result {
                 Ok(turn) => {
                     self.active = Some(model.clone());
@@ -685,6 +708,34 @@ impl Assist {
     }
 }
 
+/// How long one message may spend on the network, retries and the model chain included.
+const MESSAGE_BUDGET: Duration = Duration::from_secs(60);
+
+/// How long to wait before trying the same model again: Google is busy, not wrong.
+#[cfg(not(test))]
+const BACKOFF: [Duration; 3] = [
+    Duration::from_secs(1),
+    Duration::from_secs(3),
+    Duration::from_secs(7),
+];
+
+/// The same waits, without the waiting: a test that checks what a retry does shouldn't spend
+/// eleven seconds doing it.
+#[cfg(test)]
+const TEST_BACKOFF: [Duration; 3] = [Duration::ZERO, Duration::ZERO, Duration::ZERO];
+
+/// The waits in force: none at all under `cfg(test)`.
+fn backoff() -> &'static [Duration] {
+    #[cfg(test)]
+    {
+        &TEST_BACKOFF
+    }
+    #[cfg(not(test))]
+    {
+        &BACKOFF
+    }
+}
+
 fn outcome_for(err: ApiError, lang: crate::settings::Lang) -> Outcome {
     match err {
         ApiError::Quota { wait: Some(wait) } => Outcome::Wait(wait),
@@ -870,21 +921,94 @@ mod tests {
         // message after it would be answered "another message is still being answered".
         let (mut assist, stub) = assist(vec![
             Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
             text_reply("أهلاً"),
         ]);
         assert!(matches!(
             assist.send("hello", &ctx(), &Empty),
             Outcome::Error(_)
         ));
+        let sent = stub.bodies().len();
         assert!(matches!(
             assist.send("hello again", &ctx(), &Empty),
             Outcome::Answered(_)
         ));
-        assert_eq!(
-            stub.bodies().len(),
-            2,
+        assert!(
+            stub.bodies().len() > sent,
             "the second message never reached a model"
         );
+    }
+
+    #[test]
+    fn a_busy_google_is_tried_again_without_the_user_seeing_it() {
+        // Two 503s, then an answer: the message succeeds, and nothing about the retries reaches
+        // the user.
+        let (mut assist, stub) = assist(vec![
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            text_reply("أهلاً"),
+        ]);
+        match assist.send("hello", &ctx(), &Empty) {
+            Outcome::Answered(answer) => assert_eq!(answer.text, "أهلاً"),
+            other => panic!("expected an answer, got {other:?}"),
+        }
+        assert_eq!(stub.bodies().len(), 3, "one request per try");
+    }
+
+    #[test]
+    fn a_google_that_stays_busy_says_so_in_arabic() {
+        let (mut assist, _) = assist(vec![
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+        ]);
+        match assist.send("hello", &ctx(), &Empty) {
+            Outcome::Error(said) => {
+                assert_eq!(said, "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.");
+                assert!(
+                    !said.contains("demand"),
+                    "the raw text reached the panel: {said}"
+                );
+            }
+            other => panic!("expected an error, got {other:?}"),
+        }
+    }
+
+    /// A transport that never gets an answer: the network is down, or the request timed out.
+    struct Offline;
+
+    impl Transport for Offline {
+        fn get(&self, _url: &str, _headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
+            Err(TransportError::new("The operation timed out (12002)"))
+        }
+
+        fn post_json(
+            &self,
+            _url: &str,
+            _headers: &[(&str, &str)],
+            _body: &str,
+        ) -> Result<Reply, TransportError> {
+            Err(TransportError::new("The operation timed out (12002)"))
+        }
+    }
+
+    #[test]
+    fn a_network_that_never_answered_says_so_in_arabic() {
+        let mut assist = Assist::with_parts(
+            Settings::default(),
+            Box::new(MemoryStore::new()),
+            Arc::new(Offline),
+        );
+        assist
+            .save_key("AIzaSyD-EXAMPLE-example_example_example")
+            .unwrap();
+        match assist.send("hello", &ctx(), &Empty) {
+            Outcome::Error(said) => assert!(said.contains("مش قادر أوصل لجوجل"), "{said}"),
+            other => panic!("expected an error, got {other:?}"),
+        }
     }
 
     #[test]

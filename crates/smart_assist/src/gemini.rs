@@ -113,24 +113,38 @@ impl fmt::Display for ApiError {
 }
 
 impl ApiError {
+    /// Whether trying the same model again in a moment could work: Google is busy, the network
+    /// blinked, or the request timed out. A refused key, a missing model or a reply that made no
+    /// sense would answer the same way however many times it is asked.
+    pub fn retryable(&self) -> bool {
+        match self {
+            Self::Quota { .. } | Self::Transport(_) => true,
+            Self::Other { status, .. } => *status >= 500,
+            _ => false,
+        }
+    }
+
     /// The sentence the user reads, in the language the app is showing. [`fmt::Display`] stays the
     /// developer's English: logs and tests want that one.
     pub fn text(&self, lang: Lang) -> String {
         if lang == Lang::En {
             return self.to_string();
         }
+        // One short sentence each, and never the raw text Google sent: the panel shows this as
+        // it is, and an English sentence inside an Arabic window reads as a crash.
         match self {
-            Self::NotFound => "الموديل ده مش متاح للمفتاح بتاعك".to_owned(),
-            Self::Busy => "في رسالة تانية لسه بتترد؛ استنى ردها الأول".to_owned(),
-            Self::Quota { wait: Some(wait) } => {
-                format!("الحصة المجانية خلصت؛ جرّب تاني بعد {} ثانية", wait.as_secs())
+            // A 429, a 5xx and anything else Google answered that isn't handled below.
+            Self::Quota { .. } | Self::Other { .. } => {
+                "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.".to_owned()
             }
-            Self::Quota { wait: None } => "الحصة المجانية خلصت".to_owned(),
-            Self::ToolsRejected => "الموديل ده مش بياخد الأدوات".to_owned(),
-            Self::Auth => "المفتاح مرفوض: راجعه من الإعدادات › المساعد الذكي".to_owned(),
-            Self::Transport(message) => format!("مفيش رد من جوجل ({message})"),
-            Self::Other { status, message } => format!("جوجل رد بـ {status}: {message}"),
-            Self::Shape(message) => format!("الرد مكانش بالشكل المتوقع: {message}"),
+            Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
+            Self::Auth => "إعدادات جوجل محتاجة مراجعة.".to_owned(),
+            Self::Busy => "في رسالة تانية لسه بتترد.".to_owned(),
+            // The chain steps past a model that isn't there or won't take the tools, so these
+            // only surface when nothing was left to try.
+            Self::NotFound | Self::ToolsRejected | Self::Shape(_) => {
+                "جوجل مش فاهم الطلب، جرّب تاني.".to_owned()
+            }
         }
     }
 }

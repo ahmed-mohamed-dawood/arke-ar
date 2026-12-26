@@ -750,6 +750,10 @@ fn app_main(mut args: Args) {
         if resident && bench.is_none() {
             install_tray(cx, &services, &store);
             follow_autostart_setting(&store, &services, cx);
+            // The dock shows while its switch is on (`dock.rs`): opened here for a copy started
+            // with the setting already on, and opened or closed when it is turned.
+            #[cfg(windows)]
+            crate::follow_settings::follow_dock_setting(&store, cx);
             follow_takeover_setting(&store, &services, cx);
             follow_win_e_hook(&store, &services, cx);
         }
@@ -850,7 +854,8 @@ fn app_main(mut args: Args) {
         if show_dock {
             // The taskbar goes out of the dock's way first, so the two are never both in it.
             crate::dock_taskbar::put_aside(cx);
-            if crate::dock::open(cx).is_none() {
+            crate::dock::set_open(true, cx);
+            if !crate::dock::is_open(cx) {
                 // No dock: the taskbar has nothing to make room for.
                 crate::dock_taskbar::put_back();
             }

@@ -75,8 +75,16 @@ pub fn running() -> Vec<Running> {
             window,
             title: window_title(window),
             exe: exe_of(window),
+            // Read only where it is needed (`dock.rs`): the window's store is COM.
+            aumid: None,
         })
         .collect()
+}
+
+/// The AppUserModelID a window carries, `None` when it has none of its own. COM on the window's
+/// store, so only for the windows a program's path left unmatched.
+pub fn aumid(window: isize) -> Option<String> {
+    crate::windows::app_id::id_of_window(window)
 }
 
 /// A window's title, empty when it has none.

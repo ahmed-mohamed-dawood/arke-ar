@@ -25,13 +25,15 @@ use std::time::Duration;
 
 use arke_platform::dock::hit;
 use arke_platform::dock::layout::{self, Placement};
-use arke_platform::dock::model::{self, Click, Item};
+use arke_platform::dock::model::{self, Click, Item, Pinned};
 use arke_platform::dock::system;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render, RenderImage, Window,
     WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, img, prelude::*, px,
     size,
 };
+
+use crate::theme;
 
 /// How often the row is read again while the dock is open: a program opened, closed or renamed
 /// changes it. rustyfiles hears the shell's own events instead (`tasklist::watch`); the first
@@ -41,6 +43,10 @@ const REFRESH: Duration = Duration::from_secs(2);
 /// How long after a click the row is read again: the window the click started or raised takes a
 /// moment to be there.
 const AFTER_CLICK: Duration = Duration::from_millis(500);
+
+/// How often the taskbar's pins are read again: they change when the user pins or unpins
+/// something, which is rare, and reading them is COM and a walk over their shortcuts.
+const PINS_EVERY: Duration = Duration::from_secs(30);
 
 /// The dock's window and what it shows.
 pub(crate) struct Dock {
@@ -56,10 +62,44 @@ pub(crate) struct Dock {
     icons: HashMap<String, Arc<RenderImage>>,
     /// What the row was made of last time, so a refresh that finds the same changes nothing.
     seen: Vec<(isize, String)>,
+    /// The taskbar's pins, read on a thread of their own and sent here (`read_pins`).
+    pins: Vec<Pinned>,
+}
+
+/// The dock's window while it is open, so the switch that shows it can close it again.
+#[derive(Default)]
+struct Open(Option<gpui::WindowHandle<Dock>>);
+
+impl gpui::Global for Open {}
+
+/// Shows or hides the dock's window, as `Settings::dock_on` says: the switch in Settings › General
+/// › Startup, and a copy started with `--dock`. UI thread.
+pub(crate) fn set_open(open: bool, cx: &mut App) {
+    if open {
+        if cx.default_global::<Open>().0.is_some() {
+            return;
+        }
+        let handle = open_window(cx);
+        cx.default_global::<Open>().0 = handle;
+        return;
+    }
+    let Some(handle) = cx.default_global::<Open>().0.take() else {
+        return;
+    };
+    // The window goes; this copy stays, as it does with any window closed (the dock is one of
+    // Arke's windows, not a program of its own).
+    let _ = handle.update(cx, |_, window, _| window.remove_window());
+}
+
+/// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
+/// for. UI thread.
+#[must_use]
+pub(crate) fn is_open(cx: &mut App) -> bool {
+    cx.default_global::<Open>().0.is_some()
 }
 
 /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
-pub(crate) fn open(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::new(
             Point::default(),
@@ -99,6 +139,7 @@ impl Dock {
             items: Vec::new(),
             icons: HashMap::new(),
             seen: Vec::new(),
+            pins: Vec::new(),
         };
         if hwnd == 0 {
             log::error!("the dock's window has no handle to work with");
@@ -122,9 +163,33 @@ impl Dock {
             return;
         };
         let rescale = (screen.scale - self.scale).abs() > 0.01;
+        self.scale = screen.scale;
+        self.fit(&screen);
+        if rescale {
+            // the pictures were read for the old scale's pixels
+            self.icons.clear();
+            self.refresh(cx);
+        } else {
+            cx.notify();
+        }
+    }
+
+    /// Puts the window and its region where the row says: the glass is as wide as the items in it,
+    /// so a program opened or closed moves and resizes both.
+    fn fit(&mut self, screen: &system::Screen) {
         let width = layout::middle_width(&self.sizes(), 0);
         let glass = layout::island(screen.work, screen.scale, width);
         let place = layout::placement(glass, screen.monitor, screen.scale);
+        // Where it went and what it was measured from: the one line that says whether a dock in
+        // the wrong place is the screen's rectangle or the scale (`system::screen`).
+        log::info!(
+            "dock: work {:?} monitor {:?} scale {} glass {:?} window {:?}",
+            screen.work,
+            screen.monitor,
+            screen.scale,
+            place.glass,
+            place.window
+        );
         if !system::place(self.hwnd, place.window) {
             log::warn!(
                 "the dock's window could not be placed at {:?}",
@@ -143,14 +208,6 @@ impl Dock {
         );
         system::set_region(self.hwnd, &parts);
         self.place = place;
-        self.scale = screen.scale;
-        if rescale {
-            // the pictures were read for the old scale's pixels
-            self.icons.clear();
-            self.refresh(cx);
-        } else {
-            cx.notify();
-        }
     }
 
     /// The design width of every icon in the row, in order.
@@ -162,9 +219,25 @@ impl Dock {
     /// few shortcuts the taskbar keeps take a millisecond, and the first phase would rather not
     /// hold a second copy of the row in a worker thread.
     fn refresh(&mut self, cx: &mut Context<Self>) {
-        let pins = system::pinned();
-        let running = system::running();
-        let items = model::merge(&pins, &running);
+        let mut running = system::running();
+        let mut items = model::merge(&self.pins, &running);
+        // A window whose program matched no pin may still be that pin's app by its
+        // AppUserModelID (a Store app's window belongs to another program, a launcher's stub to
+        // none of the app's files): only the windows left without a pin are asked, so a row read
+        // every couple of seconds stays clear of COM.
+        let mut asked = false;
+        for window in &mut running {
+            let on_a_pin = items
+                .iter()
+                .any(|item| item.pinned && item.windows.contains(&window.window));
+            if !on_a_pin && window.aumid.is_none() && window.exe.is_some() {
+                window.aumid = system::aumid(window.window);
+                asked |= window.aumid.is_some();
+            }
+        }
+        if asked {
+            items = model::merge(&self.pins, &running);
+        }
         let seen: Vec<(isize, String)> = running
             .iter()
             .map(|w| (w.window, w.title.clone()))
@@ -186,12 +259,29 @@ impl Dock {
         self.items = items;
         self.seen = seen;
         self.icons.extend(icons);
+        // The glass is as wide as its row: a program opened or closed changes the window and the
+        // region with it, and the pointer goes through where nothing is drawn any more.
+        if let Some(screen) = system::screen(self.hwnd) {
+            self.fit(&screen);
+        }
         cx.notify();
     }
 
     /// Follows the display, the taskbar and the row: the window's own procedure says when the
     /// screen changed, and a timer says when the row may have.
     fn watch(&mut self, cx: &mut Context<Self>) {
+        // The taskbar's pins, read away from the UI thread: reading them is COM and a walk over
+        // their shortcuts, and the row is read again every couple of seconds.
+        let pins = read_pins();
+        cx.spawn(async move |this, cx| {
+            while let Ok(read) = pins.recv_async().await {
+                let _ = this.update(cx, |dock, cx| {
+                    dock.pins = read;
+                    dock.refresh(cx);
+                });
+            }
+        })
+        .detach();
         let events = system::layout_events();
         cx.spawn(async move |this, cx| {
             while events.recv_async().await.is_ok() {
@@ -228,9 +318,16 @@ impl Dock {
         let Some(item) = self.items.get(ix) else {
             return;
         };
+        // Every window of the app, for the click that puts it away: the taskbar minimizes the app,
+        // not one of its windows.
+        let windows = item.windows.clone();
         match model::click(item, system::foreground()) {
             Click::Activate(window) => system::activate(window),
-            Click::Minimize(window) => system::minimize(window),
+            Click::Minimize => {
+                for window in &windows {
+                    system::minimize(*window);
+                }
+            }
             Click::Launch { target, shortcut } => {
                 let _ = system::launch(&target, shortcut.as_deref());
             }
@@ -250,6 +347,21 @@ impl Dock {
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
         [x / scale, y / scale, w / scale, h / scale]
     }
+}
+
+/// Reads the taskbar's pins now and then every [`PINS_EVERY`], on a thread of its own, and sends
+/// each read: the dock takes the last one it was sent.
+fn read_pins() -> flume::Receiver<Vec<Pinned>> {
+    let (tx, rx) = flume::bounded(1);
+    crate::explorer::spawn_thread("dock-pins", move || {
+        loop {
+            if tx.send(system::pinned()).is_err() {
+                return;
+            }
+            std::thread::sleep(PINS_EVERY);
+        }
+    });
+    rx
 }
 
 /// A picture GPUI can draw from what the platform layer read.
@@ -298,7 +410,7 @@ impl Render for Dock {
                     div()
                         .size(px(layout::ICON_REST - 8.0))
                         .rounded(px(10.0))
-                        .bg(gpui::rgba(0xffffff24)),
+                        .bg(theme::tray()),
                 ),
             };
             row.push(cell.into_any_element());
@@ -311,9 +423,9 @@ impl Render for Dock {
                 .w(px(w))
                 .h(px(h))
                 .rounded(px(radius))
-                .bg(gpui::rgba(0x1c1c1ef2))
+                .bg(theme::overlay())
                 .border_1()
-                .border_color(gpui::rgba(0xffffff1f))
+                .border_color(theme::line())
                 .flex()
                 .flex_row()
                 .items_center()

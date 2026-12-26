@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::dock::layout::Rect;
 
-pub use super::apps::{activate, launch, minimize, running};
+pub use super::apps::{activate, aumid, launch, minimize, running};
 pub use super::hit::set_region;
 pub use super::island::{adopt, layout_events, place, raise, set_visible};
 pub use super::pins::pinned;

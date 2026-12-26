@@ -25,6 +25,9 @@ pub struct Pinned {
     /// The shortcut Windows keeps the pin as, when it is one: starting it goes through the
     /// shortcut, which is what carries the pin's arguments and its working folder.
     pub shortcut: Option<PathBuf>,
+    /// The AppUserModelID the pin names: what Windows itself groups a taskbar button by, and the
+    /// only thing that ties a Store app's shortcut to the window it opens.
+    pub aumid: Option<String>,
 }
 
 /// A window that is open now.
@@ -36,6 +39,9 @@ pub struct Running {
     pub title: String,
     /// The program it belongs to, `None` when it cannot be read.
     pub exe: Option<PathBuf>,
+    /// The AppUserModelID the window carries, read only where a program's path left the question
+    /// open: the window's store is COM, and the row is read every couple of seconds.
+    pub aumid: Option<String>,
 }
 
 /// One icon of the dock.
@@ -65,8 +71,8 @@ impl Item {
 pub enum Click {
     /// Bring this window forward.
     Activate(isize),
-    /// The app is in front already: put its window away.
-    Minimize(isize),
+    /// The app is in front already: put it away, every window of it, as the taskbar does.
+    Minimize,
     /// Start the app (a pin with nothing open).
     Launch {
         /// The program to start.
@@ -78,23 +84,67 @@ pub enum Click {
     Nothing,
 }
 
+/// What tells one app from another: the AppUserModelID Windows groups by, and the program's path.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AppKey {
+    /// The AppUserModelID, of a pin's shortcut or of a window.
+    pub aumid: Option<String>,
+    /// The program's path.
+    pub exe: Option<PathBuf>,
+}
+
+impl Pinned {
+    /// The pin as an app to compare.
+    pub fn key(&self) -> AppKey {
+        AppKey {
+            aumid: self.aumid.clone(),
+            exe: Some(self.target.clone()),
+        }
+    }
+}
+
+impl Running {
+    /// The window as an app to compare.
+    pub fn key(&self) -> AppKey {
+        AppKey {
+            aumid: self.aumid.clone(),
+            exe: self.exe.clone(),
+        }
+    }
+}
+
+/// Whether a window belongs to a pinned app. The AppUserModelID decides when both have one, as on
+/// the taskbar: two windows with the same ID are one app however different their programs are (a
+/// Store app's frame is `ApplicationFrameHost.exe`), and two with different IDs are two apps
+/// however alike their paths are. With an ID on one side only there is nothing to compare, and the
+/// program's path decides. Pure.
+pub fn same_app(pin: &AppKey, window: &AppKey) -> bool {
+    match (&pin.aumid, &window.aumid) {
+        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+        _ => match (&pin.exe, &window.exe) {
+            (Some(a), Some(b)) => same_program(a, b),
+            _ => false,
+        },
+    }
+}
+
 /// Whether two paths name the same program: the same text, ignoring case (`C:\a\B.exe` and
 /// `c:\A\b.exe` are one program on Windows). Pure.
 pub fn same_program(a: &std::path::Path, b: &std::path::Path) -> bool {
     a.as_os_str().eq_ignore_ascii_case(b.as_os_str())
 }
 
-/// The row: the pins in their order, each with the windows of its program, then the programs with
-/// windows that no pin claims, in the order they were found. Pure.
+/// The row: the pins in their order, each with the windows of its app, then the apps with windows
+/// that no pin claims, in the order they were found. Pure.
 pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
     let mut items: Vec<Item> = Vec::with_capacity(pins.len() + running.len());
+    // What each item is, for the next window to be compared with: a pin's key, or the key of the
+    // first window of an app that has no pin.
+    let mut keys: Vec<AppKey> = Vec::with_capacity(pins.len() + running.len());
     for pin in pins {
-        // two pins of one program would be two icons of one app: the first keeps it
-        if items.iter().any(|i| {
-            i.target
-                .as_deref()
-                .is_some_and(|t| same_program(t, &pin.target))
-        }) {
+        let key = pin.key();
+        // two pins of one app would be two icons of it: the first keeps it
+        if keys.iter().any(|have| same_app(have, &key)) {
             continue;
         }
         items.push(Item {
@@ -104,32 +154,28 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
             windows: Vec::new(),
             pinned: true,
         });
+        keys.push(key);
     }
     for window in running {
-        let Some(exe) = window.exe.as_deref() else {
-            // a window whose program cannot be read is still something the user can go back to:
-            // it gets an item of its own rather than being dropped
-            items.push(Item {
-                name: window.title.clone(),
-                target: None,
-                shortcut: None,
-                windows: vec![window.window],
-                pinned: false,
-            });
-            continue;
-        };
-        match items
-            .iter_mut()
-            .find(|i| i.target.as_deref().is_some_and(|t| same_program(t, exe)))
-        {
-            Some(item) => item.windows.push(window.window),
-            None => items.push(Item {
-                name: name_of(exe),
-                target: Some(exe.to_path_buf()),
-                shortcut: None,
-                windows: vec![window.window],
-                pinned: false,
-            }),
+        let key = window.key();
+        match keys.iter().position(|have| same_app(have, &key)) {
+            Some(ix) => items[ix].windows.push(window.window),
+            None => {
+                // a window whose program cannot be read is still something the user can go back
+                // to: it gets an item of its own rather than being dropped
+                let name = match &window.exe {
+                    Some(exe) => name_of(exe),
+                    None => window.title.clone(),
+                };
+                items.push(Item {
+                    name,
+                    target: window.exe.clone(),
+                    shortcut: None,
+                    windows: vec![window.window],
+                    pinned: false,
+                });
+                keys.push(key);
+            }
         }
     }
     items
@@ -155,7 +201,7 @@ pub fn click(item: &Item, foreground: Option<isize>) -> Click {
     if let Some(&window) = item.windows.first() {
         let in_front = foreground.is_some_and(|front| item.windows.contains(&front));
         return if in_front {
-            Click::Minimize(window)
+            Click::Minimize
         } else {
             Click::Activate(window)
         };
@@ -178,6 +224,7 @@ mod tests {
             name: name.to_owned(),
             target: PathBuf::from(exe),
             shortcut: Some(PathBuf::from(format!("{name}.lnk"))),
+            aumid: None,
         }
     }
 
@@ -186,6 +233,7 @@ mod tests {
             window,
             title: format!("{exe} - a window"),
             exe: Some(PathBuf::from(exe)),
+            aumid: None,
         }
     }
 
@@ -210,7 +258,7 @@ mod tests {
         assert_eq!(click(&items[0], None), Click::Activate(21));
         assert_eq!(
             click(&items[0], Some(22)),
-            Click::Minimize(21),
+            Click::Minimize,
             "the second window in front is still the app in front"
         );
         assert_eq!(
@@ -274,6 +322,7 @@ mod tests {
             window: 7,
             title: "A window".to_owned(),
             exe: None,
+            aumid: None,
         }];
         let items = merge(&[], &windows);
         assert_eq!(items.len(), 1);
@@ -294,7 +343,7 @@ mod tests {
         );
         assert_eq!(
             click(files, Some(10)),
-            Click::Minimize(10),
+            Click::Minimize,
             "the app in front goes away"
         );
     }
@@ -317,6 +366,7 @@ mod tests {
                 window: 7,
                 title: "A window".to_owned(),
                 exe: None,
+                aumid: None,
             }],
         );
         assert_eq!(
@@ -324,6 +374,86 @@ mod tests {
             Click::Activate(7),
             "its window can still be raised"
         );
-        assert_eq!(click(&orphans[0], Some(7)), Click::Minimize(7));
+        assert_eq!(click(&orphans[0], Some(7)), Click::Minimize);
+    }
+
+    fn key(aumid: Option<&str>, exe: Option<&str>) -> AppKey {
+        AppKey {
+            aumid: aumid.map(str::to_owned),
+            exe: exe.map(PathBuf::from),
+        }
+    }
+
+    #[test]
+    fn one_id_on_both_sides_is_one_app_whatever_the_programs() {
+        // a Store app: the pin starts one stub, the window is another program with the same ID
+        let pin = key(
+            Some("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
+            Some("C:\\Apps\\Spotify.exe"),
+        );
+        let window = key(
+            Some("spotifyab.spotifymusic_zpdnekdrzrea0!spotify"),
+            Some("C:\\Program Files\\WindowsApps\\Spotify\\Spotify.exe"),
+        );
+        assert!(
+            same_app(&pin, &window),
+            "the ID is the app, whatever the program"
+        );
+    }
+
+    #[test]
+    fn two_different_ids_are_two_apps_whatever_the_programs() {
+        let pin = key(Some("App.One"), Some("C:\\Apps\\Same.exe"));
+        let window = key(Some("App.Two"), Some("C:\\Apps\\Same.exe"));
+        assert!(
+            !same_app(&pin, &window),
+            "two IDs, two apps, even from one program"
+        );
+    }
+
+    #[test]
+    fn the_same_program_is_one_app_when_only_one_side_has_an_id() {
+        let pin = key(Some("App.One"), Some("C:\\Apps\\Files.exe"));
+        let window = key(None, Some("c:\\apps\\files.exe"));
+        assert!(
+            same_app(&pin, &window),
+            "nothing to compare but the program, which is the same"
+        );
+    }
+
+    #[test]
+    fn two_different_programs_stay_apart_when_only_one_side_has_an_id() {
+        let pin = key(Some("App.One"), Some("C:\\Apps\\Files.exe"));
+        let window = key(None, Some("C:\\Apps\\Notes.exe"));
+        assert!(!same_app(&pin, &window));
+    }
+
+    #[test]
+    fn two_empty_keys_are_not_one_app() {
+        assert!(!same_app(&key(None, None), &key(None, None)));
+        assert!(!same_app(&key(Some("App.One"), None), &key(None, None)));
+    }
+
+    #[test]
+    fn a_window_with_an_id_of_its_own_joins_the_pin_with_the_same_one() {
+        // the frame host: the window's program matches no pin, but its ID does
+        let pins = [Pinned {
+            name: "Calculator".to_owned(),
+            target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+            shortcut: None,
+            aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
+        }];
+        let windows = [Running {
+            window: 41,
+            title: "Calculator".to_owned(),
+            exe: Some(PathBuf::from(
+                "C:\\Windows\\System32\\ApplicationFrameHost.exe",
+            )),
+            aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
+        }];
+        let items = merge(&pins, &windows);
+        assert_eq!(items.len(), 1, "one app, one icon: {items:?}");
+        assert!(items[0].pinned);
+        assert_eq!(items[0].windows, vec![41]);
     }
 }

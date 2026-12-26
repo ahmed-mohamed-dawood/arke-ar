@@ -43,7 +43,7 @@ pub fn pinned() -> Vec<Pinned> {
     let mut out: Vec<Pinned> = Vec::new();
     for (folder, deep) in [(taskbar, false), (implicit, true)] {
         for shortcut in shortcuts_in(&folder, deep) {
-            let Some(target) = target_of(&shortcut) else {
+            let Some((target, aumid)) = target_of(&shortcut) else {
                 continue;
             };
             // two shortcuts of one program would be two icons of one app: the first keeps it
@@ -57,6 +57,7 @@ pub fn pinned() -> Vec<Pinned> {
                 name: name_of(&shortcut),
                 target,
                 shortcut: Some(shortcut),
+                aumid,
             });
         }
     }
@@ -73,9 +74,9 @@ pub fn name_of(shortcut: &Path) -> String {
     }
 }
 
-/// The program a shortcut starts, `None` when it starts no file (a URL, a shell item) or cannot
-/// be read.
-fn target_of(shortcut: &Path) -> Option<PathBuf> {
+/// The program a shortcut starts and the AppUserModelID it names, `None` when it starts no file
+/// (a URL, a shell item) or cannot be read. The link is opened once for both.
+fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>)> {
     // SAFETY: COM is started on this thread by `pinned`, and ShellLink is a built-in Windows
     // component, not a third-party extension.
     let link: IShellLinkW =
@@ -89,7 +90,12 @@ fn target_of(shortcut: &Path) -> Option<PathBuf> {
     // data is asked for (flags 0: the long path, environment variables expanded).
     unsafe { link.GetPath(&mut buf, std::ptr::null_mut(), 0) }.ok()?;
     let len = buf.iter().position(|&c| c == 0)?;
-    (len > 0).then(|| PathBuf::from(String::from_utf16_lossy(&buf[..len])))
+    if len == 0 {
+        return None;
+    }
+    let target = PathBuf::from(String::from_utf16_lossy(&buf[..len]));
+    let aumid = crate::windows::app_id::id_of_link(&link);
+    Some((target, aumid))
 }
 
 #[cfg(test)]

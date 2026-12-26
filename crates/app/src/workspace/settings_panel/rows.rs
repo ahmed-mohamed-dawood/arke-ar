@@ -1097,6 +1097,22 @@ pub(crate) fn flyout_switch(
     switch_with(id, on, toggle, (false, claim))
 }
 
+/// [`switch`] that can't be pressed while the setting it depends on is off: greyed out, and the
+/// keyboard skips it (the dock's taskbar rows while the dock itself is off).
+pub(crate) fn switch_disabled(
+    id: &'static str,
+    on: bool,
+    toggle: impl Fn(&mut Settings) + 'static,
+    disabled: bool,
+) -> AnyElement {
+    crate::components::Switch::new(id, on)
+        .disabled(disabled)
+        .when(!disabled, crate::components::Switch::key_stop)
+        .claim(false)
+        .on_toggle(move |_, _, cx| set(cx, &toggle))
+        .into_any_element()
+}
+
 /// `stop`: a Tab stop; `claim`: read as focused (see [`flyout_switch`]).
 fn switch_with(
     id: &'static str,

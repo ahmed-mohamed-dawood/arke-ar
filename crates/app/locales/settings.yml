@@ -857,6 +857,12 @@ settings.menu_entry_comment:
 settings.menu_entry_new_window:
   en: "New Window"
   ar: "نافذة جديدة"
+settings.dock:
+  en: Dock
+  ar: "الدوك"
+settings.dock_desc:
+  en: "A floating bar of your pinned apps and the windows that are open, just above the taskbar. The taskbar moves out of its way while the dock is up, and comes back when it closes."
+  ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام مباشرة. شريط المهام بيتنحّى عن طريقه وهو شغال، ويرجع زي ما كان لما يتقفل."
 settings.tray:
   en: "Show icon in the notification area"
   ar: "إظهار الأيقونة في منطقة الإشعارات"
@@ -1485,6 +1491,45 @@ settings.dock_hide_taskbar_desc:
 settings.group_sidebar:
   en: "Sidebar"
   ar: "الشريط الجانبي"
+settings.group_libraries:
+  en: Libraries
+  ar: "المكتبات"
+settings.group_libraries_note:
+  en: "Converting a file needs one of these programs. Each is downloaded once, checked, and works offline after that."
+  ar: "تحويل الملفات محتاج واحد من البرامج دي. كل واحد بيتنزّل مرة واحدة، بيتفحص، وبعدها بيشتغل من غير نت."
+settings.engine_ffmpeg:
+  en: FFmpeg
+  ar: FFmpeg
+settings.engine_libreoffice:
+  en: LibreOffice
+  ar: LibreOffice
+settings.engine_pandoc:
+  en: Pandoc
+  ar: Pandoc
+settings.library_download:
+  en: Download
+  ar: "نزّل"
+settings.library_downloading:
+  en: "Downloading… %{percent}%"
+  ar: "بيتنزّل… %{percent}%"
+settings.library_cancel:
+  en: Cancel
+  ar: "إلغاء"
+settings.library_cancelled:
+  en: "The download was cancelled"
+  ar: "التنزيل اتلغى"
+settings.library_retry:
+  en: "Try again"
+  ar: "حاول تاني"
+settings.library_installed:
+  en: "Ready to use"
+  ar: "جاهز للاستخدام"
+settings.library_installed_short:
+  en: Installed
+  ar: "متسطّب"
+settings.library_not_installed:
+  en: "Not installed · %{size}"
+  ar: "مش متسطّب · %{size}"
 settings.group_delete:
   en: "Delete and rename"
   ar: "الحذف وإعادة التسمية"
@@ -1716,6 +1761,9 @@ smart.mode_safe:
 smart.mode_quick:
   en: Quick Apply (advanced)
   ar: "تنفيذ سريع (متقدم)"
+smart.retry:
+  en: "Try again"
+  ar: "جرّب تاني"
 smart.active_model:
   en: "Active: %{model}"
   ar: "الشغّال: %{model}"

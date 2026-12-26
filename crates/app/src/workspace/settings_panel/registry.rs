@@ -145,6 +145,7 @@ pub(super) enum GroupId {
     Sidebar,
     Copy,
     Delete,
+    Engines,
     SearchTop,
     Index,
     Scope,
@@ -322,6 +323,12 @@ pub(super) static GROUPS: &[GroupDef] = &[
         PageId::FileOps,
         Some("settings.group_delete"),
     ),
+    GroupDef::boxed(
+        GroupId::Engines,
+        PageId::FileOps,
+        Some("settings.group_libraries"),
+    )
+    .note("settings.group_libraries_note"),
     GroupDef::boxed(GroupId::SearchTop, PageId::Search, None),
     GroupDef::boxed(
         GroupId::Index,
@@ -604,6 +611,17 @@ pub(super) static ROWS: &[Row] = &[
     )
     .windows()
     .holds(on_off!(autostart)),
+    // The dock is Windows only (`dock.rs`): no row where there is none. It is the switch the two
+    // rows under it hang on, so it is in the dock's own group, first.
+    Row::new(
+        (P::TabsWindows, G::Dock, 5),
+        "dock",
+        "settings.dock",
+        startup::dock,
+    )
+    .words(&["taskbar", "bar", "floating", "icons", "dock"])
+    .when(|_| cfg!(windows))
+    .holds(on_off!(dock_on)),
     Row::new(
         (P::General, G::Startup, 20),
         "tray-icon",
