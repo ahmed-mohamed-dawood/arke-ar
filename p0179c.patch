@@ -1,0 +1,48 @@
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -397,6 +397,13 @@
+         if !self.placed {
+             log::warn!("the dock's window could not be placed at {window:?}");
+         }
++        // What the shell did with it: a rectangle it took is the dock where it was asked to be, and
++        // one it answered with something else (a bar holding the edge, a screen that is not the one
++        // it was measured from) is the dock in the wrong place for a reason this line names.
++        log::info!(
++            "dock: asked {window:?} took {:?}",
++            system::window_rect(self.hwnd)
++        );
+         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
+         // what the magnification (the next phase) adds to it.
+         let radius = layout::px(layout::DEFAULT_RADIUS, screen.scale) as f32;
+@@ -733,6 +740,22 @@
+             }
+         })
+         .detach();
++        // The settings the dock draws by: its height, the gap under it, the side it stands on, the
++        // glass, how solid it is, and the row's own order. Read here as well as at the start, so a
++        // change re-fits the window and its region now. Without this a change reached the dock only
++        // when the row happened to change — the taskbar's pins are read every thirty seconds — and
++        // a height or a glass took that long to show.
++        let store = crate::settings::SettingsStore::global(cx);
++        cx.observe(
++            &store,
++            |dock: &mut Dock, _: gpui::Entity<crate::settings::SettingsStore>, cx| {
++                if dock_look(cx) == dock.look {
++                    return;
++                }
++                dock.relayout(cx);
++            },
++        )
++        .detach();
+         let notes = system::appbar_events();
+         cx.spawn(async move |this, cx| {
+             while let Ok(note) = notes.recv_async().await {
+@@ -850,7 +873,7 @@
+ 
+ /// The dock as the settings page has it: the glass's width (`0`: as wide as the row), its height,
+ /// the gap under it, and the side of the screen it stands on. Copy, read on the UI thread.
+-#[derive(Clone, Debug)]
++#[derive(Clone, Debug, PartialEq)]
+ struct Look {
+     width: f32,
+     height: f32,
