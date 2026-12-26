@@ -1,0 +1,208 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -1808,67 +1808,125 @@
+     }
+ }
+ 
+-            .child(self.input.clone())
++impl Render for AssistantPage {
++    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let empty = self.lines.is_empty()
++            && !self.thinking
++            && self.consent_ask.is_none()
++            && self.pattern.is_none();
++        let mut body: Vec<AnyElement> = Vec::new();
++        if empty {
++            body.push(self.empty_state(cx));
++        } else {
++            let lines = std::mem::take(&mut self.lines);
++            for (at, line) in lines.iter().enumerate() {
++                body.push(self.turn(at, line));
++            }
++            self.lines = lines;
++            if self.thinking {
++                body.push(self.thinking_row(cx));
++            }
++        }
++        let card = self.plan_card(cx);
++        let pattern = self.pattern_card(cx);
++        let consent = self.consent_ask.map(|files| self.consent_card(files, cx));
++        let wait = self.wait_left;
++        let cancel = cx.entity().downgrade();
++        let note = self.note.clone().map(|note| self.note_row(note));
++        // The way back from a failure: the same message again, from the box it came from.
++        let retry = self.lines.last().is_some_and(|line| line.failed).then(|| {
++            Button::new("smart-retry", t!("smart.retry").to_string())
++                .variant(ButtonVariant::Subtle)
++                .size(ButtonSize::Small)
++                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
++                    let text = this.last_text.clone();
++                    this.note = None;
++                    this.note_failed = false;
++                    this.send_text(text, cx);
++                }))
++                .into_any_element()
++        });
++        // The box comes back with the answer, and takes the focus again unless something else
++        // has it by then: the panel should not need a click before the next question.
++        if !self.thinking && self.refocus {
++            self.refocus = false;
++            let input = self.input.clone();
++            cx.defer_in(window, move |_, window, cx| {
++                if window.focused(cx).is_none() {
++                    let handle = input.read(cx).focus_handle(cx);
++                    window.focus(&handle, cx);
++                }
++            });
++        }
++        let header = self.header(cx);
++        let context = self.context_line(cx);
++        let composer = self.composer(window, cx);
++        let scroll = self.scroll.clone();
++        div()
++            .flex()
++            .flex_col()
++            .flex_1()
++            .min_w_0()
++            .h_full()
++            .child(header)
++            .child(context)
++            .child(
++                div()
++                    .id("smart-chat")
++                    .flex_1()
++                    .min_h_0()
++                    .flex()
++                    .flex_col()
++                    .gap(theme::s_12())
++                    .px(theme::s_12())
++                    .py(theme::s_10())
++                    .overflow_y_scroll()
++                    .track_scroll(&scroll)
++                    .children(body)
++                    .children(pattern)
++                    .children(card)
++                    .children(consent)
++                    .children(wait.map(|wait| {
++                        div()
++                            .flex()
++                            .items_center()
++                            .gap(theme::s_6())
++                            .child(
++                                svg()
++                                    .path(Icon::Clock.path())
++                                    .size(theme::icon_sm())
++                                    .text_color(theme::text_subtle()),
++                            )
++                            .child(
++                                div()
++                                    .flex_1()
++                                    .min_w_0()
++                                    .text_size(theme::fs_12())
++                                    .text_color(theme::text_subtle())
++                                    .child(SharedString::from(
++                                        t!("smart.wait", seconds = wait.as_secs()).into_owned(),
++                                    )),
++                            )
++                            .child(
++                                Button::new("smart-cancel", t!("smart.cancel").to_string())
++                                    .variant(ButtonVariant::Subtle)
++                                    .size(ButtonSize::Small)
++                                    .on_click(move |_, _, cx| {
++                                        SmartAssist::global(cx).cancel_wait();
++                                        if let Some(page) = cancel.upgrade() {
++                                            let _ = page.update(cx, |_, cx| cx.notify());
++                                        }
++                                    }),
++                            )
++                            .into_any_element()
++                    }))
++                    .children(retry)
++                    .children(note),
++            )
++            .child(composer)
+     }
+ }
+ 
+-/// A quick chip: what the user is most likely to ask, put in the box for them.
+-fn chip(label: SharedString, fills: &'static str, cx: &mut Context<AssistantPage>) -> AnyElement {
+-    let id = SharedString::from(format!("smart-chip-{fills}"));
+-    div()
+-        .id(id)
+-        .px(theme::s_8())
+-        .py(theme::s_4())
+-        .rounded(theme::r_8())
+-        .bg(theme::wash())
+-        .text_size(theme::fs_12())
+-        .cursor_pointer()
+-        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+-            this.input
+-                .update(cx, |input, cx| input.set_text(fills.to_owned(), cx));
+-            cx.notify();
+-        }))
+-        .child(label)
+-        .into_any_element()
+-}
+-
+-/// "Suggest a pattern" for Batch Rename, over whatever is selected in the folder behind the panel.
+-fn suggest_button(cx: &mut Context<AssistantPage>) -> AnyElement {
+-    div()
+-        .id("smart-suggest")
+-        .px(theme::s_8())
+-        .py(theme::s_4())
+-        .rounded(theme::r_8())
+-        .bg(theme::wash())
+-        .text_size(theme::fs_12())
+-        .cursor_pointer()
+-        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.suggest_pattern(cx)))
+-        .child(SharedString::from(t!("smart.suggest_pattern").into_owned()))
+-        .into_any_element()
+-}
+-
+-/// A small button of the card's own.
+-fn button(
+-    label: SharedString,
+-    cx: &mut Context<AssistantPage>,
+-    on_click: Rc<dyn Fn(&mut App)>,
+-) -> AnyElement {
+-    let id = SharedString::from(format!("smart-btn-{label}"));
+-    div()
+-        .id(id)
+-        .px(theme::s_8())
+-        .py(theme::s_4())
+-        .rounded(theme::r_8())
+-        .bg(theme::selection())
+-        .text_size(theme::fs_12())
+-        .cursor_pointer()
+-        .on_click(cx.listener(move |_this, _: &ClickEvent, _, cx| on_click(cx)))
+-        .child(label)
+-        .into_any_element()
+-}
+-
+-/// What a step asked for, answered here: the search runs over the index the host holds, and the
+-/// shelf takes the paths. Both are the app's work, not the crate's.
+ /// The note under the chat for a step that stopped.
+ fn note_for(outcome: Outcome) -> SharedString {
+     match outcome {
+@@ -1889,3 +1947,21 @@
+         self.focus.clone()
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::day_of;
++    use std::time::{Duration, SystemTime, UNIX_EPOCH};
++
++    /// The day the crate is told is the calendar day of the moment, not a formatted date.
++    #[test]
++    fn a_day_is_written_the_way_the_host_reads_it() {
++        let at = |secs: u64| Some(UNIX_EPOCH + Duration::from_secs(secs));
++        assert_eq!(day_of(at(0)), "1970-01-01");
++        assert_eq!(day_of(at(1_797_700_000)), "2026-12-19");
++        assert_eq!(day_of(at(1_798_156_800)), "2026-12-25");
++        // A moment before the epoch, and one the listing never had: no day at all.
++        assert_eq!(day_of(Some(UNIX_EPOCH - Duration::from_secs(86_400))), "");
++        assert_eq!(day_of(None), "");
++    }
++}
