@@ -1,0 +1,190 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -1551,84 +1551,145 @@
+                             }
+                             let items = renames.clone();
+                             let _ = workspace.update(cx, |ws, cx| {
++                                let view = ws.active_view().clone();
++                                view.update(cx, |explorer, cx| {
++                                    explorer.run_op(
++                                        FileOp::RenameMany { items },
++                                        crate::explorer::ops::OpFollowUp::default(),
++                                        cx,
++                                    );
++                                });
++                            });
++                            // The same rule as the consent buttons: never through the page's own
++                            // context.
++                            let page = page.clone();
++                            cx.spawn(async move |cx| {
++                                cx.update(|cx| {
++                                    let _ = page.update(cx, |page, cx| {
++                                        page.pattern = None;
++                                        cx.notify();
++                                    });
++                                });
++                            })
++                            .detach();
++                        }),
++                )
++                .into_any_element(),
++        )
++    }
++
++    /// The question the panel asks before it reads a folder's names, and the three answers: yes
++    /// once, yes for good, or no.
++    fn consent_card(&self, files: usize, cx: &mut Context<Self>) -> AnyElement {
++        let page = cx.entity();
++        let last_text = self.last_text.clone();
++        let allow = {
++            let page = page.clone();
++            let text = last_text.clone();
++            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
++                let page = page.clone();
++                let text = text.clone();
++                cx.spawn(async move |cx| {
++                    cx.update(|cx| {
+                         let _ = page.update(cx, |page, cx| {
+                             page.consented = true;
+                             page.consent_ask = None;
+                             page.note = None;
++                            page.note_failed = false;
+                             page.send_text(text, cx);
+                             cx.notify();
+                         });
+                     });
+                 })
+                 .detach();
+-            })
++            }
+         };
+-        let refuse: Rc<dyn Fn(&mut App)> = {
++        let allow_always = {
+             let page = page.clone();
+-            Rc::new(move |cx: &mut App| {
++            let text = last_text.clone();
++            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
++                SmartAssist::global(cx).change(|settings| settings.attach = AttachMode::Auto);
+                 let page = page.clone();
++                let text = text.clone();
+                 cx.spawn(async move |cx| {
+                     cx.update(|cx| {
+                         let _ = page.update(cx, |page, cx| {
++                            page.consented = true;
+                             page.consent_ask = None;
++                            page.note = None;
++                            page.note_failed = false;
++                            page.send_text(text, cx);
+                             cx.notify();
+                         });
+                     });
+                 })
+                 .detach();
+-            })
++            }
++        };
++        let refuse = {
++            let page = page.clone();
++            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
++                let page = page.clone();
++                cx.spawn(async move |cx| {
++                    cx.update(|cx| {
++                        let _ = page.update(cx, |page, cx| {
++                            page.consent_ask = None;
++                            cx.notify();
++                        });
++                    });
++                })
++                .detach();
++            }
+         };
+-
+         div()
+             .flex()
+             .flex_col()
+-            .flex_1()
+-            .min_w_0()
+-            .h_full()
+             .gap(theme::s_8())
+-            .p(theme::s_16())
++            .p(theme::s_12())
++            .rounded(theme::r_12())
++            .border_1()
++            .border_color(theme::signal_line())
++            .bg(theme::card_raised())
+             .child(
+                 div()
+-                    .flex()
+-                    .items_center()
+-                    .gap(theme::s_8())
+-                    .child(
+-                        gpui::svg()
+-                            .path(Icon::Bolt.path())
+-                            .size(theme::icon())
+-                            .text_color(theme::text()),
+-                    )
+-                    .child(
+-                        div()
+-                            .text_size(theme::fs_14())
+-                            .font_weight(theme::FW_STRONG)
+-                            .child(SharedString::from(t!("smart.title").into_owned())),
+-                    ),
++                    .text_size(theme::fs_12())
++                    .font_weight(theme::FW_STRONG)
++                    .child(SharedString::from(t!("smart.consent_title").into_owned())),
+             )
+             .child(
+                 div()
+-                    .flex()
+-                    .flex_wrap()
+-                    .gap(theme::s_8())
+-                    .child(chip(
+-                        SharedString::from(t!("smart.chip_tidy").into_owned()),
+-                        "رتّب المجلد ده",
+-                        cx,
+-                    ))
+-                    .child(chip(
+-                        SharedString::from(t!("smart.chip_big").into_owned()),
+-                        "هاتلي الملفات الكبيرة",
+-                        cx,
+-                    ))
+-                    .child(chip(
+-                        SharedString::from(t!("smart.chip_shelf").into_owned()),
+-                        "جمّعلي الفيديوهات على الرف",
+-                        cx,
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_muted())
++                    .child(SharedString::from(
++                        t!("smart.needs_consent", files = files).into_owned(),
+                     )),
+             )
+             .child(
+                 div()
+-                    .id("smart-chat")
++                    .flex()
++                    .items_center()
++                    .gap(theme::s_6())
++                    .child(
++                        Button::new("smart-allow", t!("smart.allow").to_string())
++                            .variant(ButtonVariant::Primary)
++                            .size(ButtonSize::Small)
++                            .on_click(allow),
++                    )
++                    .child(
++                        Button::new("smart-refuse", t!("smart.refuse").to_string())
++                            .size(ButtonSize::Small)
++                            .on_click(refuse),
++                    )
++                    .child(
++                        Button::new("smart-allow-always", t!("smart.allow_always").to_string())
++                            .variant(ButtonVariant::Subtle)
++                            .size(ButtonSize::Small)
++                            .on_click(allow_always),
++                    ),
++            )
++            .into_any_element()
++    }
++
+                     .flex_1()
+                     .min_h_0()
+                     .overflow_y_scroll()
