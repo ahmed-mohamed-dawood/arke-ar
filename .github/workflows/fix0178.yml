@@ -1,0 +1,37 @@
+name: rel 0178 fix
+
+# Applies patches/p0178-fix1.patch (Look loses Copy) onto feat/atheer-ar and pushes one commit.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rel/0178"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: the Look fix onto feat/atheer-ar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - name: apply and push
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          if git log -1 --format=%s | grep -q '^fix(dock): the Look'; then echo "already applied"; exit 0; fi
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          git fetch --depth 1 origin rel/0178
+          git show FETCH_HEAD:patches/p0178-fix1.patch > /tmp/fix.patch
+          wc -c /tmp/fix.patch
+          git apply -v /tmp/fix.patch
+          git add -A
+          git commit -m "fix(dock): the Look cannot be Copy"
+          git push origin HEAD:feat/atheer-ar
+          git log --oneline -1
