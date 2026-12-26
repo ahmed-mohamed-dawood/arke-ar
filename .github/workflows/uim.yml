@@ -1,14 +1,5 @@
 name: ui merge
 
-# Merges the assistant-UI patch pair onto feat/atheer-ar (one commit, which starts the release
-# build), and separately checks the six rtl patches on the same base. Run by pushing to ci/sa-check2.
-on:
-  push:
-    branches:
-      - "ci/sa-check2"
-
-permissions:
-
 # Merges the assistant retry patches and the dock patch onto feat/atheer-ar (one commit, which
 # starts the release build), and separately checks the six rtl patches on the same base.
 on:
