@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "branch or commit to check out"
+        description: "branch, tag or commit to check out"
         required: true
         default: "feat/atheer-ar"
       patch:
@@ -53,6 +53,31 @@ jobs:
           git diff --stat
       - name: Build
         run: cargo build -p arke-app
+      # The dock shows the taskbar's own pins, and a runner has none, so the row would be empty and
+      # the picture would say nothing about the icons. A few shortcuts in the taskbar's pin folder
+      # give it something to draw. Missing programs are skipped rather than failing the run.
+      - name: Pin a few apps for the dock
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $shell = New-Object -ComObject WScript.Shell
+          $apps = @(
+            @{ name = 'File Explorer'; path = 'C:\Windows\explorer.exe' },
+            @{ name = 'Notepad';       path = 'C:\Windows\System32\notepad.exe' },
+            @{ name = 'Command Prompt'; path = 'C:\Windows\System32\cmd.exe' },
+            @{ name = 'Paint';         path = 'C:\Windows\System32\mspaint.exe' },
+            @{ name = 'Calculator';    path = 'C:\Windows\System32\calc.exe' },
+            @{ name = 'Windows PowerShell'; path = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' }
+          )
+          foreach ($app in $apps) {
+            if (Test-Path -LiteralPath $app.path) {
+              $lnk = $shell.CreateShortcut((Join-Path $dir ($app.name + '.lnk')))
+              $lnk.TargetPath = $app.path
+              $lnk.Save()
+            }
+          }
+          Get-ChildItem -LiteralPath $dir | Select-Object -ExpandProperty Name
       # `atheer.exe --dock` opens the dock above the taskbar; the script checks the taskbar is
       # still there and visible, that the window is a tool window no click activates, and that it
       # sits above the taskbar's top edge, then saves the whole screen and a crop of the dock.
