@@ -1,0 +1,62 @@
+name: remaining features check
+
+# Applies atheer-remaining-features to the base commit on a clean checkout and reports what Windows
+# says: the whole workspace build with every target (the first real compile of the UI), clippy, and
+# the tests of the crates the patch touches. Nothing here writes to the repository.
+on:
+  push:
+    branches:
+      - "ci/rem-check*"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: remaining features on windows
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: rem-check
+          save-if: false
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-nextest
+      - name: apply the patch
+        shell: bash
+        run: |
+          set -e
+          git apply --verbose patches/atheer-remaining-features-4fd4276-5cfaacba.patch
+          git diff --stat | tail -3
+      - name: fmt
+        shell: bash
+        run: cargo fmt --all --check
+      - name: whole workspace check, every target
+        shell: bash
+        run: |
+          set +e
+          cargo check --locked --workspace --all-targets > check.log 2>&1
+          echo "exit=$?"
+          grep -E '^(error|warning: unused)' check.log | head -40
+          grep -E '^\s+--> ' check.log | head -40
+          tail -20 check.log
+      - name: clippy
+        shell: bash
+        run: |
+          set +e
+          cargo clippy --locked --workspace --all-targets -- -D warnings > clippy.log 2>&1
+          echo "CLIPPY_ERRORS=$(grep -c '^error' clippy.log)" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -E '^error' clippy.log | sort | uniq -c | sort -rn | head -20
+          grep -E '^\s+--> ' clippy.log | head -20
+      - name: tests
+        shell: bash
+        run: |
+          set +e
+          cargo nextest run -p arke-convert -p arke-platform --locked --no-fail-fast 2>&1 | tail -25
