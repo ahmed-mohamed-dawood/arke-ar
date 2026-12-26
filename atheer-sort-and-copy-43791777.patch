@@ -1,0 +1,211 @@
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -257,6 +257,16 @@
+         FocusComputerSearch,
+         ToggleSearchMode,
+         ToggleHidden,
++        /// Sorts by the name column, as clicking its header does (voice and the API).
++        SortByName,
++        /// Sorts by the size column.
++        SortBySize,
++        /// Sorts by the modified column.
++        SortByModified,
++        /// Turns the primary sort key ascending, as "Ascending" in the Sort menu does.
++        SortAscending,
++        /// Turns the primary sort key descending.
++        SortDescending,
+         /// Shows or hides file name extensions, as the view options' switch does (no key by
+         /// default, #880).
+         ToggleExtensions,
+--- a/crates/app/src/explorer/view.rs
++++ b/crates/app/src/explorer/view.rs
+@@ -459,6 +459,11 @@
+             .on_action(cx.listener(Self::unless_asking(Self::copy_as_path)))
+             .on_action(cx.listener(Self::unless_asking(Self::add_to_shelf)))
+             .on_action(cx.listener(Self::unless_asking(Self::toggle_hidden)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_by_name)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_by_size)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_by_modified)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_ascending)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_descending)))
+             .on_action(cx.listener(Self::unless_asking(Self::toggle_extensions)))
+             .on_action(cx.listener(Self::unless_asking(Self::toggle_preview_details)))
+             .on_action(cx.listener(Self::unless_asking(Self::collapse_all_groups_action)))
+--- a/crates/app/src/explorer/sortopts.rs
++++ b/crates/app/src/explorer/sortopts.rs
+@@ -716,6 +716,56 @@
+         self.set_sort(sort, cx);
+     }
+ 
++    /// The `sort_by_name` command: the same as picking the Name column in the Sort menu.
++    pub(super) fn sort_by_name(
++        &mut self,
++        _: &crate::explorer::SortByName,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_column(arke_core::sort::SortColumn::Name, cx);
++    }
++
++    /// The `sort_by_size` command.
++    pub(super) fn sort_by_size(
++        &mut self,
++        _: &crate::explorer::SortBySize,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_column(arke_core::sort::SortColumn::Size, cx);
++    }
++
++    /// The `sort_by_modified` command.
++    pub(super) fn sort_by_modified(
++        &mut self,
++        _: &crate::explorer::SortByModified,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_column(arke_core::sort::SortColumn::Modified, cx);
++    }
++
++    /// The `sort_ascending` command.
++    pub(super) fn sort_ascending(
++        &mut self,
++        _: &crate::explorer::SortAscending,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_direction(true, cx);
++    }
++
++    /// The `sort_descending` command.
++    pub(super) fn sort_descending(
++        &mut self,
++        _: &crate::explorer::SortDescending,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_direction(false, cx);
++    }
++
+     /// Ascending or Descending picked: the primary key turns that way; any further keys stay, as
+     /// with Shift+click on the primary header.
+     pub(super) fn pick_sort_direction(&mut self, ascending: bool, cx: &mut Context<Self>) {
+--- a/crates/app/src/commands.rs
++++ b/crates/app/src/commands.rs
+@@ -387,6 +387,11 @@
+         ["ctrl-h"],
+         crate::explorer::ToggleHidden
+     ),
++    command!("sort_by_name", EXPLORER, [], crate::explorer::SortByName),
++    command!("sort_by_size", EXPLORER, [], crate::explorer::SortBySize),
++    command!("sort_by_modified", EXPLORER, [], crate::explorer::SortByModified),
++    command!("sort_ascending", EXPLORER, [], crate::explorer::SortAscending),
++    command!("sort_descending", EXPLORER, [], crate::explorer::SortDescending),
+     // No key by default (#880): it is in the palette and can be given one in Settings.
+     command!(
+         "toggle_extensions",
+--- a/crates/smart_assist/src/plan.rs
++++ b/crates/smart_assist/src/plan.rs
+@@ -26,6 +26,9 @@
+     CreateFolder,
+     /// Moves a file or a folder into another folder.
+     MoveFile,
++    /// Copies a file or a folder into another folder. Same gate and preview as a move;
++    /// what is copied stays where it was.
++    CopyFile,
+     /// Renames in place: the same folder, a new name.
+     RenameFile,
+     /// Sends to the Recycle Bin. The one command a user may switch off in Safe Actions.
+@@ -38,6 +41,7 @@
+         match self {
+             Self::CreateFolder => "create_folder",
+             Self::MoveFile => "move_file",
++            Self::CopyFile => "copy_file",
+             Self::RenameFile => "rename_file",
+             Self::MoveToTrash => "move_to_trash",
+         }
+@@ -48,6 +52,7 @@
+         [
+             Self::CreateFolder,
+             Self::MoveFile,
++            Self::CopyFile,
+             Self::RenameFile,
+             Self::MoveToTrash,
+         ]
+@@ -234,7 +239,7 @@
+             .and_then(|name| name.as_str())
+             .map(str::to_owned)
+             .filter(|name| !name.trim().is_empty() && !name.contains(['\\', '/']));
+-        if matches!(kind, ActionKind::MoveFile | ActionKind::RenameFile)
++        if matches!(kind, ActionKind::MoveFile | ActionKind::CopyFile | ActionKind::RenameFile)
+             && to.is_none()
+             && name.is_none()
+         {
+@@ -322,6 +327,14 @@
+             }
+             _ => None,
+         },
++        ActionKind::CopyFile => match (&action.to, split_name(&action.path).1) {
++            (Some(to), Some(file)) => Some(if to.extension().is_some() {
++                to.clone()
++            } else {
++                join_name(to, &file)
++            }),
++            _ => None,
++        },
+         ActionKind::MoveToTrash => None,
+     }
+ }
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -496,6 +496,19 @@
+                 Some(BatchUndo::PutBack(back)),
+             ))
+         }
++        ActionKind::CopyFile => {
++            let dest = action.to.clone()?;
++            let from = action.path.clone();
++            // What the copy makes, so one Undo takes it away again.
++            let made = arke_smart_assist::plan::destination(action)?;
++            Some((
++                FileOp::Copy {
++                    sources: vec![from],
++                    dest,
++                },
++                Some(BatchUndo::Remove(made)),
++            ))
++        }
+         ActionKind::RenameFile => {
+             let new_name = action.name.clone()?;
+             let back = PutBack {
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -267,6 +267,16 @@
+                 SharedString::from(leaf(&action.path)),
+             )
+         }
++        ActionKind::CopyFile => {
++            let to = action
++                .to
++                .as_ref()
++                .map_or_else(String::new, |path| leaf(path));
++            (
++                SharedString::from(t!("smart.op_copy_to", to = to).into_owned()),
++                SharedString::from(leaf(&action.path)),
++            )
++        }
+         ActionKind::RenameFile => (
+             SharedString::from(
+                 t!(
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2110,6 +2110,9 @@
+ smart.op_move_to:
+   en: "Move to %{to}"
+   ar: "نقل إلى %{to}"
++smart.op_copy_to:
++  en: "Copy to %{to}"
++  ar: "نسخ إلى %{to}"
+ smart.op_rename_to:
+   en: "Rename to %{name}"
+   ar: "تسمية إلى %{name}"
