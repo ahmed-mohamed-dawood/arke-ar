@@ -81,9 +81,22 @@ jobs:
       # `atheer.exe --dock` opens the dock above the taskbar; the script checks the taskbar is
       # still there and visible, that the window is a tool window no click activates, and that it
       # sits above the taskbar's top edge, then saves the whole screen and a crop of the dock.
+      # The script's own output goes to shots/dock-shots.log and every failing check line becomes an
+      # annotation, because a job's log needs admin to read but annotations come back over the API.
       - name: Dock shots
         shell: powershell
-        run: ./tools/dock-shots.ps1 -Theme dark
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\dock-shots.ps1 -Theme dark *>&1 | Tee-Object -FilePath shots\dock-shots.log
+          $code = $LASTEXITCODE
+          Write-Host "dock-shots.ps1 exit code: $code"
+          if ($code -ne 0) {
+            Write-Host "================ FAILING CHECKS ================"
+            Get-Content shots\dock-shots.log | Select-String -Pattern 'FAIL|Exception|Assert|ERROR|not |missing' | ForEach-Object { Write-Host "::error::$($_.Line)" }
+            Write-Host "================ LAST 120 LINES ================"
+            Get-Content shots\dock-shots.log | Select-Object -Last 120 | ForEach-Object { Write-Host $_ }
+            exit $code
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
