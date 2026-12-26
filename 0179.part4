@@ -1,0 +1,1311 @@
++/// nothing is held; a change that differs from the one held starts a new wait at zero. `act` says
++/// whether the dock should apply the wanted state now. Pure.
++#[must_use]
++pub fn settled(
++    shown: bool,
++    wanted: bool,
++    held: Option<(bool, u64)>,
++    elapsed_ms: u64,
++    hold_ms: u64,
++) -> (bool, Option<(bool, u64)>) {
++    if wanted == shown {
++        return (false, None);
++    }
++    match held {
++        Some((was, _)) if was == wanted => (elapsed_ms >= hold_ms, Some((wanted, elapsed_ms))),
++        _ => (false, Some((wanted, 0))),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{HOLD_MS, settled};
++
++    #[test]
++    fn a_change_that_holds_long_enough_is_acted_on() {
++        let (act, held) = settled(true, false, None, 0, HOLD_MS);
++        assert!(!act, "the first sight of a change only starts the wait");
++        assert_eq!(held, Some((false, 0)));
++        let (act, held) = settled(true, false, held, 200, HOLD_MS);
++        assert!(!act, "too soon");
++        assert_eq!(held, Some((false, 200)), "the wait keeps counting");
++        let (act, _) = settled(true, false, held, HOLD_MS, HOLD_MS);
++        assert!(act, "held long enough");
++    }
++
++    #[test]
++    fn a_change_that_flips_back_never_acts() {
++        // the dock is hidden and wants to show, then wants to hide again
++        let (act, held) = settled(false, true, None, 0, HOLD_MS);
++        assert!(!act);
++        let (act, held) = settled(false, false, held, 100, HOLD_MS);
++        assert!(!act, "back to what is shown");
++        assert_eq!(held, None);
++        let (act, held) = settled(false, true, None, 200, HOLD_MS);
++        assert!(!act, "a fresh wait, not the old one");
++        assert_eq!(held, Some((true, 0)));
++    }
++
++    #[test]
++    fn nothing_happens_when_the_wanted_state_is_what_is_shown() {
++        assert_eq!(
++            settled(true, true, Some((true, 9_000)), 9_000, HOLD_MS),
++            (false, None)
++        );
++        assert_eq!(settled(false, false, None, 0, HOLD_MS), (false, None));
++    }
++
++    #[test]
++    fn a_wait_that_is_interrupted_starts_over() {
++        let (_, held) = settled(true, false, None, 0, HOLD_MS);
++        let (act, held) = settled(true, true, held, 900, HOLD_MS);
++        assert!(!act);
++        assert_eq!(held, None, "the change went away");
++    }
++}
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+new file mode 100644
+index 000000000..4dd99da3f
+--- /dev/null
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -0,0 +1,97 @@
++//! **A stand-in for the type checker, not for the product.** The dock's real system layer is
++//! `crate::windows::dock::system`, which only exists on Windows; this file has the same names and
++//! the same signatures and answers with nothing.
++//!
++//! It exists so that the dock's `cfg(windows)` code in `arke-app` — a window, a taskbar and a
++//! strip of the screen — is type-checked on every system instead of only on Windows. Build with
++//! the `dock-typecheck` feature to use it:
++//!
++//! ```text
++//! cargo check -p arke-app --features dock-typecheck
++//! ```
++//!
++//! Nothing here runs in a real build: without the feature this module is not compiled at all, and
++//! on Windows the real layer is used whatever the feature says.
++#![allow(dead_code, unused_variables)]
++
++use std::path::Path;
++
++use arke_core::thumbs::Thumbnail;
++
++use super::hit::Part;
++use super::layout::Rect;
++use super::model::{Pinned, Running};
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Note {
++    PosChanged,
++    StateChanged,
++    Fullscreen,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct Screen {
++    pub monitor: Rect,
++    pub work: Rect,
++    pub scale: f32,
++}
++
++pub fn appbar_events() -> flume::Receiver<Note> {
++    flume::bounded(1).1
++}
++pub fn register(hwnd: isize) -> bool {
++    false
++}
++pub fn release(hwnd: isize) -> bool {
++    false
++}
++pub fn reserve(hwnd: isize, rect: Rect) -> Option<Rect> {
++    None
++}
++pub fn activate(hwnd: isize) {}
++pub fn aumid(window: isize) -> Option<String> {
++    None
++}
++pub fn covering(glass: Rect, own: isize) -> bool {
++    false
++}
++pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
++    false
++}
++pub fn minimize(hwnd: isize) {}
++pub fn running() -> Vec<Running> {
++    Vec::new()
++}
++pub fn set_region(hwnd: isize, parts: &[Part]) {}
++pub fn adopt(hwnd: isize) -> bool {
++    false
++}
++pub fn layout_events() -> flume::Receiver<()> {
++    flume::bounded(1).1
++}
++pub fn place(hwnd: isize, client: Rect) -> bool {
++    false
++}
++pub fn raise(hwnd: isize) {}
++pub fn window_rect(hwnd: isize) -> Option<Rect> {
++    None
++}
++pub fn set_visible(hwnd: isize, visible: bool) {}
++pub fn pinned() -> Vec<Pinned> {
++    Vec::new()
++}
++pub fn window_shot(hwnd: isize, max_w: u32, max_h: u32) -> Option<Thumbnail> {
++    None
++}
++pub fn screen(hwnd: isize) -> Option<Screen> {
++    None
++}
++pub fn pointer() -> Option<(i32, i32)> {
++    None
++}
++pub fn foreground() -> Option<isize> {
++    None
++}
++pub fn icon(exe: &Path, px: u32) -> Option<Thumbnail> {
++    None
++}
+diff --git a/crates/platform/src/dock/typecheck_taskbar_stub.rs b/crates/platform/src/dock/typecheck_taskbar_stub.rs
+new file mode 100644
+index 000000000..0234c0da0
+--- /dev/null
++++ b/crates/platform/src/dock/typecheck_taskbar_stub.rs
+@@ -0,0 +1,21 @@
++//! **A stand-in for the type checker, not for the product.** See `typecheck_stub.rs`; this is the
++//! taskbar half of the same idea.
++#![allow(dead_code)]
++
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct State {
++    pub autohide: bool,
++    pub always_on_top: bool,
++    pub hidden: bool,
++}
++
++pub fn state() -> Option<State> {
++    None
++}
++pub fn set_autohide(autohide: bool, always_on_top: bool) -> bool {
++    false
++}
++pub fn set_hidden(hidden: bool) -> bool {
++    false
++}
++pub fn restore(state: State) {}
+diff --git a/crates/platform/src/drive_health.rs b/crates/platform/src/drive_health.rs
+index 36da3d73b..74f146338 100644
+--- a/crates/platform/src/drive_health.rs
++++ b/crates/platform/src/drive_health.rs
+@@ -58,6 +58,47 @@ pub enum HealthError {
+     Declined,
+ }
+ 
++/// What a failed read is worth telling the user, from the system's own code: the raw message the
++/// system gives is a sentence in its own language about an obscure code, and it reads as nonsense
++/// inside a sentence of ours. A code nothing here knows is `Other`, and the page shows the code.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Failure {
++    /// The drive is asleep, spun down, or not there any more.
++    NotReady,
++    /// The drive handed back data that did not check out: a bad sector, or a dying surface.
++    BadSector,
++    /// The drive stopped answering.
++    NotResponding,
++    /// The read itself failed on the way.
++    Io,
++    /// Anything else: the page shows the code.
++    Other,
++}
++
++/// The kind of a failure from the system's error code (`ERROR_*`, the low 16 bits). Pure.
++#[must_use]
++pub const fn failure(code: u32) -> Failure {
++    match code {
++        21 | 1167 => Failure::NotReady, // ERROR_NOT_READY, ERROR_DEVICE_NOT_CONNECTED
++        23 | 27 | 48 => Failure::BadSector, // ERROR_CRC, ERROR_CRC-ish, ERROR_DEVICE_IN_USE
++        121 | 1460 => Failure::NotResponding, // ERROR_SEM_TIMEOUT, ERROR_TIMEOUT
++        1117 | 29 | 30 | 31 => Failure::Io, // ERROR_IO_DEVICE, ERROR_WRITE_FAULT, ...
++        _ => Failure::Other,
++    }
++}
++
++/// A failure as the token the page reads back: the system's code, never its message. Pure.
++#[must_use]
++pub fn failure_token(code: u32) -> String {
++    format!("code:{}", code & 0xFFFF)
++}
++
++/// The code a [`failure_token`] carries, or `None` for a string that is not one. Pure.
++#[must_use]
++pub fn failure_code(token: &str) -> Option<u32> {
++    token.strip_prefix("code:")?.parse().ok()
++}
++
+ impl HealthError {
+     /// Whether the drive is worth asking again after the app was given administrator rights.
+     #[must_use]
+@@ -321,6 +362,29 @@ impl NvmeHealth {
+ 
+ #[cfg(test)]
+ mod tests {
++    #[test]
++    fn a_system_code_is_turned_into_something_a_person_can_read() {
++        use super::{Failure, failure};
++        assert_eq!(failure(21), Failure::NotReady);
++        assert_eq!(failure(23), Failure::BadSector);
++        assert_eq!(failure(121), Failure::NotResponding);
++        assert_eq!(failure(1117), Failure::Io);
++        assert_eq!(failure(0xDEAD), Failure::Other);
++    }
++
++    #[test]
++    fn the_token_carries_the_code_and_nothing_else() {
++        use super::{failure_code, failure_token};
++        let token = failure_token(0x1_0000 | 1117);
++        assert_eq!(
++            token, "code:1117",
++            "the low 16 bits, as the system gives them"
++        );
++        assert_eq!(failure_code(&token), Some(1117));
++        assert_eq!(failure_code("The device is not ready."), None, "no message");
++        assert_eq!(failure_code("code:"), None);
++    }
++
+     use super::{AtaSmart, Health, HealthKind, NvmeHealth, Verdict};
+ 
+     /// A SMART attribute table as a drive fills it: 12 bytes an attribute from offset 2, the raw
+diff --git a/crates/platform/src/http.rs b/crates/platform/src/http.rs
+index 10c40bef9..d7ec47578 100644
+--- a/crates/platform/src/http.rs
++++ b/crates/platform/src/http.rs
+@@ -37,6 +37,33 @@ pub enum HttpError {
+     Stopped,
+ }
+ 
++impl HttpError {
++    /// The WinHTTP or Win32 code behind a [`HttpError::System`], when its text named one:
++    /// [`arke_remote::http::error_text`] leaves it as `(12002)` after the system's own sentence,
++    /// or as `0x80072EE2` when the system had no sentence for it. `None` for every other kind of
++    /// failure, and for a system failure whose text carried no code.
++    #[must_use]
++    pub fn code(&self) -> Option<u32> {
++        let Self::System(text) = self else {
++            return None;
++        };
++        if let Some((_, tail)) = text.rsplit_once('(')
++            && let Some(digits) = tail.trim().strip_suffix(')')
++            && let Ok(code) = digits.parse::<u32>()
++        {
++            return Some(code);
++        }
++        let hex = text.trim().strip_prefix("0x")?;
++        let hr = u32::from_str_radix(hex, 16).ok()?;
++        // HRESULT_FROM_WIN32: facility 7, the Win32 code in the low word.
++        Some(if (hr >> 16) & 0x1fff == 7 {
++            hr & 0xffff
++        } else {
++            hr
++        })
++    }
++}
++
+ /// A WinHTTP call failed (no network, TLS, proxy, timeout, ...): its text, which the system
+ /// message table doesn't have for WinHTTP's own codes.
+ #[cfg(windows)]
+@@ -45,3 +72,24 @@ impl From<windows::core::Error> for HttpError {
+         Self::System(arke_remote::http::error_text(&error))
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::HttpError;
++
++    /// A system failure carries the code that says what it was; nothing else has one.
++    #[test]
++    fn a_system_failure_names_its_code() {
++        assert_eq!(
++            HttpError::System("The operation timed out (12002)".to_owned()).code(),
++            Some(12002)
++        );
++        assert_eq!(
++            HttpError::System("0x80072EE2".to_owned()).code(),
++            Some(12002)
++        );
++        assert_eq!(HttpError::System("no network".to_owned()).code(), None);
++        assert_eq!(HttpError::Status(404).code(), None);
++        assert_eq!(HttpError::Stopped.code(), None);
++    }
++}
+diff --git a/crates/platform/src/linux/http.rs b/crates/platform/src/linux/http.rs
+index 2d550b608..918201b7a 100644
+--- a/crates/platform/src/linux/http.rs
++++ b/crates/platform/src/linux/http.rs
+@@ -413,7 +413,11 @@ pub fn post_json(
+     url: &str,
+     headers: &[&str],
+     body: &str,
++    timeout_ms: i32,
+ ) -> Result<(u16, String), HttpError> {
++    // The Linux build's own 30 s windows are set in `agent`; the settings page's wait is a
++    // Windows-only knob for now, and reading it here keeps one signature on both.
++    let _ = timeout_ms;
+     let client = self::agent(
+         agent,
+         None,
+diff --git a/crates/platform/src/windows/dock.rs b/crates/platform/src/windows/dock.rs
+index aad558213..3f111995e 100644
+--- a/crates/platform/src/windows/dock.rs
++++ b/crates/platform/src/windows/dock.rs
+@@ -21,9 +21,11 @@
+ //! leaves the taskbar alone: no code here hides it, moves it, or takes screen space from the
+ //! windows, so whatever happens to the dock the taskbar keeps working.
+ 
++pub mod appbar;
+ pub mod apps;
+ pub mod hit;
+ pub mod island;
+ pub mod pins;
++pub mod shot;
+ pub mod system;
+ pub mod taskbar;
+diff --git a/crates/platform/src/windows/dock/appbar.rs b/crates/platform/src/windows/dock/appbar.rs
+new file mode 100644
+index 000000000..ea1a089ae
+--- /dev/null
++++ b/crates/platform/src/windows/dock/appbar.rs
+@@ -0,0 +1,143 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock as an appbar, the shell's side: three messages and the notifications that come back.
++//! The strip's arithmetic and the vocabulary are `crate::dock::appbar`, which is built and tested
++//! on every system; this file only carries them to `SHAppBarMessage` and back.
++//!
++//! The order is the shell's own: `ABM_NEW` once, `ABM_QUERYPOS` to learn where the strip may go
++//! without standing on another bar, then `ABM_SETPOS` to take it. `ABM_REMOVE` gives it back. A
++//! reservation lives as long as the window: a process that dies leaves none behind, which is why
++//! nothing here is written down the way the taskbar's state is (`taskbar.rs`).
++
++use std::sync::OnceLock;
++
++use windows::Win32::Foundation::{HWND, RECT};
++use windows::Win32::UI::Shell::{
++    ABE_BOTTOM, ABE_LEFT, ABE_RIGHT, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS,
++    ABN_FULLSCREENAPP, ABN_POSCHANGED, ABN_STATECHANGE, APPBARDATA, SHAppBarMessage,
++};
++use windows::Win32::UI::WindowsAndMessaging::WM_APP;
++
++use crate::dock::appbar::{self, Edge, Note};
++use crate::dock::layout::Rect;
++
++/// The message the shell sends this window when a bar moves or a full-screen application comes or
++/// goes: `wParam` is the bar's window, `lParam` one of the `ABN_*` codes. In `WM_APP`'s range, so
++/// nothing Windows itself sends is taken for it.
++pub const CALLBACK: u32 = WM_APP + 0x40;
++
++/// A zeroed `APPBARDATA` with its size set: the shape every appbar message expects.
++fn empty() -> APPBARDATA {
++    // SAFETY: an APPBARDATA is plain data, and the shell reads the size it is given.
++    let mut data: APPBARDATA = unsafe { core::mem::zeroed() };
++    data.cbSize = core::mem::size_of::<APPBARDATA>() as u32;
++    data
++}
++
++fn hwnd_of(h: isize) -> HWND {
++    HWND(h as *mut core::ffi::c_void)
++}
++
++fn edge_code(edge: Edge) -> u32 {
++    match edge {
++        Edge::Left => ABE_LEFT,
++        Edge::Top => ABE_TOP,
++        Edge::Right => ABE_RIGHT,
++        Edge::Bottom => ABE_BOTTOM,
++    }
++}
++
++fn win_rect(r: Rect) -> RECT {
++    RECT {
++        left: r.left,
++        top: r.top,
++        right: r.right,
++        bottom: r.bottom,
++    }
++}
++
++fn rect_of(r: RECT) -> Rect {
++    Rect::new(r.left, r.top, r.right, r.bottom)
++}
++
++/// Whether the shell knows this window as a bar now: the answer to the last `ABM_NEW` or
++/// `ABM_REMOVE`. UI thread.
++pub fn register(hwnd: isize) -> bool {
++    if hwnd == 0 {
++        return false;
++    }
++    let mut data = empty();
++    data.hWnd = hwnd_of(hwnd);
++    data.uCallbackMessage = CALLBACK;
++    // SAFETY: `data` is a live APPBARDATA with its size set and this thread's window in it.
++    (unsafe { SHAppBarMessage(ABM_NEW, &mut data) }) != 0
++}
++
++/// Gives the strip back and forgets the window as a bar. False when it was not one.
++pub fn release(hwnd: isize) -> bool {
++    if hwnd == 0 {
++        return false;
++    }
++    let mut data = empty();
++    data.hWnd = hwnd_of(hwnd);
++    // SAFETY: as in [`register`]: the window is the bar being removed.
++    (unsafe { SHAppBarMessage(ABM_REMOVE, &mut data) }) != 0
++}
++
++/// Asks the shell for `rect` and answers the strip it actually gave: slid clear of the other bars
++/// on that edge (the taskbar among them), with the dock's own depth put back (`appbar::adjusted`).
++/// `None` when the shell refused, which leaves the work area as it was. UI thread.
++pub fn reserve(hwnd: isize, rect: Rect) -> Option<Rect> {
++    if hwnd == 0 {
++        return None;
++    }
++    let edge = Edge::Bottom;
++    let thickness = rect.height();
++    let mut data = empty();
++    data.hWnd = hwnd_of(hwnd);
++    data.uEdge = edge_code(edge);
++    data.rc = win_rect(rect);
++    // SAFETY: `data` carries this window, the edge and the strip asked for; the message writes the
++    // strip that is free into `rc`.
++    unsafe { SHAppBarMessage(ABM_QUERYPOS, &mut data) };
++    let asked = appbar::adjusted(rect_of(data.rc), edge, thickness);
++    data.rc = win_rect(asked);
++    // SAFETY: the same struct, now carrying the strip to take; the shell answers with the one it
++    // took, and zero when it would not take it.
++    let taken = unsafe { SHAppBarMessage(ABM_SETPOS, &mut data) };
++    (taken != 0).then(|| rect_of(data.rc))
++}
++
++/// The channel the window's procedure sends the shell's notifications on.
++static NOTES: OnceLock<(flume::Sender<Note>, flume::Receiver<Note>)> = OnceLock::new();
++
++fn channel() -> &'static (flume::Sender<Note>, flume::Receiver<Note>) {
++    NOTES.get_or_init(|| flume::bounded(8))
++}
++
++/// What a callback message's `lParam` says, or `None` for a notification nothing here follows.
++pub fn note_of(code: isize) -> Option<Note> {
++    match code as u32 {
++        ABN_POSCHANGED => Some(Note::PosChanged),
++        ABN_STATECHANGE => Some(Note::StateChanged),
++        ABN_FULLSCREENAPP => Some(Note::Fullscreen),
++        _ => None,
++    }
++}
++
++/// Called from the window's procedure with the callback message's `lParam`: hands the note to the
++/// app, which asks the shell again or steps out of the way. Never blocks: a full channel means the
++/// app has one to work through, and a second copy of the same one would be the same work.
++pub fn note(code: isize) {
++    if let Some(note) = note_of(code) {
++        let _ = channel().0.try_send(note);
++    }
++}
++
++/// The shell's notifications for the dock's window, one `Note` each. The window's own procedure
++/// sends them, so the app never polls the shell.
++pub fn events() -> flume::Receiver<Note> {
++    channel().1.clone()
++}
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index 395ac51d3..10fd7ac82 100644
+--- a/crates/platform/src/windows/dock/island.rs
++++ b/crates/platform/src/windows/dock/island.rs
+@@ -102,6 +102,12 @@ unsafe extern "system" fn island_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
+     if let Some(reply) = island_reply(msg) {
+         return LRESULT(reply);
+     }
++    if msg == super::appbar::CALLBACK {
++        // The shell's appbar notification: `wParam` is the bar's window, `lParam` the code. The
++        // app is told on a channel, so nothing here waits for it. Answered: it is ours.
++        super::appbar::note(lp.0);
++        return LRESULT(0);
++    }
+     if msg == WM_GETMINMAXINFO && lp.0 != 0 {
+         // Islands can be shorter than Windows' default SM_CYMINTRACK (~39 px at 100 %): without
+         // this, SetWindowPos clamps the window taller than its glass and the content is pushed
+diff --git a/crates/platform/src/windows/dock/shot.rs b/crates/platform/src/windows/dock/shot.rs
+new file mode 100644
+index 000000000..cf3a81393
+--- /dev/null
++++ b/crates/platform/src/windows/dock/shot.rs
+@@ -0,0 +1,145 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! A window's picture, for the dock's hover preview: `PrintWindow` draws the window into a 32-bit
++//! bitmap this process owns, and the pixels come back as a [`Thumbnail`] the dock can draw. The
++//! sizing and the pixel order are `crate::dock::preview`, which is built and tested everywhere;
++//! this file is the capture.
++//!
++//! NOT EVERY WINDOW WILL DRAW. A window rendered by the GPU — Arke's own are — answers
++//! `PrintWindow` with a black rectangle, and some answer with nothing at all. Both come back as
++//! `None`, and the preview shows the program's icon and the window's title instead, which is a
++//! finished design and not a failure (`crate::dock::preview::is_blank`).
++
++use core::mem::size_of;
++use core::ptr::null_mut;
++
++use arke_core::thumbs::Thumbnail;
++use windows::Win32::Foundation::{HWND, RECT};
++use windows::Win32::Graphics::Gdi::{
++    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS,
++    DeleteDC, DeleteObject, GetDC, HGDIOBJ, ReleaseDC, SelectObject,
++};
++use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, PRINT_WINDOW_FLAGS, PrintWindow};
++
++use crate::dock::preview;
++
++/// `PW_RENDERFULLCONTENT`: draw the window's whole content, not the frame it would draw for a
++/// screenshot. Windows 8.1 and later; older Windows ignore the bit and draw what they can.
++const RENDER_FULL_CONTENT: u32 = 2;
++
++/// The largest side a window's picture is captured at, device pixels: a 4K window's bitmap is
++/// 33 MB, and the preview is 220 design pixels wide whatever the window is.
++const CAPTURE_SIDE: u32 = 1600;
++
++/// A window's picture, no larger than `max_w` x `max_h`: the window as it is now, or `None` when
++/// the window will not draw for this process or drew one flat colour. UI thread (it asks the
++/// window to draw itself, which needs its own thread to answer).
++pub fn window_shot(hwnd: isize, max_w: u32, max_h: u32) -> Option<Thumbnail> {
++    if hwnd == 0 {
++        return None;
++    }
++    let window = HWND(hwnd as *mut core::ffi::c_void);
++    let mut rect = RECT::default();
++    // SAFETY: the handle is a window and `rect` is a valid out pointer.
++    unsafe { GetWindowRect(window, &raw mut rect) }.ok()?;
++    let (wide, tall) = (rect.right - rect.left, rect.bottom - rect.top);
++    if wide <= 0 || tall <= 0 {
++        return None;
++    }
++    let (cap_w, cap_h) = preview::fit(
++        u32::try_from(wide).ok()?,
++        u32::try_from(tall).ok()?,
++        CAPTURE_SIDE,
++        CAPTURE_SIDE,
++    );
++    let (want_w, want_h) = preview::fit(cap_w, cap_h, max_w, max_h);
++    if cap_w == 0 || cap_h == 0 || want_w == 0 || want_h == 0 {
++        return None;
++    }
++    // A top-down 32-bit bitmap: the rows come back in the order the picture is drawn in.
++    let info = BITMAPINFO {
++        bmiHeader: BITMAPINFOHEADER {
++            biSize: size_of::<BITMAPINFOHEADER>() as u32,
++            biWidth: cap_w as i32,
++            biHeight: -(cap_h as i32),
++            biPlanes: 1,
++            biBitCount: 32,
++            biCompression: BI_RGB.0,
++            ..Default::default()
++        },
++        ..Default::default()
++    };
++    let mut pixels: *mut core::ffi::c_void = null_mut();
++    // SAFETY: the screen's device context, released below; the bitmap is described by `info`, and
++    // `pixels` receives the buffer Windows makes for it.
++    let screen = unsafe { GetDC(None) };
++    if screen.is_invalid() {
++        return None;
++    }
++    // SAFETY: as above: a live DC, a bitmap header of the size it says, and an out pointer.
++    let bitmap = match unsafe {
++        CreateDIBSection(
++            Some(screen),
++            &info,
++            DIB_RGB_COLORS,
++            &raw mut pixels,
++            None,
++            0,
++        )
++    } {
++        Ok(bitmap) => bitmap,
++        Err(err) => {
++            log::warn!("dock: the preview's bitmap could not be made: {err}");
++            // SAFETY: the DC came from GetDC and is released once.
++            unsafe { ReleaseDC(None, screen) };
++            return None;
++        }
++    };
++    // SAFETY: a memory DC to draw the window into, and the bitmap selected into it for the call.
++    let memory = unsafe { CreateCompatibleDC(Some(screen)) };
++    let previous = unsafe { SelectObject(memory, HGDIOBJ(bitmap.0)) };
++    // SAFETY: the window draws itself into a DC of its own size; the flag is the documented one.
++    let drawn =
++        unsafe { PrintWindow(window, memory, PRINT_WINDOW_FLAGS(RENDER_FULL_CONTENT)) }.as_bool();
++    // The pixels are read while the bitmap is still the DC's, then everything is put back.
++    let shot = if drawn && !pixels.is_null() {
++        let len = (cap_w as usize) * (cap_h as usize) * 4;
++        // SAFETY: the bitmap holds exactly cap_w x cap_h 32-bit pixels, as `info` describes.
++        let bytes = unsafe { core::slice::from_raw_parts(pixels as *const u8, len) };
++        preview::bgra_to_rgba(bytes, cap_w, cap_h)
++    } else {
++        None
++    };
++    // SAFETY: each object is put back or freed once, in the order it was made.
++    unsafe {
++        SelectObject(memory, previous);
++        let _ = DeleteObject(HGDIOBJ(bitmap.0));
++        let _ = DeleteDC(memory);
++        ReleaseDC(None, screen);
++    }
++    let shot = shot.filter(|shot| !preview::is_blank(shot))?;
++    if (want_w, want_h) == (cap_w, cap_h) {
++        return Some(shot);
++    }
++    shrink(&shot, want_w, want_h)
++}
++
++/// The picture at the size the preview draws it: the window's own bitmap is as large as the window,
++/// and the preview is a few hundred pixels wide. The `image` crate's own resize, the one every
++/// other picture in Arke goes through.
++fn shrink(shot: &Thumbnail, width: u32, height: u32) -> Option<Thumbnail> {
++    let source = image::RgbaImage::from_raw(shot.width, shot.height, shot.rgba.clone())?;
++    let small = image::imageops::resize(
++        &source,
++        width,
++        height,
++        image::imageops::FilterType::Triangle,
++    );
++    Some(Thumbnail {
++        width,
++        height,
++        rgba: small.into_raw(),
++    })
++}
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index 74685d265..534ab15bb 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -22,10 +22,12 @@ use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow}
+ 
+ use crate::dock::layout::Rect;
+ 
++pub use super::appbar::{Note, events as appbar_events, register, release, reserve};
+ pub use super::apps::{activate, aumid, covering, launch, minimize, running};
+ pub use super::hit::set_region;
+-pub use super::island::{adopt, layout_events, place, raise, set_visible};
++pub use super::island::{adopt, layout_events, place, raise, rect as window_rect, set_visible};
+ pub use super::pins::pinned;
++pub use super::shot::window_shot;
+ 
+ /// The screen the dock is on: the monitor's own rectangle, the work area the taskbar leaves, and
+ /// the scale its pixels are at.
+diff --git a/crates/platform/src/windows/drive_health.rs b/crates/platform/src/windows/drive_health.rs
+index a68a6d3db..54998c6cc 100644
+--- a/crates/platform/src/windows/drive_health.rs
++++ b/crates/platform/src/windows/drive_health.rs
+@@ -85,7 +85,12 @@ fn open(path: &str, access: u32) -> Result<Handle, HealthError> {
+         code if code == ERROR_ACCESS_DENIED.0 => HealthError::NeedsElevation,
+         // A bridge, a card reader or a virtual disk that answers no call at all.
+         code if code == 1 || code == 50 || code == 87 => HealthError::NotSupported,
+-        _ => HealthError::Failed(err.message()),
++        other => {
++            // The system's own message is a sentence in its language about an obscure code, and
++            // it reads as nonsense inside ours: the log keeps it, the page gets the code.
++            log::warn!("drive health: the call failed with {other:#x}: {err}");
++            HealthError::Failed(arke_platform::drive_health::failure_token(other))
++        }
+     })?;
+     // SAFETY: CreateFileW returned a new handle that only this wrapper holds, so it is closed
+     // when the wrapper goes.
+@@ -176,7 +181,12 @@ fn nvme(disk: &Handle) -> Result<NvmeHealth, HealthError> {
+     ok.map_err(|err| match err.code().0 as u32 & 0xFFFF {
+         code if code == ERROR_ACCESS_DENIED.0 => HealthError::NeedsElevation,
+         code if code == 1 || code == 50 || code == 87 => HealthError::NotSupported,
+-        _ => HealthError::Failed(err.message()),
++        other => {
++            // The system's own message is a sentence in its language about an obscure code, and
++            // it reads as nonsense inside ours: the log keeps it, the page gets the code.
++            log::warn!("drive health: the call failed with {other:#x}: {err}");
++            HealthError::Failed(arke_platform::drive_health::failure_token(other))
++        }
+     })?;
+     // The answer is the descriptor, then the page itself.
+     let at = size_of::<STORAGE_PROTOCOL_SPECIFIC_DATA>();
+@@ -238,7 +248,12 @@ fn ata(disk: &Handle) -> Result<AtaSmart, HealthError> {
+         code if code == ERROR_ACCESS_DENIED.0 => HealthError::NeedsElevation,
+         // A bridge, a virtual disk or a driver that doesn't pass the call on.
+         code if code == 1 || code == 50 || code == 87 || code == 1117 => HealthError::NotSupported,
+-        _ => HealthError::Failed(err.message()),
++        other => {
++            // The system's own message is a sentence in its language about an obscure code, and
++            // it reads as nonsense inside ours: the log keeps it, the page gets the code.
++            log::warn!("drive health: the call failed with {other:#x}: {err}");
++            HealthError::Failed(arke_platform::drive_health::failure_token(other))
++        }
+     })?;
+     Ok(AtaSmart::read(&table))
+ }
+diff --git a/crates/platform/src/windows/http.rs b/crates/platform/src/windows/http.rs
+index 3e5c3c0ad..2838b5ed9 100644
+--- a/crates/platform/src/windows/http.rs
++++ b/crates/platform/src/windows/http.rs
+@@ -206,6 +206,7 @@ pub fn post_json(
+     url: &str,
+     headers: &[&str],
+     body: &str,
++    timeout_ms: i32,
+ ) -> Result<(u16, String), HttpError> {
+     let parts = https_url(url)?;
+     if !crate::windows::dll::system_dll("winhttp.dll") {
+@@ -214,24 +215,36 @@ pub fn post_json(
+         )
+         .into());
+     }
+-    // Resolve 10 s, connect 15 s, send and receive 30 s each: the same session as a GET.
+-    let session = Session::open(agent, None, 15_000)?;
++    // The wait the settings page writes: resolve 10 s, connect 15 s, and the same window for
++    // sending and for the answer. A model answers in one piece at the end, so the receive window
++    // is the whole wait for it, not the gap between its bytes.
++    let session = Session::open_with(agent, None, 15_000, timeout_ms, timeout_ms)?;
+     let exchange = session.exchange(&parts, "POST")?;
+     exchange.add_header("Content-Type: application/json")?;
+     for header in headers {
+         exchange.add_header(header)?;
+     }
+     exchange.send_bytes(body.as_bytes())?;
+-    exchange.receive()?;
++    // A reply whose status arrived is an answer, even when reading the rest of it fails: a
++    // refusal often comes back with the connection closed, and WinHTTP reports that as a
++    // connection error. The status is what the caller acts on, so it is asked for first.
++    if let Err(err) = exchange.receive() {
++        return match exchange.status() {
++            Ok(status) => Ok((u16::try_from(status).unwrap_or(500), String::new())),
++            Err(_) => Err(err.into()),
++        };
++    }
+     let status = exchange.status()?;
+     let mut out = Vec::new();
+     let mut buf = vec![0u8; 64 * 1024];
+     loop {
+-        let read = exchange.read(&mut buf)?;
+-        if read == 0 {
+-            break;
++        match exchange.read(&mut buf) {
++            Ok(0) => break,
++            Ok(read) => out.extend_from_slice(&buf[..read]),
++            // The status is in hand: half a body is still an answer, and the half is kept.
++            Err(_) if !out.is_empty() => break,
++            Err(err) => return Err(err.into()),
+         }
+-        out.extend_from_slice(&buf[..read]);
+     }
+     let status = u16::try_from(status).unwrap_or(500);
+     Ok((status, String::from_utf8_lossy(&out).into_owned()))
+diff --git a/crates/remote/src/http.rs b/crates/remote/src/http.rs
+index 2b39a2e49..d89a7a2fc 100644
+--- a/crates/remote/src/http.rs
++++ b/crates/remote/src/http.rs
+@@ -122,6 +122,19 @@ impl Session {
+     /// given, else the way Windows is set up to connect (its proxy settings included). Resolve
+     /// 10 s, `connect_ms` to connect, send and receive 30 s each.
+     pub fn open(agent: &str, proxy: Option<&str>, connect_ms: i32) -> windows::core::Result<Self> {
++        Self::open_with(agent, proxy, connect_ms, 30_000, 30_000)
++    }
++
++    /// [`Self::open`] with the send and receive windows given. A call whose answer arrives in one
++    /// piece at the end, like a model that thinks before it speaks, waits inside the receive
++    /// window: too short a window there is read as a dead line.
++    pub fn open_with(
++        agent: &str,
++        proxy: Option<&str>,
++        connect_ms: i32,
++        send_ms: i32,
++        receive_ms: i32,
++    ) -> windows::core::Result<Self> {
+         let agent = wide(agent);
+         let proxy = proxy.map(wide);
+         let raw = match &proxy {
+@@ -149,7 +162,8 @@ impl Session {
+         let session = Handle::new(raw).ok_or_else(windows::core::Error::from_thread)?;
+         // Logged, not returned: the session still works, with WinHTTP's default timeouts.
+         // SAFETY: session is a valid handle.
+-        let timeouts = unsafe { WinHttpSetTimeouts(session.0, 10_000, connect_ms, 30_000, 30_000) };
++        let timeouts =
++            unsafe { WinHttpSetTimeouts(session.0, 10_000, connect_ms, send_ms, receive_ms) };
+         if let Err(err) = timeouts {
+             log::debug!("WinHTTP timeouts not set: {err}");
+         }
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index 9b9a9536a..f04baa941 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -123,6 +123,10 @@ pub struct Assist {
+     pending: Option<(String, ToolAsk)>,
+     /// How many times the model has been asked in this message.
+     rounds: usize,
++    /// Set by the window's cancel button. The call already in flight cannot be interrupted (the
++    /// HTTP stack is inside a blocking read), but nothing is started after it: no retry, no next
++    /// model, no next round.
++    cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+ }
+ 
+ impl Assist {
+@@ -158,6 +162,7 @@ impl Assist {
+             queue: std::collections::VecDeque::new(),
+             pending: None,
+             rounds: 0,
++            cancel: None,
+         }
+     }
+ 
+@@ -251,6 +256,19 @@ impl Assist {
+         chain
+     }
+ 
++    /// The window's cancel button: the flag it sets is read between attempts, never inside the
++    /// one that is already on the wire.
++    pub fn set_cancel(&mut self, flag: Arc<std::sync::atomic::AtomicBool>) {
++        self.cancel = Some(flag);
++    }
++
++    /// Whether the user stopped this message.
++    fn stopped(&self) -> bool {
++        self.cancel
++            .as_ref()
++            .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed))
++    }
++
+     /// One message.
+     /// One message, start to finish, with a host that answers at once: the tests' way, and the
+     /// way a caller with no background work of its own uses.
+@@ -472,8 +490,11 @@ impl Assist {
+         let mut last = ApiError::NotFound;
+         // One message gets this long in total: with the retries and the model chain, an
+         // unbounded wait is what made the panel sit there for two minutes.
+-        let deadline = Instant::now() + MESSAGE_BUDGET;
++        let deadline = Instant::now() + Duration::from_secs(u64::from(self.settings.timeout_s));
+         for model in chain.iter().take(4) {
++            if self.stopped() {
++                return Err(ApiError::Cancelled);
++            }
+             match self.limiter.try_acquire(Instant::now()) {
+                 Slot::Go => {}
+                 // A pause is not a failure: it is the same quota answer, with the time the
+@@ -491,6 +512,9 @@ impl Assist {
+                     break;
+                 }
+                 std::thread::sleep(*wait);
++                if self.stopped() {
++                    return Err(ApiError::Cancelled);
++                }
+                 // No slot to retry with: whatever the limiter said is what the user hears.
+                 if !matches!(self.limiter.try_acquire(Instant::now()), Slot::Go) {
+                     break;
+@@ -709,7 +733,6 @@ impl Assist {
+ }
+ 
+ /// How long one message may spend on the network, retries and the model chain included.
+-const MESSAGE_BUDGET: Duration = Duration::from_secs(60);
+ 
+ /// How long to wait before trying the same model again: Google is busy, not wrong.
+ #[cfg(not(test))]
+diff --git a/crates/smart_assist/src/gemini.rs b/crates/smart_assist/src/gemini.rs
+index 2ad4e2afe..68b16e7e4 100644
+--- a/crates/smart_assist/src/gemini.rs
++++ b/crates/smart_assist/src/gemini.rs
+@@ -69,6 +69,14 @@ pub enum ApiError {
+     Auth,
+     /// The network or the transport failed.
+     Transport(String),
++    /// The wait ran out before the answer came: the connection itself is fine.
++    Slow(String),
++    /// Something answered and refused us: a proxy, a captive portal.
++    Refused(String),
++    /// The request could not be made at all, and the network is not to blame.
++    Broken(String),
++    /// The user stopped the message.
++    Cancelled,
+     /// Anything else the API said.
+     Other {
+         /// The status Google answered with.
+@@ -106,6 +114,10 @@ impl fmt::Display for ApiError {
+             Self::ToolsRejected => f.write_str("this model won't take the tools"),
+             Self::Auth => f.write_str("the key was refused: check it in Settings › Smart Assist"),
+             Self::Transport(message) => write!(f, "no answer from Google ({message})"),
++            Self::Slow(message) => write!(f, "the answer took longer than the wait ({message})"),
++            Self::Refused(message) => write!(f, "the connection was refused ({message})"),
++            Self::Broken(message) => write!(f, "the request could not be made ({message})"),
++            Self::Cancelled => f.write_str("the message was stopped"),
+             Self::Other { status, message } => write!(f, "Google said {status}: {message}"),
+             Self::Shape(message) => write!(f, "the reply wasn't one: {message}"),
+         }
+@@ -116,6 +128,18 @@ impl ApiError {
+     /// Whether trying the same model again in a moment could work: Google is busy, the network
+     /// blinked, or the request timed out. A refused key, a missing model or a reply that made no
+     /// sense would answer the same way however many times it is asked.
++    /// What a failed transport means for the user: no answer at all, an answer that refused us,
++    /// a wait that ran out, or a request that could not be built. Each is a different thing to
++    /// do about it, so each gets its own sentence.
++    pub fn from_transport(err: TransportError) -> Self {
++        match err.kind {
++            crate::http::TransportKind::Network => Self::Transport(err.message),
++            crate::http::TransportKind::Refused => Self::Refused(err.message),
++            crate::http::TransportKind::Slow => Self::Slow(err.message),
++            crate::http::TransportKind::Local => Self::Broken(err.message),
++        }
++    }
++
+     pub fn retryable(&self) -> bool {
+         match self {
+             Self::Quota { .. } | Self::Transport(_) => true,
+@@ -138,6 +162,15 @@ impl ApiError {
+                 "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.".to_owned()
+             }
+             Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
++            Self::Slow(_) => {
++                "جوجل اتأخر في الرد أكتر من المهلة. جرّب تاني، أو زوّد المهلة من الإعدادات.".to_owned()
++            }
++            Self::Refused(_) => {
++                "حاجة في الشبكة رفضت الاتصال بجوجل. لو بتستخدم VPN أو بروكسي، جرّب من غيرهم."
++                    .to_owned()
++            }
++            Self::Broken(_) => "المساعد مش قادر يجهّز الطلب ده.".to_owned(),
++            Self::Cancelled => "وقفت الرسالة.".to_owned(),
+             Self::Auth => "إعدادات جوجل محتاجة مراجعة.".to_owned(),
+             Self::Busy => "في رسالة تانية لسه بتترد.".to_owned(),
+             // The chain steps past a model that isn't there or won't take the tools, so these
+@@ -176,7 +209,7 @@ pub fn list_models(transport: &dyn Transport, key: &ApiKey) -> Result<Vec<ModelI
+     let url = format!("{API_ROOT}/models?pageSize=1000");
+     let reply = transport
+         .get(&url, &key_header(key))
+-        .map_err(|err: TransportError| ApiError::Transport(err.message))?;
++        .map_err(ApiError::from_transport)?;
+     if !reply.is_success() {
+         return Err(classify(
+             reply.status,
+@@ -207,7 +240,7 @@ pub fn generate(
+     let body = request.to_string();
+     let reply = transport
+         .post_json(&url, &key_header(key), &body)
+-        .map_err(|err: TransportError| ApiError::Transport(err.message))?;
++        .map_err(ApiError::from_transport)?;
+     if !reply.is_success() {
+         return Err(classify(
+             reply.status,
+diff --git a/crates/smart_assist/src/http.rs b/crates/smart_assist/src/http.rs
+index c130315e9..0ebcebbbd 100644
+--- a/crates/smart_assist/src/http.rs
++++ b/crates/smart_assist/src/http.rs
+@@ -46,13 +46,41 @@ impl Reply {
+ pub struct TransportError {
+     /// What went wrong, as the system put it. Never holds the key.
+     pub message: String,
++    /// Which kind of failure it was: the user is told a different thing for each, because the
++    /// thing to do about them is different.
++    pub kind: TransportKind,
++}
++
++/// The four kinds of transport failure.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum TransportKind {
++    /// No answer at all: no network, a TLS failure, or the request timed out.
++    #[default]
++    Network,
++    /// Something answered and refused us: a proxy's 407, a captive portal's page.
++    Refused,
++    /// The answer was still on its way when the wait ran out: nothing is wrong with the
++    /// connection, the wait was shorter than the answer.
++    Slow,
++    /// Nothing to do with the network: the URL was wrong, the HTTP stack wasn't there, or the
++    /// system wouldn't take the request. This one is the app's own fault.
++    Local,
+ }
+ 
+ impl TransportError {
+-    /// A transport failure with its own sentence.
++    /// A transport failure with its own sentence: a network one unless the caller says otherwise.
+     pub fn new(message: impl Into<String>) -> Self {
+         Self {
+             message: message.into(),
++            kind: TransportKind::Network,
++        }
++    }
++
++    /// A transport failure of a known kind.
++    pub fn of(kind: TransportKind, message: impl Into<String>) -> Self {
++        Self {
++            message: message.into(),
++            kind,
+         }
+     }
+ }
+diff --git a/crates/smart_assist/src/settings.rs b/crates/smart_assist/src/settings.rs
+index 7da549493..261c4391a 100644
+--- a/crates/smart_assist/src/settings.rs
++++ b/crates/smart_assist/src/settings.rs
+@@ -130,6 +130,8 @@ pub const KEPT_MESSAGES: usize = 50;
+ pub const KEPT_BYTES: usize = 256 * 1024;
+ /// The smallest and largest requests-per-minute the limiter takes from the Advanced section.
+ pub const RPM_RANGE: (u32, u32) = (1, 60);
++/// The shortest and longest wait for an answer the settings page offers, in seconds.
++pub const TIMEOUT_RANGE: (u32, u32) = (15, 180);
+ /// How many of the newest messages a request carries (the spec's 6–10).
+ pub const SENT_MESSAGES: usize = 10;
+ 
+@@ -147,6 +149,10 @@ pub struct Settings {
+     pub model: ModelChoice,
+     /// Requests per minute the limiter allows, function-calling rounds included.
+     pub rpm: u32,
++    /// How long one message may wait for an answer, in seconds. It is written in the settings
++    /// page, not hidden: a slow line and a dead one look the same, and the user is the one who
++    /// knows which they have.
++    pub timeout_s: u32,
+     /// The commands the user turned off inside Safe Actions (e.g. `move_to_trash`).
+     pub disabled_actions: Vec<ActionKind>,
+     /// Whether the folder's names may go out with a message.
+@@ -169,6 +175,7 @@ impl Default for Settings {
+             quick_apply_enabled: false,
+             model: ModelChoice::Auto,
+             rpm: 10,
++            timeout_s: 45,
+             disabled_actions: Vec::new(),
+             attach: AttachMode::Ask,
+             ignore_extra: Vec::new(),
+@@ -204,6 +211,7 @@ impl Settings {
+     /// thousand requests a minute.
+     pub fn clamp(&mut self) {
+         self.rpm = self.rpm.clamp(RPM_RANGE.0, RPM_RANGE.1);
++        self.timeout_s = self.timeout_s.clamp(TIMEOUT_RANGE.0, TIMEOUT_RANGE.1);
+         self.disabled_actions.sort();
+         self.disabled_actions.dedup();
+         self.ignore_extra.retain(|line| !line.trim().is_empty());
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index 1e280b6b4..64630497f 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -18,7 +18,7 @@
+ use std::cell::RefCell;
+ use std::collections::HashMap;
+ use std::sync::OnceLock;
+-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
++use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, AtomicU32, Ordering};
+ 
+ use arke_core::filetype::FileKind;
+ use arke_core::tags::TagColor;
+@@ -1513,6 +1513,65 @@ fn tinted() -> bool {
+     TINT[usize::from(is_dark())].load(Ordering::Relaxed) != NO_ACCENT
+ }
+ 
++impl Palette {
++    /// The palette a theme file asks for: its own colours over `base`'s. A colour the file leaves
++    /// out, or writes in a form this cannot read, stays the base's. Pure.
++    pub(crate) fn from_theme(theme: &arke_core::theme_file::Theme, base: &Palette) -> Palette {
++        let colors = &theme.colors;
++        let pick = |value: &Option<String>, fallback: Rgba| {
++            value.as_deref().and_then(hex_str).unwrap_or(fallback)
++        };
++        Palette {
++            ground: pick(&colors.bg, base.ground),
++            surface: pick(&colors.surface, base.surface),
++            // the floating layers: a theme's chrome is what stands over its paper
++            overlay: pick(&colors.chrome, base.overlay),
++            ink: pick(&colors.text, base.ink),
++            signal: pick(&colors.accent, base.signal),
++            on_signal: pick(&colors.accent_text, base.on_signal),
++            ..*base
++        }
++    }
++}
++
++/// A colour as a theme file writes it: `#rgb`, `#rrggbb` or `#rrggbbaa`, with or without the `#`.
++/// `None` for anything else, so a broken colour leaves the base's in place instead of turning the
++/// window black. Pure.
++fn hex_str(text: &str) -> Option<Rgba> {
++    let digits = text.trim().trim_start_matches('#');
++    if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
++        return None;
++    }
++    let byte = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
++    let channel = |value: u8| f32::from(value) / 255.;
++    match digits.len() {
++        3 => {
++            let one = |at: usize| {
++                u8::from_str_radix(&digits[at..at + 1], 16)
++                    .ok()
++                    .map(|v| v * 17)
++            };
++            Some(Rgba {
++                r: channel(one(0)?),
++                g: channel(one(1)?),
++                b: channel(one(2)?),
++                a: 1.,
++            })
++        }
++        6 | 8 => Some(Rgba {
++            r: channel(byte(0)?),
++            g: channel(byte(2)?),
++            b: channel(byte(4)?),
++            a: if digits.len() == 8 {
++                channel(byte(6)?)
++            } else {
++                1.
++            },
++        }),
++        _ => None,
++    }
++}
++
+ /// Switches theme to follow the system light/dark mode. Windows must repaint afterwards.
+ pub fn set_dark(dark: bool) {
+     if IS_DARK.swap(dark, Ordering::Relaxed) != dark {
+@@ -1560,10 +1619,58 @@ fn dark_shade() -> &'static DarkShade {
+     }
+ }
+ 
++/// The palette a theme file has put in place, or null when the theme is Arke's own.
++static THEME: AtomicPtr<Palette> = AtomicPtr::new(core::ptr::null_mut());
++
+ fn p() -> &'static Palette {
++    // A theme is data over the built-in palettes: its four colours are the ground, the paper, the
++    // ink and the accent, and everything else (the alphas, the danger and diff colours) stays the
++    // palette's own, so contrast targets keep holding.
++    let theme = THEME.load(Ordering::Relaxed);
++    if !theme.is_null() {
++        // SAFETY: `apply_theme` leaks the palette it stores and nothing ever frees it; a swap
++        // replaces the pointer with another leaked one (or null) and the old one stays alive.
++        return unsafe { &*theme };
++    }
+     if is_dark() { dark_palette() } else { &LIGHT }
+ }
+ 
++/// Applies a theme file's colours to the whole interface. Every semantic colour is derived from
++/// the palette, so one swap repaints everything; the built-in dark/light palettes stay underneath
++/// for what the file does not name. Takes effect from the next frame (a new `LOOK`).
++pub fn apply_theme(theme: &arke_core::theme_file::Theme) {
++    let base = if theme.mode.as_deref() == Some("dark") {
++        &DARK
++    } else if theme.mode.as_deref() == Some("light") {
++        &LIGHT
++    } else if is_dark() {
++        dark_palette()
++    } else {
++        &LIGHT
++    };
++    let palette = Palette::from_theme(theme, base);
++    // Leaked on purpose: `p()` hands out `&'static Palette` and every window may hold one. A user
++    // changes themes a handful of times, so the few dozen bytes each swap keeps are bounded.
++    let leaked = Box::leak(Box::new(palette));
++    THEME.store(leaked as *mut Palette, Ordering::Relaxed);
++    LOOK.fetch_add(1, Ordering::Relaxed);
++}
++
++/// Goes back to Arke's own palette (the built-in light or dark one).
++pub fn clear_theme() {
++    if !THEME
++        .swap(core::ptr::null_mut(), Ordering::Relaxed)
++        .is_null()
++    {
++        LOOK.fetch_add(1, Ordering::Relaxed);
++    }
++}
++
++/// Whether a theme's palette is in place.
++pub fn has_theme() -> bool {
++    !THEME.load(Ordering::Relaxed).is_null()
++}
++
+ const fn alpha(c: Rgba, a: f32) -> Rgba {
+     Rgba { a, ..c }
+ }
+@@ -2666,6 +2773,85 @@ pub(crate) fn to_oklch(color: Rgba) -> (f32, f32, f32) {
+ 
+ #[cfg(test)]
+ mod tests {
++    /// A theme file with only the fields this file reads.
++    fn theme(
++        colors: arke_core::theme_file::Colors,
++        mode: Option<&str>,
++    ) -> arke_core::theme_file::Theme {
++        arke_core::theme_file::Theme {
++            colors,
++            mode: mode.map(str::to_owned),
++            ..Default::default()
++        }
++    }
++
++    fn colors() -> arke_core::theme_file::Colors {
++        arke_core::theme_file::Colors::default()
++    }
++
++    #[test]
++    fn a_theme_paints_the_four_colours_it_names() {
++        let mut c = colors();
++        c.bg = Some("#101820".into());
++        c.surface = Some("#1b2430".into());
++        c.chrome = Some("#0b1016".into());
++        c.text = Some("#e8eef5".into());
++        c.accent = Some("#4ea1ff".into());
++        c.accent_text = Some("#000000".into());
++        let painted = Palette::from_theme(&theme(c, Some("dark")), &DARK);
++        assert_eq!(painted.ground, hex(0x101820));
++        assert_eq!(painted.surface, hex(0x1b2430));
++        assert_eq!(painted.overlay, hex(0x0b1016), "the chrome is what floats");
++        assert_eq!(painted.ink, hex(0xe8eef5));
++        assert_eq!(painted.signal, hex(0x4ea1ff));
++        assert_eq!(painted.on_signal, hex(0x000000));
++    }
++
++    #[test]
++    fn what_a_theme_leaves_out_stays_arkes_own() {
++        let mut c = colors();
++        c.bg = Some("#ffffff".into());
++        let painted = Palette::from_theme(&theme(c, Some("light")), &LIGHT);
++        assert_eq!(painted.ground, hex(0xffffff));
++        assert_eq!(painted.surface, LIGHT.surface, "the paper is the palette's");
++        assert_eq!(painted.ink, LIGHT.ink);
++        assert_eq!(painted.danger, LIGHT.danger, "what is not a theme colour");
++        assert_eq!(painted.a_muted, LIGHT.a_muted, "the alphas hold contrast");
++        assert_eq!(painted.kind_l, LIGHT.kind_l);
++    }
++
++    #[test]
++    fn a_colour_that_cannot_be_read_leaves_the_base_in_place() {
++        let mut c = colors();
++        c.bg = Some("not a colour".into());
++        c.text = Some("#zzzzzz".into());
++        c.accent = Some(String::new());
++        let painted = Palette::from_theme(&theme(c, None), &DARK);
++        assert_eq!(painted.ground, DARK.ground);
++        assert_eq!(painted.ink, DARK.ink);
++        assert_eq!(painted.signal, DARK.signal);
++    }
++
++    #[test]
++    fn a_colour_is_read_in_the_three_forms_a_theme_may_write_it() {
++        assert_eq!(hex_str("#ffffff"), Some(hex(0xffffff)));
++        assert_eq!(hex_str("ffffff"), Some(hex(0xffffff)), "no hash");
++        assert_eq!(hex_str("#fff"), Some(hex(0xffffff)), "three digits");
++        assert_eq!(hex_str(" #0A5AA4 "), Some(hex(0x0a5aa4)), "spaces and case");
++        assert_eq!(
++            hex_str("#11223380"),
++            Some(Rgba {
++                a: 128. / 255.,
++                ..hex(0x112233)
++            }),
++            "eight digits carry an alpha"
++        );
++        assert_eq!(hex_str("#12345"), None);
++        assert_eq!(hex_str("#"), None);
++        assert_eq!(hex_str(""), None);
++        assert_eq!(hex_str("rgb(1,2,3)"), None);
++    }
++
+     use super::*;
+ 
+     /// Inner corners follow the outer ones: a menu's rows, inset from its sides, round off with
