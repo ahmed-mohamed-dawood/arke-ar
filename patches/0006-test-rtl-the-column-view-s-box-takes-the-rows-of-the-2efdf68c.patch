@@ -1,0 +1,98 @@
+From 55d0936f3ff5ba8243546867322a8689a2473a23 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sat, 26 Dec 2026 11:24:30 +0200
+Subject: [PATCH 6/6] test(rtl): the column view's box takes the rows of the
+ column under it
+
+Three drags in the column view: left to right, right to left with the level it came from drawn beside the current column, and right to left with no level at all, where the current column fills the list.
+---
+ crates/app/src/tests/rtl_marquee.rs | 76 +++++++++++++++++++++++++++++
+ 1 file changed, 76 insertions(+)
+
+diff --git a/crates/app/src/tests/rtl_marquee.rs b/crates/app/src/tests/rtl_marquee.rs
+index a3846cc..fb6f504 100644
+--- a/crates/app/src/tests/rtl_marquee.rs
++++ b/crates/app/src/tests/rtl_marquee.rs
+@@ -238,3 +238,79 @@ fn a_marquee_in_the_list_takes_the_rows_under_it_right_to_left(cx: &mut TestAppC
+     drag_over_the_first_row_of_the_list(&view, cx, 40);
+     set_direction(false);
+ }
++
++/// A wide window on `C:\c`, whose `sub` folder holds `count` files, in the column view: entering
++/// `sub` leaves the level it came from beside the current column, and a folder opened without
++/// entering one has none.
++fn open_columns(
++    cx: &mut TestAppContext,
++    rtl: bool,
++    count: usize,
++    enter: bool,
++) -> (Entity<Explorer>, &mut VisualTestContext) {
++    let fs = FakeFs::new();
++    let modified = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
++    let names: Vec<String> = (0..count).map(|i| format!("f{i:03}.txt")).collect();
++    fs.insert_dir(
++        r"C:\c\sub",
++        names
++            .iter()
++            .map(|n| Entry::new(n.as_str(), EntryKind::File, 1, Some(modified), 0))
++            .collect(),
++    );
++    fs.insert_dir(
++        r"C:\c",
++        vec![Entry::new("sub", EntryKind::Dir, 0, Some(modified), 0)],
++    );
++    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\c");
++    let view = ws.update(cx, |ws, _| ws.active_view().clone());
++    wait_until(cx, &view, "load", loaded(r"C:\c"));
++    cx.simulate_resize(gpui::size(px(1400.), px(800.)));
++    change_settings(cx, |s| s.default_view = ViewMode::Columns);
++    set_direction(rtl);
++    refresh(cx);
++    if enter {
++        view.update(cx, |v, cx| {
++            v.navigate(PathBuf::from(r"C:\c\sub"), NavKind::New, cx);
++        });
++        wait_until(cx, &view, "sub", loaded(r"C:\c\sub"));
++        refresh(cx);
++    }
++    assert!(
++        view.update(cx, |v, _| v.columns_active()),
++        "the column view is on"
++    );
++    (view, cx)
++}
++
++/// The column view runs from the left, and a box in the current column takes its first row.
++#[gpui::test]
++fn a_marquee_in_the_column_view_takes_the_rows_under_it_left_to_right(cx: &mut TestAppContext) {
++    let (view, cx) = open_columns(cx, false, 40, true);
++    drag_over_the_first_row_of_the_list(&view, cx, 40);
++    set_direction(false);
++}
++
++/// The column view runs from the right there: the level it came from is drawn to the right of the
++/// current column, and the box takes the rows of the column under it.
++#[gpui::test]
++fn a_marquee_in_the_column_view_takes_the_rows_under_it_right_to_left(cx: &mut TestAppContext) {
++    let (view, cx) = open_columns(cx, true, 40, true);
++    let first = drawn(cx, "row-0");
++    let list = view.update(cx, |v, _| v.list_bounds_for_test());
++    assert!(
++        first.center().x < list.center().x,
++        "the current column is drawn on the left: {first:?} in {list:?}"
++    );
++    drag_over_the_first_row_of_the_list(&view, cx, 40);
++    set_direction(false);
++}
++
++/// A folder opened without entering one has no levels beside it: the current column fills the list,
++/// and the box over its first row still takes that row.
++#[gpui::test]
++fn a_marquee_in_the_column_view_takes_a_row_with_no_levels_right_to_left(cx: &mut TestAppContext) {
++    let (view, cx) = open_columns(cx, true, 40, false);
++    drag_over_the_first_row_of_the_list(&view, cx, 40);
++    set_direction(false);
++}
+-- 
+2.34.1
+

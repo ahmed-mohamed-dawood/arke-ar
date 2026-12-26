@@ -1,0 +1,134 @@
+From a49e676755f45fdff0a1ab9968c26811922ac2e9 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sat, 26 Dec 2026 11:24:13 +0200
+Subject: [PATCH 2/6] fix(rtl): take the photo wall's box and the header's
+ columns from the start edge
+
+The layout engine runs a row from the right in a right-to-left layout and trades the left inset, so the photo wall's cells and the Details header's columns are drawn from the right edge there. Their hit tests still counted from the left: a marquee over the right-hand pictures took the left-hand ones, and a column's own header was the one on the other side.
+---
+ crates/app/src/explorer/details.rs       | 17 ++++++++++---
+ crates/app/src/explorer/photos.rs        |  7 ++++--
+ crates/app/src/explorer/photos/layout.rs | 31 +++++++++++++++++++++---
+ 3 files changed, 45 insertions(+), 10 deletions(-)
+
+diff --git a/crates/app/src/explorer/details.rs b/crates/app/src/explorer/details.rs
+index a9973ae..1b40a03 100644
+--- a/crates/app/src/explorer/details.rs
++++ b/crates/app/src/explorer/details.rs
+@@ -974,11 +974,12 @@ impl Explorer {
+ 
+     /// Each header column with its left edge (window x, scrolled sideways as drawn) and width.
+     fn header_cells(&self) -> Vec<(Col, Pixels, Pixels)> {
+-        let mut left = self.list_bounds.get().left()
+-            + theme::list_inset()
++        let list = self.list_bounds.get();
++        let edge = theme::list_inset()
+             + layout::row_pad_l()
+             + self.measured.header_x.get().unwrap_or_default();
+-        std::iter::once(Col::Name)
++        let mut left = list.left() + edge;
++        let mut cells: Vec<(Col, Pixels, Pixels)> = std::iter::once(Col::Name)
+             .chain(self.detail_columns())
+             .map(|col| {
+                 let width = self.column_width(col);
+@@ -986,7 +987,15 @@ impl Explorer {
+                 left += width + layout::col_gap();
+                 (col, at, width)
+             })
+-            .collect()
++            .collect();
++        // The header is a row the engine runs from the right there, so a column's left edge is
++        // the mirror of its place in a left-to-right header.
++        if arke_ui::direction::is_rtl() {
++            for (_, at, width) in &mut cells {
++                *at = list.right() - (*at - list.left()) - *width;
++            }
++        }
++        cells
+     }
+ 
+     /// Tests: the Details row's width (`None` where rows span the list).
+diff --git a/crates/app/src/explorer/photos.rs b/crates/app/src/explorer/photos.rs
+index b826c8c..540d34f 100644
+--- a/crates/app/src/explorer/photos.rs
++++ b/crates/app/src/explorer/photos.rs
+@@ -860,8 +860,11 @@ impl Explorer {
+         // The wall starts under the timeline bar.
+         let bar = laid.bar_height();
+         let at = |x: Pixels, y: Pixels| (f32::from(x), f32::from(y - bar));
+-        laid.wall
+-            .in_box(at(area.left(), area.top()), at(area.right(), area.bottom()))
++        laid.wall.in_box(
++            at(area.left(), area.top()),
++            at(area.right(), area.bottom()),
++            arke_ui::direction::is_rtl(),
++        )
+     }
+ 
+     /// Scrolls the wall to item `ix` (a year or month picked on the timeline), its top under the
+diff --git a/crates/app/src/explorer/photos/layout.rs b/crates/app/src/explorer/photos/layout.rs
+index b6315d4..6c82988 100644
+--- a/crates/app/src/explorer/photos/layout.rs
++++ b/crates/app/src/explorer/photos/layout.rs
+@@ -70,6 +70,8 @@ pub(crate) struct Frame {
+ #[derive(Debug, Default)]
+ pub(crate) struct Wall {
+     pub(crate) col_w: f32,
++    /// The width it was laid out in: the list's, which the cells are placed across.
++    width: f32,
+     pub(crate) cells: Vec<Cell>,
+     columns: Vec<Vec<u32>>,
+     /// Which column each item is in.
+@@ -371,6 +373,7 @@ fn stack(
+     };
+     Wall {
+         col_w,
++        width: frame.width,
+         cells,
+         columns,
+         column_of,
+@@ -420,9 +423,20 @@ impl Wall {
+         out
+     }
+ 
+-    /// The items a marquee from `(x0, y0)` to `(x1, y1)` reaches into, in list order.
+-    pub(crate) fn in_box(&self, (x0, y0): (f32, f32), (x1, y1): (f32, f32)) -> Vec<usize> {
+-        let (left, right) = (x0.min(x1), x0.max(x1));
++    /// The items a marquee from `(x0, y0)` to `(x1, y1)` reaches into, in list order. Right to
++    /// left the cells are drawn from the right edge, the layout engine trading the left inset, so
++    /// the box's span is measured from there: the same pictures, whichever way the wall runs.
++    pub(crate) fn in_box(
++        &self,
++        (x0, y0): (f32, f32),
++        (x1, y1): (f32, f32),
++        rtl: bool,
++    ) -> Vec<usize> {
++        let (left, right) = if rtl {
++            (self.width - x0.max(x1), self.width - x0.min(x1))
++        } else {
++            (x0.min(x1), x0.max(x1))
++        };
+         let mut hits = self.visible(y0.min(y1), y0.max(y1));
+         hits.retain(|&i| {
+             let cell = self.cells[i];
+@@ -618,7 +632,16 @@ mod tests {
+         assert_eq!(wall.visible(0., 1000.).len(), 12);
+         assert_eq!(wall.visible(500., 600.), Vec::<usize>::new());
+         // A box from the middle of the first picture to the gap after the second row's second.
+-        assert_eq!(wall.in_box((50., 50.), (205., 150.)), vec![0, 1, 3, 4]);
++        assert_eq!(
++            wall.in_box((50., 50.), (205., 150.), false),
++            vec![0, 1, 3, 4]
++        );
++        // Right to left the same box is drawn from the right edge, over the mirror of those
++        // pictures: the wall counts its columns from where it starts.
++        assert_eq!(
++            wall.in_box((308. - 205., 50.), (308. - 50., 150.), true),
++            vec![1, 2, 4, 5]
++        );
+         assert_eq!(wall.first_at(150.), Some(3));
+         assert_eq!(wall.first_at(102.), Some(3), "in the gap: the row below");
+     }
+-- 
+2.34.1
+

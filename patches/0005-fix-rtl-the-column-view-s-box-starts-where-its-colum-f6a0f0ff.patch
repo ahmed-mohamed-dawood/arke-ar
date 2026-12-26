@@ -1,0 +1,164 @@
+From ac19327e9a23a8cc2ee735e20dcfc0ce1d57097a Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sat, 26 Dec 2026 11:24:26 +0200
+Subject: [PATCH 5/6] fix(rtl): the column view's box starts where its column
+ does
+
+The column view's levels are drawn from the right in a right-to-left layout, so the current column sits at the left of the levels and its rows run right to left. The box was still measured from the list's left corner: it started where the column does not, and took the mirror of the rows under it.
+---
+ crates/app/src/explorer/columns.rs |  9 +++--
+ crates/app/src/explorer/marquee.rs | 63 +++++++++++++++++++++++-------
+ 2 files changed, 54 insertions(+), 18 deletions(-)
+
+diff --git a/crates/app/src/explorer/columns.rs b/crates/app/src/explorer/columns.rs
+index 39de5ce..ccf9a71 100644
+--- a/crates/app/src/explorer/columns.rs
++++ b/crates/app/src/explorer/columns.rs
+@@ -923,9 +923,10 @@ impl Explorer {
+             .into_any_element()
+     }
+ 
+-    /// Where the current column starts, from the list's left edge: after the parent's and the
+-    /// levels beside it, further right with the ones before them scrolled to.
+-    pub(super) fn current_column_left(&self) -> Pixels {
++    /// Where the current column starts, from the list's start edge: after the parent's and the
++    /// levels beside it, further in with the ones before them scrolled to. That edge is the left
++    /// one, or the right one right to left, where the column's rows begin.
++    pub(super) fn current_column_start(&self) -> Pixels {
+         let view = &self.column_view;
+         let beside = if view.drawn { view.beside } else { px(0.) };
+         self.parent_column_drawn() + beside + self.strip_back()
+@@ -1070,7 +1071,7 @@ impl Explorer {
+ 
+     /// How wide `col` is, as its divider sizes it (the current column: what the parent left of the
+     /// list at the last paint, so also while it fills the room; the levels beside the parent have
+-    /// theirs from it, [`Self::current_column_left`]).
++    /// theirs from it, [`Self::current_column_start`]).
+     pub(super) fn view_column_shown_width(&self, col: ViewColumn) -> Pixels {
+         let parent = self.parent_column_drawn();
+         match col {
+diff --git a/crates/app/src/explorer/marquee.rs b/crates/app/src/explorer/marquee.rs
+index 1c3207f..b680ffb 100644
+--- a/crates/app/src/explorer/marquee.rs
++++ b/crates/app/src/explorer/marquee.rs
+@@ -125,17 +125,44 @@ impl Explorer {
+         self.model.is_some() && self.renaming.is_none()
+     }
+ 
+-    /// Where the rows start: the list's corner, and in the column view the current column's (right
+-    /// of the levels', under its top padding).
++    /// Where the rows start: the box the list draws its items in. That is the list's corner, and
++    /// in the column view the current column's (right of the levels', under its top padding),
++    /// right to left the column's own left edge, which is what the levels before it leave.
+     fn marquee_origin(&self) -> Point<Pixels> {
+         let origin = self.list_bounds.get().origin;
+         if self.columns_active() {
+-            origin + point(self.current_column_left(), theme::s_4())
++            let x = if arke_ui::direction::is_rtl() {
++                self.list_bounds.get().size.width
++                    - self.current_column_start()
++                    - self.content_width()
++            } else {
++                self.current_column_start()
++            };
++            origin + point(x, theme::s_4())
+         } else {
+             origin
+         }
+     }
+ 
++    /// The width the box counts across: the list's, or in the column view the current column's.
++    fn content_width(&self) -> Pixels {
++        if self.columns_active() {
++            self.view_column_shown_width(crate::prefs::ViewColumn::Current)
++        } else {
++            self.list_bounds.get().size.width
++        }
++    }
++
++    /// Whether window `x` is in the levels above the column view's current column: a press there
++    /// is theirs, not the current column's. They run from the right there.
++    fn in_levels(&self, x: Pixels) -> bool {
++        if arke_ui::direction::is_rtl() {
++            x > self.marquee_origin().x + self.content_width()
++        } else {
++            x < self.marquee_origin().x
++        }
++    }
++
+     /// The box's `x` span as the list runs: from its start edge, which is the right one right to
+     /// left, where the icon grid's first column and a row's content begin. The layout engine
+     /// mirrors the rows there, so every hit test that counts columns from the start takes the span
+@@ -144,7 +171,7 @@ impl Explorer {
+         span_from_start(
+             area.left(),
+             area.right(),
+-            self.list_bounds.get().size.width,
++            self.content_width(),
+             arke_ui::direction::is_rtl(),
+         )
+     }
+@@ -173,7 +200,7 @@ impl Explorer {
+             return;
+         }
+         // Presses in the levels above are not the current column's: no marquee, nothing cleared.
+-        if self.columns_active() && event.position.x < self.marquee_origin().x {
++        if self.columns_active() && self.in_levels(event.position.x) {
+             return;
+         }
+         let additive = event.modifiers.control;
+@@ -208,7 +235,7 @@ impl Explorer {
+             Axis::Vertical
+         };
+         // The levels above the column view's current column have no marquee.
+-        let above = self.columns_active() && start.x < self.marquee_origin().x;
++        let above = self.columns_active() && self.in_levels(start.x);
+         self.marquee_allowed()
+             && !above
+             && super::tagging::carried(cx).is_none()
+@@ -303,12 +330,13 @@ impl Explorer {
+         // row's padding, which is blank. In the List view each column's rows start their own cell;
+         // the gap between two columns is blank. Right to left the start is the right edge, and the
+         // scroll moves the rows the other way.
+-        let local = position.x - self.marquee_origin().x;
+         let rtl = arke_ui::direction::is_rtl();
++        let scroll = self.scroll_offset().x;
++        let local = position.x - self.marquee_origin().x;
+         let in_list = if rtl {
+-            self.measured.paper_width - local + self.scroll_offset().x
++            self.content_width() - local + scroll
+         } else {
+-            local - self.scroll_offset().x
++            local - scroll
+         };
+         let row_x = match flow {
+             Some(flow) => match flow.in_cell(in_list) {
+@@ -679,13 +707,20 @@ impl Explorer {
+         if let Some(marquee) = self.marquee.as_ref().filter(|m| m.dragging) {
+             let origin = self.list_bounds.get().origin;
+             // In the column view the box stays in the current column.
+-            let left = self.marquee_origin().x - origin.x;
++            let edge = self.marquee_origin().x - origin.x;
+             let start = marquee.start + self.content_offset() - origin;
+             let end = marquee.current - origin;
+-            let (start, end) = (
+-                point(start.x.max(left), start.y),
+-                point(end.x.max(left), end.y),
+-            );
++            // The box stays on the current column's side of its start edge: past it on the right,
++            // or on the left running from the right.
++            let width = self.content_width();
++            let along = |x: Pixels| {
++                if arke_ui::direction::is_rtl() {
++                    x.min(edge + width)
++                } else {
++                    x.max(edge)
++                }
++            };
++            let (start, end) = (point(along(start.x), start.y), point(along(end.x), end.y));
+             out.extend(marquee_box(start, end, self.list_bounds.get().size));
+         }
+         out
+-- 
+2.34.1
+

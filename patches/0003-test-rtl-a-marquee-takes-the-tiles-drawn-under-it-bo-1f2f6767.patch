@@ -1,0 +1,163 @@
+From ff965524d2e83c5a1d56e5c125e166fe23509c99 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sat, 26 Dec 2026 11:24:17 +0200
+Subject: [PATCH 3/6] test(rtl): a marquee takes the tiles drawn under it, both
+ ways round
+
+The icon grid runs from the right in a right-to-left layout, and the box it draws takes the tiles under it there, not the mirror of them. The test drags a box over the first tile of a folder of six, in both directions, and compares the selection with the tiles whose drawn bounds the box covers.
+---
+ crates/app/src/tests.rs             |   1 +
+ crates/app/src/tests/rtl_marquee.rs | 129 ++++++++++++++++++++++++++++
+ 2 files changed, 130 insertions(+)
+ create mode 100644 crates/app/src/tests/rtl_marquee.rs
+
+diff --git a/crates/app/src/tests.rs b/crates/app/src/tests.rs
+index 40ab0ec..bbc39ca 100644
+--- a/crates/app/src/tests.rs
++++ b/crates/app/src/tests.rs
+@@ -122,6 +122,7 @@ mod quiet_update;
+ mod remembered_drives;
+ mod remote;
+ mod row_marquee;
++mod rtl_marquee;
+ mod scale;
+ mod screen;
+ mod search_columns;
+diff --git a/crates/app/src/tests/rtl_marquee.rs b/crates/app/src/tests/rtl_marquee.rs
+new file mode 100644
+index 0000000..70b2568
+--- /dev/null
++++ b/crates/app/src/tests/rtl_marquee.rs
+@@ -0,0 +1,129 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Right to left the icon grid starts at the right edge, so a marquee has to take the tiles drawn
++//! under it there, not the mirror of them: a box over the right-hand tiles took the left-hand ones.
++
++use arke_ui::direction::{LayoutDirection, set_layout_direction};
++use gpui::{Bounds, Modifiers, MouseButton, Pixels, Point, point, px};
++
++use super::*;
++use crate::explorer::ViewMode;
++use crate::settings::SettingsStore;
++
++const NAMES: [&str; 6] = ["a.txt", "b.txt", "c.txt", "d.txt", "e.txt", "f.txt"];
++
++fn drawn(cx: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> {
++    cx.debug_bounds(selector)
++        .unwrap_or_else(|| panic!("{selector} not drawn"))
++}
++
++fn change_settings(cx: &mut VisualTestContext, f: impl FnOnce(&mut crate::settings::Settings)) {
++    cx.update(|_, cx| SettingsStore::global(cx).update(cx, |s, cx| s.update(f, cx)));
++    cx.run_until_parked();
++}
++
++/// Lays the window out again, as the direction is read while a style is resolved.
++fn refresh(cx: &mut VisualTestContext) {
++    for _ in 0..3 {
++        cx.update(|window, _| window.refresh());
++        cx.run_until_parked();
++    }
++}
++
++/// A wide window on a folder of six files in the icon grid, running the way `rtl` says.
++fn open_grid(cx: &mut TestAppContext, rtl: bool) -> (Entity<Explorer>, &mut VisualTestContext) {
++    let fs = FakeFs::new();
++    let modified = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
++    fs.insert_dir(
++        r"C:\r",
++        NAMES
++            .iter()
++            .map(|n| Entry::new(*n, EntryKind::File, 1, Some(modified), 0))
++            .collect(),
++    );
++    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\r");
++    let view = ws.update(cx, |ws, _| ws.active_view().clone());
++    wait_until(cx, &view, "load", loaded(r"C:\r"));
++    cx.simulate_resize(gpui::size(px(1400.), px(800.)));
++    change_settings(cx, |s| s.default_view = ViewMode::Icons);
++    set_layout_direction(if rtl {
++        LayoutDirection::Rtl
++    } else {
++        LayoutDirection::Ltr
++    });
++    refresh(cx);
++    (view, cx)
++}
++
++/// The names of the tiles drawn inside `area` (window coordinates), in list order.
++fn tiles_under(cx: &mut VisualTestContext, area: Bounds<Pixels>) -> Vec<String> {
++    (0..NAMES.len())
++        .filter(|ix| {
++            let id: &'static str = Box::leak(format!("tile-{ix}").into_boxed_str());
++            cx.debug_bounds(id).is_some_and(|tile| {
++                tile.left() < area.right()
++                    && tile.right() > area.left()
++                    && tile.top() < area.bottom()
++                    && tile.bottom() > area.top()
++            })
++        })
++        .map(|ix| NAMES[ix].to_owned())
++        .collect()
++}
++
++/// Drags a box from the empty space under the grid up over its first row, and checks that what
++/// the box covers is what it selects.
++fn drag_over_the_first_row(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
++    let list = view.update(cx, |v, _| v.list_bounds_for_test());
++    let first = drawn(cx, "tile-0");
++    let from = point(first.center().x - px(5.), list.bottom() - px(20.));
++    let to = point(first.center().x + px(5.), first.center().y);
++    let area = Bounds::from_corners(point(from.x, to.y), point(to.x, from.y));
++    let under = tiles_under(cx, area);
++    assert!(!under.is_empty(), "the box covers at least one tile");
++    cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
++    cx.simulate_mouse_move(
++        point(from.x, from.y - px(40.)),
++        Some(MouseButton::Left),
++        Modifiers::none(),
++    );
++    cx.simulate_mouse_move(to, Some(MouseButton::Left), Modifiers::none());
++    cx.run_until_parked();
++    assert_eq!(
++        view.update(cx, |v, _| selected_names(v)),
++        under,
++        "the box selects the tiles it covers"
++    );
++    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
++    cx.run_until_parked();
++    set_layout_direction(LayoutDirection::Ltr);
++}
++
++/// The grid runs from the left, and a box over the first tile takes it.
++#[gpui::test]
++fn a_marquee_takes_the_tiles_under_it_left_to_right(cx: &mut TestAppContext) {
++    let (view, cx) = open_grid(cx, false);
++    let first = drawn(cx, "tile-0");
++    let second = drawn(cx, "tile-1");
++    assert!(
++        first.center().x < second.center().x,
++        "the grid starts at the left: {first:?} is not left of {second:?}"
++    );
++    drag_over_the_first_row(&view, cx);
++}
++
++/// The grid runs from the right, and a box over the first tile takes it: the tile drawn under the
++/// pointer, not the one at the other end of the row.
++#[gpui::test]
++fn a_marquee_takes_the_tiles_under_it_right_to_left(cx: &mut TestAppContext) {
++    let (view, cx) = open_grid(cx, true);
++    let first = drawn(cx, "tile-0");
++    let second = drawn(cx, "tile-1");
++    assert!(
++        first.center().x > second.center().x,
++        "the grid starts at the right: {first:?} is not right of {second:?}"
++    );
++    drag_over_the_first_row(&view, cx);
++}
+-- 
+2.34.1
+
