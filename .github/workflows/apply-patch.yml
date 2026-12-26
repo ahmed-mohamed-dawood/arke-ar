@@ -1,0 +1,38 @@
+name: apply patch
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "patch file on feat/arabic-rtl"
+        required: true
+        default: "fix-0179b.patch"
+      message:
+        description: "commit message"
+        required: true
+        default: "feat: Atheer 0.17.10"
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 0
+      - name: apply and push
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin feat/arabic-rtl
+          git show "origin/feat/arabic-rtl:${{ inputs.name }}" > /tmp/p.patch
+          echo "patch bytes: $(wc -c < /tmp/p.patch)"
+          git apply -p1 /tmp/p.patch
+          git add -A
+          git -c user.name="Instinct" -c user.email="instinct@users.noreply.github.com" commit -m "${{ inputs.message }}"
+          git push "https://x-access-token:${TOKEN}@github.com/ahmed-mohamed-dawood/arke-ar.git" HEAD:feat/atheer-ar
+          git log --oneline -1
