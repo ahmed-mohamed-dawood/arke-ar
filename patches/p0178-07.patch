@@ -1,0 +1,164 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -843,7 +843,6 @@
+         cx.notify();
+     }
+ 
+-    /// The preview card, when the crate has a plan for this window.
+     /// "Suggest a pattern" for Batch Rename: the picked names go out, and the pattern that comes
+     /// back is run over the whole selection here, so the card shows the names it would make.
+     fn suggest_pattern(&mut self, cx: &mut Context<Self>) {
+@@ -855,6 +854,7 @@
+             self.note = Some(SharedString::from(
+                 t!("smart.pattern_needs_two", count = targets.len()).into_owned(),
+             ));
++            self.note_failed = false;
+             cx.notify();
+             return;
+         }
+@@ -867,6 +867,8 @@
+         let paths: Vec<PathBuf> = targets.iter().map(|(path, _)| path.clone()).collect();
+         let handle = SmartAssist::global(cx).handle();
+         self.note = Some(SharedString::from(t!("smart.pattern_asking").into_owned()));
++        self.note_failed = false;
++        cx.notify();
+         cx.spawn(async move |this, cx| {
+             let answer =
+                 cx.background_executor()
+@@ -885,7 +887,10 @@
+                         });
+                         page.note = None;
+                     }
+-                    Err(why) => page.note = Some(SharedString::from(why)),
++                    Err(why) => {
++                        page.note = Some(SharedString::from(why));
++                        page.note_failed = true;
++                    }
+                 }
+                 cx.notify();
+             });
+@@ -893,6 +898,124 @@
+         .detach();
+     }
+ 
++    /// The suggestions the empty panel offers: made of the folder in front of it, so the panel
++    /// offers what this folder can actually be asked for instead of three fixed sentences.
++    fn suggestions(&self, cx: &App) -> Vec<Suggestion> {
++        let listing = listing_of(cx, &self.pane);
++        let selected = self.pane.read(cx).selected_targets().len();
++        let mut out: Vec<Suggestion> = Vec::new();
++        if selected >= 2 {
++            out.push(Suggestion {
++                icon: Icon::Rename,
++                title: SharedString::from(t!("smart.sug_pattern").into_owned()),
++                hint: SharedString::from(
++                    t!("smart.sug_pattern_hint", count = selected).into_owned(),
++                ),
++                fills: "سمّي الملفات المحددة بنمط مرتب",
++            });
++        }
++        let videos = listing
++            .entries
++            .iter()
++            .filter(|entry| is_video(&entry.ext))
++            .count();
++        if videos > 0 {
++            out.push(Suggestion {
++                icon: Icon::Shelf,
++                title: SharedString::from(t!("smart.sug_shelf").into_owned()),
++                hint: SharedString::from(t!("smart.sug_shelf_hint", count = videos).into_owned()),
++                fills: "جمّعلي الفيديوهات على الرف",
++            });
++        }
++        let big = listing
++            .entries
++            .iter()
++            .filter(|entry| !entry.folder && entry.size >= BIG_FILE)
++            .count();
++        if big > 0 {
++            out.push(Suggestion {
++                icon: Icon::Dimensions,
++                title: SharedString::from(t!("smart.sug_big").into_owned()),
++                hint: SharedString::from(t!("smart.sug_big_hint", count = big).into_owned()),
++                fills: "هاتلي الملفات الكبيرة",
++            });
++        }
++        let images = listing
++            .entries
++            .iter()
++            .filter(|entry| is_image(&entry.ext))
++            .count();
++        if images >= 3 && out.len() < 3 {
++            out.push(Suggestion {
++                icon: Icon::Image,
++                title: SharedString::from(t!("smart.sug_images").into_owned()),
++                hint: SharedString::from(t!("smart.sug_images_hint", count = images).into_owned()),
++                fills: "رتّبلي الصور بالسنة والشهر",
++            });
++        }
++        if out.len() < 3 && !listing.entries.is_empty() {
++            out.push(Suggestion {
++                icon: Icon::Sort,
++                title: SharedString::from(t!("smart.sug_tidy").into_owned()),
++                hint: SharedString::from(
++                    t!("smart.sug_tidy_hint", count = listing.entries.len()).into_owned(),
++                ),
++                fills: "رتّب المجلد ده",
++            });
++        }
++        if out.is_empty() {
++            out.push(Suggestion {
++                icon: Icon::Folder,
++                title: SharedString::from(t!("smart.sug_empty").into_owned()),
++                hint: SharedString::from(t!("smart.sug_empty_hint").into_owned()),
++                fills: "المجلد ده فاضي، أعمل فيه إيه؟",
++            });
++        }
++        out.truncate(3);
++        out
++    }
++
++    /// The header: the mark, the name, the mode it may act in, and the two ways out — the
++    /// settings page and closing the panel.
++    fn header(&self, cx: &mut Context<Self>) -> AnyElement {
++        let mode = SmartAssist::global(cx).settings().effective_mode();
++        let workspace = self.workspace.clone();
++        let pane = self.pane.clone();
++        div()
++            .flex()
++            .items_center()
++            .gap(theme::s_8())
++            .px(theme::s_12())
++            .h(theme::h_ctl() + theme::s_8())
++            .flex_none()
++            .border_b_1()
++            .border_color(theme::divider())
++            .child(
++                div()
++                    .size(px(26.))
++                    .flex_none()
++                    .flex()
++                    .items_center()
++                    .justify_center()
++                    .rounded(theme::r_8())
++                    .bg(theme::signal_wash())
++                    .child(
++                        svg()
++                            .path(Icon::Bolt.path())
++                            .size(px(14.))
++                            .text_color(theme::signal()),
++                    ),
++            )
++            .child(
++                div()
++                    .flex_none()
++                    .text_size(theme::fs_14())
++                    .font_weight(theme::FW_STRONG)
++                    .child(SharedString::from(t!("smart.title").into_owned())),
++            )
++            .child(
++                div()
++                    .flex_none()
+     fn card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+         let plan = SmartAssist::global(cx).plan()?;
+         let mut rows: Vec<AnyElement> = Vec::new();
