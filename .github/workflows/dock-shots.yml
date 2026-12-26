@@ -1,0 +1,66 @@
+name: dock shots
+
+# Screenshots of the dock on a real Windows (Server 2022, which has Windows 10's DWM), taken from
+# any ref plus an optional patch. It publishes nothing and writes nothing: contents: read.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "branch or commit to check out"
+        required: true
+        default: "feat/atheer-ar"
+      patch:
+        description: "optional patch file on feat/arabic-rtl to apply first (leave empty for none)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+
+jobs:
+  dock:
+    name: dock shots (Server 2022)
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: window-shots
+      - name: Identify what is being shot
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "commit: $(git rev-parse HEAD)"
+          git log --oneline -1
+      - name: Apply the patch
+        if: inputs.patch != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin feat/arabic-rtl
+          git show "origin/feat/arabic-rtl:${{ inputs.patch }}" > /tmp/p.patch
+          echo "patch bytes: $(wc -c < /tmp/p.patch)"
+          git apply -p1 /tmp/p.patch
+          echo "applied clean"
+          git diff --stat
+      - name: Build
+        run: cargo build -p arke-app
+      # `atheer.exe --dock` opens the dock above the taskbar; the script checks the taskbar is
+      # still there and visible, that the window is a tool window no click activates, and that it
+      # sits above the taskbar's top edge, then saves the whole screen and a crop of the dock.
+      - name: Dock shots
+        shell: powershell
+        run: ./tools/dock-shots.ps1 -Theme dark
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dock-shots-${{ github.sha }}
+          path: shots
