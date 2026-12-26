@@ -13,6 +13,10 @@ on:
         description: "optional patch file on feat/arabic-rtl to apply first (leave empty for none)"
         required: false
         default: ""
+      patch2:
+        description: "optional second patch file on feat/arabic-rtl, applied after the first (leave empty for none)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -49,6 +53,17 @@ jobs:
           git show "origin/feat/arabic-rtl:${{ inputs.patch }}" > /tmp/p.patch
           echo "patch bytes: $(wc -c < /tmp/p.patch)"
           git apply -p1 /tmp/p.patch
+          echo "applied clean"
+          git diff --stat
+      - name: Apply the second patch
+        if: inputs.patch2 != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin feat/arabic-rtl
+          git show "origin/feat/arabic-rtl:${{ inputs.patch2 }}" > /tmp/p2.patch
+          echo "second patch bytes: $(wc -c < /tmp/p2.patch)"
+          git apply -p1 /tmp/p2.patch
           echo "applied clean"
           git diff --stat
       # A build that fails is the reason most runs stop before the shots; its errors become
