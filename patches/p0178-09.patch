@@ -1,0 +1,226 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -1152,76 +1152,156 @@
+                                     .child(suggestion.title),
+                             )
+                             .child(
+-                            SharedString::from(t!("smart.select_all").into_owned()),
+-                            cx,
+-                            select_all,
+-                        ))
+-                        .child(button(
+-                            SharedString::from(t!("smart.select_none").into_owned()),
+-                            cx,
+-                            select_none,
+-                        ))
+-                        .child(button(
+-                            SharedString::from(t!("smart.apply").into_owned()),
+-                            cx,
+-                            apply,
+-                        )),
+-                )
+-                .into_any_element(),
+-        )
++                                div()
++                                    .text_size(theme::fs_11())
++                                    .text_color(theme::text_subtle())
++                                    .overflow_hidden()
++                                    .text_ellipsis_middle()
++                                    .child(suggestion.hint),
++                            ),
++                    )
++                    .into_any_element(),
++            );
++        }
++        div()
++            .flex()
++            .flex_col()
++            .items_center()
++            .gap(theme::s_6())
++            .pt(theme::s_20())
++            .px(theme::s_4())
++            .child(
++                div()
++                    .size(px(44.))
++                    .flex()
++                    .items_center()
++                    .justify_center()
++                    .rounded(theme::r_card())
++                    .bg(theme::signal_wash())
++                    .child(
++                        svg()
++                            .path(Icon::Bolt.path())
++                            .size(px(22.))
++                            .text_color(theme::signal()),
++                    ),
++            )
++            .child(
++                div()
++                    .mt(theme::s_4())
++                    .text_size(theme::fs_15())
++                    .font_weight(theme::FW_STRONG)
++                    .child(SharedString::from(t!("smart.empty_title").into_owned())),
++            )
++            .child(
++                div()
++                    .text_center()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_subtle())
++                    .child(SharedString::from(t!("smart.empty_body").into_owned())),
++            )
++            .child(
++                div()
++                    .flex()
++                    .flex_col()
++                    .gap(theme::s_2())
++                    .mt(theme::s_12())
++                    .children(rows),
++            )
++            .into_any_element()
+     }
+-}
+ 
+-impl AssistantPage {
+-    /// The suggested pattern and the names it makes of the selection, with one button that turns
+-    /// them into one rename the queue runs and one Undo takes back.
+-    fn pattern_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+-        let ask = self.pattern.as_ref()?;
+-        let shown: Vec<AnyElement> = ask
+-            .renames
+-            .iter()
+-            .take(6)
+-            .map(|(path, made)| {
+-                let was = path
+-                    .file_name()
+-                    .map(|name| name.to_string_lossy().into_owned())
+-                    .unwrap_or_default();
++    /// One line of the chat: the user's own in a bubble at the start edge, the answer as text
++    /// with the assistant's mark beside it and the way to copy it.
++    fn turn(&self, at: usize, line: &Line) -> AnyElement {
++        if line.from_user {
++            return div()
++                .flex()
++                .justify_start()
++                .child(
++                    div()
++                        .max_w(px(BUBBLE))
++                        .px(theme::s_10())
++                        .py(theme::s_6())
++                        .rounded(theme::r_12())
++                        .bg(theme::wash_strong())
++                        .text_size(theme::fs_13())
++                        .child(line.text.clone()),
++                )
++                .into_any_element();
++        }
++        if line.failed {
++            // The assistant's mark is for what it said; a failure is the panel's, in the error
++            // colour and without a copy button, because there is nothing to copy.
++            return div()
++                .flex()
++                .items_start()
++                .gap(theme::s_8())
++                .child(
++                    div().mt(theme::s_2()).flex_none().child(
++                        svg()
++                            .path(Icon::Warning.path())
++                            .size(theme::icon_sm())
++                            .text_color(theme::danger()),
++                    ),
++                )
++                .child(
++                    div()
++                        .flex_1()
++                        .min_w_0()
++                        .text_size(theme::fs_13())
++                        .text_color(theme::danger())
++                        .child(line.text.clone()),
++                )
++                .into_any_element();
++        }
++        let text = line.text.clone();
++        div()
++            .flex()
++            .items_start()
++            .gap(theme::s_8())
++            .child(
+                 div()
+-                    .text_size(theme::fs_12())
+-                    .text_color(theme::text_muted())
+-                    .child(SharedString::from(format!("{was} → {made}")))
+-                    .into_any_element()
+-            })
+-            .collect();
+-        let more = ask.renames.len().saturating_sub(shown.len());
+-        let page = cx.entity();
+-        let workspace = self.workspace.clone();
+-        let renames = ask.renames.clone();
+-        let apply: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
+-            if renames.is_empty() {
+-                return;
+-            }
+-            let items = renames.clone();
+-            let _ = workspace.update(cx, |ws, cx| {
+-                let view = ws.active_view().clone();
+-                view.update(cx, |explorer, cx| {
+-                    explorer.run_op(
+-                        FileOp::RenameMany { items },
+-                        crate::explorer::ops::OpFollowUp::default(),
+-                        cx,
+-                    );
+-                });
+-            });
+-            // The same rule as the consent buttons: never through the page's own context.
+-            let page = page.clone();
+-            cx.spawn(async move |cx| {
+-                cx.update(|cx| {
+-                    let _ = page.update(cx, |page, cx| {
+-                        page.pattern = None;
+-                        cx.notify();
+-                    });
+-                });
+-            })
++                    .mt(theme::s_2())
++                    .size(px(22.))
++                    .flex_none()
++                    .flex()
++                    .items_center()
++                    .justify_center()
++                    .rounded(theme::r_4())
++                    .bg(theme::signal_wash())
++                    .child(
++                        svg()
++                            .path(Icon::Bolt.path())
++                            .size(px(12.))
++                            .text_color(theme::signal()),
++                    ),
++            )
++            .child(
++                div()
++                    .flex_1()
++                    .min_w_0()
++                    .flex()
++                    .flex_col()
++                    .gap(theme::s_2())
++                    .child(div().text_size(theme::fs_13()).child(line.text.clone()))
++                    .child(
++                        div().flex().items_center().child(
++                            IconButton::new(
++                                ("smart-copy", at),
++                                Icon::Copy,
++                                t!("smart.copy").to_string(),
++                            )
++                            .size(IconButtonSize::Small)
++                            .quiet()
++                            .on_click(move |_, _, cx| {
++                                cx.write_to_clipboard(ClipboardItem::new_string(text.to_string()));
++                            }),
++                        ),
++                    ),
++            )
++            .into_any_element()
++    }
++
+             .detach();
+         });
+         Some(
