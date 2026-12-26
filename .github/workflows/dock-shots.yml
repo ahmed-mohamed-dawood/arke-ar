@@ -130,6 +130,30 @@ jobs:
             Get-Content shots\dock-shots.log | Select-Object -Last 120 | ForEach-Object { Write-Host $_ }
             exit $code
           }
+      # Whatever happened above, say plainly whether there are images and which checks failed: a
+      # failed run with four pictures in it is a different thing from a run that took none.
+      - name: Say what came out
+        if: always()
+        shell: pwsh
+        run: |
+          $png = @(Get-ChildItem shots -Filter *.png -ErrorAction SilentlyContinue)
+          if ($png.Count -gt 0) {
+            Write-Host "::notice::captured $($png.Count) image(s): $(($png.Name) -join ', ')"
+          } else {
+            Write-Host "::error::no image was captured this run"
+          }
+          $log = 'shots/dock-shots.log'
+          if (Test-Path $log) {
+            $fails = @(Get-Content $log | Select-String -Pattern '^FAIL|^\s*FAIL')
+            if ($fails.Count -gt 0) {
+              Write-Host "::error::$($fails.Count) check(s) failed:"
+              $fails | ForEach-Object { Write-Host "::error::$($_.Line.Trim())" }
+            } else {
+              Write-Host "::notice::every check passed"
+            }
+          } else {
+            Write-Host "::error::the script wrote no dock-shots.log"
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
