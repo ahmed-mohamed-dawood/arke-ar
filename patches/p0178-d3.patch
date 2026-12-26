@@ -1,0 +1,252 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index a6009f9..84108a6 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -40,6 +40,10 @@ use crate::theme;
+ /// phase reads the row on a timer, which for a few dozen windows costs a millisecond.
+ const REFRESH: Duration = Duration::from_secs(2);
+ 
++/// How often the dock looks at whether a window stands over it: often enough that a window moved
++/// onto it takes it away at once, rare enough that the walk over the windows is nothing.
++const WATCH_OVER: Duration = Duration::from_millis(200);
++
+ /// How long after a click the row is read again: the window the click started or raised takes a
+ /// moment to be there.
+ const AFTER_CLICK: Duration = Duration::from_millis(500);
+@@ -64,6 +68,9 @@ pub(crate) struct Dock {
+     seen: Vec<(isize, String)>,
+     /// The taskbar's pins, read on a thread of their own and sent here (`read_pins`).
+     pins: Vec<Pinned>,
++    /// Whether the window is on the screen: it goes while a window stands over the glass and the
++    /// pointer is elsewhere (`avoid`), and comes back when that window goes.
++    shown: bool,
+ }
+ 
+ /// The dock's window while it is open, so the switch that shows it can close it again.
+@@ -140,6 +147,7 @@ impl Dock {
+             icons: HashMap::new(),
+             seen: Vec::new(),
+             pins: Vec::new(),
++            shown: true,
+         };
+         if hwnd == 0 {
+             log::error!("the dock's window has no handle to work with");
+@@ -227,6 +235,23 @@ impl Dock {
+         vec![layout::ICON_REST; self.items.len()]
+     }
+ 
++    /// Steps out of the way: while a window of an app stands over the glass, and the pointer is
++    /// not on it, the dock's window goes; it comes back when that window does, or as soon as the
++    /// pointer reaches the bottom of the screen. UI thread; the walk it needs is the one the row's
++    /// own reading already does.
++    fn avoid(&mut self) {
++        if self.hwnd == 0 {
++            return;
++        }
++        let glass = self.place.glass;
++        let pointer_on = system::pointer().is_some_and(|(x, y)| glass.contains(x, y));
++        let wanted = pointer_on || !system::covering(glass, self.hwnd);
++        if wanted != self.shown {
++            self.shown = wanted;
++            system::set_visible(self.hwnd, wanted);
++        }
++    }
++
+     /// Reads the row and the pictures again. On the UI thread: the walk over the windows and the
+     /// few shortcuts the taskbar keeps take a millisecond, and the first phase would rather not
+     /// hold a second copy of the row in a worker thread.
+@@ -301,6 +326,13 @@ impl Dock {
+             }
+         })
+         .detach();
++        cx.spawn(async move |this, cx| {
++            loop {
++                cx.background_executor().timer(WATCH_OVER).await;
++                let _ = this.update(cx, |dock, _| dock.avoid());
++            }
++        })
++        .detach();
+         cx.spawn(async move |this, cx| {
+             loop {
+                 cx.background_executor().timer(REFRESH).await;
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index fc46fab..b9d2f73 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -137,6 +137,11 @@ pub enum Across {
+     End,
+ }
+ 
++/// Whether two rectangles share any area: a window standing over the glass, for one. Pure.
++pub fn meets(a: Rect, b: Rect) -> bool {
++    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
++}
++
+ /// The glass for a dock `width` design pixels wide and `height` tall, `gap` above the work area's
+ /// bottom edge, standing `across` it (`work` is the monitor's work area: the screen without the
+ /// taskbar). A dock wider than the work area is cut to it. Pure.
+@@ -243,6 +248,28 @@ mod tests {
+     /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
+     const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+ 
++    #[test]
++    fn a_window_over_the_glass_meets_it() {
++        let glass = Rect::new(500, 700, 780, 790);
++        assert!(
++            meets(glass, Rect::new(0, 0, 1280, 800)),
++            "a maximised window"
++        );
++        assert!(
++            meets(glass, Rect::new(600, 750, 900, 900)),
++            "over its corner"
++        );
++        assert!(
++            !meets(glass, Rect::new(0, 0, 500, 800)),
++            "ending where it starts"
++        );
++        assert!(
++            !meets(glass, Rect::new(900, 700, 1200, 790)),
++            "to its right"
++        );
++        assert!(!meets(glass, Rect::new(500, 0, 780, 700)), "above it");
++    }
++
+     #[test]
+     fn the_glass_can_stand_against_either_edge() {
+         let left = island_at(
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index ee8e77a..91f77e6 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -14,24 +14,86 @@
+ use std::os::windows::ffi::OsStrExt;
+ use std::path::{Path, PathBuf};
+ 
+-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM};
++use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
+ use windows::Win32::System::Threading::{
+     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+ };
+ use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
+ use windows::Win32::UI::WindowsAndMessaging::{
+     BringWindowToTop, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW,
+-    GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+-    SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow, WS_EX_TOOLWINDOW,
++    GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
++    IsWindowVisible, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow,
++    WS_EX_TOOLWINDOW,
+ };
+ use windows::core::BOOL;
+ 
++use crate::dock::layout::{Rect, meets};
+ use crate::dock::model::Running;
+ 
+ fn hwnd_of(h: isize) -> HWND {
+     HWND(h as *mut core::ffi::c_void)
+ }
+ 
++/// What [`covering`] is looking for: the glass, the dock's own window, and what it found.
++struct Over {
++    glass: Rect,
++    own: isize,
++    found: bool,
++}
++
++/// Whether one of the user's app windows stands over `glass` (device px, screen coordinates): a
++/// window that is not minimized and whose rectangle meets the glass's. The dock's own window is
++/// skipped, and the shell's windows are not app windows, so they never count. UI thread; one walk
++/// over the top-level windows.
++pub fn covering(glass: Rect, own: isize) -> bool {
++    let mut over = Over {
++        glass,
++        own,
++        found: false,
++    };
++    let out: *mut Over = &raw mut over;
++    // SAFETY: the callback only reads and writes the struct the pointer is to, which outlives the
++    // walk, and the walk ends when it says so.
++    let _ = unsafe { EnumWindows(Some(over_one), LPARAM(out as isize)) };
++    over.found
++}
++
++unsafe extern "system" fn over_one(hwnd: HWND, lparam: LPARAM) -> BOOL {
++    // SAFETY: EnumWindows is given the `Over` covering made, which outlives the walk.
++    let over = unsafe { &mut *(lparam.0 as *mut Over) };
++    if hwnd.0 as isize == over.own {
++        return BOOL::from(true);
++    }
++    // SAFETY: hwnd is one of the top-level windows being walked.
++    let visible = unsafe { IsWindowVisible(hwnd).as_bool() };
++    // SAFETY: as above.
++    let minimized = unsafe { IsIconic(hwnd).as_bool() };
++    // SAFETY: as above.
++    let title_len = unsafe { GetWindowTextLengthW(hwnd) };
++    // SAFETY: as above; GWL_EXSTYLE needs no out pointer.
++    let ex = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32;
++    // SAFETY: as above; GW_OWNER answers 0 for a window with no owner.
++    let owner = unsafe { GetWindow(hwnd, GW_OWNER) };
++    let has_owner = owner.is_ok_and(|o| !o.0.is_null());
++    if !is_app_window(visible, title_len > 0, ex, has_owner) || minimized {
++        return BOOL::from(true);
++    }
++    let mut rect = RECT::default();
++    // SAFETY: hwnd is a window, and rect is a valid out struct of the size it says.
++    if unsafe { GetWindowRect(hwnd, &raw mut rect) }.is_err() {
++        return BOOL::from(true);
++    }
++    if meets(
++        over.glass,
++        Rect::new(rect.left, rect.top, rect.right, rect.bottom),
++    ) {
++        over.found = true;
++        // Nothing left to find: stop the walk.
++        return BOOL::from(false);
++    }
++    BOOL::from(true)
++}
++
+ /// Whether a window is one of the user's apps, from what Windows answers about it: visible, with a
+ /// title, not a tool window, and with no owner (an owner is a dialog or a utility of another
+ /// window, which the taskbar does not list either). Pure.
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index e1fd28a..74685d2 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -11,18 +11,18 @@
+ use std::path::Path;
+ 
+ use arke_core::thumbs::Thumbnail;
+-use windows::Win32::Foundation::{HWND, RECT};
++use windows::Win32::Foundation::{HWND, POINT, RECT};
+ // The monitors are GDI's in windows-rs, not the window manager's
+ use windows::Win32::Graphics::Gdi::{
+     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITOR_FROM_FLAGS,
+     MONITORINFO, MonitorFromWindow,
+ };
+ use windows::Win32::UI::HiDpi::GetDpiForWindow;
+-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
++use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow};
+ 
+ use crate::dock::layout::Rect;
+ 
+-pub use super::apps::{activate, aumid, launch, minimize, running};
++pub use super::apps::{activate, aumid, covering, launch, minimize, running};
+ pub use super::hit::set_region;
+ pub use super::island::{adopt, layout_events, place, raise, set_visible};
+ pub use super::pins::pinned;
+@@ -88,6 +88,15 @@ fn scale_of(hwnd: isize) -> f32 {
+ }
+ 
+ /// The window in front, `None` when nothing is (the desktop has no window of its own).
++/// Where the pointer is, in screen coordinates, device px. `None` when Windows will not say.
++pub fn pointer() -> Option<(i32, i32)> {
++    let mut point = POINT::default();
++    // SAFETY: GetCursorPos writes the point it is given and takes nothing else.
++    unsafe { GetCursorPos(&raw mut point) }
++        .ok()
++        .map(|()| (point.x, point.y))
++}
++
+ pub fn foreground() -> Option<isize> {
+     // SAFETY: GetForegroundWindow takes nothing and answers 0 when nothing is in front.
+     let front = unsafe { GetForegroundWindow() };
