@@ -1,0 +1,1495 @@
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index 8311a217..9b9a9536 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -198,12 +198,16 @@ impl Assist {
+     /// Saves a pasted key into the vault. It is never written anywhere else.
+     pub fn save_key(&mut self, raw: &str) -> Result<(), String> {
+         let key = ApiKey::new(raw).map_err(|err| err.text(self.settings.lang))?;
+-        self.store.save(&key).map_err(|err| err.to_string())
++        self.store
++            .save(&key)
++            .map_err(|err| err.text(self.settings.lang))
+     }
+ 
+     /// Forgets the saved key. Nothing else about the assistant changes.
+     pub fn delete_key(&mut self) -> Result<(), String> {
+-        self.store.delete().map_err(|err| err.to_string())
++        self.store
++            .delete()
++            .map_err(|err| err.text(self.settings.lang))
+     }
+ 
+     /// The settings page's "test the connection and find the model": one `GET /v1beta/models`,
+@@ -458,13 +462,17 @@ impl Assist {
+         }
+     }
+ 
+-    /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool.
++    /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool, and
++    /// trying again when Google is merely busy.
+     fn turn(&mut self, key: &ApiKey, request: &Value) -> Result<Turn, ApiError> {
+         let chain = self.chain_for(key);
+         if chain.is_empty() {
+             return Err(ApiError::Shape("no model to talk to".to_owned()));
+         }
+         let mut last = ApiError::NotFound;
++        // One message gets this long in total: with the retries and the model chain, an
++        // unbounded wait is what made the panel sit there for two minutes.
++        let deadline = Instant::now() + MESSAGE_BUDGET;
+         for model in chain.iter().take(4) {
+             match self.limiter.try_acquire(Instant::now()) {
+                 Slot::Go => {}
+@@ -473,8 +481,23 @@ impl Assist {
+                 Slot::Busy => return Err(ApiError::Busy),
+                 Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
+             }
+-            let result = gemini::generate(&*self.transport, key, model, request);
++            let mut result = gemini::generate(&*self.transport, key, model, request);
+             self.limiter.release();
++            // A 503, a 429 or a timeout is Google having a moment, not an answer: try the same
++            // model again, 1s and 3s and 7s apart, and only then say anything.
++            for wait in backoff() {
++                let Err(err) = &result else { break };
++                if !err.retryable() || Instant::now() + *wait >= deadline {
++                    break;
++                }
++                std::thread::sleep(*wait);
++                // No slot to retry with: whatever the limiter said is what the user hears.
++                if !matches!(self.limiter.try_acquire(Instant::now()), Slot::Go) {
++                    break;
++                }
++                result = gemini::generate(&*self.transport, key, model, request);
++                self.limiter.release();
++            }
+             match result {
+                 Ok(turn) => {
+                     self.active = Some(model.clone());
+@@ -685,6 +708,34 @@ impl Assist {
+     }
+ }
+ 
++/// How long one message may spend on the network, retries and the model chain included.
++const MESSAGE_BUDGET: Duration = Duration::from_secs(60);
++
++/// How long to wait before trying the same model again: Google is busy, not wrong.
++#[cfg(not(test))]
++const BACKOFF: [Duration; 3] = [
++    Duration::from_secs(1),
++    Duration::from_secs(3),
++    Duration::from_secs(7),
++];
++
++/// The same waits, without the waiting: a test that checks what a retry does shouldn't spend
++/// eleven seconds doing it.
++#[cfg(test)]
++const TEST_BACKOFF: [Duration; 3] = [Duration::ZERO, Duration::ZERO, Duration::ZERO];
++
++/// The waits in force: none at all under `cfg(test)`.
++fn backoff() -> &'static [Duration] {
++    #[cfg(test)]
++    {
++        &TEST_BACKOFF
++    }
++    #[cfg(not(test))]
++    {
++        &BACKOFF
++    }
++}
++
+ fn outcome_for(err: ApiError, lang: crate::settings::Lang) -> Outcome {
+     match err {
+         ApiError::Quota { wait: Some(wait) } => Outcome::Wait(wait),
+@@ -869,6 +920,9 @@ mod tests {
+         // The limiter is single-flight: if a failed request didn't hand the slot back, every
+         // message after it would be answered "another message is still being answered".
+         let (mut assist, stub) = assist(vec![
++            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
++            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
++            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+             Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+             text_reply("أهلاً"),
+         ]);
+@@ -876,17 +930,87 @@ mod tests {
+             assist.send("hello", &ctx(), &Empty),
+             Outcome::Error(_)
+         ));
++        let sent = stub.bodies().len();
+         assert!(matches!(
+             assist.send("hello again", &ctx(), &Empty),
+             Outcome::Answered(_)
+         ));
+-        assert_eq!(
+-            stub.bodies().len(),
+-            2,
++        assert!(
++            stub.bodies().len() > sent,
+             "the second message never reached a model"
+         );
+     }
+ 
++    #[test]
++    fn a_busy_google_is_tried_again_without_the_user_seeing_it() {
++        // Two 503s, then an answer: the message succeeds, and nothing about the retries reaches
++        // the user.
++        let (mut assist, stub) = assist(vec![
++            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
++            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
++            text_reply("أهلاً"),
++        ]);
++        match assist.send("hello", &ctx(), &Empty) {
++            Outcome::Answered(answer) => assert_eq!(answer.text, "أهلاً"),
++            other => panic!("expected an answer, got {other:?}"),
++        }
++        assert_eq!(stub.bodies().len(), 3, "one request per try");
++    }
++
++    #[test]
++    fn a_google_that_stays_busy_says_so_in_arabic() {
++        let (mut assist, _) = assist(vec![
++            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
++            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
++            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
++            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
++        ]);
++        match assist.send("hello", &ctx(), &Empty) {
++            Outcome::Error(said) => {
++                assert_eq!(said, "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.");
++                assert!(
++                    !said.contains("demand"),
++                    "the raw text reached the panel: {said}"
++                );
++            }
++            other => panic!("expected an error, got {other:?}"),
++        }
++    }
++
++    /// A transport that never gets an answer: the network is down, or the request timed out.
++    struct Offline;
++
++    impl Transport for Offline {
++        fn get(&self, _url: &str, _headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
++            Err(TransportError::new("The operation timed out (12002)"))
++        }
++
++        fn post_json(
++            &self,
++            _url: &str,
++            _headers: &[(&str, &str)],
++            _body: &str,
++        ) -> Result<Reply, TransportError> {
++            Err(TransportError::new("The operation timed out (12002)"))
++        }
++    }
++
++    #[test]
++    fn a_network_that_never_answered_says_so_in_arabic() {
++        let mut assist = Assist::with_parts(
++            Settings::default(),
++            Box::new(MemoryStore::new()),
++            Arc::new(Offline),
++        );
++        assist
++            .save_key("AIzaSyD-EXAMPLE-example_example_example")
++            .unwrap();
++        match assist.send("hello", &ctx(), &Empty) {
++            Outcome::Error(said) => assert!(said.contains("مش قادر أوصل لجوجل"), "{said}"),
++            other => panic!("expected an error, got {other:?}"),
++        }
++    }
++
+     #[test]
+     fn a_key_with_a_line_break_in_it_never_reaches_the_network() {
+         let stub = Stub::new(vec![]);
+diff --git a/crates/smart_assist/src/gemini.rs b/crates/smart_assist/src/gemini.rs
+index 5d6359b7..2ad4e2af 100644
+--- a/crates/smart_assist/src/gemini.rs
++++ b/crates/smart_assist/src/gemini.rs
+@@ -113,24 +113,38 @@ impl fmt::Display for ApiError {
+ }
+ 
+ impl ApiError {
++    /// Whether trying the same model again in a moment could work: Google is busy, the network
++    /// blinked, or the request timed out. A refused key, a missing model or a reply that made no
++    /// sense would answer the same way however many times it is asked.
++    pub fn retryable(&self) -> bool {
++        match self {
++            Self::Quota { .. } | Self::Transport(_) => true,
++            Self::Other { status, .. } => *status >= 500,
++            _ => false,
++        }
++    }
++
+     /// The sentence the user reads, in the language the app is showing. [`fmt::Display`] stays the
+     /// developer's English: logs and tests want that one.
+     pub fn text(&self, lang: Lang) -> String {
+         if lang == Lang::En {
+             return self.to_string();
+         }
++        // One short sentence each, and never the raw text Google sent: the panel shows this as
++        // it is, and an English sentence inside an Arabic window reads as a crash.
+         match self {
+-            Self::NotFound => "الموديل ده مش متاح للمفتاح بتاعك".to_owned(),
+-            Self::Busy => "في رسالة تانية لسه بتترد؛ استنى ردها الأول".to_owned(),
+-            Self::Quota { wait: Some(wait) } => {
+-                format!("الحصة المجانية خلصت؛ جرّب تاني بعد {} ثانية", wait.as_secs())
++            // A 429, a 5xx and anything else Google answered that isn't handled below.
++            Self::Quota { .. } | Self::Other { .. } => {
++                "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.".to_owned()
++            }
++            Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
++            Self::Auth => "إعدادات جوجل محتاجة مراجعة.".to_owned(),
++            Self::Busy => "في رسالة تانية لسه بتترد.".to_owned(),
++            // The chain steps past a model that isn't there or won't take the tools, so these
++            // only surface when nothing was left to try.
++            Self::NotFound | Self::ToolsRejected | Self::Shape(_) => {
++                "جوجل مش فاهم الطلب، جرّب تاني.".to_owned()
+             }
+-            Self::Quota { wait: None } => "الحصة المجانية خلصت".to_owned(),
+-            Self::ToolsRejected => "الموديل ده مش بياخد الأدوات".to_owned(),
+-            Self::Auth => "المفتاح مرفوض: راجعه من الإعدادات › المساعد الذكي".to_owned(),
+-            Self::Transport(message) => format!("مفيش رد من جوجل ({message})"),
+-            Self::Other { status, message } => format!("جوجل رد بـ {status}: {message}"),
+-            Self::Shape(message) => format!("الرد مكانش بالشكل المتوقع: {message}"),
+         }
+     }
+ }
+diff --git a/crates/smart_assist/src/secret.rs b/crates/smart_assist/src/secret.rs
+index 8345f050..21437562 100644
+--- a/crates/smart_assist/src/secret.rs
++++ b/crates/smart_assist/src/secret.rs
+@@ -143,6 +143,8 @@ impl std::error::Error for KeyError {}
+ pub struct StoreError {
+     /// What the store said. Never the key, and never the sealed blob.
+     pub message: String,
++    /// The same failure in Arabic, when the store knows it: the settings page shows this one.
++    arabic: Option<String>,
+ }
+ 
+ impl StoreError {
+@@ -150,6 +152,23 @@ impl StoreError {
+     pub fn new(message: impl Into<String>) -> Self {
+         Self {
+             message: message.into(),
++            arabic: None,
++        }
++    }
++
++    /// A store failure said in both languages, so the page shows the user's own.
++    pub fn both(arabic: impl Into<String>, english: impl Into<String>) -> Self {
++        Self {
++            message: english.into(),
++            arabic: Some(arabic.into()),
++        }
++    }
++
++    /// The sentence the user reads, in the language the app is showing.
++    pub fn text(&self, lang: Lang) -> String {
++        match (lang, &self.arabic) {
++            (Lang::Ar, Some(arabic)) => arabic.clone(),
++            _ => self.message.clone(),
+         }
+     }
+ }
+@@ -401,7 +420,10 @@ impl WindowsVault {
+             )
+         };
+         if ok == 0 {
+-            return Err(StoreError::new("Windows could not encrypt the key (DPAPI)"));
++            return Err(StoreError::both(
++                "ويندوز مش قادر يشفّر المفتاح.",
++                "Windows could not encrypt the key (DPAPI)",
++            ));
+         }
+         Ok(win::take_blob(&output))
+     }
+@@ -469,7 +491,10 @@ impl KeyStore for WindowsVault {
+             Some(text) => ApiKey::new(text)
+                 .map(Some)
+                 .map_err(|err| StoreError::new(format!("the saved key can't be used: {err}"))),
+-            None => Err(StoreError::new("the saved key isn't readable text")),
++            None => Err(StoreError::both(
++                "المفتاح المحفوظ مش نص مقروء.",
++                "the saved key isn't readable text",
++            )),
+         }
+     }
+ 
+@@ -492,11 +517,11 @@ impl KeyStore for WindowsVault {
+             target_alias: std::ptr::null_mut(),
+             user_name: self.user.as_ptr().cast_mut(),
+         };
+-        // SAFETY: every pointer in `credential` is live for the call.
+         // SAFETY: every pointer inside `credential` is live for the length of the call.
+         let ok = unsafe { win::CredWriteW(&raw const credential, 0) };
+         if ok == 0 {
+-            return Err(StoreError::new(
++            return Err(StoreError::both(
++                "ويندوز رفض يحفظ المفتاح.",
+                 "Windows refused to save the key in the Credential Manager",
+             ));
+         }
+@@ -511,14 +536,16 @@ impl KeyStore for WindowsVault {
+             // SAFETY: no arguments, no state.
+             let why = unsafe { win::GetLastError() };
+             if why != win::ERROR_NOT_FOUND {
+-                return Err(StoreError::new(
++                return Err(StoreError::both(
++                    "ويندوز مش عارف يشيل المفتاح.",
+                     "Windows wouldn't remove the key from the Credential Manager",
+                 ));
+             }
+         }
+         // Read it back: a vault that says it deleted and still answers has not deleted.
+         if self.load()?.is_some() {
+-            return Err(StoreError::new(
++            return Err(StoreError::both(
++                "المفتاح لسه محفوظ بعد ما اتمسح.",
+                 "the key is still in the Credential Manager after deleting it",
+             ));
+         }
+@@ -632,7 +659,10 @@ mod tests {
+ 
+     #[test]
+     fn a_store_error_carries_no_key() {
+-        let err = StoreError::new("Windows refused to save the key in the Credential Manager");
++        let err = StoreError::both(
++            "ويندوز رفض يحفظ المفتاح.",
++            "Windows refused to save the key in the Credential Manager",
++        );
+         assert!(!err.to_string().contains("AIza"));
+     }
+ }
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index e63571cc..88f3083d 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1716,6 +1716,9 @@ smart.mode_safe:
+ smart.mode_quick:
+   en: Quick Apply (advanced)
+   ar: "تنفيذ سريع (متقدم)"
++smart.retry:
++  en: "Try again"
++  ar: "جرّب تاني"
+ smart.active_model:
+   en: "Active: %{model}"
+   ar: "الشغّال: %{model}"
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index 12ba13e9..41350c3d 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -44,6 +44,9 @@ struct PatternAsk {
+ struct Line {
+     from_user: bool,
+     text: SharedString,
++    /// What went wrong, rather than something said: drawn on its own, in the error colour, with
++    /// the way to try again under it.
++    failed: bool,
+ }
+ 
+ /// The panel's own state: what was said, what is in the box, and the note under it.
+@@ -280,6 +283,7 @@ impl AssistantPage {
+         self.lines.push(Line {
+             from_user: true,
+             text: SharedString::from(text.clone()),
++            failed: false,
+         });
+         self.begin_on_background(text, ctx, listing, cx);
+     }
+@@ -349,6 +353,7 @@ impl AssistantPage {
+                     self.lines.push(Line {
+                         from_user: false,
+                         text: SharedString::from(answer.text),
++                        failed: false,
+                     });
+                 }
+                 if answer.plan.is_some() {
+@@ -360,6 +365,13 @@ impl AssistantPage {
+             Step::Failed(outcome) => {
+                 self.wait_left = None;
+                 match outcome {
++                    // Not a note under the chat: a failure looks like a failure, and the button
++                    // under it sends the same message again.
++                    Outcome::Error(said) => self.lines.push(Line {
++                        from_user: false,
++                        text: SharedString::from(said),
++                        failed: true,
++                    }),
+                     Outcome::Wait(wait) => self.wait_left = Some(wait),
+                     Outcome::NeedsConsent { files } => {
+                         self.consent_ask = Some(files);
+@@ -693,10 +705,31 @@ impl Render for AssistantPage {
+                     .py(theme::s_4())
+                     .text_size(theme::fs_12())
+                     .when(line.from_user, |d| d.text_color(theme::text_muted()))
++                    .when(line.failed, |d| d.text_color(theme::danger()))
+                     .child(line.text.clone())
+                     .into_any_element()
+             })
+             .collect();
++        // The way back from a failure: the same message again, from the box it came from.
++        let failed = self.lines.last().is_some_and(|line| line.failed);
++        let retry: Rc<dyn Fn(&mut App)> = {
++            let page = cx.entity();
++            let last_text = self.last_text.clone();
++            Rc::new(move |cx: &mut App| {
++                let page = page.clone();
++                let text = last_text.clone();
++                cx.spawn(async move |cx| {
++                    cx.update(|cx| {
++                        let _ = page.update(cx, |page, cx| {
++                            page.note = None;
++                            page.send_text(text, cx);
++                            cx.notify();
++                        });
++                    });
++                })
++                .detach();
++            })
++        };
+         let card = self.card(cx);
+         let pattern = self.pattern_card(cx);
+         let suggest = suggest_button(cx);
+@@ -828,6 +861,13 @@ impl Render for AssistantPage {
+                     .children(lines),
+             )
+             .child(suggest)
++            .children(failed.then(|| {
++                button(
++                    SharedString::from(t!("smart.retry").into_owned()),
++                    cx,
++                    retry,
++                )
++            }))
+             .children(pattern)
+             .children(card)
+             .children(consent.map(|files| {
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index e63571c..fab0e7f 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -857,6 +857,12 @@ settings.menu_entry_comment:
+ settings.menu_entry_new_window:
+   en: "New Window"
+   ar: "نافذة جديدة"
++settings.dock:
++  en: Dock
++  ar: "الدوك"
++settings.dock_desc:
++  en: "A floating bar of your pinned apps and the windows that are open, just above the taskbar. The taskbar moves out of its way while the dock is up, and comes back when it closes."
++  ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام مباشرة. شريط المهام بيتنحّى عن طريقه وهو شغال، ويرجع زي ما كان لما يتقفل."
+ settings.tray:
+   en: "Show icon in the notification area"
+   ar: "إظهار الأيقونة في منطقة الإشعارات"
+@@ -1485,6 +1491,45 @@ settings.dock_hide_taskbar_desc:
+ settings.group_sidebar:
+   en: "Sidebar"
+   ar: "الشريط الجانبي"
++settings.group_libraries:
++  en: Libraries
++  ar: "المكتبات"
++settings.group_libraries_note:
++  en: "Converting a file needs one of these programs. Each is downloaded once, checked, and works offline after that."
++  ar: "تحويل الملفات محتاج واحد من البرامج دي. كل واحد بيتنزّل مرة واحدة، بيتفحص، وبعدها بيشتغل من غير نت."
++settings.engine_ffmpeg:
++  en: FFmpeg
++  ar: FFmpeg
++settings.engine_libreoffice:
++  en: LibreOffice
++  ar: LibreOffice
++settings.engine_pandoc:
++  en: Pandoc
++  ar: Pandoc
++settings.library_download:
++  en: Download
++  ar: "نزّل"
++settings.library_downloading:
++  en: "Downloading… %{percent}%"
++  ar: "بيتنزّل… %{percent}%"
++settings.library_cancel:
++  en: Cancel
++  ar: "إلغاء"
++settings.library_cancelled:
++  en: "The download was cancelled"
++  ar: "التنزيل اتلغى"
++settings.library_retry:
++  en: "Try again"
++  ar: "حاول تاني"
++settings.library_installed:
++  en: "Ready to use"
++  ar: "جاهز للاستخدام"
++settings.library_installed_short:
++  en: Installed
++  ar: "متسطّب"
++settings.library_not_installed:
++  en: "Not installed · %{size}"
++  ar: "مش متسطّب · %{size}"
+ settings.group_delete:
+   en: "Delete and rename"
+   ar: "الحذف وإعادة التسمية"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index d9ffa52..491cef8 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -25,7 +25,7 @@ use std::time::Duration;
+ 
+ use arke_platform::dock::hit;
+ use arke_platform::dock::layout::{self, Placement};
+-use arke_platform::dock::model::{self, Click, Item};
++use arke_platform::dock::model::{self, Click, Item, Pinned};
+ use arke_platform::dock::system;
+ use gpui::{
+     AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render, RenderImage, Window,
+@@ -33,6 +33,8 @@ use gpui::{
+     size,
+ };
+ 
++use crate::theme;
++
+ /// How often the row is read again while the dock is open: a program opened, closed or renamed
+ /// changes it. rustyfiles hears the shell's own events instead (`tasklist::watch`); the first
+ /// phase reads the row on a timer, which for a few dozen windows costs a millisecond.
+@@ -42,6 +44,10 @@ const REFRESH: Duration = Duration::from_secs(2);
+ /// moment to be there.
+ const AFTER_CLICK: Duration = Duration::from_millis(500);
+ 
++/// How often the taskbar's pins are read again: they change when the user pins or unpins
++/// something, which is rare, and reading them is COM and a walk over their shortcuts.
++const PINS_EVERY: Duration = Duration::from_secs(30);
++
+ /// The dock's window and what it shows.
+ pub(crate) struct Dock {
+     /// The window's handle, for everything the platform layer does to it.
+@@ -56,10 +62,44 @@ pub(crate) struct Dock {
+     icons: HashMap<String, Arc<RenderImage>>,
+     /// What the row was made of last time, so a refresh that finds the same changes nothing.
+     seen: Vec<(isize, String)>,
++    /// The taskbar's pins, read on a thread of their own and sent here (`read_pins`).
++    pins: Vec<Pinned>,
++}
++
++/// The dock's window while it is open, so the switch that shows it can close it again.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<Dock>>);
++
++impl gpui::Global for Open {}
++
++/// Shows or hides the dock's window, as `Settings::dock_on` says: the switch in Settings › General
++/// › Startup, and a copy started with `--dock`. UI thread.
++pub(crate) fn set_open(open: bool, cx: &mut App) {
++    if open {
++        if cx.default_global::<Open>().0.is_some() {
++            return;
++        }
++        let handle = open_window(cx);
++        cx.default_global::<Open>().0 = handle;
++        return;
++    }
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    // The window goes; this copy stays, as it does with any window closed (the dock is one of
++    // Arke's windows, not a program of its own).
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
++/// for. UI thread.
++#[must_use]
++pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
+ }
+ 
+ /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
+-pub(crate) fn open(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
++fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+     let options = WindowOptions {
+         window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+             Point::default(),
+@@ -99,6 +139,7 @@ impl Dock {
+             items: Vec::new(),
+             icons: HashMap::new(),
+             seen: Vec::new(),
++            pins: Vec::new(),
+         };
+         if hwnd == 0 {
+             log::error!("the dock's window has no handle to work with");
+@@ -122,9 +163,33 @@ impl Dock {
+             return;
+         };
+         let rescale = (screen.scale - self.scale).abs() > 0.01;
++        self.scale = screen.scale;
++        self.fit(&screen);
++        if rescale {
++            // the pictures were read for the old scale's pixels
++            self.icons.clear();
++            self.refresh(cx);
++        } else {
++            cx.notify();
++        }
++    }
++
++    /// Puts the window and its region where the row says: the glass is as wide as the items in it,
++    /// so a program opened or closed moves and resizes both.
++    fn fit(&mut self, screen: &system::Screen) {
+         let width = layout::middle_width(&self.sizes(), 0);
+         let glass = layout::island(screen.work, screen.scale, width);
+         let place = layout::placement(glass, screen.monitor, screen.scale);
++        // Where it went and what it was measured from: the one line that says whether a dock in
++        // the wrong place is the screen's rectangle or the scale (`system::screen`).
++        log::info!(
++            "dock: work {:?} monitor {:?} scale {} glass {:?} window {:?}",
++            screen.work,
++            screen.monitor,
++            screen.scale,
++            place.glass,
++            place.window
++        );
+         if !system::place(self.hwnd, place.window) {
+             log::warn!(
+                 "the dock's window could not be placed at {:?}",
+@@ -143,14 +208,6 @@ impl Dock {
+         );
+         system::set_region(self.hwnd, &parts);
+         self.place = place;
+-        self.scale = screen.scale;
+-        if rescale {
+-            // the pictures were read for the old scale's pixels
+-            self.icons.clear();
+-            self.refresh(cx);
+-        } else {
+-            cx.notify();
+-        }
+     }
+ 
+     /// The design width of every icon in the row, in order.
+@@ -162,9 +219,25 @@ impl Dock {
+     /// few shortcuts the taskbar keeps take a millisecond, and the first phase would rather not
+     /// hold a second copy of the row in a worker thread.
+     fn refresh(&mut self, cx: &mut Context<Self>) {
+-        let pins = system::pinned();
+-        let running = system::running();
+-        let items = model::merge(&pins, &running);
++        let mut running = system::running();
++        let mut items = model::merge(&self.pins, &running);
++        // A window whose program matched no pin may still be that pin's app by its
++        // AppUserModelID (a Store app's window belongs to another program, a launcher's stub to
++        // none of the app's files): only the windows left without a pin are asked, so a row read
++        // every couple of seconds stays clear of COM.
++        let mut asked = false;
++        for window in &mut running {
++            let on_a_pin = items
++                .iter()
++                .any(|item| item.pinned && item.windows.contains(&window.window));
++            if !on_a_pin && window.aumid.is_none() && window.exe.is_some() {
++                window.aumid = system::aumid(window.window);
++                asked |= window.aumid.is_some();
++            }
++        }
++        if asked {
++            items = model::merge(&self.pins, &running);
++        }
+         let seen: Vec<(isize, String)> = running
+             .iter()
+             .map(|w| (w.window, w.title.clone()))
+@@ -186,12 +259,29 @@ impl Dock {
+         self.items = items;
+         self.seen = seen;
+         self.icons.extend(icons);
++        // The glass is as wide as its row: a program opened or closed changes the window and the
++        // region with it, and the pointer goes through where nothing is drawn any more.
++        if let Some(screen) = system::screen(self.hwnd) {
++            self.fit(&screen);
++        }
+         cx.notify();
+     }
+ 
+     /// Follows the display, the taskbar and the row: the window's own procedure says when the
+     /// screen changed, and a timer says when the row may have.
+     fn watch(&mut self, cx: &mut Context<Self>) {
++        // The taskbar's pins, read away from the UI thread: reading them is COM and a walk over
++        // their shortcuts, and the row is read again every couple of seconds.
++        let pins = read_pins();
++        cx.spawn(async move |this, cx| {
++            while let Ok(read) = pins.recv_async().await {
++                let _ = this.update(cx, |dock, cx| {
++                    dock.pins = read;
++                    dock.refresh(cx);
++                });
++            }
++        })
++        .detach();
+         let events = system::layout_events();
+         cx.spawn(async move |this, cx| {
+             while events.recv_async().await.is_ok() {
+@@ -228,9 +318,16 @@ impl Dock {
+         let Some(item) = self.items.get(ix) else {
+             return;
+         };
++        // Every window of the app, for the click that puts it away: the taskbar minimizes the app,
++        // not one of its windows.
++        let windows = item.windows.clone();
+         match model::click(item, system::foreground()) {
+             Click::Activate(window) => system::activate(window),
+-            Click::Minimize(window) => system::minimize(window),
++            Click::Minimize => {
++                for window in &windows {
++                    system::minimize(*window);
++                }
++            }
+             Click::Launch { target, shortcut } => {
+                 let _ = system::launch(&target, shortcut.as_deref());
+             }
+@@ -252,6 +349,21 @@ impl Dock {
+     }
+ }
+ 
++/// Reads the taskbar's pins now and then every [`PINS_EVERY`], on a thread of its own, and sends
++/// each read: the dock takes the last one it was sent.
++fn read_pins() -> flume::Receiver<Vec<Pinned>> {
++    let (tx, rx) = flume::bounded(1);
++    crate::explorer::spawn_thread("dock-pins", move || {
++        loop {
++            if tx.send(system::pinned()).is_err() {
++                return;
++            }
++            std::thread::sleep(PINS_EVERY);
++        }
++    });
++    rx
++}
++
+ /// A picture GPUI can draw from what the platform layer read.
+ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
+     let width = thumbnail.width;
+@@ -298,7 +410,7 @@ impl Render for Dock {
+                     div()
+                         .size(px(layout::ICON_REST - 8.0))
+                         .rounded(px(10.0))
+-                        .bg(gpui::rgba(0xffffff24)),
++                        .bg(theme::tray()),
+                 ),
+             };
+             row.push(cell.into_any_element());
+@@ -311,9 +423,9 @@ impl Render for Dock {
+                 .w(px(w))
+                 .h(px(h))
+                 .rounded(px(radius))
+-                .bg(gpui::rgba(0x1c1c1ef2))
++                .bg(theme::overlay())
+                 .border_1()
+-                .border_color(gpui::rgba(0xffffff1f))
++                .border_color(theme::line())
+                 .flex()
+                 .flex_row()
+                 .items_center()
+diff --git a/crates/app/src/follow_settings.rs b/crates/app/src/follow_settings.rs
+index 554dc55..d30ad17 100644
+--- a/crates/app/src/follow_settings.rs
++++ b/crates/app/src/follow_settings.rs
+@@ -145,6 +145,52 @@ pub(crate) fn follow_autostart_setting(
+     .detach();
+ }
+ 
++/// The dock (`Settings::dock_on`): when on, its window opens above the taskbar and stays; when off
++/// it closes, and the taskbar comes back. The taskbar's own two switches are followed the same way
++/// while the dock runs. Windows only, where the dock is (`dock.rs`).
++#[cfg(windows)]
++pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
++    let mut applied: Option<bool> = None;
++    // The taskbar switches as the taskbar was last moved for: custom, hide.
++    let mut taskbar: Option<(bool, bool)> = None;
++    cx.observe(store, move |store, cx| {
++        let store = store.read(cx);
++        // Before settings load the values are defaults; a copy started with `--dock` is showing
++        // the dock already, and the default is off.
++        if !store.loaded {
++            return;
++        }
++        // Read before anything below takes `cx` mutably: the store is borrowed from it.
++        let wanted = store.settings.dock_on;
++        let now = (
++            store.settings.dock_taskbar_custom,
++            store.settings.dock_hide_taskbar,
++        );
++        if applied != Some(wanted) {
++            let first = applied.is_none();
++            applied = Some(wanted);
++            // A copy started with `--dock` is showing it already; the default is off.
++            if !(first && !wanted) {
++                crate::dock::set_open(wanted, cx);
++            }
++        }
++        // The taskbar follows its two switches while the dock runs: put back as it was and moved
++        // again, so a switch turned with the dock up takes effect at once. This is also what moves
++        // it as the settings say on a copy started with `--dock`, whose start read the defaults
++        // before they had loaded.
++        if taskbar == Some(now) {
++            return;
++        }
++        taskbar = Some(now);
++        // Always put back first: the marker holds what the taskbar had before the dock touched it.
++        crate::dock_taskbar::put_back();
++        if crate::dock::is_open(cx) {
++            crate::dock_taskbar::put_aside(cx);
++        }
++    })
++    .detach();
++}
++
+ /// "Add to the Start menu": when on, write the Start menu shortcut at every start (so it follows a
+ /// moved exe) and whenever it is turned on; when turned off, delete it. Background thread, no
+ /// registry.
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 6138225..a3c5efa 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -750,6 +750,10 @@ fn app_main(mut args: Args) {
+         if resident && bench.is_none() {
+             install_tray(cx, &services, &store);
+             follow_autostart_setting(&store, &services, cx);
++            // The dock shows while its switch is on (`dock.rs`): opened here for a copy started
++            // with the setting already on, and opened or closed when it is turned.
++            #[cfg(windows)]
++            crate::follow_settings::follow_dock_setting(&store, cx);
+             follow_takeover_setting(&store, &services, cx);
+             follow_win_e_hook(&store, &services, cx);
+         }
+@@ -850,7 +854,8 @@ fn app_main(mut args: Args) {
+         if show_dock {
+             // The taskbar goes out of the dock's way first, so the two are never both in it.
+             crate::dock_taskbar::put_aside(cx);
+-            if crate::dock::open(cx).is_none() {
++            crate::dock::set_open(true, cx);
++            if !crate::dock::is_open(cx) {
+                 // No dock: the taskbar has nothing to make room for.
+                 crate::dock_taskbar::put_back();
+             }
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 12201ee..65baf3d 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1514,6 +1514,10 @@ pub(crate) struct Settings {
+     pub(crate) open_with_extra: Vec<PathBuf>,
+     /// Start in the background at Windows sign-in, via a shortcut in the Startup folder (no registry).
+     pub(crate) autostart: bool,
++    /// The dock: a floating bar of the taskbar's pins and the windows that are open, above the
++    /// taskbar, which it leaves exactly as it is (`dock.rs`, Windows only). Off by default: it is
++    /// turned on in Settings › General › Startup.
++    pub(crate) dock_on: bool,
+     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+     /// rewritten at every start so it follows a moved exe. No registry.
+     pub(crate) start_menu: bool,
+@@ -1720,6 +1724,7 @@ impl Default for Settings {
+             group_folders_own: false,
+             details_tree: false,
+             autostart: false,
++            dock_on: false,
+             start_menu: false,
+             start_menu_offered: false,
+             onboarding_done: false,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index ad2ce00..f9ee7bd 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -232,7 +232,7 @@ settings! {
+         menu_pin_types menu_pin_seen pin_hint_seen expand_more_options more_options_rows mft_list
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+-        whats_new_previewed autostart start_menu start_menu_offered
++        whats_new_previewed autostart dock_on start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+     lenient:
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index fe8d400..35bc84d 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -145,6 +145,7 @@ pub(super) enum GroupId {
+     Sidebar,
+     Copy,
+     Delete,
++    Engines,
+     SearchTop,
+     Index,
+     Scope,
+@@ -322,6 +323,12 @@ pub(super) static GROUPS: &[GroupDef] = &[
+         PageId::FileOps,
+         Some("settings.group_delete"),
+     ),
++    GroupDef::boxed(
++        GroupId::Engines,
++        PageId::FileOps,
++        Some("settings.group_libraries"),
++    )
++    .note("settings.group_libraries_note"),
+     GroupDef::boxed(GroupId::SearchTop, PageId::Search, None),
+     GroupDef::boxed(
+         GroupId::Index,
+@@ -604,6 +611,17 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .windows()
+     .holds(on_off!(autostart)),
++    // The dock is Windows only (`dock.rs`): no row where there is none. It is the switch the two
++    // rows under it hang on, so it is in the dock's own group, first.
++    Row::new(
++        (P::TabsWindows, G::Dock, 5),
++        "dock",
++        "settings.dock",
++        startup::dock,
++    )
++    .words(&["taskbar", "bar", "floating", "icons", "dock"])
++    .when(|_| cfg!(windows))
++    .holds(on_off!(dock_on)),
+     Row::new(
+         (P::General, G::Startup, 20),
+         "tray-icon",
+diff --git a/crates/app/src/workspace/settings_panel/rows.rs b/crates/app/src/workspace/settings_panel/rows.rs
+index a08dcb0..ef6dffa 100644
+--- a/crates/app/src/workspace/settings_panel/rows.rs
++++ b/crates/app/src/workspace/settings_panel/rows.rs
+@@ -1097,6 +1097,22 @@ pub(crate) fn flyout_switch(
+     switch_with(id, on, toggle, (false, claim))
+ }
+ 
++/// [`switch`] that can't be pressed while the setting it depends on is off: greyed out, and the
++/// keyboard skips it (the dock's taskbar rows while the dock itself is off).
++pub(crate) fn switch_disabled(
++    id: &'static str,
++    on: bool,
++    toggle: impl Fn(&mut Settings) + 'static,
++    disabled: bool,
++) -> AnyElement {
++    crate::components::Switch::new(id, on)
++        .disabled(disabled)
++        .when(!disabled, crate::components::Switch::key_stop)
++        .claim(false)
++        .on_toggle(move |_, _, cx| set(cx, &toggle))
++        .into_any_element()
++}
++
+ /// `stop`: a Tab stop; `claim`: read as focused (see [`flyout_switch`]).
+ fn switch_with(
+     id: &'static str,
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index f2e7f75..1100522 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -14,7 +14,9 @@ use std::path::Path;
+ use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*};
+ use rust_i18n::t;
+ 
+-use super::rows::{Ui, card, choice_with, needs, set, sub_row, sub_row_with, switch, text_button};
++use super::rows::{
++    Ui, card, choice_with, needs, set, sub_row, sub_row_with, switch, switch_disabled, text_button,
++};
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::assets::Icon;
+ use crate::settings::{Settings, StartLocation};
+@@ -48,6 +50,19 @@ pub(super) fn autostart(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
+     ))
+ }
+ 
++/// The dock: a floating bar of the taskbar's pins and the open windows, above the taskbar, which
++/// it leaves exactly as it is (`dock.rs`). Shown or closed as soon as the switch is turned.
++pub(super) fn dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Window,
++        t!("settings.dock"),
++        Some(t!("settings.dock_desc")),
++        switch("dock", p.s.dock_on, |st| {
++            st.dock_on = !st.dock_on;
++        }),
++    )
++}
++
+ pub(super) fn tray_icon(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::Tray,
+@@ -198,9 +213,13 @@ pub(super) fn dock_taskbar_custom(p: &Page<'_>, _: &mut Context<SettingsPanel>)
+         Icon::WindowStart,
+         t!("settings.dock_taskbar_custom"),
+         Some(t!("settings.dock_taskbar_custom_desc")),
+-        switch("dock-taskbar-custom", p.s.dock_taskbar_custom, |st| {
+-            st.dock_taskbar_custom = !st.dock_taskbar_custom;
+-        }),
++        switch_disabled(
++            "dock-taskbar-custom",
++            p.s.dock_taskbar_custom,
++            |st| st.dock_taskbar_custom = !st.dock_taskbar_custom,
++            // Nothing for the taskbar to get out of the way of while the dock is off.
++            !p.s.dock_on,
++        ),
+     )
+ }
+ 
+@@ -210,9 +229,12 @@ pub(super) fn dock_taskbar_hidden(p: &Page<'_>, _: &mut Context<SettingsPanel>)
+         Icon::EyeOff,
+         t!("settings.dock_hide_taskbar"),
+         Some(t!("settings.dock_hide_taskbar_desc")),
+-        switch("dock-hide-taskbar", p.s.dock_hide_taskbar, |st| {
+-            st.dock_hide_taskbar = !st.dock_hide_taskbar;
+-        }),
++        switch_disabled(
++            "dock-hide-taskbar",
++            p.s.dock_hide_taskbar,
++            |st| st.dock_hide_taskbar = !st.dock_hide_taskbar,
++            !p.s.dock_on,
++        ),
+     )
+ }
+ 
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 436bd8c..8690e41 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -25,6 +25,9 @@ pub struct Pinned {
+     /// The shortcut Windows keeps the pin as, when it is one: starting it goes through the
+     /// shortcut, which is what carries the pin's arguments and its working folder.
+     pub shortcut: Option<PathBuf>,
++    /// The AppUserModelID the pin names: what Windows itself groups a taskbar button by, and the
++    /// only thing that ties a Store app's shortcut to the window it opens.
++    pub aumid: Option<String>,
+ }
+ 
+ /// A window that is open now.
+@@ -36,6 +39,9 @@ pub struct Running {
+     pub title: String,
+     /// The program it belongs to, `None` when it cannot be read.
+     pub exe: Option<PathBuf>,
++    /// The AppUserModelID the window carries, read only where a program's path left the question
++    /// open: the window's store is COM, and the row is read every couple of seconds.
++    pub aumid: Option<String>,
+ }
+ 
+ /// One icon of the dock.
+@@ -65,8 +71,8 @@ impl Item {
+ pub enum Click {
+     /// Bring this window forward.
+     Activate(isize),
+-    /// The app is in front already: put its window away.
+-    Minimize(isize),
++    /// The app is in front already: put it away, every window of it, as the taskbar does.
++    Minimize,
+     /// Start the app (a pin with nothing open).
+     Launch {
+         /// The program to start.
+@@ -78,23 +84,67 @@ pub enum Click {
+     Nothing,
+ }
+ 
++/// What tells one app from another: the AppUserModelID Windows groups by, and the program's path.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct AppKey {
++    /// The AppUserModelID, of a pin's shortcut or of a window.
++    pub aumid: Option<String>,
++    /// The program's path.
++    pub exe: Option<PathBuf>,
++}
++
++impl Pinned {
++    /// The pin as an app to compare.
++    pub fn key(&self) -> AppKey {
++        AppKey {
++            aumid: self.aumid.clone(),
++            exe: Some(self.target.clone()),
++        }
++    }
++}
++
++impl Running {
++    /// The window as an app to compare.
++    pub fn key(&self) -> AppKey {
++        AppKey {
++            aumid: self.aumid.clone(),
++            exe: self.exe.clone(),
++        }
++    }
++}
++
++/// Whether a window belongs to a pinned app. The AppUserModelID decides when both have one, as on
++/// the taskbar: two windows with the same ID are one app however different their programs are (a
++/// Store app's frame is `ApplicationFrameHost.exe`), and two with different IDs are two apps
++/// however alike their paths are. With an ID on one side only there is nothing to compare, and the
++/// program's path decides. Pure.
++pub fn same_app(pin: &AppKey, window: &AppKey) -> bool {
++    match (&pin.aumid, &window.aumid) {
++        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
++        _ => match (&pin.exe, &window.exe) {
++            (Some(a), Some(b)) => same_program(a, b),
++            _ => false,
++        },
++    }
++}
++
+ /// Whether two paths name the same program: the same text, ignoring case (`C:\a\B.exe` and
+ /// `c:\A\b.exe` are one program on Windows). Pure.
+ pub fn same_program(a: &std::path::Path, b: &std::path::Path) -> bool {
+     a.as_os_str().eq_ignore_ascii_case(b.as_os_str())
+ }
+ 
+-/// The row: the pins in their order, each with the windows of its program, then the programs with
+-/// windows that no pin claims, in the order they were found. Pure.
++/// The row: the pins in their order, each with the windows of its app, then the apps with windows
++/// that no pin claims, in the order they were found. Pure.
+ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
+     let mut items: Vec<Item> = Vec::with_capacity(pins.len() + running.len());
++    // What each item is, for the next window to be compared with: a pin's key, or the key of the
++    // first window of an app that has no pin.
++    let mut keys: Vec<AppKey> = Vec::with_capacity(pins.len() + running.len());
+     for pin in pins {
+-        // two pins of one program would be two icons of one app: the first keeps it
+-        if items.iter().any(|i| {
+-            i.target
+-                .as_deref()
+-                .is_some_and(|t| same_program(t, &pin.target))
+-        }) {
++        let key = pin.key();
++        // two pins of one app would be two icons of it: the first keeps it
++        if keys.iter().any(|have| same_app(have, &key)) {
+             continue;
+         }
+         items.push(Item {
+@@ -104,32 +154,28 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
+             windows: Vec::new(),
+             pinned: true,
+         });
++        keys.push(key);
+     }
+     for window in running {
+-        let Some(exe) = window.exe.as_deref() else {
+-            // a window whose program cannot be read is still something the user can go back to:
+-            // it gets an item of its own rather than being dropped
+-            items.push(Item {
+-                name: window.title.clone(),
+-                target: None,
+-                shortcut: None,
+-                windows: vec![window.window],
+-                pinned: false,
+-            });
+-            continue;
+-        };
+-        match items
+-            .iter_mut()
+-            .find(|i| i.target.as_deref().is_some_and(|t| same_program(t, exe)))
+-        {
+-            Some(item) => item.windows.push(window.window),
+-            None => items.push(Item {
+-                name: name_of(exe),
+-                target: Some(exe.to_path_buf()),
+-                shortcut: None,
+-                windows: vec![window.window],
+-                pinned: false,
+-            }),
++        let key = window.key();
++        match keys.iter().position(|have| same_app(have, &key)) {
++            Some(ix) => items[ix].windows.push(window.window),
++            None => {
++                // a window whose program cannot be read is still something the user can go back
++                // to: it gets an item of its own rather than being dropped
++                let name = match &window.exe {
++                    Some(exe) => name_of(exe),
++                    None => window.title.clone(),
++                };
++                items.push(Item {
++                    name,
++                    target: window.exe.clone(),
++                    shortcut: None,
++                    windows: vec![window.window],
++                    pinned: false,
++                });
++                keys.push(key);
++            }
+         }
+     }
+     items
+@@ -155,7 +201,7 @@ pub fn click(item: &Item, foreground: Option<isize>) -> Click {
+     if let Some(&window) = item.windows.first() {
+         let in_front = foreground.is_some_and(|front| item.windows.contains(&front));
+         return if in_front {
+-            Click::Minimize(window)
++            Click::Minimize
+         } else {
+             Click::Activate(window)
+         };
+@@ -178,6 +224,7 @@ mod tests {
+             name: name.to_owned(),
+             target: PathBuf::from(exe),
+             shortcut: Some(PathBuf::from(format!("{name}.lnk"))),
++            aumid: None,
+         }
+     }
+ 
+@@ -186,6 +233,7 @@ mod tests {
+             window,
+             title: format!("{exe} - a window"),
+             exe: Some(PathBuf::from(exe)),
++            aumid: None,
+         }
+     }
+ 
+@@ -210,7 +258,7 @@ mod tests {
+         assert_eq!(click(&items[0], None), Click::Activate(21));
+         assert_eq!(
+             click(&items[0], Some(22)),
+-            Click::Minimize(21),
++            Click::Minimize,
+             "the second window in front is still the app in front"
+         );
+         assert_eq!(
+@@ -274,6 +322,7 @@ mod tests {
+             window: 7,
+             title: "A window".to_owned(),
+             exe: None,
++            aumid: None,
+         }];
+         let items = merge(&[], &windows);
+         assert_eq!(items.len(), 1);
+@@ -294,7 +343,7 @@ mod tests {
+         );
+         assert_eq!(
+             click(files, Some(10)),
+-            Click::Minimize(10),
++            Click::Minimize,
+             "the app in front goes away"
+         );
+     }
+@@ -317,6 +366,7 @@ mod tests {
+                 window: 7,
+                 title: "A window".to_owned(),
+                 exe: None,
++                aumid: None,
+             }],
+         );
+         assert_eq!(
+@@ -324,6 +374,86 @@ mod tests {
+             Click::Activate(7),
+             "its window can still be raised"
+         );
+-        assert_eq!(click(&orphans[0], Some(7)), Click::Minimize(7));
++        assert_eq!(click(&orphans[0], Some(7)), Click::Minimize);
++    }
++
++    fn key(aumid: Option<&str>, exe: Option<&str>) -> AppKey {
++        AppKey {
++            aumid: aumid.map(str::to_owned),
++            exe: exe.map(PathBuf::from),
++        }
++    }
++
++    #[test]
++    fn one_id_on_both_sides_is_one_app_whatever_the_programs() {
++        // a Store app: the pin starts one stub, the window is another program with the same ID
++        let pin = key(
++            Some("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
++            Some("C:\\Apps\\Spotify.exe"),
++        );
++        let window = key(
++            Some("spotifyab.spotifymusic_zpdnekdrzrea0!spotify"),
++            Some("C:\\Program Files\\WindowsApps\\Spotify\\Spotify.exe"),
++        );
++        assert!(
++            same_app(&pin, &window),
++            "the ID is the app, whatever the program"
++        );
++    }
++
++    #[test]
++    fn two_different_ids_are_two_apps_whatever_the_programs() {
++        let pin = key(Some("App.One"), Some("C:\\Apps\\Same.exe"));
++        let window = key(Some("App.Two"), Some("C:\\Apps\\Same.exe"));
++        assert!(
++            !same_app(&pin, &window),
++            "two IDs, two apps, even from one program"
++        );
++    }
++
++    #[test]
++    fn the_same_program_is_one_app_when_only_one_side_has_an_id() {
++        let pin = key(Some("App.One"), Some("C:\\Apps\\Files.exe"));
++        let window = key(None, Some("c:\\apps\\files.exe"));
++        assert!(
++            same_app(&pin, &window),
++            "nothing to compare but the program, which is the same"
++        );
++    }
++
++    #[test]
++    fn two_different_programs_stay_apart_when_only_one_side_has_an_id() {
++        let pin = key(Some("App.One"), Some("C:\\Apps\\Files.exe"));
++        let window = key(None, Some("C:\\Apps\\Notes.exe"));
++        assert!(!same_app(&pin, &window));
++    }
++
++    #[test]
++    fn two_empty_keys_are_not_one_app() {
++        assert!(!same_app(&key(None, None), &key(None, None)));
++        assert!(!same_app(&key(Some("App.One"), None), &key(None, None)));
++    }
++
++    #[test]
++    fn a_window_with_an_id_of_its_own_joins_the_pin_with_the_same_one() {
++        // the frame host: the window's program matches no pin, but its ID does
++        let pins = [Pinned {
++            name: "Calculator".to_owned(),
++            target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
++            shortcut: None,
++            aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++        }];
++        let windows = [Running {
++            window: 41,
++            title: "Calculator".to_owned(),
++            exe: Some(PathBuf::from(
++                "C:\\Windows\\System32\\ApplicationFrameHost.exe",
++            )),
++            aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++        }];
++        let items = merge(&pins, &windows);
++        assert_eq!(items.len(), 1, "one app, one icon: {items:?}");
++        assert!(items[0].pinned);
++        assert_eq!(items[0].windows, vec![41]);
+     }
+ }
+diff --git a/crates/platform/src/windows/app_id.rs b/crates/platform/src/windows/app_id.rs
+index 0a2a024..2da45ff 100644
+--- a/crates/platform/src/windows/app_id.rs
++++ b/crates/platform/src/windows/app_id.rs
+@@ -37,6 +37,7 @@ use windows::Win32::Storage::EnhancedStorage::{
+     PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource,
+ };
+ use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
++use windows::Win32::System::Variant::VT_LPWSTR;
+ use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
+ use windows::Win32::UI::Shell::{IShellLinkW, SetCurrentProcessExplicitAppUserModelID};
+ use windows::core::PCWSTR;
+@@ -145,6 +146,46 @@ pub fn set_for_link(link: &IShellLinkW, id: &str) -> windows::core::Result<()> {
+     unsafe { store.Commit() }
+ }
+ 
++/// The AppUserModelID a window carries: what Windows groups its taskbar button by, and what a
++/// pin's shortcut names. `None` when it has none of its own, and Windows groups it by its program.
++/// COM on the window's store: the UI thread, and not on a path taken every couple of seconds.
++pub fn id_of_window(hwnd: isize) -> Option<String> {
++    let store = store_of(hwnd).ok()?;
++    let key = PKEY_AppUserModel_ID;
++    // SAFETY: a COM call on the window's store; key outlives it and the value it answers is ours.
++    let value = unsafe { store.GetValue(&raw const key) }.ok()?;
++    prop_string(&value)
++}
++
++/// The AppUserModelID a shortcut names, `None` when it names none. COM on the link's store.
++pub fn id_of_link(link: &IShellLinkW) -> Option<String> {
++    use windows::core::Interface as _;
++    let store: IPropertyStore = link.cast().ok()?;
++    let key = PKEY_AppUserModel_ID;
++    // SAFETY: a COM call on the link's property store; key outlives it and the value is ours.
++    let value = unsafe { store.GetValue(&raw const key) }.ok()?;
++    prop_string(&value)
++}
++
++/// The text a property value holds: `None` for one that holds none (an empty value, a number).
++fn prop_string(value: &PROPVARIANT) -> Option<String> {
++    // SAFETY: `value` is a PROPVARIANT COM filled for us: its type is read before the arm that
++    // type names, and the string in that arm is the value's own.
++    unsafe {
++        if value.Anonymous.Anonymous.vt != VT_LPWSTR {
++            return None;
++        }
++        let text = value
++            .Anonymous
++            .Anonymous
++            .Anonymous
++            .pwszVal
++            .to_string()
++            .ok()?;
++        (!text.is_empty()).then_some(text)
++    }
++}
++
+ /// The property store of `hwnd`, one of this process's windows.
+ fn store_of(hwnd: isize) -> windows::core::Result<IPropertyStore> {
+     // SAFETY: hwnd is one of this process's live windows (the caller's word).
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index e3d2be3..ee8e77a 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -75,10 +75,18 @@ pub fn running() -> Vec<Running> {
+             window,
+             title: window_title(window),
+             exe: exe_of(window),
++            // Read only where it is needed (`dock.rs`): the window's store is COM.
++            aumid: None,
+         })
+         .collect()
+ }
+ 
++/// The AppUserModelID a window carries, `None` when it has none of its own. COM on the window's
++/// store, so only for the windows a program's path left unmatched.
++pub fn aumid(window: isize) -> Option<String> {
++    crate::windows::app_id::id_of_window(window)
++}
++
+ /// A window's title, empty when it has none.
+ fn window_title(hwnd: isize) -> String {
+     let h = hwnd_of(hwnd);
+diff --git a/crates/platform/src/windows/dock/pins.rs b/crates/platform/src/windows/dock/pins.rs
+index a5fb383..1e87f19 100644
+--- a/crates/platform/src/windows/dock/pins.rs
++++ b/crates/platform/src/windows/dock/pins.rs
+@@ -43,7 +43,7 @@ pub fn pinned() -> Vec<Pinned> {
+     let mut out: Vec<Pinned> = Vec::new();
+     for (folder, deep) in [(taskbar, false), (implicit, true)] {
+         for shortcut in shortcuts_in(&folder, deep) {
+-            let Some(target) = target_of(&shortcut) else {
++            let Some((target, aumid)) = target_of(&shortcut) else {
+                 continue;
+             };
+             // two shortcuts of one program would be two icons of one app: the first keeps it
+@@ -57,6 +57,7 @@ pub fn pinned() -> Vec<Pinned> {
+                 name: name_of(&shortcut),
+                 target,
+                 shortcut: Some(shortcut),
++                aumid,
+             });
+         }
+     }
+@@ -73,9 +74,9 @@ pub fn name_of(shortcut: &Path) -> String {
+     }
+ }
+ 
+-/// The program a shortcut starts, `None` when it starts no file (a URL, a shell item) or cannot
+-/// be read.
+-fn target_of(shortcut: &Path) -> Option<PathBuf> {
++/// The program a shortcut starts and the AppUserModelID it names, `None` when it starts no file
++/// (a URL, a shell item) or cannot be read. The link is opened once for both.
++fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>)> {
+     // SAFETY: COM is started on this thread by `pinned`, and ShellLink is a built-in Windows
+     // component, not a third-party extension.
+     let link: IShellLinkW =
+@@ -89,7 +90,12 @@ fn target_of(shortcut: &Path) -> Option<PathBuf> {
+     // data is asked for (flags 0: the long path, environment variables expanded).
+     unsafe { link.GetPath(&mut buf, std::ptr::null_mut(), 0) }.ok()?;
+     let len = buf.iter().position(|&c| c == 0)?;
+-    (len > 0).then(|| PathBuf::from(String::from_utf16_lossy(&buf[..len])))
++    if len == 0 {
++        return None;
++    }
++    let target = PathBuf::from(String::from_utf16_lossy(&buf[..len]));
++    let aumid = crate::windows::app_id::id_of_link(&link);
++    Some((target, aumid))
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index d6cdff9..e1fd28a 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+ 
+ use crate::dock::layout::Rect;
+ 
+-pub use super::apps::{activate, launch, minimize, running};
++pub use super::apps::{activate, aumid, launch, minimize, running};
+ pub use super::hit::set_region;
+ pub use super::island::{adopt, layout_events, place, raise, set_visible};
+ pub use super::pins::pinned;
