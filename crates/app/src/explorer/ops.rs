@@ -4429,6 +4429,8 @@ impl Explorer {
         self.running.start();
         self.notice.text = None;
         let verb = op.verb();
+        // What this operation is: its notices are drawn with its own motion.
+        self.notice.kind = super::view::toasts::Kind::of_verb(verb);
         let (job, progress) = match job {
             Some((id, progress)) => {
                 self.running.show(Arc::clone(&progress), verb);

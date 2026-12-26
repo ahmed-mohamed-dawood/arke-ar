@@ -53,6 +53,10 @@ use gpui::{
     IntoElement, ParentElement, Pixels, Point, Rgba, Styled, Window, div, px,
 };
 
+pub mod pack;
+
+pub use pack::Event as MotionEvent;
+
 /// A control changing state in place.
 pub const FAST: Duration = Duration::from_millis(120);
 /// A context menu appearing.
@@ -73,9 +77,23 @@ pub const SLIDE_LG: f32 = 12.;
 
 static ENABLED: AtomicBool = AtomicBool::new(true);
 
+/// The app's own switch (Settings › Appearance › Motion): on, the system's setting decides;
+/// off, nothing moves whatever Windows says.
+static USER_ON: AtomicBool = AtomicBool::new(true);
+
 /// Records the Windows animation setting ("Animation effects"), read by the app.
 pub fn set_system_setting(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
+}
+
+/// Records the app's own animation switch, from Settings.
+pub fn set_user_setting(on: bool) {
+    USER_ON.store(on, Ordering::Relaxed);
+}
+
+/// Whether the app's own switch is on.
+pub fn user_setting() -> bool {
+    USER_ON.load(Ordering::Relaxed)
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -97,7 +115,7 @@ pub fn enabled() -> bool {
     }
     #[cfg(not(any(test, feature = "test-support")))]
     {
-        ENABLED.load(Ordering::Relaxed)
+        ENABLED.load(Ordering::Relaxed) && USER_ON.load(Ordering::Relaxed)
     }
 }
 
@@ -132,9 +150,11 @@ pub(crate) fn ease_in(t: f32) -> f32 {
     t * t
 }
 
-/// Surfaces entering or moving ([`BASE`], eased out).
+/// Surfaces entering or moving: [`BASE`], bent by the chosen animation pack (its curve, and its
+/// duration held near the pace the app was tuned to).
 pub fn enter() -> Animation {
-    Animation::new(BASE).with_easing(ease_out)
+    let (duration, curve) = pack::pace(pack::Event::Move, BASE);
+    Animation::new(duration).with_easing(move |t| curve.eval(t))
 }
 
 /// A panel sliding in by its own width, the sidebar ([`BASE`], eased with [`ease_out_soft`]).
@@ -148,12 +168,21 @@ pub fn menu_enter() -> Animation {
     Animation::new(MENU).with_easing(ease_out)
 }
 
+/// A copy's flash ([`FLASH`], faded out along the chosen pack's copy curve). The flash is long on
+/// purpose, so the pack bends it rather than replacing its length.
+pub fn copy_flash() -> Animation {
+    let curve = pack::curve(pack::Event::Copy);
+    Animation::new(FLASH).with_easing(move |t| curve.eval(t))
+}
+
 /// A control changing state in place ([`FAST`], eased out).
 pub fn fast() -> Animation {
     Animation::new(FAST).with_easing(ease_out)
 }
 
 /// A dismissed surface leaving ([`EXIT`], linear progress: [`slide_out`] eases the motion in).
+/// The pack bends what enters; what leaves keeps its own short length, so a ghost never outlives
+/// the time its surface is kept for.
 pub fn exit() -> Animation {
     Animation::new(EXIT)
 }
@@ -215,6 +244,30 @@ where
     }
     el.with_animation(id, enter(), move |el, t| slide_in(el, t, dx, dy))
         .into_any_element()
+}
+
+/// [`appear`] drawn with the chosen pack's motion for `event` rather than the surface's own
+/// entrance: a file operation's (a copy, a move, a delete), taken from the catalog as it is.
+pub fn appear_as<E>(el: E, id: impl Into<ElementId>, event: pack::Event) -> AnyElement
+where
+    E: Styled + IntoElement + 'static,
+{
+    if !enabled() {
+        return el.into_any_element();
+    }
+    let duration = pack::duration(event, BASE);
+    let curve = pack::curve(event);
+    el.with_animation(
+        id,
+        Animation::new(duration).with_easing(move |t| curve.eval(t)),
+        move |el, t| {
+            let track = pack::track(event, t);
+            el.opacity(track.opacity)
+                .left(px(track.translate_x))
+                .top(px(track.translate_y))
+        },
+    )
+    .into_any_element()
 }
 
 /// A dismissed surface fading out toward (`dx`, `dy`), drawn [`inert`].

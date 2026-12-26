@@ -160,8 +160,8 @@ pub(in crate::explorer) fn caption_group(window: &Window) -> gpui::Div {
                 _ => t!("window.close"),
             })
             // The system handles the mouse here; a screen reader's Enter comes this way (#322).
-            .a11y_on_click(move |window, _| match area {
-                WindowControlArea::Min => window.minimize_window(),
+            .a11y_on_click(move |window, cx| match area {
+                WindowControlArea::Min => crate::window_motion::minimize(window, cx),
                 WindowControlArea::Max if maximized => {
                     if let Some(hwnd) = super::super::Explorer::owner_from(window) {
                         crate::platform::sys::restore_window(hwnd);
@@ -177,7 +177,14 @@ pub(in crate::explorer) fn caption_group(window: &Window) -> gpui::Div {
             .items_center()
             .justify_center()
             .rounded(theme::r_8())
-            .caption_area(area)
+            // Minimize is the app's own: it draws the chosen pack's motion before the window goes
+            // to the taskbar. Maximize stays the system's, so Windows' snap layouts stay on it.
+            .when(matches!(area, WindowControlArea::Min), |d| {
+                d.on_click(|_, window, cx| crate::window_motion::minimize(window, cx))
+            })
+            .when(!matches!(area, WindowControlArea::Min), |d| {
+                d.caption_area(area)
+            })
             .when(!close, |d| d.hover(|s| s.bg(theme::wash_strong())))
             .when(close, |d| d.hover(|s| s.bg(theme::danger())))
             .child(crate::caption::edge_hit(area, close, gap))

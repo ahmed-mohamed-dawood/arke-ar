@@ -177,6 +177,9 @@ impl Explorer {
         let work = progress.work();
         let cancelling = progress.cancel.load(Ordering::Relaxed);
         let op = t!(verb);
+        // What the toast is about decides its motion: a copy, a move, a delete, or, for an
+        // operation this build doesn't know, the entrance every toast had.
+        let kind = Kind::of_verb(verb);
         // If the operation center has this job, use its text (percent, speed, time left) and
         // progress so both match: what is done beside Cancel, and the time left and the speed on
         // a line of their own under it, so neither is cut off in a long language. The second line
@@ -214,6 +217,7 @@ impl Explorer {
                     })
                     .into_iter()
                     .collect(),
+                kind,
             );
         }
         let text = if cancelling {
@@ -235,7 +239,7 @@ impl Explorer {
             Progress::Indeterminate
         };
         let cancel = Arc::clone(progress);
-        toast(
+        toast_as(
             "toast-ops",
             crate::op_center::op_icon(verb),
             text,
@@ -253,6 +257,7 @@ impl Explorer {
                 })
                 .into_iter()
                 .collect(),
+            kind,
         )
     }
 
@@ -328,13 +333,14 @@ impl Explorer {
                     cx.notify();
                 }
             }))
-            .child(toast(
+            .child(toast_as(
                 "toast-notice",
                 Icon::ArrowRight,
                 notice.to_owned(),
                 Tone::Normal,
                 Progress::None,
                 actions,
+                self.notice.kind,
             ))
             .into_any_element()
     }
@@ -708,6 +714,44 @@ impl Explorer {
 
 type Listener = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
+/// What a notice or a toast is about, when it is about a file operation: it decides which of the
+/// chosen animation pack's motions the toast is drawn with.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// Anything else (a favorite pinned, a drive removed): the surface's own entrance, as before.
+    #[default]
+    Other,
+    /// A copy, or what came of one.
+    Copy,
+    /// A move, or what came of one.
+    Move,
+    /// A delete, a recycle or a purge, or what came of one.
+    Delete,
+}
+
+impl Kind {
+    /// The motion this kind is drawn with; `None` for the surface's own entrance.
+    pub(crate) fn event(self) -> Option<crate::motion::pack::Event> {
+        match self {
+            Self::Other => None,
+            Self::Copy => Some(crate::motion::pack::Event::Copy),
+            Self::Move => Some(crate::motion::pack::Event::Move),
+            Self::Delete => Some(crate::motion::pack::Event::Delete),
+        }
+    }
+
+    /// The kind an operation's verb names (`FileOp::verb`, `op.*` in the locales), `Other` for a
+    /// verb this build doesn't know: a new operation keeps the entrance it had.
+    pub(crate) fn of_verb(verb: &str) -> Self {
+        match verb {
+            "op.copy" => Self::Copy,
+            "op.move" => Self::Move,
+            "op.recycle" | "op.delete_permanently" => Self::Delete,
+            _ => Self::Other,
+        }
+    }
+}
+
 /// Toast progress bar
 #[derive(Clone, Copy)]
 enum Progress {
@@ -896,6 +940,27 @@ fn toast(
     toast_keyed(id, icon, text, tone, progress, actions, None)
 }
 
+/// [`toast`] drawn with a file operation's own motion (`kind`), or with the entrance it always
+/// had when the notice is about no operation.
+fn toast_as(
+    id: &'static str,
+    icon: Icon,
+    text: String,
+    tone: Tone,
+    progress: Progress,
+    actions: Vec<(std::borrow::Cow<'static, str>, Listener)>,
+    kind: Kind,
+) -> AnyElement {
+    let body = div().child(toast_body(
+        id, icon, text, None, tone, progress, None, actions, None,
+    ));
+    let appear = gpui::ElementId::Name(format!("{id}-appear").into());
+    match kind.event() {
+        Some(event) => crate::motion::appear_as(body, appear, event),
+        None => crate::motion::appear(body, appear, 0., crate::motion::NUDGE),
+    }
+}
+
 /// [`toast`] whose buttons the keyboard can reach (`keys`, the error toast's).
 fn toast_keyed(
     id: &'static str,
@@ -952,25 +1017,26 @@ fn progress_toast(
     progress: Progress,
     pause: Option<AnyElement>,
     actions: Vec<(std::borrow::Cow<'static, str>, Listener)>,
+    kind: Kind,
 ) -> AnyElement {
     // A no-break space holds the line's height.
     let pace = pace.unwrap_or_else(|| "\u{a0}".to_owned());
-    crate::motion::appear(
-        div().child(toast_body(
-            id,
-            icon,
-            text,
-            Some(pace),
-            Tone::Normal,
-            progress,
-            pause,
-            actions,
-            None,
-        )),
-        gpui::ElementId::Name(format!("{id}-appear").into()),
-        0.,
-        crate::motion::NUDGE,
-    )
+    let body = div().child(toast_body(
+        id,
+        icon,
+        text,
+        Some(pace),
+        Tone::Normal,
+        progress,
+        pause,
+        actions,
+        None,
+    ));
+    let appear = gpui::ElementId::Name(format!("{id}-appear").into());
+    match kind.event() {
+        Some(event) => crate::motion::appear_as(body, appear, event),
+        None => crate::motion::appear(body, appear, 0., crate::motion::NUDGE),
+    }
 }
 
 /// Every item an error summarized, name and reason each, scrolling when there are many (#575).
@@ -1285,6 +1351,8 @@ pub(crate) struct Notice {
     /// Retry and "Eject with Windows" for a drive in use): ignored once the notice shows
     /// something else.
     pub(crate) actions: Vec<super::super::NoticeAction>,
+    /// What the notice is about, when it is about a file operation: the motion it is drawn with.
+    pub(crate) kind: Kind,
     /// The toast's timer and fade.
     pub(crate) toast: NoticeToast,
 }
@@ -1295,6 +1363,7 @@ impl Notice {
             text: None,
             undo: None,
             actions: Vec::new(),
+            kind: Kind::Other,
             toast: NoticeToast::new(),
         }
     }

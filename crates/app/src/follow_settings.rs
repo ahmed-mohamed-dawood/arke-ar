@@ -69,6 +69,23 @@ pub(crate) fn follow_drive_removals(cx: &mut App, services: &Services) {
     .detach();
 }
 
+/// The animation pack and the app's own switch, from the start and on every change: the app's
+/// motion reads them while it draws, so a change reaches the next frame without a restart.
+pub(crate) fn follow_motion(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
+    apply_motion(&store.read(cx).settings);
+    cx.observe(store, |store, cx| {
+        apply_motion(&store.read(cx).settings);
+        cx.refresh_windows();
+    })
+    .detach();
+}
+
+/// Hands the settings' motion to the app: its switch, and the pack the themes site publishes.
+fn apply_motion(settings: &settings::Settings) {
+    crate::motion::set_user_setting(settings.motion_on);
+    crate::motion::pack::set_selected(&settings.motion_pack);
+}
+
 /// A drive came or went: what lists drives, or keeps something for each, reads them again.
 pub(crate) fn drives_changed(cx: &mut App) {
     // Unix: thumbnails go by mount point, read again. Windows: by drive letter, each asked again

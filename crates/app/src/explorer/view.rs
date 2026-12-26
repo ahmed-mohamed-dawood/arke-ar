@@ -301,6 +301,13 @@ impl Render for Explorer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::redraw::drawing(cx.entity_id());
         crate::a11y::sync(window);
+        // The window's own leaving: drawn once, before the platform closes it.
+        crate::window_motion::hook_close(window, cx);
+        // Growing or coming back: the content draws the pack's maximize once.
+        crate::window_motion::maximized_changed(
+            window.window_handle().window_id(),
+            window.is_maximized(),
+        );
         #[cfg(test)]
         {
             self.renders += 1;
@@ -311,7 +318,7 @@ impl Render for Explorer {
             .update(cx, |m, cx| m.drawing(window_id, view, cx));
         self.before_render(window, cx);
         let searching = self.search_box_state(window, cx) == layout::SearchBox::Typing;
-        div()
+        let root = div()
             .id("explorer")
             .key_context("Explorer")
             .size_full()
@@ -391,7 +398,8 @@ impl Render for Explorer {
                     .children(self.render_toast_stack(cx)),
             )
             .children(self.render_floating(window, cx))
-            .children(self.render_right_drag_listener(cx))
+            .children(self.render_right_drag_listener(cx));
+        crate::window_motion::dressed(root, window_id)
     }
 }
 

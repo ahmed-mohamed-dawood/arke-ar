@@ -121,7 +121,7 @@ pub(in crate::explorer) fn copy_flash(serial: u64, tile: bool) -> impl IntoEleme
         })
         .with_animation(
             ("copy-flash", usize::try_from(serial).unwrap_or(0)),
-            gpui::Animation::new(crate::motion::FLASH),
+            crate::motion::copy_flash(),
             |el, t| el.bg(theme::blend(theme::signal_wash(), theme::clear(), t)),
         )
 }

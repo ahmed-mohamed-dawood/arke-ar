@@ -20,7 +20,7 @@ use rust_i18n::t;
 
 use super::rows::{
     OptionFont, Ui, card, choice, choice_with, expander, readable, row, row_over, set, sub_row,
-    sub_row_with, text_button,
+    sub_row_with, switch, text_button,
 };
 use super::tiles::{Held, THEME_TILE, mode_tiles, pick, radio_group, swatch, swatch_size};
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
@@ -114,6 +114,57 @@ pub(super) fn file_icons(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
             |st, v| st.file_icons = v,
             p.ui,
         ),
+    )
+}
+
+/// The animation packs the themes site publishes (`atheer.animations/1`), each with the name the
+/// user reads: Arabic in Arabic, English everywhere else. The site's catalog is the one list.
+pub(super) fn motion_pack_options() -> Vec<(&'static str, Cow<'static, str>)> {
+    let arabic = rust_i18n::locale().starts_with("ar");
+    crate::motion::pack::packs()
+        .iter()
+        .map(|pack| {
+            let name = crate::motion::pack::label(&pack.id, arabic);
+            (pack.id.as_str(), Cow::Owned(name))
+        })
+        .collect()
+}
+
+/// The pack in the settings: the stored one, or the default when the catalog no longer has it.
+fn chosen_pack(p: &Page<'_>) -> &'static str {
+    let stored = p.s.motion_pack.as_str();
+    crate::motion::pack::packs()
+        .iter()
+        .map(|pack| pack.id.as_str())
+        .find(|id| *id == stored)
+        .unwrap_or(crate::motion::pack::DEFAULT_PACK)
+}
+
+/// Which pack the app's animations draw with.
+pub(super) fn motion_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Bolt,
+        t!("settings.motion_pack"),
+        Some(t!("settings.motion_pack_desc")),
+        choice(
+            "motion-pack",
+            &motion_pack_options(),
+            chosen_pack(p),
+            |st, id: &'static str| st.motion_pack = id.to_owned(),
+            p.ui,
+        ),
+    )
+}
+
+/// The app's own switch for its animations, above the pack: off, nothing moves.
+pub(super) fn motion_on(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Bolt,
+        t!("settings.motion_on"),
+        Some(t!("settings.motion_on_desc")),
+        switch("motion-on", p.s.motion_on, |st| {
+            st.motion_on = !st.motion_on
+        }),
     )
 }
 

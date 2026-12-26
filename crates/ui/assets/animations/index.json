@@ -1,0 +1,1747 @@
+{
+ "schema": "atheer.animations/1",
+ "updated_at": "2026-12-25",
+ "count": 60,
+ "packages": [
+  {
+   "id": "mac",
+   "name_ar": "ماك",
+   "name_en": "Mac Spring",
+   "description": "الحركة اللي أحمد طلبها: سبرينج ناعم بميل بسيط، بيوصل بدري ويثبت.",
+   "duration_ms": 340,
+   "easing": "cubic-bezier(.32,.72,0,1)",
+   "default_on": true,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 340,
+     "easing": "cubic-bezier(.32,.72,0,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(-22px) scale(0.96)",
+       "opacity": 0.35,
+       "filter": "blur(6px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 390,
+     "easing": "cubic-bezier(.32,.72,0,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(0.976) rotate(-0.6deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-1.7999999999999998deg)",
+       "opacity": 0,
+       "filter": "blur(6px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 425,
+     "easing": "cubic-bezier(.32,.72,0,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(-15.399999999999999px,-8.8px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(6px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(-30.799999999999997px,-17.6px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(6px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 374,
+     "easing": "cubic-bezier(.32,.72,0,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.72)",
+       "opacity": 0.55,
+       "filter": "blur(6px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 408,
+     "easing": "cubic-bezier(.32,.72,0,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(6px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 289,
+     "easing": "cubic-bezier(.32,.72,0,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.96)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(6px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "silk",
+   "name_ar": "حرير",
+   "name_en": "Silk",
+   "description": "أهدى وأسرع من ماك، من غير أي ارتداد — مناسبة للاستخدام اليومي الطويل.",
+   "duration_ms": 260,
+   "easing": "cubic-bezier(.4,0,.2,1)",
+   "default_on": false,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 260,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(-16px) scale(0.98)",
+       "opacity": 0.35,
+       "filter": "blur(2px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 299,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(0.988) rotate(-0.0deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
+       "opacity": 0,
+       "filter": "blur(2px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 325,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(-11.2px,-6.4px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(2px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(-22.4px,-12.8px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(2px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 286,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.84)",
+       "opacity": 0.55,
+       "filter": "blur(2px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 312,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(2px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 221,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.97)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(2px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "snap",
+   "name_ar": "طقّة",
+   "name_en": "Snap",
+   "description": "قصيرة وحادة: إحساس إن الواجهة بتستجيب قبل ما تخلص الضغطة.",
+   "duration_ms": 150,
+   "easing": "cubic-bezier(.2,.9,.1,1)",
+   "default_on": false,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 150,
+     "easing": "cubic-bezier(.2,.9,.1,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(-10px) scale(1.0)",
+       "opacity": 0.35,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 172,
+     "easing": "cubic-bezier(.2,.9,.1,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(1.0) rotate(-0.0deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 187,
+     "easing": "cubic-bezier(.2,.9,.1,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(-7.0px,-4.0px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(-14.0px,-8.0px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 165,
+     "easing": "cubic-bezier(.2,.9,.1,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.84)",
+       "opacity": 0.55,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 180,
+     "easing": "cubic-bezier(.2,.9,.1,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 127,
+     "easing": "cubic-bezier(.2,.9,.1,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.98)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bounce",
+   "name_ar": "نطّة",
+   "name_en": "Bounce",
+   "description": "ارتداد واضح في الآخر — حلوة للنوافذ الصغيرة، مزعجة لو اتكررت كتير.",
+   "duration_ms": 420,
+   "easing": "cubic-bezier(.34,1.56,.64,1)",
+   "default_on": false,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 420,
+     "easing": "cubic-bezier(.34,1.56,.64,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(-26px) scale(0.9)",
+       "opacity": 0.35,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 482,
+     "easing": "cubic-bezier(.34,1.56,.64,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(0.9400000000000001) rotate(-1.2deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-3.5999999999999996deg)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 525,
+     "easing": "cubic-bezier(.34,1.56,.64,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(-18.2px,-10.4px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(-36.4px,-20.8px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 462,
+     "easing": "cubic-bezier(.34,1.56,.64,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.72)",
+       "opacity": 0.55,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 504,
+     "easing": "cubic-bezier(.34,1.56,.64,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 357,
+     "easing": "cubic-bezier(.34,1.56,.64,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.9299999999999999)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cinema",
+   "name_ar": "سينما",
+   "name_en": "Cinema",
+   "description": "بطيئة وضبابية: النافذة بتظهر كأنها بتخرج من ضباب.",
+   "duration_ms": 640,
+   "easing": "cubic-bezier(.65,0,.35,1)",
+   "default_on": false,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 640,
+     "easing": "cubic-bezier(.65,0,.35,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(-30px) scale(1.02)",
+       "opacity": 0.35,
+       "filter": "blur(10px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 736,
+     "easing": "cubic-bezier(.65,0,.35,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(1.012) rotate(-0.0deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
+       "opacity": 0,
+       "filter": "blur(10px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 800,
+     "easing": "cubic-bezier(.65,0,.35,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(-21.0px,-12.0px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(10px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(-42.0px,-24.0px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(10px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 704,
+     "easing": "cubic-bezier(.65,0,.35,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.72)",
+       "opacity": 0.55,
+       "filter": "blur(10px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 768,
+     "easing": "cubic-bezier(.65,0,.35,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(10px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 544,
+     "easing": "cubic-bezier(.65,0,.35,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.99)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(10px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "slide",
+   "name_ar": "انزلاق",
+   "name_en": "Slide",
+   "description": "دخول من الجنب زي ألواح النظام — أنسب حاجة للتنقل بين الصفحات.",
+   "duration_ms": 320,
+   "easing": "cubic-bezier(.16,1,.3,1)",
+   "default_on": false,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 320,
+     "easing": "cubic-bezier(.16,1,.3,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(-34px) scale(1.0)",
+       "opacity": 0.35,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 368,
+     "easing": "cubic-bezier(.16,1,.3,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(1.0) rotate(-0.0deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 400,
+     "easing": "cubic-bezier(.16,1,.3,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(-23.799999999999997px,-13.600000000000001px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(-47.599999999999994px,-27.200000000000003px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 352,
+     "easing": "cubic-bezier(.16,1,.3,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.72)",
+       "opacity": 0.55,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 384,
+     "easing": "cubic-bezier(.16,1,.3,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 272,
+     "easing": "cubic-bezier(.16,1,.3,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.98)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "zoom",
+   "name_ar": "زوم",
+   "name_en": "Zoom",
+   "description": "من نقطة صغيرة لتوزيع كامل — الإحساس الافتراضي لنوافذ ماك.",
+   "duration_ms": 280,
+   "easing": "cubic-bezier(.2,.8,.2,1)",
+   "default_on": false,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 280,
+     "easing": "cubic-bezier(.2,.8,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(0px) scale(0.82)",
+       "opacity": 0.35,
+       "filter": "blur(2px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 322,
+     "easing": "cubic-bezier(.2,.8,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(0.892) rotate(-0.0deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
+       "opacity": 0,
+       "filter": "blur(2px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 350,
+     "easing": "cubic-bezier(.2,.8,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(0.0px,-0.0px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(2px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(0.0px,-0.0px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(2px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 308,
+     "easing": "cubic-bezier(.2,.8,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.72)",
+       "opacity": 0.55,
+       "filter": "blur(2px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 336,
+     "easing": "cubic-bezier(.2,.8,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(2px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 238,
+     "easing": "cubic-bezier(.2,.8,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.8899999999999999)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(2px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "glass",
+   "name_ar": "زجاج",
+   "name_en": "Glass",
+   "description": "شفافية وضباب: الحركة بتبان كأنها انعكاس على سطح.",
+   "duration_ms": 380,
+   "easing": "cubic-bezier(.4,0,.2,1)",
+   "default_on": false,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 380,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(-12px) scale(0.97)",
+       "opacity": 0.35,
+       "filter": "blur(14px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 436,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(0.982) rotate(-0.0deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
+       "opacity": 0,
+       "filter": "blur(14px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 475,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(-8.399999999999999px,-4.800000000000001px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(14px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(-16.799999999999997px,-9.600000000000001px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(14px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 418,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.72)",
+       "opacity": 0.55,
+       "filter": "blur(14px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 456,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(14px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 323,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.965)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(14px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fade",
+   "name_ar": "تلاشي",
+   "name_en": "Fade",
+   "description": "شفافية بس، من غير أي إزاحة — الأنسب للناس اللي بتتعب من الحركة.",
+   "duration_ms": 200,
+   "easing": "cubic-bezier(.4,0,.2,1)",
+   "default_on": true,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 200,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(0px) scale(1.0)",
+       "opacity": 0.35,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 229,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(1.0) rotate(-0.0deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 250,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(0.0px,-0.0px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(0.0px,-0.0px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 220,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.84)",
+       "opacity": 0.55,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 240,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 170,
+     "easing": "cubic-bezier(.4,0,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.98)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(0px)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tilt",
+   "name_ar": "ميل",
+   "name_en": "Tilt",
+   "description": "دوران خفيف في العمق (perspective) — مدخل حلو للنوافذ الجانبية.",
+   "duration_ms": 360,
+   "easing": "cubic-bezier(.3,.7,.2,1)",
+   "default_on": false,
+   "reduce_motion_fallback": "fade",
+   "animations": [
+    {
+     "id": "move",
+     "name_ar": "نقل",
+     "duration_ms": 360,
+     "easing": "cubic-bezier(.3,.7,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateX(-14px) scale(0.94)",
+       "opacity": 0.35,
+       "filter": "blur(3px)"
+      },
+      {
+       "offset": 0.62,
+       "transform": "translateX(0px) scale(1.004)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateX(0px) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "delete",
+     "name_ar": "مسح",
+     "duration_ms": 413,
+     "easing": "cubic-bezier(.3,.7,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1) rotate(0deg)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.45,
+       "transform": "translateY(4px) scale(0.964) rotate(-1.4deg)",
+       "opacity": 0.75,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(96px) scale(0.18) rotate(-4.199999999999999deg)",
+       "opacity": 0,
+       "filter": "blur(3px)"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "name_ar": "نسخ",
+     "duration_ms": 450,
+     "easing": "cubic-bezier(.3,.7,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translate(0,0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.3,
+       "transform": "translate(0,0) scale(0.985)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.55,
+       "transform": "translate(-9.799999999999999px,-5.6000000000000005px) scale(0.99)",
+       "opacity": 0.6,
+       "filter": "blur(3px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translate(-19.599999999999998px,-11.200000000000001px) scale(0.97)",
+       "opacity": 0,
+       "filter": "blur(3px)"
+      }
+     ]
+    },
+    {
+     "id": "maximize",
+     "name_ar": "تكبير",
+     "duration_ms": 396,
+     "easing": "cubic-bezier(.3,.7,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(0.72)",
+       "opacity": 0.55,
+       "filter": "blur(3px)"
+      },
+      {
+       "offset": 0.7,
+       "transform": "scale(1.01)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      }
+     ]
+    },
+    {
+     "id": "minimize",
+     "name_ar": "تصغير",
+     "duration_ms": 432,
+     "easing": "cubic-bezier(.3,.7,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "translateY(0) scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.5,
+       "transform": "translateY(24px) scale(0.72)",
+       "opacity": 0.8,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "translateY(104px) scale(0.14)",
+       "opacity": 0,
+       "filter": "blur(3px)"
+      }
+     ]
+    },
+    {
+     "id": "close",
+     "name_ar": "قفل",
+     "duration_ms": 306,
+     "easing": "cubic-bezier(.3,.7,.2,1)",
+     "keyframes": [
+      {
+       "offset": 0,
+       "transform": "scale(1)",
+       "opacity": 1,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 0.4,
+       "transform": "scale(0.95)",
+       "opacity": 0.7,
+       "filter": "blur(0px)"
+      },
+      {
+       "offset": 1,
+       "transform": "scale(0.9)",
+       "opacity": 0,
+       "filter": "blur(3px)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

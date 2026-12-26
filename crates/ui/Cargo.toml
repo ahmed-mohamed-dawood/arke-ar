@@ -13,6 +13,7 @@ log.workspace = true
 parking_lot.workspace = true
 raw-window-handle = "0.6"
 serde.workspace = true
+serde_json.workspace = true
 unicode-segmentation.workspace = true
 
 [target.'cfg(windows)'.dependencies]

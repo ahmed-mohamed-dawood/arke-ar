@@ -133,6 +133,7 @@ pub(super) enum GroupId {
     Startup,
     Data,
     Colors,
+    Motion,
     Type,
     Shown,
     Clicking,
@@ -256,6 +257,11 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::Colors,
         PageId::Appearance,
         Some("settings.group_colors"),
+    ),
+    GroupDef::boxed(
+        GroupId::Motion,
+        PageId::Appearance,
+        Some("settings.group_motion"),
     ),
     GroupDef::boxed(
         GroupId::Type,
@@ -733,6 +739,34 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(file_icons, |s| label_of(
         &appearance::file_icons_options(),
         &s.file_icons
+    ))),
+    // The app's own animations: the switch first, then the pack they draw with.
+    Row::new(
+        (P::Appearance, G::Motion, 10),
+        "motion-on",
+        "settings.motion_on",
+        appearance::motion_on,
+    )
+    .words(&["animation", "motion", "effects", "reduce motion"])
+    .holds(on_off!(motion_on)),
+    Row::new(
+        (P::Appearance, G::Motion, 20),
+        "motion-pack",
+        "settings.motion_pack",
+        appearance::motion_pack,
+    )
+    .words(&[
+        "animation",
+        "motion",
+        "pack",
+        "mac",
+        "spring",
+        "bounce",
+        "fade",
+        "speed",
+    ])
+    .holds(plain!(motion_pack, |s| Cow::Owned(
+        crate::motion::pack::label(&s.motion_pack, rust_i18n::locale().starts_with("ar"))
     ))),
     Row::new(
         (P::Appearance, G::Type, 10),

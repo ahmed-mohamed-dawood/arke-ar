@@ -1168,6 +1168,13 @@ pub(crate) struct Settings {
     pub(crate) dark_shade: DarkShade,
     /// Whose icons files, folders and drives have.
     pub(crate) file_icons: FileIcons,
+    /// Whether the app's own animations play (Settings › Appearance › Motion). Windows'
+    /// "Animation effects" still has the last word: off there, nothing moves here either.
+    pub(crate) motion_on: bool,
+    /// The animation pack the app draws with: a pack id from the themes site's catalog
+    /// (`atheer.animations/1`, `crates/ui/assets/animations/index.json`), `mac` by default. One the
+    /// catalog does not have falls back to that one as it is read.
+    pub(crate) motion_pack: String,
     /// The sidebar is collapsed to a column of icons (Ctrl+B).
     pub(crate) sidebar_collapsed: bool,
     /// The collapsed sidebar opens over the content while the pointer rests on it (#122).
@@ -1581,6 +1588,8 @@ impl Default for Settings {
             material: Material::default(),
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
+            motion_on: true,
+            motion_pack: crate::motion::pack::DEFAULT_PACK.to_owned(),
             sidebar_collapsed: false,
             sidebar_peek: false,
             sidebar_follow: false,

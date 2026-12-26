@@ -203,6 +203,7 @@ mod update_route;
 mod update_sig;
 mod video_host;
 mod whats_new;
+mod window_motion;
 mod window_place;
 mod workspace;
 mod workspace_icon;
@@ -671,6 +672,8 @@ fn app_main(mut args: Args) {
         );
         // Keys, with the shortcuts changed in Settings
         commands::init(&store, cx);
+        // The animation pack, and the app's own switch, with the settings changed
+        follow_settings::follow_motion(&store, cx);
         // Per-folder views, next to the settings file; benchmarks keep them in memory only
         folder_views::FolderViewStore::init(
             if bench.is_some() {
