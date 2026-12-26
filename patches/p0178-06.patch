@@ -1,0 +1,184 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -710,54 +710,137 @@
+         self.scroll.scroll_to_bottom();
+     }
+ 
+-                    let global = crate::global_search::GlobalSearch::global(cx)?;
+-                    if !global.read(cx).enabled() {
+-                        return None;
++    /// Keeps the thinking row moving while a step is in flight: the dots step, the seconds count,
++    /// and the row goes with the answer. One loop per send, and it ends when the step does.
++    fn tick(&mut self, cx: &mut Context<Self>) {
++        if !self.thinking {
++            return;
++        }
++        let generation = self.generation;
++        cx.spawn(async move |this, cx| {
++            loop {
++                cx.background_executor().timer(TICK).await;
++                let keep = this.update(cx, |page, cx| {
++                    if !page.thinking || page.generation != generation {
++                        return false;
+                     }
+-                    global.read(cx).search(
+-                        query.clone(),
+-                        filter.limit,
+-                        false,
+-                        arke_core::index_query::BestBy::Match,
+-                        cx,
+-                    )
++                    page.phase = page.phase.wrapping_add(1) % 3;
++                    cx.notify();
++                    true
+                 });
+-                let Some(task) = task else {
+-                    // No index yet: the answer is "nothing found", and the message goes on.
+-                    self.feed_on_background(serde_json::json!({ "found": 0, "files": [] }), cx);
+-                    return;
+-                };
+-                self.note = Some(SharedString::from(t!("smart.searching").into_owned()));
+-                cx.notify();
+-                cx.spawn(async move |this, cx| {
+-                    let found = task.await;
+-                    let files: Vec<serde_json::Value> = found
+-                        .exact
+-                        .iter()
+-                        .map(|hit| {
+-                            serde_json::json!({
+-                                "p": hit.path.to_string_lossy(),
+-                                "s": hit.size,
+-                                "d": "",
+-                            })
+-                        })
+-                        .collect();
+-                    let result = serde_json::json!({ "found": files.len(), "files": files });
+-                    let _ = this.update(cx, |page, cx| {
+-                        page.note = None;
+-                        page.feed_on_background(result, cx);
+-                    });
+-                })
+-                .detach();
+-            }
+-            Step::Ask(ToolAsk::Stage(paths)) => {
+-                let shelf = crate::shelf::ShelfStore::global(cx);
+-                let staged = shelf.update(cx, |shelf, cx| {
+-                    shelf.add(paths.into_iter().map(|path| (path, false)), cx)
+-                });
+-                self.feed_on_background(serde_json::json!({ "staged": staged }), cx);
++                if !matches!(keep, Ok(true)) {
++                    break;
++                }
+             }
++        })
++        .detach();
++    }
++
++    /// The wait, said where the answer will be: the assistant's mark, three dots that step, the
++    /// seconds counted, what it is doing now, and, once it has taken a while, the way to stop.
++    fn thinking_row(&self, cx: &mut Context<Self>) -> AnyElement {
++        let waited = self.started.map_or(Duration::ZERO, |start| start.elapsed());
++        let seconds = waited.as_secs();
++        let words = if seconds < 4 {
++            t!("smart.thinking")
++        } else if seconds < 12 {
++            t!("smart.thinking_files")
++        } else {
++            t!("smart.thinking_answer")
++        };
++        let lit = usize::from(self.phase % 3);
++        let mut dots: Vec<AnyElement> = Vec::with_capacity(3);
++        for at in 0..3_usize {
++            dots.push(
++                div()
++                    .size(px(5.))
++                    .flex_none()
++                    .rounded(theme::r_4())
++                    .bg(theme::signal())
++                    .opacity(if at == lit { 1. } else { 0.3 })
++                    .into_any_element(),
++            );
+         }
++        div()
++            .flex()
++            .items_start()
++            .gap(theme::s_8())
++            .child(
++                div()
++                    .mt(theme::s_2())
++                    .size(px(22.))
++                    .flex_none()
++                    .flex()
++                    .items_center()
++                    .justify_center()
++                    .rounded(theme::r_4())
++                    .bg(theme::signal_wash())
++                    .child(
++                        svg()
++                            .path(Icon::Bolt.path())
++                            .size(px(12.))
++                            .text_color(theme::signal()),
++                    ),
++            )
++            .child(
++                div()
++                    .flex_1()
++                    .min_w_0()
++                    .flex()
++                    .flex_col()
++                    .gap(theme::s_6())
++                    .child(
++                        div()
++                            .flex()
++                            .items_center()
++                            .gap(theme::s_6())
++                            .px(theme::s_10())
++                            .py(theme::s_6())
++                            .rounded(theme::r_12())
++                            .bg(theme::wash())
++                            .child(div().flex().items_center().gap(px(3.)).children(dots))
++                            .child(
++                                div()
++                                    .text_size(theme::fs_12())
++                                    .text_color(theme::text_muted())
++                                    .child(SharedString::from(words.into_owned())),
++                            )
++                            .child(
++                                div()
++                                    .text_size(theme::fs_11())
++                                    .text_color(theme::text_subtle())
++                                    .child(SharedString::from(
++                                        t!("smart.thinking_elapsed", seconds = seconds)
++                                            .into_owned(),
++                                    )),
++                            ),
++                    )
++                    .when(waited >= STOP_AFTER, |row| {
++                        row.child(
++                            Button::new("smart-stop", t!("smart.stop").to_string())
++                                .variant(ButtonVariant::Subtle)
++                                .size(ButtonSize::Small)
++                                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
++                                    this.stop_waiting(cx);
++                                })),
++                        )
++                    }),
++            )
++            .into_any_element()
++    }
++
++    /// Stops waiting for the step in flight: the row goes, and an answer still on its way is
++    /// dropped when it lands. The crate keeps no handle to abort a request with, so what stops is
++    /// the panel's wait, and the line under the chat says exactly that.
++    fn stop_waiting(&mut self, cx: &mut Context<Self>) {
++        self.generation = self.generation.wrapping_add(1);
++        self.thinking = false;
++        self.started = None;
++        self.in_flight = None;
++        self.refocus = true;
++        self.note = Some(SharedString::from(t!("smart.stopped").into_owned()));
++        self.note_failed = false;
++        cx.notify();
+     }
+ 
+     /// The preview card, when the crate has a plan for this window.
