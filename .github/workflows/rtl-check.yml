@@ -1,0 +1,80 @@
+name: rtl check
+
+# The assistant-UI patches on top of feat/atheer-ar (a0e75e39): do they compile, is the tree fmt
+# clean, does arke-app's test suite pass, and does settings.yml have duplicate keys. Every step
+# ends green; the numbers are the point.
+on:
+  push:
+    branches:
+      - "ci/sa-check2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: arke-app on the ui patches
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: patch-check
+          save-if: false
+      - name: base and patches
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          git fetch --depth 1 origin ci/sa-check2
+          git checkout FETCH_HEAD -- patches
+          ls patches
+          git apply -v "patches/atheer-rtl-0001-marquee-dfcd0b90.patch"
+          git apply -v "patches/atheer-rtl-0002-photos-header-81f764ef.patch"
+          git diff --stat | tail -5
+      - name: duplicate keys
+        shell: bash
+        run: |
+          set +e
+          python -c "import re,collections;p='crates/app/locales/settings.yml';k=[m.group(1) for m in (re.match(r'^([A-Za-z0-9_.]+):',l) for l in open(p,encoding='utf-8')) if m];c=collections.Counter(k);d={a:b for a,b in c.items() if b>1};print('keys',len(k),'unique',len(c),'dups',len(d));[print('DUP',a,b) for a,b in sorted(d.items())]"
+          exit 0
+      - name: fmt
+        shell: bash
+        run: |
+          set +e
+          cargo fmt --all --check > fmt.log 2>&1
+          echo "FMT_EXIT=$?"
+          head -40 fmt.log
+          exit 0
+      - name: check arke-app
+        shell: bash
+        run: |
+          set +e
+          cargo check -p arke-app --all-targets --keep-going > check.log 2>&1
+          echo "CHECK_EXIT=$?"
+          echo "CHECK_ERRORS=$(grep -cE '(^|[[:space:]])error(\[|:)' check.log || true)"
+          echo "CHECK_WARNINGS=$(grep -cE '(^|[[:space:]])warning(\[|:)' check.log || true)"
+          echo "=== error lines:"
+          grep -E '(^|[[:space:]])error(\[|:)' check.log | head -40 || echo "(none)"
+          echo "=== first error blocks:"
+          sed -n '/^error\[/,/^$/p' check.log | head -120
+          exit 0
+      - name: test arke-app
+        shell: bash
+        run: |
+          set +e
+          cargo test -p arke-app --no-fail-fast > test.log 2>&1
+          echo "TEST_EXIT=$?"
+          grep -E '^test result:' test.log || echo "(no result lines)"
+          echo "=== failures:"
+          grep -E '^    [a-z].*::' test.log | sed 's/^ *//' | sort -u | head -60 || true
+          echo "=== panics:"
+          grep -E 'thread .* panicked' test.log | head -10 || true
+          exit 0
