@@ -1,0 +1,57 @@
+diff -ruN --exclude .git --exclude target b18/crates/app/src/dock.rs fx/crates/app/src/dock.rs
+--- b18/crates/app/src/dock.rs	2026-12-26 13:02:24.000000000 +0200
++++ fx/crates/app/src/dock.rs	2026-12-26 13:21:09.074210308 +0200
+@@ -200,9 +200,11 @@
+     /// (or the width the user chose), so a program opened or closed moves and resizes both, and
+     /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
+     fn fit(&mut self, screen: &system::Screen, look: Look) {
++        // The look is kept, not copied: it holds the row's order (`Vec<DockSlot>`), which a `Copy`
++        // type cannot. Every read below is the kept one.
+         self.look = look;
+-        let width = if look.width > 0.0 {
+-            look.width
++        let width = if self.look.width > 0.0 {
++            self.look.width
+         } else {
+             layout::middle_width(&self.sizes(), 0)
+         };
+@@ -210,9 +212,9 @@
+             screen.work,
+             screen.scale,
+             width,
+-            look.height,
+-            look.gap,
+-            look.across,
++            self.look.height,
++            self.look.gap,
++            self.look.across,
+         );
+         let place = layout::placement(glass, screen.monitor, screen.scale);
+         // Where it went and what it was measured from: the one line that says whether a dock in
+@@ -440,7 +442,7 @@
+ 
+ /// The dock as the settings page has it: the glass's width (`0`: as wide as the row), its height,
+ /// the gap under it, and the side of the screen it stands on. Copy, read on the UI thread.
+-#[derive(Clone, Copy, Debug)]
++#[derive(Clone, Debug)]
+ struct Look {
+     width: f32,
+     height: f32,
+@@ -534,7 +536,7 @@
+ 
+ /// What the dock's bar is painted with: the theme's overlay as it always was, a glass of the
+ /// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
+-fn glass_fill(look: Look) -> gpui::Rgba {
++fn glass_fill(look: &Look) -> gpui::Rgba {
+     use crate::settings::DockGlass;
+     match look.glass {
+         DockGlass::Theme => theme::overlay(),
+@@ -617,7 +619,7 @@
+                 .w(px(w))
+                 .h(px(h))
+                 .rounded(px(radius))
+-                .bg(glass_fill(self.look))
++                .bg(glass_fill(&self.look))
+                 .border_1()
+                 .border_color(theme::line())
+                 .flex()
