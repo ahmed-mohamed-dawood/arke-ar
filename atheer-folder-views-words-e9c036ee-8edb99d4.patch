@@ -1,0 +1,110 @@
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -736,11 +736,17 @@
+   en: "Remember view for each folder"
+   ar: "تذكّر العرض لكل مجلد"
+ settings.folder_views_desc:
+-  en: "Folders reopen with the view, sort, grouping and columns you last picked there. To use them in the folders inside as well, check “Also apply to subfolders” under the Sort button"
+-  ar: "تُفتح المجلدات بالعرض والترتيب والتجميع والأعمدة التي اخترتها فيها آخر مرة، وتتبعها المجلدات بداخلها، عدا التجميع"
++  en: "Folders reopen with the view, sort, grouping and columns you last picked there, and Ctrl+wheel inside one changes that folder alone. To use them in the folders inside as well, check “Also apply to subfolders” under the Sort button"
++  ar: "تُفتح المجلدات بالعرض والترتيب والتجميع والأعمدة التي اخترتها فيها آخر مرة، وCtrl+عجلة داخل مجلد بيخصّه لوحده، وتتبعها المجلدات بداخلها، عدا التجميع"
+ settings.folder_views_reset:
+-  en: "Reset folder views"
+-  ar: "إعادة تعيين عروض المجلدات"
++  en: "Apply the general setting to every folder"
++  ar: "طبّق الإعداد العام على كل المجلدات"
++settings.default_icon_size:
++  en: "Default icon size"
++  ar: "حجم الأيقونات الافتراضي"
++settings.default_icon_size_desc:
++  en: "What folders with no size of their own open at; Ctrl+wheel inside one folder changes that folder alone"
++  ar: "الحجم اللي بتفتح بيه المجلدات اللي مالهاش حجم خاص، وCtrl+عجلة جوّه مجلد بيغيّر المجلد ده لوحده"
+ settings.folder_views_none:
+   en: "None remembered yet"
+   ar: "لا شيء محفوظ بعد"
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1021,36 +1021,24 @@
+         "settings.default_view",
+         sorting::default_view,
+     )
+-    .words(&[
+-        "details",
+-        "list",
+-        "icons",
+-        "columns",
+-        "photos",
+-        "icon size",
+-        "picture size",
+-    ])
+-    .holds(Holds::Value(Value {
+-        // The size only counts with icons and photos: Details leaves it where it was.
+-        differs: |s, d| {
+-            let view = sorting::DefaultView::of(s);
+-            view != sorting::DefaultView::of(d)
+-                || (view.sized() && s.default_icon_size != d.default_icon_size)
+-        },
+-        copy: |to, from| {
+-            to.default_view = from.default_view;
+-            to.default_icon_size = from.default_icon_size;
+-        },
+-        words: |s| {
+-            let view = sorting::DefaultView::of(s);
+-            let words = label_of(&sorting::default_view_options(), &view);
+-            if view.sized() {
+-                Cow::Owned(format!("{words}, {}", sorting::default_size_label(s)))
+-            } else {
+-                words
+-            }
+-        },
+-    })),
++    .words(&["details", "list", "icons", "columns", "photos"])
++    .holds(plain!(default_view, |s| label_of(
++        &sorting::default_view_options(),
++        &sorting::DefaultView::of(s)
++    ))),
++    // The size icons and pictures open at: the general setting Ctrl+wheel in one folder is an
++    // exception to. Shown for the two views it counts in (Details leaves it where it was).
++    Row::new(
++        (P::Browsing, G::ViewSort, 15),
++        "default-icon-size",
++        "settings.default_icon_size",
++        sorting::default_icon_size,
++    )
++    .when(|p| sorting::DefaultView::of(p.s).sized())
++    .words(&["icon size", "picture size", "zoom", "ctrl wheel"])
++    .holds(plain!(default_icon_size, |s| sorting::default_size_label(
++        s
++    ))),
+     Row::new(
+         (P::Browsing, G::ViewSort, 20),
+         "sort-by",
+--- a/crates/app/src/workspace/settings_panel/sorting.rs
++++ b/crates/app/src/workspace/settings_panel/sorting.rs
+@@ -98,15 +98,18 @@
+         |st, v| v.store(st),
+         p.ui,
+     );
++    card(Icon::ViewList, t!("settings.default_view"), None, pick)
++}
++
++/// The size a folder with none of its own opens at, in a row of its own: it is the general
++/// setting Ctrl+wheel in one folder is an exception to, so it is found by looking for it rather
++/// than beside the view it belongs to.
++pub(super) fn default_icon_size(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+-        Icon::ViewList,
+-        t!("settings.default_view"),
+-        None,
+-        if view.sized() {
+-            two_controls(default_size(p), theme::s_12(), pick)
+-        } else {
+-            pick
+-        },
++        Icon::ViewGrid,
++        t!("settings.default_icon_size"),
++        Some(t!("settings.default_icon_size_desc")),
++        default_size(p),
+     )
+ }
+ 
