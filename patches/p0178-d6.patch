@@ -1,0 +1,241 @@
+diff -ruN --exclude .git --exclude target v9/crates/app/src/dock.rs r4/crates/app/src/dock.rs
+--- v9/crates/app/src/dock.rs	2026-12-26 12:29:50.274183977 +0200
++++ r4/crates/app/src/dock.rs	2026-12-26 12:29:22.532264082 +0200
+@@ -159,7 +159,7 @@
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+                 opacity: 100,
+-                items: Vec::new(),
++                order: vec![crate::settings::DockSlot::Apps],
+             },
+             clock: clock_now(),
+         };
+@@ -245,13 +245,21 @@
+         self.place = place;
+     }
+ 
+-    /// The design width of everything in the row, in order: the apps, then the items beside them.
++    /// The design width of everything in the row, in the order it is drawn: an app's width for
++    /// each app where the apps stand, and an item's own where it does.
+     fn sizes(&self) -> Vec<f32> {
+-        let mut sizes = vec![layout::ICON_REST; self.items.len()];
+-        for item in &self.look.items {
+-            sizes.push(match item {
+-                crate::settings::DockItem::Clock => layout::CLOCK_WIDTH,
+-            });
++        let mut sizes = Vec::with_capacity(self.items.len() + self.look.order.len());
++        for slot in &self.look.order {
++            match slot {
++                crate::settings::DockSlot::Apps => {
++                    sizes.extend(std::iter::repeat_n(layout::ICON_REST, self.items.len()));
++                }
++                other => {
++                    if let Some(width) = item_width(*other) {
++                        sizes.push(width);
++                    }
++                }
++            }
+         }
+         sizes
+     }
+@@ -259,7 +267,7 @@
+     /// Redraws when the clock's minute turns: it is the only thing on the dock that changes on
+     /// its own.
+     fn tick_clock(&mut self, cx: &mut Context<Self>) {
+-        if self.look.items.is_empty() {
++        if !self.look.order.contains(&crate::settings::DockSlot::Clock) {
+             return;
+         }
+         let now = clock_now();
+@@ -440,7 +448,7 @@
+     across: layout::Across,
+     glass: crate::settings::DockGlass,
+     opacity: u8,
+-    items: Vec<crate::settings::DockItem>,
++    order: Vec<crate::settings::DockSlot>,
+ }
+ 
+ /// [`Look`] from the settings. UI thread.
+@@ -458,7 +466,7 @@
+         },
+         glass: settings.dock_glass,
+         opacity: settings.dock_opacity,
+-        items: settings.dock_items.clone(),
++        order: settings.dock_order.clone(),
+     }
+ }
+ 
+@@ -477,11 +485,21 @@
+     rx
+ }
+ 
+-/// A cell of the row that is not an app (`DockItem`): the clock, as Windows' taskbar draws it.
+-fn item_cell(item: crate::settings::DockItem, clock: &(String, String)) -> AnyElement {
+-    use crate::settings::DockItem;
+-    match item {
+-        DockItem::Clock => div()
++/// How wide a slot that is not the apps is, design px; `None` for one the dock doesn't draw yet
++/// (it takes no room rather than an empty gap).
++fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
++    use crate::settings::DockSlot;
++    match slot {
++        DockSlot::Clock => Some(layout::CLOCK_WIDTH),
++        _ => None,
++    }
++}
++
++/// A cell of the row that is not an app (`DockSlot`): the clock, as Windows' taskbar draws it.
++fn item_cell(slot: crate::settings::DockSlot, clock: &(String, String)) -> Option<AnyElement> {
++    use crate::settings::DockSlot;
++    Some(match slot {
++        DockSlot::Clock => div()
+             .flex_none()
+             .w(px(layout::CLOCK_WIDTH))
+             .h(px(layout::ICON_REST))
+@@ -502,7 +520,8 @@
+                     .child(clock.1.clone()),
+             )
+             .into_any_element(),
+-    }
++        _ => return None,
++    })
+ }
+ 
+ /// The clock's two lines, in the machine's own time.
+@@ -542,7 +561,8 @@
+         let [x, y, w, h] = self.glass_in_window();
+         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
+         let radius = layout::DEFAULT_RADIUS;
+-        let mut row: Vec<AnyElement> = Vec::with_capacity(self.items.len());
++        let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
++        let mut row: Vec<AnyElement> = Vec::with_capacity(self.items.len() + self.look.order.len());
+         for ix in 0..self.items.len() {
+             let picture = self
+                 .items
+@@ -575,10 +595,19 @@
+                         .bg(theme::tray()),
+                 ),
+             };
+-            row.push(cell.into_any_element());
++            app_cells.push(cell.into_any_element());
+         }
+-        for item in &self.look.items {
+-            row.push(item_cell(*item, &self.clock));
++        // The row in the order the settings (or the theme) put it in: the apps where they stand,
++        // and the items beside them.
++        for slot in &self.look.order {
++            match slot {
++                crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
++                other => {
++                    if let Some(cell) = item_cell(*other, &self.clock) {
++                        row.push(cell);
++                    }
++                }
++            }
+         }
+         div().size_full().child(
+             div()
+diff -ruN --exclude .git --exclude target v9/crates/app/src/settings/read.rs r4/crates/app/src/settings/read.rs
+--- v9/crates/app/src/settings/read.rs	2026-12-26 12:29:50.274284512 +0200
++++ r4/crates/app/src/settings/read.rs	2026-12-26 12:29:16.631097155 +0200
+@@ -233,7 +233,7 @@
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_glass dock_opacity dock_items start_menu start_menu_offered
++        dock_glass dock_opacity dock_order start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+     lenient:
+diff -ruN --exclude .git --exclude target v9/crates/app/src/settings.rs r4/crates/app/src/settings.rs
+--- v9/crates/app/src/settings.rs	2026-12-26 12:29:50.274538988 +0200
++++ r4/crates/app/src/settings.rs	2026-12-26 12:29:16.630961712 +0200
+@@ -432,12 +432,30 @@
+     Solid,
+ }
+ 
+-/// An item of the dock's row that is not an app: the things the taskbar keeps beside its icons.
++/// One place in the dock's row, in the order it is drawn. The ids are the theme file's own
++/// (`dock.order` in a theme: `apps`, `search`, `start`, `clock`, …), so a theme and the settings
++/// say the same thing.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ #[serde(rename_all = "snake_case")]
+-pub(crate) enum DockItem {
+-    /// The time, and the date under it.
++pub(crate) enum DockSlot {
++    /// The pinned apps and the windows that are open: the row the dock has always been.
++    Apps,
++    /// The search button.
++    Search,
++    /// Arke's own start button.
++    Start,
++    /// The time and the date.
+     Clock,
++    /// Whether the machine is online.
++    Network,
++    /// The volume.
++    Volume,
++    /// The keyboard language.
++    Language,
++    /// The battery.
++    Battery,
++    /// How busy the processor is.
++    Cpu,
+ }
+ 
+ /// What the dock's bar is made of: the app's own overlay (as it always has been), a dark glass, a
+@@ -1570,9 +1588,9 @@
+     pub(crate) dock_glass: DockGlass,
+     /// How solid that glass is, percent: 100 as made, 0 gone.
+     pub(crate) dock_opacity: u8,
+-    /// The items beside the apps, in the order they are drawn. Empty, as it has always been: the
+-    /// apps alone.
+-    pub(crate) dock_items: Vec<DockItem>,
++    /// The row, in the order it is drawn: the apps and whatever stands beside them. `[Apps]` is
++    /// the row the dock has always had.
++    pub(crate) dock_order: Vec<DockSlot>,
+     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+     /// rewritten at every start so it follows a moved exe. No registry.
+     pub(crate) start_menu: bool,
+@@ -1786,7 +1804,7 @@
+             dock_width: 0,
+             dock_glass: DockGlass::default(),
+             dock_opacity: 100,
+-            dock_items: Vec::new(),
++            dock_order: vec![DockSlot::Apps],
+             start_menu: false,
+             start_menu_offered: false,
+             onboarding_done: false,
+diff -ruN --exclude .git --exclude target v9/crates/app/src/workspace/settings_panel/startup.rs r4/crates/app/src/workspace/settings_panel/startup.rs
+--- v9/crates/app/src/workspace/settings_panel/startup.rs	2026-12-26 12:29:50.274983694 +0200
++++ r4/crates/app/src/workspace/settings_panel/startup.rs	2026-12-26 12:29:22.532874078 +0200
+@@ -19,7 +19,7 @@
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::assets::Icon;
+-use crate::settings::{DockGlass, DockItem, DockPlace, Settings, StartLocation};
++use crate::settings::{DockGlass, DockPlace, DockSlot, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -151,16 +151,16 @@
+ 
+ /// The clock beside the icons: on puts it at the end of the row, off takes it out.
+ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+-    let on = p.s.dock_items.contains(&DockItem::Clock);
++    let on = p.s.dock_order.contains(&DockSlot::Clock);
+     card(
+         Icon::WindowStart,
+         t!("settings.dock_clock"),
+         Some(t!("settings.dock_clock_desc")),
+         switch("dock-clock", on, |st: &mut Settings| {
+-            if st.dock_items.contains(&DockItem::Clock) {
+-                st.dock_items.retain(|item| *item != DockItem::Clock);
++            if st.dock_order.contains(&DockSlot::Clock) {
++                st.dock_order.retain(|slot| *slot != DockSlot::Clock);
+             } else {
+-                st.dock_items.push(DockItem::Clock);
++                st.dock_order.push(DockSlot::Clock);
+             }
+         }),
+     )
