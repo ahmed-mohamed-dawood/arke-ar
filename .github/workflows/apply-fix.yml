@@ -1,0 +1,29 @@
+name: apply fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 0
+      - name: apply and push
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin feat/arabic-rtl
+          git show "origin/feat/arabic-rtl:fix-0179b.patch" > /tmp/fix.patch
+          echo "patch bytes: $(wc -c < /tmp/fix.patch)"
+          git apply -p1 /tmp/fix.patch
+          git add -A
+          git -c user.name="Instinct" -c user.email="instinct@users.noreply.github.com" commit -m "fix: the Windows build of arke-platform"
+          git push "https://x-access-token:${TOKEN}@github.com/ahmed-mohamed-dawood/arke-ar.git" HEAD:feat/atheer-ar
+          git log --oneline -1
