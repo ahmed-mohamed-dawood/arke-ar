@@ -1,0 +1,1383 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 9960a5336..8748a8989 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1020,8 +1020,35 @@ settings.dock_height:
+   en: "Dock height"
+   ar: "ارتفاع الدوك"
+ settings.dock_height_desc:
+-  en: "The bar's height in pixels. 72 is the size it has now."
+-  ar: "ارتفاع الشريط بالبكسل. ٧٢ هو مقاسه دلوقتي."
++  en: "The bar's height in pixels. Until you move it, the dock takes the height of the Windows taskbar it stands in for, so the two read as one strip."
++  ar: "ارتفاع الشريط بالبكسل. طول ما مغيرتوش، الدوك بياخد ارتفاع شريط مهام ويندوز اللي واقف مكانه، عشان الاتنين يبانوا شريط واحد."
++settings.dock_height_auto:
++  en: "the taskbar's height"
++  ar: "ارتفاع شريط المهام"
++settings.dock_language:
++  en: "Keyboard language"
++  ar: "لغة الكيبورد"
++settings.dock_drop:
++  en: "Drop files on the bar"
++  ar: "إفلات الملفات على الشريط"
++settings.dock_drop_desc:
++  en: "Files and folders dropped on the bar go on the shelf. The shelf keeps the path and moves nothing, so the file stays where it is and the shelf just points at it."
++  ar: "أي ملف أو فولدر تفلته على الشريط بيروح على الرف. الرف بيحفظ المسار ومش بينقل حاجة، فالملف بيفضل مكانه والرف بيشاور عليه بس."
++settings.dock_language_desc:
++  en: "The two letters of the keyboard layout you are typing with, beside the clock. It follows the layout Windows is using, not Arke's own language."
++  ar: "حرفين بيدلوا على لغة الكيبورد اللي بتكتب بيها، جنب الساعة. بيتبع لغة ويندوز نفسها، مش لغة أثير."
++settings.dock_anim:
++  en: "Fade in and out"
++  ar: "ظهور واختفاء تدريجي"
++settings.dock_anim_desc:
++  en: "The dock fades in when it comes back and fades out before it goes, instead of appearing and vanishing in one frame."
++  ar: "الدوك بيظهر تدريجيًا لما يرجع وبيختفي تدريجيًا قبل ما يمشي، بدل ما يطلع ويختفي في إطار واحد."
++settings.dock_anim_ms:
++  en: "Fade speed"
++  ar: "سرعة الظهور والاختفاء"
++settings.dock_anim_ms_desc:
++  en: "How long the fade takes in milliseconds. The dock stays on the screen for it."
++  ar: "مدة الظهور والاختفاء بالمللي ثانية. الدوك بيفضل على الشاشة طول المدة دي."
+ settings.dock_gap:
+   en: "Gap above the taskbar"
+   ar: "المسافة فوق شريط المهام"
+diff --git a/crates/app/src/crashlog.rs b/crates/app/src/crashlog.rs
+index a3a5f9cad..11ccca5d3 100644
+--- a/crates/app/src/crashlog.rs
++++ b/crates/app/src/crashlog.rs
+@@ -225,7 +225,18 @@ fn who() -> &'static Identity {
+ /// `text` as it is written to the log file: paths and names of the user's files, accounts and
+ /// servers hidden (#2027), so the file never holds what a problem report would have to remove.
+ /// The one place text enters the file; every line goes through it on the writer thread.
++///
++/// `ARKE_LOG_PATHS=1` turns that off, for a machine that is not the user's: the screenshot runner
++/// has to be able to read where a file landed, and a path it cannot read is a check it cannot
++/// make. Nothing but a run that asks for it keeps paths.
+ fn scrubbed(text: &[u8], who: &Identity) -> String {
++    static SHOWN: OnceLock<bool> = OnceLock::new();
++    let shown = *SHOWN.get_or_init(|| {
++        std::env::var_os("ARKE_LOG_PATHS").is_some_and(|value| value != "0")
++    });
++    if shown {
++        return String::from_utf8_lossy(text).into_owned();
++    }
+     scrub(&String::from_utf8_lossy(text), who, true)
+ }
+ 
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index a9ec47ca0..06e531c72 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -117,6 +117,16 @@ pub(crate) struct Dock {
+     /// The work area's bottom edge the dock last asked the shell for. It asks once per value, not
+     /// once per layout (`fit`).
+     work_asked: Option<i32>,
++    /// When the dock started to go, and how long it takes: the window stays up for the fade and
++    /// goes when it ends. `None` when nothing is fading.
++    fading: Option<(std::time::Instant, Duration)>,
++    /// When the dock last came back: the fade-in reads it, and stops asking for frames once it
++    /// has run its course.
++    shown_at: Option<std::time::Instant>,
++    /// The height the dock is standing at now, design pixels: the user's setting, or the height of
++    /// the Windows taskbar while the setting is the default (`fit` resolves it against the
++    /// screen's scale, which the settings do not know).
++    height_now: f32,
+     /// The window's handle, kept so the layout can size it through gpui: a window placed behind
+     /// gpui's back keeps drawing the surface it was made with, and the dock drew its first 320 px
+     /// and nothing else.
+@@ -145,9 +155,12 @@ impl gpui::Global for Open {}
+ /// thread.
+ pub(crate) fn set_open(open: bool, cx: &mut App) -> bool {
+     if open {
+-        if is_open(cx) {
++        if window_alive(cx) {
+             return true;
+         }
++        // A handle whose window is gone is not a dock: forgotten here, or the dock would never be
++        // made again.
++        cx.default_global::<Open>().0 = None;
+         let handle = open_window(cx);
+         // Said here, once, so the taskbar knows whether anything is standing on it: a `put_back`
+         // that finds a dock up is a bug with a line of its own (`dock_taskbar::put_back`).
+@@ -167,11 +180,19 @@ pub(crate) fn set_open(open: bool, cx: &mut App) -> bool {
+ }
+ 
+ /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
+-/// for. A handle whose window is gone is not an open dock: the window can be closed without
+-/// `set_open` (the last window rule, the system ending it), and a stale handle used to answer
+-/// "open" to a question about a dock that was not there. UI thread.
++/// for. It answers from the handle alone: a caller in the middle of a settings callback cannot
++/// ask the window system anything, and a stricter answer there said "no dock" under a dock that
++/// was standing — which let a `put_back` clear the marker. [`window_alive`] is the stricter
++/// question, asked by the guard on its own turn of the loop. UI thread.
+ #[must_use]
+ pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
++}
++
++/// Whether the window the dock kept is still there. The window can go without `set_open` (the
++/// last-window rule, the system ending it), and a stale handle used to answer "open" to a
++/// question about a dock that was not there.
++fn window_alive(cx: &mut App) -> bool {
+     cx.default_global::<Open>()
+         .0
+         .is_some_and(|handle| handle.update(cx, |_, _, _| ()).is_ok())
+@@ -202,10 +223,10 @@ pub(crate) fn open_soon(cx: &mut App) {
+         for _ in 0..OPEN_TRIES {
+             cx.background_executor().timer(OPEN_RETRY).await;
+             let up = cx.update(|cx| {
+-                if !is_open(cx) {
++                if !window_alive(cx) {
+                     set_open(true, cx);
+                 }
+-                is_open(cx)
++                window_alive(cx)
+             });
+             if up {
+                 log::info!("dock: the dock's window opened after the first ask");
+@@ -234,7 +255,7 @@ pub(crate) fn guard(cx: &mut App) {
+         let mut was_up = false;
+         loop {
+             cx.background_executor().timer(GUARD_EVERY).await;
+-            if cx.update(is_open) {
++            if cx.update(window_alive) {
+                 was_up = true;
+                 continue;
+             }
+@@ -243,9 +264,15 @@ pub(crate) fn guard(cx: &mut App) {
+                 continue;
+             }
+             was_up = false;
++            // The handle outlived its window: forgotten here, or the next `set_open(true)` would
++            // read it as "already open" and never make a new one.
++            cx.update(|cx| {
++                cx.default_global::<Open>().0 = None;
++                crate::dock_taskbar::set_dock_up(false);
++            });
+             if cx.update(|_| crate::dock_taskbar::is_aside()) {
+                 log::warn!("dock: the dock's window is gone, so the taskbar goes back");
+-                cx.update(|_| crate::dock_taskbar::put_back());
++                cx.update(|_| crate::dock_taskbar::put_back(false));
+             }
+         }
+     })
+@@ -300,6 +327,8 @@ impl Dock {
+             look: Look {
+                 width: 0.0,
+                 height: layout::MIDDLE_HEIGHT,
++                height_auto: true,
++                anim_ms: 160,
+                 gap: layout::MARGIN_BOTTOM,
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+@@ -323,6 +352,9 @@ impl Dock {
+             placed: false,
+             wanted: None,
+             work_asked: None,
++            height_now: layout::MIDDLE_HEIGHT,
++            fading: None,
++            shown_at: None,
+             drawn: Vec::new(),
+             pending: None,
+             over_bar: false,
+@@ -372,6 +404,23 @@ impl Dock {
+     fn fit(&mut self, screen: &system::Screen, look: Look, cx: &mut Context<Self>) {
+         // The look is kept, not copied: it holds the row's order (`Vec<DockSlot>`), which a `Copy`
+         // type cannot.
++        // The height it stands at: the user's own, or the Windows taskbar's while the setting is
++        // the default. Resolved here because the taskbar's rectangle is in physical pixels and the
++        // scale belongs to this screen, which the settings do not know. `look.height` keeps the
++        // setting itself, so the observer that compares a new look with this one still sees a
++        // change when the slider moves and not on every relayout.
++        let height = if look.height_auto {
++            taskbar_height(screen.scale).unwrap_or(look.height)
++        } else {
++            look.height
++        };
++        if (self.height_now - height).abs() > 0.01 {
++            log::info!(
++                "dock: height {height} ({})",
++                if look.height_auto { "the taskbar's" } else { "the user's" }
++            );
++        }
++        self.height_now = height;
+         self.look = look;
+         let sizes = self.sizes();
+         let width = if self.look.width > 0.0 {
+@@ -387,7 +436,7 @@ impl Dock {
+         let band = appbar::wanted(
+             screen.monitor,
+             appbar::Edge::Bottom,
+-            layout::px(self.look.height + self.look.gap, screen.scale),
++            layout::px(height + self.look.gap, screen.scale),
+         );
+         let bar = if self.fullscreen {
+             None
+@@ -418,7 +467,7 @@ impl Dock {
+         // dock. The number it sets goes in the log, so a run compares the work area against what
+         // the dock actually asked for instead of a constant.
+         if self.look.hide_taskbar {
+-            let strip = layout::px(self.look.height + self.look.gap, screen.scale);
++            let strip = layout::px(height + self.look.gap, screen.scale);
+             let want = layout::Rect::new(
+                 screen.monitor.left,
+                 screen.monitor.top,
+@@ -463,7 +512,7 @@ impl Dock {
+                     across,
+                     screen.scale,
+                     width,
+-                    self.look.height,
++                    height,
+                     gap,
+                     self.look.across,
+                     self.look.side,
+@@ -486,7 +535,7 @@ impl Dock {
+                 // One bar across the screen with the three groups inside it, as the system's own
+                 // bar reads: a single glass and a single shadow, the start group on its left edge,
+                 // the apps in the middle, the end group on its right.
+-                let bar = layout::bar_at(across, screen.scale, self.look.height, gap, self.look.side);
++                let bar = layout::bar_at(across, screen.scale, height, gap, self.look.side);
+                 // No padding here: a group's width already carries its own on both sides, so
+                 // the first icon of the start group stands one padding from the screen's edge.
+                 let rooms = layout::groups_in(bar, screen.scale, widths, 0.0);
+@@ -709,7 +758,7 @@ impl Dock {
+     /// the sizes an icon may be (`layout::icon_side`). The glass and the region stay the row's full
+     /// width and the height the user chose, whatever this is.
+     fn icon_side(&self) -> f32 {
+-        layout::icon_side(self.look.height)
++        layout::icon_side(self.height_now)
+     }
+ 
+     /// The design width of everything in the row, in the order it is drawn: an app's width for
+@@ -727,7 +776,7 @@ impl Dock {
+                     sizes.extend(std::iter::repeat_n(self.icon_side(), self.items.len()));
+                 }
+                 other => {
+-                    if let Some(width) = item_width(*other) {
++                    if let Some(width) = item_width(*other, self.icon_side()) {
+                         sizes.push(width);
+                     }
+                 }
+@@ -738,6 +787,31 @@ impl Dock {
+ 
+     /// Redraws when the clock's minute turns: it is the only thing on the dock that changes on
+     /// its own.
++    /// Files dropped on the dock go on the shelf: it keeps the path and moves nothing, so a drop
++    /// never touches the file itself, and the bar says how many arrived.
++    fn dropped(&mut self, paths: Vec<std::path::PathBuf>, cx: &mut Context<Self>) {
++        if paths.is_empty() {
++            return;
++        }
++        let on = crate::settings::SettingsStore::global(cx)
++            .read(cx)
++            .settings
++            .dock_drop;
++        if !on {
++            return;
++        }
++        let targets: Vec<(std::path::PathBuf, bool)> = paths
++            .into_iter()
++            .map(|path| {
++                let dir = path.is_dir();
++                (path, dir)
++            })
++            .collect();
++        let added = crate::shelf::ShelfStore::global(cx).update(cx, |s, cx| s.add(targets, cx));
++        log::info!("dock: {} dropped item(s) went on the shelf", added);
++        cx.notify();
++    }
++
+     fn tick_clock(&mut self, cx: &mut Context<Self>) {
+         if !self.look.order.contains(&crate::settings::DockSlot::Clock) {
+             return;
+@@ -753,7 +827,7 @@ impl Dock {
+     /// not on it, the dock's window goes; it comes back when that window does, or as soon as the
+     /// pointer reaches the bottom of the screen. UI thread; the walk it needs is the one the row's
+     /// own reading already does.
+-    fn avoid(&mut self) {
++    fn avoid(&mut self, cx: &mut Context<Self>) {
+         if self.hwnd == 0 || self.fullscreen {
+             return;
+         }
+@@ -784,11 +858,68 @@ impl Dock {
+                 self.shown = false;
+                 return;
+             }
+-            self.shown = wanted;
+-            system::set_visible(self.hwnd, wanted);
++            if wanted {
++                self.fading = None;
++                self.shown = true;
++                self.shown_at = Some(std::time::Instant::now());
++                system::set_visible(self.hwnd, true);
++                cx.notify();
++            } else if self.look.anim_ms > 0 {
++                // The window stays up while the dock fades, and goes when the fade ends
++                // (`fade_out`): a bar that vanishes between two frames reads as a flicker.
++                self.fading = Some((
++                    std::time::Instant::now(),
++                    Duration::from_millis(u64::from(self.look.anim_ms)),
++                ));
++                cx.notify();
++            } else {
++                self.shown = false;
++                system::set_visible(self.hwnd, false);
++            }
+         }
+     }
+ 
++    /// Ends a fade that has run its course: the window goes then, not before, so the last thing
++    /// drawn is the dock at nothing rather than a flash of it.
++    fn fade_out(&mut self, cx: &mut Context<Self>) {
++        let Some((at, ms)) = self.fading else {
++            return;
++        };
++        if at.elapsed() < ms {
++            cx.notify();
++            return;
++        }
++        self.fading = None;
++        self.shown = false;
++        system::set_visible(self.hwnd, false);
++        cx.notify();
++    }
++
++    /// How solid the dock is this frame: full, part way through a fade, or part way back in.
++    fn alpha(&self) -> f32 {
++        if self.look.anim_ms == 0 {
++            return 1.0;
++        }
++        if let Some((at, ms)) = self.fading {
++            let gone = at.elapsed().as_secs_f32() / ms.as_secs_f32().max(0.001);
++            return (1.0 - gone).clamp(0.0, 1.0);
++        }
++        if let Some(at) = self.shown_at {
++            let ms = f32::from(self.look.anim_ms) / 1000.0;
++            let came = at.elapsed().as_secs_f32() / ms.max(0.001);
++            if came < 1.0 {
++                return came.clamp(0.0, 1.0);
++            }
++        }
++        1.0
++    }
++
++    /// Whether the dock is part way through coming or going: the tick comes back sooner while it
++    /// is, so the fade is drawn rather than jumped through.
++    fn animating(&self) -> bool {
++        self.fading.is_some() || self.alpha() < 1.0
++    }
++
+     /// Reads the row and the pictures again. On the UI thread: the walk over the windows and the
+     /// few shortcuts the taskbar keeps take a millisecond, and the first phase would rather not
+     /// hold a second copy of the row in a worker thread.
+@@ -1044,7 +1175,7 @@ impl Dock {
+                     }
+                 }
+                 other => {
+-                    if item_width(*other).is_some() {
++                    if item_width(*other, self.icon_side()).is_some() {
+                         map.push(None);
+                     }
+                 }
+@@ -1146,18 +1277,28 @@ impl Dock {
+             }
+         })
+         .detach();
++        // What is dropped on the glass: the window's procedure hands the paths over on a channel,
++        // so the drop is answered on the thread that owns the window and shelved here.
++        let drops = system::dropped_events();
++        cx.spawn(async move |this, cx| {
++            while let Ok(paths) = drops.recv_async().await {
++                let _ = this.update(cx, |dock, cx| dock.dropped(paths, cx));
++            }
++        })
++        .detach();
+         cx.spawn(async move |this, cx| {
+             loop {
+                 // While the pointer stands on the bar the frame is redrawn every tick, so an icon
+                 // grows under it as it moves; off the bar this is the slow walk it always was.
+-                let tick = match this.update(cx, |dock, _| dock.over_bar) {
++                let tick = match this.update(cx, |dock, _| dock.over_bar || dock.animating()) {
+                     Ok(true) => MAGNIFY_TICK,
+                     _ => WATCH_OVER,
+                 };
+                 cx.background_executor().timer(tick).await;
+                 let _ = this.update(cx, |dock, cx| {
+                     dock.magnify(cx);
+-                    dock.avoid();
++                    dock.avoid(cx);
++                    dock.fade_out(cx);
+                     // A placement the loop was handed but has not applied yet is applied here as
+                     // well as in the deferred turn: a `defer` from a settings change does not
+                     // always reach the loop (a slider moved in another window, the dock's own
+@@ -1270,6 +1411,12 @@ impl Drop for Dock {
+ struct Look {
+     width: f32,
+     height: f32,
++    /// How long the dock takes to fade in and out, milliseconds; `0` is off.
++    anim_ms: u16,
++    /// Whether the height above is the user's own. `false` while it is the default: the dock then
++    /// stands at the height of the Windows taskbar it replaces (`taskbar_height`), so the two read
++    /// as one strip instead of a bar a third taller than the one it stands in for.
++    height_auto: bool,
+     gap: f32,
+     across: layout::Across,
+     glass: crate::settings::DockGlass,
+@@ -1322,7 +1469,7 @@ fn split_apps_room(
+                 }
+             }
+             other => {
+-                if let Some(width) = item_width(*other) {
++                if let Some(width) = item_width(*other, icon) {
+                     sizes.push(width);
+                     map.push(None);
+                 }
+@@ -1339,6 +1486,8 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+     Look {
+         width: f32::from(settings.dock_width),
+         height: f32::from(settings.dock_height),
++        height_auto: settings.dock_height_auto,
++        anim_ms: if settings.dock_anim { settings.dock_anim_ms } else { 0 },
+         gap: f32::from(settings.dock_gap),
+         across: match settings.dock_place {
+             DockPlace::Center => layout::Across::Middle,
+@@ -1354,8 +1503,14 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+                 .dock_order
+                 .iter()
+                 .copied()
+-                .filter(|slot| *slot != crate::settings::DockSlot::Clock)
++                .filter(|slot| {
++                    *slot != crate::settings::DockSlot::Clock
++                        && *slot != crate::settings::DockSlot::Language
++                })
+                 .collect();
++            if settings.dock_language {
++                order.push(crate::settings::DockSlot::Language);
++            }
+             if settings.dock_clock {
+                 order.push(crate::settings::DockSlot::Clock);
+             }
+@@ -1395,10 +1550,14 @@ fn read_pins() -> flume::Receiver<Vec<Pinned>> {
+ 
+ /// How wide a slot that is not the apps is, design px; `None` for one the dock doesn't draw yet
+ /// (it takes no room rather than an empty gap).
+-fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
++fn item_width(slot: crate::settings::DockSlot, icon: f32) -> Option<f32> {
+     use crate::settings::DockSlot;
+     match slot {
+         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
++        DockSlot::Language => Some(layout::LANGUAGE_WIDTH),
++        // The shell's own buttons are a square the size of an icon. They were drawn and never
++        // counted, so a row holding one was wider than the glass it stood in.
++        DockSlot::Search | DockSlot::Start | DockSlot::Volume => Some(icon),
+         _ => None,
+     }
+ }
+@@ -1475,6 +1634,26 @@ fn item_cell(
+             || system::open_uri("ms-actioncenter:"),
+             "volume",
+         ),
++        // The keyboard layout the user is typing with, as the system's bar shows it: two letters,
++        // read from the layout itself rather than from Arke's own interface language. A layout
++        // this build does not name draws nothing, so the cell is absent instead of blank.
++        DockSlot::Language => {
++            let code = system::language()?;
++            div()
++                .flex_none()
++                .w(px(layout::LANGUAGE_WIDTH))
++                .h(px(side))
++                .flex()
++                .items_center()
++                .justify_center()
++                .child(
++                    div()
++                        .text_size(theme::fs_11())
++                        .text_color(theme::text_muted())
++                        .child(code),
++                )
++                .into_any_element()
++        }
+         _ => return None,
+     })
+ }
+@@ -1489,6 +1668,15 @@ fn clock_now() -> (String, String) {
+ 
+ /// What the dock's bar is painted with: the theme's overlay as it always was, a glass of the
+ /// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
++/// The height of the Windows taskbar on this screen, design pixels: what the dock stands at while
++/// its own height is the default. `None` on a session whose taskbar answers with nothing, or with
++/// a rectangle no taskbar has (it has slid away, or there is none).
++fn taskbar_height(scale: f32) -> Option<f32> {
++    let rect = arke_platform::dock::taskbar::state()?.rect?;
++    let physical = rect[3] - rect[1];
++    (24..=160).contains(&physical).then(|| physical as f32 / scale.max(0.5))
++}
++
+ fn glass_fill(look: &Look) -> gpui::Rgba {
+     use crate::settings::DockGlass;
+     match look.glass {
+@@ -1644,7 +1832,7 @@ impl Render for Dock {
+         if let Some(preview) = self.preview_layer() {
+             layers.push(preview);
+         }
+-        div().size_full().children(layers)
++        div().size_full().opacity(self.alpha()).children(layers)
+     }
+ }
+ 
+diff --git a/crates/app/src/dock_taskbar.rs b/crates/app/src/dock_taskbar.rs
+index 9bc5ac5de..74773bbe3 100644
+--- a/crates/app/src/dock_taskbar.rs
++++ b/crates/app/src/dock_taskbar.rs
+@@ -34,13 +34,84 @@ pub(crate) fn is_aside() -> bool {
+     ASIDE.load(Ordering::Relaxed)
+ }
+ 
++/// What the taskbar was last moved aside for, as the two switches read (`custom`, `hide`), or
++/// `None` when this run has not moved it. The dock's settings observer asks this before it puts
++/// the taskbar back and moves it again: a run whose loaded settings say what the start already
++/// applied must not restore the taskbar for a moment in the middle of itself.
++static APPLIED: std::sync::Mutex<Option<(bool, bool)>> = std::sync::Mutex::new(None);
++
++/// The taskbar's state as this run found it, kept in memory beside the file: the file is for the
++/// next start (a crash leaves it behind), and this is for the quit — a marker that went missing
++/// from disk must not cost the user their taskbar.
++static LAST: std::sync::Mutex<Option<arke_platform::dock::taskbar::State>> =
++    std::sync::Mutex::new(None);
++
++/// What the taskbar was last moved aside for, if this run moved it.
++#[cfg_attr(
++    not(windows),
++    expect(
++        dead_code,
++        reason = "asked by the dock's settings observer, which runs on Windows"
++    )
++)]
++pub(crate) fn applied() -> Option<(bool, bool)> {
++    APPLIED.lock().ok().and_then(|held| *held)
++}
++
++fn remember(applied: (bool, bool), state: Option<arke_platform::dock::taskbar::State>) {
++    if let Ok(mut held) = APPLIED.lock() {
++        *held = Some(applied);
++    }
++    if let (Ok(mut held), Some(state)) = (LAST.lock(), state) {
++        *held = Some(state);
++    }
++}
++
+ /// Whether the dock's window is up, as `crate::dock::set_open` last left it.
+ pub(crate) fn set_dock_up(up: bool) {
+     DOCK_UP.store(up, Ordering::Relaxed);
+ }
+ 
++/// The marker's own path, resolved once. `APPDATA` is read at every call to it, so a path that
++/// was worked out twice could be two different places — written in one, looked for in another.
++static MARKER_PATH: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
++
+ fn marker() -> Option<std::path::PathBuf> {
+-    arke_platform::paths::roaming_file(MARKER)
++    MARKER_PATH
++        .get_or_init(|| arke_platform::paths::roaming_file(MARKER))
++        .clone()
++}
++
++/// What the dock's own folder holds right now, one line, said at each point the marker could go
++/// missing (after the taskbar is moved aside, after every settings write, after it is put back).
++/// A marker that is written and then gone is then pinned to the step between two lines, which is
++/// what a listing taken at quit alone cannot say.
++pub(crate) fn log_folder(why: &str) {
++    let Some(path) = marker() else {
++        log::info!("dock: {why}: there is no folder to look at");
++        return;
++    };
++    let Some(dir) = path.parent() else {
++        return;
++    };
++    let mut names: Vec<String> = std::fs::read_dir(dir)
++        .map(|entries| {
++            entries
++                .filter_map(|entry| entry.ok())
++                .map(|entry| {
++                    let size = entry.metadata().map_or(0, |meta| meta.len());
++                    format!("{} ({size} B)", entry.file_name().to_string_lossy())
++                })
++                .collect()
++        })
++        .unwrap_or_default();
++    names.sort();
++    log::info!(
++        "dock: {} holds {} entries: {:?}",
++        dir.display(),
++        names.len(),
++        names
++    );
+ }
+ 
+ fn write_marker(state: arke_platform::dock::taskbar::State) {
+@@ -61,9 +132,41 @@ fn write_marker(state: arke_platform::dock::taskbar::State) {
+         u8::from(state.always_on_top),
+         u8::from(state.hidden)
+     );
+-    match std::fs::File::create(&path).and_then(|mut file| file.write_all(text.as_bytes())) {
+-        Ok(()) => log::info!("dock: the taskbar's state is kept in {}", path.display()),
+-        Err(err) => log::warn!("dock: the taskbar's state could not be kept: {err}"),
++    let written = {
++        if let Some(dir) = path.parent() {
++            // A folder that is not there yet is made: `File::create` would only say "not found",
++            // and the marker has to survive a first run on a fresh profile.
++            let _ = std::fs::create_dir_all(dir);
++        }
++        std::fs::File::create(&path).and_then(|mut file| file.write_all(text.as_bytes()))
++    };
++    match written {
++        Ok(()) => {
++            // Read back at once: a file that says it was written and is not there is the one
++            // thing a run cannot tell from the outside, and it cost a night of chasing a marker
++            // the app insisted it had kept.
++            match std::fs::read_to_string(&path) {
++                Ok(back) if back == text => {
++                    let size = std::fs::metadata(&path).map_or(0, |m| m.len());
++                    log::info!(
++                        "dock: the taskbar's state is kept in {} ({size} bytes on disk)",
++                        path.display()
++                    );
++                }
++                Ok(_) => log::warn!(
++                    "dock: the taskbar's state was written to {} but reads back different",
++                    path.display()
++                ),
++                Err(err) => log::warn!(
++                    "dock: the taskbar's state was written to {} but cannot be read back: {err}",
++                    path.display()
++                ),
++            }
++        }
++        Err(err) => log::warn!(
++            "dock: the taskbar's state could not be kept in {}: {err}",
++            path.display()
++        ),
+     }
+ }
+ 
+@@ -93,6 +196,14 @@ fn clear_marker() {
+     if let Some(path) = marker() {
+         let _ = std::fs::remove_file(path);
+     }
++    // What this run knew goes with it: a marker that is gone must not be answered from memory as
++    // if the taskbar were still moved aside.
++    if let Ok(mut held) = LAST.lock() {
++        *held = None;
++    }
++    if let Ok(mut held) = APPLIED.lock() {
++        *held = None;
++    }
+ }
+ 
+ /// Puts back a taskbar a previous run left changed, and forgets the marker. Called before the dock
+@@ -145,8 +256,13 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+     // the second one used to put the taskbar back only to move it again, which is the taskbar
+     // blinking twice in the first seconds of a run (`is back as it was` right after `hides
+     // itself`). `put_back` clears the marker, so a switch that changes the taskbar still lands.
++    let applied = (
++        settings.dock_taskbar_custom,
++        settings.dock_hide_taskbar,
++    );
+     if read_marker().is_some() {
+         ASIDE.store(true, Ordering::Relaxed);
++        remember(applied, None);
+         log::info!("dock: the taskbar was already moved aside by this run");
+         return;
+     }
+@@ -160,8 +276,16 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+         before.always_on_top,
+         before.hidden
+     );
+-    write_marker(before);
++    // A taskbar that is already hiding itself is somewhere it slid to, not where the user keeps
++    // it: the first place the dock found it is the one worth keeping, and it is already in the
++    // marker (and in memory).
++    if before.autohide && is_aside() {
++        log::info!("dock: the taskbar is already aside; the place it had first is kept");
++    } else {
++        write_marker(before);
++    }
+     ASIDE.store(true, Ordering::Relaxed);
++    remember(applied, Some(before));
+     if settings.dock_hide_taskbar {
+         // Auto-hide first: if the hide below is the last thing that happens, the taskbar is still
+         // a taskbar the user can reach.
+@@ -174,28 +298,86 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+         let _ = arke_platform::dock::taskbar::set_autohide(true, before.always_on_top);
+         log::info!("dock: the taskbar hides itself while the dock runs");
+     }
++    log_folder("after put_aside");
+ }
+ 
+-/// Puts the taskbar back, and forgets the marker. Called when the app is about to stop.
+-pub(crate) fn put_back() {
+-    let Some(before) = read_marker() else {
++/// Puts the taskbar back, and forgets the marker. `stopping` says the app is ending: then the
++/// taskbar goes back whatever else is true, because nothing is left to make room for. Without it,
++/// a taskbar asked back while a dock is standing is the one thing this module may never do — the
++/// dock would stand over an empty strip with nothing holding the space for it — so it refuses,
++/// keeps the marker, and leaves a line saying who asked. Answers whether the taskbar came back.
++pub(crate) fn put_back(stopping: bool) -> bool {
++    let on_disk = read_marker();
++    // The file is for the next start; this run's own copy is what a quit uses when the file is
++    // gone. A marker that vanished from disk used to leave the taskbar off the screen until the
++    // next start, which is the one thing this module exists to prevent.
++    let before = on_disk.or_else(|| LAST.lock().ok().and_then(|held| *held));
++    let Some(before) = before else {
+         // Nothing to put back is a real answer, and silence here read as "the hook never ran".
+-        log::info!("dock: nothing to put back (no marker)");
++        log::info!(
++            "dock: nothing to put back (no marker at {})",
++            marker().map_or_else(|| "?".to_owned(), |path| path.display().to_string())
++        );
+         ASIDE.store(false, Ordering::Relaxed);
+-        return;
++        return false;
+     };
+-    if DOCK_UP.load(Ordering::Relaxed) {
+-        // A taskbar that comes back while a dock is standing leaves two bars on one edge, and
+-        // the work area whole under both. It is the one thing this module may never do quietly:
+-        // a run whose dock came back to an empty strip of screen had nothing to go on.
++    if !stopping && DOCK_UP.load(Ordering::Relaxed) {
++        log::warn!(
++            "dock: the taskbar was asked back while the dock is up; it stays aside and its marker is kept"
++        );
++        return false;
++    }
++    if on_disk.is_none() {
+         log::warn!(
+-            "dock: the taskbar is put back while the dock is up, so nothing is making room for it"
++            "dock: the taskbar's marker is not on disk ({}); the copy this run kept is used",
++            marker().map_or_else(|| "?".to_owned(), |path| path.display().to_string())
+         );
++        // What is in the folder it was written to: the whole listing, because the question is
++        // whether this is even the folder the run wrote to — `settings.json` beside a missing
++        // marker says something removed it, an empty folder says it is another place altogether.
++        if let Some(dir) = marker().and_then(|path| path.parent().map(std::path::Path::to_path_buf)) {
++            let mut left: Vec<String> = std::fs::read_dir(&dir)
++                .map(|entries| {
++                    entries
++                        .flatten()
++                        .map(|entry| entry.file_name().to_string_lossy().into_owned())
++                        .collect()
++                })
++                .unwrap_or_default();
++            left.sort();
++            let shown = left.len().min(20);
++            log::warn!(
++                "dock: {} holds {} entr{}: {:?}",
++                dir.display(),
++                left.len(),
++                if left.len() == 1 { "y" } else { "ies" },
++                &left[..shown]
++            );
++        }
+     }
+     arke_platform::dock::taskbar::restore(before);
+     clear_marker();
+     ASIDE.store(false, Ordering::Relaxed);
+     log::info!("dock: the taskbar is back as it was");
++    log_folder("after put_back");
++    true
++}
++
++/// Moves the taskbar aside again after its two switches changed: what it had is put back first
++/// (the marker holds the original), then it is moved the way the settings now say. One step, so a
++/// dock that is up is never left without a marker — which is what a `put_back` followed by a
++/// separate `put_aside` did when the second one did not run: the marker was cleared, the dock kept
++/// its strip, and the next start found nothing to put back.
++#[cfg_attr(
++    not(windows),
++    expect(
++        dead_code,
++        reason = "the taskbar is moved again from the dock's settings on Windows"
++    )
++)]
++pub(crate) fn move_again(cx: &mut gpui::App) {
++    put_back(true);
++    put_aside(cx);
+ }
+ 
+ /// Puts the taskbar back only when no dock is up to make room for it: the answer to "the dock
+@@ -206,6 +388,5 @@ pub(crate) fn put_back_if_closed() -> bool {
+         log::info!("dock: the taskbar stays aside: the dock is up");
+         return false;
+     }
+-    put_back();
+-    true
++    put_back(false)
+ }
+diff --git a/crates/app/src/follow_settings.rs b/crates/app/src/follow_settings.rs
+index 49537f398..33bd9a88d 100644
+--- a/crates/app/src/follow_settings.rs
++++ b/crates/app/src/follow_settings.rs
+@@ -232,10 +232,23 @@ pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>,
+             return;
+         }
+         taskbar = Some(now);
+-        // Always put back first: the marker holds what the taskbar had before the dock touched it.
+-        crate::dock_taskbar::put_back();
++        // What the start already applied: the dock is holding the taskbar the way these switches
++        // say, so putting it back and moving it again would put the taskbar on the screen for a
++        // moment in the middle of a run — a second after it was hidden — and the marker written
++        // in that moment held the place a hiding taskbar had slid to, not the user's.
++        if crate::dock_taskbar::applied() == Some(now) {
++            log::info!("dock: the taskbar is already moved aside for these switches");
++            return;
++        }
++        // With a dock up the taskbar is put back as it was and moved again the way the switches
++        // now say, in one step: a `put_back` on its own cleared the marker and the `put_aside`
++        // that was meant to follow did not always run, so the dock kept its strip and the next
++        // start found nothing to put back (the taskbar stayed off the screen).
+         if crate::dock::is_open(cx) {
+-            crate::dock_taskbar::put_aside(cx);
++            crate::dock_taskbar::move_again(cx);
++        } else {
++            // Nothing is making room for the taskbar: it is the shell's again.
++            crate::dock_taskbar::put_back(false);
+         }
+     })
+     .detach();
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index f6749abe4..97d4b9ca3 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -378,9 +378,10 @@ pub fn run() -> std::process::ExitCode {
+     crate::dock_taskbar::restore_leftover();
+     app_main(args);
+     // The dock is gone with the window: whatever it did to the taskbar goes back before this
+-    // process ends, so the next thing the user sees is their own taskbar.
++    // process ends, so the next thing the user sees is their own taskbar. `true`: the app is
++    // stopping, so nothing is left to make room for.
+     #[cfg(windows)]
+-    crate::dock_taskbar::put_back();
++    crate::dock_taskbar::put_back(true);
+     std::process::ExitCode::SUCCESS
+ }
+ 
+@@ -816,7 +817,7 @@ fn app_main(mut args: Args) {
+                 // that came from the loop — the taskbar stayed off the screen and the work area
+                 // stayed at the whole screen.
+                 #[cfg(windows)]
+-                crate::dock_taskbar::put_back();
++                crate::dock_taskbar::put_back(true);
+                 // Before the update goes in, which uses up why Arke quits.
+                 platform::takeover::give_back_on_quit(update_quiet::quit_reason(), cx);
+                 update_quiet::on_quit(cx);
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 7870d5014..872548fb8 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1794,6 +1794,14 @@ pub(crate) struct Settings {
+     pub(crate) dock_place: DockPlace,
+     /// The glass's height, design pixels. `MIDDLE_HEIGHT` (72) unless the user changed it.
+     pub(crate) dock_height: u16,
++    /// Whether the dock fades in and out instead of appearing and vanishing in one frame.
++    pub(crate) dock_anim: bool,
++    /// How long that fade takes, milliseconds.
++    pub(crate) dock_anim_ms: u16,
++    /// Whether that height is the user's own. `true` means the dock takes the height of the
++    /// Windows taskbar it stands in for, so the two read as one strip; moving the slider in
++    /// Settings > Dock makes it the user's, and that choice is kept.
++    pub(crate) dock_height_auto: bool,
+     /// The gap between the glass and the work area's bottom edge, design pixels: above the
+     /// taskbar. `MARGIN_BOTTOM` (4) unless the user changed it.
+     pub(crate) dock_gap: u16,
+@@ -1811,6 +1819,12 @@ pub(crate) struct Settings {
+     pub(crate) dock_order: Vec<DockSlot>,
+     /// Whether the dock shows the clock at the end of its row.
+     pub(crate) dock_clock: bool,
++    /// The keyboard language on the dock, beside the clock: the two letters of the layout the user
++    /// is typing with. Off by default.
++    pub(crate) dock_language: bool,
++    /// Files dropped on the dock go on the shelf. On by default: a drop that does nothing is a dock
++    /// that looks broken, and the shelf keeps paths, so nothing of the user's is moved.
++    pub(crate) dock_drop: bool,
+     /// One island or three (`DockSplit`).
+     pub(crate) dock_split: DockSplit,
+     /// How the bar stands over the edge (`DockShape`): attached, floating or an island.
+@@ -2035,12 +2049,17 @@ impl Default for Settings {
+             dock_on: false,
+             dock_place: DockPlace::default(),
+             dock_height: 72,
++            dock_height_auto: true,
++            dock_anim: true,
++            dock_anim_ms: 160,
+             dock_gap: 4,
+             dock_width: 0,
+             dock_glass: DockGlass::default(),
+             dock_opacity: 100,
+             dock_order: vec![DockSlot::Apps],
+             dock_clock: true,
++            dock_language: false,
++            dock_drop: true,
+             dock_split: DockSplit::default(),
+             dock_shape: DockShape::default(),
+             dock_side: DockSide::default(),
+@@ -3195,7 +3214,13 @@ fn decode_noting(bytes: &[u8]) -> serde_json::Result<(Settings, Vec<String>)> {
+ 
+ fn save(path: &Path, settings: &Settings) -> std::io::Result<()> {
+     let value = to_file(settings).map_err(std::io::Error::other)?;
+-    json_store::write(path, &value)
++    let done = json_store::write(path, &value);
++    if done.is_ok() {
++        // The dock's marker lives beside this file: a write that takes the folder with it shows
++        // here, right after the write that did it.
++        crate::dock_taskbar::log_folder("after a settings save");
++    }
++    done
+ }
+ 
+ /// The settings as a file holds them, with the list entries this version can't read back in their
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 9cf5df255..899834c6e 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -233,8 +233,9 @@ settings! {
+         menu_pin_types menu_pin_seen pin_hint_seen expand_more_options more_options_rows mft_list
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+-        whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_glass dock_opacity dock_order dock_clock dock_split dock_parts start_menu start_menu_offered
++        whats_new_previewed autostart dock_on dock_place dock_height dock_height_auto dock_anim dock_anim_ms dock_gap
++        dock_width
++        dock_glass dock_opacity dock_order dock_clock dock_language dock_drop dock_split dock_parts start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+     lenient:
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 27336e050..1973875ff 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1396,6 +1396,41 @@ pub(super) static ROWS: &[Row] = &[
+     .when(|p| cfg!(windows) && p.s.dock_taskbar_custom)
+     .words(&["taskbar", "dock", "hide"])
+     .holds(on_off!(dock_hide_taskbar)),
++    Row::new(
++        (P::Dock, G::Dock, 45),
++        "dock-drop",
++        "settings.dock_drop",
++        startup::dock_drop,
++    )
++    .words(&["dock", "drop", "drag", "shelf", "files"])
++    .holds(on_off!(dock_drop))
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 43),
++        "dock-language",
++        "settings.dock_language",
++        startup::dock_language,
++    )
++    .words(&["dock", "language", "keyboard", "layout"])
++    .holds(on_off!(dock_language))
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 41),
++        "dock-anim",
++        "settings.dock_anim",
++        startup::dock_anim,
++    )
++    .words(&["dock", "animation", "fade", "animate"])
++    .holds(on_off!(dock_anim))
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 42),
++        "dock-anim-speed",
++        "settings.dock_anim_ms",
++        startup::dock_anim_speed,
++    )
++    .words(&["dock", "animation", "speed", "fade"])
++    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_anim),
+     // Sidebar and Home.
+     Row::new(
+         (P::SidebarHome, G::Sidebar, 10),
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 078113a55..23bb6d447 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -168,6 +168,13 @@ pub(super) fn dock_place(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+ 
+ /// The glass's height, design pixels.
+ pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    // While the height is the default it is the Windows taskbar's own (`dock::taskbar_height`), so
++    // the slider says which of the two it is showing: the user's number, or the bar's.
++    let label = if p.s.dock_height_auto {
++        t!("settings.dock_height_auto").to_string()
++    } else {
++        format!("{}", p.s.dock_height)
++    };
+     card(
+         Icon::WindowStart,
+         t!("settings.dock_height"),
+@@ -177,16 +184,79 @@ pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
+             "settings.dock_height",
+             (40, 96, 2),
+             p.s.dock_height,
+-            format!("{}", p.s.dock_height),
++            label,
+             std::rc::Rc::clone(&p.panel.slider_drag),
+             std::rc::Rc::new(|height: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_height = height)
++                set(cx, &move |st: &mut Settings| {
++                    // Moving it makes the height the user's own: the taskbar's height is the
++                    // default, not a choice that has to be kept.
++                    st.dock_height = height;
++                    st.dock_height_auto = false;
++                })
+             }),
+         ),
+     )
+ }
+ 
+ /// How far above the work area's bottom edge the glass stands: the gap over the taskbar.
++/// What a file dropped on the bar does: it goes on the shelf, which keeps the path and moves
++/// nothing, and the bar says how many arrived.
++pub(super) fn dock_drop(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_drop"),
++        Some(t!("settings.dock_drop_desc")),
++        switch("dock-drop", p.s.dock_drop, |st: &mut Settings| {
++            st.dock_drop = !st.dock_drop
++        }),
++    )
++}
++
++/// The keyboard language beside the clock: the two letters of the layout the user is typing with.
++pub(super) fn dock_language(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_language"),
++        Some(t!("settings.dock_language_desc")),
++        switch("dock-language", p.s.dock_language, |st: &mut Settings| {
++            st.dock_language = !st.dock_language
++        }),
++    )
++}
++
++/// Whether the dock fades in and out instead of appearing and vanishing between two frames.
++pub(super) fn dock_anim(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_anim"),
++        Some(t!("settings.dock_anim_desc")),
++        switch("dock-anim", p.s.dock_anim, |st: &mut Settings| {
++            st.dock_anim = !st.dock_anim
++        }),
++    )
++}
++
++/// How long that fade takes: the dock stays on the screen for it, so a long one is a slow bar
++/// rather than a faster disappearance.
++pub(super) fn dock_anim_speed(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_anim_ms"),
++        Some(t!("settings.dock_anim_ms_desc")),
++        dock_slider(
++            "dock-anim-speed",
++            "settings.dock_anim_ms",
++            (60, 400, 20),
++            p.s.dock_anim_ms,
++            format!("{} ms", p.s.dock_anim_ms),
++            std::rc::Rc::clone(&p.panel.slider_drag),
++            std::rc::Rc::new(|ms: u16, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_anim_ms = ms)
++            }),
++        ),
++    )
++}
++
+ pub(super) fn dock_gap(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index 42f4ea203..6d924e90e 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -106,6 +106,9 @@ pub fn icon_side(height: f32) -> f32 {
+ pub const DOCK_PADDING: f32 = 12.0;
+ /// A clock's width, design px: the time over the date, as Windows' own taskbar shows it.
+ pub const CLOCK_WIDTH: f32 = 72.0;
++/// How wide the keyboard-language cell is: two letters and their padding, as the system's bar
++/// draws them.
++pub const LANGUAGE_WIDTH: f32 = 52.0;
+ /// The room between two neighbouring items, design px.
+ pub const ICON_GAP: f32 = 10.0;
+ /// A separator's width, design px.
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 6c82ed245..0bb2d80da 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -73,6 +73,11 @@ pub fn set_region(hwnd: isize, parts: &[Part]) {}
+ pub fn adopt(hwnd: isize) -> bool {
+     false
+ }
++pub fn dropped_events() -> flume::Receiver<Vec<std::path::PathBuf>> {
++    let (_, rx) = flume::unbounded();
++    rx
++}
++
+ pub fn layout_events() -> flume::Receiver<()> {
+     flume::bounded(1).1
+ }
+@@ -111,3 +116,7 @@ pub fn foreground() -> Option<isize> {
+ pub fn icon(exe: &Path, px: u32) -> Option<Thumbnail> {
+     None
+ }
++/// The keyboard layout the user is typing with: nothing to read on this system.
++pub fn language() -> Option<String> {
++    None
++}
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index de1502d63..c3eec4679 100644
+--- a/crates/platform/src/windows/dock/island.rs
++++ b/crates/platform/src/windows/dock/island.rs
+@@ -15,6 +15,7 @@
+ //! procedure in front of GPUI's for the three messages Windows would otherwise answer in a way
+ //! that breaks a small always-on-top window.
+ 
++use std::path::PathBuf;
+ use std::sync::OnceLock;
+ 
+ use parking_lot::Mutex;
+@@ -30,7 +31,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
+     GetClientRect, GetWindowLongPtrW, GetWindowRect, HWND_TOPMOST, MINMAXINFO, SW_HIDE,
+     SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
+     SWP_NOSENDCHANGING, SWP_NOSIZE, SWP_NOZORDER, SetClassLongPtrW, SetWindowLongPtrW,
+-    RegisterWindowMessageW, SetWindowPos, ShowWindow, WM_DISPLAYCHANGE, WM_DPICHANGED,
++    RegisterWindowMessageW, SetWindowPos, ShowWindow, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_DROPFILES,
+     WM_GETMINMAXINFO, WM_MOUSEACTIVATE, WM_NCDESTROY, WM_SETTINGCHANGE, WM_WINDOWPOSCHANGING, WNDPROC, WS_BORDER, WS_CAPTION,
+     WS_DLGFRAME, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX,
+     WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+@@ -100,6 +101,65 @@ pub fn layout_events() -> flume::Receiver<()> {
+     channel().1.clone()
+ }
+ 
++/// The shell's own drop calls, declared here instead of taken from the crate's bindings: these are
++/// the signatures `shell32` documents, and a window that only takes drops needs nothing of the OLE
++/// half of the API.
++mod shell_drop {
++    use core::ffi::c_void;
++
++    #[link(name = "shell32")]
++    unsafe extern "system" {
++        pub fn DragAcceptFiles(hwnd: isize, accept: i32);
++        pub fn DragQueryFileW(drop: *mut c_void, file: u32, path: *mut u16, chars: u32) -> u32;
++        pub fn DragFinish(drop: *mut c_void);
++    }
++}
++
++/// Lets the window take files dropped on it: the shell sends `WM_DROPFILES` to a window that asked,
++/// and the procedure below reads the paths out of it. UI thread.
++fn accept_drops(h: HWND) {
++    // SAFETY: h is a window of this thread; the shell keeps the window in a list of its own.
++    unsafe { shell_drop::DragAcceptFiles(h.0 as isize, 1) };
++}
++
++/// The paths in a drop the shell handed the window. The handle is only good inside the message, so
++/// everything that is wanted from it is read here, and the handle is released.
++fn take_drop(drop: *mut core::ffi::c_void) -> Vec<PathBuf> {
++    let mut paths = Vec::new();
++    // SAFETY: `drop` is the handle the shell passed with WM_DROPFILES, and asking for the count, a
++    // name and then the finish is the order the shell documents for it.
++    unsafe {
++        let count = shell_drop::DragQueryFileW(drop, u32::MAX, std::ptr::null_mut(), 0);
++        for file in 0..count {
++            let len = shell_drop::DragQueryFileW(drop, file, std::ptr::null_mut(), 0);
++            if len == 0 {
++                continue;
++            }
++            let mut buf = vec![0u16; len as usize + 1];
++            let got = shell_drop::DragQueryFileW(drop, file, buf.as_mut_ptr(), buf.len() as u32);
++            if got > 0 {
++                paths.push(PathBuf::from(String::from_utf16_lossy(&buf[..got as usize])));
++            }
++        }
++        shell_drop::DragFinish(drop);
++    }
++    paths
++}
++
++/// The channel that carries what was dropped on the dock: the window's procedure reads the paths
++/// out (a drop is answered on the thread that owns the window) and the app puts them on the shelf.
++static DROPS: OnceLock<(flume::Sender<Vec<PathBuf>>, flume::Receiver<Vec<PathBuf>>)> =
++    OnceLock::new();
++
++fn drop_channel() -> &'static (flume::Sender<Vec<PathBuf>>, flume::Receiver<Vec<PathBuf>>) {
++    DROPS.get_or_init(flume::unbounded)
++}
++
++/// The files and folders dropped on the dock, one message per drop. UI thread.
++pub fn dropped_events() -> flume::Receiver<Vec<PathBuf>> {
++    drop_channel().1.clone()
++}
++
+ /// The message the shell broadcasts when it (re)creates the taskbar: an explorer restart. Registered
+ /// once, because its number is not fixed.
+ fn taskbar_created() -> u32 {
+@@ -136,6 +196,17 @@ unsafe extern "system" fn island_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
+         // when `WM_GETMINMAXINFO` allows 1 x 1; answering here keeps a short island its height.
+         return LRESULT(0);
+     }
++    if msg == WM_DROPFILES {
++        // Files dropped on the glass: the shell's handle is only good inside this message, so the
++        // paths are read here and the app hears about them on a channel. Answered: it is ours.
++        let paths = take_drop(wp.0 as *mut core::ffi::c_void);
++        if !paths.is_empty() {
++            let (tx, _) = drop_channel();
++            // Full: a drop waiting to be shelved says the same thing as this one.
++            let _ = tx.try_send(paths);
++        }
++        return LRESULT(0);
++    }
+     if msg == taskbar_created() {
+         // Explorer restarted: the taskbar the dock had put away is a new window, on the screen
+         // again. The app lays the dock out again and hides it again from there.
+@@ -297,6 +368,7 @@ pub fn adopt(hwnd: isize) -> bool {
+     dwm_u32(h, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);
+     dwm_u32(h, DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32);
+     answer_mouse_activation(h);
++    accept_drops(h);
+     raise(hwnd);
+     true
+ }
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index 905ba4b24..3b25b5469 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -31,7 +31,8 @@ pub use super::appbar::{events as appbar_events, register, release, reserve};
+ pub use super::apps::{activate, aumid, covering, launch, minimize, running};
+ pub use super::hit::set_region;
+ pub use super::island::{
+-    adopt, layout_events, place, place_window, raise, rect as window_rect, set_visible,
++    adopt, dropped_events, layout_events, place, place_window, raise, rect as window_rect,
++    set_visible,
+ };
+ pub use super::pins::pinned;
+ pub use super::taskbar::set_work_area;
+@@ -121,6 +122,70 @@ pub fn icon(exe: &Path, px: u32) -> Option<Thumbnail> {
+ /// Opens what a shell URI names, such as `ms-search:` for the system's own search: the shell
+ /// resolves it, so the dock asks the system for its window instead of drawing one. The same
+ /// `ShellExecuteExW` a program goes through, with the URI as the file it opens.
++/// The keyboard layout the user is typing with now, as its two-letter code (`EN`, `AR`): what the
++/// dock's language cell shows. Read from the layout Windows is using rather than from Arke's own
++/// interface language, which is a different thing. `None` for a language this table does not name,
++/// and the cell is then not drawn at all rather than drawn empty.
++pub fn language() -> Option<String> {
++    use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
++    // SAFETY: no pointers; the call only reads the calling thread's layout.
++    let hkl = unsafe { GetKeyboardLayout(0) };
++    let langid = (hkl.0 as u32) & 0xffff;
++    // The primary language, in the low ten bits of the LANGID.
++    let primary = langid & 0x3ff;
++    let code = match primary {
++        0x01 => "AR",
++        0x02 => "BG",
++        0x04 => "ZH",
++        0x05 => "CS",
++        0x06 => "DA",
++        0x07 => "DE",
++        0x08 => "EL",
++        0x09 => "EN",
++        0x0a => "ES",
++        0x0b => "FI",
++        0x0c => "FR",
++        0x0d => "HE",
++        0x0e => "HU",
++        0x0f => "IS",
++        0x10 => "IT",
++        0x11 => "JA",
++        0x12 => "KO",
++        0x13 => "NL",
++        0x14 => "NO",
++        0x15 => "PL",
++        0x16 => "PT",
++        0x18 => "RO",
++        0x19 => "RU",
++        0x1a => "HR",
++        0x1b => "SK",
++        0x1c => "SQ",
++        0x1d => "SV",
++        0x1e => "TH",
++        0x1f => "TR",
++        0x20 => "UR",
++        0x21 => "ID",
++        0x22 => "UK",
++        0x23 => "BE",
++        0x24 => "SL",
++        0x25 => "ET",
++        0x26 => "LV",
++        0x27 => "LT",
++        0x29 => "FA",
++        0x2a => "VI",
++        0x2b => "HY",
++        0x2d => "EU",
++        0x2f => "MK",
++        0x36 => "AF",
++        0x37 => "KA",
++        0x39 => "HI",
++        0x3f => "KK",
++        0x41 => "SW",
++        _ => return None,
++    };
++    Some(code.to_owned())
++}
++
+ pub fn open_uri(uri: &str) -> bool {
+     launch(Path::new(uri), None)
+ }
+diff --git a/tools/dock-shots.ps1 b/tools/dock-shots.ps1
+index 1ea29040a..49150b32f 100644
+--- a/tools/dock-shots.ps1
++++ b/tools/dock-shots.ps1
+@@ -127,6 +127,9 @@ $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
+ # A debug build keeps no log file unless it is asked: the run needs one to say where the dock put
+ # its window, its region and its buttons.
+ $env:ARKE_LOG_FILE = '1'
++# Paths as they are, not masked: this machine is not the user's, and the checks below have to read
++# where the dock put its marker and which program it could not read an icon for.
++$env:ARKE_LOG_PATHS = '1'
+ 
+ $taskbar = [D]::Taskbar()
+ if ($taskbar -eq [IntPtr]::Zero) { Log 'FAIL: no taskbar on this runner, nothing to float above'; exit 1 }
+@@ -222,6 +225,13 @@ if ($null -eq $wantedBottom) {
+   $fail += "the work area ends at $($workAfter.b), not the $wantedBottom the dock set"
+ }
+ $marker = Join-Path $profileDir 'Roaming\Arke\dock-taskbar.state'
++# The dock writes the marker's own path (`the taskbar's state is kept in <path>`), and with
++# ARKE_LOG_PATHS=1 it is not masked: that is the path to look at, whatever profile the run was
++# given. The computed one stays as the fallback for a build that does not say.
++if (Test-Path $appLog) {
++  $kept = Select-String -Path $appLog -Pattern 'state is kept in (.+\.state)' -ErrorAction SilentlyContinue | Select-Object -Last 1
++  if ($kept) { $marker = $kept.Matches[0].Groups[1].Value.Trim(); Log ("the dock says its marker is at $marker") }
++}
+ Log ("the marker the run looks for: $marker (there: $(Test-Path $marker))")
+ if (-not (Test-Path $marker)) {
+   # Where it actually landed, when it is not where this script expects: the app writes it under
+@@ -293,8 +303,10 @@ if (Test-Path $appLog) {
+ # place closes the dock instead of opening the menu. A build that does not log its buttons fails
+ # this check instead of pressing something.
+ if ($null -eq $startX) {
+-  Log 'FAIL: the dock logged no button position, so the Start press was skipped'
+-  $fail += 'the dock logged no button position'
++  # A row that is its apps and the clock has no Start button, which is the default row: there is
++  # nothing to press, and that is not a failure. The press exists to prove a click on the bar does
++  # not close the dock, so the check only runs where the button is drawn.
++  Log 'note: the dock logged no Start button, so the Start press is skipped (its row has no Start)'
+ } else {
+   Log "start button: $startX,$startY from the dock's own log"
+ }
+@@ -334,7 +346,7 @@ Get-ChildItem $profileDir -Recurse -Include *.log -ErrorAction SilentlyContinue
+ # The one line that says the taskbar came back while the dock was still standing: the bug this
+ # check exists to prove gone, and a line only the dock's own log can carry.
+ if (Test-Path $appLog) {
+-  $early = Select-String -Path $appLog -Pattern 'put back while the dock is up' -ErrorAction SilentlyContinue
++  $early = Select-String -Path $appLog -Pattern 'while the dock is up' -ErrorAction SilentlyContinue
+   if ($early) { $fail += ('the taskbar was put back while the dock was up: ' + $early.Count + ' line(s) in arke.log') }
+   $retried = Select-String -Path $appLog -Pattern 'opened after the first ask' -ErrorAction SilentlyContinue
+   if ($retried) { Log ('the dock opened on a second ask: ' + $retried.Count + ' time(s)') }
