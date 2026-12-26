@@ -17,6 +17,10 @@ on:
         description: "optional second patch file on feat/arabic-rtl, applied after the first (leave empty for none)"
         required: false
         default: ""
+      patch3:
+        description: "optional third patch file on feat/arabic-rtl, applied after the second (leave empty for none)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -64,6 +68,17 @@ jobs:
           git show "origin/feat/arabic-rtl:${{ inputs.patch2 }}" > /tmp/p2.patch
           echo "second patch bytes: $(wc -c < /tmp/p2.patch)"
           git apply -p1 /tmp/p2.patch
+          echo "applied clean"
+          git diff --stat
+      - name: Apply the third patch
+        if: inputs.patch3 != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin feat/arabic-rtl
+          git show "origin/feat/arabic-rtl:${{ inputs.patch3 }}" > /tmp/p3.patch
+          echo "third patch bytes: $(wc -c < /tmp/p3.patch)"
+          git apply -p1 /tmp/p3.patch
           echo "applied clean"
           git diff --stat
       # A build that fails is the reason most runs stop before the shots; its errors become
@@ -159,3 +174,4 @@ jobs:
         with:
           name: dock-shots-${{ github.sha }}
           path: shots
+
