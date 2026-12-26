@@ -1,0 +1,43 @@
+name: rel 0178
+
+# Applies the 0.17.8 pack onto feat/atheer-ar in order: the five dock patches, then the sixteen
+# assistant-UI parts (16b is the fixed last part). Reads each file with `git show` because this
+# branch carries a junk path that makes `git archive` fail. One commit, one push.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rel/0178"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: the 0.17.8 pack onto feat/atheer-ar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - name: apply and push
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          if git log -1 --format=%s | grep -q '^feat(ui): the assistant page'; then echo "already applied"; exit 0; fi
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          git fetch --depth 1 origin rel/0178
+          mkdir -p /tmp/r
+          for n in d2 d3 d4 d5 d6 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16b; do
+            git show "FETCH_HEAD:patches/p0178-$n.patch" > "/tmp/r/$n.patch"
+            echo "== $n $(wc -c < /tmp/r/$n.patch) bytes"
+            git apply -v "/tmp/r/$n.patch"
+          done
+          git add -A
+          git status --short | head -30
+          git commit -m "feat(ui): the assistant page, the dock's five patches"
+          git push origin HEAD:feat/atheer-ar
+          git log --oneline -1
