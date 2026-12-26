@@ -1,0 +1,66 @@
+name: patch check
+
+# Applies every patch in patches/ to the branch's own tree (which is the base commit plus the
+# patches) and reports what Windows says: fmt, the whole workspace with every target, clippy, and
+# the tests. Nothing here writes to the repository, and no step fails the run on a check result:
+# the point is the numbers.
+on:
+  push:
+    branches:
+      - "ci/sa-check*"
+      - "ci/rem-check*"
+      - "ci/motion-check*"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check on windows
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: patch-check
+          save-if: false
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-nextest
+      - name: apply the patches
+        shell: bash
+        run: |
+          set -e
+          for p in patches/*.patch; do echo "== $p"; git apply --verbose "$p"; done
+          git diff --stat | tail -5
+      - name: fmt
+        shell: bash
+        run: |
+          cargo fmt --all --check && echo "FMT=clean" || echo "FMT=dirty"
+      - name: workspace check, every target
+        shell: bash
+        run: |
+          cargo check --locked --workspace --all-targets --keep-going --message-format=short > check.log 2>&1
+          echo "CHECK_EXIT=$?"
+          echo "=== error lines:"
+          grep -E ': error(\[|:)' check.log | head -40 || echo "(none)"
+          echo "=== warning lines:"
+          grep -cE ': warning' check.log || true
+      - name: clippy
+        shell: bash
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings > clippy.log 2>&1
+          echo "CLIPPY_EXIT=$?"
+          echo "CLIPPY_ERRORS=$(grep -cE ': error(\[|:)' clippy.log || true)"
+          grep -E ': error(\[|:)' clippy.log | sed 's/:.*error/ -> error/' | sort | uniq -c | sort -rn | head -20 || true
+      - name: tests
+        shell: bash
+        run: |
+          cargo nextest run --locked --workspace --no-fail-fast > test.log 2>&1 || true
+          grep -E 'Summary \[' test.log || echo "(no summary)"
+          grep -E '^\s+FAIL \[' test.log | sed 's/^ *//' | sort -u | head -60 || true
