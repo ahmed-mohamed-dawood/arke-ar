@@ -101,6 +101,8 @@ features = [
     "Win32_Storage_IscsiDisc",
     # Always keep on this device / free up space (CfSetPinState)
     "Win32_Storage_CloudFilters",
+    # `PrintWindow` and `PRINT_WINDOW_FLAGS`, which the metadata files under Xps (windows/dock/shot.rs)
+    "Win32_Storage_Xps",
     "Win32_System_Com",
     # A drop's data object handed to the menu host (CoMarshalInterface, windows/shell_drop.rs)
     "Win32_System_Com_Marshal",

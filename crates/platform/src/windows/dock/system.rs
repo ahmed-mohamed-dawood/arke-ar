@@ -22,7 +22,8 @@ use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow}
 
 use crate::dock::layout::Rect;
 
-pub use super::appbar::{Note, events as appbar_events, register, release, reserve};
+pub use crate::dock::appbar::Note;
+pub use super::appbar::{events as appbar_events, register, release, reserve};
 pub use super::apps::{activate, aumid, covering, launch, minimize, running};
 pub use super::hit::set_region;
 pub use super::island::{adopt, layout_events, place, raise, rect as window_rect, set_visible};

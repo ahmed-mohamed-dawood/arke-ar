@@ -89,7 +89,7 @@ fn open(path: &str, access: u32) -> Result<Handle, HealthError> {
             // The system's own message is a sentence in its language about an obscure code, and
             // it reads as nonsense inside ours: the log keeps it, the page gets the code.
             log::warn!("drive health: the call failed with {other:#x}: {err}");
-            HealthError::Failed(arke_platform::drive_health::failure_token(other))
+            HealthError::Failed(crate::drive_health::failure_token(other))
         }
     })?;
     // SAFETY: CreateFileW returned a new handle that only this wrapper holds, so it is closed
@@ -185,7 +185,7 @@ fn nvme(disk: &Handle) -> Result<NvmeHealth, HealthError> {
             // The system's own message is a sentence in its language about an obscure code, and
             // it reads as nonsense inside ours: the log keeps it, the page gets the code.
             log::warn!("drive health: the call failed with {other:#x}: {err}");
-            HealthError::Failed(arke_platform::drive_health::failure_token(other))
+            HealthError::Failed(crate::drive_health::failure_token(other))
         }
     })?;
     // The answer is the descriptor, then the page itself.
@@ -252,7 +252,7 @@ fn ata(disk: &Handle) -> Result<AtaSmart, HealthError> {
             // The system's own message is a sentence in its language about an obscure code, and
             // it reads as nonsense inside ours: the log keeps it, the page gets the code.
             log::warn!("drive health: the call failed with {other:#x}: {err}");
-            HealthError::Failed(arke_platform::drive_health::failure_token(other))
+            HealthError::Failed(crate::drive_health::failure_token(other))
         }
     })?;
     Ok(AtaSmart::read(&table))
