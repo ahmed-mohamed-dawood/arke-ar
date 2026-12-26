@@ -239,7 +239,7 @@ mod access_tests {
 
     /// No key for these: every letter of their words was taken by something they share a menu
     /// with.
-    const NO_KEY: [(&str, &str); 1] = [("en", "tags")];
+    const NO_KEY: [(&str, &str); 2] = [("en", "tags"), ("ar", "open_split")];
 
     /// The own items each menu can show at once, by their `access.*` key. An item that never shows
     /// with another (a folder's "Add to favorites" and "Remove from favorites") is in its own
