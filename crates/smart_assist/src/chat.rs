@@ -20,15 +20,33 @@ use crate::settings::{KEPT_BYTES, KEPT_MESSAGES, SENT_MESSAGES};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Piece {
-    Text { text: String },
-    Call { name: String, args: Value },
-    Result { name: Value, answer: Value },
+    /// What the user or the model said in words.
+    Text {
+        /// What was said.
+        text: String,
+    },
+    /// A tool the model asked for, with the arguments it gave.
+    Call {
+        /// The tool the model wants called.
+        name: String,
+        /// The arguments it gave, as it wrote them.
+        args: Value,
+    },
+    /// What that tool answered, sent back to the model.
+    Result {
+        /// The tool's name, as the model gave it.
+        name: Value,
+        /// What the tool answered.
+        answer: Value,
+    },
 }
 
 /// One message: the user's, or the assistant's (text, calls, or the answers to those calls).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Message {
+    /// Whether the user said it, rather than the model.
     pub from_user: bool,
+    /// The turn's pieces in the order they happened.
     pub pieces: Vec<Piece>,
     /// A one-line stand-in for what was cut out of this message ([`Conversation::prune`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -38,14 +56,17 @@ pub struct Message {
 /// The chat in memory.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Conversation {
+    /// The turns, oldest first.
     pub messages: Vec<Message>,
 }
 
 impl Conversation {
+    /// An empty conversation: nothing said yet.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Whether nothing has been said yet.
     pub fn is_empty(&self) -> bool {
         self.messages.is_empty()
     }
@@ -173,6 +194,11 @@ impl Conversation {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
     use crate::gemini::Call;

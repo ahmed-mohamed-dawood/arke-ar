@@ -192,6 +192,10 @@ pub fn declarations(tools: &[ToolName]) -> Value {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
 

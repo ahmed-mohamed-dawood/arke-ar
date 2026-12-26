@@ -13,6 +13,28 @@ use serde::{Deserialize, Serialize};
 use crate::plan::ActionKind;
 use crate::tools::ToolName;
 
+/// The language the crate's own sentences come back in. The crate holds no locale system of its
+/// own: the app says which language it is showing, and the same failure is worded in that one.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Lang {
+    /// Arabic, the app's first language.
+    #[default]
+    Ar,
+    /// English.
+    En,
+}
+
+impl Lang {
+    /// The sentence for this language, Arabic first: the English is what it would have been.
+    pub fn pick<'a>(self, ar: &'a str, en: &'a str) -> &'a str {
+        match self {
+            Self::Ar => ar,
+            Self::En => en,
+        }
+    }
+}
+
 /// The four modes, from the one that can do least to the one that can do most.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -135,6 +157,8 @@ pub struct Settings {
     pub quick_look_read: bool,
     /// The chat's life.
     pub history: HistoryMode,
+    /// The language the user is reading the app in, for the sentences the crate writes itself.
+    pub lang: Lang,
 }
 
 impl Default for Settings {
@@ -150,6 +174,7 @@ impl Default for Settings {
             ignore_extra: Vec::new(),
             quick_look_read: false,
             history: HistoryMode::MemoryOnly,
+            lang: Lang::Ar,
         }
     }
 }
@@ -191,6 +216,10 @@ impl Settings {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
 
@@ -224,6 +253,22 @@ mod tests {
         assert_eq!(settings.effective_mode(), PermissionMode::SafeActions);
         settings.quick_apply_enabled = true;
         assert_eq!(settings.effective_mode(), PermissionMode::QuickApply);
+    }
+
+    #[test]
+    fn only_quick_apply_runs_a_plan_without_the_card() {
+        assert!(PermissionMode::QuickApply.applies_without_preview());
+        assert!(!PermissionMode::SafeActions.applies_without_preview());
+        assert!(!PermissionMode::ReadOnly.applies_without_preview());
+        assert!(!PermissionMode::ChatOnly.applies_without_preview());
+    }
+
+    #[test]
+    fn quick_apply_sends_the_same_tools_as_safe_actions() {
+        assert_eq!(
+            PermissionMode::QuickApply.tools(),
+            PermissionMode::SafeActions.tools()
+        );
     }
 
     #[test]

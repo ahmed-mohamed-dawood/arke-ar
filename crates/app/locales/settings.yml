@@ -1716,6 +1716,15 @@ smart.mode_safe:
 smart.mode_quick:
   en: Quick Apply (advanced)
   ar: "تنفيذ سريع (متقدم)"
+smart.active_model:
+  en: "Active: %{model}"
+  ar: "الشغّال: %{model}"
+smart.quick_ran:
+  en: "Ran %{count} changes. One Undo puts them back."
+  ar: "نفّذت %{count} تغيير. زرار تراجع واحد بيرجّعهم."
+smart.quick_nothing:
+  en: "Nothing in that batch could run: every item was refused or clashed."
+  ar: "مفيش حاجة في الدفعة دي كانت تنفع تتنفذ: كل بند كان مرفوض أو متعارض."
 smart.quick_apply:
   en: Allow Quick Apply
   ar: "اسمح بالتنفيذ السريع"

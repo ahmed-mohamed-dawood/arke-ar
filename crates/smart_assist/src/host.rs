@@ -16,17 +16,22 @@ use serde_json::Value;
 /// One item of the current folder, as the app knows it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Listed {
+    /// The file's name, without its folder.
     pub name: String,
+    /// Whether it is a folder (or a link to one).
     pub folder: bool,
+    /// Its size in bytes; 0 for a folder.
     pub size: u64,
     /// `YYYY-MM-DD`, empty when unknown.
     pub changed: String,
+    /// Its extension, lowercased and without the dot; empty when it has none.
     pub ext: String,
 }
 
 /// The current folder, cut to what a panel can send.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Listing {
+    /// The entries that fit, in the list's own order.
     pub entries: Vec<Listed>,
     /// How many were left out.
     pub more: usize,
@@ -35,19 +40,28 @@ pub struct Listing {
 /// A file the index found.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Found {
+    /// The absolute path the index matched.
     pub path: PathBuf,
+    /// Its size in bytes.
     pub size: u64,
+    /// `YYYY-MM-DD`, empty when the time isn't known.
     pub changed: String,
 }
 
 /// What `search_files` was asked for.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Filter {
+    /// Only files with this extension.
     pub ext: Option<String>,
+    /// Only files at least this many megabytes.
     pub min_size_mb: Option<u64>,
+    /// Only files changed within this many days.
     pub modified_days: Option<u64>,
+    /// Only names containing this text.
     pub name_contains: Option<String>,
+    /// Only files under this folder.
     pub folder: Option<PathBuf>,
+    /// How many to bring back at most.
     pub limit: usize,
 }
 

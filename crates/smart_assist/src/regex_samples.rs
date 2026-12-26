@@ -31,7 +31,9 @@ pub fn prompt(samples: &[String]) -> String {
 /// The pattern the model suggested.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Suggestion {
+    /// The pattern itself, for the Rust regex crate.
     pub pattern: String,
+    /// One line saying what it does, for the user.
     pub note: String,
 }
 
@@ -118,6 +120,10 @@ pub fn renumber(suggestion: &Suggestion, names: &[String]) -> Result<Vec<String>
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
 

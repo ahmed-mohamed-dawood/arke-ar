@@ -39,6 +39,7 @@ pub struct Limiter {
 }
 
 impl Limiter {
+    /// A limiter that allows `rpm` requests a minute.
     pub fn new(rpm: u32) -> Self {
         Self {
             rpm: rpm.max(1),
@@ -48,10 +49,12 @@ impl Limiter {
         }
     }
 
+    /// Changes the budget, keeping what has already been spent.
     pub fn set_rpm(&mut self, rpm: u32) {
         self.rpm = rpm.max(1);
     }
 
+    /// The budget in force.
     pub fn rpm(&self) -> u32 {
         self.rpm
     }
@@ -166,8 +169,72 @@ fn seconds(text: &str) -> Option<Duration> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::panic,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_window_frees_exactly_when_the_oldest_request_falls_out() {
+        let start = Instant::now();
+        let mut limiter = Limiter::new(2);
+        for step in 0..2 {
+            let now = start + Duration::from_secs(step);
+            assert_eq!(limiter.try_acquire(now), Slot::Go);
+            limiter.release();
+        }
+        // One second before the first request is a minute old: still spent, and it says how long.
+        assert_eq!(
+            limiter.try_acquire(start + Duration::from_secs(59)),
+            Slot::Wait(Duration::from_secs(1))
+        );
+        // At exactly a minute it has fallen out of the window.
+        assert_eq!(limiter.try_acquire(start + WINDOW), Slot::Go);
+    }
+
+    #[test]
+    fn a_smaller_budget_applies_to_what_was_already_spent() {
+        let start = Instant::now();
+        let mut limiter = Limiter::new(5);
+        for _ in 0..3 {
+            assert_eq!(limiter.try_acquire(start), Slot::Go);
+            limiter.release();
+        }
+        limiter.set_rpm(2);
+        assert_eq!(limiter.rpm(), 2);
+        assert!(matches!(limiter.try_acquire(start), Slot::Wait(_)));
+    }
+
+    #[test]
+    fn a_budget_of_none_is_still_one_request() {
+        let now = Instant::now();
+        let mut limiter = Limiter::new(0);
+        assert_eq!(limiter.rpm(), 1);
+        assert_eq!(limiter.try_acquire(now), Slot::Go);
+        limiter.release();
+        assert!(matches!(limiter.try_acquire(now), Slot::Wait(_)));
+    }
+
+    #[test]
+    fn the_longer_pause_wins_and_cancel_clears_it() {
+        let start = Instant::now();
+        let mut limiter = Limiter::new(10);
+        limiter.cooldown(start, Duration::from_secs(30));
+        // A second `429` asking for less doesn't shorten the wait the first one set.
+        limiter.cooldown(start + Duration::from_secs(1), Duration::from_secs(5));
+        assert_eq!(
+            limiter.waiting(start + Duration::from_secs(2)),
+            Some(Duration::from_secs(28))
+        );
+        limiter.cancel_cooldown();
+        assert_eq!(limiter.waiting(start + Duration::from_secs(2)), None);
+        assert_eq!(
+            limiter.try_acquire(start + Duration::from_secs(2)),
+            Slot::Go
+        );
+    }
 
     #[test]
     fn one_request_at_a_time() {

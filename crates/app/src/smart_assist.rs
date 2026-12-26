@@ -23,7 +23,7 @@ use arke_smart_assist::host::Host;
 use arke_smart_assist::http::{Reply, Transport, TransportError};
 use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
 use arke_smart_assist::secret::KeyStore;
-use arke_smart_assist::settings::Settings;
+use arke_smart_assist::settings::{Lang, Settings};
 
 use arke_platform::types::{FileOp, PutBack, Undo};
 
@@ -96,7 +96,7 @@ impl SmartAssist {
         // The real parts, not `Assist::new`'s session-only ones: the key goes to Windows'
         // Credential Manager and the calls go through Arke's own HTTPS.
         let mut assist = Assist::with_parts(
-            arke_smart_assist::cache::load_settings(&dir),
+            spoken(arke_smart_assist::cache::load_settings(&dir)),
             key_store(),
             Arc::new(AppTransport),
         );
@@ -135,10 +135,19 @@ impl SmartAssist {
         let Some(assist) = slot.as_mut() else { return };
         let mut settings = assist.settings().clone();
         f(&mut settings);
-        assist.set_settings(settings);
+        assist.set_settings(spoken(settings));
     }
 
     /// The key, as the page shows it: saved or not.
+    /// The model the crate will try first, once it has a list of them: the settings page's status
+    /// line, and what makes a report like "no answer" diagnosable.
+    pub(crate) fn active_model(&self) -> Option<String> {
+        self.assist
+            .lock()
+            .as_ref()
+            .and_then(|assist| assist.active_model().map(str::to_owned))
+    }
+
     pub(crate) fn has_key(&self) -> bool {
         self.assist
             .lock()
@@ -419,6 +428,17 @@ fn header_lines(headers: &[(&str, &str)]) -> Vec<String> {
 
 /// Where the key is kept: Windows' Credential Manager (DPAPI-sealed, per user), or the session's
 /// own store where there is no vault — there the key lasts as long as Arke runs.
+/// The crate writes its own sentences (a refused key, a spent quota, a name Google doesn't have):
+/// it is told which language the app is showing so those arrive in it.
+fn spoken(mut settings: Settings) -> Settings {
+    settings.lang = if rust_i18n::locale().to_string() == "en" {
+        Lang::En
+    } else {
+        Lang::Ar
+    };
+    settings
+}
+
 fn key_store() -> Box<dyn KeyStore> {
     #[cfg(windows)]
     {

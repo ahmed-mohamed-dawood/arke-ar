@@ -32,11 +32,13 @@ pub fn chat_path(dir: &Path) -> PathBuf {
 
 /// The kept chat, or an empty one.
 pub fn load_chat(dir: &Path) -> crate::chat::Conversation {
-    std::fs::read_to_string(chat_path(dir))
-        .map(|text| crate::chat::Conversation::load(&text))
-        .unwrap_or_default()
+    std::fs::read_to_string(chat_path(dir)).map_or_else(
+        |_| crate::chat::Conversation::default(),
+        |text| crate::chat::Conversation::load(&text),
+    )
 }
 
+/// Writes the kept chat, cut to what the spec allows, next to the settings.
 pub fn save_chat(dir: &Path, chat: &crate::chat::Conversation) -> io::Result<()> {
     write_atomic(&chat_path(dir), &chat.save())
 }
@@ -50,6 +52,7 @@ pub fn load_settings(dir: &Path) -> Settings {
     }
 }
 
+/// Writes the settings, replacing the file in one move so a crash can't leave half of one.
 pub fn save_settings(dir: &Path, settings: &Settings) -> io::Result<()> {
     let text = serde_json::to_string_pretty(settings).unwrap_or_else(|_| "{}".into());
     write_atomic(&settings_path(dir), &text)
@@ -63,6 +66,7 @@ pub fn load_cache(dir: &Path) -> ModelCache {
         .unwrap_or_default()
 }
 
+/// Writes the model list and when it was fetched.
 pub fn save_cache(dir: &Path, cache: &ModelCache) -> io::Result<()> {
     let text = serde_json::to_string(cache).unwrap_or_else(|_| "{}".into());
     write_atomic(&cache_path(dir), &text)
@@ -75,6 +79,10 @@ fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
     use crate::models::ModelInfo;
@@ -101,7 +109,7 @@ mod tests {
         };
         save_settings(&dir, &settings).unwrap();
         assert_eq!(load_settings(&dir), settings);
-        std::fs::remove_dir_all(dir).ok();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -109,7 +117,7 @@ mod tests {
         let dir = a_folder();
         std::fs::write(settings_path(&dir), "{{{{").unwrap();
         assert_eq!(load_settings(&dir), Settings::default());
-        std::fs::remove_dir_all(dir).ok();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -123,7 +131,7 @@ mod tests {
         assert!(
             std::fs::read_to_string(chat_path(&dir)).unwrap().len() <= crate::settings::KEPT_BYTES
         );
-        std::fs::remove_dir_all(dir).ok();
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -141,6 +149,6 @@ mod tests {
         assert_eq!(load_cache(&dir), cache);
         let written = std::fs::read_to_string(cache_path(&dir)).unwrap();
         assert!(!written.to_lowercase().contains("apikey"));
-        std::fs::remove_dir_all(dir).ok();
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

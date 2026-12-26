@@ -146,15 +146,17 @@ pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
     )
 }
 
-/// The modes that are in force. Quick Apply isn't offered yet: the crate takes it as a mode, but
-/// nothing runs a plan without the card, so offering it would promise what doesn't happen.
+/// The four modes. Quick Apply is offered only once its advanced switch is on.
 pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let settings = SmartAssist::global(cx).settings();
-    let options: Vec<(PermissionMode, Cow<'static, str>)> = vec![
+    let mut options: Vec<(PermissionMode, Cow<'static, str>)> = vec![
         (PermissionMode::ChatOnly, label(t!("smart.mode_chat"))),
         (PermissionMode::ReadOnly, label(t!("smart.mode_read"))),
         (PermissionMode::SafeActions, label(t!("smart.mode_safe"))),
     ];
+    if settings.quick_apply_enabled {
+        options.push((PermissionMode::QuickApply, label(t!("smart.mode_quick"))));
+    }
     let current = settings.effective_mode();
     rows::row(
         Icon::Bolt,
@@ -168,6 +170,26 @@ pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
             None,
             p.ui,
         ),
+    )
+}
+
+/// The advanced switch that lets Quick Apply be chosen at all.
+pub(super) fn quick_apply(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let on = SmartAssist::global(cx).settings().quick_apply_enabled;
+    on_off_row(
+        p,
+        "smart-quick-apply",
+        t!("smart.quick_apply"),
+        t!("smart.quick_apply_note"),
+        on,
+        |st| {
+            st.quick_apply_enabled = !st.quick_apply_enabled;
+            // Turning it off takes the mode with it: a mode that is on while its switch is off
+            // would keep applying without the card the user thinks they turned off.
+            if !st.quick_apply_enabled && st.mode == PermissionMode::QuickApply {
+                st.mode = PermissionMode::SafeActions;
+            }
+        },
     )
 }
 
@@ -251,11 +273,21 @@ pub(super) fn history(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
 /// Automatic, or a model the user named.
 pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let manual = SmartAssist::global(cx).settings().model != ModelChoice::Auto;
+    // The spec's small status line: which model answers, once a list has been fetched. Before
+    // that the note is the one it always was.
+    let note = match SmartAssist::global(cx).active_model() {
+        Some(model) => Cow::Owned(format!(
+            "{} · {}",
+            t!("smart.model_note"),
+            t!("smart.active_model", model = model)
+        )),
+        None => t!("smart.model_note"),
+    };
     on_off_row(
         p,
         "smart-model-auto",
         t!("smart.model"),
-        t!("smart.model_note"),
+        note,
         manual,
         |st| {
             st.model = if st.model == ModelChoice::Auto {

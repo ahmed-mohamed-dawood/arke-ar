@@ -143,6 +143,7 @@ pub fn order(models: &[ModelInfo]) -> Vec<String> {
 pub struct ModelCache {
     /// Seconds since the Unix epoch, when the list was fetched.
     pub fetched_at: u64,
+    /// The models this key can see, as the list call returned them.
     pub models: Vec<ModelInfo>,
     /// The model that last answered: tried first next time.
     pub chosen: Option<String>,
@@ -152,6 +153,7 @@ pub struct ModelCache {
 pub const CACHE_TTL_SECS: u64 = 24 * 60 * 60;
 
 impl ModelCache {
+    /// Whether the list is still young enough to use without asking again.
     pub fn is_fresh(&self, now: u64) -> bool {
         !self.models.is_empty() && now.saturating_sub(self.fetched_at) < CACHE_TTL_SECS
     }
@@ -176,6 +178,11 @@ impl ModelCache {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
 

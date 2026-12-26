@@ -21,11 +21,13 @@ use crate::http::{Transport, TransportError};
 use crate::models::{ModelInfo, parse_models};
 use crate::rate_limit::retry_after;
 use crate::secret::ApiKey;
+use crate::settings::Lang;
 use crate::tools::{ToolName, declarations};
 
 /// What the model said in one turn: text, tool calls, or both.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Turn {
+    /// The model's words for this turn.
     pub text: String,
     /// The calls it wants made, in its order.
     pub calls: Vec<Call>,
@@ -36,7 +38,9 @@ pub struct Turn {
 /// One function call the model asked for.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Call {
+    /// The tool the model wants called.
     pub name: String,
+    /// The arguments it gave, as it wrote them.
     pub args: Value,
 }
 
@@ -52,8 +56,13 @@ impl Turn {
 pub enum ApiError {
     /// The model isn't there for this key: step down the chain.
     NotFound,
+    /// Another message is still being answered: single-flight means this one waits its turn.
+    Busy,
     /// The quota is spent: step down, or wait what the server asked for.
-    Quota { wait: Option<Duration> },
+    Quota {
+        /// How long to wait, when Google says.
+        wait: Option<Duration>,
+    },
     /// The model refused the tools: step down to one that takes them.
     ToolsRejected,
     /// The key is wrong or has no access: nothing to step down to.
@@ -61,7 +70,12 @@ pub enum ApiError {
     /// The network or the transport failed.
     Transport(String),
     /// Anything else the API said.
-    Other { status: u16, message: String },
+    Other {
+        /// The status Google answered with.
+        status: u16,
+        /// Google's own message.
+        message: String,
+    },
     /// A reply that isn't shaped like one.
     Shape(String),
 }
@@ -80,6 +94,7 @@ impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotFound => f.write_str("this model isn't available to this key"),
+            Self::Busy => f.write_str("another message is still being answered"),
             Self::Quota { wait: Some(wait) } => {
                 write!(
                     f,
@@ -97,11 +112,49 @@ impl fmt::Display for ApiError {
     }
 }
 
+impl ApiError {
+    /// The sentence the user reads, in the language the app is showing. [`fmt::Display`] stays the
+    /// developer's English: logs and tests want that one.
+    pub fn text(&self, lang: Lang) -> String {
+        if lang == Lang::En {
+            return self.to_string();
+        }
+        match self {
+            Self::NotFound => "الموديل ده مش متاح للمفتاح بتاعك".to_owned(),
+            Self::Busy => "في رسالة تانية لسه بتترد؛ استنى ردها الأول".to_owned(),
+            Self::Quota { wait: Some(wait) } => {
+                format!("الحصة المجانية خلصت؛ جرّب تاني بعد {} ثانية", wait.as_secs())
+            }
+            Self::Quota { wait: None } => "الحصة المجانية خلصت".to_owned(),
+            Self::ToolsRejected => "الموديل ده مش بياخد الأدوات".to_owned(),
+            Self::Auth => "المفتاح مرفوض: راجعه من الإعدادات › المساعد الذكي".to_owned(),
+            Self::Transport(message) => format!("مفيش رد من جوجل ({message})"),
+            Self::Other { status, message } => format!("جوجل رد بـ {status}: {message}"),
+            Self::Shape(message) => format!("الرد مكانش بالشكل المتوقع: {message}"),
+        }
+    }
+}
+
 impl std::error::Error for ApiError {}
 
 /// The header the key travels in.
 fn key_header(key: &ApiKey) -> Vec<(&'static str, &str)> {
     vec![("x-goog-api-key", key.expose())]
+}
+
+/// The names to try when the model list itself could not be fetched. `gemini-flash-latest` is
+/// Google's own alias for whatever flash model is current, and the pinned names after it are ones
+/// the API has kept. A name this key doesn't have answers "not found", and the chain passes over
+/// it like any other, so a wrong guess costs one call and not the turn.
+pub fn fallback_chain() -> Vec<String> {
+    [
+        "gemini-flash-latest",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect()
 }
 
 /// `GET /v1beta/models`: what this key can see.
@@ -248,8 +301,28 @@ fn mentions_tools(lower: &str) -> bool {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
+
+    /// Arabic when the app is Arabic: the panel shows these sentences, not `Display`.
+    fn has_arabic(text: &str) -> bool {
+        text.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c))
+    }
+
+    #[test]
+    fn a_refusal_is_worded_in_the_language_the_app_shows() {
+        let english = ApiError::Auth.text(Lang::En);
+        let arabic = ApiError::Auth.text(Lang::Ar);
+        assert_eq!(english, ApiError::Auth.to_string());
+        assert_ne!(english, arabic);
+        assert!(has_arabic(&arabic), "{arabic}");
+        assert!(!has_arabic(&english), "{english}");
+    }
 
     #[test]
     fn a_text_reply_is_a_turn_with_text() {

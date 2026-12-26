@@ -47,10 +47,13 @@ pub fn prompt(error: &str) -> String {
 /// The explanation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Explanation {
+    /// Why it happened, in a sentence or two.
     pub cause: String,
+    /// What to do about it, safely.
     pub fix: String,
 }
 
+/// Reads the model's reply, or `None` when it wasn't the JSON asked for.
 pub fn parse(reply: &str) -> Option<Explanation> {
     let start = reply.find('{')?;
     let end = reply.rfind('}')?;
@@ -67,6 +70,10 @@ pub fn parse(reply: &str) -> Option<Explanation> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
 

@@ -64,10 +64,15 @@ your own replies when you list files.\n"
 
 /// One listing item, in the compressed shape.
 pub struct Entry<'a> {
+    /// The name, as the folder shows it.
     pub name: &'a str,
+    /// Whether it is a folder.
     pub folder: bool,
+    /// Its size in bytes.
     pub size: u64,
+    /// `YYYY-MM-DD`, empty when unknown.
     pub changed: &'a str,
+    /// Its extension without the dot, empty when it has none.
     pub ext: &'a str,
 }
 
@@ -105,6 +110,10 @@ pub fn compact_listing(entries: &[Entry<'_>], more: usize) -> String {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
 

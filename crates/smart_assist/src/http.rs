@@ -16,7 +16,9 @@ use std::fmt;
 /// reads.
 #[derive(Clone, Debug)]
 pub struct Reply {
+    /// The HTTP status the server answered with.
     pub status: u16,
+    /// The reply's body as text.
     pub body: String,
     /// `Retry-After`, when the server sent one.
     pub retry_after: Option<String>,
@@ -32,6 +34,7 @@ impl Reply {
         }
     }
 
+    /// Whether the status is one of the 2xx.
     pub fn is_success(&self) -> bool {
         (200..300).contains(&self.status)
     }
@@ -41,10 +44,12 @@ impl Reply {
 /// headers: a failure is shown to the user, and the key travels in a header.
 #[derive(Clone, Debug)]
 pub struct TransportError {
+    /// What went wrong, as the system put it. Never holds the key.
     pub message: String,
 }
 
 impl TransportError {
+    /// A transport failure with its own sentence.
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),

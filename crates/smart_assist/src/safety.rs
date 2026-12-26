@@ -172,6 +172,7 @@ impl Scope {
             .any(|root| joined == *root || joined.starts_with(&format!("{root}/")))
     }
 
+    /// Whether nothing has been added to the built-in patterns.
     pub fn is_empty(&self) -> bool {
         self.roots.is_empty()
     }
@@ -218,11 +219,14 @@ impl std::error::Error for Refusal {}
 /// The gate: the ignore list and the scope together, asked once per path.
 #[derive(Clone, Debug, Default)]
 pub struct Gate {
+    /// What may never leave, whatever the mode.
     pub ignore: IgnoreList,
+    /// The folders the assistant may speak about.
     pub scope: Scope,
 }
 
 impl Gate {
+    /// A gate over `scope`, with the user's own patterns on top of the built-in ones.
     pub fn new(scope: Scope, extra: &[String]) -> Self {
         Self {
             ignore: IgnoreList::with_defaults(extra),

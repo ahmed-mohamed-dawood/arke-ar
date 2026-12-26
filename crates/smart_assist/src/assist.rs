@@ -45,6 +45,7 @@ pub struct Ctx {
 /// What came back, when it all worked.
 #[derive(Clone, Debug, Default)]
 pub struct Answer {
+    /// What the model said, in its own words.
     pub text: String,
     /// The batch the card shows, when the model proposed one.
     pub plan: Option<Plan>,
@@ -57,11 +58,13 @@ pub struct Answer {
 /// The result of one message.
 #[derive(Clone, Debug)]
 pub enum Outcome {
+    /// The model answered; `text` is what to show, and a plan may come with it.
     Answered(Answer),
     /// No key saved yet: the panel shows the settings link.
     NeedsKey,
     /// The folder has names in it and the user hasn't agreed to send them.
     NeedsConsent {
+        /// How many files the folder holds, which is what the question is about.
         files: usize,
     },
     /// Too soon: a request is in the air, the minute's budget is spent, or the server asked for a
@@ -133,6 +136,7 @@ impl Assist {
         )
     }
 
+    /// The assistant with the parts it really uses: where the key lives, and how calls leave.
     pub fn with_parts(
         mut settings: Settings,
         store: Box<dyn KeyStore>,
@@ -164,6 +168,7 @@ impl Assist {
         self.dir = Some(dir);
     }
 
+    /// The settings as they are now.
     pub fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -174,7 +179,9 @@ impl Assist {
         self.limiter.set_rpm(settings.rpm);
         self.settings = settings;
         if let Some(dir) = &self.dir {
-            cache::save_settings(dir, &self.settings).ok();
+            // A settings file that can't be written is not a reason to lose the change the
+            // user just made.
+            let _ = cache::save_settings(dir, &self.settings);
         }
     }
 
@@ -183,16 +190,18 @@ impl Assist {
         self.active.as_deref()
     }
 
+    /// Whether a key is saved.
     pub fn has_key(&self) -> bool {
         matches!(self.store.load(), Ok(Some(_)))
     }
 
     /// Saves a pasted key into the vault. It is never written anywhere else.
     pub fn save_key(&mut self, raw: &str) -> Result<(), String> {
-        let key = ApiKey::new(raw).map_err(|err| err.to_string())?;
+        let key = ApiKey::new(raw).map_err(|err| err.text(self.settings.lang))?;
         self.store.save(&key).map_err(|err| err.to_string())
     }
 
+    /// Forgets the saved key. Nothing else about the assistant changes.
     pub fn delete_key(&mut self) -> Result<(), String> {
         self.store.delete().map_err(|err| err.to_string())
     }
@@ -208,7 +217,7 @@ impl Assist {
             chosen: self.cache.chosen.clone(),
         };
         if let Some(dir) = &self.dir {
-            cache::save_cache(dir, &self.cache).ok();
+            let _ = cache::save_cache(dir, &self.cache);
         }
         let chain = self.chain();
         if chain.is_empty() {
@@ -313,7 +322,11 @@ impl Assist {
     /// The app's answer to a [`ToolAsk`]: the message goes on from there.
     pub fn feed(&mut self, result: Value, host: &dyn Host) -> Step {
         let Some((name, _ask)) = self.pending.take() else {
-            return Step::Failed(Outcome::Error("there was nothing to answer".to_owned()));
+            let said = self
+                .settings
+                .lang
+                .pick("مفيش حاجة مستنية رد", "there was nothing to answer");
+            return Step::Failed(Outcome::Error(said.to_owned()));
         };
         self.chat.push_result(&name, result);
         let key = match self.store.load() {
@@ -350,11 +363,12 @@ impl Assist {
             let request = gemini::build_request(&system, tools, self.chat.contents());
             let turn = match self.turn(key, &request) {
                 Ok(turn) => turn,
-                Err(err) => return Step::Failed(outcome_for(err)),
+                Err(err) => return Step::Failed(outcome_for(err, self.settings.lang)),
             };
             self.chat.push_model(&turn);
             if !turn.text.trim().is_empty() {
-                self.answer.text = turn.text.clone();
+                // The turn is kept as it is; the answer's text is a copy of it.
+                self.answer.text.clone_from(&turn.text);
             }
             if turn.calls.is_empty() {
                 break;
@@ -398,14 +412,13 @@ impl Assist {
                     .args
                     .get("paths")
                     .and_then(|paths| paths.as_array())
-                    .map(|paths| {
+                    .map_or_else(Vec::new, |paths| {
                         paths
                             .iter()
                             .filter_map(|path| path.as_str())
                             .filter_map(|path| gate.check(std::path::Path::new(path)).ok())
                             .collect()
-                    })
-                    .unwrap_or_default();
+                    });
                 Some(ToolAsk::Stage(paths))
             }
             _ => None,
@@ -447,18 +460,17 @@ impl Assist {
 
     /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool.
     fn turn(&mut self, key: &ApiKey, request: &Value) -> Result<Turn, ApiError> {
-        let chain = match self.chain_for(key) {
-            Ok(chain) if !chain.is_empty() => chain,
-            Ok(_) => return Err(ApiError::Shape("no model to talk to".to_owned())),
-            Err(err) => return Err(err),
-        };
+        let chain = self.chain_for(key);
+        if chain.is_empty() {
+            return Err(ApiError::Shape("no model to talk to".to_owned()));
+        }
         let mut last = ApiError::NotFound;
         for model in chain.iter().take(4) {
             match self.limiter.try_acquire(Instant::now()) {
                 Slot::Go => {}
                 // A pause is not a failure: it is the same quota answer, with the time the
                 // server itself asked for, and the panel shows it as a countdown.
-                Slot::Busy => return Err(ApiError::Quota { wait: None }),
+                Slot::Busy => return Err(ApiError::Busy),
                 Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
             }
             let result = gemini::generate(&*self.transport, key, model, request);
@@ -468,7 +480,7 @@ impl Assist {
                     self.active = Some(model.clone());
                     self.cache.remember(model);
                     if let Some(dir) = &self.dir {
-                        cache::save_cache(dir, &self.cache).ok();
+                        let _ = cache::save_cache(dir, &self.cache);
                     }
                     return Ok(turn);
                 }
@@ -485,27 +497,35 @@ impl Assist {
     }
 
     /// The chain, fetching the list first when the cache is a day old or empty.
-    fn chain_for(&mut self, key: &ApiKey) -> Result<Vec<String>, ApiError> {
+    fn chain_for(&mut self, key: &ApiKey) -> Vec<String> {
         if !self.cache.is_fresh(unix_now()) {
-            let models = gemini::list_models(&*self.transport, key)?;
-            self.cache = ModelCache {
-                fetched_at: unix_now(),
-                models,
-                chosen: self.cache.chosen.clone(),
-            };
-            if let Some(dir) = &self.dir {
-                cache::save_cache(dir, &self.cache).ok();
+            // The list is a convenience, not the key's proof: a turn still runs on the names
+            // Google points at the current model, and a key that is actually refused says so on
+            // the call itself.
+            if let Ok(models) = gemini::list_models(&*self.transport, key) {
+                self.cache = ModelCache {
+                    fetched_at: unix_now(),
+                    models,
+                    chosen: self.cache.chosen.clone(),
+                };
+                if let Some(dir) = &self.dir {
+                    let _ = cache::save_cache(dir, &self.cache);
+                }
             }
         }
-        Ok(self.chain())
+        let chain = self.chain();
+        if chain.is_empty() {
+            gemini::fallback_chain()
+        } else {
+            chain
+        }
     }
 
     /// Runs one call locally. The answer is what the model reads next round; a note is something
     /// the user must see even when the model's own reply is thin.
     fn run_call(&mut self, call: &gemini::Call, host: &dyn Host) -> (Value, Option<String>) {
-        let gate = match self.gate.clone() {
-            Some(gate) => gate,
-            None => return (json!({ "error": "no folder" }), None),
+        let Some(gate) = self.gate.clone() else {
+            return (json!({ "error": "no folder" }), None);
         };
         let tool = ToolName::parse(&call.name);
         match tool {
@@ -545,6 +565,7 @@ impl Assist {
                     &gate,
                     |kind| settings.allows_action(kind),
                     |path| host.exists(path),
+                    settings.lang,
                 ) {
                     Ok(plan) => {
                         let count = plan.items.len();
@@ -584,7 +605,7 @@ impl Assist {
             return;
         }
         if let Some(dir) = &self.dir {
-            cache::save_chat(dir, &self.chat).ok();
+            let _ = cache::save_chat(dir, &self.chat);
         }
     }
 
@@ -608,9 +629,12 @@ impl Assist {
             &[],
             json!([{ "role": "user", "parts": [{ "text": prompt }] }]),
         );
-        let turn = self.turn(&key, &request).map_err(|err| err.to_string())?;
-        let suggestion = regex_samples::parse(&turn.text)
-            .ok_or_else(|| "the reply wasn't a pattern".to_owned())?;
+        let lang = self.settings.lang;
+        let turn = self.turn(&key, &request).map_err(|err| err.text(lang))?;
+        let suggestion = regex_samples::parse(&turn.text).ok_or_else(|| {
+            lang.pick("الرد مكانش نمط", "the reply wasn't a pattern")
+                .to_owned()
+        })?;
         regex_samples::check(&suggestion.pattern, samples)?;
         Ok(suggestion)
     }
@@ -624,8 +648,12 @@ impl Assist {
             &[],
             json!([{ "role": "user", "parts": [{ "text": prompt }] }]),
         );
-        let turn = self.turn(&key, &request).map_err(|err| err.to_string())?;
-        error_explain::parse(&turn.text).ok_or_else(|| "the reply wasn't an explanation".to_owned())
+        let lang = self.settings.lang;
+        let turn = self.turn(&key, &request).map_err(|err| err.text(lang))?;
+        error_explain::parse(&turn.text).ok_or_else(|| {
+            lang.pick("الرد مكانش شرح", "the reply wasn't an explanation")
+                .to_owned()
+        })
     }
 
     fn key(&self) -> Result<ApiKey, String> {
@@ -641,6 +669,7 @@ impl Assist {
         &self.chat
     }
 
+    /// Throws the conversation away, and the kept file with it.
     pub fn clear_chat(&mut self) {
         self.chat = Conversation::new();
     }
@@ -650,15 +679,16 @@ impl Assist {
         self.limiter.waiting(Instant::now())
     }
 
+    /// Stops waiting out a `429` and lets the next message try at once.
     pub fn cancel_wait(&mut self) {
         self.limiter.cancel_cooldown();
     }
 }
 
-fn outcome_for(err: ApiError) -> Outcome {
+fn outcome_for(err: ApiError, lang: crate::settings::Lang) -> Outcome {
     match err {
         ApiError::Quota { wait: Some(wait) } => Outcome::Wait(wait),
-        other => Outcome::Error(other.to_string()),
+        other => Outcome::Error(other.text(lang)),
     }
 }
 
@@ -669,6 +699,12 @@ fn unix_now() -> u64 {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
     use crate::host::{Empty, Listed, Listing};
@@ -768,7 +804,7 @@ mod tests {
         let mut assist = Assist::with_parts(
             Settings::default(),
             Box::new(MemoryStore::new()),
-            stub.clone(),
+            Arc::clone(&stub) as Arc<dyn Transport>,
         );
         assist
             .save_key("AIzaSyD-EXAMPLE-example_example_example")
@@ -783,13 +819,101 @@ mod tests {
         }
     }
 
+    /// A transport whose model list is unreachable, and whose calls answer from a script: the
+    /// state a turn is in when the list request fails but the key itself is fine.
+    struct NoList(Arc<Stub>);
+
+    impl Transport for NoList {
+        fn get(&self, _url: &str, _headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
+            Err(TransportError::new("the network is down"))
+        }
+
+        fn post_json(
+            &self,
+            url: &str,
+            headers: &[(&str, &str)],
+            body: &str,
+        ) -> Result<Reply, TransportError> {
+            self.0.post_json(url, headers, body)
+        }
+    }
+
+    #[test]
+    fn a_turn_still_runs_when_the_model_list_cannot_be_fetched() {
+        let stub = Stub::new(vec![text_reply("أهلاً")]);
+        let mut assist = Assist::with_parts(
+            Settings::default(),
+            Box::new(MemoryStore::new()),
+            Arc::new(NoList(Arc::clone(&stub))),
+        );
+        assist
+            .save_key("AIzaSyD-EXAMPLE-example_example_example")
+            .unwrap();
+        assert!(matches!(
+            assist.send("hello", &ctx(), &Empty),
+            Outcome::Answered(_)
+        ));
+        assert!(!stub.bodies().is_empty(), "the turn never reached a model");
+    }
+
+    #[test]
+    fn without_a_model_list_the_current_names_are_tried_first() {
+        assert_eq!(
+            gemini::fallback_chain().first().map(String::as_str),
+            Some("gemini-flash-latest")
+        );
+    }
+
+    #[test]
+    fn a_turn_that_failed_does_not_leave_the_next_one_waiting() {
+        // The limiter is single-flight: if a failed request didn't hand the slot back, every
+        // message after it would be answered "another message is still being answered".
+        let (mut assist, stub) = assist(vec![
+            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+            text_reply("أهلاً"),
+        ]);
+        assert!(matches!(
+            assist.send("hello", &ctx(), &Empty),
+            Outcome::Error(_)
+        ));
+        assert!(matches!(
+            assist.send("hello again", &ctx(), &Empty),
+            Outcome::Answered(_)
+        ));
+        assert_eq!(
+            stub.bodies().len(),
+            2,
+            "the second message never reached a model"
+        );
+    }
+
+    #[test]
+    fn a_key_with_a_line_break_in_it_never_reaches_the_network() {
+        let stub = Stub::new(vec![]);
+        let mut assist = Assist::with_parts(
+            Settings::default(),
+            Box::new(MemoryStore::new()),
+            Arc::clone(&stub) as Arc<dyn Transport>,
+        );
+        assert!(assist.save_key("AIzaSyD-EXAMPLE\nAIzaSyD-OTHER").is_err());
+        assert!(!assist.has_key());
+        assert!(matches!(
+            assist.send("hello", &ctx(), &Empty),
+            Outcome::NeedsKey
+        ));
+        assert!(
+            stub.bodies().is_empty(),
+            "a broken key must not be sent anywhere"
+        );
+    }
+
     #[test]
     fn without_a_key_nothing_is_sent() {
         let stub = Stub::new(vec![]);
         let mut assist = Assist::with_parts(
             Settings::default(),
             Box::new(MemoryStore::new()),
-            stub.clone(),
+            Arc::clone(&stub) as Arc<dyn Transport>,
         );
         assert!(matches!(
             assist.send("hello", &ctx(), &Empty),

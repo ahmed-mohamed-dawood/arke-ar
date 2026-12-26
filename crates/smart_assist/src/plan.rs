@@ -16,18 +16,24 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::safety::{Gate, Refusal};
+use crate::settings::Lang;
 
 /// The four commands. `move_to_trash` is the one the user may switch off in Safe Actions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActionKind {
+    /// Makes a folder: the parent is where it goes, the name is what it is called.
     CreateFolder,
+    /// Moves a file or a folder into another folder.
     MoveFile,
+    /// Renames in place: the same folder, a new name.
     RenameFile,
+    /// Sends to the Recycle Bin. The one command a user may switch off in Safe Actions.
     MoveToTrash,
 }
 
 impl ActionKind {
+    /// The name the model and the settings file use for it.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::CreateFolder => "create_folder",
@@ -37,6 +43,7 @@ impl ActionKind {
         }
     }
 
+    /// The command a tool argument names, or `None` for one that doesn't exist.
     pub fn parse(name: &str) -> Option<Self> {
         [
             Self::CreateFolder,
@@ -58,6 +65,7 @@ impl fmt::Display for ActionKind {
 /// One change.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Action {
+    /// Which command it is.
     pub kind: ActionKind,
     /// The file or folder it acts on.
     pub path: PathBuf,
@@ -83,13 +91,16 @@ pub enum OnClash {
 /// What a clash is.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Clash {
+    /// Where it should end up: a folder for a move, a name for a rename.
     pub target: PathBuf,
+    /// The name the user picked when the target was taken: "keep both" or "replace".
     pub resolved: Option<PathBuf>,
 }
 
 /// One row of the card.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlanItem {
+    /// The action as the card shows it.
     pub action: Action,
     /// Whether its checkbox is ticked.
     pub selected: bool,
@@ -114,17 +125,46 @@ impl PlanItem {
 /// The batch the card shows.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Plan {
+    /// One line saying what the batch does, in the model's own words.
     pub summary: String,
+    /// The rows, in the order they run.
     pub items: Vec<PlanItem>,
 }
 
 /// Why the arguments couldn't become a plan at all.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PlanError {
+    /// The model asked for a batch with nothing in it.
     NoActions,
-    Refused { at: usize, why: Refusal },
+    /// The gate refused an action; `at` is its place in the batch, counting from one.
+    Refused {
+        /// Its place in the batch, counting from zero.
+        at: usize,
+        /// What the gate said.
+        why: Refusal,
+    },
+    /// The command is switched off in Settings.
     NotAllowed(ActionKind),
-    MissingTarget { at: usize },
+    /// An action that needs a destination has none.
+    MissingTarget {
+        /// Its place in the batch, counting from zero.
+        at: usize,
+    },
+}
+
+impl PlanError {
+    /// The sentence the user reads, in the language the app is showing.
+    pub fn text(&self, lang: Lang) -> String {
+        if lang == Lang::En {
+            return self.to_string();
+        }
+        match self {
+            Self::NoActions => "الخطة مفيهاش أي فعل".to_owned(),
+            Self::Refused { at, why } => format!("الفعل {} اترفض: {why}", at + 1),
+            Self::NotAllowed(kind) => format!("{kind} متقفل من الإعدادات"),
+            Self::MissingTarget { at } => format!("الفعل {} مالوش مسار", at + 1),
+        }
+    }
 }
 
 impl fmt::Display for PlanError {
@@ -147,6 +187,7 @@ pub fn from_args(
     gate: &Gate,
     allows: impl Fn(ActionKind) -> bool,
     exists: impl Fn(&Path) -> bool,
+    lang: Lang,
 ) -> Result<Plan, PlanError> {
     let summary = args
         .get("summary")
@@ -164,6 +205,9 @@ pub fn from_args(
         summary,
         items: Vec::with_capacity(actions.len()),
     };
+    // Two rows may aim at one name that isn't on the disk yet, so `exists` can't see it: the batch
+    // has to remember what it has already claimed, or both would land on the same path.
+    let mut claimed: Vec<PathBuf> = Vec::new();
     for (at, action) in actions.iter().enumerate() {
         let kind = action
             .get("op")
@@ -205,17 +249,22 @@ pub fn from_args(
         };
         let target = destination(&action);
         let clash = match (&target, allowed) {
-            (Some(target), true) if exists(target) => Some(Clash {
-                target: target.clone(),
-                resolved: None,
-            }),
+            (Some(target), true) if exists(target) || claimed.iter().any(|had| had == target) => {
+                Some(Clash {
+                    target: target.clone(),
+                    resolved: None,
+                })
+            }
             _ => None,
         };
+        if allowed && let Some(target) = &target {
+            claimed.push(target.clone());
+        }
         plan.items.push(PlanItem {
             action,
             selected: allowed,
             clash,
-            refused: (!allowed).then(|| PlanError::NotAllowed(kind).to_string()),
+            refused: (!allowed).then(|| PlanError::NotAllowed(kind).text(lang)),
         });
     }
     Ok(plan)
@@ -239,6 +288,20 @@ fn split_name(path: &Path) -> (PathBuf, Option<String>) {
     }
 }
 
+/// `parent` with `name` added, keeping the separator the parent already uses: these are Windows
+/// paths even when the tests run elsewhere, and a path joined with the host's separator would be
+/// a different string from the one the app will hand back (`C:\a/b` against `C:\a\b`), which
+/// makes two rows aiming at one name look like two different names.
+fn join_name(parent: &Path, name: &str) -> PathBuf {
+    let text = parent.to_string_lossy();
+    let text = text.trim_end_matches(['\\', '/']);
+    if text.is_empty() {
+        return PathBuf::from(name);
+    }
+    let sep = if text.contains('\\') { '\\' } else { '/' };
+    PathBuf::from(format!("{text}{sep}{name}"))
+}
+
 /// Where an action would land, when that is a name something else may already have.
 pub fn destination(action: &Action) -> Option<PathBuf> {
     match action.kind {
@@ -246,7 +309,7 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
         ActionKind::RenameFile => {
             let name = action.name.as_deref()?;
             let (parent, _) = split_name(&action.path);
-            Some(parent.join(name))
+            Some(join_name(&parent, name))
         }
         ActionKind::MoveFile => match (&action.to, split_name(&action.path).1) {
             (Some(to), Some(file)) => {
@@ -254,7 +317,7 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
                 Some(if to.extension().is_some() {
                     to.clone()
                 } else {
-                    to.join(file)
+                    join_name(to, &file)
                 })
             }
             _ => None,
@@ -276,6 +339,8 @@ impl Plan {
     /// Settles the clashes the way the card's dropdown says, and returns how many moved.
     pub fn resolve(&mut self, on_clash: OnClash, exists: impl Fn(&Path) -> bool) -> usize {
         let mut moved = 0;
+        // What this batch has already settled on, so two numbered rows don't pick one name.
+        let mut taken: Vec<PathBuf> = Vec::new();
         for item in &mut self.items {
             let Some(clash) = &item.clash else { continue };
             match on_clash {
@@ -284,7 +349,8 @@ impl Plan {
                     let mut attempt = 1;
                     loop {
                         let candidate = numbered(&clash.target, attempt);
-                        if !exists(&candidate) {
+                        if !exists(&candidate) && !taken.iter().any(|had| had == &candidate) {
+                            taken.push(candidate.clone());
                             item.clash = Some(Clash {
                                 target: clash.target.clone(),
                                 resolved: Some(candidate),
@@ -330,6 +396,11 @@ fn numbered(path: &Path, attempt: u32) -> PathBuf {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a test that cannot set up its own data should fail loudly, not return early"
+)]
 mod tests {
     use super::*;
     use crate::safety::Scope;
@@ -351,7 +422,94 @@ mod tests {
     }
 
     fn plan() -> Plan {
-        from_args(&args(), &gate(), |_| true, |_| false).expect("a plan")
+        from_args(&args(), &gate(), |_| true, |_| false, Lang::En).expect("a plan")
+    }
+
+    #[test]
+    fn a_plan_complaint_is_worded_in_the_language_the_app_shows() {
+        let arabic = PlanError::NoActions.text(Lang::Ar);
+        assert!(
+            arabic
+                .chars()
+                .any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)),
+            "{arabic}"
+        );
+        assert_eq!(
+            PlanError::NoActions.text(Lang::En),
+            PlanError::NoActions.to_string()
+        );
+    }
+
+    #[test]
+    fn two_rows_aiming_at_one_name_are_marked_before_anything_runs() {
+        // Neither name is on the disk, so only the batch itself can see the collision.
+        let args = serde_json::json!({
+            "summary": "سمّي الاتنين نفس الاسم",
+            "actions": [
+                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\a.pdf", "name": "same.pdf"},
+                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\b.pdf", "name": "same.pdf"}
+            ]
+        });
+        let plan = from_args(&args, &gate(), |_| true, |_| false, Lang::En).expect("a plan");
+        assert!(
+            plan.items[0].clash.is_none(),
+            "the first one claims the name"
+        );
+        let second = plan.items[1].clash.as_ref().expect("the second is marked");
+        assert!(second.target.to_string_lossy().ends_with("same.pdf"));
+    }
+
+    #[test]
+    fn numbering_skips_a_name_the_batch_already_took() {
+        let args = serde_json::json!({
+            "summary": "نفس الاسم تاني",
+            "actions": [
+                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\a.pdf", "name": "same.pdf"},
+                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\b.pdf", "name": "same.pdf"}
+            ]
+        });
+        let mut plan = from_args(&args, &gate(), |_| true, |_| false, Lang::En).expect("a plan");
+        // Nothing on the disk: only the batch's own first row stands in the way.
+        let moved = plan.resolve(OnClash::Number, |_| false);
+        assert_eq!(moved, 1);
+        let resolved = plan.items[1]
+            .clash
+            .as_ref()
+            .and_then(|c| c.resolved.clone());
+        assert!(resolved.is_some(), "the second row got a name of its own");
+        assert_ne!(
+            resolved,
+            plan.items[0]
+                .clash
+                .as_ref()
+                .and_then(|c| c.resolved.clone())
+        );
+    }
+
+    #[test]
+    fn a_long_path_inside_the_folder_is_allowed_and_kept() {
+        let deep = format!(r"C:\Users\ahmed\Downloads\{}\file.pdf", "d".repeat(240));
+        let args = serde_json::json!({
+            "summary": "ملف جوه مجلد طويل",
+            "actions": [{"op": "move_to_trash", "path": deep}]
+        });
+        let plan = from_args(&args, &gate(), |_| true, |_| false, Lang::En).expect("a plan");
+        assert_eq!(plan.items[0].action.path.to_string_lossy(), deep);
+    }
+
+    #[test]
+    fn an_arabic_name_survives_the_plan_whole() {
+        let path = r"C:\Users\ahmed\Downloads\تقرير الإجازة.pdf";
+        let args = serde_json::json!({
+            "summary": "رتّب",
+            "actions": [{"op": "rename_file", "path": path, "name": "تقرير-نهائي.pdf"}]
+        });
+        let plan = from_args(&args, &gate(), |_| true, |_| false, Lang::En).expect("a plan");
+        assert_eq!(plan.items[0].action.path.to_string_lossy(), path);
+        assert_eq!(
+            destination(&plan.items[0].action).map(|p| p.to_string_lossy().into_owned()),
+            Some(r"C:\Users\ahmed\Downloads\تقرير-نهائي.pdf".to_owned())
+        );
     }
 
     #[test]
@@ -368,7 +526,7 @@ mod tests {
     fn a_path_outside_the_folder_stops_the_whole_plan() {
         let mut args = args();
         args["actions"][1]["to"] = serde_json::json!(r"C:\Windows\System32");
-        let error = from_args(&args, &gate(), |_| true, |_| false).unwrap_err();
+        let error = from_args(&args, &gate(), |_| true, |_| false, Lang::En).unwrap_err();
         assert!(matches!(error, PlanError::Refused { .. }));
     }
 
@@ -379,6 +537,7 @@ mod tests {
             &gate(),
             |kind| kind != ActionKind::MoveToTrash,
             |_| false,
+            Lang::En,
         )
         .expect("a plan");
         let trash = &plan.items[3];
@@ -390,7 +549,7 @@ mod tests {
     #[test]
     fn a_name_that_is_taken_is_marked_and_can_be_numbered() {
         let taken = |path: &Path| path.to_string_lossy().ends_with("Downloads\\PDFs");
-        let mut plan = from_args(&args(), &gate(), |_| true, taken).expect("a plan");
+        let mut plan = from_args(&args(), &gate(), |_| true, taken, Lang::En).expect("a plan");
         assert!(plan.items[0].clash.is_some());
         assert_eq!(plan.resolve(OnClash::Number, taken), 1);
         let resolved = plan.items[0]
@@ -410,7 +569,7 @@ mod tests {
     #[test]
     fn a_clash_left_to_skip_keeps_the_row_out() {
         let taken = |path: &Path| path.to_string_lossy().ends_with("b-final.pdf");
-        let mut plan = from_args(&args(), &gate(), |_| true, taken).expect("a plan");
+        let mut plan = from_args(&args(), &gate(), |_| true, taken, Lang::En).expect("a plan");
         assert_eq!(plan.resolve(OnClash::Skip, taken), 0);
         assert!(!plan.items[2].runnable());
     }
@@ -422,6 +581,7 @@ mod tests {
             &gate(),
             |kind| kind != ActionKind::MoveToTrash,
             |_| false,
+            Lang::En,
         )
         .expect("a plan");
         plan.select_all(false);
@@ -437,7 +597,8 @@ mod tests {
                 &serde_json::json!({"actions": []}),
                 &gate(),
                 |_| true,
-                |_| false
+                |_| false,
+                Lang::En
             ),
             Err(PlanError::NoActions)
         );
