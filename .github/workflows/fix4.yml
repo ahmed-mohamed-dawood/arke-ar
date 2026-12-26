@@ -1,0 +1,40 @@
+name: rel 0178 fix4
+
+# Restores dock.rs to its 8686799b state (the buildfix is a superset of the earlier Copy fix),
+# then applies patches/p0178-fix2.patch and pushes one commit to feat/atheer-ar.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rel/0178"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: the dock buildfix onto feat/atheer-ar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - name: apply and push
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          if git log -1 --format=%s | grep -q '^fix(dock): the dock'; then echo "already applied"; exit 0; fi
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          git fetch --depth 50 origin feat/atheer-ar
+          git checkout 8686799bdac0dcdfc7053d2a33cc43b16f242fa8 -- crates/app/src/dock.rs
+          git fetch --depth 1 origin rel/0178
+          git show FETCH_HEAD:patches/p0178-fix2.patch > /tmp/fix2.patch
+          wc -c /tmp/fix2.patch
+          git apply -v /tmp/fix2.patch
+          git add -A
+          git commit -m "fix(dock): the dock's Look, its fit and its look read"
+          git push origin HEAD:feat/atheer-ar
+          git log --oneline -1
