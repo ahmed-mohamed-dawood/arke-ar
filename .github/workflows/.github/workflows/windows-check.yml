@@ -1,0 +1,51 @@
+name: windows check
+
+# Compile check for the Windows target only. It applies an optional patch first and then runs
+# exactly the check atheer-build.yml runs, so a break shows up in minutes instead of costing a
+# whole release build. It never publishes and never writes: contents: read only.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "branch or commit to check"
+        required: true
+        default: "feat/atheer-ar"
+      patch:
+        description: "optional patch file on feat/arabic-rtl to apply first (leave empty for none)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  windows-check:
+    name: Windows target compile check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-check
+      - name: Identify what is being checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "commit: $(git rev-parse HEAD)"
+          git log --oneline -1
+      - name: Apply the patch
+        if: inputs.patch != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin feat/arabic-rtl
+          git show "origin/feat/arabic-rtl:${{ inputs.patch }}" > /tmp/p.patch
+          echo "patch bytes: $(wc -c < /tmp/p.patch)"
+          git apply -p1 /tmp/p.patch
+          echo "applied clean"
+          git diff --stat
+      - name: cargo check (windows target)
+        run: cargo check --locked --package arke-app --target x86_64-pc-windows-msvc
