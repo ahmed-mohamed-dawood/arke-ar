@@ -1,0 +1,36 @@
+name: rel 0178 fix5
+
+# One line: dock_look takes &mut App, because SettingsStore::global does.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rel/0178"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: dock_look takes mut App
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - name: edit and push
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          if git log -1 --format=%s | grep -q '^fix(dock): dock_look'; then echo "already applied"; exit 0; fi
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          grep -n "fn dock_look" crates/app/src/dock.rs
+          sed -i 's/fn dock_look(cx: \&gpui::App)/fn dock_look(cx: \&mut gpui::App)/' crates/app/src/dock.rs
+          grep -n "fn dock_look" crates/app/src/dock.rs
+          git add -A
+          git commit -m "fix(dock): dock_look takes a mut App"
+          git push origin HEAD:feat/atheer-ar
+          git log --oneline -1
