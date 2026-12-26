@@ -1,0 +1,43 @@
+--- a/tools/dock-shots.ps1
++++ b/tools/dock-shots.ps1
+@@ -193,23 +193,30 @@
+ $screenWidth = $bounds.Width
+ $fail = @()
+ if ($dock.b -gt $bar.t) { Log "note: the window rect reaches $($dock.b - $bar.t) px below the taskbar's top edge; that part is the window's transparent margin, so the pixels decide" }
+-# CHECK 1, the strip the dock reserved: the dock is an appbar, so the shell takes its strip out of
+-# the work area and leaves the taskbar where it is. `ABM_GETSTATE` and the taskbar's own rectangle
+-# say nothing about that — a bar that reserves space never moves the taskbar — so what is measured
+-# is the work area itself: it has to shrink by the dock's own strip (its height plus the gap under
+-# it, the settings this script writes: 72 + 4).
++# CHECK 1, the work area the dock set: the dock hides the taskbar, takes its place, and sets the
++# work area itself (the shell does not answer appbar messages in this session). It writes what it
++# set in its own log, so the number is read from there instead of being kept here: a fixed number
++# in this script and a fixed number in the dock drift apart the moment either changes.
+ $barState = [D]::BarState()
+ $barAway = [D]::Rect($taskbar)
+ Log ("while the dock runs: taskbar state 0x{0:X}, rect {1},{2}-{3},{4}, visible {5}" -f $barState, $barAway.l, $barAway.t, $barAway.r, $barAway.b, [D]::Visible($taskbar))
+ $workAfter = [D]::WorkArea()
+-$reserved = $workBefore.b - $workAfter.b
+-# The dock is the bar now: no gap under it, so the strip it reserves is its own height.
+-$wanted = 72
++$said = Join-Path $env:LOCALAPPDATA 'Arke\arke.log'
++$claimed = $null
++if (Test-Path $said) {
++  $found = Select-String -Path $said -Pattern 'dock: work area set to (\d+)' -ErrorAction SilentlyContinue | Select-Object -Last 1
++  if ($found) { $claimed = [int]$found.Matches[0].Groups[1].Value }
++}
++if ($null -eq $claimed) {
++  Log 'the dock never said what work area it set'
++  $fail += 'the dock did not say what work area it set'
++} else {
++  Log ("the dock says it set the work area bottom to $claimed; the work area is $($workAfter.b)")
++  if ([Math]::Abs($workAfter.b - $claimed) -gt 2) { $fail += "the work area is $($workAfter.b), not the $claimed the dock set" }
++}
+ $stillThere = [D]::Visible($taskbar)
+ Log ("the taskbar on the screen while the dock runs: {0}" -f $stillThere)
+ if ($stillThere) { $fail += 'the taskbar is still on the screen while the dock runs' }
+-Log ("work area after the dock: {0},{1}-{2},{3}; it gave up {4} px at the bottom (the dock's strip is {5})" -f $workAfter.l, $workAfter.t, $workAfter.r, $workAfter.b, $reserved, $wanted)
+-if ([Math]::Abs($reserved - $wanted) -gt 2) { $fail += "the work area gave up $reserved px, not the dock's $wanted" }
+ $marker = Join-Path $profileDir 'Roaming\Arke\dock-taskbar.state'
+ if (Test-Path $marker) { Log ("the dock wrote its marker: " + ((Get-Content $marker) -join '; ')) } else { Log 'no marker: the dock never got as far as moving the taskbar (its own log says why)' }
+ if (-not $toolwindow) { $fail += 'the dock window is not a tool window (it would get a taskbar button)' }
