@@ -1,0 +1,224 @@
+From 1cca39e33c99e376e5bb27f8780aac422f0d9a27 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sat, 26 Dec 2026 10:21:45 +0200
+Subject: [PATCH] fix(marquee): count the box's columns from the side the list
+ starts on
+
+The layout engine mirrors a right-to-left row and trades the physical edges, so the grid's first column is drawn at the right edge and a row's content starts there. The box was still read left to right everywhere: its own left inset landed mirrored, and the tiles and rows it reached were the mirror of the ones under the pointer.
+
+The span is now taken from the list's start edge once (span_from_start), and the columns a box reaches are worked out from it (columns_in_span), so a box over the rightmost column reaches the first tile right to left and the last one left to right.
+---
+ crates/app/src/explorer/marquee.rs | 146 +++++++++++++++++++++++------
+ 1 file changed, 116 insertions(+), 30 deletions(-)
+
+diff --git a/crates/app/src/explorer/marquee.rs b/crates/app/src/explorer/marquee.rs
+index 3bbaa4a..f465427 100644
+--- a/crates/app/src/explorer/marquee.rs
++++ b/crates/app/src/explorer/marquee.rs
+@@ -38,6 +38,47 @@ use crate::theme;
+ /// Scroll per mouse move when dragged past the edge, as a fraction of the overshoot
+ const EDGE_SCROLL: f32 = 0.5;
+ 
++/// The box's `x` span from the list's start edge: the box as it is left to right, and its mirror
++/// right to left, where the layout engine draws the first column at the right edge.
++fn span_from_start(left: Pixels, right: Pixels, width: Pixels, rtl: bool) -> (Pixels, Pixels) {
++    if rtl {
++        (width - right, width - left)
++    } else {
++        (left, right)
++    }
++}
++
++/// The columns a box spanning `x0` to `x1` (from the grid's start edge) reaches, of `cols` columns
++/// `tile` wide at `pitch` from each other, the first starting at `left`: the first one it reaches
++/// and the last it ends in. `None` when it reaches none, as a box entirely in the margin beside
++/// the grid does.
++fn columns_in_span(
++    x0: Pixels,
++    x1: Pixels,
++    left: Pixels,
++    pitch: Pixels,
++    tile: Pixels,
++    cols: usize,
++) -> Option<(usize, usize)> {
++    // The column a point is over or after; a box starting in the space after a tile reaches the
++    // next one, and one ending there reaches back only to that tile.
++    let col = |x: Pixels| ((x - left) / pitch).floor();
++    let first = |x: Pixels| {
++        let c = col(x);
++        if x - left - pitch * c >= tile {
++            c + 1.
++        } else {
++            c
++        }
++    };
++    let c0 = first(x0).max(0.);
++    let c1 = col(x1).min((cols - 1) as f32);
++    if c1 < c0 {
++        return None;
++    }
++    Some((c0 as usize, c1 as usize))
++}
++
+ pub(crate) struct Marquee {
+     /// Start point (content coordinates)
+     start: Point<Pixels>,
+@@ -95,6 +136,19 @@ impl Explorer {
+         }
+     }
+ 
++    /// The box's `x` span as the list runs: from its start edge, which is the right one right to
++    /// left, where the icon grid's first column and a row's content begin. The layout engine
++    /// mirrors the rows there, so every hit test that counts columns from the start takes the span
++    /// from here; without it a box over the rightmost column reached the leftmost tile.
++    fn box_span(&self, area: Bounds<Pixels>) -> (Pixels, Pixels) {
++        span_from_start(
++            area.left(),
++            area.right(),
++            self.list_bounds.get().size.width,
++            arke_ui::direction::is_rtl(),
++        )
++    }
++
+     /// A button drawn over the list's empty space (Retry on the error page, the buttons of an empty
+     /// state): its press is its own, not one on empty space. It starts no marquee and, with
+     /// "double-click empty space to go up" on, a quick second press on it is not a double click
+@@ -429,47 +483,41 @@ impl Explorer {
+ 
+     /// Tiles the box (`area`, list content coordinates) reaches into, of `len` items.
+     fn marquee_tiles(&self, area: Bounds<Pixels>, len: usize) -> Vec<usize> {
+-        let (x0, x1, y0, y1) = (area.left(), area.right(), area.top(), area.bottom());
++        let (x0, x1) = self.box_span(area);
++        let (y0, y1) = (area.top(), area.bottom());
+         let cols = self.measured.grid_cols.max(1);
+         let top = theme::s_4();
+-        let left = self.measured.grid_left;
+         let tile = self.tile();
+-        let pitch = tile.w + self.measured.grid_gap;
+-        // The column a point is over or after; a box starting in the space after a tile reaches
+-        // the next one, and one ending there reaches back only to that tile.
+-        let col = |x: Pixels| ((x - left) / pitch).floor();
+-        let first = |x: Pixels| {
+-            let c = col(x);
+-            if x - left - pitch * c >= tile.w {
+-                c + 1.
+-            } else {
+-                c
+-            }
++        let Some((c0, c1)) = columns_in_span(
++            x0,
++            x1,
++            self.measured.grid_left,
++            tile.w + self.measured.grid_gap,
++            tile.w,
++            cols,
++        ) else {
++            return Vec::new();
+         };
+-        let (c0, c1) = (first(x0).max(0.), col(x1).min((cols - 1) as f32));
+         let mut hits: Vec<usize> = Vec::new();
+         // Grouped grid works per cell: find the cell rows that overlap the box.
+         if let Some(groups) = self.grid_groups() {
+             let slot_h = self.laid_out_item_height(super::groups::slot_height(tile.h));
+             let slot = |y: Pixels| ((y - top) / slot_h).floor().max(0.);
+             let (s0, s1) = (slot(y0) as usize, slot(y1) as usize);
+-            if c1 >= c0 {
+-                let (c0, c1) = (c0 as usize, c1 as usize);
+-                for range in groups.rows_in_slots(s0, s1) {
+-                    hits.extend(
+-                        (range.start + c0..=range.start + c1).filter(|ix| range.contains(ix)),
+-                    );
+-                }
++            for range in groups.rows_in_slots(s0, s1) {
++                hits.extend(
++                    (range.start + c0..=range.start + c1).filter(|ix| range.contains(ix)),
++                );
+             }
+         } else {
+             let row_h = self.laid_out_item_height(tile.h);
+             let row = |y: Pixels| ((y - top) / row_h).floor();
+             let (r0, r1) = (row(y0).max(0.), row(y1));
+-            if r1 < r0 || c1 < c0 {
++            if r1 < r0 {
+                 return hits;
+             }
+             for r in (r0 as usize)..=(r1 as usize) {
+-                for c in (c0 as usize)..=(c1 as usize) {
++                for c in c0..=c1 {
+                     let ix = r * cols + c;
+                     if ix < len {
+                         hits.push(ix);
+@@ -517,14 +565,11 @@ impl Explorer {
+             (area.top() / height).floor().max(0.),
+             (area.bottom() / height).floor(),
+         );
+-        // Rows start after the list's left inset and end with the last column (in the column
+-        // view they span the list); the box has to reach into them.
++        // Rows start after the list's inset and end with the last column (in the column view
++        // they span the list); the box has to reach into them.
++        let (x0, x1) = self.box_span(area);
+         let left = theme::list_inset();
+-        let overlaps = area.right() >= left
+-            && self
+-                .measured
+-                .cols
+-                .is_none_or(|c| area.left() <= left + c.row);
++        let overlaps = x1 >= left && self.measured.cols.is_none_or(|c| x0 <= left + c.row);
+         if !overlaps || r1 < r0 {
+             return Vec::new();
+         }
+@@ -690,6 +735,13 @@ pub(crate) fn marquee_box(
+         clamp(start.x.min(end.x), size.width),
+         clamp(start.x.max(end.x), size.width),
+     );
++    // The engine trades the physical edges right to left, so a box placed from the left inset
++    // lands mirrored there: measured from the right instead, it lands under the pointer.
++    let (x0, x1) = if arke_ui::direction::is_rtl() {
++        (size.width - x1, size.width - x0)
++    } else {
++        (x0, x1)
++    };
+     let (y0, y1) = (
+         clamp(start.y.min(end.y), size.height),
+         clamp(start.y.max(end.y), size.height),
+@@ -709,3 +761,37 @@ pub(crate) fn marquee_box(
+             .into_any_element()
+     })
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// A box over the tiles drawn under it reaches the same tiles whichever way the grid runs:
++    /// left to right the span is its own, right to left it is measured from the right edge, where
++    /// the layout engine draws the first column.
++    #[test]
++    fn a_box_reaches_the_columns_drawn_under_it() {
++        // Five 100 px tiles 10 px apart, 30 px of margin each side of a 600 px list.
++        let (left, pitch, tile, cols, width) = (px(30.), px(110.), px(100.), 5, px(600.));
++        // Over the second column from the start, 5 px in from its left edge.
++        let (x0, x1) = (px(145.), px(170.));
++        assert_eq!(columns_in_span(x0, x1, left, pitch, tile, cols), Some((1, 1)));
++        assert_eq!(span_from_start(x0, x1, width, false), (x0, x1));
++        // Right to left that column is drawn at the mirror of its place, and the box over the
++        // same tiles reaches it once its span is measured from the right.
++        let (m0, m1) = span_from_start(x0, x1, width, true);
++        assert_eq!((m0, m1), (px(430.), px(455.)));
++        assert_eq!(columns_in_span(m0, m1, left, pitch, tile, cols), Some((1, 1)));
++        // The rightmost column is the first tile right to left, and the last left to right.
++        let (r0, r1) = span_from_start(px(480.), px(500.), width, true);
++        assert_eq!(columns_in_span(r0, r1, left, pitch, tile, cols), Some((0, 0)));
++        assert_eq!(columns_in_span(px(480.), px(500.), left, pitch, tile, cols), Some((4, 4)));
++    }
++
++    /// A box entirely in the margin beside the grid reaches no column.
++    #[test]
++    fn a_box_in_the_margin_reaches_no_column() {
++        let (left, pitch, tile, cols) = (px(30.), px(110.), px(100.), 5);
++        assert_eq!(columns_in_span(px(0.), px(20.), left, pitch, tile, cols), None);
++    }
++}
+-- 
+2.34.1
+
