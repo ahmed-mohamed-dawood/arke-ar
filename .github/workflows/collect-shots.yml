@@ -1,0 +1,49 @@
+name: collect shots
+
+# Takes the files a run uploaded and puts them on a branch, so they can be read without a token:
+# the artifact download itself needs one. It writes only that branch.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "run id to take the artifacts from"
+        required: true
+      branch:
+        description: "branch to put the files on"
+        required: true
+        default: "ci/shots"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  collect:
+    name: collect the artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/arabic-rtl
+          persist-credentials: false
+      - name: Download the artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download "${{ inputs.run_id }}" --repo "$GITHUB_REPOSITORY" --dir dl
+          find dl -type f -printf '%p %s bytes\n'
+      - name: Put them on the branch
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          git checkout -B "${{ inputs.branch }}"
+          mkdir -p shots
+          find dl -type f -name '*.png' -exec cp -v {} shots/ \;
+          ls -la shots
+          git add -f shots
+          git -c user.name="Instinct" -c user.email="instinct@users.noreply.github.com" \
+            commit -m "ci: shots from run ${{ inputs.run_id }}"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:"${{ inputs.branch }}"
