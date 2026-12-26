@@ -1,0 +1,207 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -1429,89 +1429,128 @@
+                                         return;
+                                     }
+                                     let _ = workspace.update(cx, |ws, cx| {
+-impl Render for AssistantPage {
+-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+-        let note = self.note.clone();
+-        let lines: Vec<AnyElement> = self
+-            .lines
++                                        let view = ws.active_view().clone();
++                                        for op in steps {
++                                            view.update(cx, |explorer, cx| {
++                                                explorer.run_op(
++                                                    op,
++                                                    crate::explorer::ops::OpFollowUp::default(),
++                                                    cx,
++                                                );
++                                            });
++                                        }
++                                    });
++                                    if let Some(page) = apply_page.upgrade() {
++                                        let _ = page.update(cx, |page, cx| {
++                                            page.note = None;
++                                            page.note_failed = false;
++                                            cx.notify();
++                                        });
++                                    }
++                                }),
++                        )
++                        .child(
++                            Button::new("smart-all", t!("smart.select_all").to_string())
++                                .variant(ButtonVariant::Subtle)
++                                .size(ButtonSize::Small)
++                                .on_click(move |_, _, cx| {
++                                    SmartAssist::global(cx).tick_all(true);
++                                    if let Some(page) = select_all.upgrade() {
++                                        let _ = page.update(cx, |_, cx| cx.notify());
++                                    }
++                                }),
++                        )
++                        .child(
++                            Button::new("smart-none", t!("smart.select_none").to_string())
++                                .variant(ButtonVariant::Subtle)
++                                .size(ButtonSize::Small)
++                                .on_click(move |_, _, cx| {
++                                    SmartAssist::global(cx).tick_all(false);
++                                    if let Some(page) = select_none.upgrade() {
++                                        let _ = page.update(cx, |_, cx| cx.notify());
++                                    }
++                                }),
++                        ),
++                )
++                .into_any_element(),
++        )
++    }
++
++    /// The suggested pattern and the names it makes of the selection, with one button that turns
++    /// them into one rename the queue runs and one Undo takes back.
++    fn pattern_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
++        let ask = self.pattern.as_ref()?;
++        let shown: Vec<AnyElement> = ask
++            .renames
+             .iter()
+-            .map(|line| {
++            .take(4)
++            .map(|(path, made)| {
++                let was = path
++                    .file_name()
++                    .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+                 div()
+-                    .py(theme::s_4())
+-                    .text_size(theme::fs_12())
+-                    .when(line.from_user, |d| d.text_color(theme::text_muted()))
+-                    .when(line.failed, |d| d.text_color(theme::danger()))
+-                    .child(line.text.clone())
++                    .text_size(theme::fs_11())
++                    .text_color(theme::text_subtle())
++                    .overflow_hidden()
++                    .text_ellipsis_middle()
++                    .child(SharedString::from(format!("{was} → {made}")))
+                     .into_any_element()
+             })
+             .collect();
+-        // The way back from a failure: the same message again, from the box it came from.
+-        let failed = self.lines.last().is_some_and(|line| line.failed);
+-        let retry: Rc<dyn Fn(&mut App)> = {
+-            let page = cx.entity();
+-            let last_text = self.last_text.clone();
+-            Rc::new(move |cx: &mut App| {
+-                let page = page.clone();
+-                let text = last_text.clone();
+-                cx.spawn(async move |cx| {
+-                    cx.update(|cx| {
+-                        let _ = page.update(cx, |page, cx| {
+-                            page.note = None;
+-                            page.send_text(text, cx);
+-                            cx.notify();
+-                        });
+-                    });
+-                })
+-                .detach();
+-            })
+-        };
+-        let card = self.card(cx);
+-        let pattern = self.pattern_card(cx);
+-        let suggest = suggest_button(cx);
+-        let consent = self.consent_ask;
+-        let wait = self.wait_left;
+-        let cancel_wait: Rc<dyn Fn(&mut App)> = Rc::new(|cx: &mut App| {
+-            SmartAssist::global(cx).cancel_wait();
+-        });
+-        // The buttons act on this page, so they hold it: "allow" answers the question by sending
+-        // the same message again with the folder's names this time.
++        let more = ask.renames.len().saturating_sub(shown.len());
+         let page = cx.entity();
+-        // The button's own context is this page's: asking the page for itself through it (a
+-        // `read` or an `update`) is a second borrow of one entity, and gpui panics on that. So
+-        // everything the buttons do happens on the next tick, through a context that isn't the
+-        // page's, and what they need is read here, before the closure.
+-        let last_text = self.last_text.clone();
+-        let allow: Rc<dyn Fn(&mut App)> = {
+-            let page = page.clone();
+-            let last_text = last_text.clone();
+-            Rc::new(move |cx: &mut App| {
+-                let page = page.clone();
+-                let text = last_text.clone();
+-                cx.spawn(async move |cx| {
+-                    cx.update(|cx| {
+-                        let _ = page.update(cx, |page, cx| {
+-                            page.consented = true;
+-                            page.consent_ask = None;
+-                            page.note = None;
+-                            page.send_text(text, cx);
+-                            cx.notify();
+-                        });
+-                    });
++        let workspace = self.workspace.clone();
++        let renames = ask.renames.clone();
++        Some(
++            div()
++                .flex()
++                .flex_col()
++                .gap(theme::s_4())
++                .p(theme::s_12())
++                .rounded(theme::r_12())
++                .border_1()
++                .border_color(theme::line())
++                .bg(theme::card_raised())
++                .child(
++                    div()
++                        .text_size(theme::fs_12())
++                        .font_weight(theme::FW_STRONG)
++                        .child(SharedString::from(t!("smart.pattern_title").into_owned())),
++                )
++                .child(
++                    div()
++                        .text_size(theme::fs_13())
++                        .child(SharedString::from(ask.pattern.clone())),
++                )
++                .when(!ask.note.is_empty(), |card| {
++                    card.child(
++                        div()
++                            .text_size(theme::fs_11())
++                            .text_color(theme::text_subtle())
++                            .child(SharedString::from(ask.note.clone())),
++                    )
+                 })
+-                .detach();
+-            })
+-        };
+-        // "Don't ask me again" answers now and stops the question for good: it turns the setting
+-        // the message used to point at, so the next folder doesn't interrupt the user at all.
+-        let allow_always: Rc<dyn Fn(&mut App)> = {
+-            let page = page.clone();
+-            let last_text = last_text.clone();
+-            Rc::new(move |cx: &mut App| {
+-                SmartAssist::global(cx).change(|st| st.attach = AttachMode::Auto);
+-                let page = page.clone();
+-                let text = last_text.clone();
+-                cx.spawn(async move |cx| {
+-                    cx.update(|cx| {
++                .children(shown)
++                .when(more > 0, |card| {
++                    card.child(
++                        div()
++                            .text_size(theme::fs_11())
++                            .text_color(theme::text_subtle())
++                            .child(SharedString::from(
++                                t!("smart.pattern_more", count = more).into_owned(),
++                            )),
++                    )
++                })
++                .child(
++                    Button::new("smart-pattern-apply", t!("smart.pattern_apply").to_string())
++                        .variant(ButtonVariant::Primary)
++                        .size(ButtonSize::Small)
++                        .on_click(move |_, _, cx| {
++                            if renames.is_empty() {
++                                return;
++                            }
++                            let items = renames.clone();
++                            let _ = workspace.update(cx, |ws, cx| {
+                         let _ = page.update(cx, |page, cx| {
+                             page.consented = true;
+                             page.consent_ask = None;
