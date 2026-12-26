@@ -68,7 +68,11 @@ fn dock_slider(
         std::rc::Rc::new(move |fraction: f32, _: &mut gpui::Window, cx: &mut App| {
             let raw = lo + fraction * (hi - lo);
             let stepped = ((raw - lo) / by).round() * by + lo;
-            slide(stepped.clamp(lo, hi) as u16, cx);
+            let value = stepped.clamp(lo, hi) as u16;
+            // The dock's own line (`dock: work …`) says whether the setting reached it; this one
+            // says whether the move reached the setting.
+            log::info!("settings: slider {id} -> {value}");
+            slide(value, cx);
         }),
     )
     .w(crate::theme::scaled_px(240.))

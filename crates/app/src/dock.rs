@@ -814,6 +814,12 @@ impl Dock {
                 cx.background_executor().timer(WATCH_OVER).await;
                 let _ = this.update(cx, |dock, cx| {
                     dock.avoid();
+                    // A placement the loop was handed but has not applied yet is applied here as
+                    // well as in the deferred turn: a `defer` from a settings change does not
+                    // always reach the loop (a slider moved in another window, the dock's own
+                    // window idle), and a glass the window never took is a dock that does not
+                    // move, does not grow and does not close the gap under it.
+                    dock.apply_place(cx);
                     dock.hover(cx);
                     dock.tick_clock(cx);
                 });
