@@ -89,6 +89,11 @@ jobs:
           grep -E '^test result:' /tmp/test.log || echo "no test result line"
           grep -E '^test .* FAILED$' /tmp/test.log | sed 's/^/::error::/' | head -60
           if [ "$rc" -ne 0 ]; then
+            echo "================ COMPILE ERRORS ================"
+            awk '
+              /^error(\[|:)/ { msg=$0; want=1; next }
+              want && /^ *--> / { print "::error::" msg " | " $2; want=0 }
+            ' /tmp/test.log | head -60
             echo "================ FAILURES ================"
             sed -n '/^failures:$/,/^test result/p' /tmp/test.log | head -150
             echo "================ TAIL ================"
@@ -96,3 +101,4 @@ jobs:
           fi
           exit "$rc"
           exit "$rc"
+
