@@ -1,0 +1,189 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -595,72 +595,16 @@
+                         self.consent_ask = Some(files);
+                         // The message wasn't sent: the question takes its place in the chat, and
+                         // the words go back in the box rather than out with it.
+-    /// A step's answer, back to the assistant on a thread of its own.
+-    fn feed_on_background(&mut self, result: serde_json::Value, cx: &mut Context<Self>) {
+-        let handle = SmartAssist::global(cx).handle();
+-        // The listing is the pane the panel was opened in: the workspace's own view, not the
+-        // window's active one, which a click elsewhere can move.
+-        let listing = self
+-            .workspace
+-            .upgrade()
+-            .map(|workspace| {
+-                let view = workspace.read(cx).active_view().clone();
+-                listing_of(cx, &view)
+-            })
+-            .unwrap_or_default();
+-        cx.spawn(async move |this, cx| {
+-            let step = cx
+-                .background_executor()
+-                .spawn(async move {
+-                    let host = ListingHost(listing);
+-                    let mut slot = handle.lock();
+-                    match slot.as_mut() {
+-                        Some(assist) => assist.feed(result, &host),
+-                        None => Step::Failed(Outcome::Error(not_ready())),
+-                    }
+-                })
+-                .await;
+-            let _ = this.update(cx, |page, cx| page.walk(step, cx));
+-        })
+-        .detach();
+-    }
+-
+-    /// One step after another: a search goes to the index on a background task, the shelf takes
+-    /// its paths here, and everything else is the crate's.
+-    fn walk(&mut self, step: Step, cx: &mut Context<Self>) {
+-        match step {
+-            Step::Done(answer) => {
+-                if !answer.text.trim().is_empty() {
+-                    self.lines.push(Line {
+-                        from_user: false,
+-                        text: SharedString::from(answer.text),
+-                        failed: false,
+-                    });
+-                }
+-                if answer.plan.is_some() {
+-                    self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+-                }
+-                self.wait_left = None;
+-                cx.notify();
+-            }
+-            Step::Failed(outcome) => {
+-                self.wait_left = None;
+-                match outcome {
+-                    // Not a note under the chat: a failure looks like a failure, and the button
+-                    // under it sends the same message again.
+-                    Outcome::Error(said) => self.lines.push(Line {
+-                        from_user: false,
+-                        text: SharedString::from(said),
+-                        failed: true,
+-                    }),
+-                    Outcome::Wait(wait) => self.wait_left = Some(wait),
+-                    Outcome::NeedsConsent { files } => {
+-                        self.consent_ask = Some(files);
+-                        // The message wasn't sent: the question takes its place in the chat.
+                         self.lines.pop();
++                        self.put_back(cx);
++                    }
++                    other => {
++                        self.in_flight = None;
++                        self.note_failed = !matches!(other, Outcome::Answered(_));
++                        self.note = Some(note_for(other));
+                     }
+-                    other => self.note = Some(note_for(other)),
+                 }
++                self.to_the_end();
+                 cx.notify();
+             }
+             Step::Ask(ToolAsk::Search(filter)) => {
+@@ -669,6 +613,106 @@
+                     let global = crate::global_search::GlobalSearch::global(cx)?;
+                     if !global.read(cx).enabled() {
+                         return None;
++                    }
++                    global.read(cx).search(
++                        query.clone(),
++                        filter.limit,
++                        false,
++                        arke_core::index_query::BestBy::Match,
++                        cx,
++                    )
++                });
++                let Some(task) = task else {
++                    // No index yet: the answer is "nothing found", and the message goes on.
++                    self.feed_on_background(
++                        serde_json::json!({ "found": 0, "files": [] }),
++                        generation,
++                        cx,
++                    );
++                    return;
++                };
++                self.note = Some(SharedString::from(t!("smart.searching").into_owned()));
++                self.note_failed = false;
++                cx.notify();
++                cx.spawn(async move |this, cx| {
++                    let found = task.await;
++                    let files: Vec<serde_json::Value> = found
++                        .exact
++                        .iter()
++                        .map(|hit| {
++                            serde_json::json!({
++                                "p": hit.path.to_string_lossy(),
++                                "s": hit.size,
++                                // The search's own hits carry a time as well: "the ones changed
++                                // this month" has to work from a search, not only from the
++                                // folder's list.
++                                "d": day_of(hit.modified),
++                            })
++                        })
++                        .collect();
++                    let result = serde_json::json!({ "found": files.len(), "files": files });
++                    let _ = this.update(cx, |page, cx| {
++                        page.note = None;
++                        page.feed_on_background(result, generation, cx);
++                    });
++                })
++                .detach();
++            }
++            Step::Ask(ToolAsk::Stage(paths)) => {
++                let shelf = crate::shelf::ShelfStore::global(cx);
++                let staged = shelf.update(cx, |shelf, cx| {
++                    shelf.add(paths.into_iter().map(|path| (path, false)), cx)
++                });
++                self.feed_on_background(serde_json::json!({ "staged": staged }), generation, cx);
++            }
++        }
++    }
++
++    /// Runs the plan the crate just made, without showing it first: Quick Apply's path. The plan
++    /// is taken out of the global before the batch is built, so its borrow ends first.
++    fn run_plan(&mut self, cx: &mut Context<Self>) {
++        let Some(plan) = SmartAssist::global(cx).take_plan() else {
++            return;
++        };
++        let steps =
++            crate::smart_assist::batch_ops(cx, plan, |path| std::fs::metadata(path).is_ok());
++        if steps.is_empty() {
++            // Every item was refused or clashed: say so rather than run nothing quietly.
++            self.note = Some(SharedString::from(t!("smart.quick_nothing").into_owned()));
++            self.note_failed = true;
++            cx.notify();
++            return;
++        }
++        let count = steps.len();
++        let workspace = self.workspace.clone();
++        let _ = workspace.update(cx, |ws, cx| {
++            let view = ws.active_view().clone();
++            for op in steps {
++                view.update(cx, |explorer, cx| {
++                    explorer.run_op(op, crate::explorer::ops::OpFollowUp::default(), cx);
++                });
++            }
++        });
++        self.lines.push(Line {
++            from_user: false,
++            text: SharedString::from(t!("smart.quick_ran", count = count).into_owned()),
++            failed: false,
++        });
++        self.note = None;
++        self.note_failed = false;
++        self.to_the_end();
++        cx.notify();
++    }
++
++    /// Brings the chat to its last line: the answer is at the bottom, and a column that stayed
++    /// at the top would hide it under the composer.
++    fn to_the_end(&mut self) {
++        self.scroll.scroll_to_bottom();
++    }
++
++                    let global = crate::global_search::GlobalSearch::global(cx)?;
++                    if !global.read(cx).enabled() {
++                        return None;
+                     }
+                     global.read(cx).search(
+                         query.clone(),
