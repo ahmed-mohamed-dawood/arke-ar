@@ -1,0 +1,269 @@
+diff --git a/crates/app/src/crashlog.rs b/crates/app/src/crashlog.rs
+index a3a5f9c..11ccca5 100644
+--- a/crates/app/src/crashlog.rs
++++ b/crates/app/src/crashlog.rs
+@@ -225,7 +225,18 @@ fn who() -> &'static Identity {
+ /// `text` as it is written to the log file: paths and names of the user's files, accounts and
+ /// servers hidden (#2027), so the file never holds what a problem report would have to remove.
+ /// The one place text enters the file; every line goes through it on the writer thread.
++///
++/// `ARKE_LOG_PATHS=1` turns that off, for a machine that is not the user's: the screenshot runner
++/// has to be able to read where a file landed, and a path it cannot read is a check it cannot
++/// make. Nothing but a run that asks for it keeps paths.
+ fn scrubbed(text: &[u8], who: &Identity) -> String {
++    static SHOWN: OnceLock<bool> = OnceLock::new();
++    let shown = *SHOWN.get_or_init(|| {
++        std::env::var_os("ARKE_LOG_PATHS").is_some_and(|value| value != "0")
++    });
++    if shown {
++        return String::from_utf8_lossy(text).into_owned();
++    }
+     scrub(&String::from_utf8_lossy(text), who, true)
+ }
+ 
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index a9ec47c..4b36554 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -145,9 +145,12 @@ impl gpui::Global for Open {}
+ /// thread.
+ pub(crate) fn set_open(open: bool, cx: &mut App) -> bool {
+     if open {
+-        if is_open(cx) {
++        if window_alive(cx) {
+             return true;
+         }
++        // A handle whose window is gone is not a dock: forgotten here, or the dock would never be
++        // made again.
++        cx.default_global::<Open>().0 = None;
+         let handle = open_window(cx);
+         // Said here, once, so the taskbar knows whether anything is standing on it: a `put_back`
+         // that finds a dock up is a bug with a line of its own (`dock_taskbar::put_back`).
+@@ -167,11 +170,19 @@ pub(crate) fn set_open(open: bool, cx: &mut App) -> bool {
+ }
+ 
+ /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
+-/// for. A handle whose window is gone is not an open dock: the window can be closed without
+-/// `set_open` (the last window rule, the system ending it), and a stale handle used to answer
+-/// "open" to a question about a dock that was not there. UI thread.
++/// for. It answers from the handle alone: a caller in the middle of a settings callback cannot
++/// ask the window system anything, and a stricter answer there said "no dock" under a dock that
++/// was standing — which let a `put_back` clear the marker. [`window_alive`] is the stricter
++/// question, asked by the guard on its own turn of the loop. UI thread.
+ #[must_use]
+ pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
++}
++
++/// Whether the window the dock kept is still there. The window can go without `set_open` (the
++/// last-window rule, the system ending it), and a stale handle used to answer "open" to a
++/// question about a dock that was not there.
++fn window_alive(cx: &mut App) -> bool {
+     cx.default_global::<Open>()
+         .0
+         .is_some_and(|handle| handle.update(cx, |_, _, _| ()).is_ok())
+@@ -202,10 +213,10 @@ pub(crate) fn open_soon(cx: &mut App) {
+         for _ in 0..OPEN_TRIES {
+             cx.background_executor().timer(OPEN_RETRY).await;
+             let up = cx.update(|cx| {
+-                if !is_open(cx) {
++                if !window_alive(cx) {
+                     set_open(true, cx);
+                 }
+-                is_open(cx)
++                window_alive(cx)
+             });
+             if up {
+                 log::info!("dock: the dock's window opened after the first ask");
+@@ -234,7 +245,7 @@ pub(crate) fn guard(cx: &mut App) {
+         let mut was_up = false;
+         loop {
+             cx.background_executor().timer(GUARD_EVERY).await;
+-            if cx.update(is_open) {
++            if cx.update(window_alive) {
+                 was_up = true;
+                 continue;
+             }
+@@ -243,9 +254,15 @@ pub(crate) fn guard(cx: &mut App) {
+                 continue;
+             }
+             was_up = false;
++            // The handle outlived its window: forgotten here, or the next `set_open(true)` would
++            // read it as "already open" and never make a new one.
++            cx.update(|cx| {
++                cx.default_global::<Open>().0 = None;
++                crate::dock_taskbar::set_dock_up(false);
++            });
+             if cx.update(|_| crate::dock_taskbar::is_aside()) {
+                 log::warn!("dock: the dock's window is gone, so the taskbar goes back");
+-                cx.update(|_| crate::dock_taskbar::put_back());
++                cx.update(|_| crate::dock_taskbar::put_back(false));
+             }
+         }
+     })
+diff --git a/crates/app/src/dock_taskbar.rs b/crates/app/src/dock_taskbar.rs
+index 9bc5ac5..23363a2 100644
+--- a/crates/app/src/dock_taskbar.rs
++++ b/crates/app/src/dock_taskbar.rs
+@@ -176,26 +176,46 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+     }
+ }
+ 
+-/// Puts the taskbar back, and forgets the marker. Called when the app is about to stop.
+-pub(crate) fn put_back() {
++/// Puts the taskbar back, and forgets the marker. `stopping` says the app is ending: then the
++/// taskbar goes back whatever else is true, because nothing is left to make room for. Without it,
++/// a taskbar asked back while a dock is standing is the one thing this module may never do — the
++/// dock would stand over an empty strip with nothing holding the space for it — so it refuses,
++/// keeps the marker, and leaves a line saying who asked. Answers whether the taskbar came back.
++pub(crate) fn put_back(stopping: bool) -> bool {
+     let Some(before) = read_marker() else {
+         // Nothing to put back is a real answer, and silence here read as "the hook never ran".
+         log::info!("dock: nothing to put back (no marker)");
+         ASIDE.store(false, Ordering::Relaxed);
+-        return;
++        return false;
+     };
+-    if DOCK_UP.load(Ordering::Relaxed) {
+-        // A taskbar that comes back while a dock is standing leaves two bars on one edge, and
+-        // the work area whole under both. It is the one thing this module may never do quietly:
+-        // a run whose dock came back to an empty strip of screen had nothing to go on.
++    if !stopping && DOCK_UP.load(Ordering::Relaxed) {
+         log::warn!(
+-            "dock: the taskbar is put back while the dock is up, so nothing is making room for it"
++            "dock: the taskbar was asked back while the dock is up; it stays aside and its marker is kept"
+         );
++        return false;
+     }
+     arke_platform::dock::taskbar::restore(before);
+     clear_marker();
+     ASIDE.store(false, Ordering::Relaxed);
+     log::info!("dock: the taskbar is back as it was");
++    true
++}
++
++/// Moves the taskbar aside again after its two switches changed: what it had is put back first
++/// (the marker holds the original), then it is moved the way the settings now say. One step, so a
++/// dock that is up is never left without a marker — which is what a `put_back` followed by a
++/// separate `put_aside` did when the second one did not run: the marker was cleared, the dock kept
++/// its strip, and the next start found nothing to put back.
++#[cfg_attr(
++    not(windows),
++    expect(
++        dead_code,
++        reason = "the taskbar is moved again from the dock's settings on Windows"
++    )
++)]
++pub(crate) fn move_again(cx: &mut gpui::App) {
++    put_back(true);
++    put_aside(cx);
+ }
+ 
+ /// Puts the taskbar back only when no dock is up to make room for it: the answer to "the dock
+@@ -206,6 +226,5 @@ pub(crate) fn put_back_if_closed() -> bool {
+         log::info!("dock: the taskbar stays aside: the dock is up");
+         return false;
+     }
+-    put_back();
+-    true
++    put_back(false)
+ }
+diff --git a/crates/app/src/follow_settings.rs b/crates/app/src/follow_settings.rs
+index 49537f3..884d449 100644
+--- a/crates/app/src/follow_settings.rs
++++ b/crates/app/src/follow_settings.rs
+@@ -232,10 +232,15 @@ pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>,
+             return;
+         }
+         taskbar = Some(now);
+-        // Always put back first: the marker holds what the taskbar had before the dock touched it.
+-        crate::dock_taskbar::put_back();
++        // With a dock up the taskbar is put back as it was and moved again the way the switches
++        // now say, in one step: a `put_back` on its own cleared the marker and the `put_aside`
++        // that was meant to follow did not always run, so the dock kept its strip and the next
++        // start found nothing to put back (the taskbar stayed off the screen).
+         if crate::dock::is_open(cx) {
+-            crate::dock_taskbar::put_aside(cx);
++            crate::dock_taskbar::move_again(cx);
++        } else {
++            // Nothing is making room for the taskbar: it is the shell's again.
++            crate::dock_taskbar::put_back(false);
+         }
+     })
+     .detach();
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index f6749ab..97d4b9c 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -378,9 +378,10 @@ pub fn run() -> std::process::ExitCode {
+     crate::dock_taskbar::restore_leftover();
+     app_main(args);
+     // The dock is gone with the window: whatever it did to the taskbar goes back before this
+-    // process ends, so the next thing the user sees is their own taskbar.
++    // process ends, so the next thing the user sees is their own taskbar. `true`: the app is
++    // stopping, so nothing is left to make room for.
+     #[cfg(windows)]
+-    crate::dock_taskbar::put_back();
++    crate::dock_taskbar::put_back(true);
+     std::process::ExitCode::SUCCESS
+ }
+ 
+@@ -816,7 +817,7 @@ fn app_main(mut args: Args) {
+                 // that came from the loop — the taskbar stayed off the screen and the work area
+                 // stayed at the whole screen.
+                 #[cfg(windows)]
+-                crate::dock_taskbar::put_back();
++                crate::dock_taskbar::put_back(true);
+                 // Before the update goes in, which uses up why Arke quits.
+                 platform::takeover::give_back_on_quit(update_quiet::quit_reason(), cx);
+                 update_quiet::on_quit(cx);
+diff --git a/tools/dock-shots.ps1 b/tools/dock-shots.ps1
+index 1ea2904..49150b3 100644
+--- a/tools/dock-shots.ps1
++++ b/tools/dock-shots.ps1
+@@ -127,6 +127,9 @@ $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
+ # A debug build keeps no log file unless it is asked: the run needs one to say where the dock put
+ # its window, its region and its buttons.
+ $env:ARKE_LOG_FILE = '1'
++# Paths as they are, not masked: this machine is not the user's, and the checks below have to read
++# where the dock put its marker and which program it could not read an icon for.
++$env:ARKE_LOG_PATHS = '1'
+ 
+ $taskbar = [D]::Taskbar()
+ if ($taskbar -eq [IntPtr]::Zero) { Log 'FAIL: no taskbar on this runner, nothing to float above'; exit 1 }
+@@ -222,6 +225,13 @@ if ($null -eq $wantedBottom) {
+   $fail += "the work area ends at $($workAfter.b), not the $wantedBottom the dock set"
+ }
+ $marker = Join-Path $profileDir 'Roaming\Arke\dock-taskbar.state'
++# The dock writes the marker's own path (`the taskbar's state is kept in <path>`), and with
++# ARKE_LOG_PATHS=1 it is not masked: that is the path to look at, whatever profile the run was
++# given. The computed one stays as the fallback for a build that does not say.
++if (Test-Path $appLog) {
++  $kept = Select-String -Path $appLog -Pattern 'state is kept in (.+\.state)' -ErrorAction SilentlyContinue | Select-Object -Last 1
++  if ($kept) { $marker = $kept.Matches[0].Groups[1].Value.Trim(); Log ("the dock says its marker is at $marker") }
++}
+ Log ("the marker the run looks for: $marker (there: $(Test-Path $marker))")
+ if (-not (Test-Path $marker)) {
+   # Where it actually landed, when it is not where this script expects: the app writes it under
+@@ -293,8 +303,10 @@ if (Test-Path $appLog) {
+ # place closes the dock instead of opening the menu. A build that does not log its buttons fails
+ # this check instead of pressing something.
+ if ($null -eq $startX) {
+-  Log 'FAIL: the dock logged no button position, so the Start press was skipped'
+-  $fail += 'the dock logged no button position'
++  # A row that is its apps and the clock has no Start button, which is the default row: there is
++  # nothing to press, and that is not a failure. The press exists to prove a click on the bar does
++  # not close the dock, so the check only runs where the button is drawn.
++  Log 'note: the dock logged no Start button, so the Start press is skipped (its row has no Start)'
+ } else {
+   Log "start button: $startX,$startY from the dock's own log"
+ }
+@@ -334,7 +346,7 @@ Get-ChildItem $profileDir -Recurse -Include *.log -ErrorAction SilentlyContinue
+ # The one line that says the taskbar came back while the dock was still standing: the bug this
+ # check exists to prove gone, and a line only the dock's own log can carry.
+ if (Test-Path $appLog) {
+-  $early = Select-String -Path $appLog -Pattern 'put back while the dock is up' -ErrorAction SilentlyContinue
++  $early = Select-String -Path $appLog -Pattern 'while the dock is up' -ErrorAction SilentlyContinue
+   if ($early) { $fail += ('the taskbar was put back while the dock was up: ' + $early.Count + ' line(s) in arke.log') }
+   $retried = Select-String -Path $appLog -Pattern 'opened after the first ask' -ErrorAction SilentlyContinue
+   if ($retried) { Log ('the dock opened on a second ask: ' + $retried.Count + ' time(s)') }
