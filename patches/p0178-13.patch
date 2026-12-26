@@ -1,0 +1,187 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -1690,76 +1690,124 @@
+             .into_any_element()
+     }
+ 
++    /// A step that stopped, said in the chat's own voice: a warning mark and the danger color
++    /// for what failed, the quiet gray for what is only news.
++    fn note_row(&self, note: SharedString) -> AnyElement {
++        let failed = self.note_failed;
++        div()
++            .flex()
++            .items_start()
++            .gap(theme::s_6())
++            .when(failed, |row| {
++                row.child(
++                    svg()
++                        .path(Icon::Warning.path())
++                        .size(theme::icon_sm())
++                        .text_color(theme::danger()),
++                )
++            })
++            .child(
++                div()
+                     .flex_1()
+-                    .min_h_0()
+-                    .overflow_y_scroll()
+-                    .children(lines),
++                    .min_w_0()
++                    .text_size(theme::fs_12())
++                    .when(failed, |text| text.text_color(theme::danger()))
++                    .when(!failed, |text| text.text_color(theme::text_subtle()))
++                    .child(note),
+             )
+-            .child(suggest)
+-            .children(failed.then(|| {
+-                button(
+-                    SharedString::from(t!("smart.retry").into_owned()),
+-                    cx,
+-                    retry,
+-                )
+-            }))
+-            .children(pattern)
+-            .children(card)
+-            .children(consent.map(|files| {
+-                // The question takes its own line and the buttons the next one: in a 360-pixel
+-                // column a sentence and two buttons on one line push the buttons out of reach.
++            .into_any_element()
++    }
++
++    /// The composer: the box, the way to send it, the way to ask for a pattern over the
++    /// selection, and the two keys worth knowing at 360 pixels.
++    fn composer(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
++        // A step in flight locks the box: nothing typed, nothing sent, no error to read. The way
++        // out is the row's own stop, which is the only control that stays live.
++        let busy = self.thinking;
++        let typed = !busy && !self.input.read(cx).text().trim().is_empty();
++        let focused = !busy && self.input.read(cx).focus_handle(cx).is_focused(window);
++        let mode = SmartAssist::global(cx).settings().effective_mode();
++        let picked = self.pane.read(cx).selected_targets().len();
++        div()
++            .flex()
++            .flex_col()
++            .gap(theme::s_6())
++            .px(theme::s_12())
++            .py(theme::s_8())
++            .flex_none()
++            .border_t_1()
++            .border_color(theme::divider())
++            .child(
+                 div()
+                     .flex()
+-                    .flex_col()
+-                    .items_start()
+-                    .gap(theme::s_8())
+-                    .text_size(theme::fs_12())
+-                    .child(SharedString::from(
+-                        t!("smart.needs_consent", files = files).into_owned(),
+-                    ))
++                    .items_center()
++                    .gap(theme::s_6())
+                     .child(
+-                        div()
+-                            .flex()
+-                            .gap(theme::s_8())
+-                            .child(button(
+-                                SharedString::from(t!("smart.allow").into_owned()),
+-                                cx,
+-                                allow,
+-                            ))
+-                            .child(button(
+-                                SharedString::from(t!("smart.refuse").into_owned()),
+-                                cx,
+-                                refuse,
+-                            ))
+-                            .child(button(
+-                                SharedString::from(t!("smart.allow_always").into_owned()),
+-                                cx,
+-                                allow_always,
+-                            )),
++                        crate::components::field_frame(focused)
++                            .flex_1()
++                            .min_w_0()
++                            .child(if busy {
++                                // The box is empty (the message is in the chat), so the field
++                                // shows its own placeholder, dimmed, and holds no input at all.
++                                div()
++                                    .flex_1()
++                                    .min_w_0()
++                                    .text_size(theme::fs_12())
++                                    .text_color(theme::text_disabled())
++                                    .child(SharedString::from(t!("smart.ask").into_owned()))
++                                    .into_any_element()
++                            } else {
++                                div()
++                                    .flex_1()
++                                    .min_w_0()
++                                    .child(self.input.clone())
++                                    .into_any_element()
++                            })
++                            .child(
++                                IconButton::new(
++                                    "smart-send",
++                                    Icon::ArrowUp,
++                                    t!("smart.send").to_string(),
++                                )
++                                .size(IconButtonSize::Small)
++                                .disabled(!typed)
++                                .icon_color(if typed {
++                                    theme::signal()
++                                } else {
++                                    theme::text_disabled()
++                                })
++                                .on_click(cx.listener(
++                                    |this, _: &ClickEvent, _window, cx| {
++                                        this.send(cx);
++                                    },
++                                )),
++                            ),
+                     )
+-            }))
+-            .children(wait.map(|wait| {
++                    .child(
++                        Button::new("smart-pattern", t!("smart.suggest_pattern").to_string())
++                            .size(ButtonSize::Small)
++                            .disabled(busy || (picked < 2 && self.pattern.is_none()))
++                            .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
++                                this.suggest_pattern(cx);
++                            })),
++                    ),
++            )
++            .child(
+                 div()
+                     .flex()
+                     .items_center()
+-                    .gap(theme::s_8())
+-                    .text_size(theme::fs_12())
+-                    .text_color(theme::text_subtle())
+-                    .child(SharedString::from(
+-                        t!("smart.wait", seconds = wait.as_secs()).into_owned(),
+-                    ))
+-                    .child(button(
+-                        SharedString::from(t!("smart.cancel").into_owned()),
+-                        cx,
+-                        cancel_wait,
+-                    ))
+-            }))
+-            .children(note.map(|note| {
+-                div()
+-                    .text_size(theme::fs_12())
++                    .gap(theme::s_4())
++                    .text_size(theme::fs_11())
+                     .text_color(theme::text_subtle())
+-                    .child(note)
+-            }))
++                    .child(Keycap::new("Enter"))
++                    .child(SharedString::from(t!("smart.hint_send").into_owned()))
++                    .child(div().flex_1())
++                    .child(mode_name(mode)),
++            )
++            .into_any_element()
++    }
++}
++
+             .child(self.input.clone())
+     }
+ }
