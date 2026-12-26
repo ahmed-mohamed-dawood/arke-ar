@@ -1,0 +1,258 @@
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -193,7 +193,10 @@
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+                 opacity: 100,
+-                order: vec![crate::settings::DockSlot::Apps],
++                order: vec![
++                    crate::settings::DockSlot::Apps,
++                    crate::settings::DockSlot::Clock,
++                ],
+                 split: crate::settings::DockSplit::One,
+                 parts: crate::settings::DockParts::default(),
+             },
+@@ -397,6 +400,13 @@
+         if !self.placed {
+             log::warn!("the dock's window could not be placed at {window:?}");
+         }
++        // What the shell did with it: a rectangle it took is the dock where it was asked to be, and
++        // one it answered with something else (a bar holding the edge, a screen that is not the one
++        // it was measured from) is the dock in the wrong place for a reason this line names.
++        log::info!(
++            "dock: asked {window:?} took {:?}",
++            system::window_rect(self.hwnd)
++        );
+         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
+         // what the magnification (the next phase) adds to it.
+         let radius = layout::px(layout::DEFAULT_RADIUS, screen.scale) as f32;
+@@ -448,6 +458,13 @@
+         self.popup = popup;
+     }
+ 
++    /// The side an icon is drawn at: what the glass's height holds after its padding, kept inside
++    /// the sizes an icon may be (`layout::icon_side`). The glass and the region stay the row's full
++    /// width and the height the user chose, whatever this is.
++    fn icon_side(&self) -> f32 {
++        layout::icon_side(self.look.height)
++    }
++
+     /// The design width of everything in the row, in the order it is drawn: an app's width for
+     /// each app where the apps stand, and an item's own where it does.
+     fn sizes(&self) -> Vec<f32> {
+@@ -460,7 +477,7 @@
+         for slot in slots {
+             match slot {
+                 crate::settings::DockSlot::Apps => {
+-                    sizes.extend(std::iter::repeat_n(layout::ICON_REST, self.items.len()));
++                    sizes.extend(std::iter::repeat_n(self.icon_side(), self.items.len()));
+                 }
+                 other => {
+                     if let Some(width) = item_width(*other) {
+@@ -552,7 +569,7 @@
+             .iter()
+             .map(|w| (w.window, w.title.clone()))
+             .collect();
+-        let px_needed = (layout::ICON_REST * self.scale * 2.0).round().max(16.0) as u32;
++        let px_needed = (self.icon_side() * self.scale * 2.0).round().max(16.0) as u32;
+         let mut icons: HashMap<String, Arc<RenderImage>> = HashMap::new();
+         for item in &items {
+             let Some(target) = item.target.as_deref() else {
+@@ -733,6 +750,22 @@
+             }
+         })
+         .detach();
++        // The settings the dock draws by: its height, the gap under it, the side it stands on, the
++        // glass, how solid it is, and the row's own order. Read here as well as at the start, so a
++        // change re-fits the window and its region now. Without this a change reached the dock only
++        // when the row happened to change — the taskbar's pins are read every thirty seconds — and
++        // a height or a glass took that long to show.
++        let store = crate::settings::SettingsStore::global(cx);
++        cx.observe(
++            &store,
++            |dock: &mut Dock, _: gpui::Entity<crate::settings::SettingsStore>, cx| {
++                if dock_look(cx) == dock.look {
++                    return;
++                }
++                dock.relayout(cx);
++            },
++        )
++        .detach();
+         let notes = system::appbar_events();
+         cx.spawn(async move |this, cx| {
+             while let Ok(note) = notes.recv_async().await {
+@@ -850,7 +883,7 @@
+ 
+ /// The dock as the settings page has it: the glass's width (`0`: as wide as the row), its height,
+ /// the gap under it, and the side of the screen it stands on. Copy, read on the UI thread.
+-#[derive(Clone, Debug)]
++#[derive(Clone, Debug, PartialEq)]
+ struct Look {
+     width: f32,
+     height: f32,
+@@ -917,13 +950,17 @@
+ }
+ 
+ /// A cell of the row that is not an app (`DockSlot`): the clock, as Windows' taskbar draws it.
+-fn item_cell(slot: crate::settings::DockSlot, clock: &(String, String)) -> Option<AnyElement> {
++fn item_cell(
++    slot: crate::settings::DockSlot,
++    clock: &(String, String),
++    side: f32,
++) -> Option<AnyElement> {
+     use crate::settings::DockSlot;
+     Some(match slot {
+         DockSlot::Clock => div()
+             .flex_none()
+             .w(px(layout::CLOCK_WIDTH))
+-            .h(px(layout::ICON_REST))
++            .h(px(side))
+             .flex()
+             .flex_col()
+             .items_center()
+@@ -981,6 +1018,9 @@
+     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+         let radius = layout::DEFAULT_RADIUS;
+         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
++        // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
++        // ones standing out of it, and the glass itself is never cut.
++        let side = self.icon_side();
+         for ix in 0..self.items.len() {
+             let picture = self
+                 .items
+@@ -993,7 +1033,7 @@
+             let mut cell = div()
+                 .id(ix)
+                 .flex_none()
+-                .size(px(layout::ICON_REST))
++                .size(px(side))
+                 .flex()
+                 .items_center()
+                 .justify_center()
+@@ -1003,10 +1043,10 @@
+                     }),
+                 );
+             cell = match picture {
+-                Some(picture) => cell.child(img(picture).size(px(layout::ICON_REST))),
++                Some(picture) => cell.child(img(picture).size(px(side))),
+                 None => cell.child(
+                     div()
+-                        .size(px(layout::ICON_REST - 8.0))
++                        .size(px(side - 8.0))
+                         .rounded(px(10.0))
+                         .bg(theme::tray()),
+                 ),
+@@ -1022,7 +1062,7 @@
+                 match slot {
+                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
+                     other => {
+-                        if let Some(cell) = item_cell(*other, &self.clock) {
++                        if let Some(cell) = item_cell(*other, &self.clock, side) {
+                             row.push(cell);
+                         }
+                     }
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1929,7 +1929,7 @@
+             dock_width: 0,
+             dock_glass: DockGlass::default(),
+             dock_opacity: 100,
+-            dock_order: vec![DockSlot::Apps],
++            dock_order: vec![DockSlot::Apps, DockSlot::Clock],
+             dock_split: DockSplit::default(),
+             dock_parts: DockParts::default(),
+             start_menu: false,
+@@ -2954,7 +2954,7 @@
+ /// Schema version of the settings file, written in it as `version`. A file without one is version
+ /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
+ /// Raising it means adding the step to [`MIGRATIONS`].
+-const SETTINGS_VERSION: u32 = 5;
++const SETTINGS_VERSION: u32 = 6;
+ 
+ /// The migrations, in order: `MIGRATIONS[n]` brings a version-n file to version n + 1. Each gets
+ /// the file's bytes (without a BOM) for keys that are no longer fields.
+@@ -2964,6 +2964,7 @@
+     Settings::migrate_to_3,
+     Settings::migrate_to_4,
+     Settings::migrate_to_5,
++    Settings::migrate_to_6,
+ ];
+ 
+ /// Reads a settings file's contents (without a BOM): the fields, leniently, then the migrations
+@@ -3121,6 +3122,15 @@
+     /// window opens on This PC (Home, the drives list) rather than the user folder, and closing
+     /// the last tab leaves it there rather than closing the window. A file that still says the
+     /// old defaults takes the new ones; a file that says anything else keeps the user's choice.
++    /// 0.17.9 drew the dock's clock only when the row named it, and wrote that row as the apps
++    /// alone. The clock is part of the row now: a file whose row is exactly that old default gets
++    /// it, and one the user arranged himself is left as he has it.
++    fn migrate_to_6(&mut self, _bytes: &[u8]) {
++        if self.dock_order == [DockSlot::Apps] {
++            self.dock_order = vec![DockSlot::Apps, DockSlot::Clock];
++        }
++    }
++
+     fn migrate_to_5(&mut self, _bytes: &[u8]) {
+         if self.start_location == StartLocation::Home {
+             self.start_location = StartLocation::HomePage;
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -86,8 +86,22 @@
+ pub const MIDDLE_HEIGHT: f32 = 72.0;
+ /// The glass's corner radius, design px.
+ pub const DEFAULT_RADIUS: f32 = 24.0;
+-/// An icon's side at rest, design px.
++/// An icon's side at rest, design px: what [`MIDDLE_HEIGHT`] holds.
+ pub const ICON_REST: f32 = 44.0;
++/// The slack the design keeps between an icon and the glass's padding, design px.
++pub const ICON_SLACK: f32 = 4.0;
++/// The smallest an icon is drawn, design px: smaller is a dot, not a picture.
++pub const ICON_MIN: f32 = 20.0;
++/// The largest an icon is drawn, design px.
++pub const ICON_MAX: f32 = 64.0;
++
++/// The side of an icon for a glass `height` design px: what the height holds after the padding on
++/// both sides and [`ICON_SLACK`], kept between [`ICON_MIN`] and [`ICON_MAX`]. At
++/// [`MIDDLE_HEIGHT`] this is [`ICON_REST`]; a shorter glass gets a smaller icon rather than one
++/// standing out of it, and the glass itself is never cut. Pure.
++pub fn icon_side(height: f32) -> f32 {
++    (height - 2.0 * DOCK_PADDING - ICON_SLACK).clamp(ICON_MIN, ICON_MAX)
++}
+ /// The glass's padding on every side, design px.
+ pub const DOCK_PADDING: f32 = 12.0;
+ /// A clock's width, design px: the time over the date, as Windows' own taskbar shows it.
+@@ -617,6 +631,34 @@
+     }
+ 
+     #[test]
++    fn an_icon_fits_the_glass_height_it_is_given() {
++        assert_eq!(
++            icon_side(MIDDLE_HEIGHT),
++            ICON_REST,
++            "the height the dock has always had"
++        );
++        assert_eq!(icon_side(56.0), 28.0, "the short glass");
++        assert_eq!(icon_side(88.0), 60.0, "the tall one");
++        assert_eq!(icon_side(20.0), ICON_MIN, "a dot is not an icon");
++        assert_eq!(
++            icon_side(400.0),
++            ICON_MAX,
++            "nor is a picture the glass cannot hold"
++        );
++        // From the shortest glass the smallest icon fits in, the icon and its padding stay inside
++        // the glass: nothing is cut and no part of it stands where the pointer does not reach. (A
++        // glass shorter than that keeps the smallest icon and is too small for it; the settings
++        // never offer one — their shortest is 56.)
++        for height in [44.0, 56.0, 72.0, 88.0, 120.0] {
++            let side = icon_side(height);
++            assert!(
++                side + 2.0 * DOCK_PADDING <= height,
++                "{side} in a {height} glass"
++            );
++        }
++    }
++
++    #[test]
+     fn the_width_is_the_items_the_gaps_and_the_padding() {
+         assert_eq!(middle_width(&[], 0), 2.0 * DOCK_PADDING);
+         // four icons of 44 and no separator: padding both sides and three gaps
