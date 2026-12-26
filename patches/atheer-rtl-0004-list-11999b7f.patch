@@ -1,0 +1,264 @@
+From 3cc40a787ebbe6843ff6d0148068dbe92c25efc3 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sat, 26 Dec 2026 10:25:56 +0200
+Subject: [PATCH] fix(rtl): the List view's box takes the columns drawn under
+ it
+
+The List view is a row of columns, which the layout engine runs from the right in a right-to-left layout. The box was measured from the left there, so it reached the columns at the other end of the row.
+
+The box's span now comes from the same start edge the grid uses, and the test drags it over the first column of a folder of forty files in both directions, comparing the selection with the rows whose drawn bounds it covers.
+---
+ crates/app/src/explorer/flow.rs     |   7 +-
+ crates/app/src/explorer/marquee.rs  |   2 +-
+ crates/app/src/tests/rtl_marquee.rs | 147 ++++++++++++++++++++++++----
+ 3 files changed, 136 insertions(+), 20 deletions(-)
+
+diff --git a/crates/app/src/explorer/flow.rs b/crates/app/src/explorer/flow.rs
+index 94ab41c..0acb60e 100644
+--- a/crates/app/src/explorer/flow.rs
++++ b/crates/app/src/explorer/flow.rs
+@@ -30,7 +30,7 @@ use std::rc::Rc;
+ use std::sync::Arc;
+ 
+ use arke_core::Entry;
+-use gpui::{Bounds, Context, Pixels, ScrollStrategy, SharedString, Size, Window, px};
++use gpui::{Bounds, Context, Pixels, ScrollStrategy, SharedString, Size, Window, point, px};
+ 
+ use super::groups::ListOf;
+ use super::{Explorer, Step, ViewList, ViewMode};
+@@ -838,6 +838,11 @@ impl Explorer {
+ 
+     /// The items the marquee's box (`area`, list coordinates) reaches into, of `len`.
+     pub(super) fn flow_marquee(&self, area: Bounds<Pixels>, len: usize) -> Vec<usize> {
++        // The List view is a row of columns, which the engine runs from the right in a
++        // right-to-left layout: the box is measured from that edge, so it reaches the columns
++        // drawn under it rather than the mirror of them.
++        let (x0, x1) = self.box_span(area);
++        let area = Bounds::from_corners(point(x0, area.top()), point(x1, area.bottom()));
+         self.list_flow
+             .laid()
+             .map_or_else(Vec::new, |flow| flow.hits(area, len))
+diff --git a/crates/app/src/explorer/marquee.rs b/crates/app/src/explorer/marquee.rs
+index f465427..2a4a61b 100644
+--- a/crates/app/src/explorer/marquee.rs
++++ b/crates/app/src/explorer/marquee.rs
+@@ -140,7 +140,7 @@ impl Explorer {
+     /// left, where the icon grid's first column and a row's content begin. The layout engine
+     /// mirrors the rows there, so every hit test that counts columns from the start takes the span
+     /// from here; without it a box over the rightmost column reached the leftmost tile.
+-    fn box_span(&self, area: Bounds<Pixels>) -> (Pixels, Pixels) {
++    pub(super) fn box_span(&self, area: Bounds<Pixels>) -> (Pixels, Pixels) {
+         span_from_start(
+             area.left(),
+             area.right(),
+diff --git a/crates/app/src/tests/rtl_marquee.rs b/crates/app/src/tests/rtl_marquee.rs
+index 1f85592..4d5c9a7 100644
+--- a/crates/app/src/tests/rtl_marquee.rs
++++ b/crates/app/src/tests/rtl_marquee.rs
+@@ -4,6 +4,7 @@
+ 
+ //! Right to left the icon grid starts at the right edge, so a marquee has to take the tiles drawn
+ //! under it there, not the mirror of them: a box over the right-hand tiles took the left-hand ones.
++//! The List view's columns are a row too, and take the same care.
+ 
+ use arke_ui::direction::{LayoutDirection, set_layout_direction};
+ use gpui::{Bounds, Modifiers, MouseButton, Pixels, point, px};
+@@ -32,6 +33,14 @@ fn refresh(cx: &mut VisualTestContext) {
+     }
+ }
+ 
++fn set_direction(rtl: bool) {
++    set_layout_direction(if rtl {
++        LayoutDirection::Rtl
++    } else {
++        LayoutDirection::Ltr
++    });
++}
++
+ /// A wide window on a folder of six files in the icon grid, running the way `rtl` says.
+ fn open_grid(cx: &mut TestAppContext, rtl: bool) -> (Entity<Explorer>, &mut VisualTestContext) {
+     let fs = FakeFs::new();
+@@ -48,11 +57,34 @@ fn open_grid(cx: &mut TestAppContext, rtl: bool) -> (Entity<Explorer>, &mut Visu
+     wait_until(cx, &view, "load", loaded(r"C:\r"));
+     cx.simulate_resize(gpui::size(px(1400.), px(800.)));
+     change_settings(cx, |s| s.default_view = ViewMode::Icons);
+-    set_layout_direction(if rtl {
+-        LayoutDirection::Rtl
+-    } else {
+-        LayoutDirection::Ltr
+-    });
++    set_direction(rtl);
++    refresh(cx);
++    (view, cx)
++}
++
++/// A wide window on a folder of `count` files in the List view: its columns are a row, and it takes
++/// more than one column to tell which way that row runs.
++fn open_list(
++    cx: &mut TestAppContext,
++    rtl: bool,
++    count: usize,
++) -> (Entity<Explorer>, &mut VisualTestContext) {
++    let fs = FakeFs::new();
++    let modified = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
++    let names: Vec<String> = (0..count).map(|i| format!("f{i:03}.txt")).collect();
++    fs.insert_dir(
++        r"C:\l",
++        names
++            .iter()
++            .map(|n| Entry::new(n.as_str(), EntryKind::File, 1, Some(modified), 0))
++            .collect(),
++    );
++    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\l");
++    let view = ws.update(cx, |ws, _| ws.active_view().clone());
++    wait_until(cx, &view, "load", loaded(r"C:\l"));
++    cx.simulate_resize(gpui::size(px(1400.), px(800.)));
++    change_settings(cx, |s| s.default_view = ViewMode::List);
++    set_direction(rtl);
+     refresh(cx);
+     (view, cx)
+ }
+@@ -62,26 +94,45 @@ fn tiles_under(cx: &mut VisualTestContext, area: Bounds<Pixels>) -> Vec<String>
+     (0..NAMES.len())
+         .filter(|ix| {
+             let id: &'static str = Box::leak(format!("tile-{ix}").into_boxed_str());
+-            cx.debug_bounds(id).is_some_and(|tile| {
+-                tile.left() < area.right()
+-                    && tile.right() > area.left()
+-                    && tile.top() < area.bottom()
+-                    && tile.bottom() > area.top()
+-            })
++            cx.debug_bounds(id).is_some_and(|tile| overlaps(tile, area))
+         })
+         .map(|ix| NAMES[ix].to_owned())
+         .collect()
+ }
+ 
+-/// Drags a box from the empty space under the grid up over its first row, and checks that what
++/// The names of the rows drawn inside `area`, in list order.
++fn rows_under(cx: &mut VisualTestContext, area: Bounds<Pixels>, count: usize) -> Vec<String> {
++    (0..count)
++        .filter(|ix| {
++            let id: &'static str = Box::leak(format!("row-{ix}").into_boxed_str());
++            cx.debug_bounds(id).is_some_and(|row| overlaps(row, area))
++        })
++        .map(|ix| format!("f{ix:03}.txt"))
++        .collect()
++}
++
++fn overlaps(drawn: Bounds<Pixels>, area: Bounds<Pixels>) -> bool {
++    drawn.left() < area.right()
++        && drawn.right() > area.left()
++        && drawn.top() < area.bottom()
++        && drawn.bottom() > area.top()
++}
++
++fn area_between(from: Point<Pixels>, to: Point<Pixels>) -> Bounds<Pixels> {
++    Bounds::from_corners(
++        point(from.x.min(to.x), from.y.min(to.y)),
++        point(from.x.max(to.x), from.y.max(to.y)),
++    )
++}
++
++/// Drags a box from the empty space under the grid up over its first tile, and checks that what
+ /// the box covers is what it selects.
+-fn drag_over_the_first_row(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
++fn drag_over_the_first_tile(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
+     let list = view.update(cx, |v, _| v.list_bounds_for_test());
+     let first = drawn(cx, "tile-0");
+     let from = point(first.center().x - px(5.), list.bottom() - px(20.));
+     let to = point(first.center().x + px(5.), first.center().y);
+-    let area = Bounds::from_corners(point(from.x, to.y), point(to.x, from.y));
+-    let under = tiles_under(cx, area);
++    let under = tiles_under(cx, area_between(from, to));
+     assert!(!under.is_empty(), "the box covers at least one tile");
+     cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+     cx.simulate_mouse_move(
+@@ -98,7 +149,42 @@ fn drag_over_the_first_row(view: &Entity<Explorer>, cx: &mut VisualTestContext)
+     );
+     cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+     cx.run_until_parked();
+-    set_layout_direction(LayoutDirection::Ltr);
++}
++
++/// Presses in the blank beside the columns and drags over the first row: the box takes the rows of
++/// the column it covers, whichever end of the row that column is drawn at.
++fn drag_over_the_first_row_of_the_list(
++    view: &Entity<Explorer>,
++    cx: &mut VisualTestContext,
++    count: usize,
++) {
++    let list = view.update(cx, |v, _| v.list_bounds_for_test());
++    let row = drawn(cx, "row-0");
++    // The blank after the last column: past it to the right, or to the left running from the right.
++    let blank = if arke_ui::direction::is_rtl() {
++        list.left() + px(20.)
++    } else {
++        list.right() - px(20.)
++    };
++    let from = point(blank, row.center().y - px(4.));
++    let to = point(row.center().x, row.center().y + px(4.));
++    let under = rows_under(cx, area_between(from, to), count);
++    assert!(!under.is_empty(), "the box covers at least one row");
++    cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
++    cx.simulate_mouse_move(
++        point(from.x + px(2.), from.y),
++        Some(MouseButton::Left),
++        Modifiers::none(),
++    );
++    cx.simulate_mouse_move(to, Some(MouseButton::Left), Modifiers::none());
++    cx.run_until_parked();
++    assert_eq!(
++        view.update(cx, |v, _| selected_names(v)),
++        under,
++        "the box selects the rows it covers"
++    );
++    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
++    cx.run_until_parked();
+ }
+ 
+ /// The grid runs from the left, and a box over the first tile takes it.
+@@ -111,7 +197,8 @@ fn a_marquee_takes_the_tiles_under_it_left_to_right(cx: &mut TestAppContext) {
+         first.center().x < second.center().x,
+         "the grid starts at the left: {first:?} is not left of {second:?}"
+     );
+-    drag_over_the_first_row(&view, cx);
++    drag_over_the_first_tile(&view, cx);
++    set_direction(false);
+ }
+ 
+ /// The grid runs from the right, and a box over the first tile takes it: the tile drawn under the
+@@ -125,5 +212,29 @@ fn a_marquee_takes_the_tiles_under_it_right_to_left(cx: &mut TestAppContext) {
+         first.center().x > second.center().x,
+         "the grid starts at the right: {first:?} is not right of {second:?}"
+     );
+-    drag_over_the_first_row(&view, cx);
++    drag_over_the_first_tile(&view, cx);
++    set_direction(false);
++}
++
++/// The List view runs from the left, and a box over the first column takes its first row.
++#[gpui::test]
++fn a_marquee_in_the_list_takes_the_rows_under_it_left_to_right(cx: &mut TestAppContext) {
++    let (view, cx) = open_list(cx, false, 40);
++    drag_over_the_first_row_of_the_list(&view, cx, 40);
++    set_direction(false);
++}
++
++/// The List view runs from the right there, and a box over the right-hand column takes its rows,
++/// not those of the column drawn at the other end.
++#[gpui::test]
++fn a_marquee_in_the_list_takes_the_rows_under_it_right_to_left(cx: &mut TestAppContext) {
++    let (view, cx) = open_list(cx, true, 40);
++    let first = drawn(cx, "row-0");
++    let list = view.update(cx, |v, _| v.list_bounds_for_test());
++    assert!(
++        first.center().x > list.center().x,
++        "the first column is drawn on the right: {first:?} in {list:?}"
++    );
++    drag_over_the_first_row_of_the_list(&view, cx, 40);
++    set_direction(false);
+ }
+-- 
+2.34.1
+
