@@ -454,7 +454,7 @@ struct Look {
 }
 
 /// [`Look`] from the settings. UI thread.
-fn dock_look(cx: &gpui::App) -> Look {
+fn dock_look(cx: &mut gpui::App) -> Look {
     use crate::settings::DockPlace;
     let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
     Look {
