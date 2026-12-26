@@ -1,4 +1,4 @@
-From af69b6ee8043ca0eb944adde71d79807b41a8eed Mon Sep 17 00:00:00 2001
+From 95d290c9a5f8631731ea0f5bb28b29ee23708ef7 Mon Sep 17 00:00:00 2001
 From: Atheer Motion <motion@atheer.local>
 Date: Sat, 26 Dec 2026 00:31:49 +0200
 Subject: [PATCH] feat(motion): the themes site's animation packs, and a window
@@ -30,6 +30,7 @@ until the renderer itself can transform.
   the app's button now, and draws before the taskbar. Maximize stays Windows'
   own, snap layouts and all: the content draws once after the resize.
 ---
+ Cargo.lock                                    |    1 +
  crates/app/src/explorer/ops.rs                |    2 +
  crates/app/src/explorer/view.rs               |   12 +-
  crates/app/src/explorer/view/buttons.rs       |   13 +-
@@ -46,11 +47,23 @@ until the renderer itself can transform.
  crates/ui/assets/animations/index.json        | 1747 +++++++++++++++++
  crates/ui/src/motion.rs                       |   52 +-
  crates/ui/src/motion/pack.rs                  |  765 ++++++++
- 16 files changed, 2991 insertions(+), 28 deletions(-)
+ 17 files changed, 2992 insertions(+), 28 deletions(-)
  create mode 100644 crates/app/src/window_motion.rs
  create mode 100644 crates/ui/assets/animations/index.json
  create mode 100644 crates/ui/src/motion/pack.rs
 
+diff --git a/Cargo.lock b/Cargo.lock
+index 909ffdd5..c70dfe28 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -530,6 +530,7 @@ dependencies = [
+  "parking_lot",
+  "raw-window-handle",
+  "serde",
++ "serde_json",
+  "unicode-segmentation",
+  "windows 0.62.2",
+  "x11rb",
 diff --git a/crates/app/src/explorer/ops.rs b/crates/app/src/explorer/ops.rs
 index be8633d5..4e7141b8 100644
 --- a/crates/app/src/explorer/ops.rs
