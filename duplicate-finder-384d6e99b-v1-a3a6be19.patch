@@ -1,0 +1,1513 @@
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index 2356bc5..ece90e4 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -945,6 +945,9 @@ access.restore_all:
+ access.empty_bin:
+   en: "E"
+   ar: "غ"
++menu.find_duplicates:
++  en: "Find duplicate files"
++  ar: "ابحث عن ملفات مكررة"
+ menu.find_empty_folders:
+   en: Find empty folders
+   ar: "ابحث عن مجلدات فاضية"
+diff --git a/crates/app/locales/operations.yml b/crates/app/locales/operations.yml
+index 65bd03a..0f8103c 100644
+--- a/crates/app/locales/operations.yml
++++ b/crates/app/locales/operations.yml
+@@ -1155,6 +1155,80 @@ elevate.polkit_message:
+   en: "Atheer needs administrator permission to change files that only an administrator may change"
+   ar: "يحتاج أثير إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
+ 
++# ─── Duplicate files (duplicates.rs, arke_core::duplicates)
++duplicates.title:
++  en: "Duplicate files"
++  ar: "الملفات المكررة"
++duplicates.intro:
++  en: "Files whose content is the same, below the folders shown. Nothing is deleted here: a file's row opens the folder that holds it."
++  ar: "ملفات محتواها واحد، تحت المجلدات المعروضة. لا يُحذف شيء هنا: صف الملف يفتح المجلد الذي يحتويه."
++duplicates.roots:
++  en: "Looking in"
++  ar: "البحث في"
++duplicates.scanning:
++  en: "Looking through the files…"
++  ar: "جارٍ البحث في الملفات…"
++duplicates.listed_one:
++  en: "1 file found"
++  ar: "%{count} ملف"
++duplicates.listed_other:
++  en: "%{count} files found"
++  ar: "%{count} ملف"
++duplicates.reading_one:
++  en: "Reading 1 file to compare it"
++  ar: "جارٍ قراءة %{count} ملف للمقارنة"
++duplicates.reading_other:
++  en: "Reading %{count} files to compare them"
++  ar: "جارٍ قراءة %{count} ملف للمقارنة"
++duplicates.bytes:
++  en: "%{done} of %{total}"
++  ar: "%{done} من %{total}"
++duplicates.groups_one:
++  en: "1 group of files with the same content"
++  ar: "مجموعة واحدة من ملفات محتواها واحد"
++duplicates.groups_other:
++  en: "%{count} groups of files with the same content"
++  ar: "%{count} مجموعة من ملفات محتواها واحد"
++duplicates.files_one:
++  en: "1 file in them"
++  ar: "%{count} ملف فيها"
++duplicates.files_other:
++  en: "%{count} files in them"
++  ar: "%{count} ملف فيها"
++duplicates.free:
++  en: "%{size} can be freed"
++  ar: "يمكن توفير %{size}"
++duplicates.group_one:
++  en: "1 file, %{size}"
++  ar: "%{count} ملف، حجم كل واحد %{size}"
++duplicates.group_other:
++  en: "%{count} files, %{size} each"
++  ar: "%{count} ملف، حجم كل واحد %{size}"
++duplicates.cloud_one:
++  en: "1 file was left out: its content is in the cloud, and reading it would download it"
++  ar: "تُرك %{count} ملف: محتواه في السحابة، وقراءته تُنزّله"
++duplicates.cloud_other:
++  en: "%{count} files were left out: their content is in the cloud, and reading them would download it"
++  ar: "تُرك %{count} ملف: محتواه في السحابة، وقراءته تُنزّله"
++duplicates.partial:
++  en: "Some folders or files couldn't be read, so a copy may be missing from the list."
++  ar: "تعذّرت قراءة بعض المجلدات أو الملفات، فقد يكون هناك نسخة غير ظاهرة في القائمة."
++duplicates.none:
++  en: "No two files below these folders hold the same content."
++  ar: "لا يوجد ملفان تحت هذه المجلدات محتواهما واحد."
++duplicates.list:
++  en: "Duplicate files"
++  ar: "الملفات المكررة"
++duplicates.add_folder:
++  en: "Add folder…"
++  ar: "إضافة مجلد…"
++duplicates.add_folder_title:
++  en: "Another folder to look through"
++  ar: "مجلد آخر للبحث فيه"
++duplicates.close:
++  en: "Close"
++  ar: "إغلاق"
++
+ # ─── Empty folders (empty_folders.rs, arke_core::empty_folders)
+ empty_folders.title:
+   en: "Empty folders"
+diff --git a/crates/app/src/duplicates.rs b/crates/app/src/duplicates.rs
+new file mode 100644
+index 0000000..2de5753
+--- /dev/null
++++ b/crates/app/src/duplicates.rs
+@@ -0,0 +1,515 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! "Duplicate files": the files below the folders the user picked whose content is the same
++//! ([`arke_core::duplicates`]). The walk and the reading run on a background thread with a bar and
++//! a Cancel button; the list shows one row per group and one per file in it, and a file's row
++//! opens the folder that holds it with the file selected.
++//!
++//! Nothing is read before the dialog opens, and nothing on disk is changed by it: the list is what
++//! the user acts on afterwards, in the pane the row opens.
++//!
++//! The dialog is opened and drawn by the window (`workspace/dialogs.rs`, `workspace/render.rs`);
++//! it takes the folders, the file system and the shell (for picking another folder), and knows
++//! nothing of the pane that opened it.
++
++use std::ops::Range;
++use std::path::{Path, PathBuf};
++use std::rc::Rc;
++use std::sync::Arc;
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::time::Duration;
++
++use arke_core::duplicates::{self, Duplicates, Phase, Progress};
++use arke_core::format::format_size;
++use arke_core::fs::Fs;
++use gpui::{
++    AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding,
++    SharedString, UniformListScrollHandle, Window, actions, div, prelude::*, uniform_list,
++};
++use rust_i18n::t;
++
++use crate::a11y::A11yExt as _;
++use crate::components::{Button, Dialog, DialogButtons, DialogWidth};
++use crate::pick_file::pick_file;
++use crate::scrollbar::ScrollbarDrag;
++use crate::shell::{PickRequest, Shell};
++use crate::theme;
++
++actions!(duplicates, [DuplicatesCancel]);
++
++const CONTEXT: &str = "DuplicatesDialog";
++
++/// How often the bar is redrawn while the scan runs.
++const TICK: Duration = Duration::from_millis(120);
++
++/// Rows shown at most before the list scrolls.
++const ROWS_SHOWN: usize = 9;
++
++pub(crate) fn bind_keys(cx: &mut App) {
++    cx.bind_keys([KeyBinding::new("escape", DuplicatesCancel, Some(CONTEXT))]);
++}
++
++/// What the dialog tells the window.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) enum DuplicatesEvent {
++    /// Closed: nothing on disk was changed, so the pane has nothing to do.
++    Closed,
++    /// Show this file in the folder that holds it, with the file selected.
++    Reveal(PathBuf),
++}
++
++/// How the scan stands.
++enum State {
++    /// Walking the folders and reading the files that could have a twin.
++    Scanning,
++    /// What the scan found.
++    Found(Box<Duplicates>),
++}
++
++/// One line of the list: a group's heading, or a file in one.
++enum Row {
++    /// How many files are alike, and how much keeping one of them gives back.
++    Group {
++        /// Their size.
++        size: u64,
++        /// How many are in the group.
++        count: usize,
++        /// What keeping one of them gives back.
++        wasted: u64,
++    },
++    /// One of the files: pressing it shows it in its folder.
++    File {
++        /// Where it is.
++        path: PathBuf,
++        /// How the row shows it.
++        shown: String,
++    },
++}
++
++pub(crate) struct DuplicatesDialog {
++    /// The folders looked through.
++    roots: Vec<PathBuf>,
++    fs: Arc<dyn Fs>,
++    shell: Arc<dyn Shell>,
++    state: State,
++    /// The list's rows, made once when the scan is over.
++    rows: Vec<Row>,
++    /// How far the scan got, read by the bar.
++    progress: Arc<Progress>,
++    /// Stops the scan when the dialog closes or another folder is added.
++    cancel: Arc<AtomicBool>,
++    scroll: UniformListScrollHandle,
++    scrollbar: ScrollbarDrag,
++    focus: FocusHandle,
++    /// Cancelled, and fading out until the window drops it.
++    leaving: bool,
++}
++
++impl EventEmitter<DuplicatesEvent> for DuplicatesDialog {}
++
++impl Focusable for DuplicatesDialog {
++    fn focus_handle(&self, _: &App) -> FocusHandle {
++        self.focus.clone()
++    }
++}
++
++impl DuplicatesDialog {
++    pub(crate) fn new(
++        roots: Vec<PathBuf>,
++        fs: Arc<dyn Fs>,
++        shell: Arc<dyn Shell>,
++        cx: &mut Context<Self>,
++    ) -> Self {
++        let mut this = Self {
++            roots,
++            fs,
++            shell,
++            state: State::Scanning,
++            rows: Vec::new(),
++            progress: Arc::new(Progress::default()),
++            cancel: Arc::new(AtomicBool::new(false)),
++            scroll: UniformListScrollHandle::new(),
++            scrollbar: ScrollbarDrag::default(),
++            focus: cx.focus_handle(),
++            leaving: false,
++        };
++        this.start_scan(cx);
++        this
++    }
++
++    /// Walks the folders and reads the files that could have a twin, on a background thread.
++    fn start_scan(&mut self, cx: &mut Context<Self>) {
++        // A scan already running stops at the next file it reads.
++        self.cancel.store(true, Ordering::Relaxed);
++        self.state = State::Scanning;
++        self.rows.clear();
++        self.cancel = Arc::new(AtomicBool::new(false));
++        self.progress = Arc::new(Progress::default());
++        let fs = Arc::clone(&self.fs);
++        let roots = self.roots.clone();
++        let cancel = Arc::clone(&self.cancel);
++        let progress = Arc::clone(&self.progress);
++        let (tx, rx) = flume::bounded(1);
++        arke_platform::spawn_thread("duplicates", move || {
++            let _ = tx.send(duplicates::scan(fs.as_ref(), &roots, &cancel, &progress));
++        });
++        cx.spawn(async move |this, cx| {
++            // The dialog closed meanwhile: nothing to show.
++            let Ok(found) = rx.recv_async().await else {
++                return;
++            };
++            let _ = this.update(cx, |this, cx| {
++                if found.stopped {
++                    return;
++                }
++                this.rows = rows_of(&found, &this.roots);
++                this.state = State::Found(Box::new(found));
++                cx.notify();
++            });
++        })
++        .detach();
++        // The bar moves while the scan runs, so the dialog is redrawn until it is over.
++        cx.spawn(async move |this, cx| {
++            loop {
++                cx.background_executor().timer(TICK).await;
++                let running = this
++                    .update(cx, |this, cx| {
++                        if !matches!(this.state, State::Scanning) {
++                            return false;
++                        }
++                        cx.notify();
++                        true
++                    })
++                    .unwrap_or(false);
++                if !running {
++                    return;
++                }
++            }
++        })
++        .detach();
++        cx.notify();
++    }
++
++    /// Cancels: a scan still running stops at the next file it reads.
++    fn cancel(&mut self, cx: &mut Context<Self>) {
++        if self.leaving {
++            return;
++        }
++        self.cancel.store(true, Ordering::Relaxed);
++        // The window keeps it a moment to fade out (`Workspace::on_duplicates`).
++        self.leaving = true;
++        cx.emit(DuplicatesEvent::Closed);
++    }
++
++    /// Shows a file where it is, and keeps the list open for the next one.
++    fn reveal(&mut self, path: PathBuf, cx: &mut Context<Self>) {
++        cx.emit(DuplicatesEvent::Reveal(path));
++    }
++
++    /// Asks for another folder to look through, and starts over with it.
++    fn add_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        let request = PickRequest {
++            folders: true,
++            title: t!("duplicates.add_folder_title").into_owned(),
++            ..PickRequest::default()
++        };
++        pick_file(&self.shell, request, window, cx, |this, path, cx| {
++            if !this.roots.contains(&path) {
++                this.roots.push(path);
++            }
++            this.start_scan(cx);
++        });
++    }
++
++    /// The lines above the list: what was found, or how the work stands.
++    fn summary(&self) -> Vec<String> {
++        match &self.state {
++            State::Scanning => self.scanning_lines(),
++            State::Found(found) if found.is_empty() => {
++                let mut lines = vec![t!("duplicates.none").into_owned()];
++                if found.cloud_files > 0 {
++                    lines.push(tn!("duplicates.cloud", found.cloud_files as usize).into_owned());
++                }
++                if found.partial {
++                    lines.push(t!("duplicates.partial").into_owned());
++                }
++                lines
++            }
++            State::Found(found) => {
++                let mut lines = vec![
++                    tn!("duplicates.groups", found.len()).into_owned(),
++                    tn!("duplicates.files", found.files_in_groups() as usize).into_owned(),
++                    t!("duplicates.free", size = format_size(found.wasted())).into_owned(),
++                ];
++                if found.cloud_files > 0 {
++                    lines.push(tn!("duplicates.cloud", found.cloud_files as usize).into_owned());
++                }
++                if found.partial {
++                    lines.push(t!("duplicates.partial").into_owned());
++                }
++                lines
++            }
++        }
++    }
++
++    /// What a scan still running says: the folders found so far, and how much of the reading is
++    /// done.
++    fn scanning_lines(&self) -> Vec<String> {
++        let mut lines = vec![t!("duplicates.scanning").into_owned()];
++        let files = self.progress.files();
++        if files > 0 {
++            lines.push(tn!("duplicates.listed", files as usize).into_owned());
++        }
++        if self.progress.phase() != Phase::Comparing {
++            return lines;
++        }
++        let to_read = self.progress.files_to_read();
++        if to_read > 0 {
++            lines.push(tn!("duplicates.reading", to_read as usize).into_owned());
++        }
++        if self.progress.bytes_to_read() > 0 {
++            lines.push(
++                t!(
++                    "duplicates.bytes",
++                    done = format_size(self.progress.bytes_read()),
++                    total = format_size(self.progress.bytes_to_read())
++                )
++                .into_owned(),
++            );
++        }
++        lines
++    }
++
++    /// The bar, while the scan runs.
++    fn render_bar(&self) -> Option<AnyElement> {
++        if !matches!(self.state, State::Scanning) {
++            return None;
++        }
++        let fraction = self.progress.fraction();
++        Some(
++            div()
++                .id("duplicates-progress")
++                .a11y_progress(fraction)
++                .h(theme::s_4())
++                .w_full()
++                .rounded(theme::R_FULL)
++                .bg(theme::line())
++                .overflow_hidden()
++                .when_some(fraction, |bar, fraction| {
++                    bar.child(
++                        div()
++                            .h_full()
++                            .rounded(theme::R_FULL)
++                            .bg(theme::signal())
++                            .w(gpui::relative(fraction)),
++                    )
++                })
++                .into_any_element(),
++        )
++    }
++
++    /// The folders looked through, so the user can tell which ones the list is about.
++    fn render_roots(&self) -> AnyElement {
++        div()
++            .flex()
++            .flex_col()
++            .gap(theme::s_2())
++            .child(
++                div()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_subtle())
++                    .child(t!("duplicates.roots").into_owned()),
++            )
++            .children(self.roots.iter().map(|root| {
++                div()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_muted())
++                    .overflow_hidden()
++                    .whitespace_nowrap()
++                    .text_ellipsis_start()
++                    .child(SharedString::from(root.display().to_string()))
++            }))
++            .into_any_element()
++    }
++
++    /// One row: a group's heading, or a file in it.
++    fn render_rows(&self, range: Range<usize>, cx: &mut Context<Self>) -> Vec<AnyElement> {
++        range
++            .filter_map(|ix| self.rows.get(ix).map(|row| (ix, row)))
++            .map(|(ix, row)| match row {
++                Row::Group {
++                    size,
++                    count,
++                    wasted,
++                } => {
++                    let label =
++                        tn!("duplicates.group", *count, size = format_size(*size)).into_owned();
++                    div()
++                        .id(("duplicates-group", ix))
++                        .a11y(gpui::Role::ListItem, label.clone())
++                        .h(row_h())
++                        .w_full()
++                        .flex()
++                        .items_center()
++                        .justify_between()
++                        .gap(theme::s_8())
++                        .px(theme::s_8())
++                        .bg(theme::wash())
++                        .child(
++                            div()
++                                .font_weight(theme::FW_STRONG)
++                                .text_color(theme::text())
++                                .child(label),
++                        )
++                        .child(
++                            div()
++                                .flex_none()
++                                .text_size(theme::fs_12())
++                                .text_color(theme::text_muted())
++                                .child(
++                                    t!("duplicates.free", size = format_size(*wasted)).into_owned(),
++                                ),
++                        )
++                        .into_any_element()
++                }
++                Row::File { path, shown } => {
++                    let path = path.clone();
++                    let label = shown.clone();
++                    div()
++                        .id(("duplicates-file", ix))
++                        .a11y_item(ix, false, false, move || label)
++                        .h(row_h())
++                        .w_full()
++                        .flex()
++                        .items_center()
++                        .px(theme::s_8())
++                        .cursor_pointer()
++                        .hover(|style| style.bg(theme::wash()))
++                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
++                            this.reveal(path.clone(), cx);
++                        }))
++                        .child(
++                            div()
++                                .flex_1()
++                                .min_w_0()
++                                .overflow_hidden()
++                                .whitespace_nowrap()
++                                // A long path keeps its end: the file's own name.
++                                .text_ellipsis_start()
++                                .text_color(theme::text_muted())
++                                .child(SharedString::from(shown.clone())),
++                        )
++                        .into_any_element()
++                }
++            })
++            .collect()
++    }
++
++    /// The list of groups, with its scrollbar.
++    fn render_list(&self, count: usize, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
++        let list = uniform_list(
++            "duplicates-rows",
++            count,
++            cx.processor(move |this, range: Range<usize>, _, cx| this.render_rows(range, cx)),
++        )
++        .track_scroll(&self.scroll)
++        .size_full();
++        let list_h = row_h() * count.min(ROWS_SHOWN) as f32;
++        div()
++            .id("duplicates-list")
++            .a11y_list(|| t!("duplicates.list").into_owned(), count)
++            .relative()
++            .w_full()
++            .h(list_h)
++            .min_h(row_h())
++            .flex_shrink(1.)
++            .border_t_1()
++            .border_b_1()
++            .border_color(theme::line())
++            .child(list)
++            .child(crate::scrollbar::scrollbar(
++                self.scroll.0.borrow().base_handle.clone(),
++                Rc::clone(&self.scrollbar),
++            ))
++    }
++}
++
++/// A row's height.
++fn row_h() -> gpui::Pixels {
++    theme::height_for_text(28., 1., 12.)
++}
++
++/// The list's rows: each group's heading, then its files, the ones giving back the most first.
++fn rows_of(found: &Duplicates, roots: &[PathBuf]) -> Vec<Row> {
++    let mut rows = Vec::new();
++    for group in &found.groups {
++        rows.push(Row::Group {
++            size: group.size,
++            count: group.len(),
++            wasted: group.wasted(),
++        });
++        for file in &group.files {
++            rows.push(Row::File {
++                shown: shown_path(&file.path, roots),
++                path: file.path.clone(),
++            });
++        }
++    }
++    rows
++}
++
++/// `path` as the list shows it: where it is below the folder it was found in when the scan was
++/// given one folder, and the whole path otherwise.
++fn shown_path(path: &Path, roots: &[PathBuf]) -> String {
++    if let [root] = roots
++        && let Ok(below) = path.strip_prefix(root)
++    {
++        return below.display().to_string();
++    }
++    path.display().to_string()
++}
++
++impl Render for DuplicatesDialog {
++    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let count = self.rows.len();
++        let lines = self.summary();
++        Dialog::new("duplicates", t!("duplicates.title").into_owned())
++            .width(DialogWidth::Form)
++            .leaving(self.leaving.then(|| "duplicates-leave".into()))
++            .key_context(CONTEXT)
++            .focus_scope(&self.focus)
++            .on_action(cx.listener(|this, _: &DuplicatesCancel, _, cx| this.cancel(cx)))
++            .on_dismiss(cx.listener(|this, _: &gpui::MouseDownEvent, _, cx| this.cancel(cx)))
++            .child(
++                div()
++                    .text_color(theme::text_muted())
++                    .child(t!("duplicates.intro").into_owned()),
++            )
++            .child(self.render_roots())
++            .children(self.render_bar())
++            .child(
++                div().flex().flex_col().gap(theme::s_2()).children(
++                    lines
++                        .into_iter()
++                        .map(|line| div().text_color(theme::text()).child(line)),
++                ),
++            )
++            .when(count > 0, |dialog| {
++                dialog.child(self.render_list(count, cx))
++            })
++            .when(crate::a11y::active(), |dialog| {
++                dialog.child(crate::a11y::end_label_scope())
++            })
++            .buttons(DialogButtons::new(
++                Button::new("duplicates-close", t!("duplicates.close").into_owned())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.cancel(cx))),
++                Button::new("duplicates-add", t!("duplicates.add_folder").into_owned()).on_click(
++                    cx.listener(|this, _: &ClickEvent, window, cx| {
++                        this.add_folder(window, cx);
++                    }),
++                ),
++            ))
++    }
++}
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index 36918cb..a390c9a 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -816,6 +816,8 @@ pub(crate) enum ExplorerEvent {
+     NetLogin(PathBuf),
+     /// Extracting an archive needs its password (Workspace asks, then calls `extract_archive`).
+     ArchivePassword(crate::archive_password::PasswordAsk),
++    /// "Duplicate files": the window looks for them below this folder (`crate::duplicates`).
++    Duplicates(PathBuf),
+     /// "Empty folders": the window looks for them below this folder (`crate::empty_folders`).
+     EmptyFolders(PathBuf),
+     /// "Folder structure": the window counts what is below this folder (`crate::folder_stats`).
+diff --git a/crates/app/src/explorer/menu.rs b/crates/app/src/explorer/menu.rs
+index 3714ed9..b1fb545 100644
+--- a/crates/app/src/explorer/menu.rs
++++ b/crates/app/src/explorer/menu.rs
+@@ -178,6 +178,8 @@ pub(crate) enum MenuCommand {
+     DropDelete,
+     DropCancel,
+     Open,
++    /// Find the files below this one whose content is the same.
++    FindDuplicates,
+     /// Find the empty folders below this one.
+     FindEmptyFolders,
+     /// Find dead shortcuts and unfinished downloads below this one.
+diff --git a/crates/app/src/explorer/menu/build.rs b/crates/app/src/explorer/menu/build.rs
+index bb3dfa5..f36d9ff 100644
+--- a/crates/app/src/explorer/menu/build.rs
++++ b/crates/app/src/explorer/menu/build.rs
+@@ -713,6 +713,11 @@ impl Explorer {
+         if self.current_path().is_none() {
+             return rows;
+         }
++        rows.push(item(
++            lab("find_duplicates", t!("menu.find_duplicates")),
++            KEYED,
++            C::FindDuplicates,
++        ));
+         rows.push(item(
+             lab("find_empty_folders", t!("menu.find_empty_folders")),
+             KEYED,
+diff --git a/crates/app/src/explorer/menu/commands.rs b/crates/app/src/explorer/menu/commands.rs
+index f97453b..5063997 100644
+--- a/crates/app/src/explorer/menu/commands.rs
++++ b/crates/app/src/explorer/menu/commands.rs
+@@ -98,6 +98,11 @@ impl Explorer {
+         let pending_drop = self.pending_drop.take();
+         match command {
+             // The scans of the folder itself: the window runs them, not the pane.
++            C::FindDuplicates => {
++                if let Some(folder) = self.current_path().map(Path::to_path_buf) {
++                    cx.emit(ExplorerEvent::Duplicates(folder));
++                }
++            }
+             C::FindEmptyFolders => {
+                 if let Some(folder) = self.current_path().map(Path::to_path_buf) {
+                     cx.emit(ExplorerEvent::EmptyFolders(folder));
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 43fa783..9cb90f0 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -109,6 +109,7 @@ mod dock_taskbar;
+ mod drive_check;
+ mod drive_looks;
+ mod droppable;
++mod duplicates;
+ mod elevated_check;
+ mod empty_folders;
+ mod explorer;
+diff --git a/crates/app/src/workspace.rs b/crates/app/src/workspace.rs
+index c3c5a11..df99b60 100644
+--- a/crates/app/src/workspace.rs
++++ b/crates/app/src/workspace.rs
+@@ -173,6 +173,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
+     workspace_card::bind_keys(cx);
+     crate::archive_password::bind_keys(cx);
+     crate::folder_limit::bind_keys(cx);
++    crate::duplicates::bind_keys(cx);
+     crate::empty_folders::bind_keys(cx);
+     crate::leftovers::bind_keys(cx);
+     crate::folder_stats::bind_keys(cx);
+diff --git a/crates/app/src/workspace/dialogs.rs b/crates/app/src/workspace/dialogs.rs
+index 44c5491..8021afd 100644
+--- a/crates/app/src/workspace/dialogs.rs
++++ b/crates/app/src/workspace/dialogs.rs
+@@ -16,6 +16,7 @@ use super::events::reopen_path_after_sign_in;
+ use crate::archive_password::{
+     ArchivePasswordDialog, ArchivePasswordEvent, PasswordAsk, PasswordQuestion,
+ };
++use crate::duplicates::{DuplicatesDialog, DuplicatesEvent};
+ use crate::empty_folders::{EmptyFoldersDialog, EmptyFoldersEvent};
+ use crate::explorer::Explorer;
+ use crate::folder_limit::{FolderLimitDialog, FolderLimitEvent};
+@@ -41,6 +42,11 @@ pub(super) struct Dialogs {
+     net_closing: Option<Leaving<Entity<NetDialog>>>,
+     /// A cancelled archive password dialog fading out.
+     password_closing: Option<Leaving<Entity<ArchivePasswordDialog>>>,
++    /// "Duplicate files": the files below the folders picked whose content is the same
++    /// (`crate::duplicates`).
++    duplicates: Option<DuplicatesSlot>,
++    /// A cancelled "duplicate files" dialog fading out.
++    duplicates_closing: Option<Leaving<Entity<DuplicatesDialog>>>,
+     /// "Empty folders": the folders below one that hold nothing (`crate::empty_folders`).
+     empty_folders: Option<EmptyFoldersSlot>,
+     /// A cancelled "empty folders" dialog fading out.
+@@ -70,6 +76,18 @@ impl Dialogs {
+         )
+     }
+ 
++    /// The "duplicate files" dialog to draw: the open one, or a cancelled one fading out.
++    pub(super) fn duplicates(&self) -> Option<Entity<DuplicatesDialog>> {
++        self.duplicates
++            .as_ref()
++            .map(|slot| slot.dialog.clone())
++            .or_else(|| {
++                self.duplicates_closing
++                    .as_ref()
++                    .map(|ghost| ghost.value.clone())
++            })
++    }
++
+     /// The "empty folders" dialog to draw: the open one, or a cancelled one fading out.
+     pub(super) fn empty_folders(&self) -> Option<Entity<EmptyFoldersDialog>> {
+         self.empty_folders
+@@ -122,6 +140,14 @@ impl Dialogs {
+     }
+ }
+ 
++/// Open "duplicate files" dialog, and the pane whose folder it looks through.
++struct DuplicatesSlot {
++    dialog: Entity<DuplicatesDialog>,
++    /// Where a file the user picks is shown.
++    pane: Entity<Explorer>,
++    _events: Subscription,
++}
++
+ /// Open "empty folders" dialog, and the pane whose folder it looks through.
+ struct EmptyFoldersSlot {
+     dialog: Entity<EmptyFoldersDialog>,
+@@ -399,6 +425,66 @@ impl Workspace {
+         cx.notify();
+     }
+ 
++    /// Opens "duplicate files" for `folder`, as the pane `view` shows it.
++    pub(crate) fn open_duplicates(
++        &mut self,
++        view: Entity<Explorer>,
++        folder: PathBuf,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        let fs = Arc::clone(&self.services.fs);
++        let shell = Arc::clone(&self.services.shell);
++        let dialog = cx.new(|cx| DuplicatesDialog::new(vec![folder], fs, shell, cx));
++        window.focus(&dialog.focus_handle(cx), cx);
++        let events = cx.subscribe_in(&dialog, window, Self::on_duplicates);
++        self.dialogs.duplicates = Some(DuplicatesSlot {
++            dialog,
++            pane: view,
++            _events: events,
++        });
++        cx.notify();
++    }
++
++    fn on_duplicates(
++        &mut self,
++        _: &Entity<DuplicatesDialog>,
++        event: &DuplicatesEvent,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        match event {
++            // A file's row shows it where it is; the list stays open for the next one.
++            DuplicatesEvent::Reveal(path) => {
++                let Some(slot) = self.dialogs.duplicates.as_ref() else {
++                    return;
++                };
++                let Some((folder, name)) = arke_core::path::folder_and_name(path) else {
++                    return;
++                };
++                let pane = slot.pane.clone();
++                let select: Arc<str> = Arc::from(name);
++                pane.update(cx, |pane, cx| {
++                    pane.navigate_selecting(folder, arke_core::NavKind::New, Some(select), cx);
++                });
++            }
++            DuplicatesEvent::Closed => {
++                let Some(slot) = self.dialogs.duplicates.take() else {
++                    return;
++                };
++                self.focus_active(window, cx);
++                // The window keeps it a moment to fade out (`Dialogs::duplicates`).
++                Leaving::start(
++                    self,
++                    slot.dialog,
++                    |this| &mut this.dialogs.duplicates_closing,
++                    cx,
++                );
++                cx.notify();
++            }
++        }
++    }
++
+     pub(crate) fn open_empty_folders(
+         &mut self,
+         view: Entity<Explorer>,
+diff --git a/crates/app/src/workspace/events.rs b/crates/app/src/workspace/events.rs
+index 7055010..c3982d0 100644
+--- a/crates/app/src/workspace/events.rs
++++ b/crates/app/src/workspace/events.rs
+@@ -230,6 +230,9 @@ impl Workspace {
+                 self.remote_login(path, source, window, cx);
+             }
+             ExplorerEvent::ArchivePassword(ask) => self.ask_password(source, ask, window, cx),
++            ExplorerEvent::Duplicates(folder) => {
++                self.open_duplicates(source.clone(), folder.clone(), window, cx);
++            }
+             ExplorerEvent::EmptyFolders(folder) => {
+                 self.open_empty_folders(source.clone(), folder.clone(), window, cx);
+             }
+diff --git a/crates/app/src/workspace/render.rs b/crates/app/src/workspace/render.rs
+index ce36585..3fd06b0 100644
+--- a/crates/app/src/workspace/render.rs
++++ b/crates/app/src/workspace/render.rs
+@@ -374,6 +374,7 @@ impl Render for Workspace {
+             .children(self.render_recycle_ask())
+             .children(self.dialogs.net())
+             .children(self.dialogs.archive_password())
++            .children(self.dialogs.duplicates())
+             .children(self.dialogs.empty_folders())
+             .children(self.dialogs.leftovers())
+             .children(self.dialogs.folder_stats())
+diff --git a/crates/core/src/duplicates.rs b/crates/core/src/duplicates.rs
+new file mode 100644
+index 0000000..1f5eb3d
+--- /dev/null
++++ b/crates/core/src/duplicates.rs
+@@ -0,0 +1,642 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Duplicate files below one or more folders: files whose content is the same, byte for byte.
++//!
++//! Two files of different sizes can't hold the same bytes, so the walk sorts the files by size and
++//! only a size that holds more than one file is read. Each of those is compared by its first
++//! [`HEAD`] bytes before the whole of it is read, which leaves the files that only look alike (a
++//! folder of similar photos, copies that differ in their first bytes) unread.
++//!
++//! Everything goes through [`Fs`], so a server or an archive reads as the disk does. Links and
++//! junctions are not followed (what is behind one isn't a second copy here), empty files are left
++//! out (every empty file is like every other), and a cloud placeholder is never read, because
++//! reading one downloads it: it is counted in [`Duplicates::cloud_files`] instead.
++//!
++//! The walk and the reading run on the caller's background thread; `cancel` stops either at the
++//! next file, and `progress` is what a progress bar reads while they run.
++
++use std::collections::HashMap;
++use std::io::Read as _;
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
++use std::time::SystemTime;
++
++use sha2::{Digest as _, Sha256};
++
++use crate::entry::EntryKind;
++use crate::fs::Fs;
++
++/// How much of a file is compared before the whole of it is read.
++pub const HEAD: u64 = 64 * 1024;
++
++/// How much is read from a file at a time.
++const PIECE: usize = 256 * 1024;
++
++/// Which part of a scan is running ([`Progress::phase`]).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Phase {
++    /// Reading the folders, counting the files.
++    Listing,
++    /// Reading the files that share a size, to compare them.
++    Comparing,
++    /// The scan is over.
++    Done,
++}
++
++impl Phase {
++    const fn as_byte(self) -> u8 {
++        match self {
++            Self::Listing => 0,
++            Self::Comparing => 1,
++            Self::Done => 2,
++        }
++    }
++
++    const fn of_byte(byte: u8) -> Self {
++        match byte {
++            1 => Self::Comparing,
++            2 => Self::Done,
++            _ => Self::Listing,
++        }
++    }
++}
++
++/// How far a scan got, for the bar that draws it while the scan runs on another thread.
++#[derive(Debug, Default)]
++pub struct Progress {
++    /// Which part of the work is running.
++    phase: AtomicU8,
++    /// Files the walk has found so far.
++    files: AtomicU64,
++    /// Files the reading pass has to read, known once the walk is over.
++    files_to_read: AtomicU64,
++    /// Files the reading pass has finished.
++    files_read: AtomicU64,
++    /// Bytes to read in all, known once the walk is over.
++    bytes_to_read: AtomicU64,
++    /// Bytes read so far.
++    bytes_read: AtomicU64,
++}
++
++impl Progress {
++    /// Which part of the work is running.
++    pub fn phase(&self) -> Phase {
++        Phase::of_byte(self.phase.load(Ordering::Relaxed))
++    }
++
++    /// Files the walk has found so far.
++    pub fn files(&self) -> u64 {
++        self.files.load(Ordering::Relaxed)
++    }
++
++    /// Files the reading pass has to read; 0 while the walk is still counting.
++    pub fn files_to_read(&self) -> u64 {
++        self.files_to_read.load(Ordering::Relaxed)
++    }
++
++    /// Files the reading pass has finished.
++    pub fn files_read(&self) -> u64 {
++        self.files_read.load(Ordering::Relaxed)
++    }
++
++    /// Bytes to read in all; 0 while the walk is still counting.
++    pub fn bytes_to_read(&self) -> u64 {
++        self.bytes_to_read.load(Ordering::Relaxed)
++    }
++
++    /// Bytes read so far.
++    pub fn bytes_read(&self) -> u64 {
++        self.bytes_read.load(Ordering::Relaxed)
++    }
++
++    /// How far the reading got, 0 to 1; `None` while the walk runs, or before anything is read.
++    pub fn fraction(&self) -> Option<f32> {
++        if self.phase() != Phase::Comparing {
++            return None;
++        }
++        let total = self.bytes_to_read();
++        let done = self.bytes_read().min(total);
++        (total > 0 && done > 0).then(|| done as f32 / total as f32)
++    }
++
++    /// The walk found one more file.
++    fn listed(&self) {
++        self.files.fetch_add(1, Ordering::Relaxed);
++    }
++
++    /// The walk is over: `files` are to be read, `bytes` in all.
++    fn start_reading(&self, files: u64, bytes: u64) {
++        self.files_to_read.store(files, Ordering::Relaxed);
++        self.bytes_to_read.store(bytes, Ordering::Relaxed);
++        self.phase
++            .store(Phase::Comparing.as_byte(), Ordering::Relaxed);
++    }
++
++    /// One more file was read for its digest.
++    fn read_one(&self) {
++        self.files_read.fetch_add(1, Ordering::Relaxed);
++    }
++
++    /// `bytes` were read.
++    fn read(&self, bytes: u64) {
++        self.bytes_read.fetch_add(bytes, Ordering::Relaxed);
++    }
++
++    /// The scan is over.
++    fn finished(&self) {
++        self.phase.store(Phase::Done.as_byte(), Ordering::Relaxed);
++    }
++}
++
++/// One file that has a twin.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Duplicate {
++    /// The file.
++    pub path: PathBuf,
++    /// Its size in bytes (the size every file of its group has).
++    pub size: u64,
++    /// Its last write time; `None` if unknown.
++    pub modified: Option<SystemTime>,
++}
++
++/// Files whose content is the same.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Group {
++    /// The size of every file in it.
++    pub size: u64,
++    /// The SHA-256 of their content.
++    pub digest: [u8; 32],
++    /// The files, by path.
++    pub files: Vec<Duplicate>,
++}
++
++impl Group {
++    /// How many files are in it.
++    pub fn len(&self) -> usize {
++        self.files.len()
++    }
++
++    /// Whether it holds no file (it never does: a group is two files or more).
++    pub fn is_empty(&self) -> bool {
++        self.files.is_empty()
++    }
++
++    /// The bytes keeping one of them gets back.
++    pub fn wasted(&self) -> u64 {
++        self.size
++            .saturating_mul(self.files.len().saturating_sub(1) as u64)
++    }
++
++    /// The first file's path, for an order that doesn't change between runs.
++    fn first_path(&self) -> &Path {
++        self.files
++            .first()
++            .map_or_else(|| Path::new(""), |file| file.path.as_path())
++    }
++}
++
++/// What a scan found.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Duplicates {
++    /// The groups, the ones giving back the most space first.
++    pub groups: Vec<Group>,
++    /// Files the walk found.
++    pub files: u64,
++    /// Files left out because their content is in the cloud: reading one downloads it.
++    pub cloud_files: u64,
++    /// A folder or a file couldn't be read, so a copy may be missing from the list.
++    pub partial: bool,
++    /// The scan was stopped before the end (`cancel` of [`scan`]).
++    pub stopped: bool,
++}
++
++impl Duplicates {
++    /// How many groups were found.
++    pub fn len(&self) -> usize {
++        self.groups.len()
++    }
++
++    /// Whether nothing was found.
++    pub fn is_empty(&self) -> bool {
++        self.groups.is_empty()
++    }
++
++    /// How many files the groups hold.
++    pub fn files_in_groups(&self) -> u64 {
++        self.groups.iter().map(|group| group.len() as u64).sum()
++    }
++
++    /// The bytes keeping one file of each group gets back.
++    pub fn wasted(&self) -> u64 {
++        self.groups.iter().map(Group::wasted).sum()
++    }
++}
++
++/// Scans `roots` for files whose content is the same. `cancel` stops the scan at the next folder or
++/// file it reads, keeping what it found so far (`stopped`); `progress` is what a bar reads while it
++/// runs. Background thread: it reads every folder below `roots` and every file that could have a
++/// twin.
++pub fn scan(
++    fs: &dyn Fs,
++    roots: &[PathBuf],
++    cancel: &AtomicBool,
++    progress: &Progress,
++) -> Duplicates {
++    let mut found = Duplicates::default();
++    let mut by_size: HashMap<u64, Vec<Duplicate>> = HashMap::new();
++    if !list(
++        fs,
++        &distinct_roots(roots),
++        cancel,
++        progress,
++        &mut found,
++        &mut by_size,
++    ) {
++        return found;
++    }
++    compare(fs, cancel, progress, &mut found, by_size);
++    progress.finished();
++    found
++}
++
++/// Reads every folder below `roots`, filling `by_size` with the files. `false` when the scan was
++/// stopped.
++fn list(
++    fs: &dyn Fs,
++    roots: &[PathBuf],
++    cancel: &AtomicBool,
++    progress: &Progress,
++    found: &mut Duplicates,
++    by_size: &mut HashMap<u64, Vec<Duplicate>>,
++) -> bool {
++    let mut folders: Vec<PathBuf> = roots.iter().rev().cloned().collect();
++    while let Some(folder) = folders.pop() {
++        if cancel.load(Ordering::Relaxed) {
++            found.stopped = true;
++            return false;
++        }
++        let Ok(listing) = fs.read_dir(&folder) else {
++            // One folder that can't be read isn't the end: a copy inside it may be missing.
++            found.partial = true;
++            continue;
++        };
++        for entry in listing {
++            let Ok(entry) = entry else {
++                found.partial = true;
++                continue;
++            };
++            match entry.kind {
++                EntryKind::Dir => folders.push(folder.join(entry.name.as_ref())),
++                // Never followed: what is behind a link isn't a second copy here.
++                EntryKind::Link { .. } => {}
++                EntryKind::File => {
++                    // Every empty file is like every other, and none of them is worth showing.
++                    if entry.size == 0 {
++                        continue;
++                    }
++                    // Reading a cloud placeholder downloads it: left out, and said so.
++                    if entry.is_cloud_placeholder() {
++                        found.cloud_files += 1;
++                        continue;
++                    }
++                    found.files += 1;
++                    progress.listed();
++                    by_size.entry(entry.size).or_default().push(Duplicate {
++                        path: folder.join(entry.name.as_ref()),
++                        size: entry.size,
++                        modified: entry.modified,
++                    });
++                }
++            }
++        }
++    }
++    true
++}
++
++/// Reads the files a size holds more than one of, and keeps the groups whose content matches.
++fn compare(
++    fs: &dyn Fs,
++    cancel: &AtomicBool,
++    progress: &Progress,
++    found: &mut Duplicates,
++    by_size: HashMap<u64, Vec<Duplicate>>,
++) {
++    let mut candidates: Vec<Vec<Duplicate>> = by_size
++        .into_values()
++        .filter(|same| same.len() > 1)
++        .collect();
++    if candidates.is_empty() {
++        return;
++    }
++    // The largest sizes first: a group of big files is worth more to the user than a pair of small
++    // ones, and it is found before the bar is halfway through.
++    candidates.sort_by(|a, b| b[0].size.cmp(&a[0].size));
++    let heads: u64 = candidates
++        .iter()
++        .flatten()
++        .map(|file| file.size.min(HEAD))
++        .sum();
++    let whole: u64 = candidates
++        .iter()
++        .flatten()
++        .map(|file| file.size.saturating_sub(HEAD))
++        .sum();
++    let count: u64 = candidates.iter().map(|same| same.len() as u64).sum();
++    progress.start_reading(count, heads + whole);
++    let mut by_head: HashMap<(u64, [u8; 32]), Vec<Duplicate>> = HashMap::new();
++    for same in candidates {
++        for file in same {
++            match digest(fs, &file.path, Some(HEAD), cancel, progress) {
++                Reading::Hashed(head) => by_head.entry((file.size, head)).or_default().push(file),
++                Reading::Failed => found.partial = true,
++                Reading::Stopped => {
++                    found.stopped = true;
++                    return;
++                }
++            }
++        }
++    }
++    let mut by_content: HashMap<(u64, [u8; 32]), Vec<Duplicate>> = HashMap::new();
++    for ((size, head), files) in by_head {
++        if files.len() < 2 {
++            continue;
++        }
++        // A file no longer than the head was read whole already.
++        if size <= HEAD {
++            by_content.insert((size, head), files);
++            continue;
++        }
++        for file in files {
++            match digest(fs, &file.path, None, cancel, progress) {
++                Reading::Hashed(content) => {
++                    by_content.entry((size, content)).or_default().push(file);
++                }
++                Reading::Failed => found.partial = true,
++                Reading::Stopped => {
++                    found.stopped = true;
++                    return;
++                }
++            }
++        }
++    }
++    found.groups = by_content
++        .into_iter()
++        .filter(|(_, files)| files.len() > 1)
++        .map(|((size, digest), mut files)| {
++            files.sort_by(|a, b| a.path.cmp(&b.path));
++            Group {
++                size,
++                digest,
++                files,
++            }
++        })
++        .collect();
++    // What gives the most space back first, so the top of the list is worth acting on.
++    found.groups.sort_by(|a, b| {
++        b.wasted()
++            .cmp(&a.wasted())
++            .then_with(|| b.size.cmp(&a.size))
++            .then_with(|| a.first_path().cmp(b.first_path()))
++    });
++}
++
++/// What reading a file for its digest came to.
++enum Reading {
++    /// Its SHA-256, over the whole of it or over its first bytes.
++    Hashed([u8; 32]),
++    /// It couldn't be read.
++    Failed,
++    /// The scan was stopped.
++    Stopped,
++}
++
++/// The SHA-256 of the first `limit` bytes of `path`, or of the whole file when it is shorter. What
++/// was read is counted in `progress`.
++fn digest(
++    fs: &dyn Fs,
++    path: &Path,
++    limit: Option<u64>,
++    cancel: &AtomicBool,
++    progress: &Progress,
++) -> Reading {
++    let Ok(mut file) = fs.open_sequential(path) else {
++        return Reading::Failed;
++    };
++    let mut hasher = Sha256::new();
++    let mut piece = vec![0u8; PIECE];
++    let mut left = limit.unwrap_or(u64::MAX);
++    while left > 0 {
++        if cancel.load(Ordering::Relaxed) {
++            return Reading::Stopped;
++        }
++        let want = piece.len().min(usize::try_from(left).unwrap_or(usize::MAX));
++        let read = match file.read(&mut piece[..want]) {
++            Ok(0) => break,
++            Ok(read) => read,
++            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
++            Err(_) => return Reading::Failed,
++        };
++        hasher.update(&piece[..read]);
++        progress.read(read as u64);
++        left -= read as u64;
++    }
++    progress.read_one();
++    let digest: [u8; 32] = hasher.finalize().into();
++    Reading::Hashed(digest)
++}
++
++/// `roots` without the ones inside another, so a folder is read once when it is given twice.
++fn distinct_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
++    let mut kept: Vec<PathBuf> = Vec::new();
++    for root in roots {
++        let root = crate::site::canonical(root.clone());
++        if kept.iter().any(|kept| root.starts_with(kept)) {
++            continue;
++        }
++        kept.retain(|kept| !kept.starts_with(&root));
++        kept.push(root);
++    }
++    kept
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::fake::FakeFs;
++    use std::sync::Arc;
++
++    /// A folder holding `files`, each a name and its content.
++    fn folder(files: &[(&str, &[u8])]) -> (Arc<FakeFs>, PathBuf) {
++        let fs = FakeFs::new();
++        let root = PathBuf::from("/scan");
++        fs.insert_dir(&root, Vec::new());
++        for (name, content) in files {
++            fs.add_file(&root, name, content.len() as u64);
++            fs.set_content(root.join(name), content.to_vec());
++        }
++        (fs, root)
++    }
++
++    /// Scans `roots` of `fs` to the end.
++    fn scan_of(fs: &FakeFs, roots: &[PathBuf]) -> Duplicates {
++        scan(fs, roots, &AtomicBool::new(false), &Progress::default())
++    }
++
++    /// Two files holding the same bytes are one group, and the third is left alone.
++    #[test]
++    fn the_same_content_is_a_group() {
++        let (fs, root) = folder(&[("a.txt", b"same"), ("b.txt", b"same"), ("c.txt", b"other")]);
++        let found = scan_of(&fs, std::slice::from_ref(&root));
++        assert_eq!(found.len(), 1);
++        let group = &found.groups[0];
++        assert_eq!(group.len(), 2);
++        assert_eq!(group.size, 4);
++        assert_eq!(group.wasted(), 4);
++        assert_eq!(group.files[0].path, root.join("a.txt"));
++        assert_eq!(group.files[1].path, root.join("b.txt"));
++        assert_eq!(found.files, 3);
++        assert_eq!(found.files_in_groups(), 2);
++        assert_eq!(found.wasted(), 4);
++        assert!(!found.partial);
++        assert!(!found.stopped);
++    }
++
++    /// Two files of different sizes can't be the same: nothing is read for them.
++    #[test]
++    fn another_size_is_not_a_duplicate() {
++        let (fs, root) = folder(&[("a.txt", b"one"), ("b.txt", b"four")]);
++        let found = scan_of(&fs, &[root]);
++        assert!(found.is_empty());
++        assert_eq!(found.files, 2);
++        assert!(fs.read_paths().is_empty());
++    }
++
++    /// Files that only start alike are told apart by the whole of their content.
++    #[test]
++    fn a_shared_head_is_not_a_duplicate() {
++        let head = b"same first bytes, ";
++        let (fs, root) = folder(&[
++            ("a.txt", b"same first bytes, one"),
++            ("b.txt", b"same first bytes, two"),
++        ]);
++        assert_eq!(b"same first bytes, ".len(), head.len());
++        let found = scan_of(&fs, &[root]);
++        assert!(found.is_empty());
++        assert!(!found.partial);
++    }
++
++    /// Every empty file is like every other, so none of them is a group.
++    #[test]
++    fn empty_files_are_left_out() {
++        let (fs, root) = folder(&[("a.txt", b""), ("b.txt", b"")]);
++        let found = scan_of(&fs, &[root]);
++        assert!(found.is_empty());
++        assert_eq!(found.files, 0);
++    }
++
++    /// A folder given twice, or below another folder given, is read once.
++    #[test]
++    fn a_folder_below_another_is_read_once() {
++        let (fs, root) = folder(&[("a.txt", b"same"), ("b.txt", b"same")]);
++        let below = root.join("inner");
++        fs.insert_dir(&below, Vec::new());
++        fs.add_file(&below, "c.txt", 4);
++        fs.set_content(below.join("c.txt"), b"same".to_vec());
++        let found = scan_of(&fs, &[root.clone(), below, root]);
++        assert_eq!(found.len(), 1);
++        assert_eq!(found.groups[0].len(), 3);
++        assert_eq!(found.files, 3);
++    }
++
++    /// The group that gives back the most comes first.
++    #[test]
++    fn the_most_space_first() {
++        let (fs, root) = folder(&[
++            ("small1", b"ab"),
++            ("small2", b"ab"),
++            ("big1", b"0123456789"),
++            ("big2", b"0123456789"),
++        ]);
++        let found = scan_of(&fs, &[root]);
++        assert_eq!(found.len(), 2);
++        assert_eq!(found.groups[0].size, 10);
++        assert_eq!(found.groups[1].size, 2);
++        assert_eq!(found.wasted(), 12);
++    }
++
++    /// A file that can't be read is said to leave the list short, not quietly dropped.
++    #[test]
++    fn a_file_that_cant_be_read_is_said_so() {
++        let (fs, root) = folder(&[("a.txt", b"same"), ("b.txt", b"same")]);
++        fs.clear_content(root.join("b.txt"));
++        let found = scan_of(&fs, &[root]);
++        assert!(found.is_empty());
++        assert!(found.partial);
++    }
++
++    /// A folder that can't be read is said to leave the list short too.
++    #[test]
++    fn a_folder_that_cant_be_read_is_said_so() {
++        let fs = FakeFs::new();
++        let root = PathBuf::from("/scan");
++        fs.insert_dir(&root, Vec::new());
++        fs.fail(root.join("gone"), std::io::ErrorKind::PermissionDenied);
++        fs.insert_dir(root.join("gone"), Vec::new());
++        let found = scan_of(&fs, &[root]);
++        assert!(found.partial);
++    }
++
++    /// A scan stopped at once says so and keeps nothing.
++    #[test]
++    fn a_stopped_scan_says_so() {
++        let (fs, root) = folder(&[("a.txt", b"same"), ("b.txt", b"same")]);
++        let cancel = AtomicBool::new(true);
++        let found = scan(fs.as_ref(), &[root], &cancel, &Progress::default());
++        assert!(found.stopped);
++        assert!(found.is_empty());
++    }
++
++    /// The progress bar has nothing to show until the walk is over, and nothing to read when no
++    /// two files share a size.
++    #[test]
++    fn the_bar_waits_for_the_reading() {
++        let (fs, root) = folder(&[("a.txt", b"one"), ("b.txt", b"four")]);
++        let progress = Progress::default();
++        assert_eq!(progress.phase(), Phase::Listing);
++        assert_eq!(progress.fraction(), None);
++        let found = scan(fs.as_ref(), &[root], &AtomicBool::new(false), &progress);
++        assert!(found.is_empty());
++        assert_eq!(progress.phase(), Phase::Done);
++        assert_eq!(progress.files(), 2);
++        assert_eq!(progress.fraction(), None);
++    }
++
++    /// A scan that read two files says how much it read.
++    #[test]
++    fn the_reading_is_counted() {
++        let (fs, root) = folder(&[("a.txt", b"same"), ("b.txt", b"same")]);
++        let progress = Progress::default();
++        let found = scan(fs.as_ref(), &[root], &AtomicBool::new(false), &progress);
++        assert_eq!(found.len(), 1);
++        assert_eq!(progress.phase(), Phase::Done);
++        assert_eq!(progress.bytes_to_read(), 8);
++        assert_eq!(progress.bytes_read(), 8);
++        assert_eq!(progress.files_to_read(), 2);
++        assert_eq!(progress.files_read(), 2);
++    }
++
++    /// The bar follows the reading while it runs, and is gone once the scan is over.
++    #[test]
++    fn the_bar_follows_the_reading() {
++        let progress = Progress::default();
++        progress.start_reading(4, 100);
++        assert_eq!(progress.phase(), Phase::Comparing);
++        assert_eq!(progress.fraction(), None);
++        progress.read(40);
++        assert_eq!(progress.fraction(), Some(0.4));
++        progress.finished();
++        assert_eq!(progress.fraction(), None);
++    }
++}
+diff --git a/crates/core/src/lib.rs b/crates/core/src/lib.rs
+index bc7999e..6d37a88 100644
+--- a/crates/core/src/lib.rs
++++ b/crates/core/src/lib.rs
+@@ -111,6 +111,7 @@ pub mod compare;
+ pub mod content;
+ pub mod dirsize;
+ pub mod droppable;
++pub mod duplicates;
+ pub mod empty_folders;
+ pub mod entry;
+ pub mod failure;
