@@ -1,0 +1,39 @@
+name: apply 0179
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 0
+      - name: reassemble the patch
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin feat/arabic-rtl
+          for i in 1 2 3 4; do git show "origin/feat/arabic-rtl:0179.part$i" > "/tmp/p$i"; done
+          head -c 54034 /tmp/p1 > /tmp/a
+          head -c 54034 /tmp/p2 > /tmp/b
+          head -c 54034 /tmp/p3 > /tmp/c
+          head -c 54036 /tmp/p4 > /tmp/d
+          cat /tmp/a /tmp/b /tmp/c /tmp/d > /tmp/0179.patch
+          echo "size: $(wc -c < /tmp/0179.patch)"
+          echo "sha256: $(sha256sum /tmp/0179.patch | cut -d' ' -f1)"
+          echo "f704a21dd34ca7b597e3f7242d2410b918fcb8f116ae519a135f36b78bb1c834  /tmp/0179.patch" | sha256sum -c -
+      - name: apply and push
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          git apply -p1 /tmp/0179.patch
+          git add -A
+          git -c user.name="Instinct" -c user.email="instinct@users.noreply.github.com" commit -m "feat: Atheer 0.17.9 (RTL, dock, theme, drive health, assistant freeze fix)"
+          git push "https://x-access-token:${TOKEN}@github.com/ahmed-mohamed-dawood/arke-ar.git" HEAD:feat/atheer-ar
+          git log --oneline -1
