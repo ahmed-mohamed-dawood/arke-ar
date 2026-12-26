@@ -51,8 +51,26 @@ jobs:
           git apply -p1 /tmp/p.patch
           echo "applied clean"
           git diff --stat
+      # A build that fails is the reason most runs stop before the shots; its errors become
+      # annotations so the failure can be read without the job log.
       - name: Build
-        run: cargo build -p arke-app
+        shell: bash
+        run: |
+          set +e
+          cargo build -p arke-app > /tmp/build.log 2>&1
+          rc=$?
+          echo "cargo build exit code: $rc"
+          if [ "$rc" -ne 0 ]; then
+            awk '
+              /^error(\[|:)/ { msg=$0; want=1; next }
+              want && /^ *--> / { print "::error::" msg " | " $2; want=0 }
+            ' /tmp/build.log | head -40
+            echo "============== FIRST 120 LINES FROM THE FIRST ERROR =============="
+            grep -n -m 1 -A 120 -E '^error' /tmp/build.log || true
+            echo "============== TAIL =============="
+            tail -30 /tmp/build.log
+          fi
+          exit "$rc"
       # The dock shows the taskbar's own pins, and a runner has none, so the row would be empty and
       # the picture would say nothing about the icons. A few shortcuts in the taskbar's pin folder
       # give it something to draw. Missing programs are skipped rather than failing the run.
