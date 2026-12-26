@@ -18,6 +18,10 @@ on:
         description: "the check to run"
         required: false
         default: "cargo check --locked --package arke-app --target x86_64-pc-windows-msvc"
+      test:
+        description: "the tests to run after the check (leave empty to skip)"
+        required: false
+        default: "cargo test --locked -p arke-app --lib --features dock-typecheck"
 
 permissions:
   contents: read
@@ -70,4 +74,25 @@ jobs:
             echo "============== TAIL =============="
             tail -40 /tmp/check.log
           fi
+      # The app's own tests, because the feature work cannot build the test binary locally: the
+      # runner has the disk for it. A failing test is reported by name, never repaired here.
+      - name: the tests
+        if: inputs.test != ''
+        shell: bash
+        run: |
+          set +e
+          echo "running: ${{ inputs.test }}"
+          ${{ inputs.test }} > /tmp/test.log 2>&1
+          rc=$?
+          echo "exit code: $rc"
+          echo "================ SUMMARY ================"
+          grep -E '^test result:' /tmp/test.log || echo "no test result line"
+          grep -E '^test .* FAILED$' /tmp/test.log | sed 's/^/::error::/' | head -60
+          if [ "$rc" -ne 0 ]; then
+            echo "================ FAILURES ================"
+            sed -n '/^failures:$/,/^test result/p' /tmp/test.log | head -150
+            echo "================ TAIL ================"
+            tail -40 /tmp/test.log
+          fi
+          exit "$rc"
           exit "$rc"
