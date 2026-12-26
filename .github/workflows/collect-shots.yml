@@ -42,8 +42,11 @@ jobs:
           git checkout -B "${{ inputs.branch }}"
           mkdir -p shots
           find dl -type f -name '*.png' -exec cp -v {} shots/ \;
-          ls -la shots
-          git add -f shots
+          mkdir -p logs
+          find dl -type f ! -name '*.png' -exec cp -v {} logs/ \;
+          ls -la shots logs
+          git add -f shots logs
           git -c user.name="Instinct" -c user.email="instinct@users.noreply.github.com" \
             commit -m "ci: shots from run ${{ inputs.run_id }}"
-          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:"${{ inputs.branch }}"
+          # The branch is scratch: every run replaces what the last one left there.
+          git push --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:"${{ inputs.branch }}"
