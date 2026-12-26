@@ -87,6 +87,13 @@ jobs:
           echo "exit code: $rc"
           echo "================ SUMMARY ================"
           grep -E '^test result:' /tmp/test.log || echo "no test result line"
+          # Every test that passed, and the summary line, as annotations: a job's log needs admin
+          # to read, and a green run that says only "success" does not say what ran.
+          grep -E '^test .* \.\.\. ok$' /tmp/test.log | sed 's/^/::notice::/' | head -120
+          grep -E '^test result:' /tmp/test.log | sed 's/^/::notice::/'
+          # What the run found, in its own words: a duplicate finder that finds nothing and one
+          # that finds everything look the same in a pass count.
+          grep -E -i 'duplicate|copies of|same content' /tmp/test.log | sed 's/^/::notice::/' | head -40
           grep -E '^test .* FAILED$' /tmp/test.log | sed 's/^/::error::/' | head -60
           if [ "$rc" -ne 0 ]; then
             echo "================ COMPILE ERRORS ================"
@@ -101,4 +108,3 @@ jobs:
           fi
           exit "$rc"
           exit "$rc"
-
