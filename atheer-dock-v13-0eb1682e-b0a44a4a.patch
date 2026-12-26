@@ -1,0 +1,369 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 9a39ee4..a9ec47c 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -114,6 +114,9 @@ pub(crate) struct Dock {
+     /// turn of the loop (see `apply_place`), because the shell answers a `SetWindowPos` on the
+     /// spot and a move made from inside a click re-enters gpui mid-borrow.
+     wanted: Option<Placement>,
++    /// The work area's bottom edge the dock last asked the shell for. It asks once per value, not
++    /// once per layout (`fit`).
++    work_asked: Option<i32>,
+     /// The window's handle, kept so the layout can size it through gpui: a window placed behind
+     /// gpui's back keeps drawing the surface it was made with, and the dock drew its first 320 px
+     /// and nothing else.
+@@ -138,29 +141,115 @@ struct Open(Option<gpui::WindowHandle<Dock>>);
+ impl gpui::Global for Open {}
+ 
+ /// Shows or hides the dock's window, as `Settings::dock_on` says: the switch in Settings › General
+-/// › Startup, and a copy started with `--dock`. UI thread.
+-pub(crate) fn set_open(open: bool, cx: &mut App) {
++/// › Startup, and a copy started with `--dock`. Answers whether the window is up afterwards. UI
++/// thread.
++pub(crate) fn set_open(open: bool, cx: &mut App) -> bool {
+     if open {
+-        if cx.default_global::<Open>().0.is_some() {
+-            return;
++        if is_open(cx) {
++            return true;
+         }
+         let handle = open_window(cx);
++        // Said here, once, so the taskbar knows whether anything is standing on it: a `put_back`
++        // that finds a dock up is a bug with a line of its own (`dock_taskbar::put_back`).
++        crate::dock_taskbar::set_dock_up(handle.is_some());
+         cx.default_global::<Open>().0 = handle;
+-        return;
++        return handle.is_some();
+     }
+     let Some(handle) = cx.default_global::<Open>().0.take() else {
+-        return;
++        crate::dock_taskbar::set_dock_up(false);
++        return false;
+     };
++    crate::dock_taskbar::set_dock_up(false);
+     // The window goes; this copy stays, as it does with any window closed (the dock is one of
+     // Arke's windows, not a program of its own).
+     let _ = handle.update(cx, |_, window, _| window.remove_window());
++    false
+ }
+ 
+ /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
+-/// for. UI thread.
++/// for. A handle whose window is gone is not an open dock: the window can be closed without
++/// `set_open` (the last window rule, the system ending it), and a stale handle used to answer
++/// "open" to a question about a dock that was not there. UI thread.
+ #[must_use]
+ pub(crate) fn is_open(cx: &mut App) -> bool {
+-    cx.default_global::<Open>().0.is_some()
++    cx.default_global::<Open>()
++        .0
++        .is_some_and(|handle| handle.update(cx, |_, _, _| ()).is_ok())
++}
++
++/// How long the dock waits before asking for its window again, and how many times it asks before
++/// it believes there is no dock: the window system is not always up when the first window is asked
++/// for, and one failed ask used to read as "no dock" (the taskbar came back and its marker with
++/// it, under a dock that opened a moment later).
++const OPEN_RETRY: Duration = Duration::from_millis(500);
++const OPEN_TRIES: u8 = 6;
++
++/// How often the guard looks for a dock whose window went without the dock being closed.
++const GUARD_EVERY: Duration = Duration::from_secs(2);
++
++/// Opens the dock over the next turns of the loop, and gives the taskbar back only if the dock
++/// never comes up. The answer to "did the dock open" belongs to the loop that makes windows, not
++/// to the turn that asked for one.
++#[cfg_attr(
++    not(windows),
++    expect(dead_code, reason = "the dock is opened from the Windows startup path")
++)]
++pub(crate) fn open_soon(cx: &mut App) {
++    if is_open(cx) {
++        return;
++    }
++    cx.spawn(async move |cx| {
++        for _ in 0..OPEN_TRIES {
++            cx.background_executor().timer(OPEN_RETRY).await;
++            let up = cx.update(|cx| {
++                if !is_open(cx) {
++                    set_open(true, cx);
++                }
++                is_open(cx)
++            });
++            if up {
++                log::info!("dock: the dock's window opened after the first ask");
++                return;
++            }
++        }
++        if cx.update(|_| crate::dock_taskbar::put_back_if_closed()) {
++            log::warn!("dock: the dock never opened, so the taskbar goes back");
++        }
++    })
++    .detach();
++}
++
++/// Watches for the dock's window going away while the app runs: the taskbar has nothing to make
++/// room for then, and without this it stays off the screen until the next start — the one half of
++/// the watchdog that fits inside this process, where it costs a two-second look.
++#[cfg_attr(
++    not(windows),
++    expect(
++        dead_code,
++        reason = "the guard is started from the Windows startup path"
++    )
++)]
++pub(crate) fn guard(cx: &mut App) {
++    cx.spawn(async move |cx| {
++        let mut was_up = false;
++        loop {
++            cx.background_executor().timer(GUARD_EVERY).await;
++            if cx.update(is_open) {
++                was_up = true;
++                continue;
++            }
++            // A dock that has not opened yet is `open_soon`'s to answer, not this one's.
++            if !was_up {
++                continue;
++            }
++            was_up = false;
++            if cx.update(|_| crate::dock_taskbar::is_aside()) {
++                log::warn!("dock: the dock's window is gone, so the taskbar goes back");
++                cx.update(|_| crate::dock_taskbar::put_back());
++            }
++        }
++    })
++    .detach();
+ }
+ 
+ /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
+@@ -233,6 +322,7 @@ impl Dock {
+             bars: Vec::new(),
+             placed: false,
+             wanted: None,
++            work_asked: None,
+             drawn: Vec::new(),
+             pending: None,
+             over_bar: false,
+@@ -335,10 +425,24 @@ impl Dock {
+                 screen.monitor.right,
+                 screen.monitor.bottom - strip,
+             );
+-            if system::set_work_area([want.left, want.top, want.right, want.bottom]) {
+-                log::info!("dock: work area set to {}", want.bottom);
++            if screen.work.bottom != want.bottom {
++                // The work area is every window's frame, not the dock's own: asking for it again
++                // when it already ends where the dock wants made the shell redraw every window on
++                // every layout — a relayout, a slider, the tick after a click — and wrote one
++                // line per call. The screen's own answer is the test: a work area that already
++                // ends there needs nothing, and one that moved (the shell put it back, the
++                // taskbar came back) asks again whatever was asked before.
++                if self.work_asked != Some(want.bottom) {
++                    self.work_asked = Some(want.bottom);
++                    if system::set_work_area([want.left, want.top, want.right, want.bottom]) {
++                        log::info!("dock: work area set to {}", want.bottom);
++                    } else {
++                        log::warn!("dock: the work area would not take {}", want.bottom);
++                    }
++                }
+             } else {
+-                log::warn!("dock: the work area would not take {}", want.bottom);
++                // It is where the dock wants it: a later change asks again.
++                self.work_asked = None;
+             }
+         }
+         // How far the glass stands off the work area's edge: a bar attached to it sits on it
+@@ -750,6 +854,26 @@ impl Dock {
+         self.items = items;
+         self.seen = seen;
+         self.icons.extend(icons);
++        // An entry the shell had no picture for is not in the row at all: it used to be drawn as a
++        // filled square, which read as a dock that had lost the app, and it took the room of an
++        // icon that was there. The warning above names the program it could not read, so the
++        // reason is in the log and not on the screen. The next reading asks the shell again, so a
++        // pin whose icon was not ready at startup comes back on its own.
++        let kept = std::mem::take(&mut self.icons);
++        let before = self.items.len();
++        self.items.retain(|item| {
++            item.target
++                .as_deref()
++                .or(item.shortcut.as_deref())
++                .is_some_and(|source| kept.contains_key(&source.display().to_string()))
++        });
++        self.icons = kept;
++        if self.items.len() != before {
++            log::warn!(
++                "dock: {} of {before} entries are not drawn: the shell had no icon for them",
++                before - self.items.len()
++            );
++        }
+         // The glass is as wide as its row: a program opened or closed changes the window and the
+         // region with it, and the pointer goes through where nothing is drawn any more.
+         if let Some(screen) = system::screen(self.hwnd) {
+@@ -1426,15 +1550,11 @@ impl Render for Dock {
+                 );
+             cell = match picture {
+                 Some(picture) => cell.child(img(picture).size(px(cell_side))),
+-                // A square that can be seen: the tray's own colour is white at 40 %, which on a
+-                // light glass is nothing at all — a dock with a cell drawn and no icon in it read
+-                // as a dock that had lost the app.
+-                None => cell.child(
+-                    div()
+-                        .size(px(cell_side - 8.0))
+-                        .rounded(px(10.0))
+-                        .bg(theme::wash_strong()),
+-                ),
++                // A cell whose picture never came draws nothing: the filled square that stood in
++                // its place read as a dock that had lost the app, and it was the first thing the
++                // eye landed on. `refresh` keeps an entry with no picture out of the row; this is
++                // the frame where the icon is still being read.
++                None => cell,
+             };
+             // The mark under the icon: the app is open, or it is the one in front. It is drawn
+             // inside the icon's own room, so the row keeps the width it was measured with.
+diff --git a/crates/app/src/dock_taskbar.rs b/crates/app/src/dock_taskbar.rs
+index 7274e1c..9bc5ac5 100644
+--- a/crates/app/src/dock_taskbar.rs
++++ b/crates/app/src/dock_taskbar.rs
+@@ -13,12 +13,32 @@
+ //! at the edge of the screen if this process dies.
+ 
+ use std::io::Write as _;
++use std::sync::atomic::{AtomicBool, Ordering};
+ 
+ use crate::settings::SettingsStore;
+ 
+ /// Where the taskbar's state before the dock touched it is kept, under the roaming folder.
+ const MARKER: &str = "dock-taskbar.state";
+ 
++/// Whether this run has moved the taskbar aside and still owes the user a way back. The guard
++/// asks this every couple of seconds (`crate::dock::guard`), so the question costs no file read.
++static ASIDE: AtomicBool = AtomicBool::new(false);
++
++/// Whether the dock's window is up, said by [`crate::dock::set_open`]. The taskbar coming back is
++/// right at quit and wrong while a dock is standing: this is what tells the two apart, so the
++/// second one leaves a line in the log instead of only a hole on the screen.
++static DOCK_UP: AtomicBool = AtomicBool::new(false);
++
++/// Whether the taskbar is out of the way and still owes the user a way back.
++pub(crate) fn is_aside() -> bool {
++    ASIDE.load(Ordering::Relaxed)
++}
++
++/// Whether the dock's window is up, as `crate::dock::set_open` last left it.
++pub(crate) fn set_dock_up(up: bool) {
++    DOCK_UP.store(up, Ordering::Relaxed);
++}
++
+ fn marker() -> Option<std::path::PathBuf> {
+     arke_platform::paths::roaming_file(MARKER)
+ }
+@@ -84,6 +104,7 @@ pub(crate) fn restore_leftover() {
+     log::info!("dock: a previous run left the taskbar changed; putting it back");
+     arke_platform::dock::taskbar::restore(state);
+     clear_marker();
++    ASIDE.store(false, Ordering::Relaxed);
+ }
+ 
+ /// Whether the dock is meant to be the bar: the taskbar off the screen while it runs.
+@@ -125,6 +146,7 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+     // blinking twice in the first seconds of a run (`is back as it was` right after `hides
+     // itself`). `put_back` clears the marker, so a switch that changes the taskbar still lands.
+     if read_marker().is_some() {
++        ASIDE.store(true, Ordering::Relaxed);
+         log::info!("dock: the taskbar was already moved aside by this run");
+         return;
+     }
+@@ -139,6 +161,7 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+         before.hidden
+     );
+     write_marker(before);
++    ASIDE.store(true, Ordering::Relaxed);
+     if settings.dock_hide_taskbar {
+         // Auto-hide first: if the hide below is the last thing that happens, the taskbar is still
+         // a taskbar the user can reach.
+@@ -158,9 +181,31 @@ pub(crate) fn put_back() {
+     let Some(before) = read_marker() else {
+         // Nothing to put back is a real answer, and silence here read as "the hook never ran".
+         log::info!("dock: nothing to put back (no marker)");
++        ASIDE.store(false, Ordering::Relaxed);
+         return;
+     };
++    if DOCK_UP.load(Ordering::Relaxed) {
++        // A taskbar that comes back while a dock is standing leaves two bars on one edge, and
++        // the work area whole under both. It is the one thing this module may never do quietly:
++        // a run whose dock came back to an empty strip of screen had nothing to go on.
++        log::warn!(
++            "dock: the taskbar is put back while the dock is up, so nothing is making room for it"
++        );
++    }
+     arke_platform::dock::taskbar::restore(before);
+     clear_marker();
++    ASIDE.store(false, Ordering::Relaxed);
+     log::info!("dock: the taskbar is back as it was");
+ }
++
++/// Puts the taskbar back only when no dock is up to make room for it: the answer to "the dock
++/// never came up", which is a question about the window that exists a moment after the ask, not
++/// about the one a synchronous read finds. Answers whether the taskbar was put back.
++pub(crate) fn put_back_if_closed() -> bool {
++    if DOCK_UP.load(Ordering::Relaxed) {
++        log::info!("dock: the taskbar stays aside: the dock is up");
++        return false;
++    }
++    put_back();
++    true
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index fc858f6..f6749ab 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -868,10 +868,15 @@ fn app_main(mut args: Args) {
+             // The taskbar goes out of the dock's way first, so the two are never both in it.
+             crate::dock_taskbar::put_aside(cx);
+             crate::dock::set_open(true, cx);
+-            if !crate::dock::is_open(cx) {
+-                // No dock: the taskbar has nothing to make room for.
+-                crate::dock_taskbar::put_back();
+-            }
++            // Whether the dock is up is settled by the loop that makes windows, not by this turn:
++            // a window asked for before the window system is ready comes back with nothing, and
++            // the `put_back` read in the same breath put the taskbar back AND cleared the marker
++            // under a dock that opened a moment later — the taskbar came back mid-run, and there
++            // was nothing left to put back when the app quit. `open_soon` asks again and only
++            // gives the taskbar back when there is really no dock; `guard` gives it back if the
++            // dock's window goes while the app is still running.
++            crate::dock::open_soon(cx);
++            crate::dock::guard(cx);
+         }
+         if !first_window_opened && !resident {
+             cx.quit();
+diff --git a/tools/dock-shots.ps1 b/tools/dock-shots.ps1
+index 5f45adf..1ea2904 100644
+--- a/tools/dock-shots.ps1
++++ b/tools/dock-shots.ps1
+@@ -314,6 +314,10 @@ if (-not $proc.WaitForExit(20000)) {
+   Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+ }
+ Start-Sleep 3
++# The screen the user is left with: the checks below are the machine's answer, and this is the
++# person's — a taskbar that is back reads in a picture faster than any number does.
++$screen = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height; $g = [Drawing.Graphics]::FromImage($screen)
++$g.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $screen.Size); $screen.Save("$out\dock-after-close.png"); $g.Dispose(); $screen.Dispose()
+ # CHECK 2, the taskbar back as it was: on the screen, where it was, with the auto-hide bit it had.
+ $barStateAfter = [D]::BarState()
+ $barBack = [D]::Rect($taskbar)
+@@ -327,6 +331,14 @@ if ($workBack.b -ne $workBefore.b) { $fail += 'the work area did not come back w
+ if (($barStateAfter -band 1) -ne ($barStateBefore -band 1)) { $fail += 'the taskbar is not as it was before the dock started (auto-hide)' }
+ if ([Math]::Abs($barBack.t - $bar.t) -gt 2 -or [Math]::Abs($barBack.b - $bar.b) -gt 2) { $fail += 'the taskbar is not back where it was' }
+ Get-ChildItem $profileDir -Recurse -Include *.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $out ("log-" + $_.Name)) -ErrorAction SilentlyContinue }
++# The one line that says the taskbar came back while the dock was still standing: the bug this
++# check exists to prove gone, and a line only the dock's own log can carry.
++if (Test-Path $appLog) {
++  $early = Select-String -Path $appLog -Pattern 'put back while the dock is up' -ErrorAction SilentlyContinue
++  if ($early) { $fail += ('the taskbar was put back while the dock was up: ' + $early.Count + ' line(s) in arke.log') }
++  $retried = Select-String -Path $appLog -Pattern 'opened after the first ask' -ErrorAction SilentlyContinue
++  if ($retried) { Log ('the dock opened on a second ask: ' + $retried.Count + ' time(s)') }
++}
+ if ($fail.Count -gt 0) {
+   foreach ($why in $fail) { Log "FAIL: $why" }
+   exit 1
