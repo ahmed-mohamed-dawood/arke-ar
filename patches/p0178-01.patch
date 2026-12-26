@@ -1,0 +1,135 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -2,21 +2,27 @@
+ // SPDX-License-Identifier: AGPL-3.0-only
+ // Additional terms under section 7 of the license: see NOTICE.
+ 
+-//! Smart Assist's panel: the chat, the quick chips and the preview card, in a tab of its own like
+-//! Settings and What's new.
++//! Smart Assist's panel: the chat, the suggestions and the preview card, in a column of the tab
++//! beside the list — the edge the preview pane takes.
+ //!
+ //! The rules are the crate's; this is only what the user sees. A message goes out through the
+ //! window's `SmartAssist` global, the answer comes back as text, and a proposed batch comes back
+ //! as the card under the chat: one row per change with its checkbox, "select all", "clear" and
+ //! Apply. Nothing here decides what may run — the crate refused what it refused before the card
+ //! was drawn.
++//!
++//! Four bands, top to bottom: the header (what this is, and the mode it may act in), the line
++//! naming the folder the questions are about, the conversation — or, before the first question,
++//! what can be asked about this folder — and the composer. The column is 360 pixels wide, so each
++//! band is one line of text with its controls at the end, and nothing is drawn that would need
++//! more room than that.
+ 
+ use std::path::PathBuf;
+-use std::rc::Rc;
++use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
+ use gpui::{
+-    AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Focusable, Render, SharedString,
+-    Subscription, WeakEntity, Window, div, prelude::*, px,
++    AnyElement, App, ClickEvent, ClipboardItem, Context, Entity, FocusHandle, Focusable, Render,
++    ScrollHandle, SharedString, Subscription, WeakEntity, Window, div, prelude::*, px, svg,
+ };
+ use rust_i18n::t;
+ 
+@@ -25,13 +31,32 @@
+ use arke_platform::types::FileOp;
+ use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
+ use arke_smart_assist::host::{Filter, Found, Host, Listing};
+-use arke_smart_assist::settings::AttachMode;
++use arke_smart_assist::plan::{Action, ActionKind};
++use arke_smart_assist::settings::{AttachMode, PermissionMode};
+ 
+ use crate::assets::Icon;
++use crate::components::{
++    Button, ButtonSize, ButtonVariant, Checkbox, IconButton, IconButtonSize, Keycap,
++};
+ use crate::smart_assist::SmartAssist;
+ use crate::text_input::{InputEvent, TextInput};
+ use crate::theme;
+ 
++/// From this size up a file is one of "the big ones" the empty panel offers to find: the number
++/// the hint beside the suggestion counts.
++const BIG_FILE: u64 = 10 * 1024 * 1024;
++
++/// How wide a message of the user's may grow before it wraps: the column is 360, and a bubble
++/// that reached the edge would read as the panel's own text rather than the user's.
++const BUBBLE: f32 = 280.;
++
++/// How often the thinking row redraws: the dots step and the seconds count.
++const TICK: Duration = Duration::from_millis(250);
++
++/// From how long a wait on, the row offers to stop it: under three seconds a button there is
++/// something to click by mistake.
++const STOP_AFTER: Duration = Duration::from_secs(3);
++
+ /// What "suggest a pattern" came back with: the pattern the model proposed, its one-line note,
+ /// and the names it turns the whole selection into.
+ struct PatternAsk {
+@@ -44,11 +69,63 @@
+ struct Line {
+     from_user: bool,
+     text: SharedString,
+-    /// What went wrong, rather than something said: drawn on its own, in the error colour, with
+-    /// the way to try again under it.
++    /// What went wrong, rather than something said: drawn in the error colour, with the way to
++    /// try the same message again under the chat (0.17.7's retry).
+     failed: bool,
+ }
+ 
++/// One of the things the empty panel offers, made of the folder in front of it: what it says, and
++/// what the box is filled with when it is picked.
++struct Suggestion {
++    icon: Icon,
++    title: SharedString,
++    hint: SharedString,
++    fills: &'static str,
++}
++
++/// The panel's own state: what was said, what is in the box, and the note under it.
++pub(crate) struct AssistantPage {
++    /// The tab that owns the page.
++    pub(super) owner: Owner,
++    /// The window, for the batch's hop into the explorer that runs it.
++    workspace: WeakEntity<Workspace>,
++    /// The pane this panel was opened in: the list whose selection and folder it speaks about.
++    /// Not the window's active pane, which may be the other side of a split tab — that is how a
++    /// selection of three could be counted as none.
++    pane: Entity<crate::explorer::Explorer>,
++    pub(crate) focus: FocusHandle,
++    input: Entity<TextInput>,
++    lines: Vec<Line>,
++    /// The chat's own scroll: a new line brings the panel to the bottom, where the answer is.
++    scroll: ScrollHandle,
++    note: Option<SharedString>,
++    /// Whether `note` is a failure: it is drawn in the danger color with the warning mark, where
++    /// a hint is drawn quietly. A gray line that says "no key" reads as small print.
++    note_failed: bool,
++    /// A step is in flight: the panel says so under the chat instead of looking asleep.
++    thinking: bool,
++    /// When the step in flight started: the row counts from it, and offers to stop after a while.
++    started: Option<Instant>,
++    /// Which of the row's three dots is lit; the ticker moves it on.
++    phase: u8,
++    /// Bumped by "stop": an answer that comes back for a step the user gave up on is dropped
++    /// rather than dropping into the chat minutes later.
++    generation: u64,
++    /// The folder's names are waiting for the user's yes (the spec's "the assistant needs to read
++    /// 84 files — [allow] [refuse]").
++    consent_ask: Option<usize>,
++    /// The user said yes to this folder's names.
++    consented: bool,
++    /// How long Google asked to wait, when it asked (the countdown's start).
++    wait_left: Option<std::time::Duration>,
++    /// What was last typed, so "allow" can send it again.
++    last_text: String,
++    /// The words of the message in the air. If it turns out never to have left, the box gets them
++    /// back: losing what the user typed is worse than a line they have to send twice.
++    in_flight: Option<String>,
++    /// The send came from the box, so the box takes the focus back when the answer lands.
++    refocus: bool,
++    /// The last "suggest a pattern", waiting for the user's apply.
+ /// The panel's own state: what was said, what is in the box, and the note under it.
+ pub(crate) struct AssistantPage {
+     /// The tab that owns the page.
