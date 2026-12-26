@@ -1,0 +1,521 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index fa555726a..5bd8fdc1c 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2110,6 +2110,9 @@ smart.op_folder:
+ smart.op_move_to:
+   en: "Move to %{to}"
+   ar: "نقل إلى %{to}"
++smart.op_copy_to:
++  en: "Copy to %{to}"
++  ar: "نسخ إلى %{to}"
+ smart.op_rename_to:
+   en: "Rename to %{name}"
+   ar: "تسمية إلى %{name}"
+diff --git a/crates/app/src/commands.rs b/crates/app/src/commands.rs
+index 8f26b00a9..1af7eca0d 100644
+--- a/crates/app/src/commands.rs
++++ b/crates/app/src/commands.rs
+@@ -387,6 +387,13 @@ pub(crate) static COMMANDS: &[Command] = &[
+         ["ctrl-h"],
+         crate::explorer::ToggleHidden
+     ),
++    command!("sort_by_name", EXPLORER, [], crate::explorer::SortByName),
++    command!("sort_by_size", EXPLORER, [], crate::explorer::SortBySize),
++    command!("sort_by_modified", EXPLORER, [], crate::explorer::SortByModified),
++    command!("sort_ascending", EXPLORER, [], crate::explorer::SortAscending),
++    command!("sort_descending", EXPLORER, [], crate::explorer::SortDescending),
++    command!("pin_path", EXPLORER, [], crate::explorer::PinPath),
++    command!("disk_cleanup", EXPLORER, [], crate::explorer::DiskCleanup),
+     // No key by default (#880): it is in the palette and can be given one in Settings.
+     command!(
+         "toggle_extensions",
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index 36918cbf0..233d6dc99 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -257,6 +257,20 @@ actions!(
+         FocusComputerSearch,
+         ToggleSearchMode,
+         ToggleHidden,
++        /// Sorts by the name column, as clicking its header does (voice and the API).
++        SortByName,
++        /// Sorts by the size column.
++        SortBySize,
++        /// Sorts by the modified column.
++        SortByModified,
++        /// Turns the primary sort key ascending, as "Ascending" in the Sort menu does.
++        SortAscending,
++        /// Turns the primary sort key descending.
++        SortDescending,
++        /// Pins the folder shown to the favorites, as "Add to favorites" does.
++        PinPath,
++        /// Opens Windows' disk cleanup for the drive the folder shown is on.
++        DiskCleanup,
+         /// Shows or hides file name extensions, as the view options' switch does (no key by
+         /// default, #880).
+         ToggleExtensions,
+diff --git a/crates/app/src/explorer/favorite_ops.rs b/crates/app/src/explorer/favorite_ops.rs
+index 7d5f4af18..f7f3a2b9a 100644
+--- a/crates/app/src/explorer/favorite_ops.rs
++++ b/crates/app/src/explorer/favorite_ops.rs
+@@ -54,6 +54,24 @@ impl Explorer {
+         cx.notify();
+     }
+ 
++    /// The `pin_path` command: the folder shown goes on the favorites, as the sidebar's "Add to
++    /// favorites" puts it there. A folder already pinned is left alone rather than taken off: a
++    /// voice command that says "pin" must never unpin.
++    pub(super) fn pin_path(
++        &mut self,
++        _: &crate::explorer::PinPath,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        let Some(folder) = self.current_path().map(std::path::Path::to_path_buf) else {
++            return;
++        };
++        if crate::quick_access::is_favorite(&SettingsStore::global(cx).read(cx), &folder, &self.places) {
++            return;
++        }
++        self.toggle_favorite(&[], cx);
++    }
++
+     /// Takes `path` off the favorites (tiles or list) and offers Undo on a toast for a while: from
+     /// a menu, or dragged off the sidebar. `false` when it isn't one.
+     pub(crate) fn remove_favorite(&mut self, path: &Path, cx: &mut Context<Self>) -> bool {
+diff --git a/crates/app/src/explorer/navigation.rs b/crates/app/src/explorer/navigation.rs
+index dec65e555..ab0aca3e1 100644
+--- a/crates/app/src/explorer/navigation.rs
++++ b/crates/app/src/explorer/navigation.rs
+@@ -1014,6 +1014,27 @@ impl Explorer {
+         }
+     }
+ 
++    /// The `disk_cleanup` command: Windows' own disk cleanup for the drive of the folder shown,
++    /// the same thing the sidebar's menu asks for.
++    pub(super) fn disk_cleanup(
++        &mut self,
++        _: &DiskCleanup,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        let Some(folder) = self.current_path().map(std::path::Path::to_path_buf) else {
++            return;
++        };
++        let root = folder.ancestors().last().unwrap_or(&folder).to_path_buf();
++        self.ask_shell("cleanup", move |shell| {
++            shell.disk_cleanup(&root).map_err(|e| {
++                let name = t!("menu.disk_cleanup");
++                t!("error.open_failed", name = name, error = e).into_owned()
++            })
++        });
++        cx.notify();
++    }
++
+     /// Ctrl+H: changes the setting for all tabs (`on_settings_changed` relists).
+     pub(super) fn toggle_hidden(
+         &mut self,
+diff --git a/crates/app/src/explorer/sortopts.rs b/crates/app/src/explorer/sortopts.rs
+index 668a71bcd..44b20624e 100644
+--- a/crates/app/src/explorer/sortopts.rs
++++ b/crates/app/src/explorer/sortopts.rs
+@@ -716,6 +716,56 @@ impl Explorer {
+         self.set_sort(sort, cx);
+     }
+ 
++    /// The `sort_by_name` command: the same as picking the Name column in the Sort menu.
++    pub(super) fn sort_by_name(
++        &mut self,
++        _: &crate::explorer::SortByName,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_column(arke_core::sort::SortColumn::Name, cx);
++    }
++
++    /// The `sort_by_size` command.
++    pub(super) fn sort_by_size(
++        &mut self,
++        _: &crate::explorer::SortBySize,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_column(arke_core::sort::SortColumn::Size, cx);
++    }
++
++    /// The `sort_by_modified` command.
++    pub(super) fn sort_by_modified(
++        &mut self,
++        _: &crate::explorer::SortByModified,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_column(arke_core::sort::SortColumn::Modified, cx);
++    }
++
++    /// The `sort_ascending` command.
++    pub(super) fn sort_ascending(
++        &mut self,
++        _: &crate::explorer::SortAscending,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_direction(true, cx);
++    }
++
++    /// The `sort_descending` command.
++    pub(super) fn sort_descending(
++        &mut self,
++        _: &crate::explorer::SortDescending,
++        _: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.pick_sort_direction(false, cx);
++    }
++
+     /// Ascending or Descending picked: the primary key turns that way; any further keys stay, as
+     /// with Shift+click on the primary header.
+     pub(super) fn pick_sort_direction(&mut self, ascending: bool, cx: &mut Context<Self>) {
+diff --git a/crates/app/src/explorer/view.rs b/crates/app/src/explorer/view.rs
+index 8367f11dd..c101b9635 100644
+--- a/crates/app/src/explorer/view.rs
++++ b/crates/app/src/explorer/view.rs
+@@ -459,6 +459,13 @@ impl Explorer {
+             .on_action(cx.listener(Self::unless_asking(Self::copy_as_path)))
+             .on_action(cx.listener(Self::unless_asking(Self::add_to_shelf)))
+             .on_action(cx.listener(Self::unless_asking(Self::toggle_hidden)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_by_name)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_by_size)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_by_modified)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_ascending)))
++            .on_action(cx.listener(Self::unless_asking(Self::sort_descending)))
++            .on_action(cx.listener(Self::unless_asking(Self::pin_path)))
++            .on_action(cx.listener(Self::unless_asking(Self::disk_cleanup)))
+             .on_action(cx.listener(Self::unless_asking(Self::toggle_extensions)))
+             .on_action(cx.listener(Self::unless_asking(Self::toggle_preview_details)))
+             .on_action(cx.listener(Self::unless_asking(Self::collapse_all_groups_action)))
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 43fa78379..ce73a4a7e 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -203,6 +203,14 @@ mod update_quiet;
+ mod update_route;
+ mod update_sig;
+ mod video_host;
++#[cfg_attr(
++    not(test),
++    expect(
++        dead_code,
++        reason = "the voice bridge is wired to the command bar after this patch"
++    )
++)]
++mod voice;
+ mod whats_new;
+ mod window_motion;
+ mod window_place;
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+index 9df9750d8..c48905637 100644
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -496,6 +496,19 @@ fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
+                 Some(BatchUndo::PutBack(back)),
+             ))
+         }
++        ActionKind::CopyFile => {
++            let dest = action.to.clone()?;
++            let from = action.path.clone();
++            // What the copy makes, so one Undo takes it away again.
++            let made = arke_smart_assist::plan::destination(action)?;
++            Some((
++                FileOp::Copy {
++                    sources: vec![from],
++                    dest,
++                },
++                Some(BatchUndo::Remove(made)),
++            ))
++        }
+         ActionKind::RenameFile => {
+             let new_name = action.name.clone()?;
+             let back = PutBack {
+diff --git a/crates/app/src/voice.rs b/crates/app/src/voice.rs
+new file mode 100644
+index 000000000..ef011c4b8
+--- /dev/null
++++ b/crates/app/src/voice.rs
+@@ -0,0 +1,200 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The bridge from a spoken sentence to one thing the app already does.
++//!
++//! Ten commands, and nothing else: what the parser understands outside them is answered with
++//! "not understood", never with the nearest action. Anything that changes a file becomes a
++//! [`Route::Plan`], which the preview card shows and the user ticks: this module never touches
++//! the disk.
++//!
++//! A decision the parser is not sure of is a [`Route::Ask`]: the sentence is understood, but the
++//! app asks before doing anything, and the run waits for the answer.
++//!
++//! "Restore" opens the Recycle Bin and stops there: this version has no restore handler, and a
++//! route that promised one would be a lie the user pays for.
++
++use std::path::PathBuf;
++
++use crate::explorer::MenuCommand;
++
++/// What a sentence asks the app to do.
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) enum Route {
++    /// A change to files: the preview card's plan, never run straight away.
++    Plan(PlanRoute),
++    /// A command the app already has, by its id (`COMMANDS`).
++    Command(&'static str),
++    /// The folder to show.
++    Open(PathBuf),
++    /// The search to run.
++    Search(String),
++    /// A menu entry the list runs itself (compress, extract).
++    Menu(MenuCommand),
++    /// The Recycle Bin, opened for the user to restore from themselves.
++    RecycleBin,
++    /// Understood, but one fact is missing: ask, and wait for the answer.
++    Ask(&'static str),
++    /// Not one of the ten.
++    NotUnderstood,
++}
++
++/// The plan an action becomes. `kind` is the parser's action; the rest is what the row needs.
++#[derive(Clone, Debug, PartialEq)]
++pub(crate) struct PlanRoute {
++    pub kind: &'static str,
++    pub path: PathBuf,
++    pub to: Option<PathBuf>,
++    pub name: Option<String>,
++}
++
++/// The parser's action, as one of the ten routes.
++///
++/// `None` for anything else: the ten are the whole contract, and a sentence outside them is not
++/// bent into the nearest one.
++pub(crate) fn route(
++    action: Option<&str>,
++    target: Option<&str>,
++    name: Option<&str>,
++    path: PathBuf,
++) -> Route {
++    match action {
++        // Changes to files: the preview card decides, the user ticks.
++        Some("move") => Route::Plan(PlanRoute {
++            kind: "move_file",
++            path,
++            to: target.map(PathBuf::from),
++            name: None,
++        }),
++        Some("rename") => Route::Plan(PlanRoute {
++            kind: "rename_file",
++            path,
++            to: None,
++            name: name.map(str::to_owned),
++        }),
++        // Nothing on the disk changes.
++        Some("copy_to_path") => Route::Command("copy_as_path"),
++        Some("open") => Route::Open(path),
++        Some("search") => Route::Search(name.unwrap_or_default().to_owned()),
++        Some("pin") => Route::Command("pin_path"),
++        Some("disk_cleanup") => Route::Command("disk_cleanup"),
++        // The bin opens; the restoring is the user's. There is no restore handler to route to.
++        Some("restore") => Route::RecycleBin,
++        // The list runs these itself, through its own menu path.
++        Some("compress") => Route::Menu(MenuCommand::Compress),
++        Some("extract_archive") => Route::Menu(MenuCommand::ExtractHere),
++        // Understood, but a fact is missing: the app asks and waits.
++        Some("move_needs_destination") => Route::Ask("where_to"),
++        Some("rename_needs_name") => Route::Ask("what_name"),
++        Some("needs_focused_item") => Route::Ask("which_item"),
++        _ => Route::NotUnderstood,
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn path() -> PathBuf {
++        PathBuf::from("/home/user/Downloads/report.pdf")
++    }
++
++    #[test]
++    fn a_move_is_a_plan_and_never_a_command() {
++        let r = route(Some("move"), Some("/home/user/Desktop"), None, path());
++        assert_eq!(
++            r,
++            Route::Plan(PlanRoute {
++                kind: "move_file",
++                path: path(),
++                to: Some(PathBuf::from("/home/user/Desktop")),
++                name: None,
++            })
++        );
++    }
++
++    #[test]
++    fn cut_reads_as_move_so_it_lands_in_the_plan() {
++        // The parser turns "اقص الملف ده" into a move; nothing here turns it into a paste.
++        let r = route(Some("move"), Some("/home/user/Desktop"), None, path());
++        assert!(matches!(r, Route::Plan(_)));
++    }
++
++    #[test]
++    fn a_rename_is_a_plan_with_the_new_name() {
++        let r = route(Some("rename"), None, Some("تقرير"), path());
++        assert_eq!(
++            r,
++            Route::Plan(PlanRoute {
++                kind: "rename_file",
++                path: path(),
++                to: None,
++                name: Some("تقرير".to_owned()),
++            })
++        );
++    }
++
++    #[test]
++    fn copy_path_and_open_never_change_a_file() {
++        assert_eq!(
++            route(Some("copy_to_path"), None, None, path()),
++            Route::Command("copy_as_path")
++        );
++        assert_eq!(
++            route(Some("open"), None, None, path()),
++            Route::Open(path())
++        );
++    }
++
++    #[test]
++    fn archive_work_goes_through_the_list_menu() {
++        assert_eq!(
++            route(Some("compress"), None, None, path()),
++            Route::Menu(MenuCommand::Compress)
++        );
++        assert_eq!(
++            route(Some("extract_archive"), None, None, path()),
++            Route::Menu(MenuCommand::ExtractHere)
++        );
++    }
++
++    #[test]
++    fn anything_outside_the_ten_is_not_understood() {
++        for action in [
++            "sort",
++            "shelf_add",
++            "shelf_remove",
++            "trash",
++            "create_folder",
++            "copy",
++            "count",
++            "discuss",
++            "rename_seq",
++        ] {
++            assert_eq!(
++                route(Some(action), None, None, path()),
++                Route::NotUnderstood,
++                "{action} must not be bent into another route"
++            );
++        }
++        assert_eq!(route(None, None, None, path()), Route::NotUnderstood);
++    }
++
++    #[test]
++    fn restore_opens_the_bin_instead_of_pretending_to_restore() {
++        assert_eq!(route(Some("restore"), None, None, path()), Route::RecycleBin);
++    }
++
++    #[test]
++    fn a_missing_fact_is_a_question_not_a_guess() {
++        assert_eq!(
++            route(Some("move_needs_destination"), None, None, path()),
++            Route::Ask("where_to")
++        );
++        assert_eq!(
++            route(Some("rename_needs_name"), None, None, path()),
++            Route::Ask("what_name")
++        );
++    }
++}
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index f04859a62..ef8cc4b57 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -267,6 +267,16 @@ fn action_lines(action: &Action) -> (SharedString, SharedString) {
+                 SharedString::from(leaf(&action.path)),
+             )
+         }
++        ActionKind::CopyFile => {
++            let to = action
++                .to
++                .as_ref()
++                .map_or_else(String::new, |path| leaf(path));
++            (
++                SharedString::from(t!("smart.op_copy_to", to = to).into_owned()),
++                SharedString::from(leaf(&action.path)),
++            )
++        }
+         ActionKind::RenameFile => (
+             SharedString::from(
+                 t!(
+diff --git a/crates/smart_assist/src/plan.rs b/crates/smart_assist/src/plan.rs
+index 24b4ec2f1..49492433c 100644
+--- a/crates/smart_assist/src/plan.rs
++++ b/crates/smart_assist/src/plan.rs
+@@ -26,6 +26,9 @@ pub enum ActionKind {
+     CreateFolder,
+     /// Moves a file or a folder into another folder.
+     MoveFile,
++    /// Copies a file or a folder into another folder. Same gate and preview as a move;
++    /// what is copied stays where it was.
++    CopyFile,
+     /// Renames in place: the same folder, a new name.
+     RenameFile,
+     /// Sends to the Recycle Bin. The one command a user may switch off in Safe Actions.
+@@ -38,6 +41,7 @@ impl ActionKind {
+         match self {
+             Self::CreateFolder => "create_folder",
+             Self::MoveFile => "move_file",
++            Self::CopyFile => "copy_file",
+             Self::RenameFile => "rename_file",
+             Self::MoveToTrash => "move_to_trash",
+         }
+@@ -48,6 +52,7 @@ impl ActionKind {
+         [
+             Self::CreateFolder,
+             Self::MoveFile,
++            Self::CopyFile,
+             Self::RenameFile,
+             Self::MoveToTrash,
+         ]
+@@ -234,7 +239,7 @@ pub fn from_args(
+             .and_then(|name| name.as_str())
+             .map(str::to_owned)
+             .filter(|name| !name.trim().is_empty() && !name.contains(['\\', '/']));
+-        if matches!(kind, ActionKind::MoveFile | ActionKind::RenameFile)
++        if matches!(kind, ActionKind::MoveFile | ActionKind::CopyFile | ActionKind::RenameFile)
+             && to.is_none()
+             && name.is_none()
+         {
+@@ -322,6 +327,14 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
+             }
+             _ => None,
+         },
++        ActionKind::CopyFile => match (&action.to, split_name(&action.path).1) {
++            (Some(to), Some(file)) => Some(if to.extension().is_some() {
++                to.clone()
++            } else {
++                join_name(to, &file)
++            }),
++            _ => None,
++        },
+         ActionKind::MoveToTrash => None,
+     }
+ }
