@@ -3,6 +3,9 @@ name: windows check
 # Compile check for the Windows target only. It applies an optional patch first and then runs
 # exactly the check atheer-build.yml runs, so a break shows up in minutes instead of costing a
 # whole release build. It never publishes and never writes: contents: read only.
+#
+# A failing check turns every error line into an annotation, because a job's log needs admin
+# rights to read but annotations do not: that is where the file, the line and the message land.
 on:
   workflow_dispatch:
     inputs:
@@ -48,4 +51,24 @@ jobs:
           echo "applied clean"
           git diff --stat
       - name: cargo check (windows target)
-        run: cargo check --locked --package arke-app --target x86_64-pc-windows-msvc
+        shell: bash
+        run: |
+          set +e
+          cargo check --locked --package arke-app --target x86_64-pc-windows-msvc > /tmp/check.log 2>&1
+          rc=$?
+          echo "cargo check exit code: $rc"
+          if [ "$rc" -ne 0 ]; then
+            echo "================ ERRORS ================"
+            # Every error block, with cargo's own file:line:col line, as annotations: a job log
+            # needs admin to read, annotations come back over the API.
+            awk '
+              /^error(\[|:)/ { msg=$0; want=1; next }
+              want && /^ *--> / { print "::error::" msg " | " $2; want=0 }
+              want && NR>0 { }
+            ' /tmp/check.log | head -40
+            echo "============== FIRST 120 LINES OF THE ERRORS =============="
+            grep -n -m 1 -A 120 -E '^error' /tmp/check.log || true
+            echo "============== TAIL =============="
+            tail -40 /tmp/check.log
+          fi
+          exit "$rc"
