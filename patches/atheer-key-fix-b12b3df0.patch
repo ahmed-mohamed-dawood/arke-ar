@@ -1,0 +1,171 @@
+--- b1/crates/app/src/workspace/assistant_page.rs	2026-12-26 08:37:32.782956803 +0200
++++ b2/crates/app/src/workspace/assistant_page.rs	2026-12-26 08:37:32.897151206 +0200
+@@ -94,6 +94,9 @@
+     note_failed: bool,
+     /// A step is in flight: the panel says so under the chat instead of looking asleep.
+     thinking: bool,
++    /// The last step stopped for a missing key: the note says where the key goes, and the button
++    /// beside it opens that page instead of leaving the user to find it.
++    needs_key: bool,
+     /// The folder's names are waiting for the user's yes (the spec's "the assistant needs to read
+     /// 84 files — [allow] [refuse]").
+     consent_ask: Option<usize>,
+@@ -351,6 +354,7 @@
+             note: None,
+             note_failed: false,
+             thinking: false,
++            needs_key: false,
+             consent_ask: None,
+             consented: false,
+             wait_left: None,
+@@ -400,6 +404,7 @@
+         self.last_text = text.clone();
+         self.note = None;
+         self.note_failed = false;
++        self.needs_key = false;
+         self.lines.push(Line {
+             from_user: true,
+             text: SharedString::from(text.clone()),
+@@ -482,6 +487,7 @@
+                     } else {
+                         self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+                         self.note_failed = false;
++                        self.needs_key = false;
+                     }
+                 }
+                 self.wait_left = None;
+@@ -500,6 +506,7 @@
+                     }
+                     other => {
+                         self.note_failed = !matches!(other, Outcome::Answered(_));
++                        self.needs_key = matches!(other, Outcome::NeedsKey);
+                         self.note = Some(note_for(other));
+                     }
+                 }
+@@ -594,6 +601,7 @@
+         });
+         self.note = None;
+         self.note_failed = false;
++        self.needs_key = false;
+         self.to_the_end();
+         cx.notify();
+     }
+@@ -860,6 +868,9 @@
+     /// Before the first question: what the assistant is for, and the three things this folder
+     /// most invites.
+     fn empty_state(&self, cx: &mut Context<Self>) -> AnyElement {
++        if !SmartAssist::global(cx).has_key() {
++            return self.key_block(cx);
++        }
+         let suggestions = self.suggestions(cx);
+         let mut rows: Vec<AnyElement> = Vec::with_capacity(suggestions.len());
+         for (at, suggestion) in suggestions.into_iter().enumerate() {
+@@ -971,6 +982,63 @@
+             .into_any_element()
+     }
+ 
++    /// The empty panel without a key: what the assistant is, what it needs, and the one press that
++    /// puts the key in. Three suggestions it could not answer would be a promise the panel cannot
++    /// keep on a first run.
++    fn key_block(&self, cx: &mut Context<Self>) -> AnyElement {
++        let workspace = self.workspace.clone();
++        div()
++            .flex()
++            .flex_col()
++            .items_center()
++            .gap(theme::s_6())
++            .pt(theme::s_20())
++            .px(theme::s_4())
++            .child(
++                div()
++                    .size(px(44.))
++                    .flex()
++                    .items_center()
++                    .justify_center()
++                    .rounded(theme::r_card())
++                    .bg(theme::signal_wash())
++                    .child(
++                        svg()
++                            .path(Icon::Bolt.path())
++                            .size(px(22.))
++                            .text_color(theme::signal()),
++                    ),
++            )
++            .child(
++                div()
++                    .mt(theme::s_4())
++                    .text_size(theme::fs_15())
++                    .font_weight(theme::FW_STRONG)
++                    .child(SharedString::from(t!("smart.key_block_title").into_owned())),
++            )
++            .child(
++                div()
++                    .text_center()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_subtle())
++                    .child(SharedString::from(t!("smart.key_block_body").into_owned())),
++            )
++            .child(
++                div().mt(theme::s_12()).child(
++                    Button::new("smart-key-open", t!("smart.key_block_open").to_string())
++                        .variant(ButtonVariant::Primary)
++                        .size(ButtonSize::Regular)
++                        .on_click(move |_, window, cx| {
++                            let workspace = workspace.clone();
++                            let _ = workspace.update(cx, |workspace, cx| {
++                                workspace.open_settings_smart_assist(window, cx);
++                            });
++                        }),
++                ),
++            )
++            .into_any_element()
++    }
++
+     /// One line of the chat: the user's own in a bubble at the start edge, the answer as text
+     /// with the assistant's mark beside it and the way to copy it.
+     fn turn(&self, at: usize, line: &Line) -> AnyElement {
+@@ -1577,6 +1645,19 @@
+         let wait = self.wait_left;
+         let cancel = cx.entity().downgrade();
+         let note = self.note.clone().map(|note| self.note_row(note));
++        let key_way = self.needs_key.then(|| {
++            let workspace = self.workspace.clone();
++            Button::new("smart-key-note", t!("smart.key_block_open").to_string())
++                .variant(ButtonVariant::Primary)
++                .size(ButtonSize::Small)
++                .on_click(move |_, window, cx| {
++                    let workspace = workspace.clone();
++                    let _ = workspace.update(cx, |workspace, cx| {
++                        workspace.open_settings_smart_assist(window, cx);
++                    });
++                })
++                .into_any_element()
++        });
+         let header = self.header(cx);
+         let context = self.context_line(cx);
+         let composer = self.composer(window, cx);
+@@ -1639,7 +1720,8 @@
+                             )
+                             .into_any_element()
+                     }))
+-                    .children(note),
++                    .children(note)
++                    .children(key_way),
+             )
+             .child(composer)
+     }
+--- b1/crates/app/locales/settings.yml	2026-12-26 08:37:32.985151206 +0200
++++ b2/crates/app/locales/settings.yml	2026-12-26 08:37:33.073151206 +0200
+@@ -1939,3 +1939,12 @@
+ smart.hint_send:
+   en: " to send"
+   ar: " للإرسال"
++smart.key_block_title:
++  en: "The assistant needs a key first"
++  ar: "المساعد محتاج مفتاح الأول"
++smart.key_block_body:
++  en: "Smart Assist asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
++  ar: "المساعد الذكي بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
++smart.key_block_open:
++  en: "Add the key"
++  ar: "ضيف المفتاح"
