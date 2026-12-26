@@ -1,0 +1,2729 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index b4dcdda7a..362dc731b 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -1,5 +1,42 @@
+ # ما الجديد في أثير
+ 
++## 0.17.11 (2026-12-26)
++
++### جديد
++
++- مفتاح للساعة في الدوك، والساعة بتقف في آخر الصف مهما كان ترتيبه.
++- إعدادات الدوك الرقمية (الارتفاع، المسافة فوق شريط المهام، العرض، الشفافية) بقت سلايدرات: تمسك المقبض وتزحلق، والدوك بيتغيّر تحت إيدك.
++
++### إصلاحات
++
++- ألوان أيقونات الدوك كانت مقلوبة (الأحمر والأزرق في مكان بعض) — بقت زي أيقونات الإكسبلورر.
++- الزجاج الفاتح بقى شفاف زي الغامق بدل ما يبان صفيحة مصمتة.
++- الدوك بقى يستقر في مكانه: النافذة مابقتش بتتحرك من جوه معالج الحدث، فالإطارات مابقتش بتتلغي والدوك مابيفضلش واقف على صورة قديمة (وده كان سبب إنه يبان مزحوط والقَص في أول أيقونة).
++- شريط المهام مابيتخبّاش ويرجع مرتين في أول التشغيل.
++
++## 0.17.10 (2026-12-26)
++
++### جديد
++
++- إعدادات الدوك بتتطبّق لحظيًا: من غير إعادة تشغيل ومن غير ما تستنى الصف يتغيّر من نفسه.
++
++### إصلاحات
++
++- الساعة بقت تظهر في آخر صف الدوك.
++- صف الدوك وأيقوناته.
++
++## 0.17.9 (2026-12-26)
++
++### جديد
++
++- اتجاه الواجهة من اليمين للشمال (RTL).
++- صحة الأقراص (SMART) في الشريط الجانبي.
++
++### إصلاحات
++
++- المساعد مابيتجمّدش.
++- إصلاحات في الدوك والثيم.
++
+ ## 0.17.8 (2026-12-26)
+ 
+ ### جديد
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index 4373951c1..38325e53b 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -1,5 +1,41 @@
+ # What's new in Atheer
+ 
++## 0.17.11 (2026-12-26)
++
++### New
++
++- A switch for the dock's clock, and the clock stands at the end of the row whatever the order.
++- The dock's numbers (height, the gap above the taskbar, the width, the glass's opacity) are sliders: hold the knob and drag, and the dock changes under your hand.
++
++### Fixes
++
++- The dock's icons had red and blue swapped; they now match the explorer's.
++- The light glass is as transparent as the dark one instead of reading as a solid slab.
++- The dock stays where it belongs: the window is no longer moved from inside an event handler, so frames are no longer dropped and the dock no longer keeps showing an older picture (which is why it looked shifted and the first icon looked cut).
++- The taskbar no longer goes away and comes back twice at the start of a run.
++
++## 0.17.10 (2026-12-26)
++
++### New
++
++- The dock's settings apply at once: no restart, and no waiting for the row to change on its own.
++
++### Fixes
++
++- The clock shows at the end of the dock's row.
++- The dock's row and its icons.
++
++## 0.17.9 (2026-12-26)
++
++### New
++
++- Right-to-left layout.
++
++### Fixes
++
++- The assistant no longer freezes.
++- The dock and the theme.
++
+ ## 0.17.8 (2026-12-26)
+ 
+ ### New
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 637827e86..fa555726a 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -104,6 +104,51 @@ settings.theme_pure_black:
+ settings.pure_black_note:
+   en: "Leaves out the window background and tint"
+   ar: بيستغنى عن خلفية النافذة والتدرّج
++settings.theme_file:
++  en: "Theme file"
++  ar: "ملف السمة"
++settings.theme_file_desc:
++  en: "A .atheer file from the themes site, applied to the whole app"
++  ar: "ملف .atheer من موقع السمات، بيتطبّق على البرنامج كله"
++settings.theme_none:
++  en: "No imported theme"
++  ar: "مفيش سمة مستوردة"
++settings.theme_import:
++  en: "Import a theme…"
++  ar: "استيراد سمة…"
++settings.theme_import_title:
++  en: "Choose a theme file"
++  ar: "اختر ملف سمة"
++settings.filter_themes:
++  en: "Atheer themes"
++  ar: "سمات أثير"
++settings.theme_remove:
++  en: "Remove"
++  ar: "إزالة"
++settings.theme_imported:
++  en: "Imported \"{name}\""
++  ar: "اتعمل استيراد \"{name}\""
++settings.theme_imported_warned:
++  en: "Imported \"{name}\", with {count} warnings"
++  ar: "اتعمل استيراد \"{name}\", مع {count} تحذير"
++settings.theme_failed:
++  en: "That file was not applied: {reason}"
++  ar: "الملف ده مااتطبّقش: {reason}"
++settings.theme_bad_json:
++  en: "it isn't valid JSON ({why})"
++  ar: "مش JSON سليم ({why})"
++settings.theme_not_a_theme:
++  en: "it says it is \"{what}\", not a theme"
++  ar: "مكتوب فيه \"{what}\", مش سمة"
++settings.theme_bad_id:
++  en: "its id \"{id}\" isn't one the site allows"
++  ar: "الـ id بتاعه \"{id}\" مش من اللي الموقع بيسمح بيه"
++settings.theme_missing:
++  en: "it has no {field}"
++  ar: "ناقصه {field}"
++settings.theme_bad_value:
++  en: "{field} is \"{value}\", which isn't one of the allowed words"
++  ar: "{field} قيمته \"{value}\", ودي مش من الكلمات المسموحة"
+ settings.dark_style:
+   en: Dark style
+   ar: "نمط غامق"
+@@ -555,6 +600,18 @@ settings.file_icons_desc:
+ settings.file_icons_atheer:
+   en: Atheer
+   ar: "أثير"
++settings.icon_pack:
++  en: "Icon pack"
++  ar: "باكدج الأيقونات"
++settings.icon_pack_desc:
++  en: "A pack of SVG icons for folders, file types and drives, as the theme names it"
++  ar: "باكدج أيقونات SVG للمجلدات وأنواع الملفات والأقراص، زي ما الثيم بيسميه"
++settings.icon_pack_none:
++  en: "No pack installed"
++  ar: "مفيش باكدج متثبّت"
++settings.file_icons_pack:
++  en: "An icon pack"
++  ar: "باكدج أيقونات"
+ settings.file_icons_system:
+   en: Windows
+   ar: Windows
+@@ -736,11 +793,17 @@ settings.folder_views:
+   en: "Remember view for each folder"
+   ar: "تذكّر العرض لكل مجلد"
+ settings.folder_views_desc:
+-  en: "Folders reopen with the view, sort, grouping and columns you last picked there. To use them in the folders inside as well, check “Also apply to subfolders” under the Sort button"
+-  ar: "تُفتح المجلدات بالعرض والترتيب والتجميع والأعمدة التي اخترتها فيها آخر مرة، وتتبعها المجلدات بداخلها، عدا التجميع"
++  en: "Folders reopen with the view, sort, grouping and columns you last picked there, and Ctrl+wheel inside one changes that folder alone. To use them in the folders inside as well, check “Also apply to subfolders” under the Sort button"
++  ar: "تُفتح المجلدات بالعرض والترتيب والتجميع والأعمدة التي اخترتها فيها آخر مرة، وCtrl+عجلة داخل مجلد بيخصّه لوحده، وتتبعها المجلدات بداخلها، عدا التجميع"
+ settings.folder_views_reset:
+-  en: "Reset folder views"
+-  ar: "إعادة تعيين عروض المجلدات"
++  en: "Apply the general setting to every folder"
++  ar: "طبّق الإعداد العام على كل المجلدات"
++settings.default_icon_size:
++  en: "Default icon size"
++  ar: "حجم الأيقونات الافتراضي"
++settings.default_icon_size_desc:
++  en: "What folders with no size of their own open at; Ctrl+wheel inside one folder changes that folder alone"
++  ar: "الحجم اللي بتفتح بيه المجلدات اللي مالهاش حجم خاص، وCtrl+عجلة جوّه مجلد بيغيّر المجلد ده لوحده"
+ settings.folder_views_none:
+   en: "None remembered yet"
+   ar: "لا شيء محفوظ بعد"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 10c4bba1d..48a675690 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -105,6 +105,10 @@ pub(crate) struct Dock {
+     /// is still at the corner GPUI made it in, and showing it there is a dock that flashes at the
+     /// screen's top left corner before it is anywhere near the bottom.
+     placed: bool,
++    /// A placement `fit` worked out and has not put on the window yet: the move waits for the next
++    /// turn of the loop (see `apply_place`), because the shell answers a `SetWindowPos` on the
++    /// spot and a move made from inside a click re-enters gpui mid-borrow.
++    wanted: Option<Placement>,
+     /// A change in whether the dock should be shown, waiting to hold long enough to be acted on
+     /// (`stay::settled`): what stops the dock blinking when the screen answers differently from
+     /// one tick to the next.
+@@ -207,6 +211,7 @@ impl Dock {
+             showing: None,
+             bars: Vec::new(),
+             placed: false,
++            wanted: None,
+             pending: None,
+         };
+         if hwnd == 0 {
+@@ -223,12 +228,8 @@ impl Dock {
+         }
+         dock.refresh(cx);
+         dock.relayout(cx);
+-        if dock.placed {
+-            system::set_visible(hwnd, true);
+-        } else {
+-            // Nowhere to put it yet: a window at the corner it was made in is worse than no dock.
+-            log::warn!("dock: the window has not been placed; not showing it at the corner");
+-        }
++        // The window is shown by the placement `relayout` asked for, once the loop applies it: a
++        // window at the corner it was made in is worse than no dock.
+         dock.watch(cx);
+         dock
+     }
+@@ -242,7 +243,7 @@ impl Dock {
+         };
+         let rescale = (screen.scale - self.scale).abs() > 0.01;
+         self.scale = screen.scale;
+-        self.fit(&screen, dock_look(cx));
++        self.fit(&screen, dock_look(cx), cx);
+         if rescale {
+             // the pictures were read for the old scale's pixels
+             self.icons.clear();
+@@ -255,7 +256,7 @@ impl Dock {
+     /// Puts the window and its region where the row says: the glass is as wide as the items in it
+     /// (or the width the user chose), so a program opened or closed moves and resizes both, and
+     /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
+-    fn fit(&mut self, screen: &system::Screen, look: Look) {
++    fn fit(&mut self, screen: &system::Screen, look: Look, cx: &mut Context<Self>) {
+         // The look is kept, not copied: it holds the row's order (`Vec<DockSlot>`), which a `Copy`
+         // type cannot.
+         self.look = look;
+@@ -373,7 +374,7 @@ impl Dock {
+         // the row asked for and the width it got, and the side it was told to stand on. A dock at
+         // the screen's left edge with a row wider than the work area is the row, not the side.
+         log::info!(
+-            "dock: work {:?} monitor {:?} scale {} across {:?} row {} asked {} glass {:?} window {:?}",
++            "dock: work {:?} monitor {:?} scale {} across {:?} row {} asked {} glass {:?} window {:?} slots {:?}",
+             screen.work,
+             screen.monitor,
+             screen.scale,
+@@ -381,7 +382,8 @@ impl Dock {
+             layout::middle_width(&sizes, 0),
+             self.look.width,
+             place.glass,
+-            place.window
++            place.window,
++            self.look.order
+         );
+         // Nothing moved: the window is where it belongs and the region is the one it has. Placing
+         // it again would be a `SetWindowPos` and a region call per tick, which is work nobody asked
+@@ -391,11 +393,42 @@ impl Dock {
+                 .iter()
+                 .zip(self.bars.iter())
+                 .all(|(now, before)| now.glass == before.glass && now.slots == before.slots);
+-        if window == self.place.window && same_bars && self.popup == popup && !self.bars.is_empty()
++        if self.wanted.is_none()
++            && window == self.place.window
++            && same_bars
++            && self.popup == popup
++            && !self.bars.is_empty()
+         {
+             self.place.glass = glass;
+             return;
+         }
++        // The window is not moved here: `SetWindowPos` is answered on the spot (a move and a
++        // resize arrive before it returns), and the callers of `fit` include a click and the
++        // window's own procedure, where gpui is already holding its borrow — the frames it was
++        // drawing were dropped and the dock kept showing an older one (`RefCell already borrowed`,
++        // `handling move`, `drawing and presenting frame`). The placement is kept and applied on
++        // the next turn of the loop, where nothing is mid-borrow.
++        self.bars = bars;
++        self.popup = popup;
++        self.wanted = Some(Placement { window, glass });
++        let entity = cx.entity();
++        cx.defer(move |cx| {
++            entity.update(cx, |dock, cx| dock.apply_place(cx));
++        });
++    }
++
++    /// Puts the window where `fit` decided it goes and makes its region the glass: the placement
++    /// the loop was handed, once. A move asked for from an event is applied here instead of there
++    /// (see `fit`), so the shell's answer to it never lands inside a borrow gpui already holds.
++    fn apply_place(&mut self, cx: &mut Context<Self>) {
++        let Some(placed) = self.wanted.take() else {
++            return;
++        };
++        if self.hwnd == 0 {
++            return;
++        }
++        let window = placed.window;
++        let glass = placed.glass;
+         self.placed = system::place(self.hwnd, window);
+         if !self.placed {
+             log::warn!("the dock's window could not be placed at {window:?}");
+@@ -409,28 +442,9 @@ impl Dock {
+         );
+         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
+         // what the magnification (the next phase) adds to it.
+-        let radius = layout::px(layout::DEFAULT_RADIUS, screen.scale) as f32;
+-        // The glass and, while a preview is up, the preview's box: everything else in the window
+-        // lets the pointer through to what is under it.
+-        let glass_in_window = [
+-            (glass.left - window.left) as f32,
+-            (glass.top - window.top) as f32,
+-            glass.width() as f32,
+-            glass.height() as f32,
+-        ];
+-        let boxes: Vec<[f32; 4]> = popup
+-            .map(|p| {
+-                [
+-                    (p.left - window.left) as f32,
+-                    (p.top - window.top) as f32,
+-                    p.width() as f32,
+-                    p.height() as f32,
+-                ]
+-            })
+-            .into_iter()
+-            .collect();
++        let radius = layout::px(layout::DEFAULT_RADIUS, self.scale) as f32;
+         let mut parts: Vec<hit::Part> = Vec::new();
+-        for bar in &bars {
++        for bar in &self.bars {
+             let bar_in_window = [
+                 (bar.glass.left - window.left) as f32,
+                 (bar.glass.top - window.top) as f32,
+@@ -445,6 +459,18 @@ impl Dock {
+                 window.height(),
+             ));
+         }
++        let boxes: Vec<[f32; 4]> = self
++            .popup
++            .map(|p| {
++                [
++                    (p.left - window.left) as f32,
++                    (p.top - window.top) as f32,
++                    p.width() as f32,
++                    p.height() as f32,
++                ]
++            })
++            .into_iter()
++            .collect();
+         parts.extend(hit::parts(
+             [0.0, 0.0, 0.0, 0.0],
+             radius,
+@@ -453,9 +479,12 @@ impl Dock {
+             window.height(),
+         ));
+         system::set_region(self.hwnd, &parts);
+-        self.place = Placement { window, glass };
+-        self.bars = bars;
+-        self.popup = popup;
++        self.place = placed;
++        // A full-screen application keeps the dock out of the way until the shell says it is gone.
++        if self.shown && !self.fullscreen {
++            system::set_visible(self.hwnd, true);
++        }
++        cx.notify();
+     }
+ 
+     /// The side an icon is drawn at: what the glass's height holds after its padding, kept inside
+@@ -589,7 +618,7 @@ impl Dock {
+         // The glass is as wide as its row: a program opened or closed changes the window and the
+         // region with it, and the pointer goes through where nothing is drawn any more.
+         if let Some(screen) = system::screen(self.hwnd) {
+-            self.fit(&screen, dock_look(cx));
++            self.fit(&screen, dock_look(cx), cx);
+         }
+         cx.notify();
+     }
+@@ -918,7 +947,20 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+         },
+         glass: settings.dock_glass,
+         opacity: settings.dock_opacity,
+-        order: settings.dock_order.clone(),
++        // The clock is its own switch and stands at the end of the row: an order a theme or an
++        // older file rewrote cannot take it away, and turning it off cannot leave a gap.
++        order: {
++            let mut order: Vec<crate::settings::DockSlot> = settings
++                .dock_order
++                .iter()
++                .copied()
++                .filter(|slot| *slot != crate::settings::DockSlot::Clock)
++                .collect();
++            if settings.dock_clock {
++                order.push(crate::settings::DockSlot::Clock);
++            }
++            order
++        },
+         split: settings.dock_split,
+         parts: settings.dock_parts.clone(),
+     }
+@@ -1005,13 +1047,12 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
+ 
+ /// A picture GPUI can draw from what the platform layer read.
+ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
+-    let width = thumbnail.width;
+-    let height = thumbnail.height;
+-    let buffer = image::RgbaImage::from_raw(width, height, thumbnail.rgba)?;
+-    // a `Vec` of frames, as every other picture Arke makes of pixels (`media.rs`, `grain.rs`):
+-    // `RenderImage::new` takes `Into<SmallVec<[Frame; 1]>>`, which a `Vec` is and a bare `Frame`
+-    // is not
+-    Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
++    // The same conversion every other picture in Arke goes through: the bytes an icon or a shot
++    // comes back as are BGRA, and the renderer reads the frame's buffer as BGRA, so a picture
++    // built here straight from `thumbnail.rgba` had red and blue swapped (Discord's #5865F2 came
++    // out #F26558). `media::to_render_image` swaps the two channels on the way in; going through
++    // it keeps the dock's icons the same colour as the explorer's, which always used it.
++    crate::media::to_render_image(thumbnail)
+ }
+ 
+ impl Render for Dock {
+diff --git a/crates/app/src/dock_taskbar.rs b/crates/app/src/dock_taskbar.rs
+index 266745085..786039766 100644
+--- a/crates/app/src/dock_taskbar.rs
++++ b/crates/app/src/dock_taskbar.rs
+@@ -76,6 +76,13 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+     if !settings.dock_taskbar_custom {
+         return;
+     }
++    // Already moved aside: a copy started with `--dock` and the settings load both reach here, and
++    // the second one used to put the taskbar back only to move it again, which is the taskbar
++    // blinking twice in the first seconds of a run (`is back as it was` right after `hides
++    // itself`). `put_back` clears the marker, so a switch that changes the taskbar still lands.
++    if read_marker().is_some() {
++        return;
++    }
+     let Some(before) = arke_platform::dock::taskbar::state() else {
+         log::warn!("dock: there is no taskbar to move");
+         return;
+diff --git a/crates/app/src/follow_settings.rs b/crates/app/src/follow_settings.rs
+index d30ad173e..1bdd79678 100644
+--- a/crates/app/src/follow_settings.rs
++++ b/crates/app/src/follow_settings.rs
+@@ -7,6 +7,7 @@
+ //! Win+E, the update route, the language), drives coming and going, folders renamed outside
+ //! Arke, and file type names.
+ 
++use std::path::PathBuf;
+ use std::sync::Arc;
+ use std::time::Instant;
+ 
+@@ -80,6 +81,55 @@ pub(crate) fn follow_motion(store: &gpui::Entity<settings::SettingsStore>, cx: &
+     .detach();
+ }
+ 
++/// The theme file the settings name, from the start and on every change: the interface reads its
++/// palette while it draws, so a swap reaches the next frame without a restart. The file is read on
++/// a thread of its own (this one may not touch the filesystem), and one that has gone or no longer
++/// reads leaves Arke's own palette in place rather than half of a theme.
++pub(crate) fn follow_theme(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
++    read_theme(store.read(cx).settings.theme_file.clone(), cx);
++    cx.observe(store, |store, cx| {
++        read_theme(store.read(cx).settings.theme_file.clone(), cx);
++    })
++    .detach();
++}
++
++/// Reads the theme the settings name off this thread and applies it here when it lands.
++fn read_theme(path: Option<PathBuf>, cx: &mut App) {
++    let Some(path) = path else {
++        theme::clear_theme();
++        cx.refresh_windows();
++        return;
++    };
++    let (tx, rx) = flume::bounded(1);
++    crate::platform::spawn_thread("theme-file", move || {
++        let read = std::fs::read_to_string(&path)
++            .map_err(|err| err.to_string())
++            .and_then(|text| arke_core::theme_file::read(&text).map_err(|err| format!("{err:?}")));
++        let _ = tx.send(read);
++    });
++    cx.spawn(async move |cx| match rx.recv_async().await {
++        Ok(Ok(read)) => {
++            for warning in &read.warnings {
++                log::warn!("theme file: {warning:?}");
++            }
++            cx.update(|cx| {
++                theme::apply_theme(&read.theme);
++                cx.refresh_windows();
++            });
++        }
++        Ok(Err(err)) => {
++            log::warn!("theme file: {err}");
++            cx.update(|cx| {
++                theme::clear_theme();
++                cx.refresh_windows();
++            });
++        }
++        // The thread went without an answer: nothing to apply, and the palette stays as it was.
++        Err(_) => {}
++    })
++    .detach();
++}
++
+ /// Hands the settings' motion to the app: its switch, and the pack the themes site publishes.
+ fn apply_motion(settings: &settings::Settings) {
+     crate::motion::set_user_setting(settings.motion_on);
+diff --git a/crates/app/src/icon_pack.rs b/crates/app/src/icon_pack.rs
+new file mode 100644
+index 000000000..e58d6d949
+--- /dev/null
++++ b/crates/app/src/icon_pack.rs
+@@ -0,0 +1,151 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The icon pack in use: a folder of SVGs (`arke_platform::icon_pack`) that draws the folders, the
++//! file types, the known folders and the drives in place of the system's own. A theme names the
++//! pack it is drawn with (`icon_pack`), so a theme is one thing to pick: its colours, its dock and
++//! the icons in it.
++//!
++//! Nothing is read on the UI thread: the manifest is read once, on a thread of its own, and the
++//! pictures are drawn where the system's own icons are drawn (`system_look`), also off the UI
++//! thread. A pack that has gone or no longer reads leaves the system's own icons in place.
++
++use std::path::PathBuf;
++use std::sync::Arc;
++
++use arke_core::thumbs::Thumbnail;
++use arke_platform::icon_pack::{self as engine, Want};
++use parking_lot::Mutex;
++
++use crate::shell::{KnownFolder, SystemIcon};
++
++/// A pack that was read: where it is, the sizes it has, and what it says it is.
++#[derive(Clone, Debug)]
++struct Loaded {
++    /// The pack's folder.
++    dir: PathBuf,
++    /// The sizes it has files for, smallest first (empty: the engine's own list).
++    sizes: Vec<u32>,
++}
++
++/// The pack in use, if one is.
++static PACK: Mutex<Option<Arc<Loaded>>> = Mutex::new(None);
++
++/// Whether an icon pack is drawn from now on. Cheap: for drawing.
++pub(crate) fn is_on() -> bool {
++    PACK.lock().is_some()
++}
++
++/// The pack in use, for the threads that draw icons.
++fn loaded() -> Option<Arc<Loaded>> {
++    PACK.lock().clone()
++}
++
++/// Where a pack of `id` lives: a folder of its own under Arke's icon packs folder.
++pub(crate) fn dir_of(id: &str) -> Option<PathBuf> {
++    crate::platform::icon_packs_dir().map(|dir| dir.join(id))
++}
++
++/// Draws with the pack `id` from now on, or with the system's own icons when it is `None`. The
++/// manifest is read on a thread of its own; `None` takes effect at once.
++pub(crate) fn set(id: Option<String>, cx: &mut gpui::App) {
++    let Some(id) = id else {
++        PACK.lock().take();
++        forget(cx);
++        return;
++    };
++    let Some(dir) = dir_of(&id) else {
++        PACK.lock().take();
++        forget(cx);
++        return;
++    };
++    let (tx, rx) = flume::bounded(1);
++    crate::explorer::spawn_thread("icon-pack", move || {
++        let read = engine::read_manifest(&dir).map(|manifest| Loaded {
++            dir: dir.clone(),
++            sizes: manifest.sizes,
++        });
++        let _ = tx.send(read);
++    });
++    cx.spawn(async move |cx| {
++        let Ok(read) = rx.recv_async().await else {
++            return;
++        };
++        match read {
++            Ok(pack) => {
++                *PACK.lock() = Some(Arc::new(pack));
++                cx.update(forget);
++            }
++            Err(err) => {
++                log::warn!("icon pack {id}: {err}");
++                PACK.lock().take();
++                cx.update(forget);
++            }
++        }
++    })
++    .detach();
++}
++
++/// The pictures read so far are Arke's to forget: every one is drawn again from what is in use.
++fn forget(cx: &mut gpui::App) {
++    crate::media::MediaStore::reread_icons(cx);
++    cx.refresh_windows();
++}
++
++/// The pack's icon for `of`, `px` wide, or `None` when no pack is on or it has none for it.
++/// Background thread: it reads one file and draws it.
++pub(crate) fn icon(of: &SystemIcon, px: u32) -> Option<Thumbnail> {
++    let pack = loaded()?;
++    engine::lookup(&pack.dir, &pack.sizes, &want(of), px)
++}
++
++/// What `of` is, in the terms a pack answers: its own ids for the known folders, so that a pack
++/// written for another desktop still says the same thing.
++pub(crate) fn want(of: &SystemIcon) -> Want {
++    match of {
++        SystemIcon::Folder => Want::Folder,
++        SystemIcon::Known(folder) => Want::Known(known_key(*folder).to_owned()),
++        SystemIcon::Type(ext) => Want::of_extension(ext),
++        SystemIcon::Drive(_) => Want::Drive,
++    }
++}
++
++/// A known folder's id in a pack.
++fn known_key(folder: KnownFolder) -> &'static str {
++    match folder {
++        KnownFolder::Profile => "profile",
++        KnownFolder::Desktop => "desktop",
++        KnownFolder::Downloads => "downloads",
++        KnownFolder::Documents => "documents",
++        KnownFolder::Pictures => "pictures",
++        KnownFolder::Music => "music",
++        KnownFolder::Videos => "videos",
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn what_is_wanted_is_said_in_the_packs_own_words() {
++        assert_eq!(want(&SystemIcon::Folder), Want::Folder);
++        assert_eq!(want(&SystemIcon::Drive(PathBuf::from("C:\\"))), Want::Drive);
++        assert_eq!(
++            want(&SystemIcon::Known(KnownFolder::Downloads)),
++            Want::Known("downloads".to_owned())
++        );
++        assert_eq!(
++            want(&SystemIcon::Type("pdf".to_owned())),
++            Want::of_extension("pdf")
++        );
++    }
++
++    #[test]
++    fn no_pack_means_the_systems_own_icons() {
++        PACK.lock().take();
++        assert!(!is_on());
++        assert!(icon(&SystemIcon::Folder, 32).is_none());
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 2b27e775a..43fa78379 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -128,6 +128,7 @@ mod home;
+ #[cfg(windows)]
+ mod host_pipe;
+ mod icon;
++mod icon_pack;
+ mod instance;
+ mod json_store;
+ mod key_reorder;
+@@ -674,6 +675,8 @@ fn app_main(mut args: Args) {
+         commands::init(&store, cx);
+         // The animation pack, and the app's own switch, with the settings changed
+         follow_settings::follow_motion(&store, cx);
++        // The imported theme file's colours, from the start and whenever the file changes
++        follow_settings::follow_theme(&store, cx);
+         // Per-folder views, next to the settings file; benchmarks keep them in memory only
+         folder_views::FolderViewStore::init(
+             if bench.is_some() {
+diff --git a/crates/app/src/platform.rs b/crates/app/src/platform.rs
+index ae8cf84a3..fbd5497e3 100644
+--- a/crates/app/src/platform.rs
++++ b/crates/app/src/platform.rs
+@@ -36,6 +36,12 @@ pub(crate) fn themes_dir() -> Option<std::path::PathBuf> {
+     paths::roaming_file("themes")
+ }
+ 
++/// Where the icon packs a theme is drawn with live: Arke's own roaming folder, one folder each,
++/// as the themes site gave them. `None` when the system has no folder.
++pub(crate) fn icon_packs_dir() -> Option<std::path::PathBuf> {
++    paths::roaming_file("icon-packs")
++}
++
+ // Read in the menu host (`shell_host.rs`), which only Windows has.
+ #[cfg(windows)]
+ pub(crate) mod context_menu;
+diff --git a/crates/app/src/platform/http.rs b/crates/app/src/platform/http.rs
+index 2d22da484..0d9e979c8 100644
+--- a/crates/app/src/platform/http.rs
++++ b/crates/app/src/platform/http.rs
+@@ -35,6 +35,32 @@ pub(crate) fn post_json(
+     super::windows::http::post_json(&user_agent(), url, headers, body, timeout_ms)
+ }
+ 
++/// POSTs a JSON body and hands the reply over as it arrives: Smart Assist's streamed turn.
++#[cfg(windows)]
++pub(crate) fn post_json_stream(
++    url: &str,
++    headers: &[&str],
++    body: &str,
++    timeout_ms: i32,
++    on_chunk: &mut dyn FnMut(&str),
++) -> Result<(u16, String), HttpError> {
++    super::windows::http::post_json_stream(&user_agent(), url, headers, body, timeout_ms, on_chunk)
++}
++
++/// Where Arke isn't ported: every request fails.
++#[cfg(not(windows))]
++pub(crate) fn post_json_stream(
++    _url: &str,
++    _headers: &[&str],
++    _body: &str,
++    _timeout_ms: i32,
++    _on_chunk: &mut dyn FnMut(&str),
++) -> Result<(u16, String), HttpError> {
++    Err(HttpError::System(
++        "HTTP is not supported on this system yet".to_owned(),
++    ))
++}
++
+ /// GETs `url` and returns the status and the body, so a 403 is read as Google's own message
+ /// rather than as a dead network.
+ #[cfg(windows)]
+diff --git a/crates/app/src/platform/linux/http.rs b/crates/app/src/platform/linux/http.rs
+index 47966d31d..7b9addd48 100644
+--- a/crates/app/src/platform/linux/http.rs
++++ b/crates/app/src/platform/linux/http.rs
+@@ -18,6 +18,24 @@ pub(crate) fn post_json(
+     arke_platform::linux::http::post_json(&user_agent(), url, headers, body, timeout_ms)
+ }
+ 
++/// POSTs `body` to `url` and hands the reply over as it arrives.
++pub(crate) fn post_json_stream(
++    url: &str,
++    headers: &[&str],
++    body: &str,
++    timeout_ms: i32,
++    on_chunk: &mut dyn FnMut(&str),
++) -> Result<(u16, String), HttpError> {
++    arke_platform::linux::http::post_json_stream(
++        &user_agent(),
++        url,
++        headers,
++        body,
++        timeout_ms,
++        on_chunk,
++    )
++}
++
+ /// GETs `url` and returns the body as text.
+ pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError> {
+     arke_platform::linux::http::get_text(&user_agent(), url, headers)
+diff --git a/crates/app/src/platform/unported.rs b/crates/app/src/platform/unported.rs
+index 71efe205a..cd63d752c 100644
+--- a/crates/app/src/platform/unported.rs
++++ b/crates/app/src/platform/unported.rs
+@@ -296,6 +296,17 @@ pub(crate) mod http {
+         HttpError::System("HTTP is not supported on this system yet".to_owned())
+     }
+ 
++    /// POSTs `body` to `url` as it arrives: fails, see the module.
++    pub(crate) fn post_json_stream(
++        _url: &str,
++        _headers: &[&str],
++        _body: &str,
++        _timeout_ms: i32,
++        _on_chunk: &mut dyn FnMut(&str),
++    ) -> Result<(u16, String), HttpError> {
++        Err(unsupported())
++    }
++
+     /// GETs `url` as text: fails, see the module.
+     pub(crate) fn get_text(_url: &str, _headers: &[&str]) -> Result<String, HttpError> {
+         Err(unsupported())
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index cb9bb10d0..017bfb705 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -393,6 +393,9 @@ pub(crate) enum FileIcons {
+     Arke,
+     /// The system's, as in File Explorer.
+     System,
++    /// An icon pack's: the one the theme names (`icon_pack`), which is a folder of SVGs that
++    /// stands in for the system's own pictures.
++    Pack,
+ }
+ 
+ /// How "Copy path" writes a path to the clipboard (#408 #391).
+@@ -1403,6 +1406,14 @@ pub(crate) struct Settings {
+     pub(crate) tint: Tint,
+     /// Stored as `mica` plus `backdrop: "acrylic"` for Acrylic, see [`downgrade_material`].
+     pub(crate) material: Material,
++    /// The theme file the user imported, kept in [`themes_dir`](crate::platform::themes_dir): its
++    /// colours are the interface's from the start and on every change
++    /// (`follow_settings::follow_theme`), and its dock block became settings when it was imported.
++    /// `None` is Arke's own palette.
++    pub(crate) theme_file: Option<PathBuf>,
++    /// The icon pack the theme is drawn with, by the folder it lives in under
++    /// [`icon_packs_dir`](crate::platform::icon_packs_dir). `None` is the system's own icons.
++    pub(crate) icon_pack: Option<String>,
+     /// UI font name; empty means default.
+     pub(crate) font: String,
+     /// The weight of ordinary text (400 is regular), one the font has.
+@@ -1710,8 +1721,12 @@ pub(crate) struct Settings {
+     /// How solid that glass is, percent: 100 as made, 0 gone.
+     pub(crate) dock_opacity: u8,
+     /// The row, in the order it is drawn: the apps and whatever stands beside them. `[Apps]` is
+-    /// the row the dock has always had.
++    /// the row the dock has always had. The clock is not in it: it is [`Self::dock_clock`], which
++    /// stands at the end of the row, so that a theme or an older file that rewrites the order
++    /// cannot take the clock away with it.
+     pub(crate) dock_order: Vec<DockSlot>,
++    /// Whether the dock shows the clock at the end of its row.
++    pub(crate) dock_clock: bool,
+     /// One island or three (`DockSplit`).
+     pub(crate) dock_split: DockSplit,
+     /// What stands in each island of a split dock (`DockParts`).
+@@ -1788,6 +1803,8 @@ impl Default for Settings {
+             accent: Accent::default(),
+             tint: Tint::default(),
+             material: Material::default(),
++            theme_file: None,
++            icon_pack: None,
+             dark_shade: DarkShade::default(),
+             file_icons: FileIcons::default(),
+             motion_on: true,
+@@ -1929,7 +1946,8 @@ impl Default for Settings {
+             dock_width: 0,
+             dock_glass: DockGlass::default(),
+             dock_opacity: 100,
+-            dock_order: vec![DockSlot::Apps, DockSlot::Clock],
++            dock_order: vec![DockSlot::Apps],
++            dock_clock: true,
+             dock_split: DockSplit::default(),
+             dock_parts: DockParts::default(),
+             start_menu: false,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 1ba3df12a..9cf5df255 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -216,6 +216,7 @@ settings! {
+         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
+         sidebar_peek sidebar_follow
+         layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
++        theme_file
+         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
+         motion_on motion_pack
+         tags_on tag_names
+@@ -224,7 +225,7 @@ settings! {
+         warn_extension_change queue_same_drive verify_copies external_copy double_click_up
+         folder_sizes hide_dotfiles show_protected single_click point_to_select archives_as_folders show_checkboxes
+         status_chip group_rows group_folders_own details_tree full_dates show_modified show_created column_widths
+-        icon_color preview_width preview_room preview_split preview_info_hidden preview_collapsed look_width look_height video_volume
++        icon_color icon_pack preview_width preview_room preview_split preview_info_hidden preview_collapsed look_width look_height video_volume
+         video_muted column_view_widths
+         show_type show_size show_extension show_attributes show_link_target show_dimensions
+         show_length show_bitrate decimal_sizes kb_sizes tray_icon
+@@ -233,7 +234,7 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_glass dock_opacity dock_order dock_split dock_parts start_menu start_menu_offered
++        dock_glass dock_opacity dock_order dock_clock dock_split dock_parts start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+     lenient:
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+index d92053a8d..9df9750d8 100644
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -54,6 +54,8 @@ pub(crate) struct SmartAssist {
+     model_seen: RefCell<Option<String>>,
+     /// The wait the settings page writes, where the transport reads it.
+     timeout_ms: Arc<AtomicU32>,
++    /// What the transport's last call did, for the error line.
++    last: Arc<parking_lot::Mutex<Option<String>>>,
+     /// The window's cancel button, where the crate reads it between attempts.
+     cancel: Arc<AtomicBool>,
+ }
+@@ -79,6 +81,7 @@ impl SmartAssist {
+             key_seen: Cell::new(false),
+             model_seen: RefCell::new(None),
+             timeout_ms: Arc::new(AtomicU32::new(45_000)),
++            last: Arc::new(parking_lot::Mutex::new(None)),
+             cancel: Arc::new(AtomicBool::new(false)),
+         }
+     }
+@@ -128,6 +131,7 @@ impl SmartAssist {
+             key_store(),
+             Arc::new(AppTransport {
+                 timeout_ms: Arc::clone(&self.timeout_ms),
++                last: Arc::clone(&self.last),
+             }),
+         );
+         assist.set_cancel(Arc::clone(&self.cancel));
+@@ -236,7 +240,7 @@ impl SmartAssist {
+             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
+         };
+         self.busy.set(true);
+-        let step = assist.begin(text, ctx, host);
++        let step = self.with_last_attempt(assist.begin(text, ctx, host));
+         *self.assist.lock() = Some(assist);
+         self.busy.set(false);
+         if let Step::Done(answer) = &step
+@@ -254,7 +258,7 @@ impl SmartAssist {
+             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
+         };
+         self.busy.set(true);
+-        let step = assist.feed(result, host);
++        let step = self.with_last_attempt(assist.feed(result, host));
+         *self.assist.lock() = Some(assist);
+         self.busy.set(false);
+         if let Step::Done(answer) = &step
+@@ -265,6 +269,28 @@ impl SmartAssist {
+         step
+     }
+ 
++    /// What the transport's last call did, if anything has been asked yet. Never waits.
++    pub(crate) fn last_attempt(&self) -> Option<String> {
++        let slot = self.last.try_lock();
++        let held = slot.as_ref()?;
++        held.as_ref().cloned()
++    }
++
++    /// The window's error line says what the last call did, so a report like "it just failed" can
++    /// be read without opening a log file.
++    fn with_last_attempt(&self, step: Step) -> Step {
++        match step {
++            Step::Failed(Outcome::Error(said)) => {
++                let said = match self.last_attempt() {
++                    Some(last) => format!("{said} · آخر محاولة: {last}"),
++                    None => said,
++                };
++                Step::Failed(Outcome::Error(said))
++            }
++            other => other,
++        }
++    }
++
+     /// Puts the settings' wait where the transport reads it.
+     fn remember_timeout(&self, settings: &Settings) {
+         self.timeout_ms
+@@ -539,6 +565,19 @@ pub(crate) struct AppTransport {
+     /// The wait the settings page writes, in milliseconds. The transport is built once and the
+     /// number changes under it, so it is read on every call.
+     timeout_ms: Arc<AtomicU32>,
++    /// What the last call did: the status, how long it took and the model. The window shows it
++    /// under a failure, so a report like "it just failed" can be read without opening a log file.
++    /// No key, no header, no body.
++    last: Arc<parking_lot::Mutex<Option<String>>>,
++}
++
++/// The model a call was for, taken from the URL it went to.
++fn model_in(url: &str) -> &str {
++    url.rsplit_once("/models/")
++        .map_or("", |(_, rest)| rest)
++        .split(':')
++        .next()
++        .unwrap_or("")
+ }
+ 
+ /// The URL as it may be written down: no query string, which is where a key would ride if one
+@@ -640,6 +679,43 @@ impl Transport for AppTransport {
+             began.elapsed().as_millis(),
+             head_of(&text)
+         );
++        self.note(url, status, began.elapsed().as_millis(), &text);
+         Ok(Reply::new(status, text))
+     }
++
++    fn post_json_stream(
++        &self,
++        url: &str,
++        headers: &[(&str, &str)],
++        body: &str,
++        on_chunk: &mut dyn FnMut(&str),
++    ) -> Result<Reply, TransportError> {
++        let lines = header_lines(headers);
++        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
++        let began = std::time::Instant::now();
++        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed)).unwrap_or(45_000);
++        let (status, text) =
++            crate::platform::http::post_json_stream(url, &flat, body, wait, on_chunk)
++                .map_err(|err| failed("POST", url, err, began))?;
++        log::info!(
++            "smart assist: POST (stream) {} -> {status} in {} ms: {}",
++            shown_url(url),
++            began.elapsed().as_millis(),
++            head_of(&text)
++        );
++        self.note(url, status, began.elapsed().as_millis(), &text);
++        Ok(Reply::new(status, text))
++    }
++}
++
++impl AppTransport {
++    /// Writes down what the last call did, for the window's error line.
++    fn note(&self, url: &str, status: u16, ms: u128, text: &str) {
++        let line = format!(
++            "{status} في {ms} مللي · الموديل {} · {}",
++            model_in(url),
++            head_of(text)
++        );
++        *self.last.lock() = Some(line);
++    }
+ }
+diff --git a/crates/app/src/system_look.rs b/crates/app/src/system_look.rs
+index 2884a24d8..794a2e088 100644
+--- a/crates/app/src/system_look.rs
++++ b/crates/app/src/system_look.rs
+@@ -103,8 +103,10 @@ impl Looks {
+         of: &SystemIcon,
+         side: u32,
+     ) -> Option<Arc<RenderImage>> {
+-        let picture = shell
+-            .system_icon(of, side)
++        // The theme's icon pack first, when one is on: a pack is the icons, and the system's own
++        // are what it does not cover (a type it has no picture for).
++        let picture = crate::icon_pack::icon(of, side)
++            .or_else(|| shell.system_icon(of, side))
+             .and_then(|icon| fit_icon(icon, side))
+             .and_then(to_render_image)?;
+         let mut hasher = DefaultHasher::new();
+diff --git a/crates/app/src/workspace/look.rs b/crates/app/src/workspace/look.rs
+index cbeba10a6..a90911f5e 100644
+--- a/crates/app/src/workspace/look.rs
++++ b/crates/app/src/workspace/look.rs
+@@ -75,7 +75,16 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
+     // The file list in pure white in the light theme.
+     theme::set_white_paper(look.tint == crate::settings::Tint::White);
+     crate::prefs::apply(&look, cx);
+-    crate::system_look::set(look.file_icons == crate::settings::FileIcons::System, cx);
++    // The system's icons, the theme's pack, or Arke's own: the pack is read on a thread of its
++    // own and takes the place of the system's pictures, so both are on the same switch.
++    crate::system_look::set(look.file_icons != crate::settings::FileIcons::Arke, cx);
++    crate::icon_pack::set(
++        match look.file_icons {
++            crate::settings::FileIcons::Pack => look.icon_pack.clone(),
++            _ => None,
++        },
++        cx,
++    );
+     theme::set_font(&look.font);
+     theme::set_text_weight(look.font_weight);
+     theme::set_text_size(look.text_size);
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 008753665..5423a4e23 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -221,6 +221,9 @@ pub(crate) struct SettingsPanel {
+     /// Keyboard shortcuts: search and the key being recorded.
+     shortcuts: shortcuts::Page,
+     backup: Option<backup::BackupNote>,
++    /// The last theme import: what it made of the file (its name, its warnings, or why it was
++    /// refused), and whether it was refused.
++    theme_note: Option<(SharedString, bool)>,
+     /// Open dropdown.
+     dropdown: Option<rows::Dropdown>,
+     /// Scroll position of a long dropdown list (fonts), so the open list can show the selection.
+@@ -293,6 +296,8 @@ pub(super) enum Browse {
+     StartFolder,
+     /// The folder new tabs open on (#781).
+     NewTabFolder,
++    /// A theme file to import (`.atheer`, the themes site's own).
++    ThemeFile,
+ }
+ 
+ impl Browse {
+@@ -334,6 +339,13 @@ impl Browse {
+                 "*.json",
+                 downloads,
+             ),
++            // The themes already imported live in Arke's themes folder, so start there.
++            Self::ThemeFile => (
++                t!("settings.theme_import_title"),
++                t!("settings.filter_themes"),
++                "*.atheer;*.json",
++                crate::platform::themes_dir().or(downloads),
++            ),
+         };
+         crate::shell::PickRequest {
+             folders: false,
+@@ -345,6 +357,41 @@ impl Browse {
+     }
+ }
+ 
++/// A theme becomes the interface's: the file is remembered (its colours are applied from it at the
++/// start and on every change, `follow_settings::follow_theme`), and its dock block is written into
++/// the dock's own settings, which the dock reads as it draws.
++fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mut App) {
++    let split = crate::settings::DockSplit::from_theme(&theme.dock.split);
++    let place = crate::settings::DockPlace::from_theme(&theme.dock.align);
++    let glass = crate::settings::DockGlass::from_theme(&theme.dock.glass);
++    let parts = theme
++        .dock
++        .parts
++        .as_ref()
++        .map(crate::settings::DockParts::from_theme);
++    let order: Vec<crate::settings::DockSlot> = theme
++        .dock
++        .order
++        .iter()
++        .filter_map(|id| crate::settings::DockSlot::from_theme_id(id))
++        .collect();
++    let opacity = theme.dock.opacity.round().clamp(0., 100.) as u8;
++    set(cx, |s| {
++        s.theme_file = Some(kept);
++        s.dock_split = split;
++        s.dock_place = place;
++        s.dock_glass = glass;
++        s.dock_opacity = opacity;
++        // An empty row would leave the dock with nothing to draw: the file said no id Arke knows.
++        if !order.is_empty() {
++            s.dock_order = order;
++        }
++        if let Some(parts) = parts {
++            s.dock_parts = parts;
++        }
++    });
++}
++
+ /// Below this window width the category list shows icons only.
+ fn nav_compact_below() -> gpui::Pixels {
+     crate::theme::width_for_text(1040.)
+@@ -666,10 +713,110 @@ impl Workspace {
+             }),
+             // Imported even if the page closed meanwhile; only its note then goes nowhere.
+             Browse::ImportSettings => backup::import_settings(path, self.settings_view(), cx),
++            Browse::ThemeFile => self.import_theme(path, cx),
+         }
+         cx.notify();
+     }
+ 
++    /// A theme file the user picked: read and checked on a thread of its own, kept in Arke's
++    /// themes folder under the id it carries (so it can be applied again after the downloaded
++    /// file is gone), and made the interface's. Its dock block becomes the dock's settings, which
++    /// the dock reads as it draws. A file the reader refuses is said in the row, not applied.
++    fn import_theme(&self, path: PathBuf, cx: &mut Context<Self>) {
++        let (tx, rx) = flume::bounded::<Result<(arke_core::theme_file::Read, PathBuf), String>>(1);
++        crate::explorer::spawn_thread("theme-import", move || {
++            let result = std::fs::read_to_string(&path)
++                .map_err(|err| format!("{path}: {err}", path = path.display()))
++                .and_then(|text| {
++                    let read = arke_core::theme_file::read(&text)
++                        .map_err(|err| appearance::theme_error(&err))?;
++                    // Kept as the site gave it, under the id it carries.
++                    let kept = match crate::platform::themes_dir() {
++                        Some(dir) => {
++                            let id = read.theme.id.clone().unwrap_or_else(|| "theme".to_owned());
++                            let kept = dir.join(format!("{id}.atheer"));
++                            match std::fs::create_dir_all(&dir)
++                                .and_then(|()| std::fs::write(&kept, &text))
++                            {
++                                Ok(()) => kept,
++                                Err(err) => {
++                                    log::warn!("theme: keeping a copy failed: {err}");
++                                    path.clone()
++                                }
++                            }
++                        }
++                        None => path.clone(),
++                    };
++                    Ok((read, kept))
++                });
++            let _ = tx.send(result);
++        });
++        cx.spawn(async move |this, cx| {
++            let Ok(result) = rx.recv_async().await else {
++                return;
++            };
++            let _ = this.update(cx, |this, cx| {
++                let note = match result {
++                    Ok((read, kept)) => {
++                        let name = read
++                            .theme
++                            .name_ar
++                            .clone()
++                            .or_else(|| read.theme.name.clone())
++                            .or_else(|| read.theme.id.clone())
++                            .unwrap_or_else(|| {
++                                kept.file_name()
++                                    .map(|n| n.to_string_lossy().into_owned())
++                                    .unwrap_or_default()
++                            });
++                        let count = read.warnings.len();
++                        for warning in &read.warnings {
++                            log::warn!("theme file: {warning:?}");
++                        }
++                        apply_theme_file(&read.theme, kept, cx);
++                        if count == 0 {
++                            (
++                                SharedString::from(
++                                    t!("settings.theme_imported", name = name).into_owned(),
++                                ),
++                                false,
++                            )
++                        } else {
++                            (
++                                SharedString::from(
++                                    t!(
++                                        "settings.theme_imported_warned",
++                                        name = name,
++                                        count = count
++                                    )
++                                    .into_owned(),
++                                ),
++                                false,
++                            )
++                        }
++                    }
++                    Err(reason) => {
++                        log::warn!("theme file: {reason}");
++                        (
++                            SharedString::from(
++                                t!("settings.theme_failed", reason = reason).into_owned(),
++                            ),
++                            true,
++                        )
++                    }
++                };
++                // Imported even if the page closed meanwhile; only its note then goes nowhere.
++                if let Some(panel) = this.settings_view() {
++                    let _ = panel.update(cx, |panel, cx| {
++                        panel.theme_note = Some(note);
++                        cx.notify();
++                    });
++                }
++            });
++        })
++        .detach();
++    }
++
+     /// The Settings view, while a tab has it open.
+     fn settings_view(&self) -> Option<WeakEntity<SettingsPanel>> {
+         self.pages.settings.as_ref().map(|p| p.panel.downgrade())
+@@ -947,6 +1094,7 @@ impl SettingsPanel {
+             switch_input,
+             shortcuts,
+             backup: None,
++            theme_note: None,
+             dropdown: None,
+             list_scroll: UniformListScrollHandle::new(),
+             list_scrollbar: ScrollbarDrag::default(),
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index 96ea2aaef..eabca0f60 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -64,6 +64,85 @@ pub(super) fn theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
+     )
+ }
+ 
++/// The theme file the user imported: its name, the way to import another, and the way back to
++/// Arke's own palette. What became of the last import (its warnings, or why the file was refused)
++/// is the row's second line.
++pub(super) fn theme_file(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let (s, page) = (p.s, p.panel);
++    let current = s
++        .theme_file
++        .as_ref()
++        .and_then(|path| path.file_name())
++        .map(|name| name.to_string_lossy().into_owned());
++    let note = page.theme_note.clone();
++    let mut buttons = div()
++        .flex()
++        .items_center()
++        .gap(theme::s_8())
++        .child(text_button(
++            "theme-import",
++            t!("settings.theme_import"),
++            cx.listener(|_, _: &ClickEvent, _, cx| {
++                cx.emit(SettingsEvent::Browse(Browse::ThemeFile));
++            }),
++        ));
++    if s.theme_file.is_some() {
++        buttons = buttons.child(text_button(
++            "theme-remove",
++            t!("settings.theme_remove"),
++            |_, _, cx| set(cx, |st| st.theme_file = None),
++        ));
++    }
++    // What became of the last import outranks the file's name: it is the newer news.
++    let line = match &note {
++        Some((text, _)) => Some(text.clone()),
++        None => Some(match current {
++            Some(name) => SharedString::from(format!("{}: {name}", t!("settings.theme_none"))),
++            None => SharedString::from(t!("settings.theme_none").into_owned()),
++        }),
++    };
++    let failed = note.as_ref().is_some_and(|(_, failed)| *failed);
++    div()
++        .flex()
++        .flex_col()
++        .child(card(
++            Icon::Theme,
++            t!("settings.theme_file"),
++            Some(t!("settings.theme_file_desc")),
++            buttons.into_any_element(),
++        ))
++        .children(line.map(|text| {
++            div().px(theme::s_16()).pb(theme::s_12()).child(
++                div()
++                    .text_size(theme::fs_12())
++                    .text_color(if failed {
++                        theme::danger()
++                    } else {
++                        theme::text_subtle()
++                    })
++                    .child(readable(text)),
++            )
++        }))
++        .into_any_element()
++}
++
++/// Why a theme file was refused, in the row's own words: the reader's reason, said to the user.
++pub(super) fn theme_error(err: &arke_core::theme_file::ReadError) -> String {
++    use arke_core::theme_file::ReadError as E;
++    match err {
++        E::Malformed(why) => t!("settings.theme_bad_json", why = why.as_str()).into_owned(),
++        E::NotATheme(what) => t!("settings.theme_not_a_theme", what = what.as_str()).into_owned(),
++        E::BadId(id) => t!("settings.theme_bad_id", id = id.as_str()).into_owned(),
++        E::Missing(field) => t!("settings.theme_missing", field = *field).into_owned(),
++        E::BadValue { field, value } => t!(
++            "settings.theme_bad_value",
++            field = *field,
++            value = value.as_str()
++        )
++        .into_owned(),
++    }
++}
++
+ /// The dark themes: near-black, the gray of Arke 0.4, and pure black.
+ pub(super) fn dark_style_options() -> [(DarkShade, Cow<'static, str>); 3] {
+     [
+@@ -94,13 +173,75 @@ pub(super) fn dark_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-pub(super) fn file_icons_options() -> [(FileIcons, Cow<'static, str>); 2] {
++pub(super) fn file_icons_options() -> [(FileIcons, Cow<'static, str>); 3] {
+     [
+         (FileIcons::Arke, t!("settings.file_icons_atheer")),
+         (FileIcons::System, t!("settings.file_icons_system")),
++        (FileIcons::Pack, t!("settings.file_icons_pack")),
+     ]
+ }
+ 
++/// The icon packs installed: a folder under Arke's own, each with a manifest. Read when the row is
++/// drawn, and only then — a handful of folders, and only while the pack is the choice.
++pub(super) fn icon_pack_options() -> Vec<(String, Cow<'static, str>)> {
++    let Some(dir) = crate::platform::icon_packs_dir() else {
++        return Vec::new();
++    };
++    let Ok(read) = std::fs::read_dir(&dir) else {
++        return Vec::new();
++    };
++    let mut packs: Vec<(String, Cow<'static, str>)> = read
++        .flatten()
++        .filter(|entry| entry.path().is_dir())
++        .filter_map(|entry| {
++            let id = entry.file_name().to_string_lossy().into_owned();
++            let name = arke_platform::icon_pack::read_manifest(&entry.path())
++                .ok()
++                .and_then(|manifest| manifest.name_ar.or(manifest.name))
++                .unwrap_or_else(|| id.clone());
++            Some((id, Cow::Owned(name)))
++        })
++        .collect();
++    packs.sort_by(|a, b| a.1.cmp(&b.1));
++    packs
++}
++
++/// Which icon pack the theme is drawn with: the pictures of a whole desktop, from one folder.
++pub(super) fn icon_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    let options = icon_pack_options();
++    let current = p.s.icon_pack.clone().unwrap_or_default();
++    let control = if options.is_empty() {
++        div()
++            .text_size(theme::fs_12())
++            .text_color(theme::text_subtle())
++            .child(readable(t!("settings.icon_pack_none").into_owned()))
++            .into_any_element()
++    } else {
++        // The list is read again each time the row is drawn, so an option is picked by its place
++        // in it rather than by its name.
++        let ids: Vec<String> = options.iter().map(|(id, _)| id.clone()).collect();
++        let at = ids.iter().position(|id| *id == current).unwrap_or(0);
++        let pairs: Vec<(usize, Cow<'static, str>)> = options
++            .iter()
++            .enumerate()
++            .map(|(ix, (_, name))| (ix, name.clone()))
++            .collect();
++        choice(
++            "icon-pack",
++            &pairs,
++            at,
++            move |st, ix| st.icon_pack = ids.get(ix).cloned(),
++            p.ui,
++        )
++    };
++    card(
++        Icon::ViewGrid,
++        t!("settings.icon_pack"),
++        Some(t!("settings.icon_pack_desc")),
++        control,
++    )
++}
++
+ /// Whose icons files, folders and drives have (#500).
+ pub(super) fn file_icons(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+@@ -150,7 +291,12 @@ pub(super) fn motion_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
+             "motion-pack",
+             &motion_pack_options(),
+             chosen_pack(p),
+-            |st, id: &'static str| st.motion_pack = id.to_owned(),
++            |st, id: &'static str| {
++                st.motion_pack = id.to_owned();
++                // At once, not only when the store has written it: the next frame draws with the
++                // pack the user just picked.
++                crate::motion::pack::set_selected(id);
++            },
+             p.ui,
+         ),
+     )
+@@ -163,7 +309,8 @@ pub(super) fn motion_on(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
+         t!("settings.motion_on"),
+         Some(t!("settings.motion_on_desc")),
+         switch("motion-on", p.s.motion_on, |st| {
+-            st.motion_on = !st.motion_on
++            st.motion_on = !st.motion_on;
++            crate::motion::set_user_setting(st.motion_on);
+         }),
+     )
+ }
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 852ad5032..cb07cf83c 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -664,6 +664,21 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dark mode", "light mode"])
+     .holds(plain!(theme, |s| appearance::theme_label(s.theme))),
++    // A theme file from the themes site: imported, applied, and removed from here.
++    Row::new(
++        (P::Appearance, G::Colors, 15),
++        "theme-file",
++        "settings.theme_file",
++        appearance::theme_file,
++    )
++    .words(&["atheer theme", "import theme", "theme file", "atheer"])
++    .holds(plain!(theme_file, |s| match s.theme_file.as_ref() {
++        Some(path) => Cow::Owned(path.file_name().map_or_else(
++            || path.display().to_string(),
++            |n| n.to_string_lossy().into_owned()
++        )),
++        None => t!("settings.theme_none"),
++    })),
+     // Which dark theme Dark and System use; a setting of its own, reset on its own.
+     Row::new(
+         (P::Appearance, G::Colors, 20),
+@@ -760,6 +775,20 @@ pub(super) static ROWS: &[Row] = &[
+         &appearance::file_icons_options(),
+         &s.file_icons
+     ))),
++    // Which pack, when a pack is the choice: the theme names it, and this is where it is picked.
++    Row::new(
++        (P::Appearance, G::Colors, 75),
++        "icon-pack",
++        "settings.icon_pack",
++        appearance::icon_pack,
++    )
++    .sub()
++    .when(|p| p.s.file_icons == crate::settings::FileIcons::Pack)
++    .words(&["pack", "papirus", "white sur", "win11", "macos"])
++    .holds(plain!(icon_pack, |s| s
++        .icon_pack
++        .clone()
++        .map_or_else(|| t!("settings.icon_pack_none"), Cow::Owned))),
+     // The app's own animations: the switch first, then the pack they draw with.
+     Row::new(
+         (P::Appearance, G::Motion, 10),
+@@ -1021,36 +1050,24 @@ pub(super) static ROWS: &[Row] = &[
+         "settings.default_view",
+         sorting::default_view,
+     )
+-    .words(&[
+-        "details",
+-        "list",
+-        "icons",
+-        "columns",
+-        "photos",
+-        "icon size",
+-        "picture size",
+-    ])
+-    .holds(Holds::Value(Value {
+-        // The size only counts with icons and photos: Details leaves it where it was.
+-        differs: |s, d| {
+-            let view = sorting::DefaultView::of(s);
+-            view != sorting::DefaultView::of(d)
+-                || (view.sized() && s.default_icon_size != d.default_icon_size)
+-        },
+-        copy: |to, from| {
+-            to.default_view = from.default_view;
+-            to.default_icon_size = from.default_icon_size;
+-        },
+-        words: |s| {
+-            let view = sorting::DefaultView::of(s);
+-            let words = label_of(&sorting::default_view_options(), &view);
+-            if view.sized() {
+-                Cow::Owned(format!("{words}, {}", sorting::default_size_label(s)))
+-            } else {
+-                words
+-            }
+-        },
+-    })),
++    .words(&["details", "list", "icons", "columns", "photos"])
++    .holds(plain!(default_view, |s| label_of(
++        &sorting::default_view_options(),
++        &sorting::DefaultView::of(s)
++    ))),
++    // The size icons and pictures open at: the general setting Ctrl+wheel in one folder is an
++    // exception to. Shown for the two views it counts in (Details leaves it where it was).
++    Row::new(
++        (P::Browsing, G::ViewSort, 15),
++        "default-icon-size",
++        "settings.default_icon_size",
++        sorting::default_icon_size,
++    )
++    .when(|p| sorting::DefaultView::of(p.s).sized())
++    .words(&["icon size", "picture size", "zoom", "ctrl wheel"])
++    .holds(plain!(default_icon_size, |s| sorting::default_size_label(
++        s
++    ))),
+     Row::new(
+         (P::Browsing, G::ViewSort, 20),
+         "sort-by",
+diff --git a/crates/app/src/workspace/settings_panel/sorting.rs b/crates/app/src/workspace/settings_panel/sorting.rs
+index b58c96160..0048fb5b5 100644
+--- a/crates/app/src/workspace/settings_panel/sorting.rs
++++ b/crates/app/src/workspace/settings_panel/sorting.rs
+@@ -98,15 +98,18 @@ pub(super) fn default_view(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+         |st, v| v.store(st),
+         p.ui,
+     );
++    card(Icon::ViewList, t!("settings.default_view"), None, pick)
++}
++
++/// The size a folder with none of its own opens at, in a row of its own: it is the general
++/// setting Ctrl+wheel in one folder is an exception to, so it is found by looking for it rather
++/// than beside the view it belongs to.
++pub(super) fn default_icon_size(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+-        Icon::ViewList,
+-        t!("settings.default_view"),
+-        None,
+-        if view.sized() {
+-            two_controls(default_size(p), theme::s_12(), pick)
+-        } else {
+-            pick
+-        },
++        Icon::ViewGrid,
++        t!("settings.default_icon_size"),
++        Some(t!("settings.default_icon_size_desc")),
++        default_size(p),
+     )
+ }
+ 
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 52c2386af..9ef4d39f1 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -18,6 +18,8 @@ use super::rows::{
+     Ui, card, choice_with, needs, set, sub_row, sub_row_with, switch, switch_disabled, text_button,
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
++use crate::a11y::A11yExt as _;
++use crate::keynav::KeyStop as _;
+ use crate::assets::Icon;
+ use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+@@ -39,6 +41,78 @@ fn unless_portable(row: AnyElement) -> AnyElement {
+     needs(!crate::paths::is_portable(), row)
+ }
+ 
++/// A number the dock draws by, as a slider with its value beside it (#dock-sliders). The dock
++/// watches the settings store, so every move of the knob reaches it: the glass grows, the gap
++/// widens or the glass turns more solid under the pointer, while it is still held.
++fn dock_slider(
++    id: &'static str,
++    title: &'static str,
++    (min, max, step): (u16, u16, u16),
++    value: u16,
++    label: String,
++    dragging: std::rc::Rc<std::cell::Cell<bool>>,
++    on_change: std::rc::Rc<dyn Fn(u16, &mut App)>,
++) -> AnyElement {
++    let value = value.clamp(min, max);
++    let span = f32::from(max - min);
++    let fraction = if span > 0.0 {
++        f32::from(value - min) / span
++    } else {
++        0.0
++    };
++    let (lo, hi, by) = (f32::from(min), f32::from(max), f32::from(step.max(1)));
++    let slide = std::rc::Rc::clone(&on_change);
++    let track = crate::slider::slider(
++        fraction,
++        dragging,
++        std::rc::Rc::new(move |fraction: f32, _: &mut gpui::Window, cx: &mut App| {
++            let raw = lo + fraction * (hi - lo);
++            let stepped = ((raw - lo) / by).round() * by + lo;
++            slide(stepped.clamp(lo, hi) as u16, cx);
++        }),
++    )
++    .w(crate::theme::scaled_px(240.))
++    .max_w_full();
++    // A tab stop of its own: Left and Right move it by `step`, Home and End to either end.
++    let keys = std::rc::Rc::clone(&on_change);
++    let step = step.max(1);
++    let slider = div()
++        .id(id)
++        .debug_selector(move || id.to_owned())
++        .a11y(gpui::Role::Slider, t!(title).into_owned())
++        .when(crate::a11y::active(), |d| d.aria_value(value.to_string()))
++        .key_stop()
++        .rounded(crate::theme::r_8())
++        .on_key_down(move |event: &gpui::KeyDownEvent, _, cx| {
++            if event.keystroke.modifiers.modified() {
++                return;
++            }
++            let to = match event.keystroke.key.as_str() {
++                "left" | "down" => value.saturating_sub(step).max(min),
++                "right" | "up" => value.saturating_add(step).min(max),
++                "home" => min,
++                "end" => max,
++                _ => return,
++            };
++            cx.stop_propagation();
++            keys(to, cx);
++        })
++        .child(track);
++    div()
++        .flex()
++        .items_center()
++        .gap(crate::theme::s_12())
++        .child(slider)
++        .child(
++            div()
++                .w(crate::theme::width_for_text(56.))
++                .text_size(crate::theme::fs_12())
++                .text_color(crate::theme::text_muted())
++                .child(label),
++        )
++        .into_any_element()
++}
++
+ pub(super) fn autostart(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     unless_portable(card(
+         Icon::Bolt,
+@@ -92,17 +166,16 @@ pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
+         Icon::WindowStart,
+         t!("settings.dock_height"),
+         Some(t!("settings.dock_height_desc")),
+-        choice_with(
++        dock_slider(
+             "dock-height",
+-            &[
+-                (56_u16, Cow::Borrowed("56")),
+-                (72_u16, Cow::Borrowed("72")),
+-                (88_u16, Cow::Borrowed("88")),
+-            ],
++            "settings.dock_height",
++            (40, 96, 2),
+             p.s.dock_height,
+-            |height: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_height = height),
+-            None,
+-            p.ui,
++            format!("{}", p.s.dock_height),
++            std::rc::Rc::clone(&p.panel.slider_drag),
++            std::rc::Rc::new(|height: u16, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_height = height)
++            }),
+         ),
+     )
+ }
+@@ -113,17 +186,16 @@ pub(super) fn dock_gap(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
+         Icon::WindowStart,
+         t!("settings.dock_gap"),
+         Some(t!("settings.dock_gap_desc")),
+-        choice_with(
++        dock_slider(
+             "dock-gap",
+-            &[
+-                (0_u16, Cow::Borrowed("0")),
+-                (4_u16, Cow::Borrowed("4")),
+-                (12_u16, Cow::Borrowed("12")),
+-            ],
++            "settings.dock_gap",
++            (0, 32, 1),
+             p.s.dock_gap,
+-            |gap: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_gap = gap),
+-            None,
+-            p.ui,
++            format!("{}", p.s.dock_gap),
++            std::rc::Rc::clone(&p.panel.slider_drag),
++            std::rc::Rc::new(|gap: u16, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_gap = gap)
++            }),
+         ),
+     )
+ }
+@@ -134,34 +206,32 @@ pub(super) fn dock_width(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+         Icon::WindowStart,
+         t!("settings.dock_width"),
+         Some(t!("settings.dock_width_desc")),
+-        choice_with(
++        dock_slider(
+             "dock-width",
+-            &[
+-                (0_u16, t!("settings.dock_width_auto")),
+-                (320_u16, Cow::Borrowed("320")),
+-                (480_u16, Cow::Borrowed("480")),
+-            ],
++            "settings.dock_width",
++            (0, 900, 10),
+             p.s.dock_width,
+-            |width: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_width = width),
+-            None,
+-            p.ui,
++            if p.s.dock_width == 0 {
++                t!("settings.dock_width_auto").into_owned()
++            } else {
++                format!("{}", p.s.dock_width)
++            },
++            std::rc::Rc::clone(&p.panel.slider_drag),
++            std::rc::Rc::new(|width: u16, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_width = width)
++            }),
+         ),
+     )
+ }
+ 
+ /// The clock beside the icons: on puts it at the end of the row, off takes it out.
+ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+-    let on = p.s.dock_order.contains(&DockSlot::Clock);
+     card(
+         Icon::WindowStart,
+         t!("settings.dock_clock"),
+         Some(t!("settings.dock_clock_desc")),
+-        switch("dock-clock", on, |st: &mut Settings| {
+-            if st.dock_order.contains(&DockSlot::Clock) {
+-                st.dock_order.retain(|slot| *slot != DockSlot::Clock);
+-            } else {
+-                st.dock_order.push(DockSlot::Clock);
+-            }
++        switch("dock-clock", p.s.dock_clock, |st: &mut Settings| {
++            st.dock_clock = !st.dock_clock;
+         }),
+     )
+ }
+@@ -217,19 +287,16 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+         Icon::WindowStart,
+         t!("settings.dock_opacity"),
+         Some(t!("settings.dock_opacity_desc")),
+-        choice_with(
++        dock_slider(
+             "dock-opacity",
+-            &[
+-                (60_u8, Cow::Borrowed("60%")),
+-                (80_u8, Cow::Borrowed("80%")),
+-                (100_u8, Cow::Borrowed("100%")),
+-            ],
+-            p.s.dock_opacity,
+-            |opacity: u8, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity)
+-            },
+-            None,
+-            p.ui,
++            "settings.dock_opacity",
++            (20, 100, 5),
++            u16::from(p.s.dock_opacity),
++            format!("{}%", p.s.dock_opacity),
++            std::rc::Rc::clone(&p.panel.slider_drag),
++            std::rc::Rc::new(|opacity: u16, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
++            }),
+         ),
+     )
+ }
+diff --git a/crates/app/src/workspace/welcome/page.rs b/crates/app/src/workspace/welcome/page.rs
+index e64b3e9df..fe6d0021e 100644
+--- a/crates/app/src/workspace/welcome/page.rs
++++ b/crates/app/src/workspace/welcome/page.rs
+@@ -1319,7 +1319,7 @@ fn icon_samples(icons: FileIcons) -> AnyElement {
+         .gap(theme::s_4())
+         .children(samples.map(|(kind, ext)| match icons {
+             FileIcons::Arke => crate::explorer::arke_icon(kind, ext, size),
+-            FileIcons::System => crate::explorer::system_icon(kind, ext, size),
++            FileIcons::System | FileIcons::Pack => crate::explorer::system_icon(kind, ext, size),
+         }))
+         .into_any_element()
+ }
+diff --git a/crates/platform/Cargo.toml b/crates/platform/Cargo.toml
+index bf42960d9..9b0237199 100644
+--- a/crates/platform/Cargo.toml
++++ b/crates/platform/Cargo.toml
+@@ -54,6 +54,9 @@ windows-core.workspace = true
+ quick-xml.workspace = true
+ zip.workspace = true
+ 
++# An icon pack's SVGs drawn to the dock's size (`icon_pack.rs`): the same copy gpui draws with
++resvg.workspace = true
++
+ [target.'cfg(windows)'.dependencies.windows]
+ workspace = true
+ features = [
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index 82e711853..4f362a200 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -141,6 +141,44 @@ pub fn middle_width(icon_sizes: &[f32], separators: usize) -> f32 {
+     2.0 * DOCK_PADDING + icons + separators as f32 * SEPARATOR_WIDTH + (items - 1) as f32 * ICON_GAP
+ }
+ 
++/// The centre of each item in a row of `sizes` (design px) laid out with `gap` between them and
++/// `padding` at both ends: the distances [`magnified`] measures are from these. Pure.
++pub fn centers(sizes: &[f32], padding: f32, gap: f32) -> Vec<f32> {
++    let mut at = padding;
++    sizes
++        .iter()
++        .map(|size| {
++            let centre = at + size / 2.0;
++            at += size + gap;
++            centre
++        })
++        .collect()
++}
++
++/// How big each icon is while the pointer stands at `pointer` (design px across the row): the icon
++/// under it is `max`, the ones beside it grow by a falloff of how far their centre is from the
++/// pointer, and an icon past `reach` keeps its `rest` size. The falloff is a cosine, so the growth
++/// reaches nothing at `reach` and the row neither jumps nor stops short as the pointer crosses an
++/// icon: at half of `reach` an icon has half the growth, which is what makes a dock read as a
++/// curve rather than as one big icon. `centers` is [`centers`] of the row's own sizes. Pure.
++pub fn magnified(centers: &[f32], pointer: f32, rest: f32, max: f32, reach: f32) -> Vec<f32> {
++    let grow = (max - rest).max(0.0);
++    if reach <= 0.0 {
++        return vec![rest; centers.len()];
++    }
++    centers
++        .iter()
++        .map(|centre| {
++            let distance = (centre - pointer).abs();
++            if distance >= reach {
++                return rest;
++            }
++            let weight = 0.5 * (1.0 + (core::f32::consts::PI * distance / reach).cos());
++            rest + grow * weight
++        })
++        .collect()
++}
++
+ /// Where the glass stands across the work area.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub enum Across {
+@@ -332,6 +370,45 @@ mod tests {
+     /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
+     const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+ 
++    #[test]
++    fn the_icon_under_the_pointer_is_the_largest() {
++        // Three icons of 28, ten apart, twelve of padding: centres at 26, 64, 102.
++        let sizes = [28.0, 28.0, 28.0];
++        let centres = centers(&sizes, 12.0, 10.0);
++        assert_eq!(centres, vec![26.0, 64.0, 102.0], "the row's centres");
++        let grown = magnified(&centres, 64.0, 28.0, 44.0, 76.0);
++        assert_eq!(grown[1], 44.0, "the icon under the pointer is full size");
++        // 38 from the pointer is half of `reach`, so half the growth: 28 + 16 / 2.
++        assert_eq!(grown[0], 36.0, "its neighbour, half grown");
++        assert_eq!(grown[2], 36.0, "and the other one");
++    }
++
++    #[test]
++    fn an_icon_past_the_reach_is_its_rest_size() {
++        let centres = centers(&[28.0, 28.0, 28.0, 28.0, 28.0], 12.0, 10.0);
++        let grown = magnified(&centres, 26.0, 28.0, 44.0, 40.0);
++        assert_eq!(grown[0], 44.0, "the one under the pointer");
++        assert_eq!(grown[2], 28.0, "two pitches away is past the reach");
++        assert_eq!(grown[4], 28.0, "and the far end is untouched");
++    }
++
++    #[test]
++    fn the_growth_never_jumps_between_two_icons() {
++        // Walk the pointer across the row a tenth of a pixel at a time: no icon's size may change
++        // by more than a hair in one step, or the dock would twitch as the pointer moves.
++        let centres = centers(&[28.0, 28.0, 28.0, 28.0], 12.0, 10.0);
++        let mut was = magnified(&centres, 0.0, 28.0, 44.0, 76.0);
++        let mut at = 0.0;
++        while at < 200.0 {
++            at += 0.1;
++            let now = magnified(&centres, at, 28.0, 44.0, 76.0);
++            for (a, b) in was.iter().zip(&now) {
++                assert!((a - b).abs() < 0.2, "no step in size: {a} then {b}");
++            }
++            was = now;
++        }
++    }
++
+     #[test]
+     fn a_window_over_the_glass_meets_it() {
+         let glass = Rect::new(500, 700, 780, 790);
+diff --git a/crates/platform/src/icon_pack.rs b/crates/platform/src/icon_pack.rs
+new file mode 100644
+index 000000000..d498a65c6
+--- /dev/null
++++ b/crates/platform/src/icon_pack.rs
+@@ -0,0 +1,313 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Icon packs: a folder of SVG files that stands in for the icons the system would draw — the
++//! folder, a file type, a known folder, a drive — so that one pack can make Arke look like Windows
++//! 10, Windows 11, macOS or a Linux desktop without a colour of its own changing.
++//!
++//! A pack is a folder with `manifest.json` ([`SCHEMA`]) and `icons/<key>@<px>.svg`. Nothing here
++//! touches a window or a screen: it reads a file, picks a size and draws it, so every part of it
++//! is built and tested on every system.
++
++use std::path::{Path, PathBuf};
++
++use arke_core::filetype::FileKind;
++use arke_core::thumbs::Thumbnail;
++use serde::Deserialize;
++
++/// What a pack says it is, at the top: the same shape the themes site writes for a theme.
++pub const SCHEMA: &str = "atheer.icons/1";
++
++/// The largest side an icon is drawn at, pixels: past this a file list is not drawn anywhere, and
++/// the picture costs four bytes a pixel.
++pub const MAX_SIDE: u32 = 256;
++
++/// The sizes a pack may leave out: what [`pick`] falls back to when it has none of its own.
++pub const SIZES: [u32; 6] = [16, 24, 32, 48, 96, 256];
++
++/// A pack's `manifest.json`, as the file carries it.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct Manifest {
++    /// [`SCHEMA`], for a pack that is one.
++    pub schema: Option<String>,
++    /// The pack's name for itself, its folder's name.
++    pub id: Option<String>,
++    /// What it is called in the list.
++    pub name: Option<String>,
++    /// Its name in Arabic, when it has one.
++    pub name_ar: Option<String>,
++    /// Its version, as its author writes it.
++    pub version: Option<String>,
++    /// Who made it.
++    pub author: Option<String>,
++    /// Its licence, so that the app can say what a pack it ships or the user added is under.
++    pub license: Option<String>,
++    /// What it is drawn after: `win10`, `win11`, `xp`, `macos`, `android`, a Linux desktop.
++    pub based_on: Option<String>,
++    /// The sizes it has files for, smallest first. Empty when the manifest says none.
++    pub sizes: Vec<u32>,
++}
++
++/// The manifest as the file has it, before the defaults.
++#[derive(Debug, Default, Deserialize)]
++#[serde(default)]
++struct Raw {
++    schema: Option<String>,
++    id: Option<String>,
++    name: Option<String>,
++    name_ar: Option<String>,
++    version: Option<String>,
++    author: Option<String>,
++    license: Option<String>,
++    based_on: Option<String>,
++    sizes: Vec<u32>,
++}
++
++/// Reads `manifest.json` in `dir`. The words for why it was refused are the app's.
++pub fn read_manifest(dir: &Path) -> Result<Manifest, String> {
++    let path = dir.join("manifest.json");
++    let text =
++        std::fs::read_to_string(&path).map_err(|err| format!("{}: {err}", path.display()))?;
++    let raw: Raw =
++        serde_json::from_str(&text).map_err(|err| format!("{}: {err}", path.display()))?;
++    if let Some(schema) = raw.schema.as_deref()
++        && schema != SCHEMA
++    {
++        return Err(format!("{}: {schema} is not {SCHEMA}", path.display()));
++    }
++    let mut sizes = raw.sizes;
++    sizes.retain(|size| (1..=MAX_SIDE).contains(size));
++    sizes.sort_unstable();
++    sizes.dedup();
++    Ok(Manifest {
++        schema: raw.schema,
++        id: raw.id,
++        name: raw.name,
++        name_ar: raw.name_ar,
++        version: raw.version,
++        author: raw.author,
++        license: raw.license,
++        based_on: raw.based_on,
++        sizes,
++    })
++}
++
++/// What an icon is wanted for, in the terms a pack answers.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Want {
++    /// A folder.
++    Folder,
++    /// A folder that is open, or that a drop would land in.
++    FolderOpen,
++    /// Files of this type (lowercase, no dot), and the kind they belong to.
++    Type {
++        /// The extension, lowercase and without its dot.
++        ext: String,
++        /// What Arke calls this kind of file.
++        kind: FileKind,
++    },
++    /// A known folder (Downloads, Pictures...), by the id Arke knows it by.
++    Known(String),
++    /// A drive.
++    Drive,
++}
++
++impl Want {
++    /// A file type, from its extension alone.
++    pub fn of_extension(ext: &str) -> Want {
++        let ext = ext.trim_start_matches('.').to_lowercase();
++        Want::Type {
++            kind: arke_core::filetype::kind_for_extension(&ext),
++            ext,
++        }
++    }
++}
++
++/// What Arke calls a kind of file, as a pack's key names it. Pure.
++pub fn kind_key(kind: FileKind) -> &'static str {
++    match kind {
++        FileKind::Folder => "folder",
++        FileKind::Image => "image",
++        FileKind::Video => "video",
++        FileKind::Audio => "audio",
++        FileKind::Archive => "archive",
++        FileKind::Code => "code",
++        FileKind::Text => "text",
++        FileKind::Pdf => "pdf",
++        FileKind::Document => "document",
++        FileKind::Spreadsheet => "spreadsheet",
++        FileKind::Presentation => "presentation",
++        FileKind::Executable => "executable",
++        FileKind::Shortcut => "shortcut",
++        FileKind::Font => "font",
++        FileKind::DiskImage => "disk-image",
++        FileKind::Other => "other",
++    }
++}
++
++/// The keys a pack may answer `want` with, most specific first: the one it has first is the one
++/// drawn, and [`file`] ends at `file` (the pack's own fallback) for everything. Pure.
++pub fn keys(want: &Want) -> Vec<String> {
++    match want {
++        Want::Folder => vec!["folder".to_owned(), "file".to_owned()],
++        Want::FolderOpen => vec![
++            "folder-open".to_owned(),
++            "folder".to_owned(),
++            "file".to_owned(),
++        ],
++        Want::Type { ext, kind } => {
++            let mut keys = Vec::with_capacity(4);
++            if !ext.is_empty() {
++                keys.push(format!("ext:{ext}"));
++            }
++            keys.push(format!("kind:{}", kind_key(*kind)));
++            keys.push("file".to_owned());
++            keys
++        }
++        Want::Known(id) => vec![
++            format!("known:{id}"),
++            "folder".to_owned(),
++            "file".to_owned(),
++        ],
++        Want::Drive => vec!["drive".to_owned(), "file".to_owned()],
++    }
++}
++
++/// The size to draw `px` at: the smallest the pack has at or above it, or the largest it has below
++/// (drawn up, rather than nothing). `None` for a pack that names no sizes. Pure.
++pub fn pick(sizes: &[u32], px: u32) -> Option<u32> {
++    if sizes.is_empty() {
++        return None;
++    }
++    let above = sizes.iter().copied().filter(|size| *size >= px).min();
++    above.or_else(|| sizes.iter().copied().max())
++}
++
++/// The file a pack draws `want` with, at the size [`pick`] names: `icons/<key>@<size>.svg`, the
++/// first key of [`keys`] that the pack has. Pure but for asking the folder what it holds.
++pub fn file(dir: &Path, sizes: &[u32], want: &Want, px: u32) -> Option<PathBuf> {
++    let sizes = if sizes.is_empty() { &SIZES[..] } else { sizes };
++    let size = pick(sizes, px.clamp(1, MAX_SIDE))?;
++    let icons = dir.join("icons");
++    for key in keys(want) {
++        let path = icons.join(format!("{key}@{size}.svg"));
++        if path.is_file() {
++            return Some(path);
++        }
++        // A pack that has one size only, or a key it draws at one: the plain name.
++        let plain = icons.join(format!("{key}.svg"));
++        if plain.is_file() {
++            return Some(plain);
++        }
++    }
++    None
++}
++
++/// The icon a pack draws for `want`, `px` wide: `None` when it has none, so that the system's own
++/// icon stays. Reads the file it draws and no other. Background thread.
++pub fn lookup(dir: &Path, sizes: &[u32], want: &Want, px: u32) -> Option<Thumbnail> {
++    let path = file(dir, sizes, want, px)?;
++    let bytes = std::fs::read(&path).ok()?;
++    render(&bytes, px)
++}
++
++/// An SVG drawn to fit a `px` square, centred, as straight-alpha RGBA.
++fn render(bytes: &[u8], px: u32) -> Option<Thumbnail> {
++    use resvg::{tiny_skia, usvg};
++    let px = px.clamp(1, MAX_SIDE);
++    let tree = usvg::Tree::from_data(bytes, &usvg::Options::default()).ok()?;
++    let size = tree.size();
++    let (width, height) = (size.width(), size.height());
++    if !(width > 0. && height > 0.) {
++        return None;
++    }
++    let edge = px as f32;
++    let scale = (edge / width).min(edge / height);
++    let transform = tiny_skia::Transform::from_scale(scale, scale)
++        .post_translate((edge - width * scale) / 2., (edge - height * scale) / 2.);
++    let mut pixmap = tiny_skia::Pixmap::new(px, px)?;
++    resvg::render(&tree, transform, &mut pixmap.as_mut());
++    // tiny-skia keeps premultiplied colours; a thumbnail's are straight.
++    let rgba = pixmap
++        .pixels()
++        .iter()
++        .flat_map(|p| {
++            let c = p.demultiply();
++            [c.red(), c.green(), c.blue(), c.alpha()]
++        })
++        .collect();
++    Some(Thumbnail {
++        width: px,
++        height: px,
++        rgba,
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_type_is_asked_for_by_its_extension_before_its_kind() {
++        let keys = keys(&Want::of_extension("PDF"));
++        assert_eq!(keys[0], "ext:pdf", "the extension first, lowercased");
++        assert_eq!(keys[1], "kind:pdf", "then what kind of file it is");
++        assert_eq!(
++            keys.last().map(String::as_str),
++            Some("file"),
++            "then the pack's own fallback"
++        );
++    }
++
++    #[test]
++    fn a_folder_is_asked_for_as_a_folder_and_an_open_one_first_as_open() {
++        assert_eq!(keys(&Want::Folder)[0], "folder");
++        assert_eq!(keys(&Want::FolderOpen)[0], "folder-open");
++        assert_eq!(
++            keys(&Want::FolderOpen)[1],
++            "folder",
++            "an open one falls back to closed"
++        );
++        assert_eq!(keys(&Want::Drive)[0], "drive");
++        assert_eq!(
++            keys(&Want::Known("downloads".to_owned()))[0],
++            "known:downloads"
++        );
++    }
++
++    #[test]
++    fn the_size_is_the_smallest_one_at_or_above_what_is_drawn() {
++        let sizes = [16, 24, 32, 48, 256];
++        assert_eq!(pick(&sizes, 20), Some(24), "drawn from the next size up");
++        assert_eq!(pick(&sizes, 32), Some(32), "an exact one is itself");
++        assert_eq!(pick(&sizes, 200), Some(256));
++        assert_eq!(
++            pick(&sizes, 512),
++            Some(256),
++            "nothing is drawn larger than the pack has"
++        );
++        assert_eq!(pick(&sizes, 1), Some(16));
++        assert_eq!(pick(&[], 32), None, "a pack that names no sizes");
++    }
++
++    #[test]
++    fn a_manifest_keeps_the_sizes_it_may_draw_at() {
++        let text = r#"{
++            "schema": "atheer.icons/1",
++            "id": "papirus",
++            "name": "Papirus",
++            "sizes": [32, 16, 32, 0, 999]
++        }"#;
++        let raw: Raw = serde_json::from_str(text).expect("the manifest");
++        let mut sizes = raw.sizes;
++        sizes.retain(|size| (1..=MAX_SIDE).contains(size));
++        sizes.sort_unstable();
++        sizes.dedup();
++        assert_eq!(
++            sizes,
++            vec![16, 32],
++            "in order, once each, and none it cannot draw"
++        );
++    }
++}
+diff --git a/crates/platform/src/lib.rs b/crates/platform/src/lib.rs
+index 22ba1fa6b..9b2cd12bf 100644
+--- a/crates/platform/src/lib.rs
++++ b/crates/platform/src/lib.rs
+@@ -32,6 +32,7 @@ pub mod env_sync;
+ pub mod error;
+ pub mod hotkey;
+ pub mod http;
++pub mod icon_pack;
+ #[cfg(target_os = "linux")]
+ pub mod linux;
+ pub mod locale;
+diff --git a/crates/platform/src/linux/http.rs b/crates/platform/src/linux/http.rs
+index 918201b7a..1f2c2f4ed 100644
+--- a/crates/platform/src/linux/http.rs
++++ b/crates/platform/src/linux/http.rs
+@@ -414,6 +414,20 @@ pub fn post_json(
+     headers: &[&str],
+     body: &str,
+     timeout_ms: i32,
++) -> Result<(u16, String), HttpError> {
++    post_json_stream(agent, url, headers, body, timeout_ms, &mut |_| {})
++}
++
++/// [`post_json`] with the reply handed over as it arrives. ureq's blocking read gives the whole
++/// body at once here, so the callback is served once at the end: the signature is the same on
++/// both platforms, and the Windows build is the one that streams.
++pub fn post_json_stream(
++    agent: &str,
++    url: &str,
++    headers: &[&str],
++    body: &str,
++    timeout_ms: i32,
++    on_chunk: &mut dyn FnMut(&str),
+ ) -> Result<(u16, String), HttpError> {
+     // The Linux build's own 30 s windows are set in `agent`; the settings page's wait is a
+     // Windows-only knob for now, and reading it here keeps one signature on both.
+@@ -442,6 +456,7 @@ pub fn post_json(
+         .body_mut()
+         .read_to_string()
+         .map_err(|err| HttpError::System(error_text(&err)))?;
++    on_chunk(&text);
+     Ok((status, text))
+ }
+ 
+diff --git a/crates/platform/src/windows/http.rs b/crates/platform/src/windows/http.rs
+index 2838b5ed9..e5efab842 100644
+--- a/crates/platform/src/windows/http.rs
++++ b/crates/platform/src/windows/http.rs
+@@ -207,6 +207,22 @@ pub fn post_json(
+     headers: &[&str],
+     body: &str,
+     timeout_ms: i32,
++) -> Result<(u16, String), HttpError> {
++    post_json_stream(agent, url, headers, body, timeout_ms, &mut |_| {})
++}
++
++/// [`post_json`], handing each piece of the reply to `on_chunk` as it arrives. A streamed answer
++/// keeps the connection busy, so the window covers the gap between its pieces instead of the
++/// whole wait for the answer. Each piece is decoded on its own, so a character split across two
++/// of them can reach `on_chunk` as a replacement character; the text returned here is decoded
++/// once, in full.
++pub fn post_json_stream(
++    agent: &str,
++    url: &str,
++    headers: &[&str],
++    body: &str,
++    timeout_ms: i32,
++    on_chunk: &mut dyn FnMut(&str),
+ ) -> Result<(u16, String), HttpError> {
+     let parts = https_url(url)?;
+     if !crate::windows::dll::system_dll("winhttp.dll") {
+@@ -240,7 +256,10 @@ pub fn post_json(
+     loop {
+         match exchange.read(&mut buf) {
+             Ok(0) => break,
+-            Ok(read) => out.extend_from_slice(&buf[..read]),
++            Ok(read) => {
++                on_chunk(&String::from_utf8_lossy(&buf[..read]));
++                out.extend_from_slice(&buf[..read]);
++            }
+             // The status is in hand: half a body is still an answer, and the half is kept.
+             Err(_) if !out.is_empty() => break,
+             Err(err) => return Err(err.into()),
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index f04baa941..18716b0ea 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -502,7 +502,7 @@ impl Assist {
+                 Slot::Busy => return Err(ApiError::Busy),
+                 Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
+             }
+-            let mut result = gemini::generate(&*self.transport, key, model, request);
++            let mut result = self.ask(key, model, request);
+             self.limiter.release();
+             // A 503, a 429 or a timeout is Google having a moment, not an answer: try the same
+             // model again, 1s and 3s and 7s apart, and only then say anything.
+@@ -519,7 +519,7 @@ impl Assist {
+                 if !matches!(self.limiter.try_acquire(Instant::now()), Slot::Go) {
+                     break;
+                 }
+-                result = gemini::generate(&*self.transport, key, model, request);
++                result = self.ask(key, model, request);
+                 self.limiter.release();
+             }
+             match result {
+@@ -543,6 +543,20 @@ impl Assist {
+         Err(last)
+     }
+ 
++    /// One call, streamed: the answer arrives as it is written, so the wait for it is not one
++    /// long silence that a receive window can read as a dead line. A stream that cannot start at
++    /// all falls back to the plain call, which is what every version before this one used; a
++    /// refusal Google itself sent (a missing model, a spent quota) is answered the same way by
++    /// both, so it is passed on rather than asked for twice.
++    fn ask(&self, key: &ApiKey, model: &str, request: &Value) -> Result<Turn, ApiError> {
++        match gemini::generate_stream(&*self.transport, key, model, request, &mut |_| {}) {
++            Err(ApiError::Transport(_) | ApiError::Slow(_) | ApiError::Broken(_)) => {
++                gemini::generate(&*self.transport, key, model, request)
++            }
++            other => other,
++        }
++    }
++
+     /// The chain, fetching the list first when the cache is a day old or empty.
+     fn chain_for(&mut self, key: &ApiKey) -> Vec<String> {
+         if !self.cache.is_fresh(unix_now()) {
+diff --git a/crates/smart_assist/src/gemini.rs b/crates/smart_assist/src/gemini.rs
+index 68b16e7e4..2c96a324f 100644
+--- a/crates/smart_assist/src/gemini.rs
++++ b/crates/smart_assist/src/gemini.rs
+@@ -277,17 +277,84 @@ pub fn build_request(system: &str, tools: &[ToolName], contents: Value) -> Value
+ pub fn parse_turn(body: &str) -> Result<Turn, ApiError> {
+     let value: Value =
+         serde_json::from_str(body).map_err(|err| ApiError::Shape(err.to_string()))?;
+-    let candidate = value
++    let mut turn = Turn::default();
++    if !absorb(&mut turn, &value, true)? {
++        return Err(ApiError::Shape("no candidate in the reply".to_owned()));
++    }
++    Ok(turn)
++}
++
++/// One turn, streamed: `:streamGenerateContent?alt=sse` hands the answer over as it is written,
++/// so the connection is never silent for long enough to be read as a dead line. `on_text` gets
++/// each piece as it arrives; the [`Turn`] that comes back is the whole answer either way.
++pub fn generate_stream(
++    transport: &dyn Transport,
++    key: &ApiKey,
++    model: &str,
++    request: &Value,
++    on_text: &mut dyn FnMut(&str),
++) -> Result<Turn, ApiError> {
++    let url = format!("{API_ROOT}/models/{model}:streamGenerateContent?alt=sse");
++    let body = request.to_string();
++    let reply = transport
++        .post_json_stream(&url, &key_header(key), &body, on_text)
++        .map_err(ApiError::from_transport)?;
++    if !reply.is_success() {
++        return Err(classify(
++            reply.status,
++            &reply.body,
++            reply.retry_after.as_deref(),
++        ));
++    }
++    parse_stream(&reply.body)
++}
++
++/// The pieces of a streamed reply, in order. The pieces are fragments of one answer, so they are
++/// joined as they come and not with a newline between them. A reply that arrived as one JSON
++/// object, because the server ignored `alt=sse`, is read as one.
++pub fn parse_stream(body: &str) -> Result<Turn, ApiError> {
++    let mut turn = Turn::default();
++    let mut events = 0usize;
++    let mut answered = false;
++    for line in body.lines() {
++        let Some(data) = line.trim().strip_prefix("data:") else {
++            continue;
++        };
++        let data = data.trim();
++        if data.is_empty() || data == "[DONE]" {
++            continue;
++        }
++        let Ok(value) = serde_json::from_str::<Value>(data) else {
++            continue;
++        };
++        events += 1;
++        answered |= absorb(&mut turn, &value, false)?;
++    }
++    if events == 0 {
++        return parse_turn(body);
++    }
++    if !answered {
++        return Err(ApiError::Shape("the stream carried no answer".to_owned()));
++    }
++    Ok(turn)
++}
++
++/// Adds one reply object to `turn`: its text, its calls and its finish reason. `false` when the
++/// object carries no candidate (a stream sends one such piece for the prompt and one for the
++/// usage).
++fn absorb(turn: &mut Turn, value: &Value, join_with_newline: bool) -> Result<bool, ApiError> {
++    let Some(candidate) = value
+         .get("candidates")
+         .and_then(|candidates| candidates.get(0))
+-        .ok_or_else(|| ApiError::Shape("no candidate in the reply".to_owned()))?;
+-    let mut turn = Turn {
+-        finish: candidate
+-            .get("finishReason")
+-            .and_then(|reason| reason.as_str())
+-            .map(str::to_owned),
+-        ..Turn::default()
++    else {
++        return Ok(false);
+     };
++    if let Some(reason) = candidate
++        .get("finishReason")
++        .and_then(|reason| reason.as_str())
++    {
++        turn.finish = Some(reason.to_owned());
++    }
+     let parts = candidate
+         .get("content")
+         .and_then(|content| content.get("parts"))
+@@ -296,7 +363,7 @@ pub fn parse_turn(body: &str) -> Result<Turn, ApiError> {
+         .unwrap_or_default();
+     for part in parts {
+         if let Some(text) = part.get("text").and_then(|text| text.as_str()) {
+-            if !turn.text.is_empty() {
++            if join_with_newline && !turn.text.is_empty() {
+                 turn.text.push('\n');
+             }
+             turn.text.push_str(text);
+@@ -312,7 +379,7 @@ pub fn parse_turn(body: &str) -> Result<Turn, ApiError> {
+             });
+         }
+     }
+-    Ok(turn)
++    Ok(true)
+ }
+ 
+ /// Turns a failed reply into the error the caller acts on. Only the API's own message is kept:
+diff --git a/crates/smart_assist/src/http.rs b/crates/smart_assist/src/http.rs
+index 0ebcebbbd..b3cc93c4c 100644
+--- a/crates/smart_assist/src/http.rs
++++ b/crates/smart_assist/src/http.rs
+@@ -107,6 +107,18 @@ pub trait Transport: Send + Sync {
+         headers: &[(&str, &str)],
+         body: &str,
+     ) -> Result<Reply, TransportError>;
++
++    /// `POST url` with a JSON body, the reply handed over as it arrives. A transport that cannot
++    /// stream answers with the whole reply at once, which is the same [`Reply`].
++    fn post_json_stream(
++        &self,
++        url: &str,
++        headers: &[(&str, &str)],
++        body: &str,
++        _on_chunk: &mut dyn FnMut(&str),
++    ) -> Result<Reply, TransportError> {
++        self.post_json(url, headers, body)
++    }
+ }
+ 
+ /// A transport that refuses everything: what a headless build or a test gets when nobody supplied
+diff --git a/crates/ui/assets/animations/index.json b/crates/ui/assets/animations/index.json
+index 61f48cd29..8712ea138 100644
+--- a/crates/ui/assets/animations/index.json
++++ b/crates/ui/assets/animations/index.json
+@@ -5,8 +5,8 @@
+  "packages": [
+   {
+    "id": "mac",
+-   "name_ar": "ماك",
+-   "name_en": "Mac Spring",
++   "name_ar": "انزلاق بسبرينج",
++   "name_en": "Spring slide",
+    "description": "الحركة اللي أحمد طلبها: سبرينج ناعم بميل بسيط، بيوصل بدري ويثبت.",
+    "duration_ms": 340,
+    "easing": "cubic-bezier(.32,.72,0,1)",
+@@ -179,8 +179,8 @@
+   },
+   {
+    "id": "silk",
+-   "name_ar": "حرير",
+-   "name_en": "Silk",
++   "name_ar": "انزلاق ناعم",
++   "name_en": "Soft slide",
+    "description": "أهدى وأسرع من ماك، من غير أي ارتداد — مناسبة للاستخدام اليومي الطويل.",
+    "duration_ms": 260,
+    "easing": "cubic-bezier(.4,0,.2,1)",
+@@ -353,8 +353,8 @@
+   },
+   {
+    "id": "snap",
+-   "name_ar": "طقّة",
+-   "name_en": "Snap",
++   "name_ar": "ظهور فوري",
++   "name_en": "Instant",
+    "description": "قصيرة وحادة: إحساس إن الواجهة بتستجيب قبل ما تخلص الضغطة.",
+    "duration_ms": 150,
+    "easing": "cubic-bezier(.2,.9,.1,1)",
+@@ -527,7 +527,7 @@
+   },
+   {
+    "id": "bounce",
+-   "name_ar": "نطّة",
++   "name_ar": "ارتداد",
+    "name_en": "Bounce",
+    "description": "ارتداد واضح في الآخر — حلوة للنوافذ الصغيرة، مزعجة لو اتكررت كتير.",
+    "duration_ms": 420,
+@@ -701,8 +701,8 @@
+   },
+   {
+    "id": "cinema",
+-   "name_ar": "سينما",
+-   "name_en": "Cinema",
++   "name_ar": "سينمائي بطيء",
++   "name_en": "Slow cinematic",
+    "description": "بطيئة وضبابية: النافذة بتظهر كأنها بتخرج من ضباب.",
+    "duration_ms": 640,
+    "easing": "cubic-bezier(.65,0,.35,1)",
+@@ -875,8 +875,8 @@
+   },
+   {
+    "id": "slide",
+-   "name_ar": "انزلاق",
+-   "name_en": "Slide",
++   "name_ar": "انزلاق طويل",
++   "name_en": "Long slide",
+    "description": "دخول من الجنب زي ألواح النظام — أنسب حاجة للتنقل بين الصفحات.",
+    "duration_ms": 320,
+    "easing": "cubic-bezier(.16,1,.3,1)",
+@@ -1049,8 +1049,8 @@
+   },
+   {
+    "id": "zoom",
+-   "name_ar": "زوم",
+-   "name_en": "Zoom",
++   "name_ar": "تلاشي في المكان",
++   "name_en": "Fade in place",
+    "description": "من نقطة صغيرة لتوزيع كامل — الإحساس الافتراضي لنوافذ ماك.",
+    "duration_ms": 280,
+    "easing": "cubic-bezier(.2,.8,.2,1)",
+@@ -1223,8 +1223,8 @@
+   },
+   {
+    "id": "glass",
+-   "name_ar": "زجاج",
+-   "name_en": "Glass",
++   "name_ar": "تلاشي بانزلاق قصير",
++   "name_en": "Short-slide fade",
+    "description": "شفافية وضباب: الحركة بتبان كأنها انعكاس على سطح.",
+    "duration_ms": 380,
+    "easing": "cubic-bezier(.4,0,.2,1)",
+@@ -1397,8 +1397,8 @@
+   },
+   {
+    "id": "fade",
+-   "name_ar": "تلاشي",
+-   "name_en": "Fade",
++   "name_ar": "تلاشي بسيط",
++   "name_en": "Simple fade",
+    "description": "شفافية بس، من غير أي إزاحة — الأنسب للناس اللي بتتعب من الحركة.",
+    "duration_ms": 200,
+    "easing": "cubic-bezier(.4,0,.2,1)",
+@@ -1571,8 +1571,8 @@
+   },
+   {
+    "id": "tilt",
+-   "name_ar": "ميل",
+-   "name_en": "Tilt",
++   "name_ar": "انزلاق خفيف",
++   "name_en": "Slight slide",
+    "description": "دوران خفيف في العمق (perspective) — مدخل حلو للنوافذ الجانبية.",
+    "duration_ms": 360,
+    "easing": "cubic-bezier(.3,.7,.2,1)",
+@@ -1744,4 +1744,4 @@
+    ]
+   }
+  ]
+-}
+\ No newline at end of file
++}
+diff --git a/crates/ui/src/motion.rs b/crates/ui/src/motion.rs
+index 9ea1934df..c4e8fe72a 100644
+--- a/crates/ui/src/motion.rs
++++ b/crates/ui/src/motion.rs
+@@ -196,9 +196,17 @@ pub fn slide_in<E: Styled>(el: E, t: f32, dx: f32, dy: f32) -> E {
+     if !enabled() {
+         return el;
+     }
+-    el.opacity(t.clamp(0., 1.))
+-        .left(px(dx * (1. - t)))
+-        .top(px(dy * (1. - t)))
++    // The chosen pack's own pose: how far it comes from, which way, and how it fades. A pack that
++    // moves nothing (fade, zoom) comes from the caller's offset instead, so a surface still
++    // arrives instead of appearing where it stands.
++    let pose = pack::pose(pack::Event::Move, t.clamp(0., 1.));
++    let still = pose.translate_x == 0. && pose.translate_y == 0.;
++    let (x, y) = if still {
++        (dx * (1. - t), dy * (1. - t))
++    } else {
++        (pose.translate_x, pose.translate_y)
++    };
++    el.opacity(pose.opacity).left(px(x)).top(px(y))
+ }
+ 
+ /// Element at progress `t` (0 to 1): fades in where it is.
+@@ -261,10 +269,11 @@ where
+         id,
+         Animation::new(duration).with_easing(move |t| curve.eval(t)),
+         move |el, t| {
+-            let track = pack::track(event, t);
+-            el.opacity(track.opacity)
+-                .left(px(track.translate_x))
+-                .top(px(track.translate_y))
++            // `t` is already shaped by the pack's curve above: the keyframes are what is left.
++            let pose = pack::pose(event, t);
++            el.opacity(pose.opacity)
++                .left(px(pose.translate_x))
++                .top(px(pose.translate_y))
+         },
+     )
+     .into_any_element()
+diff --git a/crates/ui/src/motion/pack.rs b/crates/ui/src/motion/pack.rs
+index de8a288bb..da77b9d60 100644
+--- a/crates/ui/src/motion/pack.rs
++++ b/crates/ui/src/motion/pack.rs
+@@ -313,6 +313,19 @@ pub fn curve(event: Event) -> CubicBezier {
+         .unwrap_or_else(CubicBezier::ease_out)
+ }
+ 
++/// What `event` looks like at `t` (0 to 1, already eased by the caller) with the pack the app
++/// draws with: the keyframes alone, no curve of their own. For an element drawn through
++/// `with_animation`, whose `t` the pack's curve has already shaped.
++pub fn pose(event: Event, t: f32) -> Track {
++    if !super::enabled() {
++        return Track::identity();
++    }
++    match current(event) {
++        Some(anim) => anim.sample(t),
++        None => Track::identity(),
++    }
++}
++
+ /// What `event` looks like at `t` (0 to 1, linear) with the pack the app draws with: the curve is
+ /// applied here, and the identity comes back when motion is off.
+ pub fn track(event: Event, t: f32) -> Track {
+@@ -642,7 +655,9 @@ impl CubicBezier {
+ /// The pace an app surface takes from the pack: `event`'s duration, held to the pace the app was
+ /// tuned to (90 to 220 ms, so a long pack never makes a panel feel slow), and its curve.
+ pub fn pace(event: Event, fallback: Duration) -> (Duration, CubicBezier) {
+-    (scaled(event, fallback, 0.55, 90, 220), curve(event))
++    // Three quarters of the pack's own length, held between 100 and 340 ms: a pack still reads as
++    // itself (snap is quick, cinema is slow), and no surface drags as long as a whole window does.
++    (scaled(event, fallback, 0.75, 100, 340), curve(event))
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index 64630497f..dc8648cf9 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -1858,10 +1858,12 @@ pub fn tray() -> Rgba {
+ /// The dock's glass when the user picks one of its own rather than the app's overlay: a dark one
+ /// or a light one, at `percent` of the transparency it has (100: as made, 0: gone).
+ pub fn dock_glass(dark: bool, percent: u8) -> Rgba {
++    // The light glass was at 0.86 and read as a solid slab over a bright wallpaper: the same
++    // transparency as the dark one, a little under it, keeps it glass in both themes.
+     let (colour, a) = if dark {
+         (hex(0x1c1c1e), 0.78)
+     } else {
+-        (hex(0xf2f2f4), 0.86)
++        (hex(0xf2f2f4), 0.68)
+     };
+     alpha(colour, a * f32::from(percent.min(100)) / 100.0)
+ }
