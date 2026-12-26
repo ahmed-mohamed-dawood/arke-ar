@@ -1,22 +1,23 @@
 name: windows check
 
-# Compile check for the Windows target only. It applies an optional patch first and then runs
-# exactly the check atheer-build.yml runs, so a break shows up in minutes instead of costing a
-# whole release build. It never publishes and never writes: contents: read only.
-#
-# A failing check turns every error line into an annotation, because a job's log needs admin
-# rights to read but annotations do not: that is where the file, the line and the message land.
+# A compile check on the Windows target, from any ref plus an optional patch. It publishes nothing
+# and writes nothing: contents: read. A failing check turns every error line into an annotation,
+# because a job's log needs admin to read but annotations come back over the API.
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "branch or commit to check"
+        description: "branch, tag or commit to check out"
         required: true
         default: "feat/atheer-ar"
       patch:
         description: "optional patch file on feat/arabic-rtl to apply first (leave empty for none)"
         required: false
         default: ""
+      command:
+        description: "the check to run"
+        required: false
+        default: "cargo check --locked --package arke-app --target x86_64-pc-windows-msvc"
 
 permissions:
   contents: read
@@ -50,24 +51,22 @@ jobs:
           git apply -p1 /tmp/p.patch
           echo "applied clean"
           git diff --stat
-      - name: cargo check (windows target)
+      - name: the check
         shell: bash
         run: |
           set +e
-          cargo check --locked --package arke-app --target x86_64-pc-windows-msvc > /tmp/check.log 2>&1
+          echo "running: ${{ inputs.command }}"
+          ${{ inputs.command }} > /tmp/check.log 2>&1
           rc=$?
-          echo "cargo check exit code: $rc"
+          echo "exit code: $rc"
           if [ "$rc" -ne 0 ]; then
             echo "================ ERRORS ================"
-            # Every error block, with cargo's own file:line:col line, as annotations: a job log
-            # needs admin to read, annotations come back over the API.
             awk '
               /^error(\[|:)/ { msg=$0; want=1; next }
               want && /^ *--> / { print "::error::" msg " | " $2; want=0 }
-              want && NR>0 { }
-            ' /tmp/check.log | head -40
-            echo "============== FIRST 120 LINES OF THE ERRORS =============="
-            grep -n -m 1 -A 120 -E '^error' /tmp/check.log || true
+            ' /tmp/check.log | head -60
+            echo "============== FIRST 200 LINES FROM THE FIRST ERROR =============="
+            grep -n -m 1 -A 200 -E '^error' /tmp/check.log || true
             echo "============== TAIL =============="
             tail -40 /tmp/check.log
           fi
