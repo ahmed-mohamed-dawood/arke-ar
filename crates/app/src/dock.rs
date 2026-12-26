@@ -193,7 +193,10 @@ impl Dock {
                 across: layout::Across::Middle,
                 glass: crate::settings::DockGlass::Theme,
                 opacity: 100,
-                order: vec![crate::settings::DockSlot::Apps],
+                order: vec![
+                    crate::settings::DockSlot::Apps,
+                    crate::settings::DockSlot::Clock,
+                ],
                 split: crate::settings::DockSplit::One,
                 parts: crate::settings::DockParts::default(),
             },
@@ -397,6 +400,13 @@ impl Dock {
         if !self.placed {
             log::warn!("the dock's window could not be placed at {window:?}");
         }
+        // What the shell did with it: a rectangle it took is the dock where it was asked to be, and
+        // one it answered with something else (a bar holding the edge, a screen that is not the one
+        // it was measured from) is the dock in the wrong place for a reason this line names.
+        log::info!(
+            "dock: asked {window:?} took {:?}",
+            system::window_rect(self.hwnd)
+        );
         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
         // what the magnification (the next phase) adds to it.
         let radius = layout::px(layout::DEFAULT_RADIUS, screen.scale) as f32;
@@ -448,6 +458,13 @@ impl Dock {
         self.popup = popup;
     }
 
+    /// The side an icon is drawn at: what the glass's height holds after its padding, kept inside
+    /// the sizes an icon may be (`layout::icon_side`). The glass and the region stay the row's full
+    /// width and the height the user chose, whatever this is.
+    fn icon_side(&self) -> f32 {
+        layout::icon_side(self.look.height)
+    }
+
     /// The design width of everything in the row, in the order it is drawn: an app's width for
     /// each app where the apps stand, and an item's own where it does.
     fn sizes(&self) -> Vec<f32> {
@@ -460,7 +477,7 @@ impl Dock {
         for slot in slots {
             match slot {
                 crate::settings::DockSlot::Apps => {
-                    sizes.extend(std::iter::repeat_n(layout::ICON_REST, self.items.len()));
+                    sizes.extend(std::iter::repeat_n(self.icon_side(), self.items.len()));
                 }
                 other => {
                     if let Some(width) = item_width(*other) {
@@ -552,7 +569,7 @@ impl Dock {
             .iter()
             .map(|w| (w.window, w.title.clone()))
             .collect();
-        let px_needed = (layout::ICON_REST * self.scale * 2.0).round().max(16.0) as u32;
+        let px_needed = (self.icon_side() * self.scale * 2.0).round().max(16.0) as u32;
         let mut icons: HashMap<String, Arc<RenderImage>> = HashMap::new();
         for item in &items {
             let Some(target) = item.target.as_deref() else {
@@ -733,6 +750,22 @@ impl Dock {
             }
         })
         .detach();
+        // The settings the dock draws by: its height, the gap under it, the side it stands on, the
+        // glass, how solid it is, and the row's own order. Read here as well as at the start, so a
+        // change re-fits the window and its region now. Without this a change reached the dock only
+        // when the row happened to change — the taskbar's pins are read every thirty seconds — and
+        // a height or a glass took that long to show.
+        let store = crate::settings::SettingsStore::global(cx);
+        cx.observe(
+            &store,
+            |dock: &mut Dock, _: gpui::Entity<crate::settings::SettingsStore>, cx| {
+                if dock_look(cx) == dock.look {
+                    return;
+                }
+                dock.relayout(cx);
+            },
+        )
+        .detach();
         let notes = system::appbar_events();
         cx.spawn(async move |this, cx| {
             while let Ok(note) = notes.recv_async().await {
@@ -850,7 +883,7 @@ impl Drop for Dock {
 
 /// The dock as the settings page has it: the glass's width (`0`: as wide as the row), its height,
 /// the gap under it, and the side of the screen it stands on. Copy, read on the UI thread.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 struct Look {
     width: f32,
     height: f32,
@@ -917,13 +950,17 @@ fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
 }
 
 /// A cell of the row that is not an app (`DockSlot`): the clock, as Windows' taskbar draws it.
-fn item_cell(slot: crate::settings::DockSlot, clock: &(String, String)) -> Option<AnyElement> {
+fn item_cell(
+    slot: crate::settings::DockSlot,
+    clock: &(String, String),
+    side: f32,
+) -> Option<AnyElement> {
     use crate::settings::DockSlot;
     Some(match slot {
         DockSlot::Clock => div()
             .flex_none()
             .w(px(layout::CLOCK_WIDTH))
-            .h(px(layout::ICON_REST))
+            .h(px(side))
             .flex()
             .flex_col()
             .items_center()
@@ -981,6 +1018,9 @@ impl Render for Dock {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let radius = layout::DEFAULT_RADIUS;
         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
+        // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
+        // ones standing out of it, and the glass itself is never cut.
+        let side = self.icon_side();
         for ix in 0..self.items.len() {
             let picture = self
                 .items
@@ -993,7 +1033,7 @@ impl Render for Dock {
             let mut cell = div()
                 .id(ix)
                 .flex_none()
-                .size(px(layout::ICON_REST))
+                .size(px(side))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -1003,10 +1043,10 @@ impl Render for Dock {
                     }),
                 );
             cell = match picture {
-                Some(picture) => cell.child(img(picture).size(px(layout::ICON_REST))),
+                Some(picture) => cell.child(img(picture).size(px(side))),
                 None => cell.child(
                     div()
-                        .size(px(layout::ICON_REST - 8.0))
+                        .size(px(side - 8.0))
                         .rounded(px(10.0))
                         .bg(theme::tray()),
                 ),
@@ -1022,7 +1062,7 @@ impl Render for Dock {
                 match slot {
                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
                     other => {
-                        if let Some(cell) = item_cell(*other, &self.clock) {
+                        if let Some(cell) = item_cell(*other, &self.clock, side) {
                             row.push(cell);
                         }
                     }

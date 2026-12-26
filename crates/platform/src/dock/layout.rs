@@ -86,8 +86,22 @@ pub const MARGIN_BOTTOM: f32 = 4.0;
 pub const MIDDLE_HEIGHT: f32 = 72.0;
 /// The glass's corner radius, design px.
 pub const DEFAULT_RADIUS: f32 = 24.0;
-/// An icon's side at rest, design px.
+/// An icon's side at rest, design px: what [`MIDDLE_HEIGHT`] holds.
 pub const ICON_REST: f32 = 44.0;
+/// The slack the design keeps between an icon and the glass's padding, design px.
+pub const ICON_SLACK: f32 = 4.0;
+/// The smallest an icon is drawn, design px: smaller is a dot, not a picture.
+pub const ICON_MIN: f32 = 20.0;
+/// The largest an icon is drawn, design px.
+pub const ICON_MAX: f32 = 64.0;
+
+/// The side of an icon for a glass `height` design px: what the height holds after the padding on
+/// both sides and [`ICON_SLACK`], kept between [`ICON_MIN`] and [`ICON_MAX`]. At
+/// [`MIDDLE_HEIGHT`] this is [`ICON_REST`]; a shorter glass gets a smaller icon rather than one
+/// standing out of it, and the glass itself is never cut. Pure.
+pub fn icon_side(height: f32) -> f32 {
+    (height - 2.0 * DOCK_PADDING - ICON_SLACK).clamp(ICON_MIN, ICON_MAX)
+}
 /// The glass's padding on every side, design px.
 pub const DOCK_PADDING: f32 = 12.0;
 /// A clock's width, design px: the time over the date, as Windows' own taskbar shows it.
@@ -614,6 +628,34 @@ mod tests {
         let glass = island(WORK, 1.0, width);
         assert_eq!(glass.width(), 24);
         assert_eq!(glass.left + glass.right, WORK.right, "still centred");
+    }
+
+    #[test]
+    fn an_icon_fits_the_glass_height_it_is_given() {
+        assert_eq!(
+            icon_side(MIDDLE_HEIGHT),
+            ICON_REST,
+            "the height the dock has always had"
+        );
+        assert_eq!(icon_side(56.0), 28.0, "the short glass");
+        assert_eq!(icon_side(88.0), 60.0, "the tall one");
+        assert_eq!(icon_side(20.0), ICON_MIN, "a dot is not an icon");
+        assert_eq!(
+            icon_side(400.0),
+            ICON_MAX,
+            "nor is a picture the glass cannot hold"
+        );
+        // From the shortest glass the smallest icon fits in, the icon and its padding stay inside
+        // the glass: nothing is cut and no part of it stands where the pointer does not reach. (A
+        // glass shorter than that keeps the smallest icon and is too small for it; the settings
+        // never offer one — their shortest is 56.)
+        for height in [44.0, 56.0, 72.0, 88.0, 120.0] {
+            let side = icon_side(height);
+            assert!(
+                side + 2.0 * DOCK_PADDING <= height,
+                "{side} in a {height} glass"
+            );
+        }
     }
 
     #[test]

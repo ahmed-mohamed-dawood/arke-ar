@@ -1929,7 +1929,7 @@ impl Default for Settings {
             dock_width: 0,
             dock_glass: DockGlass::default(),
             dock_opacity: 100,
-            dock_order: vec![DockSlot::Apps],
+            dock_order: vec![DockSlot::Apps, DockSlot::Clock],
             dock_split: DockSplit::default(),
             dock_parts: DockParts::default(),
             start_menu: false,
@@ -2954,7 +2954,7 @@ fn parse_noting(bytes: &[u8], path: &Path) -> Option<(Settings, Vec<String>)> {
 /// Schema version of the settings file, written in it as `version`. A file without one is version
 /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
 /// Raising it means adding the step to [`MIGRATIONS`].
-const SETTINGS_VERSION: u32 = 5;
+const SETTINGS_VERSION: u32 = 6;
 
 /// The migrations, in order: `MIGRATIONS[n]` brings a version-n file to version n + 1. Each gets
 /// the file's bytes (without a BOM) for keys that are no longer fields.
@@ -2964,6 +2964,7 @@ const MIGRATIONS: [fn(&mut Settings, &[u8]); SETTINGS_VERSION as usize] = [
     Settings::migrate_to_3,
     Settings::migrate_to_4,
     Settings::migrate_to_5,
+    Settings::migrate_to_6,
 ];
 
 /// Reads a settings file's contents (without a BOM): the fields, leniently, then the migrations
@@ -3121,6 +3122,15 @@ impl Settings {
     /// window opens on This PC (Home, the drives list) rather than the user folder, and closing
     /// the last tab leaves it there rather than closing the window. A file that still says the
     /// old defaults takes the new ones; a file that says anything else keeps the user's choice.
+    /// 0.17.9 drew the dock's clock only when the row named it, and wrote that row as the apps
+    /// alone. The clock is part of the row now: a file whose row is exactly that old default gets
+    /// it, and one the user arranged himself is left as he has it.
+    fn migrate_to_6(&mut self, _bytes: &[u8]) {
+        if self.dock_order == [DockSlot::Apps] {
+            self.dock_order = vec![DockSlot::Apps, DockSlot::Clock];
+        }
+    }
+
     fn migrate_to_5(&mut self, _bytes: &[u8]) {
         if self.start_location == StartLocation::Home {
             self.start_location = StartLocation::HomePage;
