@@ -1,0 +1,222 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -1016,95 +1016,142 @@
+             .child(
+                 div()
+                     .flex_none()
+-    fn card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+-        let plan = SmartAssist::global(cx).plan()?;
+-        let mut rows: Vec<AnyElement> = Vec::new();
+-        for (at, item) in plan.items.iter().enumerate() {
+-            let action = item.action.kind.as_str().to_owned();
+-            let path = item.action.path.to_string_lossy().into_owned();
+-            let ticked = item.selected;
+-            let refused = item.refused.is_some();
++                    .px(theme::s_6())
++                    .h(px(18.))
++                    .flex()
++                    .items_center()
++                    .rounded(theme::r_4())
++                    .bg(theme::wash())
++                    .text_size(theme::fs_11())
++                    .text_color(theme::text_muted())
++                    .child(mode_name(mode)),
++            )
++            .child(div().flex_1())
++            .child(
++                IconButton::new(
++                    "smart-settings",
++                    Icon::Settings,
++                    t!("smart.open_settings").to_string(),
++                )
++                .size(IconButtonSize::Compact)
++                .on_click(move |_, window, cx| {
++                    let workspace = workspace.clone();
++                    let _ = workspace.update(cx, |workspace, cx| {
++                        workspace.open_settings_smart_assist(window, cx);
++                    });
++                }),
++            )
++            .child(
++                IconButton::new("smart-close", Icon::Close, t!("smart.close").to_string())
++                    .size(IconButtonSize::Compact)
++                    .on_click(move |_, _, cx| {
++                        let _ = pane.update(cx, |explorer, cx| {
++                            explorer.assistant = None;
++                            cx.notify();
++                        });
++                    }),
++            )
++            .into_any_element()
++    }
++
++    /// The line under the header: which folder these questions are about, how much is in it, and
++    /// whether the assistant may read the names without asking. Without it the panel is a chat
++    /// with no subject.
++    fn context_line(&self, cx: &App) -> AnyElement {
++        let path = self.pane.read(cx).display_path().map(PathBuf::from);
++        let folder = path.as_ref().and_then(|path| path.file_name()).map_or_else(
++            || t!("sidebar.this_pc").into_owned(),
++            |name| name.to_string_lossy().into_owned(),
++        );
++        let entries = self.pane.read(cx).view().map_or(0, |entries| entries.len());
++        let selected = self.pane.read(cx).selected_targets().len();
++        let auto = SmartAssist::global(cx).settings().attach == AttachMode::Auto;
++        let mut line = t!("smart.context_files", folder = folder, files = entries).into_owned();
++        if selected > 0 {
++            line.push_str(&t!("smart.context_selected", count = selected).into_owned());
++        }
++        if auto {
++            line.push_str(&t!("smart.context_auto").into_owned());
++        }
++        div()
++            .flex()
++            .items_center()
++            .gap(theme::s_6())
++            .px(theme::s_12())
++            .h(px(28.))
++            .flex_none()
++            .border_b_1()
++            .border_color(theme::divider())
++            .text_size(theme::fs_11())
++            .text_color(theme::text_subtle())
++            .child(svg().path(Icon::Folder.path()).size(theme::icon_sm()))
++            .child(
++                div()
++                    .flex_1()
++                    .min_w_0()
++                    .overflow_hidden()
++                    .text_ellipsis_middle()
++                    .child(SharedString::from(line)),
++            )
++            .into_any_element()
++    }
++
++    /// Before the first question: what the assistant is for, and the three things this folder
++    /// most invites.
++    fn empty_state(&self, cx: &mut Context<Self>) -> AnyElement {
++        let suggestions = self.suggestions(cx);
++        let mut rows: Vec<AnyElement> = Vec::with_capacity(suggestions.len());
++        for (at, suggestion) in suggestions.into_iter().enumerate() {
++            let fills = suggestion.fills;
+             rows.push(
+                 div()
+-                    .id(("smart-plan", at))
++                    .id(("smart-suggestion", at))
+                     .flex()
+                     .items_center()
+                     .gap(theme::s_8())
+-                    .py(theme::s_4())
+-                    .when(refused, |d| d.opacity(0.5))
++                    .px(theme::s_8())
++                    .py(theme::s_6())
++                    .rounded(theme::r_8())
++                    .cursor_pointer()
++                    .hover(|style| style.bg(theme::wash()))
++                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
++                        this.input
++                            .update(cx, |input, cx| input.set_text(fills.to_owned(), cx));
++                        let focus = this.focus.clone();
++                        window.focus(&focus, cx);
++                        cx.notify();
++                    }))
+                     .child(
+                         div()
+-                            .id(("smart-tick", at))
+-                            .size(px(16.))
+-                            .rounded(theme::r_8())
+-                            .border_1()
+-                            .border_color(theme::divider())
+-                            .when(ticked, |d| d.bg(theme::selection()))
+-                            .cursor_pointer()
+-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+-                                // The tick is the crate's state; this page's own `this` is not
+-                                // touched from inside its update beyond its note.
+-                                SmartAssist::global(cx).tick(at, !ticked);
+-                                this.note = None;
+-                                cx.notify();
+-                            })),
++                            .size(px(24.))
++                            .flex_none()
++                            .flex()
++                            .items_center()
++                            .justify_center()
++                            .rounded(theme::r_4())
++                            .bg(theme::wash())
++                            .child(
++                                svg()
++                                    .path(suggestion.icon.path())
++                                    .size(theme::icon_sm())
++                                    .text_color(theme::text_muted()),
++                            ),
+                     )
+                     .child(
+                         div()
+                             .flex_1()
+                             .min_w_0()
+-                            .text_size(theme::fs_12())
+-                            .child(SharedString::from(format!("{action} · {path}"))),
+-                    )
+-                    .into_any_element(),
+-            );
+-        }
+-        let select_all: Rc<dyn Fn(&mut App)> =
+-            Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(true));
+-        let select_none: Rc<dyn Fn(&mut App)> =
+-            Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(false));
+-        let workspace = self.workspace.clone();
+-        let apply: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
+-            // The plan is taken out of the global first, so the borrow of the context ends
+-            // before the batch is built: `batch_ops` needs the context mutably (the undo entry
+-            // goes into the history).
+-            let Some(plan) = SmartAssist::global(cx).take_plan() else {
+-                return;
+-            };
+-            let steps =
+-                crate::smart_assist::batch_ops(cx, plan, |path| std::fs::metadata(path).is_ok());
+-            if steps.is_empty() {
+-                return;
+-            }
+-            let _ = workspace.update(cx, |ws, cx| {
+-                let view = ws.active_view().clone();
+-                for op in steps {
+-                    view.update(cx, |explorer, cx| {
+-                        explorer.run_op(op, crate::explorer::ops::OpFollowUp::default(), cx);
+-                    });
+-                }
+-            });
+-        });
+-        Some(
+-            div()
+-                .flex()
+-                .flex_col()
+-                .gap(theme::s_4())
+-                .p(theme::s_12())
+-                .rounded(theme::r_8())
+-                .bg(theme::wash())
+-                .child(
+-                    div()
+-                        .text_size(theme::fs_12())
+-                        .font_weight(theme::FW_STRONG)
+-                        .child(SharedString::from(plan.title())),
+-                )
+-                .children(rows)
+-                .child(
+-                    div()
+-                        .flex()
+-                        .gap(theme::s_8())
+-                        .child(button(
++                            .flex()
++                            .flex_col()
++                            .child(
++                                div()
++                                    .text_size(theme::fs_13())
++                                    .text_color(theme::text())
++                                    .overflow_hidden()
++                                    .text_ellipsis_middle()
++                                    .child(suggestion.title),
++                            )
++                            .child(
+                             SharedString::from(t!("smart.select_all").into_owned()),
+                             cx,
+                             select_all,
