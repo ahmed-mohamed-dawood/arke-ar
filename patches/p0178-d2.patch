@@ -1,0 +1,492 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index fab0e7f..2bb116a 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -863,6 +863,42 @@ settings.dock:
+ settings.dock_desc:
+   en: "A floating bar of your pinned apps and the windows that are open, just above the taskbar. The taskbar moves out of its way while the dock is up, and comes back when it closes."
+   ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام مباشرة. شريط المهام بيتنحّى عن طريقه وهو شغال، ويرجع زي ما كان لما يتقفل."
++settings.dock_place:
++  en: "Where the dock stands"
++  ar: "مكان الدوك"
++settings.dock_place_desc:
++  en: "In the middle of the screen, as it is now, or against the left or the right edge."
++  ar: "في نص الشاشة زي دلوقتي، أو على الشمال أو على اليمين."
++settings.dock_place_center:
++  en: "Middle"
++  ar: "النص"
++settings.dock_place_start:
++  en: "Left"
++  ar: "الشمال"
++settings.dock_place_end:
++  en: "Right"
++  ar: "اليمين"
++settings.dock_height:
++  en: "Dock height"
++  ar: "ارتفاع الدوك"
++settings.dock_height_desc:
++  en: "The bar's height in pixels. 72 is the size it has now."
++  ar: "ارتفاع الشريط بالبكسل. ٧٢ هو مقاسه دلوقتي."
++settings.dock_gap:
++  en: "Gap above the taskbar"
++  ar: "المسافة فوق شريط المهام"
++settings.dock_gap_desc:
++  en: "How far the dock stands above the taskbar, in pixels. 4 is the gap it has now."
++  ar: "المسافة بين الدوك وشريط المهام بالبكسل. ٤ هي المسافة الحالية."
++settings.dock_width:
++  en: "Dock width"
++  ar: "عرض الدوك"
++settings.dock_width_desc:
++  en: "As wide as the icons in it, as it is now, or a fixed width in pixels."
++  ar: "على قد الأيقونات اللي جواه زي دلوقتي، أو عرض ثابت بالبكسل."
++settings.dock_width_auto:
++  en: "As wide as its icons"
++  ar: "على قد أيقوناته"
+ settings.tray:
+   en: "Show icon in the notification area"
+   ar: "إظهار الأيقونة في منطقة الإشعارات"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 491cef8..a6009f9 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -164,7 +164,7 @@ impl Dock {
+         };
+         let rescale = (screen.scale - self.scale).abs() > 0.01;
+         self.scale = screen.scale;
+-        self.fit(&screen);
++        self.fit(&screen, dock_look(cx));
+         if rescale {
+             // the pictures were read for the old scale's pixels
+             self.icons.clear();
+@@ -174,11 +174,23 @@ impl Dock {
+         }
+     }
+ 
+-    /// Puts the window and its region where the row says: the glass is as wide as the items in it,
+-    /// so a program opened or closed moves and resizes both.
+-    fn fit(&mut self, screen: &system::Screen) {
+-        let width = layout::middle_width(&self.sizes(), 0);
+-        let glass = layout::island(screen.work, screen.scale, width);
++    /// Puts the window and its region where the row says: the glass is as wide as the items in it
++    /// (or the width the user chose), so a program opened or closed moves and resizes both, and
++    /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
++    fn fit(&mut self, screen: &system::Screen, look: Look) {
++        let width = if look.width > 0.0 {
++            look.width
++        } else {
++            layout::middle_width(&self.sizes(), 0)
++        };
++        let glass = layout::island_at(
++            screen.work,
++            screen.scale,
++            width,
++            look.height,
++            look.gap,
++            look.across,
++        );
+         let place = layout::placement(glass, screen.monitor, screen.scale);
+         // Where it went and what it was measured from: the one line that says whether a dock in
+         // the wrong place is the screen's rectangle or the scale (`system::screen`).
+@@ -262,7 +274,7 @@ impl Dock {
+         // The glass is as wide as its row: a program opened or closed changes the window and the
+         // region with it, and the pointer goes through where nothing is drawn any more.
+         if let Some(screen) = system::screen(self.hwnd) {
+-            self.fit(&screen);
++            self.fit(&screen, dock_look(cx));
+         }
+         cx.notify();
+     }
+@@ -349,6 +361,32 @@ impl Dock {
+     }
+ }
+ 
++/// The dock as the settings page has it: the glass's width (`0`: as wide as the row), its height,
++/// the gap under it, and the side of the screen it stands on. Copy, read on the UI thread.
++#[derive(Clone, Copy, Debug)]
++struct Look {
++    width: f32,
++    height: f32,
++    gap: f32,
++    across: layout::Across,
++}
++
++/// [`Look`] from the settings. UI thread.
++fn dock_look(cx: &gpui::App) -> Look {
++    use crate::settings::DockPlace;
++    let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
++    Look {
++        width: f32::from(settings.dock_width),
++        height: f32::from(settings.dock_height),
++        gap: f32::from(settings.dock_gap),
++        across: match settings.dock_place {
++            DockPlace::Center => layout::Across::Middle,
++            DockPlace::Start => layout::Across::Start,
++            DockPlace::End => layout::Across::End,
++        },
++    }
++}
++
+ /// Reads the taskbar's pins now and then every [`PINS_EVERY`], on a thread of its own, and sends
+ /// each read: the dock takes the last one it was sent.
+ fn read_pins() -> flume::Receiver<Vec<Pinned>> {
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 65baf3d..dda0140 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -432,6 +432,20 @@ pub(crate) enum Material {
+     Solid,
+ }
+ 
++/// Where the dock stands across the screen: in the middle, as it always has, or against one of
++/// the edges.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum DockPlace {
++    /// Centred on the work area, as Windows' own taskbar puts its icons.
++    #[default]
++    Center,
++    /// Against the left edge (the right one in a right-to-left language).
++    Start,
++    /// Against the right edge (the left one in a right-to-left language).
++    End,
++}
++
+ /// Where a new window opens when no path is given.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+ #[serde(rename_all = "snake_case")]
+@@ -1518,6 +1532,16 @@ pub(crate) struct Settings {
+     /// taskbar, which it leaves exactly as it is (`dock.rs`, Windows only). Off by default: it is
+     /// turned on in Settings › General › Startup.
+     pub(crate) dock_on: bool,
++    /// Where it stands across the screen (`DockPlace`).
++    pub(crate) dock_place: DockPlace,
++    /// The glass's height, design pixels. `MIDDLE_HEIGHT` (72) unless the user changed it.
++    pub(crate) dock_height: u16,
++    /// The gap between the glass and the work area's bottom edge, design pixels: above the
++    /// taskbar. `MARGIN_BOTTOM` (4) unless the user changed it.
++    pub(crate) dock_gap: u16,
++    /// The glass's width, design pixels; `0` is as wide as the row it holds, which is what the
++    /// dock did before it had a setting.
++    pub(crate) dock_width: u16,
+     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+     /// rewritten at every start so it follows a moved exe. No registry.
+     pub(crate) start_menu: bool,
+@@ -1725,6 +1749,10 @@ impl Default for Settings {
+             details_tree: false,
+             autostart: false,
+             dock_on: false,
++            dock_place: DockPlace::default(),
++            dock_height: 72,
++            dock_gap: 4,
++            dock_width: 0,
+             start_menu: false,
+             start_menu_offered: false,
+             onboarding_done: false,
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 35bc84d..67fc5fe 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -43,6 +43,7 @@ pub(super) enum PageId {
+     Shortcuts,
+     Integration,
+     SmartAssist,
++    Dock,
+     About,
+ }
+ 
+@@ -62,7 +63,7 @@ pub(super) struct PageDef {
+ 
+ /// The categories, in the order the list shows them; a line goes before the last one, which is
+ /// about Arke rather than a setting.
+-pub(super) const PAGES: [PageDef; 12] = [
++pub(super) const PAGES: [PageDef; 13] = [
+     PageDef {
+         id: PageId::General,
+         title: "settings.page_general",
+@@ -118,6 +119,11 @@ pub(super) const PAGES: [PageDef; 12] = [
+         title: "smart.title",
+         icon: Icon::Bolt,
+     },
++    PageDef {
++        id: PageId::Dock,
++        title: "settings.dock",
++        icon: Icon::WindowStart,
++    },
+     PageDef {
+         id: PageId::About,
+         title: "settings.about",
+@@ -302,12 +308,8 @@ pub(super) static GROUPS: &[GroupDef] = &[
+     ),
+     // The taskbar the dock stands on. Its rows are Windows only, so on a Linux desktop the group
+     // has nothing to draw and is left out.
+-    GroupDef::boxed(
+-        GroupId::Dock,
+-        PageId::TabsWindows,
+-        Some("settings.group_dock"),
+-    )
+-    .note("settings.group_dock_note"),
++    GroupDef::boxed(GroupId::Dock, PageId::Dock, Some("settings.group_dock"))
++        .note("settings.group_dock_note"),
+     GroupDef::boxed(
+         GroupId::Sidebar,
+         PageId::SidebarHome,
+@@ -614,7 +616,7 @@ pub(super) static ROWS: &[Row] = &[
+     // The dock is Windows only (`dock.rs`): no row where there is none. It is the switch the two
+     // rows under it hang on, so it is in the dock's own group, first.
+     Row::new(
+-        (P::TabsWindows, G::Dock, 5),
++        (P::Dock, G::Dock, 5),
+         "dock",
+         "settings.dock",
+         startup::dock,
+@@ -1275,7 +1277,39 @@ pub(super) static ROWS: &[Row] = &[
+     .holds(on_off!(single_window)),
+     // The dock: the taskbar it stands on top of.
+     Row::new(
+-        (P::TabsWindows, G::Dock, 10),
++        (P::Dock, G::Dock, 6),
++        "dock-width",
++        "settings.dock_width",
++        startup::dock_width,
++    )
++    .words(&["dock", "width", "size"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 7),
++        "dock-height",
++        "settings.dock_height",
++        startup::dock_height,
++    )
++    .words(&["dock", "height", "size"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 8),
++        "dock-gap",
++        "settings.dock_gap",
++        startup::dock_gap,
++    )
++    .words(&["dock", "gap", "taskbar"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 9),
++        "dock-place",
++        "settings.dock_place",
++        startup::dock_place,
++    )
++    .words(&["dock", "place", "centre", "left", "right"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 10),
+         "dock-taskbar-custom",
+         "settings.dock_taskbar_custom",
+         startup::dock_taskbar_custom,
+@@ -1285,7 +1319,7 @@ pub(super) static ROWS: &[Row] = &[
+     .words(&["taskbar", "dock", "auto hide"])
+     .holds(on_off!(dock_taskbar_custom)),
+     Row::new(
+-        (P::TabsWindows, G::Dock, 20),
++        (P::Dock, G::Dock, 20),
+         "dock-hide-taskbar",
+         "settings.dock_hide_taskbar",
+         startup::dock_taskbar_hidden,
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 1100522..0a9216d 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -19,7 +19,7 @@ use super::rows::{
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::assets::Icon;
+-use crate::settings::{Settings, StartLocation};
++use crate::settings::{DockPlace, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -63,6 +63,92 @@ pub(super) fn dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     )
+ }
+ 
++/// Where the dock stands: the middle, as it always has, or against one of the edges.
++pub(super) fn dock_place(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_place"),
++        Some(t!("settings.dock_place_desc")),
++        choice_with(
++            "dock-place",
++            &[
++                (DockPlace::Center, t!("settings.dock_place_center")),
++                (DockPlace::Start, t!("settings.dock_place_start")),
++                (DockPlace::End, t!("settings.dock_place_end")),
++            ],
++            p.s.dock_place,
++            |place: DockPlace, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_place = place)
++            },
++            None,
++            p.ui,
++        ),
++    )
++}
++
++/// The glass's height, design pixels.
++pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_height"),
++        Some(t!("settings.dock_height_desc")),
++        choice_with(
++            "dock-height",
++            &[
++                (56_u16, Cow::Borrowed("56")),
++                (72_u16, Cow::Borrowed("72")),
++                (88_u16, Cow::Borrowed("88")),
++            ],
++            p.s.dock_height,
++            |height: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_height = height),
++            None,
++            p.ui,
++        ),
++    )
++}
++
++/// How far above the work area's bottom edge the glass stands: the gap over the taskbar.
++pub(super) fn dock_gap(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_gap"),
++        Some(t!("settings.dock_gap_desc")),
++        choice_with(
++            "dock-gap",
++            &[
++                (0_u16, Cow::Borrowed("0")),
++                (4_u16, Cow::Borrowed("4")),
++                (12_u16, Cow::Borrowed("12")),
++            ],
++            p.s.dock_gap,
++            |gap: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_gap = gap),
++            None,
++            p.ui,
++        ),
++    )
++}
++
++/// The glass's width, design pixels; the first choice is as wide as the row it holds.
++pub(super) fn dock_width(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_width"),
++        Some(t!("settings.dock_width_desc")),
++        choice_with(
++            "dock-width",
++            &[
++                (0_u16, t!("settings.dock_width_auto")),
++                (320_u16, Cow::Borrowed("320")),
++                (480_u16, Cow::Borrowed("480")),
++            ],
++            p.s.dock_width,
++            |width: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_width = width),
++            None,
++            p.ui,
++        ),
++    )
++}
++
+ pub(super) fn tray_icon(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::Tray,
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index 36cf57b..fc46fab 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -125,15 +125,51 @@ pub fn middle_width(icon_sizes: &[f32], separators: usize) -> f32 {
+     2.0 * DOCK_PADDING + icons + separators as f32 * SEPARATOR_WIDTH + (items - 1) as f32 * ICON_GAP
+ }
+ 
+-/// The glass for a dock `width` design pixels wide, in `work` (the monitor's work area: the
+-/// screen without the taskbar). Its bottom edge is [`MARGIN_BOTTOM`] above the work area's, and
+-/// it is centred on the work area; a dock wider than the work area is cut to it. Pure.
+-pub fn island(work: Rect, scale: f32, width: f32) -> Rect {
+-    let bottom = work.bottom - px(MARGIN_BOTTOM, scale);
+-    let height = px(MIDDLE_HEIGHT, scale);
++/// Where the glass stands across the work area.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum Across {
++    /// Centred on the work area, as Windows' own taskbar centres its icons.
++    #[default]
++    Middle,
++    /// Against the work area's left edge.
++    Start,
++    /// Against its right edge.
++    End,
++}
++
++/// The glass for a dock `width` design pixels wide and `height` tall, `gap` above the work area's
++/// bottom edge, standing `across` it (`work` is the monitor's work area: the screen without the
++/// taskbar). A dock wider than the work area is cut to it. Pure.
++pub fn island_at(
++    work: Rect,
++    scale: f32,
++    width: f32,
++    height: f32,
++    gap: f32,
++    across: Across,
++) -> Rect {
++    let bottom = work.bottom - px(gap, scale);
++    let h = px(height, scale);
+     let w = px(width, scale).max(0).min(work.width().max(0));
+-    let x = work.left + (work.width() - w) / 2;
+-    Rect::from_xywh(x, bottom - height, w, height)
++    let x = match across {
++        Across::Middle => work.left + (work.width() - w) / 2,
++        Across::Start => work.left,
++        Across::End => work.right - w,
++    };
++    Rect::from_xywh(x, bottom - h, w, h)
++}
++
++/// [`island_at`] as the dock stood before it had settings: in the middle, [`MIDDLE_HEIGHT`] tall,
++/// [`MARGIN_BOTTOM`] above the work area's bottom edge. Pure.
++pub fn island(work: Rect, scale: f32, width: f32) -> Rect {
++    island_at(
++        work,
++        scale,
++        width,
++        MIDDLE_HEIGHT,
++        MARGIN_BOTTOM,
++        Across::Middle,
++    )
+ }
+ 
+ /// An island's window and the glass inside it, device px, screen coordinates.
+@@ -207,6 +243,30 @@ mod tests {
+     /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
+     const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+ 
++    #[test]
++    fn the_glass_can_stand_against_either_edge() {
++        let left = island_at(
++            WORK,
++            1.0,
++            720.0,
++            MIDDLE_HEIGHT,
++            MARGIN_BOTTOM,
++            Across::Start,
++        );
++        assert_eq!(left.left, WORK.left, "against the left edge");
++        let right = island_at(WORK, 1.0, 720.0, MIDDLE_HEIGHT, MARGIN_BOTTOM, Across::End);
++        assert_eq!(right.right, WORK.right, "against the right edge");
++    }
++
++    #[test]
++    fn a_height_and_a_gap_of_the_users_own() {
++        let glass = island_at(WORK, 1.0, 720.0, 56.0, 12.0, Across::Middle);
++        assert_eq!(glass.height(), 56, "the height the user chose");
++        assert_eq!(WORK.bottom - glass.bottom, 12, "the gap under it");
++        // The middle is still the middle at any height.
++        assert_eq!(glass.left + glass.width() / 2, WORK.left + WORK.width() / 2);
++    }
++
+     #[test]
+     fn the_glass_sits_above_the_taskbar_and_is_centred() {
+         // 720 design px wide, at 100 %
