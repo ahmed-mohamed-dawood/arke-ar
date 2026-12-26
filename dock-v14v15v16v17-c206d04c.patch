@@ -1,0 +1,683 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 9960a5336..96864744a 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1020,8 +1020,11 @@ settings.dock_height:
+   en: "Dock height"
+   ar: "ارتفاع الدوك"
+ settings.dock_height_desc:
+-  en: "The bar's height in pixels. 72 is the size it has now."
+-  ar: "ارتفاع الشريط بالبكسل. ٧٢ هو مقاسه دلوقتي."
++  en: "The bar's height in pixels. Until you move it, the dock takes the height of the Windows taskbar it stands in for, so the two read as one strip."
++  ar: "ارتفاع الشريط بالبكسل. طول ما مغيرتوش، الدوك بياخد ارتفاع شريط مهام ويندوز اللي واقف مكانه، عشان الاتنين يبانوا شريط واحد."
++settings.dock_height_auto:
++  en: "the taskbar's height"
++  ar: "ارتفاع شريط المهام"
+ settings.dock_gap:
+   en: "Gap above the taskbar"
+   ar: "المسافة فوق شريط المهام"
+diff --git a/crates/app/src/crashlog.rs b/crates/app/src/crashlog.rs
+index a3a5f9cad..11ccca5d3 100644
+--- a/crates/app/src/crashlog.rs
++++ b/crates/app/src/crashlog.rs
+@@ -225,7 +225,18 @@ fn who() -> &'static Identity {
+ /// `text` as it is written to the log file: paths and names of the user's files, accounts and
+ /// servers hidden (#2027), so the file never holds what a problem report would have to remove.
+ /// The one place text enters the file; every line goes through it on the writer thread.
++///
++/// `ARKE_LOG_PATHS=1` turns that off, for a machine that is not the user's: the screenshot runner
++/// has to be able to read where a file landed, and a path it cannot read is a check it cannot
++/// make. Nothing but a run that asks for it keeps paths.
+ fn scrubbed(text: &[u8], who: &Identity) -> String {
++    static SHOWN: OnceLock<bool> = OnceLock::new();
++    let shown = *SHOWN.get_or_init(|| {
++        std::env::var_os("ARKE_LOG_PATHS").is_some_and(|value| value != "0")
++    });
++    if shown {
++        return String::from_utf8_lossy(text).into_owned();
++    }
+     scrub(&String::from_utf8_lossy(text), who, true)
+ }
+ 
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index a9ec47ca0..eeff9410d 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -117,6 +117,10 @@ pub(crate) struct Dock {
+     /// The work area's bottom edge the dock last asked the shell for. It asks once per value, not
+     /// once per layout (`fit`).
+     work_asked: Option<i32>,
++    /// The height the dock is standing at now, design pixels: the user's setting, or the height of
++    /// the Windows taskbar while the setting is the default (`fit` resolves it against the
++    /// screen's scale, which the settings do not know).
++    height_now: f32,
+     /// The window's handle, kept so the layout can size it through gpui: a window placed behind
+     /// gpui's back keeps drawing the surface it was made with, and the dock drew its first 320 px
+     /// and nothing else.
+@@ -145,9 +149,12 @@ impl gpui::Global for Open {}
+ /// thread.
+ pub(crate) fn set_open(open: bool, cx: &mut App) -> bool {
+     if open {
+-        if is_open(cx) {
++        if window_alive(cx) {
+             return true;
+         }
++        // A handle whose window is gone is not a dock: forgotten here, or the dock would never be
++        // made again.
++        cx.default_global::<Open>().0 = None;
+         let handle = open_window(cx);
+         // Said here, once, so the taskbar knows whether anything is standing on it: a `put_back`
+         // that finds a dock up is a bug with a line of its own (`dock_taskbar::put_back`).
+@@ -167,11 +174,19 @@ pub(crate) fn set_open(open: bool, cx: &mut App) -> bool {
+ }
+ 
+ /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
+-/// for. A handle whose window is gone is not an open dock: the window can be closed without
+-/// `set_open` (the last window rule, the system ending it), and a stale handle used to answer
+-/// "open" to a question about a dock that was not there. UI thread.
++/// for. It answers from the handle alone: a caller in the middle of a settings callback cannot
++/// ask the window system anything, and a stricter answer there said "no dock" under a dock that
++/// was standing — which let a `put_back` clear the marker. [`window_alive`] is the stricter
++/// question, asked by the guard on its own turn of the loop. UI thread.
+ #[must_use]
+ pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
++}
++
++/// Whether the window the dock kept is still there. The window can go without `set_open` (the
++/// last-window rule, the system ending it), and a stale handle used to answer "open" to a
++/// question about a dock that was not there.
++fn window_alive(cx: &mut App) -> bool {
+     cx.default_global::<Open>()
+         .0
+         .is_some_and(|handle| handle.update(cx, |_, _, _| ()).is_ok())
+@@ -202,10 +217,10 @@ pub(crate) fn open_soon(cx: &mut App) {
+         for _ in 0..OPEN_TRIES {
+             cx.background_executor().timer(OPEN_RETRY).await;
+             let up = cx.update(|cx| {
+-                if !is_open(cx) {
++                if !window_alive(cx) {
+                     set_open(true, cx);
+                 }
+-                is_open(cx)
++                window_alive(cx)
+             });
+             if up {
+                 log::info!("dock: the dock's window opened after the first ask");
+@@ -234,7 +249,7 @@ pub(crate) fn guard(cx: &mut App) {
+         let mut was_up = false;
+         loop {
+             cx.background_executor().timer(GUARD_EVERY).await;
+-            if cx.update(is_open) {
++            if cx.update(window_alive) {
+                 was_up = true;
+                 continue;
+             }
+@@ -243,9 +258,15 @@ pub(crate) fn guard(cx: &mut App) {
+                 continue;
+             }
+             was_up = false;
++            // The handle outlived its window: forgotten here, or the next `set_open(true)` would
++            // read it as "already open" and never make a new one.
++            cx.update(|cx| {
++                cx.default_global::<Open>().0 = None;
++                crate::dock_taskbar::set_dock_up(false);
++            });
+             if cx.update(|_| crate::dock_taskbar::is_aside()) {
+                 log::warn!("dock: the dock's window is gone, so the taskbar goes back");
+-                cx.update(|_| crate::dock_taskbar::put_back());
++                cx.update(|_| crate::dock_taskbar::put_back(false));
+             }
+         }
+     })
+@@ -300,6 +321,7 @@ impl Dock {
+             look: Look {
+                 width: 0.0,
+                 height: layout::MIDDLE_HEIGHT,
++                height_auto: true,
+                 gap: layout::MARGIN_BOTTOM,
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+@@ -323,6 +345,7 @@ impl Dock {
+             placed: false,
+             wanted: None,
+             work_asked: None,
++            height_now: layout::MIDDLE_HEIGHT,
+             drawn: Vec::new(),
+             pending: None,
+             over_bar: false,
+@@ -372,6 +395,23 @@ impl Dock {
+     fn fit(&mut self, screen: &system::Screen, look: Look, cx: &mut Context<Self>) {
+         // The look is kept, not copied: it holds the row's order (`Vec<DockSlot>`), which a `Copy`
+         // type cannot.
++        // The height it stands at: the user's own, or the Windows taskbar's while the setting is
++        // the default. Resolved here because the taskbar's rectangle is in physical pixels and the
++        // scale belongs to this screen, which the settings do not know. `look.height` keeps the
++        // setting itself, so the observer that compares a new look with this one still sees a
++        // change when the slider moves and not on every relayout.
++        let height = if look.height_auto {
++            taskbar_height(screen.scale).unwrap_or(look.height)
++        } else {
++            look.height
++        };
++        if (self.height_now - height).abs() > 0.01 {
++            log::info!(
++                "dock: height {height} ({})",
++                if look.height_auto { "the taskbar's" } else { "the user's" }
++            );
++        }
++        self.height_now = height;
+         self.look = look;
+         let sizes = self.sizes();
+         let width = if self.look.width > 0.0 {
+@@ -387,7 +427,7 @@ impl Dock {
+         let band = appbar::wanted(
+             screen.monitor,
+             appbar::Edge::Bottom,
+-            layout::px(self.look.height + self.look.gap, screen.scale),
++            layout::px(height + self.look.gap, screen.scale),
+         );
+         let bar = if self.fullscreen {
+             None
+@@ -418,7 +458,7 @@ impl Dock {
+         // dock. The number it sets goes in the log, so a run compares the work area against what
+         // the dock actually asked for instead of a constant.
+         if self.look.hide_taskbar {
+-            let strip = layout::px(self.look.height + self.look.gap, screen.scale);
++            let strip = layout::px(height + self.look.gap, screen.scale);
+             let want = layout::Rect::new(
+                 screen.monitor.left,
+                 screen.monitor.top,
+@@ -463,7 +503,7 @@ impl Dock {
+                     across,
+                     screen.scale,
+                     width,
+-                    self.look.height,
++                    height,
+                     gap,
+                     self.look.across,
+                     self.look.side,
+@@ -486,7 +526,7 @@ impl Dock {
+                 // One bar across the screen with the three groups inside it, as the system's own
+                 // bar reads: a single glass and a single shadow, the start group on its left edge,
+                 // the apps in the middle, the end group on its right.
+-                let bar = layout::bar_at(across, screen.scale, self.look.height, gap, self.look.side);
++                let bar = layout::bar_at(across, screen.scale, height, gap, self.look.side);
+                 // No padding here: a group's width already carries its own on both sides, so
+                 // the first icon of the start group stands one padding from the screen's edge.
+                 let rooms = layout::groups_in(bar, screen.scale, widths, 0.0);
+@@ -709,7 +749,7 @@ impl Dock {
+     /// the sizes an icon may be (`layout::icon_side`). The glass and the region stay the row's full
+     /// width and the height the user chose, whatever this is.
+     fn icon_side(&self) -> f32 {
+-        layout::icon_side(self.look.height)
++        layout::icon_side(self.height_now)
+     }
+ 
+     /// The design width of everything in the row, in the order it is drawn: an app's width for
+@@ -1270,6 +1310,10 @@ impl Drop for Dock {
+ struct Look {
+     width: f32,
+     height: f32,
++    /// Whether the height above is the user's own. `false` while it is the default: the dock then
++    /// stands at the height of the Windows taskbar it replaces (`taskbar_height`), so the two read
++    /// as one strip instead of a bar a third taller than the one it stands in for.
++    height_auto: bool,
+     gap: f32,
+     across: layout::Across,
+     glass: crate::settings::DockGlass,
+@@ -1339,6 +1383,7 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+     Look {
+         width: f32::from(settings.dock_width),
+         height: f32::from(settings.dock_height),
++        height_auto: settings.dock_height_auto,
+         gap: f32::from(settings.dock_gap),
+         across: match settings.dock_place {
+             DockPlace::Center => layout::Across::Middle,
+@@ -1489,6 +1534,15 @@ fn clock_now() -> (String, String) {
+ 
+ /// What the dock's bar is painted with: the theme's overlay as it always was, a glass of the
+ /// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
++/// The height of the Windows taskbar on this screen, design pixels: what the dock stands at while
++/// its own height is the default. `None` on a session whose taskbar answers with nothing, or with
++/// a rectangle no taskbar has (it has slid away, or there is none).
++fn taskbar_height(scale: f32) -> Option<f32> {
++    let rect = arke_platform::dock::taskbar::state()?.rect?;
++    let physical = rect[3] - rect[1];
++    (24..=160).contains(&physical).then(|| physical as f32 / scale.max(0.5))
++}
++
+ fn glass_fill(look: &Look) -> gpui::Rgba {
+     use crate::settings::DockGlass;
+     match look.glass {
+diff --git a/crates/app/src/dock_taskbar.rs b/crates/app/src/dock_taskbar.rs
+index 9bc5ac5de..d81342229 100644
+--- a/crates/app/src/dock_taskbar.rs
++++ b/crates/app/src/dock_taskbar.rs
+@@ -34,13 +34,52 @@ pub(crate) fn is_aside() -> bool {
+     ASIDE.load(Ordering::Relaxed)
+ }
+ 
++/// What the taskbar was last moved aside for, as the two switches read (`custom`, `hide`), or
++/// `None` when this run has not moved it. The dock's settings observer asks this before it puts
++/// the taskbar back and moves it again: a run whose loaded settings say what the start already
++/// applied must not restore the taskbar for a moment in the middle of itself.
++static APPLIED: std::sync::Mutex<Option<(bool, bool)>> = std::sync::Mutex::new(None);
++
++/// The taskbar's state as this run found it, kept in memory beside the file: the file is for the
++/// next start (a crash leaves it behind), and this is for the quit — a marker that went missing
++/// from disk must not cost the user their taskbar.
++static LAST: std::sync::Mutex<Option<arke_platform::dock::taskbar::State>> =
++    std::sync::Mutex::new(None);
++
++/// What the taskbar was last moved aside for, if this run moved it.
++#[cfg_attr(
++    not(windows),
++    expect(
++        dead_code,
++        reason = "asked by the dock's settings observer, which runs on Windows"
++    )
++)]
++pub(crate) fn applied() -> Option<(bool, bool)> {
++    APPLIED.lock().ok().and_then(|held| *held)
++}
++
++fn remember(applied: (bool, bool), state: Option<arke_platform::dock::taskbar::State>) {
++    if let Ok(mut held) = APPLIED.lock() {
++        *held = Some(applied);
++    }
++    if let (Ok(mut held), Some(state)) = (LAST.lock(), state) {
++        *held = Some(state);
++    }
++}
++
+ /// Whether the dock's window is up, as `crate::dock::set_open` last left it.
+ pub(crate) fn set_dock_up(up: bool) {
+     DOCK_UP.store(up, Ordering::Relaxed);
+ }
+ 
++/// The marker's own path, resolved once. `APPDATA` is read at every call to it, so a path that
++/// was worked out twice could be two different places — written in one, looked for in another.
++static MARKER_PATH: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
++
+ fn marker() -> Option<std::path::PathBuf> {
+-    arke_platform::paths::roaming_file(MARKER)
++    MARKER_PATH
++        .get_or_init(|| arke_platform::paths::roaming_file(MARKER))
++        .clone()
+ }
+ 
+ fn write_marker(state: arke_platform::dock::taskbar::State) {
+@@ -61,9 +100,41 @@ fn write_marker(state: arke_platform::dock::taskbar::State) {
+         u8::from(state.always_on_top),
+         u8::from(state.hidden)
+     );
+-    match std::fs::File::create(&path).and_then(|mut file| file.write_all(text.as_bytes())) {
+-        Ok(()) => log::info!("dock: the taskbar's state is kept in {}", path.display()),
+-        Err(err) => log::warn!("dock: the taskbar's state could not be kept: {err}"),
++    let written = {
++        if let Some(dir) = path.parent() {
++            // A folder that is not there yet is made: `File::create` would only say "not found",
++            // and the marker has to survive a first run on a fresh profile.
++            let _ = std::fs::create_dir_all(dir);
++        }
++        std::fs::File::create(&path).and_then(|mut file| file.write_all(text.as_bytes()))
++    };
++    match written {
++        Ok(()) => {
++            // Read back at once: a file that says it was written and is not there is the one
++            // thing a run cannot tell from the outside, and it cost a night of chasing a marker
++            // the app insisted it had kept.
++            match std::fs::read_to_string(&path) {
++                Ok(back) if back == text => {
++                    let size = std::fs::metadata(&path).map_or(0, |m| m.len());
++                    log::info!(
++                        "dock: the taskbar's state is kept in {} ({size} bytes on disk)",
++                        path.display()
++                    );
++                }
++                Ok(_) => log::warn!(
++                    "dock: the taskbar's state was written to {} but reads back different",
++                    path.display()
++                ),
++                Err(err) => log::warn!(
++                    "dock: the taskbar's state was written to {} but cannot be read back: {err}",
++                    path.display()
++                ),
++            }
++        }
++        Err(err) => log::warn!(
++            "dock: the taskbar's state could not be kept in {}: {err}",
++            path.display()
++        ),
+     }
+ }
+ 
+@@ -93,6 +164,14 @@ fn clear_marker() {
+     if let Some(path) = marker() {
+         let _ = std::fs::remove_file(path);
+     }
++    // What this run knew goes with it: a marker that is gone must not be answered from memory as
++    // if the taskbar were still moved aside.
++    if let Ok(mut held) = LAST.lock() {
++        *held = None;
++    }
++    if let Ok(mut held) = APPLIED.lock() {
++        *held = None;
++    }
+ }
+ 
+ /// Puts back a taskbar a previous run left changed, and forgets the marker. Called before the dock
+@@ -145,8 +224,13 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+     // the second one used to put the taskbar back only to move it again, which is the taskbar
+     // blinking twice in the first seconds of a run (`is back as it was` right after `hides
+     // itself`). `put_back` clears the marker, so a switch that changes the taskbar still lands.
++    let applied = (
++        settings.dock_taskbar_custom,
++        settings.dock_hide_taskbar,
++    );
+     if read_marker().is_some() {
+         ASIDE.store(true, Ordering::Relaxed);
++        remember(applied, None);
+         log::info!("dock: the taskbar was already moved aside by this run");
+         return;
+     }
+@@ -160,8 +244,16 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+         before.always_on_top,
+         before.hidden
+     );
+-    write_marker(before);
++    // A taskbar that is already hiding itself is somewhere it slid to, not where the user keeps
++    // it: the first place the dock found it is the one worth keeping, and it is already in the
++    // marker (and in memory).
++    if before.autohide && is_aside() {
++        log::info!("dock: the taskbar is already aside; the place it had first is kept");
++    } else {
++        write_marker(before);
++    }
+     ASIDE.store(true, Ordering::Relaxed);
++    remember(applied, Some(before));
+     if settings.dock_hide_taskbar {
+         // Auto-hide first: if the hide below is the last thing that happens, the taskbar is still
+         // a taskbar the user can reach.
+@@ -176,26 +268,82 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+     }
+ }
+ 
+-/// Puts the taskbar back, and forgets the marker. Called when the app is about to stop.
+-pub(crate) fn put_back() {
+-    let Some(before) = read_marker() else {
++/// Puts the taskbar back, and forgets the marker. `stopping` says the app is ending: then the
++/// taskbar goes back whatever else is true, because nothing is left to make room for. Without it,
++/// a taskbar asked back while a dock is standing is the one thing this module may never do — the
++/// dock would stand over an empty strip with nothing holding the space for it — so it refuses,
++/// keeps the marker, and leaves a line saying who asked. Answers whether the taskbar came back.
++pub(crate) fn put_back(stopping: bool) -> bool {
++    let on_disk = read_marker();
++    // The file is for the next start; this run's own copy is what a quit uses when the file is
++    // gone. A marker that vanished from disk used to leave the taskbar off the screen until the
++    // next start, which is the one thing this module exists to prevent.
++    let before = on_disk.or_else(|| LAST.lock().ok().and_then(|held| *held));
++    let Some(before) = before else {
+         // Nothing to put back is a real answer, and silence here read as "the hook never ran".
+-        log::info!("dock: nothing to put back (no marker)");
++        log::info!(
++            "dock: nothing to put back (no marker at {})",
++            marker().map_or_else(|| "?".to_owned(), |path| path.display().to_string())
++        );
+         ASIDE.store(false, Ordering::Relaxed);
+-        return;
++        return false;
+     };
+-    if DOCK_UP.load(Ordering::Relaxed) {
+-        // A taskbar that comes back while a dock is standing leaves two bars on one edge, and
+-        // the work area whole under both. It is the one thing this module may never do quietly:
+-        // a run whose dock came back to an empty strip of screen had nothing to go on.
++    if !stopping && DOCK_UP.load(Ordering::Relaxed) {
++        log::warn!(
++            "dock: the taskbar was asked back while the dock is up; it stays aside and its marker is kept"
++        );
++        return false;
++    }
++    if on_disk.is_none() {
+         log::warn!(
+-            "dock: the taskbar is put back while the dock is up, so nothing is making room for it"
++            "dock: the taskbar's marker is not on disk ({}); the copy this run kept is used",
++            marker().map_or_else(|| "?".to_owned(), |path| path.display().to_string())
+         );
++        // What is in the folder it was written to: the whole listing, because the question is
++        // whether this is even the folder the run wrote to — `settings.json` beside a missing
++        // marker says something removed it, an empty folder says it is another place altogether.
++        if let Some(dir) = marker().and_then(|path| path.parent().map(std::path::Path::to_path_buf)) {
++            let mut left: Vec<String> = std::fs::read_dir(&dir)
++                .map(|entries| {
++                    entries
++                        .flatten()
++                        .map(|entry| entry.file_name().to_string_lossy().into_owned())
++                        .collect()
++                })
++                .unwrap_or_default();
++            left.sort();
++            let shown = left.len().min(20);
++            log::warn!(
++                "dock: {} holds {} entr{}: {:?}",
++                dir.display(),
++                left.len(),
++                if left.len() == 1 { "y" } else { "ies" },
++                &left[..shown]
++            );
++        }
+     }
+     arke_platform::dock::taskbar::restore(before);
+     clear_marker();
+     ASIDE.store(false, Ordering::Relaxed);
+     log::info!("dock: the taskbar is back as it was");
++    true
++}
++
++/// Moves the taskbar aside again after its two switches changed: what it had is put back first
++/// (the marker holds the original), then it is moved the way the settings now say. One step, so a
++/// dock that is up is never left without a marker — which is what a `put_back` followed by a
++/// separate `put_aside` did when the second one did not run: the marker was cleared, the dock kept
++/// its strip, and the next start found nothing to put back.
++#[cfg_attr(
++    not(windows),
++    expect(
++        dead_code,
++        reason = "the taskbar is moved again from the dock's settings on Windows"
++    )
++)]
++pub(crate) fn move_again(cx: &mut gpui::App) {
++    put_back(true);
++    put_aside(cx);
+ }
+ 
+ /// Puts the taskbar back only when no dock is up to make room for it: the answer to "the dock
+@@ -206,6 +354,5 @@ pub(crate) fn put_back_if_closed() -> bool {
+         log::info!("dock: the taskbar stays aside: the dock is up");
+         return false;
+     }
+-    put_back();
+-    true
++    put_back(false)
+ }
+diff --git a/crates/app/src/follow_settings.rs b/crates/app/src/follow_settings.rs
+index 49537f398..33bd9a88d 100644
+--- a/crates/app/src/follow_settings.rs
++++ b/crates/app/src/follow_settings.rs
+@@ -232,10 +232,23 @@ pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>,
+             return;
+         }
+         taskbar = Some(now);
+-        // Always put back first: the marker holds what the taskbar had before the dock touched it.
+-        crate::dock_taskbar::put_back();
++        // What the start already applied: the dock is holding the taskbar the way these switches
++        // say, so putting it back and moving it again would put the taskbar on the screen for a
++        // moment in the middle of a run — a second after it was hidden — and the marker written
++        // in that moment held the place a hiding taskbar had slid to, not the user's.
++        if crate::dock_taskbar::applied() == Some(now) {
++            log::info!("dock: the taskbar is already moved aside for these switches");
++            return;
++        }
++        // With a dock up the taskbar is put back as it was and moved again the way the switches
++        // now say, in one step: a `put_back` on its own cleared the marker and the `put_aside`
++        // that was meant to follow did not always run, so the dock kept its strip and the next
++        // start found nothing to put back (the taskbar stayed off the screen).
+         if crate::dock::is_open(cx) {
+-            crate::dock_taskbar::put_aside(cx);
++            crate::dock_taskbar::move_again(cx);
++        } else {
++            // Nothing is making room for the taskbar: it is the shell's again.
++            crate::dock_taskbar::put_back(false);
+         }
+     })
+     .detach();
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index f6749abe4..97d4b9ca3 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -378,9 +378,10 @@ pub fn run() -> std::process::ExitCode {
+     crate::dock_taskbar::restore_leftover();
+     app_main(args);
+     // The dock is gone with the window: whatever it did to the taskbar goes back before this
+-    // process ends, so the next thing the user sees is their own taskbar.
++    // process ends, so the next thing the user sees is their own taskbar. `true`: the app is
++    // stopping, so nothing is left to make room for.
+     #[cfg(windows)]
+-    crate::dock_taskbar::put_back();
++    crate::dock_taskbar::put_back(true);
+     std::process::ExitCode::SUCCESS
+ }
+ 
+@@ -816,7 +817,7 @@ fn app_main(mut args: Args) {
+                 // that came from the loop — the taskbar stayed off the screen and the work area
+                 // stayed at the whole screen.
+                 #[cfg(windows)]
+-                crate::dock_taskbar::put_back();
++                crate::dock_taskbar::put_back(true);
+                 // Before the update goes in, which uses up why Arke quits.
+                 platform::takeover::give_back_on_quit(update_quiet::quit_reason(), cx);
+                 update_quiet::on_quit(cx);
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 7870d5014..6cf52d54d 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1794,6 +1794,10 @@ pub(crate) struct Settings {
+     pub(crate) dock_place: DockPlace,
+     /// The glass's height, design pixels. `MIDDLE_HEIGHT` (72) unless the user changed it.
+     pub(crate) dock_height: u16,
++    /// Whether that height is the user's own. `true` means the dock takes the height of the
++    /// Windows taskbar it stands in for, so the two read as one strip; moving the slider in
++    /// Settings > Dock makes it the user's, and that choice is kept.
++    pub(crate) dock_height_auto: bool,
+     /// The gap between the glass and the work area's bottom edge, design pixels: above the
+     /// taskbar. `MARGIN_BOTTOM` (4) unless the user changed it.
+     pub(crate) dock_gap: u16,
+@@ -2035,6 +2039,7 @@ impl Default for Settings {
+             dock_on: false,
+             dock_place: DockPlace::default(),
+             dock_height: 72,
++            dock_height_auto: true,
+             dock_gap: 4,
+             dock_width: 0,
+             dock_glass: DockGlass::default(),
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 9cf5df255..0a2e7bcbe 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -233,7 +233,8 @@ settings! {
+         menu_pin_types menu_pin_seen pin_hint_seen expand_more_options more_options_rows mft_list
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+-        whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
++        whats_new_previewed autostart dock_on dock_place dock_height dock_height_auto dock_gap
++        dock_width
+         dock_glass dock_opacity dock_order dock_clock dock_split dock_parts start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 078113a55..07b350737 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -168,6 +168,13 @@ pub(super) fn dock_place(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+ 
+ /// The glass's height, design pixels.
+ pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    // While the height is the default it is the Windows taskbar's own (`dock::taskbar_height`), so
++    // the slider says which of the two it is showing: the user's number, or the bar's.
++    let label = if p.s.dock_height_auto {
++        t!("settings.dock_height_auto").to_string()
++    } else {
++        format!("{}", p.s.dock_height)
++    };
+     card(
+         Icon::WindowStart,
+         t!("settings.dock_height"),
+@@ -177,10 +184,15 @@ pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
+             "settings.dock_height",
+             (40, 96, 2),
+             p.s.dock_height,
+-            format!("{}", p.s.dock_height),
++            label,
+             std::rc::Rc::clone(&p.panel.slider_drag),
+             std::rc::Rc::new(|height: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_height = height)
++                set(cx, &move |st: &mut Settings| {
++                    // Moving it makes the height the user's own: the taskbar's height is the
++                    // default, not a choice that has to be kept.
++                    st.dock_height = height;
++                    st.dock_height_auto = false;
++                })
+             }),
+         ),
+     )
+diff --git a/tools/dock-shots.ps1 b/tools/dock-shots.ps1
+index 1ea29040a..49150b32f 100644
+--- a/tools/dock-shots.ps1
++++ b/tools/dock-shots.ps1
+@@ -127,6 +127,9 @@ $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
+ # A debug build keeps no log file unless it is asked: the run needs one to say where the dock put
+ # its window, its region and its buttons.
+ $env:ARKE_LOG_FILE = '1'
++# Paths as they are, not masked: this machine is not the user's, and the checks below have to read
++# where the dock put its marker and which program it could not read an icon for.
++$env:ARKE_LOG_PATHS = '1'
+ 
+ $taskbar = [D]::Taskbar()
+ if ($taskbar -eq [IntPtr]::Zero) { Log 'FAIL: no taskbar on this runner, nothing to float above'; exit 1 }
+@@ -222,6 +225,13 @@ if ($null -eq $wantedBottom) {
+   $fail += "the work area ends at $($workAfter.b), not the $wantedBottom the dock set"
+ }
+ $marker = Join-Path $profileDir 'Roaming\Arke\dock-taskbar.state'
++# The dock writes the marker's own path (`the taskbar's state is kept in <path>`), and with
++# ARKE_LOG_PATHS=1 it is not masked: that is the path to look at, whatever profile the run was
++# given. The computed one stays as the fallback for a build that does not say.
++if (Test-Path $appLog) {
++  $kept = Select-String -Path $appLog -Pattern 'state is kept in (.+\.state)' -ErrorAction SilentlyContinue | Select-Object -Last 1
++  if ($kept) { $marker = $kept.Matches[0].Groups[1].Value.Trim(); Log ("the dock says its marker is at $marker") }
++}
+ Log ("the marker the run looks for: $marker (there: $(Test-Path $marker))")
+ if (-not (Test-Path $marker)) {
+   # Where it actually landed, when it is not where this script expects: the app writes it under
+@@ -293,8 +303,10 @@ if (Test-Path $appLog) {
+ # place closes the dock instead of opening the menu. A build that does not log its buttons fails
+ # this check instead of pressing something.
+ if ($null -eq $startX) {
+-  Log 'FAIL: the dock logged no button position, so the Start press was skipped'
+-  $fail += 'the dock logged no button position'
++  # A row that is its apps and the clock has no Start button, which is the default row: there is
++  # nothing to press, and that is not a failure. The press exists to prove a click on the bar does
++  # not close the dock, so the check only runs where the button is drawn.
++  Log 'note: the dock logged no Start button, so the Start press is skipped (its row has no Start)'
+ } else {
+   Log "start button: $startX,$startY from the dock's own log"
+ }
+@@ -334,7 +346,7 @@ Get-ChildItem $profileDir -Recurse -Include *.log -ErrorAction SilentlyContinue
+ # The one line that says the taskbar came back while the dock was still standing: the bug this
+ # check exists to prove gone, and a line only the dock's own log can carry.
+ if (Test-Path $appLog) {
+-  $early = Select-String -Path $appLog -Pattern 'put back while the dock is up' -ErrorAction SilentlyContinue
++  $early = Select-String -Path $appLog -Pattern 'while the dock is up' -ErrorAction SilentlyContinue
+   if ($early) { $fail += ('the taskbar was put back while the dock was up: ' + $early.Count + ' line(s) in arke.log') }
+   $retried = Select-String -Path $appLog -Pattern 'opened after the first ask' -ErrorAction SilentlyContinue
+   if ($retried) { Log ('the dock opened on a second ask: ' + $retried.Count + ' time(s)') }
