@@ -1,0 +1,325 @@
+diff -ruN --exclude .git --exclude target v8/crates/app/locales/settings.yml r4/crates/app/locales/settings.yml
+--- v8/crates/app/locales/settings.yml	2026-12-26 12:28:57.934505424 +0200
++++ r4/crates/app/locales/settings.yml	2026-12-26 12:24:18.482068075 +0200
+@@ -902,6 +902,12 @@
+ settings.dock_opacity_desc:
+   en: "How solid the glass is: 100% is as it comes, 60% lets what is behind it show through."
+   ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٦٠٪ بيبان اللي وراه."
++settings.dock_clock:
++  en: "Clock"
++  ar: "الساعة"
++settings.dock_clock_desc:
++  en: "The time and the date at the end of the dock's row, as the taskbar shows them."
++  ar: "الوقت والتاريخ في آخر صف الدوك، زي ما شريط المهام بيعرضهم."
+ settings.dock_height:
+   en: "Dock height"
+   ar: "ارتفاع الدوك"
+diff -ruN --exclude .git --exclude target v8/crates/app/src/dock.rs r4/crates/app/src/dock.rs
+--- v8/crates/app/src/dock.rs	2026-12-26 12:28:57.934645600 +0200
++++ r4/crates/app/src/dock.rs	2026-12-26 12:24:18.480888280 +0200
+@@ -73,6 +73,8 @@
+     shown: bool,
+     /// How the settings have the dock: its size, where it stands, and what its bar is made of.
+     look: Look,
++    /// The clock's two lines as they are drawn now, so the minute turning is what redraws it.
++    clock: (String, String),
+ }
+ 
+ /// The dock's window while it is open, so the switch that shows it can close it again.
+@@ -157,7 +159,9 @@
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+                 opacity: 100,
++                items: Vec::new(),
+             },
++            clock: clock_now(),
+         };
+         if hwnd == 0 {
+             log::error!("the dock's window has no handle to work with");
+@@ -241,9 +245,28 @@
+         self.place = place;
+     }
+ 
+-    /// The design width of every icon in the row, in order.
++    /// The design width of everything in the row, in order: the apps, then the items beside them.
+     fn sizes(&self) -> Vec<f32> {
+-        vec![layout::ICON_REST; self.items.len()]
++        let mut sizes = vec![layout::ICON_REST; self.items.len()];
++        for item in &self.look.items {
++            sizes.push(match item {
++                crate::settings::DockItem::Clock => layout::CLOCK_WIDTH,
++            });
++        }
++        sizes
++    }
++
++    /// Redraws when the clock's minute turns: it is the only thing on the dock that changes on
++    /// its own.
++    fn tick_clock(&mut self, cx: &mut Context<Self>) {
++        if self.look.items.is_empty() {
++            return;
++        }
++        let now = clock_now();
++        if now != self.clock {
++            self.clock = now;
++            cx.notify();
++        }
+     }
+ 
+     /// Steps out of the way: while a window of an app stands over the glass, and the pointer is
+@@ -340,7 +363,10 @@
+         cx.spawn(async move |this, cx| {
+             loop {
+                 cx.background_executor().timer(WATCH_OVER).await;
+-                let _ = this.update(cx, |dock, _| dock.avoid());
++                let _ = this.update(cx, |dock, cx| {
++                    dock.avoid();
++                    dock.tick_clock(cx);
++                });
+             }
+         })
+         .detach();
+@@ -414,6 +440,7 @@
+     across: layout::Across,
+     glass: crate::settings::DockGlass,
+     opacity: u8,
++    items: Vec<crate::settings::DockItem>,
+ }
+ 
+ /// [`Look`] from the settings. UI thread.
+@@ -431,6 +458,7 @@
+         },
+         glass: settings.dock_glass,
+         opacity: settings.dock_opacity,
++        items: settings.dock_items.clone(),
+     }
+ }
+ 
+@@ -449,6 +477,42 @@
+     rx
+ }
+ 
++/// A cell of the row that is not an app (`DockItem`): the clock, as Windows' taskbar draws it.
++fn item_cell(item: crate::settings::DockItem, clock: &(String, String)) -> AnyElement {
++    use crate::settings::DockItem;
++    match item {
++        DockItem::Clock => div()
++            .flex_none()
++            .w(px(layout::CLOCK_WIDTH))
++            .h(px(layout::ICON_REST))
++            .flex()
++            .flex_col()
++            .items_center()
++            .justify_center()
++            .child(
++                div()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text())
++                    .child(clock.0.clone()),
++            )
++            .child(
++                div()
++                    .text_size(theme::fs_11())
++                    .text_color(theme::text_muted())
++                    .child(clock.1.clone()),
++            )
++            .into_any_element(),
++    }
++}
++
++/// The clock's two lines, in the machine's own time.
++fn clock_now() -> (String, String) {
++    arke_core::time::clock_text(
++        std::time::SystemTime::now(),
++        crate::platform::sys::clock().utc_offset,
++    )
++}
++
+ /// What the dock's bar is painted with: the theme's overlay as it always was, a glass of the
+ /// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
+ fn glass_fill(look: Look) -> gpui::Rgba {
+@@ -513,6 +577,9 @@
+             };
+             row.push(cell.into_any_element());
+         }
++        for item in &self.look.items {
++            row.push(item_cell(*item, &self.clock));
++        }
+         div().size_full().child(
+             div()
+                 .absolute()
+diff -ruN --exclude .git --exclude target v8/crates/app/src/settings/read.rs r4/crates/app/src/settings/read.rs
+--- v8/crates/app/src/settings/read.rs	2026-12-26 12:28:57.934732132 +0200
++++ r4/crates/app/src/settings/read.rs	2026-12-26 12:24:04.470133898 +0200
+@@ -233,7 +233,7 @@
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_glass dock_opacity start_menu start_menu_offered
++        dock_glass dock_opacity dock_items start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+     lenient:
+diff -ruN --exclude .git --exclude target v8/crates/app/src/settings.rs r4/crates/app/src/settings.rs
+--- v8/crates/app/src/settings.rs	2026-12-26 12:28:57.934983797 +0200
++++ r4/crates/app/src/settings.rs	2026-12-26 12:24:04.469951895 +0200
+@@ -432,6 +432,14 @@
+     Solid,
+ }
+ 
++/// An item of the dock's row that is not an app: the things the taskbar keeps beside its icons.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum DockItem {
++    /// The time, and the date under it.
++    Clock,
++}
++
+ /// What the dock's bar is made of: the app's own overlay (as it always has been), a dark glass, a
+ /// light one, or no glass at all — only the icons.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+@@ -1562,6 +1570,9 @@
+     pub(crate) dock_glass: DockGlass,
+     /// How solid that glass is, percent: 100 as made, 0 gone.
+     pub(crate) dock_opacity: u8,
++    /// The items beside the apps, in the order they are drawn. Empty, as it has always been: the
++    /// apps alone.
++    pub(crate) dock_items: Vec<DockItem>,
+     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+     /// rewritten at every start so it follows a moved exe. No registry.
+     pub(crate) start_menu: bool,
+@@ -1775,6 +1786,7 @@
+             dock_width: 0,
+             dock_glass: DockGlass::default(),
+             dock_opacity: 100,
++            dock_items: Vec::new(),
+             start_menu: false,
+             start_menu_offered: false,
+             onboarding_done: false,
+diff -ruN --exclude .git --exclude target v8/crates/app/src/workspace/settings_panel/registry.rs r4/crates/app/src/workspace/settings_panel/registry.rs
+--- v8/crates/app/src/workspace/settings_panel/registry.rs	2026-12-26 12:28:57.935313653 +0200
++++ r4/crates/app/src/workspace/settings_panel/registry.rs	2026-12-26 12:28:30.097606329 +0200
+@@ -1325,6 +1325,14 @@
+     .words(&["dock", "opacity", "transparent"])
+     .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
+     Row::new(
++        (P::Dock, G::Dock, 20),
++        "dock-clock",
++        "settings.dock_clock",
++        startup::dock_clock,
++    )
++    .words(&["dock", "clock", "time", "date"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
+         (P::Dock, G::Dock, 30),
+         "dock-taskbar-custom",
+         "settings.dock_taskbar_custom",
+diff -ruN --exclude .git --exclude target v8/crates/app/src/workspace/settings_panel/startup.rs r4/crates/app/src/workspace/settings_panel/startup.rs
+--- v8/crates/app/src/workspace/settings_panel/startup.rs	2026-12-26 12:28:57.935426872 +0200
++++ r4/crates/app/src/workspace/settings_panel/startup.rs	2026-12-26 12:24:18.481431894 +0200
+@@ -19,7 +19,7 @@
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::assets::Icon;
+-use crate::settings::{DockGlass, DockPlace, Settings, StartLocation};
++use crate::settings::{DockGlass, DockItem, DockPlace, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -149,6 +149,23 @@
+     )
+ }
+ 
++/// The clock beside the icons: on puts it at the end of the row, off takes it out.
++pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    let on = p.s.dock_items.contains(&DockItem::Clock);
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_clock"),
++        Some(t!("settings.dock_clock_desc")),
++        switch("dock-clock", on, |st: &mut Settings| {
++            if st.dock_items.contains(&DockItem::Clock) {
++                st.dock_items.retain(|item| *item != DockItem::Clock);
++            } else {
++                st.dock_items.push(DockItem::Clock);
++            }
++        }),
++    )
++}
++
+ /// What the dock's bar is made of.
+ pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+diff -ruN --exclude .git --exclude target v8/crates/core/src/time.rs r4/crates/core/src/time.rs
+--- v8/crates/core/src/time.rs	2026-12-26 08:25:49.000000000 +0200
++++ r4/crates/core/src/time.rs	2026-12-26 12:27:54.211483006 +0200
+@@ -8,7 +8,7 @@
+ //! them for every item, and a validating date type would make that slower. `jiff` (a dependency
+ //! anyway) is the reference in the tests. Everything off the hot path uses `jiff` directly.
+ 
+-use std::time::{Duration, SystemTime};
++use std::time::{Duration, SystemTime, UNIX_EPOCH};
+ 
+ /// 100 ns ticks from 1601-01-01 (the FILETIME epoch) to 1970-01-01.
+ pub const UNIX_EPOCH_TICKS: u64 = 116_444_736_000_000_000;
+@@ -49,6 +49,48 @@
+ /// A FILETIME (100 ns ticks since 1601, UTC) as a `SystemTime`, the way std converts it, so the
+ /// result compares equal to `Metadata::modified()` of the same entry. `None` when out of range.
+ #[must_use]
++/// The time and the date as a dock's clock shows them, from the seconds since the epoch and the
++/// offset the machine's clock is at: `("14:05", "26/12")`. Pure.
++pub fn clock_text(now: SystemTime, utc_offset: i64) -> (String, String) {
++    let since = now.duration_since(UNIX_EPOCH).unwrap_or_default();
++    let local = i64::try_from(since.as_secs()).unwrap_or(0) + utc_offset;
++    let (_, month, day) = civil_from_days(local.div_euclid(86_400));
++    let secs = local.rem_euclid(86_400);
++    (
++        format!("{:02}:{:02}", secs / 3600, secs / 60 % 60),
++        format!("{day:02}/{month:02}"),
++    )
++}
++
++#[cfg(test)]
++mod clock_tests {
++    use super::*;
++    use std::time::Duration;
++
++    /// 2026-12-26T12:05:00Z.
++    const NOON: Duration = Duration::from_secs(1_798_286_700);
++
++    #[test]
++    fn the_clock_shows_the_machines_own_time_and_date() {
++        let now = UNIX_EPOCH + NOON;
++        assert_eq!(clock_text(now, 0), ("12:05".to_owned(), "26/12".to_owned()));
++        assert_eq!(
++            clock_text(now, 2 * 3600),
++            ("14:05".to_owned(), "26/12".to_owned())
++        );
++        // A machine west of UTC: still the same day, earlier.
++        assert_eq!(
++            clock_text(now, -5 * 3600),
++            ("07:05".to_owned(), "26/12".to_owned())
++        );
++        // Past midnight east of UTC is the next day.
++        assert_eq!(
++            clock_text(now, 12 * 3600),
++            ("00:05".to_owned(), "27/12".to_owned())
++        );
++    }
++}
++
+ pub fn system_time_from_filetime(ticks: u64) -> Option<SystemTime> {
+     let to_duration = |n: u64| {
+         Duration::new(
+diff -ruN --exclude .git --exclude target v8/crates/platform/src/dock/layout.rs r4/crates/platform/src/dock/layout.rs
+--- v8/crates/platform/src/dock/layout.rs	2026-12-26 12:28:57.932976593 +0200
++++ r4/crates/platform/src/dock/layout.rs	2026-12-26 12:24:12.181102789 +0200
+@@ -90,6 +90,8 @@
+ pub const ICON_REST: f32 = 44.0;
+ /// The glass's padding on every side, design px.
+ pub const DOCK_PADDING: f32 = 12.0;
++/// A clock's width, design px: the time over the date, as Windows' own taskbar shows it.
++pub const CLOCK_WIDTH: f32 = 72.0;
+ /// The room between two neighbouring items, design px.
+ pub const ICON_GAP: f32 = 10.0;
+ /// A separator's width, design px.
