@@ -1,0 +1,1942 @@
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index 5f66571..8311a21 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -45,6 +45,7 @@ pub struct Ctx {
+ /// What came back, when it all worked.
+ #[derive(Clone, Debug, Default)]
+ pub struct Answer {
++    /// What the model said, in its own words.
+     pub text: String,
+     /// The batch the card shows, when the model proposed one.
+     pub plan: Option<Plan>,
+@@ -57,11 +58,13 @@ pub struct Answer {
+ /// The result of one message.
+ #[derive(Clone, Debug)]
+ pub enum Outcome {
++    /// The model answered; `text` is what to show, and a plan may come with it.
+     Answered(Answer),
+     /// No key saved yet: the panel shows the settings link.
+     NeedsKey,
+     /// The folder has names in it and the user hasn't agreed to send them.
+     NeedsConsent {
++        /// How many files the folder holds, which is what the question is about.
+         files: usize,
+     },
+     /// Too soon: a request is in the air, the minute's budget is spent, or the server asked for a
+@@ -133,6 +136,7 @@ impl Assist {
+         )
+     }
+ 
++    /// The assistant with the parts it really uses: where the key lives, and how calls leave.
+     pub fn with_parts(
+         mut settings: Settings,
+         store: Box<dyn KeyStore>,
+@@ -164,6 +168,7 @@ impl Assist {
+         self.dir = Some(dir);
+     }
+ 
++    /// The settings as they are now.
+     pub fn settings(&self) -> &Settings {
+         &self.settings
+     }
+@@ -174,7 +179,9 @@ impl Assist {
+         self.limiter.set_rpm(settings.rpm);
+         self.settings = settings;
+         if let Some(dir) = &self.dir {
+-            cache::save_settings(dir, &self.settings).ok();
++            // A settings file that can't be written is not a reason to lose the change the
++            // user just made.
++            let _ = cache::save_settings(dir, &self.settings);
+         }
+     }
+ 
+@@ -183,16 +190,18 @@ impl Assist {
+         self.active.as_deref()
+     }
+ 
++    /// Whether a key is saved.
+     pub fn has_key(&self) -> bool {
+         matches!(self.store.load(), Ok(Some(_)))
+     }
+ 
+     /// Saves a pasted key into the vault. It is never written anywhere else.
+     pub fn save_key(&mut self, raw: &str) -> Result<(), String> {
+-        let key = ApiKey::new(raw).map_err(|err| err.to_string())?;
++        let key = ApiKey::new(raw).map_err(|err| err.text(self.settings.lang))?;
+         self.store.save(&key).map_err(|err| err.to_string())
+     }
+ 
++    /// Forgets the saved key. Nothing else about the assistant changes.
+     pub fn delete_key(&mut self) -> Result<(), String> {
+         self.store.delete().map_err(|err| err.to_string())
+     }
+@@ -208,7 +217,7 @@ impl Assist {
+             chosen: self.cache.chosen.clone(),
+         };
+         if let Some(dir) = &self.dir {
+-            cache::save_cache(dir, &self.cache).ok();
++            let _ = cache::save_cache(dir, &self.cache);
+         }
+         let chain = self.chain();
+         if chain.is_empty() {
+@@ -313,7 +322,11 @@ impl Assist {
+     /// The app's answer to a [`ToolAsk`]: the message goes on from there.
+     pub fn feed(&mut self, result: Value, host: &dyn Host) -> Step {
+         let Some((name, _ask)) = self.pending.take() else {
+-            return Step::Failed(Outcome::Error("there was nothing to answer".to_owned()));
++            let said = self
++                .settings
++                .lang
++                .pick("مفيش حاجة مستنية رد", "there was nothing to answer");
++            return Step::Failed(Outcome::Error(said.to_owned()));
+         };
+         self.chat.push_result(&name, result);
+         let key = match self.store.load() {
+@@ -350,11 +363,12 @@ impl Assist {
+             let request = gemini::build_request(&system, tools, self.chat.contents());
+             let turn = match self.turn(key, &request) {
+                 Ok(turn) => turn,
+-                Err(err) => return Step::Failed(outcome_for(err)),
++                Err(err) => return Step::Failed(outcome_for(err, self.settings.lang)),
+             };
+             self.chat.push_model(&turn);
+             if !turn.text.trim().is_empty() {
+-                self.answer.text = turn.text.clone();
++                // The turn is kept as it is; the answer's text is a copy of it.
++                self.answer.text.clone_from(&turn.text);
+             }
+             if turn.calls.is_empty() {
+                 break;
+@@ -398,14 +412,13 @@ impl Assist {
+                     .args
+                     .get("paths")
+                     .and_then(|paths| paths.as_array())
+-                    .map(|paths| {
++                    .map_or_else(Vec::new, |paths| {
+                         paths
+                             .iter()
+                             .filter_map(|path| path.as_str())
+                             .filter_map(|path| gate.check(std::path::Path::new(path)).ok())
+                             .collect()
+-                    })
+-                    .unwrap_or_default();
++                    });
+                 Some(ToolAsk::Stage(paths))
+             }
+             _ => None,
+@@ -447,18 +460,17 @@ impl Assist {
+ 
+     /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool.
+     fn turn(&mut self, key: &ApiKey, request: &Value) -> Result<Turn, ApiError> {
+-        let chain = match self.chain_for(key) {
+-            Ok(chain) if !chain.is_empty() => chain,
+-            Ok(_) => return Err(ApiError::Shape("no model to talk to".to_owned())),
+-            Err(err) => return Err(err),
+-        };
++        let chain = self.chain_for(key);
++        if chain.is_empty() {
++            return Err(ApiError::Shape("no model to talk to".to_owned()));
++        }
+         let mut last = ApiError::NotFound;
+         for model in chain.iter().take(4) {
+             match self.limiter.try_acquire(Instant::now()) {
+                 Slot::Go => {}
+                 // A pause is not a failure: it is the same quota answer, with the time the
+                 // server itself asked for, and the panel shows it as a countdown.
+-                Slot::Busy => return Err(ApiError::Quota { wait: None }),
++                Slot::Busy => return Err(ApiError::Busy),
+                 Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
+             }
+             let result = gemini::generate(&*self.transport, key, model, request);
+@@ -468,7 +480,7 @@ impl Assist {
+                     self.active = Some(model.clone());
+                     self.cache.remember(model);
+                     if let Some(dir) = &self.dir {
+-                        cache::save_cache(dir, &self.cache).ok();
++                        let _ = cache::save_cache(dir, &self.cache);
+                     }
+                     return Ok(turn);
+                 }
+@@ -485,27 +497,35 @@ impl Assist {
+     }
+ 
+     /// The chain, fetching the list first when the cache is a day old or empty.
+-    fn chain_for(&mut self, key: &ApiKey) -> Result<Vec<String>, ApiError> {
++    fn chain_for(&mut self, key: &ApiKey) -> Vec<String> {
+         if !self.cache.is_fresh(unix_now()) {
+-            let models = gemini::list_models(&*self.transport, key)?;
+-            self.cache = ModelCache {
+-                fetched_at: unix_now(),
+-                models,
+-                chosen: self.cache.chosen.clone(),
+-            };
+-            if let Some(dir) = &self.dir {
+-                cache::save_cache(dir, &self.cache).ok();
++            // The list is a convenience, not the key's proof: a turn still runs on the names
++            // Google points at the current model, and a key that is actually refused says so on
++            // the call itself.
++            if let Ok(models) = gemini::list_models(&*self.transport, key) {
++                self.cache = ModelCache {
++                    fetched_at: unix_now(),
++                    models,
++                    chosen: self.cache.chosen.clone(),
++                };
++                if let Some(dir) = &self.dir {
++                    let _ = cache::save_cache(dir, &self.cache);
++                }
+             }
+         }
+-        Ok(self.chain())
++        let chain = self.chain();
++        if chain.is_empty() {
++            gemini::fallback_chain()
++        } else {
++            chain
++        }
+     }
+ 
+     /// Runs one call locally. The answer is what the model reads next round; a note is something
+     /// the user must see even when the model's own reply is thin.
+     fn run_call(&mut self, call: &gemini::Call, host: &dyn Host) -> (Value, Option<String>) {
+-        let gate = match self.gate.clone() {
+-            Some(gate) => gate,
+-            None => return (json!({ "error": "no folder" }), None),
++        let Some(gate) = self.gate.clone() else {
++            return (json!({ "error": "no folder" }), None);
+         };
+         let tool = ToolName::parse(&call.name);
+         match tool {
+@@ -545,6 +565,7 @@ impl Assist {
+                     &gate,
+                     |kind| settings.allows_action(kind),
+                     |path| host.exists(path),
++                    settings.lang,
+                 ) {
+                     Ok(plan) => {
+                         let count = plan.items.len();
+@@ -584,7 +605,7 @@ impl Assist {
+             return;
+         }
+         if let Some(dir) = &self.dir {
+-            cache::save_chat(dir, &self.chat).ok();
++            let _ = cache::save_chat(dir, &self.chat);
+         }
+     }
+ 
+@@ -608,9 +629,12 @@ impl Assist {
+             &[],
+             json!([{ "role": "user", "parts": [{ "text": prompt }] }]),
+         );
+-        let turn = self.turn(&key, &request).map_err(|err| err.to_string())?;
+-        let suggestion = regex_samples::parse(&turn.text)
+-            .ok_or_else(|| "the reply wasn't a pattern".to_owned())?;
++        let lang = self.settings.lang;
++        let turn = self.turn(&key, &request).map_err(|err| err.text(lang))?;
++        let suggestion = regex_samples::parse(&turn.text).ok_or_else(|| {
++            lang.pick("الرد مكانش نمط", "the reply wasn't a pattern")
++                .to_owned()
++        })?;
+         regex_samples::check(&suggestion.pattern, samples)?;
+         Ok(suggestion)
+     }
+@@ -624,8 +648,12 @@ impl Assist {
+             &[],
+             json!([{ "role": "user", "parts": [{ "text": prompt }] }]),
+         );
+-        let turn = self.turn(&key, &request).map_err(|err| err.to_string())?;
+-        error_explain::parse(&turn.text).ok_or_else(|| "the reply wasn't an explanation".to_owned())
++        let lang = self.settings.lang;
++        let turn = self.turn(&key, &request).map_err(|err| err.text(lang))?;
++        error_explain::parse(&turn.text).ok_or_else(|| {
++            lang.pick("الرد مكانش شرح", "the reply wasn't an explanation")
++                .to_owned()
++        })
+     }
+ 
+     fn key(&self) -> Result<ApiKey, String> {
+@@ -641,6 +669,7 @@ impl Assist {
+         &self.chat
+     }
+ 
++    /// Throws the conversation away, and the kept file with it.
+     pub fn clear_chat(&mut self) {
+         self.chat = Conversation::new();
+     }
+@@ -650,15 +679,16 @@ impl Assist {
+         self.limiter.waiting(Instant::now())
+     }
+ 
++    /// Stops waiting out a `429` and lets the next message try at once.
+     pub fn cancel_wait(&mut self) {
+         self.limiter.cancel_cooldown();
+     }
+ }
+ 
+-fn outcome_for(err: ApiError) -> Outcome {
++fn outcome_for(err: ApiError, lang: crate::settings::Lang) -> Outcome {
+     match err {
+         ApiError::Quota { wait: Some(wait) } => Outcome::Wait(wait),
+-        other => Outcome::Error(other.to_string()),
++        other => Outcome::Error(other.text(lang)),
+     }
+ }
+ 
+@@ -669,6 +699,12 @@ fn unix_now() -> u64 {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    clippy::expect_used,
++    clippy::panic,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+     use crate::host::{Empty, Listed, Listing};
+@@ -768,7 +804,7 @@ mod tests {
+         let mut assist = Assist::with_parts(
+             Settings::default(),
+             Box::new(MemoryStore::new()),
+-            stub.clone(),
++            Arc::clone(&stub) as Arc<dyn Transport>,
+         );
+         assist
+             .save_key("AIzaSyD-EXAMPLE-example_example_example")
+@@ -783,13 +819,101 @@ mod tests {
+         }
+     }
+ 
++    /// A transport whose model list is unreachable, and whose calls answer from a script: the
++    /// state a turn is in when the list request fails but the key itself is fine.
++    struct NoList(Arc<Stub>);
++
++    impl Transport for NoList {
++        fn get(&self, _url: &str, _headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
++            Err(TransportError::new("the network is down"))
++        }
++
++        fn post_json(
++            &self,
++            url: &str,
++            headers: &[(&str, &str)],
++            body: &str,
++        ) -> Result<Reply, TransportError> {
++            self.0.post_json(url, headers, body)
++        }
++    }
++
++    #[test]
++    fn a_turn_still_runs_when_the_model_list_cannot_be_fetched() {
++        let stub = Stub::new(vec![text_reply("أهلاً")]);
++        let mut assist = Assist::with_parts(
++            Settings::default(),
++            Box::new(MemoryStore::new()),
++            Arc::new(NoList(Arc::clone(&stub))),
++        );
++        assist
++            .save_key("AIzaSyD-EXAMPLE-example_example_example")
++            .unwrap();
++        assert!(matches!(
++            assist.send("hello", &ctx(), &Empty),
++            Outcome::Answered(_)
++        ));
++        assert!(!stub.bodies().is_empty(), "the turn never reached a model");
++    }
++
++    #[test]
++    fn without_a_model_list_the_current_names_are_tried_first() {
++        assert_eq!(
++            gemini::fallback_chain().first().map(String::as_str),
++            Some("gemini-flash-latest")
++        );
++    }
++
++    #[test]
++    fn a_turn_that_failed_does_not_leave_the_next_one_waiting() {
++        // The limiter is single-flight: if a failed request didn't hand the slot back, every
++        // message after it would be answered "another message is still being answered".
++        let (mut assist, stub) = assist(vec![
++            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
++            text_reply("أهلاً"),
++        ]);
++        assert!(matches!(
++            assist.send("hello", &ctx(), &Empty),
++            Outcome::Error(_)
++        ));
++        assert!(matches!(
++            assist.send("hello again", &ctx(), &Empty),
++            Outcome::Answered(_)
++        ));
++        assert_eq!(
++            stub.bodies().len(),
++            2,
++            "the second message never reached a model"
++        );
++    }
++
++    #[test]
++    fn a_key_with_a_line_break_in_it_never_reaches_the_network() {
++        let stub = Stub::new(vec![]);
++        let mut assist = Assist::with_parts(
++            Settings::default(),
++            Box::new(MemoryStore::new()),
++            Arc::clone(&stub) as Arc<dyn Transport>,
++        );
++        assert!(assist.save_key("AIzaSyD-EXAMPLE\nAIzaSyD-OTHER").is_err());
++        assert!(!assist.has_key());
++        assert!(matches!(
++            assist.send("hello", &ctx(), &Empty),
++            Outcome::NeedsKey
++        ));
++        assert!(
++            stub.bodies().is_empty(),
++            "a broken key must not be sent anywhere"
++        );
++    }
++
+     #[test]
+     fn without_a_key_nothing_is_sent() {
+         let stub = Stub::new(vec![]);
+         let mut assist = Assist::with_parts(
+             Settings::default(),
+             Box::new(MemoryStore::new()),
+-            stub.clone(),
++            Arc::clone(&stub) as Arc<dyn Transport>,
+         );
+         assert!(matches!(
+             assist.send("hello", &ctx(), &Empty),
+diff --git a/crates/smart_assist/src/cache.rs b/crates/smart_assist/src/cache.rs
+index 918e5c2..df81305 100644
+--- a/crates/smart_assist/src/cache.rs
++++ b/crates/smart_assist/src/cache.rs
+@@ -32,11 +32,13 @@ pub fn chat_path(dir: &Path) -> PathBuf {
+ 
+ /// The kept chat, or an empty one.
+ pub fn load_chat(dir: &Path) -> crate::chat::Conversation {
+-    std::fs::read_to_string(chat_path(dir))
+-        .map(|text| crate::chat::Conversation::load(&text))
+-        .unwrap_or_default()
++    std::fs::read_to_string(chat_path(dir)).map_or_else(
++        |_| crate::chat::Conversation::default(),
++        |text| crate::chat::Conversation::load(&text),
++    )
+ }
+ 
++/// Writes the kept chat, cut to what the spec allows, next to the settings.
+ pub fn save_chat(dir: &Path, chat: &crate::chat::Conversation) -> io::Result<()> {
+     write_atomic(&chat_path(dir), &chat.save())
+ }
+@@ -50,6 +52,7 @@ pub fn load_settings(dir: &Path) -> Settings {
+     }
+ }
+ 
++/// Writes the settings, replacing the file in one move so a crash can't leave half of one.
+ pub fn save_settings(dir: &Path, settings: &Settings) -> io::Result<()> {
+     let text = serde_json::to_string_pretty(settings).unwrap_or_else(|_| "{}".into());
+     write_atomic(&settings_path(dir), &text)
+@@ -63,6 +66,7 @@ pub fn load_cache(dir: &Path) -> ModelCache {
+         .unwrap_or_default()
+ }
+ 
++/// Writes the model list and when it was fetched.
+ pub fn save_cache(dir: &Path, cache: &ModelCache) -> io::Result<()> {
+     let text = serde_json::to_string(cache).unwrap_or_else(|_| "{}".into());
+     write_atomic(&cache_path(dir), &text)
+@@ -75,6 +79,10 @@ fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+     use crate::models::ModelInfo;
+@@ -101,7 +109,7 @@ mod tests {
+         };
+         save_settings(&dir, &settings).unwrap();
+         assert_eq!(load_settings(&dir), settings);
+-        std::fs::remove_dir_all(dir).ok();
++        let _ = std::fs::remove_dir_all(dir);
+     }
+ 
+     #[test]
+@@ -109,7 +117,7 @@ mod tests {
+         let dir = a_folder();
+         std::fs::write(settings_path(&dir), "{{{{").unwrap();
+         assert_eq!(load_settings(&dir), Settings::default());
+-        std::fs::remove_dir_all(dir).ok();
++        let _ = std::fs::remove_dir_all(dir);
+     }
+ 
+     #[test]
+@@ -123,7 +131,7 @@ mod tests {
+         assert!(
+             std::fs::read_to_string(chat_path(&dir)).unwrap().len() <= crate::settings::KEPT_BYTES
+         );
+-        std::fs::remove_dir_all(dir).ok();
++        let _ = std::fs::remove_dir_all(dir);
+     }
+ 
+     #[test]
+@@ -141,6 +149,6 @@ mod tests {
+         assert_eq!(load_cache(&dir), cache);
+         let written = std::fs::read_to_string(cache_path(&dir)).unwrap();
+         assert!(!written.to_lowercase().contains("apikey"));
+-        std::fs::remove_dir_all(dir).ok();
++        let _ = std::fs::remove_dir_all(dir);
+     }
+ }
+diff --git a/crates/smart_assist/src/chat.rs b/crates/smart_assist/src/chat.rs
+index a31234e..fad17e6 100644
+--- a/crates/smart_assist/src/chat.rs
++++ b/crates/smart_assist/src/chat.rs
+@@ -20,15 +20,33 @@ use crate::settings::{KEPT_BYTES, KEPT_MESSAGES, SENT_MESSAGES};
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ #[serde(tag = "kind", rename_all = "snake_case")]
+ pub enum Piece {
+-    Text { text: String },
+-    Call { name: String, args: Value },
+-    Result { name: Value, answer: Value },
++    /// What the user or the model said in words.
++    Text {
++        /// What was said.
++        text: String,
++    },
++    /// A tool the model asked for, with the arguments it gave.
++    Call {
++        /// The tool the model wants called.
++        name: String,
++        /// The arguments it gave, as it wrote them.
++        args: Value,
++    },
++    /// What that tool answered, sent back to the model.
++    Result {
++        /// The tool's name, as the model gave it.
++        name: Value,
++        /// What the tool answered.
++        answer: Value,
++    },
+ }
+ 
+ /// One message: the user's, or the assistant's (text, calls, or the answers to those calls).
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ pub struct Message {
++    /// Whether the user said it, rather than the model.
+     pub from_user: bool,
++    /// The turn's pieces in the order they happened.
+     pub pieces: Vec<Piece>,
+     /// A one-line stand-in for what was cut out of this message ([`Conversation::prune`]).
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+@@ -38,14 +56,17 @@ pub struct Message {
+ /// The chat in memory.
+ #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+ pub struct Conversation {
++    /// The turns, oldest first.
+     pub messages: Vec<Message>,
+ }
+ 
+ impl Conversation {
++    /// An empty conversation: nothing said yet.
+     pub fn new() -> Self {
+         Self::default()
+     }
+ 
++    /// Whether nothing has been said yet.
+     pub fn is_empty(&self) -> bool {
+         self.messages.is_empty()
+     }
+@@ -173,6 +194,11 @@ impl Conversation {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    clippy::expect_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+     use crate::gemini::Call;
+diff --git a/crates/smart_assist/src/error_explain.rs b/crates/smart_assist/src/error_explain.rs
+index a8e6c66..dcc42dc 100644
+--- a/crates/smart_assist/src/error_explain.rs
++++ b/crates/smart_assist/src/error_explain.rs
+@@ -47,10 +47,13 @@ pub fn prompt(error: &str) -> String {
+ /// The explanation.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Explanation {
++    /// Why it happened, in a sentence or two.
+     pub cause: String,
++    /// What to do about it, safely.
+     pub fix: String,
+ }
+ 
++/// Reads the model's reply, or `None` when it wasn't the JSON asked for.
+ pub fn parse(reply: &str) -> Option<Explanation> {
+     let start = reply.find('{')?;
+     let end = reply.rfind('}')?;
+@@ -67,6 +70,10 @@ pub fn parse(reply: &str) -> Option<Explanation> {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::expect_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
+diff --git a/crates/smart_assist/src/gemini.rs b/crates/smart_assist/src/gemini.rs
+index 4b6bd37..5d6359b 100644
+--- a/crates/smart_assist/src/gemini.rs
++++ b/crates/smart_assist/src/gemini.rs
+@@ -21,11 +21,13 @@ use crate::http::{Transport, TransportError};
+ use crate::models::{ModelInfo, parse_models};
+ use crate::rate_limit::retry_after;
+ use crate::secret::ApiKey;
++use crate::settings::Lang;
+ use crate::tools::{ToolName, declarations};
+ 
+ /// What the model said in one turn: text, tool calls, or both.
+ #[derive(Clone, Debug, Default, PartialEq)]
+ pub struct Turn {
++    /// The model's words for this turn.
+     pub text: String,
+     /// The calls it wants made, in its order.
+     pub calls: Vec<Call>,
+@@ -36,7 +38,9 @@ pub struct Turn {
+ /// One function call the model asked for.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Call {
++    /// The tool the model wants called.
+     pub name: String,
++    /// The arguments it gave, as it wrote them.
+     pub args: Value,
+ }
+ 
+@@ -52,8 +56,13 @@ impl Turn {
+ pub enum ApiError {
+     /// The model isn't there for this key: step down the chain.
+     NotFound,
++    /// Another message is still being answered: single-flight means this one waits its turn.
++    Busy,
+     /// The quota is spent: step down, or wait what the server asked for.
+-    Quota { wait: Option<Duration> },
++    Quota {
++        /// How long to wait, when Google says.
++        wait: Option<Duration>,
++    },
+     /// The model refused the tools: step down to one that takes them.
+     ToolsRejected,
+     /// The key is wrong or has no access: nothing to step down to.
+@@ -61,7 +70,12 @@ pub enum ApiError {
+     /// The network or the transport failed.
+     Transport(String),
+     /// Anything else the API said.
+-    Other { status: u16, message: String },
++    Other {
++        /// The status Google answered with.
++        status: u16,
++        /// Google's own message.
++        message: String,
++    },
+     /// A reply that isn't shaped like one.
+     Shape(String),
+ }
+@@ -80,6 +94,7 @@ impl fmt::Display for ApiError {
+     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+         match self {
+             Self::NotFound => f.write_str("this model isn't available to this key"),
++            Self::Busy => f.write_str("another message is still being answered"),
+             Self::Quota { wait: Some(wait) } => {
+                 write!(
+                     f,
+@@ -97,6 +112,29 @@ impl fmt::Display for ApiError {
+     }
+ }
+ 
++impl ApiError {
++    /// The sentence the user reads, in the language the app is showing. [`fmt::Display`] stays the
++    /// developer's English: logs and tests want that one.
++    pub fn text(&self, lang: Lang) -> String {
++        if lang == Lang::En {
++            return self.to_string();
++        }
++        match self {
++            Self::NotFound => "الموديل ده مش متاح للمفتاح بتاعك".to_owned(),
++            Self::Busy => "في رسالة تانية لسه بتترد؛ استنى ردها الأول".to_owned(),
++            Self::Quota { wait: Some(wait) } => {
++                format!("الحصة المجانية خلصت؛ جرّب تاني بعد {} ثانية", wait.as_secs())
++            }
++            Self::Quota { wait: None } => "الحصة المجانية خلصت".to_owned(),
++            Self::ToolsRejected => "الموديل ده مش بياخد الأدوات".to_owned(),
++            Self::Auth => "المفتاح مرفوض: راجعه من الإعدادات › المساعد الذكي".to_owned(),
++            Self::Transport(message) => format!("مفيش رد من جوجل ({message})"),
++            Self::Other { status, message } => format!("جوجل رد بـ {status}: {message}"),
++            Self::Shape(message) => format!("الرد مكانش بالشكل المتوقع: {message}"),
++        }
++    }
++}
++
+ impl std::error::Error for ApiError {}
+ 
+ /// The header the key travels in.
+@@ -104,6 +142,21 @@ fn key_header(key: &ApiKey) -> Vec<(&'static str, &str)> {
+     vec![("x-goog-api-key", key.expose())]
+ }
+ 
++/// The names to try when the model list itself could not be fetched. `gemini-flash-latest` is
++/// Google's own alias for whatever flash model is current, and the pinned names after it are ones
++/// the API has kept. A name this key doesn't have answers "not found", and the chain passes over
++/// it like any other, so a wrong guess costs one call and not the turn.
++pub fn fallback_chain() -> Vec<String> {
++    [
++        "gemini-flash-latest",
++        "gemini-2.5-flash",
++        "gemini-2.0-flash",
++    ]
++    .into_iter()
++    .map(str::to_owned)
++    .collect()
++}
++
+ /// `GET /v1beta/models`: what this key can see.
+ pub fn list_models(transport: &dyn Transport, key: &ApiKey) -> Result<Vec<ModelInfo>, ApiError> {
+     let url = format!("{API_ROOT}/models?pageSize=1000");
+@@ -248,9 +301,29 @@ fn mentions_tools(lower: &str) -> bool {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    clippy::expect_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
++    /// Arabic when the app is Arabic: the panel shows these sentences, not `Display`.
++    fn has_arabic(text: &str) -> bool {
++        text.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c))
++    }
++
++    #[test]
++    fn a_refusal_is_worded_in_the_language_the_app_shows() {
++        let english = ApiError::Auth.text(Lang::En);
++        let arabic = ApiError::Auth.text(Lang::Ar);
++        assert_eq!(english, ApiError::Auth.to_string());
++        assert_ne!(english, arabic);
++        assert!(has_arabic(&arabic), "{arabic}");
++        assert!(!has_arabic(&english), "{english}");
++    }
++
+     #[test]
+     fn a_text_reply_is_a_turn_with_text() {
+         let body =
+diff --git a/crates/smart_assist/src/host.rs b/crates/smart_assist/src/host.rs
+index 033c99d..0a1fbdc 100644
+--- a/crates/smart_assist/src/host.rs
++++ b/crates/smart_assist/src/host.rs
+@@ -16,17 +16,22 @@ use serde_json::Value;
+ /// One item of the current folder, as the app knows it.
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct Listed {
++    /// The file's name, without its folder.
+     pub name: String,
++    /// Whether it is a folder (or a link to one).
+     pub folder: bool,
++    /// Its size in bytes; 0 for a folder.
+     pub size: u64,
+     /// `YYYY-MM-DD`, empty when unknown.
+     pub changed: String,
++    /// Its extension, lowercased and without the dot; empty when it has none.
+     pub ext: String,
+ }
+ 
+ /// The current folder, cut to what a panel can send.
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct Listing {
++    /// The entries that fit, in the list's own order.
+     pub entries: Vec<Listed>,
+     /// How many were left out.
+     pub more: usize,
+@@ -35,19 +40,28 @@ pub struct Listing {
+ /// A file the index found.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Found {
++    /// The absolute path the index matched.
+     pub path: PathBuf,
++    /// Its size in bytes.
+     pub size: u64,
++    /// `YYYY-MM-DD`, empty when the time isn't known.
+     pub changed: String,
+ }
+ 
+ /// What `search_files` was asked for.
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct Filter {
++    /// Only files with this extension.
+     pub ext: Option<String>,
++    /// Only files at least this many megabytes.
+     pub min_size_mb: Option<u64>,
++    /// Only files changed within this many days.
+     pub modified_days: Option<u64>,
++    /// Only names containing this text.
+     pub name_contains: Option<String>,
++    /// Only files under this folder.
+     pub folder: Option<PathBuf>,
++    /// How many to bring back at most.
+     pub limit: usize,
+ }
+ 
+diff --git a/crates/smart_assist/src/http.rs b/crates/smart_assist/src/http.rs
+index 4bf9776..c130315 100644
+--- a/crates/smart_assist/src/http.rs
++++ b/crates/smart_assist/src/http.rs
+@@ -16,7 +16,9 @@ use std::fmt;
+ /// reads.
+ #[derive(Clone, Debug)]
+ pub struct Reply {
++    /// The HTTP status the server answered with.
+     pub status: u16,
++    /// The reply's body as text.
+     pub body: String,
+     /// `Retry-After`, when the server sent one.
+     pub retry_after: Option<String>,
+@@ -32,6 +34,7 @@ impl Reply {
+         }
+     }
+ 
++    /// Whether the status is one of the 2xx.
+     pub fn is_success(&self) -> bool {
+         (200..300).contains(&self.status)
+     }
+@@ -41,10 +44,12 @@ impl Reply {
+ /// headers: a failure is shown to the user, and the key travels in a header.
+ #[derive(Clone, Debug)]
+ pub struct TransportError {
++    /// What went wrong, as the system put it. Never holds the key.
+     pub message: String,
+ }
+ 
+ impl TransportError {
++    /// A transport failure with its own sentence.
+     pub fn new(message: impl Into<String>) -> Self {
+         Self {
+             message: message.into(),
+diff --git a/crates/smart_assist/src/models.rs b/crates/smart_assist/src/models.rs
+index 1f06e93..031eff4 100644
+--- a/crates/smart_assist/src/models.rs
++++ b/crates/smart_assist/src/models.rs
+@@ -143,6 +143,7 @@ pub fn order(models: &[ModelInfo]) -> Vec<String> {
+ pub struct ModelCache {
+     /// Seconds since the Unix epoch, when the list was fetched.
+     pub fetched_at: u64,
++    /// The models this key can see, as the list call returned them.
+     pub models: Vec<ModelInfo>,
+     /// The model that last answered: tried first next time.
+     pub chosen: Option<String>,
+@@ -152,6 +153,7 @@ pub struct ModelCache {
+ pub const CACHE_TTL_SECS: u64 = 24 * 60 * 60;
+ 
+ impl ModelCache {
++    /// Whether the list is still young enough to use without asking again.
+     pub fn is_fresh(&self, now: u64) -> bool {
+         !self.models.is_empty() && now.saturating_sub(self.fetched_at) < CACHE_TTL_SECS
+     }
+@@ -176,6 +178,11 @@ impl ModelCache {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    clippy::expect_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
+diff --git a/crates/smart_assist/src/plan.rs b/crates/smart_assist/src/plan.rs
+index c3ac196..24b4ec2 100644
+--- a/crates/smart_assist/src/plan.rs
++++ b/crates/smart_assist/src/plan.rs
+@@ -16,18 +16,24 @@ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
+ 
+ use crate::safety::{Gate, Refusal};
++use crate::settings::Lang;
+ 
+ /// The four commands. `move_to_trash` is the one the user may switch off in Safe Actions.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+ #[serde(rename_all = "snake_case")]
+ pub enum ActionKind {
++    /// Makes a folder: the parent is where it goes, the name is what it is called.
+     CreateFolder,
++    /// Moves a file or a folder into another folder.
+     MoveFile,
++    /// Renames in place: the same folder, a new name.
+     RenameFile,
++    /// Sends to the Recycle Bin. The one command a user may switch off in Safe Actions.
+     MoveToTrash,
+ }
+ 
+ impl ActionKind {
++    /// The name the model and the settings file use for it.
+     pub fn as_str(self) -> &'static str {
+         match self {
+             Self::CreateFolder => "create_folder",
+@@ -37,6 +43,7 @@ impl ActionKind {
+         }
+     }
+ 
++    /// The command a tool argument names, or `None` for one that doesn't exist.
+     pub fn parse(name: &str) -> Option<Self> {
+         [
+             Self::CreateFolder,
+@@ -58,6 +65,7 @@ impl fmt::Display for ActionKind {
+ /// One change.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct Action {
++    /// Which command it is.
+     pub kind: ActionKind,
+     /// The file or folder it acts on.
+     pub path: PathBuf,
+@@ -83,13 +91,16 @@ pub enum OnClash {
+ /// What a clash is.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct Clash {
++    /// Where it should end up: a folder for a move, a name for a rename.
+     pub target: PathBuf,
++    /// The name the user picked when the target was taken: "keep both" or "replace".
+     pub resolved: Option<PathBuf>,
+ }
+ 
+ /// One row of the card.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct PlanItem {
++    /// The action as the card shows it.
+     pub action: Action,
+     /// Whether its checkbox is ticked.
+     pub selected: bool,
+@@ -114,17 +125,46 @@ impl PlanItem {
+ /// The batch the card shows.
+ #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct Plan {
++    /// One line saying what the batch does, in the model's own words.
+     pub summary: String,
++    /// The rows, in the order they run.
+     pub items: Vec<PlanItem>,
+ }
+ 
+ /// Why the arguments couldn't become a plan at all.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum PlanError {
++    /// The model asked for a batch with nothing in it.
+     NoActions,
+-    Refused { at: usize, why: Refusal },
++    /// The gate refused an action; `at` is its place in the batch, counting from one.
++    Refused {
++        /// Its place in the batch, counting from zero.
++        at: usize,
++        /// What the gate said.
++        why: Refusal,
++    },
++    /// The command is switched off in Settings.
+     NotAllowed(ActionKind),
+-    MissingTarget { at: usize },
++    /// An action that needs a destination has none.
++    MissingTarget {
++        /// Its place in the batch, counting from zero.
++        at: usize,
++    },
++}
++
++impl PlanError {
++    /// The sentence the user reads, in the language the app is showing.
++    pub fn text(&self, lang: Lang) -> String {
++        if lang == Lang::En {
++            return self.to_string();
++        }
++        match self {
++            Self::NoActions => "الخطة مفيهاش أي فعل".to_owned(),
++            Self::Refused { at, why } => format!("الفعل {} اترفض: {why}", at + 1),
++            Self::NotAllowed(kind) => format!("{kind} متقفل من الإعدادات"),
++            Self::MissingTarget { at } => format!("الفعل {} مالوش مسار", at + 1),
++        }
++    }
+ }
+ 
+ impl fmt::Display for PlanError {
+@@ -147,6 +187,7 @@ pub fn from_args(
+     gate: &Gate,
+     allows: impl Fn(ActionKind) -> bool,
+     exists: impl Fn(&Path) -> bool,
++    lang: Lang,
+ ) -> Result<Plan, PlanError> {
+     let summary = args
+         .get("summary")
+@@ -164,6 +205,9 @@ pub fn from_args(
+         summary,
+         items: Vec::with_capacity(actions.len()),
+     };
++    // Two rows may aim at one name that isn't on the disk yet, so `exists` can't see it: the batch
++    // has to remember what it has already claimed, or both would land on the same path.
++    let mut claimed: Vec<PathBuf> = Vec::new();
+     for (at, action) in actions.iter().enumerate() {
+         let kind = action
+             .get("op")
+@@ -205,17 +249,22 @@ pub fn from_args(
+         };
+         let target = destination(&action);
+         let clash = match (&target, allowed) {
+-            (Some(target), true) if exists(target) => Some(Clash {
+-                target: target.clone(),
+-                resolved: None,
+-            }),
++            (Some(target), true) if exists(target) || claimed.iter().any(|had| had == target) => {
++                Some(Clash {
++                    target: target.clone(),
++                    resolved: None,
++                })
++            }
+             _ => None,
+         };
++        if allowed && let Some(target) = &target {
++            claimed.push(target.clone());
++        }
+         plan.items.push(PlanItem {
+             action,
+             selected: allowed,
+             clash,
+-            refused: (!allowed).then(|| PlanError::NotAllowed(kind).to_string()),
++            refused: (!allowed).then(|| PlanError::NotAllowed(kind).text(lang)),
+         });
+     }
+     Ok(plan)
+@@ -239,6 +288,20 @@ fn split_name(path: &Path) -> (PathBuf, Option<String>) {
+     }
+ }
+ 
++/// `parent` with `name` added, keeping the separator the parent already uses: these are Windows
++/// paths even when the tests run elsewhere, and a path joined with the host's separator would be
++/// a different string from the one the app will hand back (`C:\a/b` against `C:\a\b`), which
++/// makes two rows aiming at one name look like two different names.
++fn join_name(parent: &Path, name: &str) -> PathBuf {
++    let text = parent.to_string_lossy();
++    let text = text.trim_end_matches(['\\', '/']);
++    if text.is_empty() {
++        return PathBuf::from(name);
++    }
++    let sep = if text.contains('\\') { '\\' } else { '/' };
++    PathBuf::from(format!("{text}{sep}{name}"))
++}
++
+ /// Where an action would land, when that is a name something else may already have.
+ pub fn destination(action: &Action) -> Option<PathBuf> {
+     match action.kind {
+@@ -246,7 +309,7 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
+         ActionKind::RenameFile => {
+             let name = action.name.as_deref()?;
+             let (parent, _) = split_name(&action.path);
+-            Some(parent.join(name))
++            Some(join_name(&parent, name))
+         }
+         ActionKind::MoveFile => match (&action.to, split_name(&action.path).1) {
+             (Some(to), Some(file)) => {
+@@ -254,7 +317,7 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
+                 Some(if to.extension().is_some() {
+                     to.clone()
+                 } else {
+-                    to.join(file)
++                    join_name(to, &file)
+                 })
+             }
+             _ => None,
+@@ -276,6 +339,8 @@ impl Plan {
+     /// Settles the clashes the way the card's dropdown says, and returns how many moved.
+     pub fn resolve(&mut self, on_clash: OnClash, exists: impl Fn(&Path) -> bool) -> usize {
+         let mut moved = 0;
++        // What this batch has already settled on, so two numbered rows don't pick one name.
++        let mut taken: Vec<PathBuf> = Vec::new();
+         for item in &mut self.items {
+             let Some(clash) = &item.clash else { continue };
+             match on_clash {
+@@ -284,7 +349,8 @@ impl Plan {
+                     let mut attempt = 1;
+                     loop {
+                         let candidate = numbered(&clash.target, attempt);
+-                        if !exists(&candidate) {
++                        if !exists(&candidate) && !taken.iter().any(|had| had == &candidate) {
++                            taken.push(candidate.clone());
+                             item.clash = Some(Clash {
+                                 target: clash.target.clone(),
+                                 resolved: Some(candidate),
+@@ -330,6 +396,11 @@ fn numbered(path: &Path, attempt: u32) -> PathBuf {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    clippy::expect_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+     use crate::safety::Scope;
+@@ -351,7 +422,94 @@ mod tests {
+     }
+ 
+     fn plan() -> Plan {
+-        from_args(&args(), &gate(), |_| true, |_| false).expect("a plan")
++        from_args(&args(), &gate(), |_| true, |_| false, Lang::En).expect("a plan")
++    }
++
++    #[test]
++    fn a_plan_complaint_is_worded_in_the_language_the_app_shows() {
++        let arabic = PlanError::NoActions.text(Lang::Ar);
++        assert!(
++            arabic
++                .chars()
++                .any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)),
++            "{arabic}"
++        );
++        assert_eq!(
++            PlanError::NoActions.text(Lang::En),
++            PlanError::NoActions.to_string()
++        );
++    }
++
++    #[test]
++    fn two_rows_aiming_at_one_name_are_marked_before_anything_runs() {
++        // Neither name is on the disk, so only the batch itself can see the collision.
++        let args = serde_json::json!({
++            "summary": "سمّي الاتنين نفس الاسم",
++            "actions": [
++                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\a.pdf", "name": "same.pdf"},
++                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\b.pdf", "name": "same.pdf"}
++            ]
++        });
++        let plan = from_args(&args, &gate(), |_| true, |_| false, Lang::En).expect("a plan");
++        assert!(
++            plan.items[0].clash.is_none(),
++            "the first one claims the name"
++        );
++        let second = plan.items[1].clash.as_ref().expect("the second is marked");
++        assert!(second.target.to_string_lossy().ends_with("same.pdf"));
++    }
++
++    #[test]
++    fn numbering_skips_a_name_the_batch_already_took() {
++        let args = serde_json::json!({
++            "summary": "نفس الاسم تاني",
++            "actions": [
++                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\a.pdf", "name": "same.pdf"},
++                {"op": "rename_file", "path": r"C:\Users\ahmed\Downloads\b.pdf", "name": "same.pdf"}
++            ]
++        });
++        let mut plan = from_args(&args, &gate(), |_| true, |_| false, Lang::En).expect("a plan");
++        // Nothing on the disk: only the batch's own first row stands in the way.
++        let moved = plan.resolve(OnClash::Number, |_| false);
++        assert_eq!(moved, 1);
++        let resolved = plan.items[1]
++            .clash
++            .as_ref()
++            .and_then(|c| c.resolved.clone());
++        assert!(resolved.is_some(), "the second row got a name of its own");
++        assert_ne!(
++            resolved,
++            plan.items[0]
++                .clash
++                .as_ref()
++                .and_then(|c| c.resolved.clone())
++        );
++    }
++
++    #[test]
++    fn a_long_path_inside_the_folder_is_allowed_and_kept() {
++        let deep = format!(r"C:\Users\ahmed\Downloads\{}\file.pdf", "d".repeat(240));
++        let args = serde_json::json!({
++            "summary": "ملف جوه مجلد طويل",
++            "actions": [{"op": "move_to_trash", "path": deep}]
++        });
++        let plan = from_args(&args, &gate(), |_| true, |_| false, Lang::En).expect("a plan");
++        assert_eq!(plan.items[0].action.path.to_string_lossy(), deep);
++    }
++
++    #[test]
++    fn an_arabic_name_survives_the_plan_whole() {
++        let path = r"C:\Users\ahmed\Downloads\تقرير الإجازة.pdf";
++        let args = serde_json::json!({
++            "summary": "رتّب",
++            "actions": [{"op": "rename_file", "path": path, "name": "تقرير-نهائي.pdf"}]
++        });
++        let plan = from_args(&args, &gate(), |_| true, |_| false, Lang::En).expect("a plan");
++        assert_eq!(plan.items[0].action.path.to_string_lossy(), path);
++        assert_eq!(
++            destination(&plan.items[0].action).map(|p| p.to_string_lossy().into_owned()),
++            Some(r"C:\Users\ahmed\Downloads\تقرير-نهائي.pdf".to_owned())
++        );
+     }
+ 
+     #[test]
+@@ -368,7 +526,7 @@ mod tests {
+     fn a_path_outside_the_folder_stops_the_whole_plan() {
+         let mut args = args();
+         args["actions"][1]["to"] = serde_json::json!(r"C:\Windows\System32");
+-        let error = from_args(&args, &gate(), |_| true, |_| false).unwrap_err();
++        let error = from_args(&args, &gate(), |_| true, |_| false, Lang::En).unwrap_err();
+         assert!(matches!(error, PlanError::Refused { .. }));
+     }
+ 
+@@ -379,6 +537,7 @@ mod tests {
+             &gate(),
+             |kind| kind != ActionKind::MoveToTrash,
+             |_| false,
++            Lang::En,
+         )
+         .expect("a plan");
+         let trash = &plan.items[3];
+@@ -390,7 +549,7 @@ mod tests {
+     #[test]
+     fn a_name_that_is_taken_is_marked_and_can_be_numbered() {
+         let taken = |path: &Path| path.to_string_lossy().ends_with("Downloads\\PDFs");
+-        let mut plan = from_args(&args(), &gate(), |_| true, taken).expect("a plan");
++        let mut plan = from_args(&args(), &gate(), |_| true, taken, Lang::En).expect("a plan");
+         assert!(plan.items[0].clash.is_some());
+         assert_eq!(plan.resolve(OnClash::Number, taken), 1);
+         let resolved = plan.items[0]
+@@ -410,7 +569,7 @@ mod tests {
+     #[test]
+     fn a_clash_left_to_skip_keeps_the_row_out() {
+         let taken = |path: &Path| path.to_string_lossy().ends_with("b-final.pdf");
+-        let mut plan = from_args(&args(), &gate(), |_| true, taken).expect("a plan");
++        let mut plan = from_args(&args(), &gate(), |_| true, taken, Lang::En).expect("a plan");
+         assert_eq!(plan.resolve(OnClash::Skip, taken), 0);
+         assert!(!plan.items[2].runnable());
+     }
+@@ -422,6 +581,7 @@ mod tests {
+             &gate(),
+             |kind| kind != ActionKind::MoveToTrash,
+             |_| false,
++            Lang::En,
+         )
+         .expect("a plan");
+         plan.select_all(false);
+@@ -437,7 +597,8 @@ mod tests {
+                 &serde_json::json!({"actions": []}),
+                 &gate(),
+                 |_| true,
+-                |_| false
++                |_| false,
++                Lang::En
+             ),
+             Err(PlanError::NoActions)
+         );
+diff --git a/crates/smart_assist/src/prompt.rs b/crates/smart_assist/src/prompt.rs
+index d502ce0..e5b49ed 100644
+--- a/crates/smart_assist/src/prompt.rs
++++ b/crates/smart_assist/src/prompt.rs
+@@ -64,10 +64,15 @@ your own replies when you list files.\n"
+ 
+ /// One listing item, in the compressed shape.
+ pub struct Entry<'a> {
++    /// The name, as the folder shows it.
+     pub name: &'a str,
++    /// Whether it is a folder.
+     pub folder: bool,
++    /// Its size in bytes.
+     pub size: u64,
++    /// `YYYY-MM-DD`, empty when unknown.
+     pub changed: &'a str,
++    /// Its extension without the dot, empty when it has none.
+     pub ext: &'a str,
+ }
+ 
+@@ -105,6 +110,10 @@ pub fn compact_listing(entries: &[Entry<'_>], more: usize) -> String {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::expect_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
+diff --git a/crates/smart_assist/src/rate_limit.rs b/crates/smart_assist/src/rate_limit.rs
+index 1c17329..4550821 100644
+--- a/crates/smart_assist/src/rate_limit.rs
++++ b/crates/smart_assist/src/rate_limit.rs
+@@ -39,6 +39,7 @@ pub struct Limiter {
+ }
+ 
+ impl Limiter {
++    /// A limiter that allows `rpm` requests a minute.
+     pub fn new(rpm: u32) -> Self {
+         Self {
+             rpm: rpm.max(1),
+@@ -48,10 +49,12 @@ impl Limiter {
+         }
+     }
+ 
++    /// Changes the budget, keeping what has already been spent.
+     pub fn set_rpm(&mut self, rpm: u32) {
+         self.rpm = rpm.max(1);
+     }
+ 
++    /// The budget in force.
+     pub fn rpm(&self) -> u32 {
+         self.rpm
+     }
+@@ -166,9 +169,73 @@ fn seconds(text: &str) -> Option<Duration> {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::panic,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn the_window_frees_exactly_when_the_oldest_request_falls_out() {
++        let start = Instant::now();
++        let mut limiter = Limiter::new(2);
++        for step in 0..2 {
++            let now = start + Duration::from_secs(step);
++            assert_eq!(limiter.try_acquire(now), Slot::Go);
++            limiter.release();
++        }
++        // One second before the first request is a minute old: still spent, and it says how long.
++        assert_eq!(
++            limiter.try_acquire(start + Duration::from_secs(59)),
++            Slot::Wait(Duration::from_secs(1))
++        );
++        // At exactly a minute it has fallen out of the window.
++        assert_eq!(limiter.try_acquire(start + WINDOW), Slot::Go);
++    }
++
++    #[test]
++    fn a_smaller_budget_applies_to_what_was_already_spent() {
++        let start = Instant::now();
++        let mut limiter = Limiter::new(5);
++        for _ in 0..3 {
++            assert_eq!(limiter.try_acquire(start), Slot::Go);
++            limiter.release();
++        }
++        limiter.set_rpm(2);
++        assert_eq!(limiter.rpm(), 2);
++        assert!(matches!(limiter.try_acquire(start), Slot::Wait(_)));
++    }
++
++    #[test]
++    fn a_budget_of_none_is_still_one_request() {
++        let now = Instant::now();
++        let mut limiter = Limiter::new(0);
++        assert_eq!(limiter.rpm(), 1);
++        assert_eq!(limiter.try_acquire(now), Slot::Go);
++        limiter.release();
++        assert!(matches!(limiter.try_acquire(now), Slot::Wait(_)));
++    }
++
++    #[test]
++    fn the_longer_pause_wins_and_cancel_clears_it() {
++        let start = Instant::now();
++        let mut limiter = Limiter::new(10);
++        limiter.cooldown(start, Duration::from_secs(30));
++        // A second `429` asking for less doesn't shorten the wait the first one set.
++        limiter.cooldown(start + Duration::from_secs(1), Duration::from_secs(5));
++        assert_eq!(
++            limiter.waiting(start + Duration::from_secs(2)),
++            Some(Duration::from_secs(28))
++        );
++        limiter.cancel_cooldown();
++        assert_eq!(limiter.waiting(start + Duration::from_secs(2)), None);
++        assert_eq!(
++            limiter.try_acquire(start + Duration::from_secs(2)),
++            Slot::Go
++        );
++    }
++
+     #[test]
+     fn one_request_at_a_time() {
+         let now = Instant::now();
+diff --git a/crates/smart_assist/src/regex_samples.rs b/crates/smart_assist/src/regex_samples.rs
+index 049b938..a727208 100644
+--- a/crates/smart_assist/src/regex_samples.rs
++++ b/crates/smart_assist/src/regex_samples.rs
+@@ -31,7 +31,9 @@ pub fn prompt(samples: &[String]) -> String {
+ /// The pattern the model suggested.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Suggestion {
++    /// The pattern itself, for the Rust regex crate.
+     pub pattern: String,
++    /// One line saying what it does, for the user.
+     pub note: String,
+ }
+ 
+@@ -118,6 +120,10 @@ pub fn renumber(suggestion: &Suggestion, names: &[String]) -> Result<Vec<String>
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::expect_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
+diff --git a/crates/smart_assist/src/safety.rs b/crates/smart_assist/src/safety.rs
+index 41364ec..06f4836 100644
+--- a/crates/smart_assist/src/safety.rs
++++ b/crates/smart_assist/src/safety.rs
+@@ -172,6 +172,7 @@ impl Scope {
+             .any(|root| joined == *root || joined.starts_with(&format!("{root}/")))
+     }
+ 
++    /// Whether nothing has been added to the built-in patterns.
+     pub fn is_empty(&self) -> bool {
+         self.roots.is_empty()
+     }
+@@ -218,11 +219,14 @@ impl std::error::Error for Refusal {}
+ /// The gate: the ignore list and the scope together, asked once per path.
+ #[derive(Clone, Debug, Default)]
+ pub struct Gate {
++    /// What may never leave, whatever the mode.
+     pub ignore: IgnoreList,
++    /// The folders the assistant may speak about.
+     pub scope: Scope,
+ }
+ 
+ impl Gate {
++    /// A gate over `scope`, with the user's own patterns on top of the built-in ones.
+     pub fn new(scope: Scope, extra: &[String]) -> Self {
+         Self {
+             ignore: IgnoreList::with_defaults(extra),
+diff --git a/crates/smart_assist/src/secret.rs b/crates/smart_assist/src/secret.rs
+index f95bb6e..8345f05 100644
+--- a/crates/smart_assist/src/secret.rs
++++ b/crates/smart_assist/src/secret.rs
+@@ -12,6 +12,8 @@
+ 
+ use std::fmt;
+ 
++use crate::settings::Lang;
++
+ /// A key the user pasted, trimmed and checked. Its `Debug` and `Display` print dots: a `{:?}` on
+ /// a struct that happens to hold one is not a leak.
+ #[derive(Clone, PartialEq, Eq)]
+@@ -81,11 +83,13 @@ impl fmt::Display for ApiKey {
+ /// Why a pasted string isn't a key. The variants carry no part of it.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum KeyError {
++    /// Nothing was pasted.
+     Empty,
+     /// A space or a line break in the middle: two things were pasted, or the key wrapped.
+     Whitespace,
+     /// Longer than any key: something bigger than a key was pasted.
+     TooLong {
++        /// How many characters were pasted.
+         len: usize,
+     },
+     /// A character no key has: a letter from another alphabet, or something a copy brought along.
+@@ -110,15 +114,39 @@ impl fmt::Display for KeyError {
+     }
+ }
+ 
++impl KeyError {
++    /// The sentence the user reads, in the language the app is showing.
++    pub fn text(&self, lang: Lang) -> String {
++        if lang == Lang::En {
++            return self.to_string();
++        }
++        match self {
++            Self::Empty => "خانة المفتاح فاضية؛ الصق المفتاح الأول".to_owned(),
++            Self::Whitespace => {
++                "المفتاح فيه مسافة أو سطر جديد؛ الصقه كسلسلة واحدة متصلة".to_owned()
++            }
++            Self::TooLong { len } => format!(
++                "اللي لصقته {len} حرف، أطول من أي مفتاح ({MAX_LEN} بالكتير)؛ الصق المفتاح بس"
++            ),
++            Self::NotAscii => {
++                "المفتاح فيه حرف مبيجيش في المفاتيح (حرف من أبجدية تانية؟)؛ الصقه تاني من صفحة جوجل"
++                    .to_owned()
++            }
++        }
++    }
++}
++
+ impl std::error::Error for KeyError {}
+ 
+ /// What a store can fail with. Never the key, and never the encrypted blob.
+ #[derive(Clone, Debug)]
+ pub struct StoreError {
++    /// What the store said. Never the key, and never the sealed blob.
+     pub message: String,
+ }
+ 
+ impl StoreError {
++    /// A store failure with its own sentence.
+     pub fn new(message: impl Into<String>) -> Self {
+         Self {
+             message: message.into(),
+@@ -139,7 +167,9 @@ impl std::error::Error for StoreError {}
+ pub trait KeyStore: Send + Sync {
+     /// The key, when one was saved. `Ok(None)` is "there is none", not a failure.
+     fn load(&self) -> Result<Option<ApiKey>, StoreError>;
++    /// Puts the key in the vault, replacing what was there.
+     fn save(&self, key: &ApiKey) -> Result<(), StoreError>;
++    /// Removes the key from the vault; nothing to remove is not a failure.
+     fn delete(&self) -> Result<(), StoreError>;
+     /// Whether the key survives a restart. The settings page tells the user when it doesn't.
+     fn is_persistent(&self) -> bool;
+@@ -152,6 +182,7 @@ pub struct MemoryStore {
+ }
+ 
+ impl MemoryStore {
++    /// The store for a system with no vault: the key lasts as long as the process does.
+     pub fn new() -> Self {
+         Self::default()
+     }
+@@ -202,68 +233,68 @@ mod win {
+     use std::ffi::c_void;
+     use std::ptr;
+ 
+-    pub type Bool = i32;
+-    pub type Dword = u32;
+-    pub type Lpcwstr = *const u16;
+-    pub type Lpwstr = *mut u16;
++    pub(super) type Bool = i32;
++    pub(super) type Dword = u32;
++    pub(super) type Lpcwstr = *const u16;
++    pub(super) type Lpwstr = *mut u16;
+ 
+-    pub const CRED_TYPE_GENERIC: Dword = 1;
+-    pub const CRED_PERSIST_LOCAL_MACHINE: Dword = 2;
+-    pub const CRYPTPROTECT_UI_FORBIDDEN: Dword = 0x1;
++    pub(super) const CRED_TYPE_GENERIC: Dword = 1;
++    pub(super) const CRED_PERSIST_LOCAL_MACHINE: Dword = 2;
++    pub(super) const CRYPTPROTECT_UI_FORBIDDEN: Dword = 0x1;
+ 
+     #[repr(C)]
+-    pub struct FileTime {
+-        pub low: Dword,
+-        pub high: Dword,
++    pub(super) struct FileTime {
++        pub(super) low: Dword,
++        pub(super) high: Dword,
+     }
+ 
+     #[repr(C)]
+-    pub struct CredentialW {
+-        pub flags: Dword,
+-        pub kind: Dword,
+-        pub target_name: Lpwstr,
+-        pub comment: Lpwstr,
+-        pub last_written: FileTime,
+-        pub blob_size: Dword,
+-        pub blob: *mut u8,
+-        pub persist: Dword,
+-        pub attribute_count: Dword,
+-        pub attributes: *mut c_void,
+-        pub target_alias: Lpwstr,
+-        pub user_name: Lpwstr,
++    pub(super) struct CredentialW {
++        pub(super) flags: Dword,
++        pub(super) kind: Dword,
++        pub(super) target_name: Lpwstr,
++        pub(super) comment: Lpwstr,
++        pub(super) last_written: FileTime,
++        pub(super) blob_size: Dword,
++        pub(super) blob: *mut u8,
++        pub(super) persist: Dword,
++        pub(super) attribute_count: Dword,
++        pub(super) attributes: *mut c_void,
++        pub(super) target_alias: Lpwstr,
++        pub(super) user_name: Lpwstr,
+     }
+ 
+     #[repr(C)]
+-    pub struct DataBlob {
+-        pub size: Dword,
+-        pub data: *mut u8,
++    pub(super) struct DataBlob {
++        pub(super) size: Dword,
++        pub(super) data: *mut u8,
+     }
+ 
+     #[link(name = "advapi32")]
+     unsafe extern "system" {
+-        pub fn CredWriteW(credential: *const CredentialW, flags: Dword) -> Bool;
+-        pub fn CredReadW(
++        pub(super) fn CredWriteW(credential: *const CredentialW, flags: Dword) -> Bool;
++        pub(super) fn CredReadW(
+             target: Lpcwstr,
+             kind: Dword,
+             flags: Dword,
+             out: *mut *mut CredentialW,
+         ) -> Bool;
+-        pub fn CredDeleteW(target: Lpcwstr, kind: Dword, flags: Dword) -> Bool;
+-        pub fn CredFree(buffer: *mut c_void);
++        pub(super) fn CredDeleteW(target: Lpcwstr, kind: Dword, flags: Dword) -> Bool;
++        pub(super) fn CredFree(buffer: *mut c_void);
+     }
+ 
+     #[link(name = "kernel32")]
+     unsafe extern "system" {
+-        pub fn GetLastError() -> Dword;
++        pub(super) fn GetLastError() -> Dword;
+     }
+ 
+     /// "There is no credential by that name": what `CredDeleteW` says when there is nothing to
+     /// delete, which is not a failure.
+-    pub const ERROR_NOT_FOUND: Dword = 1168;
++    pub(super) const ERROR_NOT_FOUND: Dword = 1168;
+ 
+     #[link(name = "crypt32")]
+     unsafe extern "system" {
+-        pub fn CryptProtectData(
++        pub(super) fn CryptProtectData(
+             data_in: *const DataBlob,
+             description: Lpcwstr,
+             entropy: *const DataBlob,
+@@ -272,7 +303,7 @@ mod win {
+             flags: Dword,
+             data_out: *mut DataBlob,
+         ) -> Bool;
+-        pub fn CryptUnprotectData(
++        pub(super) fn CryptUnprotectData(
+             data_in: *const DataBlob,
+             description: *mut Lpwstr,
+             entropy: *const DataBlob,
+@@ -285,7 +316,7 @@ mod win {
+ 
+     #[link(name = "kernel32")]
+     unsafe extern "system" {
+-        pub fn LocalFree(memory: *mut c_void) -> *mut c_void;
++        pub(super) fn LocalFree(memory: *mut c_void) -> *mut c_void;
+     }
+ 
+     /// A Rust string as the wide, NUL-terminated one the API takes.
+@@ -298,10 +329,12 @@ mod win {
+         if blob.data.is_null() || blob.size == 0 {
+             return Vec::new();
+         }
+-        // SAFETY: the API filled `data`/`size`; the bytes are ours until `LocalFree`.
++        // SAFETY: the API filled `data` with `size` readable bytes, and nothing frees them until
++        // the `LocalFree` below.
+         let bytes = unsafe { std::slice::from_raw_parts(blob.data, blob.size as usize) }.to_vec();
++        // SAFETY: the buffer came from this API and is not used after this call.
+         unsafe {
+-            LocalFree(blob.data as *mut c_void);
++            LocalFree(blob.data.cast::<c_void>());
+         }
+         bytes
+     }
+@@ -310,23 +343,34 @@ mod win {
+     /// it must be.
+     pub(super) fn wipe(bytes: &mut [u8]) {
+         for byte in bytes.iter_mut() {
+-            // A write the optimiser may not remove.
++            // SAFETY: `byte` is a live, aligned `u8` from the slice, and writing zero to it is
++            // what wiping means; `write_volatile` keeps the optimiser from removing it.
+             unsafe { ptr::write_volatile(byte, 0) };
+         }
+     }
+ }
+ 
++/// The key as Windows keeps it: an entry in the user's own Credential Manager, sealed with DPAPI,
++/// so only this user on this machine can read it back.
+ #[cfg(windows)]
+ pub struct WindowsVault {
+     target: Vec<u16>,
+     user: Vec<u16>,
+ }
+ 
++#[cfg(windows)]
++impl Default for WindowsVault {
++    fn default() -> Self {
++        Self::new()
++    }
++}
++
+ #[cfg(windows)]
+ impl WindowsVault {
+     /// The one entry Smart Assist owns. Its name is not a secret.
+     const TARGET: &'static str = "Atheer/SmartAssist/gemini-api-key";
+ 
++    /// The vault as it is used: the entry's name, wide, ready for the API.
+     pub fn new() -> Self {
+         Self {
+             target: win::wide(Self::TARGET),
+@@ -338,7 +382,7 @@ impl WindowsVault {
+     fn seal(plain: &[u8]) -> Result<Vec<u8>, StoreError> {
+         let input = win::DataBlob {
+             size: plain.len() as u32,
+-            data: plain.as_ptr() as *mut u8,
++            data: plain.as_ptr().cast_mut(),
+         };
+         let mut output = win::DataBlob {
+             size: 0,
+@@ -347,13 +391,13 @@ impl WindowsVault {
+         // SAFETY: both blobs point at live memory for the call; the API allocates `output`.
+         let ok = unsafe {
+             win::CryptProtectData(
+-                &input,
++                &raw const input,
+                 std::ptr::null(),
+                 std::ptr::null(),
+                 std::ptr::null_mut(),
+                 std::ptr::null_mut(),
+                 win::CRYPTPROTECT_UI_FORBIDDEN,
+-                &mut output,
++                &raw mut output,
+             )
+         };
+         if ok == 0 {
+@@ -366,7 +410,7 @@ impl WindowsVault {
+     fn open(sealed: &[u8]) -> Result<Vec<u8>, StoreError> {
+         let input = win::DataBlob {
+             size: sealed.len() as u32,
+-            data: sealed.as_ptr() as *mut u8,
++            data: sealed.as_ptr().cast_mut(),
+         };
+         let mut output = win::DataBlob {
+             size: 0,
+@@ -375,13 +419,13 @@ impl WindowsVault {
+         // SAFETY: as `seal`; the description out-parameter is left null on purpose.
+         let ok = unsafe {
+             win::CryptUnprotectData(
+-                &input,
++                &raw const input,
+                 std::ptr::null_mut(),
+                 std::ptr::null(),
+                 std::ptr::null_mut(),
+                 std::ptr::null_mut(),
+                 win::CRYPTPROTECT_UI_FORBIDDEN,
+-                &mut output,
++                &raw mut output,
+             )
+         };
+         if ok == 0 {
+@@ -403,20 +447,22 @@ impl KeyStore for WindowsVault {
+                 self.target.as_ptr(),
+                 win::CRED_TYPE_GENERIC,
+                 0,
+-                &mut out as *mut *mut win::CredentialW,
++                &raw mut out,
+             )
+         };
+         if ok == 0 || out.is_null() {
+             // Not an error: nothing saved yet.
+             return Ok(None);
+         }
+-        // SAFETY: the API returned one credential; it stays ours until `CredFree`.
+-        let blob = unsafe {
+-            let credential = &*out;
+-            std::slice::from_raw_parts(credential.blob, credential.blob_size as usize).to_vec()
+-        };
+-        unsafe { win::CredFree(out as *mut std::ffi::c_void) };
+-        let mut plain = WindowsVault::open(&blob)?;
++        // SAFETY: the API answered success and `out` is a non-null pointer it allocated.
++        let credential = unsafe { &*out };
++        // SAFETY: `blob` holds `blob_size` readable bytes for as long as the credential lives.
++        let blob =
++            unsafe { std::slice::from_raw_parts(credential.blob, credential.blob_size as usize) }
++                .to_vec();
++        // SAFETY: the credential came from `CredReadW` and is not used after this.
++        unsafe { win::CredFree(out.cast::<std::ffi::c_void>()) };
++        let mut plain = Self::open(&blob)?;
+         let text = String::from_utf8(plain.clone()).ok();
+         win::wipe(&mut plain);
+         match text {
+@@ -429,25 +475,26 @@ impl KeyStore for WindowsVault {
+ 
+     fn save(&self, key: &ApiKey) -> Result<(), StoreError> {
+         let mut plain = key.expose().as_bytes().to_vec();
+-        let sealed = WindowsVault::seal(&plain);
++        let sealed = Self::seal(&plain);
+         win::wipe(&mut plain);
+         let sealed = sealed?;
+-        let mut credential = win::CredentialW {
++        let credential = win::CredentialW {
+             flags: 0,
+             kind: win::CRED_TYPE_GENERIC,
+-            target_name: self.target.as_ptr() as *mut u16,
++            target_name: self.target.as_ptr().cast_mut(),
+             comment: std::ptr::null_mut(),
+             last_written: win::FileTime { low: 0, high: 0 },
+             blob_size: sealed.len() as u32,
+-            blob: sealed.as_ptr() as *mut u8,
++            blob: sealed.as_ptr().cast_mut(),
+             persist: win::CRED_PERSIST_LOCAL_MACHINE,
+             attribute_count: 0,
+             attributes: std::ptr::null_mut(),
+             target_alias: std::ptr::null_mut(),
+-            user_name: self.user.as_ptr() as *mut u16,
++            user_name: self.user.as_ptr().cast_mut(),
+         };
+         // SAFETY: every pointer in `credential` is live for the call.
+-        let ok = unsafe { win::CredWriteW(&mut credential, 0) };
++        // SAFETY: every pointer inside `credential` is live for the length of the call.
++        let ok = unsafe { win::CredWriteW(&raw const credential, 0) };
+         if ok == 0 {
+             return Err(StoreError::new(
+                 "Windows refused to save the key in the Credential Manager",
+@@ -483,7 +530,19 @@ impl KeyStore for WindowsVault {
+     }
+ }
+ 
++/// Zero-width and direction marks: what a copy from a page brings along, and what makes a header
++/// invalid. They are never part of a key.
++fn is_invisible(ch: char) -> bool {
++    matches!(ch,
++        '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
++}
++
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    clippy::expect_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
+@@ -491,6 +550,21 @@ mod tests {
+         ApiKey::new("AIzaSyD-EXAMPLE-example_example_example").unwrap()
+     }
+ 
++    #[test]
++    fn a_key_complaint_is_worded_in_the_language_the_app_shows() {
++        let arabic = KeyError::NotAscii.text(Lang::Ar);
++        assert!(
++            arabic
++                .chars()
++                .any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)),
++            "{arabic}"
++        );
++        assert_eq!(
++            KeyError::NotAscii.text(Lang::En),
++            KeyError::NotAscii.to_string()
++        );
++    }
++
+     #[test]
+     fn a_key_never_prints_itself() {
+         let key = a_key();
+@@ -562,10 +636,3 @@ mod tests {
+         assert!(!err.to_string().contains("AIza"));
+     }
+ }
+-
+-/// Zero-width and direction marks: what a copy from a page brings along, and what makes a header
+-/// invalid. They are never part of a key.
+-fn is_invisible(ch: char) -> bool {
+-    matches!(ch,
+-        '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
+-}
+diff --git a/crates/smart_assist/src/settings.rs b/crates/smart_assist/src/settings.rs
+index b2aa9bd..7da5494 100644
+--- a/crates/smart_assist/src/settings.rs
++++ b/crates/smart_assist/src/settings.rs
+@@ -13,6 +13,28 @@ use serde::{Deserialize, Serialize};
+ use crate::plan::ActionKind;
+ use crate::tools::ToolName;
+ 
++/// The language the crate's own sentences come back in. The crate holds no locale system of its
++/// own: the app says which language it is showing, and the same failure is worded in that one.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub enum Lang {
++    /// Arabic, the app's first language.
++    #[default]
++    Ar,
++    /// English.
++    En,
++}
++
++impl Lang {
++    /// The sentence for this language, Arabic first: the English is what it would have been.
++    pub fn pick<'a>(self, ar: &'a str, en: &'a str) -> &'a str {
++        match self {
++            Self::Ar => ar,
++            Self::En => en,
++        }
++    }
++}
++
+ /// The four modes, from the one that can do least to the one that can do most.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+ #[serde(rename_all = "snake_case")]
+@@ -135,6 +157,8 @@ pub struct Settings {
+     pub quick_look_read: bool,
+     /// The chat's life.
+     pub history: HistoryMode,
++    /// The language the user is reading the app in, for the sentences the crate writes itself.
++    pub lang: Lang,
+ }
+ 
+ impl Default for Settings {
+@@ -150,6 +174,7 @@ impl Default for Settings {
+             ignore_extra: Vec::new(),
+             quick_look_read: false,
+             history: HistoryMode::MemoryOnly,
++            lang: Lang::Ar,
+         }
+     }
+ }
+@@ -191,6 +216,10 @@ impl Settings {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
+@@ -226,6 +255,22 @@ mod tests {
+         assert_eq!(settings.effective_mode(), PermissionMode::QuickApply);
+     }
+ 
++    #[test]
++    fn only_quick_apply_runs_a_plan_without_the_card() {
++        assert!(PermissionMode::QuickApply.applies_without_preview());
++        assert!(!PermissionMode::SafeActions.applies_without_preview());
++        assert!(!PermissionMode::ReadOnly.applies_without_preview());
++        assert!(!PermissionMode::ChatOnly.applies_without_preview());
++    }
++
++    #[test]
++    fn quick_apply_sends_the_same_tools_as_safe_actions() {
++        assert_eq!(
++            PermissionMode::QuickApply.tools(),
++            PermissionMode::SafeActions.tools()
++        );
++    }
++
+     #[test]
+     fn a_switched_off_command_is_not_allowed() {
+         let mut settings = Settings {
+diff --git a/crates/smart_assist/src/tools.rs b/crates/smart_assist/src/tools.rs
+index 4fed03d..029e94a 100644
+--- a/crates/smart_assist/src/tools.rs
++++ b/crates/smart_assist/src/tools.rs
+@@ -192,6 +192,10 @@ pub fn declarations(tools: &[ToolName]) -> Value {
+ }
+ 
+ #[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
+ mod tests {
+     use super::*;
+ 
