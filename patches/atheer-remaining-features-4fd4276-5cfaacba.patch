@@ -1,0 +1,3851 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 909ffdd..6d4e5a3 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -339,6 +339,7 @@ name = "arke-app"
+ version = "0.17.2"
+ dependencies = [
+  "accesskit",
++ "arke-convert",
+  "arke-core",
+  "arke-indexd",
+  "arke-lang",
+@@ -379,6 +380,17 @@ dependencies = [
+  "zip",
+ ]
+ 
++[[package]]
++name = "arke-convert"
++version = "0.0.0"
++dependencies = [
++ "log",
++ "sha2 0.11.1",
++ "tempfile",
++ "thiserror 2.0.21",
++ "zip",
++]
++
+ [[package]]
+ name = "arke-core"
+ version = "0.0.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 3be31fb..66dc41d 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -2,6 +2,7 @@
+ resolver = "3"
+ members = [
+     "crates/core",
++    "crates/convert",
+     "crates/formats",
+     "crates/app",
+     "crates/indexd",
+@@ -50,6 +51,7 @@ ureq = { version = "3.5", default-features = false, features = ["rustls", "platf
+ # Linux: the names of the shared thumbnail cache's files, the MD5 of a file's URI
+ # (`linux/thumbnailer.rs`); already in the lock file
+ md5 = "0.8"
++arke-convert = { path = "crates/convert" }
+ arke-core = { path = "crates/core" }
+ arke-formats = { path = "crates/formats" }
+ arke-indexd = { path = "crates/indexd" }
+diff --git a/crates/app/Cargo.toml b/crates/app/Cargo.toml
+index 82e4c02..f420d65 100644
+--- a/crates/app/Cargo.toml
++++ b/crates/app/Cargo.toml
+@@ -19,6 +19,7 @@ name = "atheer"
+ path = "src/main.rs"
+ 
+ [dependencies]
++arke-convert.workspace = true
+ arke-core.workspace = true
+ arke-lang.workspace = true
+ arke-notes.workspace = true
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index ce6d6b4..e575a24 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -360,6 +360,9 @@ menu.choose_app:
+ menu.open_with_menu:
+   en: Open with
+   ar: "فتح باستخدام"
++menu.convert_to:
++  en: Convert to
++  ar: "تحويل إلى"
+ menu.choose_another_app:
+   en: Choose another app
+   ar: "اختيار تطبيق آخر"
+diff --git a/crates/app/locales/operations.yml b/crates/app/locales/operations.yml
+index 65bd03a..f515ad2 100644
+--- a/crates/app/locales/operations.yml
++++ b/crates/app/locales/operations.yml
+@@ -557,6 +557,27 @@ op.new_file:
+ op.paste:
+   en: Paste
+   ar: "لصق"
++op.convert:
++  en: Convert
++  ar: "تحويل"
++convert.done:
++  en: "Done: %{name}"
++  ar: "تم: %{name}"
++convert.missing:
++  en: "This format needs %{program}, which isn't on this computer yet"
++  ar: "الصيغة دي محتاجة %{program} ولسه مش متسطّب على الجهاز"
++convert.download_title:
++  en: "Convert to %{to}"
++  ar: "تحويل إلى %{to}"
++convert.download_body:
++  en: "%{program} is needed for this. It is downloaded once (%{size}) and the conversion then works offline."
++  ar: "%{program} مطلوب للتحويل ده. هينزّل مرة واحدة (%{size}) وبعدها التحويل بيشتغل من غير نت."
++convert.download_ok:
++  en: Download
++  ar: "نزّل"
++convert.no_folder:
++  en: "Arke's own folder couldn't be found, so nothing can be downloaded"
++  ar: "مجلد أثير نفسه مش موجود، فمفيش حاجة تتحمّل"
+ eject.done:
+   en: "%{name} can be safely removed"
+   ar: "يمكن إزالة %{name} بأمان"
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index f89409d..d0054de 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -857,6 +857,12 @@ settings.menu_entry_comment:
+ settings.menu_entry_new_window:
+   en: "New Window"
+   ar: "نافذة جديدة"
++settings.dock:
++  en: Dock
++  ar: "الدوك"
++settings.dock_desc:
++  en: "A floating bar of your pinned apps and the windows that are open, above the taskbar. The taskbar stays as it is."
++  ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام. شريط المهام بيفضل زي ما هو."
+ settings.tray:
+   en: "Show icon in the notification area"
+   ar: "إظهار الأيقونة في منطقة الإشعارات"
+@@ -1485,6 +1491,45 @@ settings.dock_hide_taskbar_desc:
+ settings.group_sidebar:
+   en: "Sidebar"
+   ar: "الشريط الجانبي"
++settings.group_libraries:
++  en: Libraries
++  ar: "المكتبات"
++settings.group_libraries_note:
++  en: "Converting a file needs one of these programs. Each is downloaded once, checked, and works offline after that."
++  ar: "تحويل الملفات محتاج واحد من البرامج دي. كل واحد بيتنزّل مرة واحدة، بيتفحص، وبعدها بيشتغل من غير نت."
++settings.engine_ffmpeg:
++  en: FFmpeg
++  ar: FFmpeg
++settings.engine_libreoffice:
++  en: LibreOffice
++  ar: LibreOffice
++settings.engine_pandoc:
++  en: Pandoc
++  ar: Pandoc
++settings.library_download:
++  en: Download
++  ar: "نزّل"
++settings.library_downloading:
++  en: "Downloading… %{percent}%"
++  ar: "بيتنزّل… %{percent}%"
++settings.library_cancel:
++  en: Cancel
++  ar: "إلغاء"
++settings.library_cancelled:
++  en: "The download was cancelled"
++  ar: "التنزيل اتلغى"
++settings.library_retry:
++  en: "Try again"
++  ar: "حاول تاني"
++settings.library_installed:
++  en: "Ready to use"
++  ar: "جاهز للاستخدام"
++settings.library_installed_short:
++  en: Installed
++  ar: "متسطّب"
++settings.library_not_installed:
++  en: "Not installed · %{size}"
++  ar: "مش متسطّب · %{size}"
+ settings.group_delete:
+   en: "Delete and rename"
+   ar: "الحذف وإعادة التسمية"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index d9ffa52..2e5e0ac 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -25,7 +25,7 @@ use std::time::Duration;
+ 
+ use arke_platform::dock::hit;
+ use arke_platform::dock::layout::{self, Placement};
+-use arke_platform::dock::model::{self, Click, Item};
++use arke_platform::dock::model::{self, Click, Item, Pinned};
+ use arke_platform::dock::system;
+ use gpui::{
+     AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render, RenderImage, Window,
+@@ -33,6 +33,8 @@ use gpui::{
+     size,
+ };
+ 
++use crate::theme;
++
+ /// How often the row is read again while the dock is open: a program opened, closed or renamed
+ /// changes it. rustyfiles hears the shell's own events instead (`tasklist::watch`); the first
+ /// phase reads the row on a timer, which for a few dozen windows costs a millisecond.
+@@ -42,6 +44,10 @@ const REFRESH: Duration = Duration::from_secs(2);
+ /// moment to be there.
+ const AFTER_CLICK: Duration = Duration::from_millis(500);
+ 
++/// How often the taskbar's pins are read again: they change when the user pins or unpins
++/// something, which is rare, and reading them is COM and a walk over their shortcuts.
++const PINS_EVERY: Duration = Duration::from_secs(30);
++
+ /// The dock's window and what it shows.
+ pub(crate) struct Dock {
+     /// The window's handle, for everything the platform layer does to it.
+@@ -56,10 +62,44 @@ pub(crate) struct Dock {
+     icons: HashMap<String, Arc<RenderImage>>,
+     /// What the row was made of last time, so a refresh that finds the same changes nothing.
+     seen: Vec<(isize, String)>,
++    /// The taskbar's pins, read on a thread of their own and sent here (`read_pins`).
++    pins: Vec<Pinned>,
++}
++
++/// The dock's window while it is open, so the switch that shows it can close it again.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<Dock>>);
++
++impl gpui::Global for Open {}
++
++/// Shows or hides the dock's window, as `Settings::dock_on` says: the switch in Settings › General
++/// › Startup, and a copy started with `--dock`. UI thread.
++pub(crate) fn set_open(open: bool, cx: &mut App) {
++    if open {
++        if cx.default_global::<Open>().0.is_some() {
++            return;
++        }
++        let handle = open_window(cx);
++        cx.default_global::<Open>().0 = handle;
++        return;
++    }
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    // The window goes; this copy stays, as it does with any window closed (the dock is one of
++    // Arke's windows, not a program of its own).
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
++/// for. UI thread.
++#[must_use]
++pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
+ }
+ 
+ /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
+-pub(crate) fn open(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
++fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+     let options = WindowOptions {
+         window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+             Point::default(),
+@@ -99,6 +139,7 @@ impl Dock {
+             items: Vec::new(),
+             icons: HashMap::new(),
+             seen: Vec::new(),
++            pins: Vec::new(),
+         };
+         if hwnd == 0 {
+             log::error!("the dock's window has no handle to work with");
+@@ -122,6 +163,20 @@ impl Dock {
+             return;
+         };
+         let rescale = (screen.scale - self.scale).abs() > 0.01;
++        self.scale = screen.scale;
++        self.fit(&screen);
++        if rescale {
++            // the pictures were read for the old scale's pixels
++            self.icons.clear();
++            self.refresh(cx);
++        } else {
++            cx.notify();
++        }
++    }
++
++    /// Puts the window and its region where the row says: the glass is as wide as the items in it,
++    /// so a program opened or closed moves and resizes both.
++    fn fit(&mut self, screen: &system::Screen) {
+         let width = layout::middle_width(&self.sizes(), 0);
+         let glass = layout::island(screen.work, screen.scale, width);
+         let place = layout::placement(glass, screen.monitor, screen.scale);
+@@ -143,14 +198,6 @@ impl Dock {
+         );
+         system::set_region(self.hwnd, &parts);
+         self.place = place;
+-        self.scale = screen.scale;
+-        if rescale {
+-            // the pictures were read for the old scale's pixels
+-            self.icons.clear();
+-            self.refresh(cx);
+-        } else {
+-            cx.notify();
+-        }
+     }
+ 
+     /// The design width of every icon in the row, in order.
+@@ -162,9 +209,25 @@ impl Dock {
+     /// few shortcuts the taskbar keeps take a millisecond, and the first phase would rather not
+     /// hold a second copy of the row in a worker thread.
+     fn refresh(&mut self, cx: &mut Context<Self>) {
+-        let pins = system::pinned();
+-        let running = system::running();
+-        let items = model::merge(&pins, &running);
++        let mut running = system::running();
++        let mut items = model::merge(&self.pins, &running);
++        // A window whose program matched no pin may still be that pin's app by its
++        // AppUserModelID (a Store app's window belongs to another program, a launcher's stub to
++        // none of the app's files): only the windows left without a pin are asked, so a row read
++        // every couple of seconds stays clear of COM.
++        let mut asked = false;
++        for window in &mut running {
++            let on_a_pin = items
++                .iter()
++                .any(|item| item.pinned && item.windows.contains(&window.window));
++            if !on_a_pin && window.aumid.is_none() && window.exe.is_some() {
++                window.aumid = system::aumid(window.window);
++                asked |= window.aumid.is_some();
++            }
++        }
++        if asked {
++            items = model::merge(&self.pins, &running);
++        }
+         let seen: Vec<(isize, String)> = running
+             .iter()
+             .map(|w| (w.window, w.title.clone()))
+@@ -186,12 +249,29 @@ impl Dock {
+         self.items = items;
+         self.seen = seen;
+         self.icons.extend(icons);
++        // The glass is as wide as its row: a program opened or closed changes the window and the
++        // region with it, and the pointer goes through where nothing is drawn any more.
++        if let Some(screen) = system::screen(self.hwnd) {
++            self.fit(&screen);
++        }
+         cx.notify();
+     }
+ 
+     /// Follows the display, the taskbar and the row: the window's own procedure says when the
+     /// screen changed, and a timer says when the row may have.
+     fn watch(&mut self, cx: &mut Context<Self>) {
++        // The taskbar's pins, read away from the UI thread: reading them is COM and a walk over
++        // their shortcuts, and the row is read again every couple of seconds.
++        let pins = read_pins();
++        cx.spawn(async move |this, cx| {
++            while let Ok(read) = pins.recv_async().await {
++                let _ = this.update(cx, |dock, cx| {
++                    dock.pins = read;
++                    dock.refresh(cx);
++                });
++            }
++        })
++        .detach();
+         let events = system::layout_events();
+         cx.spawn(async move |this, cx| {
+             while events.recv_async().await.is_ok() {
+@@ -228,9 +308,16 @@ impl Dock {
+         let Some(item) = self.items.get(ix) else {
+             return;
+         };
++        // Every window of the app, for the click that puts it away: the taskbar minimizes the app,
++        // not one of its windows.
++        let windows = item.windows.clone();
+         match model::click(item, system::foreground()) {
+             Click::Activate(window) => system::activate(window),
+-            Click::Minimize(window) => system::minimize(window),
++            Click::Minimize => {
++                for window in &windows {
++                    system::minimize(*window);
++                }
++            }
+             Click::Launch { target, shortcut } => {
+                 let _ = system::launch(&target, shortcut.as_deref());
+             }
+@@ -252,6 +339,21 @@ impl Dock {
+     }
+ }
+ 
++/// Reads the taskbar's pins now and then every [`PINS_EVERY`], on a thread of its own, and sends
++/// each read: the dock takes the last one it was sent.
++fn read_pins() -> flume::Receiver<Vec<Pinned>> {
++    let (tx, rx) = flume::bounded(1);
++    crate::explorer::spawn_thread("dock-pins", move || {
++        loop {
++            if tx.send(system::pinned()).is_err() {
++                return;
++            }
++            std::thread::sleep(PINS_EVERY);
++        }
++    });
++    rx
++}
++
+ /// A picture GPUI can draw from what the platform layer read.
+ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
+     let width = thumbnail.width;
+@@ -298,7 +400,7 @@ impl Render for Dock {
+                     div()
+                         .size(px(layout::ICON_REST - 8.0))
+                         .rounded(px(10.0))
+-                        .bg(gpui::rgba(0xffffff24)),
++                        .bg(theme::tray()),
+                 ),
+             };
+             row.push(cell.into_any_element());
+@@ -311,9 +413,9 @@ impl Render for Dock {
+                 .w(px(w))
+                 .h(px(h))
+                 .rounded(px(radius))
+-                .bg(gpui::rgba(0x1c1c1ef2))
++                .bg(theme::overlay())
+                 .border_1()
+-                .border_color(gpui::rgba(0xffffff1f))
++                .border_color(theme::line())
+                 .flex()
+                 .flex_row()
+                 .items_center()
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index 36918cb..7da5a72 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -43,6 +43,7 @@ mod compare;
+ mod confirm;
+ mod conflict_dialog;
+ mod conflicts;
++mod convert;
+ mod copying;
+ mod custom;
+ mod details;
+diff --git a/crates/app/src/explorer/confirm.rs b/crates/app/src/explorer/confirm.rs
+index e5cbdb3..03f2042 100644
+--- a/crates/app/src/explorer/confirm.rs
++++ b/crates/app/src/explorer/confirm.rs
+@@ -290,6 +290,10 @@ pub(crate) enum ConfirmAction {
+     /// Give the renamed file the first free name, or merge the renamed folder into the one with
+     /// its new name; cancelling brings the rename box back (#2150).
+     TakenName(Box<TakenName>),
++    /// Download the program the conversion of this file needs, once, and then convert it
++    /// (`explorer/convert.rs`): the answer is "not now" rather than "cancel", and the file is left
++    /// as it is.
++    Download(Box<super::convert::DownloadAsk>),
+ }
+ 
+ /// The dialog asking to run a rename or a new item as administrator (#586).
+@@ -321,7 +325,8 @@ impl ConfirmAction {
+             | Self::Elevate(_)
+             | Self::Redirect { .. }
+             | Self::Bin(_)
+-            | Self::TakenName(_) => t!("confirm.cancel"),
++            | Self::TakenName(_)
++            | Self::Download(_) => t!("confirm.cancel"),
+         }
+         .into_owned()
+         .into()
+@@ -900,6 +905,7 @@ impl Explorer {
+             }
+             ConfirmAction::DropProperties(ask) => self.run_without_properties(*ask, cx),
+             ConfirmAction::TakenName(taken) => self.taken_name_agreed(*taken, cx),
++            ConfirmAction::Download(ask) => self.run_convert(ask.path, ask.target, cx),
+             // Both answered above.
+             ConfirmAction::Elevate(_) | ConfirmAction::Bin(_) => {}
+             ConfirmAction::Redirect { path, server } => {
+diff --git a/crates/app/src/explorer/convert.rs b/crates/app/src/explorer/convert.rs
+new file mode 100644
+index 0000000..992dffa
+--- /dev/null
++++ b/crates/app/src/explorer/convert.rs
+@@ -0,0 +1,254 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Converting a file to another format: the program the format needs (downloading it the first
++//! time), the job that runs it, and what is said about both.
++//!
++//! The conversion itself is `arke-convert`'s (`crates/convert`): the table of formats, the
++//! arguments each program is given, and the download of a program that isn't there. This module is
++//! the app's side of it: where the programs live (`%LOCALAPPDATA%\Arke\engines`), the download
++//! through Arke's own HTTP, the job in the operation center with its cancel button, and the
++//! notices.
++//!
++//! A program is downloaded once, the first time a format needs it, and works offline from then on:
++//! the download is checked against the hash pinned in `crates/convert` before anything of it is
++//! unpacked. The download and the conversion are one job, so cancelling stops whichever is
++//! running.
++//!
++//! The converted file is written beside the original, which is never touched, and takes the first
++//! free name (`report (2).pdf`). A conversion that fails or is cancelled leaves nothing behind.
++//! LibreOffice names its own output, so it is given a folder of its own to work in and what it
++//! made is moved to its name (`crates/convert`).
++
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
++use std::sync::atomic::Ordering;
++use std::time::Duration;
++
++use arke_convert::Target;
++use arke_convert::engines;
++use arke_convert::install::{self, InstallError};
++use arke_convert::job::{self, Cancel};
++use arke_convert::naming;
++use arke_convert::plan;
++use gpui::{Context, Window};
++use rust_i18n::t;
++
++use super::confirm::ConfirmAction;
++use super::{AppEvent, Explorer, spawn_thread};
++use crate::op_center::OpCenter;
++use crate::shell::{OpOutcome, OpProgress};
++
++/// A conversion that takes longer than this is listed in the operation center, where it can be
++/// cancelled.
++const SHOW_AFTER: Duration = Duration::from_millis(700);
++
++/// The verb of the job in the operation center (`op.convert` in `locales/operations.yml`).
++const VERB: &str = "op.convert";
++
++/// How often the operation center's cancel is looked at.
++const WATCH_EVERY: Duration = Duration::from_millis(80);
++
++/// The program that converts to `target`, when this machine has it: downloaded by Arke before, or
++/// installed on its own (`PATH`, LibreOffice's own folder).
++fn engine_program(target: Target) -> Option<PathBuf> {
++    let root = crate::platform::engines_dir()?;
++    engines::find_installed(target.engine, &root)
++}
++
++/// A folder of the conversion's own, under the system's temp folder: LibreOffice names its output
++/// itself, so it writes there and what it made is moved to the name the user sees.
++fn scratch_dir() -> PathBuf {
++    let stamp = std::time::SystemTime::now()
++        .duration_since(std::time::UNIX_EPOCH)
++        .map_or(0, |since| since.as_nanos());
++    std::env::temp_dir().join(format!("arke-convert-{}-{stamp}", std::process::id()))
++}
++
++/// A conversion waiting for its program to be downloaded: the file and the format it was asked to
++/// become, kept while the dialog asks (`confirm.rs`).
++pub(crate) struct DownloadAsk {
++    pub(crate) path: PathBuf,
++    pub(crate) target: Target,
++}
++
++/// How a conversion ended, for the operation center and the notice.
++enum End {
++    Done,
++    Cancelled,
++    Failed(String),
++}
++
++impl Explorer {
++    /// Converts the file at `path` to `target`: at once when this machine has the program the
++    /// format needs, and after asking when it doesn't, since that download is a few hundred
++    /// megabytes the first time and nothing after it.
++    pub(super) fn start_convert(
++        &mut self,
++        path: PathBuf,
++        target: Target,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        if engine_program(target).is_none() {
++            let spec = target.engine.spec();
++            let to = target.ext.to_ascii_uppercase();
++            self.ask(
++                t!("convert.download_title", to = to).into_owned(),
++                t!(
++                    "convert.download_body",
++                    program = target.engine.name(),
++                    size = arke_core::format::format_size(spec.bytes)
++                )
++                .into_owned(),
++                t!("convert.download_ok").into_owned(),
++                false,
++                ConfirmAction::Download(Box::new(DownloadAsk { path, target })),
++                window,
++                cx,
++            );
++            return;
++        }
++        self.run_convert(path, target, cx);
++    }
++
++    /// Converts the file at `path` to `target`, in the background: the program is downloaded once
++    /// if it isn't here yet, then the conversion runs. Both are one job in the operation center.
++    pub(super) fn run_convert(&mut self, path: PathBuf, target: Target, cx: &mut Context<Self>) {
++        let name = path.file_name().map_or_else(
++            || path.display().to_string(),
++            |name| name.to_string_lossy().into_owned(),
++        );
++        let subject = Some((name, 1));
++        let progress = Arc::new(OpProgress::default());
++        let (done, ended) = flume::bounded::<Result<OpOutcome, String>>(1);
++        let tx = self.events_tx.clone();
++        let cancel = Cancel::new();
++        // The operation center's cancel button sets the progress's flag; the conversion is ended by
++        // its own, which is watched here.
++        let watching = Arc::clone(&progress);
++        let watcher = cancel.clone();
++        spawn_thread("convert-watch", move || {
++            while !watcher.is_cancelled() {
++                if watching.cancel.load(Ordering::Relaxed) {
++                    watcher.cancel();
++                    return;
++                }
++                std::thread::sleep(WATCH_EVERY);
++            }
++        });
++        let running = Arc::clone(&progress);
++        spawn_thread("convert", move || {
++            let end = convert_now(&path, target, &running, &cancel, &tx);
++            let _ = done.send(match end {
++                End::Done => Ok(OpOutcome::Done),
++                End::Cancelled => Ok(OpOutcome::Cancelled),
++                End::Failed(said) => Err(said),
++            });
++        });
++        cx.spawn(async move |cx| {
++            cx.background_executor().timer(SHOW_AFTER).await;
++            if !ended.is_empty() || ended.is_disconnected() {
++                return;
++            }
++            let job_id = cx.update(|cx| OpCenter::begin_with(cx, VERB, subject, progress));
++            let end = ended.recv_async().await;
++            let end = end.unwrap_or(Ok(OpOutcome::Cancelled));
++            cx.update(|cx| OpCenter::finish(cx, job_id, VERB, &end));
++        })
++        .detach();
++    }
++}
++
++/// The program for `target`, downloaded the first time a format needs it.
++fn ensure_engine(target: Target, progress: &OpProgress, cancel: &Cancel) -> Result<PathBuf, End> {
++    if let Some(program) = engine_program(target) {
++        return Ok(program);
++    }
++    let Some(root) = crate::platform::engines_dir() else {
++        return Err(End::Failed(t!("convert.no_folder").into_owned()));
++    };
++    let spec = target.engine.spec();
++    // The bar counts bytes while the download runs: it is the only part of the job whose size is
++    // known before it starts.
++    progress.set_work_total(spec.bytes, true);
++    let mut seen = 0_u64;
++    let mut step = |done: u64, total: u64| {
++        if total > 0 {
++            progress.set_work_total(total, true);
++        }
++        progress.add_work_done(done.saturating_sub(seen));
++        seen = done;
++    };
++    match install::install(
++        spec,
++        &root,
++        &crate::platform::http::EngineFetch,
++        &mut step,
++        cancel,
++    ) {
++        Ok(program) => Ok(program),
++        Err(InstallError::Cancelled) => Err(End::Cancelled),
++        Err(err) => Err(End::Failed(err.to_string())),
++    }
++}
++
++/// One conversion, from the program to the file: run on a background thread.
++fn convert_now(
++    path: &Path,
++    target: Target,
++    progress: &Arc<OpProgress>,
++    cancel: &Cancel,
++    tx: &flume::Sender<AppEvent>,
++) -> End {
++    let program = match ensure_engine(target, progress, cancel) {
++        Ok(program) => program,
++        Err(end) => {
++            if let End::Failed(said) = &end {
++                let _ = tx.send(AppEvent::Notice(Err(said.clone())));
++            }
++            return end;
++        }
++    };
++    if cancel.is_cancelled() {
++        return End::Cancelled;
++    }
++    let output = match naming::output_path(path, target.ext, Path::exists) {
++        Ok(output) => output,
++        Err(err) => {
++            let said = err.to_string();
++            let _ = tx.send(AppEvent::Notice(Err(said.clone())));
++            return End::Failed(said);
++        }
++    };
++    let plan = match plan::plan(&program, path, target, &output, &scratch_dir()) {
++        Ok(plan) => plan,
++        Err(err) => {
++            let said = err.to_string();
++            let _ = tx.send(AppEvent::Notice(Err(said.clone())));
++            return End::Failed(said);
++        }
++    };
++    // The download's bytes are done with; the conversion itself reports no progress, so the bar
++    // counts it as one step.
++    progress.set_work_total(1, false);
++    match job::run(&plan, cancel) {
++        Ok(outcome) => {
++            progress.add_work_done(1);
++            let made = outcome.output.file_name().map_or_else(
++                || outcome.output.display().to_string(),
++                |name| name.to_string_lossy().into_owned(),
++            );
++            let said = t!("convert.done", name = made).into_owned();
++            let _ = tx.send(AppEvent::Notice(Ok(said)));
++            End::Done
++        }
++        Err(job::JobError::Cancelled) => End::Cancelled,
++        Err(err) => {
++            let said = err.to_string();
++            let _ = tx.send(AppEvent::Notice(Err(said.clone())));
++            End::Failed(said)
++        }
++    }
++}
+diff --git a/crates/app/src/explorer/menu.rs b/crates/app/src/explorer/menu.rs
+index 3714ed9..f017f80 100644
+--- a/crates/app/src/explorer/menu.rs
++++ b/crates/app/src/explorer/menu.rs
+@@ -54,6 +54,7 @@ mod access;
+ mod archive;
+ mod build;
+ mod commands;
++mod convert;
+ mod drop_parts;
+ mod keys;
+ mod lazy;
+@@ -291,6 +292,10 @@ pub(crate) enum MenuCommand {
+     /// A file's "Open with" submenu: open with the nth app Windows offers for its type, as read
+     /// when the submenu opened (`explorer/menu/open_with.rs`, #821).
+     OpenWithType(usize),
++    /// A format from a file's "Convert to" submenu, by its place in the list the submenu was built
++    /// from (`explorer/menu/convert.rs`): the list is read again when the row is clicked, since it
++    /// comes from the file's name alone.
++    Convert(usize),
+     /// One of the user's own commands, by its key (`custom_commands.rs`).
+     Custom(&'static str),
+     /// Windows menu item read for "Show more options".
+diff --git a/crates/app/src/explorer/menu/build.rs b/crates/app/src/explorer/menu/build.rs
+index bb3dfa5..b00baa1 100644
+--- a/crates/app/src/explorer/menu/build.rs
++++ b/crates/app/src/explorer/menu/build.rs
+@@ -1059,6 +1059,12 @@ impl Explorer {
+                 ));
+             }
+             entries.push(super::open_with::open_with_submenu(apps));
++            // The formats this file can become: a submenu of its own (`convert.rs`).
++            if let Some((path, _)) = targets.first()
++                && let Some(submenu) = super::convert::convert_submenu(path)
++            {
++                entries.push(submenu);
++            }
+             // A file can be a favorite too (#348), a row of the sidebar's list that opens it.
+             entries.push(item(file_pin_label(pinned), None, C::TogglePin));
+         }
+diff --git a/crates/app/src/explorer/menu/commands.rs b/crates/app/src/explorer/menu/commands.rs
+index f97453b..4dce89f 100644
+--- a/crates/app/src/explorer/menu/commands.rs
++++ b/crates/app/src/explorer/menu/commands.rs
+@@ -309,6 +309,15 @@ impl Explorer {
+                     self.open_with_type_app(path, app.id.clone(), Self::owner_from(window));
+                 }
+             }
++            // A format from the file's "Convert to" submenu: the same list its rows were made
++            // from, which is the file's name and nothing else.
++            C::Convert(ix) => {
++                if let Some((path, false)) = targets.first().cloned()
++                    && let Some(target) = super::convert::targets(&path).get(ix).copied()
++                {
++                    self.start_convert(path, target, window, cx);
++                }
++            }
+             C::Properties => {
+                 let mut targets = targets;
+                 // The background menu: the folder shown.
+diff --git a/crates/app/src/explorer/menu/convert.rs b/crates/app/src/explorer/menu/convert.rs
+new file mode 100644
+index 0000000..ea1be30
+--- /dev/null
++++ b/crates/app/src/explorer/menu/convert.rs
+@@ -0,0 +1,99 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! A file's "Convert to": the formats this file can become, as a submenu of its menu.
++//!
++//! The formats come from `arke-convert`'s table (`crates/convert`), read from the file's name
++//! alone: nothing is opened to build the menu, and the same list is read again when a row is
++//! clicked, so a row does what it said. A file is never offered its own format, aliases included.
++//!
++//! The program a format needs is looked for when its row is clicked, not when the menu opens
++//! (`explorer/convert.rs`), so a menu that is never used looks for nothing. The rows are the
++//! formats' own names (PNG, PDF, MKV), as the rest of the menu names things.
++
++use std::path::Path;
++
++use arke_convert::formats::{self, Target};
++use rust_i18n::t;
++
++use super::{MenuCommand, MenuEntry, item};
++
++/// The formats the file at `path` can become: what the submenu lists, and what a click runs.
++pub(super) fn targets(path: &Path) -> Vec<Target> {
++    formats::targets_for(path)
++}
++
++/// The file's "Convert to" submenu, or `None` when nothing converts it.
++pub(super) fn convert_submenu(path: &Path) -> Option<MenuEntry> {
++    let targets = targets(path);
++    if targets.is_empty() {
++        return None;
++    }
++    let mut children = Vec::with_capacity(targets.len());
++    for (ix, target) in targets.iter().enumerate() {
++        // A line where the kind of format changes: the file's own kind first, then the others.
++        if ix > 0 && targets[ix - 1].family != target.family {
++            children.push(MenuEntry::Separator);
++        }
++        children.push(item(
++            target.ext.to_ascii_uppercase(),
++            None,
++            MenuCommand::Convert(ix),
++        ));
++    }
++    Some(MenuEntry::Submenu {
++        label: t!("menu.convert_to").into(),
++        access: None,
++        enabled: true,
++        icon: None,
++        glyph: None,
++        children,
++        shell: false,
++        lazy: None,
++        key: None,
++        pin: None,
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn labels(entry: &MenuEntry) -> Vec<String> {
++        match entry {
++            MenuEntry::Submenu { children, .. } => children
++                .iter()
++                .filter_map(|child| match child {
++                    MenuEntry::Item(row) => Some(row.label.to_string()),
++                    _ => None,
++                })
++                .collect(),
++            _ => Vec::new(),
++        }
++    }
++
++    #[test]
++    fn a_picture_is_offered_the_other_picture_formats() {
++        let submenu = convert_submenu(Path::new("shot.png")).expect("a submenu");
++        let labels = labels(&submenu);
++        assert!(labels.contains(&"WEBP".to_owned()), "{labels:?}");
++        assert!(!labels.contains(&"PNG".to_owned()));
++    }
++
++    #[test]
++    fn a_file_nothing_converts_has_no_submenu() {
++        assert!(convert_submenu(Path::new("thing.zzz")).is_none());
++    }
++
++    #[test]
++    fn the_rows_are_the_formats_and_a_line_splits_the_kinds() {
++        let submenu = convert_submenu(Path::new("clip.mp4")).expect("a submenu");
++        let rows = match &submenu {
++            MenuEntry::Submenu { children, .. } => children.len(),
++            _ => 0,
++        };
++        // More rows than formats: the lines between them.
++        assert!(rows > targets(Path::new("clip.mp4")).len());
++    }
++}
+diff --git a/crates/app/src/follow_settings.rs b/crates/app/src/follow_settings.rs
+index fdae6bf..86f84a0 100644
+--- a/crates/app/src/follow_settings.rs
++++ b/crates/app/src/follow_settings.rs
+@@ -128,6 +128,32 @@ pub(crate) fn follow_autostart_setting(
+     .detach();
+ }
+ 
++/// The dock (`Settings::dock_on`): when on, its window opens above the taskbar and stays; when off
++/// it closes. Windows only, where the dock is (`dock.rs`).
++#[cfg(windows)]
++pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
++    let mut applied: Option<bool> = None;
++    cx.observe(store, move |store, cx| {
++        let store = store.read(cx);
++        // Before settings load the values are defaults; a copy started with `--dock` is showing
++        // the dock already, and the default is off.
++        if !store.loaded {
++            return;
++        }
++        let wanted = store.settings.dock_on;
++        if applied == Some(wanted) {
++            return;
++        }
++        let first = applied.is_none();
++        applied = Some(wanted);
++        if first && !wanted {
++            return;
++        }
++        crate::dock::set_open(wanted, cx);
++    })
++    .detach();
++}
++
+ /// "Add to the Start menu": when on, write the Start menu shortcut at every start (so it follows a
+ /// moved exe) and whenever it is turned on; when turned off, delete it. Background thread, no
+ /// registry.
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index c59593e..8d8b741 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -747,6 +747,10 @@ fn app_main(mut args: Args) {
+         if resident && bench.is_none() {
+             install_tray(cx, &services, &store);
+             follow_autostart_setting(&store, &services, cx);
++            // The dock shows while its switch is on (`dock.rs`): opened here for a copy started
++            // with the setting already on, and opened or closed when it is turned.
++            #[cfg(windows)]
++            crate::follow_settings::follow_dock_setting(&store, cx);
+             follow_takeover_setting(&store, &services, cx);
+             follow_win_e_hook(&store, &services, cx);
+         }
+@@ -847,7 +851,8 @@ fn app_main(mut args: Args) {
+         if show_dock {
+             // The taskbar goes out of the dock's way first, so the two are never both in it.
+             crate::dock_taskbar::put_aside(cx);
+-            if crate::dock::open(cx).is_none() {
++            crate::dock::set_open(true, cx);
++            if !crate::dock::is_open(cx) {
+                 // No dock: the taskbar has nothing to make room for.
+                 crate::dock_taskbar::put_back();
+             }
+diff --git a/crates/app/src/platform.rs b/crates/app/src/platform.rs
+index a36b89d..46b49a7 100644
+--- a/crates/app/src/platform.rs
++++ b/crates/app/src/platform.rs
+@@ -30,6 +30,12 @@
+ //! nothing or fail as unsupported, so the app builds there. Linux's port (`linux.rs`) replaces
+ //! them one by one and passes on the rest.
+ 
++/// Where the programs conversions run on are kept: Arke's own local folder, so removing that folder
++/// removes them. `None` when the system has no local folder to give.
++pub(crate) fn engines_dir() -> Option<std::path::PathBuf> {
++    paths::local_dir().map(|dir| dir.join("engines"))
++}
++
+ // Read in the menu host (`shell_host.rs`), which only Windows has.
+ #[cfg(windows)]
+ pub(crate) mod context_menu;
+diff --git a/crates/app/src/platform/http.rs b/crates/app/src/platform/http.rs
+index 386cb1f..2baadef 100644
+--- a/crates/app/src/platform/http.rs
++++ b/crates/app/src/platform/http.rs
+@@ -77,3 +77,34 @@ pub(crate) fn get_resumed_via(
+ ) -> Result<(), HttpError> {
+     super::windows::http::get_resumed_via(&user_agent(), url, file, progress, proxy)
+ }
++
++/// The downloads `arke-convert` makes (`crates/convert`): an engine a conversion needs, fetched
++/// the same way an update is, through the system's own HTTP.
++pub(crate) struct EngineFetch;
++
++impl arke_convert::install::Fetch for EngineFetch {
++    fn fetch(
++        &self,
++        url: &str,
++        dest: &std::path::Path,
++        progress: &mut dyn FnMut(u64, u64),
++    ) -> Result<(), String> {
++        let mut file = std::fs::OpenOptions::new()
++            .create(true)
++            .truncate(false)
++            .read(true)
++            .write(true)
++            .open(dest)
++            .map_err(|err| err.to_string())?;
++        get_resumed_via(
++            url,
++            &mut file,
++            &mut |done, total| {
++                progress(done, total.unwrap_or(0));
++                true
++            },
++            None,
++        )
++        .map_err(|err| err.to_string())
++    }
++}
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 63f84a5..7c25d92 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1507,6 +1507,10 @@ pub(crate) struct Settings {
+     pub(crate) open_with_extra: Vec<PathBuf>,
+     /// Start in the background at Windows sign-in, via a shortcut in the Startup folder (no registry).
+     pub(crate) autostart: bool,
++    /// The dock: a floating bar of the taskbar's pins and the windows that are open, above the
++    /// taskbar, which it leaves exactly as it is (`dock.rs`, Windows only). Off by default: it is
++    /// turned on in Settings › General › Startup.
++    pub(crate) dock_on: bool,
+     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+     /// rewritten at every start so it follows a moved exe. No registry.
+     pub(crate) start_menu: bool,
+@@ -1711,6 +1715,7 @@ impl Default for Settings {
+             group_folders_own: false,
+             details_tree: false,
+             autostart: false,
++            dock_on: false,
+             start_menu: false,
+             start_menu_offered: false,
+             onboarding_done: false,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 94bc815..a52c4bf 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -231,7 +231,7 @@ settings! {
+         menu_pin_types menu_pin_seen pin_hint_seen expand_more_options more_options_rows mft_list
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+-        whats_new_previewed autostart start_menu start_menu_offered
++        whats_new_previewed autostart dock_on start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+     lenient:
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 2c85edf..7378fa2 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -52,6 +52,7 @@ mod context_menu;
+ mod exclude_box;
+ mod files;
+ mod general;
++mod libraries;
+ mod own_commands;
+ mod registry;
+ mod reset;
+diff --git a/crates/app/src/workspace/settings_panel/libraries.rs b/crates/app/src/workspace/settings_panel/libraries.rs
+new file mode 100644
+index 0000000..4ff60bb
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/libraries.rs
+@@ -0,0 +1,232 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Settings › File operations › Libraries: the three programs conversions run on, and getting them
++//! before a conversion needs them.
++//!
++//! None of them ships with Arke: ffmpeg (pictures, sound and video), LibreOffice (Office
++//! documents) and Pandoc (text and markup) are downloaded once, from the maker's own address,
++//! checked against the hash pinned in `crates/convert`, and work offline from then on. A
++//! conversion whose program isn't here asks before downloading it (`explorer/convert.rs`); this
++//! page gets it before that, so converting works with no network at all.
++//!
++//! A program already on the machine — installed on its own, in `PATH` — is used as it is and shown
++//! as found. The download runs on a thread of its own and reports into [`Step`], which the row
++//! reads as it draws; the page is redrawn a few times a second while one runs, and its button
++//! cancels it. What is known is kept here rather than in the settings: none of it is a preference.
++
++use std::borrow::Cow;
++use std::path::PathBuf;
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
++use std::sync::{Arc, LazyLock};
++use std::time::Duration;
++
++use arke_convert::engines::{self, Engine};
++use arke_convert::install::{self, InstallError};
++use arke_convert::job::Cancel;
++use gpui::{AnyElement, ClickEvent, Context, SharedString, Window, prelude::*};
++use parking_lot::Mutex;
++use rust_i18n::t;
++
++use super::rows;
++use super::{Page, SettingsPanel};
++use crate::assets::Icon;
++use crate::components::Button;
++use crate::theme;
++
++/// How often a running download's row is redrawn.
++const POLL: Duration = Duration::from_millis(200);
++
++/// What the page knows about the three programs, kept between draws: looking for one walks its
++/// folder, and a download reports into it from its own thread.
++#[derive(Default)]
++struct Known {
++    /// Where each program is: `None` until looked for, then the answer (which may be nothing).
++    found: [Option<Option<PathBuf>>; 3],
++    /// The download of each, while one runs.
++    running: [Option<Arc<Step>>; 3],
++    /// Why the last download failed, until another is started.
++    failed: [Option<String>; 3],
++}
++
++/// One download: how far it is, and whether it should stop. Written by its thread, read as the
++/// page draws.
++#[derive(Default)]
++struct Step {
++    got: AtomicU64,
++    total: AtomicU64,
++    finished: AtomicBool,
++    failed: Mutex<Option<String>>,
++    cancel: Cancel,
++}
++
++static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(|| Mutex::new(Known::default()));
++
++/// The row of each program, in the order [`Engine::ALL`] lists them.
++pub(super) fn ffmpeg(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    row(Engine::Ffmpeg, Icon::Image, cx)
++}
++
++/// LibreOffice's row.
++pub(super) fn libreoffice(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    row(Engine::LibreOffice, Icon::FtSheet, cx)
++}
++
++/// Pandoc's row.
++pub(super) fn pandoc(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    row(Engine::Pandoc, Icon::Font, cx)
++}
++
++/// One program's row: its name, how it stands, and the button that changes that.
++fn row(engine: Engine, icon: Icon, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let ix = index(engine);
++    let found = program(engine);
++    let (running, failed) = {
++        let known = KNOWN.lock();
++        (known.running[ix].clone(), known.failed[ix].clone())
++    };
++    let size = arke_core::format::format_size(engine.spec().bytes);
++    let (desc, control): (Cow<'static, str>, AnyElement) = match (&running, failed) {
++        (Some(step), _) => {
++            let got = step.got.load(Ordering::Relaxed);
++            let total = step.total.load(Ordering::Relaxed).max(1);
++            let percent = got.saturating_mul(100) / total;
++            (
++                t!("settings.library_downloading", percent = percent),
++                Button::new(
++                    SharedString::from(format!("engine-cancel-{}", engine.id())),
++                    t!("settings.library_cancel").to_string(),
++                )
++                .on_click(cx.listener({
++                    let step = Arc::clone(step);
++                    move |_: &mut SettingsPanel,
++                          _: &ClickEvent,
++                          _: &mut Window,
++                          _: &mut Context<SettingsPanel>| {
++                        step.cancel.cancel();
++                    }
++                }))
++                .into_any_element(),
++            )
++        }
++        (None, Some(why)) => (
++            Cow::Owned(why),
++            Button::new(
++                SharedString::from(format!("engine-download-{}", engine.id())),
++                t!("settings.library_retry").to_string(),
++            )
++            .on_click(cx.listener(
++                move |_: &mut SettingsPanel,
++                      _: &ClickEvent,
++                      _: &mut Window,
++                      cx: &mut Context<SettingsPanel>| {
++                    start(engine, cx);
++                },
++            ))
++            .into_any_element(),
++        ),
++        (None, None) if found.is_some() => (
++            t!("settings.library_installed"),
++            div()
++                .text_size(theme::fs_12())
++                .text_color(theme::text_muted())
++                .child(t!("settings.library_installed_short").to_string())
++                .into_any_element(),
++        ),
++        (None, None) => (
++            t!("settings.library_not_installed", size = size),
++            Button::new(
++                SharedString::from(format!("engine-download-{}", engine.id())),
++                t!("settings.library_download").to_string(),
++            )
++            .icon(Icon::Update)
++            .on_click(cx.listener(
++                move |_: &mut SettingsPanel,
++                      _: &ClickEvent,
++                      _: &mut Window,
++                      cx: &mut Context<SettingsPanel>| {
++                    start(engine, cx);
++                },
++            ))
++            .into_any_element(),
++        ),
++    };
++    rows::card(icon, engine.name(), Some(desc), control)
++}
++
++/// Where `engine` sits in [`Engine::ALL`].
++fn index(engine: Engine) -> usize {
++    Engine::ALL
++        .iter()
++        .position(|other| *other == engine)
++        .unwrap_or_default()
++}
++
++/// Where the program of `engine` is, looked for once: downloaded by Arke before, or installed on
++/// its own.
++fn program(engine: Engine) -> Option<PathBuf> {
++    let ix = index(engine);
++    if let Some(found) = KNOWN.lock().found[ix].clone() {
++        return found;
++    }
++    let found =
++        crate::platform::engines_dir().and_then(|root| engines::find_installed(engine, &root));
++    KNOWN.lock().found[ix] = Some(found.clone());
++    found
++}
++
++/// Downloads `engine`, redrawing its row while it runs and keeping what went wrong.
++fn start(engine: Engine, cx: &mut Context<SettingsPanel>) {
++    let ix = index(engine);
++    let step = Arc::new(Step::default());
++    step.total.store(engine.spec().bytes, Ordering::Relaxed);
++    {
++        let mut known = KNOWN.lock();
++        known.running[ix] = Some(Arc::clone(&step));
++        known.failed[ix] = None;
++    }
++    let reporting = Arc::clone(&step);
++    crate::platform::spawn_thread("engine-download", move || {
++        let Some(root) = crate::platform::engines_dir() else {
++            *reporting.failed.lock() = Some(t!("convert.no_folder").into_owned());
++            reporting.finished.store(true, Ordering::Relaxed);
++            return;
++        };
++        let mut progress = |got: u64, total: u64| {
++            reporting.got.store(got, Ordering::Relaxed);
++            if total > 0 {
++                reporting.total.store(total, Ordering::Relaxed);
++            }
++        };
++        let result = install::install(
++            engine.spec(),
++            &root,
++            &crate::platform::http::EngineFetch,
++            &mut progress,
++            &reporting.cancel,
++        );
++        if let Err(err) = result {
++            *reporting.failed.lock() = Some(match err {
++                InstallError::Cancelled => t!("settings.library_cancelled").into_owned(),
++                other => other.to_string(),
++            });
++        }
++        reporting.finished.store(true, Ordering::Relaxed);
++    });
++    cx.spawn(async move |this, cx| {
++        while !step.finished.load(Ordering::Relaxed) {
++            cx.background_executor().timer(POLL).await;
++            let _ = this.update(cx, |_, cx| cx.notify());
++        }
++        {
++            let mut known = KNOWN.lock();
++            known.running[ix] = None;
++            known.failed[ix] = step.failed.lock().clone();
++            // The program is somewhere new (or the attempt failed): look for it again.
++            known.found[ix] = None;
++        }
++        let _ = this.update(cx, |_, cx| cx.notify());
++    })
++    .detach();
++}
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index aaa5a5a..0505ea2 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -18,7 +18,7 @@ use rust_i18n::t;
+ 
+ use super::rows::{self, group_with, needs};
+ use super::{
+-    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
++    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general, libraries,
+     own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup,
+     tabs_sidebar,
+ };
+@@ -144,6 +144,7 @@ pub(super) enum GroupId {
+     Sidebar,
+     Copy,
+     Delete,
++    Engines,
+     SearchTop,
+     Index,
+     Scope,
+@@ -316,6 +317,12 @@ pub(super) static GROUPS: &[GroupDef] = &[
+         PageId::FileOps,
+         Some("settings.group_delete"),
+     ),
++    GroupDef::boxed(
++        GroupId::Engines,
++        PageId::FileOps,
++        Some("settings.group_libraries"),
++    )
++    .note("settings.group_libraries_note"),
+     GroupDef::boxed(GroupId::SearchTop, PageId::Search, None),
+     GroupDef::boxed(
+         GroupId::Index,
+@@ -598,6 +605,16 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .windows()
+     .holds(on_off!(autostart)),
++    // The dock is Windows only (`dock.rs`): no row where there is none.
++    Row::new(
++        (P::General, G::Startup, 15),
++        "dock",
++        "settings.dock",
++        startup::dock,
++    )
++    .words(&["taskbar", "bar", "floating", "icons"])
++    .when(|_| cfg!(windows))
++    .holds(on_off!(dock_on)),
+     Row::new(
+         (P::General, G::Startup, 20),
+         "tray-icon",
+@@ -1376,6 +1393,36 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["rename"])
+     .holds(on_off!(warn_extension_change)),
++    // The programs conversions run on (crates/convert): downloaded once, offline after.
++    Row::new(
++        (P::FileOps, G::Engines, 10),
++        "engine-ffmpeg",
++        "settings.engine_ffmpeg",
++        libraries::ffmpeg,
++    )
++    .words(&["convert", "video", "audio", "picture", "download"]),
++    Row::new(
++        (P::FileOps, G::Engines, 20),
++        "engine-libreoffice",
++        "settings.engine_libreoffice",
++        libraries::libreoffice,
++    )
++    .words(&[
++        "convert",
++        "document",
++        "pdf",
++        "word",
++        "excel",
++        "powerpoint",
++        "download",
++    ]),
++    Row::new(
++        (P::FileOps, G::Engines, 30),
++        "engine-pandoc",
++        "settings.engine_pandoc",
++        libraries::pandoc,
++    )
++    .words(&["convert", "markdown", "html", "text", "epub", "download"]),
+     // Search.
+     Row::new(
+         (P::Search, G::SearchTop, 10),
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index f2e7f75..25b081e 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -48,6 +48,19 @@ pub(super) fn autostart(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
+     ))
+ }
+ 
++/// The dock: a floating bar of the taskbar's pins and the open windows, above the taskbar, which
++/// it leaves exactly as it is (`dock.rs`). Shown or closed as soon as the switch is turned.
++pub(super) fn dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Window,
++        t!("settings.dock"),
++        Some(t!("settings.dock_desc")),
++        switch("dock", p.s.dock_on, |st| {
++            st.dock_on = !st.dock_on;
++        }),
++    )
++}
++
+ pub(super) fn tray_icon(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::Tray,
+diff --git a/crates/convert/Cargo.toml b/crates/convert/Cargo.toml
+new file mode 100644
+index 0000000..b29aef8
+--- /dev/null
++++ b/crates/convert/Cargo.toml
+@@ -0,0 +1,25 @@
++[package]
++name = "arke-convert"
++description = "Converting a file to another format: which formats it can become, the programs that do it (ffmpeg, LibreOffice, Pandoc), and getting those programs once"
++edition.workspace = true
++rust-version.workspace = true
++license.workspace = true
++publish.workspace = true
++
++# Doc comments here are prose, not examples: no doctests.
++[lib]
++doctest = false
++
++[dependencies]
++log.workspace = true
++# The engine downloads are checked against a hash pinned here before anything is unpacked
++sha2.workspace = true
++# Unpacking an engine's zip (ffmpeg, Pandoc)
++zip.workspace = true
++thiserror.workspace = true
++
++[dev-dependencies]
++tempfile.workspace = true
++
++[lints]
++workspace = true
+diff --git a/crates/convert/src/engines.rs b/crates/convert/src/engines.rs
+new file mode 100644
+index 0000000..fa4fe40
+--- /dev/null
++++ b/crates/convert/src/engines.rs
+@@ -0,0 +1,292 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The three programs conversions run on, and where each is found.
++//!
++//! A conversion is not written here: ffmpeg, LibreOffice and Pandoc are the programs that do it,
++//! and Arke starts one with the arguments [`crate::plan`] makes. None of them is shipped with
++//! Arke — the installer would grow by hundreds of megabytes for a feature most people use once in
++//! a while — so each is downloaded the first time a conversion needs it ([`crate::install`]) and
++//! works offline from then on.
++//!
++//! Each engine is pinned to one version, one download address and the SHA-256 of that download.
++//! The hash is what makes the download safe to run: what arrives is checked before it is
++//! unpacked, and a file that doesn't match is deleted and reported, never run. A pinned version
++//! keeps the arguments in [`crate::plan`] true, so a new version is a deliberate change here.
++//!
++//! An engine already installed on the machine is used as it is: ffmpeg in `PATH`, or
++//! LibreOffice's own install folder. Only what isn't found is downloaded.
++
++use std::path::{Path, PathBuf};
++
++/// A program a conversion runs on.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
++pub enum Engine {
++    /// Pictures, sound and video.
++    Ffmpeg,
++    /// Word, Excel and PowerPoint documents, and their formats.
++    LibreOffice,
++    /// Text and markup: Markdown, HTML, reStructuredText, EPUB.
++    Pandoc,
++}
++
++impl Engine {
++    /// Every engine, in the order the settings page lists them.
++    pub const ALL: [Self; 3] = [Self::Ffmpeg, Self::LibreOffice, Self::Pandoc];
++
++    /// What this engine is pinned to.
++    pub fn spec(self) -> &'static EngineSpec {
++        let found = ENGINES.iter().find(|spec| spec.engine == self);
++        // Every variant has its row in `ENGINES`; a missing one is a table this crate got wrong.
++        assert!(found.is_some(), "no spec for {self:?}");
++        match found {
++            Some(spec) => spec,
++            None => &ENGINES[0],
++        }
++    }
++
++    /// Its name in the settings file, its folder and the log: `ffmpeg`, `libreoffice`, `pandoc`.
++    pub const fn id(self) -> &'static str {
++        match self {
++            Self::Ffmpeg => "ffmpeg",
++            Self::LibreOffice => "libreoffice",
++            Self::Pandoc => "pandoc",
++        }
++    }
++
++    /// Its name as a person reads it, in the app's own words: `FFmpeg`, `LibreOffice`, `Pandoc`.
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::Ffmpeg => "FFmpeg",
++            Self::LibreOffice => "LibreOffice",
++            Self::Pandoc => "Pandoc",
++        }
++    }
++
++    /// What the download unpacks to, as a file name to look for.
++    pub const fn program(self) -> &'static str {
++        match self {
++            Self::Ffmpeg => "ffmpeg.exe",
++            Self::LibreOffice => "soffice.exe",
++            Self::Pandoc => "pandoc.exe",
++        }
++    }
++
++    /// The engine of this name, as settings keep it.
++    pub fn from_id(id: &str) -> Option<Self> {
++        Self::ALL.into_iter().find(|engine| engine.id() == id)
++    }
++}
++
++/// How a pinned download becomes the program's files.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Archive {
++    /// A zip, unpacked where it is to be installed.
++    Zip,
++    /// A Windows installer, unpacked without being installed (`msiexec /a`): the files land in
++    /// the folder given, and nothing is written to the registry or to Program Files.
++    Msi,
++}
++
++/// One engine, pinned.
++#[derive(Clone, Copy, Debug)]
++pub struct EngineSpec {
++    /// Which engine this is.
++    pub engine: Engine,
++    /// The version, as the download's own name has it.
++    pub version: &'static str,
++    /// Where it is downloaded from: the maker's own address, never a mirror of ours.
++    pub url: &'static str,
++    /// The SHA-256 of the download, lowercase hex: what arrives is checked against this before
++    /// anything is unpacked.
++    pub sha256: &'static str,
++    /// How many bytes the download is, so the progress bar knows where it ends.
++    pub bytes: u64,
++    /// What the download is.
++    pub archive: Archive,
++    /// The maker's page, for the licence and the source.
++    pub homepage: &'static str,
++    /// The licence the program is under.
++    pub licence: &'static str,
++}
++
++impl EngineSpec {
++    /// The folder this version is installed in, under `root`.
++    pub fn install_dir(&self, root: &Path) -> PathBuf {
++        root.join(format!("{}-{}", self.engine.id(), self.version))
++    }
++
++    /// The download's file name, taken from its address.
++    pub fn file_name(&self) -> &'static str {
++        self.url.rsplit('/').next().unwrap_or(self.url)
++    }
++}
++
++/// The pinned engines. Each size and hash was read from the maker's own download on 2026-12-26
++/// (ffmpeg's from the `.sha256` published beside it, Pandoc's and LibreOffice's from the files
++/// themselves), so a download is checked against what was really published that day. Bumping a
++/// version means reading them again.
++pub const ENGINES: [EngineSpec; 3] = [
++    EngineSpec {
++        engine: Engine::Ffmpeg,
++        version: "9.1",
++        url: "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
++        sha256: "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
++        bytes: 119_467_219,
++        archive: Archive::Zip,
++        homepage: "https://ffmpeg.org/",
++        licence: "GPL-3.0-or-later (the essentials build)",
++    },
++    EngineSpec {
++        engine: Engine::LibreOffice,
++        version: "26.8.4",
++        url: "https://download.documentfoundation.org/libreoffice/stable/26.8.4/win/x86_64/LibreOffice_26.8.4_Win_x86-64.msi",
++        sha256: "ee44cbdb322e78eb730ccc4f6a3363443f71918b8ac7970dd3297a44da4588db",
++        bytes: 376_360_960,
++        archive: Archive::Msi,
++        homepage: "https://www.libreoffice.org/",
++        licence: "MPL-2.0",
++    },
++    EngineSpec {
++        engine: Engine::Pandoc,
++        version: "3.15",
++        url: "https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-windows-x86_64.zip",
++        sha256: "e2a4ef90759932b574f4e4afcf624b7f8b9b14cbba8744e86266a9096d351247",
++        bytes: 46_261_717,
++        archive: Archive::Zip,
++        homepage: "https://pandoc.org/",
++        licence: "GPL-2.0-or-later",
++    },
++];
++
++/// The program of `engine` that is already on this machine: installed by Arke under `root`, or
++/// found on its own (`PATH`, LibreOffice's install folders). `None` when it has to be downloaded.
++pub fn find_installed(engine: Engine, root: &Path) -> Option<PathBuf> {
++    let spec = engine.spec();
++    if let Some(program) = find_program(&spec.install_dir(root), engine.program()) {
++        return Some(program);
++    }
++    find_on_path(engine.program()).or_else(|| find_in_known_folders(engine))
++}
++
++/// The first file named `name` under `dir`, at most [`SEARCH_DEPTH`] folders down. `None` when
++/// `dir` isn't there or holds no such file.
++pub fn find_program(dir: &Path, name: &str) -> Option<PathBuf> {
++    find_program_at(dir, name, 0)
++}
++
++/// How deep the search for a program inside an unpacked download goes.
++const SEARCH_DEPTH: usize = 4;
++
++fn find_program_at(dir: &Path, name: &str, depth: usize) -> Option<PathBuf> {
++    if depth > SEARCH_DEPTH {
++        return None;
++    }
++    let entries = std::fs::read_dir(dir).ok()?;
++    let mut folders = Vec::new();
++    for entry in entries.flatten() {
++        let path = entry.path();
++        if path
++            .file_name()
++            .is_some_and(|file| file.eq_ignore_ascii_case(name))
++        {
++            return Some(path);
++        }
++        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
++            folders.push(path);
++        }
++    }
++    folders
++        .into_iter()
++        .find_map(|folder| find_program_at(&folder, name, depth + 1))
++}
++
++/// The first `name` in the folders `PATH` lists.
++pub fn find_on_path(name: &str) -> Option<PathBuf> {
++    let path = std::env::var_os("PATH")?;
++    std::env::split_paths(&path)
++        .map(|folder| folder.join(name))
++        .find(|candidate| candidate.is_file())
++}
++
++/// The folders a program installs itself into, for an engine already on the machine but not in
++/// `PATH`: LibreOffice's own installers don't add `soffice.exe` to it.
++fn find_in_known_folders(engine: Engine) -> Option<PathBuf> {
++    if engine != Engine::LibreOffice {
++        return None;
++    }
++    let mut roots = Vec::new();
++    for var in ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"] {
++        if let Some(dir) = std::env::var_os(var) {
++            roots.push(PathBuf::from(dir).join("LibreOffice").join("program"));
++        }
++    }
++    roots
++        .into_iter()
++        .map(|folder| folder.join(engine.program()))
++        .find(|candidate| candidate.is_file())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn every_engine_has_a_pinned_download() {
++        for engine in Engine::ALL {
++            let spec = engine.spec();
++            assert_eq!(spec.engine, engine);
++            assert!(spec.url.starts_with("https://"), "{engine:?}");
++            assert_eq!(spec.sha256.len(), 64, "{engine:?}");
++            assert!(
++                spec.sha256
++                    .chars()
++                    .all(|c| c.is_ascii_hexdigit() && !c.is_uppercase())
++            );
++            assert!(spec.bytes > 0, "{engine:?}");
++            assert!(spec.url.ends_with(spec.file_name()));
++        }
++    }
++
++    #[test]
++    fn the_file_name_is_the_address_last_part() {
++        assert_eq!(
++            Engine::Pandoc.spec().file_name(),
++            "pandoc-3.15-windows-x86_64.zip"
++        );
++        assert_eq!(
++            Engine::LibreOffice.spec().file_name(),
++            "LibreOffice_26.8.4_Win_x86-64.msi"
++        );
++    }
++
++    #[test]
++    fn an_id_goes_back_to_its_engine() {
++        for engine in Engine::ALL {
++            assert_eq!(Engine::from_id(engine.id()), Some(engine));
++        }
++        assert_eq!(Engine::from_id("magick"), None);
++    }
++
++    #[test]
++    fn the_program_is_found_where_the_archive_unpacks_it() {
++        let root = tempfile::tempdir().expect("a temp folder");
++        let spec = Engine::Ffmpeg.spec();
++        let dir = spec.install_dir(root.path());
++        let program = dir
++            .join("ffmpeg-9.1-essentials_build")
++            .join("bin")
++            .join("ffmpeg.exe");
++        std::fs::create_dir_all(program.parent().expect("a parent")).expect("the folders");
++        std::fs::write(&program, b"x").expect("the program");
++        assert_eq!(find_installed(Engine::Ffmpeg, root.path()), Some(program));
++    }
++
++    #[test]
++    fn nothing_installed_is_nothing_found() {
++        let root = tempfile::tempdir().expect("a temp folder");
++        let empty = root.path().join("nothing");
++        assert_eq!(find_program(&empty, "ffmpeg.exe"), None);
++    }
++}
+diff --git a/crates/convert/src/formats.rs b/crates/convert/src/formats.rs
+new file mode 100644
+index 0000000..4823716
+--- /dev/null
++++ b/crates/convert/src/formats.rs
+@@ -0,0 +1,390 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The table of conversions: a file's extension decides the family it is in, and the families it
++//! is in decide what it can become. Pure: no file is opened, nothing is checked on this machine.
++//!
++//! A file can be in more than one family (a `.docx` is a Word document to LibreOffice and a
++//! source text to Pandoc), so the targets of every family it is in are gathered and each format
++//! is offered once, the first family's program doing it. A file is never offered its own format,
++//! aliases included: a `.jpeg` is not offered `.jpg`, and a `.htm` is not offered `.html`.
++//!
++//! The families are the ones the menu groups the formats by: a picture is offered the picture
++//! formats first and then the document ones, and a video is offered the video formats and the
++//! sound ones (taking the sound out of a video is a conversion people ask for).
++
++use std::path::Path;
++
++use crate::engines::Engine;
++
++/// What a file is, for the conversions offered on it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
++pub enum Family {
++    /// A picture.
++    Image,
++    /// Sound.
++    Audio,
++    /// A video, with or without its sound.
++    Video,
++    /// A word-processing document.
++    Document,
++    /// A spreadsheet.
++    Spreadsheet,
++    /// A presentation.
++    Presentation,
++    /// Text and markup.
++    Text,
++}
++
++impl Family {
++    /// Every family, in the order the menu offers them.
++    pub const ALL: [Self; 7] = [
++        Self::Image,
++        Self::Audio,
++        Self::Video,
++        Self::Document,
++        Self::Spreadsheet,
++        Self::Presentation,
++        Self::Text,
++    ];
++}
++
++/// One format a file can become.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Target {
++    /// The extension the converted file gets, without its dot, lowercase.
++    pub ext: &'static str,
++    /// What the converted file is.
++    pub family: Family,
++    /// The program that does it.
++    pub engine: Engine,
++}
++
++/// A row of the table: files with one of `from`'s extensions are in `family` and can become
++/// each of `to`.
++struct Rule {
++    from: &'static [&'static str],
++    to: &'static [(&'static str, Family)],
++    engine: Engine,
++    family: Family,
++}
++
++/// A picture's formats, in the order they are offered.
++const IMAGE_TO: &[(&str, Family)] = &[
++    ("png", Family::Image),
++    ("jpg", Family::Image),
++    ("webp", Family::Image),
++    ("gif", Family::Image),
++    ("bmp", Family::Image),
++    ("tif", Family::Image),
++];
++
++/// The formats a video can become: other videos, an animation, and its sound on its own.
++const VIDEO_TO: &[(&str, Family)] = &[
++    ("mp4", Family::Video),
++    ("mkv", Family::Video),
++    ("webm", Family::Video),
++    ("mov", Family::Video),
++    ("avi", Family::Video),
++    ("wmv", Family::Video),
++    ("m4v", Family::Video),
++    ("ts", Family::Video),
++    ("flv", Family::Video),
++    ("gif", Family::Image),
++    ("mp3", Family::Audio),
++    ("m4a", Family::Audio),
++    ("wav", Family::Audio),
++];
++
++/// The formats a word-processing document can become.
++const DOCUMENT_TO: &[(&str, Family)] = &[
++    ("pdf", Family::Document),
++    ("docx", Family::Document),
++    ("odt", Family::Document),
++    ("rtf", Family::Document),
++    ("txt", Family::Text),
++    ("html", Family::Text),
++];
++
++/// The formats a spreadsheet can become.
++const SHEET_TO: &[(&str, Family)] = &[
++    ("pdf", Family::Document),
++    ("xlsx", Family::Spreadsheet),
++    ("ods", Family::Spreadsheet),
++    ("csv", Family::Spreadsheet),
++    ("html", Family::Text),
++];
++
++/// The formats a presentation can become.
++const SLIDES_TO: &[(&str, Family)] = &[
++    ("pdf", Family::Document),
++    ("pptx", Family::Presentation),
++    ("odp", Family::Presentation),
++];
++
++/// The formats text and markup can become.
++const TEXT_TO: &[(&str, Family)] = &[
++    ("html", Family::Text),
++    ("md", Family::Text),
++    ("docx", Family::Document),
++    ("odt", Family::Document),
++    ("epub", Family::Text),
++    ("rst", Family::Text),
++    ("txt", Family::Text),
++];
++
++/// The table. A rule is tried for every file whose extension it names; a file in two rules gets
++/// both rules' formats.
++const RULES: &[Rule] = &[
++    Rule {
++        from: &[
++            "png", "jpg", "jpeg", "jpe", "jfif", "webp", "bmp", "dib", "gif", "tif", "tiff",
++            "avif", "heic", "heif", "ppm", "pgm", "pbm", "tga", "dds",
++        ],
++        to: IMAGE_TO,
++        engine: Engine::Ffmpeg,
++        family: Family::Image,
++    },
++    Rule {
++        from: &[
++            "mp3", "wav", "flac", "aac", "m4a", "ogg", "oga", "opus", "wma", "aif", "aiff", "ac3",
++            "mka",
++        ],
++        to: &[
++            ("mp3", Family::Audio),
++            ("wav", Family::Audio),
++            ("flac", Family::Audio),
++            ("m4a", Family::Audio),
++            ("ogg", Family::Audio),
++            ("opus", Family::Audio),
++            ("wma", Family::Audio),
++            ("ac3", Family::Audio),
++        ],
++        engine: Engine::Ffmpeg,
++        family: Family::Audio,
++    },
++    Rule {
++        from: &[
++            "mp4", "mkv", "webm", "avi", "mov", "wmv", "flv", "m4v", "ts", "mpg", "mpeg", "m2ts",
++            "3gp", "ogv",
++        ],
++        to: VIDEO_TO,
++        engine: Engine::Ffmpeg,
++        family: Family::Video,
++    },
++    Rule {
++        from: &["docx", "doc", "odt", "rtf", "txt", "pdf", "html", "htm"],
++        to: DOCUMENT_TO,
++        engine: Engine::LibreOffice,
++        family: Family::Document,
++    },
++    Rule {
++        from: &["xlsx", "xls", "ods", "csv"],
++        to: SHEET_TO,
++        engine: Engine::LibreOffice,
++        family: Family::Spreadsheet,
++    },
++    Rule {
++        from: &["pptx", "ppt", "odp"],
++        to: SLIDES_TO,
++        engine: Engine::LibreOffice,
++        family: Family::Presentation,
++    },
++    Rule {
++        from: &[
++            "md", "markdown", "rst", "org", "tex", "epub", "ipynb", "docx", "odt", "html", "htm",
++            "txt",
++        ],
++        to: TEXT_TO,
++        engine: Engine::Pandoc,
++        family: Family::Text,
++    },
++];
++
++/// The extension of `path`, lowercase and without its dot; `None` for a name without one.
++pub fn extension_of(path: &Path) -> Option<String> {
++    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
++    (!ext.is_empty()).then_some(ext)
++}
++
++/// The extensions that mean the same format as `ext`, itself included: a `.jpeg` is a `.jpg`, so
++/// it is never offered one.
++fn same_format(ext: &str) -> &'static [&'static str] {
++    match ext {
++        "jpg" | "jpeg" | "jpe" | "jfif" => &["jpg", "jpeg", "jpe", "jfif"],
++        "tif" | "tiff" => &["tif", "tiff"],
++        "html" | "htm" => &["html", "htm"],
++        "md" | "markdown" => &["md", "markdown"],
++        "aif" | "aiff" => &["aif", "aiff"],
++        "ogg" | "oga" => &["ogg", "oga"],
++        "mpg" | "mpeg" => &["mpg", "mpeg"],
++        "heic" | "heif" => &["heic", "heif"],
++        _ => &[],
++    }
++}
++
++/// What a file with this extension is, in the family of the first rule that reads it.
++pub fn family_of_extension(ext: &str) -> Option<Family> {
++    let ext = ext.trim_start_matches('.').to_ascii_lowercase();
++    RULES
++        .iter()
++        .find(|rule| rule.from.contains(&ext.as_str()))
++        .map(|rule| rule.family)
++}
++
++/// What a file with this extension can become, its own format left out: same-family formats
++/// first, in the table's order, then the others. Empty for a file nothing converts.
++pub fn targets_for_extension(ext: &str) -> Vec<Target> {
++    let ext = ext.trim_start_matches('.').to_ascii_lowercase();
++    let own = same_format(&ext);
++    let mut out: Vec<Target> = Vec::new();
++    for rule in RULES
++        .iter()
++        .filter(|rule| rule.from.contains(&ext.as_str()))
++    {
++        for &(to, family) in rule.to {
++            if to == ext || own.contains(&to) || out.iter().any(|have| have.ext == to) {
++                continue;
++            }
++            out.push(Target {
++                ext: to,
++                family,
++                engine: rule.engine,
++            });
++        }
++    }
++    // The file's own families first: a picture's picture formats before anything else, each in
++    // the table's order (a stable sort, so the table decides within a family).
++    let own: Vec<Family> = RULES
++        .iter()
++        .filter(|rule| rule.from.contains(&ext.as_str()))
++        .map(|rule| rule.family)
++        .collect();
++    out.sort_by_key(|target| !own.contains(&target.family));
++    out
++}
++
++/// What the file at `path` can become, its own format left out. Empty when nothing converts it.
++pub fn targets_for(path: &Path) -> Vec<Target> {
++    extension_of(path).map_or_else(Vec::new, |ext| targets_for_extension(&ext))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn exts(path: &str) -> Vec<&'static str> {
++        targets_for(Path::new(path))
++            .into_iter()
++            .map(|t| t.ext)
++            .collect()
++    }
++
++    #[test]
++    fn a_png_is_offered_the_other_picture_formats_and_never_png() {
++        let targets = exts("shot.png");
++        assert!(targets.contains(&"webp"));
++        assert!(targets.contains(&"jpg"));
++        assert!(!targets.contains(&"png"), "{targets:?}");
++    }
++
++    #[test]
++    fn an_alias_is_not_offered_as_itself() {
++        assert!(!exts("shot.jpeg").contains(&"jpg"));
++        assert!(!exts("shot.jpeg").contains(&"jpeg"));
++        assert!(!exts("page.htm").contains(&"html"));
++        assert!(!exts("page.htm").contains(&"htm"));
++    }
++
++    #[test]
++    fn a_docx_is_offered_pdf_and_markdown() {
++        let targets = exts("report.docx");
++        assert!(targets.contains(&"pdf"), "{targets:?}");
++        assert!(targets.contains(&"md"), "{targets:?}");
++        assert!(targets.contains(&"epub"), "{targets:?}");
++        assert!(!targets.contains(&"docx"));
++    }
++
++    #[test]
++    fn every_format_is_offered_once_whichever_family_got_there_first() {
++        let targets = targets_for(Path::new("report.docx"));
++        let mut seen = Vec::new();
++        for target in &targets {
++            assert!(!seen.contains(&target.ext), "{} twice", target.ext);
++            seen.push(target.ext);
++        }
++    }
++
++    #[test]
++    fn a_video_is_offered_its_sound_and_an_animation() {
++        let targets = exts("clip.mp4");
++        assert!(targets.contains(&"mkv"));
++        assert!(targets.contains(&"mp3"));
++        assert!(targets.contains(&"gif"));
++        assert!(!targets.contains(&"mp4"));
++    }
++
++    #[test]
++    fn the_files_own_family_comes_first() {
++        let targets = targets_for(Path::new("clip.mp4"));
++        let first_audio = targets.iter().position(|t| t.family == Family::Audio);
++        let first_video = targets.iter().position(|t| t.family == Family::Video);
++        assert!(first_video < first_audio, "{targets:?}");
++    }
++
++    #[test]
++    fn a_file_nothing_converts_is_offered_nothing() {
++        assert!(exts("thing.zzz").is_empty());
++        assert!(exts("Makefile").is_empty());
++        assert!(exts("noext.").is_empty());
++    }
++
++    #[test]
++    fn the_extension_is_read_in_any_case() {
++        assert_eq!(exts("SHOT.PNG"), exts("shot.png"));
++        assert_eq!(exts("report.DocX"), exts("report.docx"));
++    }
++
++    #[test]
++    fn each_format_is_done_by_the_program_that_can() {
++        for target in targets_for(Path::new("report.docx")) {
++            let expected = match target.ext {
++                "md" | "rst" | "epub" => Engine::Pandoc,
++                _ => Engine::LibreOffice,
++            };
++            assert_eq!(target.engine, expected, "{}", target.ext);
++        }
++        for target in targets_for(Path::new("clip.mp4")) {
++            assert_eq!(target.engine, Engine::Ffmpeg, "{}", target.ext);
++        }
++    }
++
++    #[test]
++    fn no_rule_offers_a_format_twice() {
++        for rule in RULES {
++            let mut seen: Vec<&str> = Vec::new();
++            for &(to, _) in rule.to {
++                assert!(!seen.contains(&to), "{to} twice in a rule");
++                seen.push(to);
++            }
++        }
++    }
++
++    #[test]
++    fn every_extension_a_rule_offers_is_one_a_rule_reads() {
++        // A format offered must be readable, or the converted file can't be converted back.
++        let readable: Vec<&str> = RULES
++            .iter()
++            .flat_map(|rule| rule.from.iter().copied())
++            .collect();
++        for rule in RULES {
++            for &(to, _) in rule.to {
++                assert!(
++                    readable.contains(&to),
++                    "{to} is offered but nothing reads it"
++                );
++            }
++        }
++    }
++}
+diff --git a/crates/convert/src/install.rs b/crates/convert/src/install.rs
+new file mode 100644
+index 0000000..2ada1d9
+--- /dev/null
++++ b/crates/convert/src/install.rs
+@@ -0,0 +1,358 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Getting an engine the machine doesn't have: download it once, check it, unpack it under the
++//! app's data folder, and find the program inside. After that the conversion never touches the
++//! network again.
++//!
++//! The download is the maker's own address, never a copy of ours, and it is checked against the
++//! SHA-256 pinned in [`crate::engines`] before a single byte of it is unpacked: a download that
++//! doesn't match is deleted and reported, and nothing of it is run. That check is what makes
++//! downloading a program and starting it acceptable at all.
++//!
++//! The network itself is not here: the app has its own (WinHTTP on Windows, so the system's
++//! certificates and proxy apply), and passes it in as a [`Fetch`]. That keeps this crate testable
++//! without a network, and keeps one HTTP stack in the program.
++//!
++//! Two kinds of download are unpacked:
++//!
++//! - a zip (ffmpeg, Pandoc), extracted where it will live;
++//! - a Windows installer (LibreOffice), unpacked without being installed, with `msiexec /a`: the
++//!   files land in the folder given and nothing is written to the registry or to Program Files,
++//!   so Arke installs nothing on the user's machine and removing the folder removes it all.
++
++use std::fs::File;
++use std::io::{BufReader, Read as _};
++use std::path::{Path, PathBuf};
++
++use sha2::{Digest as _, Sha256};
++use thiserror::Error;
++
++use crate::engines::{Archive, EngineSpec, find_program};
++use crate::job::Cancel;
++
++/// Where a download comes from: the app's own HTTP, handed in so this crate needs no network.
++pub trait Fetch {
++    /// Download `url` to `dest`, replacing what is there. `progress` is told how many bytes have
++    /// arrived and how many there are in all (0 when the server didn't say). Cancelling is the
++    /// caller's [`Cancel`], which the app's fetch checks.
++    fn fetch(
++        &self,
++        url: &str,
++        dest: &Path,
++        progress: &mut dyn FnMut(u64, u64),
++    ) -> Result<(), String>;
++}
++
++/// Why an engine couldn't be installed.
++#[derive(Clone, Debug, PartialEq, Eq, Error)]
++pub enum InstallError {
++    /// The download failed.
++    #[error("the download failed: {0}")]
++    Fetch(String),
++    /// What arrived is not what was published.
++    #[error("the download is not the one published: expected {expected}, got {got}")]
++    Hash {
++        /// The pinned hash.
++        expected: String,
++        /// The hash of what arrived.
++        got: String,
++    },
++    /// It couldn't be unpacked.
++    #[error("the download could not be unpacked: {0}")]
++    Unpack(String),
++    /// It unpacked but the program isn't in it.
++    #[error("the program was not in the download")]
++    NoProgram,
++    /// It was asked to stop.
++    #[error("cancelled")]
++    Cancelled,
++    /// A folder or a file couldn't be made or read.
++    #[error("{0}")]
++    Io(String),
++}
++
++/// What the install left behind, in the folder it was put in.
++const MARK: &str = ".installed";
++
++/// Install `spec` under `root` and give the program's path. An engine already there is found, not
++/// downloaded again.
++pub fn install(
++    spec: &EngineSpec,
++    root: &Path,
++    fetch: &dyn Fetch,
++    progress: &mut dyn FnMut(u64, u64),
++    cancel: &Cancel,
++) -> Result<PathBuf, InstallError> {
++    let dir = spec.install_dir(root);
++    if let Some(program) = find_program(&dir, spec.engine.program()) {
++        return Ok(program);
++    }
++    std::fs::create_dir_all(&dir).map_err(|err| InstallError::Io(err.to_string()))?;
++    let download = dir.join(format!("{}.part", spec.file_name()));
++    fetch
++        .fetch(spec.url, &download, progress)
++        .map_err(InstallError::Fetch)?;
++    if cancel.is_cancelled() {
++        let _ = std::fs::remove_file(&download);
++        return Err(InstallError::Cancelled);
++    }
++    let got = sha256_of(&download)?;
++    if got != spec.sha256 {
++        let _ = std::fs::remove_file(&download);
++        return Err(InstallError::Hash {
++            expected: spec.sha256.to_owned(),
++            got,
++        });
++    }
++    match spec.archive {
++        Archive::Zip => unpack_zip(&download, &dir)?,
++        Archive::Msi => unpack_msi(&download, &dir)?,
++    }
++    // The archive has done its work; a copy of it would be another few hundred megabytes.
++    let _ = std::fs::remove_file(&download);
++    let program = find_program(&dir, spec.engine.program()).ok_or(InstallError::NoProgram)?;
++    let _ = std::fs::write(dir.join(MARK), spec.version);
++    log::info!(
++        "installed {} {} at {}",
++        spec.engine.id(),
++        spec.version,
++        program.display()
++    );
++    Ok(program)
++}
++
++/// Whether `spec` is installed under `root`, and where its program is.
++pub fn installed(spec: &EngineSpec, root: &Path) -> Option<PathBuf> {
++    find_program(&spec.install_dir(root), spec.engine.program())
++}
++
++/// The SHA-256 of a file, lowercase hex.
++pub fn sha256_of(path: &Path) -> Result<String, InstallError> {
++    let file = File::open(path).map_err(|err| InstallError::Io(err.to_string()))?;
++    let mut reader = BufReader::new(file);
++    let mut hasher = Sha256::new();
++    let mut block = vec![0_u8; 256 * 1024];
++    loop {
++        let read = reader
++            .read(&mut block)
++            .map_err(|err| InstallError::Io(err.to_string()))?;
++        if read == 0 {
++            break;
++        }
++        hasher.update(&block[..read]);
++    }
++    let digest = hasher.finalize();
++    let mut hex = String::with_capacity(digest.len() * 2);
++    for byte in digest {
++        use std::fmt::Write as _;
++        let _ = write!(hex, "{byte:02x}");
++    }
++    Ok(hex)
++}
++
++/// Extract a zip into `dir`. Entries that would land outside it are skipped, so an archive can't
++/// write wherever it likes.
++fn unpack_zip(archive: &Path, dir: &Path) -> Result<(), InstallError> {
++    let file = File::open(archive).map_err(|err| InstallError::Io(err.to_string()))?;
++    let mut zip = zip::ZipArchive::new(BufReader::new(file))
++        .map_err(|err| InstallError::Unpack(err.to_string()))?;
++    for index in 0..zip.len() {
++        let mut entry = zip
++            .by_index(index)
++            .map_err(|err| InstallError::Unpack(err.to_string()))?;
++        let Some(relative) = entry.enclosed_name() else {
++            continue;
++        };
++        let target = dir.join(&relative);
++        if entry.is_dir() {
++            std::fs::create_dir_all(&target).map_err(|err| InstallError::Io(err.to_string()))?;
++            continue;
++        }
++        if let Some(parent) = target.parent() {
++            std::fs::create_dir_all(parent).map_err(|err| InstallError::Io(err.to_string()))?;
++        }
++        let mut out = File::create(&target).map_err(|err| InstallError::Io(err.to_string()))?;
++        std::io::copy(&mut entry, &mut out).map_err(|err| InstallError::Io(err.to_string()))?;
++    }
++    Ok(())
++}
++
++/// Unpack a Windows installer without installing it: `msiexec /a` lays the files out in `dir`.
++#[cfg(windows)]
++fn unpack_msi(installer: &Path, dir: &Path) -> Result<(), InstallError> {
++    use std::os::windows::process::CommandExt as _;
++    use std::process::Command;
++    /// `CREATE_NO_WINDOW`: the installer's own console would flash on the user's screen.
++    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
++    let status = Command::new("msiexec")
++        .arg("/a")
++        .arg(installer)
++        .args(["/qn", "/norestart"])
++        .arg(format!("TARGETDIR={}", dir.display()))
++        .creation_flags(CREATE_NO_WINDOW)
++        .status()
++        .map_err(|err| InstallError::Unpack(err.to_string()))?;
++    if !status.success() {
++        return Err(InstallError::Unpack(format!(
++            "msiexec stopped with {status}"
++        )));
++    }
++    Ok(())
++}
++
++/// Off Windows there is no installer to unpack: the app is a Windows program, and this only ever
++/// runs in tests there.
++#[cfg(not(windows))]
++fn unpack_msi(_installer: &Path, _dir: &Path) -> Result<(), InstallError> {
++    Err(InstallError::Unpack(
++        "a Windows installer can only be unpacked on Windows".to_owned(),
++    ))
++}
++
++/// A [`Fetch`] that answers from files already on disk: what the tests use, and what a person
++/// with the downloads at hand could be given later.
++pub struct FromFile(pub PathBuf);
++
++impl Fetch for FromFile {
++    fn fetch(
++        &self,
++        _url: &str,
++        dest: &Path,
++        progress: &mut dyn FnMut(u64, u64),
++    ) -> Result<(), String> {
++        let mut source = File::open(&self.0).map_err(|err| err.to_string())?;
++        let total = source.metadata().map_or(0, |meta| meta.len());
++        let mut out = File::create(dest).map_err(|err| err.to_string())?;
++        let mut copied = 0_u64;
++        let mut block = vec![0_u8; 64 * 1024];
++        loop {
++            let read = source.read(&mut block).map_err(|err| err.to_string())?;
++            if read == 0 {
++                break;
++            }
++            std::io::Write::write_all(&mut out, &block[..read]).map_err(|err| err.to_string())?;
++            copied += read as u64;
++            progress(copied, total);
++        }
++        Ok(())
++    }
++}
++
++/// Read the pinned hash out of a file the maker published beside a download (`sha256sum`'s own
++/// format: the hash, then the file's name).
++pub fn published_hash(text: &str) -> Option<String> {
++    let first = text.split_whitespace().next()?;
++    let hash = first.to_ascii_lowercase();
++    (hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit())).then_some(hash)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::engines::ENGINES;
++
++    #[test]
++    fn a_published_hash_is_read_from_sha256sum_output() {
++        assert_eq!(
++            published_hash(
++                "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd  ffmpeg.zip\n"
++            ),
++            Some("b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd".to_owned())
++        );
++        assert_eq!(published_hash("not a hash"), None);
++        assert_eq!(published_hash(""), None);
++    }
++
++    #[test]
++    fn the_hash_of_a_file_is_its_sha256() {
++        let dir = tempfile::tempdir().expect("a temp folder");
++        let file = dir.path().join("x.bin");
++        std::fs::write(&file, b"abc").expect("the file");
++        assert_eq!(
++            sha256_of(&file).expect("a hash"),
++            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++        );
++    }
++
++    #[test]
++    fn a_download_that_is_not_the_published_one_is_refused_and_deleted() {
++        let dir = tempfile::tempdir().expect("a temp folder");
++        let source = dir.path().join("wrong.zip");
++        std::fs::write(&source, b"not ffmpeg").expect("the file");
++        let root = dir.path().join("engines");
++        let spec = &ENGINES[0];
++        let mut steps = Vec::new();
++        let result = install(
++            spec,
++            &root,
++            &FromFile(source),
++            &mut |got, total| steps.push((got, total)),
++            &Cancel::new(),
++        );
++        assert!(
++            matches!(result, Err(InstallError::Hash { .. })),
++            "{result:?}"
++        );
++        let left = std::fs::read_dir(spec.install_dir(&root)).map_or(0, Iterator::count);
++        assert_eq!(left, 0, "the download should have been removed");
++        assert!(!steps.is_empty(), "progress was never reported");
++    }
++
++    #[test]
++    fn a_zip_is_unpacked_and_its_program_found() {
++        let dir = tempfile::tempdir().expect("a temp folder");
++        let archive = dir.path().join("engine.zip");
++        {
++            use std::io::Write as _;
++            let file = File::create(&archive).expect("the archive");
++            let mut zip = zip::ZipWriter::new(file);
++            let options: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default();
++            zip.start_file("pandoc-3.15/pandoc.exe", options)
++                .expect("an entry");
++            zip.write_all(b"program").expect("the bytes");
++            zip.start_file("pandoc-3.15/README.md", options)
++                .expect("an entry");
++            zip.write_all(b"docs").expect("the bytes");
++            zip.finish().expect("the zip");
++        }
++        let out = dir.path().join("out");
++        std::fs::create_dir_all(&out).expect("the folder");
++        unpack_zip(&archive, &out).expect("unpacked");
++        let program = find_program(&out, "pandoc.exe").expect("the program");
++        assert!(program.ends_with(Path::new("pandoc-3.15").join("pandoc.exe")));
++    }
++
++    #[test]
++    fn an_entry_that_climbs_out_of_the_folder_is_skipped() {
++        let dir = tempfile::tempdir().expect("a temp folder");
++        let archive = dir.path().join("evil.zip");
++        {
++            use std::io::Write as _;
++            let file = File::create(&archive).expect("the archive");
++            let mut zip = zip::ZipWriter::new(file);
++            let options: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default();
++            zip.start_file("../escaped.txt", options).expect("an entry");
++            zip.write_all(b"no").expect("the bytes");
++            zip.finish().expect("the zip");
++        }
++        let out = dir.path().join("out");
++        std::fs::create_dir_all(&out).expect("the folder");
++        unpack_zip(&archive, &out).expect("unpacked");
++        assert!(!dir.path().join("escaped.txt").exists());
++    }
++
++    #[test]
++    fn an_engine_already_there_is_found_without_downloading() {
++        let dir = tempfile::tempdir().expect("a temp folder");
++        let spec = &ENGINES[2];
++        let program = spec
++            .install_dir(dir.path())
++            .join("pandoc-3.15")
++            .join("pandoc.exe");
++        std::fs::create_dir_all(program.parent().expect("a parent")).expect("the folders");
++        std::fs::write(&program, b"x").expect("the program");
++        assert_eq!(installed(spec, dir.path()), Some(program));
++    }
++}
+diff --git a/crates/convert/src/job.rs b/crates/convert/src/job.rs
+new file mode 100644
+index 0000000..526e6c2
+--- /dev/null
++++ b/crates/convert/src/job.rs
+@@ -0,0 +1,239 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Running one conversion: the program is started without a window, its error stream is kept, and
++//! cancelling ends it.
++//!
++//! [`run`] blocks, so callers run it on a background thread of their own (Arke's operations do the
++//! same with copies and archives). What the program said is kept whether it worked or not: a
++//! conversion that fails says why in the program's own words, and that is what the user is shown
++//! instead of a bare "failed".
++//!
++//! Nothing half-made is left behind: the output is written where the program was told to write it,
++//! and a LibreOffice conversion writes into a scratch folder first and is moved into place only
++//! once it worked. A cancelled or failed conversion removes what it wrote.
++
++use std::io::Read as _;
++use std::path::{Path, PathBuf};
++use std::process::Stdio;
++use std::sync::Arc;
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::time::Duration;
++
++use thiserror::Error;
++
++use crate::plan::{Plan, scratch_folders};
++
++/// How often a running program is asked whether it is done.
++const POLL: Duration = Duration::from_millis(40);
++/// How much of what a failed program said is kept, from its end.
++const KEPT: usize = 4096;
++
++/// Whether a conversion should stop: one flag, shared with whatever shows the progress.
++#[derive(Clone, Debug, Default)]
++pub struct Cancel(Arc<AtomicBool>);
++
++impl Cancel {
++    /// A flag nothing has set.
++    pub fn new() -> Self {
++        Self::default()
++    }
++
++    /// Ask the conversion to stop: it ends the program it started.
++    pub fn cancel(&self) {
++        self.0.store(true, Ordering::Relaxed);
++    }
++
++    /// Whether it was asked to stop.
++    pub fn is_cancelled(&self) -> bool {
++        self.0.load(Ordering::Relaxed)
++    }
++}
++
++/// A conversion that worked: the file it made, and what the program said while working.
++#[derive(Clone, Debug)]
++pub struct Outcome {
++    /// The converted file.
++    pub output: PathBuf,
++    /// The program's error stream: warnings it printed on a run that worked.
++    pub said: String,
++}
++
++/// Why a conversion didn't make its file.
++#[derive(Clone, Debug, PartialEq, Eq, Error)]
++pub enum JobError {
++    /// The program couldn't be started at all.
++    #[error("could not start the program: {0}")]
++    Start(String),
++    /// The program ran and failed.
++    #[error("{0}")]
++    Failed(String),
++    /// It was asked to stop.
++    #[error("cancelled")]
++    Cancelled,
++    /// The program said it worked and wrote nothing.
++    #[error("nothing was written to {0}")]
++    NoOutput(String),
++    /// The folders or the file couldn't be made.
++    #[error("{0}")]
++    Io(String),
++}
++
++/// Convert by running `plan`, until it is done or `cancel` is set.
++pub fn run(plan: &Plan, cancel: &Cancel) -> Result<Outcome, JobError> {
++    let scratch = plan.scratch().map(Path::to_path_buf);
++    let write_dir = match &scratch {
++        Some(root) => {
++            let (profile, out) = scratch_folders(root);
++            for folder in [root.as_path(), profile.as_path(), out.as_path()] {
++                std::fs::create_dir_all(folder).map_err(|err| JobError::Io(err.to_string()))?;
++            }
++            Some(out)
++        }
++        None => None,
++    };
++    let result = run_in(plan, cancel, write_dir.as_deref());
++    if scratch.is_some() {
++        // LibreOffice's profile and leftovers go whatever happened.
++        if let Some(root) = &scratch {
++            let _ = std::fs::remove_dir_all(root);
++        }
++    }
++    result
++}
++
++fn run_in(plan: &Plan, cancel: &Cancel, write_dir: Option<&Path>) -> Result<Outcome, JobError> {
++    let mut command = plan.command();
++    command
++        .stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::piped());
++    let mut child = command
++        .spawn()
++        .map_err(|err| JobError::Start(err.to_string()))?;
++    // Read the error stream while the program runs: a full pipe would stop it dead.
++    let mut stderr = child.stderr.take();
++    let reader = std::thread::spawn(move || {
++        let mut said = Vec::new();
++        if let Some(stream) = stderr.as_mut() {
++            let _ = stream.read_to_end(&mut said);
++        }
++        said
++    });
++    let status = loop {
++        if cancel.is_cancelled() {
++            let _ = child.kill();
++            let _ = child.wait();
++            let _ = reader.join();
++            remove_output(plan, write_dir);
++            return Err(JobError::Cancelled);
++        }
++        match child.try_wait() {
++            Ok(Some(status)) => break status,
++            Ok(None) => std::thread::sleep(POLL),
++            Err(err) => {
++                let _ = child.kill();
++                let _ = child.wait();
++                let _ = reader.join();
++                remove_output(plan, write_dir);
++                return Err(JobError::Io(err.to_string()));
++            }
++        }
++    };
++    let said = reader.join().unwrap_or_default();
++    let said = String::from_utf8_lossy(&said);
++    let said = tail(&said);
++    if !status.success() {
++        remove_output(plan, write_dir);
++        let said = if said.is_empty() {
++            format!("the program stopped with {status}")
++        } else {
++            said.to_owned()
++        };
++        return Err(JobError::Failed(said));
++    }
++    let output = match write_dir {
++        // LibreOffice named the file itself: take what it wrote and put it where it belongs.
++        Some(dir) => take_written(dir, plan.output())?,
++        None => plan.output().to_path_buf(),
++    };
++    if !output.is_file() {
++        return Err(JobError::NoOutput(output.display().to_string()));
++    }
++    Ok(Outcome {
++        output,
++        said: said.to_string(),
++    })
++}
++
++/// The last [`KEPT`] characters of what the program said, trimmed.
++fn tail(said: &str) -> &str {
++    let said = said.trim();
++    match said.char_indices().rev().nth(KEPT) {
++        Some((at, _)) => said[at..].trim_start(),
++        None => said,
++    }
++}
++
++/// The one file LibreOffice wrote into `dir`, moved to `wanted`.
++fn take_written(dir: &Path, wanted: &Path) -> Result<PathBuf, JobError> {
++    let entries = std::fs::read_dir(dir).map_err(|err| JobError::Io(err.to_string()))?;
++    let mut written: Option<PathBuf> = None;
++    for entry in entries.flatten() {
++        let path = entry.path();
++        if path.is_file() {
++            written = Some(path);
++            break;
++        }
++    }
++    let Some(written) = written else {
++        return Err(JobError::NoOutput(wanted.display().to_string()));
++    };
++    if std::fs::rename(&written, wanted).is_err() {
++        // Two folders on different drives: copy, then drop the first.
++        std::fs::copy(&written, wanted).map_err(|err| JobError::Io(err.to_string()))?;
++        let _ = std::fs::remove_file(&written);
++    }
++    Ok(wanted.to_path_buf())
++}
++
++/// Remove what a stopped or failed conversion wrote.
++fn remove_output(plan: &Plan, write_dir: Option<&Path>) {
++    if let Some(dir) = write_dir {
++        if let Ok(entries) = std::fs::read_dir(dir) {
++            for entry in entries.flatten() {
++                let _ = std::fs::remove_file(entry.path());
++            }
++        }
++        return;
++    }
++    let _ = std::fs::remove_file(plan.output());
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_flag_starts_clear_and_stays_set() {
++        let cancel = Cancel::new();
++        assert!(!cancel.is_cancelled());
++        let other = cancel.clone();
++        other.cancel();
++        assert!(cancel.is_cancelled());
++    }
++
++    #[test]
++    fn what_a_program_said_is_kept_from_its_end() {
++        let long = "x".repeat(KEPT * 2) + "the reason";
++        let kept = tail(&long);
++        assert!(kept.ends_with("the reason"));
++        assert!(kept.len() <= KEPT + 8);
++    }
++
++    #[test]
++    fn nothing_said_is_nothing_kept() {
++        assert_eq!(tail("   \n "), "");
++    }
++}
+diff --git a/crates/convert/src/lib.rs b/crates/convert/src/lib.rs
+new file mode 100644
+index 0000000..632375c
+--- /dev/null
++++ b/crates/convert/src/lib.rs
+@@ -0,0 +1,47 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Converting a file to another format, as a right-click does it: which formats this file can
++//! become, which program does each, and where that program comes from.
++//!
++//! - [`formats`] is the table: a file's extension decides the family it is in, and the family
++//!   decides the formats it can become (never its own). Pure, no I/O.
++//! - [`engines`] is the three programs the conversions run on — ffmpeg for pictures, sound and
++//!   video, LibreOffice for Office documents, Pandoc for text and markup — where each is found,
++//!   and the pinned download for a machine that doesn't have it yet.
++//! - [`plan`] turns one conversion into a program and its arguments. Pure.
++//! - [`naming`] gives the converted file its name beside the original, never over it. Pure.
++//! - [`job`] runs a plan on a background thread: the program's own errors are kept, and cancelling
++//!   ends it.
++//! - [`install`] downloads an engine once, checks it against the hash pinned in [`engines`],
++//!   unpacks it under the app's data folder, and finds the program inside. After that the
++//!   conversion runs with no network at all.
++//!
++//! Nothing here draws anything or knows about Arke: the app asks [`formats::targets_for`] what to
++//! offer, [`install::find_installed`] whether the program is there, and [`job::run`] to convert.
++//! Every conversion writes a new file and leaves the original as it was; a conversion that fails
++//! leaves nothing behind.
++
++// Tests may unwrap / panic.
++#![cfg_attr(
++    test,
++    allow(
++        clippy::unwrap_used,
++        clippy::expect_used,
++        clippy::panic,
++        reason = "a failing test should stop right there"
++    )
++)]
++
++pub mod engines;
++pub mod formats;
++pub mod install;
++pub mod job;
++pub mod naming;
++pub mod plan;
++
++pub use engines::{Archive, ENGINES, Engine, EngineSpec};
++pub use formats::{Family, Target};
++pub use job::{Cancel, JobError, Outcome};
++pub use plan::{Plan, PlanError};
+diff --git a/crates/convert/src/naming.rs b/crates/convert/src/naming.rs
+new file mode 100644
+index 0000000..d6d14b9
+--- /dev/null
++++ b/crates/convert/src/naming.rs
+@@ -0,0 +1,141 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Where the converted file goes and what it is called: beside the original, with the format's
++//! extension, and never over a file that is already there. Pure.
++//!
++//! The original is never touched — a conversion writes a new file — so the name it takes has to
++//! be free. The first one is `report.pdf`; if that exists, `report (2).pdf`, then
++//! `report (3).pdf`, as Windows' own copies are numbered. A converted file that would land on the
++//! file being converted (the same name and format, which the table never offers) is refused.
++
++use std::path::{Path, PathBuf};
++
++use thiserror::Error;
++
++/// Why a name couldn't be found.
++#[derive(Clone, Debug, PartialEq, Eq, Error)]
++pub enum NameError {
++    /// The path has no folder to put the new file in.
++    #[error("the file has no folder")]
++    NoFolder,
++    /// The path has no name to build one from.
++    #[error("the file has no name")]
++    NoName,
++    /// Every name up to the limit is taken.
++    #[error("every name from {0} to {0} (999) is taken")]
++    Taken(String),
++}
++
++/// How many numbered names are tried before giving up: `report (2)` to `report (999)`.
++const TRIES: u32 = 998;
++
++/// The path a conversion of `input` to `ext` writes: `input`'s folder, its name and the new
++/// extension, numbered when `taken` says that name is in use.
++pub fn output_path(
++    input: &Path,
++    ext: &str,
++    taken: impl Fn(&Path) -> bool,
++) -> Result<PathBuf, NameError> {
++    let folder = input.parent().ok_or(NameError::NoFolder)?;
++    let stem = input.file_stem().ok_or(NameError::NoName)?;
++    let ext = ext.trim_start_matches('.');
++    let first = folder.join(format!("{}.{ext}", stem.to_string_lossy()));
++    if !taken(&first) && !same_file(&first, input) {
++        return Ok(first);
++    }
++    for n in 2..=TRIES {
++        let candidate = folder.join(format!("{} ({n}).{ext}", stem.to_string_lossy()));
++        if !taken(&candidate) && !same_file(&candidate, input) {
++            return Ok(candidate);
++        }
++    }
++    Err(NameError::Taken(stem.to_string_lossy().into_owned()))
++}
++
++/// Whether two paths name the same file, as Windows compares them: case doesn't matter there.
++fn same_file(a: &Path, b: &Path) -> bool {
++    if cfg!(windows) {
++        a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
++    } else {
++        a == b
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn nothing(_: &Path) -> bool {
++        false
++    }
++
++    #[test]
++    fn the_new_file_sits_beside_the_old_one() {
++        let out = output_path(
++            Path::new(r"C:\Users\ahmed\Pictures\shot.png"),
++            "webp",
++            nothing,
++        )
++        .expect("a name");
++        assert_eq!(out, Path::new(r"C:\Users\ahmed\Pictures\shot.webp"));
++    }
++
++    #[test]
++    fn a_name_in_use_is_numbered_as_windows_numbers() {
++        let taken = |path: &Path| path.to_string_lossy().ends_with("shot.webp");
++        let out = output_path(Path::new("/pics/shot.png"), "webp", taken).expect("a name");
++        assert_eq!(out, Path::new("/pics/shot (2).webp"));
++    }
++
++    #[test]
++    fn the_numbers_keep_going() {
++        let taken = |path: &Path| {
++            let name = path.to_string_lossy();
++            name.ends_with("shot.webp") || name.ends_with("shot (2).webp")
++        };
++        let out = output_path(Path::new("/pics/shot.png"), "webp", taken).expect("a name");
++        assert_eq!(out, Path::new("/pics/shot (3).webp"));
++    }
++
++    #[test]
++    fn a_name_with_dots_keeps_all_but_the_last() {
++        let out =
++            output_path(Path::new("/docs/report.2026.final.docx"), "pdf", nothing).expect("a name");
++        assert_eq!(out, Path::new("/docs/report.2026.final.pdf"));
++    }
++
++    #[test]
++    fn the_extension_is_given_with_or_without_its_dot() {
++        let with = output_path(Path::new("/a/x.png"), ".jpg", nothing).expect("a name");
++        let without = output_path(Path::new("/a/x.png"), "jpg", nothing).expect("a name");
++        assert_eq!(with, without);
++    }
++
++    #[test]
++    fn a_file_that_would_land_on_itself_is_refused() {
++        // Nothing in the table offers a file its own format, but a wrong call must not write over
++        // the original.
++        let out = output_path(Path::new("/a/x.png"), "png", nothing).expect("a name");
++        assert_ne!(out, Path::new("/a/x.png"));
++        assert_eq!(out, Path::new("/a/x (2).png"));
++    }
++
++    #[test]
++    fn a_path_without_a_folder_is_refused() {
++        assert_eq!(
++            output_path(Path::new("/"), "jpg", nothing),
++            Err(NameError::NoFolder)
++        );
++    }
++
++    #[test]
++    fn a_name_with_no_folder_lands_in_the_folder_it_is_in() {
++        // `x.png` has no folder of its own: the converted file goes beside it, which is here.
++        assert_eq!(
++            output_path(Path::new("x.png"), "jpg", nothing),
++            Ok(PathBuf::from("x.jpg"))
++        );
++    }
++}
+diff --git a/crates/convert/src/plan.rs b/crates/convert/src/plan.rs
+new file mode 100644
+index 0000000..b124acc
+--- /dev/null
++++ b/crates/convert/src/plan.rs
+@@ -0,0 +1,457 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! One conversion as the program and the arguments that do it. Pure: nothing is started here, and
++//! no file is read.
++//!
++//! Each engine has its own way of being told:
++//!
++//! - **ffmpeg** takes the input and the output path and works the codecs out from the output's
++//!   extension. A picture gets one frame; a video to GIF gets a frame rate and a width, since the
++//!   GIF format can't hold the original's; taking the sound out of a video drops the video stream.
++//! - **LibreOffice** is not told the output's name: it writes into a folder it is given, with the
++//!   name it chooses, so [`Plan::scratch`] is where it works and [`crate::job`] moves what it made
++//!   to the name the user sees. It also needs a profile folder of its own, or a LibreOffice
++//!   already open on the machine would make it fail.
++//! - **Pandoc** is told the reader and the writer by name (its own names, which are not the
++//!   extensions), and `--standalone` for a whole document rather than a fragment.
++//!
++//! The plan refuses a conversion [`crate::formats`] doesn't offer for this file, so a caller can't
++//! ask for something the table doesn't promise.
++
++use std::ffi::OsString;
++use std::path::{Path, PathBuf};
++use std::process::Command;
++
++use thiserror::Error;
++
++use crate::engines::Engine;
++use crate::formats::{self, Family, Target};
++
++/// Why a conversion couldn't be planned.
++#[derive(Clone, Debug, PartialEq, Eq, Error)]
++pub enum PlanError {
++    /// The table doesn't offer this format for this file.
++    #[error("{file} can't become {ext}")]
++    NotOffered {
++        /// The file being converted.
++        file: String,
++        /// The format asked for.
++        ext: String,
++    },
++    /// The file has no extension, so the table has nothing to go on.
++    #[error("{0} has no extension")]
++    NoExtension(String),
++}
++
++/// A conversion ready to run: the program, its arguments and where the result goes.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Plan {
++    program: PathBuf,
++    args: Vec<OsString>,
++    output: PathBuf,
++    scratch: Option<PathBuf>,
++}
++
++impl Plan {
++    /// The program to start.
++    pub fn program(&self) -> &Path {
++        &self.program
++    }
++
++    /// Its arguments, in order.
++    pub fn args(&self) -> &[OsString] {
++        &self.args
++    }
++
++    /// The file the conversion makes.
++    pub fn output(&self) -> &Path {
++        &self.output
++    }
++
++    /// The folder the program writes into when it names the output itself (LibreOffice), which
++    /// the caller makes before starting it: `profile` and `out` inside it
++    /// ([`scratch_folders`]).
++    pub fn scratch(&self) -> Option<&Path> {
++        self.scratch.as_deref()
++    }
++
++    /// The command to start: no console window, and the program's own output on its error stream
++    /// for [`crate::job`] to keep.
++    pub fn command(&self) -> Command {
++        let mut command = Command::new(&self.program);
++        command.args(&self.args);
++        #[cfg(windows)]
++        {
++            use std::os::windows::process::CommandExt as _;
++            /// `CREATE_NO_WINDOW`: a console program started from a windowed one opens no window.
++            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
++            command.creation_flags(CREATE_NO_WINDOW);
++        }
++        command
++    }
++}
++
++/// The two folders LibreOffice is given inside a scratch folder: its profile, and where it writes.
++pub fn scratch_folders(root: &Path) -> (PathBuf, PathBuf) {
++    (root.join("profile"), root.join("out"))
++}
++
++/// The conversion of `input` to `target`, run by `program` (the engine's executable), writing
++/// `output`. `scratch` is a folder of the caller's for LibreOffice to work in; the other engines
++/// ignore it.
++pub fn plan(
++    program: &Path,
++    input: &Path,
++    target: Target,
++    output: &Path,
++    scratch: &Path,
++) -> Result<Plan, PlanError> {
++    let ext = formats::extension_of(input).ok_or_else(|| {
++        PlanError::NoExtension(input.file_name().map_or_else(
++            || input.display().to_string(),
++            |name| name.to_string_lossy().into_owned(),
++        ))
++    })?;
++    let offered = formats::targets_for_extension(&ext)
++        .into_iter()
++        .any(|other| other.ext == target.ext && other.engine == target.engine);
++    if !offered {
++        return Err(PlanError::NotOffered {
++            file: input.display().to_string(),
++            ext: target.ext.to_owned(),
++        });
++    }
++    let source = formats::family_of_extension(&ext);
++    let (args, scratch) = match target.engine {
++        Engine::Ffmpeg => (ffmpeg_args(input, target, output, source), None),
++        Engine::Pandoc => (pandoc_args(&ext, input, target, output), None),
++        Engine::LibreOffice => (
++            libreoffice_args(&ext, input, target, scratch),
++            Some(scratch.to_path_buf()),
++        ),
++    };
++    Ok(Plan {
++        program: program.to_path_buf(),
++        args,
++        output: output.to_path_buf(),
++        scratch,
++    })
++}
++
++/// ffmpeg's arguments: the input, what to do with the streams, and the output.
++fn ffmpeg_args(
++    input: &Path,
++    target: Target,
++    output: &Path,
++    source: Option<Family>,
++) -> Vec<OsString> {
++    let mut args: Vec<OsString> = vec![
++        "-y".into(),
++        "-nostdin".into(),
++        "-hide_banner".into(),
++        "-loglevel".into(),
++        "error".into(),
++        "-i".into(),
++        input.into(),
++    ];
++    if target.ext == "gif" && source == Some(Family::Video) {
++        // A GIF is a few frames a second at a size a message can carry: 12 fps, 480 px tall.
++        args.extend([
++            "-vf".into(),
++            "fps=12,scale=trunc(iw/2)*2:-1:flags=lanczos".into(),
++            "-loop".into(),
++            "0".into(),
++        ]);
++    } else if target.family == Family::Image {
++        args.extend(["-frames:v".into(), "1".into()]);
++    } else if target.family == Family::Audio {
++        // The sound of a video, without the video: an audio file is what was asked for.
++        args.extend(["-vn".into()]);
++    }
++    args.push(output.into());
++    args
++}
++
++/// Pandoc's arguments: the reader and the writer by its own names, then the file.
++fn pandoc_args(source_ext: &str, input: &Path, target: Target, output: &Path) -> Vec<OsString> {
++    let writer = pandoc_writer(target.ext);
++    let mut args: Vec<OsString> = vec![
++        "--from".into(),
++        pandoc_reader(source_ext).into(),
++        "--to".into(),
++        writer.into(),
++    ];
++    // A document, not a fragment: HTML with its head, EPUB with its package, and Office files
++    // Pandoc would otherwise refuse to write.
++    if matches!(writer, "html" | "docx" | "odt" | "epub") {
++        args.push("--standalone".into());
++    }
++    args.extend(["-o".into(), output.into(), input.into()]);
++    args
++}
++
++/// Pandoc's name for the format a file is in.
++fn pandoc_reader(ext: &str) -> &'static str {
++    match ext {
++        "html" | "htm" => "html",
++        "rst" => "rst",
++        "org" => "org",
++        "tex" => "latex",
++        "epub" => "epub",
++        "ipynb" => "ipynb",
++        "docx" => "docx",
++        "odt" => "odt",
++        _ => "markdown",
++    }
++}
++
++/// Pandoc's name for the format a converted file is in.
++fn pandoc_writer(ext: &str) -> &'static str {
++    match ext {
++        "html" => "html",
++        "md" => "markdown",
++        "docx" => "docx",
++        "odt" => "odt",
++        "epub" => "epub",
++        "rst" => "rst",
++        _ => "plain",
++    }
++}
++
++/// LibreOffice's arguments: headless, its own profile, the filter, the folder it writes into, and
++/// the file.
++fn libreoffice_args(
++    source_ext: &str,
++    input: &Path,
++    target: Target,
++    scratch: &Path,
++) -> Vec<OsString> {
++    let (profile, out) = scratch_folders(scratch);
++    let mut args: Vec<OsString> = vec![
++        "--headless".into(),
++        "--norestore".into(),
++        "--nolockcheck".into(),
++        "--nodefault".into(),
++        "--nofirststartwizard".into(),
++        format!("-env:UserInstallation={}", file_url(&profile)).into(),
++        "--convert-to".into(),
++        libreoffice_filter(source_ext, target.ext).into(),
++        "--outdir".into(),
++        out.into(),
++        input.into(),
++    ];
++    args.shrink_to_fit();
++    args
++}
++
++/// The filter LibreOffice is told to write with: usually just the format's name. Text has to say
++/// which encoding, and a spreadsheet to CSV has to say how the cells are written, or the answer
++/// comes out in the machine's own language and encoding.
++fn libreoffice_filter(source_ext: &str, ext: &str) -> String {
++    match ext {
++        "txt" => "txt:Text (encoded):UTF8".to_owned(),
++        "csv" => "csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,true".to_owned(),
++        "html" => {
++            let _ = source_ext;
++            "html:XHTML Writer File:UTF8".to_owned()
++        }
++        _ => ext.to_owned(),
++    }
++}
++
++/// A folder as LibreOffice's `-env:UserInstallation` wants it: a `file:///` URL with forward
++/// slashes.
++fn file_url(path: &Path) -> String {
++    let text = path.to_string_lossy().replace('\\', "/");
++    if text.starts_with('/') {
++        format!("file://{text}")
++    } else {
++        format!("file:///{text}")
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn target_for(path: &str, ext: &str) -> Target {
++        formats::targets_for(Path::new(path))
++            .into_iter()
++            .find(|target| target.ext == ext)
++            .expect("the table offers it")
++    }
++
++    fn args_text(plan: &Plan) -> Vec<String> {
++        plan.args()
++            .iter()
++            .map(|a| a.to_string_lossy().into_owned())
++            .collect()
++    }
++
++    #[test]
++    fn a_picture_is_one_frame_and_the_output_is_named() {
++        let target = target_for("shot.png", "webp");
++        let plan = plan(
++            Path::new("/engines/ffmpeg.exe"),
++            Path::new(r"C:\pics\shot.png"),
++            target,
++            Path::new(r"C:\pics\shot.webp"),
++            Path::new("/tmp/scratch"),
++        )
++        .expect("a plan");
++        let args = args_text(&plan);
++        assert_eq!(args[0], "-y");
++        assert!(args.contains(&"-frames:v".to_owned()));
++        assert_eq!(args.last().map(String::as_str), Some(r"C:\pics\shot.webp"));
++        assert!(plan.scratch().is_none());
++    }
++
++    #[test]
++    fn a_video_to_gif_gets_a_rate_and_a_size() {
++        let target = target_for("clip.mp4", "gif");
++        let plan = plan(
++            Path::new("/ffmpeg"),
++            Path::new("/v/clip.mp4"),
++            target,
++            Path::new("/v/clip.gif"),
++            Path::new("/tmp/s"),
++        )
++        .expect("a plan");
++        let args = args_text(&plan);
++        let at = args.iter().position(|a| a == "-vf").expect("a filter");
++        assert!(args[at + 1].starts_with("fps=12"));
++    }
++
++    #[test]
++    fn the_sound_of_a_video_drops_the_video() {
++        let target = target_for("clip.mp4", "mp3");
++        let plan = plan(
++            Path::new("/ffmpeg"),
++            Path::new("/v/clip.mp4"),
++            target,
++            Path::new("/v/clip.mp3"),
++            Path::new("/tmp/s"),
++        )
++        .expect("a plan");
++        assert!(args_text(&plan).contains(&"-vn".to_owned()));
++    }
++
++    #[test]
++    fn pandoc_is_told_its_own_names_and_makes_a_document() {
++        let target = target_for("notes.md", "html");
++        let plan = plan(
++            Path::new("/pandoc"),
++            Path::new("/n/notes.md"),
++            target,
++            Path::new("/n/notes.html"),
++            Path::new("/tmp/s"),
++        )
++        .expect("a plan");
++        let args = args_text(&plan);
++        assert_eq!(args[0], "--from");
++        assert_eq!(args[1], "markdown");
++        assert_eq!(args[2], "--to");
++        assert_eq!(args[3], "html");
++        assert!(args.contains(&"--standalone".to_owned()));
++    }
++
++    #[test]
++    fn a_text_file_read_by_pandoc_is_plain_text_not_markdown() {
++        let target = target_for("page.htm", "md");
++        let plan = plan(
++            Path::new("/pandoc"),
++            Path::new("/n/page.htm"),
++            target,
++            Path::new("/n/page.md"),
++            Path::new("/tmp/s"),
++        )
++        .expect("a plan");
++        let args = args_text(&plan);
++        assert_eq!(args[1], "html");
++        assert_eq!(args[3], "markdown");
++        assert!(!args.contains(&"--standalone".to_owned()));
++    }
++
++    #[test]
++    fn libreoffice_gets_a_profile_of_its_own_and_a_folder_to_write_in() {
++        let target = target_for("report.docx", "pdf");
++        let plan = plan(
++            Path::new("/lo/soffice.exe"),
++            Path::new(r"C:\docs\report.docx"),
++            target,
++            Path::new(r"C:\docs\report.pdf"),
++            Path::new("/tmp/scratch"),
++        )
++        .expect("a plan");
++        let args = args_text(&plan);
++        assert!(
++            args.iter()
++                .any(|a| a.starts_with("-env:UserInstallation=file:///"))
++        );
++        assert!(args.contains(&"--headless".to_owned()));
++        assert_eq!(plan.scratch(), Some(Path::new("/tmp/scratch")));
++        // It writes into the scratch folder, not beside the original.
++        let at = args
++            .iter()
++            .position(|a| a == "--outdir")
++            .expect("an outdir");
++        assert!(args[at + 1].ends_with("/out"));
++    }
++
++    #[test]
++    fn text_out_of_libreoffice_is_utf8_and_csv_is_written_as_cells() {
++        assert_eq!(libreoffice_filter("docx", "txt"), "txt:Text (encoded):UTF8");
++        assert!(libreoffice_filter("xlsx", "csv").starts_with("csv:"));
++        assert_eq!(libreoffice_filter("docx", "pdf"), "pdf");
++    }
++
++    #[test]
++    fn a_conversion_the_table_does_not_offer_is_refused() {
++        let bogus = Target {
++            ext: "zzz",
++            family: Family::Text,
++            engine: Engine::Pandoc,
++        };
++        assert!(matches!(
++            plan(
++                Path::new("/pandoc"),
++                Path::new("/n/notes.md"),
++                bogus,
++                Path::new("/n/notes.zzz"),
++                Path::new("/tmp/s"),
++            ),
++            Err(PlanError::NotOffered { .. })
++        ));
++    }
++
++    #[test]
++    fn a_file_without_an_extension_is_refused() {
++        let target = Target {
++            ext: "pdf",
++            family: Family::Document,
++            engine: Engine::LibreOffice,
++        };
++        assert!(matches!(
++            plan(
++                Path::new("/soffice"),
++                Path::new("/n/Makefile"),
++                target,
++                Path::new("/n/Makefile.pdf"),
++                Path::new("/tmp/s"),
++            ),
++            Err(PlanError::NoExtension(_))
++        ));
++    }
++
++    #[test]
++    fn a_windows_folder_becomes_a_file_url() {
++        assert_eq!(
++            file_url(Path::new(
++                r"C:\Users\ahmed\AppData\Local\Arke\scratch\profile"
++            )),
++            "file:///C:/Users/ahmed/AppData/Local/Arke/scratch/profile"
++        );
++    }
++}
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 436bd8c..8690e41 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -25,6 +25,9 @@ pub struct Pinned {
+     /// The shortcut Windows keeps the pin as, when it is one: starting it goes through the
+     /// shortcut, which is what carries the pin's arguments and its working folder.
+     pub shortcut: Option<PathBuf>,
++    /// The AppUserModelID the pin names: what Windows itself groups a taskbar button by, and the
++    /// only thing that ties a Store app's shortcut to the window it opens.
++    pub aumid: Option<String>,
+ }
+ 
+ /// A window that is open now.
+@@ -36,6 +39,9 @@ pub struct Running {
+     pub title: String,
+     /// The program it belongs to, `None` when it cannot be read.
+     pub exe: Option<PathBuf>,
++    /// The AppUserModelID the window carries, read only where a program's path left the question
++    /// open: the window's store is COM, and the row is read every couple of seconds.
++    pub aumid: Option<String>,
+ }
+ 
+ /// One icon of the dock.
+@@ -65,8 +71,8 @@ impl Item {
+ pub enum Click {
+     /// Bring this window forward.
+     Activate(isize),
+-    /// The app is in front already: put its window away.
+-    Minimize(isize),
++    /// The app is in front already: put it away, every window of it, as the taskbar does.
++    Minimize,
+     /// Start the app (a pin with nothing open).
+     Launch {
+         /// The program to start.
+@@ -78,23 +84,67 @@ pub enum Click {
+     Nothing,
+ }
+ 
++/// What tells one app from another: the AppUserModelID Windows groups by, and the program's path.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct AppKey {
++    /// The AppUserModelID, of a pin's shortcut or of a window.
++    pub aumid: Option<String>,
++    /// The program's path.
++    pub exe: Option<PathBuf>,
++}
++
++impl Pinned {
++    /// The pin as an app to compare.
++    pub fn key(&self) -> AppKey {
++        AppKey {
++            aumid: self.aumid.clone(),
++            exe: Some(self.target.clone()),
++        }
++    }
++}
++
++impl Running {
++    /// The window as an app to compare.
++    pub fn key(&self) -> AppKey {
++        AppKey {
++            aumid: self.aumid.clone(),
++            exe: self.exe.clone(),
++        }
++    }
++}
++
++/// Whether a window belongs to a pinned app. The AppUserModelID decides when both have one, as on
++/// the taskbar: two windows with the same ID are one app however different their programs are (a
++/// Store app's frame is `ApplicationFrameHost.exe`), and two with different IDs are two apps
++/// however alike their paths are. With an ID on one side only there is nothing to compare, and the
++/// program's path decides. Pure.
++pub fn same_app(pin: &AppKey, window: &AppKey) -> bool {
++    match (&pin.aumid, &window.aumid) {
++        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
++        _ => match (&pin.exe, &window.exe) {
++            (Some(a), Some(b)) => same_program(a, b),
++            _ => false,
++        },
++    }
++}
++
+ /// Whether two paths name the same program: the same text, ignoring case (`C:\a\B.exe` and
+ /// `c:\A\b.exe` are one program on Windows). Pure.
+ pub fn same_program(a: &std::path::Path, b: &std::path::Path) -> bool {
+     a.as_os_str().eq_ignore_ascii_case(b.as_os_str())
+ }
+ 
+-/// The row: the pins in their order, each with the windows of its program, then the programs with
+-/// windows that no pin claims, in the order they were found. Pure.
++/// The row: the pins in their order, each with the windows of its app, then the apps with windows
++/// that no pin claims, in the order they were found. Pure.
+ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
+     let mut items: Vec<Item> = Vec::with_capacity(pins.len() + running.len());
++    // What each item is, for the next window to be compared with: a pin's key, or the key of the
++    // first window of an app that has no pin.
++    let mut keys: Vec<AppKey> = Vec::with_capacity(pins.len() + running.len());
+     for pin in pins {
+-        // two pins of one program would be two icons of one app: the first keeps it
+-        if items.iter().any(|i| {
+-            i.target
+-                .as_deref()
+-                .is_some_and(|t| same_program(t, &pin.target))
+-        }) {
++        let key = pin.key();
++        // two pins of one app would be two icons of it: the first keeps it
++        if keys.iter().any(|have| same_app(have, &key)) {
+             continue;
+         }
+         items.push(Item {
+@@ -104,32 +154,28 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
+             windows: Vec::new(),
+             pinned: true,
+         });
++        keys.push(key);
+     }
+     for window in running {
+-        let Some(exe) = window.exe.as_deref() else {
+-            // a window whose program cannot be read is still something the user can go back to:
+-            // it gets an item of its own rather than being dropped
+-            items.push(Item {
+-                name: window.title.clone(),
+-                target: None,
+-                shortcut: None,
+-                windows: vec![window.window],
+-                pinned: false,
+-            });
+-            continue;
+-        };
+-        match items
+-            .iter_mut()
+-            .find(|i| i.target.as_deref().is_some_and(|t| same_program(t, exe)))
+-        {
+-            Some(item) => item.windows.push(window.window),
+-            None => items.push(Item {
+-                name: name_of(exe),
+-                target: Some(exe.to_path_buf()),
+-                shortcut: None,
+-                windows: vec![window.window],
+-                pinned: false,
+-            }),
++        let key = window.key();
++        match keys.iter().position(|have| same_app(have, &key)) {
++            Some(ix) => items[ix].windows.push(window.window),
++            None => {
++                // a window whose program cannot be read is still something the user can go back
++                // to: it gets an item of its own rather than being dropped
++                let name = match &window.exe {
++                    Some(exe) => name_of(exe),
++                    None => window.title.clone(),
++                };
++                items.push(Item {
++                    name,
++                    target: window.exe.clone(),
++                    shortcut: None,
++                    windows: vec![window.window],
++                    pinned: false,
++                });
++                keys.push(key);
++            }
+         }
+     }
+     items
+@@ -155,7 +201,7 @@ pub fn click(item: &Item, foreground: Option<isize>) -> Click {
+     if let Some(&window) = item.windows.first() {
+         let in_front = foreground.is_some_and(|front| item.windows.contains(&front));
+         return if in_front {
+-            Click::Minimize(window)
++            Click::Minimize
+         } else {
+             Click::Activate(window)
+         };
+@@ -178,6 +224,7 @@ mod tests {
+             name: name.to_owned(),
+             target: PathBuf::from(exe),
+             shortcut: Some(PathBuf::from(format!("{name}.lnk"))),
++            aumid: None,
+         }
+     }
+ 
+@@ -186,6 +233,7 @@ mod tests {
+             window,
+             title: format!("{exe} - a window"),
+             exe: Some(PathBuf::from(exe)),
++            aumid: None,
+         }
+     }
+ 
+@@ -210,7 +258,7 @@ mod tests {
+         assert_eq!(click(&items[0], None), Click::Activate(21));
+         assert_eq!(
+             click(&items[0], Some(22)),
+-            Click::Minimize(21),
++            Click::Minimize,
+             "the second window in front is still the app in front"
+         );
+         assert_eq!(
+@@ -274,6 +322,7 @@ mod tests {
+             window: 7,
+             title: "A window".to_owned(),
+             exe: None,
++            aumid: None,
+         }];
+         let items = merge(&[], &windows);
+         assert_eq!(items.len(), 1);
+@@ -294,7 +343,7 @@ mod tests {
+         );
+         assert_eq!(
+             click(files, Some(10)),
+-            Click::Minimize(10),
++            Click::Minimize,
+             "the app in front goes away"
+         );
+     }
+@@ -317,6 +366,7 @@ mod tests {
+                 window: 7,
+                 title: "A window".to_owned(),
+                 exe: None,
++                aumid: None,
+             }],
+         );
+         assert_eq!(
+@@ -324,6 +374,86 @@ mod tests {
+             Click::Activate(7),
+             "its window can still be raised"
+         );
+-        assert_eq!(click(&orphans[0], Some(7)), Click::Minimize(7));
++        assert_eq!(click(&orphans[0], Some(7)), Click::Minimize);
++    }
++
++    fn key(aumid: Option<&str>, exe: Option<&str>) -> AppKey {
++        AppKey {
++            aumid: aumid.map(str::to_owned),
++            exe: exe.map(PathBuf::from),
++        }
++    }
++
++    #[test]
++    fn one_id_on_both_sides_is_one_app_whatever_the_programs() {
++        // a Store app: the pin starts one stub, the window is another program with the same ID
++        let pin = key(
++            Some("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
++            Some("C:\\Apps\\Spotify.exe"),
++        );
++        let window = key(
++            Some("spotifyab.spotifymusic_zpdnekdrzrea0!spotify"),
++            Some("C:\\Program Files\\WindowsApps\\Spotify\\Spotify.exe"),
++        );
++        assert!(
++            same_app(&pin, &window),
++            "the ID is the app, whatever the program"
++        );
++    }
++
++    #[test]
++    fn two_different_ids_are_two_apps_whatever_the_programs() {
++        let pin = key(Some("App.One"), Some("C:\\Apps\\Same.exe"));
++        let window = key(Some("App.Two"), Some("C:\\Apps\\Same.exe"));
++        assert!(
++            !same_app(&pin, &window),
++            "two IDs, two apps, even from one program"
++        );
++    }
++
++    #[test]
++    fn the_same_program_is_one_app_when_only_one_side_has_an_id() {
++        let pin = key(Some("App.One"), Some("C:\\Apps\\Files.exe"));
++        let window = key(None, Some("c:\\apps\\files.exe"));
++        assert!(
++            same_app(&pin, &window),
++            "nothing to compare but the program, which is the same"
++        );
++    }
++
++    #[test]
++    fn two_different_programs_stay_apart_when_only_one_side_has_an_id() {
++        let pin = key(Some("App.One"), Some("C:\\Apps\\Files.exe"));
++        let window = key(None, Some("C:\\Apps\\Notes.exe"));
++        assert!(!same_app(&pin, &window));
++    }
++
++    #[test]
++    fn two_empty_keys_are_not_one_app() {
++        assert!(!same_app(&key(None, None), &key(None, None)));
++        assert!(!same_app(&key(Some("App.One"), None), &key(None, None)));
++    }
++
++    #[test]
++    fn a_window_with_an_id_of_its_own_joins_the_pin_with_the_same_one() {
++        // the frame host: the window's program matches no pin, but its ID does
++        let pins = [Pinned {
++            name: "Calculator".to_owned(),
++            target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
++            shortcut: None,
++            aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++        }];
++        let windows = [Running {
++            window: 41,
++            title: "Calculator".to_owned(),
++            exe: Some(PathBuf::from(
++                "C:\\Windows\\System32\\ApplicationFrameHost.exe",
++            )),
++            aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++        }];
++        let items = merge(&pins, &windows);
++        assert_eq!(items.len(), 1, "one app, one icon: {items:?}");
++        assert!(items[0].pinned);
++        assert_eq!(items[0].windows, vec![41]);
+     }
+ }
+diff --git a/crates/platform/src/windows/app_id.rs b/crates/platform/src/windows/app_id.rs
+index 0a2a024..2da45ff 100644
+--- a/crates/platform/src/windows/app_id.rs
++++ b/crates/platform/src/windows/app_id.rs
+@@ -37,6 +37,7 @@ use windows::Win32::Storage::EnhancedStorage::{
+     PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource,
+ };
+ use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
++use windows::Win32::System::Variant::VT_LPWSTR;
+ use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
+ use windows::Win32::UI::Shell::{IShellLinkW, SetCurrentProcessExplicitAppUserModelID};
+ use windows::core::PCWSTR;
+@@ -145,6 +146,46 @@ pub fn set_for_link(link: &IShellLinkW, id: &str) -> windows::core::Result<()> {
+     unsafe { store.Commit() }
+ }
+ 
++/// The AppUserModelID a window carries: what Windows groups its taskbar button by, and what a
++/// pin's shortcut names. `None` when it has none of its own, and Windows groups it by its program.
++/// COM on the window's store: the UI thread, and not on a path taken every couple of seconds.
++pub fn id_of_window(hwnd: isize) -> Option<String> {
++    let store = store_of(hwnd).ok()?;
++    let key = PKEY_AppUserModel_ID;
++    // SAFETY: a COM call on the window's store; key outlives it and the value it answers is ours.
++    let value = unsafe { store.GetValue(&raw const key) }.ok()?;
++    prop_string(&value)
++}
++
++/// The AppUserModelID a shortcut names, `None` when it names none. COM on the link's store.
++pub fn id_of_link(link: &IShellLinkW) -> Option<String> {
++    use windows::core::Interface as _;
++    let store: IPropertyStore = link.cast().ok()?;
++    let key = PKEY_AppUserModel_ID;
++    // SAFETY: a COM call on the link's property store; key outlives it and the value is ours.
++    let value = unsafe { store.GetValue(&raw const key) }.ok()?;
++    prop_string(&value)
++}
++
++/// The text a property value holds: `None` for one that holds none (an empty value, a number).
++fn prop_string(value: &PROPVARIANT) -> Option<String> {
++    // SAFETY: `value` is a PROPVARIANT COM filled for us: its type is read before the arm that
++    // type names, and the string in that arm is the value's own.
++    unsafe {
++        if value.Anonymous.Anonymous.vt != VT_LPWSTR {
++            return None;
++        }
++        let text = value
++            .Anonymous
++            .Anonymous
++            .Anonymous
++            .pwszVal
++            .to_string()
++            .ok()?;
++        (!text.is_empty()).then_some(text)
++    }
++}
++
+ /// The property store of `hwnd`, one of this process's windows.
+ fn store_of(hwnd: isize) -> windows::core::Result<IPropertyStore> {
+     // SAFETY: hwnd is one of this process's live windows (the caller's word).
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index e3d2be3..ee8e77a 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -75,10 +75,18 @@ pub fn running() -> Vec<Running> {
+             window,
+             title: window_title(window),
+             exe: exe_of(window),
++            // Read only where it is needed (`dock.rs`): the window's store is COM.
++            aumid: None,
+         })
+         .collect()
+ }
+ 
++/// The AppUserModelID a window carries, `None` when it has none of its own. COM on the window's
++/// store, so only for the windows a program's path left unmatched.
++pub fn aumid(window: isize) -> Option<String> {
++    crate::windows::app_id::id_of_window(window)
++}
++
+ /// A window's title, empty when it has none.
+ fn window_title(hwnd: isize) -> String {
+     let h = hwnd_of(hwnd);
+diff --git a/crates/platform/src/windows/dock/pins.rs b/crates/platform/src/windows/dock/pins.rs
+index a5fb383..1e87f19 100644
+--- a/crates/platform/src/windows/dock/pins.rs
++++ b/crates/platform/src/windows/dock/pins.rs
+@@ -43,7 +43,7 @@ pub fn pinned() -> Vec<Pinned> {
+     let mut out: Vec<Pinned> = Vec::new();
+     for (folder, deep) in [(taskbar, false), (implicit, true)] {
+         for shortcut in shortcuts_in(&folder, deep) {
+-            let Some(target) = target_of(&shortcut) else {
++            let Some((target, aumid)) = target_of(&shortcut) else {
+                 continue;
+             };
+             // two shortcuts of one program would be two icons of one app: the first keeps it
+@@ -57,6 +57,7 @@ pub fn pinned() -> Vec<Pinned> {
+                 name: name_of(&shortcut),
+                 target,
+                 shortcut: Some(shortcut),
++                aumid,
+             });
+         }
+     }
+@@ -73,9 +74,9 @@ pub fn name_of(shortcut: &Path) -> String {
+     }
+ }
+ 
+-/// The program a shortcut starts, `None` when it starts no file (a URL, a shell item) or cannot
+-/// be read.
+-fn target_of(shortcut: &Path) -> Option<PathBuf> {
++/// The program a shortcut starts and the AppUserModelID it names, `None` when it starts no file
++/// (a URL, a shell item) or cannot be read. The link is opened once for both.
++fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>)> {
+     // SAFETY: COM is started on this thread by `pinned`, and ShellLink is a built-in Windows
+     // component, not a third-party extension.
+     let link: IShellLinkW =
+@@ -89,7 +90,12 @@ fn target_of(shortcut: &Path) -> Option<PathBuf> {
+     // data is asked for (flags 0: the long path, environment variables expanded).
+     unsafe { link.GetPath(&mut buf, std::ptr::null_mut(), 0) }.ok()?;
+     let len = buf.iter().position(|&c| c == 0)?;
+-    (len > 0).then(|| PathBuf::from(String::from_utf16_lossy(&buf[..len])))
++    if len == 0 {
++        return None;
++    }
++    let target = PathBuf::from(String::from_utf16_lossy(&buf[..len]));
++    let aumid = crate::windows::app_id::id_of_link(&link);
++    Some((target, aumid))
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index d6cdff9..e1fd28a 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+ 
+ use crate::dock::layout::Rect;
+ 
+-pub use super::apps::{activate, launch, minimize, running};
++pub use super::apps::{activate, aumid, launch, minimize, running};
+ pub use super::hit::set_region;
+ pub use super::island::{adopt, layout_events, place, raise, set_visible};
+ pub use super::pins::pinned;
