@@ -1,5 +1,19 @@
 # What's new in Atheer
 
+## 0.17.8 (2026-12-26)
+
+### New
+
+- The dock now has its own tab in Settings, and its rows are saved and restored after a restart.
+- Four dock glass options (Atheer theme / dark / light / none) with 60, 80 and 100% opacity, and the colors come from the theme itself.
+- A clock at the end of the dock row: time on top, date below, updating every minute.
+- Dock ordering: you set the order of the items yourself (apps, search, start, clock, network, volume, language, battery, CPU).
+
+### Fixes
+
+- The assistant locks input while it is thinking, clears the box after sending, and the "thinking" state is now visible.
+- The dock no longer reserves space for an item that hasn't been built yet.
+
 ## 0.17.7 (2026-12-26)
 
 ### New
