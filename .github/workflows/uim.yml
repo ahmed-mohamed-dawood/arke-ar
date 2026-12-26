@@ -8,11 +8,20 @@ on:
       - "ci/sa-check2"
 
 permissions:
+
+# Merges the assistant retry patches and the dock patch onto feat/atheer-ar (one commit, which
+# starts the release build), and separately checks the six rtl patches on the same base.
+on:
+  push:
+    branches:
+      - "ci/sa-check2"
+
+permissions:
   contents: write
 
 jobs:
   merge:
-    name: the assistant ui pair onto feat/atheer-ar
+    name: the retry and dock patches onto feat/atheer-ar
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,17 +33,17 @@ jobs:
         run: |
           set -e
           git log --oneline -1
-          if git log -1 --format=%s | grep -q '^feat(assistant): the page'; then echo "already applied"; exit 0; fi
+          if git log -1 --format=%s | grep -q '^feat(assistant): retry'; then echo "already applied"; exit 0; fi
           git config user.name "atheer-bot"
           git config user.email "atheer-bot@users.noreply.github.com"
           git fetch --depth 1 origin ci/sa-check2
           mkdir -p /tmp/ci
           git archive FETCH_HEAD patches | tar -x -C /tmp/ci
-          git apply -v "/tmp/ci/patches/atheer-smart-assist-ui-9a1eb2c1.patch"
-          git apply -v "/tmp/ci/patches/atheer-key-fix-0768c367.patch"
+          ls -la /tmp/ci/patches/p0177.patch
+          git apply -v "/tmp/ci/patches/p0177.patch"
           git add -A
-          git status --short | head -30
-          git commit -m "feat(assistant): the page's keys, and the fmt its patch needed"
+          git status --short | head -40
+          git commit -m "feat(assistant): retry, the Arabic message and the dock switch"
           git push origin HEAD:feat/atheer-ar
           git log --oneline -1
 
@@ -87,10 +96,6 @@ jobs:
           cargo test -p arke-app --no-fail-fast > test.log 2>&1
           echo "TEST_EXIT=$?"
           grep -E '^test result:' test.log || echo "(no result lines)"
-          echo "=== rtl_marquee:"
-          grep -E 'rtl_marquee' test.log | head -20 || echo "(none)"
-          echo "=== flow:"
-          grep -E 'flow::' test.log | head -20 || echo "(none)"
           echo "=== failures:"
           grep -E '^    [a-z].*::' test.log | sed 's/^ *//' | sort -u | head -60 || true
           exit 0
