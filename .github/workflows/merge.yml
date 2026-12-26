@@ -1,0 +1,93 @@
+name: ui merge
+
+# Merges the assistant retry patches and the dock patch onto feat/atheer-ar (one commit, which
+# starts the release build), and separately checks the six rtl patches on the same base.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rel/0177"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: the retry and dock patches onto feat/atheer-ar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - name: apply and push
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          if git log -1 --format=%s | grep -q '^feat(assistant): retry'; then echo "already applied"; exit 0; fi
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          git fetch --depth 1 origin ci/sa-check2
+          mkdir -p /tmp/ci
+          git archive FETCH_HEAD patches | tar -x -C /tmp/ci
+          ls -la /tmp/ci/patches/p0177.patch
+          git apply -v "/tmp/ci/patches/p0177.patch"
+          git add -A
+          git status --short | head -40
+          git commit -m "feat(assistant): retry, the Arabic message and the dock switch"
+          git push origin HEAD:feat/atheer-ar
+          git log --oneline -1
+
+  rtl-six:
+    name: the six rtl patches
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: patch-check
+          save-if: false
+      - name: the six patches
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          git fetch --depth 1 origin ci/sa-check2
+          mkdir -p /tmp/ci
+          git archive FETCH_HEAD patches | tar -x -C /tmp/ci
+          for p in /tmp/ci/patches/000*.patch; do echo "== $p"; git apply -v "$p"; done
+          git diff --stat | tail -8
+      - name: fmt
+        shell: bash
+        run: |
+          set +e
+          cargo fmt --all --check > fmt.log 2>&1
+          echo "FMT_EXIT=$?"
+          head -40 fmt.log
+          exit 0
+      - name: check arke-app
+        shell: bash
+        run: |
+          set +e
+          cargo check -p arke-app --all-targets --keep-going > check.log 2>&1
+          echo "CHECK_EXIT=$?"
+          echo "CHECK_ERRORS=$(grep -cE '(^|[[:space:]])error(\[|:)' check.log || true)"
+          grep -E '(^|[[:space:]])error(\[|:)' check.log | head -30 || echo "(none)"
+          exit 0
+      - name: test arke-app
+        shell: bash
+        run: |
+          set +e
+          cargo test -p arke-app --no-fail-fast > test.log 2>&1
+          echo "TEST_EXIT=$?"
+          grep -E '^test result:' test.log || echo "(no result lines)"
+          echo "=== failures:"
+          grep -E '^    [a-z].*::' test.log | sed 's/^ *//' | sort -u | head -60 || true
+          exit 0
