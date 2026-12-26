@@ -1,0 +1,143 @@
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -551,6 +551,16 @@
+         self.open_settings_on(registry::PageId::ContextMenu, window, cx);
+     }
+ 
++    /// Opens Settings on Smart Assist's own page: the gear in the assistant's header, so the key,
++    /// the mode and what may leave the machine are one press away from the chat.
++    pub(super) fn open_settings_smart_assist(
++        &mut self,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        self.open_settings_on(registry::PageId::SmartAssist, window, cx);
++    }
++
+     fn open_settings_on(
+         &mut self,
+         category: registry::PageId,
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1884,3 +1884,121 @@
+ smart.cancel:
+   en: Cancel
+   ar: "إلغاء"
++
++smart.tag_chat:
++  en: "Chat"
++  ar: "محادثة"
++smart.tag_read:
++  en: "Read"
++  ar: "قراءة"
++smart.tag_safe:
++  en: "Safe"
++  ar: "آمن"
++smart.tag_quick:
++  en: "Quick"
++  ar: "سريع"
++smart.open_settings:
++  en: "Smart Assist settings"
++  ar: "إعدادات المساعد"
++smart.close:
++  en: "Close the assistant"
++  ar: "اقفل المساعد"
++smart.copy:
++  en: "Copy the answer"
++  ar: "انسخ الرد"
++smart.thinking:
++  en: "Thinking…"
++  ar: "بيفكر…"
++smart.empty_title:
++  en: "What should we do in this folder?"
++  ar: "إيه اللي نعمله في المجلد ده؟"
++smart.empty_body:
++  en: "Ask about the files here, or let me tidy them, name them and put them on the shelf."
++  ar: "اسألني عن الملفات اللي هنا، أو خليني أرتّبها وأسمّيها وأجمّعها على الرف."
++smart.sug_pattern:
++  en: "Name the selection by a pattern"
++  ar: "سمّي المحدد بنمط"
++smart.sug_pattern_hint:
++  en: "%{count} files picked"
++  ar: "%{count} ملف محدد"
++smart.sug_shelf:
++  en: "Put the videos on the shelf"
++  ar: "جمّع الفيديوهات على الرف"
++smart.sug_shelf_hint:
++  en: "%{count} videos"
++  ar: "%{count} فيديو"
++smart.sug_big:
++  en: "Find the big files"
++  ar: "هاتلي الملفات الكبيرة"
++smart.sug_big_hint:
++  en: "%{count} files over 10 MB"
++  ar: "%{count} ملف أكبر من ١٠ ميجا"
++smart.sug_images:
++  en: "Sort the pictures by year"
++  ar: "رتّب الصور بالسنة"
++smart.sug_images_hint:
++  en: "%{count} pictures"
++  ar: "%{count} صورة"
++smart.sug_tidy:
++  en: "Tidy this folder"
++  ar: "رتّب المجلد ده"
++smart.sug_tidy_hint:
++  en: "%{count} items, grouped by kind and date"
++  ar: "%{count} عنصر، مجموعات بالنوع والتاريخ"
++smart.sug_empty:
++  en: "This folder is empty"
++  ar: "المجلد ده فاضي"
++smart.sug_empty_hint:
++  en: "Ask me about anything else"
++  ar: "اسألني عن أي حاجة تانية"
++smart.plan_ready:
++  en: "%{count} changes ready"
++  ar: "%{count} تغييرات جاهزة"
++smart.plan_ticked:
++  en: "%{ticked} of %{total} ticked"
++  ar: "%{ticked} من %{total} معلّم"
++smart.op_folder:
++  en: "New folder"
++  ar: "مجلد جديد"
++smart.op_move_to:
++  en: "Move to %{to}"
++  ar: "نقل إلى %{to}"
++smart.op_rename_to:
++  en: "Rename to %{name}"
++  ar: "تسمية إلى %{name}"
++smart.op_trash:
++  en: "Move to the recycle bin"
++  ar: "نقل لسلة المحذوفات"
++smart.consent_title:
++  en: "Reading the folder's file names"
++  ar: "قراءة أسماء الملفات"
++smart.context_files:
++  en: "%{folder} · %{files} items"
++  ar: "%{folder} · %{files} ملف"
++smart.context_selected:
++  en: " · %{count} picked"
++  ar: " · محدد %{count}"
++smart.context_auto:
++  en: " · names sent automatically"
++  ar: " · بيقرأ الأسماء تلقائيًا"
++smart.send:
++  en: "Send"
++  ar: "إرسال"
++smart.hint_send:
++  en: " to send"
++  ar: " للإرسال"
++smart.thinking_files:
++  en: "Looking through your files…"
++  ar: "بيدور في ملفاتك…"
++smart.thinking_answer:
++  en: "Writing the answer…"
++  ar: "بيجهّز الرد…"
++smart.thinking_elapsed:
++  en: "%{seconds}s"
++  ar: "%{seconds} ث"
++smart.stop:
++  en: "Stop"
++  ar: "إيقاف"
++smart.stopped:
++  en: "Stopped waiting. An answer that arrives later is dropped."
++  ar: "وقفت الانتظار. لو الرد وصل بعد كده هيتجاهل."
