@@ -1,0 +1,137 @@
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -285,21 +285,20 @@
+     }
+ }
+ 
+-    fn search(&self, _filter: &Filter) -> Vec<Found> {
+-        Vec::new()
+-    }
+-
+-    fn stage(&self, _paths: &[PathBuf]) -> usize {
+-        0
+-    }
+-
+-    fn exists(&self, path: &std::path::Path) -> bool {
+-        std::fs::metadata(path).is_ok()
+-    }
++/// Whether an extension is one of the video kinds the shelf suggestion counts.
++fn is_video(ext: &str) -> bool {
++    matches!(
++        ext,
++        "mp4" | "mkv" | "avi" | "mov" | "webm" | "m4v" | "wmv" | "flv" | "ts" | "mpg" | "mpeg"
++    )
+ }
+ 
+-fn not_ready() -> String {
+-    "the assistant isn't ready yet".to_owned()
++/// Whether an extension is one of the picture kinds the "tidy the pictures" suggestion counts.
++fn is_image(ext: &str) -> bool {
++    matches!(
++        ext,
++        "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" | "heic" | "tif" | "tiff" | "avif"
++    )
+ }
+ 
+ impl Workspace {
+@@ -360,6 +359,100 @@
+ impl AssistantPage {
+     fn new(
+         owner: Owner,
++        pane: Entity<crate::explorer::Explorer>,
++        _window: &mut Window,
++        cx: &mut Context<Workspace>,
++    ) -> Entity<Self> {
++        let input = cx.new(|cx| TextInput::new(t!("smart.ask").to_string(), cx).key_stop());
++        let workspace = cx.entity().downgrade();
++        cx.new(|cx| Self {
++            owner,
++            workspace,
++            pane,
++            focus: cx.focus_handle(),
++            input: input.clone(),
++            lines: Vec::new(),
++            scroll: ScrollHandle::new(),
++            note: None,
++            note_failed: false,
++            thinking: false,
++            started: None,
++            phase: 0,
++            generation: 0,
++            consent_ask: None,
++            consented: false,
++            wait_left: None,
++            last_text: String::new(),
++            in_flight: None,
++            refocus: false,
++            pattern: None,
++            _input_events: cx.subscribe(
++                &input,
++                |this: &mut Self, _input, event: &InputEvent, cx| {
++                    match event {
++                        InputEvent::Confirm => this.send(cx),
++                        // The send button lights up only while there is something to send, so the
++                        // panel redraws with every keystroke.
++                        InputEvent::Changed => cx.notify(),
++                        InputEvent::Cancel => {}
++                    }
++                },
++            ),
++        })
++    }
++
++    /// Sends what is in the box: the request itself goes to a background thread, so a slow
++    /// answer never holds the window.
++    fn send(&mut self, cx: &mut Context<Self>) {
++        let text = self.input.read(cx).text().trim().to_owned();
++        self.send_text(text, cx);
++    }
++
++    /// Sends `text` itself, and empties the box through `cx.defer`: a send can arrive from the
++    /// field's own key event, and the field cannot be written while it is telling us about itself.
++    fn send_text(&mut self, text: String, cx: &mut Context<Self>) {
++        let text = text.trim().to_owned();
++        if text.is_empty() {
++            return;
++        }
++        // One message at a time. While a step is in flight the box takes no keys and the send
++        // button is out, so this is the click that was already in the air when the lock came on.
++        if self.thinking {
++            return;
++        }
++        let folder = self
++            .pane
++            .read(cx)
++            .display_path()
++            .map(PathBuf::from)
++            .unwrap_or_default();
++        let ctx = Ctx {
++            folder,
++            consented: self.consented,
++            ..Ctx::default()
++        };
++        let listing = listing_of(cx, &self.pane);
++        self.last_text = text.clone();
++        // Whether the words are the box's own: those are the ones it gives up now, and the ones
++        // it takes back if the step never left.
++        let from_box = self.input.read(cx).text().trim() == text;
++        if from_box {
++            self.in_flight = Some(text.clone());
++            self.refocus = true;
++        }
++        self.note = None;
++        self.note_failed = false;
++        self.lines.push(Line {
++            from_user: true,
++            text: SharedString::from(text.clone()),
++            failed: false,
++        });
++        // The box empties the moment the message is in the chat: a copy left in the field reads
++        // as a second message, waiting to be sent. Deferred because a send can arrive from the
++        // box's own key event, and the field cannot be written while it is telling us about it.
++impl AssistantPage {
++    fn new(
++        owner: Owner,
+         pane: Entity<crate::explorer::Explorer>,
+         _window: &mut Window,
+         cx: &mut Context<Workspace>,
