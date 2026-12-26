@@ -2,21 +2,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Smart Assist's panel: the chat, the quick chips and the preview card, in a tab of its own like
-//! Settings and What's new.
+//! Smart Assist's panel: the chat, the suggestions and the preview card, in a column of the tab
+//! beside the list — the edge the preview pane takes.
 //!
 //! The rules are the crate's; this is only what the user sees. A message goes out through the
 //! window's `SmartAssist` global, the answer comes back as text, and a proposed batch comes back
 //! as the card under the chat: one row per change with its checkbox, "select all", "clear" and
 //! Apply. Nothing here decides what may run — the crate refused what it refused before the card
 //! was drawn.
+//!
+//! Four bands, top to bottom: the header (what this is, and the mode it may act in), the line
+//! naming the folder the questions are about, the conversation — or, before the first question,
+//! what can be asked about this folder — and the composer. The column is 360 pixels wide, so each
+//! band is one line of text with its controls at the end, and nothing is drawn that would need
+//! more room than that.
 
 use std::path::PathBuf;
-use std::rc::Rc;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Focusable, Render, SharedString,
-    Subscription, WeakEntity, Window, div, prelude::*, px,
+    AnyElement, App, ClickEvent, ClipboardItem, Context, Entity, FocusHandle, Focusable, Render,
+    ScrollHandle, SharedString, Subscription, WeakEntity, Window, div, prelude::*, px, svg,
 };
 use rust_i18n::t;
 
@@ -25,12 +31,31 @@ use super::pages::Owner;
 use arke_platform::types::FileOp;
 use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
 use arke_smart_assist::host::{Filter, Found, Host, Listing};
-use arke_smart_assist::settings::AttachMode;
+use arke_smart_assist::plan::{Action, ActionKind};
+use arke_smart_assist::settings::{AttachMode, PermissionMode};
 
 use crate::assets::Icon;
+use crate::components::{
+    Button, ButtonSize, ButtonVariant, Checkbox, IconButton, IconButtonSize, Keycap,
+};
 use crate::smart_assist::SmartAssist;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
+
+/// From this size up a file is one of "the big ones" the empty panel offers to find: the number
+/// the hint beside the suggestion counts.
+const BIG_FILE: u64 = 10 * 1024 * 1024;
+
+/// How wide a message of the user's may grow before it wraps: the column is 360, and a bubble
+/// that reached the edge would read as the panel's own text rather than the user's.
+const BUBBLE: f32 = 280.;
+
+/// How often the thinking row redraws: the dots step and the seconds count.
+const TICK: Duration = Duration::from_millis(250);
+
+/// From how long a wait on, the row offers to stop it: under three seconds a button there is
+/// something to click by mistake.
+const STOP_AFTER: Duration = Duration::from_secs(3);
 
 /// What "suggest a pattern" came back with: the pattern the model proposed, its one-line note,
 /// and the names it turns the whole selection into.
@@ -44,9 +69,18 @@ struct PatternAsk {
 struct Line {
     from_user: bool,
     text: SharedString,
-    /// What went wrong, rather than something said: drawn on its own, in the error colour, with
-    /// the way to try again under it.
+    /// What went wrong, rather than something said: drawn in the error colour, with the way to
+    /// try the same message again under the chat (0.17.7's retry).
     failed: bool,
+}
+
+/// One of the things the empty panel offers, made of the folder in front of it: what it says, and
+/// what the box is filled with when it is picked.
+struct Suggestion {
+    icon: Icon,
+    title: SharedString,
+    hint: SharedString,
+    fills: &'static str,
 }
 
 /// The panel's own state: what was said, what is in the box, and the note under it.
@@ -62,7 +96,24 @@ pub(crate) struct AssistantPage {
     pub(crate) focus: FocusHandle,
     input: Entity<TextInput>,
     lines: Vec<Line>,
+    /// The chat's own scroll: a new line brings the panel to the bottom, where the answer is.
+    scroll: ScrollHandle,
     note: Option<SharedString>,
+    /// Whether `note` is a failure: it is drawn in the danger color with the warning mark, where
+    /// a hint is drawn quietly. A gray line that says "no key" reads as small print.
+    note_failed: bool,
+    /// A step is in flight: the panel says so under the chat instead of looking asleep.
+    thinking: bool,
+    /// When the step in flight started: the row counts from it, and offers to stop after a while.
+    started: Option<Instant>,
+    /// Which of the row's three dots is lit; the ticker moves it on.
+    phase: u8,
+    /// Bumped by "stop": an answer that comes back for a step the user gave up on is dropped
+    /// rather than dropping into the chat minutes later.
+    generation: u64,
+    /// The last step stopped for a missing key: the note says where the key goes, and the button
+    /// beside it opens that page instead of leaving the user to find it.
+    needs_key: bool,
     /// The folder's names are waiting for the user's yes (the spec's "the assistant needs to read
     /// 84 files — [allow] [refuse]").
     consent_ask: Option<usize>,
@@ -72,6 +123,11 @@ pub(crate) struct AssistantPage {
     wait_left: Option<std::time::Duration>,
     /// What was last typed, so "allow" can send it again.
     last_text: String,
+    /// The words of the message in the air. If it turns out never to have left, the box gets them
+    /// back: losing what the user typed is worse than a line they have to send twice.
+    in_flight: Option<String>,
+    /// The send came from the box, so the box takes the focus back when the answer lands.
+    refocus: bool,
     /// The last "suggest a pattern", waiting for the user's apply.
     pattern: Option<PatternAsk>,
     _input_events: Subscription,
@@ -92,9 +148,9 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
             name: entry.name.to_string(),
             folder: entry.is_dir_like(),
             size: entry.size,
-            // The list formats dates its own way; the crate only needs a day, and the model can
-            // work without one.
-            changed: String::new(),
+            // The crate wants a day, not a formatted date: "which of these is old?" is a
+            // question the model can only answer with one.
+            changed: day_of(entry.modified),
             ext: entry
                 .name
                 .rsplit_once('.')
@@ -107,6 +163,19 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
         entries: listed,
         more,
     }
+}
+
+/// `YYYY-MM-DD` for the crate, which asks for a day and nothing finer; empty when the time isn't
+/// known, which the crate reads as "no date". Without it the model sees a folder of undated files
+/// and can't answer "the old ones" or "what changed this month". The day is UTC: the panel has no
+/// shell of its own to ask for the local offset, and the model only needs the day.
+fn day_of(time: Option<SystemTime>) -> String {
+    let Some(since) = time.and_then(|time| time.duration_since(UNIX_EPOCH).ok()) else {
+        return String::new();
+    };
+    let days = i64::try_from(since.as_secs() / 86_400).unwrap_or(0);
+    let (year, month, day) = arke_core::time::civil_from_days(days);
+    format!("{year:04}-{month:02}-{day:02}")
 }
 
 /// The filter the model asked for, as the index's own query: `ext:jpg size:>10mb dm:30d name`.
@@ -163,6 +232,76 @@ impl Host for ListingHost {
 
 fn not_ready() -> String {
     "the assistant isn't ready yet".to_owned()
+}
+
+/// The mode's name as the header's tag says it: short enough to sit beside the title at 360.
+fn mode_name(mode: PermissionMode) -> SharedString {
+    let key = match mode {
+        PermissionMode::ChatOnly => "smart.tag_chat",
+        PermissionMode::ReadOnly => "smart.tag_read",
+        PermissionMode::SafeActions => "smart.tag_safe",
+        PermissionMode::QuickApply => "smart.tag_quick",
+    };
+    SharedString::from(t!(key).into_owned())
+}
+
+/// The name a path ends with, for a card that has 300 pixels for it.
+fn leaf(path: &std::path::Path) -> String {
+    path.file_name().map_or_else(
+        || path.to_string_lossy().into_owned(),
+        |name| name.to_string_lossy().into_owned(),
+    )
+}
+
+/// A change as the card's row says it: what happens, and to what — one line each, because a
+/// single "move_file · C:\…\a.mp4" ran off the side of a 360-pixel card and hid the name.
+fn action_lines(action: &Action) -> (SharedString, SharedString) {
+    match action.kind {
+        ActionKind::CreateFolder => (
+            SharedString::from(t!("smart.op_folder").into_owned()),
+            SharedString::from(leaf(&action.path)),
+        ),
+        ActionKind::MoveFile => {
+            let to = action
+                .to
+                .as_ref()
+                .map_or_else(String::new, |path| leaf(path));
+            (
+                SharedString::from(t!("smart.op_move_to", to = to).into_owned()),
+                SharedString::from(leaf(&action.path)),
+            )
+        }
+        ActionKind::RenameFile => (
+            SharedString::from(
+                t!(
+                    "smart.op_rename_to",
+                    name = action.name.clone().unwrap_or_default()
+                )
+                .into_owned(),
+            ),
+            SharedString::from(leaf(&action.path)),
+        ),
+        ActionKind::MoveToTrash => (
+            SharedString::from(t!("smart.op_trash").into_owned()),
+            SharedString::from(leaf(&action.path)),
+        ),
+    }
+}
+
+/// Whether an extension is one of the video kinds the shelf suggestion counts.
+fn is_video(ext: &str) -> bool {
+    matches!(
+        ext,
+        "mp4" | "mkv" | "avi" | "mov" | "webm" | "m4v" | "wmv" | "flv" | "ts" | "mpg" | "mpeg"
+    )
+}
+
+/// Whether an extension is one of the picture kinds the "tidy the pictures" suggestion counts.
+fn is_image(ext: &str) -> bool {
+    matches!(
+        ext,
+        "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" | "heic" | "tif" | "tiff" | "avif"
+    )
 }
 
 impl Workspace {
@@ -236,17 +375,30 @@ impl AssistantPage {
             focus: cx.focus_handle(),
             input: input.clone(),
             lines: Vec::new(),
+            scroll: ScrollHandle::new(),
             note: None,
+            note_failed: false,
+            thinking: false,
+            started: None,
+            phase: 0,
+            generation: 0,
+            needs_key: false,
             consent_ask: None,
             consented: false,
             wait_left: None,
             last_text: String::new(),
+            in_flight: None,
+            refocus: false,
             pattern: None,
             _input_events: cx.subscribe(
                 &input,
                 |this: &mut Self, _input, event: &InputEvent, cx| {
-                    if matches!(event, InputEvent::Confirm) {
-                        this.send(cx);
+                    match event {
+                        InputEvent::Confirm => this.send(cx),
+                        // The send button lights up only while there is something to send, so the
+                        // panel redraws with every keystroke.
+                        InputEvent::Changed => cx.notify(),
+                        InputEvent::Cancel => {}
                     }
                 },
             ),
@@ -260,11 +412,16 @@ impl AssistantPage {
         self.send_text(text, cx);
     }
 
-    /// Sends `text` itself. It never touches the input box: setting it from inside a send asks
-    /// the page for itself while it is already borrowed, and that is a panic in gpui.
+    /// Sends `text` itself, and empties the box through `cx.defer`: a send can arrive from the
+    /// field's own key event, and the field cannot be written while it is telling us about itself.
     fn send_text(&mut self, text: String, cx: &mut Context<Self>) {
         let text = text.trim().to_owned();
         if text.is_empty() {
+            return;
+        }
+        // One message at a time. While a step is in flight the box takes no keys and the send
+        // button is out, so this is the click that was already in the air when the lock came on.
+        if self.thinking {
             return;
         }
         let folder = self
@@ -280,12 +437,53 @@ impl AssistantPage {
         };
         let listing = listing_of(cx, &self.pane);
         self.last_text = text.clone();
+        // Whether the words are the box's own: those are the ones it gives up now, and the ones
+        // it takes back if the step never left.
+        let from_box = self.input.read(cx).text().trim() == text;
+        if from_box {
+            self.in_flight = Some(text.clone());
+            self.refocus = true;
+        }
+        self.note = None;
+        self.note_failed = false;
+        self.needs_key = false;
         self.lines.push(Line {
             from_user: true,
             text: SharedString::from(text.clone()),
             failed: false,
         });
+        // The box empties the moment the message is in the chat: a copy left in the field reads
+        // as a second message, waiting to be sent. Deferred because a send can arrive from the
+        // box's own key event, and the field cannot be written while it is telling us about it.
+        if from_box {
+            let input = self.input.clone();
+            cx.defer(move |cx| {
+                input.update(cx, |input, cx| input.set_text("", cx));
+            });
+        }
+        self.thinking = true;
+        self.started = Some(Instant::now());
+        self.phase = 0;
+        self.to_the_end();
+        cx.notify();
+        self.tick(cx);
         self.begin_on_background(text, ctx, listing, cx);
+    }
+
+    /// Gives the box the words of a message that never went out: the crate asked for a yes
+    /// first, so the question took the line's place and the words would otherwise be lost.
+    fn put_back(&mut self, cx: &mut Context<Self>) {
+        let Some(text) = self.in_flight.take() else {
+            return;
+        };
+        let input = self.input.clone();
+        cx.defer(move |cx| {
+            input.update(cx, |input, cx| {
+                if input.text().trim().is_empty() {
+                    input.set_text(text, cx);
+                }
+            });
+        });
     }
 
     /// The first step, on a thread of its own.
@@ -297,6 +495,7 @@ impl AssistantPage {
         cx: &mut Context<Self>,
     ) {
         let handle = SmartAssist::global(cx).handle();
+        let generation = self.generation;
         cx.spawn(async move |this, cx| {
             let step = cx
                 .background_executor()
@@ -309,24 +508,20 @@ impl AssistantPage {
                     }
                 })
                 .await;
-            let _ = this.update(cx, |page, cx| page.walk(step, cx));
+            let _ = this.update(cx, |page, cx| page.walk(step, generation, cx));
         })
         .detach();
     }
 
     /// A step's answer, back to the assistant on a thread of its own.
-    fn feed_on_background(&mut self, result: serde_json::Value, cx: &mut Context<Self>) {
+    fn feed_on_background(
+        &mut self,
+        result: serde_json::Value,
+        generation: u64,
+        cx: &mut Context<Self>,
+    ) {
         let handle = SmartAssist::global(cx).handle();
-        // The listing is the pane the panel was opened in: the workspace's own view, not the
-        // window's active one, which a click elsewhere can move.
-        let listing = self
-            .workspace
-            .upgrade()
-            .map(|workspace| {
-                let view = workspace.read(cx).active_view().clone();
-                listing_of(cx, &view)
-            })
-            .unwrap_or_default();
+        let listing = listing_of(cx, &self.pane);
         cx.spawn(async move |this, cx| {
             let step = cx
                 .background_executor()
@@ -339,16 +534,23 @@ impl AssistantPage {
                     }
                 })
                 .await;
-            let _ = this.update(cx, |page, cx| page.walk(step, cx));
+            let _ = this.update(cx, |page, cx| page.walk(step, generation, cx));
         })
         .detach();
     }
 
     /// One step after another: a search goes to the index on a background task, the shelf takes
     /// its paths here, and everything else is the crate's.
-    fn walk(&mut self, step: Step, cx: &mut Context<Self>) {
+    fn walk(&mut self, step: Step, generation: u64, cx: &mut Context<Self>) {
+        // Stopped while this step was on its way: its answer is not this conversation's any more.
+        if generation != self.generation {
+            return;
+        }
         match step {
             Step::Done(answer) => {
+                self.thinking = false;
+                self.started = None;
+                self.in_flight = None;
                 if !answer.text.trim().is_empty() {
                     self.lines.push(Line {
                         from_user: false,
@@ -357,29 +559,59 @@ impl AssistantPage {
                     });
                 }
                 if answer.plan.is_some() {
-                    self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+                    if SmartAssist::global(cx)
+                        .settings()
+                        .effective_mode()
+                        .applies_without_preview()
+                    {
+                        // Quick Apply: the mode's whole point is that the plan runs without the
+                        // card. What the card would have offered still holds — an item the gate
+                        // refused isn't runnable — and the batch keeps its one Undo.
+                        self.run_plan(cx);
+                    } else {
+                        self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+                        self.note_failed = false;
+                        self.needs_key = false;
+                    }
                 }
                 self.wait_left = None;
+                self.to_the_end();
                 cx.notify();
             }
             Step::Failed(outcome) => {
+                self.thinking = false;
+                self.started = None;
                 self.wait_left = None;
                 match outcome {
                     // Not a note under the chat: a failure looks like a failure, and the button
                     // under it sends the same message again.
-                    Outcome::Error(said) => self.lines.push(Line {
-                        from_user: false,
-                        text: SharedString::from(said),
-                        failed: true,
-                    }),
-                    Outcome::Wait(wait) => self.wait_left = Some(wait),
+                    Outcome::Error(said) => {
+                        self.in_flight = None;
+                        self.lines.push(Line {
+                            from_user: false,
+                            text: SharedString::from(said),
+                            failed: true,
+                        });
+                    }
+                    Outcome::Wait(wait) => {
+                        self.in_flight = None;
+                        self.wait_left = Some(wait);
+                    }
                     Outcome::NeedsConsent { files } => {
                         self.consent_ask = Some(files);
-                        // The message wasn't sent: the question takes its place in the chat.
+                        // The message wasn't sent: the question takes its place in the chat, and
+                        // the words go back in the box rather than out with it.
                         self.lines.pop();
+                        self.put_back(cx);
                     }
-                    other => self.note = Some(note_for(other)),
+                    other => {
+                        self.in_flight = None;
+                        self.note_failed = !matches!(other, Outcome::Answered(_));
+                        self.needs_key = matches!(other, Outcome::NeedsKey);
+                        self.note = Some(note_for(other));
+                    }
                 }
+                self.to_the_end();
                 cx.notify();
             }
             Step::Ask(ToolAsk::Search(filter)) => {
@@ -399,10 +631,15 @@ impl AssistantPage {
                 });
                 let Some(task) = task else {
                     // No index yet: the answer is "nothing found", and the message goes on.
-                    self.feed_on_background(serde_json::json!({ "found": 0, "files": [] }), cx);
+                    self.feed_on_background(
+                        serde_json::json!({ "found": 0, "files": [] }),
+                        generation,
+                        cx,
+                    );
                     return;
                 };
                 self.note = Some(SharedString::from(t!("smart.searching").into_owned()));
+                self.note_failed = false;
                 cx.notify();
                 cx.spawn(async move |this, cx| {
                     let found = task.await;
@@ -413,14 +650,17 @@ impl AssistantPage {
                             serde_json::json!({
                                 "p": hit.path.to_string_lossy(),
                                 "s": hit.size,
-                                "d": "",
+                                // The search's own hits carry a time as well: "the ones changed
+                                // this month" has to work from a search, not only from the
+                                // folder's list.
+                                "d": day_of(hit.modified),
                             })
                         })
                         .collect();
                     let result = serde_json::json!({ "found": files.len(), "files": files });
                     let _ = this.update(cx, |page, cx| {
                         page.note = None;
-                        page.feed_on_background(result, cx);
+                        page.feed_on_background(result, generation, cx);
                     });
                 })
                 .detach();
@@ -430,12 +670,187 @@ impl AssistantPage {
                 let staged = shelf.update(cx, |shelf, cx| {
                     shelf.add(paths.into_iter().map(|path| (path, false)), cx)
                 });
-                self.feed_on_background(serde_json::json!({ "staged": staged }), cx);
+                self.feed_on_background(serde_json::json!({ "staged": staged }), generation, cx);
             }
         }
     }
 
-    /// The preview card, when the crate has a plan for this window.
+    /// Runs the plan the crate just made, without showing it first: Quick Apply's path. The plan
+    /// is taken out of the global before the batch is built, so its borrow ends first.
+    fn run_plan(&mut self, cx: &mut Context<Self>) {
+        let Some(plan) = SmartAssist::global(cx).take_plan() else {
+            return;
+        };
+        let steps =
+            crate::smart_assist::batch_ops(cx, plan, |path| std::fs::metadata(path).is_ok());
+        if steps.is_empty() {
+            // Every item was refused or clashed: say so rather than run nothing quietly.
+            self.note = Some(SharedString::from(t!("smart.quick_nothing").into_owned()));
+            self.note_failed = true;
+            cx.notify();
+            return;
+        }
+        let count = steps.len();
+        let workspace = self.workspace.clone();
+        let _ = workspace.update(cx, |ws, cx| {
+            let view = ws.active_view().clone();
+            for op in steps {
+                view.update(cx, |explorer, cx| {
+                    explorer.run_op(op, crate::explorer::ops::OpFollowUp::default(), cx);
+                });
+            }
+        });
+        self.lines.push(Line {
+            from_user: false,
+            text: SharedString::from(t!("smart.quick_ran", count = count).into_owned()),
+            failed: false,
+        });
+        self.note = None;
+        self.note_failed = false;
+        self.needs_key = false;
+        self.to_the_end();
+        cx.notify();
+    }
+
+    /// Brings the chat to its last line: the answer is at the bottom, and a column that stayed
+    /// at the top would hide it under the composer.
+    fn to_the_end(&mut self) {
+        self.scroll.scroll_to_bottom();
+    }
+
+    /// Keeps the thinking row moving while a step is in flight: the dots step, the seconds count,
+    /// and the row goes with the answer. One loop per send, and it ends when the step does.
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        if !self.thinking {
+            return;
+        }
+        let generation = self.generation;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(TICK).await;
+                let keep = this.update(cx, |page, cx| {
+                    if !page.thinking || page.generation != generation {
+                        return false;
+                    }
+                    page.phase = page.phase.wrapping_add(1) % 3;
+                    cx.notify();
+                    true
+                });
+                if !matches!(keep, Ok(true)) {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// The wait, said where the answer will be: the assistant's mark, three dots that step, the
+    /// seconds counted, what it is doing now, and, once it has taken a while, the way to stop.
+    fn thinking_row(&self, cx: &mut Context<Self>) -> AnyElement {
+        let waited = self.started.map_or(Duration::ZERO, |start| start.elapsed());
+        let seconds = waited.as_secs();
+        let words = if seconds < 4 {
+            t!("smart.thinking")
+        } else if seconds < 12 {
+            t!("smart.thinking_files")
+        } else {
+            t!("smart.thinking_answer")
+        };
+        let lit = usize::from(self.phase % 3);
+        let mut dots: Vec<AnyElement> = Vec::with_capacity(3);
+        for at in 0..3_usize {
+            dots.push(
+                div()
+                    .size(px(5.))
+                    .flex_none()
+                    .rounded(theme::r_4())
+                    .bg(theme::signal())
+                    .opacity(if at == lit { 1. } else { 0.3 })
+                    .into_any_element(),
+            );
+        }
+        div()
+            .flex()
+            .items_start()
+            .gap(theme::s_8())
+            .child(
+                div()
+                    .mt(theme::s_2())
+                    .size(px(22.))
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme::r_4())
+                    .bg(theme::signal_wash())
+                    .child(
+                        svg()
+                            .path(Icon::Bolt.path())
+                            .size(px(12.))
+                            .text_color(theme::signal()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(theme::s_6())
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(theme::s_6())
+                            .px(theme::s_10())
+                            .py(theme::s_6())
+                            .rounded(theme::r_12())
+                            .bg(theme::wash())
+                            .child(div().flex().items_center().gap(px(3.)).children(dots))
+                            .child(
+                                div()
+                                    .text_size(theme::fs_12())
+                                    .text_color(theme::text_muted())
+                                    .child(SharedString::from(words.into_owned())),
+                            )
+                            .child(
+                                div()
+                                    .text_size(theme::fs_11())
+                                    .text_color(theme::text_subtle())
+                                    .child(SharedString::from(
+                                        t!("smart.thinking_elapsed", seconds = seconds)
+                                            .into_owned(),
+                                    )),
+                            ),
+                    )
+                    .when(waited >= STOP_AFTER, |row| {
+                        row.child(
+                            Button::new("smart-stop", t!("smart.stop").to_string())
+                                .variant(ButtonVariant::Subtle)
+                                .size(ButtonSize::Small)
+                                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                                    this.stop_waiting(cx);
+                                })),
+                        )
+                    }),
+            )
+            .into_any_element()
+    }
+
+    /// Stops waiting for the step in flight: the row goes, and an answer still on its way is
+    /// dropped when it lands. The crate keeps no handle to abort a request with, so what stops is
+    /// the panel's wait, and the line under the chat says exactly that.
+    fn stop_waiting(&mut self, cx: &mut Context<Self>) {
+        self.generation = self.generation.wrapping_add(1);
+        self.thinking = false;
+        self.started = None;
+        self.in_flight = None;
+        self.refocus = true;
+        self.note = Some(SharedString::from(t!("smart.stopped").into_owned()));
+        self.note_failed = false;
+        cx.notify();
+    }
+
     /// "Suggest a pattern" for Batch Rename: the picked names go out, and the pattern that comes
     /// back is run over the whole selection here, so the card shows the names it would make.
     fn suggest_pattern(&mut self, cx: &mut Context<Self>) {
@@ -447,6 +862,7 @@ impl AssistantPage {
             self.note = Some(SharedString::from(
                 t!("smart.pattern_needs_two", count = targets.len()).into_owned(),
             ));
+            self.note_failed = false;
             cx.notify();
             return;
         }
@@ -459,6 +875,8 @@ impl AssistantPage {
         let paths: Vec<PathBuf> = targets.iter().map(|(path, _)| path.clone()).collect();
         let handle = SmartAssist::global(cx).handle();
         self.note = Some(SharedString::from(t!("smart.pattern_asking").into_owned()));
+        self.note_failed = false;
+        cx.notify();
         cx.spawn(async move |this, cx| {
             let answer =
                 cx.background_executor()
@@ -477,7 +895,10 @@ impl AssistantPage {
                         });
                         page.note = None;
                     }
-                    Err(why) => page.note = Some(SharedString::from(why)),
+                    Err(why) => {
+                        page.note = Some(SharedString::from(why));
+                        page.note_failed = true;
+                    }
                 }
                 cx.notify();
             });
@@ -485,116 +906,644 @@ impl AssistantPage {
         .detach();
     }
 
-    fn card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let plan = SmartAssist::global(cx).plan()?;
-        let mut rows: Vec<AnyElement> = Vec::new();
-        for (at, item) in plan.items.iter().enumerate() {
-            let action = item.action.kind.as_str().to_owned();
-            let path = item.action.path.to_string_lossy().into_owned();
-            let ticked = item.selected;
-            let refused = item.refused.is_some();
+    /// The suggestions the empty panel offers: made of the folder in front of it, so the panel
+    /// offers what this folder can actually be asked for instead of three fixed sentences.
+    fn suggestions(&self, cx: &App) -> Vec<Suggestion> {
+        let listing = listing_of(cx, &self.pane);
+        let selected = self.pane.read(cx).selected_targets().len();
+        let mut out: Vec<Suggestion> = Vec::new();
+        if selected >= 2 {
+            out.push(Suggestion {
+                icon: Icon::Rename,
+                title: SharedString::from(t!("smart.sug_pattern").into_owned()),
+                hint: SharedString::from(
+                    t!("smart.sug_pattern_hint", count = selected).into_owned(),
+                ),
+                fills: "سمّي الملفات المحددة بنمط مرتب",
+            });
+        }
+        let videos = listing
+            .entries
+            .iter()
+            .filter(|entry| is_video(&entry.ext))
+            .count();
+        if videos > 0 {
+            out.push(Suggestion {
+                icon: Icon::Shelf,
+                title: SharedString::from(t!("smart.sug_shelf").into_owned()),
+                hint: SharedString::from(t!("smart.sug_shelf_hint", count = videos).into_owned()),
+                fills: "جمّعلي الفيديوهات على الرف",
+            });
+        }
+        let big = listing
+            .entries
+            .iter()
+            .filter(|entry| !entry.folder && entry.size >= BIG_FILE)
+            .count();
+        if big > 0 {
+            out.push(Suggestion {
+                icon: Icon::Dimensions,
+                title: SharedString::from(t!("smart.sug_big").into_owned()),
+                hint: SharedString::from(t!("smart.sug_big_hint", count = big).into_owned()),
+                fills: "هاتلي الملفات الكبيرة",
+            });
+        }
+        let images = listing
+            .entries
+            .iter()
+            .filter(|entry| is_image(&entry.ext))
+            .count();
+        if images >= 3 && out.len() < 3 {
+            out.push(Suggestion {
+                icon: Icon::Image,
+                title: SharedString::from(t!("smart.sug_images").into_owned()),
+                hint: SharedString::from(t!("smart.sug_images_hint", count = images).into_owned()),
+                fills: "رتّبلي الصور بالسنة والشهر",
+            });
+        }
+        if out.len() < 3 && !listing.entries.is_empty() {
+            out.push(Suggestion {
+                icon: Icon::Sort,
+                title: SharedString::from(t!("smart.sug_tidy").into_owned()),
+                hint: SharedString::from(
+                    t!("smart.sug_tidy_hint", count = listing.entries.len()).into_owned(),
+                ),
+                fills: "رتّب المجلد ده",
+            });
+        }
+        if out.is_empty() {
+            out.push(Suggestion {
+                icon: Icon::Folder,
+                title: SharedString::from(t!("smart.sug_empty").into_owned()),
+                hint: SharedString::from(t!("smart.sug_empty_hint").into_owned()),
+                fills: "المجلد ده فاضي، أعمل فيه إيه؟",
+            });
+        }
+        out.truncate(3);
+        out
+    }
+
+    /// The header: the mark, the name, the mode it may act in, and the two ways out — the
+    /// settings page and closing the panel.
+    fn header(&self, cx: &mut Context<Self>) -> AnyElement {
+        let mode = SmartAssist::global(cx).settings().effective_mode();
+        let workspace = self.workspace.clone();
+        let pane = self.pane.clone();
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .px(theme::s_12())
+            .h(theme::h_ctl() + theme::s_8())
+            .flex_none()
+            .border_b_1()
+            .border_color(theme::divider())
+            .child(
+                div()
+                    .size(px(26.))
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme::r_8())
+                    .bg(theme::signal_wash())
+                    .child(
+                        svg()
+                            .path(Icon::Bolt.path())
+                            .size(px(14.))
+                            .text_color(theme::signal()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .text_size(theme::fs_14())
+                    .font_weight(theme::FW_STRONG)
+                    .child(SharedString::from(t!("smart.title").into_owned())),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .px(theme::s_6())
+                    .h(px(18.))
+                    .flex()
+                    .items_center()
+                    .rounded(theme::r_4())
+                    .bg(theme::wash())
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text_muted())
+                    .child(mode_name(mode)),
+            )
+            .child(div().flex_1())
+            .child(
+                IconButton::new(
+                    "smart-settings",
+                    Icon::Settings,
+                    t!("smart.open_settings").to_string(),
+                )
+                .size(IconButtonSize::Compact)
+                .on_click(move |_, window, cx| {
+                    let workspace = workspace.clone();
+                    let _ = workspace.update(cx, |workspace, cx| {
+                        workspace.open_settings_smart_assist(window, cx);
+                    });
+                }),
+            )
+            .child(
+                IconButton::new("smart-close", Icon::Close, t!("smart.close").to_string())
+                    .size(IconButtonSize::Compact)
+                    .on_click(move |_, _, cx| {
+                        let _ = pane.update(cx, |explorer, cx| {
+                            explorer.assistant = None;
+                            cx.notify();
+                        });
+                    }),
+            )
+            .into_any_element()
+    }
+
+    /// The line under the header: which folder these questions are about, how much is in it, and
+    /// whether the assistant may read the names without asking. Without it the panel is a chat
+    /// with no subject.
+    fn context_line(&self, cx: &App) -> AnyElement {
+        let path = self.pane.read(cx).display_path().map(PathBuf::from);
+        let folder = path.as_ref().and_then(|path| path.file_name()).map_or_else(
+            || t!("sidebar.this_pc").into_owned(),
+            |name| name.to_string_lossy().into_owned(),
+        );
+        let entries = self.pane.read(cx).view().map_or(0, |entries| entries.len());
+        let selected = self.pane.read(cx).selected_targets().len();
+        let auto = SmartAssist::global(cx).settings().attach == AttachMode::Auto;
+        let mut line = t!("smart.context_files", folder = folder, files = entries).into_owned();
+        if selected > 0 {
+            line.push_str(&t!("smart.context_selected", count = selected).into_owned());
+        }
+        if auto {
+            line.push_str(&t!("smart.context_auto").into_owned());
+        }
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_6())
+            .px(theme::s_12())
+            .h(px(28.))
+            .flex_none()
+            .border_b_1()
+            .border_color(theme::divider())
+            .text_size(theme::fs_11())
+            .text_color(theme::text_subtle())
+            .child(svg().path(Icon::Folder.path()).size(theme::icon_sm()))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .text_ellipsis_middle()
+                    .child(SharedString::from(line)),
+            )
+            .into_any_element()
+    }
+
+    /// Before the first question: what the assistant is for, and the three things this folder
+    /// most invites.
+    fn empty_state(&self, cx: &mut Context<Self>) -> AnyElement {
+        if !SmartAssist::global(cx).has_key() {
+            return self.key_block(cx);
+        }
+        let suggestions = self.suggestions(cx);
+        let mut rows: Vec<AnyElement> = Vec::with_capacity(suggestions.len());
+        for (at, suggestion) in suggestions.into_iter().enumerate() {
+            let fills = suggestion.fills;
             rows.push(
                 div()
-                    .id(("smart-plan", at))
+                    .id(("smart-suggestion", at))
                     .flex()
                     .items_center()
                     .gap(theme::s_8())
-                    .py(theme::s_4())
-                    .when(refused, |d| d.opacity(0.5))
+                    .px(theme::s_8())
+                    .py(theme::s_6())
+                    .rounded(theme::r_8())
+                    .cursor_pointer()
+                    .hover(|style| style.bg(theme::wash()))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                        this.input
+                            .update(cx, |input, cx| input.set_text(fills.to_owned(), cx));
+                        let focus = this.focus.clone();
+                        window.focus(&focus, cx);
+                        cx.notify();
+                    }))
                     .child(
                         div()
-                            .id(("smart-tick", at))
-                            .size(px(16.))
-                            .rounded(theme::r_8())
-                            .border_1()
-                            .border_color(theme::divider())
-                            .when(ticked, |d| d.bg(theme::selection()))
-                            .cursor_pointer()
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                // The tick is the crate's state; this page's own `this` is not
-                                // touched from inside its update beyond its note.
-                                SmartAssist::global(cx).tick(at, !ticked);
-                                this.note = None;
-                                cx.notify();
-                            })),
+                            .size(px(24.))
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(theme::r_4())
+                            .bg(theme::wash())
+                            .child(
+                                svg()
+                                    .path(suggestion.icon.path())
+                                    .size(theme::icon_sm())
+                                    .text_color(theme::text_muted()),
+                            ),
                     )
                     .child(
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_size(theme::fs_12())
-                            .child(SharedString::from(format!("{action} · {path}"))),
+                            .flex()
+                            .flex_col()
+                            .child(
+                                div()
+                                    .text_size(theme::fs_13())
+                                    .text_color(theme::text())
+                                    .overflow_hidden()
+                                    .text_ellipsis_middle()
+                                    .child(suggestion.title),
+                            )
+                            .child(
+                                div()
+                                    .text_size(theme::fs_11())
+                                    .text_color(theme::text_subtle())
+                                    .overflow_hidden()
+                                    .text_ellipsis_middle()
+                                    .child(suggestion.hint),
+                            ),
                     )
                     .into_any_element(),
             );
         }
-        let select_all: Rc<dyn Fn(&mut App)> =
-            Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(true));
-        let select_none: Rc<dyn Fn(&mut App)> =
-            Rc::new(|cx: &mut App| SmartAssist::global(cx).tick_all(false));
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(theme::s_6())
+            .pt(theme::s_20())
+            .px(theme::s_4())
+            .child(
+                div()
+                    .size(px(44.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme::r_card())
+                    .bg(theme::signal_wash())
+                    .child(
+                        svg()
+                            .path(Icon::Bolt.path())
+                            .size(px(22.))
+                            .text_color(theme::signal()),
+                    ),
+            )
+            .child(
+                div()
+                    .mt(theme::s_4())
+                    .text_size(theme::fs_15())
+                    .font_weight(theme::FW_STRONG)
+                    .child(SharedString::from(t!("smart.empty_title").into_owned())),
+            )
+            .child(
+                div()
+                    .text_center()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(SharedString::from(t!("smart.empty_body").into_owned())),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(theme::s_2())
+                    .mt(theme::s_12())
+                    .children(rows),
+            )
+            .into_any_element()
+    }
+
+    /// The empty panel without a key: what the assistant is, what it needs, and the one press that
+    /// puts the key in. Three suggestions it could not answer would be a promise the panel cannot
+    /// keep on a first run.
+    fn key_block(&self, _cx: &mut Context<Self>) -> AnyElement {
         let workspace = self.workspace.clone();
-        let apply: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
-            // The plan is taken out of the global first, so the borrow of the context ends
-            // before the batch is built: `batch_ops` needs the context mutably (the undo entry
-            // goes into the history).
-            let Some(plan) = SmartAssist::global(cx).take_plan() else {
-                return;
-            };
-            let steps =
-                crate::smart_assist::batch_ops(cx, plan, |path| std::fs::metadata(path).is_ok());
-            if steps.is_empty() {
-                return;
-            }
-            let _ = workspace.update(cx, |ws, cx| {
-                let view = ws.active_view().clone();
-                for op in steps {
-                    view.update(cx, |explorer, cx| {
-                        explorer.run_op(op, crate::explorer::ops::OpFollowUp::default(), cx);
-                    });
-                }
-            });
-        });
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(theme::s_6())
+            .pt(theme::s_20())
+            .px(theme::s_4())
+            .child(
+                div()
+                    .size(px(44.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme::r_card())
+                    .bg(theme::signal_wash())
+                    .child(
+                        svg()
+                            .path(Icon::Bolt.path())
+                            .size(px(22.))
+                            .text_color(theme::signal()),
+                    ),
+            )
+            .child(
+                div()
+                    .mt(theme::s_4())
+                    .text_size(theme::fs_15())
+                    .font_weight(theme::FW_STRONG)
+                    .child(SharedString::from(t!("smart.key_block_title").into_owned())),
+            )
+            .child(
+                div()
+                    .text_center()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .child(SharedString::from(t!("smart.key_block_body").into_owned())),
+            )
+            .child(
+                div().mt(theme::s_12()).child(
+                    Button::new("smart-key-open", t!("smart.key_block_open").to_string())
+                        .variant(ButtonVariant::Primary)
+                        .size(ButtonSize::Regular)
+                        .on_click(move |_, window, cx| {
+                            let workspace = workspace.clone();
+                            let _ = workspace.update(cx, |workspace, cx| {
+                                workspace.open_settings_smart_assist(window, cx);
+                            });
+                        }),
+                ),
+            )
+            .into_any_element()
+    }
+
+    /// One line of the chat: the user's own in a bubble at the start edge, the answer as text
+    /// with the assistant's mark beside it and the way to copy it.
+    fn turn(&self, at: usize, line: &Line) -> AnyElement {
+        if line.from_user {
+            return div()
+                .flex()
+                .justify_start()
+                .child(
+                    div()
+                        .max_w(px(BUBBLE))
+                        .px(theme::s_10())
+                        .py(theme::s_6())
+                        .rounded(theme::r_12())
+                        .bg(theme::wash_strong())
+                        .text_size(theme::fs_13())
+                        .child(line.text.clone()),
+                )
+                .into_any_element();
+        }
+        if line.failed {
+            // The assistant's mark is for what it said; a failure is the panel's, in the error
+            // colour and without a copy button, because there is nothing to copy.
+            return div()
+                .flex()
+                .items_start()
+                .gap(theme::s_8())
+                .child(
+                    div().mt(theme::s_2()).flex_none().child(
+                        svg()
+                            .path(Icon::Warning.path())
+                            .size(theme::icon_sm())
+                            .text_color(theme::danger()),
+                    ),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_size(theme::fs_13())
+                        .text_color(theme::danger())
+                        .child(line.text.clone()),
+                )
+                .into_any_element();
+        }
+        let text = line.text.clone();
+        div()
+            .flex()
+            .items_start()
+            .gap(theme::s_8())
+            .child(
+                div()
+                    .mt(theme::s_2())
+                    .size(px(22.))
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(theme::r_4())
+                    .bg(theme::signal_wash())
+                    .child(
+                        svg()
+                            .path(Icon::Bolt.path())
+                            .size(px(12.))
+                            .text_color(theme::signal()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(theme::s_2())
+                    .child(div().text_size(theme::fs_13()).child(line.text.clone()))
+                    .child(
+                        div().flex().items_center().child(
+                            IconButton::new(
+                                ("smart-copy", at),
+                                Icon::Copy,
+                                t!("smart.copy").to_string(),
+                            )
+                            .size(IconButtonSize::Small)
+                            .quiet()
+                            .on_click(move |_, _, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(text.to_string()));
+                            }),
+                        ),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// The preview card, when the crate has a plan for this window: one row per change, its name
+    /// over what happens to it, and one button that runs what is ticked.
+    fn plan_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let plan = SmartAssist::global(cx).plan()?;
+        let total = plan.items.len();
+        let ticked = plan.items.iter().filter(|item| item.selected).count();
+        let page = cx.entity().downgrade();
+        let mut rows: Vec<AnyElement> = Vec::with_capacity(total);
+        for (at, item) in plan.items.iter().enumerate() {
+            let (verb, name) = action_lines(&item.action);
+            let on = item.selected;
+            let refused = item.refused.is_some();
+            let redraw = page.clone();
+            rows.push(
+                div()
+                    .when(refused, |row| row.opacity(0.5))
+                    .child(
+                        Checkbox::new(("smart-plan", at), name.clone(), on)
+                            .disabled(refused)
+                            .on_toggle(move |on, _window, cx| {
+                                SmartAssist::global(cx).tick(at, on);
+                                if let Some(page) = redraw.upgrade() {
+                                    let _ = page.update(cx, |page, cx| {
+                                        page.note = None;
+                                        cx.notify();
+                                    });
+                                }
+                            })
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .min_w_0()
+                                    .child(
+                                        div()
+                                            .text_size(theme::fs_13())
+                                            .overflow_hidden()
+                                            .text_ellipsis_middle()
+                                            .child(name),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(theme::fs_11())
+                                            .text_color(theme::text_subtle())
+                                            .overflow_hidden()
+                                            .text_ellipsis_middle()
+                                            .child(verb),
+                                    ),
+                            )
+                            .into_any_element(),
+                    )
+                    .into_any_element(),
+            );
+        }
+        let select_all = page.clone();
+        let select_none = page.clone();
+        let workspace = self.workspace.clone();
+        let apply_page = page.clone();
         Some(
             div()
                 .flex()
                 .flex_col()
-                .gap(theme::s_4())
-                .p(theme::s_12())
-                .rounded(theme::r_8())
-                .bg(theme::wash())
+                .rounded(theme::r_12())
+                .border_1()
+                .border_color(theme::line())
+                .bg(theme::card_raised())
+                .shadow(theme::elev_1())
+                .overflow_hidden()
                 .child(
                     div()
-                        .text_size(theme::fs_12())
-                        .font_weight(theme::FW_STRONG)
-                        .child(SharedString::from(plan.title())),
+                        .flex()
+                        .items_center()
+                        .gap(theme::s_6())
+                        .px(theme::s_12())
+                        .h(px(34.))
+                        .border_b_1()
+                        .border_color(theme::divider())
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_size(theme::fs_12())
+                                .font_weight(theme::FW_STRONG)
+                                .child(SharedString::from(
+                                    t!("smart.plan_ready", count = total).into_owned(),
+                                )),
+                        )
+                        .child(
+                            div()
+                                .flex_none()
+                                .text_size(theme::fs_11())
+                                .text_color(theme::text_subtle())
+                                .child(SharedString::from(
+                                    t!("smart.plan_ticked", ticked = ticked, total = total)
+                                        .into_owned(),
+                                )),
+                        ),
                 )
                 .children(rows)
                 .child(
                     div()
                         .flex()
-                        .gap(theme::s_8())
-                        .child(button(
-                            SharedString::from(t!("smart.select_all").into_owned()),
-                            cx,
-                            select_all,
-                        ))
-                        .child(button(
-                            SharedString::from(t!("smart.select_none").into_owned()),
-                            cx,
-                            select_none,
-                        ))
-                        .child(button(
-                            SharedString::from(t!("smart.apply").into_owned()),
-                            cx,
-                            apply,
-                        )),
+                        .items_center()
+                        .gap(theme::s_4())
+                        .px(theme::s_8())
+                        .py(theme::s_6())
+                        .bg(theme::wash())
+                        .child(
+                            Button::new("smart-apply", t!("smart.apply").to_string())
+                                .variant(ButtonVariant::Primary)
+                                .size(ButtonSize::Small)
+                                .disabled(ticked == 0)
+                                .on_click(move |_, _, cx| {
+                                    // The plan is taken out of the global first, so the borrow of
+                                    // the context ends before the batch is built: `batch_ops`
+                                    // needs the context mutably (the undo entry goes into the
+                                    // history).
+                                    let Some(plan) = SmartAssist::global(cx).take_plan() else {
+                                        return;
+                                    };
+                                    let steps = crate::smart_assist::batch_ops(cx, plan, |path| {
+                                        std::fs::metadata(path).is_ok()
+                                    });
+                                    if steps.is_empty() {
+                                        return;
+                                    }
+                                    let _ = workspace.update(cx, |ws, cx| {
+                                        let view = ws.active_view().clone();
+                                        for op in steps {
+                                            view.update(cx, |explorer, cx| {
+                                                explorer.run_op(
+                                                    op,
+                                                    crate::explorer::ops::OpFollowUp::default(),
+                                                    cx,
+                                                );
+                                            });
+                                        }
+                                    });
+                                    if let Some(page) = apply_page.upgrade() {
+                                        let _ = page.update(cx, |page, cx| {
+                                            page.note = None;
+                                            page.note_failed = false;
+                                            cx.notify();
+                                        });
+                                    }
+                                }),
+                        )
+                        .child(
+                            Button::new("smart-all", t!("smart.select_all").to_string())
+                                .variant(ButtonVariant::Subtle)
+                                .size(ButtonSize::Small)
+                                .on_click(move |_, _, cx| {
+                                    SmartAssist::global(cx).tick_all(true);
+                                    if let Some(page) = select_all.upgrade() {
+                                        let _ = page.update(cx, |_, cx| cx.notify());
+                                    }
+                                }),
+                        )
+                        .child(
+                            Button::new("smart-none", t!("smart.select_none").to_string())
+                                .variant(ButtonVariant::Subtle)
+                                .size(ButtonSize::Small)
+                                .on_click(move |_, _, cx| {
+                                    SmartAssist::global(cx).tick_all(false);
+                                    if let Some(page) = select_none.upgrade() {
+                                        let _ = page.update(cx, |_, cx| cx.notify());
+                                    }
+                                }),
+                        ),
                 )
                 .into_any_element(),
         )
     }
-}
 
-impl AssistantPage {
     /// The suggested pattern and the names it makes of the selection, with one button that turns
     /// them into one rename the queue runs and one Undo takes back.
     fn pattern_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -602,15 +1551,16 @@ impl AssistantPage {
         let shown: Vec<AnyElement> = ask
             .renames
             .iter()
-            .take(6)
+            .take(4)
             .map(|(path, made)| {
                 let was = path
                     .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_default();
+                    .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
                 div()
-                    .text_size(theme::fs_12())
-                    .text_color(theme::text_muted())
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text_subtle())
+                    .overflow_hidden()
+                    .text_ellipsis_middle()
                     .child(SharedString::from(format!("{was} → {made}")))
                     .into_any_element()
             })
@@ -619,41 +1569,16 @@ impl AssistantPage {
         let page = cx.entity();
         let workspace = self.workspace.clone();
         let renames = ask.renames.clone();
-        let apply: Rc<dyn Fn(&mut App)> = Rc::new(move |cx: &mut App| {
-            if renames.is_empty() {
-                return;
-            }
-            let items = renames.clone();
-            let _ = workspace.update(cx, |ws, cx| {
-                let view = ws.active_view().clone();
-                view.update(cx, |explorer, cx| {
-                    explorer.run_op(
-                        FileOp::RenameMany { items },
-                        crate::explorer::ops::OpFollowUp::default(),
-                        cx,
-                    );
-                });
-            });
-            // The same rule as the consent buttons: never through the page's own context.
-            let page = page.clone();
-            cx.spawn(async move |cx| {
-                cx.update(|cx| {
-                    let _ = page.update(cx, |page, cx| {
-                        page.pattern = None;
-                        cx.notify();
-                    });
-                });
-            })
-            .detach();
-        });
         Some(
             div()
                 .flex()
                 .flex_col()
                 .gap(theme::s_4())
                 .p(theme::s_12())
-                .rounded(theme::r_8())
-                .bg(theme::wash())
+                .rounded(theme::r_12())
+                .border_1()
+                .border_color(theme::line())
+                .bg(theme::card_raised())
                 .child(
                     div()
                         .text_size(theme::fs_12())
@@ -662,330 +1587,428 @@ impl AssistantPage {
                 )
                 .child(
                     div()
-                        .text_size(theme::fs_12())
+                        .text_size(theme::fs_13())
                         .child(SharedString::from(ask.pattern.clone())),
                 )
-                .when(!ask.note.is_empty(), |d| {
-                    d.child(
+                .when(!ask.note.is_empty(), |card| {
+                    card.child(
                         div()
-                            .text_size(theme::fs_12())
-                            .text_color(theme::text_muted())
+                            .text_size(theme::fs_11())
+                            .text_color(theme::text_subtle())
                             .child(SharedString::from(ask.note.clone())),
                     )
                 })
                 .children(shown)
-                .when(more > 0, |d| {
-                    d.child(
+                .when(more > 0, |card| {
+                    card.child(
                         div()
-                            .text_size(theme::fs_12())
+                            .text_size(theme::fs_11())
                             .text_color(theme::text_subtle())
                             .child(SharedString::from(
                                 t!("smart.pattern_more", count = more).into_owned(),
                             )),
                     )
                 })
-                .child(div().flex().gap(theme::s_8()).child(button(
-                    SharedString::from(t!("smart.pattern_apply").into_owned()),
-                    cx,
-                    apply,
-                )))
+                .child(
+                    Button::new("smart-pattern-apply", t!("smart.pattern_apply").to_string())
+                        .variant(ButtonVariant::Primary)
+                        .size(ButtonSize::Small)
+                        .on_click(move |_, _, cx| {
+                            if renames.is_empty() {
+                                return;
+                            }
+                            let items = renames.clone();
+                            let _ = workspace.update(cx, |ws, cx| {
+                                let view = ws.active_view().clone();
+                                view.update(cx, |explorer, cx| {
+                                    explorer.run_op(
+                                        FileOp::RenameMany { items },
+                                        crate::explorer::ops::OpFollowUp::default(),
+                                        cx,
+                                    );
+                                });
+                            });
+                            // The same rule as the consent buttons: never through the page's own
+                            // context.
+                            let page = page.clone();
+                            cx.spawn(async move |cx| {
+                                cx.update(|cx| {
+                                    let _ = page.update(cx, |page, cx| {
+                                        page.pattern = None;
+                                        cx.notify();
+                                    });
+                                });
+                            })
+                            .detach();
+                        }),
+                )
                 .into_any_element(),
         )
+    }
+
+    /// The question the panel asks before it reads a folder's names, and the three answers: yes
+    /// once, yes for good, or no.
+    fn consent_card(&self, files: usize, cx: &mut Context<Self>) -> AnyElement {
+        let page = cx.entity();
+        let last_text = self.last_text.clone();
+        let allow = {
+            let page = page.clone();
+            let text = last_text.clone();
+            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                let page = page.clone();
+                let text = text.clone();
+                cx.spawn(async move |cx| {
+                    cx.update(|cx| {
+                        let _ = page.update(cx, |page, cx| {
+                            page.consented = true;
+                            page.consent_ask = None;
+                            page.note = None;
+                            page.note_failed = false;
+                            page.send_text(text, cx);
+                            cx.notify();
+                        });
+                    });
+                })
+                .detach();
+            }
+        };
+        let allow_always = {
+            let page = page.clone();
+            let text = last_text.clone();
+            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                SmartAssist::global(cx).change(|settings| settings.attach = AttachMode::Auto);
+                let page = page.clone();
+                let text = text.clone();
+                cx.spawn(async move |cx| {
+                    cx.update(|cx| {
+                        let _ = page.update(cx, |page, cx| {
+                            page.consented = true;
+                            page.consent_ask = None;
+                            page.note = None;
+                            page.note_failed = false;
+                            page.send_text(text, cx);
+                            cx.notify();
+                        });
+                    });
+                })
+                .detach();
+            }
+        };
+        let refuse = {
+            let page = page.clone();
+            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+                let page = page.clone();
+                cx.spawn(async move |cx| {
+                    cx.update(|cx| {
+                        let _ = page.update(cx, |page, cx| {
+                            page.consent_ask = None;
+                            cx.notify();
+                        });
+                    });
+                })
+                .detach();
+            }
+        };
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_8())
+            .p(theme::s_12())
+            .rounded(theme::r_12())
+            .border_1()
+            .border_color(theme::signal_line())
+            .bg(theme::card_raised())
+            .child(
+                div()
+                    .text_size(theme::fs_12())
+                    .font_weight(theme::FW_STRONG)
+                    .child(SharedString::from(t!("smart.consent_title").into_owned())),
+            )
+            .child(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_muted())
+                    .child(SharedString::from(
+                        t!("smart.needs_consent", files = files).into_owned(),
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_6())
+                    .child(
+                        Button::new("smart-allow", t!("smart.allow").to_string())
+                            .variant(ButtonVariant::Primary)
+                            .size(ButtonSize::Small)
+                            .on_click(allow),
+                    )
+                    .child(
+                        Button::new("smart-refuse", t!("smart.refuse").to_string())
+                            .size(ButtonSize::Small)
+                            .on_click(refuse),
+                    )
+                    .child(
+                        Button::new("smart-allow-always", t!("smart.allow_always").to_string())
+                            .variant(ButtonVariant::Subtle)
+                            .size(ButtonSize::Small)
+                            .on_click(allow_always),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// A step that stopped, said in the chat's own voice: a warning mark and the danger color
+    /// for what failed, the quiet gray for what is only news.
+    fn note_row(&self, note: SharedString) -> AnyElement {
+        let failed = self.note_failed;
+        div()
+            .flex()
+            .items_start()
+            .gap(theme::s_6())
+            .when(failed, |row| {
+                row.child(
+                    svg()
+                        .path(Icon::Warning.path())
+                        .size(theme::icon_sm())
+                        .text_color(theme::danger()),
+                )
+            })
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .text_size(theme::fs_12())
+                    .when(failed, |text| text.text_color(theme::danger()))
+                    .when(!failed, |text| text.text_color(theme::text_subtle()))
+                    .child(note),
+            )
+            .into_any_element()
+    }
+
+    /// The composer: the box, the way to send it, the way to ask for a pattern over the
+    /// selection, and the two keys worth knowing at 360 pixels.
+    fn composer(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+        // A step in flight locks the box: nothing typed, nothing sent, no error to read. The way
+        // out is the row's own stop, which is the only control that stays live.
+        let busy = self.thinking;
+        let typed = !busy && !self.input.read(cx).text().trim().is_empty();
+        let focused = !busy && self.input.read(cx).focus_handle(cx).is_focused(window);
+        let mode = SmartAssist::global(cx).settings().effective_mode();
+        let picked = self.pane.read(cx).selected_targets().len();
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_6())
+            .px(theme::s_12())
+            .py(theme::s_8())
+            .flex_none()
+            .border_t_1()
+            .border_color(theme::divider())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_6())
+                    .child(
+                        crate::components::field_frame(focused)
+                            .flex_1()
+                            .min_w_0()
+                            .child(if busy {
+                                // The box is empty (the message is in the chat), so the field
+                                // shows its own placeholder, dimmed, and holds no input at all.
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_size(theme::fs_12())
+                                    .text_color(theme::text_disabled())
+                                    .child(SharedString::from(t!("smart.ask").into_owned()))
+                                    .into_any_element()
+                            } else {
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(self.input.clone())
+                                    .into_any_element()
+                            })
+                            .child(
+                                IconButton::new(
+                                    "smart-send",
+                                    Icon::ArrowUp,
+                                    t!("smart.send").to_string(),
+                                )
+                                .size(IconButtonSize::Small)
+                                .disabled(!typed)
+                                .icon_color(if typed {
+                                    theme::signal()
+                                } else {
+                                    theme::text_disabled()
+                                })
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _window, cx| {
+                                        this.send(cx);
+                                    },
+                                )),
+                            ),
+                    )
+                    .child(
+                        Button::new("smart-pattern", t!("smart.suggest_pattern").to_string())
+                            .size(ButtonSize::Small)
+                            .disabled(busy || (picked < 2 && self.pattern.is_none()))
+                            .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                                this.suggest_pattern(cx);
+                            })),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_4())
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text_subtle())
+                    .child(Keycap::new("Enter"))
+                    .child(SharedString::from(t!("smart.hint_send").into_owned()))
+                    .child(div().flex_1())
+                    .child(mode_name(mode)),
+            )
+            .into_any_element()
     }
 }
 
 impl Render for AssistantPage {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let note = self.note.clone();
-        let lines: Vec<AnyElement> = self
-            .lines
-            .iter()
-            .map(|line| {
-                div()
-                    .py(theme::s_4())
-                    .text_size(theme::fs_12())
-                    .when(line.from_user, |d| d.text_color(theme::text_muted()))
-                    .when(line.failed, |d| d.text_color(theme::danger()))
-                    .child(line.text.clone())
-                    .into_any_element()
-            })
-            .collect();
-        // The way back from a failure: the same message again, from the box it came from.
-        let failed = self.lines.last().is_some_and(|line| line.failed);
-        let retry: Rc<dyn Fn(&mut App)> = {
-            let page = cx.entity();
-            let last_text = self.last_text.clone();
-            Rc::new(move |cx: &mut App| {
-                let page = page.clone();
-                let text = last_text.clone();
-                cx.spawn(async move |cx| {
-                    cx.update(|cx| {
-                        let _ = page.update(cx, |page, cx| {
-                            page.note = None;
-                            page.send_text(text, cx);
-                            cx.notify();
-                        });
-                    });
-                })
-                .detach();
-            })
-        };
-        let card = self.card(cx);
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let empty = self.lines.is_empty()
+            && !self.thinking
+            && self.consent_ask.is_none()
+            && self.pattern.is_none();
+        let mut body: Vec<AnyElement> = Vec::new();
+        if empty {
+            body.push(self.empty_state(cx));
+        } else {
+            let lines = std::mem::take(&mut self.lines);
+            for (at, line) in lines.iter().enumerate() {
+                body.push(self.turn(at, line));
+            }
+            self.lines = lines;
+            if self.thinking {
+                body.push(self.thinking_row(cx));
+            }
+        }
+        let card = self.plan_card(cx);
         let pattern = self.pattern_card(cx);
-        let suggest = suggest_button(cx);
-        let consent = self.consent_ask;
+        let consent = self.consent_ask.map(|files| self.consent_card(files, cx));
         let wait = self.wait_left;
-        let cancel_wait: Rc<dyn Fn(&mut App)> = Rc::new(|cx: &mut App| {
-            SmartAssist::global(cx).cancel_wait();
+        let cancel = cx.entity().downgrade();
+        let note = self.note.clone().map(|note| self.note_row(note));
+        // The way back from a failure: the same message again, from the box it came from.
+        let retry = self.lines.last().is_some_and(|line| line.failed).then(|| {
+            Button::new("smart-retry", t!("smart.retry").to_string())
+                .variant(ButtonVariant::Subtle)
+                .size(ButtonSize::Small)
+                .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+                    let text = this.last_text.clone();
+                    this.note = None;
+                    this.note_failed = false;
+                    this.send_text(text, cx);
+                }))
+                .into_any_element()
         });
-        // The buttons act on this page, so they hold it: "allow" answers the question by sending
-        // the same message again with the folder's names this time.
-        let page = cx.entity();
-        // The button's own context is this page's: asking the page for itself through it (a
-        // `read` or an `update`) is a second borrow of one entity, and gpui panics on that. So
-        // everything the buttons do happens on the next tick, through a context that isn't the
-        // page's, and what they need is read here, before the closure.
-        let last_text = self.last_text.clone();
-        let allow: Rc<dyn Fn(&mut App)> = {
-            let page = page.clone();
-            let last_text = last_text.clone();
-            Rc::new(move |cx: &mut App| {
-                let page = page.clone();
-                let text = last_text.clone();
-                cx.spawn(async move |cx| {
-                    cx.update(|cx| {
-                        let _ = page.update(cx, |page, cx| {
-                            page.consented = true;
-                            page.consent_ask = None;
-                            page.note = None;
-                            page.send_text(text, cx);
-                            cx.notify();
-                        });
+        let key_way = self.needs_key.then(|| {
+            let workspace = self.workspace.clone();
+            Button::new("smart-key-note", t!("smart.key_block_open").to_string())
+                .variant(ButtonVariant::Primary)
+                .size(ButtonSize::Small)
+                .on_click(move |_, window, cx| {
+                    let workspace = workspace.clone();
+                    let _ = workspace.update(cx, |workspace, cx| {
+                        workspace.open_settings_smart_assist(window, cx);
                     });
                 })
-                .detach();
-            })
-        };
-        // "Don't ask me again" answers now and stops the question for good: it turns the setting
-        // the message used to point at, so the next folder doesn't interrupt the user at all.
-        let allow_always: Rc<dyn Fn(&mut App)> = {
-            let page = page.clone();
-            let last_text = last_text.clone();
-            Rc::new(move |cx: &mut App| {
-                SmartAssist::global(cx).change(|st| st.attach = AttachMode::Auto);
-                let page = page.clone();
-                let text = last_text.clone();
-                cx.spawn(async move |cx| {
-                    cx.update(|cx| {
-                        let _ = page.update(cx, |page, cx| {
-                            page.consented = true;
-                            page.consent_ask = None;
-                            page.note = None;
-                            page.send_text(text, cx);
-                            cx.notify();
-                        });
-                    });
-                })
-                .detach();
-            })
-        };
-        let refuse: Rc<dyn Fn(&mut App)> = {
-            let page = page.clone();
-            Rc::new(move |cx: &mut App| {
-                let page = page.clone();
-                cx.spawn(async move |cx| {
-                    cx.update(|cx| {
-                        let _ = page.update(cx, |page, cx| {
-                            page.consent_ask = None;
-                            cx.notify();
-                        });
-                    });
-                })
-                .detach();
-            })
-        };
-
+                .into_any_element()
+        });
+        // The box comes back with the answer, and takes the focus again unless something else
+        // has it by then: the panel should not need a click before the next question.
+        if !self.thinking && self.refocus {
+            self.refocus = false;
+            let input = self.input.clone();
+            cx.defer_in(window, move |_, window, cx| {
+                if window.focused(cx).is_none() {
+                    let handle = input.read(cx).focus_handle(cx);
+                    window.focus(&handle, cx);
+                }
+            });
+        }
+        let header = self.header(cx);
+        let context = self.context_line(cx);
+        let composer = self.composer(window, cx);
+        let scroll = self.scroll.clone();
         div()
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap(theme::s_8())
-            .p(theme::s_16())
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(theme::s_8())
-                    .child(
-                        gpui::svg()
-                            .path(Icon::Bolt.path())
-                            .size(theme::icon())
-                            .text_color(theme::text()),
-                    )
-                    .child(
-                        div()
-                            .text_size(theme::fs_14())
-                            .font_weight(theme::FW_STRONG)
-                            .child(SharedString::from(t!("smart.title").into_owned())),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(theme::s_8())
-                    .child(chip(
-                        SharedString::from(t!("smart.chip_tidy").into_owned()),
-                        "رتّب المجلد ده",
-                        cx,
-                    ))
-                    .child(chip(
-                        SharedString::from(t!("smart.chip_big").into_owned()),
-                        "هاتلي الملفات الكبيرة",
-                        cx,
-                    ))
-                    .child(chip(
-                        SharedString::from(t!("smart.chip_shelf").into_owned()),
-                        "جمّعلي الفيديوهات على الرف",
-                        cx,
-                    )),
-            )
+            .child(header)
+            .child(context)
             .child(
                 div()
                     .id("smart-chat")
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
-                    .children(lines),
-            )
-            .child(suggest)
-            .children(failed.then(|| {
-                button(
-                    SharedString::from(t!("smart.retry").into_owned()),
-                    cx,
-                    retry,
-                )
-            }))
-            .children(pattern)
-            .children(card)
-            .children(consent.map(|files| {
-                // The question takes its own line and the buttons the next one: in a 360-pixel
-                // column a sentence and two buttons on one line push the buttons out of reach.
-                div()
                     .flex()
                     .flex_col()
-                    .items_start()
-                    .gap(theme::s_8())
-                    .text_size(theme::fs_12())
-                    .child(SharedString::from(
-                        t!("smart.needs_consent", files = files).into_owned(),
-                    ))
-                    .child(
+                    .gap(theme::s_12())
+                    .px(theme::s_12())
+                    .py(theme::s_10())
+                    .overflow_y_scroll()
+                    .track_scroll(&scroll)
+                    .children(body)
+                    .children(pattern)
+                    .children(card)
+                    .children(consent)
+                    .children(wait.map(|wait| {
                         div()
                             .flex()
-                            .gap(theme::s_8())
-                            .child(button(
-                                SharedString::from(t!("smart.allow").into_owned()),
-                                cx,
-                                allow,
-                            ))
-                            .child(button(
-                                SharedString::from(t!("smart.refuse").into_owned()),
-                                cx,
-                                refuse,
-                            ))
-                            .child(button(
-                                SharedString::from(t!("smart.allow_always").into_owned()),
-                                cx,
-                                allow_always,
-                            )),
-                    )
-            }))
-            .children(wait.map(|wait| {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(theme::s_8())
-                    .text_size(theme::fs_12())
-                    .text_color(theme::text_subtle())
-                    .child(SharedString::from(
-                        t!("smart.wait", seconds = wait.as_secs()).into_owned(),
-                    ))
-                    .child(button(
-                        SharedString::from(t!("smart.cancel").into_owned()),
-                        cx,
-                        cancel_wait,
-                    ))
-            }))
-            .children(note.map(|note| {
-                div()
-                    .text_size(theme::fs_12())
-                    .text_color(theme::text_subtle())
-                    .child(note)
-            }))
-            .child(self.input.clone())
+                            .items_center()
+                            .gap(theme::s_6())
+                            .child(
+                                svg()
+                                    .path(Icon::Clock.path())
+                                    .size(theme::icon_sm())
+                                    .text_color(theme::text_subtle()),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_size(theme::fs_12())
+                                    .text_color(theme::text_subtle())
+                                    .child(SharedString::from(
+                                        t!("smart.wait", seconds = wait.as_secs()).into_owned(),
+                                    )),
+                            )
+                            .child(
+                                Button::new("smart-cancel", t!("smart.cancel").to_string())
+                                    .variant(ButtonVariant::Subtle)
+                                    .size(ButtonSize::Small)
+                                    .on_click(move |_, _, cx| {
+                                        SmartAssist::global(cx).cancel_wait();
+                                        if let Some(page) = cancel.upgrade() {
+                                            let _ = page.update(cx, |_, cx| cx.notify());
+                                        }
+                                    }),
+                            )
+                            .into_any_element()
+                    }))
+                    .children(retry)
+                    .children(note)
+                    .children(key_way),
+            )
+            .child(composer)
     }
 }
 
-/// A quick chip: what the user is most likely to ask, put in the box for them.
-fn chip(label: SharedString, fills: &'static str, cx: &mut Context<AssistantPage>) -> AnyElement {
-    let id = SharedString::from(format!("smart-chip-{fills}"));
-    div()
-        .id(id)
-        .px(theme::s_8())
-        .py(theme::s_4())
-        .rounded(theme::r_8())
-        .bg(theme::wash())
-        .text_size(theme::fs_12())
-        .cursor_pointer()
-        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-            this.input
-                .update(cx, |input, cx| input.set_text(fills.to_owned(), cx));
-            cx.notify();
-        }))
-        .child(label)
-        .into_any_element()
-}
-
-/// "Suggest a pattern" for Batch Rename, over whatever is selected in the folder behind the panel.
-fn suggest_button(cx: &mut Context<AssistantPage>) -> AnyElement {
-    div()
-        .id("smart-suggest")
-        .px(theme::s_8())
-        .py(theme::s_4())
-        .rounded(theme::r_8())
-        .bg(theme::wash())
-        .text_size(theme::fs_12())
-        .cursor_pointer()
-        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.suggest_pattern(cx)))
-        .child(SharedString::from(t!("smart.suggest_pattern").into_owned()))
-        .into_any_element()
-}
-
-/// A small button of the card's own.
-fn button(
-    label: SharedString,
-    cx: &mut Context<AssistantPage>,
-    on_click: Rc<dyn Fn(&mut App)>,
-) -> AnyElement {
-    let id = SharedString::from(format!("smart-btn-{label}"));
-    div()
-        .id(id)
-        .px(theme::s_8())
-        .py(theme::s_4())
-        .rounded(theme::r_8())
-        .bg(theme::selection())
-        .text_size(theme::fs_12())
-        .cursor_pointer()
-        .on_click(cx.listener(move |_this, _: &ClickEvent, _, cx| on_click(cx)))
-        .child(label)
-        .into_any_element()
-}
-
-/// What a step asked for, answered here: the search runs over the index the host holds, and the
-/// shelf takes the paths. Both are the app's work, not the crate's.
 /// The note under the chat for a step that stopped.
 fn note_for(outcome: Outcome) -> SharedString {
     match outcome {
@@ -1004,5 +2027,23 @@ fn note_for(outcome: Outcome) -> SharedString {
 impl Focusable for AssistantPage {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::day_of;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+    /// The day the crate is told is the calendar day of the moment, not a formatted date.
+    #[test]
+    fn a_day_is_written_the_way_the_host_reads_it() {
+        let at = |secs: u64| Some(UNIX_EPOCH + Duration::from_secs(secs));
+        assert_eq!(day_of(at(0)), "1970-01-01");
+        assert_eq!(day_of(at(1_797_700_000)), "2026-12-19");
+        assert_eq!(day_of(at(1_798_156_800)), "2026-12-25");
+        // A moment before the epoch, and one the listing never had: no day at all.
+        assert_eq!(day_of(Some(UNIX_EPOCH - Duration::from_secs(86_400))), "");
+        assert_eq!(day_of(None), "");
     }
 }

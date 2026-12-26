@@ -8,7 +8,7 @@
 //! them for every item, and a validating date type would make that slower. `jiff` (a dependency
 //! anyway) is the reference in the tests. Everything off the hot path uses `jiff` directly.
 
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// 100 ns ticks from 1601-01-01 (the FILETIME epoch) to 1970-01-01.
 pub const UNIX_EPOCH_TICKS: u64 = 116_444_736_000_000_000;
@@ -49,6 +49,48 @@ pub const fn civil_from_days(days: i64) -> (i64, i64, i64) {
 /// A FILETIME (100 ns ticks since 1601, UTC) as a `SystemTime`, the way std converts it, so the
 /// result compares equal to `Metadata::modified()` of the same entry. `None` when out of range.
 #[must_use]
+/// The time and the date as a dock's clock shows them, from the seconds since the epoch and the
+/// offset the machine's clock is at: `("14:05", "26/12")`. Pure.
+pub fn clock_text(now: SystemTime, utc_offset: i64) -> (String, String) {
+    let since = now.duration_since(UNIX_EPOCH).unwrap_or_default();
+    let local = i64::try_from(since.as_secs()).unwrap_or(0) + utc_offset;
+    let (_, month, day) = civil_from_days(local.div_euclid(86_400));
+    let secs = local.rem_euclid(86_400);
+    (
+        format!("{:02}:{:02}", secs / 3600, secs / 60 % 60),
+        format!("{day:02}/{month:02}"),
+    )
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+    use std::time::Duration;
+
+    /// 2026-12-26T12:05:00Z.
+    const NOON: Duration = Duration::from_secs(1_798_286_700);
+
+    #[test]
+    fn the_clock_shows_the_machines_own_time_and_date() {
+        let now = UNIX_EPOCH + NOON;
+        assert_eq!(clock_text(now, 0), ("12:05".to_owned(), "26/12".to_owned()));
+        assert_eq!(
+            clock_text(now, 2 * 3600),
+            ("14:05".to_owned(), "26/12".to_owned())
+        );
+        // A machine west of UTC: still the same day, earlier.
+        assert_eq!(
+            clock_text(now, -5 * 3600),
+            ("07:05".to_owned(), "26/12".to_owned())
+        );
+        // Past midnight east of UTC is the next day.
+        assert_eq!(
+            clock_text(now, 12 * 3600),
+            ("00:05".to_owned(), "27/12".to_owned())
+        );
+    }
+}
+
 pub fn system_time_from_filetime(ticks: u64) -> Option<SystemTime> {
     let to_duration = |n: u64| {
         Duration::new(

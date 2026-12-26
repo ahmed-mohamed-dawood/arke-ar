@@ -863,6 +863,72 @@ settings.dock:
 settings.dock_desc:
   en: "A floating bar of your pinned apps and the windows that are open, just above the taskbar. The taskbar moves out of its way while the dock is up, and comes back when it closes."
   ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام مباشرة. شريط المهام بيتنحّى عن طريقه وهو شغال، ويرجع زي ما كان لما يتقفل."
+settings.dock_place:
+  en: "Where the dock stands"
+  ar: "مكان الدوك"
+settings.dock_place_desc:
+  en: "In the middle of the screen, as it is now, or against the left or the right edge."
+  ar: "في نص الشاشة زي دلوقتي، أو على الشمال أو على اليمين."
+settings.dock_place_center:
+  en: "Middle"
+  ar: "النص"
+settings.dock_place_start:
+  en: "Left"
+  ar: "الشمال"
+settings.dock_place_end:
+  en: "Right"
+  ar: "اليمين"
+settings.dock_glass:
+  en: "Dock glass"
+  ar: "زجاج الدوك"
+settings.dock_glass_desc:
+  en: "The bar behind the icons: the app's own overlay, a dark glass, a light one, or none at all."
+  ar: "الخلفية اللي ورا الأيقونات: خلفية أثير نفسها، زجاج داكن، زجاج فاتح، أو من غير خلفية خالص."
+settings.dock_glass_theme:
+  en: "The app's theme"
+  ar: "ثيم أثير"
+settings.dock_glass_dark:
+  en: "Dark glass"
+  ar: "زجاج داكن"
+settings.dock_glass_light:
+  en: "Light glass"
+  ar: "زجاج فاتح"
+settings.dock_glass_none:
+  en: "No glass"
+  ar: "من غير زجاج"
+settings.dock_opacity:
+  en: "Glass opacity"
+  ar: "شفافية الزجاج"
+settings.dock_opacity_desc:
+  en: "How solid the glass is: 100% is as it comes, 60% lets what is behind it show through."
+  ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٦٠٪ بيبان اللي وراه."
+settings.dock_clock:
+  en: "Clock"
+  ar: "الساعة"
+settings.dock_clock_desc:
+  en: "The time and the date at the end of the dock's row, as the taskbar shows them."
+  ar: "الوقت والتاريخ في آخر صف الدوك، زي ما شريط المهام بيعرضهم."
+settings.dock_height:
+  en: "Dock height"
+  ar: "ارتفاع الدوك"
+settings.dock_height_desc:
+  en: "The bar's height in pixels. 72 is the size it has now."
+  ar: "ارتفاع الشريط بالبكسل. ٧٢ هو مقاسه دلوقتي."
+settings.dock_gap:
+  en: "Gap above the taskbar"
+  ar: "المسافة فوق شريط المهام"
+settings.dock_gap_desc:
+  en: "How far the dock stands above the taskbar, in pixels. 4 is the gap it has now."
+  ar: "المسافة بين الدوك وشريط المهام بالبكسل. ٤ هي المسافة الحالية."
+settings.dock_width:
+  en: "Dock width"
+  ar: "عرض الدوك"
+settings.dock_width_desc:
+  en: "As wide as the icons in it, as it is now, or a fixed width in pixels."
+  ar: "على قد الأيقونات اللي جواه زي دلوقتي، أو عرض ثابت بالبكسل."
+settings.dock_width_auto:
+  en: "As wide as its icons"
+  ar: "على قد أيقوناته"
 settings.tray:
   en: "Show icon in the notification area"
   ar: "إظهار الأيقونة في منطقة الإشعارات"
@@ -1884,3 +1950,130 @@ smart.searching:
 smart.cancel:
   en: Cancel
   ar: "إلغاء"
+
+smart.tag_chat:
+  en: "Chat"
+  ar: "محادثة"
+smart.tag_read:
+  en: "Read"
+  ar: "قراءة"
+smart.tag_safe:
+  en: "Safe"
+  ar: "آمن"
+smart.tag_quick:
+  en: "Quick"
+  ar: "سريع"
+smart.open_settings:
+  en: "Smart Assist settings"
+  ar: "إعدادات المساعد"
+smart.close:
+  en: "Close the assistant"
+  ar: "اقفل المساعد"
+smart.copy:
+  en: "Copy the answer"
+  ar: "انسخ الرد"
+smart.thinking:
+  en: "Thinking…"
+  ar: "بيفكر…"
+smart.empty_title:
+  en: "What should we do in this folder?"
+  ar: "إيه اللي نعمله في المجلد ده؟"
+smart.empty_body:
+  en: "Ask about the files here, or let me tidy them, name them and put them on the shelf."
+  ar: "اسألني عن الملفات اللي هنا، أو خليني أرتّبها وأسمّيها وأجمّعها على الرف."
+smart.sug_pattern:
+  en: "Name the selection by a pattern"
+  ar: "سمّي المحدد بنمط"
+smart.sug_pattern_hint:
+  en: "%{count} files picked"
+  ar: "%{count} ملف محدد"
+smart.sug_shelf:
+  en: "Put the videos on the shelf"
+  ar: "جمّع الفيديوهات على الرف"
+smart.sug_shelf_hint:
+  en: "%{count} videos"
+  ar: "%{count} فيديو"
+smart.sug_big:
+  en: "Find the big files"
+  ar: "هاتلي الملفات الكبيرة"
+smart.sug_big_hint:
+  en: "%{count} files over 10 MB"
+  ar: "%{count} ملف أكبر من ١٠ ميجا"
+smart.sug_images:
+  en: "Sort the pictures by year"
+  ar: "رتّب الصور بالسنة"
+smart.sug_images_hint:
+  en: "%{count} pictures"
+  ar: "%{count} صورة"
+smart.sug_tidy:
+  en: "Tidy this folder"
+  ar: "رتّب المجلد ده"
+smart.sug_tidy_hint:
+  en: "%{count} items, grouped by kind and date"
+  ar: "%{count} عنصر، مجموعات بالنوع والتاريخ"
+smart.sug_empty:
+  en: "This folder is empty"
+  ar: "المجلد ده فاضي"
+smart.sug_empty_hint:
+  en: "Ask me about anything else"
+  ar: "اسألني عن أي حاجة تانية"
+smart.plan_ready:
+  en: "%{count} changes ready"
+  ar: "%{count} تغييرات جاهزة"
+smart.plan_ticked:
+  en: "%{ticked} of %{total} ticked"
+  ar: "%{ticked} من %{total} معلّم"
+smart.op_folder:
+  en: "New folder"
+  ar: "مجلد جديد"
+smart.op_move_to:
+  en: "Move to %{to}"
+  ar: "نقل إلى %{to}"
+smart.op_rename_to:
+  en: "Rename to %{name}"
+  ar: "تسمية إلى %{name}"
+smart.op_trash:
+  en: "Move to the recycle bin"
+  ar: "نقل لسلة المحذوفات"
+smart.consent_title:
+  en: "Reading the folder's file names"
+  ar: "قراءة أسماء الملفات"
+smart.context_files:
+  en: "%{folder} · %{files} items"
+  ar: "%{folder} · %{files} ملف"
+smart.context_selected:
+  en: " · %{count} picked"
+  ar: " · محدد %{count}"
+smart.context_auto:
+  en: " · names sent automatically"
+  ar: " · بيقرأ الأسماء تلقائيًا"
+smart.send:
+  en: "Send"
+  ar: "إرسال"
+smart.hint_send:
+  en: " to send"
+  ar: " للإرسال"
+smart.thinking_files:
+  en: "Looking through your files…"
+  ar: "بيدور في ملفاتك…"
+smart.thinking_answer:
+  en: "Writing the answer…"
+  ar: "بيجهّز الرد…"
+smart.thinking_elapsed:
+  en: "%{seconds}s"
+  ar: "%{seconds} ث"
+smart.stop:
+  en: "Stop"
+  ar: "إيقاف"
+smart.stopped:
+  en: "Stopped waiting. An answer that arrives later is dropped."
+  ar: "وقفت الانتظار. لو الرد وصل بعد كده هيتجاهل."
+smart.key_block_title:
+  en: "The assistant needs a key first"
+  ar: "المساعد محتاج مفتاح الأول"
+smart.key_block_body:
+  en: "Smart Assist asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
+  ar: "المساعد الذكي بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
+smart.key_block_open:
+  en: "Add the key"
+  ar: "ضيف المفتاح"

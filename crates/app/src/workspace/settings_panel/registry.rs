@@ -43,6 +43,7 @@ pub(super) enum PageId {
     Shortcuts,
     Integration,
     SmartAssist,
+    Dock,
     About,
 }
 
@@ -62,7 +63,7 @@ pub(super) struct PageDef {
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Arke rather than a setting.
-pub(super) const PAGES: [PageDef; 12] = [
+pub(super) const PAGES: [PageDef; 13] = [
     PageDef {
         id: PageId::General,
         title: "settings.page_general",
@@ -117,6 +118,11 @@ pub(super) const PAGES: [PageDef; 12] = [
         id: PageId::SmartAssist,
         title: "smart.title",
         icon: Icon::Bolt,
+    },
+    PageDef {
+        id: PageId::Dock,
+        title: "settings.dock",
+        icon: Icon::WindowStart,
     },
     PageDef {
         id: PageId::About,
@@ -302,12 +308,8 @@ pub(super) static GROUPS: &[GroupDef] = &[
     ),
     // The taskbar the dock stands on. Its rows are Windows only, so on a Linux desktop the group
     // has nothing to draw and is left out.
-    GroupDef::boxed(
-        GroupId::Dock,
-        PageId::TabsWindows,
-        Some("settings.group_dock"),
-    )
-    .note("settings.group_dock_note"),
+    GroupDef::boxed(GroupId::Dock, PageId::Dock, Some("settings.group_dock"))
+        .note("settings.group_dock_note"),
     GroupDef::boxed(
         GroupId::Sidebar,
         PageId::SidebarHome,
@@ -614,7 +616,7 @@ pub(super) static ROWS: &[Row] = &[
     // The dock is Windows only (`dock.rs`): no row where there is none. It is the switch the two
     // rows under it hang on, so it is in the dock's own group, first.
     Row::new(
-        (P::TabsWindows, G::Dock, 5),
+        (P::Dock, G::Dock, 5),
         "dock",
         "settings.dock",
         startup::dock,
@@ -1275,7 +1277,63 @@ pub(super) static ROWS: &[Row] = &[
     .holds(on_off!(single_window)),
     // The dock: the taskbar it stands on top of.
     Row::new(
-        (P::TabsWindows, G::Dock, 10),
+        (P::Dock, G::Dock, 6),
+        "dock-width",
+        "settings.dock_width",
+        startup::dock_width,
+    )
+    .words(&["dock", "width", "size"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 7),
+        "dock-height",
+        "settings.dock_height",
+        startup::dock_height,
+    )
+    .words(&["dock", "height", "size"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 8),
+        "dock-gap",
+        "settings.dock_gap",
+        startup::dock_gap,
+    )
+    .words(&["dock", "gap", "taskbar"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 9),
+        "dock-place",
+        "settings.dock_place",
+        startup::dock_place,
+    )
+    .words(&["dock", "place", "centre", "left", "right"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 10),
+        "dock-glass",
+        "settings.dock_glass",
+        startup::dock_glass,
+    )
+    .words(&["dock", "glass", "theme", "transparent"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 11),
+        "dock-opacity",
+        "settings.dock_opacity",
+        startup::dock_opacity,
+    )
+    .words(&["dock", "opacity", "transparent"])
+    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
+    Row::new(
+        (P::Dock, G::Dock, 20),
+        "dock-clock",
+        "settings.dock_clock",
+        startup::dock_clock,
+    )
+    .words(&["dock", "clock", "time", "date"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 30),
         "dock-taskbar-custom",
         "settings.dock_taskbar_custom",
         startup::dock_taskbar_custom,
@@ -1285,7 +1343,7 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["taskbar", "dock", "auto hide"])
     .holds(on_off!(dock_taskbar_custom)),
     Row::new(
-        (P::TabsWindows, G::Dock, 20),
+        (P::Dock, G::Dock, 40),
         "dock-hide-taskbar",
         "settings.dock_hide_taskbar",
         startup::dock_taskbar_hidden,

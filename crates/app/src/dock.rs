@@ -40,6 +40,10 @@ use crate::theme;
 /// phase reads the row on a timer, which for a few dozen windows costs a millisecond.
 const REFRESH: Duration = Duration::from_secs(2);
 
+/// How often the dock looks at whether a window stands over it: often enough that a window moved
+/// onto it takes it away at once, rare enough that the walk over the windows is nothing.
+const WATCH_OVER: Duration = Duration::from_millis(200);
+
 /// How long after a click the row is read again: the window the click started or raised takes a
 /// moment to be there.
 const AFTER_CLICK: Duration = Duration::from_millis(500);
@@ -64,6 +68,13 @@ pub(crate) struct Dock {
     seen: Vec<(isize, String)>,
     /// The taskbar's pins, read on a thread of their own and sent here (`read_pins`).
     pins: Vec<Pinned>,
+    /// Whether the window is on the screen: it goes while a window stands over the glass and the
+    /// pointer is elsewhere (`avoid`), and comes back when that window goes.
+    shown: bool,
+    /// How the settings have the dock: its size, where it stands, and what its bar is made of.
+    look: Look,
+    /// The clock's two lines as they are drawn now, so the minute turning is what redraws it.
+    clock: (String, String),
 }
 
 /// The dock's window while it is open, so the switch that shows it can close it again.
@@ -140,6 +151,17 @@ impl Dock {
             icons: HashMap::new(),
             seen: Vec::new(),
             pins: Vec::new(),
+            shown: true,
+            look: Look {
+                width: 0.0,
+                height: layout::MIDDLE_HEIGHT,
+                gap: layout::MARGIN_BOTTOM,
+                across: layout::Across::Middle,
+                glass: crate::settings::DockGlass::Theme,
+                opacity: 100,
+                order: vec![crate::settings::DockSlot::Apps],
+            },
+            clock: clock_now(),
         };
         if hwnd == 0 {
             log::error!("the dock's window has no handle to work with");
@@ -164,7 +186,7 @@ impl Dock {
         };
         let rescale = (screen.scale - self.scale).abs() > 0.01;
         self.scale = screen.scale;
-        self.fit(&screen);
+        self.fit(&screen, dock_look(cx));
         if rescale {
             // the pictures were read for the old scale's pixels
             self.icons.clear();
@@ -174,11 +196,24 @@ impl Dock {
         }
     }
 
-    /// Puts the window and its region where the row says: the glass is as wide as the items in it,
-    /// so a program opened or closed moves and resizes both.
-    fn fit(&mut self, screen: &system::Screen) {
-        let width = layout::middle_width(&self.sizes(), 0);
-        let glass = layout::island(screen.work, screen.scale, width);
+    /// Puts the window and its region where the row says: the glass is as wide as the items in it
+    /// (or the width the user chose), so a program opened or closed moves and resizes both, and
+    /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
+    fn fit(&mut self, screen: &system::Screen, look: Look) {
+        self.look = look;
+        let width = if look.width > 0.0 {
+            look.width
+        } else {
+            layout::middle_width(&self.sizes(), 0)
+        };
+        let glass = layout::island_at(
+            screen.work,
+            screen.scale,
+            width,
+            look.height,
+            look.gap,
+            look.across,
+        );
         let place = layout::placement(glass, screen.monitor, screen.scale);
         // Where it went and what it was measured from: the one line that says whether a dock in
         // the wrong place is the screen's rectangle or the scale (`system::screen`).
@@ -210,9 +245,53 @@ impl Dock {
         self.place = place;
     }
 
-    /// The design width of every icon in the row, in order.
+    /// The design width of everything in the row, in the order it is drawn: an app's width for
+    /// each app where the apps stand, and an item's own where it does.
     fn sizes(&self) -> Vec<f32> {
-        vec![layout::ICON_REST; self.items.len()]
+        let mut sizes = Vec::with_capacity(self.items.len() + self.look.order.len());
+        for slot in &self.look.order {
+            match slot {
+                crate::settings::DockSlot::Apps => {
+                    sizes.extend(std::iter::repeat_n(layout::ICON_REST, self.items.len()));
+                }
+                other => {
+                    if let Some(width) = item_width(*other) {
+                        sizes.push(width);
+                    }
+                }
+            }
+        }
+        sizes
+    }
+
+    /// Redraws when the clock's minute turns: it is the only thing on the dock that changes on
+    /// its own.
+    fn tick_clock(&mut self, cx: &mut Context<Self>) {
+        if !self.look.order.contains(&crate::settings::DockSlot::Clock) {
+            return;
+        }
+        let now = clock_now();
+        if now != self.clock {
+            self.clock = now;
+            cx.notify();
+        }
+    }
+
+    /// Steps out of the way: while a window of an app stands over the glass, and the pointer is
+    /// not on it, the dock's window goes; it comes back when that window does, or as soon as the
+    /// pointer reaches the bottom of the screen. UI thread; the walk it needs is the one the row's
+    /// own reading already does.
+    fn avoid(&mut self) {
+        if self.hwnd == 0 {
+            return;
+        }
+        let glass = self.place.glass;
+        let pointer_on = system::pointer().is_some_and(|(x, y)| glass.contains(x, y));
+        let wanted = pointer_on || !system::covering(glass, self.hwnd);
+        if wanted != self.shown {
+            self.shown = wanted;
+            system::set_visible(self.hwnd, wanted);
+        }
     }
 
     /// Reads the row and the pictures again. On the UI thread: the walk over the windows and the
@@ -262,7 +341,7 @@ impl Dock {
         // The glass is as wide as its row: a program opened or closed changes the window and the
         // region with it, and the pointer goes through where nothing is drawn any more.
         if let Some(screen) = system::screen(self.hwnd) {
-            self.fit(&screen);
+            self.fit(&screen, dock_look(cx));
         }
         cx.notify();
     }
@@ -286,6 +365,16 @@ impl Dock {
         cx.spawn(async move |this, cx| {
             while events.recv_async().await.is_ok() {
                 let _ = this.update(cx, |dock, cx| dock.relayout(cx));
+            }
+        })
+        .detach();
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(WATCH_OVER).await;
+                let _ = this.update(cx, |dock, cx| {
+                    dock.avoid();
+                    dock.tick_clock(cx);
+                });
             }
         })
         .detach();
@@ -349,6 +438,38 @@ impl Dock {
     }
 }
 
+/// The dock as the settings page has it: the glass's width (`0`: as wide as the row), its height,
+/// the gap under it, and the side of the screen it stands on. Copy, read on the UI thread.
+#[derive(Clone, Copy, Debug)]
+struct Look {
+    width: f32,
+    height: f32,
+    gap: f32,
+    across: layout::Across,
+    glass: crate::settings::DockGlass,
+    opacity: u8,
+    order: Vec<crate::settings::DockSlot>,
+}
+
+/// [`Look`] from the settings. UI thread.
+fn dock_look(cx: &gpui::App) -> Look {
+    use crate::settings::DockPlace;
+    let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
+    Look {
+        width: f32::from(settings.dock_width),
+        height: f32::from(settings.dock_height),
+        gap: f32::from(settings.dock_gap),
+        across: match settings.dock_place {
+            DockPlace::Center => layout::Across::Middle,
+            DockPlace::Start => layout::Across::Start,
+            DockPlace::End => layout::Across::End,
+        },
+        glass: settings.dock_glass,
+        opacity: settings.dock_opacity,
+        order: settings.dock_order.clone(),
+    }
+}
+
 /// Reads the taskbar's pins now and then every [`PINS_EVERY`], on a thread of its own, and sends
 /// each read: the dock takes the last one it was sent.
 fn read_pins() -> flume::Receiver<Vec<Pinned>> {
@@ -362,6 +483,66 @@ fn read_pins() -> flume::Receiver<Vec<Pinned>> {
         }
     });
     rx
+}
+
+/// How wide a slot that is not the apps is, design px; `None` for one the dock doesn't draw yet
+/// (it takes no room rather than an empty gap).
+fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
+    use crate::settings::DockSlot;
+    match slot {
+        DockSlot::Clock => Some(layout::CLOCK_WIDTH),
+        _ => None,
+    }
+}
+
+/// A cell of the row that is not an app (`DockSlot`): the clock, as Windows' taskbar draws it.
+fn item_cell(slot: crate::settings::DockSlot, clock: &(String, String)) -> Option<AnyElement> {
+    use crate::settings::DockSlot;
+    Some(match slot {
+        DockSlot::Clock => div()
+            .flex_none()
+            .w(px(layout::CLOCK_WIDTH))
+            .h(px(layout::ICON_REST))
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .child(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text())
+                    .child(clock.0.clone()),
+            )
+            .child(
+                div()
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text_muted())
+                    .child(clock.1.clone()),
+            )
+            .into_any_element(),
+        _ => return None,
+    })
+}
+
+/// The clock's two lines, in the machine's own time.
+fn clock_now() -> (String, String) {
+    arke_core::time::clock_text(
+        std::time::SystemTime::now(),
+        crate::platform::sys::clock().utc_offset,
+    )
+}
+
+/// What the dock's bar is painted with: the theme's overlay as it always was, a glass of the
+/// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
+fn glass_fill(look: Look) -> gpui::Rgba {
+    use crate::settings::DockGlass;
+    match look.glass {
+        DockGlass::Theme => theme::overlay(),
+        DockGlass::Dark => theme::dock_glass(true, look.opacity),
+        DockGlass::Light => theme::dock_glass(false, look.opacity),
+        // Nothing: the same glass at no opacity, so no colour of its own is made up here.
+        DockGlass::None => theme::dock_glass(true, 0),
+    }
 }
 
 /// A picture GPUI can draw from what the platform layer read.
@@ -380,7 +561,8 @@ impl Render for Dock {
         let [x, y, w, h] = self.glass_in_window();
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
         let radius = layout::DEFAULT_RADIUS;
-        let mut row: Vec<AnyElement> = Vec::with_capacity(self.items.len());
+        let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
+        let mut row: Vec<AnyElement> = Vec::with_capacity(self.items.len() + self.look.order.len());
         for ix in 0..self.items.len() {
             let picture = self
                 .items
@@ -413,7 +595,19 @@ impl Render for Dock {
                         .bg(theme::tray()),
                 ),
             };
-            row.push(cell.into_any_element());
+            app_cells.push(cell.into_any_element());
+        }
+        // The row in the order the settings (or the theme) put it in: the apps where they stand,
+        // and the items beside them.
+        for slot in &self.look.order {
+            match slot {
+                crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
+                other => {
+                    if let Some(cell) = item_cell(*other, &self.clock) {
+                        row.push(cell);
+                    }
+                }
+            }
         }
         div().size_full().child(
             div()
@@ -423,7 +617,7 @@ impl Render for Dock {
                 .w(px(w))
                 .h(px(h))
                 .rounded(px(radius))
-                .bg(theme::overlay())
+                .bg(glass_fill(self.look))
                 .border_1()
                 .border_color(theme::line())
                 .flex()

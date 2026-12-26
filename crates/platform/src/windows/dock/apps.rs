@@ -14,22 +14,84 @@
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW,
-    GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
-    SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow, WS_EX_TOOLWINDOW,
+    GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
+    IsWindowVisible, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow,
+    WS_EX_TOOLWINDOW,
 };
 use windows::core::BOOL;
 
+use crate::dock::layout::{Rect, meets};
 use crate::dock::model::Running;
 
 fn hwnd_of(h: isize) -> HWND {
     HWND(h as *mut core::ffi::c_void)
+}
+
+/// What [`covering`] is looking for: the glass, the dock's own window, and what it found.
+struct Over {
+    glass: Rect,
+    own: isize,
+    found: bool,
+}
+
+/// Whether one of the user's app windows stands over `glass` (device px, screen coordinates): a
+/// window that is not minimized and whose rectangle meets the glass's. The dock's own window is
+/// skipped, and the shell's windows are not app windows, so they never count. UI thread; one walk
+/// over the top-level windows.
+pub fn covering(glass: Rect, own: isize) -> bool {
+    let mut over = Over {
+        glass,
+        own,
+        found: false,
+    };
+    let out: *mut Over = &raw mut over;
+    // SAFETY: the callback only reads and writes the struct the pointer is to, which outlives the
+    // walk, and the walk ends when it says so.
+    let _ = unsafe { EnumWindows(Some(over_one), LPARAM(out as isize)) };
+    over.found
+}
+
+unsafe extern "system" fn over_one(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    // SAFETY: EnumWindows is given the `Over` covering made, which outlives the walk.
+    let over = unsafe { &mut *(lparam.0 as *mut Over) };
+    if hwnd.0 as isize == over.own {
+        return BOOL::from(true);
+    }
+    // SAFETY: hwnd is one of the top-level windows being walked.
+    let visible = unsafe { IsWindowVisible(hwnd).as_bool() };
+    // SAFETY: as above.
+    let minimized = unsafe { IsIconic(hwnd).as_bool() };
+    // SAFETY: as above.
+    let title_len = unsafe { GetWindowTextLengthW(hwnd) };
+    // SAFETY: as above; GWL_EXSTYLE needs no out pointer.
+    let ex = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32;
+    // SAFETY: as above; GW_OWNER answers 0 for a window with no owner.
+    let owner = unsafe { GetWindow(hwnd, GW_OWNER) };
+    let has_owner = owner.is_ok_and(|o| !o.0.is_null());
+    if !is_app_window(visible, title_len > 0, ex, has_owner) || minimized {
+        return BOOL::from(true);
+    }
+    let mut rect = RECT::default();
+    // SAFETY: hwnd is a window, and rect is a valid out struct of the size it says.
+    if unsafe { GetWindowRect(hwnd, &raw mut rect) }.is_err() {
+        return BOOL::from(true);
+    }
+    if meets(
+        over.glass,
+        Rect::new(rect.left, rect.top, rect.right, rect.bottom),
+    ) {
+        over.found = true;
+        // Nothing left to find: stop the walk.
+        return BOOL::from(false);
+    }
+    BOOL::from(true)
 }
 
 /// Whether a window is one of the user's apps, from what Windows answers about it: visible, with a

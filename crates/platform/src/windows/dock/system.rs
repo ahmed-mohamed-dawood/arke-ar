@@ -11,18 +11,18 @@
 use std::path::Path;
 
 use arke_core::thumbs::Thumbnail;
-use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Foundation::{HWND, POINT, RECT};
 // The monitors are GDI's in windows-rs, not the window manager's
 use windows::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITOR_FROM_FLAGS,
     MONITORINFO, MonitorFromWindow,
 };
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow};
 
 use crate::dock::layout::Rect;
 
-pub use super::apps::{activate, aumid, launch, minimize, running};
+pub use super::apps::{activate, aumid, covering, launch, minimize, running};
 pub use super::hit::set_region;
 pub use super::island::{adopt, layout_events, place, raise, set_visible};
 pub use super::pins::pinned;
@@ -88,6 +88,15 @@ fn scale_of(hwnd: isize) -> f32 {
 }
 
 /// The window in front, `None` when nothing is (the desktop has no window of its own).
+/// Where the pointer is, in screen coordinates, device px. `None` when Windows will not say.
+pub fn pointer() -> Option<(i32, i32)> {
+    let mut point = POINT::default();
+    // SAFETY: GetCursorPos writes the point it is given and takes nothing else.
+    unsafe { GetCursorPos(&raw mut point) }
+        .ok()
+        .map(|()| (point.x, point.y))
+}
+
 pub fn foreground() -> Option<isize> {
     // SAFETY: GetForegroundWindow takes nothing and answers 0 when nothing is in front.
     let front = unsafe { GetForegroundWindow() };

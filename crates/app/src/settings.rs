@@ -432,6 +432,62 @@ pub(crate) enum Material {
     Solid,
 }
 
+/// One place in the dock's row, in the order it is drawn. The ids are the theme file's own
+/// (`dock.order` in a theme: `apps`, `search`, `start`, `clock`, …), so a theme and the settings
+/// say the same thing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum DockSlot {
+    /// The pinned apps and the windows that are open: the row the dock has always been.
+    Apps,
+    /// The search button.
+    Search,
+    /// Arke's own start button.
+    Start,
+    /// The time and the date.
+    Clock,
+    /// Whether the machine is online.
+    Network,
+    /// The volume.
+    Volume,
+    /// The keyboard language.
+    Language,
+    /// The battery.
+    Battery,
+    /// How busy the processor is.
+    Cpu,
+}
+
+/// What the dock's bar is made of: the app's own overlay (as it always has been), a dark glass, a
+/// light one, or no glass at all — only the icons.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum DockGlass {
+    /// The theme's overlay, as the dock has always been drawn.
+    #[default]
+    Theme,
+    /// A dark glass whatever the app's theme is.
+    Dark,
+    /// A light glass whatever the app's theme is.
+    Light,
+    /// Nothing: the icons alone, over whatever is behind them.
+    None,
+}
+
+/// Where the dock stands across the screen: in the middle, as it always has, or against one of
+/// the edges.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum DockPlace {
+    /// Centred on the work area, as Windows' own taskbar puts its icons.
+    #[default]
+    Center,
+    /// Against the left edge (the right one in a right-to-left language).
+    Start,
+    /// Against the right edge (the left one in a right-to-left language).
+    End,
+}
+
 /// Where a new window opens when no path is given.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1518,6 +1574,23 @@ pub(crate) struct Settings {
     /// taskbar, which it leaves exactly as it is (`dock.rs`, Windows only). Off by default: it is
     /// turned on in Settings › General › Startup.
     pub(crate) dock_on: bool,
+    /// Where it stands across the screen (`DockPlace`).
+    pub(crate) dock_place: DockPlace,
+    /// The glass's height, design pixels. `MIDDLE_HEIGHT` (72) unless the user changed it.
+    pub(crate) dock_height: u16,
+    /// The gap between the glass and the work area's bottom edge, design pixels: above the
+    /// taskbar. `MARGIN_BOTTOM` (4) unless the user changed it.
+    pub(crate) dock_gap: u16,
+    /// The glass's width, design pixels; `0` is as wide as the row it holds, which is what the
+    /// dock did before it had a setting.
+    pub(crate) dock_width: u16,
+    /// What the bar is made of (`DockGlass`).
+    pub(crate) dock_glass: DockGlass,
+    /// How solid that glass is, percent: 100 as made, 0 gone.
+    pub(crate) dock_opacity: u8,
+    /// The row, in the order it is drawn: the apps and whatever stands beside them. `[Apps]` is
+    /// the row the dock has always had.
+    pub(crate) dock_order: Vec<DockSlot>,
     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
     /// rewritten at every start so it follows a moved exe. No registry.
     pub(crate) start_menu: bool,
@@ -1725,6 +1798,13 @@ impl Default for Settings {
             details_tree: false,
             autostart: false,
             dock_on: false,
+            dock_place: DockPlace::default(),
+            dock_height: 72,
+            dock_gap: 4,
+            dock_width: 0,
+            dock_glass: DockGlass::default(),
+            dock_opacity: 100,
+            dock_order: vec![DockSlot::Apps],
             start_menu: false,
             start_menu_offered: false,
             onboarding_done: false,

@@ -1748,6 +1748,17 @@ pub fn card_raised() -> Rgba {
 pub fn tray() -> Rgba {
     alpha(hex(0xffffff), if is_dark() { 0.025 } else { 0.4 })
 }
+/// The dock's glass when the user picks one of its own rather than the app's overlay: a dark one
+/// or a light one, at `percent` of the transparency it has (100: as made, 0: gone).
+pub fn dock_glass(dark: bool, percent: u8) -> Rgba {
+    let (colour, a) = if dark {
+        (hex(0x1c1c1e), 0.78)
+    } else {
+        (hex(0xf2f2f4), 0.86)
+    };
+    alpha(colour, a * f32::from(percent.min(100)) / 100.0)
+}
+
 /// Paper: file list, preview.
 pub fn surface() -> Rgba {
     paper_tint(0).unwrap_or_else(|| p().surface)

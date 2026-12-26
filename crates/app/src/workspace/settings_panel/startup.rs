@@ -19,7 +19,7 @@ use super::rows::{
 };
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::assets::Icon;
-use crate::settings::{Settings, StartLocation};
+use crate::settings::{DockGlass, DockPlace, DockSlot, Settings, StartLocation};
 
 /// The locale keys of the start at login row and the application menu row: each system's own
 /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
@@ -60,6 +60,156 @@ pub(super) fn dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
         switch("dock", p.s.dock_on, |st| {
             st.dock_on = !st.dock_on;
         }),
+    )
+}
+
+/// Where the dock stands: the middle, as it always has, or against one of the edges.
+pub(super) fn dock_place(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_place"),
+        Some(t!("settings.dock_place_desc")),
+        choice_with(
+            "dock-place",
+            &[
+                (DockPlace::Center, t!("settings.dock_place_center")),
+                (DockPlace::Start, t!("settings.dock_place_start")),
+                (DockPlace::End, t!("settings.dock_place_end")),
+            ],
+            p.s.dock_place,
+            |place: DockPlace, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_place = place)
+            },
+            None,
+            p.ui,
+        ),
+    )
+}
+
+/// The glass's height, design pixels.
+pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_height"),
+        Some(t!("settings.dock_height_desc")),
+        choice_with(
+            "dock-height",
+            &[
+                (56_u16, Cow::Borrowed("56")),
+                (72_u16, Cow::Borrowed("72")),
+                (88_u16, Cow::Borrowed("88")),
+            ],
+            p.s.dock_height,
+            |height: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_height = height),
+            None,
+            p.ui,
+        ),
+    )
+}
+
+/// How far above the work area's bottom edge the glass stands: the gap over the taskbar.
+pub(super) fn dock_gap(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_gap"),
+        Some(t!("settings.dock_gap_desc")),
+        choice_with(
+            "dock-gap",
+            &[
+                (0_u16, Cow::Borrowed("0")),
+                (4_u16, Cow::Borrowed("4")),
+                (12_u16, Cow::Borrowed("12")),
+            ],
+            p.s.dock_gap,
+            |gap: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_gap = gap),
+            None,
+            p.ui,
+        ),
+    )
+}
+
+/// The glass's width, design pixels; the first choice is as wide as the row it holds.
+pub(super) fn dock_width(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_width"),
+        Some(t!("settings.dock_width_desc")),
+        choice_with(
+            "dock-width",
+            &[
+                (0_u16, t!("settings.dock_width_auto")),
+                (320_u16, Cow::Borrowed("320")),
+                (480_u16, Cow::Borrowed("480")),
+            ],
+            p.s.dock_width,
+            |width: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_width = width),
+            None,
+            p.ui,
+        ),
+    )
+}
+
+/// The clock beside the icons: on puts it at the end of the row, off takes it out.
+pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let on = p.s.dock_order.contains(&DockSlot::Clock);
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_clock"),
+        Some(t!("settings.dock_clock_desc")),
+        switch("dock-clock", on, |st: &mut Settings| {
+            if st.dock_order.contains(&DockSlot::Clock) {
+                st.dock_order.retain(|slot| *slot != DockSlot::Clock);
+            } else {
+                st.dock_order.push(DockSlot::Clock);
+            }
+        }),
+    )
+}
+
+/// What the dock's bar is made of.
+pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_glass"),
+        Some(t!("settings.dock_glass_desc")),
+        choice_with(
+            "dock-glass",
+            &[
+                (DockGlass::Theme, t!("settings.dock_glass_theme")),
+                (DockGlass::Dark, t!("settings.dock_glass_dark")),
+                (DockGlass::Light, t!("settings.dock_glass_light")),
+                (DockGlass::None, t!("settings.dock_glass_none")),
+            ],
+            p.s.dock_glass,
+            |glass: DockGlass, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_glass = glass)
+            },
+            None,
+            p.ui,
+        ),
+    )
+}
+
+/// How solid that glass is.
+pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_opacity"),
+        Some(t!("settings.dock_opacity_desc")),
+        choice_with(
+            "dock-opacity",
+            &[
+                (60_u8, Cow::Borrowed("60%")),
+                (80_u8, Cow::Borrowed("80%")),
+                (100_u8, Cow::Borrowed("100%")),
+            ],
+            p.s.dock_opacity,
+            |opacity: u8, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity)
+            },
+            None,
+            p.ui,
+        ),
     )
 }
 

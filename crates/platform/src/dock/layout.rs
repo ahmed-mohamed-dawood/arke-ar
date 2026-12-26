@@ -90,6 +90,8 @@ pub const DEFAULT_RADIUS: f32 = 24.0;
 pub const ICON_REST: f32 = 44.0;
 /// The glass's padding on every side, design px.
 pub const DOCK_PADDING: f32 = 12.0;
+/// A clock's width, design px: the time over the date, as Windows' own taskbar shows it.
+pub const CLOCK_WIDTH: f32 = 72.0;
 /// The room between two neighbouring items, design px.
 pub const ICON_GAP: f32 = 10.0;
 /// A separator's width, design px.
@@ -125,15 +127,56 @@ pub fn middle_width(icon_sizes: &[f32], separators: usize) -> f32 {
     2.0 * DOCK_PADDING + icons + separators as f32 * SEPARATOR_WIDTH + (items - 1) as f32 * ICON_GAP
 }
 
-/// The glass for a dock `width` design pixels wide, in `work` (the monitor's work area: the
-/// screen without the taskbar). Its bottom edge is [`MARGIN_BOTTOM`] above the work area's, and
-/// it is centred on the work area; a dock wider than the work area is cut to it. Pure.
-pub fn island(work: Rect, scale: f32, width: f32) -> Rect {
-    let bottom = work.bottom - px(MARGIN_BOTTOM, scale);
-    let height = px(MIDDLE_HEIGHT, scale);
+/// Where the glass stands across the work area.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Across {
+    /// Centred on the work area, as Windows' own taskbar centres its icons.
+    #[default]
+    Middle,
+    /// Against the work area's left edge.
+    Start,
+    /// Against its right edge.
+    End,
+}
+
+/// Whether two rectangles share any area: a window standing over the glass, for one. Pure.
+pub fn meets(a: Rect, b: Rect) -> bool {
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
+/// The glass for a dock `width` design pixels wide and `height` tall, `gap` above the work area's
+/// bottom edge, standing `across` it (`work` is the monitor's work area: the screen without the
+/// taskbar). A dock wider than the work area is cut to it. Pure.
+pub fn island_at(
+    work: Rect,
+    scale: f32,
+    width: f32,
+    height: f32,
+    gap: f32,
+    across: Across,
+) -> Rect {
+    let bottom = work.bottom - px(gap, scale);
+    let h = px(height, scale);
     let w = px(width, scale).max(0).min(work.width().max(0));
-    let x = work.left + (work.width() - w) / 2;
-    Rect::from_xywh(x, bottom - height, w, height)
+    let x = match across {
+        Across::Middle => work.left + (work.width() - w) / 2,
+        Across::Start => work.left,
+        Across::End => work.right - w,
+    };
+    Rect::from_xywh(x, bottom - h, w, h)
+}
+
+/// [`island_at`] as the dock stood before it had settings: in the middle, [`MIDDLE_HEIGHT`] tall,
+/// [`MARGIN_BOTTOM`] above the work area's bottom edge. Pure.
+pub fn island(work: Rect, scale: f32, width: f32) -> Rect {
+    island_at(
+        work,
+        scale,
+        width,
+        MIDDLE_HEIGHT,
+        MARGIN_BOTTOM,
+        Across::Middle,
+    )
 }
 
 /// An island's window and the glass inside it, device px, screen coordinates.
@@ -206,6 +249,52 @@ mod tests {
 
     /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
     const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+
+    #[test]
+    fn a_window_over_the_glass_meets_it() {
+        let glass = Rect::new(500, 700, 780, 790);
+        assert!(
+            meets(glass, Rect::new(0, 0, 1280, 800)),
+            "a maximised window"
+        );
+        assert!(
+            meets(glass, Rect::new(600, 750, 900, 900)),
+            "over its corner"
+        );
+        assert!(
+            !meets(glass, Rect::new(0, 0, 500, 800)),
+            "ending where it starts"
+        );
+        assert!(
+            !meets(glass, Rect::new(900, 700, 1200, 790)),
+            "to its right"
+        );
+        assert!(!meets(glass, Rect::new(500, 0, 780, 700)), "above it");
+    }
+
+    #[test]
+    fn the_glass_can_stand_against_either_edge() {
+        let left = island_at(
+            WORK,
+            1.0,
+            720.0,
+            MIDDLE_HEIGHT,
+            MARGIN_BOTTOM,
+            Across::Start,
+        );
+        assert_eq!(left.left, WORK.left, "against the left edge");
+        let right = island_at(WORK, 1.0, 720.0, MIDDLE_HEIGHT, MARGIN_BOTTOM, Across::End);
+        assert_eq!(right.right, WORK.right, "against the right edge");
+    }
+
+    #[test]
+    fn a_height_and_a_gap_of_the_users_own() {
+        let glass = island_at(WORK, 1.0, 720.0, 56.0, 12.0, Across::Middle);
+        assert_eq!(glass.height(), 56, "the height the user chose");
+        assert_eq!(WORK.bottom - glass.bottom, 12, "the gap under it");
+        // The middle is still the middle at any height.
+        assert_eq!(glass.left + glass.width() / 2, WORK.left + WORK.width() / 2);
+    }
 
     #[test]
     fn the_glass_sits_above_the_taskbar_and_is_centred() {

@@ -551,6 +551,16 @@ impl Workspace {
         self.open_settings_on(registry::PageId::ContextMenu, window, cx);
     }
 
+    /// Opens Settings on Smart Assist's own page: the gear in the assistant's header, so the key,
+    /// the mode and what may leave the machine are one press away from the chat.
+    pub(super) fn open_settings_smart_assist(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_settings_on(registry::PageId::SmartAssist, window, cx);
+    }
+
     fn open_settings_on(
         &mut self,
         category: registry::PageId,
