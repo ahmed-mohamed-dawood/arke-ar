@@ -54,6 +54,9 @@ windows-core.workspace = true
 quick-xml.workspace = true
 zip.workspace = true
 
+# An icon pack's SVGs drawn to the dock's size (`icon_pack.rs`): the same copy gpui draws with
+resvg.workspace = true
+
 [target.'cfg(windows)'.dependencies.windows]
 workspace = true
 features = [

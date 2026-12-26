@@ -196,9 +196,17 @@ pub fn slide_in<E: Styled>(el: E, t: f32, dx: f32, dy: f32) -> E {
     if !enabled() {
         return el;
     }
-    el.opacity(t.clamp(0., 1.))
-        .left(px(dx * (1. - t)))
-        .top(px(dy * (1. - t)))
+    // The chosen pack's own pose: how far it comes from, which way, and how it fades. A pack that
+    // moves nothing (fade, zoom) comes from the caller's offset instead, so a surface still
+    // arrives instead of appearing where it stands.
+    let pose = pack::pose(pack::Event::Move, t.clamp(0., 1.));
+    let still = pose.translate_x == 0. && pose.translate_y == 0.;
+    let (x, y) = if still {
+        (dx * (1. - t), dy * (1. - t))
+    } else {
+        (pose.translate_x, pose.translate_y)
+    };
+    el.opacity(pose.opacity).left(px(x)).top(px(y))
 }
 
 /// Element at progress `t` (0 to 1): fades in where it is.
@@ -261,10 +269,11 @@ where
         id,
         Animation::new(duration).with_easing(move |t| curve.eval(t)),
         move |el, t| {
-            let track = pack::track(event, t);
-            el.opacity(track.opacity)
-                .left(px(track.translate_x))
-                .top(px(track.translate_y))
+            // `t` is already shaped by the pack's curve above: the keyframes are what is left.
+            let pose = pack::pose(event, t);
+            el.opacity(pose.opacity)
+                .left(px(pose.translate_x))
+                .top(px(pose.translate_y))
         },
     )
     .into_any_element()

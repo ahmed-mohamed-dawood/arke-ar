@@ -18,6 +18,24 @@ pub(crate) fn post_json(
     arke_platform::linux::http::post_json(&user_agent(), url, headers, body, timeout_ms)
 }
 
+/// POSTs `body` to `url` and hands the reply over as it arrives.
+pub(crate) fn post_json_stream(
+    url: &str,
+    headers: &[&str],
+    body: &str,
+    timeout_ms: i32,
+    on_chunk: &mut dyn FnMut(&str),
+) -> Result<(u16, String), HttpError> {
+    arke_platform::linux::http::post_json_stream(
+        &user_agent(),
+        url,
+        headers,
+        body,
+        timeout_ms,
+        on_chunk,
+    )
+}
+
 /// GETs `url` and returns the body as text.
 pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError> {
     arke_platform::linux::http::get_text(&user_agent(), url, headers)

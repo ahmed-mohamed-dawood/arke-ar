@@ -208,6 +208,22 @@ pub fn post_json(
     body: &str,
     timeout_ms: i32,
 ) -> Result<(u16, String), HttpError> {
+    post_json_stream(agent, url, headers, body, timeout_ms, &mut |_| {})
+}
+
+/// [`post_json`], handing each piece of the reply to `on_chunk` as it arrives. A streamed answer
+/// keeps the connection busy, so the window covers the gap between its pieces instead of the
+/// whole wait for the answer. Each piece is decoded on its own, so a character split across two
+/// of them can reach `on_chunk` as a replacement character; the text returned here is decoded
+/// once, in full.
+pub fn post_json_stream(
+    agent: &str,
+    url: &str,
+    headers: &[&str],
+    body: &str,
+    timeout_ms: i32,
+    on_chunk: &mut dyn FnMut(&str),
+) -> Result<(u16, String), HttpError> {
     let parts = https_url(url)?;
     if !crate::windows::dll::system_dll("winhttp.dll") {
         return Err(windows::core::Error::from(
@@ -240,7 +256,10 @@ pub fn post_json(
     loop {
         match exchange.read(&mut buf) {
             Ok(0) => break,
-            Ok(read) => out.extend_from_slice(&buf[..read]),
+            Ok(read) => {
+                on_chunk(&String::from_utf8_lossy(&buf[..read]));
+                out.extend_from_slice(&buf[..read]);
+            }
             // The status is in hand: half a body is still an answer, and the half is kept.
             Err(_) if !out.is_empty() => break,
             Err(err) => return Err(err.into()),

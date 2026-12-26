@@ -76,6 +76,13 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
     if !settings.dock_taskbar_custom {
         return;
     }
+    // Already moved aside: a copy started with `--dock` and the settings load both reach here, and
+    // the second one used to put the taskbar back only to move it again, which is the taskbar
+    // blinking twice in the first seconds of a run (`is back as it was` right after `hides
+    // itself`). `put_back` clears the marker, so a switch that changes the taskbar still lands.
+    if read_marker().is_some() {
+        return;
+    }
     let Some(before) = arke_platform::dock::taskbar::state() else {
         log::warn!("dock: there is no taskbar to move");
         return;

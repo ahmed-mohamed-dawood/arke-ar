@@ -64,6 +64,85 @@ pub(super) fn theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement 
     )
 }
 
+/// The theme file the user imported: its name, the way to import another, and the way back to
+/// Arke's own palette. What became of the last import (its warnings, or why the file was refused)
+/// is the row's second line.
+pub(super) fn theme_file(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let (s, page) = (p.s, p.panel);
+    let current = s
+        .theme_file
+        .as_ref()
+        .and_then(|path| path.file_name())
+        .map(|name| name.to_string_lossy().into_owned());
+    let note = page.theme_note.clone();
+    let mut buttons = div()
+        .flex()
+        .items_center()
+        .gap(theme::s_8())
+        .child(text_button(
+            "theme-import",
+            t!("settings.theme_import"),
+            cx.listener(|_, _: &ClickEvent, _, cx| {
+                cx.emit(SettingsEvent::Browse(Browse::ThemeFile));
+            }),
+        ));
+    if s.theme_file.is_some() {
+        buttons = buttons.child(text_button(
+            "theme-remove",
+            t!("settings.theme_remove"),
+            |_, _, cx| set(cx, |st| st.theme_file = None),
+        ));
+    }
+    // What became of the last import outranks the file's name: it is the newer news.
+    let line = match &note {
+        Some((text, _)) => Some(text.clone()),
+        None => Some(match current {
+            Some(name) => SharedString::from(format!("{}: {name}", t!("settings.theme_none"))),
+            None => SharedString::from(t!("settings.theme_none").into_owned()),
+        }),
+    };
+    let failed = note.as_ref().is_some_and(|(_, failed)| *failed);
+    div()
+        .flex()
+        .flex_col()
+        .child(card(
+            Icon::Theme,
+            t!("settings.theme_file"),
+            Some(t!("settings.theme_file_desc")),
+            buttons.into_any_element(),
+        ))
+        .children(line.map(|text| {
+            div().px(theme::s_16()).pb(theme::s_12()).child(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(if failed {
+                        theme::danger()
+                    } else {
+                        theme::text_subtle()
+                    })
+                    .child(readable(text)),
+            )
+        }))
+        .into_any_element()
+}
+
+/// Why a theme file was refused, in the row's own words: the reader's reason, said to the user.
+pub(super) fn theme_error(err: &arke_core::theme_file::ReadError) -> String {
+    use arke_core::theme_file::ReadError as E;
+    match err {
+        E::Malformed(why) => t!("settings.theme_bad_json", why = why.as_str()).into_owned(),
+        E::NotATheme(what) => t!("settings.theme_not_a_theme", what = what.as_str()).into_owned(),
+        E::BadId(id) => t!("settings.theme_bad_id", id = id.as_str()).into_owned(),
+        E::Missing(field) => t!("settings.theme_missing", field = *field).into_owned(),
+        E::BadValue { field, value } => t!(
+            "settings.theme_bad_value",
+            field = *field,
+            value = value.as_str()
+        )
+        .into_owned(),
+    }
+}
+
 /// The dark themes: near-black, the gray of Arke 0.4, and pure black.
 pub(super) fn dark_style_options() -> [(DarkShade, Cow<'static, str>); 3] {
     [
@@ -94,11 +173,73 @@ pub(super) fn dark_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
-pub(super) fn file_icons_options() -> [(FileIcons, Cow<'static, str>); 2] {
+pub(super) fn file_icons_options() -> [(FileIcons, Cow<'static, str>); 3] {
     [
         (FileIcons::Arke, t!("settings.file_icons_atheer")),
         (FileIcons::System, t!("settings.file_icons_system")),
+        (FileIcons::Pack, t!("settings.file_icons_pack")),
     ]
+}
+
+/// The icon packs installed: a folder under Arke's own, each with a manifest. Read when the row is
+/// drawn, and only then — a handful of folders, and only while the pack is the choice.
+pub(super) fn icon_pack_options() -> Vec<(String, Cow<'static, str>)> {
+    let Some(dir) = crate::platform::icon_packs_dir() else {
+        return Vec::new();
+    };
+    let Ok(read) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut packs: Vec<(String, Cow<'static, str>)> = read
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| {
+            let id = entry.file_name().to_string_lossy().into_owned();
+            let name = arke_platform::icon_pack::read_manifest(&entry.path())
+                .ok()
+                .and_then(|manifest| manifest.name_ar.or(manifest.name))
+                .unwrap_or_else(|| id.clone());
+            Some((id, Cow::Owned(name)))
+        })
+        .collect();
+    packs.sort_by(|a, b| a.1.cmp(&b.1));
+    packs
+}
+
+/// Which icon pack the theme is drawn with: the pictures of a whole desktop, from one folder.
+pub(super) fn icon_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let options = icon_pack_options();
+    let current = p.s.icon_pack.clone().unwrap_or_default();
+    let control = if options.is_empty() {
+        div()
+            .text_size(theme::fs_12())
+            .text_color(theme::text_subtle())
+            .child(readable(t!("settings.icon_pack_none").into_owned()))
+            .into_any_element()
+    } else {
+        // The list is read again each time the row is drawn, so an option is picked by its place
+        // in it rather than by its name.
+        let ids: Vec<String> = options.iter().map(|(id, _)| id.clone()).collect();
+        let at = ids.iter().position(|id| *id == current).unwrap_or(0);
+        let pairs: Vec<(usize, Cow<'static, str>)> = options
+            .iter()
+            .enumerate()
+            .map(|(ix, (_, name))| (ix, name.clone()))
+            .collect();
+        choice(
+            "icon-pack",
+            &pairs,
+            at,
+            move |st, ix| st.icon_pack = ids.get(ix).cloned(),
+            p.ui,
+        )
+    };
+    card(
+        Icon::ViewGrid,
+        t!("settings.icon_pack"),
+        Some(t!("settings.icon_pack_desc")),
+        control,
+    )
 }
 
 /// Whose icons files, folders and drives have (#500).
@@ -150,7 +291,12 @@ pub(super) fn motion_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
             "motion-pack",
             &motion_pack_options(),
             chosen_pack(p),
-            |st, id: &'static str| st.motion_pack = id.to_owned(),
+            |st, id: &'static str| {
+                st.motion_pack = id.to_owned();
+                // At once, not only when the store has written it: the next frame draws with the
+                // pack the user just picked.
+                crate::motion::pack::set_selected(id);
+            },
             p.ui,
         ),
     )
@@ -163,7 +309,8 @@ pub(super) fn motion_on(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
         t!("settings.motion_on"),
         Some(t!("settings.motion_on_desc")),
         switch("motion-on", p.s.motion_on, |st| {
-            st.motion_on = !st.motion_on
+            st.motion_on = !st.motion_on;
+            crate::motion::set_user_setting(st.motion_on);
         }),
     )
 }

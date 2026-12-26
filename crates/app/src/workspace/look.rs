@@ -75,7 +75,16 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     // The file list in pure white in the light theme.
     theme::set_white_paper(look.tint == crate::settings::Tint::White);
     crate::prefs::apply(&look, cx);
-    crate::system_look::set(look.file_icons == crate::settings::FileIcons::System, cx);
+    // The system's icons, the theme's pack, or Arke's own: the pack is read on a thread of its
+    // own and takes the place of the system's pictures, so both are on the same switch.
+    crate::system_look::set(look.file_icons != crate::settings::FileIcons::Arke, cx);
+    crate::icon_pack::set(
+        match look.file_icons {
+            crate::settings::FileIcons::Pack => look.icon_pack.clone(),
+            _ => None,
+        },
+        cx,
+    );
     theme::set_font(&look.font);
     theme::set_text_weight(look.font_weight);
     theme::set_text_size(look.text_size);

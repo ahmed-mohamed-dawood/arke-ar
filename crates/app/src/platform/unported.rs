@@ -296,6 +296,17 @@ pub(crate) mod http {
         HttpError::System("HTTP is not supported on this system yet".to_owned())
     }
 
+    /// POSTs `body` to `url` as it arrives: fails, see the module.
+    pub(crate) fn post_json_stream(
+        _url: &str,
+        _headers: &[&str],
+        _body: &str,
+        _timeout_ms: i32,
+        _on_chunk: &mut dyn FnMut(&str),
+    ) -> Result<(u16, String), HttpError> {
+        Err(unsupported())
+    }
+
     /// GETs `url` as text: fails, see the module.
     pub(crate) fn get_text(_url: &str, _headers: &[&str]) -> Result<String, HttpError> {
         Err(unsupported())

@@ -216,6 +216,7 @@ settings! {
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
         sidebar_peek sidebar_follow
         layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
+        theme_file
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
         motion_on motion_pack
         tags_on tag_names
@@ -224,7 +225,7 @@ settings! {
         warn_extension_change queue_same_drive verify_copies external_copy double_click_up
         folder_sizes hide_dotfiles show_protected single_click point_to_select archives_as_folders show_checkboxes
         status_chip group_rows group_folders_own details_tree full_dates show_modified show_created column_widths
-        icon_color preview_width preview_room preview_split preview_info_hidden preview_collapsed look_width look_height video_volume
+        icon_color icon_pack preview_width preview_room preview_split preview_info_hidden preview_collapsed look_width look_height video_volume
         video_muted column_view_widths
         show_type show_size show_extension show_attributes show_link_target show_dimensions
         show_length show_bitrate decimal_sizes kb_sizes tray_icon
@@ -233,7 +234,7 @@ settings! {
         shortcuts update_auto update_checked update_dismissed update_route
         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
-        dock_glass dock_opacity dock_order dock_split dock_parts start_menu start_menu_offered
+        dock_glass dock_opacity dock_order dock_clock dock_split dock_parts start_menu start_menu_offered
         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
     lenient:

@@ -277,17 +277,84 @@ pub fn build_request(system: &str, tools: &[ToolName], contents: Value) -> Value
 pub fn parse_turn(body: &str) -> Result<Turn, ApiError> {
     let value: Value =
         serde_json::from_str(body).map_err(|err| ApiError::Shape(err.to_string()))?;
-    let candidate = value
+    let mut turn = Turn::default();
+    if !absorb(&mut turn, &value, true)? {
+        return Err(ApiError::Shape("no candidate in the reply".to_owned()));
+    }
+    Ok(turn)
+}
+
+/// One turn, streamed: `:streamGenerateContent?alt=sse` hands the answer over as it is written,
+/// so the connection is never silent for long enough to be read as a dead line. `on_text` gets
+/// each piece as it arrives; the [`Turn`] that comes back is the whole answer either way.
+pub fn generate_stream(
+    transport: &dyn Transport,
+    key: &ApiKey,
+    model: &str,
+    request: &Value,
+    on_text: &mut dyn FnMut(&str),
+) -> Result<Turn, ApiError> {
+    let url = format!("{API_ROOT}/models/{model}:streamGenerateContent?alt=sse");
+    let body = request.to_string();
+    let reply = transport
+        .post_json_stream(&url, &key_header(key), &body, on_text)
+        .map_err(ApiError::from_transport)?;
+    if !reply.is_success() {
+        return Err(classify(
+            reply.status,
+            &reply.body,
+            reply.retry_after.as_deref(),
+        ));
+    }
+    parse_stream(&reply.body)
+}
+
+/// The pieces of a streamed reply, in order. The pieces are fragments of one answer, so they are
+/// joined as they come and not with a newline between them. A reply that arrived as one JSON
+/// object, because the server ignored `alt=sse`, is read as one.
+pub fn parse_stream(body: &str) -> Result<Turn, ApiError> {
+    let mut turn = Turn::default();
+    let mut events = 0usize;
+    let mut answered = false;
+    for line in body.lines() {
+        let Some(data) = line.trim().strip_prefix("data:") else {
+            continue;
+        };
+        let data = data.trim();
+        if data.is_empty() || data == "[DONE]" {
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<Value>(data) else {
+            continue;
+        };
+        events += 1;
+        answered |= absorb(&mut turn, &value, false)?;
+    }
+    if events == 0 {
+        return parse_turn(body);
+    }
+    if !answered {
+        return Err(ApiError::Shape("the stream carried no answer".to_owned()));
+    }
+    Ok(turn)
+}
+
+/// Adds one reply object to `turn`: its text, its calls and its finish reason. `false` when the
+/// object carries no candidate (a stream sends one such piece for the prompt and one for the
+/// usage).
+fn absorb(turn: &mut Turn, value: &Value, join_with_newline: bool) -> Result<bool, ApiError> {
+    let Some(candidate) = value
         .get("candidates")
         .and_then(|candidates| candidates.get(0))
-        .ok_or_else(|| ApiError::Shape("no candidate in the reply".to_owned()))?;
-    let mut turn = Turn {
-        finish: candidate
-            .get("finishReason")
-            .and_then(|reason| reason.as_str())
-            .map(str::to_owned),
-        ..Turn::default()
+    else {
+        return Ok(false);
     };
+    if let Some(reason) = candidate
+        .get("finishReason")
+        .and_then(|reason| reason.as_str())
+    {
+        turn.finish = Some(reason.to_owned());
+    }
     let parts = candidate
         .get("content")
         .and_then(|content| content.get("parts"))
@@ -296,7 +363,7 @@ pub fn parse_turn(body: &str) -> Result<Turn, ApiError> {
         .unwrap_or_default();
     for part in parts {
         if let Some(text) = part.get("text").and_then(|text| text.as_str()) {
-            if !turn.text.is_empty() {
+            if join_with_newline && !turn.text.is_empty() {
                 turn.text.push('\n');
             }
             turn.text.push_str(text);
@@ -312,7 +379,7 @@ pub fn parse_turn(body: &str) -> Result<Turn, ApiError> {
             });
         }
     }
-    Ok(turn)
+    Ok(true)
 }
 
 /// Turns a failed reply into the error the caller acts on. Only the API's own message is kept:

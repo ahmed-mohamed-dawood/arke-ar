@@ -104,6 +104,51 @@ settings.theme_pure_black:
 settings.pure_black_note:
   en: "Leaves out the window background and tint"
   ar: بيستغنى عن خلفية النافذة والتدرّج
+settings.theme_file:
+  en: "Theme file"
+  ar: "ملف السمة"
+settings.theme_file_desc:
+  en: "A .atheer file from the themes site, applied to the whole app"
+  ar: "ملف .atheer من موقع السمات، بيتطبّق على البرنامج كله"
+settings.theme_none:
+  en: "No imported theme"
+  ar: "مفيش سمة مستوردة"
+settings.theme_import:
+  en: "Import a theme…"
+  ar: "استيراد سمة…"
+settings.theme_import_title:
+  en: "Choose a theme file"
+  ar: "اختر ملف سمة"
+settings.filter_themes:
+  en: "Atheer themes"
+  ar: "سمات أثير"
+settings.theme_remove:
+  en: "Remove"
+  ar: "إزالة"
+settings.theme_imported:
+  en: "Imported \"{name}\""
+  ar: "اتعمل استيراد \"{name}\""
+settings.theme_imported_warned:
+  en: "Imported \"{name}\", with {count} warnings"
+  ar: "اتعمل استيراد \"{name}\", مع {count} تحذير"
+settings.theme_failed:
+  en: "That file was not applied: {reason}"
+  ar: "الملف ده مااتطبّقش: {reason}"
+settings.theme_bad_json:
+  en: "it isn't valid JSON ({why})"
+  ar: "مش JSON سليم ({why})"
+settings.theme_not_a_theme:
+  en: "it says it is \"{what}\", not a theme"
+  ar: "مكتوب فيه \"{what}\", مش سمة"
+settings.theme_bad_id:
+  en: "its id \"{id}\" isn't one the site allows"
+  ar: "الـ id بتاعه \"{id}\" مش من اللي الموقع بيسمح بيه"
+settings.theme_missing:
+  en: "it has no {field}"
+  ar: "ناقصه {field}"
+settings.theme_bad_value:
+  en: "{field} is \"{value}\", which isn't one of the allowed words"
+  ar: "{field} قيمته \"{value}\", ودي مش من الكلمات المسموحة"
 settings.dark_style:
   en: Dark style
   ar: "نمط غامق"
@@ -555,6 +600,18 @@ settings.file_icons_desc:
 settings.file_icons_atheer:
   en: Atheer
   ar: "أثير"
+settings.icon_pack:
+  en: "Icon pack"
+  ar: "باكدج الأيقونات"
+settings.icon_pack_desc:
+  en: "A pack of SVG icons for folders, file types and drives, as the theme names it"
+  ar: "باكدج أيقونات SVG للمجلدات وأنواع الملفات والأقراص، زي ما الثيم بيسميه"
+settings.icon_pack_none:
+  en: "No pack installed"
+  ar: "مفيش باكدج متثبّت"
+settings.file_icons_pack:
+  en: "An icon pack"
+  ar: "باكدج أيقونات"
 settings.file_icons_system:
   en: Windows
   ar: Windows
@@ -736,11 +793,17 @@ settings.folder_views:
   en: "Remember view for each folder"
   ar: "تذكّر العرض لكل مجلد"
 settings.folder_views_desc:
-  en: "Folders reopen with the view, sort, grouping and columns you last picked there. To use them in the folders inside as well, check “Also apply to subfolders” under the Sort button"
-  ar: "تُفتح المجلدات بالعرض والترتيب والتجميع والأعمدة التي اخترتها فيها آخر مرة، وتتبعها المجلدات بداخلها، عدا التجميع"
+  en: "Folders reopen with the view, sort, grouping and columns you last picked there, and Ctrl+wheel inside one changes that folder alone. To use them in the folders inside as well, check “Also apply to subfolders” under the Sort button"
+  ar: "تُفتح المجلدات بالعرض والترتيب والتجميع والأعمدة التي اخترتها فيها آخر مرة، وCtrl+عجلة داخل مجلد بيخصّه لوحده، وتتبعها المجلدات بداخلها، عدا التجميع"
 settings.folder_views_reset:
-  en: "Reset folder views"
-  ar: "إعادة تعيين عروض المجلدات"
+  en: "Apply the general setting to every folder"
+  ar: "طبّق الإعداد العام على كل المجلدات"
+settings.default_icon_size:
+  en: "Default icon size"
+  ar: "حجم الأيقونات الافتراضي"
+settings.default_icon_size_desc:
+  en: "What folders with no size of their own open at; Ctrl+wheel inside one folder changes that folder alone"
+  ar: "الحجم اللي بتفتح بيه المجلدات اللي مالهاش حجم خاص، وCtrl+عجلة جوّه مجلد بيغيّر المجلد ده لوحده"
 settings.folder_views_none:
   en: "None remembered yet"
   ar: "لا شيء محفوظ بعد"

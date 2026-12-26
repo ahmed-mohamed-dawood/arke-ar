@@ -36,6 +36,12 @@ pub(crate) fn themes_dir() -> Option<std::path::PathBuf> {
     paths::roaming_file("themes")
 }
 
+/// Where the icon packs a theme is drawn with live: Arke's own roaming folder, one folder each,
+/// as the themes site gave them. `None` when the system has no folder.
+pub(crate) fn icon_packs_dir() -> Option<std::path::PathBuf> {
+    paths::roaming_file("icon-packs")
+}
+
 // Read in the menu host (`shell_host.rs`), which only Windows has.
 #[cfg(windows)]
 pub(crate) mod context_menu;

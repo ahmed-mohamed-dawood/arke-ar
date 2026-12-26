@@ -103,8 +103,10 @@ impl Looks {
         of: &SystemIcon,
         side: u32,
     ) -> Option<Arc<RenderImage>> {
-        let picture = shell
-            .system_icon(of, side)
+        // The theme's icon pack first, when one is on: a pack is the icons, and the system's own
+        // are what it does not cover (a type it has no picture for).
+        let picture = crate::icon_pack::icon(of, side)
+            .or_else(|| shell.system_icon(of, side))
             .and_then(|icon| fit_icon(icon, side))
             .and_then(to_render_image)?;
         let mut hasher = DefaultHasher::new();

@@ -7,6 +7,7 @@
 //! Win+E, the update route, the language), drives coming and going, folders renamed outside
 //! Arke, and file type names.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -76,6 +77,55 @@ pub(crate) fn follow_motion(store: &gpui::Entity<settings::SettingsStore>, cx: &
     cx.observe(store, |store, cx| {
         apply_motion(&store.read(cx).settings);
         cx.refresh_windows();
+    })
+    .detach();
+}
+
+/// The theme file the settings name, from the start and on every change: the interface reads its
+/// palette while it draws, so a swap reaches the next frame without a restart. The file is read on
+/// a thread of its own (this one may not touch the filesystem), and one that has gone or no longer
+/// reads leaves Arke's own palette in place rather than half of a theme.
+pub(crate) fn follow_theme(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
+    read_theme(store.read(cx).settings.theme_file.clone(), cx);
+    cx.observe(store, |store, cx| {
+        read_theme(store.read(cx).settings.theme_file.clone(), cx);
+    })
+    .detach();
+}
+
+/// Reads the theme the settings name off this thread and applies it here when it lands.
+fn read_theme(path: Option<PathBuf>, cx: &mut App) {
+    let Some(path) = path else {
+        theme::clear_theme();
+        cx.refresh_windows();
+        return;
+    };
+    let (tx, rx) = flume::bounded(1);
+    crate::platform::spawn_thread("theme-file", move || {
+        let read = std::fs::read_to_string(&path)
+            .map_err(|err| err.to_string())
+            .and_then(|text| arke_core::theme_file::read(&text).map_err(|err| format!("{err:?}")));
+        let _ = tx.send(read);
+    });
+    cx.spawn(async move |cx| match rx.recv_async().await {
+        Ok(Ok(read)) => {
+            for warning in &read.warnings {
+                log::warn!("theme file: {warning:?}");
+            }
+            cx.update(|cx| {
+                theme::apply_theme(&read.theme);
+                cx.refresh_windows();
+            });
+        }
+        Ok(Err(err)) => {
+            log::warn!("theme file: {err}");
+            cx.update(|cx| {
+                theme::clear_theme();
+                cx.refresh_windows();
+            });
+        }
+        // The thread went without an answer: nothing to apply, and the palette stays as it was.
+        Err(_) => {}
     })
     .detach();
 }

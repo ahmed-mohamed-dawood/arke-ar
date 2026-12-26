@@ -502,7 +502,7 @@ impl Assist {
                 Slot::Busy => return Err(ApiError::Busy),
                 Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
             }
-            let mut result = gemini::generate(&*self.transport, key, model, request);
+            let mut result = self.ask(key, model, request);
             self.limiter.release();
             // A 503, a 429 or a timeout is Google having a moment, not an answer: try the same
             // model again, 1s and 3s and 7s apart, and only then say anything.
@@ -519,7 +519,7 @@ impl Assist {
                 if !matches!(self.limiter.try_acquire(Instant::now()), Slot::Go) {
                     break;
                 }
-                result = gemini::generate(&*self.transport, key, model, request);
+                result = self.ask(key, model, request);
                 self.limiter.release();
             }
             match result {
@@ -541,6 +541,20 @@ impl Assist {
             }
         }
         Err(last)
+    }
+
+    /// One call, streamed: the answer arrives as it is written, so the wait for it is not one
+    /// long silence that a receive window can read as a dead line. A stream that cannot start at
+    /// all falls back to the plain call, which is what every version before this one used; a
+    /// refusal Google itself sent (a missing model, a spent quota) is answered the same way by
+    /// both, so it is passed on rather than asked for twice.
+    fn ask(&self, key: &ApiKey, model: &str, request: &Value) -> Result<Turn, ApiError> {
+        match gemini::generate_stream(&*self.transport, key, model, request, &mut |_| {}) {
+            Err(ApiError::Transport(_) | ApiError::Slow(_) | ApiError::Broken(_)) => {
+                gemini::generate(&*self.transport, key, model, request)
+            }
+            other => other,
+        }
     }
 
     /// The chain, fetching the list first when the cache is a day old or empty.

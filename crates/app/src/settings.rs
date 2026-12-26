@@ -393,6 +393,9 @@ pub(crate) enum FileIcons {
     Arke,
     /// The system's, as in File Explorer.
     System,
+    /// An icon pack's: the one the theme names (`icon_pack`), which is a folder of SVGs that
+    /// stands in for the system's own pictures.
+    Pack,
 }
 
 /// How "Copy path" writes a path to the clipboard (#408 #391).
@@ -1403,6 +1406,14 @@ pub(crate) struct Settings {
     pub(crate) tint: Tint,
     /// Stored as `mica` plus `backdrop: "acrylic"` for Acrylic, see [`downgrade_material`].
     pub(crate) material: Material,
+    /// The theme file the user imported, kept in [`themes_dir`](crate::platform::themes_dir): its
+    /// colours are the interface's from the start and on every change
+    /// (`follow_settings::follow_theme`), and its dock block became settings when it was imported.
+    /// `None` is Arke's own palette.
+    pub(crate) theme_file: Option<PathBuf>,
+    /// The icon pack the theme is drawn with, by the folder it lives in under
+    /// [`icon_packs_dir`](crate::platform::icon_packs_dir). `None` is the system's own icons.
+    pub(crate) icon_pack: Option<String>,
     /// UI font name; empty means default.
     pub(crate) font: String,
     /// The weight of ordinary text (400 is regular), one the font has.
@@ -1710,8 +1721,12 @@ pub(crate) struct Settings {
     /// How solid that glass is, percent: 100 as made, 0 gone.
     pub(crate) dock_opacity: u8,
     /// The row, in the order it is drawn: the apps and whatever stands beside them. `[Apps]` is
-    /// the row the dock has always had.
+    /// the row the dock has always had. The clock is not in it: it is [`Self::dock_clock`], which
+    /// stands at the end of the row, so that a theme or an older file that rewrites the order
+    /// cannot take the clock away with it.
     pub(crate) dock_order: Vec<DockSlot>,
+    /// Whether the dock shows the clock at the end of its row.
+    pub(crate) dock_clock: bool,
     /// One island or three (`DockSplit`).
     pub(crate) dock_split: DockSplit,
     /// What stands in each island of a split dock (`DockParts`).
@@ -1788,6 +1803,8 @@ impl Default for Settings {
             accent: Accent::default(),
             tint: Tint::default(),
             material: Material::default(),
+            theme_file: None,
+            icon_pack: None,
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
             motion_on: true,
@@ -1929,7 +1946,8 @@ impl Default for Settings {
             dock_width: 0,
             dock_glass: DockGlass::default(),
             dock_opacity: 100,
-            dock_order: vec![DockSlot::Apps, DockSlot::Clock],
+            dock_order: vec![DockSlot::Apps],
+            dock_clock: true,
             dock_split: DockSplit::default(),
             dock_parts: DockParts::default(),
             start_menu: false,

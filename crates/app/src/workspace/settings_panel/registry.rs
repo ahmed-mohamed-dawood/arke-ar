@@ -664,6 +664,21 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dark mode", "light mode"])
     .holds(plain!(theme, |s| appearance::theme_label(s.theme))),
+    // A theme file from the themes site: imported, applied, and removed from here.
+    Row::new(
+        (P::Appearance, G::Colors, 15),
+        "theme-file",
+        "settings.theme_file",
+        appearance::theme_file,
+    )
+    .words(&["atheer theme", "import theme", "theme file", "atheer"])
+    .holds(plain!(theme_file, |s| match s.theme_file.as_ref() {
+        Some(path) => Cow::Owned(path.file_name().map_or_else(
+            || path.display().to_string(),
+            |n| n.to_string_lossy().into_owned()
+        )),
+        None => t!("settings.theme_none"),
+    })),
     // Which dark theme Dark and System use; a setting of its own, reset on its own.
     Row::new(
         (P::Appearance, G::Colors, 20),
@@ -760,6 +775,20 @@ pub(super) static ROWS: &[Row] = &[
         &appearance::file_icons_options(),
         &s.file_icons
     ))),
+    // Which pack, when a pack is the choice: the theme names it, and this is where it is picked.
+    Row::new(
+        (P::Appearance, G::Colors, 75),
+        "icon-pack",
+        "settings.icon_pack",
+        appearance::icon_pack,
+    )
+    .sub()
+    .when(|p| p.s.file_icons == crate::settings::FileIcons::Pack)
+    .words(&["pack", "papirus", "white sur", "win11", "macos"])
+    .holds(plain!(icon_pack, |s| s
+        .icon_pack
+        .clone()
+        .map_or_else(|| t!("settings.icon_pack_none"), Cow::Owned))),
     // The app's own animations: the switch first, then the pack they draw with.
     Row::new(
         (P::Appearance, G::Motion, 10),
@@ -1021,36 +1050,24 @@ pub(super) static ROWS: &[Row] = &[
         "settings.default_view",
         sorting::default_view,
     )
-    .words(&[
-        "details",
-        "list",
-        "icons",
-        "columns",
-        "photos",
-        "icon size",
-        "picture size",
-    ])
-    .holds(Holds::Value(Value {
-        // The size only counts with icons and photos: Details leaves it where it was.
-        differs: |s, d| {
-            let view = sorting::DefaultView::of(s);
-            view != sorting::DefaultView::of(d)
-                || (view.sized() && s.default_icon_size != d.default_icon_size)
-        },
-        copy: |to, from| {
-            to.default_view = from.default_view;
-            to.default_icon_size = from.default_icon_size;
-        },
-        words: |s| {
-            let view = sorting::DefaultView::of(s);
-            let words = label_of(&sorting::default_view_options(), &view);
-            if view.sized() {
-                Cow::Owned(format!("{words}, {}", sorting::default_size_label(s)))
-            } else {
-                words
-            }
-        },
-    })),
+    .words(&["details", "list", "icons", "columns", "photos"])
+    .holds(plain!(default_view, |s| label_of(
+        &sorting::default_view_options(),
+        &sorting::DefaultView::of(s)
+    ))),
+    // The size icons and pictures open at: the general setting Ctrl+wheel in one folder is an
+    // exception to. Shown for the two views it counts in (Details leaves it where it was).
+    Row::new(
+        (P::Browsing, G::ViewSort, 15),
+        "default-icon-size",
+        "settings.default_icon_size",
+        sorting::default_icon_size,
+    )
+    .when(|p| sorting::DefaultView::of(p.s).sized())
+    .words(&["icon size", "picture size", "zoom", "ctrl wheel"])
+    .holds(plain!(default_icon_size, |s| sorting::default_size_label(
+        s
+    ))),
     Row::new(
         (P::Browsing, G::ViewSort, 20),
         "sort-by",

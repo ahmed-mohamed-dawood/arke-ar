@@ -141,6 +141,44 @@ pub fn middle_width(icon_sizes: &[f32], separators: usize) -> f32 {
     2.0 * DOCK_PADDING + icons + separators as f32 * SEPARATOR_WIDTH + (items - 1) as f32 * ICON_GAP
 }
 
+/// The centre of each item in a row of `sizes` (design px) laid out with `gap` between them and
+/// `padding` at both ends: the distances [`magnified`] measures are from these. Pure.
+pub fn centers(sizes: &[f32], padding: f32, gap: f32) -> Vec<f32> {
+    let mut at = padding;
+    sizes
+        .iter()
+        .map(|size| {
+            let centre = at + size / 2.0;
+            at += size + gap;
+            centre
+        })
+        .collect()
+}
+
+/// How big each icon is while the pointer stands at `pointer` (design px across the row): the icon
+/// under it is `max`, the ones beside it grow by a falloff of how far their centre is from the
+/// pointer, and an icon past `reach` keeps its `rest` size. The falloff is a cosine, so the growth
+/// reaches nothing at `reach` and the row neither jumps nor stops short as the pointer crosses an
+/// icon: at half of `reach` an icon has half the growth, which is what makes a dock read as a
+/// curve rather than as one big icon. `centers` is [`centers`] of the row's own sizes. Pure.
+pub fn magnified(centers: &[f32], pointer: f32, rest: f32, max: f32, reach: f32) -> Vec<f32> {
+    let grow = (max - rest).max(0.0);
+    if reach <= 0.0 {
+        return vec![rest; centers.len()];
+    }
+    centers
+        .iter()
+        .map(|centre| {
+            let distance = (centre - pointer).abs();
+            if distance >= reach {
+                return rest;
+            }
+            let weight = 0.5 * (1.0 + (core::f32::consts::PI * distance / reach).cos());
+            rest + grow * weight
+        })
+        .collect()
+}
+
 /// Where the glass stands across the work area.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Across {
@@ -331,6 +369,45 @@ mod tests {
 
     /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
     const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+
+    #[test]
+    fn the_icon_under_the_pointer_is_the_largest() {
+        // Three icons of 28, ten apart, twelve of padding: centres at 26, 64, 102.
+        let sizes = [28.0, 28.0, 28.0];
+        let centres = centers(&sizes, 12.0, 10.0);
+        assert_eq!(centres, vec![26.0, 64.0, 102.0], "the row's centres");
+        let grown = magnified(&centres, 64.0, 28.0, 44.0, 76.0);
+        assert_eq!(grown[1], 44.0, "the icon under the pointer is full size");
+        // 38 from the pointer is half of `reach`, so half the growth: 28 + 16 / 2.
+        assert_eq!(grown[0], 36.0, "its neighbour, half grown");
+        assert_eq!(grown[2], 36.0, "and the other one");
+    }
+
+    #[test]
+    fn an_icon_past_the_reach_is_its_rest_size() {
+        let centres = centers(&[28.0, 28.0, 28.0, 28.0, 28.0], 12.0, 10.0);
+        let grown = magnified(&centres, 26.0, 28.0, 44.0, 40.0);
+        assert_eq!(grown[0], 44.0, "the one under the pointer");
+        assert_eq!(grown[2], 28.0, "two pitches away is past the reach");
+        assert_eq!(grown[4], 28.0, "and the far end is untouched");
+    }
+
+    #[test]
+    fn the_growth_never_jumps_between_two_icons() {
+        // Walk the pointer across the row a tenth of a pixel at a time: no icon's size may change
+        // by more than a hair in one step, or the dock would twitch as the pointer moves.
+        let centres = centers(&[28.0, 28.0, 28.0, 28.0], 12.0, 10.0);
+        let mut was = magnified(&centres, 0.0, 28.0, 44.0, 76.0);
+        let mut at = 0.0;
+        while at < 200.0 {
+            at += 0.1;
+            let now = magnified(&centres, at, 28.0, 44.0, 76.0);
+            for (a, b) in was.iter().zip(&now) {
+                assert!((a - b).abs() < 0.2, "no step in size: {a} then {b}");
+            }
+            was = now;
+        }
+    }
 
     #[test]
     fn a_window_over_the_glass_meets_it() {

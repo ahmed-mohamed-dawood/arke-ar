@@ -221,6 +221,9 @@ pub(crate) struct SettingsPanel {
     /// Keyboard shortcuts: search and the key being recorded.
     shortcuts: shortcuts::Page,
     backup: Option<backup::BackupNote>,
+    /// The last theme import: what it made of the file (its name, its warnings, or why it was
+    /// refused), and whether it was refused.
+    theme_note: Option<(SharedString, bool)>,
     /// Open dropdown.
     dropdown: Option<rows::Dropdown>,
     /// Scroll position of a long dropdown list (fonts), so the open list can show the selection.
@@ -293,6 +296,8 @@ pub(super) enum Browse {
     StartFolder,
     /// The folder new tabs open on (#781).
     NewTabFolder,
+    /// A theme file to import (`.atheer`, the themes site's own).
+    ThemeFile,
 }
 
 impl Browse {
@@ -334,6 +339,13 @@ impl Browse {
                 "*.json",
                 downloads,
             ),
+            // The themes already imported live in Arke's themes folder, so start there.
+            Self::ThemeFile => (
+                t!("settings.theme_import_title"),
+                t!("settings.filter_themes"),
+                "*.atheer;*.json",
+                crate::platform::themes_dir().or(downloads),
+            ),
         };
         crate::shell::PickRequest {
             folders: false,
@@ -343,6 +355,41 @@ impl Browse {
             folder,
         }
     }
+}
+
+/// A theme becomes the interface's: the file is remembered (its colours are applied from it at the
+/// start and on every change, `follow_settings::follow_theme`), and its dock block is written into
+/// the dock's own settings, which the dock reads as it draws.
+fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mut App) {
+    let split = crate::settings::DockSplit::from_theme(&theme.dock.split);
+    let place = crate::settings::DockPlace::from_theme(&theme.dock.align);
+    let glass = crate::settings::DockGlass::from_theme(&theme.dock.glass);
+    let parts = theme
+        .dock
+        .parts
+        .as_ref()
+        .map(crate::settings::DockParts::from_theme);
+    let order: Vec<crate::settings::DockSlot> = theme
+        .dock
+        .order
+        .iter()
+        .filter_map(|id| crate::settings::DockSlot::from_theme_id(id))
+        .collect();
+    let opacity = theme.dock.opacity.round().clamp(0., 100.) as u8;
+    set(cx, |s| {
+        s.theme_file = Some(kept);
+        s.dock_split = split;
+        s.dock_place = place;
+        s.dock_glass = glass;
+        s.dock_opacity = opacity;
+        // An empty row would leave the dock with nothing to draw: the file said no id Arke knows.
+        if !order.is_empty() {
+            s.dock_order = order;
+        }
+        if let Some(parts) = parts {
+            s.dock_parts = parts;
+        }
+    });
 }
 
 /// Below this window width the category list shows icons only.
@@ -666,8 +713,108 @@ impl Workspace {
             }),
             // Imported even if the page closed meanwhile; only its note then goes nowhere.
             Browse::ImportSettings => backup::import_settings(path, self.settings_view(), cx),
+            Browse::ThemeFile => self.import_theme(path, cx),
         }
         cx.notify();
+    }
+
+    /// A theme file the user picked: read and checked on a thread of its own, kept in Arke's
+    /// themes folder under the id it carries (so it can be applied again after the downloaded
+    /// file is gone), and made the interface's. Its dock block becomes the dock's settings, which
+    /// the dock reads as it draws. A file the reader refuses is said in the row, not applied.
+    fn import_theme(&self, path: PathBuf, cx: &mut Context<Self>) {
+        let (tx, rx) = flume::bounded::<Result<(arke_core::theme_file::Read, PathBuf), String>>(1);
+        crate::explorer::spawn_thread("theme-import", move || {
+            let result = std::fs::read_to_string(&path)
+                .map_err(|err| format!("{path}: {err}", path = path.display()))
+                .and_then(|text| {
+                    let read = arke_core::theme_file::read(&text)
+                        .map_err(|err| appearance::theme_error(&err))?;
+                    // Kept as the site gave it, under the id it carries.
+                    let kept = match crate::platform::themes_dir() {
+                        Some(dir) => {
+                            let id = read.theme.id.clone().unwrap_or_else(|| "theme".to_owned());
+                            let kept = dir.join(format!("{id}.atheer"));
+                            match std::fs::create_dir_all(&dir)
+                                .and_then(|()| std::fs::write(&kept, &text))
+                            {
+                                Ok(()) => kept,
+                                Err(err) => {
+                                    log::warn!("theme: keeping a copy failed: {err}");
+                                    path.clone()
+                                }
+                            }
+                        }
+                        None => path.clone(),
+                    };
+                    Ok((read, kept))
+                });
+            let _ = tx.send(result);
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(result) = rx.recv_async().await else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                let note = match result {
+                    Ok((read, kept)) => {
+                        let name = read
+                            .theme
+                            .name_ar
+                            .clone()
+                            .or_else(|| read.theme.name.clone())
+                            .or_else(|| read.theme.id.clone())
+                            .unwrap_or_else(|| {
+                                kept.file_name()
+                                    .map(|n| n.to_string_lossy().into_owned())
+                                    .unwrap_or_default()
+                            });
+                        let count = read.warnings.len();
+                        for warning in &read.warnings {
+                            log::warn!("theme file: {warning:?}");
+                        }
+                        apply_theme_file(&read.theme, kept, cx);
+                        if count == 0 {
+                            (
+                                SharedString::from(
+                                    t!("settings.theme_imported", name = name).into_owned(),
+                                ),
+                                false,
+                            )
+                        } else {
+                            (
+                                SharedString::from(
+                                    t!(
+                                        "settings.theme_imported_warned",
+                                        name = name,
+                                        count = count
+                                    )
+                                    .into_owned(),
+                                ),
+                                false,
+                            )
+                        }
+                    }
+                    Err(reason) => {
+                        log::warn!("theme file: {reason}");
+                        (
+                            SharedString::from(
+                                t!("settings.theme_failed", reason = reason).into_owned(),
+                            ),
+                            true,
+                        )
+                    }
+                };
+                // Imported even if the page closed meanwhile; only its note then goes nowhere.
+                if let Some(panel) = this.settings_view() {
+                    let _ = panel.update(cx, |panel, cx| {
+                        panel.theme_note = Some(note);
+                        cx.notify();
+                    });
+                }
+            });
+        })
+        .detach();
     }
 
     /// The Settings view, while a tab has it open.
@@ -947,6 +1094,7 @@ impl SettingsPanel {
             switch_input,
             shortcuts,
             backup: None,
+            theme_note: None,
             dropdown: None,
             list_scroll: UniformListScrollHandle::new(),
             list_scrollbar: ScrollbarDrag::default(),

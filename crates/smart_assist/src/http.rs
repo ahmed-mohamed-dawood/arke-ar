@@ -107,6 +107,18 @@ pub trait Transport: Send + Sync {
         headers: &[(&str, &str)],
         body: &str,
     ) -> Result<Reply, TransportError>;
+
+    /// `POST url` with a JSON body, the reply handed over as it arrives. A transport that cannot
+    /// stream answers with the whole reply at once, which is the same [`Reply`].
+    fn post_json_stream(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: &str,
+        _on_chunk: &mut dyn FnMut(&str),
+    ) -> Result<Reply, TransportError> {
+        self.post_json(url, headers, body)
+    }
 }
 
 /// A transport that refuses everything: what a headless build or a test gets when nobody supplied

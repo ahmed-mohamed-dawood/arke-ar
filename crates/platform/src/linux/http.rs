@@ -415,6 +415,20 @@ pub fn post_json(
     body: &str,
     timeout_ms: i32,
 ) -> Result<(u16, String), HttpError> {
+    post_json_stream(agent, url, headers, body, timeout_ms, &mut |_| {})
+}
+
+/// [`post_json`] with the reply handed over as it arrives. ureq's blocking read gives the whole
+/// body at once here, so the callback is served once at the end: the signature is the same on
+/// both platforms, and the Windows build is the one that streams.
+pub fn post_json_stream(
+    agent: &str,
+    url: &str,
+    headers: &[&str],
+    body: &str,
+    timeout_ms: i32,
+    on_chunk: &mut dyn FnMut(&str),
+) -> Result<(u16, String), HttpError> {
     // The Linux build's own 30 s windows are set in `agent`; the settings page's wait is a
     // Windows-only knob for now, and reading it here keeps one signature on both.
     let _ = timeout_ms;
@@ -442,6 +456,7 @@ pub fn post_json(
         .body_mut()
         .read_to_string()
         .map_err(|err| HttpError::System(error_text(&err)))?;
+    on_chunk(&text);
     Ok((status, text))
 }
 

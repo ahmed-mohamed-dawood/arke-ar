@@ -54,6 +54,8 @@ pub(crate) struct SmartAssist {
     model_seen: RefCell<Option<String>>,
     /// The wait the settings page writes, where the transport reads it.
     timeout_ms: Arc<AtomicU32>,
+    /// What the transport's last call did, for the error line.
+    last: Arc<parking_lot::Mutex<Option<String>>>,
     /// The window's cancel button, where the crate reads it between attempts.
     cancel: Arc<AtomicBool>,
 }
@@ -79,6 +81,7 @@ impl SmartAssist {
             key_seen: Cell::new(false),
             model_seen: RefCell::new(None),
             timeout_ms: Arc::new(AtomicU32::new(45_000)),
+            last: Arc::new(parking_lot::Mutex::new(None)),
             cancel: Arc::new(AtomicBool::new(false)),
         }
     }
@@ -128,6 +131,7 @@ impl SmartAssist {
             key_store(),
             Arc::new(AppTransport {
                 timeout_ms: Arc::clone(&self.timeout_ms),
+                last: Arc::clone(&self.last),
             }),
         );
         assist.set_cancel(Arc::clone(&self.cancel));
@@ -236,7 +240,7 @@ impl SmartAssist {
             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
         };
         self.busy.set(true);
-        let step = assist.begin(text, ctx, host);
+        let step = self.with_last_attempt(assist.begin(text, ctx, host));
         *self.assist.lock() = Some(assist);
         self.busy.set(false);
         if let Step::Done(answer) = &step
@@ -254,7 +258,7 @@ impl SmartAssist {
             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
         };
         self.busy.set(true);
-        let step = assist.feed(result, host);
+        let step = self.with_last_attempt(assist.feed(result, host));
         *self.assist.lock() = Some(assist);
         self.busy.set(false);
         if let Step::Done(answer) = &step
@@ -263,6 +267,28 @@ impl SmartAssist {
             *self.plan.borrow_mut() = Some(plan.clone());
         }
         step
+    }
+
+    /// What the transport's last call did, if anything has been asked yet. Never waits.
+    pub(crate) fn last_attempt(&self) -> Option<String> {
+        let slot = self.last.try_lock();
+        let held = slot.as_ref()?;
+        held.as_ref().cloned()
+    }
+
+    /// The window's error line says what the last call did, so a report like "it just failed" can
+    /// be read without opening a log file.
+    fn with_last_attempt(&self, step: Step) -> Step {
+        match step {
+            Step::Failed(Outcome::Error(said)) => {
+                let said = match self.last_attempt() {
+                    Some(last) => format!("{said} · آخر محاولة: {last}"),
+                    None => said,
+                };
+                Step::Failed(Outcome::Error(said))
+            }
+            other => other,
+        }
     }
 
     /// Puts the settings' wait where the transport reads it.
@@ -539,6 +565,19 @@ pub(crate) struct AppTransport {
     /// The wait the settings page writes, in milliseconds. The transport is built once and the
     /// number changes under it, so it is read on every call.
     timeout_ms: Arc<AtomicU32>,
+    /// What the last call did: the status, how long it took and the model. The window shows it
+    /// under a failure, so a report like "it just failed" can be read without opening a log file.
+    /// No key, no header, no body.
+    last: Arc<parking_lot::Mutex<Option<String>>>,
+}
+
+/// The model a call was for, taken from the URL it went to.
+fn model_in(url: &str) -> &str {
+    url.rsplit_once("/models/")
+        .map_or("", |(_, rest)| rest)
+        .split(':')
+        .next()
+        .unwrap_or("")
 }
 
 /// The URL as it may be written down: no query string, which is where a key would ride if one
@@ -640,6 +679,43 @@ impl Transport for AppTransport {
             began.elapsed().as_millis(),
             head_of(&text)
         );
+        self.note(url, status, began.elapsed().as_millis(), &text);
         Ok(Reply::new(status, text))
+    }
+
+    fn post_json_stream(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+        body: &str,
+        on_chunk: &mut dyn FnMut(&str),
+    ) -> Result<Reply, TransportError> {
+        let lines = header_lines(headers);
+        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+        let began = std::time::Instant::now();
+        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed)).unwrap_or(45_000);
+        let (status, text) =
+            crate::platform::http::post_json_stream(url, &flat, body, wait, on_chunk)
+                .map_err(|err| failed("POST", url, err, began))?;
+        log::info!(
+            "smart assist: POST (stream) {} -> {status} in {} ms: {}",
+            shown_url(url),
+            began.elapsed().as_millis(),
+            head_of(&text)
+        );
+        self.note(url, status, began.elapsed().as_millis(), &text);
+        Ok(Reply::new(status, text))
+    }
+}
+
+impl AppTransport {
+    /// Writes down what the last call did, for the window's error line.
+    fn note(&self, url: &str, status: u16, ms: u128, text: &str) {
+        let line = format!(
+            "{status} في {ms} مللي · الموديل {} · {}",
+            model_in(url),
+            head_of(text)
+        );
+        *self.last.lock() = Some(line);
     }
 }

@@ -18,6 +18,8 @@ use super::rows::{
     Ui, card, choice_with, needs, set, sub_row, sub_row_with, switch, switch_disabled, text_button,
 };
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
+use crate::a11y::A11yExt as _;
+use crate::keynav::KeyStop as _;
 use crate::assets::Icon;
 use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
 
@@ -37,6 +39,78 @@ pub(in crate::workspace) const START_MENU_TITLE: &str = if cfg!(windows) {
 /// `row`, dimmed in a portable copy.
 fn unless_portable(row: AnyElement) -> AnyElement {
     needs(!crate::paths::is_portable(), row)
+}
+
+/// A number the dock draws by, as a slider with its value beside it (#dock-sliders). The dock
+/// watches the settings store, so every move of the knob reaches it: the glass grows, the gap
+/// widens or the glass turns more solid under the pointer, while it is still held.
+fn dock_slider(
+    id: &'static str,
+    title: &'static str,
+    (min, max, step): (u16, u16, u16),
+    value: u16,
+    label: String,
+    dragging: std::rc::Rc<std::cell::Cell<bool>>,
+    on_change: std::rc::Rc<dyn Fn(u16, &mut App)>,
+) -> AnyElement {
+    let value = value.clamp(min, max);
+    let span = f32::from(max - min);
+    let fraction = if span > 0.0 {
+        f32::from(value - min) / span
+    } else {
+        0.0
+    };
+    let (lo, hi, by) = (f32::from(min), f32::from(max), f32::from(step.max(1)));
+    let slide = std::rc::Rc::clone(&on_change);
+    let track = crate::slider::slider(
+        fraction,
+        dragging,
+        std::rc::Rc::new(move |fraction: f32, _: &mut gpui::Window, cx: &mut App| {
+            let raw = lo + fraction * (hi - lo);
+            let stepped = ((raw - lo) / by).round() * by + lo;
+            slide(stepped.clamp(lo, hi) as u16, cx);
+        }),
+    )
+    .w(crate::theme::scaled_px(240.))
+    .max_w_full();
+    // A tab stop of its own: Left and Right move it by `step`, Home and End to either end.
+    let keys = std::rc::Rc::clone(&on_change);
+    let step = step.max(1);
+    let slider = div()
+        .id(id)
+        .debug_selector(move || id.to_owned())
+        .a11y(gpui::Role::Slider, t!(title).into_owned())
+        .when(crate::a11y::active(), |d| d.aria_value(value.to_string()))
+        .key_stop()
+        .rounded(crate::theme::r_8())
+        .on_key_down(move |event: &gpui::KeyDownEvent, _, cx| {
+            if event.keystroke.modifiers.modified() {
+                return;
+            }
+            let to = match event.keystroke.key.as_str() {
+                "left" | "down" => value.saturating_sub(step).max(min),
+                "right" | "up" => value.saturating_add(step).min(max),
+                "home" => min,
+                "end" => max,
+                _ => return,
+            };
+            cx.stop_propagation();
+            keys(to, cx);
+        })
+        .child(track);
+    div()
+        .flex()
+        .items_center()
+        .gap(crate::theme::s_12())
+        .child(slider)
+        .child(
+            div()
+                .w(crate::theme::width_for_text(56.))
+                .text_size(crate::theme::fs_12())
+                .text_color(crate::theme::text_muted())
+                .child(label),
+        )
+        .into_any_element()
 }
 
 pub(super) fn autostart(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
@@ -92,17 +166,16 @@ pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
         Icon::WindowStart,
         t!("settings.dock_height"),
         Some(t!("settings.dock_height_desc")),
-        choice_with(
+        dock_slider(
             "dock-height",
-            &[
-                (56_u16, Cow::Borrowed("56")),
-                (72_u16, Cow::Borrowed("72")),
-                (88_u16, Cow::Borrowed("88")),
-            ],
+            "settings.dock_height",
+            (40, 96, 2),
             p.s.dock_height,
-            |height: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_height = height),
-            None,
-            p.ui,
+            format!("{}", p.s.dock_height),
+            std::rc::Rc::clone(&p.panel.slider_drag),
+            std::rc::Rc::new(|height: u16, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_height = height)
+            }),
         ),
     )
 }
@@ -113,17 +186,16 @@ pub(super) fn dock_gap(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
         Icon::WindowStart,
         t!("settings.dock_gap"),
         Some(t!("settings.dock_gap_desc")),
-        choice_with(
+        dock_slider(
             "dock-gap",
-            &[
-                (0_u16, Cow::Borrowed("0")),
-                (4_u16, Cow::Borrowed("4")),
-                (12_u16, Cow::Borrowed("12")),
-            ],
+            "settings.dock_gap",
+            (0, 32, 1),
             p.s.dock_gap,
-            |gap: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_gap = gap),
-            None,
-            p.ui,
+            format!("{}", p.s.dock_gap),
+            std::rc::Rc::clone(&p.panel.slider_drag),
+            std::rc::Rc::new(|gap: u16, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_gap = gap)
+            }),
         ),
     )
 }
@@ -134,34 +206,32 @@ pub(super) fn dock_width(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
         Icon::WindowStart,
         t!("settings.dock_width"),
         Some(t!("settings.dock_width_desc")),
-        choice_with(
+        dock_slider(
             "dock-width",
-            &[
-                (0_u16, t!("settings.dock_width_auto")),
-                (320_u16, Cow::Borrowed("320")),
-                (480_u16, Cow::Borrowed("480")),
-            ],
+            "settings.dock_width",
+            (0, 900, 10),
             p.s.dock_width,
-            |width: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_width = width),
-            None,
-            p.ui,
+            if p.s.dock_width == 0 {
+                t!("settings.dock_width_auto").into_owned()
+            } else {
+                format!("{}", p.s.dock_width)
+            },
+            std::rc::Rc::clone(&p.panel.slider_drag),
+            std::rc::Rc::new(|width: u16, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_width = width)
+            }),
         ),
     )
 }
 
 /// The clock beside the icons: on puts it at the end of the row, off takes it out.
 pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    let on = p.s.dock_order.contains(&DockSlot::Clock);
     card(
         Icon::WindowStart,
         t!("settings.dock_clock"),
         Some(t!("settings.dock_clock_desc")),
-        switch("dock-clock", on, |st: &mut Settings| {
-            if st.dock_order.contains(&DockSlot::Clock) {
-                st.dock_order.retain(|slot| *slot != DockSlot::Clock);
-            } else {
-                st.dock_order.push(DockSlot::Clock);
-            }
+        switch("dock-clock", p.s.dock_clock, |st: &mut Settings| {
+            st.dock_clock = !st.dock_clock;
         }),
     )
 }
@@ -217,19 +287,16 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
         Icon::WindowStart,
         t!("settings.dock_opacity"),
         Some(t!("settings.dock_opacity_desc")),
-        choice_with(
+        dock_slider(
             "dock-opacity",
-            &[
-                (60_u8, Cow::Borrowed("60%")),
-                (80_u8, Cow::Borrowed("80%")),
-                (100_u8, Cow::Borrowed("100%")),
-            ],
-            p.s.dock_opacity,
-            |opacity: u8, cx: &mut App| {
-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity)
-            },
-            None,
-            p.ui,
+            "settings.dock_opacity",
+            (20, 100, 5),
+            u16::from(p.s.dock_opacity),
+            format!("{}%", p.s.dock_opacity),
+            std::rc::Rc::clone(&p.panel.slider_drag),
+            std::rc::Rc::new(|opacity: u16, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
+            }),
         ),
     )
 }

@@ -1,5 +1,41 @@
 # What's new in Atheer
 
+## 0.17.11 (2026-12-26)
+
+### New
+
+- A switch for the dock's clock, and the clock stands at the end of the row whatever the order.
+- The dock's numbers (height, the gap above the taskbar, the width, the glass's opacity) are sliders: hold the knob and drag, and the dock changes under your hand.
+
+### Fixes
+
+- The dock's icons had red and blue swapped; they now match the explorer's.
+- The light glass is as transparent as the dark one instead of reading as a solid slab.
+- The dock stays where it belongs: the window is no longer moved from inside an event handler, so frames are no longer dropped and the dock no longer keeps showing an older picture (which is why it looked shifted and the first icon looked cut).
+- The taskbar no longer goes away and comes back twice at the start of a run.
+
+## 0.17.10 (2026-12-26)
+
+### New
+
+- The dock's settings apply at once: no restart, and no waiting for the row to change on its own.
+
+### Fixes
+
+- The clock shows at the end of the dock's row.
+- The dock's row and its icons.
+
+## 0.17.9 (2026-12-26)
+
+### New
+
+- Right-to-left layout.
+
+### Fixes
+
+- The assistant no longer freezes.
+- The dock and the theme.
+
 ## 0.17.8 (2026-12-26)
 
 ### New

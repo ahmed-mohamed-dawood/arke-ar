@@ -1858,10 +1858,12 @@ pub fn tray() -> Rgba {
 /// The dock's glass when the user picks one of its own rather than the app's overlay: a dark one
 /// or a light one, at `percent` of the transparency it has (100: as made, 0: gone).
 pub fn dock_glass(dark: bool, percent: u8) -> Rgba {
+    // The light glass was at 0.86 and read as a solid slab over a bright wallpaper: the same
+    // transparency as the dark one, a little under it, keeps it glass in both themes.
     let (colour, a) = if dark {
         (hex(0x1c1c1e), 0.78)
     } else {
-        (hex(0xf2f2f4), 0.86)
+        (hex(0xf2f2f4), 0.68)
     };
     alpha(colour, a * f32::from(percent.min(100)) / 100.0)
 }

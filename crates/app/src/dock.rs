@@ -105,6 +105,10 @@ pub(crate) struct Dock {
     /// is still at the corner GPUI made it in, and showing it there is a dock that flashes at the
     /// screen's top left corner before it is anywhere near the bottom.
     placed: bool,
+    /// A placement `fit` worked out and has not put on the window yet: the move waits for the next
+    /// turn of the loop (see `apply_place`), because the shell answers a `SetWindowPos` on the
+    /// spot and a move made from inside a click re-enters gpui mid-borrow.
+    wanted: Option<Placement>,
     /// A change in whether the dock should be shown, waiting to hold long enough to be acted on
     /// (`stay::settled`): what stops the dock blinking when the screen answers differently from
     /// one tick to the next.
@@ -207,6 +211,7 @@ impl Dock {
             showing: None,
             bars: Vec::new(),
             placed: false,
+            wanted: None,
             pending: None,
         };
         if hwnd == 0 {
@@ -223,12 +228,8 @@ impl Dock {
         }
         dock.refresh(cx);
         dock.relayout(cx);
-        if dock.placed {
-            system::set_visible(hwnd, true);
-        } else {
-            // Nowhere to put it yet: a window at the corner it was made in is worse than no dock.
-            log::warn!("dock: the window has not been placed; not showing it at the corner");
-        }
+        // The window is shown by the placement `relayout` asked for, once the loop applies it: a
+        // window at the corner it was made in is worse than no dock.
         dock.watch(cx);
         dock
     }
@@ -242,7 +243,7 @@ impl Dock {
         };
         let rescale = (screen.scale - self.scale).abs() > 0.01;
         self.scale = screen.scale;
-        self.fit(&screen, dock_look(cx));
+        self.fit(&screen, dock_look(cx), cx);
         if rescale {
             // the pictures were read for the old scale's pixels
             self.icons.clear();
@@ -255,7 +256,7 @@ impl Dock {
     /// Puts the window and its region where the row says: the glass is as wide as the items in it
     /// (or the width the user chose), so a program opened or closed moves and resizes both, and
     /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
-    fn fit(&mut self, screen: &system::Screen, look: Look) {
+    fn fit(&mut self, screen: &system::Screen, look: Look, cx: &mut Context<Self>) {
         // The look is kept, not copied: it holds the row's order (`Vec<DockSlot>`), which a `Copy`
         // type cannot.
         self.look = look;
@@ -373,7 +374,7 @@ impl Dock {
         // the row asked for and the width it got, and the side it was told to stand on. A dock at
         // the screen's left edge with a row wider than the work area is the row, not the side.
         log::info!(
-            "dock: work {:?} monitor {:?} scale {} across {:?} row {} asked {} glass {:?} window {:?}",
+            "dock: work {:?} monitor {:?} scale {} across {:?} row {} asked {} glass {:?} window {:?} slots {:?}",
             screen.work,
             screen.monitor,
             screen.scale,
@@ -381,7 +382,8 @@ impl Dock {
             layout::middle_width(&sizes, 0),
             self.look.width,
             place.glass,
-            place.window
+            place.window,
+            self.look.order
         );
         // Nothing moved: the window is where it belongs and the region is the one it has. Placing
         // it again would be a `SetWindowPos` and a region call per tick, which is work nobody asked
@@ -391,11 +393,42 @@ impl Dock {
                 .iter()
                 .zip(self.bars.iter())
                 .all(|(now, before)| now.glass == before.glass && now.slots == before.slots);
-        if window == self.place.window && same_bars && self.popup == popup && !self.bars.is_empty()
+        if self.wanted.is_none()
+            && window == self.place.window
+            && same_bars
+            && self.popup == popup
+            && !self.bars.is_empty()
         {
             self.place.glass = glass;
             return;
         }
+        // The window is not moved here: `SetWindowPos` is answered on the spot (a move and a
+        // resize arrive before it returns), and the callers of `fit` include a click and the
+        // window's own procedure, where gpui is already holding its borrow — the frames it was
+        // drawing were dropped and the dock kept showing an older one (`RefCell already borrowed`,
+        // `handling move`, `drawing and presenting frame`). The placement is kept and applied on
+        // the next turn of the loop, where nothing is mid-borrow.
+        self.bars = bars;
+        self.popup = popup;
+        self.wanted = Some(Placement { window, glass });
+        let entity = cx.entity();
+        cx.defer(move |cx| {
+            entity.update(cx, |dock, cx| dock.apply_place(cx));
+        });
+    }
+
+    /// Puts the window where `fit` decided it goes and makes its region the glass: the placement
+    /// the loop was handed, once. A move asked for from an event is applied here instead of there
+    /// (see `fit`), so the shell's answer to it never lands inside a borrow gpui already holds.
+    fn apply_place(&mut self, cx: &mut Context<Self>) {
+        let Some(placed) = self.wanted.take() else {
+            return;
+        };
+        if self.hwnd == 0 {
+            return;
+        }
+        let window = placed.window;
+        let glass = placed.glass;
         self.placed = system::place(self.hwnd, window);
         if !self.placed {
             log::warn!("the dock's window could not be placed at {window:?}");
@@ -409,28 +442,9 @@ impl Dock {
         );
         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
         // what the magnification (the next phase) adds to it.
-        let radius = layout::px(layout::DEFAULT_RADIUS, screen.scale) as f32;
-        // The glass and, while a preview is up, the preview's box: everything else in the window
-        // lets the pointer through to what is under it.
-        let glass_in_window = [
-            (glass.left - window.left) as f32,
-            (glass.top - window.top) as f32,
-            glass.width() as f32,
-            glass.height() as f32,
-        ];
-        let boxes: Vec<[f32; 4]> = popup
-            .map(|p| {
-                [
-                    (p.left - window.left) as f32,
-                    (p.top - window.top) as f32,
-                    p.width() as f32,
-                    p.height() as f32,
-                ]
-            })
-            .into_iter()
-            .collect();
+        let radius = layout::px(layout::DEFAULT_RADIUS, self.scale) as f32;
         let mut parts: Vec<hit::Part> = Vec::new();
-        for bar in &bars {
+        for bar in &self.bars {
             let bar_in_window = [
                 (bar.glass.left - window.left) as f32,
                 (bar.glass.top - window.top) as f32,
@@ -445,6 +459,18 @@ impl Dock {
                 window.height(),
             ));
         }
+        let boxes: Vec<[f32; 4]> = self
+            .popup
+            .map(|p| {
+                [
+                    (p.left - window.left) as f32,
+                    (p.top - window.top) as f32,
+                    p.width() as f32,
+                    p.height() as f32,
+                ]
+            })
+            .into_iter()
+            .collect();
         parts.extend(hit::parts(
             [0.0, 0.0, 0.0, 0.0],
             radius,
@@ -453,9 +479,12 @@ impl Dock {
             window.height(),
         ));
         system::set_region(self.hwnd, &parts);
-        self.place = Placement { window, glass };
-        self.bars = bars;
-        self.popup = popup;
+        self.place = placed;
+        // A full-screen application keeps the dock out of the way until the shell says it is gone.
+        if self.shown && !self.fullscreen {
+            system::set_visible(self.hwnd, true);
+        }
+        cx.notify();
     }
 
     /// The side an icon is drawn at: what the glass's height holds after its padding, kept inside
@@ -589,7 +618,7 @@ impl Dock {
         // The glass is as wide as its row: a program opened or closed changes the window and the
         // region with it, and the pointer goes through where nothing is drawn any more.
         if let Some(screen) = system::screen(self.hwnd) {
-            self.fit(&screen, dock_look(cx));
+            self.fit(&screen, dock_look(cx), cx);
         }
         cx.notify();
     }
@@ -918,7 +947,20 @@ fn dock_look(cx: &mut gpui::App) -> Look {
         },
         glass: settings.dock_glass,
         opacity: settings.dock_opacity,
-        order: settings.dock_order.clone(),
+        // The clock is its own switch and stands at the end of the row: an order a theme or an
+        // older file rewrote cannot take it away, and turning it off cannot leave a gap.
+        order: {
+            let mut order: Vec<crate::settings::DockSlot> = settings
+                .dock_order
+                .iter()
+                .copied()
+                .filter(|slot| *slot != crate::settings::DockSlot::Clock)
+                .collect();
+            if settings.dock_clock {
+                order.push(crate::settings::DockSlot::Clock);
+            }
+            order
+        },
         split: settings.dock_split,
         parts: settings.dock_parts.clone(),
     }
@@ -1005,13 +1047,12 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
 
 /// A picture GPUI can draw from what the platform layer read.
 fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
-    let width = thumbnail.width;
-    let height = thumbnail.height;
-    let buffer = image::RgbaImage::from_raw(width, height, thumbnail.rgba)?;
-    // a `Vec` of frames, as every other picture Arke makes of pixels (`media.rs`, `grain.rs`):
-    // `RenderImage::new` takes `Into<SmallVec<[Frame; 1]>>`, which a `Vec` is and a bare `Frame`
-    // is not
-    Some(Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])))
+    // The same conversion every other picture in Arke goes through: the bytes an icon or a shot
+    // comes back as are BGRA, and the renderer reads the frame's buffer as BGRA, so a picture
+    // built here straight from `thumbnail.rgba` had red and blue swapped (Discord's #5865F2 came
+    // out #F26558). `media::to_render_image` swaps the two channels on the way in; going through
+    // it keeps the dock's icons the same colour as the explorer's, which always used it.
+    crate::media::to_render_image(thumbnail)
 }
 
 impl Render for Dock {

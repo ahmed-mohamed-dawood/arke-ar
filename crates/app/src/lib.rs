@@ -128,6 +128,7 @@ mod home;
 #[cfg(windows)]
 mod host_pipe;
 mod icon;
+mod icon_pack;
 mod instance;
 mod json_store;
 mod key_reorder;
@@ -674,6 +675,8 @@ fn app_main(mut args: Args) {
         commands::init(&store, cx);
         // The animation pack, and the app's own switch, with the settings changed
         follow_settings::follow_motion(&store, cx);
+        // The imported theme file's colours, from the start and whenever the file changes
+        follow_settings::follow_theme(&store, cx);
         // Per-folder views, next to the settings file; benchmarks keep them in memory only
         folder_views::FolderViewStore::init(
             if bench.is_some() {

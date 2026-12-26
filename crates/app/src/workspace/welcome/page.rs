@@ -1319,7 +1319,7 @@ fn icon_samples(icons: FileIcons) -> AnyElement {
         .gap(theme::s_4())
         .children(samples.map(|(kind, ext)| match icons {
             FileIcons::Arke => crate::explorer::arke_icon(kind, ext, size),
-            FileIcons::System => crate::explorer::system_icon(kind, ext, size),
+            FileIcons::System | FileIcons::Pack => crate::explorer::system_icon(kind, ext, size),
         }))
         .into_any_element()
 }

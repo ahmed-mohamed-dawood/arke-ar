@@ -98,15 +98,18 @@ pub(super) fn default_view(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
         |st, v| v.store(st),
         p.ui,
     );
+    card(Icon::ViewList, t!("settings.default_view"), None, pick)
+}
+
+/// The size a folder with none of its own opens at, in a row of its own: it is the general
+/// setting Ctrl+wheel in one folder is an exception to, so it is found by looking for it rather
+/// than beside the view it belongs to.
+pub(super) fn default_icon_size(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
-        Icon::ViewList,
-        t!("settings.default_view"),
-        None,
-        if view.sized() {
-            two_controls(default_size(p), theme::s_12(), pick)
-        } else {
-            pick
-        },
+        Icon::ViewGrid,
+        t!("settings.default_icon_size"),
+        Some(t!("settings.default_icon_size_desc")),
+        default_size(p),
     )
 }
 
