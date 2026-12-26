@@ -1,0 +1,1434 @@
+                          })),
+-                        )
+-                    }),
++                    ),
+             )
+             .into_any_element()
+     }
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index b1c0e86c2..852ad5032 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1316,6 +1316,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "glass", "theme", "transparent"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 12),
++        "dock-split",
++        "settings.dock_split",
++        startup::dock_split,
++    )
++    .words(&["dock", "split", "three", "islands"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
+     Row::new(
+         (P::Dock, G::Dock, 11),
+         "dock-opacity",
+@@ -1763,6 +1771,13 @@ pub(super) static ROWS: &[Row] = &[
+         smart_assist::rpm,
+     )
+     .sub(),
++    Row::new(
++        (P::SmartAssist, G::SmartAdvanced, 21),
++        "smart-timeout",
++        "smart.timeout",
++        smart_assist::timeout,
++    )
++    .sub(),
+     // About and updates. The header is the first of the page's cards, so it stands on the page
+     // like the rest of them.
+     Row::new(
+diff --git a/crates/app/src/workspace/settings_panel/smart_assist.rs b/crates/app/src/workspace/settings_panel/smart_assist.rs
+index 24349928d..89cd7caac 100644
+--- a/crates/app/src/workspace/settings_panel/smart_assist.rs
++++ b/crates/app/src/workspace/settings_panel/smart_assist.rs
+@@ -299,6 +299,31 @@ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+     )
+ }
+ 
++/// How long one message waits for an answer. Written down, not hidden: a slow line and a dead
++/// one look the same, and the user is the one who knows which they have.
++pub(super) fn timeout(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let seconds = SmartAssist::global(cx).settings().timeout_s;
++    rows::row(
++        Icon::Bolt,
++        title(t!("smart.timeout")),
++        Some(readable(t!("smart.timeout_note").into_owned())),
++        rows::text_button(
++            "smart-timeout",
++            format!("{seconds}"),
++            move |_: &ClickEvent, _: &mut Window, cx| {
++                let next = match seconds {
++                    0..=29 => 45,
++                    30..=44 => 60,
++                    45..=59 => 90,
++                    60..=89 => 120,
++                    _ => 30,
++                };
++                SmartAssist::global(cx).change(move |st| st.timeout_s = next);
++            },
++        ),
++    )
++}
++
+ /// The minute's budget.
+ pub(super) fn rpm(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let rpm = SmartAssist::global(cx).settings().rpm;
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 7651e2398..52c2386af 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -19,7 +19,7 @@ use super::rows::{
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::assets::Icon;
+-use crate::settings::{DockGlass, DockPlace, DockSlot, Settings, StartLocation};
++use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -167,6 +167,27 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+ }
+ 
+ /// What the dock's bar is made of.
++pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_split"),
++        Some(t!("settings.dock_split_desc")),
++        choice_with(
++            "dock-split",
++            &[
++                (DockSplit::One, t!("settings.dock_split_one")),
++                (DockSplit::Three, t!("settings.dock_split_three")),
++            ],
++            p.s.dock_split,
++            |split: DockSplit, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_split = split)
++            },
++            None,
++            p.ui,
++        ),
++    )
++}
++
+ pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+diff --git a/crates/core/src/lib.rs b/crates/core/src/lib.rs
+index c8c46328e..bc7999e55 100644
+--- a/crates/core/src/lib.rs
++++ b/crates/core/src/lib.rs
+@@ -162,6 +162,7 @@ pub mod sort;
+ pub mod split_file;
+ pub mod tags;
+ pub mod takeover;
++pub mod theme_file;
+ pub mod thumb_cache;
+ pub mod thumbs;
+ pub mod time;
+diff --git a/crates/core/src/theme_file.rs b/crates/core/src/theme_file.rs
+new file mode 100644
+index 000000000..ac9823ee0
+--- /dev/null
++++ b/crates/core/src/theme_file.rs
+@@ -0,0 +1,611 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! A theme file from the themes site (`.atheer`): what it says, read the way the site's own
++//! checker reads it (`schema.json`, draft-07, `atheer.theme/1`).
++//!
++//! A file is a design, not a program. Reading one is tolerant where the site is tolerant and
++//! strict where it is strict:
++//!
++//! - a field the file leaves out takes the site's documented default, which is Arke's own look, so
++//!   the themes written before the dock had settings still read exactly as they look;
++//! - a field Arke doesn't know is ignored rather than refused (a theme written for a newer Arke
++//!   still imports);
++//! - a number outside its range is brought into it, as the site's checker does;
++//! - a file that is not JSON, is not a theme, has no name, mode or colours, names an id the site's
++//!   pattern refuses, or puts a word outside a list where a list is expected, is refused with the
++//!   reason — the words the user sees are the app's (`settings.theme_*`).
++//!
++//! The site also warns without refusing: an unknown row id, `parts` without `split: "three"`, and
++//! a `mode` that disagrees with the brightness of `colors.bg` (the site reads the brightness, not
++//! the word, and 19 of its files say `dark` over a silver palette). [`Read::warnings`] carries
++//! those, so the app can say them without turning the file away.
++
++use serde::Deserialize;
++
++/// What a theme file says it is, at the top: the site's own string for a theme.
++pub const SCHEMA: &str = "atheer.theme/1";
++
++/// The ids a dock row may be made of, in the site's spelling.
++pub const SLOTS: [&str; 9] = [
++    "apps", "search", "start", "clock", "network", "volume", "language", "battery", "cpu",
++];
++
++/// Why a file was refused. The words the user sees are the app's.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum ReadError {
++    /// Not JSON, or a field of the wrong kind: serde's own reason, which names the field.
++    Malformed(String),
++    /// JSON, but not a theme: `schema` says something else.
++    NotATheme(String),
++    /// `id` is missing or does not match the site's pattern.
++    BadId(String),
++    /// A field the site requires is missing.
++    Missing(&'static str),
++    /// A word outside the list the field allows.
++    BadValue { field: &'static str, value: String },
++}
++
++/// Something the site warns about but still accepts.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Warning {
++    /// A row id Arke doesn't know: dropped from the row.
++    UnknownSlot(String),
++    /// `parts` says where the three parts go, but the dock is one piece.
++    PartsWithoutSplit,
++    /// `mode` disagrees with how light `colors.bg` is; the colour is what the site reads.
++    ModeMismatch { mode: String, light: bool },
++}
++
++/// A theme file, read: its fields with the site's defaults, and what it warned about.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Read {
++    /// What the file says, defaults applied and numbers brought into range.
++    pub theme: Theme,
++    /// What the site would warn about, in the order they were found.
++    pub warnings: Vec<Warning>,
++}
++
++/// A theme: the site's fields, with its defaults where the file says nothing.
++#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
++#[serde(default)]
++pub struct Theme {
++    /// `atheer.theme/1`.
++    pub schema: Option<String>,
++    /// The site's id: `^[a-z0-9][a-z0-9-]{2,63}$`.
++    pub id: Option<String>,
++    /// The name the user reads.
++    pub name: Option<String>,
++    /// The name in Arabic, when the site has one.
++    pub name_ar: Option<String>,
++    /// `x.y.z`.
++    pub version: Option<String>,
++    /// Who made it.
++    pub author: Option<String>,
++    /// Its licence.
++    pub license: Option<String>,
++    /// `dark` or `light` — a word the site checks against `colors.bg`, not the truth itself.
++    pub mode: Option<String>,
++    /// What it dresses: `explorer` and/or `dock`.
++    pub targets: Vec<String>,
++    /// Up to twelve words.
++    pub tags: Vec<String>,
++    /// The twelve colours; four of them are required.
++    pub colors: Colors,
++    /// What surfaces are made of.
++    pub material: Material,
++    /// The corners and the density.
++    pub shape: Shape,
++    /// The explorer's own numbers.
++    pub explorer: Explorer,
++    /// The dock's own numbers, and the row.
++    pub dock: Dock,
++    /// How fast things move.
++    pub motion: Motion,
++    /// `created_at`, kept as the site wrote it.
++    pub created_at: Option<String>,
++}
++
++/// The twelve colours of a theme; four are required (`bg`, `surface`, `text`, `accent`).
++#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
++#[serde(default)]
++pub struct Colors {
++    /// The stage and the surface behind the window.
++    pub bg: Option<String>,
++    /// The explorer's window, its path bar, and the floating dock.
++    pub surface: Option<String>,
++    /// The sidebar and the alternating rows.
++    pub surface_alt: Option<String>,
++    /// The title bar, the status bar, and the attached dock.
++    pub chrome: Option<String>,
++    /// The explorer's and the dock's text.
++    pub text: Option<String>,
++    /// Sizes, dates and hints.
++    pub text_muted: Option<String>,
++    /// The selected row and the first tile.
++    pub accent: Option<String>,
++    /// Text over `accent`.
++    pub accent_text: Option<String>,
++    /// Borders and dividers.
++    pub border: Option<String>,
++    /// Success.
++    pub success: Option<String>,
++    /// A warning.
++    pub warning: Option<String>,
++    /// Danger.
++    pub danger: Option<String>,
++}
++
++/// What surfaces are made of.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++#[serde(default)]
++pub struct Material {
++    /// `none`, `solid`, `glass`, `acrylic`, `mica`, `luna`, `aero`, `metal`, `paper`, `wood`,
++    /// `carbon`.
++    pub r#type: String,
++    /// 0 to 60.
++    pub blur: f32,
++    /// 0 to 1.
++    pub opacity: f32,
++    /// A texture the site names; Arke may ignore it.
++    pub texture: Option<String>,
++}
++
++impl Default for Material {
++    fn default() -> Self {
++        Material {
++            r#type: "solid".to_owned(),
++            blur: 0.0,
++            opacity: 1.0,
++            texture: None,
++        }
++    }
++}
++
++/// The corners and the density.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++#[serde(default)]
++pub struct Shape {
++    /// 0 to 40, ten by default.
++    pub window_radius: f32,
++    /// 0 to 40, six by default.
++    pub item_radius: f32,
++    /// 0 to 6, when the theme says.
++    pub border_width: Option<f32>,
++    /// `compact`, `normal` or `roomy`.
++    pub density: String,
++}
++
++impl Default for Shape {
++    fn default() -> Self {
++        Shape {
++            window_radius: 10.0,
++            item_radius: 6.0,
++            border_width: None,
++            density: "normal".to_owned(),
++        }
++    }
++}
++
++/// The explorer's own numbers.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++#[serde(default)]
++pub struct Explorer {
++    /// `list`, `grid` or `columns`.
++    pub layout: String,
++    /// 120 to 360.
++    pub sidebar_width: f32,
++    /// 24 to 72.
++    pub row_height: f32,
++    /// Whether the status bar shows.
++    pub show_statusbar: bool,
++}
++
++impl Default for Explorer {
++    fn default() -> Self {
++        Explorer {
++            layout: "list".to_owned(),
++            sidebar_width: 196.0,
++            row_height: 34.0,
++            show_statusbar: true,
++        }
++    }
++}
++
++/// The dock's own numbers, and the row it holds.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++#[serde(default)]
++pub struct Dock {
++    /// One of the site's nineteen shapes (`floating`, `attached`, `island`, …).
++    pub shape: String,
++    /// 20 to 96.
++    pub icon_size: f32,
++    /// 0 to 40.
++    pub gap: f32,
++    /// Whether the icons carry their names.
++    pub labels: bool,
++    /// `bottom`, `top`, `left` or `right`.
++    pub position: String,
++    /// `one` (a single bar, as Arke draws it) or `three`.
++    pub split: String,
++    /// `center`, `start` or `end`.
++    pub align: String,
++    /// The row's ids, in order.
++    pub order: Vec<String>,
++    /// Where the three parts stand; read only with `split: "three"`.
++    pub parts: Option<Parts>,
++    /// `theme`, `dark`, `light` or `none`.
++    pub glass: String,
++    /// 0 to 100, percent.
++    pub opacity: f32,
++}
++
++impl Default for Dock {
++    fn default() -> Self {
++        Dock {
++            shape: "attached".to_owned(),
++            icon_size: 46.0,
++            gap: 11.0,
++            labels: false,
++            position: "bottom".to_owned(),
++            split: "one".to_owned(),
++            align: "center".to_owned(),
++            order: vec!["apps".to_owned()],
++            parts: None,
++            glass: "theme".to_owned(),
++            opacity: 100.0,
++        }
++    }
++}
++
++/// The three parts of a split dock: the ids in each, left to right.
++#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
++#[serde(default)]
++pub struct Parts {
++    /// The left part.
++    pub start: Vec<String>,
++    /// The middle part.
++    pub center: Vec<String>,
++    /// The right part.
++    pub end: Vec<String>,
++}
++
++/// How fast things move.
++#[derive(Clone, Debug, PartialEq, Deserialize)]
++#[serde(default)]
++pub struct Motion {
++    /// `slow`, `normal` or `fast`.
++    pub speed: String,
++    /// Whether to move as little as the system asks.
++    pub reduce: bool,
++}
++
++impl Default for Motion {
++    fn default() -> Self {
++        Motion {
++            speed: "normal".to_owned(),
++            reduce: false,
++        }
++    }
++}
++
++/// Reads a theme file's text. Pure.
++pub fn read(text: &str) -> Result<Read, ReadError> {
++    let theme: Theme =
++        serde_json::from_str(text).map_err(|err| ReadError::Malformed(err.to_string()))?;
++    let mut warnings = Vec::new();
++    let mut theme = theme;
++
++    if let Some(schema) = &theme.schema
++        && schema != SCHEMA
++    {
++        return Err(ReadError::NotATheme(schema.clone()));
++    }
++    // The site's own order: the schema it knows, an id it accepts, then what every theme needs.
++    let id = theme.id.clone().unwrap_or_default();
++    if !id_is_the_sites(&id) {
++        return Err(ReadError::BadId(id));
++    }
++    for (missing, present) in [
++        (
++            "name",
++            theme.name.as_deref().is_some_and(|n| !n.trim().is_empty()),
++        ),
++        ("mode", theme.mode.is_some()),
++        (
++            "colors",
++            theme.colors.bg.is_some() || theme.colors.surface.is_some(),
++        ),
++    ] {
++        if !present {
++            return Err(ReadError::Missing(missing));
++        }
++    }
++    for (field, colour) in [
++        ("colors.bg", &theme.colors.bg),
++        ("colors.surface", &theme.colors.surface),
++        ("colors.text", &theme.colors.text),
++        ("colors.accent", &theme.colors.accent),
++    ] {
++        if colour.as_deref().is_none_or(str::is_empty) {
++            return Err(ReadError::Missing(field));
++        }
++    }
++    for (field, word, allowed) in [
++        ("dock.split", &theme.dock.split, &["one", "three"][..]),
++        (
++            "dock.align",
++            &theme.dock.align,
++            &["center", "start", "end"][..],
++        ),
++        (
++            "dock.glass",
++            &theme.dock.glass,
++            &["theme", "dark", "light", "none"][..],
++        ),
++    ] {
++        if !allowed.contains(&word.as_str()) {
++            return Err(ReadError::BadValue {
++                field,
++                value: word.clone(),
++            });
++        }
++    }
++
++    // What the site warns about but still reads.
++    let known = known_ids(&theme.dock.order);
++    for id in &theme.dock.order {
++        if !SLOTS.contains(&id.as_str()) {
++            warnings.push(Warning::UnknownSlot(id.clone()));
++        }
++    }
++    theme.dock.order = known;
++    if theme.dock.parts.is_some() && theme.dock.split != "three" {
++        warnings.push(Warning::PartsWithoutSplit);
++    }
++    if let (Some(mode), Some(light)) = (&theme.mode, light_from_bg(&theme.colors.bg)) {
++        let says_light = mode.eq_ignore_ascii_case("light");
++        if says_light != light {
++            warnings.push(Warning::ModeMismatch {
++                mode: mode.clone(),
++                light,
++            });
++        }
++    }
++
++    clamp(&mut theme);
++    Ok(Read { theme, warnings })
++}
++
++/// The site's id pattern: `^[a-z0-9][a-z0-9-]{2,63}$`. Pure.
++pub fn id_is_the_sites(id: &str) -> bool {
++    let mut chars = id.chars();
++    let Some(first) = chars.next() else {
++        return false;
++    };
++    if !(first.is_ascii_lowercase() || first.is_ascii_digit()) {
++        return false;
++    }
++    let rest: Vec<char> = chars.collect();
++    (2..=63).contains(&rest.len())
++        && rest
++            .iter()
++            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '-')
++}
++
++/// Whether `#rrggbb` (or `#rgb`) says a light colour: the site reads the brightness of `bg`, not
++/// the `mode` word, because files disagree with their own palette. `None` when the colour is not
++/// one it can read. Pure.
++pub fn light_from_bg(bg: &Option<String>) -> Option<bool> {
++    let hex = bg.as_deref()?.trim().trim_start_matches('#');
++    let (r, g, b) = match hex.len() {
++        3 => (
++            u8::from_str_radix(&hex[0..1].repeat(2), 16).ok()?,
++            u8::from_str_radix(&hex[1..2].repeat(2), 16).ok()?,
++            u8::from_str_radix(&hex[2..3].repeat(2), 16).ok()?,
++        ),
++        6 => (
++            u8::from_str_radix(&hex[0..2], 16).ok()?,
++            u8::from_str_radix(&hex[2..4], 16).ok()?,
++            u8::from_str_radix(&hex[4..6], 16).ok()?,
++        ),
++        _ => return None,
++    };
++    // The site's own luminance: above 0.55 is a light theme.
++    let luma = (0.299 * f32::from(r) + 0.587 * f32::from(g) + 0.114 * f32::from(b)) / 255.0;
++    Some(luma > 0.55)
++}
++
++/// The ids of `row` that Arke knows, in the order given: one it doesn't know is dropped rather
++/// than the whole file refused. Pure.
++pub fn known_ids(row: &[String]) -> Vec<String> {
++    row.iter()
++        .filter(|id| SLOTS.contains(&id.as_str()))
++        .cloned()
++        .collect()
++}
++
++/// Brings every number into the range the site gives it, rather than refusing the file. Pure.
++fn clamp(theme: &mut Theme) {
++    fn between(value: f32, low: f32, high: f32) -> f32 {
++        if value.is_finite() {
++            value.clamp(low, high)
++        } else {
++            low
++        }
++    }
++    theme.material.blur = between(theme.material.blur, 0.0, 60.0);
++    theme.material.opacity = between(theme.material.opacity, 0.0, 1.0);
++    theme.shape.window_radius = between(theme.shape.window_radius, 0.0, 40.0);
++    theme.shape.item_radius = between(theme.shape.item_radius, 0.0, 40.0);
++    theme.shape.border_width = theme.shape.border_width.map(|w| between(w, 0.0, 6.0));
++    theme.explorer.sidebar_width = between(theme.explorer.sidebar_width, 120.0, 360.0);
++    theme.explorer.row_height = between(theme.explorer.row_height, 24.0, 72.0);
++    theme.dock.icon_size = between(theme.dock.icon_size, 20.0, 96.0);
++    theme.dock.gap = between(theme.dock.gap, 0.0, 40.0);
++    theme.dock.opacity = between(theme.dock.opacity, 0.0, 100.0);
++    if theme.tags.len() > 12 {
++        theme.tags.truncate(12);
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const A_THEME: &str = r##"{
++        "schema": "atheer.theme/1",
++        "id": "glass-blue",
++        "name": "Glass Blue",
++        "mode": "dark",
++        "colors": {"bg": "#101418", "surface": "#161c22", "text": "#e8eef4",
++                   "accent": "#3b82f6", "border": "#26303a"},
++        "material": {"type": "glass", "blur": 24, "opacity": 0.9},
++        "shape": {"window_radius": 12},
++        "dock": {"split": "three", "align": "start", "order": ["start", "apps", "clock"],
++                 "parts": {"start": ["start"], "center": ["apps"], "end": ["clock"]},
++                 "glass": "dark", "opacity": 80, "icon_size": 52},
++        "motion": {"speed": "fast"}
++    }"##;
++
++    #[test]
++    fn a_full_file_is_read_field_by_field() {
++        let read = read(A_THEME).expect("a theme");
++        let theme = read.theme;
++        assert_eq!(theme.id.as_deref(), Some("glass-blue"));
++        assert_eq!(theme.colors.accent.as_deref(), Some("#3b82f6"));
++        assert_eq!(theme.material.r#type, "glass");
++        assert_eq!(theme.material.blur, 24.0);
++        assert_eq!(theme.shape.window_radius, 12.0);
++        assert_eq!(theme.dock.split, "three");
++        assert_eq!(theme.dock.order, ["start", "apps", "clock"]);
++        assert_eq!(theme.dock.opacity, 80.0);
++        assert_eq!(theme.motion.speed, "fast");
++        assert!(read.warnings.is_empty(), "{:?}", read.warnings);
++    }
++
++    #[test]
++    fn a_file_that_says_little_takes_the_sites_defaults() {
++        // The 1371 themes written before the dock had settings: basics only.
++        let text = r##"{"schema": "atheer.theme/1", "id": "old-one", "name": "Old",
++                        "mode": "light",
++                        "colors": {"bg": "#f4f4f6", "surface": "#ffffff",
++                                   "text": "#111111", "accent": "#0066cc"}}"##;
++        let read = read(text).expect("a theme");
++        let dock = read.theme.dock;
++        assert_eq!(dock.split, "one");
++        assert_eq!(dock.align, "center");
++        assert_eq!(dock.order, ["apps"]);
++        assert_eq!(dock.glass, "theme");
++        assert_eq!(dock.opacity, 100.0);
++        assert_eq!(dock.icon_size, 46.0);
++        assert_eq!(dock.position, "bottom");
++        assert!(read.warnings.is_empty(), "{:?}", read.warnings);
++    }
++
++    #[test]
++    fn what_a_newer_arke_writes_is_ignored_not_refused() {
++        let text = r##"{"schema": "atheer.theme/1", "id": "new-one", "name": "New",
++                        "mode": "dark", "hologram": {"depth": 3},
++                        "colors": {"bg": "#000", "surface": "#111", "text": "#fff",
++                                   "accent": "#08f", "future_colour": "#123456"}}"##;
++        let read = read(text).expect("a theme");
++        assert_eq!(read.theme.colors.bg.as_deref(), Some("#000"));
++    }
++
++    #[test]
++    fn a_file_that_is_not_a_theme_is_refused_with_its_reason() {
++        assert!(matches!(read("not json"), Err(ReadError::Malformed(_))));
++        assert_eq!(
++            read(r#"{"schema": "atheer.animations/1"}"#),
++            Err(ReadError::NotATheme("atheer.animations/1".to_owned()))
++        );
++        // No name, no mode, no colours: the site refuses it, and so does this.
++        let bare = r#"{"schema": "atheer.theme/1", "id": "no-colours", "name": "X"}"#;
++        assert_eq!(read(bare), Err(ReadError::Missing("mode")));
++        let no_bg = r##"{"schema": "atheer.theme/1", "id": "no-bg", "name": "X",
++                        "mode": "dark", "colors": {"surface": "#111", "text": "#fff",
++                                                   "accent": "#08f"}}"##;
++        assert_eq!(read(no_bg), Err(ReadError::Missing("colors.bg")));
++    }
++
++    #[test]
++    fn an_id_the_site_would_refuse_is_refused() {
++        assert!(id_is_the_sites("glass-blue"));
++        assert!(id_is_the_sites("a12"));
++        assert!(!id_is_the_sites("Glass"));
++        assert!(!id_is_the_sites("-lead"));
++        assert!(!id_is_the_sites("ab"));
++        assert!(!id_is_the_sites("has space"));
++        let text = r##"{"schema": "atheer.theme/1", "id": "BAD", "name": "X", "mode": "dark",
++                        "colors": {"bg": "#000", "surface": "#111", "text": "#fff",
++                                   "accent": "#08f"}}"##;
++        assert_eq!(read(text), Err(ReadError::BadId("BAD".to_owned())));
++    }
++
++    #[test]
++    fn a_word_outside_its_list_is_refused() {
++        let text = r##"{"schema": "atheer.theme/1", "id": "ok-one", "name": "X", "mode": "dark",
++                        "colors": {"bg": "#000", "surface": "#111", "text": "#fff",
++                                   "accent": "#08f"},
++                        "dock": {"split": "four"}}"##;
++        assert_eq!(
++            read(text),
++            Err(ReadError::BadValue {
++                field: "dock.split",
++                value: "four".to_owned()
++            })
++        );
++    }
++
++    #[test]
++    fn a_number_outside_its_range_is_brought_into_it() {
++        let text = r##"{"schema": "atheer.theme/1", "id": "big-one", "name": "X", "mode": "dark",
++                        "colors": {"bg": "#000", "surface": "#111", "text": "#fff",
++                                   "accent": "#08f"},
++                        "dock": {"icon_size": 400, "gap": -5, "opacity": 250},
++                        "explorer": {"sidebar_width": 1000}}"##;
++        let theme = read(text).expect("a theme").theme;
++        assert_eq!(theme.dock.icon_size, 96.0);
++        assert_eq!(theme.dock.gap, 0.0);
++        assert_eq!(theme.dock.opacity, 100.0);
++        assert_eq!(theme.explorer.sidebar_width, 360.0);
++    }
++
++    #[test]
++    fn the_site_warns_about_what_it_still_reads() {
++        let text = r##"{"schema": "atheer.theme/1", "id": "warn-one", "name": "X",
++                        "mode": "dark",
++                        "colors": {"bg": "#f8f8f8", "surface": "#fff", "text": "#111",
++                                   "accent": "#06c"},
++                        "dock": {"order": ["clock", "hologram"], "parts": {"center": ["apps"]}}}"##;
++        let read = read(text).expect("a theme");
++        assert_eq!(
++            read.theme.dock.order,
++            ["clock"],
++            "the unknown id is dropped"
++        );
++        assert!(
++            read.warnings
++                .contains(&Warning::UnknownSlot("hologram".to_owned()))
++        );
++        assert!(read.warnings.contains(&Warning::PartsWithoutSplit));
++        assert!(
++            read.warnings.contains(&Warning::ModeMismatch {
++                mode: "dark".to_owned(),
++                light: true
++            }),
++            "a dark word over a light palette"
++        );
++    }
++
++    #[test]
++    fn the_brightness_of_the_background_is_what_a_mode_is_checked_against() {
++        assert_eq!(light_from_bg(&Some("#f4f4f6".to_owned())), Some(true));
++        assert_eq!(light_from_bg(&Some("#101418".to_owned())), Some(false));
++        assert_eq!(light_from_bg(&Some("#fff".to_owned())), Some(true));
++        assert_eq!(light_from_bg(&Some("nonsense".to_owned())), None);
++        assert_eq!(light_from_bg(&None), None);
++    }
++}
+diff --git a/crates/platform/Cargo.toml b/crates/platform/Cargo.toml
+index 3c81399fd..f139dc67b 100644
+--- a/crates/platform/Cargo.toml
++++ b/crates/platform/Cargo.toml
+@@ -173,6 +173,9 @@ features = ["Win32_System_Diagnostics_ToolHelp"]
+ # What the app's tests use: temp folders under the long temp path, setting a file's times, the
+ # helper processes' checks
+ test-support = ["dep:tempfile"]
++# The dock's Windows layer, replaced by a stand-in with the same signatures, so that the dock's
++# Windows code is type-checked on every system (`dock/typecheck_stub.rs`). Never in a release.
++dock-typecheck = []
+ 
+ [lints]
+ workspace = true
+diff --git a/crates/platform/src/dock.rs b/crates/platform/src/dock.rs
+index 097a746d5..3b9ec8e98 100644
+--- a/crates/platform/src/dock.rs
++++ b/crates/platform/src/dock.rs
+@@ -28,18 +28,32 @@
+ //! region is the one thing that makes the margin outside the glass let the pointer through to
+ //! whatever lies below, in any process, the taskbar included.
+ 
++pub mod appbar;
+ pub mod hit;
+ pub mod layout;
+ pub mod model;
++pub mod preview;
++pub mod stay;
+ 
+ /// The system's side of the dock: `crate::windows::dock::system`.
+ #[cfg(windows)]
+ pub use crate::windows::dock::system;
+ 
++/// The same names and signatures, answering with nothing: it lets the type checker see the dock's
++/// Windows code on every system (`--features dock-typecheck`). Never part of a real build.
++#[cfg(all(not(windows), feature = "dock-typecheck"))]
++#[path = "dock/typecheck_stub.rs"]
++pub mod system;
++
+ /// The taskbar while the dock is up: `crate::windows::dock::taskbar`.
+ #[cfg(windows)]
+ pub use crate::windows::dock::taskbar;
+ 
++/// See [`system`]: the taskbar's half of the same stand-in.
++#[cfg(all(not(windows), feature = "dock-typecheck"))]
++#[path = "dock/typecheck_taskbar_stub.rs"]
++pub mod taskbar;
++
+ pub use hit::Part;
+ pub use layout::{Placement, Rect};
+ pub use model::{Click, Item, Pinned, Running};
+diff --git a/crates/platform/src/dock/appbar.rs b/crates/platform/src/dock/appbar.rs
+new file mode 100644
+index 000000000..f421d62f0
+--- /dev/null
++++ b/crates/platform/src/dock/appbar.rs
+@@ -0,0 +1,152 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock as an appbar: the strip of the screen the shell keeps for it.
++//!
++//! Windows' appbars are the windows that own a strip of a monitor: the taskbar is one, and the
++//! shell takes every appbar's strip out of the work area, which is what a maximised window fills.
++//! A dock that only draws itself over the bottom of the screen changes nothing for the windows
++//! below it — they still open to the screen's edge, and the dock covers their last few dozen
++//! pixels. Registering as an appbar and asking for the bottom strip is what makes a maximised
++//! window end above the dock.
++//!
++//! This file is the vocabulary and the arithmetic, built for every system so that its tests run
++//! anywhere; `crate::windows::dock::appbar` is the three calls to the shell that use them.
++
++use super::layout::Rect;
++
++/// Which edge of a monitor a bar stands on.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Edge {
++    /// Down the left side.
++    Left,
++    /// Across the top.
++    Top,
++    /// Down the right side.
++    Right,
++    /// Across the bottom, where the taskbar and the dock are.
++    Bottom,
++}
++
++/// The strip a bar on `edge` of `monitor` asks for, `thickness` device pixels deep and as long as
++/// the edge. Pure.
++pub fn wanted(monitor: Rect, edge: Edge, thickness: i32) -> Rect {
++    let t = thickness.max(0);
++    match edge {
++        Edge::Left => Rect::new(monitor.left, monitor.top, monitor.left + t, monitor.bottom),
++        Edge::Top => Rect::new(monitor.left, monitor.top, monitor.right, monitor.top + t),
++        Edge::Right => Rect::new(
++            monitor.right - t,
++            monitor.top,
++            monitor.right,
++            monitor.bottom,
++        ),
++        Edge::Bottom => Rect::new(
++            monitor.left,
++            monitor.bottom - t,
++            monitor.right,
++            monitor.bottom,
++        ),
++    }
++}
++
++/// The strip to ask for after the shell has moved it out of the other bars' way: `queried` keeps
++/// the edge the shell chose and gets back the depth the bar needs. The shell answers with a strip
++/// that may be shorter than the one asked for (another bar on that edge, the taskbar among them),
++/// and a bar that took the answer as it came would shrink to nothing. Pure.
++pub fn adjusted(queried: Rect, edge: Edge, thickness: i32) -> Rect {
++    let t = thickness.max(0);
++    match edge {
++        Edge::Left => Rect::new(queried.left, queried.top, queried.left + t, queried.bottom),
++        Edge::Top => Rect::new(queried.left, queried.top, queried.right, queried.top + t),
++        Edge::Right => Rect::new(
++            queried.right - t,
++            queried.top,
++            queried.right,
++            queried.bottom,
++        ),
++        Edge::Bottom => Rect::new(
++            queried.left,
++            queried.bottom - t,
++            queried.right,
++            queried.bottom,
++        ),
++    }
++}
++
++/// What the shell told the bar's window since the last time it was asked.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Note {
++    /// A bar was added, removed or moved: the strip has to be asked for again.
++    PosChanged,
++    /// The taskbar's own auto-hide or always-on-top state changed.
++    StateChanged,
++    /// A full-screen application opened or closed: the dock steps out of its way, or comes back.
++    Fullscreen,
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// A 1920 x 1080 screen.
++    const MONITOR: Rect = Rect::from_xywh(0, 0, 1920, 1080);
++
++    #[test]
++    fn the_strip_is_as_long_as_the_edge_and_as_deep_as_asked() {
++        let bottom = wanted(MONITOR, Edge::Bottom, 76);
++        assert_eq!(bottom, Rect::new(0, 1080 - 76, 1920, 1080));
++        assert_eq!(bottom.width(), MONITOR.width());
++        assert_eq!(bottom.height(), 76);
++        assert_eq!(wanted(MONITOR, Edge::Top, 40), Rect::new(0, 0, 1920, 40));
++        assert_eq!(wanted(MONITOR, Edge::Left, 40), Rect::new(0, 0, 40, 1080));
++        assert_eq!(
++            wanted(MONITOR, Edge::Right, 40),
++            Rect::new(1920 - 40, 0, 1920, 1080)
++        );
++    }
++
++    #[test]
++    fn a_strip_of_no_depth_is_no_strip() {
++        assert_eq!(
++            wanted(MONITOR, Edge::Bottom, 0),
++            Rect::new(0, 1080, 1920, 1080)
++        );
++        assert_eq!(
++            wanted(MONITOR, Edge::Bottom, -10),
++            wanted(MONITOR, Edge::Bottom, 0)
++        );
++    }
++
++    #[test]
++    fn the_shells_answer_keeps_its_edge_and_gets_its_depth_back() {
++        // the shell slid the strip up out of the taskbar's way and answered with a short one
++        let queried = Rect::new(0, 900, 1920, 1040);
++        assert_eq!(
++            adjusted(queried, Edge::Bottom, 76),
++            Rect::new(0, 1040 - 76, 1920, 1040),
++            "the bottom the shell gave, the depth the dock needs"
++        );
++        assert_eq!(
++            adjusted(Rect::new(0, 0, 1920, 500), Edge::Top, 40),
++            Rect::new(0, 0, 1920, 40)
++        );
++        assert_eq!(
++            adjusted(Rect::new(100, 0, 800, 1080), Edge::Left, 40),
++            Rect::new(100, 0, 140, 1080)
++        );
++        assert_eq!(
++            adjusted(Rect::new(100, 0, 800, 1080), Edge::Right, 40),
++            Rect::new(760, 0, 800, 1080)
++        );
++    }
++
++    #[test]
++    fn a_second_monitor_keeps_its_strip_on_itself() {
++        let second = Rect::from_xywh(1920, 0, 1280, 1024);
++        let strip = wanted(second, Edge::Bottom, 80);
++        assert_eq!(strip, Rect::new(1920, 1024 - 80, 3200, 1024));
++        assert_eq!(strip.left, second.left, "not on the first monitor");
++    }
++}
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index 1df328c73..264643b26 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -139,6 +139,17 @@ pub enum Across {
+     End,
+ }
+ 
++/// The smallest rectangle holding both: the window the glass sits in and the preview standing over
++/// it, so that one window holds the two. Pure.
++pub fn union(a: Rect, b: Rect) -> Rect {
++    Rect {
++        left: a.left.min(b.left),
++        top: a.top.min(b.top),
++        right: a.right.max(b.right),
++        bottom: a.bottom.max(b.bottom),
++    }
++}
++
+ /// Whether two rectangles share any area: a window standing over the glass, for one. Pure.
+ pub fn meets(a: Rect, b: Rect) -> bool {
+     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+@@ -166,6 +177,63 @@ pub fn island_at(
+     Rect::from_xywh(x, bottom - h, w, h)
+ }
+ 
++/// The islands of a split dock: the `widths` (design px) of the start, the centre and the end
++/// island, each `height` tall and `gap` above the work area's bottom edge, `space` apart, with the
++/// group standing `across` the work area. An island of no width is `None`, and a dock whose three
++/// islands do not fit is cut to the work area's width. Pure.
++pub fn islands_at(
++    work: Rect,
++    scale: f32,
++    widths: [f32; 3],
++    height: f32,
++    gap: f32,
++    space: f32,
++    across: Across,
++) -> [Option<Rect>; 3] {
++    let between = px(space, scale).max(0);
++    let sizes: [i32; 3] = widths.map(|width| px(width, scale).max(0));
++    let total = sizes[0] + sizes[1] + sizes[2] + between * 2;
++    let room = work.width().max(0);
++    let width = total.min(room);
++    let bottom = work.bottom - px(gap, scale);
++    let top = bottom - px(height, scale);
++    let mut left = match across {
++        Across::Middle => work.left + (room - width) / 2,
++        Across::Start => work.left,
++        Across::End => work.right - width,
++    };
++    let mut out: [Option<Rect>; 3] = [None; 3];
++    for (ix, size) in sizes.iter().enumerate() {
++        let size = if total > room {
++            // too wide: every island keeps a share of what is there
++            (i64::from(*size) * i64::from(room) / i64::from(total.max(1))) as i32
++        } else {
++            *size
++        };
++        if size > 0 {
++            let right = (left + size).min(work.right);
++            if right > left {
++                out[ix] = Some(Rect::from_xywh(left, top, right - left, bottom - top));
++            }
++            left = right + between;
++        }
++    }
++    out
++}
++
++/// The rectangle the dock stands across: the work area, widened to the monitor's own left and
++/// right edges. The work area is narrower than the monitor when the taskbar sits on a side, and
++/// centring on it would put the dock off the screen's middle; its bottom stays the work area's, so
++/// the dock still stands above the taskbar. Pure.
++pub fn across_area(monitor: Rect, work: Rect) -> Rect {
++    Rect {
++        left: monitor.left,
++        top: work.top,
++        right: monitor.right,
++        bottom: work.bottom,
++    }
++}
++
+ /// [`island_at`] as the dock stood before it had settings: in the middle, [`MIDDLE_HEIGHT`] tall,
+ /// [`MARGIN_BOTTOM`] above the work area's bottom edge. Pure.
+ pub fn island(work: Rect, scale: f32, width: f32) -> Rect {
+@@ -287,6 +355,145 @@ mod tests {
+         assert_eq!(right.right, WORK.right, "against the right edge");
+     }
+ 
++    #[test]
++    fn a_window_holds_the_glass_and_the_preview_over_it() {
++        let glass_window = Rect::from_xywh(600, 900, 400, 200);
++        let preview = Rect::from_xywh(700, 700, 240, 190);
++        let both = union(glass_window, preview);
++        assert_eq!(both, Rect::from_xywh(600, 700, 400, 400));
++        assert!(both.covers(&glass_window) && both.covers(&preview));
++        assert_eq!(union(preview, glass_window), both, "either order");
++        assert_eq!(union(glass_window, glass_window), glass_window);
++    }
++
++    #[test]
++    fn three_islands_stand_across_the_work_area_with_their_gaps() {
++        let work = Rect::from_xywh(0, 0, 1920, 1040);
++        let out = islands_at(
++            work,
++            1.0,
++            [200.0, 720.0, 160.0],
++            72.0,
++            4.0,
++            12.0,
++            Across::Middle,
++        );
++        let start = out[0].expect("a start island");
++        let middle = out[1].expect("a middle island");
++        let end = out[2].expect("an end island");
++        assert_eq!(start.width(), 200);
++        assert_eq!(middle.width(), 720);
++        assert_eq!(end.width(), 160);
++        assert_eq!(middle.left - start.right, 12, "the space between");
++        assert_eq!(end.left - middle.right, 12);
++        assert_eq!(
++            start.left + (end.right - start.left) / 2,
++            work.left + work.width() / 2,
++            "the group is centred"
++        );
++        assert_eq!(work.bottom - start.bottom, 4, "the gap under it");
++        assert_eq!(start.height(), 72);
++    }
++
++    #[test]
++    fn an_island_with_nothing_in_it_takes_no_room() {
++        let work = Rect::from_xywh(0, 0, 1920, 1040);
++        let out = islands_at(
++            work,
++            1.0,
++            [200.0, 720.0, 0.0],
++            72.0,
++            4.0,
++            12.0,
++            Across::Middle,
++        );
++        assert!(out[2].is_none(), "an empty end island");
++        let start = out[0].expect("a start island");
++        let middle = out[1].expect("a middle island");
++        assert_eq!(middle.right - start.left, 932);
++    }
++
++    #[test]
++    fn the_group_can_stand_against_either_edge() {
++        let work = Rect::from_xywh(0, 0, 1920, 1040);
++        let left = islands_at(
++            work,
++            1.0,
++            [200.0, 720.0, 160.0],
++            72.0,
++            4.0,
++            12.0,
++            Across::Start,
++        );
++        assert_eq!(left[0].expect("start").left, work.left);
++        let right = islands_at(
++            work,
++            1.0,
++            [200.0, 720.0, 160.0],
++            72.0,
++            4.0,
++            12.0,
++            Across::End,
++        );
++        assert_eq!(right[2].expect("end").right, work.right);
++    }
++
++    #[test]
++    fn a_split_dock_wider_than_the_screen_is_cut_to_it() {
++        let work = Rect::from_xywh(0, 0, 800, 600);
++        let out = islands_at(
++            work,
++            1.0,
++            [400.0, 400.0, 400.0],
++            72.0,
++            4.0,
++            0.0,
++            Across::Middle,
++        );
++        let start = out[0].expect("start");
++        let end = out[2].expect("end");
++        assert!(
++            start.left >= work.left && end.right <= work.right,
++            "on the screen"
++        );
++    }
++
++    #[test]
++    fn a_taskbar_on_a_side_does_not_move_the_dock_off_the_middle() {
++        // a 1920-wide screen with a 48 px taskbar down its right side
++        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
++        let work = Rect::from_xywh(0, 0, 1872, 1080);
++        assert_eq!(
++            across_area(monitor, work),
++            Rect::new(0, 0, 1920, 1080),
++            "the monitor's own width, the work area's bottom"
++        );
++        let glass = island_at(
++            across_area(monitor, work),
++            1.0,
++            720.0,
++            MIDDLE_HEIGHT,
++            MARGIN_BOTTOM,
++            Across::Middle,
++        );
++        assert_eq!(
++            glass.left + glass.width() / 2,
++            monitor.left + monitor.width() / 2,
++            "the screen's middle, not the work area's"
++        );
++        // the same on a monitor that is not the first one
++        let second = Rect::from_xywh(1920, 0, 1280, 1024);
++        let glass = island_at(
++            across_area(second, second),
++            1.0,
++            720.0,
++            MIDDLE_HEIGHT,
++            MARGIN_BOTTOM,
++            Across::Middle,
++        );
++        assert_eq!(glass.left + glass.width() / 2, 1920 + 640);
++    }
++
+     #[test]
+     fn a_height_and_a_gap_of_the_users_own() {
+         let glass = island_at(WORK, 1.0, 720.0, 56.0, 12.0, Across::Middle);
+diff --git a/crates/platform/src/dock/preview.rs b/crates/platform/src/dock/preview.rs
+new file mode 100644
+index 000000000..cfc5b1f30
+--- /dev/null
++++ b/crates/platform/src/dock/preview.rs
+@@ -0,0 +1,212 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The hover preview's arithmetic: how big a window's picture is in the popup, and what the pixels
++//! the system hands back mean. Built for every system so the tests run anywhere;
++//! `crate::windows::dock::shot` is the capture itself.
++
++use arke_core::thumbs::Thumbnail;
++
++use super::layout::{self, Rect};
++
++/// How wide a preview's picture is, design pixels: Windows' own taskbar thumbnails are about this
++/// wide, and two of them side by side fit over a dock of icons.
++pub const PREVIEW_WIDTH: f32 = 220.0;
++/// How tall it may get, design pixels: a tall window's picture is cut to this rather than made
++/// narrow, so a column of windows stays a column.
++pub const PREVIEW_HEIGHT: f32 = 160.0;
++
++/// The size a `width` x `height` picture takes in a box `max_w` x `max_h`: as large as fits,
++/// keeping the window's own proportions, and never larger than the window itself. Pure.
++pub fn fit(width: u32, height: u32, max_w: u32, max_h: u32) -> (u32, u32) {
++    if width == 0 || height == 0 || max_w == 0 || max_h == 0 {
++        return (0, 0);
++    }
++    // the scale that fits both sides, never above 1: a small window is not blown up
++    let by_w = f64::from(max_w) / f64::from(width);
++    let by_h = f64::from(max_h) / f64::from(height);
++    let scale = by_w.min(by_h).min(1.0);
++    let w = (f64::from(width) * scale).round().max(1.0) as u32;
++    let h = (f64::from(height) * scale).round().max(1.0) as u32;
++    (w.min(max_w), h.min(max_h))
++}
++
++/// The picture's pixels as a [`Thumbnail`] wants them: the system hands back 32-bit BGRA, rows top
++/// to bottom, and a window has no transparent pixels to keep. Pure.
++pub fn bgra_to_rgba(bgra: &[u8], width: u32, height: u32) -> Option<Thumbnail> {
++    let wanted = (width as usize)
++        .checked_mul(height as usize)?
++        .checked_mul(4)?;
++    if width == 0 || height == 0 || bgra.len() < wanted {
++        return None;
++    }
++    let mut rgba = Vec::with_capacity(wanted);
++    for px in bgra[..wanted].chunks_exact(4) {
++        rgba.extend_from_slice(&[px[2], px[1], px[0], 0xff]);
++    }
++    Some(Thumbnail {
++        width,
++        height,
++        rgba,
++    })
++}
++
++/// Whether a picture is worth showing: a capture that came back one flat colour is a window the
++/// system would not draw for us (a hardware-rendered one draws black), and the popup shows the
++/// program's icon and title instead. Pure.
++pub fn is_blank(thumbnail: &Thumbnail) -> bool {
++    let Some(first) = thumbnail.rgba.first_chunk::<4>() else {
++        return true;
++    };
++    thumbnail
++        .rgba
++        .chunks_exact(4)
++        .all(|px| px[0] == first[0] && px[1] == first[1] && px[2] == first[2])
++}
++
++/// Which item of the row the pointer is over: the index into `sizes` (design pixels, in the order
++/// the row is drawn), or `None` when it is outside the glass. The pointer counts only on the glass
++/// itself, so the dock's window margins keep letting it through. Pure.
++pub fn hovered(glass: Rect, sizes: &[f32], scale: f32, x: i32, y: i32) -> Option<usize> {
++    if !glass.contains(x, y) {
++        return None;
++    }
++    let gap = layout::px(layout::ICON_GAP, scale);
++    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
++    for (ix, size) in sizes.iter().enumerate() {
++        let wide = layout::px(*size, scale);
++        if x >= left && x < left + wide {
++            return Some(ix);
++        }
++        left += wide + gap;
++    }
++    None
++}
++
++/// Where the popup stands for the item at `row` of a row of `sizes`: centred over that item, its
++/// bottom edge `gap` above the glass, and kept on the monitor (a popup over the first icon would
++/// otherwise hang off the screen's left edge). Pure.
++pub fn popup_at(
++    glass: Rect,
++    row: usize,
++    sizes: &[f32],
++    scale: f32,
++    size: (u32, u32),
++    gap: f32,
++    monitor: Rect,
++) -> Rect {
++    let (wide, tall) = (size.0 as i32, size.1 as i32);
++    let step = layout::px(layout::ICON_GAP, scale);
++    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
++    let mut centre = glass.left + glass.width() / 2;
++    for (ix, item) in sizes.iter().enumerate() {
++        let item_wide = layout::px(*item, scale);
++        if ix == row {
++            centre = left + item_wide / 2;
++            break;
++        }
++        left += item_wide + step;
++    }
++    let x = (centre - wide / 2).clamp(monitor.left, (monitor.right - wide).max(monitor.left));
++    let y = glass.top - layout::px(gap, scale) - tall;
++    Rect::from_xywh(x, y.max(monitor.top), wide, tall)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_wide_window_is_made_narrower_and_keeps_its_proportions() {
++        assert_eq!(fit(1920, 1080, 440, 320), (440, 248), "16:9 in a 440 box");
++        assert_eq!(fit(800, 600, 440, 320), (427, 320), "cut by the height");
++        assert_eq!(
++            fit(1000, 1000, 440, 320),
++            (320, 320),
++            "square in a tall box"
++        );
++    }
++
++    #[test]
++    fn a_small_window_is_not_blown_up_and_nothing_divides_by_zero() {
++        assert_eq!(fit(120, 80, 440, 320), (120, 80), "as it is");
++        assert_eq!(fit(0, 80, 440, 320), (0, 0));
++        assert_eq!(fit(120, 0, 440, 320), (0, 0));
++        assert_eq!(fit(120, 80, 0, 320), (0, 0));
++    }
++
++    #[test]
++    fn the_pixels_come_back_rgba_and_opaque() {
++        // one blue pixel (BGRA) and one red one
++        let bgra = [0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0x00];
++        let shot = bgra_to_rgba(&bgra, 2, 1).expect("two pixels");
++        assert_eq!(
++            shot.rgba,
++            vec![0x00, 0x00, 0xff, 0xff, 0xff, 0x00, 0x00, 0xff]
++        );
++        assert_eq!((shot.width, shot.height), (2, 1));
++        assert_eq!(bgra_to_rgba(&bgra, 3, 1), None, "a short buffer is refused");
++        assert_eq!(bgra_to_rgba(&bgra, 0, 0), None);
++    }
++
++    #[test]
++    fn the_pointer_finds_the_item_it_is_over() {
++        let glass = Rect::from_xywh(600, 900, 300, 72);
++        // three 44 px icons, 10 px apart, 12 px of padding: 12 + 44 + 10 + 44 + 10 + 44 + 12 = 176
++        let sizes = [44.0, 44.0, 44.0];
++        let first = 600 + 12;
++        assert_eq!(hovered(glass, &sizes, 1.0, first + 1, 930), Some(0));
++        assert_eq!(
++            hovered(glass, &sizes, 1.0, first + 44 + 10 + 5, 930),
++            Some(1)
++        );
++        assert_eq!(
++            hovered(glass, &sizes, 1.0, first + 44 + 10 + 44 + 10 + 5, 930),
++            Some(2)
++        );
++        // the padding is not an item, and neither is outside the glass
++        assert_eq!(hovered(glass, &sizes, 1.0, first - 2, 930), None);
++        assert_eq!(
++            hovered(glass, &sizes, 1.0, first + 1, 890),
++            None,
++            "above the glass"
++        );
++        assert_eq!(hovered(glass, &sizes, 1.0, glass.right + 1, 930), None);
++    }
++
++    #[test]
++    fn the_popup_stands_over_its_item_and_stays_on_the_screen() {
++        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
++        let glass = Rect::from_xywh(800, 1000, 300, 72);
++        let sizes = [44.0, 44.0, 44.0];
++        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor);
++        assert_eq!(popup.width(), 220);
++        assert_eq!(popup.height(), 160);
++        assert_eq!(popup.bottom, glass.top - 8, "above the glass");
++        // centred on the second icon: 12 + 44 + 10 + 22 from the glass's left
++        assert_eq!(popup.left + popup.width() / 2, 800 + 12 + 44 + 10 + 22);
++        // the first icon's popup would hang off the left edge, so it is pushed in
++        let left = Rect::from_xywh(4, 1000, 300, 72);
++        let popup = popup_at(left, 0, &sizes, 1.0, (220, 160), 8.0, monitor);
++        assert_eq!(popup.left, 0, "no further left than the screen");
++    }
++
++    #[test]
++    fn a_picture_of_one_colour_is_not_worth_showing() {
++        let black = Thumbnail {
++            width: 2,
++            height: 2,
++            rgba: vec![0; 16],
++        };
++        assert!(is_blank(&black));
++        let mut drawn = black.clone();
++        drawn.rgba[8] = 0x40;
++        assert!(!is_blank(&drawn));
++        assert!(is_blank(&Thumbnail {
++            width: 0,
++            height: 0,
++            rgba: Vec::new()
++        }));
++    }
++}
+diff --git a/crates/platform/src/dock/stay.rs b/crates/platform/src/dock/stay.rs
+new file mode 100644
+index 000000000..0534a1d10
+--- /dev/null
++++ b/crates/platform/src/dock/stay.rs
+@@ -0,0 +1,88 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! When the dock acts on a change it sees.
++//!
++//! The dock steps out of the way while a window stands over it and comes back when the pointer
++//! reaches it. Both of those are read from the screen, and the screen answers differently from one
++//! moment to the next: an auto-hide taskbar slides in and out under the dock, a window maximises or
++//! restores, a work area moves by the height of a bar. Acting on the first answer of each tick is
++//! what makes a dock blink — visible, gone, visible, gone.
++//!
++//! So a wanted state has to hold for [`HOLD_MS`] before the dock acts on it. That costs a third of
++//! a second on a real change, which nobody sees, and it costs nothing on a flicker, which is the
++//! point. Pure: the clock is the caller's, and what is passed in is how long the change has held.
++
++/// How long a wanted state has to hold before the dock acts on it, milliseconds.
++pub const HOLD_MS: u64 = 350;
++
++/// What to do with a wanted state, and what is now held: `(act, held)`.
++///
++/// `held` is the change the dock is waiting on: which state, and how long it has held so far
++/// (`elapsed_ms`). A wanted state that is what the dock already shows is no change at all, so
