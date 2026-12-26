@@ -1,0 +1,174 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index f89409d..e63571c 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1716,6 +1716,15 @@ smart.mode_safe:
+ smart.mode_quick:
+   en: Quick Apply (advanced)
+   ar: "تنفيذ سريع (متقدم)"
++smart.active_model:
++  en: "Active: %{model}"
++  ar: "الشغّال: %{model}"
++smart.quick_ran:
++  en: "Ran %{count} changes. One Undo puts them back."
++  ar: "نفّذت %{count} تغيير. زرار تراجع واحد بيرجّعهم."
++smart.quick_nothing:
++  en: "Nothing in that batch could run: every item was refused or clashed."
++  ar: "مفيش حاجة في الدفعة دي كانت تنفع تتنفذ: كل بند كان مرفوض أو متعارض."
+ smart.quick_apply:
+   en: Allow Quick Apply
+   ar: "اسمح بالتنفيذ السريع"
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+index ad32916..c0bb561 100644
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -23,7 +23,7 @@ use arke_smart_assist::host::Host;
+ use arke_smart_assist::http::{Reply, Transport, TransportError};
+ use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
+ use arke_smart_assist::secret::KeyStore;
+-use arke_smart_assist::settings::Settings;
++use arke_smart_assist::settings::{Lang, Settings};
+ 
+ use arke_platform::types::{FileOp, PutBack, Undo};
+ 
+@@ -96,7 +96,7 @@ impl SmartAssist {
+         // The real parts, not `Assist::new`'s session-only ones: the key goes to Windows'
+         // Credential Manager and the calls go through Arke's own HTTPS.
+         let mut assist = Assist::with_parts(
+-            arke_smart_assist::cache::load_settings(&dir),
++            spoken(arke_smart_assist::cache::load_settings(&dir)),
+             key_store(),
+             Arc::new(AppTransport),
+         );
+@@ -135,10 +135,19 @@ impl SmartAssist {
+         let Some(assist) = slot.as_mut() else { return };
+         let mut settings = assist.settings().clone();
+         f(&mut settings);
+-        assist.set_settings(settings);
++        assist.set_settings(spoken(settings));
+     }
+ 
+     /// The key, as the page shows it: saved or not.
++    /// The model the crate will try first, once it has a list of them: the settings page's status
++    /// line, and what makes a report like "no answer" diagnosable.
++    pub(crate) fn active_model(&self) -> Option<String> {
++        self.assist
++            .lock()
++            .as_ref()
++            .and_then(|assist| assist.active_model().map(str::to_owned))
++    }
++
+     pub(crate) fn has_key(&self) -> bool {
+         self.assist
+             .lock()
+@@ -419,6 +428,17 @@ fn header_lines(headers: &[(&str, &str)]) -> Vec<String> {
+ 
+ /// Where the key is kept: Windows' Credential Manager (DPAPI-sealed, per user), or the session's
+ /// own store where there is no vault — there the key lasts as long as Arke runs.
++/// The crate writes its own sentences (a refused key, a spent quota, a name Google doesn't have):
++/// it is told which language the app is showing so those arrive in it.
++fn spoken(mut settings: Settings) -> Settings {
++    settings.lang = if rust_i18n::locale().to_string() == "en" {
++        Lang::En
++    } else {
++        Lang::Ar
++    };
++    settings
++}
++
+ fn key_store() -> Box<dyn KeyStore> {
+     #[cfg(windows)]
+     {
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index aaa5a5a..1040888 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1607,6 +1607,13 @@ pub(super) static ROWS: &[Row] = &[
+         "smart.mode",
+         smart_assist::mode,
+     ),
++    Row::new(
++        (P::SmartAssist, G::SmartMode, 20),
++        "smart-quick-apply",
++        "smart.quick_apply",
++        smart_assist::quick_apply,
++    )
++    .sub(),
+     Row::new(
+         (P::SmartAssist, G::SmartMode, 30),
+         "smart-no-trash",
+diff --git a/crates/app/src/workspace/settings_panel/smart_assist.rs b/crates/app/src/workspace/settings_panel/smart_assist.rs
+index bb55ff6..2434992 100644
+--- a/crates/app/src/workspace/settings_panel/smart_assist.rs
++++ b/crates/app/src/workspace/settings_panel/smart_assist.rs
+@@ -146,15 +146,17 @@ pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
+     )
+ }
+ 
+-/// The modes that are in force. Quick Apply isn't offered yet: the crate takes it as a mode, but
+-/// nothing runs a plan without the card, so offering it would promise what doesn't happen.
++/// The four modes. Quick Apply is offered only once its advanced switch is on.
+ pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let settings = SmartAssist::global(cx).settings();
+-    let options: Vec<(PermissionMode, Cow<'static, str>)> = vec![
++    let mut options: Vec<(PermissionMode, Cow<'static, str>)> = vec![
+         (PermissionMode::ChatOnly, label(t!("smart.mode_chat"))),
+         (PermissionMode::ReadOnly, label(t!("smart.mode_read"))),
+         (PermissionMode::SafeActions, label(t!("smart.mode_safe"))),
+     ];
++    if settings.quick_apply_enabled {
++        options.push((PermissionMode::QuickApply, label(t!("smart.mode_quick"))));
++    }
+     let current = settings.effective_mode();
+     rows::row(
+         Icon::Bolt,
+@@ -171,6 +173,26 @@ pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+     )
+ }
+ 
++/// The advanced switch that lets Quick Apply be chosen at all.
++pub(super) fn quick_apply(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let on = SmartAssist::global(cx).settings().quick_apply_enabled;
++    on_off_row(
++        p,
++        "smart-quick-apply",
++        t!("smart.quick_apply"),
++        t!("smart.quick_apply_note"),
++        on,
++        |st| {
++            st.quick_apply_enabled = !st.quick_apply_enabled;
++            // Turning it off takes the mode with it: a mode that is on while its switch is off
++            // would keep applying without the card the user thinks they turned off.
++            if !st.quick_apply_enabled && st.mode == PermissionMode::QuickApply {
++                st.mode = PermissionMode::SafeActions;
++            }
++        },
++    )
++}
++
+ /// The one command a user most often wants switched off.
+ pub(super) fn trash_off(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let blocked = SmartAssist::global(cx)
+@@ -251,11 +273,21 @@ pub(super) fn history(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
+ /// Automatic, or a model the user named.
+ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let manual = SmartAssist::global(cx).settings().model != ModelChoice::Auto;
++    // The spec's small status line: which model answers, once a list has been fetched. Before
++    // that the note is the one it always was.
++    let note = match SmartAssist::global(cx).active_model() {
++        Some(model) => Cow::Owned(format!(
++            "{} · {}",
++            t!("smart.model_note"),
++            t!("smart.active_model", model = model)
++        )),
++        None => t!("smart.model_note"),
++    };
+     on_off_row(
+         p,
+         "smart-model-auto",
+         t!("smart.model"),
+-        t!("smart.model_note"),
++        note,
+         manual,
+         |st| {
+             st.model = if st.model == ModelChoice::Auto {
