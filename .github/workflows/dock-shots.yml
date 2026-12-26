@@ -101,13 +101,14 @@ jobs:
             tail -30 /tmp/build.log
           fi
           exit "$rc"
-      # The dock shows the taskbar's own pins, and a runner has none, so the row would be empty and
-      # the picture would say nothing about the icons. A few shortcuts in the taskbar's pin folder
-      # give it something to draw. Missing programs are skipped rather than failing the run.
+      # The dock reads the taskbar's pins from %APPDATA% (`paths::roaming_root`), and the script
+      # below points APPDATA at a profile of its own (%RUNNER_TEMP%\arke-dock-profile), so the pins
+      # have to go where THAT profile looks. Written to the real %APPDATA% they are a folder the dock
+      # never opens, and the row comes out with no pinned apps at all.
       - name: Pin a few apps for the dock
         shell: powershell
         run: |
-          $dir = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+          $dir = Join-Path $env:RUNNER_TEMP 'arke-dock-profile\Roaming\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
           New-Item -ItemType Directory -Force $dir | Out-Null
           $shell = New-Object -ComObject WScript.Shell
           $apps = @(
@@ -125,7 +126,8 @@ jobs:
               $lnk.Save()
             }
           }
-          Get-ChildItem -LiteralPath $dir | Select-Object -ExpandProperty Name
+          $made = @(Get-ChildItem -LiteralPath $dir)
+          Write-Host "::notice::pinned $($made.Count) shortcut(s) in $dir : $(($made.Name) -join ', ')"
       # `atheer.exe --dock` opens the dock above the taskbar; the script checks the taskbar is
       # still there and visible, that the window is a tool window no click activates, and that it
       # sits above the taskbar's top edge, then saves the whole screen and a crop of the dock.
@@ -174,4 +176,3 @@ jobs:
         with:
           name: dock-shots-${{ github.sha }}
           path: shots
-
