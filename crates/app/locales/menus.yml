@@ -585,7 +585,7 @@ access.open:
   ar: "ف"
 access.open_tab:
   en: "B"
-  ar: "ت"
+  ar: "ع"
 access.new:
   en: "W"
   ar: "ج"
@@ -627,31 +627,31 @@ access.fav_file_remove:
   ar: "إ"
 access.terminal:
   en: "T"
-  ar: "ح"
+  ar: "ي"
 access.extract_to:
   en: "T"
-  ar: "ا"
+  ar: "ج"
 access.extract_each:
   en: "T"
-  ar: "ا"
+  ar: "ك"
 access.extract_here:
   en: "E"
   ar: "س"
 access.set_bg:
   en: "S"
-  ar: "ت"
+  ar: "ك"
 access.import:
   en: "S"
-  ar: "ا"
+  ar: "ك"
 access.compress:
   en: "P"
   ar: "ض"
 access.move_new:
   en: "F"
-  ar: "ن"
+  ar: "ى"
 access.new_window:
   en: "E"
-  ar: "ي"
+  ar: "ذ"
 access.open_split:
   en: "S"
   ar: "س"
@@ -660,26 +660,26 @@ access.hide_place:
   ar: "خ"
 access.link:
   en: "G"
-  ar: "ل"
+  ar: "ه"
 access.file_location:
   en: "E"
-  ar: "ت"
+  ar: "م"
 access.choose_app:
   en: "H"
-  ar: "ح"
+  ar: "ب"
 # "Choose another app" in a file's "Open with" submenu (#821), C as in File Explorer.
 access.choose_other:
   en: "C"
   ar: "ا"
 access.tags:
   en: "-"
-  ar: "-"
+  ar: "ا"
 access.tags_off:
   en: "T"
-  ar: T
+  ar: "ا"
 access.tags_on:
   en: "T"
-  ar: T
+  ar: "ش"
 access.shelf:
   en: "L"
   ar: "ة"
@@ -688,7 +688,7 @@ access.copy_path:
   ar: "خ"
 access.copy_rel:
   en: "V"
-  ar: "م"
+  ar: "ل"
 access.reveal:
   en: "X"
   ar: "ظ"
@@ -706,7 +706,7 @@ access.more:
   ar: "ز"
 access.keep:
   en: "K"
-  ar: "ق"
+  ar: "د"
 access.free:
   en: "U"
   ar: "ر"
@@ -726,13 +726,13 @@ access.select_all:
   ar: "ك"
 access.rename:
   en: "M"
-  ar: "إ"
+  ar: "ت"
 access.delete:
   en: "D"
   ar: "ح"
 access.paste_shortcut:
   en: "S"
-  ar: S
+  ar: "ا"
 access.paste:
   en: "P"
   ar: "ل"
@@ -775,7 +775,7 @@ access.view_photos:
   ar: "ا"
 access.sort_by:
   en: "O"
-  ar: "ا"
+  ar: "ح"
 access.asc:
   en: "A"
   ar: "ت"
@@ -823,10 +823,10 @@ access.drop_cancel:
   ar: "ل"
 access.sync:
   en: "Y"
-  ar: "-"
+  ar: "ء"
 access.compare:
   en: "M"
-  ar: "-"
+  ar: "ئ"
 access.move_list:
   en: "L"
   ar: "ق"
@@ -835,13 +835,13 @@ access.move_tiles:
   ar: "ل"
 access.move_group:
   en: "U"
-  ar: U
+  ar: "ا"
 access.change_icon:
   en: "G"
-  ar: G
+  ar: "غ"
 access.reset_icon:
   en: "F"
-  ar: F
+  ar: "ج"
 access.disconnect:
   en: "D"
   ar: "م"
@@ -874,16 +874,16 @@ access.close_tab:
   ar: "غ"
 access.close_others:
   en: "O"
-  ar: "ل"
+  ar: "م"
 access.close_all:
   en: "T"
-  ar: "ا"
+  ar: "ع"
 access.close_right:
   en: "L"
   ar: "ق"
 access.close_dups:
   en: "U"
-  ar: "ع"
+  ar: "ل"
 access.rename_tab:
   en: "M"
   ar: "د"
@@ -895,13 +895,13 @@ access.unsplit:
   ar: "و"
 access.tab_side:
   en: "S"
-  ar: S
+  ar: "ا"
 access.tab_beside:
   en: "S"
-  ar: S
+  ar: "ا"
 access.tab_copy_side:
   en: "N"
-  ar: N
+  ar: "ف"
 access.close_side:
   en: "S"
   ar: "ج"
