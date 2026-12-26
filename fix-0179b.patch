@@ -1,22 +1,29 @@
-diff --git a/crates/platform/src/windows/dock/appbar.rs b/crates/platform/src/windows/dock/appbar.rs
-index ea1a089ae..f3d181931 100644
---- a/crates/platform/src/windows/dock/appbar.rs
-+++ b/crates/platform/src/windows/dock/appbar.rs
-@@ -20,7 +20,8 @@ use windows::Win32::UI::Shell::{
+--- a/crates/platform/Cargo.toml
++++ b/crates/platform/Cargo.toml
+@@ -101,6 +101,8 @@
+     "Win32_Storage_IscsiDisc",
+     # Always keep on this device / free up space (CfSetPinState)
+     "Win32_Storage_CloudFilters",
++    # `PrintWindow` and `PRINT_WINDOW_FLAGS`, which the metadata files under Xps (windows/dock/shot.rs)
++    "Win32_Storage_Xps",
+     "Win32_System_Com",
+     # A drop's data object handed to the menu host (CoMarshalInterface, windows/shell_drop.rs)
+     "Win32_System_Com_Marshal",
+--- a/crates/platform/src/windows/dock/shot.rs
++++ b/crates/platform/src/windows/dock/shot.rs
+@@ -21,7 +21,8 @@
+     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS,
+     DeleteDC, DeleteObject, GetDC, HGDIOBJ, ReleaseDC, SelectObject,
  };
- use windows::Win32::UI::WindowsAndMessaging::WM_APP;
+-use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, PRINT_WINDOW_FLAGS, PrintWindow};
++use windows::Win32::Storage::Xps::{PRINT_WINDOW_FLAGS, PrintWindow};
++use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
  
--use crate::dock::appbar::{self, Edge, Note};
-+use crate::dock::appbar::{self, Edge};
-+pub use crate::dock::appbar::Note;
- use crate::dock::layout::Rect;
+ use crate::dock::preview;
  
- /// The message the shell sends this window when a bar moves or a full-screen application comes or
-diff --git a/crates/platform/src/windows/drive_health.rs b/crates/platform/src/windows/drive_health.rs
-index 54998c6cc..daaec2ff6 100644
 --- a/crates/platform/src/windows/drive_health.rs
 +++ b/crates/platform/src/windows/drive_health.rs
-@@ -89,7 +89,7 @@ fn open(path: &str, access: u32) -> Result<Handle, HealthError> {
+@@ -89,7 +89,7 @@
              // The system's own message is a sentence in its language about an obscure code, and
              // it reads as nonsense inside ours: the log keeps it, the page gets the code.
              log::warn!("drive health: the call failed with {other:#x}: {err}");
@@ -25,7 +32,7 @@ index 54998c6cc..daaec2ff6 100644
          }
      })?;
      // SAFETY: CreateFileW returned a new handle that only this wrapper holds, so it is closed
-@@ -185,7 +185,7 @@ fn nvme(disk: &Handle) -> Result<NvmeHealth, HealthError> {
+@@ -185,7 +185,7 @@
              // The system's own message is a sentence in its language about an obscure code, and
              // it reads as nonsense inside ours: the log keeps it, the page gets the code.
              log::warn!("drive health: the call failed with {other:#x}: {err}");
@@ -34,7 +41,7 @@ index 54998c6cc..daaec2ff6 100644
          }
      })?;
      // The answer is the descriptor, then the page itself.
-@@ -252,7 +252,7 @@ fn ata(disk: &Handle) -> Result<AtaSmart, HealthError> {
+@@ -252,7 +252,7 @@
              // The system's own message is a sentence in its language about an obscure code, and
              // it reads as nonsense inside ours: the log keeps it, the page gets the code.
              log::warn!("drive health: the call failed with {other:#x}: {err}");
@@ -43,3 +50,15 @@ index 54998c6cc..daaec2ff6 100644
          }
      })?;
      Ok(AtaSmart::read(&table))
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -22,7 +22,8 @@
+ 
+ use crate::dock::layout::Rect;
+ 
+-pub use super::appbar::{Note, events as appbar_events, register, release, reserve};
++pub use crate::dock::appbar::Note;
++pub use super::appbar::{events as appbar_events, register, release, reserve};
+ pub use super::apps::{activate, aumid, covering, launch, minimize, running};
+ pub use super::hit::set_region;
+ pub use super::island::{adopt, layout_events, place, raise, rect as window_rect, set_visible};
