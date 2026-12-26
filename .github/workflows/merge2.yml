@@ -1,0 +1,40 @@
+name: rel merge
+
+# Applies patches/p0177.patch (the assistant retry patches and the dock patch) from this branch
+# onto feat/atheer-ar and pushes one commit, which starts the release build.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rel/0177"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: the retry and dock patches onto feat/atheer-ar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - name: apply and push
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          if git log -1 --format=%s | grep -q '^feat(assistant): retry'; then echo "already applied"; exit 0; fi
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          git fetch --depth 1 origin rel/0177
+          mkdir -p /tmp/rel
+          git archive FETCH_HEAD patches | tar -x -C /tmp/rel
+          ls -la /tmp/rel/patches/p0177.patch
+          git apply -v "/tmp/rel/patches/p0177.patch"
+          git add -A
+          git status --short | head -40
+          git commit -m "feat(assistant): retry, the Arabic message and the dock switch"
+          git push origin HEAD:feat/atheer-ar
+          git log --oneline -1
