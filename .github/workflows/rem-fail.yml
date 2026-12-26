@@ -1,0 +1,52 @@
+name: rem failure text
+
+# The three menu/keyboard tests the remaining-features patch breaks, with their own output, so the
+# exact assertion line is in the log. Every step ends green.
+on:
+  push:
+    branches:
+      - "ci/rem-check2"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: the three failures
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: patch-check
+          save-if: false
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-nextest
+      - name: base and patch
+        shell: bash
+        run: |
+          set -e
+          git log --oneline -1
+          git fetch --depth 1 origin ci/rem-check2
+          git show FETCH_HEAD:patches/atheer-remaining-features-4fd4276-ca65b9de.patch > /tmp/rem.patch
+          git apply -v /tmp/rem.patch
+      - name: the three tests, with their output
+        shell: bash
+        run: |
+          set +e
+          cargo nextest run -p arke-app --no-fail-fast --no-capture \
+            -E 'test(file_menu_by_keyboard) or test(context_menu_items_selection_and_keyboard)' \
+            > test.log 2>&1
+          echo "TEST_EXIT=$?"
+          echo "=== summary:"
+          grep -E 'Summary \[' test.log || echo "(no summary)"
+          echo "=== output:"
+          tail -250 test.log
+          exit 0
