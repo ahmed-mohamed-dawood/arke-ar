@@ -153,6 +153,11 @@ pub struct Settings {
     /// page, not hidden: a slow line and a dead one look the same, and the user is the one who
     /// knows which they have.
     pub timeout_s: u32,
+    /// Whether the assistant may talk to the model at all. Off by default: the local layer answers
+    /// what it knows, and anything it does not know says so. The model's code stays in the tree
+    /// and comes back with this switch, and nothing about it reaches the user while it is off.
+    #[serde(default)]
+    pub ai_enabled: bool,
     /// Nothing leaves this PC: every call to the model is refused before it is made. The tools
     /// that work on the folder are still there; the assistant that talks about them is not.
     pub offline: bool,
@@ -179,6 +184,7 @@ impl Default for Settings {
             model: ModelChoice::Auto,
             rpm: 5,
             timeout_s: 45,
+            ai_enabled: false,
             offline: false,
             disabled_actions: Vec::new(),
             attach: AttachMode::Ask,
