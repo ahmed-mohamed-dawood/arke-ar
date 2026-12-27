@@ -1,0 +1,2835 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index ce0ab72c7..e4e808a99 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -2,13 +2,25 @@
+ 
+ ## 0.17.13 (2026-12-27)
+ 
+-### جديد
++### الهوية
++- أيقونة أثير الجديدة، وصفحة «حول» بقت تقول اسم النسخة وتفاصيل البيلد اللي في إيدك.
++
++### الوسوم
++- وسم على أي ملف أو فولدر.
++- وسم واحد على كذا عنصر مرة واحدة.
++- البحث بالوسم من صندوق البحث بـ`tag:اسم`.
++
++### سجل العمليات
++- النسخ والنقل والحذف والضغط بيتسجلوا.
++- تقدر ترجع تشوفهم بعد ما يخلصوا.
++
++### كاشف المكرر
++- بيمشي على فولدر ويطلّع الملفات المتطابقة بالبايت.
++- ومع كل مجموعة، المساحة الضايعة.
+ 
+-- هوية أثير وأيقونة جديدة، وصفحة «حول» فيها تفاصيل النسخة.
+-- الوسوم: وسم على أي ملف أو فولدر، ووسم واحد على كذا عنصر مرة واحدة، والبحث بالوسم بـ`tag:اسم`.
+-- سجل العمليات: النسخ والنقل والحذف والضغط بيتسجلوا، وتقدر ترجع تشوفهم بعد ما يخلصوا.
+-- كاشف المكرر: بيمشي على فولدر ويطلّع الملفات المتطابقة بالبايت، ومعاها المساحة الضايعة.
+-- سحب ملف على الدوك: افلت ملف على الشريط وهو بيروح على الرف.
++### الدوك
++- افلت ملف على شريط الدوك وهو بيروح على الرف.
++- وشارة العدد بتظهر على أيقونة الرف في الشريط.
+ 
+ ## 0.17.11 (2026-12-26)
+ 
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index fd4c4f94d..28c0a4967 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -2,13 +2,25 @@
+ 
+ ## 0.17.13 (2026-12-27)
+ 
+-### New
++### Identity
++- Atheer's new icon, and an About page that says which version and build you are on.
++
++### Tags
++- A tag on any file or folder.
++- One tag on several items at once.
++- `tag:name` in the search box finds what carries it.
++
++### Operation history
++- Copies, moves, deletes and archives are recorded.
++- Read them after they finish.
++
++### Duplicate finder
++- Walks a folder and lists the files that match byte for byte.
++- With the space each set wastes.
+ 
+-- Atheer's new identity and icon, and an About page with the build's own details.
+-- Tags: a tag on any file or folder, one tag on several items at once, and `tag:name` in the search box.
+-- Operation history: copies, moves, deletes and archives are kept, and can be read after they finish.
+-- Duplicate finder: walks a folder and lists the files that match byte for byte, with the space they waste.
+-- Drop on the dock: drag a file onto the bar and it goes on the shelf.
++### Dock
++- Drop a file on the dock's bar and it goes on the shelf.
++- The count shows on the shelf's icon in the bar.
+ 
+ ## 0.17.11 (2026-12-26)
+ 
+diff --git a/crates/app/assets/notes/basit.ar.md b/crates/app/assets/notes/basit.ar.md
+new file mode 100644
+index 000000000..8f2c09e53
+--- /dev/null
++++ b/crates/app/assets/notes/basit.ar.md
+@@ -0,0 +1,7 @@
++بسيط لسه مش جوه أثير. ده محرك بيتطوّر على جنب، والأرقام اللي تحت من تجاربه هو، مش من النسخة اللي في إيدك.
++
++- الاسم: بسيط (Basit)، محرك أوامر عربي مصري بيشتغل محليًا قبل أي موديل.
++- الجمل: ٣٣٢ من ٣٧٤ جملة حقيقية من كلامه بتتفهم صح (٨٨.٨٪)، منهم ٣٢٤ تنفيذ كامل و٨ خطط.
++- البنود: ٦ من ٨ خلصوا: تجميد الكيانات، حارس التصحيح الذاتي، حسم الفعل بالهدف، التنصيص ككيان، السوابق المصرية، كاشف الكيبورد المقلوب. فاضل: التطابق الموزون وFrame.
++- التيستات: ٥٤ تيست أخضر، صفر أخطاء في الـ٤٠٠.
++- من غير نت: بيشتغل من غير موديل ومن غير إنترنت.
+diff --git a/crates/app/assets/notes/basit.md b/crates/app/assets/notes/basit.md
+new file mode 100644
+index 000000000..972df9c5c
+--- /dev/null
++++ b/crates/app/assets/notes/basit.md
+@@ -0,0 +1,7 @@
++Basit isn't in Atheer yet. It is an engine being built on the side, and the numbers below come from its own tests, not from the build you have.
++
++- Name: Basit, an Egyptian Arabic command engine that runs on the machine, before any model.
++- Sentences: 332 of 374 real sentences from its own speech are understood (88.8%): 324 full runs and 8 plans.
++- Items: 6 of 8 are done: entity freezing, the self-correction guard, verb resolution by its object, quoting as an entity, Egyptian prefixes, the flipped-keyboard detector. Left: weighted matching and Frame.
++- Tests: 54 green, zero errors out of 400.
++- Offline: runs with no model and no network.
+diff --git a/crates/app/locales/first_run.yml b/crates/app/locales/first_run.yml
+index b65089fc9..c782c2e0a 100644
+--- a/crates/app/locales/first_run.yml
++++ b/crates/app/locales/first_run.yml
+@@ -179,6 +179,12 @@ update.notice_body:
+ whats_new.major:
+   en: "Major release"
+   ar: "إصدار كبير"
++whats_new.basit_name:
++  en: "Basit"
++  ar: "بسيط"
++whats_new.basit_dev:
++  en: "In development"
++  ar: "قيد التطوير"
+ whats_new.title:
+   en: "What's new"
+   ar: "ما الجديد"
+diff --git a/crates/app/locales/operations.yml b/crates/app/locales/operations.yml
+index 0f8103c79..57354b6d1 100644
+--- a/crates/app/locales/operations.yml
++++ b/crates/app/locales/operations.yml
+@@ -931,6 +931,15 @@ cloud.syncing:
+ cloud.not_synced:
+   en: "Not synced yet, or the sync client reported a problem"
+   ar: "لم تُزامن بعد، أو أبلغ عميل المزامنة عن مشكلة"
++shelf.clear_all:
++  en: "Clear the shelf"
++  ar: "مسح الرف"
++shelf.undo:
++  en: "Undo (%{count})"
++  ar: "تراجع (%{count})"
++shelf.undo_hint:
++  en: "Put back everything that was just taken off the shelf"
++  ar: "رجّع كل اللي اتشال من الرف دلوقتي"
+ shelf.title:
+   en: Shelf
+   ar: "الرف"
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index fa555726a..165aa538b 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -116,6 +116,9 @@ settings.theme_none:
+ settings.theme_import:
+   en: "Import a theme…"
+   ar: "استيراد سمة…"
++settings.themes_store:
++  en: "Browse the themes store"
++  ar: "تصفح متجر الثيمات"
+ settings.theme_import_title:
+   en: "Choose a theme file"
+   ar: "اختر ملف سمة"
+@@ -1811,7 +1814,8 @@ settings.search_default_arke:
+   en: Atheer's own files
+   ar: "ملفات أثير الخاصة"
+ 
+-# Smart Assist (المساعد الذكي): the page, its groups and its rows.
++# Basit (بسيط): the page, its groups and its rows. The engine is Basit; Smart Assist is
++# what it used to be called.
+ smart.suggest_pattern:
+   en: Suggest a pattern
+   ar: "اقترح نمط"
+@@ -1831,8 +1835,8 @@ smart.pattern_more:
+   en: "and %{count} more"
+   ar: "و%{count} كمان"
+ smart.title:
+-  en: Smart Assist
+-  ar: "المساعد الذكي"
++  en: Basit
++  ar: "بسيط"
+ smart.group_mode:
+   en: Safety and permissions
+   ar: "الأمان والصلاحيات"
+@@ -1888,8 +1892,8 @@ smart.mode:
+   en: Permission mode
+   ar: "وضع الصلاحيات"
+ smart.mode_note:
+-  en: What the assistant may do with your files. Safe Actions is the default; nothing runs before you tick it.
+-  ar: "المساعد يقدر يعمل إيه في ملفاتك. الوضع الآمن هو الافتراضي؛ مفيش حاجة بتتنفذ قبل ما توافق."
++  en: What Basit may do with your files. Safe Actions is the default; nothing runs before you tick it.
++  ar: "بسيط يقدر يعمل إيه في ملفاتك. الوضع الآمن هو الافتراضي؛ مفيش حاجة بتتنفذ قبل ما توافق."
+ smart.mode_chat:
+   en: Chat only
+   ar: "محادثة فقط"
+@@ -1924,8 +1928,8 @@ smart.no_trash:
+   en: Never move to the recycle bin
+   ar: "ممنوع النقل لسلة المحذوفات"
+ smart.no_trash_note:
+-  en: The assistant may still propose it; the row is shown but cannot run.
+-  ar: "المساعد ممكن يقترحها، بس الصف بيظهر ومش بيتنفذ."
++  en: Basit may still propose it; the row is shown but cannot run.
++  ar: "بسيط ممكن يقترحها، بس الصف بيظهر ومش بيتنفذ."
+ smart.attach:
+   en: Sending the folder's file names
+   ar: "إرسال أسماء ملفات المجلد"
+@@ -1993,11 +1997,11 @@ smart.card_ready:
+   en: A batch is ready below. Tick what should run, then Apply.
+   ar: "في دفعة جاهزة تحت. علّم على اللي عايزه يتنفذ وبعدين اضغط تطبيق."
+ smart.needs_key:
+-  en: Add your Gemini API key in Settings › Smart Assist first.
+-  ar: "ضيف مفتاح Gemini API من الإعدادات › المساعد الذكي الأول."
++  en: Add your Gemini API key in Settings › Basit first.
++  ar: "ضيف مفتاح Gemini API من الإعدادات › بسيط الأول."
+ smart.needs_consent:
+-  en: The assistant would read the names of %{files} files in this folder. Allow it?
+-  ar: "المساعد محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
++  en: Basit would read the names of %{files} files in this folder. Allow it?
++  ar: "بسيط محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
+ smart.wait:
+   en: Google asked to wait %{seconds} seconds.
+   ar: "جوجل طلبت استنى %{seconds} ثانية."
+@@ -2045,11 +2049,11 @@ smart.tag_quick:
+   en: "Quick"
+   ar: "سريع"
+ smart.open_settings:
+-  en: "Smart Assist settings"
+-  ar: "إعدادات المساعد"
++  en: "Basit settings"
++  ar: "إعدادات بسيط"
+ smart.close:
+-  en: "Close the assistant"
+-  ar: "اقفل المساعد"
++  en: "Close Basit"
++  ar: "اقفل بسيط"
+ smart.copy:
+   en: "Copy the answer"
+   ar: "انسخ الرد"
+@@ -2150,11 +2154,140 @@ smart.stopped:
+   en: "Stopped waiting. An answer that arrives later is dropped."
+   ar: "وقفت الانتظار. لو الرد وصل بعد كده هيتجاهل."
+ smart.key_block_title:
+-  en: "The assistant needs a key first"
+-  ar: "المساعد محتاج مفتاح الأول"
++  en: "Basit needs a key first"
++  ar: "بسيط محتاج مفتاح الأول"
+ smart.key_block_body:
+-  en: "Smart Assist asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
+-  ar: "المساعد الذكي بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
++  en: "Basit asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
++  ar: "بسيط بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
+ smart.key_block_open:
+   en: "Add the key"
+   ar: "ضيف المفتاح"
++settings.group_sync:
++  en: "Scheduled sync"
++  ar: "المزامنة المجدولة"
++settings.group_sync_note:
++  en: "Folders copied into one another at a time you set, while Arke runs. Nothing is taken from the folder you copy from."
++  ar: "مجلدات بتتنسخ في بعض في وقت تحدده، وأثير شغال. مفيش حاجة بتتشال من المجلد اللي بتنسخ منه."
++settings.sync_title:
++  en: "Syncs"
++  ar: "المزامنات"
++settings.sync_add:
++  en: "Add a sync"
++  ar: "أضف مزامنة"
++settings.sync_add_desc:
++  en: "Pick two folders and a time; Arke copies them from then on."
++  ar: "اختار مجلدين ووقت، وأثير بينسخهم من بعد كده."
++settings.sync_add_button:
++  en: "Add"
++  ar: "إضافة"
++settings.sync_source:
++  en: "From"
++  ar: "من"
++settings.sync_target:
++  en: "To"
++  ar: "إلى"
++settings.sync_pick:
++  en: "Choose a folder"
++  ar: "اختار مجلد"
++settings.sync_when:
++  en: "When"
++  ar: "الوقت"
++settings.sync_every_day:
++  en: "Every day"
++  ar: "كل يوم"
++settings.sync_every_week:
++  en: "Every week"
++  ar: "كل أسبوع"
++settings.sync_day:
++  en: "Which day"
++  ar: "أي يوم"
++settings.sync_hour:
++  en: "Hour"
++  ar: "الساعة"
++settings.sync_minute:
++  en: "Minute"
++  ar: "الدقيقة"
++settings.sync_am:
++  en: " am"
++  ar: " ص"
++settings.sync_pm:
++  en: " pm"
++  ar: " م"
++settings.sync_mirror:
++  en: "Mirror"
++  ar: "المرآة"
++settings.sync_mirror_on:
++  en: "On"
++  ar: "مفتوحة"
++settings.sync_mirror_off:
++  en: "Off"
++  ar: "مقفولة"
++settings.sync_mirror_note:
++  en: "Mirroring removes from the target what the source doesn't have. It is the only thing a sync deletes; left off, a sync only adds and updates."
++  ar: "المرآة بتشيل من الوجهة اللي مش موجود في المصدر. دي الحاجة الوحيدة اللي المزامنة بتمسحها؛ وهي مقفولة، المزامنة بتضيف وتحدّث بس."
++settings.sync_save:
++  en: "Add sync"
++  ar: "أضف المزامنة"
++settings.sync_cancel:
++  en: "Cancel"
++  ar: "إلغاء"
++settings.sync_run_now:
++  en: "Run now"
++  ar: "شغّلها الآن"
++settings.sync_remove:
++  en: "Remove"
++  ar: "احذفها"
++settings.sync_on:
++  en: "On"
++  ar: "مفعّلة"
++settings.sync_off:
++  en: "Off"
++  ar: "موقوفة"
++settings.sync_never:
++  en: "Hasn't run yet"
++  ar: "لسه ما اشتغلتش"
++settings.sync_did:
++  en: "%{copied} copied, %{removed} removed, %{failed} failed"
++  ar: "%{copied} منسوخ، %{removed} متشال، %{failed} فشل"
++settings.sync_late:
++  en: "ran late"
++  ar: "فاتت في وقتها"
++settings.sync_source_missing:
++  en: "The folder it copies from isn't there"
++  ar: "المجلد اللي بتنسخ منه مش موجود"
++settings.sync_target_missing:
++  en: "The folder it copies into isn't there"
++  ar: "المجلد اللي بتنسخ فيه مش موجود"
++settings.sync_from_to:
++  en: "%{from} → %{to}"
++  ar: "%{from} ← %{to}"
++settings.sync_every_day_at:
++  en: "every day at %{time}"
++  ar: "كل يوم الساعة %{time}"
++settings.sync_every_week_at:
++  en: "every %{day} at %{time}"
++  ar: "كل %{day} الساعة %{time}"
++settings.sync_day_1:
++  en: "Monday"
++  ar: "الاتنين"
++settings.sync_day_2:
++  en: "Tuesday"
++  ar: "التلات"
++settings.sync_day_3:
++  en: "Wednesday"
++  ar: "الأربع"
++settings.sync_day_4:
++  en: "Thursday"
++  ar: "الخميس"
++settings.sync_day_5:
++  en: "Friday"
++  ar: "الجمعة"
++settings.sync_day_6:
++  en: "Saturday"
++  ar: "السبت"
++settings.sync_day_7:
++  en: "Sunday"
++  ar: "الحد"
++settings.sync_overlaps:
++  en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
++  ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."
+diff --git a/crates/app/src/build_info.rs b/crates/app/src/build_info.rs
+index 653e6bc69..b6d90394c 100644
+--- a/crates/app/src/build_info.rs
++++ b/crates/app/src/build_info.rs
+@@ -13,6 +13,9 @@ pub(crate) const RELEASES_REPO: &str = env!("ARKE_RELEASES_REPO");
+ /// Where Arke's source code is published (Settings › About › Source code).
+ pub(crate) const SOURCE_URL: &str = "https://github.com/ahmed-mohamed-dawood/arke-ar";
+ 
++/// The themes store, opened in the user's browser from Settings › Appearance › Theme file.
++pub(crate) const THEMES_URL: &str = "https://atheer-themes.pages.dev";
++
+ /// Where the program Atheer was built on is published. It stays on the About page next to whose
+ /// copyright it is: the AGPL asks for both, and a name without its source is not the notice.
+ pub(crate) const UPSTREAM_URL: &str = "https://github.com/Koimsurai/Arke";
+diff --git a/crates/app/src/explorer/shelf_ops.rs b/crates/app/src/explorer/shelf_ops.rs
+index e226243a1..66107f823 100644
+--- a/crates/app/src/explorer/shelf_ops.rs
++++ b/crates/app/src/explorer/shelf_ops.rs
+@@ -14,13 +14,20 @@
+ use std::path::PathBuf;
+ use std::sync::Arc;
+ 
+-use gpui::{Context, Window};
++use gpui::{AnyElement, ClickEvent, Context, Window, div, prelude::*};
+ use rust_i18n::t;
+ 
+ use super::search_select::Fresh;
+ use super::tagging::Listed;
+ use super::{AddToShelf, Explorer};
++use crate::assets::Icon;
++use crate::components::{IconButton, IconButtonSize};
+ use crate::shelf::ShelfStore;
++use crate::theme;
++
++/// How long the shelf's own bar offers "undo" for. The same as the card in the sidebar: the shelf
++/// is one shelf, and the offer reads the same wherever it was cleared from.
++const SHELF_UNDO_SECS: u64 = 20;
+ 
+ impl Explorer {
+     /// The pane lists what is on the shelf.
+@@ -65,6 +72,106 @@ impl Explorer {
+         self.look_at(listed, query, why, cx);
+     }
+ 
++    /// The shelf's own button in the pane's bar: clear it all, and the offer to put it back for a
++    /// few seconds. `None` unless this pane lists the shelf.
++    pub(super) fn shelf_bar_actions(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
++        if !self.shows_shelf() {
++            return None;
++        }
++        let count = ShelfStore::global(cx).read(cx).shelf().items().len();
++        let undo = cx
++            .try_global::<crate::shelf::ShelfUndo>()
++            .map(|undo| (undo.taken.len(), undo.at));
++        if count == 0 && undo.is_none() {
++            return None;
++        }
++        let label = t!("shelf.clear_all").into_owned();
++        let button = IconButton::new("shelf-clear-all", Icon::Trash, label.clone())
++            .size(IconButtonSize::Compact)
++            .into_div()
++            .tooltip(crate::workspace::tooltip(label))
++            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_shelf_all(cx)));
++        Some(
++            div()
++                .flex()
++                .flex_none()
++                .items_center()
++                .gap(theme::s_4())
++                .when(count > 0, |d| d.child(button))
++                .when_some(undo, |d, (taken, at)| {
++                    d.when(at.elapsed().as_secs() < SHELF_UNDO_SECS, |d| {
++                        d.child(
++                            div()
++                                .id("shelf-undo")
++                                .flex_none()
++                                .px(theme::s_6())
++                                .rounded(theme::r_4())
++                                .text_size(theme::fs_12())
++                                .text_color(theme::signal())
++                                .cursor_pointer()
++                                .hover(|d| d.bg(theme::signal_wash()))
++                                .tooltip(crate::workspace::tooltip(
++                                    t!("shelf.undo_hint").into_owned(),
++                                ))
++                                .child(t!("shelf.undo", count = taken).into_owned())
++                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
++                                    this.put_back_on_shelf(cx)
++                                })),
++                        )
++                    })
++                })
++                .into_any_element(),
++        )
++    }
++
++    /// "Clear all" from the shelf's own bar: the shelf goes, and what it held is kept for a few
++    /// seconds so it can be put back.
++    fn clear_shelf_all(&mut self, cx: &mut Context<Self>) {
++        let store = ShelfStore::global(cx);
++        let taken: Vec<(PathBuf, bool)> = store
++            .read(cx)
++            .shelf()
++            .items()
++            .iter()
++            .map(|item| (item.path.clone(), item.is_dir))
++            .collect();
++        if taken.is_empty() {
++            return;
++        }
++        store.update(cx, |store, cx| store.clear(cx));
++        cx.set_global(crate::shelf::ShelfUndo {
++            taken,
++            at: std::time::Instant::now(),
++        });
++        cx.notify();
++        cx.spawn(async move |this, cx| {
++            cx.background_executor()
++                .timer(std::time::Duration::from_secs(SHELF_UNDO_SECS))
++                .await;
++            let _ = this.update(cx, |_, cx| {
++                if cx
++                    .try_global::<crate::shelf::ShelfUndo>()
++                    .is_some_and(|undo| undo.at.elapsed().as_secs() >= SHELF_UNDO_SECS)
++                {
++                    cx.remove_global::<crate::shelf::ShelfUndo>();
++                    cx.notify();
++                }
++            });
++        })
++        .detach();
++    }
++
++    /// "Undo": what the last "clear all" took goes back on the shelf, in the order it was in.
++    fn put_back_on_shelf(&mut self, cx: &mut Context<Self>) {
++        let Some(undo) = cx.try_global::<crate::shelf::ShelfUndo>() else {
++            return;
++        };
++        let taken = undo.taken.clone();
++        cx.remove_global::<crate::shelf::ShelfUndo>();
++        ShelfStore::global(cx).update(cx, |store, cx| store.add(taken, cx));
++        cx.notify();
++    }
++
+     /// Delete in the shelf's list: the selected items leave the shelf, and the files stay.
+     pub(super) fn take_selected_off_shelf(&mut self, cx: &mut Context<Self>) {
+         let targets = self.selected_hits();
+diff --git a/crates/app/src/explorer/top_bar.rs b/crates/app/src/explorer/top_bar.rs
+index 63815517d..410ba4c10 100644
+--- a/crates/app/src/explorer/top_bar.rs
++++ b/crates/app/src/explorer/top_bar.rs
+@@ -697,6 +697,9 @@ impl Explorer {
+                     .child(path),
+             )
+             .child(info)
++            // The shelf's own action, in the bar of the pane that lists it: the shelf is one
++            // shelf wherever it is shown, and "clear all" belongs to it, not to the sidebar.
++            .when_some(self.shelf_bar_actions(cx), |d, actions| d.child(actions))
+             .child(super::view::buttons::vertical_divider())
+             .child(view)
+             .into_any_element()
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index b61fa5725..e18949c33 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -160,6 +160,7 @@ mod palette;
+ #[cfg(windows)]
+ mod phone_host;
+ mod quarantine_sweep;
++mod scheduled_sync;
+ // Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
+ use platform::paths;
+ mod pick_file;
+@@ -895,6 +896,14 @@ fn app_main(mut args: Args) {
+                 .settings
+                 .quarantine_days;
+             quarantine_sweep::watch(keeps);
++            // The scheduled folder syncs (`scheduled_sync.rs`): each runs at its own time while
++            // Arke runs, and one whose time went while it was closed is caught up at this start.
++            let syncs = settings::SettingsStore::global(cx)
++                .read(cx)
++                .settings
++                .sync_jobs
++                .clone();
++            scheduled_sync::watch(syncs);
+             prewarm_shell_host();
+             // What the system drive's Recycle Bin holds, for the first delete (#379).
+             platform::sys::warm_up_recycle_bin();
+diff --git a/crates/app/src/scheduled_sync.rs b/crates/app/src/scheduled_sync.rs
+new file mode 100644
+index 000000000..8cecd3e67
+--- /dev/null
++++ b/crates/app/src/scheduled_sync.rs
+@@ -0,0 +1,514 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Scheduled folder sync: jobs that run themselves at a time of day (`settings::sync_jobs`).
++//!
++//! A job is one folder copied into another, one way, at a local time the user set: every day or
++//! on one weekday. It runs while Arke is running (a window open, or in the notification area); a
++//! time that went by while Arke was closed is caught up once, at the first start after, and the
++//! job's line says it ran late. Nothing is ever taken from the source: the only thing a run can
++//! remove is what only the target has, and only when the job mirrors.
++//!
++//! The copy itself is the app's own engine ([`Shell::file_op_settled`]) with the replacement
++//! settled up front, so a run copies exactly as a paste does, asks nothing, and never writes over
++//! something it wasn't told to: an item the engine can't replace is counted as failed and the run
++//! goes on with the rest.
++//!
++//! What each job's last run did is kept in `sync-state.json` under the roaming folder, written
++//! after every run, so the Settings page can show it after a restart: the user is told what Arke
++//! did on its own, and when it did it.
++
++use std::collections::BTreeMap;
++use std::path::{Path, PathBuf};
++use std::sync::LazyLock;
++use std::time::{Duration, SystemTime};
++
++use arke_core::scheduled_sync::{Item, Repeat, plan};
++use parking_lot::Mutex;
++use serde::{Deserialize, Serialize};
++
++use crate::shell::{FileOp, Landing, OpProgress, Placed, Seen, SettledOp, Shell, ShellError};
++
++/// How often the thread looks at the clock. A run starts within this of its time.
++const TICK: Duration = Duration::from_secs(20);
++
++/// Where the last runs are kept, under the roaming folder.
++const STATE_FILE: &str = "sync-state.json";
++
++/// How far behind its time a run has to be to count as late: a look at the clock lands within a
++/// tick of the time it was planned for, and Arke closed over that time is further behind.
++const LATE_AFTER: i64 = 300;
++
++/// How deep a run goes into folders. A junction that points back up the tree would otherwise go
++/// on for ever; deeper than this is not a folder anyone syncs.
++const DEPTH_MAX: usize = 64;
++
++/// A job as the settings hold it.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(default)]
++pub(crate) struct SyncJob {
++    /// Its own id, which the runs' state is kept under; never empty.
++    pub(crate) id: String,
++    /// The name the user sees.
++    pub(crate) name: String,
++    /// The folder read from. Never written to.
++    pub(crate) source: PathBuf,
++    /// The folder written into.
++    pub(crate) target: PathBuf,
++    /// When it runs: every day or on one weekday, at a local time.
++    pub(crate) repeat: Repeat,
++    /// Remove from the target what the source doesn't have. Off unless the user says so.
++    pub(crate) mirror: bool,
++    /// Off: kept, and shown, but never run on its own.
++    pub(crate) on: bool,
++}
++
++impl Default for SyncJob {
++    fn default() -> Self {
++        Self {
++            id: String::new(),
++            name: String::new(),
++            source: PathBuf::new(),
++            target: PathBuf::new(),
++            repeat: Repeat::default(),
++            mirror: false,
++            on: true,
++        }
++    }
++}
++
++/// How a run ended.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++pub(crate) enum Problem {
++    /// Nothing went wrong.
++    #[default]
++    None,
++    /// The folder read from isn't there (an unplugged drive, a renamed folder).
++    SourceMissing,
++    /// The folder written into isn't there.
++    TargetMissing,
++    /// The folder written into is the one read from, or inside it: a run would copy what the run
++    /// before it wrote.
++    Overlaps,
++    /// The run couldn't go on: the system's own text for why.
++    Stopped(String),
++    /// Some items couldn't be copied or removed: the first one's text.
++    Items(String),
++}
++
++impl Problem {
++    /// Whether the run left something undone.
++    pub(crate) fn is_trouble(&self) -> bool {
++        !matches!(self, Self::None)
++    }
++}
++
++/// What one job's last run did, and when it is due next.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(default)]
++pub(crate) struct JobState {
++    /// When it last ran, seconds since the epoch; 0 when it never has.
++    pub(crate) ran_at: i64,
++    /// When it is due next, seconds since the epoch; 0 until it has been planned.
++    pub(crate) next: i64,
++    /// Files and folders copied.
++    pub(crate) copied: u64,
++    /// Items removed from the target (a mirroring job).
++    pub(crate) removed: u64,
++    /// Bytes copied.
++    pub(crate) bytes: u64,
++    /// Items that couldn't be copied or removed.
++    pub(crate) failed: u64,
++    /// How it ended.
++    pub(crate) problem: Problem,
++    /// Its time had already gone (Arke was closed): this run was the catch-up.
++    pub(crate) late: bool,
++    /// How long it took, in seconds.
++    pub(crate) took: u64,
++}
++
++impl JobState {
++    /// Whether it has ever run.
++    pub(crate) fn has_run(&self) -> bool {
++        self.ran_at != 0
++    }
++}
++
++/// The file as it is kept: one state per job id.
++#[derive(Clone, Debug, Default, Serialize, Deserialize)]
++#[serde(default)]
++struct Saved {
++    jobs: BTreeMap<String, JobState>,
++}
++
++/// What the thread and the page share.
++struct Shared {
++    /// The jobs, as the settings last had them.
++    jobs: Vec<SyncJob>,
++    /// Each job's last run and next time, by job id.
++    states: BTreeMap<String, JobState>,
++    /// Jobs asked to run now from the page ("Run now"), by id.
++    asked: Vec<String>,
++}
++
++static SHARED: LazyLock<Mutex<Shared>> = LazyLock::new(|| Mutex::new(Shared::empty()));
++
++impl Shared {
++    /// Nothing loaded yet: the file is read by [`watch`], which runs once.
++    fn empty() -> Self {
++        Self {
++            jobs: Vec::new(),
++            states: BTreeMap::new(),
++            asked: Vec::new(),
++        }
++    }
++
++    /// The state as it is kept: a job that left the settings leaves with its state.
++    fn saved(&self) -> Saved {
++        Saved {
++            jobs: self
++                .states
++                .iter()
++                .filter(|(id, _)| self.jobs.iter().any(|job| &job.id == *id))
++                .map(|(id, state)| (id.clone(), state.clone()))
++                .collect(),
++        }
++    }
++}
++
++/// Starts the thread that runs the jobs, with the settings' jobs as they were at start. Called
++/// once, after the first window: a run waits for the window, so a start doesn't compete with it.
++///
++/// A job whose time went while Arke was closed is caught up by the first look at the clock: its
++/// kept time is behind now, which is what [`tick`] runs.
++pub(crate) fn watch(jobs: Vec<SyncJob>) {
++    {
++        let mut shared = SHARED.lock();
++        shared.states = load();
++    }
++    set_jobs(jobs);
++    arke_platform::spawn_thread("scheduled-sync", move || {
++        loop {
++            std::thread::sleep(TICK);
++            tick();
++        }
++    });
++}
++
++/// The settings' jobs, as the page last had them: the thread reads them at its next look, and a
++/// job that is new or whose time changed gets its next time planned from now.
++pub(crate) fn set_jobs(jobs: Vec<SyncJob>) {
++    let clock = crate::platform::sys::clock();
++    let mut shared = SHARED.lock();
++    let before = std::mem::replace(&mut shared.jobs, jobs);
++    let ids: Vec<String> = shared.jobs.iter().map(|job| job.id.clone()).collect();
++    // A job that left the settings leaves with its state.
++    shared.states.retain(|id, _| ids.contains(id));
++    let jobs = shared.jobs.clone();
++    for job in &jobs {
++        let state = shared.states.entry(job.id.clone()).or_default();
++        let was = before.iter().find(|old| old.id == job.id);
++        let changed = was.is_none_or(|old| old.repeat != job.repeat || old.on != job.on);
++        if state.next == 0 || changed {
++            state.next = job
++                .repeat
++                .next_due(clock.now, clock.utc_offset)
++                .unwrap_or(0);
++            state.late = false;
++        }
++    }
++}
++
++/// Asks for `id` to run now, on the thread's next look. The run is recorded like any other, so
++/// the page shows it.
++pub(crate) fn run_now(id: &str) {
++    let mut shared = SHARED.lock();
++    if !shared.asked.iter().any(|asked| asked == id) {
++        shared.asked.push(id.to_owned());
++    }
++}
++
++/// A job's last run, as the page draws it.
++pub(crate) fn state_of(id: &str) -> JobState {
++    SHARED.lock().states.get(id).cloned().unwrap_or_default()
++}
++
++/// One look at the clock: runs what is due and what was asked for, then writes the state.
++fn tick() {
++    let clock = crate::platform::sys::clock();
++    let mut due: Vec<(SyncJob, bool)> = Vec::new();
++    {
++        let mut shared = SHARED.lock();
++        let asked = std::mem::take(&mut shared.asked);
++        for job in &shared.jobs {
++            if job.id.is_empty() {
++                continue;
++            }
++            let asked_now = asked.iter().any(|id| id == &job.id);
++            // "Run now" runs a job that is switched off too: the button says now, and the next
++            // time is planned from the run.
++            if !job.on && !asked_now {
++                continue;
++            }
++            let when = shared.states.get(&job.id).map_or(0, |state| state.next);
++            // A time that has gone is a run: the one planned, or the one Arke was closed for.
++            if asked_now || when == 0 || when <= clock.now {
++                // Late only when it is well behind: a look at the clock lands within a tick of
++                // the time it was planned for, which is on time.
++                let late = !asked_now && when != 0 && clock.now - when > LATE_AFTER;
++                due.push((job.clone(), late));
++            }
++        }
++    }
++    if due.is_empty() {
++        return;
++    }
++    let shell = crate::platform::SystemShell;
++    for (job, late) in due {
++        let started = SystemTime::now();
++        let mut state = run_job(&job, &shell);
++        state.took = started.elapsed().unwrap_or_default().as_secs();
++        state.ran_at = clock.now;
++        state.late = late;
++        state.next = job
++            .repeat
++            .next_due(clock.now, clock.utc_offset)
++            .unwrap_or(0);
++        log::info!(
++            "scheduled sync {}: {} copied, {} removed, {} failed, next in {}s",
++            job.id,
++            state.copied,
++            state.removed,
++            state.failed,
++            state.next.saturating_sub(clock.now)
++        );
++        let mut shared = SHARED.lock();
++        // A job removed while it ran keeps nothing: its state went with it.
++        if shared.jobs.iter().any(|other| other.id == job.id) {
++            shared.states.insert(job.id.clone(), state);
++        }
++        save(&shared);
++    }
++}
++
++/// Runs one job and says what it did.
++fn run_job(job: &SyncJob, shell: &dyn Shell) -> JobState {
++    let mut state = JobState::default();
++    if !fits(&job.source, &job.target) {
++        state.problem = Problem::Overlaps;
++        return state;
++    }
++    if !job.source.is_dir() {
++        state.problem = Problem::SourceMissing;
++        return state;
++    }
++    if !job.target.is_dir() {
++        state.problem = Problem::TargetMissing;
++        return state;
++    }
++    let mut tally = Tally::default();
++    sync_folder(&job.source, &job.target, job.mirror, shell, &mut tally, 0);
++    state.copied = tally.copied;
++    state.removed = tally.removed;
++    state.bytes = tally.bytes;
++    state.failed = tally.failed;
++    state.problem = tally.problem;
++    state
++}
++
++/// What one run has done so far.
++#[derive(Default)]
++struct Tally {
++    copied: u64,
++    removed: u64,
++    bytes: u64,
++    failed: u64,
++    problem: Problem,
++}
++
++impl Tally {
++    /// Keeps the first thing that went wrong: the line says one, not a list.
++    fn went_wrong(&mut self, problem: Problem) {
++        if !self.problem.is_trouble() {
++            self.problem = problem;
++        }
++    }
++}
++
++/// Syncs one folder: what the source has and the target doesn't (or has older) is copied, and a
++/// mirroring job removes what only the target has. Folders on both sides are gone into.
++fn sync_folder(
++    source: &Path,
++    target: &Path,
++    mirror: bool,
++    shell: &dyn Shell,
++    tally: &mut Tally,
++    depth: usize,
++) {
++    if depth > DEPTH_MAX {
++        log::warn!(
++            "scheduled sync: {} is deeper than {DEPTH_MAX} folders, left as it is",
++            source.display()
++        );
++        return;
++    }
++    let (source_items, target_items) = match (read_items(source), read_items(target)) {
++        (Ok(source), Ok(target)) => (source, target),
++        (Err(err), _) | (_, Err(err)) => {
++            tally.failed += 1;
++            tally.went_wrong(Problem::Stopped(err.to_string()));
++            return;
++        }
++    };
++    let work = plan(&source_items, &target_items, mirror);
++    for name in &work.copy {
++        let from = source.join(name);
++        let to = target.join(name);
++        let Some(item) = source_items.iter().find(|item| &item.name == name) else {
++            continue;
++        };
++        if item.is_dir {
++            if let Err(err) = std::fs::create_dir_all(&to) {
++                tally.failed += 1;
++                tally.went_wrong(Problem::Items(err.to_string()));
++                continue;
++            }
++            tally.copied += 1;
++            sync_folder(&from, &to, mirror, shell, tally, depth + 1);
++        } else {
++            match copy_file(shell, &from, target) {
++                Ok(()) => {
++                    tally.copied += 1;
++                    tally.bytes += item.size;
++                }
++                Err(err) => {
++                    tally.failed += 1;
++                    tally.went_wrong(Problem::Items(err));
++                }
++            }
++        }
++    }
++    for name in &work.remove {
++        let path = target.join(name);
++        let removed = if path.is_dir() {
++            std::fs::remove_dir_all(&path)
++        } else {
++            std::fs::remove_file(&path)
++        };
++        match removed {
++            Ok(()) => tally.removed += 1,
++            Err(err) => {
++                tally.failed += 1;
++                tally.went_wrong(Problem::Items(err.to_string()));
++            }
++        }
++    }
++}
++
++/// Copies one file over the target's copy of the same name, through the app's copy engine with
++/// the replacement settled: no dialog, no name picked by the system, and an item that can't be
++/// written over is refused rather than written somewhere else.
++fn copy_file(shell: &dyn Shell, source: &Path, target: &Path) -> Result<(), String> {
++    let Some(name) = source.file_name() else {
++        return Err(format!("{} has no name", source.display()));
++    };
++    let dest = target.join(name);
++    let mut replaced = Vec::new();
++    if let Ok(meta) = std::fs::metadata(&dest) {
++        replaced.push(Seen {
++            path: dest.clone(),
++            size: meta.len(),
++            modified: meta.modified().ok(),
++        });
++    }
++    let settled = SettledOp {
++        op: FileOp::Copy {
++            sources: vec![source.to_path_buf()],
++            dest: target.to_path_buf(),
++        },
++        items: vec![Placed {
++            source: source.to_path_buf(),
++            folder: target.to_path_buf(),
++            landing: Landing::Replaces,
++        }],
++        replaced,
++        emptied: Vec::new(),
++        drop_properties: false,
++    };
++    let progress = std::sync::Arc::new(OpProgress::default());
++    // A run takes its turn with the window's own copies (`op_queue.rs`): two large transfers on
++    // one drive are slower together than in turn, and a run is a large transfer.
++    let claim = crate::op_queue::Claim::new(
++        crate::op_queue::drive_keys(shell, [source, target]),
++        [source, dest.as_path()],
++        crate::op_queue::Load::Sized,
++    );
++    let Some(_turn) = crate::op_queue::enter(claim, true, &progress, || false) else {
++        return Err("the copy was cancelled while it waited".to_owned());
++    };
++    match shell.file_op_settled(&settled, None, &progress).0 {
++        Ok(_) => Ok(()),
++        Err(ShellError::Items { failed }) => Err(failed.first().map_or_else(
++            || "an item could not be written".to_owned(),
++            |one| one.detail.clone(),
++        )),
++        Err(err) => Err(err.to_string()),
++    }
++}
++
++/// One folder's items as a run sees them: the name, whether it is a folder, its size and when it
++/// was last written. A folder that can't be read is an error; an item that can't is left out.
++fn read_items(folder: &Path) -> std::io::Result<Vec<Item>> {
++    let mut items = Vec::new();
++    for entry in std::fs::read_dir(folder)? {
++        let entry = entry?;
++        let Ok(meta) = entry.metadata() else {
++            continue;
++        };
++        let is_dir = meta.is_dir();
++        items.push(Item {
++            name: entry.file_name().to_string_lossy().into_owned(),
++            is_dir,
++            size: if is_dir { 0 } else { meta.len() },
++            modified: meta.modified().ok(),
++        });
++    }
++    Ok(items)
++}
++
++/// Where the last runs are kept.
++fn state_file() -> Option<PathBuf> {
++    arke_platform::paths::roaming_file(STATE_FILE)
++}
++
++/// The last runs as they were left, or nothing when the file is missing or unreadable.
++fn load() -> BTreeMap<String, JobState> {
++    let Some(path) = state_file() else {
++        return BTreeMap::new();
++    };
++    let Ok(text) = std::fs::read_to_string(&path) else {
++        return BTreeMap::new();
++    };
++    match serde_json::from_str::<Saved>(&text) {
++        Ok(saved) => saved.jobs,
++        Err(err) => {
++            log::warn!("scheduled sync: {} can't be read ({err})", path.display());
++            BTreeMap::new()
++        }
++    }
++}
++
++/// Writes the last runs, through a temporary file so a crash can't leave half a file.
++fn save(shared: &Shared) {
++    let Some(path) = state_file() else {
++        return;
++    };
++    let Ok(text) = serde_json::to_vec_pretty(&shared.saved()) else {
++        return;
++    };
++    let tmp = path.with_extension("json.tmp");
++    if let Err(err) = arke_core::fs::replace_file(&path, &tmp, &text) {
++        log::warn!("scheduled sync: the state could not be kept: {err}");
++    }
++}
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 3e3316b54..fa8cf814f 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1513,6 +1513,9 @@ pub(crate) struct Settings {
+     /// Folder size limits (addition 12): a folder and the most bytes it may hold, as
+     /// `arke_core::folder_limits` reads them. Empty until the user sets one.
+     pub(crate) folder_limits: Vec<(String, u64)>,
++    /// The scheduled folder syncs (`scheduled_sync.rs`): a folder copied into another at a local
++    /// time, every day or on one weekday. Kept in order; the Settings page adds and removes them.
++    pub(crate) sync_jobs: Vec<crate::scheduled_sync::SyncJob>,
+     /// A delete for good goes to the quarantine bin on its drive first (#35), and the bin empties
+     /// it after `quarantine_days`. On unless it was turned off: the point of it is protection.
+     pub(crate) quarantine: bool,
+@@ -1865,6 +1868,7 @@ impl Default for Settings {
+             dock_taskbar_custom: true,
+             dock_hide_taskbar: false,
+             folder_limits: Vec::new(),
++            sync_jobs: Vec::new(),
+             smart_folders: Vec::new(),
+             quarantine: true,
+             quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 9cf5df255..212577e1a 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -248,7 +248,7 @@ settings! {
+         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
+         home_hidden home_folded
+         menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra
+-        smart_folders folder_limits;
++        smart_folders folder_limits sync_jobs;
+     unset_or_lists:
+         favorites quick_access_seen sidebar_foot;
+     sections:
+diff --git a/crates/app/src/shelf.rs b/crates/app/src/shelf.rs
+index 69552c3ce..52c716e97 100644
+--- a/crates/app/src/shelf.rs
++++ b/crates/app/src/shelf.rs
+@@ -234,6 +234,18 @@ struct GlobalShelf(Entity<ShelfStore>);
+ 
+ impl Global for GlobalShelf {}
+ 
++/// What the last "clear all" took off the shelf, and when: kept outside both the sidebar (which
++/// offers it back) and the window (which answers the press) because the two are different
++/// entities and the offer belongs to neither. Not saved anywhere: it lives for its few seconds.
++pub(crate) struct ShelfUndo {
++    /// The items as they were, in the shelf's order.
++    pub(crate) taken: Vec<(PathBuf, bool)>,
++    /// When they were taken, so the offer can go when its time is up.
++    pub(crate) at: std::time::Instant,
++}
++
++impl Global for ShelfUndo {}
++
+ impl JsonStore for ShelfStore {
+     const NAME: &'static str = "shelf";
+     const SAVE_DELAY: Option<Duration> = Some(SAVE_DELAY);
+diff --git a/crates/app/src/whats_new.rs b/crates/app/src/whats_new.rs
+index b84a858d4..1f0b7eedb 100644
+--- a/crates/app/src/whats_new.rs
++++ b/crates/app/src/whats_new.rs
+@@ -38,6 +38,14 @@ const CHANGELOGS: [(&str, &str); 2] = [
+     ("ar", include_str!("../assets/notes/atheer.ar.md")),
+ ];
+ 
++/// Basit's own notes by language: the command engine that is still being built on the side, and
++/// isn't in this build. Written in Arabic first, like the changelogs, and the English says the
++/// same.
++const BASIT: [(&str, &str); 2] = [
++    ("en", include_str!("../assets/notes/basit.md")),
++    ("ar", include_str!("../assets/notes/basit.ar.md")),
++];
++
+ /// Changesets of an RC or nightly build, separated by U+001E lines; empty otherwise.
+ const PENDING: &str = include_str!(concat!(env!("OUT_DIR"), "/pending_changesets.txt"));
+ 
+@@ -145,6 +153,16 @@ pub(crate) fn releases(lang: &str) -> Vec<Release> {
+     notes::parse_changelog(md)
+ }
+ 
++/// Basit's notes in `lang`, read like a version's: the paragraph that says where it stands, then a
++/// line per part.
++pub(crate) fn basit(lang: &str) -> Vec<Block> {
++    let md = BASIT
++        .iter()
++        .find(|(l, _)| *l == lang)
++        .map_or(BASIT[0].1, |(_, md)| md);
++    notes::parse_blocks(md)
++}
++
+ /// This build's own changes when it is an RC or nightly (`None` for stable and dev builds).
+ pub(crate) fn this_build(lang: &str) -> Option<Release> {
+     pending_release(PENDING, build_info::VERSION, lang)
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 5423a4e23..0a467d54a 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -62,6 +62,7 @@ mod shortcuts;
+ mod smart_assist;
+ mod sorting;
+ mod startup;
++mod sync_jobs;
+ mod tabs_sidebar;
+ mod tiles;
+ 
+@@ -208,6 +209,8 @@ pub(crate) struct SettingsPanel {
+     menu_rows: super::menuprefs::RowKeys,
+     /// Context menu › Custom commands: the form, and the keyboard on the rows.
+     own_commands: own_commands::OwnCommands,
++    /// Files › Scheduled sync: the form while a job is being added.
++    syncs: sync_jobs::Draft,
+     /// Context menu › Customize menu order, while it is open: a page of its own over the Context
+     /// menu page (#1431).
+     pub(super) menu_editor: Option<super::menu_editor::Editor>,
+@@ -298,6 +301,10 @@ pub(super) enum Browse {
+     NewTabFolder,
+     /// A theme file to import (`.atheer`, the themes site's own).
+     ThemeFile,
++    /// The folder a scheduled sync reads from.
++    SyncSource,
++    /// The folder a scheduled sync writes into.
++    SyncTarget,
+ }
+ 
+ impl Browse {
+@@ -310,6 +317,8 @@ impl Browse {
+         };
+         let (title, filter_name, patterns, folder) = match self {
+             Self::StartFolder => return folder_request(&s.start_folder),
++            // A sync's two folders start where new windows do: a folder is picked from anywhere.
++            Self::SyncSource | Self::SyncTarget => return folder_request(&s.start_folder),
+             Self::NewTabFolder => return folder_request(&s.new_tab_folder),
+             Self::BackgroundImage => (
+                 t!("settings.background_pick_title"),
+@@ -703,6 +712,11 @@ impl Workspace {
+                     let _ = panel.update(cx, |panel, cx| panel.command_program(&path, cx));
+                 }
+             }
++            Browse::SyncSource | Browse::SyncTarget => {
++                if let Some(panel) = self.settings_view() {
++                    let _ = panel.update(cx, |panel, cx| panel.sync_picked(what, path, cx));
++                }
++            }
+             Browse::StartFolder => set(cx, |s| {
+                 s.start_folder = Some(path);
+                 s.start_location = StartLocation::Folder;
+@@ -1087,6 +1101,7 @@ impl SettingsPanel {
+             assist_key,
+             menu_rows: super::menuprefs::RowKeys::default(),
+             own_commands: own_commands::OwnCommands::new(cx),
++            syncs: sync_jobs::Draft::new(),
+             menu_editor: None,
+             route_input,
+             copy_input,
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index eabca0f60..1089e5b8f 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -85,6 +85,14 @@ pub(super) fn theme_file(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
+             cx.listener(|_, _: &ClickEvent, _, cx| {
+                 cx.emit(SettingsEvent::Browse(Browse::ThemeFile));
+             }),
++        ))
++        // The store the theme files come from: in the row beside the import, where the eye is.
++        .child(text_button(
++            "themes-store",
++            t!("settings.themes_store"),
++            |_, _, cx| {
++                super::super::update_page::open_url(crate::build_info::THEMES_URL, cx);
++            },
+         ));
+     if s.theme_file.is_some() {
+         buttons = buttons.child(text_button(
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index cb07cf83c..ee11e0dac 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -19,7 +19,7 @@ use rust_i18n::t;
+ use super::rows::{self, group_with, needs};
+ use super::{
+     Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
+-    own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup,
++    own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup, sync_jobs,
+     tabs_sidebar,
+ };
+ use crate::assets::Icon;
+@@ -117,7 +117,8 @@ pub(super) const PAGES: [PageDef; 13] = [
+     PageDef {
+         id: PageId::SmartAssist,
+         title: "smart.title",
+-        icon: Icon::Bolt,
++        // Basit's own drawing: the engine's name is on the row, its face beside it.
++        icon: Icon::Basit,
+     },
+     PageDef {
+         id: PageId::Dock,
+@@ -152,6 +153,7 @@ pub(super) enum GroupId {
+     Copy,
+     Delete,
+     Engines,
++    Sync,
+     SearchTop,
+     Index,
+     Scope,
+@@ -1633,6 +1635,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["order", "separator", "hide", "reorder", "icons"])
+     .holds(Holds::UserData),
++    Row::new(
++        (P::FileOps, G::Sync, 10),
++        "scheduled-sync",
++        "settings.sync_title",
++        sync_jobs::draw,
++    )
++    .words(&["sync", "schedule", "mirror", "backup", "copy"])
++    .holds(Holds::UserData),
+     Row::new(
+         (P::ContextMenu, G::OwnCommands, 10),
+         "own-commands",
+diff --git a/crates/app/src/workspace/settings_panel/sync_jobs.rs b/crates/app/src/workspace/settings_panel/sync_jobs.rs
+new file mode 100644
+index 000000000..1dedf0901
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/sync_jobs.rs
+@@ -0,0 +1,649 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Settings › Files › "Scheduled sync": the jobs that copy a folder into another at a time of
++//! day (`crate::scheduled_sync`), each with what its last run did, and the form that adds one:
++//! the two folders, when it runs, and whether it mirrors.
++//!
++//! The list is the settings' own (`Settings::sync_jobs`); what each job last did is the runner's
++//! (`crate::scheduled_sync::state_of`), so the line under a job says what Arke did on its own and
++//! when. Nothing is stored until "Add": the folders picked and the time chosen stay in the form
++//! until then.
++
++use std::path::{Path, PathBuf};
++use std::time::Duration;
++
++use gpui::{AnyElement, ClickEvent, Context, SharedString, div, prelude::*};
++use rust_i18n::t;
++
++use super::rows::{card_min_h, group, row_desc, row_icon, row_text, text_button};
++use super::{Browse, Page, SettingsEvent, SettingsPanel};
++use crate::assets::Icon;
++use crate::components::{Button, ButtonVariant};
++use crate::scheduled_sync::{self, JobState, Problem, SyncJob};
++use crate::settings::SettingsStore;
++use crate::theme;
++use arke_core::scheduled_sync::Repeat;
++
++/// The hours the form offers, and the minutes.
++const HOURS: u8 = 24;
++const MINUTES: [u8; 4] = [0, 15, 30, 45];
++
++/// The form while a job is being added: the two folders, when it runs, and whether it mirrors.
++/// Kept on the page so a Browse that closes the form's own window doesn't lose it.
++#[derive(Default)]
++pub(super) struct Draft {
++    /// The form is open.
++    pub(super) open: bool,
++    /// The folder read from, picked.
++    pub(super) source: Option<PathBuf>,
++    /// The folder written into, picked.
++    pub(super) target: Option<PathBuf>,
++    /// When it runs.
++    pub(super) repeat: Repeat,
++    /// Remove from the target what the source doesn't have.
++    pub(super) mirror: bool,
++}
++
++impl Draft {
++    /// The form as it opens: every day at the default time, not mirroring.
++    pub(super) fn new() -> Self {
++        Self {
++            open: false,
++            source: None,
++            target: None,
++            repeat: Repeat::default(),
++            mirror: false,
++        }
++    }
++
++    /// Closes the form, forgetting what was picked.
++    pub(super) fn leave(&mut self) {
++        *self = Self::new();
++    }
++
++    /// Whether it can be added: both folders picked, a time a day has, and the target not inside
++    /// the folder copied from (where a run would copy what the run before it wrote).
++    pub(super) fn ready(&self) -> bool {
++        let (Some(source), Some(target)) = (&self.source, &self.target) else {
++            return false;
++        };
++        self.repeat.is_valid() && arke_core::scheduled_sync::fits(source, target)
++    }
++}
++
++impl SettingsPanel {
++    /// A folder picked for the form (`Browse::SyncSource` or `Browse::SyncTarget`).
++    pub(super) fn sync_picked(&mut self, what: Browse, path: PathBuf, cx: &mut Context<Self>) {
++        match what {
++            Browse::SyncSource => self.syncs.source = Some(path),
++            Browse::SyncTarget => self.syncs.target = Some(path),
++            _ => return,
++        }
++        cx.notify();
++    }
++
++    /// Keeps `jobs` in the settings, and lets the runner know at once: it reads them at its next
++    /// look.
++    fn sync_keep(&mut self, jobs: Vec<SyncJob>, cx: &mut Context<Self>) {
++        scheduled_sync::set_jobs(jobs.clone());
++        SettingsStore::global(cx).update(cx, |store, cx| {
++            store.update(|settings| settings.sync_jobs = jobs, cx);
++        });
++    }
++
++    /// Adds what the form holds, when both folders are picked.
++    pub(super) fn sync_add(&mut self, cx: &mut Context<Self>) {
++        if !self.syncs.ready() {
++            return;
++        }
++        let (Some(source), Some(target)) = (self.syncs.source.clone(), self.syncs.target.clone())
++        else {
++            return;
++        };
++        let mut jobs = SettingsStore::global(cx)
++            .read(cx)
++            .settings
++            .sync_jobs
++            .clone();
++        let job = SyncJob {
++            id: new_id(&jobs),
++            name: job_name(&source, &target),
++            source,
++            target,
++            repeat: self.syncs.repeat,
++            mirror: self.syncs.mirror,
++            on: true,
++        };
++        jobs.push(job);
++        self.sync_keep(jobs, cx);
++        self.syncs.leave();
++        cx.notify();
++    }
++
++    /// Removes the job `id`, and what its runs did with it.
++    pub(super) fn sync_remove(&mut self, id: &str, cx: &mut Context<Self>) {
++        let mut jobs = SettingsStore::global(cx)
++            .read(cx)
++            .settings
++            .sync_jobs
++            .clone();
++        jobs.retain(|job| job.id != id);
++        self.sync_keep(jobs, cx);
++        cx.notify();
++    }
++
++    /// Turns the job `id` on or off.
++    pub(super) fn sync_toggle(&mut self, id: &str, cx: &mut Context<Self>) {
++        let mut jobs = SettingsStore::global(cx)
++            .read(cx)
++            .settings
++            .sync_jobs
++            .clone();
++        for job in &mut jobs {
++            if job.id == id {
++                job.on = !job.on;
++            }
++        }
++        self.sync_keep(jobs, cx);
++        cx.notify();
++    }
++
++    /// Asks the runner for the job `id` now, and shows what it did when it is done.
++    pub(super) fn sync_run_now(&mut self, id: &str, cx: &mut Context<Self>) {
++        scheduled_sync::run_now(id);
++        // The run happens on the runner's thread: the line under the job is read again a few
++        // seconds later, which is how long a run of a few files takes.
++        cx.spawn(async move |this, cx| {
++            cx.background_executor().timer(Duration::from_secs(3)).await;
++            let _ = this.update(cx, |_, cx| cx.notify());
++        })
++        .detach();
++    }
++}
++
++/// The card: every job with its last run, then the form or "Add a sync".
++pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let mut rows: Vec<AnyElement> = Vec::with_capacity(p.s.sync_jobs.len() + 1);
++    for job in &p.s.sync_jobs {
++        rows.push(job_row(job, p, cx));
++    }
++    if p.panel.syncs.open {
++        rows.push(form(p, cx));
++    } else {
++        rows.push(add_row(p, cx));
++    }
++    group(Some(t!("settings.sync_title")), rows)
++}
++
++/// One job: its name over where it copies from and to, when it runs and what the last run did,
++/// and the three things that can be done with it.
++fn job_row(job: &SyncJob, p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let state = scheduled_sync::state_of(&job.id);
++    let (toggle, run, remove) = (job.id.clone(), job.id.clone(), job.id.clone());
++    let status = status_line(&state, p);
++    div()
++        .id(SharedString::from(format!("sync-row-{}", job.id)))
++        .min_h(card_min_h())
++        .px(theme::s_16())
++        .py(theme::s_12())
++        .flex()
++        .items_center()
++        .gap(theme::s_16())
++        .child(row_icon(Icon::Refresh, theme::text_muted()))
++        .child(row_text(
++            job.name.clone().into(),
++            Some(
++                div()
++                    .flex()
++                    .flex_col()
++                    .gap(theme::s_2())
++                    .child(
++                        div()
++                            .truncate()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text_subtle())
++                            .child(
++                                t!(
++                                    "settings.sync_from_to",
++                                    from = shown_path(&job.source),
++                                    to = shown_path(&job.target)
++                                )
++                                .into_owned(),
++                            ),
++                    )
++                    .child(
++                        div()
++                            .truncate()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text_subtle())
++                            .child(SharedString::from(format!(
++                                "{} · {}",
++                                when_text(job.repeat),
++                                status
++                            ))),
++                    )
++                    .into_any_element(),
++            ),
++        ))
++        .child(
++            div()
++                .flex_none()
++                .flex()
++                .items_center()
++                .gap(theme::s_8())
++                .child(
++                    Button::new(
++                        SharedString::from(format!("sync-on-{}", job.id)),
++                        if job.on {
++                            t!("settings.sync_on").into_owned()
++                        } else {
++                            t!("settings.sync_off").into_owned()
++                        },
++                    )
++                    .in_row()
++                    .key_stop()
++                    .on_click(cx.listener(
++                        move |this, _: &ClickEvent, _, cx| {
++                            this.sync_toggle(&toggle, cx);
++                        },
++                    )),
++                )
++                .child(
++                    Button::new(
++                        SharedString::from(format!("sync-run-{}", job.id)),
++                        t!("settings.sync_run_now").into_owned(),
++                    )
++                    .in_row()
++                    .key_stop()
++                    .on_click(cx.listener(
++                        move |this, _: &ClickEvent, _, cx| {
++                            this.sync_run_now(&run, cx);
++                        },
++                    )),
++                )
++                .child(
++                    Button::new(
++                        SharedString::from(format!("sync-remove-{}", job.id)),
++                        t!("settings.sync_remove").into_owned(),
++                    )
++                    .in_row()
++                    .key_stop()
++                    .on_click(cx.listener(
++                        move |this, _: &ClickEvent, _, cx| {
++                            this.sync_remove(&remove, cx);
++                        },
++                    )),
++                ),
++        )
++        .into_any_element()
++}
++
++/// What the last run did, in a line: never run, what it copied, or what went wrong.
++fn status_line(state: &JobState, p: &Page<'_>) -> String {
++    let late = if state.late {
++        format!("{} — ", t!("settings.sync_late"))
++    } else {
++        String::new()
++    };
++    if !state.has_run() {
++        return t!("settings.sync_never").into_owned();
++    }
++    let when = p.panel.shell.format_time_short(
++        std::time::UNIX_EPOCH + Duration::from_secs(u64::try_from(state.ran_at).unwrap_or(0)),
++    );
++    let did = t!(
++        "settings.sync_did",
++        copied = state.copied,
++        removed = state.removed,
++        failed = state.failed
++    );
++    match &state.problem {
++        Problem::None => format!("{late}{did} · {when}"),
++        Problem::SourceMissing => format!("{late}{}", t!("settings.sync_source_missing")),
++        Problem::TargetMissing => format!("{late}{}", t!("settings.sync_target_missing")),
++        Problem::Overlaps => format!("{late}{}", t!("settings.sync_overlaps")),
++        Problem::Stopped(err) => format!("{late}{err}"),
++        Problem::Items(err) => format!("{late}{did} · {err}"),
++    }
++}
++
++/// The last row: the form while one is open, "Add a sync" otherwise.
++fn add_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let has = !p.s.sync_jobs.is_empty();
++    div()
++        .min_h(card_min_h())
++        .px(theme::s_16())
++        .py(theme::s_12())
++        .flex()
++        .items_center()
++        .gap(theme::s_16())
++        .child(row_icon(Icon::Plus, theme::text_muted()))
++        .child(row_text(
++            t!("settings.sync_add").into_owned().into(),
++            if has {
++                None
++            } else {
++                Some(row_desc(t!("settings.sync_add_desc")))
++            },
++        ))
++        .child(
++            Button::new("sync-add", t!("settings.sync_add_button").into_owned())
++                .in_row()
++                .key_stop()
++                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
++                    this.syncs = Draft {
++                        open: true,
++                        ..Draft::new()
++                    };
++                    cx.notify();
++                })),
++        )
++        .into_any_element()
++}
++
++/// The form: the two folders, when, and whether it mirrors, with Add and Cancel.
++fn form(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let draft = &p.panel.syncs;
++    let source = draft
++        .source
++        .as_deref()
++        .map_or_else(|| t!("settings.sync_pick").into_owned(), shown_path);
++    let target = draft
++        .target
++        .as_deref()
++        .map_or_else(|| t!("settings.sync_pick").into_owned(), shown_path);
++    let mut rows: Vec<AnyElement> = Vec::new();
++    rows.push(folder_line(
++        "sync-source",
++        t!("settings.sync_source").into_owned(),
++        source,
++        Browse::SyncSource,
++        cx,
++    ));
++    rows.push(folder_line(
++        "sync-target",
++        t!("settings.sync_target").into_owned(),
++        target,
++        Browse::SyncTarget,
++        cx,
++    ));
++    rows.push(chips_line(
++        t!("settings.sync_when").into_owned(),
++        vec![
++            chip(
++                "sync-every-day",
++                t!("settings.sync_every_day").into_owned(),
++                draft.repeat.weekday.is_none(),
++                |this, cx| {
++                    this.syncs.repeat.weekday = None;
++                    cx.notify();
++                },
++                cx,
++            ),
++            chip(
++                "sync-every-week",
++                t!("settings.sync_every_week").into_owned(),
++                draft.repeat.weekday.is_some(),
++                |this, cx| {
++                    this.syncs.repeat.weekday = Some(5);
++                    cx.notify();
++                },
++                cx,
++            ),
++        ],
++    ));
++    if let Some(day) = draft.repeat.weekday {
++        let mut days: Vec<AnyElement> = Vec::with_capacity(7);
++        for weekday in 1..=7u8 {
++            let chosen = day == weekday;
++            days.push(chip(
++                "sync-day",
++                weekday_name(weekday),
++                chosen,
++                move |this, cx| {
++                    this.syncs.repeat.weekday = Some(weekday);
++                    cx.notify();
++                },
++                cx,
++            ));
++        }
++        rows.push(chips_line(t!("settings.sync_day").into_owned(), days));
++    }
++    let mut hours: Vec<AnyElement> = Vec::with_capacity(usize::from(HOURS));
++    for hour in 0..HOURS {
++        let chosen = draft.repeat.hour == hour;
++        hours.push(chip(
++            "sync-hour",
++            hour_name(hour),
++            chosen,
++            move |this, cx| {
++                this.syncs.repeat.hour = hour;
++                cx.notify();
++            },
++            cx,
++        ));
++    }
++    rows.push(chips_line(t!("settings.sync_hour").into_owned(), hours));
++    let mut minutes: Vec<AnyElement> = Vec::with_capacity(MINUTES.len());
++    for minute in MINUTES {
++        let chosen = draft.repeat.minute == minute;
++        minutes.push(chip(
++            "sync-minute",
++            format!(":{minute:02}"),
++            chosen,
++            move |this, cx| {
++                this.syncs.repeat.minute = minute;
++                cx.notify();
++            },
++            cx,
++        ));
++    }
++    rows.push(chips_line(t!("settings.sync_minute").into_owned(), minutes));
++    rows.push(chips_line(
++        t!("settings.sync_mirror").into_owned(),
++        vec![
++            chip(
++                "sync-mirror-on",
++                t!("settings.sync_mirror_on").into_owned(),
++                draft.mirror,
++                |this, cx| {
++                    this.syncs.mirror = true;
++                    cx.notify();
++                },
++                cx,
++            ),
++            chip(
++                "sync-mirror-off",
++                t!("settings.sync_mirror_off").into_owned(),
++                !draft.mirror,
++                |this, cx| {
++                    this.syncs.mirror = false;
++                    cx.notify();
++                },
++                cx,
++            ),
++        ],
++    ));
++    rows.push(
++        div()
++            .px(theme::s_16())
++            .pb(theme::s_12())
++            .text_size(theme::fs_12())
++            .text_color(theme::text_subtle())
++            .child(t!("settings.sync_mirror_note").into_owned())
++            .into_any_element(),
++    );
++    rows.push(
++        div()
++            .px(theme::s_16())
++            .pb(theme::s_12())
++            .flex()
++            .gap(theme::s_8())
++            .child(
++                Button::new("sync-save", t!("settings.sync_save").into_owned())
++                    .variant(ButtonVariant::Primary)
++                    .in_row()
++                    .key_stop()
++                    .disabled(!p.panel.syncs.ready())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.sync_add(cx))),
++            )
++            .child(
++                Button::new("sync-cancel", t!("settings.sync_cancel").into_owned())
++                    .in_row()
++                    .key_stop()
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
++                        this.syncs.leave();
++                        cx.notify();
++                    })),
++            )
++            .into_any_element(),
++    );
++    group(None, rows)
++}
++
++/// A line of the form: its name, then a Browse button reading what is picked.
++fn folder_line(
++    id: &'static str,
++    title: String,
++    picked: String,
++    ask: Browse,
++    cx: &mut Context<SettingsPanel>,
++) -> AnyElement {
++    div()
++        .px(theme::s_16())
++        .py(theme::s_8())
++        .flex()
++        .items_center()
++        .gap(theme::s_16())
++        .child(
++            div()
++                .flex_none()
++                .w(theme::scaled_px(140.))
++                .text_size(theme::fs_12())
++                .text_color(theme::text_subtle())
++                .child(SharedString::from(title)),
++        )
++        .child(
++            div()
++                .flex_1()
++                .truncate()
++                .text_size(theme::fs_12())
++                .child(SharedString::from(picked)),
++        )
++        .child(text_button(
++            id,
++            t!("settings.browse"),
++            cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(SettingsEvent::Browse(ask))),
++        ))
++        .into_any_element()
++}
++
++/// A line of the form with chips on it.
++fn chips_line(title: String, chips: Vec<AnyElement>) -> AnyElement {
++    div()
++        .px(theme::s_16())
++        .py(theme::s_8())
++        .flex()
++        .flex_col()
++        .gap(theme::s_8())
++        .child(
++            div()
++                .text_size(theme::fs_12())
++                .text_color(theme::text_subtle())
++                .child(SharedString::from(title)),
++        )
++        .child(div().flex().flex_wrap().gap(theme::s_8()).children(chips))
++        .into_any_element()
++}
++
++/// One choice of the form: a button that reads as chosen while it is.
++fn chip(
++    id: &'static str,
++    label: impl Into<SharedString>,
++    chosen: bool,
++    on_click: impl Fn(&mut SettingsPanel, &mut Context<SettingsPanel>) + 'static,
++    cx: &mut Context<SettingsPanel>,
++) -> AnyElement {
++    let button = Button::new(id, label).in_row().key_stop();
++    let button = if chosen {
++        button.variant(ButtonVariant::Primary)
++    } else {
++        button
++    };
++    button
++        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| on_click(this, cx)))
++        .into_any_element()
++}
++
++/// A job's name: the two folders, the source first.
++fn job_name(source: &Path, target: &Path) -> String {
++    format!("{} ← {}", shown_path(source), shown_path(target))
++}
++
++/// A folder as the form and the list show it: its own name, or the whole path when it has none.
++fn shown_path(path: &Path) -> String {
++    path.file_name().map_or_else(
++        || path.display().to_string(),
++        |name| name.to_string_lossy().into_owned(),
++    )
++}
++
++/// The next free id: `sync-1`, `sync-2`, ... past the ones the settings hold.
++fn new_id(jobs: &[SyncJob]) -> String {
++    let mut at = 1;
++    loop {
++        let id = format!("sync-{at}");
++        if !jobs.iter().any(|job| job.id == id) {
++            return id;
++        }
++        at += 1;
++    }
++}
++
++/// When a job runs, as a line: "كل يوم ١١:٠٠ م" or "كل جمعة ٨:٣٠ ص".
++fn when_text(repeat: Repeat) -> String {
++    let time = format!(
++        "{}:{}",
++        hour_name(repeat.hour),
++        format!("{:02}", repeat.minute)
++    );
++    match repeat.weekday {
++        None => t!("settings.sync_every_day_at", time = time).into_owned(),
++        Some(day) => t!(
++            "settings.sync_every_week_at",
++            day = weekday_name(day),
++            time = time
++        )
++        .into_owned(),
++    }
++}
++
++/// An hour of the day as the form and the line say it: 12-hour with the day's half.
++fn hour_name(hour: u8) -> String {
++    let hour = hour % HOURS;
++    let twelve = match hour % 12 {
++        0 => 12,
++        other => other,
++    };
++    let half = if hour < 12 {
++        t!("settings.sync_am")
++    } else {
++        t!("settings.sync_pm")
++    };
++    format!("{twelve}{half}")
++}
++
++/// A weekday's name, from its ISO number (1 is Monday).
++fn weekday_name(day: u8) -> String {
++    match day {
++        1 => t!("settings.sync_day_1").into_owned(),
++        2 => t!("settings.sync_day_2").into_owned(),
++        3 => t!("settings.sync_day_3").into_owned(),
++        4 => t!("settings.sync_day_4").into_owned(),
++        5 => t!("settings.sync_day_5").into_owned(),
++        6 => t!("settings.sync_day_6").into_owned(),
++        _ => t!("settings.sync_day_7").into_owned(),
++    }
++}
+diff --git a/crates/app/src/workspace/shelf_view/card.rs b/crates/app/src/workspace/shelf_view/card.rs
+index 4566ba781..f2aa740fb 100644
+--- a/crates/app/src/workspace/shelf_view/card.rs
++++ b/crates/app/src/workspace/shelf_view/card.rs
+@@ -198,6 +198,10 @@ fn folder_line(path: &Path, name_of: impl Fn(&Path) -> Option<String>) -> String
+ }
+ 
+ /// Heights of the card's parts, which its least height adds up.
++/// How long "clear all" can be taken back for. Long enough to notice, short enough that the offer
++/// is not part of the card.
++const UNDO_SECS: u64 = 20;
++
+ fn item_h() -> Pixels {
+     theme::h_row_comfortable()
+ }
+@@ -354,6 +358,10 @@ impl Sidebar {
+     }
+ 
+     pub(super) fn shelf_card(&self, room: Room, cx: &mut Context<Self>) -> Stateful<gpui::Div> {
++        // What the last "clear all" took, while it can still be put back.
++        let undo = cx
++            .try_global::<crate::shelf::ShelfUndo>()
++            .map(|undo| (undo.taken.clone(), undo.at));
+         let items = self.shelf.entries.len();
+         // The rows' gaps, the padding and the edge.
+         let frame = theme::s_4() * 5. + px(2.);
+@@ -394,7 +402,7 @@ impl Sidebar {
+                 "shelf-card",
+                 self.workspace.clone(),
+             ))
+-            .child(self.shelf_title(items))
++            .child(self.shelf_title(items, undo))
+             .map(|d| {
+                 if items == 0 {
+                     d.child(
+@@ -413,7 +421,11 @@ impl Sidebar {
+     }
+ 
+     /// The name and the count, then the buttons that open the items in a tab and close the card.
+-    fn shelf_title(&self, items: usize) -> AnyElement {
++    fn shelf_title(
++        &self,
++        items: usize,
++        undo: Option<(Vec<(PathBuf, bool)>, std::time::Instant)>,
++    ) -> AnyElement {
+         let button = |id, icon, size, label: String| {
+             IconButton::new(id, icon, label.clone())
+                 .size(size)
+@@ -444,7 +456,31 @@ impl Sidebar {
+                     .truncate()
+                     .text_size(theme::fs_12())
+                     .text_color(theme::text_muted())
+-                    .when(items > 0, |d| d.child(self.shelf.count_text())),
++                    .when(items > 0, |d| d.child(self.shelf.count_text()))
++                    .when_some(undo, |d, (taken, at)| {
++                        // A few seconds to take it back: the shelf holds what was put there by
++                        // hand, and clearing it is the one thing here that loses work.
++                        d.when(at.elapsed().as_secs() < UNDO_SECS, |d| {
++                            d.child(
++                                div()
++                                    .id("shelf-undo")
++                                    .flex_none()
++                                    .px(theme::s_6())
++                                    .rounded(theme::r_4())
++                                    .text_size(theme::fs_12())
++                                    .text_color(theme::signal())
++                                    .cursor_pointer()
++                                    .hover(|d| d.bg(theme::signal_wash()))
++                                    .tooltip(crate::workspace::tooltip(
++                                        t!("shelf.undo_hint").into_owned(),
++                                    ))
++                                    .child(t!("shelf.undo", count = taken.len()).into_owned())
++                                    .on_click(self.on_window(move |this, _: &ClickEvent, _, cx| {
++                                        this.put_back_on_shelf(cx);
++                                    })),
++                            )
++                        })
++                    }),
+             )
+             .child(
+                 div()
+@@ -453,6 +489,17 @@ impl Sidebar {
+                     .items_center()
+                     .when(items > 0, |d| {
+                         d.child(
++                            button(
++                                "shelf-clear-all",
++                                Icon::Trash,
++                                IconButtonSize::Compact,
++                                t!("shelf.clear_all").into_owned(),
++                            )
++                            .on_click(self.on_window(
++                                |this, _: &ClickEvent, _, cx| this.clear_shelf_all(cx),
++                            )),
++                        )
++                        .child(
+                             button(
+                                 "shelf-open-tab",
+                                 Icon::TabOpen,
+@@ -786,6 +833,57 @@ impl Sidebar {
+ 
+ /// What the items' clicks and keys ask of the window.
+ impl Workspace {
++    /// "Clear all" on the shelf: it goes, and what it held is kept for a few seconds so it can be
++    /// put back. The shelf holds what the user put there by hand, so this is the one action here
++    /// that can lose work.
++    fn clear_shelf_all(&mut self, cx: &mut Context<Self>) {
++        let store = ShelfStore::global(cx);
++        let taken: Vec<(PathBuf, bool)> = store
++            .read(cx)
++            .shelf()
++            .items()
++            .iter()
++            .map(|item| (item.path.clone(), item.is_dir))
++            .collect();
++        if taken.is_empty() {
++            return;
++        }
++        store.update(cx, |store, cx| store.clear(cx));
++        cx.set_global(crate::shelf::ShelfUndo {
++            taken,
++            at: std::time::Instant::now(),
++        });
++        cx.notify();
++        // The offer goes when its time is up, whether or not anything else happens: an offer that
++        // stays until the next redraw is one that can be pressed by mistake much later.
++        cx.spawn(async move |this, cx| {
++            cx.background_executor()
++                .timer(std::time::Duration::from_secs(UNDO_SECS))
++                .await;
++            let _ = this.update(cx, |_, cx| {
++                if cx
++                    .try_global::<crate::shelf::ShelfUndo>()
++                    .is_some_and(|undo| undo.at.elapsed().as_secs() >= UNDO_SECS)
++                {
++                    cx.remove_global::<crate::shelf::ShelfUndo>();
++                    cx.notify();
++                }
++            });
++        })
++        .detach();
++    }
++
++    /// "Undo": what the last "clear all" took goes back on the shelf, in the order it was in.
++    fn put_back_on_shelf(&mut self, cx: &mut Context<Self>) {
++        let Some(undo) = cx.try_global::<crate::shelf::ShelfUndo>() else {
++            return;
++        };
++        let taken = undo.taken.clone();
++        cx.remove_global::<crate::shelf::ShelfUndo>();
++        ShelfStore::global(cx).update(cx, |store, cx| store.add(taken, cx));
++        cx.notify();
++    }
++
+     /// A click on an item, its press already seen to ([`Sidebar::press_shelf_item`]): it opens
+     /// where the file list's click would open one, and the keyboard goes to it.
+     fn click_shelf_item(
+diff --git a/crates/app/src/workspace/whats_new_page.rs b/crates/app/src/workspace/whats_new_page.rs
+index a0524cf44..45d4b3ed6 100644
+--- a/crates/app/src/workspace/whats_new_page.rs
++++ b/crates/app/src/workspace/whats_new_page.rs
+@@ -572,9 +572,13 @@ impl WhatsNewPage {
+         let open = self.expanded.contains(&ix);
+         let release = &section.release;
+         let tag = self.tag(ix, section);
++        // The release that carries the gold: its number in gold, a small badge under it saying
++        // what kind of release it is, and its notes drawn as a page of their own (see
++        // [`Self::major`]). Nothing else on the page changes color.
++        let gold = release.version == GOLD_RELEASE;
+         // The newest version says how many changes of each kind it has, as its list starts
+-        // folded.
+-        let counts = (ix == 0)
++        // folded. The gold release's own body says what is in it, group by group.
++        let counts = (ix == 0 && !gold)
+             .then(|| counts_text(&section.blocks))
+             .filter(|c| !c.is_empty());
+         // Read as "0.10.2 · What's new, date, counts, tag": the version alone didn't say what the
+@@ -590,9 +594,6 @@ impl WhatsNewPage {
+                     .chain(tag.as_deref()),
+             )
+         };
+-        // The one release worth noticing at a glance: its number in gold, and a small badge under
+-        // it saying what kind of release it is. Nothing else on the page changes color.
+-        let gold = release.version == GOLD_RELEASE;
+         let header = Self::fold_header(Fold::Version(ix), open, spoken, cx)
+             .child(
+                 div()
+@@ -618,9 +619,15 @@ impl WhatsNewPage {
+             .children(release.date.clone().map(muted))
+             .children(counts.map(muted))
+             .children(tag.map(tag_label));
+-        let body = open.then(|| match &section.areas {
+-            Some(by_area) => self.areas_in_version(ix, section, by_area, cx),
+-            None => version_notes(ix, section),
++        let body = open.then(|| {
++            if gold {
++                major_release(ix, section)
++            } else {
++                match &section.areas {
++                    Some(by_area) => self.areas_in_version(ix, section, by_area, cx),
++                    None => version_notes(ix, section),
++                }
++            }
+         });
+         fold_frame(header, body)
+     }
+@@ -1165,6 +1172,239 @@ fn highlight_view(
+         .into_any_element()
+ }
+ 
++/// The gold release's body, drawn as a page of its own: its changes a group at a time, each
++/// group named with a rule beside it, and under them the engine that isn't in this build yet
++/// in a block of its own ([`Self::basit`]).
++fn major_release(ix: usize, section: &Section) -> AnyElement {
++    // The notes' headings are the groups; a line before the first one leads.
++    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
++    let mut lead: Vec<String> = Vec::new();
++    for block in &section.blocks {
++        match block {
++            Block::Heading(heading) => groups.push((whats_new::plain(heading), Vec::new())),
++            Block::Item(item) => {
++                let line = whats_new::line(item).1;
++                match groups.last_mut() {
++                    Some((_, lines)) => lines.push(line),
++                    None => lead.push(line),
++                }
++            }
++            Block::Text(text) => lead.push(whats_new::plain(text)),
++        }
++    }
++    let described = lead
++        .iter()
++        .cloned()
++        .chain(groups.iter().flat_map(|(heading, lines)| {
++            std::iter::once(heading.clone()).chain(lines.iter().cloned())
++        }))
++        .collect::<Vec<String>>()
++        .join("\n");
++    let name = format!("{} · {}", section.release.version, t!("whats_new.title"));
++    div()
++        .id(("whats-new-major", ix))
++        .debug_selector(move || format!("whats-new-major-{ix}"))
++        .a11y_lazy(gpui::Role::Group, || name.clone())
++        .a11y_node(move |node| node.set_description(described))
++        .flex()
++        .flex_col()
++        .gap(theme::s_16())
++        .px(theme::s_16())
++        .pt(theme::s_4())
++        .pb(theme::s_16())
++        .children(lead.into_iter().map(major_line))
++        .children(groups.into_iter().map(major_group))
++        .child(basit_block())
++        .into_any_element()
++}
++
++/// The engine that isn't in this build yet, in a block of its own under the release's changes:
++/// where it stands first, then a line per part. Its words are in `assets/notes/basit*.md`, so they
++/// say the same thing in every language the notes are written in.
++fn basit_block() -> AnyElement {
++    let blocks = whats_new::basit(whats_new::notes_lang());
++    let mut said: Vec<String> = Vec::new();
++    let mut parts: Vec<(String, String)> = Vec::new();
++    for block in &blocks {
++        match block {
++            Block::Heading(text) | Block::Text(text) => said.push(whats_new::plain(text)),
++            Block::Item(item) => {
++                let line = whats_new::line(item).1;
++                match line.split_once(':') {
++                    Some((label, value)) => {
++                        parts.push((label.trim().to_owned(), value.trim().to_owned()));
++                    }
++                    None => parts.push((String::new(), line)),
++                }
++            }
++        }
++    }
++    let described = said
++        .iter()
++        .cloned()
++        .chain(parts.iter().map(|(label, value)| {
++            if label.is_empty() {
++                value.clone()
++            } else {
++                format!("{label}: {value}")
++            }
++        }))
++        .collect::<Vec<String>>()
++        .join("\n");
++    div()
++        .id("whats-new-basit")
++        .debug_selector(|| "whats-new-basit".to_owned())
++        .a11y_lazy(gpui::Role::Group, || {
++            t!("whats_new.basit_name").into_owned()
++        })
++        .a11y_node(move |node| node.set_description(described))
++        .mt(theme::s_4())
++        .p(theme::s_12())
++        .rounded(theme::r_12())
++        .border_1()
++        .border_color(theme::line())
++        .bg(theme::card())
++        .flex()
++        .flex_col()
++        .gap(theme::s_10())
++        .child(basit_head())
++        .children(said.into_iter().map(|text| {
++            let spoken = text.clone();
++            div()
++                .id(ElementId::Name(
++                    format!("whats-new-basit-said-{text}").into(),
++                ))
++                .a11y_text(|| spoken)
++                .text_color(theme::text_muted())
++                .child(text)
++                .into_any_element()
++        }))
++        .child(basit_parts(parts))
++        .into_any_element()
++}
++
++/// The block's own row: its drawing, its name, and the word that says it isn't in this build yet.
++fn basit_head() -> Div {
++    div()
++        .flex()
++        .items_center()
++        .gap(theme::s_8())
++        .child(
++            svg()
++                .path(Icon::Basit.path())
++                .flex_none()
++                .size(theme::icon())
++                .text_color(theme::text()),
++        )
++        .child(
++            div()
++                .text_size(theme::fs_14())
++                .font_weight(theme::FW_STRONG)
++                .child(t!("whats_new.basit_name").into_owned()),
++        )
++        .child(
++            div()
++                .px(theme::s_6())
++                .rounded(theme::R_FULL)
++                .bg(theme::wash())
++                .text_size(theme::fs_11())
++                .font_weight(theme::FW_STRONG)
++                .text_color(theme::text_muted())
++                .child(t!("whats_new.basit_dev").into_owned()),
++        )
++}
++
++/// What the engine says about itself: a name and what it is worth, a line each.
++fn basit_parts(parts: Vec<(String, String)>) -> Div {
++    div()
++        .flex()
++        .flex_col()
++        .gap(theme::s_6())
++        .children(parts.into_iter().map(|(label, value)| {
++            let spoken = if label.is_empty() {
++                value.clone()
++            } else {
++                format!("{label}: {value}")
++            };
++            div()
++                .id(ElementId::Name(
++                    format!("whats-new-basit-part-{label}-{value}").into(),
++                ))
++                .a11y_text(|| spoken)
++                .flex()
++                .items_start()
++                .gap(theme::s_8())
++                .children((!label.is_empty()).then(|| {
++                    div()
++                        .flex_none()
++                        .w(theme::width_for_text(88.))
++                        .text_color(theme::text_muted())
++                        .child(label)
++                }))
++                .child(div().flex_1().min_w_0().child(value))
++                .into_any_element()
++        }))
++}
++
++/// A line of the gold release's notes: a small square, and what it says.
++fn major_line(text: String) -> AnyElement {
++    let spoken = text.clone();
++    div()
++        .id(ElementId::Name(format!("whats-new-major-line-{text}").into()))
++        .a11y_text(move || spoken)
++        .flex()
++        .items_start()
++        .gap(theme::s_8())
++        .child(
++            div()
++                .flex_none()
++                .mt(theme::s_6())
++                .w(theme::s_4())
++                .h(theme::s_4())
++                .rounded(theme::s_2())
++                .bg(theme::line_strong()),
++        )
++        .child(div().flex_1().min_w_0().child(text))
++        .into_any_element()
++}
++
++/// A group of the gold release's notes: its name after a short rule, its lines under it.
++fn major_group((heading, lines): (String, Vec<String>)) -> AnyElement {
++    let spoken = heading.clone();
++    div()
++        .flex()
++        .flex_col()
++        .gap(theme::s_8())
++        .child(
++            div()
++                .flex()
++                .items_center()
++                .gap(theme::s_8())
++                .child(
++                    div()
++                        .flex_none()
++                        .w(theme::s_12())
++                        .h(theme::s_2())
++                        .rounded(theme::R_FULL)
++                        .bg(theme::line_strong()),
++                )
++                .child(
++                    div()
++                        .id(ElementId::Name(
++                            format!("whats-new-major-group-{heading}").into(),
++                        ))
++                        .a11y(gpui::Role::Heading, spoken)
++                        .aria_level(3)
++                        .text_size(theme::fs_12())
++                        .font_weight(theme::FW_STRONG)
++                        .text_color(theme::text_muted())
++                        .child(heading),
++                ),
++        )
++        .children(lines.into_iter().map(major_line))
++        .into_any_element()
++}
++
+ /// The notes of version `ix`, `section`, in one list (see [`Section::blocks`]).
+ fn version_notes(ix: usize, section: &Section) -> AnyElement {
+     notes(
+diff --git a/crates/core/src/lib.rs b/crates/core/src/lib.rs
+index 6d37a88a1..07624d5e1 100644
+--- a/crates/core/src/lib.rs
++++ b/crates/core/src/lib.rs
+@@ -154,6 +154,7 @@ pub mod quarantine;
+ pub mod rank;
+ pub mod remote;
+ pub mod scrub;
++pub mod scheduled_sync;
+ pub mod search;
+ pub mod selection;
+ pub mod service;
+diff --git a/crates/core/src/scheduled_sync.rs b/crates/core/src/scheduled_sync.rs
+new file mode 100644
+index 000000000..0cc8cfb2d
+--- /dev/null
++++ b/crates/core/src/scheduled_sync.rs
+@@ -0,0 +1,399 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Scheduled folder sync: when a job runs next, and what one run copies or removes.
++//!
++//! Pure: the schedule is integer arithmetic on the seconds since the epoch and the machine's
++//! offset from UTC (the pair [`crate::time::clock_text`] takes), and a run's work is decided from
++//! two listings, never from the file system. [`crate::compare`] holds the same rules for the two
++//! panes' marks; this reads them the way a sync needs them: what to copy, what to remove.
++//!
++//! A sync is one way, source to target, always: the source is only ever read, so nothing it
++//! holds can be lost by a run. A file on both sides is copied again when the source's is newer
++//! (by more than [`TIME_TOLERANCE`], which FAT and exFAT's 2 second steps need) or a different
++//! size. Something only the target has is left alone unless the job mirrors, and then it is
++//! removed: mirroring is the one thing a run can take away, so the app asks for it job by job.
++
++use std::time::{Duration, SystemTime};
++
++use serde::{Deserialize, Serialize};
++
++use crate::compare::TIME_TOLERANCE;
++
++/// Seconds in a day.
++const DAY: i64 = 86_400;
++
++/// When a job runs: at `hour`:`minute`, local time, every day or on one weekday.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(default)]
++pub struct Repeat {
++    /// 1 is Monday and 7 is Sunday (ISO 8601); `None` for every day.
++    pub weekday: Option<u8>,
++    /// 0 to 23, local time.
++    pub hour: u8,
++    /// 0 to 59.
++    pub minute: u8,
++}
++
++impl Default for Repeat {
++    /// Every day at 23:00, the time his own example used ("كل يوم ١١ بالليل").
++    fn default() -> Self {
++        Self {
++            weekday: None,
++            hour: 23,
++            minute: 0,
++        }
++    }
++}
++
++impl Repeat {
++    /// Whether the rule names a time a day has, and a weekday a week has.
++    #[must_use]
++    pub const fn is_valid(self) -> bool {
++        self.hour < 24 && self.minute < 60 && matches!(self.weekday, None | Some(1..=7))
++    }
++
++    /// The next time the rule is due, as seconds since the epoch, strictly after `now`; `now` and
++    /// `utc_offset` are the machine's own (see [`crate::time::clock_text`]). `None` for a rule
++    /// that names no time ([`Self::is_valid`]).
++    ///
++    /// A weekly rule is looked for over the next week and a day, so a clock that moved back over
++    /// the change of a month still finds it.
++    #[must_use]
++    pub fn next_due(self, now: i64, utc_offset: i64) -> Option<i64> {
++        if !self.is_valid() {
++            return None;
++        }
++        let local = now.saturating_add(utc_offset);
++        let today = local.div_euclid(DAY);
++        for step in 0..8 {
++            let day = today.saturating_add(step);
++            if let Some(wanted) = self.weekday {
++                // 1970-01-01 was a Thursday, so the day numbered 0 is Monday when (days + 3) is a
++                // multiple of 7.
++                let iso = (day.saturating_add(3)).rem_euclid(7) + 1;
++                if iso != i64::from(wanted) {
++                    continue;
++                }
++            }
++            let at = day
++                .saturating_mul(DAY)
++                .saturating_add(i64::from(self.hour) * 3_600)
++                .saturating_add(i64::from(self.minute) * 60);
++            if at > local {
++                return Some(at.saturating_sub(utc_offset));
++            }
++        }
++        None
++    }
++
++    /// The rule as a sentence's middle: "كل يوم ١١:٠٠ م" or "كل جمعة ٨:٠٠ ص" is made from it in
++    /// the app, where the words live. Here only what a caller compares: the weekday, if any.
++    #[must_use]
++    pub const fn day_of_week(self) -> Option<u8> {
++        self.weekday
++    }
++}
++
++/// One item of a folder, as a run sees it: the name it has there, whether it is a folder, its
++/// size and when it was last written.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Item {
++    /// The file name only, as listed.
++    pub name: String,
++    /// Whether it is a folder rather than a file.
++    pub is_dir: bool,
++    /// Bytes; 0 for a folder.
++    pub size: u64,
++    /// Last write time, `None` when it can't be read.
++    pub modified: Option<SystemTime>,
++}
++
++impl Item {
++    /// The key two listings match by: the name folded to lower case, as Windows matches names.
++    #[must_use]
++    pub fn key(&self) -> String {
++        self.name.to_lowercase()
++    }
++}
++
++/// What one folder of a run does.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Plan {
++    /// Names to copy from the source into the target, replacing what is there.
++    pub copy: Vec<String>,
++    /// Names to remove from the target (a mirroring job only).
++    pub remove: Vec<String>,
++    /// How many items both sides already agree on.
++    pub same: usize,
++}
++
++impl Plan {
++    /// Nothing to do in this folder.
++    #[must_use]
++    pub fn is_empty(&self) -> bool {
++        self.copy.is_empty() && self.remove.is_empty()
++    }
++}
++
++/// Whether the source's copy is newer than the target's, by more than [`TIME_TOLERANCE`].
++fn newer(a: &Item, b: &Item) -> bool {
++    match (a.modified, b.modified) {
++        (Some(x), Some(y)) => x.duration_since(y).is_ok_and(|gap| gap > TIME_TOLERANCE),
++        _ => false,
++    }
++}
++
++/// Whether a sync from `source` into `target` can be done at all: not into the same folder, and
++/// not into a folder inside it, where every run would copy what the run before it wrote and the
++/// folder would grow into itself.
++#[must_use]
++pub fn fits(source: &std::path::Path, target: &std::path::Path) -> bool {
++    let source = crate::path::key(source);
++    let target = crate::path::key(target);
++    !source.is_empty()
++        && !target.is_empty()
++        && target != source
++        && !crate::path::key_within(&target, &source)
++}
++
++/// What to do with one folder: the source's items against the target's. `mirror` removes what
++/// only the target has.
++#[must_use]
++pub fn plan(source: &[Item], target: &[Item], mirror: bool) -> Plan {
++    let mut plan = Plan::default();
++    let mut matched: Vec<bool> = vec![false; target.len()];
++    for item in source {
++        let key = item.key();
++        let found = target
++            .iter()
++            .enumerate()
++            .position(|(ix, other)| !matched[ix] && other.key() == key);
++        let Some(ix) = found else {
++            // Only the source has it.
++            plan.copy.push(item.name.clone());
++            continue;
++        };
++        matched[ix] = true;
++        let other = &target[ix];
++        let replace = if item.is_dir != other.is_dir {
++            // A folder where the other side has a file (or the other way round): the source wins.
++            true
++        } else if item.is_dir {
++            // Both folders: their contents are this folder's business, one level down.
++            false
++        } else {
++            // A copy that was cut short has the same time and a different size; a copy of an
++            // older file is left alone, since the target's is the newer of the two.
++            item.size != other.size || newer(item, other)
++        };
++        if replace {
++            plan.copy.push(item.name.clone());
++        } else {
++            plan.same += 1;
++        }
++    }
++    if mirror {
++        for (ix, other) in target.iter().enumerate() {
++            if !matched[ix] {
++                plan.remove.push(other.name.clone());
++            }
++        }
++    } else {
++        plan.same += target.len() - matched.iter().filter(|m| **m).count();
++    }
++    plan
++}
++
++/// `time` as the seconds and nanoseconds a run records, for a status line the app writes.
++#[must_use]
++pub fn stamp(time: SystemTime) -> i64 {
++    match time.duration_since(std::time::UNIX_EPOCH) {
++        Ok(since) => i64::try_from(since.as_secs()).unwrap_or(i64::MAX),
++        Err(before) => -i64::try_from(before.duration().as_secs()).unwrap_or(i64::MAX),
++    }
++}
++
++/// A duration as a short count the log and the status line use: "0:03" for three seconds.
++#[must_use]
++pub fn short_duration(took: Duration) -> String {
++    let secs = took.as_secs();
++    if secs < 60 {
++        format!("0:{secs:02}")
++    } else if secs < 3_600 {
++        format!("{}:{:02}", secs / 60, secs % 60)
++    } else {
++        format!("{}:{:02}:{:02}", secs / 3_600, secs / 60 % 60, secs % 60)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn item(name: &str, size: u64, modified: Option<u64>) -> Item {
++        Item {
++            name: name.to_owned(),
++            is_dir: false,
++            size,
++            modified: modified.map(|secs| std::time::UNIX_EPOCH + Duration::from_secs(secs)),
++        }
++    }
++
++    fn folder(name: &str) -> Item {
++        Item {
++            name: name.to_owned(),
++            is_dir: true,
++            size: 0,
++            modified: None,
++        }
++    }
++
++    /// A daily rule that has already passed today is due tomorrow, and one still to come is due
++    /// today at its time.
++    #[test]
++    fn a_daily_rule_finds_today_or_tomorrow() {
++        // 2026-12-27 09:00:00 UTC.
++        let now = 1_798_362_000;
++        let eleven = Repeat {
++            weekday: None,
++            hour: 23,
++            minute: 0,
++        };
++        assert_eq!(eleven.next_due(now, 0), Some(now + 14 * 3_600));
++        let eight = Repeat {
++            weekday: None,
++            hour: 8,
++            minute: 0,
++        };
++        assert_eq!(eight.next_due(now, 0), Some(now + 23 * 3_600));
++        // The same instant seen from Cairo, two hours ahead: 11:00 local is 09:00 UTC.
++        assert_eq!(eight.next_due(now, 2 * 3_600), Some(now + 21 * 3_600));
++    }
++
++    /// A weekly rule lands on its weekday, and the next one after that is seven days later.
++    #[test]
++    fn a_weekly_rule_finds_its_weekday() {
++        // 2026-12-27 is a Sunday.
++        let sunday_9 = 1_798_362_000;
++        let friday = Repeat {
++            weekday: Some(5),
++            hour: 8,
++            minute: 0,
++        };
++        let first = friday.next_due(sunday_9, 0).expect("a Friday ahead");
++        let date = crate::time::civil_from_days((first + 0).div_euclid(DAY));
++        assert_eq!(date, (2027, 1, 1));
++        let second = friday.next_due(first, 0).expect("the Friday after");
++        assert_eq!(second - first, 7 * DAY);
++    }
++
++    /// A rule that names no time of day is refused rather than run at a made-up hour.
++    #[test]
++    fn a_rule_that_names_no_time_is_refused() {
++        let broken = Repeat {
++            weekday: None,
++            hour: 24,
++            minute: 0,
++        };
++        assert!(!broken.is_valid());
++        assert_eq!(broken.next_due(0, 0), None);
++    }
++
++    /// A target inside the source, or the source itself, is refused: a run would copy what the
++    /// run before it wrote.
++    #[test]
++    fn a_target_inside_the_source_is_refused() {
++        // The separators are the host's: a key is the path as this system writes it.
++        let root = if cfg!(windows) { r"C:\Work" } else { "/work" };
++        let inside = if cfg!(windows) {
++            r"C:\Work\Backup"
++        } else {
++            "/work/backup"
++        };
++        let beside = if cfg!(windows) {
++            r"D:\Backup"
++        } else {
++            "/backup"
++        };
++        let sibling = if cfg!(windows) {
++            r"C:\Workshop"
++        } else {
++            "/workshop"
++        };
++        assert!(fits(root.as_ref(), beside.as_ref()));
++        assert!(fits(root.as_ref(), sibling.as_ref()));
++        assert!(!fits(root.as_ref(), root.as_ref()));
++        assert!(!fits(root.as_ref(), inside.as_ref()));
++        // Windows matches names whatever their case.
++        if cfg!(windows) {
++            assert!(!fits(root.as_ref(), r"c:\work\backup".as_ref()));
++        }
++    }
++
++    /// Only the source has it: copied. Both sides agree: left alone.
++    #[test]
++    fn what_only_the_source_has_is_copied() {
++        let source = [item("a.txt", 10, Some(100))];
++        let target: [Item; 0] = [];
++        let work = plan(&source, &target, false);
++        assert_eq!(work.copy, vec!["a.txt".to_owned()]);
++        assert!(work.remove.is_empty());
++
++        let target = [item("a.txt", 10, Some(100))];
++        let work = plan(&source, &target, false);
++        assert!(work.is_empty());
++        assert_eq!(work.same, 1);
++    }
++
++    /// A newer source copy replaces the target's; an older one is left alone.
++    #[test]
++    fn the_newer_copy_wins() {
++        let source = [item("a.txt", 10, Some(1_000))];
++        let target = [item("a.txt", 10, Some(500))];
++        assert_eq!(plan(&source, &target, false).copy.len(), 1);
++
++        let source = [item("a.txt", 10, Some(500))];
++        let target = [item("a.txt", 10, Some(1_000))];
++        assert!(plan(&source, &target, false).copy.is_empty());
++    }
++
++    /// A difference in size alone is enough, even with the same time: a copy that was cut short.
++    #[test]
++    fn a_different_size_is_copied_again() {
++        let source = [item("a.txt", 10, Some(500))];
++        let target = [item("a.txt", 4, Some(500))];
++        assert_eq!(plan(&source, &target, false).copy.len(), 1);
++    }
++
++    /// What only the target has stays, unless the job mirrors.
++    #[test]
++    fn mirroring_is_the_only_thing_removed() {
++        let source: [Item; 0] = [];
++        let target = [item("old.txt", 10, Some(500))];
++        let kept = plan(&source, &target, false);
++        assert!(kept.remove.is_empty());
++        let mirrored = plan(&source, &target, true);
++        assert_eq!(mirrored.remove, vec!["old.txt".to_owned()]);
++    }
++
++    /// Names match whatever their case, as Windows matches them, and a folder where the other
++    /// side has a file is copied over.
++    #[test]
++    fn names_match_by_case_and_kind_matters() {
++        let source = [item("Photo.JPG", 10, Some(100)), folder("Docs")];
++        let target = [item("photo.jpg", 10, Some(100)), item("docs", 3, Some(50))];
++        let work = plan(&source, &target, false);
++        assert_eq!(work.copy, vec!["Docs".to_owned()]);
++        assert_eq!(work.same, 1);
++    }
++
++    /// A time difference inside the two seconds FAT and exFAT keep counts as the same file.
++    #[test]
++    fn the_two_second_step_counts_as_the_same() {
++        let source = [item("a.txt", 10, Some(1_001))];
++        let target = [item("a.txt", 10, Some(1_000))];
++        assert!(plan(&source, &target, false).is_empty());
++    }
++}
+diff --git a/crates/ui/assets/icons/basit.svg b/crates/ui/assets/icons/basit.svg
+new file mode 100644
+index 000000000..a43d25bbb
+--- /dev/null
++++ b/crates/ui/assets/icons/basit.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><circle cx="5.9" cy="6.5" r="0.65" fill="black" stroke="none"/><path d="M10.3 6.1v1"/><path d="M6.2 9.9c.55 1.05 1.35 1.55 2.25 1.5.95-.05 1.75-.6 2.15-1.6"/></svg>
+diff --git a/crates/ui/src/assets.rs b/crates/ui/src/assets.rs
+index 8c10290de..4031e69c8 100644
+--- a/crates/ui/src/assets.rs
++++ b/crates/ui/src/assets.rs
+@@ -71,6 +71,8 @@ icons![
+     ArrowUp => "arrow-up",
+     Refresh => "refresh",
+     Bolt => "bolt",
++    // Basit, the engine's own drawing: a plain face.
++    Basit => "basit",
+     ChevronRight => "chevron-right",
+     ChevronLeft => "chevron-left",
+     Drive => "drive",
