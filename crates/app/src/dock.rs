@@ -291,10 +291,15 @@ impl Dock {
         // type cannot.
         self.look = look;
         let sizes = self.sizes();
+        // The row's own width, which the glass has to hold. A width the user set is the narrowest
+        // the glass goes, never one that leaves icons standing outside it: the window's region
+        // ends with the glass, so everything past its edges was not drawn at all, and the row read
+        // as four or five icons in a capsule with the rest cut off.
+        let needed = layout::middle_width(&sizes, 0);
         let width = if self.look.width > 0.0 {
-            self.look.width
+            self.look.width.max(needed)
         } else {
-            layout::middle_width(&sizes, 0)
+            needed
         };
         // Across the monitor, not the work area: a taskbar on a side makes the work area narrower
         // than the screen, and centring on it would leave the dock off the screen's middle.
@@ -1017,6 +1022,24 @@ fn read_pins() -> flume::Receiver<Vec<Pinned>> {
     rx
 }
 
+/// The width the row of `slots` needs when `apps` apps stand where they say, design px: the same
+/// sum the glass is measured with, counted from the slots as they are drawn, so the two cannot
+/// part. Pure.
+fn row_width(slots: &[crate::settings::DockSlot], apps: usize, side: f32) -> f32 {
+    let mut sizes: Vec<f32> = Vec::with_capacity(apps + slots.len());
+    for slot in slots {
+        match slot {
+            crate::settings::DockSlot::Apps => sizes.extend(std::iter::repeat_n(side, apps)),
+            other => {
+                if let Some(width) = item_width(*other) {
+                    sizes.push(width);
+                }
+            }
+        }
+    }
+    layout::middle_width(&sizes, 0)
+}
+
 /// How wide a slot that is not the apps is, design px; `None` for one the dock doesn't draw yet
 /// (it takes no room rather than an empty gap).
 fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
@@ -1133,7 +1156,11 @@ impl Render for Dock {
         // One glass per bar: the row the theme put in it, in its own order, on its own island.
         let mut layers: Vec<AnyElement> = Vec::with_capacity(self.bars.len() + 1);
         for bar in &self.bars {
-            let [x, y, w, h] = self.box_in_window(bar.glass);
+            let [left, y, measured, h] = self.box_in_window(bar.glass);
+            // The width the row is about to ask for, from the slots themselves: a row that grew
+            // after the geometry was measured still stands whole, centred on the same middle.
+            let w = measured.max(row_width(&bar.slots, self.items.len(), side));
+            let x = left - (w - measured) / 2.0;
             let mut row: Vec<AnyElement> = Vec::with_capacity(bar.slots.len());
             for slot in &bar.slots {
                 match slot {
