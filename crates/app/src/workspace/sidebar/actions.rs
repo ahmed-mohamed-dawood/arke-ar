@@ -272,6 +272,38 @@ impl Workspace {
             SidebarAction::ForgetSmartFolder(at) => {
                 crate::smart_folders::remove(at, cx);
             }
+            SidebarAction::OpenTag { name } => self.open_tag(name, window, cx),
+            SidebarAction::RenameTag(id) => self.start_tag_rename(id, window, cx),
+            SidebarAction::SetTagColor { id, color } => {
+                // The name it has: the colors are their own entry, and the rename keeps it.
+                let name = crate::tags::tags(cx)
+                    .into_iter()
+                    .find(|tag| tag.id == id)
+                    .map(|tag| tag.name);
+                if let (Some(name), Some(store)) = (name, crate::tags::TagStore::try_global(cx)) {
+                    store.update(cx, |store, cx| {
+                        store.change_tag(id, &name, color, cx);
+                    });
+                }
+            }
+            SidebarAction::DeleteTag(id) => {
+                // Its name, for the notice the Explorer shows with Undo beside it: the same one
+                // the tags' own list says, so a delete from here reads like a delete from there.
+                let name = crate::tags::tags(cx)
+                    .into_iter()
+                    .find(|tag| tag.id == id)
+                    .map(|tag| tag.name);
+                let Some(store) = crate::tags::TagStore::try_global(cx) else {
+                    return;
+                };
+                let undo = store.update(cx, |store, cx| store.remove_tag(id, cx));
+                let (Some(undo), Some(name)) = (undo, name) else {
+                    return;
+                };
+                let text = t!("tag.deleted", name = name).into_owned();
+                let view = self.active_view().clone();
+                view.update(cx, |explorer, cx| explorer.tags_changed(text, undo, cx));
+            }
             SidebarAction::OpenInNewWindow(path) => crate::instance::open_new_window(Some(path)),
             SidebarAction::OpenInSplit(path) => {
                 let tab_ix = self.active;

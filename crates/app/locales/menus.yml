@@ -945,6 +945,9 @@ access.restore_all:
 access.empty_bin:
   en: "E"
   ar: "غ"
+menu.find_duplicates:
+  en: "Find duplicate files"
+  ar: "ابحث عن ملفات مكررة"
 menu.find_empty_folders:
   en: Find empty folders
   ar: "ابحث عن مجلدات فاضية"

@@ -230,6 +230,9 @@ impl Workspace {
                 self.remote_login(path, source, window, cx);
             }
             ExplorerEvent::ArchivePassword(ask) => self.ask_password(source, ask, window, cx),
+            ExplorerEvent::Duplicates(folder) => {
+                self.open_duplicates(source.clone(), folder.clone(), window, cx);
+            }
             ExplorerEvent::EmptyFolders(folder) => {
                 self.open_empty_folders(source.clone(), folder.clone(), window, cx);
             }

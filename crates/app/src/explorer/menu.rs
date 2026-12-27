@@ -178,6 +178,8 @@ pub(crate) enum MenuCommand {
     DropDelete,
     DropCancel,
     Open,
+    /// Find the files below this one whose content is the same.
+    FindDuplicates,
     /// Find the empty folders below this one.
     FindEmptyFolders,
     /// Find dead shortcuts and unfinished downloads below this one.

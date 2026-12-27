@@ -16,6 +16,7 @@ use super::events::reopen_path_after_sign_in;
 use crate::archive_password::{
     ArchivePasswordDialog, ArchivePasswordEvent, PasswordAsk, PasswordQuestion,
 };
+use crate::duplicates::{DuplicatesDialog, DuplicatesEvent};
 use crate::empty_folders::{EmptyFoldersDialog, EmptyFoldersEvent};
 use crate::explorer::Explorer;
 use crate::folder_limit::{FolderLimitDialog, FolderLimitEvent};
@@ -41,6 +42,11 @@ pub(super) struct Dialogs {
     net_closing: Option<Leaving<Entity<NetDialog>>>,
     /// A cancelled archive password dialog fading out.
     password_closing: Option<Leaving<Entity<ArchivePasswordDialog>>>,
+    /// "Duplicate files": the files below the folders picked whose content is the same
+    /// (`crate::duplicates`).
+    duplicates: Option<DuplicatesSlot>,
+    /// A cancelled "duplicate files" dialog fading out.
+    duplicates_closing: Option<Leaving<Entity<DuplicatesDialog>>>,
     /// "Empty folders": the folders below one that hold nothing (`crate::empty_folders`).
     empty_folders: Option<EmptyFoldersSlot>,
     /// A cancelled "empty folders" dialog fading out.
@@ -68,6 +74,18 @@ impl Dialogs {
             || self.net_closing.as_ref().map(|ghost| ghost.value.clone()),
             |slot| Some(slot.dialog.clone()),
         )
+    }
+
+    /// The "duplicate files" dialog to draw: the open one, or a cancelled one fading out.
+    pub(super) fn duplicates(&self) -> Option<Entity<DuplicatesDialog>> {
+        self.duplicates
+            .as_ref()
+            .map(|slot| slot.dialog.clone())
+            .or_else(|| {
+                self.duplicates_closing
+                    .as_ref()
+                    .map(|ghost| ghost.value.clone())
+            })
     }
 
     /// The "empty folders" dialog to draw: the open one, or a cancelled one fading out.
@@ -120,6 +138,14 @@ impl Dialogs {
             |slot| Some(slot.dialog.clone()),
         )
     }
+}
+
+/// Open "duplicate files" dialog, and the pane whose folder it looks through.
+struct DuplicatesSlot {
+    dialog: Entity<DuplicatesDialog>,
+    /// Where a file the user picks is shown.
+    pane: Entity<Explorer>,
+    _events: Subscription,
 }
 
 /// Open "empty folders" dialog, and the pane whose folder it looks through.
@@ -397,6 +423,66 @@ impl Workspace {
         self.dialogs.folder_limit_events = None;
         self.focus_active(window, cx);
         cx.notify();
+    }
+
+    /// Opens "duplicate files" for `folder`, as the pane `view` shows it.
+    pub(crate) fn open_duplicates(
+        &mut self,
+        view: Entity<Explorer>,
+        folder: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let fs = Arc::clone(&self.services.fs);
+        let shell = Arc::clone(&self.services.shell);
+        let dialog = cx.new(|cx| DuplicatesDialog::new(vec![folder], fs, shell, cx));
+        window.focus(&dialog.focus_handle(cx), cx);
+        let events = cx.subscribe_in(&dialog, window, Self::on_duplicates);
+        self.dialogs.duplicates = Some(DuplicatesSlot {
+            dialog,
+            pane: view,
+            _events: events,
+        });
+        cx.notify();
+    }
+
+    fn on_duplicates(
+        &mut self,
+        _: &Entity<DuplicatesDialog>,
+        event: &DuplicatesEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            // A file's row shows it where it is; the list stays open for the next one.
+            DuplicatesEvent::Reveal(path) => {
+                let Some(slot) = self.dialogs.duplicates.as_ref() else {
+                    return;
+                };
+                let Some((folder, name)) = arke_core::path::folder_and_name(path) else {
+                    return;
+                };
+                let pane = slot.pane.clone();
+                let select: Arc<str> = Arc::from(name);
+                pane.update(cx, |pane, cx| {
+                    pane.navigate_selecting(folder, arke_core::NavKind::New, Some(select), cx);
+                });
+            }
+            DuplicatesEvent::Closed => {
+                let Some(slot) = self.dialogs.duplicates.take() else {
+                    return;
+                };
+                self.focus_active(window, cx);
+                // The window keeps it a moment to fade out (`Dialogs::duplicates`).
+                Leaving::start(
+                    self,
+                    slot.dialog,
+                    |this| &mut this.dialogs.duplicates_closing,
+                    cx,
+                );
+                cx.notify();
+            }
+        }
     }
 
     pub(crate) fn open_empty_folders(

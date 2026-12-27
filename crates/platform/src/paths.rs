@@ -233,6 +233,11 @@ pub fn log_file() -> Option<PathBuf> {
     local_file("arke.log")
 }
 
+/// `operations.log` in the local folder: the operations that changed files, kept between runs.
+pub fn operations_log_file() -> Option<PathBuf> {
+    local_file("operations.log")
+}
+
 /// `index.bin` in the cache folder: the search index kept between runs.
 pub fn index_cache_file() -> Option<PathBuf> {
     cache_file("index.bin")

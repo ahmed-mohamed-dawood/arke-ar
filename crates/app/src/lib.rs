@@ -109,6 +109,7 @@ mod dock_taskbar;
 mod drive_check;
 mod drive_looks;
 mod droppable;
+mod duplicates;
 mod elevated_check;
 mod empty_folders;
 mod explorer;
@@ -150,6 +151,7 @@ mod net_dialog;
 mod net_space;
 mod onboarding;
 mod op_center;
+mod op_log;
 mod op_news;
 mod op_queue;
 mod open_request;
@@ -454,6 +456,7 @@ fn app_main(mut args: Args) {
     }
     let launched_unix_ms = unix_ms_now();
     crashlog::init();
+    op_log::open();
     // Before any window or the jump list: they go by Arke's AppUserModelID, and a window pinned to
     // the taskbar starts a plain Arke, not this process's command line (#589).
     platform::sys::take_taskbar_identity();
@@ -650,6 +653,11 @@ fn app_main(mut args: Args) {
             cx.set_global(explorer::AdminAlone);
         }
         start_type_names(cx);
+        // The operations the run before this one left in the log, where Ctrl+Z and the Edit menu
+        // look: the file itself was read at startup, before the UI thread was marked.
+        if bench.is_none() {
+            explorer::UndoHistory::seed_from_log(cx);
+        }
         platform::sys::sync_ui_settings(cx);
         register_bundled_fonts(cx);
         // Dialogs follow Windows' "move the pointer to the default button" setting.

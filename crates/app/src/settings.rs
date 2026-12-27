@@ -111,6 +111,8 @@ pub(crate) enum SidebarSection {
     RecycleBin,
     /// Smart folders (#15): saved searches drawn as folders of their own.
     Smart,
+    /// The tags: a row each, opening what has it.
+    Tags,
 }
 
 /// A part of the Home page that can be hidden on its own (#1551), in the order Home draws them.

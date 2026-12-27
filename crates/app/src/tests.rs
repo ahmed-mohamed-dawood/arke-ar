@@ -84,6 +84,7 @@ mod live_preview_save;
 #[cfg(windows)]
 mod live_recycle;
 mod live_search;
+mod logged_undo;
 mod made_undo;
 mod menu_content;
 mod menu_customize;
@@ -135,6 +136,7 @@ mod shortcut_drop;
 mod side_menus;
 mod sidebar_keys;
 mod sidebar_sections;
+mod sidebar_tags;
 mod sidebar_tree;
 mod sides;
 mod similar_results;

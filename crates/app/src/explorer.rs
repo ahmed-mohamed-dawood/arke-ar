@@ -816,6 +816,8 @@ pub(crate) enum ExplorerEvent {
     NetLogin(PathBuf),
     /// Extracting an archive needs its password (Workspace asks, then calls `extract_archive`).
     ArchivePassword(crate::archive_password::PasswordAsk),
+    /// "Duplicate files": the window looks for them below this folder (`crate::duplicates`).
+    Duplicates(PathBuf),
     /// "Empty folders": the window looks for them below this folder (`crate::empty_folders`).
     EmptyFolders(PathBuf),
     /// "Folder structure": the window counts what is below this folder (`crate::folder_stats`).

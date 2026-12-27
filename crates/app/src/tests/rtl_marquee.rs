@@ -7,7 +7,7 @@
 //! The List view's columns are a row too, and take the same care.
 
 use arke_ui::direction::{LayoutDirection, set_layout_direction};
-use gpui::{Bounds, Modifiers, MouseButton, Pixels, point, px};
+use gpui::{Bounds, Modifiers, MouseButton, Pixels, Point, point, px};
 
 use super::*;
 use crate::explorer::ViewMode;

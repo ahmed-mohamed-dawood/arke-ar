@@ -111,6 +111,7 @@ pub mod compare;
 pub mod content;
 pub mod dirsize;
 pub mod droppable;
+pub mod duplicates;
 pub mod empty_folders;
 pub mod entry;
 pub mod failure;

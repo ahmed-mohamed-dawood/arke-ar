@@ -374,6 +374,7 @@ impl Render for Workspace {
             .children(self.render_recycle_ask())
             .children(self.dialogs.net())
             .children(self.dialogs.archive_password())
+            .children(self.dialogs.duplicates())
             .children(self.dialogs.empty_folders())
             .children(self.dialogs.leftovers())
             .children(self.dialogs.folder_stats())

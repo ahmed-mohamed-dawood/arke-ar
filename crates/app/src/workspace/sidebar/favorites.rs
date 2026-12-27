@@ -718,6 +718,8 @@ enum Renamed {
     Group(String),
     /// A smart folder (#15) drawn at this place: its name, or with `query` its query.
     Smart { at: usize, query: bool },
+    /// A tag, in its row in the tags' section.
+    Tag(TagId),
 }
 
 /// A favorite or a group being renamed in place, and the box it is typed in.
@@ -894,6 +896,28 @@ impl Workspace {
         self.start_rename(Renamed::Smart { at, query }, text, window, cx);
     }
 
+    /// Starts renaming the tag `id` in its row in the sidebar.
+    pub(super) fn start_tag_rename(
+        &mut self,
+        id: TagId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(tag) = crate::tags::tags(cx).into_iter().find(|tag| tag.id == id) else {
+            return;
+        };
+        let name = tag.name.clone();
+        self.start_rename(Renamed::Tag(id), name, window, cx);
+    }
+
+    /// The box the tag `id` is renamed in, while it is drawn.
+    pub(in crate::workspace) fn tag_rename_box(&self, id: TagId) -> Option<Entity<TextInput>> {
+        self.favorite_rename
+            .as_ref()
+            .filter(|rename| matches!(&rename.what, Renamed::Tag(tag) if *tag == id))
+            .map(|rename| rename.input.clone())
+    }
+
     /// Starts renaming the group called `name` (#1272) in its title.
     pub(super) fn start_group_rename(
         &mut self,
@@ -974,6 +998,16 @@ impl Workspace {
             }
             Renamed::Smart { at, query: false } => {
                 crate::smart_folders::rename(*at, &typed, cx);
+            }
+            Renamed::Tag(id) => {
+                // The color it has: this renames it, and the colors are their own menu entry.
+                if let Some(tag) = crate::tags::tags(cx).into_iter().find(|tag| tag.id == *id) {
+                    if let Some(store) = crate::tags::TagStore::try_global(cx) {
+                        store.update(cx, |store, cx| {
+                            store.change_tag(*id, &typed, tag.color, cx);
+                        });
+                    }
+                }
             }
         }
         self.focus_back(rename.back.as_ref(), window, cx);

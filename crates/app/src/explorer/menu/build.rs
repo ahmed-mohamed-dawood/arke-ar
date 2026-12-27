@@ -714,6 +714,11 @@ impl Explorer {
             return rows;
         }
         rows.push(item(
+            lab("find_duplicates", t!("menu.find_duplicates")),
+            KEYED,
+            C::FindDuplicates,
+        ));
+        rows.push(item(
             lab("find_empty_folders", t!("menu.find_empty_folders")),
             KEYED,
             C::FindEmptyFolders,

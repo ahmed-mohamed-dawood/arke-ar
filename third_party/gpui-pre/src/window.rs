@@ -47,6 +47,7 @@ use refineable::Refineable;
 use scheduler::Instant;
 use slotmap::SlotMap;
 use smallvec::SmallVec;
+use crate::interactive::ExternalPaths;
 use std::{
     any::{Any, TypeId},
     borrow::Cow,
@@ -1279,6 +1280,10 @@ pub struct Window {
     default_prevented: bool,
     mouse_position: Point<Pixels>,
     mouse_hit_test: HitTest,
+    /// What the window itself does with files dropped on it, in the order it was asked: no hit
+    /// test stands between a drop and these, so a window that moves or resizes under the drag
+    /// still takes it (`Window::on_file_drop`).
+    file_drop_listeners: Vec<Rc<dyn Fn(&ExternalPaths, &mut Window, &mut App)>>,
     modifiers: Modifiers,
     capslock: Capslock,
     scale_factor: f32,
@@ -2525,6 +2530,7 @@ impl Window {
             default_prevented: true,
             mouse_position,
             mouse_hit_test: HitTest::default(),
+            file_drop_listeners: Vec::new(),
             modifiers,
             capslock,
             scale_factor,
@@ -6147,6 +6153,18 @@ impl Window {
     /// the listener will be cleared.
     ///
     /// This method should only be called as part of the paint phase of element drawing.
+    /// Calls `listener` when files are dropped on this window, whatever is under the pointer.
+    ///
+    /// The window's own listeners answer the drop itself, before it is turned into a click, so a
+    /// drop is not lost to a hit test: a bar that changes size while a drag is over it has no
+    /// stable hitbox to be found in. Every listener added is called; a window can have several.
+    pub fn on_file_drop(
+        &mut self,
+        listener: impl Fn(&ExternalPaths, &mut Window, &mut App) + 'static,
+    ) {
+        self.file_drop_listeners.push(Rc::new(listener));
+    }
+
     pub fn on_mouse_event<Event: MouseEvent>(
         &mut self,
         mut listener: impl FnMut(&Event, DispatchPhase, &mut Window, &mut App) + 'static,
@@ -6421,6 +6439,18 @@ impl Window {
                 FileDropEvent::Submit { position } => {
                     cx.activate(true);
                     self.mouse_position = position;
+                    // Arke: the window's own drop listeners hear the files here, before the drop
+                    // becomes a click and before any hit test is consulted.
+                    let dropped: Option<ExternalPaths> = cx
+                        .active_drag
+                        .as_ref()
+                        .and_then(|drag| drag.value.as_ref().downcast_ref::<ExternalPaths>())
+                        .map(|paths| paths.clone());
+                    if let Some(paths) = dropped {
+                        for listener in self.file_drop_listeners.clone() {
+                            listener(&paths, self, cx);
+                        }
+                    }
                     PlatformInput::MouseUp(MouseUpEvent {
                         button: MouseButton::Left,
                         position,

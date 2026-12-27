@@ -265,6 +265,7 @@ impl Sidebar {
         let recycle_hidden = settings.is_hidden(SidebarSection::RecycleBin);
         let favorites_hidden = settings.is_hidden(SidebarSection::Favorites);
         let smart_collapsed = settings.is_collapsed(SidebarSection::Smart);
+        let tags_collapsed = settings.is_collapsed(SidebarSection::Tags);
         // Whether the favorites draw a list of folder rows (not just tiles, or a heading folded).
         let favorites_listed = !favorites_hidden
             && !settings.is_collapsed(SidebarSection::Favorites)
@@ -405,6 +406,27 @@ impl Sidebar {
                         }
                     } else if editing {
                         items.push(hidden_section_row(Item::Smart));
+                    }
+                }
+                // The tags: a heading and a row per tag, nothing at all while there are none.
+                Item::Tags => {
+                    let rows = self.render_tags(cx);
+                    if !rows.is_empty() {
+                        let collapsed = tags_collapsed;
+                        if rule {
+                            items.push(section_rule(section_id(SidebarSection::Tags).0));
+                        }
+                        items.push(
+                            self.section_header(SidebarSection::Tags, collapsed, Vec::new(), cx)
+                                .into_any_element(),
+                        );
+                        if !collapsed {
+                            let start = items.len();
+                            items.extend(rows);
+                            self.drop_in(SidebarSection::Tags, &mut items, start);
+                        }
+                    } else if editing {
+                        items.push(hidden_section_row(Item::Tags));
                     }
                 }
                 Item::Network => {

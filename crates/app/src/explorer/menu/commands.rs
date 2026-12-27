@@ -98,6 +98,11 @@ impl Explorer {
         let pending_drop = self.pending_drop.take();
         match command {
             // The scans of the folder itself: the window runs them, not the pane.
+            C::FindDuplicates => {
+                if let Some(folder) = self.current_path().map(Path::to_path_buf) {
+                    cx.emit(ExplorerEvent::Duplicates(folder));
+                }
+            }
             C::FindEmptyFolders => {
                 if let Some(folder) = self.current_path().map(Path::to_path_buf) {
                     cx.emit(ExplorerEvent::EmptyFolders(folder));

@@ -38,7 +38,7 @@ fn custom_look(rgb: u32) -> gpui::Rgba {
 }
 
 /// What a color is called.
-pub(in crate::explorer) fn color_name(color: TagColor) -> String {
+pub(crate) fn color_name(color: TagColor) -> String {
     match color {
         TagColor::Red => t!("accent.red"),
         TagColor::Orange => t!("tag.orange"),

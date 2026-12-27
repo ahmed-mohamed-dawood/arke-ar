@@ -89,6 +89,9 @@ sidebar.forget_smart_folder:
 sidebar.smart_folders:
   en: "Smart folders"
   ar: "مجلدات ذكية"
+sidebar.tags:
+  en: "Tags"
+  ar: "الوسوم"
 sidebar.favorites:
   en: Favorites
   ar: "المفضلة"

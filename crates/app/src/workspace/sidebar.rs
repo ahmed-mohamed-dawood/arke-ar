@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use arke_core::filetype::FileKind;
+use arke_core::tags::{TagColor, TagId};
 use gpui::{
     AnyElement, App, Bounds, Context, Div, Entity, Pixels, Point, ScrollHandle, SharedString,
     Subscription, Window, div, prelude::*,
@@ -58,6 +59,7 @@ mod sections;
 mod smart;
 mod submenu;
 mod tabs;
+mod tags;
 mod tiles;
 mod tree;
 
@@ -236,6 +238,19 @@ pub(super) enum SidebarAction {
     EditSmartFolderQuery(usize),
     /// Takes the saved search out of the sidebar and the settings (#15).
     ForgetSmartFolder(usize),
+    /// Searches for everything that has the tag `name`, across the PC.
+    OpenTag {
+        name: String,
+    },
+    /// Names the tag in its row in the sidebar.
+    RenameTag(TagId),
+    /// Gives the tag another color.
+    SetTagColor {
+        id: TagId,
+        color: TagColor,
+    },
+    /// Deletes the tag, off everything that has it; Ctrl+Z brings it back.
+    DeleteTag(TagId),
     /// "Empty Recycle Bin" from the Recycle Bin row's menu (#679): opens the page, which asks
     /// first as its own button does.
     EmptyRecycleBin,

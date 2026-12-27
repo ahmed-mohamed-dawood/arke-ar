@@ -231,6 +231,18 @@ impl Dock {
         // The window is shown by the placement `relayout` asked for, once the loop applies it: a
         // window at the corner it was made in is worse than no dock.
         dock.watch(cx);
+        // Files dropped on the glass go on the shelf: the window answers the drop itself, before
+        // it becomes a click. The bar is shown, hidden and resized under a drag, so an element's
+        // hit box is not something a drop can be made to depend on.
+        {
+            let dock = cx.entity();
+            window.on_file_drop(move |paths, _window, cx| {
+                let paths = paths.paths().to_vec();
+                log::info!("dock: a drop arrived with {} path(s)", paths.len());
+                let _ = dock.update(cx, |this, cx| this.dropped(paths, cx));
+            });
+        }
+
         dock
     }
 
@@ -251,6 +263,24 @@ impl Dock {
         } else {
             cx.notify();
         }
+    }
+
+    /// Files dropped on the dock go on the shelf: it keeps the path and moves nothing, so a drop
+    /// never touches the file itself, and the bar says how many arrived.
+    fn dropped(&mut self, paths: Vec<std::path::PathBuf>, cx: &mut Context<Self>) {
+        if paths.is_empty() {
+            return;
+        }
+        let targets: Vec<(std::path::PathBuf, bool)> = paths
+            .into_iter()
+            .map(|path| {
+                let dir = path.is_dir();
+                (path, dir)
+            })
+            .collect();
+        let added = crate::shelf::ShelfStore::global(cx).update(cx, |s, cx| s.add(targets, cx));
+        log::info!("dock: {} dropped item(s) went on the shelf", added);
+        cx.notify();
     }
 
     /// Puts the window and its region where the row says: the glass is as wide as the items in it

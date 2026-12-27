@@ -1155,6 +1155,80 @@ elevate.polkit_message:
   en: "Atheer needs administrator permission to change files that only an administrator may change"
   ar: "يحتاج أثير إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
 
+# ─── Duplicate files (duplicates.rs, arke_core::duplicates)
+duplicates.title:
+  en: "Duplicate files"
+  ar: "الملفات المكررة"
+duplicates.intro:
+  en: "Files whose content is the same, below the folders shown. Nothing is deleted here: a file's row opens the folder that holds it."
+  ar: "ملفات محتواها واحد، تحت المجلدات المعروضة. لا يُحذف شيء هنا: صف الملف يفتح المجلد الذي يحتويه."
+duplicates.roots:
+  en: "Looking in"
+  ar: "البحث في"
+duplicates.scanning:
+  en: "Looking through the files…"
+  ar: "جارٍ البحث في الملفات…"
+duplicates.listed_one:
+  en: "1 file found"
+  ar: "%{count} ملف"
+duplicates.listed_other:
+  en: "%{count} files found"
+  ar: "%{count} ملف"
+duplicates.reading_one:
+  en: "Reading 1 file to compare it"
+  ar: "جارٍ قراءة %{count} ملف للمقارنة"
+duplicates.reading_other:
+  en: "Reading %{count} files to compare them"
+  ar: "جارٍ قراءة %{count} ملف للمقارنة"
+duplicates.bytes:
+  en: "%{done} of %{total}"
+  ar: "%{done} من %{total}"
+duplicates.groups_one:
+  en: "1 group of files with the same content"
+  ar: "مجموعة واحدة من ملفات محتواها واحد"
+duplicates.groups_other:
+  en: "%{count} groups of files with the same content"
+  ar: "%{count} مجموعة من ملفات محتواها واحد"
+duplicates.files_one:
+  en: "1 file in them"
+  ar: "%{count} ملف فيها"
+duplicates.files_other:
+  en: "%{count} files in them"
+  ar: "%{count} ملف فيها"
+duplicates.free:
+  en: "%{size} can be freed"
+  ar: "يمكن توفير %{size}"
+duplicates.group_one:
+  en: "1 file, %{size}"
+  ar: "%{count} ملف، حجم كل واحد %{size}"
+duplicates.group_other:
+  en: "%{count} files, %{size} each"
+  ar: "%{count} ملف، حجم كل واحد %{size}"
+duplicates.cloud_one:
+  en: "1 file was left out: its content is in the cloud, and reading it would download it"
+  ar: "تُرك %{count} ملف: محتواه في السحابة، وقراءته تُنزّله"
+duplicates.cloud_other:
+  en: "%{count} files were left out: their content is in the cloud, and reading them would download it"
+  ar: "تُرك %{count} ملف: محتواه في السحابة، وقراءته تُنزّله"
+duplicates.partial:
+  en: "Some folders or files couldn't be read, so a copy may be missing from the list."
+  ar: "تعذّرت قراءة بعض المجلدات أو الملفات، فقد يكون هناك نسخة غير ظاهرة في القائمة."
+duplicates.none:
+  en: "No two files below these folders hold the same content."
+  ar: "لا يوجد ملفان تحت هذه المجلدات محتواهما واحد."
+duplicates.list:
+  en: "Duplicate files"
+  ar: "الملفات المكررة"
+duplicates.add_folder:
+  en: "Add folder…"
+  ar: "إضافة مجلد…"
+duplicates.add_folder_title:
+  en: "Another folder to look through"
+  ar: "مجلد آخر للبحث فيه"
+duplicates.close:
+  en: "Close"
+  ar: "إغلاق"
+
 # ─── Empty folders (empty_folders.rs, arke_core::empty_folders)
 empty_folders.title:
   en: "Empty folders"

@@ -1073,6 +1073,29 @@ impl Sidebar {
                         );
                     }
                 }
+                // The tags: one button per tag, as the full sidebar draws one row per tag.
+                Item::Tags => {
+                    let tags = crate::tags::tags(cx);
+                    let mut first = true;
+                    for tag in &tags {
+                        if std::mem::take(&mut first) && !places.is_empty() {
+                            places.push(divider());
+                        }
+                        let name = tag.name.clone();
+                        places.push(
+                            rail_button(
+                                format!("rail-tag-{}", tag.id.0),
+                                icon(Icon::Tag, false),
+                                &tag.name,
+                                false,
+                            )
+                            .on_click(self.on_window(move |this, _: &ClickEvent, window, cx| {
+                                this.open_tag(name.clone(), window, cx);
+                            }))
+                            .into_any_element(),
+                        );
+                    }
+                }
                 _ => {}
             }
         }

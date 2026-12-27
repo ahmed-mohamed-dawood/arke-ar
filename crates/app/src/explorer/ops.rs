@@ -113,6 +113,8 @@ pub(crate) struct UndoHistory {
     /// Id for the next entry; ids are never reused, so a stale "Undo" button can't undo
     /// something else.
     next_id: u64,
+    /// The operations log has been read back into it ([`Self::seed`]): once a run is enough.
+    seeded: bool,
 }
 
 pub(crate) struct UndoEntry {
@@ -238,6 +240,10 @@ impl UndoHistory {
 
     /// Adds `entry` as the newest, with an id of its own.
     fn add(cx: &mut App, mut entry: UndoEntry) -> u64 {
+        // Kept past the end of the run, so what happened to a folder can be read back later.
+        if !entry.blocked && !entry.undo.is_empty() {
+            crate::op_log::record(entry.verb, &entry.undo);
+        }
         let history = cx.default_global::<Self>();
         history.next_id += 1;
         let id = history.next_id;
@@ -271,6 +277,47 @@ impl UndoHistory {
     /// The operation the next Ctrl+Z would undo, for the menu.
     pub(crate) fn last(cx: &App) -> Option<&UndoEntry> {
         cx.try_global::<Self>()?.entries.last()
+    }
+
+    /// Starts the history with what the run before this one left in the operations log, so Ctrl+Z
+    /// and the Edit menu can take back what was done before Arke was closed. The file was read at
+    /// startup ([`crate::op_log::open`]); this only puts what it holds where Ctrl+Z looks.
+    pub(crate) fn seed_from_log(cx: &mut App) {
+        Self::seed(cx, crate::op_log::recent());
+    }
+
+    /// [`Self::seed_from_log`] with the operations in hand, newest first. Read once: a second call
+    /// adds nothing, so a window opened later doesn't put the same operations in twice.
+    pub(crate) fn seed(cx: &mut App, recent: &[crate::op_log::Record]) {
+        if std::mem::take(&mut cx.default_global::<Self>().seeded) {
+            return;
+        }
+        // Newest first in `recent`, newest last in the history: the order Ctrl+Z walks it.
+        for record in recent.iter().rev() {
+            Self::adopt(cx, record);
+        }
+    }
+
+    /// Adds an operation read back from the log as the newest, without writing it there again: it
+    /// came from there. It has no redo, and nothing that says what it made.
+    fn adopt(cx: &mut App, record: &crate::op_log::Record) {
+        let history = cx.default_global::<Self>();
+        history.next_id += 1;
+        let id = history.next_id;
+        history.entries.push(UndoEntry {
+            id,
+            verb: record.verb,
+            undo: record.undo.clone(),
+            redo: None,
+            made: None,
+            into_new: None,
+            merged: None,
+            tags: None,
+            blocked: false,
+        });
+        if history.entries.len() > UNDO_MAX {
+            history.entries.remove(0);
+        }
     }
 }
 

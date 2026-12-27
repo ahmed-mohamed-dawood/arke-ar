@@ -677,12 +677,7 @@ impl Explorer {
     }
 
     /// Records a change of tags for Undo, and says so with Undo beside it.
-    pub(in crate::explorer) fn tags_changed(
-        &mut self,
-        text: String,
-        undo: TagUndo,
-        cx: &mut Context<Self>,
-    ) {
+    pub(crate) fn tags_changed(&mut self, text: String, undo: TagUndo, cx: &mut Context<Self>) {
         let id = UndoHistory::push_tags(cx, undo, true);
         self.notice.undo = Some((text.clone(), id));
         self.notice.text = Some(text);

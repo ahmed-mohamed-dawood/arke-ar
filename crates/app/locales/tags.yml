@@ -24,6 +24,9 @@ tag.holds:
 tag.color:
   en: "Color"
   ar: اللون
+tag.rename:
+  en: "Rename"
+  ar: "إعادة تسمية"
 tag.orange:
   en: "Orange"
   ar: برتقالي

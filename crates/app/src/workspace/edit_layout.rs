@@ -99,6 +99,7 @@ pub(in crate::workspace) const fn item_icon(item: Item) -> Icon {
         Item::Home => Icon::KfHome,
         Item::Favorites => Icon::Pin,
         Item::Smart => Icon::Search,
+        Item::Tags => Icon::Tag,
         Item::Shelf => Icon::Shelf,
         Item::ThisPc => Icon::Drive,
         Item::Network => Icon::NetDrive,

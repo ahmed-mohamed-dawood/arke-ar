@@ -119,6 +119,8 @@ pub(crate) enum Item {
     Network,
     /// The smart folders (#15): saved searches drawn as folders, under the favorites as built.
     Smart,
+    /// The tags: a row each, opening what has it.
+    Tags,
     /// The vertical tabs (with the tabs on top, the sidebar has none).
     Tabs,
 }
@@ -154,6 +156,7 @@ impl Region {
                 Item::ThisPc,
                 Item::Network,
                 Item::Smart,
+                Item::Tags,
                 Item::Tabs,
             ],
         }
@@ -339,6 +342,7 @@ impl Item {
             Self::Favorites => t!("sidebar.favorites"),
             Self::RecycleBin => t!("recycle.title"),
             Self::Smart => t!("sidebar.smart_folders"),
+            Self::Tags => t!("sidebar.tags"),
             Self::Shelf => t!("shelf.title"),
             Self::ThisPc => t!("sidebar.this_pc"),
             Self::Network => t!("sidebar.network"),
@@ -353,6 +357,7 @@ impl Item {
             Self::Favorites => SidebarSection::Favorites,
             Self::RecycleBin => SidebarSection::RecycleBin,
             Self::Smart => SidebarSection::Smart,
+            Self::Tags => SidebarSection::Tags,
             Self::Shelf => SidebarSection::Shelf,
             Self::ThisPc => SidebarSection::ThisPc,
             Self::Network => SidebarSection::Network,
@@ -367,6 +372,7 @@ impl Item {
             SidebarSection::Favorites => Self::Favorites,
             SidebarSection::RecycleBin => Self::RecycleBin,
             SidebarSection::Smart => Self::Smart,
+            SidebarSection::Tags => Self::Tags,
             SidebarSection::Shelf => Self::Shelf,
             SidebarSection::ThisPc => Self::ThisPc,
             SidebarSection::Network => Self::Network,
