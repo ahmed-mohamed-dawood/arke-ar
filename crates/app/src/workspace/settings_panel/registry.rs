@@ -1364,6 +1364,14 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["dock", "opacity", "transparent"])
     .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
     Row::new(
+        (P::Dock, G::Dock, 13),
+        "dock-full",
+        "settings.dock_full",
+        startup::dock_full,
+    )
+    .words(&["dock", "full", "width", "screen", "bar"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
         (P::Dock, G::Dock, 20),
         "dock-clock",
         "settings.dock_clock",
