@@ -1,0 +1,292 @@
+--- /dev/null
++++ b/crates/smart_assist/build.rs
+@@ -0,0 +1,48 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Packs the knowledge base (`kb/**/*.tsv`) into one file the executable carries, the way the
++//! parser's tables are packed: a new topic is a new file, and nothing in the code has to know its
++//! name. A file added, removed or edited is a reason to build again.
++
++use std::path::{Path, PathBuf};
++
++fn main() {
++    let root = PathBuf::from("kb");
++    let mut files: Vec<PathBuf> = Vec::new();
++    collect(&root, &mut files);
++    files.sort();
++    let mut packed = String::new();
++    for file in &files {
++        println!("cargo:rerun-if-changed={}", file.display());
++        if let Ok(text) = std::fs::read_to_string(file) {
++            for line in text.lines() {
++                let line = line.trim();
++                if line.is_empty() || line.starts_with('#') {
++                    continue;
++                }
++                packed.push_str(line);
++                packed.push('\n');
++            }
++        }
++    }
++    println!("cargo:rerun-if-changed=kb");
++    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("kb.tsv");
++    std::fs::write(out, packed).expect("the packed knowledge base");
++}
++
++/// Every `.tsv` under `at`, folders and all: a topic may be a folder of its own.
++fn collect(at: &Path, out: &mut Vec<PathBuf>) {
++    let Ok(read) = std::fs::read_dir(at) else {
++        return;
++    };
++    for entry in read.flatten() {
++        let path = entry.path();
++        if path.is_dir() {
++            collect(&path, out);
++        } else if path.extension().is_some_and(|ext| ext == "tsv") {
++            out.push(path);
++        }
++    }
++}
+--- /dev/null
++++ b/crates/smart_assist/kb/ai-tools.tsv
+@@ -0,0 +1,3 @@
++# أدوات الذكاء الاصطناعي: بتعمل إيه، وإمتى تستخدمها.
++# كلمات البحث \t السؤال \t الجواب \t السبب
++ادوات,ai,ذكاء اصطناعي	إمتى أستخدم أداة ذكاء اصطناعي	لما المهمة فيها تكرار أو صياغة أو بحث في نص كبير. متستخدمهاش في قرار بيتعلق بفلوس أو بيانات حد تاني من غير مراجعة.	طلب من أحمد
+--- /dev/null
++++ b/crates/smart_assist/kb/code.tsv
+@@ -0,0 +1,4 @@
++# برمجة: أساسيات، اللغات، وقراءة الأخطاء.
++# كلمات البحث \t السؤال \t الجواب \t السبب
++خطا,error,exception	إزاي أقرا رسالة الخطأ	اقرا آخر سطر الأول: هو اللي بيقول المشكلة. اللي فوقه مسار الاستدعاء. رقم السطر في آخر مسار هو مكان الخطأ الحقيقي.	سؤال متكرر في الكوربس
++كومبايل,compile,build	إيه معنى خطأ الترجمة	الكود مش مفهوم للcompiler: نوع غلط، أو اسم مش موجود، أو قوس ناقص. الكود مش بيشتغل خالص لحد ما يتصلح.	حقيقة بتمنع تصرف غلط
+--- /dev/null
++++ b/crates/smart_assist/kb/gaming.tsv
+@@ -0,0 +1,4 @@
++# جيمنج: تشغيل، دريفرز، أداء.
++# كلمات البحث \t السؤال \t الجواب \t السبب
++دريفر,driver,كارت شاشه	إزاي أحدّث دريفر كارت الشاشة	من موقع الشركة نفسها (NVIDIA أو AMD) أو من أداة الشركة. متجيبش دريفر من موقع تحميلات.	حقيقة بتمنع تصرف غلط
++اداء,fps,لاج	إزاي أحسّن الأداء في لعبة	اقفل البرامج اللي في الخلفية، وخلي اللعبة على كارت الشاشة مش على المعالج، وقلل إعدادات الظلال الأول.	سؤال متكرر في الكوربس
+--- /dev/null
++++ b/crates/smart_assist/kb/video.tsv
+@@ -0,0 +1,4 @@
++# بريمير، مونتاج، وأفتر إفكتس.
++# كلمات البحث \t السؤال \t الجواب \t السبب
++تصدير,export,render	إزاي أصدّر فيديو من بريمير	Ctrl+M بيفتح Export. اختار H.264 للويب، أو ProRes لو هتكمل شغل عليه. تأكد إن الـSequence مطابق للفريم ريت بتاع المادة.	سؤال متكرر في الكوربس
++رندر,render,كوديك,codec	ليه الرندر بطيء	أغلب الوقت الـEffects الثقيلة أو الكوديك. جرّب Preview قبل الرندر، وشيل أي Effect مش شايفه في النتيجة.	سؤال متكرر في الكوربس
+--- /dev/null
++++ b/crates/smart_assist/kb/windows.tsv
+@@ -0,0 +1,109 @@
++# ويندوز من جوه: خدمات، ريجستري، صلاحيات، أقراص، بروسيسز، نيتورك، سياسات، تحديثات.
++# كلمات البحث \t السؤال \t الجواب \t السبب
++خدمه,خدمات,services,sc	إزاي أشوف خدمة شغالة ولا لأ	من الطرفية: sc query "اسم الخدمة" — RUNNING شغالة، STOPPED واقفة. أو من services.msc بالماوس.	سؤال متكرر في الكوربس
++اشغل خدمه,start service,net start	إزاي أشغّل خدمة من الطرفية	net start "اسم الخدمة" (كمشرف). عشان توقفها: net stop "اسم الخدمة".	سؤال متكرر في الكوربس
++خدمه تقلع مع الويندوز,startup type,auto	إزاي أخلي خدمة تقلع مع الويندوز	sc config "اسم الخدمة" start= auto — لاحظ المسافة بعد = . وبعدين net start. عشان تلغيها: start= demand.	سؤال متكرر في الكوربس
++خدمه مش بتقلع,service failed,1067	خدمة مش راضية تقلع	شوف سبب التوقف في Event Viewer › Windows Logs › System، وافلتر على مصدر الخدمة. غالباً مسار الملف غلط أو صلاحيات الحساب اللي بتشتغل بيه.	سؤال متكرر في الكوربس
++ريجستري,regedit	إزاي أفتح محرر الريجستري	اكتب regedit في نافذة التشغيل. قبل أي تعديل اعمل تصدير للفرع: زر أيمن › Export، ترجع له لو حصل غلط.	سؤال متكرر في الكوربس
++اقرا ريجستري,reg query	إزاي أقرا قيمة من الريجستري من الطرفية	reg query "HKLM\Software\اسم الفرع" /v اسم القيمة. من غير /v بيطبع كل القيم اللي تحت الفرع.	سؤال متكرر في الكوربس
++عدل ريجستري,reg add,reg delete	إزاي أضيف أو أمسح قيمة في الريجستري	reg add "المسار" /v الاسم /t REG_SZ /d القيمة /f — وreg delete "المسار" /v الاسم /f. خد نسخة من الفرع قبلها.	سؤال متكرر في الكوربس
++hkcu,hklm,فرق	إيه الفرق بين HKCU وHKLM	HKCU إعدادات المستخدم الحالي وبيلزمها تسجيل دخول تاني، وHKLM إعدادات الجهاز لكل المستخدمين وبتحتاج مشرف.	سؤال متكرر في الكوربس
++wow6432node,32 بت,64 بت	إزاي ألاقي إعدادات برنامج 32 بت في الريجستري	برامج 32 بت على ويندوز 64 بت بتكتب تحت HKLM\Software\WOW6432Node، مش تحت Software مباشرة.	سؤال متكرر في الكوربس
++صلاحيات,permissions,acl	إزاي أشوف صلاحيات ملف	icacls "المسار" — بيطبع كل مستخدم وصلاحيته. عشان تدّي صلاحية: icacls "المسار" /grant "المستخدم:(OI)(CI)M".	سؤال متكرر في الكوربس
++اخد ملكيه,takeown,ownership	إزاي آخد ملكية ملف مش راضي يتفتح	من طرفية مشرف: takeown /f "المسار" /r /d y، وبعدها icacls "المسار" /grant "%USERNAME%":F /t.	سؤال متكرر في الكوربس
++uac,مشرف,administrator	إزاي أشغل برنامج كمسؤول	زر أيمن على الملف › Run as administrator. لو الخيار مش موجود، الحساب نفسه مش أدمن.	سؤال متكرر في الكوربس
++اوقف uac	إزاي أطفي تنبيهات UAC	من Control Panel › User Accounts › Change User Account Control settings، وانزل المستوى. مش مستحسن تخليه Off خالص.	سؤال متكرر في الكوربس
++ntfs,fat32,نظام ملفات	إيه الفرق بين NTFS وFAT32	NTFS فيه صلاحيات وضغط وتشفير وملفات أكبر من 4 جيجا. FAT32 بيقرا على أي جهاز بس مفيش صلاحيات وحد الملف 4 جيجا.	سؤال متكرر في الكوربس
++ضغط ملف,ntfs compression,compress	إزاي أضغط ملف من غير برنامج	زر أيمن › Properties › Advanced › Compress contents. بيشتغل على NTFS بس، والفايدة أكبر في الملفات النصية.	سؤال متكرر في الكوربس
++تشفير ملف,bitlocker,efs	إزاي أشفر ملف أو قرص	BitLocker للقرص كله (Windows Pro)، وEFS لملف واحد من Properties › Advanced › Encrypt. مفتاح BitLocker لازم يتحفظ برة الجهاز.	سؤال متكرر في الكوربس
++مساحه,disk space,فاضي	إزاي أعرف مين واخد المساحة على القرص	Settings › System › Storage بيعرض بالأقسام. أو WizTree أو TreeSize بيدوا تفصيل بالمجلد في ثواني.	سؤال متكرر في الكوربس
++تنضيف القرص,disk cleanup,cleanmgr	إزاي أنضف ملفات النظام المؤقتة	cleanmgr من نافذة التشغيل، واختار Clean up system files عشان تشوف ملفات التحديثات القديمة كمان.	سؤال متكرر في الكوربس
++chkdsk,فحص القرص	إزاي أفحص القرص من الأخطاء	chkdsk C: /f من طرفية مشرف، وبيعمل reboot. لو القرص شغال عليه النظام لازم restart.	سؤال متكرر في الكوربس
++defrag,optimize,تجزئه	إزاي أعمل تجزئة للقرص	defrag C: /O في HDD. في SSD الأمر بينفذ TRIM (Optimize)، ومتعملش defrag كامل على SSD.	سؤال متكرر في الكوربس
++diskpart,اقسام,partition	إزاي أقسّم قرص جديد	من diskpart: list disk، select disk N، clean، create partition primary، format fs=ntfs quick، assign. الـclean بيمسح كل حاجة على القرص.	سؤال متكرر في الكوربس
++حرف القرص,drive letter,assign	إزاي أغير حرف قرص	Disk Management (diskmgmt.msc) › زر أيمن على القرص › Change Drive Letter and Paths.	سؤال متكرر في الكوربس
++شورت كت,symlink,mklink	إزاي أعمل لينك لمجلد	mklink /D "اللينك" "المجلد الأصلي" من طرفية مشرف. للترخيص العادي: mklink /J للjunction.	سؤال متكرر في الكوربس
++مسار طويل,long path,260	الملف مش بيتفتح بسبب طول المسار	ويندوز بحد 260 حرف افتراضياً. فعّل LongPathsEnabled في الريجستري (HKLM\SYSTEM\CurrentControlSet\Control\FileSystem) أو قصّر اسم المجلدات.	سؤال متكرر في الكوربس
++بروسيس,process,tasklist	إزاي أشوف البرامج الشغالة من الطرفية	tasklist — بيطبع الاسم والـPID والذاكرة. عشان تقتل واحد: taskkill /PID الرقم /F.	سؤال متكرر في الكوربس
++مين بياكل المعالج,cpu usage,high cpu	إزاي أعرف مين بياكل المعالج	Task Manager › Details، ورتّب على CPU. أو من الطرفية: wmic process get name,processid,workingsetsize.	سؤال متكرر في الكوربس
++مين قافل الملف,file lock,handle	الملف مش بيتحذف ومش عارف مين فاتحه	Resource Monitor › CPU › Associated Handles واكتب اسم الملف. أو Handle من Sysinternals.	سؤال متكرر في الكوربس
++اولويه,priority,بروسيس	إزاي أرفع أولوية برنامج	Task Manager › Details › زر أيمن › Set priority. التغيير بيرجع لطبيعته بعد ما البرنامج يقفل.	سؤال متكرر في الكوربس
++ipconfig,ip,عنوان الشبكه	إزاي أعرف عنوان الجهاز على الشبكة	ipconfig — الـIPv4 هو العنوان. ipconfig /all بيعرض الماك أدريس والـDNS كمان.	سؤال متكرر في الكوربس
++ping,نت بطيء	إزاي أتأكد إن النت شغال	ping 1.1.1.1 — لو ردّ يبقى النت واصل والمشكلة في الـDNS أو الموقع. لو مردّش، جرّب ping 8.8.8.8 بعدين nslookup google.com.	سؤال متكرر في الكوربس
++dns,nslookup	إزاي أتأكد إن الـDNS شغال	nslookup google.com — لو رجّع عنوان يبقى تمام، لو قال non-existent domain يبقى الـDNS مش رادّ.	سؤال متكرر في الكوربس
++netstat,منافذ,ports	إزاي أشوف المنافذ المفتوحة	netstat -ano — العمود الأخير هو الـPID، وده اللي تعرفه في Task Manager.	سؤال متكرر في الكوربس
++جدار الحمايه,firewall,netsh advfirewall	إزاي أفتح منفذ في جدار الحماية	من طرفية مشرف: netsh advfirewall firewall add rule name="اسم" dir=in action=allow protocol=TCP localport=8080.	سؤال متكرر في الكوربس
++hosts,بلوك موقع	إزاي أمنع موقع على الجهاز	افتح C:\Windows\System32\drivers\etc\hosts بمشرف، وضيف سطر: 127.0.0.1 اسم-الموقع.	سؤال متكرر في الكوربس
++شير,mapping,net use	إزاي أوصل مجلد مشترك على الشبكة	net use Z: \\اسم-الجهاز\اسم-المجلد /user:اسم المستخدم. عشان تشيله: net use Z: /delete.	سؤال متكرر في الكوربس
++مشاركه,share,net share	إزاي أشارك مجلد	زر أيمن › Properties › Sharing › Advanced Sharing › Share this folder، وبعدها Permissions حدد مين يدخل.	سؤال متكرر في الكوربس
++واي فاي,password,wlan	إزاي أعرف باسورد شبكة الواي فاي المحفوظة	netsh wlan show profile name="اسم الشبكة" key=clear — الباسورد في خانة Key Content.	سؤال متكرر في الكوربس
++بروكسي,proxy	إزاي أظبط البروكسي	Settings › Network & Internet › Proxy، أو من الطرفية: netsh winhttp set proxy proxy:8080.	سؤال متكرر في الكوربس
++نيتورك ريست,reset network	إزاي أرجّع إعدادات الشبكة زي الأول	Settings › Network & Internet › Advanced network settings › Network reset. بيمسح كل الشبكات المحفوظة.	سؤال متكرر في الكوربس
++gpedit,group policy,سياسات	إزاي أفتح محرر سياسات المجموعة	gpedit.msc — في نسخة Pro وما فوق. في Home بيتظبط بالريجستري مباشرة.	سؤال متكرر في الكوربس
++secpol,امن محلي	إزاي أظبط سياسات الأمان المحلية	secpol.msc: سياسات كلمة السر، القفل بعد محاولات، وتدقيق الدخول.	سؤال متكرر في الكوربس
++gpupdate,تحديث السياسات	إزاي أطبّق السياسات فوراً	gpupdate /force، وبعدها سجّل خروج ودخول لو التغيير على حساب المستخدم.	سؤال متكرر في الكوربس
++تحديثات,windows update	إزاي أشوف التحديثات المتسطبة	Settings › Windows Update › Update history. أو من الطرفية: wmic qfe list brief.	سؤال متكرر في الكوربس
++تحديث واقف,update stuck	التحديث واقف عند نسبة معينة	اقفل خدمة Windows Update وBITS، امسح محتوى C:\Windows\SoftwareDistribution، وشغّل الخدمتين تاني.	سؤال متكرر في الكوربس
++دريفر,driver	إزاي أحدّث دريفر كارت الشاشة	من موقع الشركة نفسها (NVIDIA أو AMD أو Intel) أو من أداة الشركة. متجيبش دريفر من موقع تحميلات.	سؤال متكرر في الكوربس
++driverquery,دريفرات	إزاي أشوف الدريفرات المتسطبة	driverquery /v من طرفية مشرف — بيطبع الاسم والنوع والتاريخ.	سؤال متكرر في الكوربس
++رجوع الدريفر,rollback driver	إزاي أرجّع دريفر قديم	Device Manager › زر أيمن على الجهاز › Properties › Driver › Roll Back Driver.	سؤال متكرر في الكوربس
++بدايه,startup,msconfig	إزاي أوقف برنامج بيقلع مع الويندوز	Task Manager › Startup apps › Disable. أو shell:startup لمجلد البداية، وshell:common startup للكل.	سؤال متكرر في الكوربس
++مهام مجدوله,task scheduler,schtasks	إزاي أعمل مهمة تتشغل في وقت معين	Task Scheduler › Create Basic Task. أو من الطرفية: schtasks /create /tn "اسم" /tr "البرنامج" /sc daily /st 09:00.	سؤال متكرر في الكوربس
++autoruns,برامج بتشتغل لوحدها	إزاي أشوف كل حاجة بتقلع لوحدها	Autoruns من Sysinternals بيعرض الخدمات والدريفرات والمهام في مكان واحد.	سؤال متكرر في الكوربس
++event viewer,سجل الاحداث	إزاي أشوف أخطاء النظام	eventvwr.msc › Windows Logs › System، وافلتر على Level = Error.	سؤال متكرر في الكوربس
++wevtutil,سجل من الطرفيه	إزاي أقرا سجل الأحداث من الطرفية	wevtutil qe System /c:20 /rd:true /f:text — آخر ٢٠ حدث.	سؤال متكرر في الكوربس
++اخفاء ملف,hidden,attrib	إزاي أخلي ملف مخفي	attrib +h "المسار". عشان تشوف المخفي في المستكشف: View › Show › Hidden items.	سؤال متكرر في الكوربس
++سلة المحذوفات,recycle bin	إزاي ألاقي مكان سلة المحذوفات	مجلد مخفي في جذر كل قرص اسمه $Recycle.Bin. امسح محتواه بس لما تكون متأكد.	سؤال متكرر في الكوربس
++رجوع ملف,previous versions,restore	إزاي أرجّع نسخة قديمة من ملف	زر أيمن › Properties › Previous Versions، لو File History أو نقاط الاستعادة شغالة.	سؤال متكرر في الكوربس
++نقطه استعاده,restore point	إزاي أعمل نقطة استعادة	من نافذة التشغيل: rstrui، أو System Protection › Create.	سؤال متكرر في الكوربس
++ملف الصفحه,pagefile,ram	الجهاز بيقول الذاكرة قليلة	زود الـpagefile من System Properties › Advanced › Performance › Advanced › Virtual memory، أو زود الرام.	سؤال متكرر في الكوربس
++powercfg,بطاريه,sleep	إزاي أشوف استهلاك البطارية	powercfg /batteryreport — بيكتب ملف HTML فيه السعة والتاريخ.	سؤال متكرر في الكوربس
++نوم,هيبرنت,hibernate	إزاي أفعّل الهيبرنت	powercfg /hibernate on من طرفية مشرف. عشان تطفي: /hibernate off.	سؤال متكرر في الكوربس
++خطه الطاقه,power plan	إزاي أغير خطة الطاقة	powercfg /list للأوامر، وpowercfg /setactive GUID لاختيار واحدة.	سؤال متكرر في الكوربس
++sysinfo,msinfo32,مواصفات	إزاي أعرف مواصفات الجهاز	msinfo32 بيعرض كل حاجة، أو من الطرفية: systeminfo. للكارت: dxdiag.	سؤال متكرر في الكوربس
++dxdiag,كارت الشاشه	إزاي أعرف نوع كارت الشاشة	dxdiag › Display، أو Device Manager › Display adapters.	سؤال متكرر في الكوربس
++sfc,ملفات النظام	إزاي أصلّح ملفات ويندوز التالفة	sfc /scannow من طرفية مشرف. لو لقى تلف مش قادر يصلحه: DISM /Online /Cleanup-Image /RestoreHealth.	سؤال متكرر في الكوربس
++dism,صوره ويندوز	إزاي أصلّح صورة ويندوز	DISM /Online /Cleanup-Image /RestoreHealth، وبعدها sfc /scannow.	سؤال متكرر في الكوربس
++safe mode,وضع الامان	إزاي أدخل الوضع الآمن	من Settings › Recovery › Restart now مع Shift، أو msconfig › Boot › Safe boot.	سؤال متكرر في الكوربس
++bios,uefi,بوت	إزاي أدخل البيوس	أثناء التشغيل: Del أو F2 أو F10 حسب اللوحة. من ويندوز: Settings › Recovery › Restart now › Troubleshoot › Advanced › UEFI Firmware.	سؤال متكرر في الكوربس
++env,متغيرات البيئه	إزاي أعدّل متغيرات البيئة	نافذة التشغيل: sysdm.cpl › Advanced › Environment Variables. الـPATH هو اللي بيحدد أوامر الطرفية.	سؤال متكرر في الكوربس
++path,مسار الاوامر	الأمر مش معروف في الطرفية	الملف مش في الـPATH. ضيف مجلده لمتغير PATH، أو نادِه بمساره الكامل.	سؤال متكرر في الكوربس
++temp,مؤقت	إزاي أمسح الملفات المؤقتة	%TEMP% في نافذة التشغيل، وامسح اللي فيه. الملفات المفتوحة هترفض الحذف، سيبها.	سؤال متكرر في الكوربس
++الوان,night light,شاشه	إزاي أريح عيني من الشاشة	Settings › System › Display › Night light. أو قلل السطوع من مفاتيح الشاشة.	سؤال متكرر في الكوربس
++dpi,تكبير,scale	إزاي أزوّد حجم الخط في ويندوز	Settings › System › Display › Scale، واختار 125% أو 150%.	سؤال متكرر في الكوربس
++لوحة المفاتيح,لغه,layout	إزاي أضيف لغة للكيبورد	Settings › Time & Language › Language › Add a language، وبعدها Alt+Shift بيتنقل.	سؤال متكرر في الكوربس
++وقت,time sync	الساعة غلط	Settings › Time & Language › Date & Time › Sync now، وتأكد إن التوقيت التلقائي مفعّل.	سؤال متكرر في الكوربس
++خط,font	إزاي أضيف خط جديد	زر أيمن على ملف الخط › Install. أو انسخه في C:\Windows\Fonts.	سؤال متكرر في الكوربس
++برنامج افتراضي,default app	إزاي أغير البرنامج اللي بيفتح نوع ملف	Settings › Apps › Default apps › Choose defaults by file type.	سؤال متكرر في الكوربس
++الحافظه,clipboard history	إزاي أشوف اللي نسخته قبل كده	Win+V. لازم يكون Clipboard history مفعّل من Settings › System › Clipboard.	سؤال متكرر في الكوربس
++سكرين شوت,screenshot,snipping	إزاي آخد صورة من الشاشة	Win+Shift+S بيختار جزء ويحطه في الحافظة. PrtSc بياخد الشاشة كلها.	سؤال متكرر في الكوربس
++desktop,سطح المكتب,سطح	إزاي أروح لسطح المكتب بسرعة	Win+D بيظهر سطح المكتب، وWin+M بيصغّر كل النوافذ.	سؤال متكرر في الكوربس
++نوافذ افتراضيه,virtual desktop	إزاي أعمل سطح مكتب تاني	Win+Ctrl+D جديد، وWin+Ctrl+السهم بيتنقل بينهم.	سؤال متكرر في الكوربس
++بحث,index,فهرس البحث	البحث في المستكشف مش لاقي ملفاتي	اتأكد إن المجلد مضاف في Indexing Options، وإن خدمة Windows Search شغالة.	سؤال متكرر في الكوربس
++shortcut,اختصار	إزاي أعمل اختصار لبرنامج	زر أيمن على الملف › Send to › Desktop (create shortcut)، أو اسحب بالزر الأيمن.	سؤال متكرر في الكوربس
++run,تشغيل	إزاي أفتح نافذة التشغيل	Win+R. منها: control وappwiz.cpl وdevmgmt.msc وdiskmgmt.msc.	سؤال متكرر في الكوربس
++ازالة برنامج,uninstall	إزاي أمسح برنامج	Settings › Apps › Installed apps › Uninstall، أو appwiz.cpl. لو مش موجود، شوف مسطّبه الأصلي.	سؤال متكرر في الكوربس
++برنامج مش بيتسطب,install failed	برنامج مش عايز يتسطب	شغّل المسطّب كمسؤول، واتأكد إن الـWindows Installer شغال، وشوف الحدث في Event Viewer › Application.	سؤال متكرر في الكوربس
++تسجيل الدخول,login,sign in	إزاي ألغي كلمة السر عند الدخول	netplwiz › شيل علامة "Users must enter a password"، وبعدها اكتب الباسورد مرة.	سؤال متكرر في الكوربس
++حساب مستخدم,user account	إزاي أضيف مستخدم جديد	Settings › Accounts › Other users › Add account. أو من الطرفية: net user الاسم الباسورد /add.	سؤال متكرر في الكوربس
++ادمن جديد,admin	إزاي أخلي حساب أدمن	net localgroup administrators الاسم /add من طرفية مشرف.	سؤال متكرر في الكوربس
++bitlocker,تشفير القرص	إزاي أشفر القرص بـBitLocker	Control Panel › BitLocker Drive Encryption › Turn on. احفظ مفتاح الاستعادة برة الجهاز.	سؤال متكرر في الكوربس
++windows hello,pin	إزاي أستخدم بصمة أو PIN	Settings › Accounts › Sign-in options. الـPIN مربوط بالجهاز، مش زي الباسورد.	سؤال متكرر في الكوربس
++نسخ احتياطي,backup,file history	إزاي أعمل نسخة احتياطية	File History على قرص خارجي، أو robocopy /MIR للمجلدات المهمة.	سؤال متكرر في الكوربس
++robocopy,نسخ مجلد	إزاي أنسخ مجلد كبير بسرعة وبدقة	robocopy "المصدر" "الهدف" /E /R:2 /W:2 — بيكمل من حيث وقف وبيتخطى الملفات اللي مش اتغيرت.	سؤال متكرر في الكوربس
++مسح ملف قافل,delete failed	الملف مش راضي يتمسح	شوف مين فاتحه (Resource Monitor › Associated Handles)، أو اعمل restart وبعدها امسحه.	سؤال متكرر في الكوربس
++صلاحيه مؤقته,read only	الملف مقروء فقط ومش بيتعدل	زر أيمن › Properties › شيل Read-only. ولو على قرص شبكة، شوف صلاحيات المشاركة كمان.	سؤال متكرر في الكوربس
++zip,ضغط مجلد	إزاي أضغط مجلد	زر أيمن › Send to › Compressed folder. للملفات الكبيرة استخدم 7-Zip.	سؤال متكرر في الكوربس
++فتح iso,mount iso	إزاي أفتح ملف ISO	ويندوز بيفتحه بالضغط عليه مرتين (Mount)، ولو مش فتح: زر أيمن › Mount. بعدها هيظهر كقرص، وزر أيمن › Eject لما تخلص.	سؤال متكرر في الكوربس
++حرارة,fan,سخانه	الجهاز بيسخن	شوف الحرارة ببرنامج المراقبة بتاع اللوحة، ونضّف المراوح، وتأكد إن مفيش بروسيس بياكل المعالج في الخلفية.	سؤال متكرر في الكوربس
++بلوتوث,bluetooth	إزاي أوصل سماعة بلوتوث	Settings › Bluetooth & devices › Add device، وخلي السماعة في وضع الاقتران.	سؤال متكرر في الكوربس
++طابعه,printer	إزاي أضيف طابعة	Settings › Bluetooth & devices › Printers & scanners › Add device، أو من control printers.	سؤال متكرر في الكوربس
++الوان الطابعه,spooler	الطابعة واقفة ومش بتطبع	أعد تشغيل خدمة Print Spooler: net stop spooler ثم net start spooler، وامسح اللي في C:\Windows\System32\spool\PRINTERS.	سؤال متكرر في الكوربس
++تسجيل شاشه,game bar,xbox	إزاي أسجل الشاشة	Win+G بيفتح Game Bar، أو Win+Alt+R يبدأ التسجيل على طول.	سؤال متكرر في الكوربس
++اداء,lag,تحسين	إزاي أحسّن أداء الجهاز	اقفل برامج البداية، شيل برامج الحماية الزايدة، وتأكد إن القرص مش مليان آخر ١٥٪.	سؤال متكرر في الكوربس
++اعاده تشغيل,restart,reboot	إزاي أعمل ريستارت من الطرفية	shutdown /r /t 0 — والإطفاء: shutdown /s /t 0.	سؤال متكرر في الكوربس
++شاشه زرقاء,bsod,crash	إزاي أعرف سبب الشاشة الزرقاء	شوف الكود اللي على الشاشة، وبعده في Event Viewer › System › BugCheck، وافحص الرام بـWindows Memory Diagnostic.	سؤال متكرر في الكوربس
++نسخه ويندوز,version,اصدار	إزاي أعرف إصدار ويندوز	winver — بيقول الإصدار والبيلد. أو من الطرفية: ver.	سؤال متكرر في الكوربس
++تفعيل,activation	إزاي أعرف ويندوز مفعّل ولا لأ	Settings › System › Activation. أو من الطرفية: slmgr /xpr.	سؤال متكرر في الكوربس
++reg backup,نسخه ريجستري	إزاي أعمل نسخة من الريجستري كله	regedit › File › Export › All، أو من الطرفية: reg export HKLM نسخة.reg.	سؤال متكرر في الكوربس
++taskkill,اقتل برنامج	برنامج معلق مش بيقفل	taskkill /IM اسم-البرنامج.exe /F من طرفية مشرف. لو مش راضي، اعمل sign out.	سؤال متكرر في الكوربس
+--- /dev/null
++++ b/crates/smart_assist/kb/workshop.tsv
+@@ -0,0 +1,3 @@
++# الورش والأدوات.
++# كلمات البحث \t السؤال \t الجواب \t السبب
++ورشه,ورش,ادوات	إزاي أنظم أدوات الورشة	الأدوات اللي بتستخدمها كل يوم في متناول اليد، واللي بتستخدمها نادراً فوق أو في درج مقفول. علّق كل حاجة على لوح مثقب عشان تشوفها مرة واحدة.	طلب من أحمد
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -364,6 +364,22 @@
+         self.cancel = Some(flag);
+     }
+ 
++    /// The last thing the user said, in their own words: what a teaching order with no question
++    /// in it is an answer to.
++    fn last_user_text(&self) -> Option<String> {
++        self.chat
++            .messages
++            .iter()
++            .rev()
++            .find(|message| message.from_user)
++            .and_then(|message| {
++                message.pieces.iter().rev().find_map(|piece| match piece {
++                    crate::chat::Piece::Text { text } => Some(text.clone()),
++                    _ => None,
++                })
++            })
++    }
++
+     /// What the assistant says when nothing carried the message out: the list of what it can do
+     /// when that is what was asked for, "I don't know" for a question, and the order sentence for
+     /// anything else.
+@@ -591,6 +607,15 @@
+                 mode: Say::Chat.label(self.settings.lang),
+                 shelf: host.shelf_count(),
+             };
++            // What it has been taught, or knows from its own files, comes before anything read
++            // from this folder: a fact is a fact wherever the user is standing.
++            if let Some(said) = crate::kb::answer(text, self.last_user_text().as_deref()) {
++                self.chat.push_user(text);
++                return Step::Done(Answer {
++                    text: said,
++                    ..Answer::default()
++                });
++            }
+             let said = crate::local::chat_answer(text, &facts, self.settings.lang);
+             self.chat.push_user(text);
+             return Step::Done(Answer {
+--- /dev/null
++++ b/crates/smart_assist/src/kb.rs
+@@ -0,0 +1,333 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! What "بسيط" knows beyond the folder it is standing in: a knowledge base of short entries, kept
++//! as data (`kb/**/*.tsv`, packed into the executable) and grown by what the user teaches it.
++//!
++//! Nothing here asks a model or a network. An entry is four columns — the words it answers to, the
++//! question, the answer, and why it is there — and a lookup is a walk over an index built once.
++//! The rule is the same as everywhere else in this crate: an answer that is not the answer is
++//! worse than saying "I don't know", so a lookup that is not sure enough says nothing.
++
++use std::collections::HashMap;
++use std::path::PathBuf;
++use std::sync::{Mutex, OnceLock};
++
++use crate::registry::normalise;
++
++/// The entries that travel with the program, packed from `kb/` at build time.
++const SHIPPED: &str = include_str!(concat!(env!("OUT_DIR"), "/kb.tsv"));
++
++/// How many words of a question have to land on an entry before it answers: one word is a guess,
++/// two are a subject.
++const ENOUGH: u32 = 2;
++
++/// One entry: what it answers to, what it says, and why it is there.
++struct Entry {
++    /// The words the question has to hold.
++    keys: Vec<String>,
++    /// The question it answers, when it was learned as a pair. Empty for a fact.
++    question: String,
++    /// What it says.
++    answer: String,
++    /// Why it is there: a corpus question, a request, a fact that stops a wrong change, or the
++    /// user teaching it.
++    reason: String,
++    /// Taught by the user: it outranks anything shipped, because his words are the ones that
++    /// matter here.
++    learned: bool,
++}
++
++/// The entries and the index over them.
++struct Kb {
++    entries: Vec<Entry>,
++    index: HashMap<String, Vec<usize>>,
++}
++
++impl Kb {
++    /// The shipped entries and the user's own, in one index.
++    fn load() -> Self {
++        let mut kb = Self {
++            entries: Vec::new(),
