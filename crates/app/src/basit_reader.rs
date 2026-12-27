@@ -15,7 +15,8 @@ use std::sync::Arc;
 
 use arke_smart_assist::local::LocalReader;
 use arke_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
-use basit::{Decision, Ir, Parser, Slot};
+use basit::tables::Slot;
+use basit::{Decision, Ir, Parser};
 
 /// The reader the assistant asks first.
 pub(crate) struct Basit {
@@ -26,7 +27,7 @@ impl Basit {
     /// The tables travel inside the exe: there is nothing to install beside it.
     pub(crate) fn embedded() -> Arc<Self> {
         Arc::new(Self {
-            parser: Parser::embedded(),
+            parser: Parser::embedded().expect("the embedded basit tables are checked in"),
         })
     }
 }
