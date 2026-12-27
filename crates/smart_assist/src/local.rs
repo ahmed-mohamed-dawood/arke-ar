@@ -119,11 +119,25 @@ pub fn count_answer(
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
 ) -> Option<String> {
+    count_answer_in(text, entries, tally, lang, true)
+}
+
+/// The count for a folder the host resolved by name: whether the sentence names another folder is
+/// the caller's business there.
+pub fn count_answer_in(
+    text: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+    here_only: bool,
+) -> Option<String> {
     let said = normalise(text);
     if !asks_how_many(&said)
         || asks_for_a_change(&said)
         || asks_how(&said)
         || asks_who_or_opinion(&said)
+        || asks_outside_the_listing(&said)
+        || (here_only && names_another_folder(&said))
     {
         return None;
     }
@@ -202,9 +216,24 @@ impl Limit {
 /// The bound in a sentence, if there is one.
 fn bound(said: &str) -> Limit {
     let flat = said.split_whitespace().collect::<Vec<_>>().join(" ");
-    let about_size = ["حجم", "size", "mb", "ميجا", "كيلو", "جيجا", "gb", "kb"]
-        .iter()
-        .any(|word| flat.contains(word));
+    let about_size = [
+        "حجم",
+        "مساح",
+        "واخد",
+        "واخده",
+        "ماخد",
+        "بتاخد",
+        "شاغل",
+        "size",
+        "mb",
+        "ميجا",
+        "كيلو",
+        "جيجا",
+        "gb",
+        "kb",
+    ]
+    .iter()
+    .any(|word| flat.contains(word));
     let bound_word = [
         "فوق", "اكبر", "أكبر", "اكتر", "أكتر", "اقل", "أقل", "تحت", "over", "above", "under",
         "less", "more",
@@ -425,8 +454,24 @@ pub fn where_answer(
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
 ) -> Option<String> {
+    where_answer_in(text, entries, tally, lang, true)
+}
+
+/// The place for a folder the host resolved by name.
+pub fn where_answer_in(
+    text: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+    here_only: bool,
+) -> Option<String> {
     let said = normalise(text);
-    if asks_for_a_change(&said) || asks_how(&said) || asks_who_or_opinion(&said) {
+    if asks_for_a_change(&said)
+        || asks_how(&said)
+        || asks_who_or_opinion(&said)
+        || asks_outside_the_listing(&said)
+        || (here_only && names_another_folder(&said))
+    {
         return None;
     }
     if !["فين", "where"]
@@ -527,8 +572,24 @@ pub fn name_answer(
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
 ) -> Option<String> {
+    name_answer_in(text, entries, tally, lang, true)
+}
+
+/// The name for a folder the host resolved by name.
+pub fn name_answer_in(
+    text: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+    here_only: bool,
+) -> Option<String> {
     let said = normalise(text);
-    if asks_for_a_change(&said) || asks_how(&said) || asks_who_or_opinion(&said) {
+    if asks_for_a_change(&said)
+        || asks_how(&said)
+        || asks_who_or_opinion(&said)
+        || asks_outside_the_listing(&said)
+        || (here_only && names_another_folder(&said))
+    {
         return None;
     }
     let asking = ["اسم", "ايه اسم", "which", "name", "called"]
@@ -668,7 +729,221 @@ fn kind_of_words(said: &str) -> Option<&'static str> {
 fn asks_how(said: &str) -> bool {
     ["ازاي", "إزاي", "كيف", "how do", "how can", "how to"]
         .iter()
-        .any(|word| said.contains(word))
+        .any(|word| said.contains(normalise(word).as_str()))
+}
+
+/// Whether the sentence asks for something the folder listing does not carry: a full path, a
+/// duration, a date, a quality, the properties of one entry, or entries filtered by a word in
+/// their name. The listing has a name, a kind, a size and a date per entry and nothing else, so
+/// answering one of these with a count or a name is an answer to a different question.
+fn asks_outside_the_listing(said: &str) -> bool {
+    [
+        "مسار",
+        "path",
+        "مكان",
+        "مده",
+        "ساعات",
+        "دقايق",
+        "دقيقه",
+        "تاريخ",
+        "اتفتح",
+        "فتحته",
+        "اخر تعديل",
+        "اخر ملف",
+        "جوده",
+        "دقه",
+        "ريزوليوشن",
+        "resolution",
+        "خصائص",
+        "تفاصيل",
+        "معلومات",
+        "properties",
+        "عمق",
+        "مستوي",
+        "بالطول",
+        "بالعرض",
+        "اسمه فيه",
+        "اسمها فيه",
+        "اللي اسمها",
+        "باسم",
+        "مكرر",
+        "تكرار",
+        "مخفي",
+        "مخفيه",
+        "فاضي",
+        "فاضيه",
+        "فاض يه",
+        "اقدم",
+        "احدث",
+        "اكبر ملف",
+        "اصغر ملف",
+        "اكبر فولدر",
+        "اصغر فولدر",
+        "الجهاز",
+        "البارتيشن",
+        "الهارد",
+        "الديسك",
+        "ابعاد",
+        "اللي قبل",
+        "اللي بعد",
+        "دور على",
+        "قارن",
+        "anywhere",
+        "find ",
+        "موجود",
+        "هل فيه",
+        "فيه ملف",
+        "في ملف اسمه",
+        "فاضل",
+        "متاح",
+        "free space",
+        "حجمه صفر",
+        "حجمها صفر",
+        "صفر",
+        // Facts about the machine, not about this folder.
+        "بطاريه",
+        "بطارية",
+        "نسخه",
+        "نسخة",
+        "اصدار",
+        "إصدار",
+        "فيرجن",
+        "version",
+        "battery",
+        "رام",
+        "معالج",
+        "ويندوز",
+        "النظام",
+    ]
+    .iter()
+    .any(|word| {
+        said.contains(normalise(word).as_str())
+            || squeeze(said).contains(squeeze(&normalise(word)).as_str())
+    })
+}
+
+/// The folder a sentence names, when it names one: "فولدر الصوت" is "الصوت", and "في المستندات"
+/// is "مستندات". The name comes back without its article and without the words around it, so the
+/// host can look for exactly one folder that answers to it.
+pub fn folder_named(text: &str) -> Option<String> {
+    let said = normalise(text);
+    let words: Vec<&str> = said.split_whitespace().collect();
+    let here = [
+        "ده", "دي", "دى", "دة", "هنا", "هذا", "هذه", "this", "here", "دول",
+    ];
+    let skip = [
+        "اسمه",
+        "اسمها",
+        "باسم",
+        "اللي",
+        "اللى",
+        "بتاع",
+        "الجديد",
+        "جديد",
+    ];
+    for (index, word) in words.iter().enumerate() {
+        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+        let bare = bare.strip_prefix("ال").unwrap_or(bare);
+        if !["فولدر", "فولدرات", "مجلد", "مجلدات", "folder", "folders"].contains(&bare)
+        {
+            continue;
+        }
+        // The name is the next word that is not a pointer to this folder and not a filler.
+        for next in words.iter().skip(index + 1).take(3) {
+            let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+            if next.is_empty() || here.contains(&next) || skip.contains(&next) {
+                continue;
+            }
+            let name = next.strip_prefix("ال").unwrap_or(next);
+            return Some(name.to_owned());
+        }
+    }
+    // "في المستندات" names the Documents folder.
+    for (index, word) in words.iter().enumerate() {
+        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+        if !["في", "فى", "in"].contains(&bare) {
+            continue;
+        }
+        let Some(next) = words.get(index + 1) else {
+            continue;
+        };
+        let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+        if let Some(bare) = next.strip_prefix("ال")
+            && kind_of_words(bare).is_some()
+        {
+            return Some(bare.to_owned());
+        }
+    }
+    None
+}
+
+/// The one folder that answers to a name. `None` when none does, and when two do: two folders
+/// called "الصور" cannot be told apart by a name, and a count of the wrong one is a wrong answer.
+pub fn folder_by_name(folders: &[std::path::PathBuf], name: &str) -> Option<std::path::PathBuf> {
+    // The article is how the sentence says "the", not part of the folder's name: "الصوت" and
+    // "صوت" are the same folder.
+    let wanted = normalise(name);
+    let wanted = wanted.strip_prefix("ال").unwrap_or(&wanted).to_owned();
+    let mut found: Vec<&std::path::PathBuf> = folders
+        .iter()
+        .filter(|path| {
+            path.file_name()
+                .map(|leaf| {
+                    let leaf = normalise(&leaf.to_string_lossy());
+                    leaf.strip_prefix("ال").unwrap_or(&leaf) == wanted
+                })
+                .unwrap_or(false)
+        })
+        .collect();
+    found.dedup();
+    if found.len() == 1 {
+        Some(found[0].clone())
+    } else {
+        None
+    }
+}
+
+/// Whether the sentence names a folder that is not this one. The listing is the folder he is
+/// standing in, so "how many files in the voice folder" has no answer here even though the words
+/// are the ones this layer knows.
+fn names_another_folder(said: &str) -> bool {
+    let words: Vec<&str> = said.split_whitespace().collect();
+    for (index, word) in words.iter().enumerate() {
+        let bare = word.strip_prefix("ال").unwrap_or(word);
+        if !["فولدر", "فولدرات", "مجلد", "مجلدات", "folder", "folders"].contains(&bare)
+        {
+            continue;
+        }
+        match words.get(index + 1) {
+            None => {}
+            Some(next) => {
+                let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+                let here = [
+                    "ده", "دي", "هنا", "هذا", "هذه", "this", "here", "دول", "دى", "دة",
+                ];
+                if !here.contains(&next) && !next.is_empty() {
+                    return true;
+                }
+            }
+        }
+    }
+    // "في المستندات" is the Documents folder, not the documents here: a definite kind of entry
+    // after "in" names a folder.
+    for (index, word) in words.iter().enumerate() {
+        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+        if !["في", "فى", "in"].contains(&bare) {
+            continue;
+        }
+        if let Some(next) = words.get(index + 1) {
+            let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+            if let Some(bare) = next.strip_prefix("ال")
+                && kind_of_words(bare).is_some()
+            {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Whether the sentence asks who, when, why or what the assistant thinks. None of that is in the
@@ -691,14 +966,125 @@ fn asks_who_or_opinion(said: &str) -> bool {
     .any(|word| said.contains(word))
 }
 
+/// A word with its doubled letters collapsed: "نضضفلي" is "نضفلي", and "كاام" is "كام". A slip on
+/// the doubled letter is the commonest typo in Arabic typing, and it does not change the word.
+fn squeeze(word: &str) -> String {
+    let mut out = String::with_capacity(word.len());
+    for ch in word.chars() {
+        if out.chars().next_back() != Some(ch) {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 /// Whether the sentence asks for something to be done. A change is never answered as a count.
 fn asks_for_a_change(said: &str) -> bool {
-    [
-        "اعمل", "انقل", "امسح", "احذف", "غير", "رتب", "حط", "rename", "move", "delete", "create",
-    ]
-    .iter()
-    .any(|verb| said.contains(verb))
+    let words: Vec<&str> = said
+        .split_whitespace()
+        .map(|token| token.strip_prefix("ال").unwrap_or(token))
+        .collect();
+    VERBS.iter().any(|verb| {
+        let verb = squeeze(verb);
+        words.iter().any(|word| squeeze(word).starts_with(&verb))
+    })
 }
+
+/// The verbs that ask for something to be done. A sentence that says one of them is an order, and
+/// an order answered with a count is the wrong answer to a question nobody asked.
+const VERBS: [&str; 91] = [
+    "اعمل",
+    "كريت",
+    "انشئ",
+    "أنشئ",
+    "سطب",
+    "نزل",
+    "حمل",
+    "ثبت",
+    "انسخ",
+    "انقل",
+    "نقل",
+    "احذف",
+    "امسح",
+    "شيل",
+    "حدف",
+    "احدف",
+    "نضف",
+    "نظف",
+    "نظم",
+    "رتب",
+    "اضغط",
+    "فك",
+    "حول",
+    "حدث",
+    "شارك",
+    "افتح",
+    "اقفل",
+    "ضيف",
+    "زود",
+    "خد",
+    "قسم",
+    "غير",
+    "عدل",
+    "عدل",
+    "رقم",
+    "صغر",
+    "كبر",
+    "ابحث",
+    "سيرش",
+    "ضع",
+    "ارفع",
+    "احفظ",
+    "الغي",
+    "جميع",
+    "فصل",
+    "دمج",
+    "استخرج",
+    "اتاكد",
+    "حط",
+    "بعت",
+    "رجع",
+    "نقلهم",
+    "حمله",
+    "سيب",
+    "خلي",
+    "سجل",
+    "وضح",
+    "اظهر",
+    "اعرض",
+    "نزلهم",
+    "افصل",
+    "قلل",
+    "سمي",
+    "نضف",
+    "ظبط",
+    "اضبط",
+    "صلح",
+    "شوف",
+    "حدد",
+    "ارمي",
+    "امل",
+    "دليت",
+    "ديلت",
+    "هات",
+    "هاتلي",
+    "رص",
+    "سيب",
+    "ضيع",
+    "الغى",
+    "مسح",
+    "قص",
+    "ابعت",
+    "كونفرت",
+    "ترجم",
+    "نضضف",
+    "ادمج",
+    "اضط",
+    "اكستراكت",
+    "نل",
+    "انل",
+    "استخرج",
+];
 
 /// The one sentence for a folder that could not be read: the local layer says it cannot, rather
 /// than answering zero or saying nothing at all.

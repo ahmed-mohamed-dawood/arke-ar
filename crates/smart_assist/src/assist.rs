@@ -330,6 +330,61 @@ impl Assist {
             .folder
             .as_deref()
             .is_some_and(|folder| folder == ctx.folder.as_path());
+        // A question that names a folder is answered from that folder, when the host can point at
+        // exactly one folder with that name. Two folders called the same thing are not a guess
+        // this assistant is allowed to make, and neither is a folder it could not read.
+        if mode != PermissionMode::ChatOnly
+            && let Some(name) = crate::local::folder_named(text)
+            && let Some(path) = crate::local::folder_by_name(&host.folders(), &name)
+            && path != ctx.folder
+            && let Some(other) = host.listing_at(&path)
+            && let Some(said) = crate::local::count_answer_in(
+                text,
+                &other.entries,
+                &other.tally,
+                self.settings.lang,
+                false,
+            )
+            .or_else(|| {
+                crate::local::name_answer_in(
+                    text,
+                    &other.entries,
+                    &other.tally,
+                    self.settings.lang,
+                    false,
+                )
+            })
+            .or_else(|| {
+                crate::local::where_answer_in(
+                    text,
+                    &other.entries,
+                    &other.tally,
+                    self.settings.lang,
+                    false,
+                )
+            })
+        {
+            self.chat.push_user(text);
+            return Step::Done(Answer {
+                text: said,
+                ..Answer::default()
+            });
+        }
+        // The order matters: a sentence this PC can carry out is an order, and an order answered
+        // with a count is a wrong answer. The planner reads it first; only what it cannot read is
+        // offered to the question layer.
+        if let Some(local) = self.local.clone()
+            && let Some(plan) = local.read(text, &ctx.folder)
+            && crate::local::allowed(text, &plan)
+        {
+            self.chat.push_user(text);
+            return Step::Done(Answer {
+                text: String::new(),
+                plan: Some(plan),
+                found: Vec::new(),
+                staged: 0,
+            });
+        }
         if mode != PermissionMode::ChatOnly {
             if !here {
                 // The log is where a silent screen becomes readable: the pane had not caught up,
@@ -381,21 +436,6 @@ impl Assist {
             ),
             &self.settings.ignore_extra,
         );
-        // Local first, every time: a sentence this PC can carry out on its own never leaves it,
-        // and it answers at once. What it cannot read goes to the model when there is one, and to
-        // a plain sentence when the switch says there is not.
-        if let Some(local) = self.local.clone()
-            && let Some(plan) = local.read(text, &ctx.folder)
-            && crate::local::allowed(text, &plan)
-        {
-            self.chat.push_user(text);
-            return Step::Done(Answer {
-                text: String::new(),
-                plan: Some(plan),
-                found: Vec::new(),
-                staged: 0,
-            });
-        }
         if self.settings.offline {
             self.chat.push_user(text);
             return Step::Failed(Outcome::Offline);
@@ -1078,6 +1118,37 @@ mod tests {
         }
     }
 
+    /// A host with a second folder on it: the one the question names.
+    struct Rooms {
+        listing: Listing,
+        folders: Vec<PathBuf>,
+        other: Vec<(PathBuf, Listing)>,
+    }
+
+    impl Host for Rooms {
+        fn listing(&self) -> Listing {
+            self.listing.clone()
+        }
+        fn search(&self, _filter: &Filter) -> Vec<Found> {
+            Vec::new()
+        }
+        fn stage(&self, paths: &[PathBuf]) -> usize {
+            paths.len()
+        }
+        fn exists(&self, _path: &std::path::Path) -> bool {
+            false
+        }
+        fn folders(&self) -> Vec<PathBuf> {
+            self.folders.clone()
+        }
+        fn listing_at(&self, path: &std::path::Path) -> Option<Listing> {
+            self.other
+                .iter()
+                .find(|(candidate, _)| candidate == path)
+                .map(|(_, listing)| listing.clone())
+        }
+    }
+
     fn assist(replies: Vec<Reply>) -> (Assist, Arc<Stub>) {
         let stub = Stub::new(replies);
         let mut assist = Assist::with_parts(
@@ -1477,6 +1548,119 @@ mod tests {
             stub.bodies().is_empty(),
             "a request went out with the switch on"
         );
+    }
+
+    #[test]
+    fn a_question_about_a_named_folder_is_answered_from_that_folder() {
+        // The pane is showing Downloads with one picture in it; the voice folder next to it holds
+        // three videos. "how many videos in the voice folder" is about the voice folder, and the
+        // answer has to come from there.
+        let mut here = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        here.add(false, "jpg");
+        let mut there = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        for _ in 0..3 {
+            there.add(false, "mp4");
+        }
+        let voice = ctx().folder.join("الشغل");
+        let rooms = Rooms {
+            listing: Listing {
+                entries: vec![crate::host::Listed {
+                    name: "one.jpg".into(),
+                    ext: "jpg".into(),
+                    size: 1024,
+                    ..crate::host::Listed::default()
+                }],
+                more: 0,
+                tally: here,
+                folder: Some(ctx().folder.clone()),
+            },
+            folders: vec![voice.clone()],
+            other: vec![(
+                voice.clone(),
+                Listing {
+                    entries: Vec::new(),
+                    more: 0,
+                    tally: there,
+                    folder: Some(voice),
+                },
+            )],
+        };
+        let (mut assist, stub) = assist(vec![]);
+        assist.set_settings(Settings {
+            offline: true,
+            ..Settings::default()
+        });
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        match assist.send("كام فيديو في فولدر الشغل", &agreed, &rooms) {
+            Outcome::Answered(answer) => {
+                assert_eq!(answer.text, "في 3 فيديوهات في الفولدر ده.");
+            }
+            other => panic!("expected the count from the named folder, got {other:?}"),
+        }
+        assert!(stub.bodies().is_empty(), "a request went out for a count");
+    }
+
+    #[test]
+    fn two_folders_with_the_same_name_are_not_a_guess() {
+        // Two folders called "الصور" cannot be told apart by a name, so the question is not
+        // answered at all rather than answered about the wrong one.
+        let mut tally = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        tally.add(false, "jpg");
+        let first = ctx().folder.join("a").join("الصور");
+        let second = ctx().folder.join("b").join("الصور");
+        let rooms = Rooms {
+            listing: Listing {
+                entries: Vec::new(),
+                more: 0,
+                tally: tally.clone(),
+                folder: Some(ctx().folder.clone()),
+            },
+            folders: vec![first.clone(), second.clone()],
+            other: vec![
+                (
+                    first.clone(),
+                    Listing {
+                        entries: Vec::new(),
+                        more: 0,
+                        tally: tally.clone(),
+                        folder: Some(first),
+                    },
+                ),
+                (
+                    second.clone(),
+                    Listing {
+                        entries: Vec::new(),
+                        more: 0,
+                        tally,
+                        folder: Some(second),
+                    },
+                ),
+            ],
+        };
+        let (mut assist, stub) = assist(vec![text_reply("من الموديل")]);
+        assist.set_settings(Settings::default());
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        // Not answered locally: it falls through to the model, which is the only other answer.
+        match assist.send("كام صورة في فولدر الصور", &agreed, &rooms) {
+            Outcome::Answered(answer) => assert_eq!(answer.text, "من الموديل"),
+            other => panic!("expected the model's answer, got {other:?}"),
+        }
+        assert_eq!(stub.bodies().len(), 1);
     }
 
     #[test]
