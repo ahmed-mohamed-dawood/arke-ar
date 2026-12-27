@@ -1,0 +1,30 @@
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index 6f9e6ff..6c9a29f 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -1737,7 +1737,10 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
+ /// Frame the sidebar and top bar are drawn on. Nearly transparent under Mica, with a slight scrim
+ /// so text stays readable on bright wallpapers.
+ pub fn frame() -> Rgba {
+-    if frame_is_paper() {
++    if frame_is_paper() || (is_dark() && dark_style() == DarkStyle::Pure) {
++        // Pure black keeps no tint of its own (`DarkStyle::Pure`: "there is no material and no
++        // background tint, and the frame is the paper's color"), so the frame is the paper and the
++        // window is one colour.
+         return paper();
+     }
+     let base = mix(ground(), signal(), p().frame_tint);
+@@ -1807,6 +1810,13 @@ pub fn paper() -> Rgba {
+         return hex(WHITE);
+     }
+     if !mica() {
++        // Pure black ([`PURE`]) is #000000 for the surface, and a list left at it is then the one
++        // part of the window with no lift at all: the sidebar and the frame stand
++        // [`HERE_LIFT_DARK`] above it, so the middle read as a hole in the screen. It takes the
++        // same lift, so the window is one colour from edge to edge.
++        if is_dark() && dark_style() == DarkStyle::Pure {
++            return mix(surface(), p().ink, HERE_LIFT_DARK);
++        }
+         return surface();
+     }
+     let base = paper_tint(2).unwrap_or_else(|| {
