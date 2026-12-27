@@ -1369,6 +1369,12 @@ pub(crate) struct Settings {
     /// Whether the app's own animations play (Settings › Appearance › Motion). Windows'
     /// "Animation effects" still has the last word: off there, nothing moves here either.
     pub(crate) motion_on: bool,
+    /// The show in `workspace/prank.rs`: a full-window joke that looks like someone breaking into
+    /// a machine that is not this one. Off until the switch is turned on, and nothing of it runs
+    /// while it is off.
+    pub(crate) prank: bool,
+    /// The little devil in the corner of the show, and what it says (`workspace/prank.rs`).
+    pub(crate) prank_hams: bool,
     /// The animation pack the app draws with: a pack id from the themes site's catalog
     /// (`atheer.animations/1`, `crates/ui/assets/animations/index.json`), `mac` by default. One the
     /// catalog does not have falls back to that one as it is read.
@@ -1847,6 +1853,8 @@ impl Default for Settings {
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
             motion_on: true,
+            prank: false,
+            prank_hams: true,
             motion_pack: crate::motion::pack::DEFAULT_PACK.to_owned(),
             sidebar_collapsed: false,
             sidebar_peek: false,

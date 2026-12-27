@@ -820,6 +820,18 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["animation", "motion", "effects", "reduce motion"])
     .holds(on_off!(motion_on)),
+    Row::new((P::Appearance, G::Motion, 30), "prank", "settings.prank", appearance::prank)
+        .words(&["prank", "show", "demo", "hacker", "fun"])
+        .holds(on_off!(prank)),
+    Row::new(
+        (P::Appearance, G::Motion, 40),
+        "prank-hams",
+        "settings.prank_hams",
+        appearance::prank_hams,
+    )
+    .words(&["prank", "hams", "devil", "fun"])
+    .when(|p| p.s.prank)
+    .holds(on_off!(prank_hams)),
     Row::new(
         (P::Appearance, G::Motion, 20),
         "motion-pack",
