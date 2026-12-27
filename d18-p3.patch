@@ -1,0 +1,656 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 1c094f26e..2c070c141 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -263,6 +263,27 @@ settings.background_preview:
+ settings.background_hint:
+   en: "You can also right-click an image › Set as Atheer background"
+   ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية أثير"
++settings.background_library:
++  en: "Pictures you keep"
++  ar: "الصور المحفوظة"
++settings.background_add:
++  en: "Add a picture"
++  ar: "إضافة صورة"
++settings.background_remove:
++  en: "Remove"
++  ar: "إزالة"
++settings.background_scope:
++  en: "Where it shows"
++  ar: "مكان الظهور"
++settings.background_scope_both:
++  en: "Everything"
++  ar: "كل حاجة"
++settings.background_scope_files:
++  en: "Files only"
++  ar: "الملفات بس"
++settings.background_scope_pages:
++  en: "Settings and Home"
++  ar: "الإعدادات والرئيسية"
+ settings.checkboxes:
+   en: Item check boxes
+   ar: "مربعات اختيار العناصر"
+@@ -2093,6 +2114,12 @@ smart.needs_consent:
+ smart.wait:
+   en: Google asked to wait %{seconds} seconds.
+   ar: "جوجل طلبت استنى %{seconds} ثانية."
++smart.wait_minutes:
++  en: Google asked to wait about %{minutes} minutes.
++  ar: "جوجل طلبت استنى حوالي %{minutes} دقيقة."
++smart.wait_long:
++  en: "Google is refusing requests right now (the limit for this key). Try again in a little while."
++  ar: "جوجل رافضة الطلبات دلوقتي (حد الاستخدام بتاع المفتاح). جرّب تاني بعد شوية."
+ smart.select_all:
+   en: Select all
+   ar: "تحديد الكل"
+@@ -2251,14 +2278,14 @@ smart.offline_badge:
+   en: "No internet"
+   ar: "بدون إنترنت"
+ smart.offline_line:
+-  en: "The assistant is set to work without the internet. The switch is under Settings › Basit › Advanced; turn it off there to ask again."
+-  ar: "المساعد مظبوط على وضع بدون إنترنت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة؛ اقفله من هناك عشان تسأل تاني."
++  en: "This question needs the internet. Questions about this folder are answered without it. The switch is under Settings › Basit › Advanced."
++  ar: "السؤال ده محتاج إنترنت. الأسئلة عن الفولدر ده أنا برد عليها من غير نت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة."
+ smart.offline_off:
+   en: "Turn it off and ask again"
+   ar: "اقفله واسأل تاني"
+ smart.timed_out:
+   en: "No answer came back in time. The message can be sent again."
+-  ar: "الرد ماوصلش في الوقت المسموح. تقدر تبعت الرسالة تاني."
++  ar: "الرد ماوصلش في الوقت المسموح. ابعت تاني."
+ smart.key_block_title:
+   en: "Basit needs a key first"
+   ar: "بسيط محتاج مفتاح الأول"
+diff --git a/crates/app/src/brand.rs b/crates/app/src/brand.rs
+index 9d5d375f3..125d18941 100644
+--- a/crates/app/src/brand.rs
++++ b/crates/app/src/brand.rs
+@@ -137,13 +137,16 @@ pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
+ }
+ 
+ static AUTHOR: LazyLock<Arc<Image>> =
+-    LazyLock::new(|| jpeg(include_bytes!("../assets/brand/atheer-author.jpg")));
++    LazyLock::new(|| jpeg(include_bytes!("../assets/brand/atheer-author-about.jpg")));
+ 
+ fn jpeg(bytes: &'static [u8]) -> Arc<Image> {
+     Arc::new(Image::from_bytes(ImageFormat::Jpeg, bytes.to_vec()))
+ }
+ 
+-/// The author's picture on the About page, square: `size` on each side, rounded by the caller.
++/// The author's picture on the About page, square: `size` on each side, rounded by the caller. The
++/// file is his own photograph with the empty grey margin around him trimmed off, which is the one
++/// change he allows: his background is still there, nothing is cut out of it, and no filter goes
++/// over it.
+ pub(crate) fn author_photo(size: gpui::Pixels) -> impl IntoElement {
+     img(AUTHOR.clone()).size(size).flex_none()
+ }
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index a390c9a93..4309381bd 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -114,6 +114,8 @@ mod tree;
+ pub(crate) use sizes::{FolderSize, outdate as outdate_sizes};
+ mod version_marks;
+ mod view;
++
++pub(crate) use view::window_backdrop;
+ mod viewopts;
+ 
+ pub(crate) use dnd::{
+diff --git a/crates/app/src/explorer/navigation.rs b/crates/app/src/explorer/navigation.rs
+index dec65e555..de5533e74 100644
+--- a/crates/app/src/explorer/navigation.rs
++++ b/crates/app/src/explorer/navigation.rs
+@@ -56,6 +56,14 @@ impl Explorer {
+         self.kept_path().filter(|_| !self.shows_shelf())
+     }
+ 
++    /// The folder the entries in hand belong to. Unlike [`Explorer::display_path`] this never
++    /// answers with the folder being navigated to: a pane that has not caught up yet still holds
++    /// the previous folder's entries, and anything counting them has to know which folder they
++    /// are.
++    pub(crate) fn listed_path(&self) -> Option<&Path> {
++        self.model.as_ref().map(|model| model.path.as_path())
++    }
++
+     /// The folder the pane is on, or would be without the shelf's list over it: what its tab is
+     /// kept by (the session, a closed tab, a tab moved to another window).
+     pub(crate) fn kept_path(&self) -> Option<&Path> {
+diff --git a/crates/app/src/explorer/view.rs b/crates/app/src/explorer/view.rs
+index 8367f11dd..c2260fef4 100644
+--- a/crates/app/src/explorer/view.rs
++++ b/crates/app/src/explorer/view.rs
+@@ -354,9 +354,11 @@ impl Render for Explorer {
+                     .mr(self.paper_margin_right())
+                     .mb(theme::paper_gap())
+                     .rounded(theme::r_paper())
+-                    .bg(theme::paper())
++                    // The picture is the window's (`window_backdrop`), so the sheet is clear
++                    // where one shows under the file list and keeps the theme's paper where none
++                    // does.
++                    .when(!theme::backdrop_on_files(), |d| d.bg(theme::paper()))
+                     .shadow(theme::elev_2())
+-                    .children(backdrop_layer(cx))
+                     // Split view: the active side's paper is faintly tinted too, under its rows,
+                     // beside its accent edge (D779).
+                     .children((self.pane.split && self.pane.active).then(active_tint))
+@@ -729,9 +731,11 @@ impl Explorer {
+     }
+ }
+ 
+-/// Background image covering the list paper, drawn underneath (gpui reads and decodes it in the
+-/// background). None if unset.
+-fn backdrop_layer(cx: &mut App) -> Option<impl IntoElement> {
++/// The background image across the whole window, drawn underneath everything (gpui reads and
++/// decodes it in the background). It is one picture for the frame: the sidebar and the paper stand
++/// in the same one, rather than the paper carrying a picture of its own and the sidebar carrying
++/// none. None if unset.
++pub(crate) fn window_backdrop(cx: &mut App) -> Option<impl IntoElement> {
+     let (path, opacity) = theme::backdrop()?;
+     // The first frame it is drawn in (again, after it was dropped): from now on it is held in
+     // memory and can be given back.
+@@ -745,7 +749,6 @@ fn backdrop_layer(cx: &mut App) -> Option<impl IntoElement> {
+             .top_0()
+             .left_0()
+             .size_full()
+-            .rounded(theme::r_paper())
+             .overflow_hidden()
+             .opacity(opacity)
+             .child(
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index fa8cf814f..00081e7cc 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1422,10 +1422,14 @@ pub(crate) struct Settings {
+     pub(crate) font_weight: u16,
+     /// Text size in percent, the text alone; `None` follows the system's.
+     pub(crate) text_size: Option<u32>,
+-    /// Image drawn under the file list.
++    /// Image drawn under the file list: the one the library has active.
+     pub(crate) background_image: Option<PathBuf>,
+     /// Background image opacity in percent.
+     pub(crate) background_opacity: u8,
++    /// The pictures kept for the background, in the order the settings page lists them. The one
++    /// drawn is `background_image`; each carries where it shows, so switching between them is a
++    /// click rather than deleting a file and choosing another.
++    pub(crate) background_library: Vec<Wallpaper>,
+     /// Interface scale in percent (80..=150), on top of the Windows DPI scale.
+     pub(crate) ui_scale: u32,
+     /// Dragged sidebar width at 100% scale; 0 is the default width.
+@@ -1834,6 +1838,7 @@ impl Default for Settings {
+             text_size: None,
+             background_image: None,
+             background_opacity: 20,
++            background_library: Vec::new(),
+             ui_scale: 100,
+             sidebar_width: 0.,
+             sidebar_split: 0.,
+@@ -2545,6 +2550,43 @@ impl Settings {
+     }
+ }
+ 
++/// Where a background picture shows: under the file list, under the pages (Settings and Home), or
++/// both.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++pub(crate) enum BackdropScope {
++    /// Under everything: the sidebar, the file list and the pages.
++    #[default]
++    Both,
++    /// Under the file list only; the pages keep their paper.
++    Files,
++    /// Under the pages only; the file list keeps its paper.
++    Pages,
++}
++
++/// One picture the settings keep for the background, and where it shows.
++#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
++pub(crate) struct Wallpaper {
++    pub(crate) path: PathBuf,
++    #[serde(default)]
++    pub(crate) scope: BackdropScope,
++}
++
++impl Settings {
++    /// Where the picture being drawn shows: the library's entry for it, or both for a picture set
++    /// before the library existed.
++    pub(crate) fn background_scope(&self) -> BackdropScope {
++        self.background_image
++            .as_ref()
++            .and_then(|path| {
++                self.background_library
++                    .iter()
++                    .find(|kept| &kept.path == path)
++                    .map(|kept| kept.scope)
++            })
++            .unwrap_or_default()
++    }
++}
++
+ pub(crate) struct SettingsStore {
+     pub(crate) settings: Settings,
+     /// The recent folders, the last session's windows and the windows' places, kept in their own
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 212577e1a..60da1f1b0 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -242,6 +242,7 @@ settings! {
+         tint material copy_path_style start_location sort_by folders default_view nav_scope
+         language drag_default update_channel_choice group_by;
+     lists:
++        background_library
+         pinned favorite_groups favorite_files search_network search_network_excluded
+         search_skipped_drives search_excluded search_defaults_added_back net_places_removed
+         remote_places insecure_http hidden_places place_order tags column_order
+diff --git a/crates/app/src/shelf.rs b/crates/app/src/shelf.rs
+index 52c716e97..1169f6997 100644
+--- a/crates/app/src/shelf.rs
++++ b/crates/app/src/shelf.rs
+@@ -528,6 +528,29 @@ mod tests {
+         assert_eq!(shelf.items()[0].path, p(r"C:\f5"));
+     }
+ 
++    #[test]
++    fn a_shelf_add_is_a_reference_and_leaves_the_files_alone() {
++        let dir = std::env::temp_dir().join(format!("arke-shelf-{}", std::process::id()));
++        std::fs::create_dir_all(&dir).expect("a folder");
++        let png = dir.join("ar logo.png");
++        let mp4 = dir.join("ar logo.mp4");
++        std::fs::write(&png, b"png bytes").expect("a file");
++        std::fs::write(&mp4, b"mp4 bytes").expect("a file");
++        let mut shelf = Shelf::default();
++        let added = shelf.add([(png.clone(), false), (mp4.clone(), false)]);
++        assert_eq!(added, 2, "both files went on the shelf");
++        // The originals are untouched, byte for byte, and still where they were.
++        assert_eq!(std::fs::read(&png).expect("still there"), b"png bytes");
++        assert_eq!(std::fs::read(&mp4).expect("still there"), b"mp4 bytes");
++        // Adding the same two again adds nothing: the shelf is a set of references.
++        assert_eq!(shelf.add([(png.clone(), false), (mp4.clone(), false)]), 0);
++        // And taking them off changes nothing on disk either.
++        shelf.remove_all(&[png.clone(), mp4.clone()]);
++        assert!(shelf.is_empty());
++        assert_eq!(std::fs::read(&png).expect("still there"), b"png bytes");
++        let _ = std::fs::remove_dir_all(&dir);
++    }
++
+     #[test]
+     fn missing_items_stay_unless_moved_away() {
+         let mut shelf = Shelf::default();
+diff --git a/crates/app/src/tests/settings_page.rs b/crates/app/src/tests/settings_page.rs
+index 4b1efd7af..330013666 100644
+--- a/crates/app/src/tests/settings_page.rs
++++ b/crates/app/src/tests/settings_page.rs
+@@ -276,6 +276,56 @@ fn the_about_foot_stays_in_a_narrow_window(cx: &mut TestAppContext) {
+     }
+ }
+ 
++/// The About page's top card, as Ahmed drew it: the words and the two buttons on one side, his
++/// picture standing in the card's paper on the other, as tall as the card and never over the
++/// button. In 0.17.17 the picture was placed absolutely over the words, so the check-updates button
++/// was drawn on his face; the two are columns of one row now, and this holds the split at every
++/// width the reference is read at.
++#[gpui::test]
++fn the_about_page_puts_his_picture_beside_the_words(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
++    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
++    cx.dispatch_action(crate::workspace::OpenSettings);
++    cx.run_until_parked();
++    settings_category(cx, &t!("settings.about"));
++    for (width, height) in [(1440., 900.), (1280., 720.)] {
++        cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
++        cx.run_until_parked();
++        let hero = cx.debug_bounds("about-hero").expect("the top card");
++        let photo = cx.debug_bounds("about-photo").expect("his picture");
++        let check = cx
++            .debug_bounds("about-check-updates")
++            .expect("the check-updates button");
++        assert!(
++            !check.intersects(&photo),
++            "the check-updates button {check:?} is drawn over his picture {photo:?} in a \
++             {width}x{height} window"
++        );
++        assert!(
++            photo.left() == hero.left() || photo.right() == hero.right(),
++            "his picture {photo:?} stands inside the card {hero:?} rather than at its edge"
++        );
++        assert!(
++            (f32::from(photo.size.height) - f32::from(hero.size.height)).abs() < 1.,
++            "his picture is {:?} high in a card {:?} high in a {width}x{height} window",
++            photo.size.height,
++            hero.size.height
++        );
++    }
++    // A narrow window: one column, the picture in a card under the words rather than beside them.
++    cx.simulate_resize(gpui::size(gpui::px(900.), gpui::px(800.)));
++    cx.run_until_parked();
++    let words = cx.debug_bounds("about-identity").expect("the words");
++    let picture = cx
++        .debug_bounds("about-developer")
++        .expect("his picture's card");
++    assert!(
++        picture.top() >= words.bottom(),
++        "a 900 px window is still two columns: the picture {picture:?} sits beside the words {words:?}"
++    );
++}
++
+ /// The license line on the licenses page stays inside a narrow window instead of running out of
+ /// it (#1825).
+ #[gpui::test]
+diff --git a/crates/app/src/workspace/home_page.rs b/crates/app/src/workspace/home_page.rs
+index 72988ac87..5172ee9d6 100644
+--- a/crates/app/src/workspace/home_page.rs
++++ b/crates/app/src/workspace/home_page.rs
+@@ -908,7 +908,8 @@ impl Workspace {
+             .mr(theme::paper_gap())
+             .mb(theme::paper_gap())
+             .rounded(theme::r_paper())
+-            .bg(theme::paper())
++            // The window's picture shows here too where the settings ask for it.
++            .when(!theme::backdrop_on_pages(), |d| d.bg(theme::paper()))
+             .shadow(theme::elev_2())
+             .overflow_hidden()
+             .child(path_row)
+diff --git a/crates/app/src/workspace/look.rs b/crates/app/src/workspace/look.rs
+index a90911f5e..f1d8eccd7 100644
+--- a/crates/app/src/workspace/look.rs
++++ b/crates/app/src/workspace/look.rs
+@@ -97,6 +97,13 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
+             f32::from(look.background_opacity.clamp(5, 100)) / 100.,
+         )
+     }));
++    // Where the picture shows: the file list, the pages, or both. A picture the library does not
++    // hold (one set before the library existed) shows under both.
++    theme::set_backdrop_scope(match look.background_scope() {
++        crate::settings::BackdropScope::Both => theme::BackdropScope::Both,
++        crate::settings::BackdropScope::Files => theme::BackdropScope::Files,
++        crate::settings::BackdropScope::Pages => theme::BackdropScope::Pages,
++    });
+     // Material follows the setting; machines without Mica always get solid (Acrylic included).
+     theme::set_mica(look.material != crate::settings::Material::Solid);
+     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
+diff --git a/crates/app/src/workspace/render.rs b/crates/app/src/workspace/render.rs
+index 3fd06b0f4..984ea5599 100644
+--- a/crates/app/src/workspace/render.rs
++++ b/crates/app/src/workspace/render.rs
+@@ -465,6 +465,10 @@ impl Workspace {
+             .relative()
+             .flex()
+             .flex_col()
++            // The sidebar stands in the window's picture like the paper does, a shade deeper than
++            // it so the column still reads as its own surface: the picture shows through, dimmed
++            // just enough to hold the words and the marks.
++            .children(theme::backdrop().is_some().then(sidebar_shade))
+             .child(self.sidebar.clone());
+         // Settings and Recycle Bin pages replace the panes; the sidebar stays.
+         let content = match self.render_settings_page(window, cx) {
+@@ -537,6 +541,9 @@ impl Workspace {
+             .flex()
+             .flex_1()
+             .min_h_0()
++            // One picture behind the whole frame: the sidebar's column and the paper are both
++            // drawn over it, so a window with a picture set is one picture, edge to edge.
++            .children(crate::explorer::window_backdrop(cx))
+             .child(left)
+             .child(content)
+             .when(!gone, |d| d.children(self.render_sidebar_edge(cx)))
+@@ -570,6 +577,21 @@ impl Workspace {
+     }
+ }
+ 
++/// The shade the sidebar's column takes over the window's picture: the theme's paper at a low
++/// alpha, so the column reads as a surface of its own without hiding the picture behind it.
++fn sidebar_shade() -> AnyElement {
++    div()
++        .absolute()
++        .top_0()
++        .left_0()
++        .size_full()
++        .bg(gpui::Rgba {
++            a: if theme::is_dark() { 0.28 } else { 0.18 },
++            ..theme::paper()
++        })
++        .into_any_element()
++}
++
+ impl Workspace {
+     /// Horizontal tabs: tabs on the top row like a browser, caption buttons on the far right.
+     /// Tabs on top: the strip under the title row (of the panes, or of the page shown instead).
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 77739a516..70d9afc03 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -703,7 +703,15 @@ impl Workspace {
+ 
+     fn picked(&self, what: Browse, path: PathBuf, cx: &mut Context<Self>) {
+         match what {
+-            Browse::BackgroundImage => set(cx, |s| s.background_image = Some(path)),
++            Browse::BackgroundImage => set(cx, |s| {
++            if !s.background_library.iter().any(|kept| kept.path == path) {
++                s.background_library.push(crate::settings::Wallpaper {
++                    path: path.clone(),
++                    scope: crate::settings::BackdropScope::Both,
++                });
++            }
++            s.background_image = Some(path);
++        }),
+             Browse::OpenWithProgram => set(cx, |s| {
+                 if !s.open_with_extra.contains(&path) {
+                     s.open_with_extra.push(path);
+@@ -1918,7 +1926,8 @@ impl Render for SettingsPanel {
+                     .mr(theme::paper_gap())
+                     .mb(theme::paper_gap())
+                     .rounded(theme::r_paper())
+-                    .bg(theme::paper())
++                    // The window's picture shows here too where the settings ask for it.
++                    .when(!theme::backdrop_on_pages(), |d| d.bg(theme::paper()))
+                     .shadow(theme::elev_2())
+                     .overflow_hidden()
+                     .child(
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 4dd99da3f..fb2ada8cc 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -52,6 +52,10 @@ pub fn activate(hwnd: isize) {}
+ pub fn aumid(window: isize) -> Option<String> {
+     None
+ }
++
++pub fn window_icon(window: isize, aumid: Option<&str>, px: u32) -> Option<Thumbnail> {
++    None
++}
+ pub fn covering(glass: Rect, own: isize) -> bool {
+     false
+ }
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index 044461b94..62ca56852 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -110,3 +110,15 @@ pub fn foreground() -> Option<isize> {
+ pub fn icon(exe: &Path, px: u32) -> Option<Thumbnail> {
+     crate::windows::icons::resource_icon(exe, 0, px)
+ }
++
++/// An icon for a window whose program's file gave none, `px` pixels wide: the packaged app's own
++/// logo when the window carries an AppUserModelID (WhatsApp, Settings, Calendar), else the icon
++/// Windows keeps for the window itself. `None` when the shell has neither.
++pub fn window_icon(window: isize, aumid: Option<&str>, px: u32) -> Option<Thumbnail> {
++    if let Some(id) = aumid {
++        if let Some(icon) = crate::windows::icons::package_icon(id, px) {
++            return Some(icon);
++        }
++    }
++    crate::windows::icons::window_icon(window)
++}
+diff --git a/crates/smart_assist/Cargo.toml b/crates/smart_assist/Cargo.toml
+index a9ea83895..dd849b35c 100644
+--- a/crates/smart_assist/Cargo.toml
++++ b/crates/smart_assist/Cargo.toml
+@@ -16,6 +16,7 @@ path = "src/lib.rs"
+ doctest = false
+ 
+ [dependencies]
++log.workspace = true
+ serde.workspace = true
+ serde_json.workspace = true
+ # The samples a Batch Rename pattern is checked against before the user sees it
+diff --git a/crates/smart_assist/src/host.rs b/crates/smart_assist/src/host.rs
+index 7345041f6..c23e397fe 100644
+--- a/crates/smart_assist/src/host.rs
++++ b/crates/smart_assist/src/host.rs
+@@ -38,6 +38,11 @@ pub struct Listing {
+     /// Counts over the whole folder, so a question about "how many" is answered with numbers
+     /// rather than with every path in it.
+     pub tally: crate::prompt::Tally,
++    /// The folder these entries belong to. The app reads the pane's view, and a pane that has
++    /// not caught up yet hands over the folder the user just left: a count of that folder said
++    /// about this one is a confident wrong answer, so the path travels with the count and the
++    /// two have to agree.
++    pub folder: Option<PathBuf>,
+ }
+ 
+ /// A file the index found.
+diff --git a/crates/smart_assist/src/prompt.rs b/crates/smart_assist/src/prompt.rs
+index 5a25aab70..5e2402415 100644
+--- a/crates/smart_assist/src/prompt.rs
++++ b/crates/smart_assist/src/prompt.rs
+@@ -105,6 +105,9 @@ pub fn kind_of(ext: &str) -> &'static str {
+ /// so that "how many pictures are here?" is answered from numbers rather than from 200 paths.
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct Tally {
++    /// Whether the app could read the folder at all. A folder it could not read is not a folder
++    /// with nothing in it, and the difference decides whether a count is an answer or a guess.
++    pub seen: bool,
+     /// Every entry in the folder, not just the ones that fit in the summary.
+     pub total: usize,
+     /// How many of them are folders.
+diff --git a/crates/smart_assist/src/rate_limit.rs b/crates/smart_assist/src/rate_limit.rs
+index 4550821f8..99c564c11 100644
+--- a/crates/smart_assist/src/rate_limit.rs
++++ b/crates/smart_assist/src/rate_limit.rs
+@@ -126,6 +126,27 @@ impl Limiter {
+     }
+ }
+ 
++/// Whether a 429 is the day's allowance rather than the minute's. Google's own words say so when
++/// the quota is a daily one ("per day", `GenerateRequestsPerDayPerProjectPerModel`), and a wait
++/// measured in hours can only be a daily reset: a per-minute window is under a minute.
++pub fn is_daily(body: &str, wait: Option<Duration>) -> bool {
++    let lower = body.to_lowercase();
++    if [
++        "per day",
++        "perday",
++        "daily",
++        "requests per day",
++        "free_tier_requests",
++        "per_day",
++    ]
++    .iter()
++    .any(|word| lower.contains(word))
++    {
++        return true;
++    }
++    wait.is_some_and(|wait| wait >= Duration::from_secs(3600))
++}
++
+ /// How long the server wants the client to wait: its header if it sent one, else the delay in its
+ /// JSON, else the sentence it wrote in the message. `None` when it didn't say.
+ pub fn retry_after(header: Option<&str>, body: &str) -> Option<Duration> {
+@@ -311,4 +332,17 @@ mod tests {
+             None
+         );
+     }
++
++    #[test]
++    fn a_daily_quota_is_told_apart_from_a_minute() {
++        assert!(!is_daily(
++            r#"{"error":{"message":"Please retry in 30s."}}"#,
++            Some(Duration::from_secs(30))
++        ));
++        assert!(is_daily(
++            r#"{"error":{"message":"Quota exceeded for metric: generate_content_free_tier_requests, limit: 200, per day"}}"#,
++            None
++        ));
++        assert!(is_daily("", Some(Duration::from_secs(66_174))));
++    }
+ }
+diff --git a/crates/ui/src/motion/pack.rs b/crates/ui/src/motion/pack.rs
+index da77b9d60..6958fc12d 100644
+--- a/crates/ui/src/motion/pack.rs
++++ b/crates/ui/src/motion/pack.rs
+@@ -655,9 +655,25 @@ impl CubicBezier {
+ /// The pace an app surface takes from the pack: `event`'s duration, held to the pace the app was
+ /// tuned to (90 to 220 ms, so a long pack never makes a panel feel slow), and its curve.
+ pub fn pace(event: Event, fallback: Duration) -> (Duration, CubicBezier) {
+-    // Three quarters of the pack's own length, held between 100 and 340 ms: a pack still reads as
+-    // itself (snap is quick, cinema is slow), and no surface drags as long as a whole window does.
+-    (scaled(event, fallback, 0.75, 100, 340), curve(event))
++    // The pack's own length, held between 90 and 420 ms: a pack still reads as itself (snap is
++    // quick, cinema is slow), and no surface drags as long as a whole window does. The band is wide
++    // on purpose: squeezed into a narrow one, every pack took the same time and the only thing left
++    // of it was its name.
++    (scaled(event, fallback, 0.9, 90, 420), curve(event))
++}
++
++/// The same for a surface with a pace of its own: `share` of the pack's length, between `least` and
++/// `most`, and the pack's own curve. A menu opening, a switch turning and a surface leaving are
++/// what a person meets all day, so they take the pack's curve too: with only what enters reading
++/// the pack, every pack looked like the same animation.
++pub fn paced(
++    event: Event,
++    fallback: Duration,
++    share: f32,
++    least: u64,
++    most: u64,
++) -> (Duration, CubicBezier) {
++    (scaled(event, fallback, share, least, most), curve(event))
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index a1597e3ec..7ebf2460b 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -173,6 +173,43 @@ pub fn backdrop() -> Option<(std::path::PathBuf, f32)> {
+     BACKDROP.read().clone()
+ }
+ 
++/// Where the background picture shows: under the file list, under the pages, or both.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum BackdropScope {
++    /// Under everything: the sidebar, the file list and the pages.
++    #[default]
++    Both,
++    /// Under the file list only; the pages keep their paper.
++    Files,
++    /// Under the pages only; the file list keeps its paper.
++    Pages,
++}
++
++/// Where the picture shows now.
++static BACKDROP_SCOPE: parking_lot::RwLock<BackdropScope> = parking_lot::RwLock::new(BackdropScope::Both);
++
++/// Whether the picture shows under the file list.
++pub fn backdrop_on_files() -> bool {
++    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Files)
++}
++
++/// Whether the picture shows under the pages.
++pub fn backdrop_on_pages() -> bool {
++    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Pages)
++}
++
++/// Sets where the picture shows. Returns whether it changed.
++pub fn set_backdrop_scope(scope: BackdropScope) -> bool {
++    let mut now = BACKDROP_SCOPE.write();
++    if *now == scope {
++        return false;
++    }
++    *now = scope;
++    drop(now);
++    LOOK.fetch_add(1, Ordering::Relaxed);
++    true
++}
++
+ /// Sets the background image (`None` for none). Returns whether it changed.
+ pub fn set_backdrop(image: Option<(std::path::PathBuf, f32)>) -> bool {
+     let mut backdrop = BACKDROP.write();
