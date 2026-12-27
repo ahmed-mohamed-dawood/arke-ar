@@ -113,6 +113,10 @@ demo-devices = ["arke-remote/test-support"]
 # Type-check the dock's Windows-only code on any system (`cargo check -p arke-app --features
 # dock-typecheck`): it compiles a stand-in for the Windows layer instead of the real one.
 dock-typecheck = ["arke-platform/dock-typecheck"]
+# The dock's program (`opentaskbar.rs`) built into `atheer.exe` from `assets/dock/OpenTaskBar.exe`,
+# which the release build downloads at a pinned version and hash
+# (`.github/workflows/atheer-build.yml`). Without it the program has to be beside `atheer.exe`.
+bundled-dock = []
 
 [build-dependencies]
 embed-resource = "3"

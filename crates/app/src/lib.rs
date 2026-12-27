@@ -18,7 +18,9 @@
 //!   arke --dock [--no-resident] (Windows) the dock instead of a window: a floating bar of the
 //!                               taskbar's pins and the windows that are open, above the taskbar.
 //!                               It does not hide the taskbar and takes no screen space from the
-//!                               windows (see `dock.rs`).
+//!                               windows. The dock is OpenTaskBar's own program, which Arke starts
+//!                               and controls (see `opentaskbar.rs`); the dock drawn in `dock.rs`
+//!                               is kept and not started.
 //!   arke --quit                 quit the resident process
 //!   arke --api <json>           an integration API request; prints the JSON reply (see `api.rs`
 //!                               and `docs/integration.md`)
@@ -156,6 +158,7 @@ mod op_log;
 mod op_news;
 mod op_queue;
 mod open_request;
+mod opentaskbar;
 mod page_filter;
 mod palette;
 #[cfg(windows)]
@@ -861,16 +864,22 @@ fn app_main(mut args: Args) {
             open_explorer(cx, &services, start_path, bench, started_at)
         };
         explorer::ahead::end(cx);
-        // The dock, when it was asked for: its own window, above the taskbar, and the taskbar left
-        // exactly as it was (`crate::dock`).
+        // The dock, when it was asked for: OpenTaskBar's own window, above the taskbar, which is
+        // left exactly as it was (`crate::opentaskbar`).
         #[cfg(windows)]
         if show_dock {
-            // The taskbar goes out of the dock's way first, so the two are never both in it.
-            crate::dock_taskbar::put_aside(cx);
-            crate::dock::set_open(true, cx);
-            if !crate::dock::is_open(cx) {
-                // No dock: the taskbar has nothing to make room for.
-                crate::dock_taskbar::put_back();
+            if crate::opentaskbar::BUILTIN_DOCK_ENABLED {
+                // The taskbar goes out of the dock's way first, so the two are never both in it.
+                crate::dock_taskbar::put_aside(cx);
+                crate::dock::set_open(true, cx);
+                if !crate::dock::is_open(cx) {
+                    // No dock: the taskbar has nothing to make room for.
+                    crate::dock_taskbar::put_back();
+                }
+            } else {
+                // Its settings file is written from Arke's rows first, so it comes up as they say.
+                let settings = store.read(cx).settings.clone();
+                crate::opentaskbar::set_running(true, &settings);
             }
         }
         if !first_window_opened && !resident {
