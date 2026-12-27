@@ -19,14 +19,15 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # One diagnostic per line, and only the diagnostics, so the end of this log is the answer
-      # rather than a page of "Compiling". full.log keeps everything for the artifact.
+      # rather than a page of "Compiling". Short format puts the path first, so the filter matches
+      # "error" anywhere on the line. full.log keeps everything for the artifact.
       - name: Check all app targets
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
           cargo check --workspace --all-targets --message-format=short 2>&1 |
             Tee-Object -FilePath full.log |
-            Select-String -Pattern '^(error|warning: unused)' |
+            Select-String -Pattern 'error' -SimpleMatch |
             ForEach-Object { $_.Line }
           exit $LASTEXITCODE
       - name: Upload compile log
