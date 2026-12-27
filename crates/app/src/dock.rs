@@ -101,6 +101,11 @@ pub(crate) struct Dock {
     shown: bool,
     /// How the settings have the dock: its size, where it stands, and what its bar is made of.
     look: Look,
+    /// The palette the row was last drawn with ([`theme::look`]): the accent, the theme, the tint
+    /// and the material are drawn from `theme::` and are no part of [`Look`], so a colour the user
+    /// changes has to be seen by the tick that walks the screen. Without it the dock kept the
+    /// colours it had until something else happened to repaint it.
+    seen_palette: u32,
     /// The clock's two lines as they are drawn now, so the minute turning is what redraws it.
     clock: (String, String),
     /// A full-screen application is up: the dock is out of the way and its strip is given back
@@ -218,6 +223,7 @@ impl Dock {
                 split: crate::settings::DockSplit::One,
                 parts: crate::settings::DockParts::default(),
             },
+            seen_palette: theme::look(),
             clock: clock_now(),
             fullscreen: false,
             strip: 0,
@@ -261,11 +267,24 @@ impl Dock {
         dock
     }
 
+    /// The monitor the dock stands on: the one the taskbar is on until it has been placed once,
+    /// and the one it stands on after that. The window GPUI makes stands at the desktop's top
+    /// left corner, and the monitor nearest to that corner on a desktop with two side by side is
+    /// the left-hand one: measured from there the dock was centred on the wrong screen and stayed
+    /// on it for good, whatever the setting said.
+    fn screen(&self) -> Option<system::Screen> {
+        if self.placed {
+            system::screen(self.hwnd)
+        } else {
+            system::screen_primary(self.hwnd)
+        }
+    }
+
     /// Puts the window where the row says it goes, and makes its region the glass: from then on
     /// the pointer is the dock's only over the glass, and reaches the taskbar everywhere else.
     /// A display at another scale is a new size for the pictures too, so the row is read again.
     fn relayout(&mut self, cx: &mut Context<Self>) {
-        let Some(screen) = system::screen(self.hwnd) else {
+        let Some(screen) = self.screen() else {
             return;
         };
         let rescale = (screen.scale - self.scale).abs() > 0.01;
@@ -437,7 +456,7 @@ impl Dock {
         // after the room above the taskbar cut it), the width the row needs against the width the
         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
         log::info!(
-            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} glass {:?} window {:?} icons {} clock {} clock_text {:?} slots {:?}",
+            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} glass {:?} window {:?} icons {} clock {} clock_text {:?} side {} slots {:?}",
             screen.work,
             screen.monitor,
             floor,
@@ -459,6 +478,7 @@ impl Dock {
                 .order
                 .contains(&crate::settings::DockSlot::Clock),
             self.clock,
+            self.icon_side(),
             self.look.order
         );
         // Nothing moved: the window is where it belongs and the region is the one it has. Placing
@@ -575,11 +595,31 @@ impl Dock {
         cx.notify();
     }
 
-    /// The side an icon is drawn at: what the glass's height holds after its padding, kept inside
-    /// the sizes an icon may be (`layout::icon_side`). The glass and the region stay the row's full
-    /// width and the height the user chose, whatever this is.
+    /// The side an icon is drawn at: what the glass's height holds after its padding, and never
+    /// more than the width the user chose can hold for the whole row. A width narrower than the
+    /// row makes the icons smaller rather than being ignored until it grows past the row, which is
+    /// what a width below the row's own width used to do. [`layout::ICON_MIN`] is the floor: a
+    /// width too narrow for even that keeps the floor and the glass cuts the row.
     fn icon_side(&self) -> f32 {
-        layout::icon_side(self.look.height)
+        let by_height = layout::icon_side(self.look.height);
+        if self.look.width <= 0.0 {
+            return by_height;
+        }
+        let (others, others_width) = self
+            .look
+            .order
+            .iter()
+            .filter_map(|slot| item_width(*slot))
+            .fold((0usize, 0.0f32), |(count, width), slot_width| {
+                (count + 1, width + slot_width)
+            });
+        layout::side_within(
+            self.look.width,
+            self.items.len(),
+            others,
+            others_width,
+            by_height,
+        )
     }
 
     /// The design width of everything in the row, in the order it is drawn: an app's width for
@@ -604,6 +644,17 @@ impl Dock {
             }
         }
         sizes
+    }
+
+    /// Redraws when the palette changes: the accent, the theme, the tint or the material. The row
+    /// takes every colour it has from `theme::`, which is no part of [`Look`], so without this a
+    /// colour the user picked reached the dock only when something else repainted it.
+    fn tick_palette(&mut self, cx: &mut Context<Self>) {
+        let palette = theme::look();
+        if palette != self.seen_palette {
+            self.seen_palette = palette;
+            cx.notify();
+        }
     }
 
     /// Redraws when the clock's minute turns: it is the only thing on the dock that changes on
@@ -734,7 +785,7 @@ impl Dock {
         self.icons.extend(icons);
         // The glass is as wide as its row: a program opened or closed changes the window and the
         // region with it, and the pointer goes through where nothing is drawn any more.
-        if let Some(screen) = system::screen(self.hwnd) {
+        if let Some(screen) = self.screen() {
             self.fit(&screen, dock_look(cx), cx);
         }
         cx.notify();
@@ -915,6 +966,10 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         cx.observe(
             &store,
             |dock: &mut Dock, _: gpui::Entity<crate::settings::SettingsStore>, cx| {
+                // The palette is no part of `Look`, and every colour the row draws comes from it:
+                // a change repaints the dock now instead of waiting for the next time the row is
+                // read (the taskbar's pins are, every thirty seconds).
+                cx.notify();
                 if dock_look(cx) == dock.look {
                     return;
                 }
@@ -949,6 +1004,7 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
                     dock.apply_place(cx);
                     dock.hover(cx);
                     dock.tick_clock(cx);
+                    dock.tick_palette(cx);
                 });
             }
         })
@@ -1197,7 +1253,10 @@ fn clock_now() -> (String, String) {
 fn glass_fill(look: &Look) -> gpui::Rgba {
     use crate::settings::DockGlass;
     match look.glass {
-        DockGlass::Theme => theme::overlay(),
+        // The theme's own overlay is a solid colour: the percent makes it a glass as well, or the
+        // setting did nothing for everyone who never chose a glass of their own, which is
+        // everyone, `DockGlass::Theme` being the default.
+        DockGlass::Theme => theme::at_opacity(theme::overlay(), look.opacity),
         DockGlass::Dark => theme::dock_glass(true, look.opacity),
         DockGlass::Light => theme::dock_glass(false, look.opacity),
         // Nothing: the same glass at no opacity, so no colour of its own is made up here.
