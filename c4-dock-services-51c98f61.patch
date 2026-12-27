@@ -1,0 +1,20 @@
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -1932,3 +1932,17 @@
+         )
+     }
+ }
++
++
++/// The services a window is opened with, for the dock's own buttons: the dock is a window of its
++/// own and holds none of them. Set once at start, on the UI thread (`lib.rs`).
++thread_local! {
++    static SERVICES: std::cell::RefCell<Option<crate::explorer::Services>> =
++        const { std::cell::RefCell::new(None) };
++}
++
++/// Keeps the services the dock opens a window with (`lib.rs`, once the app is up). A button of the
++/// dock that has to bring an Arke window up — the search — has no window of its own to ask.
++pub(crate) fn set_services(services: crate::explorer::Services) {
++    SERVICES.with(|slot| *slot.borrow_mut() = Some(services));
++}
