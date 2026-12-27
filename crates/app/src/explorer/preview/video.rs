@@ -212,7 +212,11 @@ fn clock(seconds: f64) -> String {
 
 /// A new ring of textures from a host's handles; its first frame is texture 0. On Linux the one
 /// handle is the ring's shared memory, mapped here.
-fn ring(handles: Vec<u64>, width: u32, height: u32) -> crate::platform::SharedTexture {
+pub(crate) fn ring(
+    handles: Vec<u64>,
+    width: u32,
+    height: u32,
+) -> crate::platform::SharedTexture {
     let id = NEXT_RING.fetch_add(1, Ordering::Relaxed);
     let handles: Arc<[u64]> = Arc::from(handles);
     let current = Arc::new(AtomicUsize::new(0));

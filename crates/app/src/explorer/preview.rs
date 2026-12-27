@@ -78,7 +78,7 @@ mod quick_look;
 mod select;
 mod text;
 mod turn_save;
-mod video;
+pub(crate) mod video;
 mod zoom;
 use crate::splitter::{DragEnd, Splitter};
 use crate::theme;

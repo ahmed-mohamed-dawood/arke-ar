@@ -90,6 +90,7 @@ impl Render for Workspace {
         self.home_follow_navigation(cx);
         self.home_sync_favorite_images(window, cx);
         self.sync_history_pages(cx);
+        self.sync_video_backdrop(window, cx);
         self.whats_new_follow_navigation(cx);
         self.welcome_follow_navigation(cx);
         // Once the pages followed the navigation: what the tab shows now is settled.
@@ -467,8 +468,9 @@ impl Workspace {
             .flex_col()
             // The sidebar stands in the window's picture like the paper does, a shade deeper than
             // it so the column still reads as its own surface: the picture shows through, dimmed
-            // just enough to hold the words and the marks.
-            .children(theme::backdrop().is_some().then(sidebar_shade))
+            // just enough to hold the words and the marks. A glass is one surface edge to edge, so
+            // the column takes the same shade over it.
+            .children((theme::backdrop().is_some() || theme::glass_on()).then(sidebar_shade))
             .child(self.sidebar.clone());
         // Settings and Recycle Bin pages replace the panes; the sidebar stays.
         let content = match self.render_settings_page(window, cx) {
@@ -544,6 +546,9 @@ impl Workspace {
             // One picture behind the whole frame: the sidebar's column and the paper are both
             // drawn over it, so a window with a picture set is one picture, edge to edge.
             .children(crate::explorer::window_backdrop(cx))
+            // Over the picture and under everything else: the video is the background when one
+            // is set, and the picture shows where it can't play (`video_backdrop.rs`).
+            .children(self.video_backdrop.element(window))
             .child(left)
             .child(content)
             .when(!gone, |d| d.children(self.render_sidebar_edge(cx)))

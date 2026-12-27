@@ -215,7 +215,9 @@ settings! {
         search_network_auto
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
         sidebar_peek sidebar_follow
-        layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
+        layout_tip_seen font font_weight text_size background_image background_opacity
+        background_video background_video_paused background_video_pause_unfocused
+        ui_scale sidebar_width
         theme_file
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
         motion_on motion_pack
