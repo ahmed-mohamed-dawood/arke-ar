@@ -227,7 +227,6 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
                 };
                 out.extend(list.iter().map(|ext| (*ext).to_owned()));
             }
-            Slot::None => {}
         }
     }
     (!out.is_empty()).then_some(out)
