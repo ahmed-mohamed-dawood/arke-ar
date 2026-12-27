@@ -1,0 +1,172 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 69ce207..020e9d7 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -555,6 +555,21 @@ impl Dock {
+         });
+     }
+ 
++    /// Tells GPUI the size of the window it draws in, when the shell has made it another one.
++    /// Deferred: resizing sends the window a message about its new size, and that must not arrive
++    /// in the middle of the frame this is read from.
++    fn fit_view(&self, window: &mut Window, cx: &mut Context<Self>) {
++        let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
++        let want = size(
++            px(self.drawn.window.width() as f32 / scale),
++            px(self.drawn.window.height() as f32 / scale),
++        );
++        if f32::from(want.width) < 1.0 || f32::from(want.height) < 1.0 || window.bounds().size == want {
++            return;
++        }
++        window.defer(cx, move |window, _| window.resize(want));
++    }
++
+     /// Puts the window where `fit` decided it goes and makes its region the glass: the placement
+     /// the loop was handed, once. A move asked for from an event is applied here instead of there
+     /// (see `fit`), so the shell's answer to it never lands inside a borrow gpui already holds.
+@@ -585,11 +600,22 @@ impl Dock {
+         }
+         // What the shell did with it: a rectangle it took is the dock where it was asked to be, and
+         // one it answered with something else (a bar holding the edge, a screen that is not the one
+-        // it was measured from) is the dock in the wrong place for a reason this line names.
++        // it was measured from) is the dock in the wrong place for a reason this line names. The
++        // client area is the one to compare with: a tool window carries Windows' invisible resize
++        // border, so its own rectangle is a few pixels larger on every side but the top even when
++        // the placement is exact — that is the border the frame insets take off again, not a dock
++        // that missed. The outer is printed beside it for the record.
+         log::info!(
+-            "dock: asked {window:?} took {:?}",
++            "dock: asked {window:?} took {:?} outer {:?}",
++            system::window_client(self.hwnd),
+             system::window_rect(self.hwnd)
+         );
++        // The view GPUI lays the row out in is the one the window was made in — 320 x 110 in
++        // `open_window` — until it is told otherwise: the dock's window is sized here, by the
++        // shell, and nothing told GPUI. A view smaller than the window draws the row in a box too
++        // small for it, so the bar is cut at that box's edge, its apps stand outside it and read as
++        // gone, and a bar that fills the screen is a sliver at the window's left. Told in `render`,
++        // deferred to the turn after the frame (`place` never runs from inside one).
+         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
+         // what the magnification (the next phase) adds to it.
+         let radius = layout::px(layout::DEFAULT_RADIUS, self.scale) as f32;
+@@ -1349,6 +1375,9 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
+ 
+ impl Render for Dock {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
++        // made in. See `fit_view`.
++        self.fit_view(window, cx);
+         let radius = layout::DEFAULT_RADIUS;
+         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
+         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
+diff --git a/crates/app/src/dock_taskbar.rs b/crates/app/src/dock_taskbar.rs
+index 7860397..74e7f80 100644
+--- a/crates/app/src/dock_taskbar.rs
++++ b/crates/app/src/dock_taskbar.rs
+@@ -23,9 +23,9 @@ fn marker() -> Option<std::path::PathBuf> {
+     arke_platform::paths::roaming_file(MARKER)
+ }
+ 
+-fn write_marker(state: arke_platform::dock::taskbar::State) {
++fn write_marker(state: arke_platform::dock::taskbar::State) -> bool {
+     let Some(path) = marker() else {
+-        return;
++        return false;
+     };
+     let text = format!(
+         "autohide={}\nalways_on_top={}\nhidden={}\n",
+@@ -33,9 +33,25 @@ fn write_marker(state: arke_platform::dock::taskbar::State) {
+         u8::from(state.always_on_top),
+         u8::from(state.hidden)
+     );
++    // The folder is made first: the marker lives beside the settings file, and on a copy whose
++    // settings live somewhere else it is not there yet — `File::create` then answered "The system
++    // cannot find the path specified" (os error 3) and the taskbar was changed with nothing to put
++    // it back from.
++    if let Some(dir) = path.parent()
++        && let Err(err) = std::fs::create_dir_all(dir)
++    {
++        log::warn!("dock: the taskbar's state could not be kept: {err}");
++        return false;
++    }
+     match std::fs::File::create(&path).and_then(|mut file| file.write_all(text.as_bytes())) {
+-        Ok(()) => log::info!("dock: the taskbar's state is kept in {}", path.display()),
+-        Err(err) => log::warn!("dock: the taskbar's state could not be kept: {err}"),
++        Ok(()) => {
++            log::info!("dock: the taskbar's state is kept in {}", path.display());
++            true
++        }
++        Err(err) => {
++            log::warn!("dock: the taskbar's state could not be kept: {err}");
++            false
++        }
+     }
+ }
+ 
+@@ -87,7 +103,12 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
+         log::warn!("dock: there is no taskbar to move");
+         return;
+     };
+-    write_marker(before);
++    if !write_marker(before) {
++        // Nothing to put it back from: the taskbar is left exactly as it is. A taskbar moved aside
++        // without a marker was one that no later run — this one included — could give back.
++        log::warn!("dock: the taskbar is left alone: its state could not be kept");
++        return;
++    }
+     if settings.dock_hide_taskbar {
+         // Auto-hide first: if the hide below is the last thing that happens, the taskbar is still
+         // a taskbar the user can reach.
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 69778b0..1faf2a8 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -93,6 +93,9 @@ pub fn screen(hwnd: isize) -> Option<Screen> {
+ pub fn screen_primary(hwnd: isize) -> Option<Screen> {
+     screen(hwnd)
+ }
++pub fn window_client(hwnd: isize) -> Option<Rect> {
++    None
++}
+ pub fn pointer() -> Option<(i32, i32)> {
+     None
+ }
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index 10fd7ac..e4f63a2 100644
+--- a/crates/platform/src/windows/dock/island.rs
++++ b/crates/platform/src/windows/dock/island.rs
+@@ -316,6 +316,19 @@ pub fn rect(hwnd: isize) -> Option<Rect> {
+     Some(Rect::new(r.left, r.top, r.right, r.bottom))
+ }
+ 
++/// The window's client area on the screen, device px: what the dock actually draws in, and what
++/// `place` was asked for. A tool window carries Windows' invisible resize border, so the window's
++/// own rectangle (`rect`) is a few pixels larger on every side but the top while this is exact.
++pub fn client(hwnd: isize) -> Option<Rect> {
++    let (_, client, origin) = geometry(hwnd)?;
++    Some(Rect::from_xywh(
++        origin.0,
++        origin.1,
++        client.width(),
++        client.height(),
++    ))
++}
++
+ /// The window's rectangle, its client area's rectangle and where that client area starts, all
+ /// read at once. `None` when the window cannot be asked.
+ fn geometry(hwnd: isize) -> Option<(Rect, Rect, (i32, i32))> {
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index 44b6eea..880370e 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -26,7 +26,9 @@ pub use crate::dock::appbar::Note;
+ pub use super::appbar::{events as appbar_events, register, release, reserve};
+ pub use super::apps::{activate, aumid, covering, launch, minimize, running};
+ pub use super::hit::set_region;
+-pub use super::island::{adopt, layout_events, place, raise, rect as window_rect, set_visible};
++pub use super::island::{
++    adopt, client as window_client, layout_events, place, raise, rect as window_rect, set_visible,
++};
+ pub use super::pins::pinned;
+ pub use super::shot::window_shot;
+ 
