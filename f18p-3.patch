@@ -1,0 +1,1342 @@
+diff --git a/crates/app/locales/operations.yml b/crates/app/locales/operations.yml
+index 57354b6d1..9cdab530f 100644
+--- a/crates/app/locales/operations.yml
++++ b/crates/app/locales/operations.yml
+@@ -934,6 +934,9 @@ cloud.not_synced:
+ shelf.clear_all:
+   en: "Clear the shelf"
+   ar: "مسح الرف"
++shelf.clear_all_confirm:
++  en: "Press again to clear the shelf"
++  ar: "اضغط تاني لمسح الرف"
+ shelf.undo:
+   en: "Undo (%{count})"
+   ar: "تراجع (%{count})"
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 1c094f26e..2c070c141 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -263,6 +263,27 @@ settings.background_preview:
+ settings.background_hint:
+   en: "You can also right-click an image › Set as Atheer background"
+   ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية أثير"
++settings.background_library:
++  en: "Pictures you keep"
++  ar: "الصور المحفوظة"
++settings.background_add:
++  en: "Add a picture"
++  ar: "إضافة صورة"
++settings.background_remove:
++  en: "Remove"
++  ar: "إزالة"
++settings.background_scope:
++  en: "Where it shows"
++  ar: "مكان الظهور"
++settings.background_scope_both:
++  en: "Everything"
++  ar: "كل حاجة"
++settings.background_scope_files:
++  en: "Files only"
++  ar: "الملفات بس"
++settings.background_scope_pages:
++  en: "Settings and Home"
++  ar: "الإعدادات والرئيسية"
+ settings.checkboxes:
+   en: Item check boxes
+   ar: "مربعات اختيار العناصر"
+@@ -2093,6 +2114,12 @@ smart.needs_consent:
+ smart.wait:
+   en: Google asked to wait %{seconds} seconds.
+   ar: "جوجل طلبت استنى %{seconds} ثانية."
++smart.wait_minutes:
++  en: Google asked to wait about %{minutes} minutes.
++  ar: "جوجل طلبت استنى حوالي %{minutes} دقيقة."
++smart.wait_long:
++  en: "Google is refusing requests right now (the limit for this key). Try again in a little while."
++  ar: "جوجل رافضة الطلبات دلوقتي (حد الاستخدام بتاع المفتاح). جرّب تاني بعد شوية."
+ smart.select_all:
+   en: Select all
+   ar: "تحديد الكل"
+@@ -2251,14 +2278,14 @@ smart.offline_badge:
+   en: "No internet"
+   ar: "بدون إنترنت"
+ smart.offline_line:
+-  en: "The assistant is set to work without the internet. The switch is under Settings › Basit › Advanced; turn it off there to ask again."
+-  ar: "المساعد مظبوط على وضع بدون إنترنت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة؛ اقفله من هناك عشان تسأل تاني."
++  en: "This question needs the internet. Questions about this folder are answered without it. The switch is under Settings › Basit › Advanced."
++  ar: "السؤال ده محتاج إنترنت. الأسئلة عن الفولدر ده أنا برد عليها من غير نت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة."
+ smart.offline_off:
+   en: "Turn it off and ask again"
+   ar: "اقفله واسأل تاني"
+ smart.timed_out:
+   en: "No answer came back in time. The message can be sent again."
+-  ar: "الرد ماوصلش في الوقت المسموح. تقدر تبعت الرسالة تاني."
++  ar: "الرد ماوصلش في الوقت المسموح. ابعت تاني."
+ smart.key_block_title:
+   en: "Basit needs a key first"
+   ar: "بسيط محتاج مفتاح الأول"
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index b13d2ce71..037331c42 100644
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -34,6 +34,17 @@ impl Basit {
+ 
+ impl LocalReader for Basit {
+     fn read(&self, text: &str, folder: &Path) -> Option<Plan> {
++        // A question is not a change. Planning one turns the user's own words into a row with a
++        // verb glued on, which is worse than saying nothing and letting the assistant answer.
++        if arke_smart_assist::local::is_question(text) {
++            return None;
++        }
++        // The shelf is not a folder: "put these on the shelf" is one later operation, and a plan
++        // that makes a folder called "the shelf" — or that bins the files — is the wrong change
++        // made confidently.
++        if mentions_the_shelf(text) {
++            return None;
++        }
+         let names = context_names(folder);
+         let decision = self.parser.parse_with(text, &names, &[]);
+         let steps: Vec<&Ir> = match &decision {
+@@ -50,11 +61,25 @@ impl LocalReader for Basit {
+             if ir.exec_kind.as_deref() != Some("plan") {
+                 return None;
+             }
++            // A folder is only made when the sentence asks for one in words the user typed.
++            if ir.exec_id.as_deref() == Some("create_folder")
++                && !folder_is_asked_for(text, named(ir))
++            {
++                return None;
++            }
+             items.extend(items_for(ir, folder)?);
+         }
+         if items.is_empty() {
+             return None;
+         }
++        // A move with nowhere to go is not a plan: the card would read "move to" and then the
++        // file, with the destination missing.
++        if items
++            .iter()
++            .any(|item| item.action.kind == ActionKind::MoveFile && item.action.to.is_none())
++        {
++            return None;
++        }
+         Some(Plan {
+             summary: String::new(),
+             items,
+@@ -135,6 +160,44 @@ fn item(action: Action) -> PlanItem {
+     }
+ }
+ 
++/// The verbs that ask for a folder, as people write them.
++const CREATE_VERBS: [&str; 11] = [
++    "اعمل",
++    "انشئ",
++    "إنشئ",
++    "نشئ",
++    "جديد",
++    "جديده",
++    "ضيف",
++    "سوي",
++    "سوّي",
++    "new folder",
++    "create",
++];
++
++/// The words for the shelf, which is a tray for one later operation and never a folder.
++const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
++
++/// Whether the sentence mentions the shelf. Nothing here plans a change for it.
++fn mentions_the_shelf(text: &str) -> bool {
++    let said = text.to_lowercase();
++    SHELF_WORDS.iter().any(|word| said.contains(word))
++}
++
++/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
++/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
++/// asked for.
++fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
++    let said = text.to_lowercase();
++    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
++        return false;
++    }
++    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
++        return false;
++    };
++    text.contains(name)
++}
++
+ /// The name the sentence gave, when it gave one.
+ fn named(ir: &Ir) -> Option<&str> {
+     match &ir.name {
+@@ -231,3 +294,33 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
+     }
+     (!out.is_empty()).then_some(out)
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::{folder_is_asked_for, mentions_the_shelf};
++
++    #[test]
++    fn a_shelf_sentence_never_becomes_a_plan() {
++        // From his machine: "حط انشر 10 صور في الشيلت" came back as a new folder called "الشيلت".
++        assert!(mentions_the_shelf("حط انشر 10 صور في الشيلت"));
++        assert!(mentions_the_shelf("حط الصورة في الشيلف"));
++        assert!(!mentions_the_shelf("اعمل فولدر اسمه تقارير"));
++    }
++
++    #[test]
++    fn a_folder_is_made_only_when_the_sentence_asks_for_one_by_name() {
++        assert!(folder_is_asked_for(
++            "اعمل فولدر اسمه تقارير",
++            Some("تقارير")
++        ));
++        assert!(folder_is_asked_for(
++            "ضيف فولدر جديد اسمه صور 2026",
++            Some("صور 2026")
++        ));
++        // A name that is not in the sentence is a name the user did not give.
++        assert!(!folder_is_asked_for("اعمل فولدر", Some("مجلد جديد")));
++        // No create verb: "حط" is not "make a folder".
++        assert!(!folder_is_asked_for("حط الصور هنا", Some("الصور")));
++        assert!(!folder_is_asked_for("اعمل فولدر", None));
++    }
++}
+diff --git a/crates/app/src/brand.rs b/crates/app/src/brand.rs
+index 9d5d375f3..125d18941 100644
+--- a/crates/app/src/brand.rs
++++ b/crates/app/src/brand.rs
+@@ -137,13 +137,16 @@ pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
+ }
+ 
+ static AUTHOR: LazyLock<Arc<Image>> =
+-    LazyLock::new(|| jpeg(include_bytes!("../assets/brand/atheer-author.jpg")));
++    LazyLock::new(|| jpeg(include_bytes!("../assets/brand/atheer-author-about.jpg")));
+ 
+ fn jpeg(bytes: &'static [u8]) -> Arc<Image> {
+     Arc::new(Image::from_bytes(ImageFormat::Jpeg, bytes.to_vec()))
+ }
+ 
+-/// The author's picture on the About page, square: `size` on each side, rounded by the caller.
++/// The author's picture on the About page, square: `size` on each side, rounded by the caller. The
++/// file is his own photograph with the empty grey margin around him trimmed off, which is the one
++/// change he allows: his background is still there, nothing is cut out of it, and no filter goes
++/// over it.
+ pub(crate) fn author_photo(size: gpui::Pixels) -> impl IntoElement {
+     img(AUTHOR.clone()).size(size).flex_none()
+ }
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index a390c9a93..4309381bd 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -114,6 +114,8 @@ mod tree;
+ pub(crate) use sizes::{FolderSize, outdate as outdate_sizes};
+ mod version_marks;
+ mod view;
++
++pub(crate) use view::window_backdrop;
+ mod viewopts;
+ 
+ pub(crate) use dnd::{
+diff --git a/crates/app/src/explorer/navigation.rs b/crates/app/src/explorer/navigation.rs
+index dec65e555..de5533e74 100644
+--- a/crates/app/src/explorer/navigation.rs
++++ b/crates/app/src/explorer/navigation.rs
+@@ -56,6 +56,14 @@ impl Explorer {
+         self.kept_path().filter(|_| !self.shows_shelf())
+     }
+ 
++    /// The folder the entries in hand belong to. Unlike [`Explorer::display_path`] this never
++    /// answers with the folder being navigated to: a pane that has not caught up yet still holds
++    /// the previous folder's entries, and anything counting them has to know which folder they
++    /// are.
++    pub(crate) fn listed_path(&self) -> Option<&Path> {
++        self.model.as_ref().map(|model| model.path.as_path())
++    }
++
+     /// The folder the pane is on, or would be without the shelf's list over it: what its tab is
+     /// kept by (the session, a closed tab, a tab moved to another window).
+     pub(crate) fn kept_path(&self) -> Option<&Path> {
+diff --git a/crates/app/src/explorer/view.rs b/crates/app/src/explorer/view.rs
+index 8367f11dd..c2260fef4 100644
+--- a/crates/app/src/explorer/view.rs
++++ b/crates/app/src/explorer/view.rs
+@@ -354,9 +354,11 @@ impl Render for Explorer {
+                     .mr(self.paper_margin_right())
+                     .mb(theme::paper_gap())
+                     .rounded(theme::r_paper())
+-                    .bg(theme::paper())
++                    // The picture is the window's (`window_backdrop`), so the sheet is clear
++                    // where one shows under the file list and keeps the theme's paper where none
++                    // does.
++                    .when(!theme::backdrop_on_files(), |d| d.bg(theme::paper()))
+                     .shadow(theme::elev_2())
+-                    .children(backdrop_layer(cx))
+                     // Split view: the active side's paper is faintly tinted too, under its rows,
+                     // beside its accent edge (D779).
+                     .children((self.pane.split && self.pane.active).then(active_tint))
+@@ -729,9 +731,11 @@ impl Explorer {
+     }
+ }
+ 
+-/// Background image covering the list paper, drawn underneath (gpui reads and decodes it in the
+-/// background). None if unset.
+-fn backdrop_layer(cx: &mut App) -> Option<impl IntoElement> {
++/// The background image across the whole window, drawn underneath everything (gpui reads and
++/// decodes it in the background). It is one picture for the frame: the sidebar and the paper stand
++/// in the same one, rather than the paper carrying a picture of its own and the sidebar carrying
++/// none. None if unset.
++pub(crate) fn window_backdrop(cx: &mut App) -> Option<impl IntoElement> {
+     let (path, opacity) = theme::backdrop()?;
+     // The first frame it is drawn in (again, after it was dropped): from now on it is held in
+     // memory and can be given back.
+@@ -745,7 +749,6 @@ fn backdrop_layer(cx: &mut App) -> Option<impl IntoElement> {
+             .top_0()
+             .left_0()
+             .size_full()
+-            .rounded(theme::r_paper())
+             .overflow_hidden()
+             .opacity(opacity)
+             .child(
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index fa8cf814f..00081e7cc 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1422,10 +1422,14 @@ pub(crate) struct Settings {
+     pub(crate) font_weight: u16,
+     /// Text size in percent, the text alone; `None` follows the system's.
+     pub(crate) text_size: Option<u32>,
+-    /// Image drawn under the file list.
++    /// Image drawn under the file list: the one the library has active.
+     pub(crate) background_image: Option<PathBuf>,
+     /// Background image opacity in percent.
+     pub(crate) background_opacity: u8,
++    /// The pictures kept for the background, in the order the settings page lists them. The one
++    /// drawn is `background_image`; each carries where it shows, so switching between them is a
++    /// click rather than deleting a file and choosing another.
++    pub(crate) background_library: Vec<Wallpaper>,
+     /// Interface scale in percent (80..=150), on top of the Windows DPI scale.
+     pub(crate) ui_scale: u32,
+     /// Dragged sidebar width at 100% scale; 0 is the default width.
+@@ -1834,6 +1838,7 @@ impl Default for Settings {
+             text_size: None,
+             background_image: None,
+             background_opacity: 20,
++            background_library: Vec::new(),
+             ui_scale: 100,
+             sidebar_width: 0.,
+             sidebar_split: 0.,
+@@ -2545,6 +2550,43 @@ impl Settings {
+     }
+ }
+ 
++/// Where a background picture shows: under the file list, under the pages (Settings and Home), or
++/// both.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
++pub(crate) enum BackdropScope {
++    /// Under everything: the sidebar, the file list and the pages.
++    #[default]
++    Both,
++    /// Under the file list only; the pages keep their paper.
++    Files,
++    /// Under the pages only; the file list keeps its paper.
++    Pages,
++}
++
++/// One picture the settings keep for the background, and where it shows.
++#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
++pub(crate) struct Wallpaper {
++    pub(crate) path: PathBuf,
++    #[serde(default)]
++    pub(crate) scope: BackdropScope,
++}
++
++impl Settings {
++    /// Where the picture being drawn shows: the library's entry for it, or both for a picture set
++    /// before the library existed.
++    pub(crate) fn background_scope(&self) -> BackdropScope {
++        self.background_image
++            .as_ref()
++            .and_then(|path| {
++                self.background_library
++                    .iter()
++                    .find(|kept| &kept.path == path)
++                    .map(|kept| kept.scope)
++            })
++            .unwrap_or_default()
++    }
++}
++
+ pub(crate) struct SettingsStore {
+     pub(crate) settings: Settings,
+     /// The recent folders, the last session's windows and the windows' places, kept in their own
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 212577e1a..60da1f1b0 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -242,6 +242,7 @@ settings! {
+         tint material copy_path_style start_location sort_by folders default_view nav_scope
+         language drag_default update_channel_choice group_by;
+     lists:
++        background_library
+         pinned favorite_groups favorite_files search_network search_network_excluded
+         search_skipped_drives search_excluded search_defaults_added_back net_places_removed
+         remote_places insecure_http hidden_places place_order tags column_order
+diff --git a/crates/app/src/shelf.rs b/crates/app/src/shelf.rs
+index 52c716e97..1169f6997 100644
+--- a/crates/app/src/shelf.rs
++++ b/crates/app/src/shelf.rs
+@@ -528,6 +528,29 @@ mod tests {
+         assert_eq!(shelf.items()[0].path, p(r"C:\f5"));
+     }
+ 
++    #[test]
++    fn a_shelf_add_is_a_reference_and_leaves_the_files_alone() {
++        let dir = std::env::temp_dir().join(format!("arke-shelf-{}", std::process::id()));
++        std::fs::create_dir_all(&dir).expect("a folder");
++        let png = dir.join("ar logo.png");
++        let mp4 = dir.join("ar logo.mp4");
++        std::fs::write(&png, b"png bytes").expect("a file");
++        std::fs::write(&mp4, b"mp4 bytes").expect("a file");
++        let mut shelf = Shelf::default();
++        let added = shelf.add([(png.clone(), false), (mp4.clone(), false)]);
++        assert_eq!(added, 2, "both files went on the shelf");
++        // The originals are untouched, byte for byte, and still where they were.
++        assert_eq!(std::fs::read(&png).expect("still there"), b"png bytes");
++        assert_eq!(std::fs::read(&mp4).expect("still there"), b"mp4 bytes");
++        // Adding the same two again adds nothing: the shelf is a set of references.
++        assert_eq!(shelf.add([(png.clone(), false), (mp4.clone(), false)]), 0);
++        // And taking them off changes nothing on disk either.
++        shelf.remove_all(&[png.clone(), mp4.clone()]);
++        assert!(shelf.is_empty());
++        assert_eq!(std::fs::read(&png).expect("still there"), b"png bytes");
++        let _ = std::fs::remove_dir_all(&dir);
++    }
++
+     #[test]
+     fn missing_items_stay_unless_moved_away() {
+         let mut shelf = Shelf::default();
+diff --git a/crates/app/src/tests/settings_page.rs b/crates/app/src/tests/settings_page.rs
+index 4b1efd7af..330013666 100644
+--- a/crates/app/src/tests/settings_page.rs
++++ b/crates/app/src/tests/settings_page.rs
+@@ -276,6 +276,56 @@ fn the_about_foot_stays_in_a_narrow_window(cx: &mut TestAppContext) {
+     }
+ }
+ 
++/// The About page's top card, as Ahmed drew it: the words and the two buttons on one side, his
++/// picture standing in the card's paper on the other, as tall as the card and never over the
++/// button. In 0.17.17 the picture was placed absolutely over the words, so the check-updates button
++/// was drawn on his face; the two are columns of one row now, and this holds the split at every
++/// width the reference is read at.
++#[gpui::test]
++fn the_about_page_puts_his_picture_beside_the_words(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
++    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
++    cx.dispatch_action(crate::workspace::OpenSettings);
++    cx.run_until_parked();
++    settings_category(cx, &t!("settings.about"));
++    for (width, height) in [(1440., 900.), (1280., 720.)] {
++        cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
++        cx.run_until_parked();
++        let hero = cx.debug_bounds("about-hero").expect("the top card");
++        let photo = cx.debug_bounds("about-photo").expect("his picture");
++        let check = cx
++            .debug_bounds("about-check-updates")
++            .expect("the check-updates button");
++        assert!(
++            !check.intersects(&photo),
++            "the check-updates button {check:?} is drawn over his picture {photo:?} in a \
++             {width}x{height} window"
++        );
++        assert!(
++            photo.left() == hero.left() || photo.right() == hero.right(),
++            "his picture {photo:?} stands inside the card {hero:?} rather than at its edge"
++        );
++        assert!(
++            (f32::from(photo.size.height) - f32::from(hero.size.height)).abs() < 1.,
++            "his picture is {:?} high in a card {:?} high in a {width}x{height} window",
++            photo.size.height,
++            hero.size.height
++        );
++    }
++    // A narrow window: one column, the picture in a card under the words rather than beside them.
++    cx.simulate_resize(gpui::size(gpui::px(900.), gpui::px(800.)));
++    cx.run_until_parked();
++    let words = cx.debug_bounds("about-identity").expect("the words");
++    let picture = cx
++        .debug_bounds("about-developer")
++        .expect("his picture's card");
++    assert!(
++        picture.top() >= words.bottom(),
++        "a 900 px window is still two columns: the picture {picture:?} sits beside the words {words:?}"
++    );
++}
++
+ /// The license line on the licenses page stays inside a narrow window instead of running out of
+ /// it (#1825).
+ #[gpui::test]
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index cd6572176..351262e42 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -57,6 +57,10 @@ const SEARCH_LIMIT: Duration = Duration::from_secs(10);
+ /// How often the thinking row redraws: the dots step and the seconds count.
+ const TICK: Duration = Duration::from_millis(250);
+ 
++/// The longest wait worth counting down for the user. Past this the number is Google saying the
++/// key is spent, not a pause to sit through: it becomes a sentence and a retry.
++const LONG_WAIT: Duration = Duration::from_secs(120);
++
+ /// What "suggest a pattern" came back with: the pattern the model proposed, its one-line note,
+ /// and the names it turns the whole selection into.
+ struct PatternAsk {
+@@ -153,10 +157,16 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
+     let Some(entries) = pane.read(cx).view() else {
+         return Listing::default();
+     };
+-    let mut tally = arke_smart_assist::prompt::Tally::default();
++    let mut tally = arke_smart_assist::prompt::Tally {
++        seen: true,
++        ..arke_smart_assist::prompt::Tally::default()
++    };
+     for entry in entries.iter() {
+         tally.add(entry.is_dir_like(), &ext_of(&entry.name));
+     }
++    // The entries' own folder, not the one being navigated to: `display_path` prefers the pending
++    // target while `view()` still holds the folder the user just left.
++    let folder = pane.read(cx).listed_path().map(std::path::PathBuf::from);
+     let more = entries.len().saturating_sub(MOST);
+     let listed = entries
+         .iter()
+@@ -175,6 +185,7 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
+         entries: listed,
+         more,
+         tally,
++        folder,
+     }
+ }
+ 
+@@ -461,21 +472,11 @@ impl AssistantPage {
+             ..Ctx::default()
+         };
+         let listing = listing_of(cx, &self.pane);
+-        if SmartAssist::global(cx).offline() {
+-            // Nothing leaves this PC: the message is answered here, at once, instead of being
+-            // sent into a transport that would refuse it after a wait.
+-            self.lines.push(Line {
+-                from_user: true,
+-                text: SharedString::from(text.clone()),
+-                failed: false,
+-            });
+-            self.note = Some(SharedString::from(t!("smart.offline_line").into_owned()));
+-            self.note_failed = true;
+-            self.offline_refused = Some(text);
+-            self.to_the_end();
+-            cx.notify();
+-            return;
+-        }
++        // The "no internet" switch is the engine's to apply, and it applies it after the local
++        // layer: counting a folder, naming the file in it and the local plans all work with the
++        // network off, and refusing the message here would have thrown that away before the layer
++        // ever saw it. What the engine refuses comes back as `Outcome::Offline`, with the button
++        // that turns the switch off.
+         self.last_text = text.clone();
+         // Whether the words are the box's own: those are the ones it gives up now, and the ones
+         // it takes back if the step never left.
+@@ -639,7 +640,21 @@ impl AssistantPage {
+                     }
+                     Outcome::Wait(wait) => {
+                         self.in_flight = None;
+-                        self.wait_left = Some(wait);
++                        // A raw number is not an answer: "wait 66250 seconds" is Google saying the
++                        // key is spent for the day, and counting it down for eighteen hours helps
++                        // nobody. A long wait becomes one sentence and the button that tries
++                        // again; a short one keeps its countdown.
++                        if wait > LONG_WAIT {
++                            if let Some(line) = self.lines.last_mut() {
++                                line.failed = true;
++                            }
++                            self.wait_left = None;
++                            self.note =
++                                Some(SharedString::from(t!("smart.wait_long").into_owned()));
++                            self.note_failed = true;
++                        } else {
++                            self.wait_left = Some(wait);
++                        }
+                     }
+                     Outcome::NeedsConsent { files } => {
+                         self.consent_ask = Some(files);
+@@ -656,6 +671,12 @@ impl AssistantPage {
+                             matches!(&other, Outcome::Offline).then(|| self.last_text.clone());
+                         self.offline_refused = refused;
+                         self.note = Some(note_for(other));
++                        // Every failure offers the way back: the same words again.
++                        if self.note_failed
++                            && let Some(line) = self.lines.last_mut()
++                        {
++                            line.failed = true;
++                        }
+                     }
+                 }
+                 self.to_the_end();
+@@ -744,7 +765,13 @@ impl AssistantPage {
+             Step::Ask(ToolAsk::Stage(paths)) => {
+                 let shelf = crate::shelf::ShelfStore::global(cx);
+                 let staged = shelf.update(cx, |shelf, cx| {
+-                    shelf.add(paths.into_iter().map(|path| (path, false)), cx)
++                    // A folder on the shelf is a folder: the store keeps that bit, and a folder
++                    // filed as a file is a row that opens the wrong thing.
++                    let items = paths.into_iter().map(|path| {
++                        let is_dir = std::fs::metadata(&path).is_ok_and(|meta| meta.is_dir());
++                        (path, is_dir)
++                    });
++                    shelf.add(items, cx)
+                 });
+                 self.feed_on_background(serde_json::json!({ "staged": staged }), generation, cx);
+             }
+@@ -812,7 +839,7 @@ impl AssistantPage {
+         // line that went quiet, not the length of an answer.
+         let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
+             .saturating_mul(2)
+-            .saturating_add(Duration::from_secs(20));
++            .saturating_add(Duration::from_secs(40));
+         cx.spawn(async move |this, cx| {
+             loop {
+                 cx.background_executor().timer(TICK).await;
+@@ -2163,7 +2190,12 @@ fn note_for(outcome: Outcome) -> SharedString {
+             SharedString::from(t!("smart.needs_consent", files = files).into_owned())
+         }
+         Outcome::Wait(wait) => {
+-            SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
++            if wait.as_secs() >= 60 {
++                let minutes = wait.as_secs().div_ceil(60);
++                SharedString::from(t!("smart.wait_minutes", minutes = minutes).into_owned())
++            } else {
++                SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
++            }
+         }
+         Outcome::Error(err) => SharedString::from(err),
+         Outcome::Offline => SharedString::from(t!("smart.offline_line").into_owned()),
+diff --git a/crates/app/src/workspace/home_page.rs b/crates/app/src/workspace/home_page.rs
+index 72988ac87..5172ee9d6 100644
+--- a/crates/app/src/workspace/home_page.rs
++++ b/crates/app/src/workspace/home_page.rs
+@@ -908,7 +908,8 @@ impl Workspace {
+             .mr(theme::paper_gap())
+             .mb(theme::paper_gap())
+             .rounded(theme::r_paper())
+-            .bg(theme::paper())
++            // The window's picture shows here too where the settings ask for it.
++            .when(!theme::backdrop_on_pages(), |d| d.bg(theme::paper()))
+             .shadow(theme::elev_2())
+             .overflow_hidden()
+             .child(path_row)
+diff --git a/crates/app/src/workspace/look.rs b/crates/app/src/workspace/look.rs
+index a90911f5e..f1d8eccd7 100644
+--- a/crates/app/src/workspace/look.rs
++++ b/crates/app/src/workspace/look.rs
+@@ -97,6 +97,13 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
+             f32::from(look.background_opacity.clamp(5, 100)) / 100.,
+         )
+     }));
++    // Where the picture shows: the file list, the pages, or both. A picture the library does not
++    // hold (one set before the library existed) shows under both.
++    theme::set_backdrop_scope(match look.background_scope() {
++        crate::settings::BackdropScope::Both => theme::BackdropScope::Both,
++        crate::settings::BackdropScope::Files => theme::BackdropScope::Files,
++        crate::settings::BackdropScope::Pages => theme::BackdropScope::Pages,
++    });
+     // Material follows the setting; machines without Mica always get solid (Acrylic included).
+     theme::set_mica(look.material != crate::settings::Material::Solid);
+     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
+diff --git a/crates/app/src/workspace/render.rs b/crates/app/src/workspace/render.rs
+index 3fd06b0f4..984ea5599 100644
+--- a/crates/app/src/workspace/render.rs
++++ b/crates/app/src/workspace/render.rs
+@@ -465,6 +465,10 @@ impl Workspace {
+             .relative()
+             .flex()
+             .flex_col()
++            // The sidebar stands in the window's picture like the paper does, a shade deeper than
++            // it so the column still reads as its own surface: the picture shows through, dimmed
++            // just enough to hold the words and the marks.
++            .children(theme::backdrop().is_some().then(sidebar_shade))
+             .child(self.sidebar.clone());
+         // Settings and Recycle Bin pages replace the panes; the sidebar stays.
+         let content = match self.render_settings_page(window, cx) {
+@@ -537,6 +541,9 @@ impl Workspace {
+             .flex()
+             .flex_1()
+             .min_h_0()
++            // One picture behind the whole frame: the sidebar's column and the paper are both
++            // drawn over it, so a window with a picture set is one picture, edge to edge.
++            .children(crate::explorer::window_backdrop(cx))
+             .child(left)
+             .child(content)
+             .when(!gone, |d| d.children(self.render_sidebar_edge(cx)))
+@@ -570,6 +577,21 @@ impl Workspace {
+     }
+ }
+ 
++/// The shade the sidebar's column takes over the window's picture: the theme's paper at a low
++/// alpha, so the column reads as a surface of its own without hiding the picture behind it.
++fn sidebar_shade() -> AnyElement {
++    div()
++        .absolute()
++        .top_0()
++        .left_0()
++        .size_full()
++        .bg(gpui::Rgba {
++            a: if theme::is_dark() { 0.28 } else { 0.18 },
++            ..theme::paper()
++        })
++        .into_any_element()
++}
++
+ impl Workspace {
+     /// Horizontal tabs: tabs on the top row like a browser, caption buttons on the far right.
+     /// Tabs on top: the strip under the title row (of the panes, or of the page shown instead).
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 77739a516..70d9afc03 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -703,7 +703,15 @@ impl Workspace {
+ 
+     fn picked(&self, what: Browse, path: PathBuf, cx: &mut Context<Self>) {
+         match what {
+-            Browse::BackgroundImage => set(cx, |s| s.background_image = Some(path)),
++            Browse::BackgroundImage => set(cx, |s| {
++            if !s.background_library.iter().any(|kept| kept.path == path) {
++                s.background_library.push(crate::settings::Wallpaper {
++                    path: path.clone(),
++                    scope: crate::settings::BackdropScope::Both,
++                });
++            }
++            s.background_image = Some(path);
++        }),
+             Browse::OpenWithProgram => set(cx, |s| {
+                 if !s.open_with_extra.contains(&path) {
+                     s.open_with_extra.push(path);
+@@ -1918,7 +1926,8 @@ impl Render for SettingsPanel {
+                     .mr(theme::paper_gap())
+                     .mb(theme::paper_gap())
+                     .rounded(theme::r_paper())
+-                    .bg(theme::paper())
++                    // The window's picture shows here too where the settings ask for it.
++                    .when(!theme::backdrop_on_pages(), |d| d.bg(theme::paper()))
+                     .shadow(theme::elev_2())
+                     .overflow_hidden()
+                     .child(
+diff --git a/crates/app/src/workspace/shelf_view/card.rs b/crates/app/src/workspace/shelf_view/card.rs
+index f2aa740fb..25704bb63 100644
+--- a/crates/app/src/workspace/shelf_view/card.rs
++++ b/crates/app/src/workspace/shelf_view/card.rs
+@@ -202,6 +202,15 @@ fn folder_line(path: &Path, name_of: impl Fn(&Path) -> Option<String>) -> String
+ /// is not part of the card.
+ const UNDO_SECS: u64 = 20;
+ 
++/// How long a "clear all" press waits for its confirmation. The shelf holds what the user put
++/// there by hand, so one press asks and a second empties it.
++const CONFIRM_SECS: u64 = 4;
++
++/// A "clear all" that has been asked once and is waiting for its second press.
++struct ShelfClearAsked(std::time::Instant);
++
++impl gpui::Global for ShelfClearAsked {}
++
+ fn item_h() -> Pixels {
+     theme::h_row_comfortable()
+ }
+@@ -362,6 +371,10 @@ impl Sidebar {
+         let undo = cx
+             .try_global::<crate::shelf::ShelfUndo>()
+             .map(|undo| (undo.taken.clone(), undo.at));
++        // A press of "clear all" that is waiting for its second one.
++        let asked = cx
++            .try_global::<ShelfClearAsked>()
++            .is_some_and(|asked| asked.0.elapsed().as_secs() < CONFIRM_SECS);
+         let items = self.shelf.entries.len();
+         // The rows' gaps, the padding and the edge.
+         let frame = theme::s_4() * 5. + px(2.);
+@@ -402,7 +415,7 @@ impl Sidebar {
+                 "shelf-card",
+                 self.workspace.clone(),
+             ))
+-            .child(self.shelf_title(items, undo))
++            .child(self.shelf_title(items, undo, asked))
+             .map(|d| {
+                 if items == 0 {
+                     d.child(
+@@ -425,6 +438,7 @@ impl Sidebar {
+         &self,
+         items: usize,
+         undo: Option<(Vec<(PathBuf, bool)>, std::time::Instant)>,
++        asked: bool,
+     ) -> AnyElement {
+         let button = |id, icon, size, label: String| {
+             IconButton::new(id, icon, label.clone())
+@@ -493,10 +507,15 @@ impl Sidebar {
+                                 "shelf-clear-all",
+                                 Icon::Trash,
+                                 IconButtonSize::Compact,
+-                                t!("shelf.clear_all").into_owned(),
++                                if asked {
++                                    t!("shelf.clear_all_confirm").into_owned()
++                                } else {
++                                    t!("shelf.clear_all").into_owned()
++                                },
+                             )
++                            .when(asked, |d| d.bg(theme::signal_wash()))
+                             .on_click(self.on_window(
+-                                |this, _: &ClickEvent, _, cx| this.clear_shelf_all(cx),
++                                |this, _: &ClickEvent, _, cx| this.clear_shelf_all_asked(cx),
+                             )),
+                         )
+                         .child(
+@@ -833,6 +852,37 @@ impl Sidebar {
+ 
+ /// What the items' clicks and keys ask of the window.
+ impl Workspace {
++    /// "Clear all" asked: the first press asks and the second empties. A press made by mistake is
++    /// a question that runs out, not a shelf that is gone.
++    fn clear_shelf_all_asked(&mut self, cx: &mut Context<Self>) {
++        let standing = cx
++            .try_global::<ShelfClearAsked>()
++            .is_some_and(|asked| asked.0.elapsed().as_secs() < CONFIRM_SECS);
++        if standing {
++            cx.remove_global::<ShelfClearAsked>();
++            self.clear_shelf_all(cx);
++            return;
++        }
++        cx.set_global(ShelfClearAsked(std::time::Instant::now()));
++        cx.notify();
++        // The question goes when its time is up, so a press made much later starts a new one.
++        cx.spawn(async move |this, cx| {
++            cx.background_executor()
++                .timer(std::time::Duration::from_secs(CONFIRM_SECS))
++                .await;
++            let _ = this.update(cx, |_, cx| {
++                if cx
++                    .try_global::<ShelfClearAsked>()
++                    .is_some_and(|asked| asked.0.elapsed().as_secs() >= CONFIRM_SECS)
++                {
++                    cx.remove_global::<ShelfClearAsked>();
++                    cx.notify();
++                }
++            });
++        })
++        .detach();
++    }
++
+     /// "Clear all" on the shelf: it goes, and what it held is kept for a few seconds so it can be
+     /// put back. The shelf holds what the user put there by hand, so this is the one action here
+     /// that can lose work.
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 4dd99da3f..fb2ada8cc 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -52,6 +52,10 @@ pub fn activate(hwnd: isize) {}
+ pub fn aumid(window: isize) -> Option<String> {
+     None
+ }
++
++pub fn window_icon(window: isize, aumid: Option<&str>, px: u32) -> Option<Thumbnail> {
++    None
++}
+ pub fn covering(glass: Rect, own: isize) -> bool {
+     false
+ }
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index 044461b94..62ca56852 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -110,3 +110,15 @@ pub fn foreground() -> Option<isize> {
+ pub fn icon(exe: &Path, px: u32) -> Option<Thumbnail> {
+     crate::windows::icons::resource_icon(exe, 0, px)
+ }
++
++/// An icon for a window whose program's file gave none, `px` pixels wide: the packaged app's own
++/// logo when the window carries an AppUserModelID (WhatsApp, Settings, Calendar), else the icon
++/// Windows keeps for the window itself. `None` when the shell has neither.
++pub fn window_icon(window: isize, aumid: Option<&str>, px: u32) -> Option<Thumbnail> {
++    if let Some(id) = aumid {
++        if let Some(icon) = crate::windows::icons::package_icon(id, px) {
++            return Some(icon);
++        }
++    }
++    crate::windows::icons::window_icon(window)
++}
+diff --git a/crates/platform/src/windows/icons.rs b/crates/platform/src/windows/icons.rs
+index d02be12a7..24106d008 100644
+--- a/crates/platform/src/windows/icons.rs
++++ b/crates/platform/src/windows/icons.rs
+@@ -15,8 +15,8 @@ use std::path::{Component, Path, Prefix};
+ use arke_core::thumbs::{Thumbnail, decode_thumbnail};
+ use windows::Win32::Foundation::SIZE;
+ use windows::Win32::Graphics::Gdi::{
+-    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, GetDC, GetDIBits, GetDeviceCaps,
+-    GetObjectW, HBITMAP, HGDIOBJ, LOGPIXELSX, ReleaseDC,
++    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits,
++    GetDeviceCaps, GetObjectW, HBITMAP, HGDIOBJ, LOGPIXELSX, ReleaseDC,
+ };
+ use windows::Win32::Storage::FileSystem::GetDriveTypeW;
+ use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
+@@ -186,6 +186,85 @@ pub fn resource_icon(path: &Path, index: i32, px: u32) -> Option<Thumbnail> {
+     icon_pixels(*color, *mask)
+ }
+ 
++/// The logo a packaged app's AppUserModelID names, `px` wide: the picture Windows' own Start menu
++/// and taskbar draw for it, read through the shell's item for the app
++/// (`shell:AppsFolder\<AUMID>`) with `IShellItemImageFactory::GetImage(SIIGBF_ICONONLY)`, the same
++/// call the icons above come from. Nothing of the app runs: the shell reads the package's picture.
++/// `None` when the shell has no item for the ID or no picture for the item.
++pub fn package_icon(aumid: &str, px: u32) -> Option<Thumbnail> {
++    let _com = Com::init().ok()?;
++    let name = wide(format!("shell:AppsFolder\\{aumid}"));
++    // SAFETY: name is NUL-terminated and outlives the call; the item is asked for by name.
++    let factory: IShellItemImageFactory =
++        unsafe { SHCreateItemFromParsingName(PCWSTR(name.as_ptr()), None) }.ok()?;
++    let side = i32::try_from(px.clamp(16, LARGEST_ICON)).unwrap_or(256);
++    // SAFETY: the factory answers with a bitmap it made for this caller; deleted below.
++    let bitmap = unsafe { factory.GetImage(SIZE { cx: side, cy: side }, SIIGBF_ICONONLY) }.ok()?;
++    let icon = icon_pixels(bitmap, HBITMAP::default());
++    // SAFETY: the bitmap came from GetImage and is deleted once, here.
++    unsafe {
++        let _ = DeleteObject(HGDIOBJ(bitmap.0));
++    }
++    icon
++}
++
++/// The icon Windows keeps for a window itself: the window's own (`WM_GETICON`, the big one and
++/// then the small), and the icon its class carries when the window has none of its own. A
++/// packaged app's window is hosted by `ApplicationFrameHost.exe`, which has no icon of the app's,
++/// and this is often the only picture of the app the shell will give for it. `None` when neither
++/// answers.
++pub fn window_icon(window: isize) -> Option<Thumbnail> {
++    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
++    use windows::Win32::UI::WindowsAndMessaging::{
++        GCLP_HICON, GetClassLongPtrW, ICON_BIG, ICON_SMALL2, SMTO_ABORTIFHUNG, SendMessageTimeoutW,
++        WM_GETICON,
++    };
++    let h = HWND(window as *mut core::ffi::c_void);
++    let mut found = HICON::default();
++    for which in [ICON_BIG, ICON_SMALL2] {
++        let mut answer = 0usize;
++        // SAFETY: h is a window; the call reads its icon and writes one number into `answer`.
++        let sent = unsafe {
++            SendMessageTimeoutW(
++                h,
++                WM_GETICON,
++                WPARAM(which as usize),
++                LPARAM(0),
++                SMTO_ABORTIFHUNG,
++                100,
++                Some(&raw mut answer),
++            )
++        };
++        if sent.0 != 0 && answer != 0 {
++            found = HICON(answer as *mut core::ffi::c_void);
++            break;
++        }
++    }
++    if found.is_invalid() {
++        // SAFETY: h is a window; its class's icon is a handle the class owns.
++        let class = unsafe { GetClassLongPtrW(h, GCLP_HICON) };
++        if class != 0 {
++            found = HICON(class as *mut core::ffi::c_void);
++        }
++    }
++    if found.is_invalid() {
++        return None;
++    }
++    icon_thumbnail(found)
++}
++
++/// An icon's pixels, its colour and mask bitmaps read and given back by the caller's drop.
++fn icon_thumbnail(icon: HICON) -> Option<Thumbnail> {
++    let mut parts = ICONINFO::default();
++    // SAFETY: icon is a valid icon; parts is a valid out struct.
++    unsafe { GetIconInfo(icon, &raw mut parts) }.ok()?;
++    // SAFETY: GetIconInfo made both bitmaps for this caller; deleted on drop, after they are read.
++    let color = unsafe { Owned::new(parts.hbmColor) };
++    // SAFETY: as above.
++    let mask = unsafe { Owned::new(parts.hbmMask) };
++    icon_pixels(*color, *mask)
++}
++
+ /// Largest picture file a packaged app's icon is read from: its logos are a few kilobytes.
+ const APP_LOGO_MAX: u64 = 1024 * 1024;
+ 
+diff --git a/crates/smart_assist/Cargo.toml b/crates/smart_assist/Cargo.toml
+index a9ea83895..dd849b35c 100644
+--- a/crates/smart_assist/Cargo.toml
++++ b/crates/smart_assist/Cargo.toml
+@@ -16,6 +16,7 @@ path = "src/lib.rs"
+ doctest = false
+ 
+ [dependencies]
++log.workspace = true
+ serde.workspace = true
+ serde_json.workspace = true
+ # The samples a Batch Rename pattern is checked against before the user sees it
+diff --git a/crates/smart_assist/src/gemini.rs b/crates/smart_assist/src/gemini.rs
+index ac1746cd3..4c85c54b3 100644
+--- a/crates/smart_assist/src/gemini.rs
++++ b/crates/smart_assist/src/gemini.rs
+@@ -62,6 +62,9 @@ pub enum ApiError {
+     Quota {
+         /// How long to wait, when Google says.
+         wait: Option<Duration>,
++        /// The day's allowance rather than the minute's. The two read completely differently to
++        /// the user: one is a pause, the other is "come back tomorrow".
++        daily: bool,
+     },
+     /// The model refused the tools: step down to one that takes them.
+     ToolsRejected,
+@@ -106,14 +109,19 @@ impl fmt::Display for ApiError {
+         match self {
+             Self::NotFound => f.write_str("this model isn't available to this key"),
+             Self::Busy => f.write_str("another message is still being answered"),
+-            Self::Quota { wait: Some(wait) } => {
++            Self::Quota { daily: true, .. } => f.write_str(
++                "the free daily allowance is used up; it comes back after midnight Pacific",
++            ),
++            Self::Quota {
++                wait: Some(wait), ..
++            } => {
+                 write!(
+                     f,
+                     "the free quota is used up; try again in {}s",
+                     wait.as_secs()
+                 )
+             }
+-            Self::Quota { wait: None } => f.write_str("the free quota is used up"),
++            Self::Quota { wait: None, .. } => f.write_str("the free quota is used up"),
+             Self::ToolsRejected => f.write_str("this model won't take the tools"),
+             Self::Auth => f.write_str("the key was refused: check it in Settings › Smart Assist"),
+             Self::Transport(message) => write!(f, "no answer from Google ({message})"),
+@@ -162,22 +170,27 @@ impl ApiError {
+         // One short sentence each, and never the raw text Google sent: the panel shows this as
+         // it is, and an English sentence inside an Arabic window reads as a crash.
+         match self {
+-            // The quota and the overloaded model read differently to the user: one is spent
+-            // until it comes back, the other is worth one more try now.
+-            Self::Quota { wait: Some(wait) } => format!(
+-                "كوتة جوجل المجانية خلصت. جرّب تاني بعد {}.",
+-                said_wait(*wait)
+-            ),
+-            Self::Quota { wait: None } => {
++            // The day's allowance and the minute's read completely differently: one is a pause,
++            // the other is "come back tomorrow". Neither is a raw number of seconds.
++            Self::Quota { daily: true, .. } => {
++                "وصلت حد الاستخدام اليومي. بيرجع بعد نص الليل بتوقيت المحيط الهادي.".to_owned()
++            }
++            Self::Quota {
++                wait: Some(wait), ..
++            } => {
++                format!(
++                    "كوتة جوجل المجانية خلصت. جرّب تاني بعد {}.",
++                    said_wait(*wait)
++                )
++            }
++            Self::Quota { wait: None, .. } => {
+                 "كوتة جوجل المجانية خلصت للموديل ده. جرّب بعد شوية أو استخدم مفتاح تاني.".to_owned()
+             }
+             Self::Other { .. } => {
+                 "جوجل مشغول دلوقتي وكل الموديلات اللي جرّبناها ما ردّتش. جرّب تاني بعد لحظة.".to_owned()
+             }
+             Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
+-            Self::Slow(_) => {
+-                "الرد ماوصلش في الوقت المسموح. جرّب تاني أو زوّد المهلة من الإعدادات.".to_owned()
+-            }
++            Self::Slow(_) => "الرد ماوصلش في الوقت المسموح. جرّب تاني.".to_owned(),
+             Self::Refused(_) => {
+                 "حاجة في الشبكة رفضت الاتصال بجوجل. لو بتستخدم VPN أو بروكسي، جرّب من غيرهم."
+                     .to_owned()
+@@ -425,6 +438,7 @@ pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
+         // limit is per minute, so a minute is the wait when nothing else is said.
+         429 => ApiError::Quota {
+             wait: Some(retry_after(header, body).unwrap_or(Duration::from_secs(60))),
++            daily: crate::rate_limit::is_daily(body, retry_after(header, body)),
+         },
+         400 | 422 if mentions_tools(&lower) => ApiError::ToolsRejected,
+         401 | 403 => ApiError::Auth,
+@@ -501,6 +515,20 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn the_days_allowance_is_its_own_sentence() {
++        let daily = ApiError::Quota {
++            wait: Some(Duration::from_secs(66_174)),
++            daily: true,
++        };
++        assert_eq!(
++            daily.text(crate::settings::Lang::Ar),
++            "وصلت حد الاستخدام اليومي. بيرجع بعد نص الليل بتوقيت المحيط الهادي."
++        );
++        // Not a countdown: nothing about it is a pause to sit through.
++        assert!(matches!(daily, ApiError::Quota { daily: true, .. }));
++    }
++
+     #[test]
+     fn a_429_is_a_quota_with_the_servers_wait() {
+         let body = r#"{"error":{"code":429,"message":"Quota exceeded","details":[
+@@ -508,14 +536,16 @@ mod tests {
+         assert_eq!(
+             classify(429, body, None),
+             ApiError::Quota {
+-                wait: Some(Duration::from_secs(9))
++                wait: Some(Duration::from_secs(9)),
++                daily: false
+             }
+         );
+         // No window named: the free tier's limit is per minute, so a minute is the wait.
+         assert_eq!(
+             classify(429, r#"{"error":{"message":"limit: 0"}}"#, None),
+             ApiError::Quota {
+-                wait: Some(Duration::from_secs(60))
++                wait: Some(Duration::from_secs(60)),
++                daily: false
+             }
+         );
+     }
+diff --git a/crates/smart_assist/src/host.rs b/crates/smart_assist/src/host.rs
+index 7345041f6..c23e397fe 100644
+--- a/crates/smart_assist/src/host.rs
++++ b/crates/smart_assist/src/host.rs
+@@ -38,6 +38,11 @@ pub struct Listing {
+     /// Counts over the whole folder, so a question about "how many" is answered with numbers
+     /// rather than with every path in it.
+     pub tally: crate::prompt::Tally,
++    /// The folder these entries belong to. The app reads the pane's view, and a pane that has
++    /// not caught up yet hands over the folder the user just left: a count of that folder said
++    /// about this one is a confident wrong answer, so the path travels with the count and the
++    /// two have to agree.
++    pub folder: Option<PathBuf>,
+ }
+ 
+ /// A file the index found.
+diff --git a/crates/smart_assist/src/prompt.rs b/crates/smart_assist/src/prompt.rs
+index 5a25aab70..5e2402415 100644
+--- a/crates/smart_assist/src/prompt.rs
++++ b/crates/smart_assist/src/prompt.rs
+@@ -105,6 +105,9 @@ pub fn kind_of(ext: &str) -> &'static str {
+ /// so that "how many pictures are here?" is answered from numbers rather than from 200 paths.
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct Tally {
++    /// Whether the app could read the folder at all. A folder it could not read is not a folder
++    /// with nothing in it, and the difference decides whether a count is an answer or a guess.
++    pub seen: bool,
+     /// Every entry in the folder, not just the ones that fit in the summary.
+     pub total: usize,
+     /// How many of them are folders.
+diff --git a/crates/smart_assist/src/rate_limit.rs b/crates/smart_assist/src/rate_limit.rs
+index 4550821f8..99c564c11 100644
+--- a/crates/smart_assist/src/rate_limit.rs
++++ b/crates/smart_assist/src/rate_limit.rs
+@@ -126,6 +126,27 @@ impl Limiter {
+     }
+ }
+ 
++/// Whether a 429 is the day's allowance rather than the minute's. Google's own words say so when
++/// the quota is a daily one ("per day", `GenerateRequestsPerDayPerProjectPerModel`), and a wait
++/// measured in hours can only be a daily reset: a per-minute window is under a minute.
++pub fn is_daily(body: &str, wait: Option<Duration>) -> bool {
++    let lower = body.to_lowercase();
++    if [
++        "per day",
++        "perday",
++        "daily",
++        "requests per day",
++        "free_tier_requests",
++        "per_day",
++    ]
++    .iter()
++    .any(|word| lower.contains(word))
++    {
++        return true;
++    }
++    wait.is_some_and(|wait| wait >= Duration::from_secs(3600))
++}
++
+ /// How long the server wants the client to wait: its header if it sent one, else the delay in its
+ /// JSON, else the sentence it wrote in the message. `None` when it didn't say.
+ pub fn retry_after(header: Option<&str>, body: &str) -> Option<Duration> {
+@@ -311,4 +332,17 @@ mod tests {
+             None
+         );
+     }
++
++    #[test]
++    fn a_daily_quota_is_told_apart_from_a_minute() {
++        assert!(!is_daily(
++            r#"{"error":{"message":"Please retry in 30s."}}"#,
++            Some(Duration::from_secs(30))
++        ));
++        assert!(is_daily(
++            r#"{"error":{"message":"Quota exceeded for metric: generate_content_free_tier_requests, limit: 200, per day"}}"#,
++            None
++        ));
++        assert!(is_daily("", Some(Duration::from_secs(66_174))));
++    }
+ }
+diff --git a/crates/ui/src/motion.rs b/crates/ui/src/motion.rs
+index c4e8fe72a..00b742fe1 100644
+--- a/crates/ui/src/motion.rs
++++ b/crates/ui/src/motion.rs
+@@ -145,11 +145,6 @@ pub fn spring(t: f32) -> f32 {
+     1. - decay * ((damped * t).cos() + ZETA * OMEGA / damped * (damped * t).sin())
+ }
+ 
+-/// Accelerating curve for leaving: starts gently, then goes (quadratic).
+-pub(crate) fn ease_in(t: f32) -> f32 {
+-    t * t
+-}
+-
+ /// Surfaces entering or moving: [`BASE`], bent by the chosen animation pack (its curve, and its
+ /// duration held near the pace the app was tuned to).
+ pub fn enter() -> Animation {
+@@ -159,13 +154,17 @@ pub fn enter() -> Animation {
+ 
+ /// A panel sliding in by its own width, the sidebar ([`BASE`], eased with [`ease_out_soft`]).
+ pub fn drawer() -> Animation {
+-    Animation::new(BASE).with_easing(ease_out_soft)
++    let (duration, curve) = pack::paced(pack::Event::Move, BASE, 0.9, 90, 420);
++    Animation::new(duration).with_easing(move |t| curve.eval(t))
+ }
+ 
+ /// A context menu appearing ([`MENU`], eased out: most of the fade lands on the first frame, so
+ /// it reads as instant without popping). Draw it with [`fade_in`].
+ pub fn menu_enter() -> Animation {
+-    Animation::new(MENU).with_easing(ease_out)
++    // A pack that arrives late and a pack that snaps are told apart by the curve more than by the
++    // length, so a menu takes both: its own short pace, bent by the pack.
++    let (duration, curve) = pack::paced(pack::Event::Move, MENU, 0.55, 60, 220);
++    Animation::new(duration).with_easing(move |t| curve.eval(t))
+ }
+ 
+ /// A copy's flash ([`FLASH`], faded out along the chosen pack's copy curve). The flash is long on
+@@ -177,14 +176,16 @@ pub fn copy_flash() -> Animation {
+ 
+ /// A control changing state in place ([`FAST`], eased out).
+ pub fn fast() -> Animation {
+-    Animation::new(FAST).with_easing(ease_out)
++    let (duration, curve) = pack::paced(pack::Event::Copy, FAST, 0.7, 70, 240);
++    Animation::new(duration).with_easing(move |t| curve.eval(t))
+ }
+ 
+ /// A dismissed surface leaving ([`EXIT`], linear progress: [`slide_out`] eases the motion in).
+ /// The pack bends what enters; what leaves keeps its own short length, so a ghost never outlives
+ /// the time its surface is kept for.
+ pub fn exit() -> Animation {
+-    Animation::new(EXIT)
++    let (duration, curve) = pack::paced(pack::Event::Delete, EXIT, 0.8, 70, 300);
++    Animation::new(duration).with_easing(move |t| curve.eval(t))
+ }
+ 
+ /// Element at progress `t` (0 to 1): fades in and slides from offset (`dx`, `dy`) into place.
+@@ -229,16 +230,15 @@ pub fn corner_card(card: impl IntoElement) -> AnyElement {
+         .into_any_element()
+ }
+ 
+-/// Element at progress `t` (0 to 1, linear): fades out while sliding (eased in) toward offset
+-/// (`dx`, `dy`).
++/// Element at progress `t` (0 to 1, already shaped by the pack's leaving curve, see [`exit`]):
++/// fades out while sliding toward offset (`dx`, `dy`).
+ pub fn slide_out<E: Styled>(el: E, t: f32, dx: f32, dy: f32) -> E {
+     if !enabled() {
+         return el;
+     }
+-    let moved = ease_in(t);
+     el.opacity((1. - t).clamp(0., 1.))
+-        .left(px(dx * moved))
+-        .top(px(dy * moved))
++        .left(px(dx * t))
++        .top(px(dy * t))
+ }
+ 
+ /// Fade `el` in on appearance (sliding from the offset). Replays when `id` changes or the element is
+diff --git a/crates/ui/src/motion/pack.rs b/crates/ui/src/motion/pack.rs
+index da77b9d60..6958fc12d 100644
+--- a/crates/ui/src/motion/pack.rs
++++ b/crates/ui/src/motion/pack.rs
+@@ -655,9 +655,25 @@ impl CubicBezier {
+ /// The pace an app surface takes from the pack: `event`'s duration, held to the pace the app was
+ /// tuned to (90 to 220 ms, so a long pack never makes a panel feel slow), and its curve.
+ pub fn pace(event: Event, fallback: Duration) -> (Duration, CubicBezier) {
+-    // Three quarters of the pack's own length, held between 100 and 340 ms: a pack still reads as
+-    // itself (snap is quick, cinema is slow), and no surface drags as long as a whole window does.
+-    (scaled(event, fallback, 0.75, 100, 340), curve(event))
++    // The pack's own length, held between 90 and 420 ms: a pack still reads as itself (snap is
++    // quick, cinema is slow), and no surface drags as long as a whole window does. The band is wide
++    // on purpose: squeezed into a narrow one, every pack took the same time and the only thing left
++    // of it was its name.
++    (scaled(event, fallback, 0.9, 90, 420), curve(event))
++}
++
++/// The same for a surface with a pace of its own: `share` of the pack's length, between `least` and
++/// `most`, and the pack's own curve. A menu opening, a switch turning and a surface leaving are
++/// what a person meets all day, so they take the pack's curve too: with only what enters reading
++/// the pack, every pack looked like the same animation.
++pub fn paced(
++    event: Event,
++    fallback: Duration,
++    share: f32,
++    least: u64,
++    most: u64,
++) -> (Duration, CubicBezier) {
++    (scaled(event, fallback, share, least, most), curve(event))
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index a1597e3ec..7ebf2460b 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -173,6 +173,43 @@ pub fn backdrop() -> Option<(std::path::PathBuf, f32)> {
+     BACKDROP.read().clone()
+ }
+ 
++/// Where the background picture shows: under the file list, under the pages, or both.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum BackdropScope {
++    /// Under everything: the sidebar, the file list and the pages.
++    #[default]
++    Both,
++    /// Under the file list only; the pages keep their paper.
++    Files,
++    /// Under the pages only; the file list keeps its paper.
++    Pages,
++}
++
++/// Where the picture shows now.
++static BACKDROP_SCOPE: parking_lot::RwLock<BackdropScope> = parking_lot::RwLock::new(BackdropScope::Both);
++
++/// Whether the picture shows under the file list.
++pub fn backdrop_on_files() -> bool {
++    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Files)
++}
++
++/// Whether the picture shows under the pages.
++pub fn backdrop_on_pages() -> bool {
++    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Pages)
++}
++
++/// Sets where the picture shows. Returns whether it changed.
++pub fn set_backdrop_scope(scope: BackdropScope) -> bool {
++    let mut now = BACKDROP_SCOPE.write();
++    if *now == scope {
++        return false;
++    }
++    *now = scope;
++    drop(now);
++    LOOK.fetch_add(1, Ordering::Relaxed);
++    true
++}
++
+ /// Sets the background image (`None` for none). Returns whether it changed.
+ pub fn set_backdrop(image: Option<(std::path::PathBuf, f32)>) -> bool {
+     let mut backdrop = BACKDROP.write();
