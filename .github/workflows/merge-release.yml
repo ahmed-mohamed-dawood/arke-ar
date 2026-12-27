@@ -88,11 +88,11 @@ jobs:
             git add -A
           done
           if git diff --cached --quiet; then
-            echo "::error::nothing to commit: no patch applied and no icon swap"
-            exit 1
+            echo "::notice::nothing to apply; pushing the base as it stands"
+          else
+            git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com \
+              commit -m "${{ inputs.message }}"
           fi
-          git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com \
-            commit -m "${{ inputs.message }}"
           echo "::notice::tree ready: $(git rev-parse --short HEAD)"
       - name: push the release line
         if: success() && inputs.dry_run != 'true'
