@@ -177,6 +177,7 @@ pub(super) enum GroupId {
     SmartPrivacy,
     SmartChat,
     SmartAdvanced,
+    AboutHero,
     AboutRows,
     AboutAdvanced,
     AboutFoot,
@@ -413,6 +414,9 @@ pub(super) static GROUPS: &[GroupDef] = &[
         PageId::SmartAssist,
         Some("smart.group_advanced"),
     ),
+    // The hero draws the page's own card, with his picture standing out of its top edge: a group
+    // that wraps its rows in cards would put a second card inside it.
+    GroupDef::bare(GroupId::AboutHero, PageId::About),
     GroupDef::cards(GroupId::AboutRows, PageId::About, None),
     // The notices: the page's own foot, drawn under every card of the page and last, so the page
     // ends on one line and not on a strip of settings under it.
@@ -1368,12 +1372,36 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["dock", "opacity", "transparent"])
     .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
     Row::new(
+        (P::Dock, G::Dock, 14),
+        "dock-radius",
+        "settings.dock_radius",
+        startup::dock_radius,
+    )
+    .words(&["dock", "radius", "corner", "round"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 15),
+        "dock-magnify",
+        "settings.dock_magnify",
+        startup::dock_magnify,
+    )
+    .words(&["dock", "magnify", "hover", "grow", "animation"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
         (P::Dock, G::Dock, 13),
         "dock-full",
         "settings.dock_full",
         startup::dock_full,
     )
     .words(&["dock", "full", "width", "screen", "bar"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 16),
+        "dock-start",
+        "settings.dock_start",
+        startup::dock_start,
+    )
+    .words(&["dock", "start", "windows", "power", "shutdown"])
     .when(|p| cfg!(windows) && p.s.dock_on),
     Row::new(
         (P::Dock, G::Dock, 20),
@@ -1839,7 +1867,7 @@ pub(super) static ROWS: &[Row] = &[
     // About and updates. The header is the first of the page's cards, so it stands on the page
     // like the rest of them.
     Row::new(
-        (P::About, G::AboutRows, 5),
+        (P::About, G::AboutHero, 5),
         "about-header",
         "settings.about",
         about::header,

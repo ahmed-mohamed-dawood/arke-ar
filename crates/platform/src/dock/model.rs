@@ -28,6 +28,10 @@ pub struct Pinned {
     /// The AppUserModelID the pin names: what Windows itself groups a taskbar button by, and the
     /// only thing that ties a Store app's shortcut to the window it opens.
     pub aumid: Option<String>,
+    /// The picture the shortcut itself names (`IShellLinkW::GetIconLocation`), as the file and the
+    /// index in it: what the taskbar draws, and often a file other than the program (a DLL's
+    /// resource, the logo the app installed). `None` when the shortcut names none.
+    pub icon: Option<(PathBuf, i32)>,
 }
 
 /// A window that is open now.
@@ -53,6 +57,9 @@ pub struct Item {
     pub target: Option<PathBuf>,
     /// Its shortcut, when it was pinned from one.
     pub shortcut: Option<PathBuf>,
+    /// The picture the pin's shortcut names, as the file and the index in it: the one the taskbar
+    /// draws for the pin.
+    pub icon: Option<(PathBuf, i32)>,
     /// The app's open windows, in the order they were found.
     pub windows: Vec<isize>,
     /// Whether the app is pinned (an app that is only running is not).
@@ -151,6 +158,7 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
             name: pin.name.clone(),
             target: Some(pin.target.clone()),
             shortcut: pin.shortcut.clone(),
+            icon: pin.icon.clone(),
             windows: Vec::new(),
             pinned: true,
         });
@@ -171,6 +179,7 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
                     name,
                     target: window.exe.clone(),
                     shortcut: None,
+                    icon: None,
                     windows: vec![window.window],
                     pinned: false,
                 });
@@ -225,6 +234,7 @@ mod tests {
             target: PathBuf::from(exe),
             shortcut: Some(PathBuf::from(format!("{name}.lnk"))),
             aumid: None,
+            icon: None,
         }
     }
 

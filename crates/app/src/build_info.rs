@@ -12,6 +12,8 @@ pub(crate) const COMMIT: &str = env!("ARKE_COMMIT");
 pub(crate) const RELEASES_REPO: &str = env!("ARKE_RELEASES_REPO");
 /// Where Arke's source code is published (Settings › About › Source code).
 pub(crate) const SOURCE_URL: &str = "https://github.com/ahmed-mohamed-dawood/arke-ar";
+/// The newest release of the same repository: the link the About page's share card hands out.
+pub(crate) const DOWNLOAD_URL: &str = "https://github.com/ahmed-mohamed-dawood/arke-ar/releases/latest";
 
 /// The themes store, opened in the user's browser from Settings › Appearance › Theme file.
 pub(crate) const THEMES_URL: &str = "https://atheer-themes.pages.dev";

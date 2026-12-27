@@ -43,7 +43,7 @@ pub fn pinned() -> Vec<Pinned> {
     let mut out: Vec<Pinned> = Vec::new();
     for (folder, deep) in [(taskbar, false), (implicit, true)] {
         for shortcut in shortcuts_in(&folder, deep) {
-            let Some((target, aumid)) = target_of(&shortcut) else {
+            let Some((target, aumid, icon)) = target_of(&shortcut) else {
                 continue;
             };
             // two shortcuts of one program would be two icons of one app: the first keeps it
@@ -58,6 +58,7 @@ pub fn pinned() -> Vec<Pinned> {
                 target,
                 shortcut: Some(shortcut),
                 aumid,
+                icon,
             });
         }
     }
@@ -76,7 +77,7 @@ pub fn name_of(shortcut: &Path) -> String {
 
 /// The program a shortcut starts and the AppUserModelID it names, `None` when it starts no file
 /// (a URL, a shell item) or cannot be read. The link is opened once for both.
-fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>)> {
+fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>, Option<(PathBuf, i32)>)> {
     // SAFETY: COM is started on this thread by `pinned`, and ShellLink is a built-in Windows
     // component, not a third-party extension.
     let link: IShellLinkW =
@@ -95,7 +96,28 @@ fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>)> {
     }
     let target = PathBuf::from(String::from_utf16_lossy(&buf[..len]));
     let aumid = crate::windows::app_id::id_of_link(&link);
-    Some((target, aumid))
+    Some((target, aumid, icon_of_link(&link)))
+}
+
+/// The picture a shortcut names (`IShellLinkW::GetIconLocation`): the file and the index in it.
+/// It is what the taskbar draws for the pin, and it is often not the program itself — a DLL's
+/// resource, or the logo an installer put next to the app — which is why a pin's icon read from
+/// the program's own file came out as a blank page. `None` when the shortcut names none (the
+/// program's own icon is used then).
+fn icon_of_link(link: &IShellLinkW) -> Option<(PathBuf, i32)> {
+    let mut buf = vec![0u16; 1024];
+    let mut index = 0i32;
+    // SAFETY: a COM call on the link; the buffer is writable for its whole length and `index` is
+    // a valid out pointer.
+    unsafe { link.GetIconLocation(&mut buf, &raw mut index) }.ok()?;
+    let len = buf.iter().position(|&c| c == 0)?;
+    if len == 0 {
+        return None;
+    }
+    Some((
+        PathBuf::from(String::from_utf16_lossy(&buf[..len])),
+        index,
+    ))
 }
 
 #[cfg(test)]

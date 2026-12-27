@@ -11,11 +11,11 @@
 //! confirmation.
 
 use std::borrow::Cow;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use gpui::{
-    AnyElement, BoxShadow, ClickEvent, Context, Entity, Focusable as _, Rgba, SharedString, Window,
-    div, point, prelude::*, px, svg,
+    AnyElement, BoxShadow, ClipboardItem, ClickEvent, Context, Entity, Focusable as _, Rgba,
+    SharedString, Window, div, point, prelude::*, px, svg,
 };
 use rust_i18n::t;
 
@@ -29,6 +29,10 @@ use crate::theme;
 /// Five clicks on the mark in About reveal the line below it. Page-local state on purpose: the
 /// counter belongs to this page, not to the settings panel or the navigation between pages.
 static MARK_CLICKS: AtomicU8 = AtomicU8::new(0);
+
+/// Set for the two seconds after the share card's button copies the download's link: the button
+/// says what it did, then says what it does. Page-local, as the counter above is.
+static COPIED: AtomicBool = AtomicBool::new(false);
 
 /// Said on the fifth click, in the owner's own words.
 const EGG_LINE: &str = "مفيش شركة ورا البرنامج ده. فيه واحد اسمه أحمد، ولسه بيظبط فيه دلوقتي.";
@@ -84,7 +88,7 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
                 .when(!narrow, |d| d.items_stretch())
                 .child(changed_card(cx))
                 .child(updates_card(p, cx))
-                .child(source_card(cx)),
+                .child(share_card(cx)),
         )
         .into_any_element()
 }
@@ -168,7 +172,7 @@ fn hero_glow() -> AnyElement {
         .child(
             div()
                 .absolute()
-                .left(at(24.))
+                .right(at(24.))
                 .top(at(-70.))
                 .w(at(200.))
                 .h(at(200.))
@@ -189,7 +193,7 @@ fn portrait() -> AnyElement {
         .debug_selector(|| "about-photo".to_owned())
         .absolute()
         .bottom_0()
-        .left_0()
+        .right_0()
         .w(at(PORTRAIT_W))
         .h(at(HERO_H + BLEED))
         .child(crate::brand::author_cutout(
@@ -277,7 +281,7 @@ fn identity(p: &Page<'_>, full: bool) -> AnyElement {
         .justify_between()
         .gap(at(14.))
         .p(at(20.))
-        .when(!full, |d| d.pl(at(PORTRAIT_W + 12.)))
+        .when(!full, |d| d.pr(at(PORTRAIT_W + 12.)))
         .child(
             div()
                 .flex()
@@ -755,48 +759,77 @@ fn state_color(state: &crate::update::UpdateState) -> Rgba {
     }
 }
 
-/// Where the sources and the licences are: the card says what the program is under and whose
-/// work it stands on, and opens the page that carries the notice, the texts and every credit.
-fn source_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let upstream = crate::build_info::UPSTREAM;
+
+/// The way to pass the program on: the newest release's link, copied in one click, and the project
+/// itself, opened where it lives. The card that stood here carried the notice; the notice belongs
+/// with the licence page, and this one asks the reader to hand Arke on.
+fn share_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
     panel(vec![
-        card_head(
-            Icon::Terminal,
-            t!("settings.about_source_attribution").into_owned(),
-        ),
+        card_head(Icon::Link, t!("settings.about_share").into_owned()),
         div()
-            .flex()
-            .items_center()
-            .flex_wrap()
-            .gap(theme::s_8())
-            .child(pill(upstream.license))
-            .child(credit_line(
-                t!(
-                    "settings.about_built_on",
-                    project = upstream.what,
-                    holder = upstream.holder
-                )
-                .into_owned(),
-            ))
-            .into_any_element(),
+            .text_size(theme::fs_11())
+            .text_color(theme::text_muted())
+            .child(readable(t!("settings.about_share_desc").into_owned())),
         div().flex_1().into_any_element(),
         div()
-            .debug_selector(|| "about-licenses-card".to_owned())
             .flex()
-            .items_center()
-            .gap(theme::s_6())
+            .gap(theme::s_8())
             .child(
-                Link::new(
-                    "about-licenses-page",
-                    t!("settings.about_open_licenses").into_owned(),
-                )
-                .key_stop()
-                .text_size(theme::fs_12())
-                .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
-                    panel.show_category(super::registry::PageId::Licenses.ix(), cx);
-                })),
+                div().flex_1().min_w_0().child(
+                    Button::new(
+                        "about-copy-download",
+                        if COPIED.load(Ordering::Relaxed) {
+                            t!("settings.about_copied").to_string()
+                        } else {
+                            t!("settings.about_copy_download").to_string()
+                        },
+                    )
+                    .variant(ButtonVariant::Primary)
+                    .size(ButtonSize::Regular)
+                    .w_full()
+                    .h(at(30.))
+                    .px(at(10.))
+                    .text_size(theme::fs_12())
+                    .icon(Icon::Copy)
+                    .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(
+                            crate::build_info::DOWNLOAD_URL.to_owned(),
+                        ));
+                        // The button says it copied, and says so on itself: no toast, no sound.
+                        COPIED.store(true, Ordering::Relaxed);
+                        cx.notify();
+                        let (tx, rx) = flume::bounded::<()>(1);
+                        // Two seconds on a thread of its own, so the page keeps drawing.
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_secs(2));
+                            let _ = tx.send(());
+                        });
+                        cx.spawn(async move |this, cx| {
+                            if rx.recv_async().await.is_err() {
+                                return;
+                            }
+                            COPIED.store(false, Ordering::Relaxed);
+                            let _ = this.update(cx, |_, cx| cx.notify());
+                        })
+                        .detach();
+                    })),
+                ),
             )
-            .child(mark(Icon::ArrowRight, theme::signal()))
+            .child(
+                div().flex_1().min_w_0().child(
+                    Button::new("about-open-github", t!("settings.about_github").to_string())
+                        .variant(ButtonVariant::Standard)
+                        .size(ButtonSize::Regular)
+                        .w_full()
+                        .h(at(30.))
+                        .px(at(10.))
+                        .text_size(theme::fs_12())
+                        .icon(Icon::Github)
+                        .on_click(|_, _, cx| {
+                            super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+                        }),
+                ),
+            )
             .into_any_element(),
     ])
 }
@@ -830,20 +863,10 @@ pub(super) fn foot(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
     about_footer(cx)
 }
 
-/// The notices, across the page's foot: both copyright holders and the licence in one line, and
-/// the way to the page that carries the whole notice, the texts and whose work this stands on.
+/// The page's foot: his signature and the way to the page that carries the notice, the texts and
+/// whose work this stands on. The credit itself is not here - it belongs with the licence, on the
+/// page this links to, and this page keeps his name alone.
 fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let line = t!(
-        "settings.about_copyright_line",
-        year = crate::build_info::COPYRIGHT_YEAR,
-        holders = format!(
-            "{} & {}",
-            crate::build_info::UPSTREAM_HOLDER,
-            crate::build_info::MODIFICATIONS_HOLDER
-        )
-    )
-    .into_owned();
-    let license = crate::build_info::UPSTREAM.license;
     div()
         .debug_selector(|| "about-footer".to_owned())
         .w_full()
@@ -854,7 +877,8 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
         .flex_wrap()
         .gap_x(theme::s_8())
         .gap_y(theme::s_2())
-        // Ahmed's signature beside the copyright: the words are the whole of the line without it.
+        // Ahmed's signature, and beside it the way to the licence page: this page carries his
+        // name and nothing of anyone else's.
         .children(
             crate::brand::supplied(
                 crate::brand::SIGNATURE,
@@ -868,12 +892,6 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
                     .child(signature)
                     .into_any_element()
             }),
-        )
-        .child(
-            div()
-                .text_size(theme::fs_11())
-                .text_color(theme::text_subtle())
-                .child(readable(format!("{line} \u{b7} {license}"))),
         )
         .child(
             Link::new(

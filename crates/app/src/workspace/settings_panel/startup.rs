@@ -252,6 +252,18 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
+/// The Start button at the start of the row and the power button at its end.
+pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_start"),
+        Some(t!("settings.dock_start_desc")),
+        switch("dock-start", p.s.dock_start, |st: &mut Settings| {
+            st.dock_start = !st.dock_start;
+        }),
+    )
+}
+
 /// What the dock's bar is made of.
 pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
@@ -312,6 +324,46 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
             p.panel.slider_drag("dock-opacity"),
             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
                 set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
+            }),
+        ),
+    )
+}
+
+/// How round the glass's corners are.
+pub(super) fn dock_radius(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_radius"),
+        Some(t!("settings.dock_radius_desc")),
+        dock_slider(
+            "dock-radius",
+            "settings.dock_radius",
+            (0, 40, 2),
+            p.s.dock_radius,
+            format!("{}", p.s.dock_radius),
+            p.panel.slider_drag("dock-radius"),
+            std::rc::Rc::new(|radius: u16, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_radius = radius)
+            }),
+        ),
+    )
+}
+
+/// How much an icon grows under the pointer.
+pub(super) fn dock_magnify(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_magnify"),
+        Some(t!("settings.dock_magnify_desc")),
+        dock_slider(
+            "dock-magnify",
+            "settings.dock_magnify",
+            (0, 150, 10),
+            p.s.dock_magnify,
+            format!("{}%", p.s.dock_magnify),
+            p.panel.slider_drag("dock-magnify"),
+            std::rc::Rc::new(|percent: u16, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_magnify = percent)
             }),
         ),
     )

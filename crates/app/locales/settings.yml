@@ -1001,12 +1001,30 @@ settings.dock_opacity:
 settings.dock_opacity_desc:
   en: "How solid the glass is: 100% is as it comes, 20% lets what is behind it show through. For no glass at all, pick \"No glass\" above."
   ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٢٠٪ بيبان اللي وراه. ولما مش عايز زجاج خالص، اختار \"من غير زجاج\" فوق."
+settings.dock_radius:
+  en: "Corner radius"
+  ar: "استدارة الزجاج"
+settings.dock_radius_desc:
+  en: "How round the glass's corners are, in pixels: 24 as it comes, 0 for a square bar."
+  ar: "قد إيه زوايا الزجاج مدوّرة، بالبكسل: ٢٤ زي ما هو، ٠ لشريط مربّع."
+settings.dock_magnify:
+  en: "Grow under the pointer"
+  ar: "تكبير الأيقونة تحت المؤشر"
+settings.dock_magnify_desc:
+  en: "How much an icon grows while the pointer is on it, as a share of the app's own motion (25%): 100% as everywhere else in Arke, 0% no growth."
+  ar: "قد إيه الأيقونة بتكبر والمؤشر عليها، نسبة لحركة البرنامج نفسها (٢٥٪): ١٠٠٪ زي باقي أثير، ٠٪ من غير تكبير خالص."
 settings.dock_full:
   en: "Fill the screen"
   ar: "يملأ الشاشة"
 settings.dock_full_desc:
   en: "The bar runs from one edge of the screen to the other: the apps in the middle, the clock and the date at the right, the rest of the row at the left. Off, it is a capsule as wide as its row."
   ar: "الشريط يمتد من حرف الشاشة لحرفها: الأيقونات في النص، والساعة والتاريخ على اليمين، وباقي الصف على الشمال. ولما يكون مقفول، يفضل كبسولة بعرض اللي جواها."
+settings.dock_start:
+  en: "Start and power buttons"
+  ar: "زرار ويندوز وزرار الطاقة"
+settings.dock_start_desc:
+  en: "A button at the start of the row that opens the Start menu, and one at its end with shut down, restart and sleep. Each command needs a second click on it to run."
+  ar: "زرار في أول الصف بيفتح قائمة ابدأ، وزرار في آخره فيه إغلاق وإعادة تشغيل وسكون. كل أمر محتاج كليك تاني عليه عشان ينفّذ."
 settings.dock_clock:
   en: "Clock"
   ar: "الساعة"
@@ -1242,6 +1260,21 @@ settings.about_download_route:
 settings.about_route_default:
   en: "Default (GitHub directly)"
   ar: "الافتراضي (GitHub مباشرة)"
+settings.about_share:
+  en: "Share Atheer"
+  ar: "شارك أثير"
+settings.about_share_desc:
+  en: "If Atheer earned its place on your machine, hand it to someone it would help."
+  ar: "لو أثير استحق مكانه على جهازك، ابعته لحد هيفيده."
+settings.about_copy_download:
+  en: "Copy download link"
+  ar: "انسخ لينك التحميل"
+settings.about_copied:
+  en: "Copied ✓"
+  ar: "اتنسخ ✓"
+settings.about_github:
+  en: "GitHub"
+  ar: "GitHub"
 settings.about_source_attribution:
   en: "Source & Attribution"
   ar: "المصدر والحقوق"

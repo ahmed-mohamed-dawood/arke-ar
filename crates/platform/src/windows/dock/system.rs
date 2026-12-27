@@ -8,7 +8,7 @@
 //! UI thread except [`running`] and [`pinned`], which read the system and are worth a thread of
 //! their own (they open handles and read shortcuts, which can wait).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use arke_core::thumbs::Thumbnail;
 use windows::Win32::Foundation::{HWND, POINT, RECT};
@@ -24,7 +24,7 @@ use crate::dock::layout::Rect;
 
 pub use crate::dock::appbar::Note;
 pub use super::appbar::{events as appbar_events, register, release, reserve};
-pub use super::apps::{activate, aumid, covering, launch, minimize, running};
+pub use super::apps::{activate, aumid, covering, frameless, launch, minimize, run, running};
 pub use super::hit::set_region;
 pub use super::island::{
     adopt, client as window_client, layout_events, place, raise, rect as window_rect, set_visible,
@@ -117,9 +117,40 @@ pub fn foreground() -> Option<isize> {
     (!front.0.is_null()).then_some(front.0 as isize)
 }
 
-/// An icon for a program, `px` pixels wide: the program's own, read from its file as data.
-pub fn icon(exe: &Path, px: u32) -> Option<Thumbnail> {
+/// An icon for a program, `px` pixels wide, in the order that answers with the picture the
+/// taskbar draws for it:
+///
+/// 1. the picture its shortcut names (`icon`: `IShellLinkW::GetIconLocation`), which is often a
+///    file other than the program — a DLL's resource, or the logo the installer wrote beside it;
+/// 2. the shell's own picture of the program (`IShellItemImageFactory`, which answers for a
+///    packaged app and for an icon replaced since the program was installed);
+/// 3. the program's own resource (`SHDefExtractIconW`).
+///
+/// The caller then drops the answer when it is the type's icon rather than the app's
+/// ([`crate::windows::icons::is_generic`]): a file with no icon of its own answers with the
+/// type's icon **and success**, which is how a blank page came to stand where the app's picture
+/// belongs.
+pub fn icon(exe: &Path, icon: Option<&(PathBuf, i32)>, px: u32) -> Option<Thumbnail> {
+    if let Some((file, index)) = icon
+        && let Some(picture) = crate::windows::icons::resource_icon(file, *index, px)
+    {
+        return Some(picture);
+    }
+    if let Some(picture) = crate::windows::icons::file_icon(exe, px) {
+        return Some(picture);
+    }
     crate::windows::icons::resource_icon(exe, 0, px)
+}
+
+/// Whether a picture is the icon Windows draws for files of `exe`'s type rather than the
+/// program's own: see [`crate::windows::icons::is_generic`].
+pub fn is_generic(picture: &Thumbnail, exe: &Path, px: u32) -> bool {
+    let ext = exe
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    crate::windows::icons::is_generic(picture, &ext, px)
 }
 
 /// An icon for a window whose program's file gave none, `px` pixels wide: the packaged app's own

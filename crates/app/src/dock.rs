@@ -30,6 +30,7 @@ use arke_platform::dock::model::{self, Click, Item, Pinned};
 use arke_platform::dock::preview;
 use arke_platform::dock::stay;
 use arke_platform::dock::system;
+use rust_i18n::t;
 use gpui::{
     AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render,
     RenderImage, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
@@ -74,6 +75,34 @@ const PREVIEW_GAP: f32 = 8.0;
 /// How long the preview takes to come in, and how far it rises while it does, design px.
 const PREVIEW_IN: Duration = Duration::from_millis(120);
 const PREVIEW_RISE: f32 = 8.0;
+/// How much of the icons' growth the glass takes while the pointer is on the dock: the bar swells
+/// with the icon, so an icon grown under the pointer still stands inside the glass, and the glass
+/// is where the window's region ends (an icon past it would be cut off).
+const BAR_SWELL: f32 = 0.45;
+/// How long an app takes to grow into the row after it arrives: the app's own base transition
+/// (`motion`'s 180 ms, which a crate outside `arke-ui` cannot name), so a new icon comes in with
+/// the same beat as every other surface.
+const ARRIVE: Duration = Duration::from_millis(180);
+/// How long a power command stays armed: a second click after this starts over rather than
+/// shutting the machine down.
+const ARMED_FOR: Duration = Duration::from_secs(5);
+/// The side of a Start or power cell, design px: an icon's own, so the buttons stand in the row
+/// as the icons do.
+const BUTTON_SIDE: f32 = layout::ICON_REST;
+/// How wide a power command cell is, design px: its word, and the same again for «click again».
+const COMMAND_WIDTH: f32 = 96.0;
+
+/// How often a full-screen application is looked for again while the dock is out of its way: the
+/// shell's word that one is gone does not always come, and a dock that waited for it stayed gone.
+const FULLSCREEN_EVERY: Duration = Duration::from_secs(1);
+/// How often the dock is put back above the other topmost windows: the taskbar sliding in and out
+/// is topmost too, and a window that came after the dock stood over it until something moved the
+/// dock. No move, no resize, no activation: only the order.
+const RAISE_EVERY: Duration = Duration::from_secs(3);
+/// The frame the row is drawn at while something in it moves: 60 a second, the fastest the
+/// compositor shows. The loop sleeps this long instead of its usual tick while an icon is
+/// growing, and goes back to the tick when the row is at rest.
+const FRAME: Duration = Duration::from_millis(16);
 
 /// The dock's window and what it shows.
 pub(crate) struct Dock {
@@ -140,6 +169,33 @@ pub(crate) struct Dock {
     /// (`stay::settled`): what stops the dock blinking when the screen answers differently from
     /// one tick to the next.
     pending: Option<(bool, std::time::Instant)>,
+    /// The icons that grow under the pointer, and the bar that swells with them: the same spring
+    /// the sidebar's icons grow with ([`crate::motion::Swell`]), so the dock moves the way the rest of
+    /// Arke does rather than jumping from one size to the other.
+    swell: crate::motion::Swell,
+    /// The key the bar's own swell is kept under in [`Self::swell`].
+    bar_key: gpui::SharedString,
+    /// Whether the pointer is on the dock now: the bar swells while it is, and settles back when
+    /// it goes.
+    hovering: bool,
+    /// When each app that has just arrived in the row arrived, by its icon key: it grows into its
+    /// place over [`ARRIVE`] instead of appearing at its size (`entrance`).
+    arrived: HashMap<String, std::time::Instant>,
+    /// When a full-screen application was last looked for, while the dock is out of its way.
+    checked: Option<std::time::Instant>,
+    /// When the dock was last put back above the other topmost windows.
+    raised: Option<std::time::Instant>,
+    /// Whether the power button is open: the row then carries its three commands instead of it.
+    power_open: bool,
+    /// The command whose second click is waited for, and since when: a shut-down is never one
+    /// click away.
+    armed: Option<(crate::settings::DockSlot, std::time::Instant)>,
+    /// The thread that draws a window's picture, and where its answers come back. `PrintWindow`
+    /// waits on the window it asks, and a window that does not answer held the dock's own thread:
+    /// the dock stopped drawing, and a window that stopped answering is one Windows greys out. The
+    /// picture is therefore asked for here and read when it comes (`step`).
+    shots: Option<std::sync::mpsc::Sender<(isize, u32, u32)>>,
+    shots_back: Option<std::sync::mpsc::Receiver<(isize, Option<arke_core::thumbs::Thumbnail>)>>,
 }
 
 /// The dock's window while it is open, so the switch that shows it can close it again.
@@ -205,6 +261,21 @@ fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
 impl Dock {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hwnd = crate::shell::window_ref(window).map_or(0, |handle| handle.raw());
+        // The window pictures: asked for on this thread, drawn on another, read on the loop. A
+        // window that never answers costs the dock a preview, not its thread.
+        let (ask, asks) = std::sync::mpsc::channel::<(isize, u32, u32)>();
+        let (answers, back) = std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
+        std::thread::Builder::new()
+            .name("dock-shot".to_owned())
+            .spawn(move || {
+                while let Ok((window, w, h)) = asks.recv() {
+                    let shot = system::window_shot(window, w, h);
+                    if answers.send((window, shot)).is_err() {
+                        return;
+                    }
+                }
+            })
+            .ok();
         let mut dock = Dock {
             hwnd,
             place: Placement {
@@ -221,6 +292,9 @@ impl Dock {
                 width: 0.0,
                 height: layout::MIDDLE_HEIGHT,
                 gap: layout::MARGIN_BOTTOM,
+                radius: layout::DEFAULT_RADIUS,
+                magnify: 1.0,
+                start: true,
                 across: layout::Across::Middle,
                 glass: crate::settings::DockGlass::Theme,
                 opacity: 100,
@@ -248,6 +322,16 @@ impl Dock {
                 glass: layout::Rect::default(),
             },
             pending: None,
+            swell: crate::motion::Swell::default(),
+            bar_key: "dock-bar".into(),
+            hovering: false,
+            arrived: HashMap::new(),
+            checked: None,
+            raised: None,
+            power_open: false,
+            armed: None,
+            shots: Some(ask),
+            shots_back: Some(back),
         };
         if hwnd == 0 {
             log::error!("the dock's window has no handle to work with");
@@ -292,6 +376,124 @@ impl Dock {
         } else {
             system::screen_primary(self.hwnd)
         }
+    }
+
+    /// The glass's height as it is drawn: the height the user chose, and while the pointer is on
+    /// the dock the swell the icons' growth needs ([`BAR_SWELL`]). Without it a grown icon stands
+    /// over the glass's top edge, and the glass is where the window's region ends: the icon would
+    /// be cut along it.
+    fn drawn_height(&self) -> f32 {
+        let (grow, _) = self.swell.scale(&self.bar_key, self.hovering && self.grows());
+        // The swell follows the growth the user asked for: a dock set not to grow does not swell
+        // either, and one set to grow more gets the room for it.
+        self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL * self.look.magnify)
+    }
+
+    /// The slots the row is drawn with: the order the settings give, with the Start button at its
+    /// start and the power button at its end (`dock_start`), and the power button opened into its
+    /// three commands while it is open. A dock without a Start button leaves no way to the Start
+    /// menu, and one without a power button no way to shut the machine down from it.
+    fn row_slots(&self) -> Vec<crate::settings::DockSlot> {
+        use crate::settings::DockSlot;
+        let mut slots: Vec<DockSlot> = Vec::with_capacity(self.look.order.len() + 5);
+        if self.look.start && !self.look.order.contains(&DockSlot::Start) {
+            slots.push(DockSlot::Start);
+        }
+        for slot in &self.look.order {
+            if *slot == DockSlot::Power && self.power_open {
+                // The three commands stand where the button was, so the row grows from it.
+                slots.push(DockSlot::Shutdown);
+                slots.push(DockSlot::Restart);
+                slots.push(DockSlot::Sleep);
+                continue;
+            }
+            slots.push(*slot);
+        }
+        if self.look.start && !self.look.order.contains(&DockSlot::Power) {
+            slots.push(DockSlot::Power);
+        }
+        slots
+    }
+
+    /// A click on a row cell that is not an app: the Start menu, the power button and its
+    /// commands. A command is never one click away: the first click arms it and says so on the
+    /// cell, and only a second click on the same cell, within [`ARMED_FOR`], runs it.
+    fn pressed(&mut self, slot: crate::settings::DockSlot, cx: &mut Context<Self>) {
+        use crate::settings::DockSlot;
+        match slot {
+            DockSlot::Start => {
+                // Off the UI thread, as the row's own launches are: `ShellExecuteExW` pumps this
+                // thread's messages while it works, and that re-enters gpui mid-click.
+                crate::explorer::spawn_thread("dock-start", || {
+                    if !system::run("explorer.exe", "shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}") {
+                        log::warn!("dock: the Start menu could not be opened");
+                    }
+                });
+            }
+            DockSlot::Power => {
+                self.power_open = !self.power_open;
+                self.armed = None;
+                self.relayout(cx);
+            }
+            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => {
+                let armed = self
+                    .armed
+                    .filter(|(held, at)| *held == slot && at.elapsed() < ARMED_FOR);
+                let Some(_) = armed else {
+                    self.armed = Some((slot, std::time::Instant::now()));
+                    self.relayout(cx);
+                    return;
+                };
+                self.armed = None;
+                self.power_open = false;
+                self.relayout(cx);
+                let (program, args) = match slot {
+                    DockSlot::Shutdown => ("shutdown.exe", "/s /t 0"),
+                    DockSlot::Restart => ("shutdown.exe", "/r /t 0"),
+                    // `bHibernate = 0`: sleep, not hibernate. Forced, so a program that will not
+                    // close does not leave the machine awake.
+                    _ => ("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0"),
+                };
+                crate::explorer::spawn_thread("dock-power", move || {
+                    if !system::run(program, args) {
+                        log::warn!("dock: {program} {args} was refused");
+                    }
+                });
+            }
+            _ => {}
+        }
+    }
+
+    /// Whether the pointer grows the icons at all: the setting is a share of the app's spring, and
+    /// zero is a dock that does not move, so nothing is asked of the spring and the loop keeps its
+    /// usual tick.
+    fn grows(&self) -> bool {
+        self.look.magnify > 0.0
+    }
+
+    /// The key an app's icon is kept under, by its place in the row: `None` past the row.
+    fn key_at(&self, ix: usize) -> Option<String> {
+        self.items
+            .get(ix)
+            .map(|item| Self::icon_key(item, item.windows.first().copied()))
+    }
+
+    /// How much of its side an app is drawn at while it arrives in the row: nothing at first, its
+    /// whole side once [`ARRIVE`] has passed, eased out on the way. An app that was in the
+    /// row before is drawn at its side at once, and so is everything when the system asks for no
+    /// motion.
+    fn entrance(&self, ix: usize) -> f32 {
+        let Some(key) = self.key_at(ix) else {
+            return 1.0;
+        };
+        let Some(at) = self.arrived.get(&key) else {
+            return 1.0;
+        };
+        let t = at.elapsed().as_secs_f32() / ARRIVE.as_secs_f32();
+        if t >= 1.0 {
+            return 1.0;
+        }
+        crate::motion::ease_out(t)
     }
 
     /// Puts the window where the row says it goes, and makes its region the glass: from then on
@@ -375,7 +577,7 @@ impl Dock {
         // is cut to fit, so a small screen gets a shorter dock rather than one under the taskbar.
         // The setting itself is left alone.
         let room = (floor - screen.work.top) as f32 / screen.scale.max(0.01);
-        let height = self.look.height.min((room - self.look.gap).max(MIN_HEIGHT));
+        let height = self.drawn_height().min((room - self.look.gap).max(MIN_HEIGHT));
         // The strip is kept for the dock so other windows end above it. The shell is asked only
         // when the strip is a different one from the strip it is already keeping.
         if !self.fullscreen && self.strip != thickness {
@@ -392,7 +594,7 @@ impl Dock {
             // side it stands on have nothing to say about it: where the slots stand inside is
             // the row's business, and a theme's split is three bars of a row, not of a screen.
             vec![Bar {
-                slots: self.look.order.clone(),
+                slots: self.row_slots(),
                 glass: layout::island_full(across, screen.scale, height, self.look.gap),
             }]
         } else {
@@ -407,16 +609,43 @@ impl Dock {
                         self.look.across,
                     );
                     vec![Bar {
-                        slots: self.look.order.clone(),
+                        slots: self.row_slots(),
                         glass,
                     }]
                 }
                 crate::settings::DockSplit::Three => {
-                    let groups = [
+                    let mut groups = [
                         self.look.parts.start.clone(),
                         self.look.parts.center.clone(),
                         self.look.parts.end.clone(),
                     ];
+                    // The Start and power buttons stand at the two ends of a split dock's row as
+                    // they do in a single bar, unless the theme put them in an island itself.
+                    if self.look.start {
+                        if !groups.iter().any(|g| g.contains(&crate::settings::DockSlot::Start)) {
+                            groups[0].insert(0, crate::settings::DockSlot::Start);
+                        }
+                        if !groups.iter().any(|g| g.contains(&crate::settings::DockSlot::Power)) {
+                            groups[2].push(crate::settings::DockSlot::Power);
+                        }
+                    }
+                    // The three commands of an open power button are part of the row, wherever
+                    // the theme put the button: they follow it into its island.
+                    if self.power_open {
+                        for group in &mut groups {
+                            if let Some(ix) = group.iter().position(|s| *s == crate::settings::DockSlot::Power)
+                            {
+                                group.splice(
+                                    ix + 1..ix + 1,
+                                    [
+                                        crate::settings::DockSlot::Shutdown,
+                                        crate::settings::DockSlot::Restart,
+                                        crate::settings::DockSlot::Sleep,
+                                    ],
+                                );
+                            }
+                        }
+                    }
                     let widths = groups
                         .each_ref()
                         .map(|slots| layout::middle_width(&self.sizes_of(slots), 0));
@@ -618,7 +847,7 @@ impl Dock {
         // deferred to the turn after the frame (`place` never runs from inside one).
         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
         // what the magnification (the next phase) adds to it.
-        let radius = layout::px(layout::DEFAULT_RADIUS, self.scale) as f32;
+        let radius = layout::px(self.look.radius, self.scale) as f32;
         let mut parts: Vec<hit::Part> = Vec::new();
         for bar in &self.bars {
             let bar_in_window = [
@@ -676,8 +905,7 @@ impl Dock {
             return by_height;
         }
         let (others, others_width) = self
-            .look
-            .order
+            .row_slots()
             .iter()
             .filter_map(|slot| item_width(*slot))
             .fold((0usize, 0.0f32), |(count, width), slot_width| {
@@ -695,7 +923,7 @@ impl Dock {
     /// The design width of everything in the row, in the order it is drawn: an app's width for
     /// each app where the apps stand, and an item's own where it does.
     fn sizes(&self) -> Vec<f32> {
-        self.sizes_of(&self.look.order)
+        self.sizes_of(&self.row_slots())
     }
 
     /// The design width of everything these slots hold, in the order they are drawn.
@@ -704,7 +932,10 @@ impl Dock {
         for slot in slots {
             match slot {
                 crate::settings::DockSlot::Apps => {
-                    sizes.extend(std::iter::repeat_n(self.icon_side(), self.items.len()));
+                    // An app that is arriving takes the room it has grown to, so the glass and
+                    // the whole row widen with it instead of jumping to its side at once.
+                    let side = self.icon_side();
+                    sizes.extend((0..self.items.len()).map(|ix| side * self.entrance(ix)));
                 }
                 other => {
                     if let Some(width) = item_width(*other) {
@@ -826,7 +1057,15 @@ impl Dock {
                 if self.icons.contains_key(&key) {
                     continue;
                 }
-                if let Some(picture) = system::icon(target, px_needed).and_then(picture_of) {
+                // The shortcut's own picture first (the one the taskbar draws for the pin), then
+                // the shell's, then the program's own resource. A file with no icon of its own
+                // answers with its type's icon **and success**: that answer is dropped here, so
+                // the row falls through to the window's picture instead of drawing a blank page
+                // where the app's belongs.
+                if let Some(shot) = system::icon(target, item.icon.as_ref(), px_needed)
+                    && !system::is_generic(&shot, target, px_needed)
+                    && let Some(picture) = picture_of(shot)
+                {
                     icons.insert(key, picture);
                     continue;
                 }
@@ -856,9 +1095,28 @@ impl Dock {
                 ),
             }
         }
+        // The apps that were in the row a moment ago: the ones that were not are the ones
+        // arriving, and each of those grows into its place (`entrance`) rather than appearing at
+        // its size. Read here, where the row changes, and only when the system allows motion.
+        let was: Vec<String> = self
+            .items
+            .iter()
+            .map(|item| Self::icon_key(item, item.windows.first().copied()))
+            .collect();
         self.items = items;
         self.seen = seen;
         self.icons.extend(icons);
+        if crate::motion::enabled() {
+            let now = std::time::Instant::now();
+            for item in &self.items {
+                let key = Self::icon_key(item, item.windows.first().copied());
+                if !was.contains(&key) {
+                    self.arrived.insert(key, now);
+                }
+            }
+        } else {
+            self.arrived.clear();
+        }
         // The glass is as wide as its row: a program opened or closed changes the window and the
         // region with it, and the pointer goes through where nothing is drawn any more.
         if let Some(screen) = self.screen() {
@@ -916,9 +1174,11 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
             || self.fullscreen
             || (self.look.split != crate::settings::DockSplit::One && !self.look.full_width)
         {
+            self.hovering = false;
             return;
         }
         let Some((x, y)) = system::pointer() else {
+            self.hovering = false;
             return;
         };
         // The pointer is measured against where the apps stand: the glass of a capsule, and the
@@ -932,6 +1192,9 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         } else {
             (self.place.glass, self.sizes())
         };
+        // Whether the pointer is on the dock at all, not only on an icon: the bar swells for a
+        // pointer anywhere on it, and settles back when it leaves.
+        self.hovering = area.contains(x, y);
         let over = preview::hovered(area, &sizes, self.scale, x, y).and_then(|row| {
             if self.look.full_width {
                 // The middle holds the apps alone, in their own order.
@@ -966,13 +1229,76 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         }
     }
 
+    /// A cell of the row that is not an app: the clock, the Start button, the power button and
+    /// its commands. The clock has nothing to click; the others are [`Self::pressed`].
+    fn row_cell(
+        &mut self,
+        slot: crate::settings::DockSlot,
+        side: f32,
+        height: gpui::Pixels,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        use crate::settings::DockSlot;
+        if slot == DockSlot::Clock {
+            return item_cell(slot, &self.clock, side, height);
+        }
+        let width = item_width(slot)?;
+        let cell = div()
+            .id(("dock-slot", slot as usize))
+            .flex_none()
+            .w(px(width))
+            .h(px(side))
+            .flex()
+            .items_center()
+            .justify_center()
+            .on_click(
+                cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
+                    this.pressed(slot, cx)
+                }),
+            );
+        Some(match slot {
+            DockSlot::Start => cell.child(start_glyph()).into_any_element(),
+            DockSlot::Power => cell.child(power_glyph()).into_any_element(),
+            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => {
+                // A command that has been clicked once says so on its own cell, and only a second
+                // click on it runs it: the machine is never shut down by one click that missed.
+                let armed = self
+                    .armed
+                    .is_some_and(|(held, at)| held == slot && at.elapsed() < ARMED_FOR);
+                let label = match slot {
+                    DockSlot::Shutdown => t!("dock.shutdown"),
+                    DockSlot::Restart => t!("dock.restart"),
+                    _ => t!("dock.sleep"),
+                };
+                let label = if armed {
+                    t!("dock.confirm").to_string()
+                } else {
+                    label.to_string()
+                };
+                let mut word = div()
+                    .px(px(8.0))
+                    .py(px(4.0))
+                    .rounded(px(8.0))
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text())
+                    .child(label);
+                if armed {
+                    word = word.bg(theme::tray());
+                }
+                cell.child(word).into_any_element()
+            }
+            _ => return None,
+        })
+    }
+
     /// Which item of the row each position holds, in the order the row is drawn: `None` for a
     /// slot that is not an app (the clock), which has no preview of its own.
     fn row_items(&self) -> Vec<Option<usize>> {
         use crate::settings::DockSlot;
-        let mut map = Vec::with_capacity(self.items.len() + self.look.order.len());
+        let slots = self.row_slots();
+        let mut map = Vec::with_capacity(self.items.len() + slots.len());
         let mut item = 0;
-        for slot in &self.look.order {
+        for slot in &slots {
             match slot {
                 DockSlot::Apps => {
                     for _ in &self.items {
@@ -1001,24 +1327,36 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
             return;
         };
         let first = entry.windows.first().copied();
+        // The window's title is the one the row was read with: walking the windows again here was
+        // an enumeration of every window on the desktop, on the dock's own thread, for one line.
         let title = first
-            .and_then(|window| system::running().into_iter().find(|w| w.window == window))
-            .map(|w| w.title)
+            .and_then(|window| {
+                self.seen
+                    .iter()
+                    .find(|(held, _)| *held == window)
+                    .map(|(_, title)| title.clone())
+            })
             .filter(|title| !title.trim().is_empty())
             .unwrap_or_else(|| entry.name.clone());
         let px_w = layout::px(preview::PREVIEW_WIDTH, self.scale).max(1) as u32;
         let px_h = layout::px(preview::PREVIEW_HEIGHT, self.scale).max(1) as u32;
-        let shot = first.and_then(|window| system::window_shot(window, px_w, px_h));
-        let size = shot
-            .as_ref()
-            .map_or((px_w, px_h), |shot| (shot.width, shot.height));
-        let shot = shot.and_then(picture_of);
+        // The program's own icon stands in the preview until the window's picture comes back, and
+        // stays when it never does: a window that will not draw is a finished design, not a wait.
+        let icon = self
+            .key_at(item)
+            .and_then(|key| self.icons.get(&key).cloned());
         self.showing = Some(Showing {
             row,
-            shot,
+            window: first,
+            shot: None,
+            icon,
             caption: title,
-            size,
+            size: (px_w, px_h),
         });
+        // The picture is asked for on the shot thread; `step` puts it in when it arrives.
+        if let (Some(ask), Some(window)) = (self.shots.as_ref(), first) {
+            let _ = ask.send((window, px_w, px_h));
+        }
         self.relayout(cx);
     }
 
@@ -1035,11 +1373,115 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         if front == self.hwnd {
             return false;
         }
-        system::window_rect(front).is_some_and(|rect| rect.covers(&screen.monitor))
+        // A window with a frame is a window: a maximised one is laid a few pixels past the work
+        // area's edges and covered the monitor whole, which hid the dock for it. A full-screen
+        // application drops its frame.
+        system::frameless(front)
+            && system::window_rect(front).is_some_and(|rect| rect.covers(&screen.monitor))
     }
 
     /// Follows the display, the taskbar and the row: the window's own procedure says when the
     /// screen changed, and a timer says when the row may have.
+    /// The row's motion, and how long the loop may sleep before it is needed again: a frame while
+    /// an icon is growing or an app is arriving, the usual tick when the row is at rest.
+    ///
+    /// Nothing here jumps. An icon under the pointer grows with the spring the sidebar's icons
+    /// use, and shrinks back the same way when the pointer leaves it; an app that has just joined
+    /// the row is drawn growing into its place over [`ARRIVE`]. Every frame that changes a
+    /// size is a new placement and a new region, so the row is measured again here rather than
+    /// drawn at one size inside a glass of another.
+    fn step(&mut self, cx: &mut Context<Self>) -> Duration {
+        // A window picture that came back goes into the preview it was asked for, and one that
+        // came back for a preview that has since gone is dropped.
+        let mut drew = false;
+        while let Some((window, shot)) = self
+            .shots_back
+            .as_ref()
+            .and_then(|back| back.try_recv().ok())
+        {
+            let wanted = self
+                .showing
+                .as_ref()
+                .is_some_and(|showing| showing.window == Some(window));
+            if wanted && let Some(picture) = shot.and_then(picture_of) {
+                if let Some(showing) = self.showing.as_mut() {
+                    showing.shot = Some(picture);
+                    drew = true;
+                }
+            }
+        }
+        if drew {
+            self.relayout(cx);
+        }
+        // A full-screen application keeps the dock away until the shell says it is gone, and that
+        // word does not always come. The answer is asked for again here, once a second, so a dock
+        // that stepped aside always comes back.
+        if self.fullscreen {
+            let now = std::time::Instant::now();
+            if self
+                .checked
+                .map_or(true, |at| now.duration_since(at) >= FULLSCREEN_EVERY)
+            {
+                self.checked = Some(now);
+                if !self.fullscreen_now() {
+                    self.fullscreen = false;
+                    self.checked = None;
+                    log::info!("dock: the full-screen application is gone; the dock is back");
+                    self.relayout(cx);
+                    self.shown = self.placed;
+                    if self.placed {
+                        system::set_visible(self.hwnd, true);
+                    }
+                    return FRAME;
+                }
+            }
+            return WATCH_OVER;
+        }
+        // A power command that was clicked once and not again goes back to its own word.
+        if self
+            .armed
+            .is_some_and(|(_, at)| at.elapsed() >= ARMED_FOR)
+        {
+            self.armed = None;
+            self.relayout(cx);
+        }
+        // The dock is topmost, and so is the taskbar: a window that came after it stood over the
+        // dock until something moved it. Put back in front, without a move or an activation.
+        let now = std::time::Instant::now();
+        if self.hwnd != 0
+            && self
+                .raised
+                .map_or(true, |at| now.duration_since(at) >= RAISE_EVERY)
+        {
+            self.raised = Some(now);
+            system::raise(self.hwnd);
+        }
+        // The apps that have finished arriving are dropped, so their place in the row is theirs
+        // again and the row is measured once more at its real width.
+        let before = self.arrived.len();
+        self.arrived.retain(|_, at| at.elapsed() < ARRIVE);
+        let settled = before != self.arrived.len();
+        // The bar, and every icon: `Swell` is asked for each of them so the one the pointer has
+        // just left is the one that goes back, not the one it is on.
+        let grows = self.grows();
+        let (_, bar) = self.swell.scale(&self.bar_key, self.hovering && grows);
+        let mut moving = bar;
+        for ix in 0..self.items.len() {
+            let over = self.hover_since.is_some_and(|(held, _)| held == ix);
+            if let Some(key) = self.key_at(ix) {
+                let (_, one) = self
+                    .swell
+                    .scale(&gpui::SharedString::from(key), over && self.hovering && grows);
+                moving |= one;
+            }
+        }
+        if moving || settled || !self.arrived.is_empty() {
+            self.relayout(cx);
+            return FRAME;
+        }
+        WATCH_OVER
+    }
+
     fn watch(&mut self, cx: &mut Context<Self>) {
         // The taskbar's pins, read away from the UI thread: reading them is COM and a walk over
         // their shortcuts, and the row is read again every couple of seconds.
@@ -1089,8 +1531,8 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         .detach();
         cx.spawn(async move |this, cx| {
             loop {
-                cx.background_executor().timer(WATCH_OVER).await;
-                let _ = this.update(cx, |dock, cx| {
+                let over = this
+                    .update(cx, |dock, cx| {
                     dock.avoid(cx);
                     // The settings are the row's shape: a look that no longer matches the one the
                     // bars were built from is measured again here, whatever the observer saw or
@@ -1109,7 +1551,12 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
                     dock.hover(cx);
                     dock.tick_clock(cx);
                     dock.tick_palette(cx);
-                });
+                    // What the row's motion needs next, and how long the loop may sleep until
+                    // then: a frame while something is growing, the usual tick when it is at rest.
+                    dock.step(cx)
+                    })
+                    .unwrap_or(WATCH_OVER);
+                cx.background_executor().timer(over).await;
             }
         })
         .detach();
@@ -1198,7 +1645,11 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
 /// the window would not draw for us), the line under it, and the box it takes in design px.
 struct Showing {
     row: usize,
+    /// The window the preview is of, so the picture that comes back is put in the right preview.
+    window: Option<isize>,
     shot: Option<Arc<RenderImage>>,
+    /// The program's own picture, drawn while the window's is being drawn and when it never comes.
+    icon: Option<Arc<RenderImage>>,
     caption: String,
     size: (u32, u32),
 }
@@ -1219,6 +1670,13 @@ struct Look {
     width: f32,
     height: f32,
     gap: f32,
+    /// The glass's corner radius, design px.
+    radius: f32,
+    /// How much an icon grows under the pointer, as a share of the app's spring: 1 is the growth
+    /// the rest of Arke uses, 0 none.
+    magnify: f32,
+    /// Whether the row carries the Start button at its start and the power button at its end.
+    start: bool,
     across: layout::Across,
     glass: crate::settings::DockGlass,
     opacity: u8,
@@ -1231,6 +1689,7 @@ struct Look {
 
 /// One bar of the dock: the slots it holds and the glass it draws them on. A dock is one bar, or
 /// three when its theme splits it (`DockSplit::Three`).
+#[derive(Clone)]
 struct Bar {
     slots: Vec<crate::settings::DockSlot>,
     glass: layout::Rect,
@@ -1244,6 +1703,9 @@ fn dock_look(cx: &mut gpui::App) -> Look {
         width: f32::from(settings.dock_width),
         height: f32::from(settings.dock_height),
         gap: f32::from(settings.dock_gap),
+        radius: f32::from(settings.dock_radius),
+        magnify: f32::from(settings.dock_magnify) / 100.0,
+        start: settings.dock_start,
         across: match settings.dock_place {
             DockPlace::Center => layout::Across::Middle,
             DockPlace::Start => layout::Across::Start,
@@ -1286,30 +1748,14 @@ fn read_pins() -> flume::Receiver<Vec<Pinned>> {
     rx
 }
 
-/// The width the row of `slots` needs when `apps` apps stand where they say, design px: the same
-/// sum the glass is measured with, counted from the slots as they are drawn, so the two cannot
-/// part. Pure.
-fn row_width(slots: &[crate::settings::DockSlot], apps: usize, side: f32) -> f32 {
-    let mut sizes: Vec<f32> = Vec::with_capacity(apps + slots.len());
-    for slot in slots {
-        match slot {
-            crate::settings::DockSlot::Apps => sizes.extend(std::iter::repeat_n(side, apps)),
-            other => {
-                if let Some(width) = item_width(*other) {
-                    sizes.push(width);
-                }
-            }
-        }
-    }
-    layout::middle_width(&sizes, 0)
-}
-
 /// How wide a slot that is not the apps is, design px; `None` for one the dock doesn't draw yet
 /// (it takes no room rather than an empty gap).
 fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
     use crate::settings::DockSlot;
     match slot {
         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
+        DockSlot::Start | DockSlot::Power => Some(BUTTON_SIDE),
+        DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => Some(COMMAND_WIDTH),
         _ => None,
     }
 }
@@ -1354,6 +1800,45 @@ fn item_cell(
         }
         _ => return None,
     })
+}
+
+/// The Start button's picture: four squares, drawn here rather than typed: the app draws its own
+/// icons, and a font's idea of one is a glyph that changes with the font.
+fn start_glyph() -> AnyElement {
+    let square = || div().size(px(6.0)).rounded(px(1.5)).bg(theme::text());
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(2.0))
+        .child(div().flex().gap(px(2.0)).child(square()).child(square()))
+        .child(div().flex().gap(px(2.0)).child(square()).child(square()))
+        .into_any_element()
+}
+
+/// The power button's picture: a ring with the line of a power symbol standing over it.
+fn power_glyph() -> AnyElement {
+    div()
+        .size(px(16.0))
+        .child(
+            div()
+                .absolute()
+                .left(px(7.0))
+                .top(px(0.0))
+                .w(px(2.0))
+                .h(px(9.0))
+                .bg(theme::text()),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(px(1.0))
+                .top(px(4.0))
+                .size(px(14.0))
+                .rounded(px(7.0))
+                .border_2()
+                .border_color(theme::text()),
+        )
+        .into_any_element()
 }
 
 /// The clock's two lines, in the machine's own time.
@@ -1418,40 +1903,58 @@ impl Render for Dock {
         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
         // made in. See `fit_view`.
         self.fit_view(window, cx);
-        let radius = layout::DEFAULT_RADIUS;
+        let radius = self.look.radius;
         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
         // ones standing out of it, and the glass itself is never cut.
         let side = self.icon_side();
         for ix in 0..self.items.len() {
-            let picture = self
-                .items
-                .get(ix)
-                .map(|item| Self::icon_key(item, item.windows.first().copied()))
-                .and_then(|key| self.icons.get(&key).cloned());
+            let key = self.key_at(ix);
+            let picture = key
+                .as_ref()
+                .and_then(|key| self.icons.get(key).cloned());
+            // What this app is drawn at now: its whole side, or less while it arrives in the row
+            // (`entrance`), and larger while the pointer is on it (`Swell`, the spring the
+            // sidebar's icons grow with).
+            let entered = self.entrance(ix);
+            let over =
+                self.hovering && self.grows() && self.hover_since.is_some_and(|(held, _)| held == ix);
+            let grown = key.as_ref().map_or(1.0, |key| {
+                let spring = self
+                    .swell
+                    .scale(&gpui::SharedString::from(key.clone()), over)
+                    .0;
+                // The setting is a share of that spring, so 100% is the growth every other icon
+                // in Arke has and 0% is a dock that does not move at all.
+                1.0 + (spring - 1.0) * self.look.magnify
+            });
+            let cell_side = side * entered;
+            let icon = cell_side * grown;
             // `.id` first: `on_click` is a stateful element's (an element without an id has no
             // state to keep a listener in), and the id is the item's place in the row.
             let mut cell = div()
                 .id(ix)
                 .flex_none()
-                .size(px(side))
+                .w(px(cell_side))
+                .h(px(side))
                 .flex()
                 .items_center()
                 .justify_center()
+                .opacity(entered)
                 .on_click(
                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
                         this.clicked(ix, cx)
                     }),
                 );
             cell = match picture {
-                Some(picture) => cell.child(img(picture).size(px(side))),
+                Some(picture) => cell.child(img(picture).size(px(icon))),
                 // No picture for this one: the shell would not give its icon (a Store app whose
                 // window belongs to another program, a target that has gone). A flat tile read as
                 // an empty slot and the row looked like it held fewer apps than it does, so the
                 // tile carries the app's first letter and every slot reads as one.
                 None => cell.child(
                     div()
-                        .size(px(side - 8.0))
+                        .size(px((cell_side - 8.0).max(1.0)))
                         .rounded(px(10.0))
                         .bg(theme::tray())
                         .flex()
@@ -1475,11 +1978,16 @@ impl Render for Dock {
         }
         // One glass per bar: the row the theme put in it, in its own order, on its own island.
         let mut layers: Vec<AnyElement> = Vec::with_capacity(self.bars.len() + 1);
-        for bar in &self.bars {
+        // The bars are copied out: a cell that takes a click needs the dock itself, and a bar
+        // borrowed from `self` while a listener asks for `&mut self` cannot both be held.
+        let bars = self.bars.clone();
+        for bar in &bars {
             let [left, y, measured, h] = self.box_in_window(bar.glass);
             // The width the row is about to ask for, from the slots themselves: a row that grew
             // after the geometry was measured still stands whole, centred on the same middle.
-            let w = measured.max(row_width(&bar.slots, self.items.len(), side));
+            // The row's own width, from the slots themselves and the widths they are drawn at
+            // now: an app arriving widens it a frame at a time, and the glass with it.
+            let w = measured.max(layout::middle_width(&self.sizes_of(&bar.slots), 0));
             let x = left - (w - measured) / 2.0;
             // What the window can show: a window narrower than the bar — the shell took a smaller
             // rectangle, or the view has not followed the window yet — drew the bar's left edge
@@ -1504,7 +2012,7 @@ impl Render for Dock {
                 match slot {
                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
                     other => {
-                        if let Some(cell) = item_cell(*other, &self.clock, side, px(h)) {
+                        if let Some(cell) = self.row_cell(*other, side, px(h), cx) {
                             if self.look.full_width && *other == crate::settings::DockSlot::Clock {
                                 right_zone.push(cell);
                             } else if self.look.full_width {
@@ -1605,14 +2113,16 @@ impl Dock {
         let w = popup.width() as f32 / scale;
         let h = popup.height() as f32 / scale;
         let row = showing.row;
-        let picture = showing.shot.clone();
+        let picture = showing.shot.clone().or_else(|| showing.icon.clone());
         let caption = showing.caption.clone();
         let picture: AnyElement = match picture {
-            Some(picture) => img(picture)
+            Some(picture) if showing.shot.is_some() => img(picture)
                 .max_w(px(w))
                 .max_h(px(h - 22.0))
                 .into_any_element(),
-            // a window that would not draw for us: the program's own icon, by design
+            // a window that would not draw for us, or has not drawn yet: the program's own icon,
+            // by design
+            Some(icon) => img(icon).size(px(44.0)).into_any_element(),
             None => div()
                 .size(px(44.0))
                 .rounded(px(10.0))

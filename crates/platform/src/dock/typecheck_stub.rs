@@ -77,6 +77,12 @@ pub fn place(hwnd: isize, client: Rect) -> bool {
     false
 }
 pub fn raise(hwnd: isize) {}
+pub fn frameless(hwnd: isize) -> bool {
+    false
+}
+pub fn run(program: &str, args: &str) -> bool {
+    false
+}
 pub fn window_rect(hwnd: isize) -> Option<Rect> {
     None
 }
@@ -102,6 +108,9 @@ pub fn pointer() -> Option<(i32, i32)> {
 pub fn foreground() -> Option<isize> {
     None
 }
-pub fn icon(exe: &Path, px: u32) -> Option<Thumbnail> {
+pub fn icon(exe: &Path, icon: Option<&(std::path::PathBuf, i32)>, px: u32) -> Option<Thumbnail> {
     None
+}
+pub fn is_generic(picture: &Thumbnail, exe: &Path, px: u32) -> bool {
+    false
 }
