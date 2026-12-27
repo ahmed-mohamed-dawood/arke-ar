@@ -136,19 +136,22 @@ pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
     img(LARGE[ix(shown())].clone()).size(size).flex_none()
 }
 
-static AUTHOR: LazyLock<Arc<Image>> =
-    LazyLock::new(|| jpeg(include_bytes!("../assets/brand/atheer-author-about.jpg")));
+static CUTOUT: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    png(include_bytes!(
+        "../assets/about/developer_portrait_cutout.png"
+    ))
+});
 
-fn jpeg(bytes: &'static [u8]) -> Arc<Image> {
-    Arc::new(Image::from_bytes(ImageFormat::Jpeg, bytes.to_vec()))
-}
-
-/// The author's picture on the About page, square: `size` on each side, rounded by the caller. The
-/// file is his own photograph with the empty grey margin around him trimmed off, which is the one
-/// change he allows: his background is still there, nothing is cut out of it, and no filter goes
-/// over it.
-pub(crate) fn author_photo(size: gpui::Pixels) -> impl IntoElement {
-    img(AUTHOR.clone()).size(size).flex_none()
+/// The same photograph cut out of its background: the file the project already carries with a real
+/// alpha channel, his hair and hood on it, and the shoulders fading into whatever card he stands on
+/// (`assets/about/developer_portrait_cutout.png`). Nothing is drawn behind him: no paper, no frame,
+/// no filter.
+pub(crate) fn author_cutout(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
+    img(CUTOUT.clone())
+        .w(width)
+        .h(height)
+        .object_fit(gpui::ObjectFit::Cover)
+        .flex_none()
 }
 
 /// About page mark, shown next to the app name and version. 62 px: the drawing sits within its

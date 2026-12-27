@@ -39,11 +39,11 @@ impl LocalReader for Basit {
         if arke_smart_assist::local::is_question(text) {
             return None;
         }
-        // The shelf is not a folder: "put these on the shelf" is one later operation, and a plan
-        // that makes a folder called "the shelf" — or that bins the files — is the wrong change
-        // made confidently.
-        if mentions_the_shelf(text) {
-            return None;
+        // The three sentences this reader knows without the tables: the shelf, a copy from a
+        // folder the user names, and a numbered rename. Each is a change, so each is a plan the
+        // card asks about first.
+        if let Some(plan) = spoken_rule(text, folder) {
+            return Some(plan);
         }
         let names = context_names(folder);
         let decision = self.parser.parse_with(text, &names, &[]);
@@ -176,6 +176,200 @@ const CREATE_VERBS: [&str; 11] = [
 ];
 
 /// The words for the shelf, which is a tray for one later operation and never a folder.
+/// The verbs that ask for a copy, and the words that ask for a numbered rename.
+const COPY_VERBS: [&str; 8] = ["انسخ", "انقل", "اسحب", "هات", "جيب", "copy", "pull", "drag"];
+const RENAME_WORDS: [&str; 8] = [
+    "سمي", "سمّي", "رتب", "رقم", "رقّم", "rename", "number", "sequence",
+];
+const ORDER_WORDS: [&str; 6] = [
+    "بالتسلسل",
+    "بالترتيب",
+    "تسلسلي",
+    "بترقيم",
+    "sequentially",
+    "in order",
+];
+
+/// One of the three changes this reader can build on its own. Every one of them is a real change
+/// to the disk, so it comes back as a plan: the card shows it, and nothing runs until it is
+/// ticked and confirmed.
+fn spoken_rule(text: &str, folder: &Path) -> Option<Plan> {
+    let said = text.to_lowercase();
+    if mentions_the_shelf(text) {
+        let files = files_of(folder, &said)?;
+        if files.is_empty() {
+            return None;
+        }
+        let items = files
+            .into_iter()
+            .map(|path| item(ActionKind::AddToShelf, path, None, None))
+            .collect();
+        return Some(Plan {
+            summary: "إضافة للرف".to_owned(),
+            items,
+        });
+    }
+    if COPY_VERBS.iter().any(|verb| said.contains(verb))
+        && let Some(source) = copy_source(&said, folder)
+    {
+        let files = files_of(&source, &said)?;
+        if files.is_empty() {
+            return None;
+        }
+        let items = files
+            .into_iter()
+            .map(|path| item(ActionKind::CopyFile, path, Some(folder.to_path_buf()), None))
+            .collect();
+        return Some(Plan {
+            summary: "نسخ من فولدر تاني".to_owned(),
+            items,
+        });
+    }
+    if RENAME_WORDS.iter().any(|word| said.contains(word))
+        && ORDER_WORDS.iter().any(|word| said.contains(word))
+    {
+        let mut files = files_of(folder, &said)?;
+        if files.len() < 2 {
+            return None;
+        }
+        files.sort();
+        let stem = rename_stem(&said);
+        let items = files
+            .into_iter()
+            .enumerate()
+            .map(|(index, path)| {
+                let ext = path
+                    .extension()
+                    .map(|ext| format!(".{}", ext.to_string_lossy()))
+                    .unwrap_or_default();
+                let name = format!("{stem} {:03}{ext}", index + 1);
+                item(ActionKind::RenameFile, path, None, Some(name))
+            })
+            .collect();
+        return Some(Plan {
+            summary: "إعادة تسمية بالتسلسل".to_owned(),
+            items,
+        });
+    }
+    None
+}
+
+/// One row, ticked, with nothing refused yet: the gate and the clashes are the plan's own work.
+fn item(kind: ActionKind, path: PathBuf, to: Option<PathBuf>, name: Option<String>) -> PlanItem {
+    PlanItem {
+        action: Action {
+            kind,
+            path,
+            to,
+            name,
+        },
+        selected: true,
+        clash: None,
+        refused: None,
+    }
+}
+
+/// The files in `folder` the sentence is talking about: the kind it named, or all of them. A
+/// folder is not a file and is left out; nothing here is guessed.
+fn files_of(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+    let entries = std::fs::read_dir(folder).ok()?;
+    let wanted = kind_exts(said);
+    let mut files: Vec<PathBuf> = entries
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file())
+        .filter(|path| match &wanted {
+            None => true,
+            Some(exts) => path
+                .extension()
+                .map(|ext| exts.contains(&ext.to_string_lossy().to_lowercase()))
+                .unwrap_or(false),
+        })
+        .collect();
+    files.sort();
+    Some(files)
+}
+
+/// The extensions the sentence names, or `None` when it names no kind and means them all.
+fn kind_exts(said: &str) -> Option<Vec<String>> {
+    let table: [(&[&str], &[&str]); 4] = [
+        (
+            &["صور", "صورة", "صوره", "images", "photos"],
+            &["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"],
+        ),
+        (
+            &["فيديو", "فيديوهات", "videos", "video"],
+            &["mp4", "mkv", "mov", "avi", "webm"],
+        ),
+        (
+            &["صوت", "اغاني", "أغاني", "mp3", "audio"],
+            &["mp3", "wav", "m4a", "flac", "ogg"],
+        ),
+        (
+            &["مستندات", "ملفات", "files", "documents"],
+            &[
+                "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md",
+            ],
+        ),
+    ];
+    for (words, exts) in table {
+        if words.iter().any(|word| said.contains(word)) {
+            return Some(exts.iter().map(|ext| (*ext).to_owned()).collect());
+        }
+    }
+    None
+}
+
+/// The folder the sentence copies from: the one it names, when it names one this PC has.
+fn copy_source(said: &str, folder: &Path) -> Option<PathBuf> {
+    let after = said
+        .split("من ")
+        .nth(1)
+        .or_else(|| said.split("from ").nth(1))?;
+    let name = after.split_whitespace().next()?;
+    let name = name.trim_matches(|ch: char| !ch.is_alphanumeric() && ch != '_' && ch != '-');
+    if name.is_empty() {
+        return None;
+    }
+    let bare = name.strip_prefix("ال").unwrap_or(name);
+    let known = [
+        ("تنزيلات", "Downloads"),
+        ("downloads", "Downloads"),
+        ("سطح المكتب", "Desktop"),
+        ("desktop", "Desktop"),
+        ("مستندات", "Documents"),
+        ("documents", "Documents"),
+        ("صور", "Pictures"),
+        ("pictures", "Pictures"),
+        ("فيديوهات", "Videos"),
+        ("videos", "Videos"),
+    ];
+    if let Some((_, real)) = known.iter().find(|(word, _)| *word == bare) {
+        let home = std::env::var_os("USERPROFILE")?;
+        let path = std::path::PathBuf::from(home).join(real);
+        return path.is_dir().then_some(path);
+    }
+    let inside = folder.join(name);
+    if inside.is_dir() {
+        return Some(inside);
+    }
+    let parent = folder.parent()?.join(name);
+    parent.is_dir().then_some(parent)
+}
+
+/// The name the numbered files start from: the kind the sentence names, in Arabic.
+fn rename_stem(said: &str) -> String {
+    if said.contains("فيديو") {
+        "فيديو".to_owned()
+    } else if said.contains("صور") || said.contains("صورة") {
+        "صورة".to_owned()
+    } else if said.contains("صوت") || said.contains("اغني") || said.contains("أغني") {
+        "أغنية".to_owned()
+    } else {
+        "ملف".to_owned()
+    }
+}
+
 const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
 
 /// Whether the sentence mentions the shelf. Nothing here plans a change for it.

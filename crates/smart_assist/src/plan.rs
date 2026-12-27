@@ -18,7 +18,7 @@ use serde_json::Value;
 use crate::safety::{Gate, Refusal};
 use crate::settings::Lang;
 
-/// The four commands. `move_to_trash` is the one the user may switch off in Safe Actions.
+/// The commands. `move_to_trash` is the one the user may switch off in Safe Actions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActionKind {
@@ -30,6 +30,12 @@ pub enum ActionKind {
     RenameFile,
     /// Sends to the Recycle Bin. The one command a user may switch off in Safe Actions.
     MoveToTrash,
+    /// Copies a file or a folder into another folder. The original stays where it is, which is
+    /// what separates it from a move.
+    CopyFile,
+    /// Puts files on the shelf: a list to work on, not a change to any of them. Undoing it takes
+    /// them off the shelf and touches no file.
+    AddToShelf,
 }
 
 impl ActionKind {
@@ -40,6 +46,8 @@ impl ActionKind {
             Self::MoveFile => "move_file",
             Self::RenameFile => "rename_file",
             Self::MoveToTrash => "move_to_trash",
+            Self::CopyFile => "copy_file",
+            Self::AddToShelf => "add_to_shelf",
         }
     }
 
@@ -50,6 +58,8 @@ impl ActionKind {
             Self::MoveFile,
             Self::RenameFile,
             Self::MoveToTrash,
+            Self::CopyFile,
+            Self::AddToShelf,
         ]
         .into_iter()
         .find(|kind| kind.as_str() == name)
@@ -322,7 +332,20 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
             }
             _ => None,
         },
-        ActionKind::MoveToTrash => None,
+        // A copy lands beside the original in the folder it is copied into, so it can clash the
+        // same way a move does.
+        ActionKind::CopyFile => match (&action.to, split_name(&action.path).1) {
+            (Some(to), Some(file)) => {
+                Some(if to.extension().is_some() {
+                    to.clone()
+                } else {
+                    join_name(to, &file)
+                })
+            }
+            _ => None,
+        },
+        // A recycle changes nothing on the disk and a shelf adds nothing to it.
+        ActionKind::MoveToTrash | ActionKind::AddToShelf => None,
     }
 }
 
