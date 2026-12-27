@@ -720,14 +720,14 @@ impl Workspace {
         match what {
             Browse::BackgroundVideo => set(cx, |s| s.background_video = Some(path)),
             Browse::BackgroundImage => set(cx, |s| {
-            if !s.background_library.iter().any(|kept| kept.path == path) {
-                s.background_library.push(crate::settings::Wallpaper {
-                    path: path.clone(),
-                    scope: crate::settings::BackdropScope::Both,
-                });
-            }
-            s.background_image = Some(path);
-        }),
+                if !s.background_library.iter().any(|kept| kept.path == path) {
+                    s.background_library.push(crate::settings::Wallpaper {
+                        path: path.clone(),
+                        scope: crate::settings::BackdropScope::Both,
+                    });
+                }
+                s.background_image = Some(path);
+            }),
             Browse::OpenWithProgram => set(cx, |s| {
                 if !s.open_with_extra.contains(&path) {
                     s.open_with_extra.push(path);
@@ -1498,7 +1498,12 @@ impl SettingsPanel {
     /// Up and Down on the categories (Home and End too): selects that category and shows its
     /// page, as Windows Settings does.
     fn nav_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
-        let last = PAGES.len() - 1;
+        // Sources and licenses has no row in the list (the About page's foot opens it), so the
+        // keys stop on the last category the list shows.
+        let last = PAGES
+            .iter()
+            .rposition(|def| registry::listed(def.id))
+            .unwrap_or(PAGES.len() - 1);
         let at = self.category.min(last);
         let to = match key {
             "up" => at.saturating_sub(1),
@@ -1656,6 +1661,8 @@ impl SettingsPanel {
         PAGES
             .iter()
             .enumerate()
+            // Sources and licenses is not a row of this list: the About page's foot is its door.
+            .filter(|(_, def)| registry::listed(def.id))
             .flat_map(|(ix, def)| {
                 let line = (ix + 1 >= PAGES.len() - 1).then(nav_line);
                 let category = nav_category(ix, def, ix == selected, look, cx);
