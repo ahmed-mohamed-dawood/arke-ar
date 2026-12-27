@@ -1,0 +1,497 @@
++                        .text_size(theme::fs_24())
++                        .font_weight(theme::FW_STRONG)
++                        .child(readable(t!("settings.about_author").into_owned())),
++                )
++                .child(
++                    div()
++                        .flex_none()
++                        .text_size(theme::fs_13())
++                        .text_color(theme::text_muted())
++                        .child(readable(
++                            t!("settings.about_author_role_short").into_owned(),
++                        )),
++                ),
+         )
+-        .child(pill(t!("settings.about_author_pill").into_owned()))
+         .child(
+             div()
+-                .flex_none()
+-                .text_size(theme::fs_11())
+-                .text_color(theme::text_subtle())
+-                .child(readable(t!("settings.about_author_line").into_owned())),
++                .flex()
++                .items_center()
++                .gap(at(10.))
++                .child(
++                    div()
++                        .flex_none()
++                        .text_size(theme::fs_13())
++                        .text_color(theme::text_subtle())
++                        .child(readable(t!("settings.about_author_line").into_owned())),
++                )
++                .child(pill(t!("settings.about_author_pill").into_owned())),
+         )
+         .into_any_element()
+ }
+@@ -506,6 +591,9 @@ fn panel(children: Vec<AnyElement>) -> AnyElement {
+         .min_w_0()
+         .flex()
+         .flex_col()
++        // The three cards are drawn one height; the room a taller window gives them is spread
++        // between their lines, as the reference spreads it, rather than left in one block.
++        .justify_between()
+         .gap(at(12.))
+         .p(at(16.))
+         .rounded(theme::r_card())
+@@ -566,28 +654,37 @@ fn changed_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
+         ));
+     }));
+     panel(vec![
+-        card_head(Icon::Sparkle, t!("settings.about_changed").into_owned()),
+         div()
+             .flex()
+             .flex_col()
+-            .gap(at(8.))
+-            .child(bullet(
+-                Icon::Font,
+-                t!("settings.about_changed_1").into_owned(),
+-                t!("settings.about_changed_1_desc").into_owned(),
+-            ))
+-            .child(bullet(
+-                Icon::TabsTop,
+-                t!("settings.about_changed_2").into_owned(),
+-                t!("settings.about_changed_2_desc").into_owned(),
+-            ))
+-            .child(bullet(
+-                Icon::Bolt,
+-                t!("settings.about_changed_3").into_owned(),
+-                t!("settings.about_changed_3_desc").into_owned(),
++            .gap(at(12.))
++            .child(card_head(
++                Icon::Sparkle,
++                t!("settings.about_changed").into_owned(),
+             ))
++            .child(
++                div()
++                    .flex()
++                    .flex_col()
++                    .gap(at(8.))
++                    .child(bullet(
++                        Icon::Font,
++                        t!("settings.about_changed_1").into_owned(),
++                        t!("settings.about_changed_1_desc").into_owned(),
++                    ))
++                    .child(bullet(
++                        Icon::TabsTop,
++                        t!("settings.about_changed_2").into_owned(),
++                        t!("settings.about_changed_2_desc").into_owned(),
++                    ))
++                    .child(bullet(
++                        Icon::Bolt,
++                        t!("settings.about_changed_3").into_owned(),
++                        t!("settings.about_changed_3_desc").into_owned(),
++                    ))
++                    .into_any_element(),
++            )
+             .into_any_element(),
+-        div().flex_1().into_any_element(),
+         div()
+             .pt(theme::s_4())
+             .flex()
+@@ -649,41 +746,50 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+         p.s.update_route.trim().to_owned()
+     };
+     panel(vec![
+-        card_head(
+-            Icon::Refresh,
+-            t!("settings.about_updates_diag").into_owned(),
+-        ),
+         div()
+             .flex()
+             .flex_col()
+-            .gap(theme::s_4())
++            .gap(at(12.))
++            .child(card_head(
++                Icon::Refresh,
++                t!("settings.about_updates_diag").into_owned(),
++            ))
+             .child(
+                 div()
+                     .flex()
+-                    .items_center()
+-                    .justify_between()
+-                    .gap(theme::s_8())
++                    .flex_col()
++                    .gap(theme::s_4())
+                     .child(
+                         div()
+-                            .text_size(theme::fs_12())
+-                            .font_weight(theme::FW_STRONG)
+-                            .child(readable(t!("settings.about_release_channel").into_owned())),
++                            .flex()
++                            .items_center()
++                            .justify_between()
++                            .gap(theme::s_8())
++                            .child(
++                                div()
++                                    .text_size(theme::fs_12())
++                                    .font_weight(theme::FW_STRONG)
++                                    .child(readable(
++                                        t!("settings.about_release_channel").into_owned(),
++                                    )),
++                            )
++                            .child(pill(channel.label().into_owned())),
+                     )
+-                    .child(pill(channel.label().into_owned())),
+-            )
+-            .child(
+-                div()
+-                    .text_size(theme::fs_11())
+-                    .text_color(state_color(&state))
+-                    .child(readable(super::super::update_page::summary(&state, false))),
++                    .child(
++                        div()
++                            .text_size(theme::fs_11())
++                            .text_color(state_color(&state))
++                            .child(readable(super::super::update_page::summary(&state, false))),
++                    )
++                    .children(checked.map(|checked| {
++                        div()
++                            .text_size(theme::fs_11())
++                            .text_color(theme::text_subtle())
++                            .child(readable(checked))
++                            .into_any_element()
++                    }))
++                    .into_any_element(),
+             )
+-            .children(checked.map(|checked| {
+-                div()
+-                    .text_size(theme::fs_11())
+-                    .text_color(theme::text_subtle())
+-                    .child(readable(checked))
+-                    .into_any_element()
+-            }))
+             .into_any_element(),
+         div()
+             .flex()
+@@ -731,7 +837,6 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                 }),
+             )
+             .into_any_element(),
+-        div().flex_1().into_any_element(),
+         div()
+             .text_size(theme::fs_11())
+             .text_color(theme::text_subtle())
+@@ -759,78 +864,59 @@ fn state_color(state: &crate::update::UpdateState) -> Rgba {
+     }
+ }
+ 
+-
+-/// The way to pass the program on: the newest release's link, copied in one click, and the project
+-/// itself, opened where it lives. The card that stood here carried the notice; the notice belongs
+-/// with the licence page, and this one asks the reader to hand Arke on.
+-fn share_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
++/// What the program rests on: its licence, whose work it was built on, and the way to the page
++/// that carries the notice and the texts. The card that stood here asked the reader to hand the
++/// program on; the reference's third card is this one, and the licence has one door from here.
++fn source_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let upstream = crate::build_info::UPSTREAM;
+     panel(vec![
+-        card_head(Icon::Link, t!("settings.about_share").into_owned()),
+-        div()
+-            .text_size(theme::fs_11())
+-            .text_color(theme::text_muted())
+-            .child(readable(t!("settings.about_share_desc").into_owned()))
+-            .into_any_element(),
+-        div().flex_1().into_any_element(),
+         div()
+             .flex()
+-            .gap(theme::s_8())
++            .flex_col()
++            .gap(at(12.))
++            .child(card_head(
++                Icon::Terminal,
++                t!("settings.about_source_attribution").into_owned(),
++            ))
+             .child(
+-                div().flex_1().min_w_0().child(
+-                    Button::new(
+-                        "about-copy-download",
+-                        if COPIED.load(Ordering::Relaxed) {
+-                            t!("settings.about_copied").to_string()
+-                        } else {
+-                            t!("settings.about_copy_download").to_string()
+-                        },
++                div()
++                    .flex()
++                    .items_center()
++                    .flex_wrap()
++                    .gap(theme::s_8())
++                    .child(pill(upstream.license))
++                    .child(
++                        div()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text_muted())
++                            .child(readable(
++                                t!(
++                                    "settings.about_built_on",
++                                    project = upstream.what,
++                                    holder = upstream.holder
++                                )
++                                .into_owned(),
++                            )),
+                     )
+-                    .variant(ButtonVariant::Primary)
+-                    .size(ButtonSize::Regular)
+-                    .w_full()
+-                    .h(at(30.))
+-                    .px(at(10.))
+-                    .text_size(theme::fs_12())
+-                    .icon(Icon::Copy)
+-                    .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+-                        cx.write_to_clipboard(ClipboardItem::new_string(
+-                            crate::build_info::DOWNLOAD_URL.to_owned(),
+-                        ));
+-                        // The button says it copied, and says so on itself: no toast, no sound.
+-                        COPIED.store(true, Ordering::Relaxed);
+-                        cx.notify();
+-                        let (tx, rx) = flume::bounded::<()>(1);
+-                        // Two seconds on a thread of its own, so the page keeps drawing.
+-                        std::thread::spawn(move || {
+-                            std::thread::sleep(std::time::Duration::from_secs(2));
+-                            let _ = tx.send(());
+-                        });
+-                        cx.spawn(async move |this, cx| {
+-                            if rx.recv_async().await.is_err() {
+-                                return;
+-                            }
+-                            COPIED.store(false, Ordering::Relaxed);
+-                            let _ = this.update(cx, |_, cx| cx.notify());
+-                        })
+-                        .detach();
+-                    })),
+-                ),
++                    .into_any_element(),
+             )
++            .into_any_element(),
++        div()
++            .flex()
++            .items_center()
++            .gap(theme::s_6())
+             .child(
+-                div().flex_1().min_w_0().child(
+-                    Button::new("about-open-github", t!("settings.about_github").to_string())
+-                        .variant(ButtonVariant::Standard)
+-                        .size(ButtonSize::Regular)
+-                        .w_full()
+-                        .h(at(30.))
+-                        .px(at(10.))
+-                        .text_size(theme::fs_12())
+-                        .icon(Icon::Github)
+-                        .on_click(|_, _, cx| {
+-                            super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+-                        }),
+-                ),
++                Link::new(
++                    "about-licenses-card",
++                    t!("settings.about_open_licenses").into_owned(),
++                )
++                .key_stop()
++                .text_size(theme::fs_13())
++                .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
++                    panel.show_category(super::registry::PageId::Licenses.ix(), cx);
++                })),
+             )
++            .child(mark(Icon::ArrowRight, theme::signal()))
+             .into_any_element(),
+     ])
+ }
+@@ -864,10 +950,15 @@ pub(super) fn foot(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+     about_footer(cx)
+ }
+ 
+-/// The page's foot: his signature and the way to the page that carries the notice, the texts and
+-/// whose work this stands on. The credit itself is not here - it belongs with the licence, on the
+-/// page this links to, and this page keeps his name alone.
++/// The page's foot, in the reference's one centred line: his name in the page's own colour, the
++/// copyright it stands on, the licence, and the one door to the page that carries the notice and
++/// the texts. Nothing here is a button but that last word.
+ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let holders = format!(
++        "{} & {}",
++        crate::build_info::UPSTREAM_HOLDER,
++        crate::build_info::MODIFICATIONS_HOLDER
++    );
+     div()
+         .debug_selector(|| "about-footer".to_owned())
+         .w_full()
+@@ -878,22 +969,37 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
+         .flex_wrap()
+         .gap_x(theme::s_8())
+         .gap_y(theme::s_2())
+-        // Ahmed's signature, and beside it the way to the licence page: this page carries his
+-        // name and nothing of anyone else's.
+-        .children(
+-            crate::brand::supplied(
+-                crate::brand::SIGNATURE,
+-                crate::brand::SIGNATURE_ASPECT,
+-                theme::scaled_px(20.),
+-            )
+-            .map(|signature| {
+-                div()
+-                    .debug_selector(|| "about-signature".to_owned())
+-                    .flex_none()
+-                    .child(signature)
+-                    .into_any_element()
+-            }),
++        .child(
++            div()
++                .flex_none()
++                .text_size(theme::fs_12())
++                .font_weight(theme::FW_STRONG)
++                .child(readable(t!("settings.about_author").into_owned())),
++        )
++        .child(foot_dot())
++        .child(
++            div()
++                .flex_none()
++                .text_size(theme::fs_11())
++                .text_color(theme::text_muted())
++                .child(readable(
++                    t!(
++                        "settings.about_copyright_line",
++                        year = crate::build_info::COPYRIGHT_YEAR,
++                        holders = holders
++                    )
++                    .into_owned(),
++                )),
++        )
++        .child(foot_dot())
++        .child(
++            div()
++                .flex_none()
++                .text_size(theme::fs_11())
++                .text_color(theme::text_subtle())
++                .child(readable(crate::build_info::UPSTREAM.license.to_owned())),
+         )
++        .child(foot_dot())
+         .child(
+             Link::new(
+                 "about-licenses",
+@@ -908,6 +1014,16 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
+         .into_any_element()
+ }
+ 
++/// The dot the foot puts between its parts: the reference's `·`, in the quiet grey.
++fn foot_dot() -> AnyElement {
++    div()
++        .flex_none()
++        .text_size(theme::fs_11())
++        .text_color(theme::text_subtle())
++        .child("\u{00B7}")
++        .into_any_element()
++}
++
+ /// Settings \u203a Sources and licenses: what this program is under and where its source is, whose
+ /// work it stands on, and the texts themselves. It is a page of its own: the About page says what
+ /// the program is, this one says what it rests on, and the licence is one press from either.
+@@ -976,6 +1092,71 @@ fn program_card() -> AnyElement {
+             .text_color(theme::text_subtle())
+             .child(readable(t!("settings.about_legal").into_owned()))
+             .into_any_element(),
++        // The two things one does with the program itself, kept here rather than on the About
++        // page: hand its link on, or open where it lives.
++        div()
++            .flex()
++            .gap(theme::s_8())
++            .child(
++                div().flex_1().min_w_0().child(
++                    Button::new(
++                        "licenses-copy-download",
++                        if COPIED.load(Ordering::Relaxed) {
++                            t!("settings.about_copied").to_string()
++                        } else {
++                            t!("settings.about_copy_download").to_string()
++                        },
++                    )
++                    .variant(ButtonVariant::Primary)
++                    .size(ButtonSize::Regular)
++                    .w_full()
++                    .h(at(30.))
++                    .px(at(10.))
++                    .text_size(theme::fs_12())
++                    .icon(Icon::Copy)
++                    .on_click(|_, _, cx| {
++                        cx.write_to_clipboard(ClipboardItem::new_string(
++                            crate::build_info::DOWNLOAD_URL.to_owned(),
++                        ));
++                        // The button says it copied, and says so on itself: no toast, no sound.
++                        COPIED.store(true, Ordering::Relaxed);
++                        cx.notify();
++                        let (tx, rx) = flume::bounded::<()>(1);
++                        // Two seconds on a thread of its own, so the page keeps drawing.
++                        std::thread::spawn(move || {
++                            std::thread::sleep(std::time::Duration::from_secs(2));
++                            let _ = tx.send(());
++                        });
++                        cx.spawn(async move |this, cx| {
++                            if rx.recv_async().await.is_err() {
++                                return;
++                            }
++                            COPIED.store(false, Ordering::Relaxed);
++                            let _ = this.update(cx, |_, cx| cx.notify());
++                        })
++                        .detach();
++                    }),
++                ),
++            )
++            .child(
++                div().flex_1().min_w_0().child(
++                    Button::new(
++                        "licenses-open-github",
++                        t!("settings.about_github").to_string(),
++                    )
++                    .variant(ButtonVariant::Standard)
++                    .size(ButtonSize::Regular)
++                    .w_full()
++                    .h(at(30.))
++                    .px(at(10.))
++                    .text_size(theme::fs_12())
++                    .icon(Icon::Github)
++                    .on_click(|_, _, cx| {
++                        super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
++                    }),
++                ),
++            )
++            .into_any_element(),
+     ])
+ }
+ 
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index e7c10ef..370295f 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -62,6 +62,13 @@ pub(super) struct PageDef {
+     pub(super) icon: Icon,
+ }
+ 
++/// Whether a category is drawn as a row of the list. Sources and licenses is not: the About
++/// page's foot is its one door, so the list ends on About and the page is still one press from the
++/// page that carries the licence.
++pub(super) fn listed(id: PageId) -> bool {
++    id != PageId::Licenses
++}
++
+ /// The categories, in the order the list shows them; a line goes before the last one, which is
+ /// about Arke rather than a setting.
+ pub(super) const PAGES: [PageDef; 14] = [
+@@ -2077,7 +2084,8 @@ mod tests {
+         for (ix, page) in PAGES.iter().enumerate() {
+             assert_eq!(page.id.ix(), ix);
+         }
+-        assert_eq!(PAGES[PAGES.len() - 1].id, PageId::About);
++        let last_listed = PAGES.iter().filter(|p| listed(p.id)).next_back();
++        assert_eq!(last_listed.map(|p| p.id), Some(PageId::About));
+     }
+ 
+     /// Each row is on the page of its group, the table runs page by page and group by group in
