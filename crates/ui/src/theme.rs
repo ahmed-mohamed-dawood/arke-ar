@@ -1905,6 +1905,12 @@ pub fn dock_glass(dark: bool, percent: u8) -> Rgba {
     alpha(colour, a * f32::from(percent.min(100)) / 100.0)
 }
 
+/// `colour` at `percent` of its own opacity: the dock's overlay glass, which is a solid colour
+/// until the setting thins it. 100 is the colour as it is, 0 is gone. Pure.
+pub fn at_opacity(colour: Rgba, percent: u8) -> Rgba {
+    alpha(colour, colour.a * f32::from(percent.min(100)) / 100.0)
+}
+
 /// Paper: file list, preview.
 pub fn surface() -> Rgba {
     paper_tint(0).unwrap_or_else(|| p().surface)
