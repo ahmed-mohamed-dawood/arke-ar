@@ -1,0 +1,18 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 83ca7b2..67f93b6 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -997,10 +997,10 @@ settings.dock_glass_none:
+   ar: "من غير زجاج"
+ settings.dock_opacity:
+   en: "Glass opacity"
+-  ar: "شفافية الزجاج"
++  ar: "عتامة الزجاج"
+ settings.dock_opacity_desc:
+-  en: "How solid the glass is: 100% is as it comes, 60% lets what is behind it show through."
+-  ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٦٠٪ بيبان اللي وراه."
++  en: "How solid the glass is: 100% is as it comes, 20% lets what is behind it show through. For no glass at all, pick \"No glass\" above."
++  ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٢٠٪ بيبان اللي وراه. ولما مش عايز زجاج خالص، اختار \"من غير زجاج\" فوق."
+ settings.dock_full:
+   en: "Fill the screen"
+   ar: "يملأ الشاشة"
