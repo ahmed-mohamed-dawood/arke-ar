@@ -316,6 +316,19 @@ pub fn rect(hwnd: isize) -> Option<Rect> {
     Some(Rect::new(r.left, r.top, r.right, r.bottom))
 }
 
+/// The window's client area on the screen, device px: what the dock actually draws in, and what
+/// `place` was asked for. A tool window carries Windows' invisible resize border, so the window's
+/// own rectangle (`rect`) is a few pixels larger on every side but the top while this is exact.
+pub fn client(hwnd: isize) -> Option<Rect> {
+    let (_, client, origin) = geometry(hwnd)?;
+    Some(Rect::from_xywh(
+        origin.0,
+        origin.1,
+        client.width(),
+        client.height(),
+    ))
+}
+
 /// The window's rectangle, its client area's rectangle and where that client area starts, all
 /// read at once. `None` when the window cannot be asked.
 fn geometry(hwnd: isize) -> Option<(Rect, Rect, (i32, i32))> {

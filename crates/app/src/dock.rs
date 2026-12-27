@@ -555,6 +555,21 @@ impl Dock {
         });
     }
 
+    /// Tells GPUI the size of the window it draws in, when the shell has made it another one.
+    /// Deferred: resizing sends the window a message about its new size, and that must not arrive
+    /// in the middle of the frame this is read from.
+    fn fit_view(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
+        let want = size(
+            px(self.drawn.window.width() as f32 / scale),
+            px(self.drawn.window.height() as f32 / scale),
+        );
+        if f32::from(want.width) < 1.0 || f32::from(want.height) < 1.0 || window.bounds().size == want {
+            return;
+        }
+        window.defer(cx, move |window, _| window.resize(want));
+    }
+
     /// Puts the window where `fit` decided it goes and makes its region the glass: the placement
     /// the loop was handed, once. A move asked for from an event is applied here instead of there
     /// (see `fit`), so the shell's answer to it never lands inside a borrow gpui already holds.
@@ -585,11 +600,22 @@ impl Dock {
         }
         // What the shell did with it: a rectangle it took is the dock where it was asked to be, and
         // one it answered with something else (a bar holding the edge, a screen that is not the one
-        // it was measured from) is the dock in the wrong place for a reason this line names.
+        // it was measured from) is the dock in the wrong place for a reason this line names. The
+        // client area is the one to compare with: a tool window carries Windows' invisible resize
+        // border, so its own rectangle is a few pixels larger on every side but the top even when
+        // the placement is exact — that is the border the frame insets take off again, not a dock
+        // that missed. The outer is printed beside it for the record.
         log::info!(
-            "dock: asked {window:?} took {:?}",
+            "dock: asked {window:?} took {:?} outer {:?}",
+            system::window_client(self.hwnd),
             system::window_rect(self.hwnd)
         );
+        // The view GPUI lays the row out in is the one the window was made in — 320 x 110 in
+        // `open_window` — until it is told otherwise: the dock's window is sized here, by the
+        // shell, and nothing told GPUI. A view smaller than the window draws the row in a box too
+        // small for it, so the bar is cut at that box's edge, its apps stand outside it and read as
+        // gone, and a bar that fills the screen is a sliver at the window's left. Told in `render`,
+        // deferred to the turn after the frame (`place` never runs from inside one).
         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
         // what the magnification (the next phase) adds to it.
         let radius = layout::px(layout::DEFAULT_RADIUS, self.scale) as f32;
@@ -1349,6 +1375,9 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
 
 impl Render for Dock {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
+        // made in. See `fit_view`.
+        self.fit_view(window, cx);
         let radius = layout::DEFAULT_RADIUS;
         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than

@@ -23,9 +23,9 @@ fn marker() -> Option<std::path::PathBuf> {
     arke_platform::paths::roaming_file(MARKER)
 }
 
-fn write_marker(state: arke_platform::dock::taskbar::State) {
+fn write_marker(state: arke_platform::dock::taskbar::State) -> bool {
     let Some(path) = marker() else {
-        return;
+        return false;
     };
     let text = format!(
         "autohide={}\nalways_on_top={}\nhidden={}\n",
@@ -33,9 +33,25 @@ fn write_marker(state: arke_platform::dock::taskbar::State) {
         u8::from(state.always_on_top),
         u8::from(state.hidden)
     );
+    // The folder is made first: the marker lives beside the settings file, and on a copy whose
+    // settings live somewhere else it is not there yet — `File::create` then answered "The system
+    // cannot find the path specified" (os error 3) and the taskbar was changed with nothing to put
+    // it back from.
+    if let Some(dir) = path.parent()
+        && let Err(err) = std::fs::create_dir_all(dir)
+    {
+        log::warn!("dock: the taskbar's state could not be kept: {err}");
+        return false;
+    }
     match std::fs::File::create(&path).and_then(|mut file| file.write_all(text.as_bytes())) {
-        Ok(()) => log::info!("dock: the taskbar's state is kept in {}", path.display()),
-        Err(err) => log::warn!("dock: the taskbar's state could not be kept: {err}"),
+        Ok(()) => {
+            log::info!("dock: the taskbar's state is kept in {}", path.display());
+            true
+        }
+        Err(err) => {
+            log::warn!("dock: the taskbar's state could not be kept: {err}");
+            false
+        }
     }
 }
 
@@ -87,7 +103,12 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
         log::warn!("dock: there is no taskbar to move");
         return;
     };
-    write_marker(before);
+    if !write_marker(before) {
+        // Nothing to put it back from: the taskbar is left exactly as it is. A taskbar moved aside
+        // without a marker was one that no later run — this one included — could give back.
+        log::warn!("dock: the taskbar is left alone: its state could not be kept");
+        return;
+    }
     if settings.dock_hide_taskbar {
         // Auto-hide first: if the hide below is the last thing that happens, the taskbar is still
         // a taskbar the user can reach.

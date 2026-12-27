@@ -93,6 +93,9 @@ pub fn screen(hwnd: isize) -> Option<Screen> {
 pub fn screen_primary(hwnd: isize) -> Option<Screen> {
     screen(hwnd)
 }
+pub fn window_client(hwnd: isize) -> Option<Rect> {
+    None
+}
 pub fn pointer() -> Option<(i32, i32)> {
     None
 }
