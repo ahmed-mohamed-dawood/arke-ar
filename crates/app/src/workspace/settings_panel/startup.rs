@@ -228,6 +228,18 @@ pub(super) fn dock_width(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
+/// The bar fills the screen: the apps in the middle, the clock at the right, the rest at the left.
+pub(super) fn dock_full(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_full"),
+        Some(t!("settings.dock_full_desc")),
+        switch("dock-full", p.s.dock_full_width, |st: &mut Settings| {
+            st.dock_full_width = !st.dock_full_width;
+        }),
+    )
+}
+
 /// The clock beside the icons: on puts it at the end of the row, off takes it out.
 pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
