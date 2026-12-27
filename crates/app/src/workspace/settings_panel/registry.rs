@@ -179,6 +179,7 @@ pub(super) enum GroupId {
     SmartAdvanced,
     AboutRows,
     AboutAdvanced,
+    AboutFoot,
     LicensesRows,
 }
 
@@ -413,6 +414,9 @@ pub(super) static GROUPS: &[GroupDef] = &[
         Some("smart.group_advanced"),
     ),
     GroupDef::cards(GroupId::AboutRows, PageId::About, None),
+    // The notices: the page's own foot, drawn under every card of the page and last, so the page
+    // ends on one line and not on a strip of settings under it.
+    GroupDef::bare(GroupId::AboutFoot, PageId::About),
     GroupDef::cards(
         GroupId::AboutAdvanced,
         PageId::About,
@@ -1866,6 +1870,12 @@ pub(super) static ROWS: &[Row] = &[
         "uninstall",
         "uninstall.title",
         about::uninstall,
+    ),
+    Row::new(
+        (P::About, G::AboutFoot, 10),
+        "about-foot",
+        "settings.about_copyright",
+        about::foot,
     )
     // A portable copy has nothing to uninstall: deleting its folder removes it (#345).
     .when(|_| cfg!(windows) && !crate::paths::is_portable()),

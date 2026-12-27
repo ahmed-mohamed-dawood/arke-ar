@@ -48,21 +48,30 @@ fn at(base: f32) -> gpui::Pixels {
     theme::scaled_px(base * PAGE)
 }
 
-/// The top card's height at 100%: the picture stands the card's height, flush with its foot, and the
-/// words keep to the same band, so neither is drawn over the other.
-const HERO_H: f32 = 224.;
+/// The hero card's height at 100%: balanced, not stretched, so his name sits by the picture
+/// instead of being pushed to the card's foot.
+const HERO_H: f32 = 250.;
 
-/// The page: the one card with the program and the person in it, the three cards under it, and the
-/// notices across the foot. One column in a narrow window: the words in a card of their own with
-/// the picture in a card under them, and the three cards stacked, so nothing is squeezed off the
-/// page's edge.
+/// How far his hair stands out of the card's top edge, at 100%.
+const BLEED: f32 = 64.;
+
+/// His picture's width at 100%: the cut-out is 569x760, and this is that shape at the card's
+/// height plus the part that stands out of it, so nothing in it is squeezed.
+const PORTRAIT_W: f32 = 264.;
+
+/// The page, as Ahmed drew it: one wide card holding the program and the person in it, the three
+/// cards under it, and the notices across the foot. One column in a narrow window: the words in a
+/// card of their own with the picture in a card under them, and the three cards stacked.
 pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let narrow = p.window.viewport_size().width < one_column_below();
     div()
         .flex()
         .flex_col()
-        .gap(at(13.))
+        .gap(at(14.))
         .max_w(theme::scaled_px(1120.))
+        // Room over the card for his hair: the picture stands out of the card's top edge, so the
+        // page keeps that much empty paper above it and nothing is cut at the scroll's top.
+        .pt(at(BLEED + 4.))
         .font_family(crate::BUNDLED_UI_FONT)
         .child(hero(p, cx, narrow))
         .child(
@@ -70,23 +79,20 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
                 .debug_selector(|| "about-cards".to_owned())
                 .w_full()
                 .flex()
-                .gap(at(15.))
+                .gap(at(14.))
                 .when(narrow, |d| d.flex_col())
                 .when(!narrow, |d| d.items_stretch())
                 .child(changed_card(cx))
                 .child(updates_card(p, cx))
                 .child(source_card(cx)),
         )
-        .child(about_footer(cx))
         .into_any_element()
 }
 
-/// The top card, as Ahmed drew it: the program's identity and the two things one does from here on
-/// the side the layout starts at, and the developer's picture standing in the card's own paper on
-/// the side it ends at, his name and his line beside it. The two are columns of one row, so nothing
-/// is drawn over anything.
-///
-/// One column in a narrow window: the words in a card of their own, the picture in a card under it.
+/// The hero: the program's identity and the two things one does from here on the side the layout
+/// starts at, and his picture standing at the side it ends at - its foot on the card's foot and its
+/// hair out of the card's top edge - with his name and his line beside it. The layers are drawn in
+/// that order: the card's paper, the accent's light, the words, then the picture on top.
 fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyElement {
     if narrow {
         return div()
@@ -94,40 +100,102 @@ fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyEleme
             .w_full()
             .flex()
             .flex_col()
-            .gap(at(13.))
+            .gap(at(14.))
             .child(
                 div()
                     .w_full()
                     .rounded(theme::r_card())
                     .bg(theme::card_raised())
+                    .border_1()
+                    .border_color(theme::line())
                     .shadow(hero_shadow())
-                    .child(identity(p)),
+                    .child(identity(p, true)),
             )
-            .child(developer(true))
+            .child(
+                div()
+                    .debug_selector(|| "about-photo".to_owned())
+                    .w_full()
+                    .flex()
+                    .justify_center()
+                    .rounded(theme::r_card())
+                    .bg(theme::card_raised())
+                    .border_1()
+                    .border_color(theme::line())
+                    .shadow(hero_shadow())
+                    .p(at(16.))
+                    .child(crate::brand::author_cutout(at(210.), at(250.))),
+            )
             .into_any_element();
     }
     div()
         .debug_selector(|| "about-hero".to_owned())
         .w_full()
-        .min_h(at(HERO_H))
-        .flex()
-        .items_stretch()
+        .h(at(HERO_H))
         .child(hero_card())
-        .child(identity(p))
-        .child(developer(false))
+        .child(hero_glow())
+        .child(identity(p, false))
+        .child(portrait())
         .into_any_element()
 }
 
-/// The card itself: the paper the picture stands on and the glow around both. Its own shadow is
-/// the theme's, plus a halo in the accent the person chose in Appearance, so the card follows the
-/// accent rather than carrying a colour of its own.
+/// The card itself: the matte paper the picture stands on. Its own shadow is the theme's, plus the
+/// accent's light thrown wide, so the card follows the colour the person chose.
 fn hero_card() -> AnyElement {
     div()
         .absolute()
         .inset_0()
         .rounded(theme::r_card())
         .bg(theme::card_raised())
+        .border_1()
+        .border_color(theme::line())
         .shadow(hero_shadow())
+        .into_any_element()
+}
+
+/// The light behind him: the accent, thrown wide and faint behind the head, so his hair reads
+/// against the card. Drawn under the picture, over the card's paper, and kept inside the paper's
+/// edge - the light is the card's, the picture is what stands out of it.
+///
+/// Its centre is the head, not the card: the glow is a shadow of a circle drawn round the head,
+/// at the document's two strengths - the focused one, then the wide faint one around it.
+fn hero_glow() -> AnyElement {
+    div()
+        .debug_selector(|| "about-glow".to_owned())
+        .absolute()
+        .inset_0()
+        .rounded(theme::r_card())
+        .overflow_hidden()
+        .child(
+            div()
+                .absolute()
+                .left(at(24.))
+                .top(at(-70.))
+                .w(at(200.))
+                .h(at(200.))
+                .rounded_full()
+                .shadow(vec![
+                    glow_spread(if theme::is_dark() { 0.38 } else { 0.30 }, at(200.), at(-70.)),
+                    glow_spread(if theme::is_dark() { 0.14 } else { 0.12 }, at(320.), at(-45.)),
+                    glow_spread(if theme::is_dark() { 0.08 } else { 0.08 }, at(460.), at(-10.)),
+                ]),
+        )
+        .into_any_element()
+}
+
+/// His picture: the project's cut-out, no frame and no paper behind it, its foot on the card's foot
+/// and its hair out of the card's top edge by [`BLEED`].
+fn portrait() -> AnyElement {
+    div()
+        .debug_selector(|| "about-photo".to_owned())
+        .absolute()
+        .bottom_0()
+        .left_0()
+        .w(at(PORTRAIT_W))
+        .h(at(HERO_H + BLEED))
+        .child(crate::brand::author_cutout(
+            at(PORTRAIT_W),
+            at(HERO_H + BLEED),
+        ))
         .into_any_element()
 }
 
@@ -160,18 +228,29 @@ pub(super) fn title_badge() -> AnyElement {
         .into_any_element()
 }
 
-/// The card's shadows: the raised paper's, then a wide, faint one in [`theme::signal`].
+/// The card's shadows: the raised paper's, then the accent's light thrown wide and quiet around the
+/// card's edges - the ambient half of the page's glow.
 fn hero_shadow() -> Vec<BoxShadow> {
     let mut shadows = theme::elev_card();
     shadows.push(glow(
-        if theme::is_dark() { 0.16 } else { 0.10 },
-        theme::scaled_px(44.),
+        if theme::is_dark() { 0.14 } else { 0.12 },
+        theme::scaled_px(120.),
+    ));
+    shadows.push(glow(
+        if theme::is_dark() { 0.10 } else { 0.09 },
+        theme::scaled_px(220.),
     ));
     shadows
 }
 
 /// A halo in the accent, as a shadow of the box it is put on: `alpha` of it, blurred by `blur`.
 fn glow(alpha: f32, blur: gpui::Pixels) -> BoxShadow {
+    glow_spread(alpha, blur, px(0.))
+}
+
+/// The same halo, from a box drawn smaller than the one it sits on: a negative `spread` pulls the
+/// light in, so its brightest edge starts under the picture instead of showing as a ring.
+fn glow_spread(alpha: f32, blur: gpui::Pixels, spread: gpui::Pixels) -> BoxShadow {
     BoxShadow {
         color: Rgba {
             a: alpha,
@@ -180,33 +259,34 @@ fn glow(alpha: f32, blur: gpui::Pixels) -> BoxShadow {
         .into(),
         offset: point(px(0.), px(0.)),
         blur_radius: blur,
-        spread_radius: px(0.),
+        spread_radius: spread,
         inset: false,
     }
 }
 
-/// The program's own side of the card: its mark, its name, what it is, the version's three pills
-/// and the two things one does from here, at the start of the card, and his name and his line at
-/// the foot of it, beside the picture.
-fn identity(p: &Page<'_>) -> AnyElement {
+/// The card's words, on the side the layout starts at: the mark, the name, what the program is,
+/// the version's three pills and the two buttons at the top, and his name and his line at the foot,
+/// beside the picture. The left padding is the picture's width, so no word runs under his shoulder.
+fn identity(p: &Page<'_>, full: bool) -> AnyElement {
     div()
         .debug_selector(|| "about-identity".to_owned())
-        .flex_1()
-        .min_w_0()
+        .when(full, |d| d.w_full())
+        .when(!full, |d| d.flex_1().min_w_0())
         .flex()
         .flex_col()
         .justify_between()
-        .gap(at(16.))
-        .p(at(22.))
+        .gap(at(14.))
+        .p(at(20.))
+        .when(!full, |d| d.pl(at(PORTRAIT_W + 12.)))
         .child(
             div()
                 .flex()
                 .flex_col()
-                .gap(at(18.))
+                .gap(at(14.))
                 .child(identity_head(p))
                 .child(identity_buttons()),
         )
-        .child(div().w_full().flex().justify_end().child(author_line()))
+        .child(author_line())
         .into_any_element()
 }
 
@@ -234,14 +314,14 @@ fn identity_head(p: &Page<'_>) -> AnyElement {
                 .border_color(theme::line())
                 // The same light the picture has, behind the mark: the accent the person chose, so
                 // the card's two pictures sit in one light.
-                .shadow(vec![glow(if theme::is_dark() { 0.34 } else { 0.20 }, at(28.))])
+                .shadow(vec![glow(if theme::is_dark() { 0.34 } else { 0.28 }, at(24.))])
                 .p(at(8.))
                 .on_click(|_, _, cx| {
                     if MARK_CLICKS.fetch_add(1, Ordering::Relaxed) >= 4 {
                         cx.refresh_windows();
                     }
                 })
-                .child(crate::brand::about_card_mark(at(44.))),
+                .child(crate::brand::about_card_mark(at(42.))),
         )
         .child(
             div()
@@ -249,7 +329,7 @@ fn identity_head(p: &Page<'_>) -> AnyElement {
                 .min_w_0()
                 .flex()
                 .flex_col()
-                .gap(at(7.))
+                .gap(at(8.))
                 .child(
                     div()
                         .flex()
@@ -289,58 +369,63 @@ fn identity_head(p: &Page<'_>) -> AnyElement {
         .into_any_element()
 }
 
-/// The two things one does from here, side by side under the words: the update check, filled in the
+/// The two things one does from here, side by side and of one width: the update check, filled in the
 /// accent, and the star, outlined.
 fn identity_buttons() -> AnyElement {
     div()
         .flex()
-        .flex_wrap()
         .gap(at(10.))
         .child(
-            Button::new(
-                "about-check-updates",
-                t!("settings.about_check_updates").to_string(),
-            )
-            .variant(ButtonVariant::Primary)
-            .size(ButtonSize::Regular)
-            .h(at(40.))
-            .px(at(16.))
-            .text_size(theme::fs_14())
-            .icon(Icon::Refresh)
-            // The same check the update card runs: the answer lands in `UpdateState`, which this
-            // page draws, so the button reports what it found.
-            .on_click(|_, _, cx| {
-                let channel = crate::settings::SettingsStore::global(cx)
-                    .read(cx)
-                    .settings
-                    .update_channel();
-                crate::update::start_check(channel, cx);
-            }),
+            div().flex_1().min_w_0().child(
+                Button::new(
+                    "about-check-updates",
+                    t!("settings.about_check_updates").to_string(),
+                )
+                .variant(ButtonVariant::Primary)
+                .size(ButtonSize::Regular)
+                .w_full()
+                .h(at(38.))
+                .px(at(12.))
+                .text_size(theme::fs_14())
+                .icon(Icon::Refresh)
+                // The same check the update card runs: the answer lands in `UpdateState`, which
+                // this page draws, so the button reports what it found.
+                .on_click(|_, _, cx| {
+                    let channel = crate::settings::SettingsStore::global(cx)
+                        .read(cx)
+                        .settings
+                        .update_channel();
+                    crate::update::start_check(channel, cx);
+                }),
+            ),
         )
         .child(
-            Button::new("about-star", t!("settings.about_star_github").to_string())
-                .size(ButtonSize::Regular)
-                .h(at(40.))
-                .px(at(16.))
-                .text_size(theme::fs_14())
-                .icon(Icon::Github)
-                .on_click(|_, _, cx| {
-                    super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
-                }),
+            div().flex_1().min_w_0().child(
+                Button::new("about-star", t!("settings.about_star_github").to_string())
+                    .size(ButtonSize::Regular)
+                    .w_full()
+                    .h(at(38.))
+                    .px(at(12.))
+                    .text_size(theme::fs_14())
+                    .icon(Icon::Github)
+                    .on_click(|_, _, cx| {
+                        super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+                    }),
+            ),
         )
         .into_any_element()
 }
 
 /// Who wrote it, at the foot of the card beside the picture: his name, what he does, what the
-/// program is for and the handle he is known by. Written beside the picture rather than over it, so
-/// the picture stays the file he sent.
+/// program is for and the handle he is known by. Written here only, so the page says his name once.
 fn author_line() -> AnyElement {
     div()
+        .debug_selector(|| "about-author".to_owned())
         .flex()
         .flex_wrap()
         .items_baseline()
         .gap_x(at(10.))
-        .gap_y(at(2.))
+        .gap_y(at(3.))
         .child(
             div()
                 .flex_none()
@@ -352,19 +437,19 @@ fn author_line() -> AnyElement {
             div()
                 .flex_none()
                 .text_size(theme::fs_12())
-                .text_color(theme::text_subtle())
+                .text_color(theme::text_muted())
                 .child(readable(
                     t!("settings.about_author_role_short").into_owned(),
                 )),
         )
+        .child(pill(t!("settings.about_author_pill").into_owned()))
         .child(
             div()
                 .flex_none()
-                .text_size(theme::fs_12())
+                .text_size(theme::fs_11())
                 .text_color(theme::text_subtle())
                 .child(readable(t!("settings.about_author_line").into_owned())),
         )
-        .child(pill(t!("settings.about_author_pill").into_owned()))
         .into_any_element()
 }
 
@@ -410,39 +495,7 @@ fn mark(icon: Icon, color: Rgba) -> AnyElement {
         .into_any_element()
 }
 
-/// The developer's picture: the file he sent, square, standing in the card's own paper at the side
-/// it ends at, the height of the card and flush with its foot, as in the reference. Its light
-/// background stays: nothing is cut out of it, no filter and no gradient goes over it.
-fn developer(narrow: bool) -> AnyElement {
-    let photo = div()
-        .debug_selector(|| "about-photo".to_owned())
-        .flex_none()
-        .rounded(at(14.))
-        .child(crate::brand::author_photo(at(HERO_H)));
-    if narrow {
-        return div()
-            .debug_selector(|| "about-developer".to_owned())
-            .w_full()
-            .flex()
-            .justify_center()
-            .rounded(theme::r_card())
-            .bg(theme::card_raised())
-            .shadow(hero_shadow())
-            .p(at(20.))
-            .child(photo)
-            .into_any_element();
-    }
-    div()
-        .debug_selector(|| "about-developer".to_owned())
-        .flex_none()
-        .flex()
-        .items_end()
-        .justify_end()
-        .child(photo)
-        .into_any_element()
-}
-
-/// One of the three cards under the big one: its own paper, rounded and raised.
+/// One of the cards of the licences page: a share of the page, so the three line up.
 fn panel(children: Vec<AnyElement>) -> AnyElement {
     div()
         .flex_1()
@@ -463,8 +516,12 @@ fn panel(children: Vec<AnyElement>) -> AnyElement {
 fn panel_shadow() -> Vec<BoxShadow> {
     let mut shadows = theme::elev_card();
     shadows.push(glow(
-        if theme::is_dark() { 0.10 } else { 0.07 },
-        theme::scaled_px(28.),
+        if theme::is_dark() { 0.12 } else { 0.10 },
+        theme::scaled_px(110.),
+    ));
+    shadows.push(glow(
+        if theme::is_dark() { 0.09 } else { 0.08 },
+        theme::scaled_px(200.),
     ));
     shadows
 }
@@ -509,7 +566,7 @@ fn changed_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
         div()
             .flex()
             .flex_col()
-            .gap(at(12.))
+            .gap(at(8.))
             .child(bullet(
                 Icon::Font,
                 t!("settings.about_changed_1").into_owned(),
@@ -662,6 +719,8 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     "about-reopen-welcome",
                     t!("settings.about_reopen_welcome").to_string(),
                 )
+                .h(at(28.))
+                .text_size(theme::fs_12())
                 .on_click(|_, window, cx| {
                     // Closing it puts the focus back on this button.
                     super::super::welcome::open_guide(window.focused(cx), window, cx);
@@ -763,6 +822,12 @@ fn credit_line(text: impl Into<SharedString>) -> AnyElement {
                 .child(readable(text)),
         )
         .into_any_element()
+}
+
+/// The page's foot, drawn last (the registry's own row): the copyright line and the way to the
+/// licences, so the page ends on one line rather than on a strip of settings under it.
+pub(super) fn foot(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    about_footer(cx)
 }
 
 /// The notices, across the page's foot: both copyright holders and the licence in one line, and
