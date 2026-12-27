@@ -30,11 +30,25 @@ jobs:
             Select-String -Pattern 'error' -SimpleMatch |
             ForEach-Object { $_.Line }
           exit $LASTEXITCODE
-      - name: Upload compile log
+      # The assistant's crate is fast and its tests are the ones that matter most: it builds no
+      # app harness. A red test here is a real regression, not a slow harness.
+      - name: Test the assistant crate
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cargo test -p arke-smart-assist --message-format=short 2>&1 |
+            Tee-Object -FilePath tests.log |
+            Select-String -Pattern 'FAILED|failures:|test result|error' -SimpleMatch:$false |
+            ForEach-Object { $_.Line }
+          exit $LASTEXITCODE
+      - name: Upload logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: compile-check-log
-          path: full.log
+          path: |
+            full.log
+            tests.log
           if-no-files-found: ignore
           retention-days: 7
