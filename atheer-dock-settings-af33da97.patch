@@ -1,0 +1,256 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 67f93b6..abab326 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1001,6 +1001,18 @@ settings.dock_opacity:
+ settings.dock_opacity_desc:
+   en: "How solid the glass is: 100% is as it comes, 20% lets what is behind it show through. For no glass at all, pick \"No glass\" above."
+   ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٢٠٪ بيبان اللي وراه. ولما مش عايز زجاج خالص، اختار \"من غير زجاج\" فوق."
++settings.dock_radius:
++  en: "Corner radius"
++  ar: "استدارة الزجاج"
++settings.dock_radius_desc:
++  en: "How round the glass's corners are, in pixels: 24 as it comes, 0 for a square bar."
++  ar: "قد إيه زوايا الزجاج مدوّرة، بالبكسل: ٢٤ زي ما هو، ٠ لشريط مربّع."
++settings.dock_magnify:
++  en: "Grow under the pointer"
++  ar: "تكبير الأيقونة تحت المؤشر"
++settings.dock_magnify_desc:
++  en: "How much an icon grows while the pointer is on it, as a share of the app's own motion (25%): 100% as everywhere else in Arke, 0% no growth."
++  ar: "قد إيه الأيقونة بتكبر والمؤشر عليها، نسبة لحركة البرنامج نفسها (٢٥٪): ١٠٠٪ زي باقي أثير، ٠٪ من غير تكبير خالص."
+ settings.dock_full:
+   en: "Fill the screen"
+   ar: "يملأ الشاشة"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 2d0efa2..4cf05e1 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -245,6 +245,8 @@ impl Dock {
+                 width: 0.0,
+                 height: layout::MIDDLE_HEIGHT,
+                 gap: layout::MARGIN_BOTTOM,
++                radius: layout::DEFAULT_RADIUS,
++                magnify: 1.0,
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+                 opacity: 100,
+@@ -327,8 +329,17 @@ impl Dock {
+     /// over the glass's top edge, and the glass is where the window's region ends: the icon would
+     /// be cut along it.
+     fn drawn_height(&self) -> f32 {
+-        let (grow, _) = self.swell.scale(&self.bar_key, self.hovering);
+-        self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL)
++        let (grow, _) = self.swell.scale(&self.bar_key, self.hovering && self.grows());
++        // The swell follows the growth the user asked for: a dock set not to grow does not swell
++        // either, and one set to grow more gets the room for it.
++        self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL * self.look.magnify)
++    }
++
++    /// Whether the pointer grows the icons at all: the setting is a share of the app's spring, and
++    /// zero is a dock that does not move, so nothing is asked of the spring and the loop keeps its
++    /// usual tick.
++    fn grows(&self) -> bool {
++        self.look.magnify > 0.0
+     }
+ 
+     /// The key an app's icon is kept under, by its place in the row: `None` past the row.
+@@ -680,7 +691,7 @@ impl Dock {
+         // deferred to the turn after the frame (`place` never runs from inside one).
+         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
+         // what the magnification (the next phase) adds to it.
+-        let radius = layout::px(layout::DEFAULT_RADIUS, self.scale) as f32;
++        let radius = layout::px(self.look.radius, self.scale) as f32;
+         let mut parts: Vec<hit::Part> = Vec::new();
+         for bar in &self.bars {
+             let bar_in_window = [
+@@ -1145,14 +1156,15 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+         let settled = before != self.arrived.len();
+         // The bar, and every icon: `Swell` is asked for each of them so the one the pointer has
+         // just left is the one that goes back, not the one it is on.
+-        let (_, bar) = self.swell.scale(&self.bar_key, self.hovering);
++        let grows = self.grows();
++        let (_, bar) = self.swell.scale(&self.bar_key, self.hovering && grows);
+         let mut moving = bar;
+         for ix in 0..self.items.len() {
+             let over = self.hover_since.is_some_and(|(held, _)| held == ix);
+             if let Some(key) = self.key_at(ix) {
+                 let (_, one) = self
+                     .swell
+-                    .scale(&gpui::SharedString::from(key), over && self.hovering);
++                    .scale(&gpui::SharedString::from(key), over && self.hovering && grows);
+                 moving |= one;
+             }
+         }
+@@ -1347,6 +1359,11 @@ struct Look {
+     width: f32,
+     height: f32,
+     gap: f32,
++    /// The glass's corner radius, design px.
++    radius: f32,
++    /// How much an icon grows under the pointer, as a share of the app's spring: 1 is the growth
++    /// the rest of Arke uses, 0 none.
++    magnify: f32,
+     across: layout::Across,
+     glass: crate::settings::DockGlass,
+     opacity: u8,
+@@ -1372,6 +1389,8 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+         width: f32::from(settings.dock_width),
+         height: f32::from(settings.dock_height),
+         gap: f32::from(settings.dock_gap),
++        radius: f32::from(settings.dock_radius),
++        magnify: f32::from(settings.dock_magnify) / 100.0,
+         across: match settings.dock_place {
+             DockPlace::Center => layout::Across::Middle,
+             DockPlace::Start => layout::Across::Start,
+@@ -1505,7 +1524,7 @@ impl Render for Dock {
+         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
+         // made in. See `fit_view`.
+         self.fit_view(window, cx);
+-        let radius = layout::DEFAULT_RADIUS;
++        let radius = self.look.radius;
+         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
+         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
+         // ones standing out of it, and the glass itself is never cut.
+@@ -1519,9 +1538,16 @@ impl Render for Dock {
+             // (`entrance`), and larger while the pointer is on it (`Swell`, the spring the
+             // sidebar's icons grow with).
+             let entered = self.entrance(ix);
+-            let over = self.hovering && self.hover_since.is_some_and(|(held, _)| held == ix);
++            let over =
++                self.hovering && self.grows() && self.hover_since.is_some_and(|(held, _)| held == ix);
+             let grown = key.as_ref().map_or(1.0, |key| {
+-                self.swell.scale(&gpui::SharedString::from(key.clone()), over).0
++                let spring = self
++                    .swell
++                    .scale(&gpui::SharedString::from(key.clone()), over)
++                    .0;
++                // The setting is a share of that spring, so 100% is the growth every other icon
++                // in Arke has and 0% is a dock that does not move at all.
++                1.0 + (spring - 1.0) * self.look.magnify
+             });
+             let cell_side = side * entered;
+             let icon = cell_side * grown;
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 947170a..1472499 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1725,10 +1725,16 @@ pub(crate) struct Settings {
+     /// The glass's width, design pixels; `0` is as wide as the row it holds, which is what the
+     /// dock did before it had a setting.
+     pub(crate) dock_width: u16,
++    /// The glass's corner radius, design pixels: `DEFAULT_RADIUS` (24) unless the user changed it.
++    /// `0` is a square bar.
++    pub(crate) dock_radius: u16,
+     /// What the bar is made of (`DockGlass`).
+     pub(crate) dock_glass: DockGlass,
+     /// How solid that glass is, percent: 100 as made, 0 gone.
+     pub(crate) dock_opacity: u8,
++    /// How much an icon grows under the pointer, percent of the app's own spring (`motion::Swell`,
++    /// 25%): 100 as it is everywhere else in Arke, 0 no growth at all, 150 half again as much.
++    pub(crate) dock_magnify: u16,
+     /// The bar fills the screen's width instead of being as wide as its row: the apps in the
+     /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
+     /// default, which is the capsule the dock has always been.
+@@ -1959,8 +1965,10 @@ impl Default for Settings {
+             dock_height: 72,
+             dock_gap: 4,
+             dock_width: 0,
++            dock_radius: 24,
+             dock_glass: DockGlass::default(),
+             dock_opacity: 100,
++            dock_magnify: 100,
+             dock_full_width: false,
+             dock_order: vec![DockSlot::Apps],
+             dock_clock: true,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index ca2258c..036a5e9 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -234,7 +234,8 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_full_width dock_glass dock_opacity dock_order dock_clock dock_split dock_parts
++        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_order dock_clock
++        dock_split dock_parts
+         start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 973ea17..edbbb15 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1367,6 +1367,22 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "opacity", "transparent"])
+     .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
++    Row::new(
++        (P::Dock, G::Dock, 14),
++        "dock-radius",
++        "settings.dock_radius",
++        startup::dock_radius,
++    )
++    .words(&["dock", "radius", "corner", "round"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 15),
++        "dock-magnify",
++        "settings.dock_magnify",
++        startup::dock_magnify,
++    )
++    .words(&["dock", "magnify", "hover", "grow", "animation"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
+     Row::new(
+         (P::Dock, G::Dock, 13),
+         "dock-full",
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 9dd3d0d..47c7fbc 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -317,6 +317,46 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+     )
+ }
+ 
++/// How round the glass's corners are.
++pub(super) fn dock_radius(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_radius"),
++        Some(t!("settings.dock_radius_desc")),
++        dock_slider(
++            "dock-radius",
++            "settings.dock_radius",
++            (0, 40, 2),
++            p.s.dock_radius,
++            format!("{}", p.s.dock_radius),
++            p.panel.slider_drag("dock-radius"),
++            std::rc::Rc::new(|radius: u16, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_radius = radius)
++            }),
++        ),
++    )
++}
++
++/// How much an icon grows under the pointer.
++pub(super) fn dock_magnify(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_magnify"),
++        Some(t!("settings.dock_magnify_desc")),
++        dock_slider(
++            "dock-magnify",
++            "settings.dock_magnify",
++            (0, 150, 10),
++            p.s.dock_magnify,
++            format!("{}%", p.s.dock_magnify),
++            p.panel.slider_drag("dock-magnify"),
++            std::rc::Rc::new(|percent: u16, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_magnify = percent)
++            }),
++        ),
++    )
++}
++
+ pub(super) fn tray_icon(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::Tray,
