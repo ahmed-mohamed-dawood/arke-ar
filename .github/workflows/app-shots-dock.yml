@@ -31,6 +31,10 @@ jobs:
     name: run the exe and capture the screen
     runs-on: windows-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/arabic-rtl
+
       - name: Download the release exe
         shell: pwsh
         env:
@@ -88,6 +92,18 @@ jobs:
           if ($p.HasExited) { "::warning::the app exited on its own, code $($p.ExitCode)" }
           Get-Process | Where-Object { $_.MainWindowTitle } |
             Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String | Write-Host
+
+      - name: Capture the app's own windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Get-ChildItem *.exe | Select-Object -First 1).FullName
+          $proc = Get-Process -Name ([System.IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $proc) { "no process named like the exe; falling back to any atheer process"; $proc = Get-Process | Where-Object { $_.ProcessName -like 'atheer*' } | Select-Object -First 1 }
+          if (-not $proc) { "::warning::no app process found, skipping the window capture"; exit 0 }
+          "capturing windows of pid $($proc.Id) ($($proc.ProcessName))"
+          .\.github\scripts\win-capture.ps1 -ProcessId $proc.Id -OutDir shots
+          Get-ChildItem shots | ForEach-Object { "{0} {1} bytes" -f $_.Name, $_.Length }
 
       - name: Screenshot the desktop
         shell: pwsh
