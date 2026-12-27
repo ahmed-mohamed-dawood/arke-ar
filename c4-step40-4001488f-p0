@@ -1,0 +1,216 @@
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -35,6 +35,11 @@
+ 
+ impl LocalReader for Basit {
+     fn read(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
++        // A sentence that asks for several things at once comes first: it has its own test for a
++        // question, one that reads the words whole — "ملفين" holds "فين" and is not one.
++        if let Some(plan) = arke_smart_assist::compound::read(text, folder) {
++            return Some(plan);
++        }
+         // A question is not a change. Planning one turns the user's own words into a row with a
+         // verb glued on, which is worse than saying nothing and letting the assistant answer.
+         if arke_smart_assist::local::is_question(text) {
+@@ -43,11 +48,6 @@
+         // The sentences this reader knows: the shelf, a copy from a folder the user names, a
+         // numbered rename, a folder, a move, a trash, the system's own verbs, a command and the
+         // way back up. Each is a change, so each is a plan the card asks about first.
+-        // A sentence that asks for several things at once: the crate reads it into one ordered
+-        // plan, so the folder is made before the files that go inside it.
+-        if let Some(plan) = arke_smart_assist::compound::read(text, folder) {
+-            return Some(plan);
+-        }
+         // The commands the crate knows by rule: one row each in its table, so a later batch grows
+         // the list without touching this file.
+         if let Some(plan) = arke_smart_assist::registry::read(text, folder, host) {
+--- a/crates/smart_assist/Cargo.toml
++++ b/crates/smart_assist/Cargo.toml
+@@ -15,6 +15,13 @@
+ path = "src/lib.rs"
+ doctest = false
+ 
++[features]
++# The hidden-mode show, a feature another patch owns (`prank::start()`). Off by default, because
++# the sentence is only in the table when the thing it opens is in the tree: a command that opens
++# nothing is worse than a sentence the reader does not know. Turn it on with the app's own
++# `prank` feature, once that patch is merged.
++prank = []
++
+ [dependencies]
+ log.workspace = true
+ serde.workspace = true
+--- a/crates/smart_assist/src/compound.rs
++++ b/crates/smart_assist/src/compound.rs
+@@ -178,6 +178,55 @@
+     })
+ }
+ 
++/// Whether a path already ends in a folder's own name: "E:\\أفق" does, a drive root does not.
++fn names_a_folder(path: &Path) -> bool {
++    let shown = path.to_string_lossy();
++    shown
++        .trim_end_matches(['\\', '/'])
++        .trim_end_matches(':')
++        .chars()
++        .count()
++        > 1
++}
++
++/// The one question a sentence needs answered before it can be a plan, when it has a clear
++/// action and a missing piece: a folder with no name, or files with no format. One question, not
++/// a list, and `None` when the sentence needs no answer — either it is already a plan, or it is
++/// not this reader's at all.
++pub fn question(text: &str, folder: &Path) -> Option<String> {
++    if read(text, folder).is_some() || asks(text) || refused(text) {
++        return None;
++    }
++    let toks = tokens(text);
++    let mut wanted_name = false;
++    let mut wanted_format = false;
++    for clause in clauses(&toks) {
++        let read = read_clause(&clause);
++        if read.other {
++            return None;
++        }
++        // The place can name the folder itself ("في E:\أفق"); a bare drive cannot.
++        let place_names_it = matches!(&read.place, Some(Place::At(path)) if names_a_folder(path));
++        if read.folder && read.name.is_none() && !place_names_it {
++            wanted_name = true;
++        }
++        let mentions_files = read.formats.is_empty()
++            && clause
++                .iter()
++                .any(|tok| is_file_noun(&tok.norm) || is_folder_noun(&tok.norm));
++        if mentions_files && read.formats.is_empty() {
++            wanted_format = true;
++        }
++    }
++    if wanted_name {
++        return Some("اسم الفولدر إيه؟".to_owned());
++    }
++    if wanted_format {
++        return Some("الملفات تكون بأي صيغة؟ (html، js، css، py…)".to_owned());
++    }
++    None
++}
++
+ fn row(kind: ActionKind, path: PathBuf) -> PlanItem {
+     PlanItem {
+         action: Action {
+@@ -871,6 +920,24 @@
+         let _ = std::fs::remove_dir_all(&root);
+     }
+ 
++    /// A sentence with a clear action and a missing piece gets one question, not silence.
++    #[test]
++    fn a_missing_piece_is_one_question() {
++        let folder = Path::new(HERE);
++        assert_eq!(
++            question("اعمل فولدر في E وجواه ملف", folder).as_deref(),
++            Some("اسم الفولدر إيه؟")
++        );
++        assert_eq!(
++            question("اعمل فولدر اسمه أفق في E وجواه ملفات", folder).as_deref(),
++            Some("الملفات تكون بأي صيغة؟ (html، js، css، py…)")
++        );
++        // A plan needs no question, and a sentence that is not this reader's gets none either.
++        assert!(question("اعمل فولدر أفق في E وجواه html وjs وcpp", folder).is_none());
++        assert!(question("امسح الملفات اللي في الفولدر ده", folder).is_none());
++        assert!(question("إيه الفرق بين HTML و JavaScript", folder).is_none());
++    }
++
+     /// The table the report is written from: every phrasing and the plan it came out as.
+     #[test]
+     fn the_phrasings_and_their_plans() {
+--- a/crates/smart_assist/src/registry.rs
++++ b/crates/smart_assist/src/registry.rs
+@@ -68,6 +68,50 @@
+     row(&["شيل من الرف", "شيلهم من الرف", "طلع من الرف", "take off the shelf", "remove from the shelf"], Does::ShelfOff),
+     row(&["فضي الرف", "فضّي الرف", "امسح الرف", "empty the shelf", "clear the shelf"], Does::ShelfClear),
+     row(&["الرف", "الشيلف", "الشيلت", "shelf", "stage"], Does::ShelfAdd),
++    // ---- the hidden-mode show ----
++    // Behind `prank`: the app registers `prank_start` and `prank_stop` only when the other patch's
++    // `prank::start()` and `prank::stop()` are in the tree, and a row that runs a command nobody
++    // registered is a sentence carried out by doing nothing.
++    //
++    // The closing rows come first: "اقفل الوضع" holds "افتح" nowhere, but the opening rows hold
++    // "الوضع" and a sentence said "اقفل" must never open the show.
++    #[cfg(feature = "prank")]
++    row(
++        &[
++            "اقفل الوضع",
++            "قفل الوضع",
++            "اقفل العرض",
++            "قفل العرض",
++            "اقفل وضع",
++            "قفل وضع",
++            "اقفل الشاشه",
++            "شيل الوضع",
++            "prank off",
++            "stop prank",
++        ],
++        Does::Arke("prank_stop"),
++    ),
++    #[cfg(feature = "prank")]
++    row(
++        &[
++            "افتح الوضع",
++            "فعّل الوضع",
++            "فعل الوضع",
++            "شغّل الوضع",
++            "شغل الوضع",
++            "شغل وضع",
++            "فعل وضع",
++            "افتح وضع",
++            "الوضع الخفي",
++            "الوضع السري",
++            "وضع الهكر",
++            "افتح العرض",
++            "شغل العرض",
++            "prank",
++            "prank on",
++        ],
++        Does::Arke("prank_start"),
++    ),
+     // ---- the system's own verbs ----
+     row(&["فك الضغط", "فك ضغط", "استخرج", "extract", "unzip"], Does::Shell("extract")),
+     row(&["افتح ببرنامج", "افتح بواسطة", "open with"], Does::Shell("openas")),
+@@ -714,4 +758,37 @@
+         );
+         assert_eq!(plan.items[0].action.name.as_deref(), Some("ملف 001.png"));
+     }
++
++    /// The hidden-mode show is a row only when the feature is on: without it the sentence falls to
++    /// the readers that ask, and nothing is carried out by doing nothing.
++    #[cfg(feature = "prank")]
++    #[test]
++    fn the_hidden_mode_opens_and_closes_in_any_phrasing() {
++        for said in [
++            "افتح الوضع الخفي",
++            "فعّل الوضع الخفي",
++            "فعّل الوضع السري",
++            "شغّل وضع الهكر",
++            "prank",
++        ] {
++            let row = named(&normalise(said)).expect(said);
++            assert!(
++                matches!(row.does, Does::Arke("prank_start")),
++                "{said} opened nothing"
++            );
++        }
++        for said in [
++            "اقفل الوضع الخفي",
++            "قفل الوضع السري",
++            "اقفل العرض",
++            "قفل وضع الهكر",
++            "prank off",
++        ] {
++            let row = named(&normalise(said)).expect(said);
++            assert!(
++                matches!(row.does, Does::Arke("prank_stop")),
++                "{said} did not close"
++            );
++        }
++    }
+ }
