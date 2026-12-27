@@ -429,6 +429,112 @@ pub(super) fn background(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
     )
 }
 
+/// The video behind the window (`video_backdrop.rs`): the file, whether it is held still, and
+/// whether it stops while the app is in the background. It stands where the picture stands, and
+/// the picture shows in its place when it can't play.
+pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let (s, page) = (p.s, p.panel);
+    let input = &page.video_input;
+    let field = crate::components::field(input, p.window, cx).w_full();
+    let browse = text_button(
+        "background-video-browse",
+        t!("settings.browse"),
+        cx.listener(|_, _: &ClickEvent, _, cx| {
+            cx.emit(SettingsEvent::Browse(Browse::BackgroundVideo));
+        }),
+    );
+    let chooser = div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .child(field)
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_8())
+                .child(browse)
+                .when(s.background_video.is_some(), |d| {
+                    d.child(text_button(
+                        "background-video-clear",
+                        t!("settings.background_clear"),
+                        |_, _, cx| set(cx, |st| st.background_video = None),
+                    ))
+                }),
+        )
+        .child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_subtle())
+                .child(readable(t!("settings.background_video_hint").into_owned())),
+        );
+    card(
+        Icon::PlayBadge,
+        t!("settings.background_video"),
+        Some(t!("settings.background_video_desc")),
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_12())
+            .child(chooser)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(theme::s_12())
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(theme::s_2())
+                            .child(t!("settings.background_video_paused").into_owned())
+                            .child(
+                                div()
+                                    .text_size(theme::fs_12())
+                                    .text_color(theme::text_subtle())
+                                    .child(readable(
+                                        t!("settings.background_video_paused_desc").into_owned(),
+                                    )),
+                            ),
+                    )
+                    .child(switch("background-video-paused", s.background_video_paused, |st| {
+                        st.background_video_paused = !st.background_video_paused;
+                    })),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(theme::s_12())
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(theme::s_2())
+                            .child(t!("settings.background_video_unfocused").into_owned())
+                            .child(
+                                div()
+                                    .text_size(theme::fs_12())
+                                    .text_color(theme::text_subtle())
+                                    .child(readable(
+                                        t!("settings.background_video_unfocused_desc").into_owned(),
+                                    )),
+                            ),
+                    )
+                    .child(switch(
+                        "background-video-unfocused",
+                        s.background_video_pause_unfocused,
+                        |st| {
+                            st.background_video_pause_unfocused =
+                                !st.background_video_pause_unfocused;
+                        },
+                    )),
+            ),
+    )
+}
+
 pub(super) fn font(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     font_card(p.s, &p.panel.fonts, p.ui)
 }
@@ -1442,6 +1548,28 @@ impl SettingsPanel {
         }
     }
 
+    /// The video behind the window, typed or pasted as a path: the same way the picture is set
+    /// (`on_image_input`).
+    pub(super) fn on_video_input(
+        &mut self,
+        input: &Entity<TextInput>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if *event == InputEvent::Changed {
+            return;
+        }
+        if *event == InputEvent::Confirm {
+            let text = input.read(cx).committed_text();
+            let text = text.trim().trim_matches('"').trim();
+            let path = (!text.is_empty()).then(|| PathBuf::from(text));
+            set(cx, |s| s.background_video = path);
+        }
+        window.focus(&self.focus, cx);
+        self.sync_accent_input(window, cx);
+    }
+
     pub(super) fn on_image_input(
         &mut self,
         input: &Entity<TextInput>,
@@ -1469,6 +1597,21 @@ impl SettingsPanel {
         // Settings changed: the background image may be a new one.
         self.sync_backdrop_thumb(cx);
         // Same for the background image path, which the clear button and image context menu can change.
+        // The video's path, which the card's Browse and Clear buttons change.
+        let video = self.video_input.clone();
+        if !video.focus_handle(cx).is_focused(window) {
+            let text = SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .background_video
+                .as_ref()
+                .map_or_default(|p| p.display().to_string());
+            video.update(cx, |input, cx| {
+                if input.text() != text {
+                    input.set_text(text, cx);
+                }
+            });
+        }
         let image = self.image_input.clone();
         if !image.focus_handle(cx).is_focused(window) {
             let text = SettingsStore::global(cx)

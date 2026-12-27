@@ -91,6 +91,9 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     theme::set_scale(look.ui_scale);
     theme::set_sidebar_base(look.sidebar_width);
     theme::set_density(look.density);
+    // A video stands in for the picture, and the picture stays under it for the file that
+    // can't play (`video_backdrop.rs`).
+    theme::set_backdrop_video(look.background_video.is_some());
     theme::set_backdrop(look.background_image.clone().map(|path| {
         (
             path,
@@ -104,8 +107,23 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         crate::settings::BackdropScope::Files => theme::BackdropScope::Files,
         crate::settings::BackdropScope::Pages => theme::BackdropScope::Pages,
     });
+    // The window's glass: one setting, the explorer's window and the dock's bar, so the two are
+    // never two different materials. The app's own paper until one is chosen.
+    theme::set_glass(match look.dock_glass {
+        crate::settings::DockGlass::Clear => theme::Glass::Clear,
+        crate::settings::DockGlass::Light => theme::Glass::White,
+        crate::settings::DockGlass::Dark => theme::Glass::Dark,
+        // The app's paper, and the dock's own bar made of it: no glass either way.
+        crate::settings::DockGlass::Theme | crate::settings::DockGlass::None => theme::Glass::Paper,
+    });
     // Material follows the setting; machines without Mica always get solid (Acrylic included).
-    theme::set_mica(look.material != crate::settings::Material::Solid);
+    //
+    // And only under a glass of the user's. Mica is not a colour of the app's: it is the desktop's
+    // own wallpaper, drawn by Windows behind the window, and with it on the app was showing the
+    // picture the user had on their desktop — the frame of every window had it, chosen or not
+    // (`Material::Mica` is the default). The app's paper stands on itself until a glass is picked;
+    // then the material is what the glass has to show, and the setting says which.
+    theme::set_mica(look.material != crate::settings::Material::Solid && theme::glass_on());
     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
     window.set_background_appearance(if theme::mica() {
         match look.material {
