@@ -1,0 +1,23 @@
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index 9c4727af4..0a84cba15 100644
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -15,7 +15,8 @@ use std::sync::Arc;
+ 
+ use arke_smart_assist::local::LocalReader;
+ use arke_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
+-use basit::{Decision, Ir, Parser, Slot};
++use basit::tables::Slot;
++use basit::{Decision, Ir, Parser};
+ 
+ /// The reader the assistant asks first.
+ pub(crate) struct Basit {
+@@ -26,7 +27,7 @@ impl Basit {
+     /// The tables travel inside the exe: there is nothing to install beside it.
+     pub(crate) fn embedded() -> Arc<Self> {
+         Arc::new(Self {
+-            parser: Parser::embedded(),
++            parser: Parser::embedded().expect("the embedded basit tables are checked in"),
+         })
+     }
+ }
