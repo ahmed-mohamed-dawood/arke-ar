@@ -1,0 +1,1897 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index fa55572..424e414 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2158,3 +2158,137 @@ smart.key_block_body:
+ smart.key_block_open:
+   en: "Add the key"
+   ar: "ضيف المفتاح"
++
++# ─── Folder rules (Settings › Folder rules)
++folderrules.title:
++  en: "Folder rules"
++  ar: "قواعد المجلدات"
++folderrules.on:
++  en: "Run folder rules"
++  ar: "تشغيل قواعد المجلدات"
++folderrules.on_desc:
++  en: "Move and rename files by themselves, for as long as Arke runs"
++  ar: "ينقل ويعيد تسمية الملفات لوحده، طول ما أثير شغّال"
++folderrules.add:
++  en: "Add a rule"
++  ar: "ضيف قاعدة"
++folderrules.add_desc:
++  en: "A file that changes in a folder you watch goes where the rule says"
++  ar: "الملف اللي بيتغيّر في مجلد بتراقبه يروح للمكان اللي القاعدة بتقوله"
++folderrules.add_button:
++  en: "Add…"
++  ar: "ضيف…"
++folderrules.edit:
++  en: "Edit"
++  ar: "تعديل"
++folderrules.remove:
++  en: "Remove"
++  ar: "مسح"
++folderrules.removed:
++  en: "Removed “%{name}”"
++  ar: "اتشالت «%{name}»"
++folderrules.name:
++  en: "Name"
++  ar: "الاسم"
++folderrules.name_hint:
++  en: "What the rule is called"
++  ar: "اسم القاعدة"
++folderrules.folder:
++  en: "Folder"
++  ar: "المجلد"
++folderrules.folder_hint:
++  en: "The folder to watch"
++  ar: "المجلد اللي هيراقبه"
++folderrules.scope:
++  en: "Scope"
++  ar: "المدى"
++folderrules.subfolders:
++  en: "Subfolders too"
++  ar: "المجلدات اللي جوه كمان"
++folderrules.look:
++  en: "Matches"
++  ar: "يطابق"
++folderrules.look_extension:
++  en: "By extension"
++  ar: "بالنوع"
++folderrules.look_contains:
++  en: "Name contains"
++  ar: "الاسم فيه"
++folderrules.look_starts:
++  en: "Name starts with"
++  ar: "الاسم يبدأ بـ"
++folderrules.look_ends:
++  en: "Name ends with"
++  ar: "الاسم ينتهي بـ"
++folderrules.pattern:
++  en: "Value"
++  ar: "القيمة"
++folderrules.pattern_hint:
++  en: "What to look for"
++  ar: "بيدور على إيه"
++folderrules.pattern_extension_hint:
++  en: "For example: pdf, docx"
++  ar: "مثلًا: pdf, docx"
++folderrules.pattern_contains_hint:
++  en: "A word anywhere in the name"
++  ar: "كلمة في أي حتة من الاسم"
++folderrules.pattern_starts_hint:
++  en: "How the name begins"
++  ar: "الاسم بيبدأ بإيه"
++folderrules.pattern_ends_hint:
++  en: "How the name ends"
++  ar: "الاسم بينتهي بإيه"
++folderrules.act:
++  en: "What it does"
++  ar: "يعمل إيه"
++folderrules.act_move:
++  en: "Moves it to a folder"
++  ar: "ينقله لمجلد"
++folderrules.act_rename:
++  en: "Renames it"
++  ar: "يغيّر اسمه"
++folderrules.target:
++  en: "Move to"
++  ar: "ينقله لـ"
++folderrules.target_hint:
++  en: "Where the files go"
++  ar: "الملفات هتروح فين"
++folderrules.rename:
++  en: "New name"
++  ar: "الاسم الجديد"
++folderrules.rename_pattern_hint:
++  en: "{name} - sorted"
++  ar: "{name} - منظم"
++folderrules.rename_hint:
++  en: "{name} is the file's name without its extension and {ext} is the extension; what the pattern leaves out is kept"
++  ar: "{name} اسم الملف من غير الامتداد و{ext} الامتداد، وأي حاجة مش في الشكل بتفضل زي ما هي"
++folderrules.save:
++  en: "Save"
++  ar: "احفظ"
++folderrules.log:
++  en: "What the rules did lately"
++  ar: "آخر اللي القواعد عملته"
++folderrules.failed:
++  en: "“%{name}” failed"
++  ar: "«%{name}» معرفتش"
++folderrules.no_name:
++  en: "Give the rule a name"
++  ar: "إدي القاعدة اسم"
++folderrules.no_folder:
++  en: "Choose the folder to watch"
++  ar: "اختار المجلد اللي هيراقبه"
++folderrules.folder_missing:
++  en: "That folder isn't there"
++  ar: "المجلد ده مش موجود"
++folderrules.no_pattern:
++  en: "Say what the rule takes"
++  ar: "قول القاعدة بتاخد إيه"
++folderrules.no_target:
++  en: "Choose where the files go"
++  ar: "اختار الملفات هتروح فين"
++folderrules.no_rename:
++  en: "Write the new name"
++  ar: "اكتب الاسم الجديد"
++folderrules.same_folder:
++  en: "The files are already in that folder"
++  ar: "الملفات أصلًا في المجلد ده"
+diff --git a/crates/app/src/folder_rules.rs b/crates/app/src/folder_rules.rs
+new file mode 100644
+index 0000000..ab61ca6
+--- /dev/null
++++ b/crates/app/src/folder_rules.rs
+@@ -0,0 +1,734 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Folder automation rules: a folder watched, what a file in it has to look like, and what happens
++//! to it then. The user writes them in Settings › Folder rules (`settings_panel/folder_rules.rs`),
++//! and each one runs by itself for as long as Arke runs, a window open or not.
++//!
++//! Only what changes while Arke runs is acted on: a file that was in the folder before its rule
++//! was written stays where it is, so a rule never moves what the user didn't watch change. The
++//! first rule that matches a file is the one that acts on it, and a path a rule wrote itself is
++//! left alone for a while ([`OWN_GRACE`]), so two rules can't pass a file back and forth.
++//!
++//! Nothing here walks a folder: a rule costs one watch on the folder it names (`Fs::watch` or
++//! `Fs::watch_tree`) and the work of one match. A file is acted on once it stopped changing, so a
++//! download still being written isn't moved half-way through.
++
++use std::collections::{HashMap, VecDeque};
++use std::io;
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::time::{Duration, Instant};
++
++use arke_core::fs::{Fs as _, RealFs, WatchCallback, WatchEvent};
++use gpui::{App, Global};
++use parking_lot::Mutex;
++use serde::{Deserialize, Serialize};
++
++use crate::settings::{Settings, SettingsStore};
++
++/// How long a file has to stay the same size before a rule acts on it: a download in progress is
++/// still growing, and moving it then leaves a broken file behind.
++const SETTLE: Duration = Duration::from_millis(400);
++/// How long a folder has to be quiet before the batch of changes is acted on: a copy writes many
++/// events for one file, and a rule should see it once.
++const QUIET: Duration = Duration::from_millis(600);
++/// How long a path a rule wrote is left alone: moving a file into a watched folder must not set
++/// that folder's rules on it.
++const OWN_GRACE: Duration = Duration::from_secs(15);
++/// How many actions the settings page keeps to show.
++pub(crate) const KEPT_ACTIONS: usize = 50;
++/// How many names are tried before a move gives up on finding one that is free.
++const NAMES_TRIED: u32 = 999;
++
++/// What a file's name has to look like for a rule to take it.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum Look {
++    /// By the extension: `pdf, docx` takes a PDF or a Word file.
++    #[default]
++    Extension,
++    /// By a part of the name, in any place in it.
++    NameContains,
++    /// By how the name starts.
++    NameStartsWith,
++    /// By how the name ends.
++    NameEndsWith,
++}
++
++impl Look {
++    /// Every one, for the page's list.
++    pub(crate) const ALL: [Self; 4] = [
++        Self::Extension,
++        Self::NameContains,
++        Self::NameStartsWith,
++        Self::NameEndsWith,
++    ];
++
++    /// Its name in the UI language.
++    pub(crate) const fn title(self) -> &'static str {
++        match self {
++            Self::Extension => "folderrules.look_extension",
++            Self::NameContains => "folderrules.look_contains",
++            Self::NameStartsWith => "folderrules.look_starts",
++            Self::NameEndsWith => "folderrules.look_ends",
++        }
++    }
++
++    /// What the box under the list holds, by example.
++    pub(crate) const fn hint(self) -> &'static str {
++        match self {
++            Self::Extension => "folderrules.pattern_extension_hint",
++            Self::NameContains => "folderrules.pattern_contains_hint",
++            Self::NameStartsWith => "folderrules.pattern_starts_hint",
++            Self::NameEndsWith => "folderrules.pattern_ends_hint",
++        }
++    }
++}
++
++/// What happens to a file that matches.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum Act {
++    /// It is moved into the rule's folder.
++    #[default]
++    Move,
++    /// It is renamed where it is.
++    Rename,
++}
++
++impl Act {
++    pub(crate) const ALL: [Self; 2] = [Self::Move, Self::Rename];
++
++    pub(crate) const fn title(self) -> &'static str {
++        match self {
++            Self::Move => "folderrules.act_move",
++            Self::Rename => "folderrules.act_rename",
++        }
++    }
++}
++
++/// One rule, as stored in the settings.
++#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(default)]
++pub(crate) struct FolderRule {
++    /// What the page knows it by: stays as it is renamed.
++    pub(crate) id: String,
++    pub(crate) name: String,
++    pub(crate) enabled: bool,
++    /// The folder watched.
++    pub(crate) folder: PathBuf,
++    /// Whether the folders inside it are watched too.
++    pub(crate) subfolders: bool,
++    pub(crate) look: Look,
++    /// What [`Self::look`] looks for: extensions (`pdf, docx`) or the words of a name.
++    pub(crate) pattern: String,
++    pub(crate) act: Act,
++    /// Where [`Act::Move`] puts the files.
++    pub(crate) target: PathBuf,
++    /// What [`Act::Rename`] names them: `{name}` and `{ext}` are the file's own.
++    pub(crate) rename: String,
++}
++
++impl FolderRule {
++    /// A rule ready to be filled in: on, moving the files of the extension typed next.
++    pub(crate) fn new(id: String) -> Self {
++        Self {
++            id,
++            enabled: true,
++            act: Act::Move,
++            ..Self::default()
++        }
++    }
++
++    /// What keeps it from running, as a locale key: nothing it was told to do, or a folder that
++    /// isn't there.
++    pub(crate) fn problem(&self) -> Option<&'static str> {
++        if self.name.trim().is_empty() {
++            return Some("folderrules.no_name");
++        }
++        if self.folder.as_os_str().is_empty() {
++            return Some("folderrules.no_folder");
++        }
++        if !self.folder.is_dir() {
++            return Some("folderrules.folder_missing");
++        }
++        if self.pattern.trim().is_empty() {
++            return Some("folderrules.no_pattern");
++        }
++        match self.act {
++            Act::Move if self.target.as_os_str().is_empty() => {
++                return Some("folderrules.no_target");
++            }
++            Act::Move if same_place(&self.folder, &self.target) => {
++                return Some("folderrules.same_folder");
++            }
++            Act::Rename if self.rename.trim().is_empty() => {
++                return Some("folderrules.no_rename");
++            }
++            Act::Move | Act::Rename => {}
++        }
++        None
++    }
++
++    /// What it does, as one line: what it takes, and where the files go.
++    pub(crate) fn summary(&self) -> String {
++        let pattern = self.pattern.trim();
++        let from = match self.look {
++            Look::Extension => format!("*.{pattern}"),
++            Look::NameContains => format!("*{pattern}*"),
++            Look::NameStartsWith => format!("{pattern}*"),
++            Look::NameEndsWith => format!("*{pattern}"),
++        };
++        match self.act {
++            Act::Move => format!("{from} → {}", self.target.display()),
++            Act::Rename => format!("{from} → {}", self.rename.trim()),
++        }
++    }
++
++    /// Whether a file called `name` is one it takes.
++    pub(crate) fn matches(&self, name: &str) -> bool {
++        let pattern = self.pattern.trim();
++        if pattern.is_empty() {
++            return false;
++        }
++        match self.look {
++            Look::Extension => {
++                let Some(ext) = Path::new(name).extension().and_then(|ext| ext.to_str()) else {
++                    return false;
++                };
++                extensions(pattern).any(|wanted| wanted.eq_ignore_ascii_case(ext))
++            }
++            Look::NameContains => name.to_lowercase().contains(&pattern.to_lowercase()),
++            Look::NameStartsWith => name.to_lowercase().starts_with(&pattern.to_lowercase()),
++            Look::NameEndsWith => name.to_lowercase().ends_with(&pattern.to_lowercase()),
++        }
++    }
++
++    /// The name [`Act::Rename`] gives a file, before anything else has it: `{name}` is its name
++    /// without the extension and `{ext}` its extension; what the pattern leaves out is kept.
++    pub(crate) fn renamed(&self, path: &Path) -> Option<String> {
++        let stem = path.file_stem()?.to_str()?;
++        let ext = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
++        let mut out = String::new();
++        let mut rest = self.rename.trim();
++        while let Some(at) = rest.find('{') {
++            out.push_str(&rest[..at]);
++            let after = &rest[at + 1..];
++            let Some(end) = after.find('}') else {
++                out.push_str(&rest[at..]);
++                rest = "";
++                break;
++            };
++            match &after[..end] {
++                "name" => out.push_str(stem),
++                "ext" => out.push_str(ext),
++                // A placeholder this version doesn't know stays as it was typed, so a pattern
++                // written for a later version isn't silently mangled.
++                other => {
++                    out.push('{');
++                    out.push_str(other);
++                    out.push('}');
++                }
++            }
++            rest = &after[end + 1..];
++        }
++        out.push_str(rest);
++        let mut name = legal_name(out.trim());
++        if name.is_empty() {
++            return None;
++        }
++        // A pattern that left the extension out keeps it: a renamed file should still open with
++        // the program it belongs to.
++        if !self.rename.contains("{ext}") && !ext.is_empty() && !name.ends_with(&format!(".{ext}"))
++        {
++            name.push('.');
++            name.push_str(ext);
++        }
++        Some(name)
++    }
++
++    /// Does what the rule says to `path`: the path it is at now, or `None` when there was nothing
++    /// to do (it was already where the rule would put it).
++    pub(crate) fn apply(&self, path: &Path) -> io::Result<Option<PathBuf>> {
++        match self.act {
++            Act::Move => {
++                let Some(name) = path.file_name() else {
++                    return Ok(None);
++                };
++                let to = self.target.join(name);
++                if path.parent().is_some_and(|from| same_place(from, &self.target)) {
++                    return Ok(None);
++                }
++                move_file(path, &to).map(Some)
++            }
++            Act::Rename => {
++                let Some(name) = self.renamed(path) else {
++                    return Ok(None);
++                };
++                if path.file_name().is_some_and(|own| own == name.as_str()) {
++                    return Ok(None);
++                }
++                let Some(folder) = path.parent() else {
++                    return Ok(None);
++                };
++                rename_file(path, &folder.join(name)).map(Some)
++            }
++        }
++    }
++}
++
++/// A name Windows accepts: the characters it doesn't are turned into `-`.
++fn legal_name(name: &str) -> String {
++    let cleaned: String = name
++        .chars()
++        .map(|c| match c {
++            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '-',
++            c if c.is_control() => '-',
++            c => c,
++        })
++        .collect();
++    // Windows also ignores a trailing dot or space.
++    cleaned.trim_end_matches(['.', ' ']).to_owned()
++}
++
++/// The extensions a pattern lists: `pdf, docx`, `.png;.jpg` and `pdf docx` say the same.
++fn extensions(pattern: &str) -> impl Iterator<Item = &str> {
++    pattern
++        .split([',', ';', ' ', '\t'])
++        .map(|part| part.trim().trim_start_matches('.'))
++        .filter(|part| !part.is_empty())
++}
++
++/// Whether a name is one to leave alone: what a program is still writing, and the files Windows
++/// and the browsers keep beside the real one.
++fn temporary(name: &str) -> bool {
++    let lower = name.to_lowercase();
++    lower.starts_with("~$")
++        || lower.starts_with(".~")
++        || lower.ends_with(".tmp")
++        || lower.ends_with(".partial")
++        || lower.ends_with(".crdownload")
++        || lower.ends_with(".download")
++        || lower.ends_with(".part")
++        || lower.ends_with(".!ut")
++}
++
++/// Whether two paths name the same place: Windows reads a path whatever the case of its letters,
++/// and a trailing separator names nothing else.
++fn same_place(a: &Path, b: &Path) -> bool {
++    let trim = |path: &Path| {
++        path.as_os_str()
++            .to_string_lossy()
++            .trim_end_matches(['\\', '/'])
++            .to_lowercase()
++    };
++    trim(a) == trim(b)
++}
++
++/// `wanted` itself when nothing has it, else the same name with " (2)", " (3)"… before its
++/// extension. `taken` says what has a name (the disk, or the names a batch is making).
++fn free_name(wanted: &Path, taken: &dyn Fn(&Path) -> bool) -> io::Result<PathBuf> {
++    if !taken(wanted) {
++        return Ok(wanted.to_path_buf());
++    }
++    let stem = wanted
++        .file_stem()
++        .map(|stem| stem.to_string_lossy().into_owned())
++        .unwrap_or_default();
++    let ext = wanted
++        .extension()
++        .map(|ext| format!(".{}", ext.to_string_lossy()))
++        .unwrap_or_default();
++    let folder = wanted.parent().unwrap_or_else(|| Path::new(""));
++    for n in 2..=NAMES_TRIED {
++        let candidate = folder.join(format!("{stem} ({n}){ext}"));
++        if !taken(&candidate) {
++            return Ok(candidate);
++        }
++    }
++    Err(io::Error::new(
++        io::ErrorKind::AlreadyExists,
++        format!("{}: no free name", wanted.display()),
++    ))
++}
++
++/// Whether an error says the file is on another drive, which `rename` can't cross.
++fn crosses_drives(err: &io::Error) -> bool {
++    // ERROR_NOT_SAME_DEVICE on Windows, EXDEV everywhere else.
++    err.raw_os_error() == Some(if cfg!(windows) { 17 } else { 18 })
++}
++
++/// Moves `from` to `to`, making the folders on the way and never overwriting: another drive is
++/// copied over and the original taken away.
++fn move_file(from: &Path, to: &Path) -> io::Result<PathBuf> {
++    if let Some(folder) = to.parent().filter(|folder| !folder.as_os_str().is_empty()) {
++        std::fs::create_dir_all(folder)?;
++    }
++    let to = free_name(to, &|candidate| candidate.exists())?;
++    match std::fs::rename(from, &to) {
++        Ok(()) => Ok(to),
++        Err(err) if crosses_drives(&err) => {
++            std::fs::copy(from, &to)?;
++            if let Err(err) = std::fs::remove_file(from) {
++                // The copy is a second file that was never asked for: it goes rather than stay
++                // beside the one that couldn't be moved.
++                let _ = std::fs::remove_file(&to);
++                return Err(err);
++            }
++            Ok(to)
++        }
++        Err(err) => Err(err),
++    }
++}
++
++/// Renames `from` to `to`, never overwriting.
++fn rename_file(from: &Path, to: &Path) -> io::Result<PathBuf> {
++    let to = free_name(to, &|candidate| candidate.exists())?;
++    std::fs::rename(from, &to)?;
++    Ok(to)
++}
++
++/// One thing a rule did, for the page to show.
++#[derive(Clone, Debug)]
++pub(crate) struct Done {
++    /// The rule's name when it acted.
++    pub(crate) rule: String,
++    pub(crate) from: PathBuf,
++    /// Where the file is now; `None` when the rule failed.
++    pub(crate) to: Option<PathBuf>,
++    pub(crate) error: Option<String>,
++}
++
++/// What the watchers share: the paths a rule wrote (so no rule acts on its own work) and what
++/// they last did.
++struct Shared {
++    own: Mutex<HashMap<PathBuf, Instant>>,
++    done: Mutex<VecDeque<Done>>,
++}
++
++impl Default for Shared {
++    fn default() -> Self {
++        Self {
++            own: Mutex::new(HashMap::new()),
++            done: Mutex::new(VecDeque::new()),
++        }
++    }
++}
++
++/// A watch on one folder, with the rules that folder's files are put through.
++struct Worker {
++    /// Set when the rules changed: the thread ends, and the watch with it.
++    stop: Arc<AtomicBool>,
++}
++
++/// The rules running now, and what they last did.
++#[derive(Default)]
++pub(crate) struct Rules {
++    /// What is running, to know whether a change of the settings is one at all.
++    running: Vec<FolderRule>,
++    workers: Vec<Worker>,
++    shared: Arc<Shared>,
++}
++
++impl Global for Rules {}
++
++/// Starts, stops and restarts the watchers so that they are the rules the settings hold. Called
++/// when Arke starts and after the rules are changed (`settings_panel/folder_rules.rs`); doing it
++/// twice with the same rules costs one comparison.
++pub(crate) fn reload(cx: &mut App) {
++    let wanted = wanted(&SettingsStore::global(cx).read(cx).settings);
++    let rules = cx.default_global::<Rules>();
++    if rules.running == wanted {
++        return;
++    }
++    rules.running.clone_from(&wanted);
++    for worker in rules.workers.drain(..) {
++        worker.stop.store(true, Ordering::Relaxed);
++    }
++    let shared = Arc::clone(&rules.shared);
++    for (place, group) in grouped(wanted) {
++        rules
++            .workers
++            .push(spawn(place, group, Arc::clone(&shared)));
++    }
++}
++
++/// What the rules last did, newest first.
++pub(crate) fn recent(cx: &App) -> Vec<Done> {
++    let Some(rules) = cx.try_global::<Rules>() else {
++        return Vec::new();
++    };
++    rules.shared.done.lock().iter().rev().cloned().collect()
++}
++
++/// The rules that can run: on, with a folder and something to do in it.
++fn wanted(settings: &Settings) -> Vec<FolderRule> {
++    if !settings.folder_rules_on {
++        return Vec::new();
++    }
++    settings
++        .folder_rules
++        .iter()
++        .filter(|rule| rule.enabled && rule.problem().is_none())
++        .cloned()
++        .collect()
++}
++
++/// The rules by the folder they watch: one watch serves every rule on the same folder.
++fn grouped(rules: Vec<FolderRule>) -> Vec<((PathBuf, bool), Vec<FolderRule>)> {
++    let mut out: Vec<((PathBuf, bool), Vec<FolderRule>)> = Vec::new();
++    for rule in rules {
++        let place = (rule.folder.clone(), rule.subfolders);
++        match out.iter().position(|(at, _)| *at == place) {
++            Some(ix) => out[ix].1.push(rule),
++            None => out.push((place, vec![rule])),
++        }
++    }
++    out
++}
++
++/// Watches one folder for as long as the rules are what it was started with.
++fn spawn(place: (PathBuf, bool), rules: Vec<FolderRule>, shared: Arc<Shared>) -> Worker {
++    let stop = Arc::new(AtomicBool::new(false));
++    let stopping = Arc::clone(&stop);
++    let (folder, subfolders) = place;
++    crate::platform::spawn_thread("folder-rules", move || {
++        let (sent, changed) = flume::unbounded::<PathBuf>();
++        let own = Arc::clone(&shared.own);
++        let on_event: WatchCallback = Box::new(move |event| {
++            let WatchEvent::Changed(paths) = event else {
++                // Events that were lost leave nothing to act on: the files that changed are
++                // already there, and a rule only takes what it sees change.
++                return;
++            };
++            for path in paths {
++                if !ours(&own, &path) {
++                    let _ = sent.send(path);
++                }
++            }
++        });
++        let fs = RealFs;
++        let watch = if subfolders {
++            fs.watch_tree(&folder, on_event)
++        } else {
++            fs.watch(&folder, on_event)
++        };
++        let _watch = match watch {
++            Ok(watch) => watch,
++            Err(err) => {
++                log::info!(
++                    "folder rules: {} isn't watched: {err}",
++                    folder.display()
++                );
++                return;
++            }
++        };
++        // One batch per burst of changes: a copy writes many events for one file.
++        while !stopping.load(Ordering::Relaxed) {
++            let Ok(first) = changed.recv_timeout(Duration::from_millis(250)) else {
++                continue;
++            };
++            let mut batch = vec![first];
++            while let Ok(path) = changed.recv_timeout(QUIET) {
++                batch.push(path);
++            }
++            for path in batch {
++                act(&rules, &path, &shared);
++            }
++        }
++    });
++    Worker { stop }
++}
++
++/// Whether a rule wrote `path` a moment ago.
++fn ours(own: &Mutex<HashMap<PathBuf, Instant>>, path: &Path) -> bool {
++    let mut own = own.lock();
++    own.retain(|_, at| at.elapsed() < OWN_GRACE);
++    own.contains_key(path)
++}
++
++/// Says a rule wrote `path`, so no rule acts on it.
++fn remember(own: &Mutex<HashMap<PathBuf, Instant>>, path: &Path) {
++    own.lock().insert(path.to_path_buf(), Instant::now());
++}
++
++/// Puts one changed path through the rules of its folder.
++fn act(rules: &[FolderRule], path: &Path, shared: &Shared) {
++    let Some(name) = path.file_name().map(|name| name.to_string_lossy().into_owned()) else {
++        return;
++    };
++    if temporary(&name) {
++        return;
++    }
++    let Some(rule) = rules.iter().find(|rule| rule.matches(&name)) else {
++        return;
++    };
++    let Ok(meta) = std::fs::metadata(path) else {
++        return;
++    };
++    if !meta.is_file() {
++        return;
++    }
++    // Still being written: its next change brings it back.
++    std::thread::sleep(SETTLE);
++    if !std::fs::metadata(path).is_ok_and(|now| now.len() == meta.len()) {
++        return;
++    }
++    match rule.apply(path) {
++        Ok(Some(to)) => {
++            remember(&shared.own, &to);
++            record(shared, rule, path, Some(to), None);
++        }
++        Ok(None) => {}
++        Err(err) => record(shared, rule, path, None, Some(err.to_string())),
++    }
++}
++
++/// Keeps what a rule did for the page.
++fn record(
++    shared: &Shared,
++    rule: &FolderRule,
++    from: &Path,
++    to: Option<PathBuf>,
++    error: Option<String>,
++) {
++    let mut done = shared.done.lock();
++    if done.len() >= KEPT_ACTIONS {
++        done.pop_front();
++    }
++    done.push_back(Done {
++        rule: rule.name.clone(),
++        from: from.to_path_buf(),
++        to,
++        error,
++    });
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn rule(look: Look, pattern: &str) -> FolderRule {
++        FolderRule {
++            name: "test".to_owned(),
++            look,
++            pattern: pattern.to_owned(),
++            ..FolderRule::new("id".to_owned())
++        }
++    }
++
++    #[test]
++    fn extensions_take_either_case_and_either_separator() {
++        let pdf = rule(Look::Extension, "pdf, docx");
++        assert!(pdf.matches("report.pdf"));
++        assert!(pdf.matches("CV.PDF"));
++        assert!(pdf.matches("notes.docx"));
++        assert!(!pdf.matches("report.pdf.txt"));
++        assert!(!pdf.matches("report"));
++        let dots = rule(Look::Extension, ".png;.jpg");
++        assert!(dots.matches("photo.jpg"));
++        assert!(!dots.matches("photo.jpeg"));
++    }
++
++    #[test]
++    fn names_are_taken_whatever_their_case() {
++        let contains = rule(Look::NameContains, "فاتورة");
++        assert!(contains.matches("فاتورة ديسمبر.pdf"));
++        assert!(!contains.matches("تقرير.pdf"));
++        let starts = rule(Look::NameStartsWith, "IMG_");
++        assert!(starts.matches("img_2041.jpg"));
++        assert!(!starts.matches("old_img_2041.jpg"));
++        let ends = rule(Look::NameEndsWith, "final");
++        assert!(ends.matches("report-FINAL"));
++        assert!(!ends.matches("final-report"));
++    }
++
++    #[test]
++    fn a_rename_keeps_what_its_pattern_leaves_out() {
++        let mut rename = rule(Look::Extension, "pdf");
++        rename.act = Act::Rename;
++        rename.rename = "{name} - منظم".to_owned();
++        assert_eq!(
++            rename.renamed(Path::new("D/report.pdf")).as_deref(),
++            Some("report - منظم.pdf")
++        );
++        rename.rename = "{name}.{ext}".to_owned();
++        assert_eq!(
++            rename.renamed(Path::new("D/report.pdf")).as_deref(),
++            Some("report.pdf")
++        );
++        // A placeholder a later version may know stays as it was typed.
++        rename.rename = "{name}-{year}".to_owned();
++        assert_eq!(
++            rename.renamed(Path::new("D/a.txt")).as_deref(),
++            Some("a-{year}.txt")
++        );
++        // Characters Windows doesn't take are replaced, and a trailing dot goes.
++        rename.rename = "{name}: v2.".to_owned();
++        assert_eq!(
++            rename.renamed(Path::new("D/a.txt")).as_deref(),
++            Some("a- v2.txt")
++        );
++    }
++
++    #[test]
++    fn a_free_name_is_the_one_asked_for_or_the_next_number() {
++        let taken = |candidate: &Path| {
++            matches!(
++                candidate.file_name().and_then(|name| name.to_str()),
++                Some("a.pdf") | Some("a (2).pdf")
++            )
++        };
++        assert_eq!(
++            free_name(Path::new("D/b.pdf"), &taken).ok(),
++            Some(PathBuf::from("D/b.pdf"))
++        );
++        assert_eq!(
++            free_name(Path::new("D/a.pdf"), &taken).ok(),
++            Some(PathBuf::from("D/a (3).pdf"))
++        );
++    }
++
++    #[test]
++    fn a_rule_says_what_it_needs_and_what_it_does() {
++        let mut pdf = rule(Look::Extension, "pdf");
++        pdf.name = String::new();
++        assert_eq!(pdf.problem(), Some("folderrules.no_name"));
++        pdf.name = "PDFs".to_owned();
++        assert_eq!(pdf.problem(), Some("folderrules.no_folder"));
++        pdf.folder = PathBuf::from("C:/D");
++        assert_eq!(pdf.problem(), Some("folderrules.folder_missing"));
++        pdf.folder = std::env::temp_dir();
++        assert_eq!(pdf.problem(), Some("folderrules.no_target"));
++        pdf.target = std::env::temp_dir().join("inbox");
++        assert_eq!(pdf.problem(), None);
++        assert!(pdf.summary().starts_with("*.pdf → "));
++    }
++
++    #[test]
++    fn files_still_being_written_are_left_alone() {
++        for name in ["~$report.docx", "setup.exe.part", "movie.mp4.crdownload"] {
++            assert!(temporary(name), "{name}");
++        }
++        for name in ["report.docx", "invoice.pdf", "photo.jpg"] {
++            assert!(!temporary(name), "{name}");
++        }
++    }
++
++    #[test]
++    fn a_rule_keeps_its_shape_in_the_settings_file() {
++        let mut pdf = rule(Look::Extension, "pdf, docx");
++        pdf.folder = PathBuf::from(r"C:/Users/ahmed/Downloads");
++        pdf.target = PathBuf::from(r"C:/Users/ahmed/Documents");
++        let json = serde_json::to_string(&pdf).expect("a rule is JSON");
++        assert_eq!(serde_json::from_str::<FolderRule>(&json).ok(), Some(pdf));
++        // A field a later version added doesn't lose the rule.
++        let older = r#"{"id":"a","name":"PDFs","pattern":"pdf"}"#;
++        let read: FolderRule = serde_json::from_str(older).expect("an older rule is read");
++        assert_eq!(read.name, "PDFs");
++        assert_eq!(read.look, Look::Extension);
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 43fa783..b4a1a60 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -117,6 +117,7 @@ mod file_icons;
+ mod finish_first;
+ mod folder_icon;
+ mod folder_limit;
++mod folder_rules;
+ mod folder_stats;
+ mod folder_views;
+ mod follow_settings;
+@@ -887,6 +888,8 @@ fn app_main(mut args: Args) {
+                 .settings
+                 .quarantine_days;
+             quarantine_sweep::watch(keeps);
++            // The folder rules the user wrote run from here on, a window open or not.
++            folder_rules::reload(cx);
+             prewarm_shell_host();
+             // What the system drive's Recycle Bin holds, for the first delete (#379).
+             platform::sys::warm_up_recycle_bin();
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 017bfb7..5047ea4 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1632,6 +1632,11 @@ pub(crate) struct Settings {
+     pub(crate) menu_pinned: Vec<String>,
+     /// The user's own commands (`custom_commands.rs`), in the order the menus have them.
+     pub(crate) commands: Vec<crate::custom_commands::CustomCommand>,
++    /// The folder automation rules (`folder_rules.rs`), in the order the page has them: what Arke
++    /// moves or renames by itself when it sees a file change.
++    pub(crate) folder_rules: Vec<crate::folder_rules::FolderRule>,
++    /// Whether those rules run at all (the page's master switch).
++    pub(crate) folder_rules_on: bool,
+     /// Where each pinned command comes from, learned from the menus seen
+     /// (`shell::MenuHandler::owner`): an extension's class id, `verb:<verb>` for a
+     /// registry command, `command:{CLSID}` for a packaged app's, `-` for none of those (left to
+@@ -1910,6 +1915,8 @@ impl Default for Settings {
+             menu_layout: Vec::new(),
+             menu_pinned: Vec::new(),
+             commands: Vec::new(),
++            folder_rules: Vec::new(),
++            folder_rules_on: true,
+             menu_pin_owners: std::collections::BTreeMap::new(),
+             menu_pin_verbs: std::collections::BTreeMap::new(),
+             menu_pin_types: std::collections::BTreeMap::new(),
+@@ -3520,6 +3527,9 @@ impl Settings {
+     pub(crate) fn imported(&self, mut from: Self) -> Self {
+         let offered = self.offered_by(&from);
+         from.commands.clone_from(&self.commands);
++        // A rule moves and renames files by itself: a file from another machine never brings one,
++        // and this machine's stay as they are.
++        from.folder_rules.clone_from(&self.folder_rules);
+         from.open_with_extra.clone_from(&self.open_with_extra);
+         if offered.external_copy.is_some() {
+             from.external_copy.clone_from(&self.external_copy);
+@@ -3533,7 +3543,7 @@ impl Settings {
+         from.taskbar_pins_id.clone_from(&self.taskbar_pins_id);
+         from.tags = self.with_tags_of(std::mem::take(&mut from.tags));
+         // The entries that can't be read belong to the lists that stay.
+-        for key in ["commands", "open_with_extra", "tags"] {
++        for key in ["commands", "folder_rules", "open_with_extra", "tags"] {
+             from.kept.remove(key);
+             if let Some(own) = self.kept.get(key) {
+                 from.kept.insert(key.to_owned(), own.clone());
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 9cf5df2..47c2ca4 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -224,6 +224,7 @@ settings! {
+         win_e_opens_arke single_window swipe_nav fast_recycle fast_copy confirm_recycle
+         warn_extension_change queue_same_drive verify_copies external_copy double_click_up
+         folder_sizes hide_dotfiles show_protected single_click point_to_select archives_as_folders show_checkboxes
++        folder_rules_on
+         status_chip group_rows group_folders_own details_tree full_dates show_modified show_created column_widths
+         icon_color icon_pack preview_width preview_room preview_split preview_info_hidden preview_collapsed look_width look_height video_volume
+         video_muted column_view_widths
+@@ -248,7 +249,7 @@ settings! {
+         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
+         home_hidden home_folded
+         menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra
+-        smart_folders folder_limits;
++        smart_folders folder_limits folder_rules;
+     unset_or_lists:
+         favorites quick_access_seen sidebar_foot;
+     sections:
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 5423a4e..dc3c02d 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -51,6 +51,7 @@ mod backup;
+ mod context_menu;
+ mod exclude_box;
+ mod files;
++mod folder_rules;
+ mod general;
+ mod own_commands;
+ mod registry;
+@@ -208,6 +209,8 @@ pub(crate) struct SettingsPanel {
+     menu_rows: super::menuprefs::RowKeys,
+     /// Context menu › Custom commands: the form, and the keyboard on the rows.
+     own_commands: own_commands::OwnCommands,
++    /// Folder rules: the form, and the rule just removed for its "Undo".
++    rules_page: folder_rules::RulesPage,
+     /// Context menu › Customize menu order, while it is open: a page of its own over the Context
+     /// menu page (#1431).
+     pub(super) menu_editor: Option<super::menu_editor::Editor>,
+@@ -298,6 +301,10 @@ pub(super) enum Browse {
+     NewTabFolder,
+     /// A theme file to import (`.atheer`, the themes site's own).
+     ThemeFile,
++    /// The folder a folder rule watches.
++    RuleFolder,
++    /// The folder a folder rule moves its files into.
++    RuleTarget,
+ }
+ 
+ impl Browse {
+@@ -310,6 +317,9 @@ impl Browse {
+         };
+         let (title, filter_name, patterns, folder) = match self {
+             Self::StartFolder => return folder_request(&s.start_folder),
++            // A rule's folder is anywhere on a disk, and where the picker opens matters less
++            // than getting there: it opens where the last one left off.
++            Self::RuleFolder | Self::RuleTarget => return folder_request(&None),
+             Self::NewTabFolder => return folder_request(&s.new_tab_folder),
+             Self::BackgroundImage => (
+                 t!("settings.background_pick_title"),
+@@ -703,6 +713,11 @@ impl Workspace {
+                     let _ = panel.update(cx, |panel, cx| panel.command_program(&path, cx));
+                 }
+             }
++            Browse::RuleFolder | Browse::RuleTarget => {
++                if let Some(panel) = self.settings_view() {
++                    let _ = panel.update(cx, |panel, cx| panel.rule_folder(what, &path, cx));
++                }
++            }
+             Browse::StartFolder => set(cx, |s| {
+                 s.start_folder = Some(path);
+                 s.start_location = StartLocation::Folder;
+@@ -1087,6 +1102,7 @@ impl SettingsPanel {
+             assist_key,
+             menu_rows: super::menuprefs::RowKeys::default(),
+             own_commands: own_commands::OwnCommands::new(cx),
++            rules_page: folder_rules::RulesPage::new(cx),
+             menu_editor: None,
+             route_input,
+             copy_input,
+@@ -1215,6 +1231,10 @@ impl SettingsPanel {
+             self.close_command_form(window, cx);
+             return;
+         }
++        if self.rules_page.editing() {
++            self.close_rule_form(window, cx);
++            return;
++        }
+         if self.menu_editor.is_some() {
+             self.close_menu_editor(window, cx);
+             return;
+@@ -1383,6 +1403,7 @@ impl SettingsPanel {
+             self.dropdown = None;
+             self.menu_editor = None;
+             self.own_commands.leave();
++            self.rules_page.leave();
+             // "Undo" belongs to the page the reset was done on.
+             self.reset_note = None;
+             self.layout_undo = None;
+diff --git a/crates/app/src/workspace/settings_panel/folder_rules.rs b/crates/app/src/workspace/settings_panel/folder_rules.rs
+new file mode 100644
+index 0000000..a45286d
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/folder_rules.rs
+@@ -0,0 +1,752 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Settings › Folder rules: the rules that move or rename files by themselves (`folder_rules.rs`),
++//! each with its name and what it does, and the form that adds or edits one in the row's own
++//! place. Nothing is stored until Save; a rule removed can be put back with "Undo".
++//!
++//! The page also says what the rules did lately, which is the only way to see them at work: a rule
++//! acts with no window open and no message of its own.
++
++use std::cell::Cell;
++use std::path::PathBuf;
++use std::rc::Rc;
++
++use gpui::{
++    AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Focusable as _, SharedString,
++    Subscription, Window, canvas, div, prelude::*, svg,
++};
++use rust_i18n::t;
++
++use super::rows::{
++    card_min_h, choice_with, group, row_desc, row_icon, row_text, set, text_button,
++};
++use super::{Browse, Page, SettingsEvent, SettingsPanel, stop_handle};
++use crate::a11y::A11yExt as _;
++use crate::assets::Icon;
++use crate::components::{Button, ButtonVariant, Checkbox, Switch, field};
++use crate::custom_commands::intern;
++use crate::folder_rules::{Act, Done, FolderRule, Look};
++use crate::settings::SettingsStore;
++use crate::text_input::{InputEvent, TextInput};
++use crate::theme;
++
++/// How many of the rules' last actions the page shows.
++const SHOWN_ACTIONS: usize = 6;
++
++/// The page's own state.
++pub(super) struct RulesPage {
++    form: Option<Form>,
++    /// The rule just removed and its place in the list, for its "Undo".
++    removed: Option<(usize, FolderRule)>,
++    add_focus: FocusHandle,
++    undo_focus: FocusHandle,
++}
++
++/// The form, while a rule is being added or edited. What is typed is in the boxes; what is picked
++/// is in the draft.
++struct Form {
++    /// The rule edited (its id is empty for a new one).
++    draft: FolderRule,
++    name: Entity<TextInput>,
++    folder: Entity<TextInput>,
++    pattern: Entity<TextInput>,
++    target: Entity<TextInput>,
++    rename: Entity<TextInput>,
++    /// Save was pressed with something missing: says what, from then on.
++    tried: bool,
++    /// Drawn since it opened: the page is scrolled to all of it, Save included, once.
++    shown: Rc<Cell<bool>>,
++    _events: Vec<Subscription>,
++}
++
++impl RulesPage {
++    pub(super) fn new(cx: &mut Context<SettingsPanel>) -> Self {
++        Self {
++            form: None,
++            removed: None,
++            add_focus: stop_handle(cx),
++            undo_focus: stop_handle(cx),
++        }
++    }
++
++    /// Closes the form and forgets the rule removed: the page is left.
++    pub(super) fn leave(&mut self) {
++        self.form = None;
++        self.removed = None;
++    }
++
++    pub(super) const fn editing(&self) -> bool {
++        self.form.is_some()
++    }
++}
++
++impl Form {
++    /// What it says as a rule (its id is the edited one's, or empty).
++    fn rule(&self, cx: &App) -> FolderRule {
++        let text = |input: &Entity<TextInput>| input.read(cx).committed_text().trim().to_owned();
++        FolderRule {
++            name: text(&self.name),
++            folder: PathBuf::from(text(&self.folder)),
++            pattern: text(&self.pattern),
++            target: PathBuf::from(text(&self.target)),
++            rename: text(&self.rename),
++            ..self.draft.clone()
++        }
++    }
++
++    /// What keeps it from being saved, read out as it appears. What isn't filled in yet is only
++    /// said once `tried`, and the folder is asked of the disk only then too: a form being typed
++    /// into doesn't stat a path on every keystroke.
++    fn problem(&self, cx: &App) -> Option<SharedString> {
++        if !self.tried {
++            return None;
++        }
++        self.rule(cx)
++            .problem()
++            .map(|key| SharedString::from(t!(key).into_owned()))
++    }
++}
++
++/// The card: the rules, the form in the place of the one edited, "Add a rule", and what the rules
++/// did lately.
++pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let page = &p.panel.rules_page;
++    let rules = &p.s.folder_rules;
++    let edited = (page.form.as_ref())
++        .map(|form| form.draft.id.as_str())
++        .filter(|id| !id.is_empty());
++    let mut list: Vec<AnyElement> = Vec::with_capacity(rules.len());
++    for (ix, rule) in rules.iter().enumerate() {
++        let row = if Some(rule.id.as_str()) == edited {
++            form(p, cx)
++        } else {
++            rule_row(rule, cx)
++        };
++        list.push(
++            div()
++                .when(ix > 0, |d| d.border_t_1().border_color(theme::line()))
++                .child(row)
++                .into_any_element(),
++        );
++    }
++    let mut rows: Vec<AnyElement> = Vec::new();
++    rows.push(master_row(p.s.folder_rules_on, cx));
++    if !list.is_empty() {
++        rows.push(
++            div()
++                .id("folderrules-list")
++                .a11y(gpui::Role::List, t!("folderrules.title"))
++                .flex()
++                .flex_col()
++                .children(list)
++                .into_any_element(),
++        );
++    }
++    rows.extend(
++        page.removed
++            .as_ref()
++            .map(|(_, gone)| undo_row(gone, page, cx)),
++    );
++    if page.form.is_some() && edited.is_none() {
++        rows.push(form(p, cx));
++    } else {
++        rows.push(add_row(page, cx));
++    }
++    div()
++        .flex()
++        .flex_col()
++        .gap(theme::s_8())
++        .child(group(Some(t!("folderrules.title")), rows))
++        .children(log_group(cx))
++        .into_any_element()
++}
++
++/// The master switch: whether the rules run at all.
++fn master_row(on: bool, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let view = cx.entity().downgrade();
++    div()
++        .min_h(card_min_h())
++        .px(theme::s_16())
++        .py(theme::s_12())
++        .flex()
++        .items_center()
++        .gap(theme::s_16())
++        .child(row_icon(Icon::Subfolders, theme::text_muted()))
++        .child(row_text(
++            t!("folderrules.on").into_owned().into(),
++            Some(row_desc(t!("folderrules.on_desc"))),
++        ))
++        .child(
++            Switch::new("folderrules-on", on)
++                .key_stop()
++                .on_toggle(move |on, _, cx| {
++                    let _ = view.update(cx, |_, cx| {
++                        set(cx, |s| s.folder_rules_on = on);
++                        crate::folder_rules::reload(cx);
++                        cx.notify();
++                    });
++                }),
++        )
++        .into_any_element()
++}
++
++/// One rule: its name over what it does, its switch, and Edit and Remove.
++fn rule_row(rule: &FolderRule, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let view = cx.entity().downgrade();
++    let (edit, gone, toggled) = (rule.id.clone(), rule.id.clone(), rule.id.clone());
++    let button = |id: &str, label: String| {
++        Button::new(
++            SharedString::from(format!("{id}-{}", rule.id)),
++            label,
++        )
++        .selector(format!("{id} {}", rule.name))
++        .in_row()
++        .key_stop()
++    };
++    div()
++        .min_h(card_min_h())
++        .px(theme::s_16())
++        .py(theme::s_12())
++        .flex()
++        .items_center()
++        .gap(theme::s_16())
++        .when(crate::a11y::active(), |d| {
++            d.child(crate::a11y::label_scope(rule.name.clone().into()))
++        })
++        .child(row_icon(Icon::Subfolders, theme::text_muted()))
++        .child(row_text(
++            rule.name.clone().into(),
++            Some(row_desc(rule.summary().into())),
++        ))
++        .child(
++            div()
++                .flex_none()
++                .flex()
++                .items_center()
++                .gap(theme::s_8())
++                .child({
++                    let view = view.clone();
++                    Switch::new(intern(&format!("folderrules-enabled-{toggled}")), rule.enabled)
++                        .key_stop()
++                        .on_toggle(move |on, _, cx| {
++                            let _ = view.update(cx, |_, cx| {
++                                set(cx, |s| {
++                                    if let Some(rule) =
++                                        s.folder_rules.iter_mut().find(|r| r.id == toggled)
++                                    {
++                                        rule.enabled = on;
++                                    }
++                                });
++                                crate::folder_rules::reload(cx);
++                                cx.notify();
++                            });
++                        })
++                })
++                .child(
++                    button("folderrules-edit", t!("folderrules.edit").into_owned()).on_click(
++                        cx.listener(move |this, _: &ClickEvent, window, cx| {
++                            this.edit_rule(Some(edit.as_str()), window, cx);
++                        }),
++                    ),
++                )
++                .child(
++                    button("folderrules-remove", t!("folderrules.remove").into_owned()).on_click(
++                        cx.listener(move |this, _: &ClickEvent, window, cx| {
++                            this.remove_rule(&gone, window, cx);
++                        }),
++                    ),
++                ),
++        )
++        .when(crate::a11y::active(), |d| {
++            d.child(crate::a11y::end_label_scope())
++        })
++        .into_any_element()
++}
++
++/// The last row: "Add a rule", with a line on what one is while there are none.
++fn add_row(page: &RulesPage, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    div()
++        .min_h(card_min_h())
++        .px(theme::s_16())
++        .py(theme::s_12())
++        .flex()
++        .items_center()
++        .gap(theme::s_16())
++        .child(row_icon(Icon::Plus, theme::text_muted()))
++        .child(row_text(
++            t!("folderrules.add").into_owned().into(),
++            Some(row_desc(t!("folderrules.add_desc"))),
++        ))
++        .child(
++            Button::new("folderrules-add", t!("folderrules.add_button").into_owned())
++                .in_row()
++                .key_stop()
++                .track_focus(&page.add_focus)
++                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
++                    this.edit_rule(None, window, cx);
++                })),
++        )
++        .into_any_element()
++}
++
++/// After a rule was removed: which, and "Undo".
++fn undo_row(gone: &FolderRule, page: &RulesPage, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let text = SharedString::from(t!("folderrules.removed", name = gone.name).into_owned());
++    div()
++        .id("folderrules-removed")
++        .a11y_live(gpui::Role::Status, text.clone())
++        .min_h(card_min_h())
++        .px(theme::s_16())
++        .py(theme::s_12())
++        .flex()
++        .items_center()
++        .gap(theme::s_16())
++        .child(row_icon(Icon::Trash, theme::text_muted()))
++        .child(
++            div()
++                .flex_1()
++                .min_w_0()
++                .text_color(theme::text_muted())
++                .child(text),
++        )
++        .child(
++            Button::new("folderrules-undo", t!("settings.reset_undo").into_owned())
++                .in_row()
++                .key_stop()
++                .track_focus(&page.undo_focus)
++                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
++                    if let Some((at, back)) = this.rules_page.removed.take() {
++                        set(cx, |s| {
++                            let at = at.min(s.folder_rules.len());
++                            s.folder_rules.insert(at, back);
++                        });
++                        crate::folder_rules::reload(cx);
++                    }
++                    window.focus(&this.rules_page.add_focus, cx);
++                    cx.notify();
++                })),
++        )
++        .into_any_element()
++}
++
++/// What the rules did lately, if anything: the page's only sight of them at work.
++fn log_group(cx: &mut Context<SettingsPanel>) -> Option<AnyElement> {
++    let done = crate::folder_rules::recent(cx);
++    if done.is_empty() {
++        return None;
++    }
++    let rows: Vec<AnyElement> = done
++        .iter()
++        .take(SHOWN_ACTIONS)
++        .map(|entry| done_row(entry))
++        .collect();
++    Some(group(Some(t!("folderrules.log")), rows))
++}
++
++/// One thing a rule did: which rule, and what became of the file.
++fn done_row(entry: &Done) -> AnyElement {
++    let (icon, color) = if entry.error.is_some() {
++        (Icon::Warning, theme::danger())
++    } else {
++        (Icon::Rename, theme::text_muted())
++    };
++    let (title, desc) = match (&entry.to, &entry.error) {
++        (Some(to), _) => (
++            entry.rule.clone(),
++            format!(
++                "{} → {}",
++                entry
++                    .from
++                    .file_name()
++                    .map(|name| name.to_string_lossy().into_owned())
++                    .unwrap_or_default(),
++                to.display()
++            ),
++        ),
++        (None, Some(error)) => (
++            t!("folderrules.failed", name = entry.rule).into_owned(),
++            error.clone(),
++        ),
++        (None, None) => (entry.rule.clone(), entry.from.display().to_string()),
++    };
++    div()
++        .min_h(card_min_h())
++        .px(theme::s_16())
++        .py(theme::s_12())
++        .flex()
++        .items_center()
++        .gap(theme::s_16())
++        .child(row_icon(icon, color))
++        .child(row_text(title.into(), Some(row_desc(desc.into()))))
++        .into_any_element()
++}
++
++/// A part of the form: what it asks over the control.
++fn asked(label: &str, control: impl IntoElement) -> gpui::Div {
++    let label = t!(label).into_owned();
++    div()
++        .flex()
++        .flex_col()
++        .gap(theme::s_4())
++        .when(crate::a11y::active(), |d| {
++            d.child(crate::a11y::label_scope(label.clone().into()))
++        })
++        .child(
++            div()
++                .text_size(theme::fs_12())
++                .text_color(theme::text_muted())
++                .child(label),
++        )
++        .child(control)
++        .when(crate::a11y::active(), |d| {
++            d.child(crate::a11y::end_label_scope())
++        })
++}
++
++fn form(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let Some(form) = p.panel.rules_page.form.as_ref() else {
++        return div().into_any_element();
++    };
++    let draft = &form.draft;
++    let looks: Vec<(Look, std::borrow::Cow<'static, str>)> = Look::ALL
++        .into_iter()
++        .map(|look| {
++            let key = look.title();
++            (look, t!(key))
++        })
++        .collect();
++    let acts: Vec<(Act, std::borrow::Cow<'static, str>)> = Act::ALL
++        .into_iter()
++        .map(|act| {
++            let key = act.title();
++            (act, t!(key))
++        })
++        .collect();
++    let view = cx.entity().downgrade();
++    let picked_look = {
++        let view = view.clone();
++        move |look: Look, cx: &mut App| {
++            let _ = view.update(cx, |panel, cx| {
++                if let Some(form) = panel.rules_page.form.as_mut() {
++                    form.draft.look = look;
++                }
++                cx.notify();
++            });
++        }
++    };
++    let picked_act = {
++        let view = view.clone();
++        move |act: Act, cx: &mut App| {
++            let _ = view.update(cx, |panel, cx| {
++                if let Some(form) = panel.rules_page.form.as_mut() {
++                    form.draft.act = act;
++                }
++                cx.notify();
++            });
++        }
++    };
++    let subfolders = {
++        let view = view.clone();
++        Checkbox::new(
++            "folderrules-subfolders",
++            t!("folderrules.subfolders").into_owned(),
++            draft.subfolders,
++        )
++        .key_stop()
++        .on_toggle(move |on, _, cx| {
++            let _ = view.update(cx, |panel, cx| {
++                if let Some(form) = panel.rules_page.form.as_mut() {
++                    form.draft.subfolders = on;
++                }
++                cx.notify();
++            });
++        })
++    };
++    let hint = draft.look.hint();
++    let wrong = form.problem(cx);
++    let shown = Rc::clone(&form.shown);
++    div()
++        .id("folderrules-form")
++        .debug_selector(|| "folderrules-form".to_owned())
++        .relative()
++        .child(
++            canvas(
++                move |bounds, window, _| {
++                    if !shown.replace(true) {
++                        crate::keynav::show(bounds, window);
++                    }
++                },
++                |_, (), _, _| {},
++            )
++            .absolute()
++            .top_0()
++            .left_0()
++            .size_full(),
++        )
++        .px(theme::s_16())
++        .py(theme::s_16())
++        .flex()
++        .flex_col()
++        .gap(theme::s_16())
++        .child(asked("folderrules.name", field(&form.name, p.window, cx)))
++        .child(
++            asked("folderrules.folder", field(&form.folder, p.window, cx))
++                .child(div().mt(theme::s_4()).child(browse_button("folderrules-browse-folder", Browse::RuleFolder, cx))),
++        )
++        .child(asked("folderrules.scope", subfolders))
++        .child(asked(
++            "folderrules.look",
++            choice_with(
++                "folderrules-look",
++                &looks,
++                draft.look,
++                picked_look,
++                None,
++                p.ui,
++            ),
++        ))
++        .child(asked(
++            "folderrules.pattern",
++            div()
++                .flex()
++                .flex_col()
++                .gap(theme::s_4())
++                .child(field(&form.pattern, p.window, cx))
++                .child(
++                    div()
++                        .text_size(theme::fs_12())
++                        .text_color(theme::text_subtle())
++                        .child(t!(hint).into_owned()),
++                ),
++        ))
++        .child(asked(
++            "folderrules.act",
++            choice_with("folderrules-act", &acts, draft.act, picked_act, None, p.ui),
++        ))
++        .when(draft.act == Act::Move, |d| {
++            d.child(
++                asked("folderrules.target", field(&form.target, p.window, cx)).child(
++                    div().mt(theme::s_4()).child(browse_button("folderrules-browse-target", Browse::RuleTarget, cx)),
++                ),
++            )
++        })
++        .when(draft.act == Act::Rename, |d| {
++            d.child(asked(
++                "folderrules.rename",
++                div()
++                    .flex()
++                    .flex_col()
++                    .gap(theme::s_4())
++                    .child(field(&form.rename, p.window, cx))
++                    .child(
++                        div()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text_subtle())
++                            .child(t!("folderrules.rename_hint").into_owned()),
++                    ),
++            ))
++        })
++        .children(wrong.map(problem_line))
++        .child(save_or_cancel(cx))
++        .into_any_element()
++}
++
++/// The form's buttons.
++fn save_or_cancel(cx: &Context<SettingsPanel>) -> impl IntoElement {
++    div()
++        .flex()
++        .justify_end()
++        .gap(theme::s_8())
++        .child(
++            Button::new("folderrules-save", t!("folderrules.save").into_owned())
++                .variant(ButtonVariant::Primary)
++                .key_stop()
++                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
++                    this.save_rule(window, cx);
++                })),
++        )
++        .child(
++            Button::new("folderrules-cancel", t!("confirm.cancel").into_owned())
++                .key_stop()
++                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
++                    this.close_rule_form(window, cx);
++                })),
++        )
++}
++
++/// "Browse": the Windows folder picker, for the folder a rule watches or the one it moves into.
++fn browse_button(id: &'static str, what: Browse, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    text_button(
++        id,
++        t!("settings.browse"),
++        cx.listener(move |_, _: &ClickEvent, _, cx| {
++            cx.emit(SettingsEvent::Browse(what));
++        }),
++    )
++}
++
++/// What keeps the form from being saved, read out as it appears.
++fn problem_line(text: SharedString) -> impl IntoElement {
++    div()
++        .id("folderrules-problem")
++        .debug_selector(|| "folderrules-problem".to_owned())
++        .a11y_live(gpui::Role::Alert, text.clone())
++        .flex()
++        .items_center()
++        .gap(theme::s_8())
++        .text_size(theme::fs_12())
++        .text_color(theme::danger())
++        .child(
++            svg()
++                .path(Icon::Info.path())
++                .flex_none()
++                .size(theme::icon_sm())
++                .text_color(theme::danger()),
++        )
++        .child(div().min_w_0().child(text))
++}
++
++impl SettingsPanel {
++    /// Opens the form on the rule `id`, or empty for a new one, with the keyboard on its name.
++    fn edit_rule(&mut self, id: Option<&str>, window: &mut Window, cx: &mut Context<Self>) {
++        let rules = &SettingsStore::global(cx).read(cx).settings.folder_rules;
++        // A new rule has no id yet: it is given one when it is saved, so that the form is drawn
++        // after the list rather than in the place of a rule that isn't there.
++        let rule = id
++            .and_then(|id| rules.iter().find(|rule| rule.id == id).cloned())
++            .unwrap_or_else(|| FolderRule::new(String::new()));
++        let mut events = Vec::with_capacity(5);
++        let mut input = |hint: &str, text: String| {
++            let hint = t!(hint).into_owned();
++            let input = cx.new(|cx| {
++                let mut input = TextInput::new(hint, cx).key_stop();
++                input.set_text(text, cx);
++                input
++            });
++            events.push(cx.subscribe_in(&input, window, Self::on_rule_input));
++            input
++        };
++        let name = input("folderrules.name_hint", rule.name.clone());
++        let folder = input(
++            "folderrules.folder_hint",
++            rule.folder.display().to_string(),
++        );
++        let pattern = input("folderrules.pattern_hint", rule.pattern.clone());
++        let target = input("folderrules.target_hint", rule.target.display().to_string());
++        let rename = input("folderrules.rename_pattern_hint", rule.rename.clone());
++        window.focus(&name.focus_handle(cx), cx);
++        self.rules_page.removed = None;
++        self.rules_page.form = Some(Form {
++            draft: rule,
++            name,
++            folder,
++            pattern,
++            target,
++            rename,
++            tried: false,
++            shown: Rc::default(),
++            _events: events,
++        });
++        cx.notify();
++    }
++
++    /// Enter in one of the form's boxes saves, Esc cancels; typing checks it.
++    fn on_rule_input(
++        &mut self,
++        _: &Entity<TextInput>,
++        event: &InputEvent,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        match event {
++            InputEvent::Confirm => self.save_rule(window, cx),
++            InputEvent::Cancel => self.close_rule_form(window, cx),
++            InputEvent::Changed => cx.notify(),
++        }
++    }
++
++    /// Stores what the form says, when nothing is missing in it.
++    fn save_rule(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        let Some(form) = self.rules_page.form.as_mut() else {
++            return;
++        };
++        form.tried = true;
++        cx.notify();
++        if form.problem(cx).is_some() {
++            return;
++        }
++        let mut rule = form.rule(cx);
++        if rule.id.is_empty() {
++            rule.id = new_rule_id(&SettingsStore::global(cx).read(cx).settings.folder_rules);
++        }
++        set(cx, |s| {
++            // A new one, or one removed elsewhere meanwhile.
++            match s.folder_rules.iter().position(|kept| kept.id == rule.id) {
++                Some(at) => s.folder_rules[at] = rule,
++                None => s.folder_rules.push(rule),
++            }
++        });
++        crate::folder_rules::reload(cx);
++        self.close_rule_form(window, cx);
++    }
++
++    /// Closes the form; the keyboard goes to "Add a rule".
++    pub(super) fn close_rule_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        self.rules_page.form = None;
++        window.focus(&self.rules_page.add_focus, cx);
++        cx.notify();
++    }
++
++    /// Removes the rule `id`; "Undo" takes its place, with the keyboard on it.
++    fn remove_rule(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
++        let mut removed = None;
++        set(cx, |s| {
++            if let Some(at) = s.folder_rules.iter().position(|rule| rule.id == id) {
++                removed = Some((at, s.folder_rules.remove(at)));
++            }
++        });
++        if removed.is_some() {
++            self.rules_page.removed = removed;
++            crate::folder_rules::reload(cx);
++            window.focus(&self.rules_page.undo_focus, cx);
++        }
++        cx.notify();
++    }
++
++    /// A folder picked with Browse: the watched one, or where the files are moved to.
++    pub(in crate::workspace) fn rule_folder(&mut self, what: Browse, path: &std::path::Path, cx: &mut Context<Self>) {
++        let Some(form) = self.rules_page.form.as_mut() else {
++            return;
++        };
++        let input = match what {
++            Browse::RuleFolder => form.folder.clone(),
++            _ => form.target.clone(),
++        };
++        input.update(cx, |input, cx| {
++            input.replace_text(path.display().to_string(), cx);
++        });
++        // The folder a rule watches is a good name for it while it has none.
++        if matches!(what, Browse::RuleFolder)
++            && form.name.read(cx).committed_text().trim().is_empty()
++            && let Some(name) = path.file_name()
++        {
++            form.name.update(cx, |input, cx| {
++                input.replace_text(name.to_string_lossy().into_owned(), cx);
++            });
++        }
++        cx.notify();
++    }
++}
++
++/// An id no other rule has, for a rule being added.
++fn new_rule_id(rules: &[FolderRule]) -> String {
++    for n in 1..=u32::MAX {
++        let id = format!("rule-{n}");
++        if !rules.iter().any(|rule| rule.id == id) {
++            return id;
++        }
++    }
++    "rule".to_owned()
++}
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index cb07cf8..914cb1c 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -19,8 +19,8 @@ use rust_i18n::t;
+ use super::rows::{self, group_with, needs};
+ use super::{
+     Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
+-    own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup,
+-    tabs_sidebar,
++    folder_rules, own_commands, reset, search, search_page, shortcuts, smart_assist, sorting,
++    startup, tabs_sidebar,
+ };
+ use crate::assets::Icon;
+ use crate::settings::{HomePart, NewTabAction, Settings, StartLocation};
+@@ -38,6 +38,7 @@ pub(super) enum PageId {
+     TabsWindows,
+     SidebarHome,
+     FileOps,
++    FolderRules,
+     Search,
+     ContextMenu,
+     Shortcuts,
+@@ -63,7 +64,7 @@ pub(super) struct PageDef {
+ 
+ /// The categories, in the order the list shows them; a line goes before the last one, which is
+ /// about Arke rather than a setting.
+-pub(super) const PAGES: [PageDef; 13] = [
++pub(super) const PAGES: [PageDef; 14] = [
+     PageDef {
+         id: PageId::General,
+         title: "settings.page_general",
+@@ -94,6 +95,11 @@ pub(super) const PAGES: [PageDef; 13] = [
+         title: "settings.page_file_ops",
+         icon: Icon::Copy,
+     },
++    PageDef {
++        id: PageId::FolderRules,
++        title: "folderrules.title",
++        icon: Icon::Subfolders,
++    },
+     PageDef {
+         id: PageId::Search,
+         title: "settings.search",
+@@ -150,6 +156,7 @@ pub(super) enum GroupId {
+     Dock,
+     Sidebar,
+     Copy,
++    FolderRules,
+     Delete,
+     Engines,
+     SearchTop,
+@@ -320,6 +327,9 @@ pub(super) static GROUPS: &[GroupDef] = &[
+         PageId::FileOps,
+         Some("settings.group_file_ops"),
+     ),
++    // The rules that move and rename files by themselves: the page draws its own boxes, the list
++    // and the form in the place of the rule being edited.
++    GroupDef::bare(GroupId::FolderRules, PageId::FolderRules),
+     GroupDef::boxed(
+         GroupId::Delete,
+         PageId::FileOps,
+@@ -1511,6 +1521,27 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["rename"])
+     .holds(on_off!(warn_extension_change)),
++    // Folder rules: the user's own list, on a page of its own.
++    Row::new(
++        (P::FolderRules, G::FolderRules, 10),
++        "folder-rules",
++        "folderrules.title",
++        folder_rules::draw,
++    )
++    .words(&[
++        "automation",
++        "automatic",
++        "move",
++        "rename",
++        "sort",
++        "watch",
++        "rule",
++        "أتمتة",
++        "نقل",
++        "تسمية",
++        "ترتيب",
++    ])
++    .holds(Holds::UserData),
+     // Search.
+     Row::new(
+         (P::Search, G::SearchTop, 10),
