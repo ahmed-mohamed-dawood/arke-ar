@@ -1,0 +1,1313 @@
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+new file mode 100644
+index 000000000..9c4727af4
+--- /dev/null
++++ b/crates/app/src/basit_reader.rs
+@@ -0,0 +1,233 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! "بسيط" (basit) as the assistant's local reader: a sentence this PC can carry out on its own,
++//! read without a model and without the network.
++//!
++//! The crate owns the words; this owns the files. A sentence becomes a [`Plan`] here: the open
++//! folder and the folder's own names turn `scope` and `selector` into real paths, and everything
++//! that is not a change to files (a command, a question, a request for something outside the
++//! app) is left to the assistant's own path.
++
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
++
++use arke_smart_assist::local::LocalReader;
++use arke_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
++use basit::{Decision, Ir, Parser, Slot};
++
++/// The reader the assistant asks first.
++pub(crate) struct Basit {
++    parser: Parser,
++}
++
++impl Basit {
++    /// The tables travel inside the exe: there is nothing to install beside it.
++    pub(crate) fn embedded() -> Arc<Self> {
++        Arc::new(Self {
++            parser: Parser::embedded(),
++        })
++    }
++}
++
++impl LocalReader for Basit {
++    fn read(&self, text: &str, folder: &Path) -> Option<Plan> {
++        let names = context_names(folder);
++        let decision = self.parser.parse_with(text, &names, &[]);
++        let steps: Vec<&Ir> = match &decision {
++            Decision::Full(ir) => vec![ir],
++            Decision::Plan(steps) => steps.iter().collect(),
++            // A question is the assistant's to answer in words, and a request for something
++            // outside the app is not a change to files.
++            Decision::Question(..) | Decision::Out(..) => return None,
++        };
++        let mut items = Vec::new();
++        for ir in steps {
++            // Only a change to files is this reader's work: a command, a tool and a menu are the
++            // app's own, and they stay on the assistant's path.
++            if ir.exec_kind.as_deref() != Some("plan") {
++                return None;
++            }
++            items.extend(items_for(ir, folder)?);
++        }
++        if items.is_empty() {
++            return None;
++        }
++        Some(Plan {
++            summary: String::new(),
++            items,
++        })
++    }
++}
++
++/// The folder's own names, which the reader treats as things rather than as verbs: a folder
++/// called "مسح" in "افتح مسح" is the folder.
++fn context_names(folder: &Path) -> Vec<String> {
++    let Ok(entries) = std::fs::read_dir(folder) else {
++        return Vec::new();
++    };
++    entries
++        .filter_map(|entry| entry.ok())
++        .map(|entry| entry.file_name().to_string_lossy().into_owned())
++        .take(500)
++        .collect()
++}
++
++/// One step as the card's rows, or `None` when the step cannot be made into files this PC can
++/// name exactly: a plan that guesses is worse than a question.
++fn items_for(ir: &Ir, folder: &Path) -> Option<Vec<PlanItem>> {
++    let kind = match ir.exec_id.as_deref() {
++        Some("move_file") => ActionKind::MoveFile,
++        Some("move_to_trash") => ActionKind::MoveToTrash,
++        Some("rename_file") => ActionKind::RenameFile,
++        Some("create_folder") => ActionKind::CreateFolder,
++        // Copy is not a kind the assistant's plan has yet, and a name it does not know is not a
++        // plan it can build.
++        _ => return None,
++    };
++    if kind == ActionKind::CreateFolder {
++        let name = named(ir)?;
++        let parent = scope_path(ir, folder)?;
++        return Some(vec![item(Action {
++            kind,
++            path: parent.join(name),
++            to: None,
++            name: None,
++        })]);
++    }
++    let targets = files_for(ir, folder)?;
++    let to = destination(ir, folder);
++    let mut items = Vec::new();
++    for path in targets {
++        let action = match kind {
++            ActionKind::RenameFile => Action {
++                kind,
++                path,
++                to: None,
++                name: Some(named(ir)?.to_owned()),
++            },
++            ActionKind::MoveFile => Action {
++                kind,
++                path,
++                to: to.clone(),
++                name: None,
++            },
++            _ => Action {
++                kind,
++                path,
++                to: None,
++                name: None,
++            },
++        };
++        items.push(item(action));
++    }
++    Some(items)
++}
++
++fn item(action: Action) -> PlanItem {
++    PlanItem {
++        action,
++        selected: true,
++        clash: None,
++        refused: None,
++    }
++}
++
++/// The name the sentence gave, when it gave one.
++fn named(ir: &Ir) -> Option<&str> {
++    match &ir.name {
++        Some((how, name)) if how == "named" || how == "free" => Some(name),
++        _ => None,
++    }
++}
++
++/// Where a step starts: the open folder, or a folder named in the sentence.
++fn scope_path(ir: &Ir, folder: &Path) -> Option<PathBuf> {
++    match ir.scope.as_deref() {
++        None | Some("here") => Some(folder.to_path_buf()),
++        Some(scope) => Some(folder.join(scope.strip_prefix("folder.")?)),
++    }
++}
++
++/// Where a move goes: a folder named in the sentence, or the Recycle Bin.
++fn destination(ir: &Ir, folder: &Path) -> Option<PathBuf> {
++    let target = ir.target.first()?;
++    match target.as_str() {
++        "recycle" => None,
++        other => Some(folder.join(other.strip_prefix("folder.").unwrap_or(other))),
++    }
++}
++
++/// The files the sentence names, exactly: one name, one extension, or one type. A sentence that
++/// could mean several files is not read here: the model (or a question) does that better than a
++/// guess that touches the wrong file.
++fn files_for(ir: &Ir, folder: &Path) -> Option<Vec<PathBuf>> {
++    let entries = std::fs::read_dir(folder).ok()?;
++    let names: Vec<PathBuf> = entries
++        .filter_map(|entry| entry.ok())
++        .map(|entry| entry.path())
++        .filter(|path| path.is_file())
++        .collect();
++    if let Some((how, name)) = &ir.name {
++        match how.as_str() {
++            "free" | "named" => {
++                let found: Vec<PathBuf> = names
++                    .into_iter()
++                    .filter(|path| {
++                        path.file_name()
++                            .is_some_and(|own| own.to_string_lossy() == name.as_str())
++                    })
++                    .collect();
++                return (found.len() == 1).then_some(found);
++            }
++            "contains" => {
++                let found: Vec<PathBuf> = names
++                    .into_iter()
++                    .filter(|path| {
++                        path.file_name()
++                            .is_some_and(|own| own.to_string_lossy().contains(name.as_str()))
++                    })
++                    .collect();
++                return (found.len() == 1).then_some(found);
++            }
++            _ => return None,
++        }
++    }
++    let extensions = extensions_for(ir)?;
++    let found: Vec<PathBuf> = names
++        .into_iter()
++        .filter(|path| {
++            path.extension()
++                .map(|ext| ext.to_string_lossy().to_lowercase())
++                .is_some_and(|ext| extensions.iter().any(|wanted| *wanted == ext))
++        })
++        .collect();
++    (found.len() == 1).then_some(found)
++}
++
++/// The extensions a selector stands for. A type the app has no list for is not a filter this
++/// reader will guess at.
++fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
++    let mut out = Vec::new();
++    for slot in &ir.selector {
++        match slot {
++            Slot::Ext(list) => out.extend(list.iter().map(|ext| ext.to_lowercase())),
++            Slot::Type(kind) => {
++                let list: &[&str] = match kind.as_str() {
++                    "image" => &[
++                        "png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "tif", "tiff",
++                    ],
++                    "video" => &["mp4", "mkv", "mov", "avi", "webm"],
++                    "audio" => &["mp3", "wav", "flac", "m4a", "ogg"],
++                    "document" => &["pdf", "doc", "docx", "txt", "md", "rtf", "xls", "xlsx"],
++                    "archive" => &["zip", "rar", "7z", "tar", "gz"],
++                    _ => return None,
++                };
++                out.extend(list.iter().map(|ext| (*ext).to_owned()));
++            }
++            Slot::None => {}
++        }
++    }
++    (!out.is_empty()).then_some(out)
++}
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+index 961edfe74..966ef4770 100644
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -13,7 +13,7 @@
+ use std::cell::{Cell, RefCell};
+ use std::path::PathBuf;
+ use std::sync::Arc;
+-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
++use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+ 
+ use gpui::{App, Global};
+ use serde_json::Value;
+@@ -50,12 +50,18 @@ pub(crate) struct SmartAssist {
+     /// draws on the main thread: these are what it reads then, instead of waiting for a network
+     /// answer to finish.
+     seen: RefCell<Settings>,
++    /// The chain's names, as the settings page's picker shows them: the last copy read, because
++    /// the page draws while a turn may hold the assistant.
++    models_seen: RefCell<Vec<String>>,
+     key_seen: Cell<bool>,
+     model_seen: RefCell<Option<String>>,
+     /// The wait the settings page writes, where the transport reads it.
+     timeout_ms: Arc<AtomicU32>,
+     /// The "no internet" switch, where the transport reads it.
+     offline: Arc<AtomicBool>,
++    /// Bumped for every piece of a streamed answer that arrives. The panel's watchdog reads it:
++    /// a reply that is being written is not silence, and must not be thrown away as one.
++    progress: Arc<AtomicU64>,
+     /// What the transport's last call did, for the error line.
+     last: Arc<parking_lot::Mutex<Option<String>>>,
+     /// The window's cancel button, where the crate reads it between attempts.
+@@ -80,10 +86,12 @@ impl SmartAssist {
+             explain: RefCell::new(None),
+             busy: Cell::new(false),
+             seen: RefCell::new(Settings::default()),
++            models_seen: RefCell::new(Vec::new()),
+             key_seen: Cell::new(false),
+             model_seen: RefCell::new(None),
+             timeout_ms: Arc::new(AtomicU32::new(45_000)),
+             offline: Arc::new(AtomicBool::new(false)),
++            progress: Arc::new(AtomicU64::new(0)),
+             last: Arc::new(parking_lot::Mutex::new(None)),
+             cancel: Arc::new(AtomicBool::new(false)),
+         }
+@@ -134,11 +142,14 @@ impl SmartAssist {
+             key_store(),
+             Arc::new(AppTransport {
+                 offline: Arc::clone(&self.offline),
++                progress: Arc::clone(&self.progress),
+                 timeout_ms: Arc::clone(&self.timeout_ms),
+                 last: Arc::clone(&self.last),
+             }),
+         );
+         assist.set_cancel(Arc::clone(&self.cancel));
++        // The local reader is asked before any model, every time.
++        assist.set_local(crate::basit_reader::Basit::embedded());
+         self.remember_timeout(assist.settings());
+         self.remember_offline(assist.settings());
+         assist.attach_dir(dir);
+@@ -178,6 +189,36 @@ impl SmartAssist {
+         settings
+     }
+ 
++    /// Whether the assistant is set to work without the internet. The settings row reads it
++    /// here, from the same atomic the transport does, rather than from the copy the window took
++    /// before the turn: a row drawn mid-turn shows what the assistant will actually do, and a
++    /// click on it is never measured against a state that has moved.
++    pub(crate) fn offline(&self) -> bool {
++        self.offline.load(Ordering::Relaxed)
++    }
++
++    /// The models the chain would try, for the picker. Never waits: a turn holds the assistant
++    /// for as long as the network takes, and the page draws while it does.
++    pub(crate) fn models(&self) -> Vec<String> {
++        let Some(slot) = self.assist.try_lock() else {
++            return self.models_seen.borrow().clone();
++        };
++        let Some(assist) = slot.as_ref() else {
++            return self.models_seen.borrow().clone();
++        };
++        let names = assist.models();
++        drop(slot);
++        *self.models_seen.borrow_mut() = names.clone();
++        names
++    }
++
++    /// How many pieces of a streamed answer have arrived so far. It only ever goes up: the panel
++    /// compares it with the last number it saw, so a change means the reply is still being
++    /// written, however long the whole of it takes.
++    pub(crate) fn progress(&self) -> u64 {
++        self.progress.load(Ordering::Relaxed)
++    }
++
+     /// Changes the settings and writes them next to the cache.
+     pub(crate) fn change(&self, f: impl FnOnce(&mut Settings)) {
+         let mut slot = self.assist.lock();
+@@ -575,6 +616,8 @@ fn key_store() -> Box<dyn KeyStore> {
+ pub(crate) struct AppTransport {
+     /// The "no internet" switch: nothing leaves this PC while it is on.
+     offline: Arc<AtomicBool>,
++    /// The panel's sign that the answer is still coming, one step per piece received.
++    progress: Arc<AtomicU64>,
+     /// The wait the settings page writes, in milliseconds. The transport is built once and the
+     /// number changes under it, so it is read on every call.
+     timeout_ms: Arc<AtomicU32>,
+@@ -593,6 +636,13 @@ fn model_in(url: &str) -> &str {
+         .unwrap_or("")
+ }
+ 
++/// The model, for a log line that has to say which one failed even when the address is
++/// redacted on its way to whoever reads the log. `-` for a call that names no model.
++fn model_label(url: &str) -> &str {
++    let model = model_in(url);
++    if model.is_empty() { "-" } else { model }
++}
++
+ /// The URL as it may be written down: no query string, which is where a key would ride if one
+ /// ever did. The key itself travels in a header and never reaches a log line.
+ fn shown_url(url: &str) -> &str {
+@@ -647,7 +697,8 @@ fn kind_of(err: &HttpError) -> TransportKind {
+ /// elapsed time and the system's own words: no key, no header, no request body.
+ fn failed(verb: &str, url: &str, err: HttpError, began: std::time::Instant) -> TransportError {
+     log::warn!(
+-        "smart assist: {verb} {} failed after {} ms: {err}",
++        "smart assist: {verb} model={} {} failed after {} ms: {err}",
++        model_label(url),
+         shown_url(url),
+         began.elapsed().as_millis()
+     );
+@@ -667,7 +718,8 @@ impl Transport for AppTransport {
+         // The URL carries no key (it goes in a header), so it is safe to write down; the status
+         // is what tells a 403 from a dead network, and the time says whether the wait was long.
+         log::info!(
+-            "smart assist: GET {} -> {status} in {} ms",
++            "smart assist: GET model={} {} -> {status} in {} ms",
++            model_label(url),
+             shown_url(url),
+             began.elapsed().as_millis()
+         );
+@@ -698,7 +750,8 @@ impl Transport for AppTransport {
+         // a slow answer and a dead line all read the same in the panel, and this is the line that
+         // tells them apart.
+         log::info!(
+-            "smart assist: POST {} -> {status} in {} ms: {}",
++            "smart assist: POST model={} {} -> {status} in {} ms: {}",
++            model_label(url),
+             shown_url(url),
+             began.elapsed().as_millis(),
+             head_of(&text)
+@@ -726,11 +779,20 @@ impl Transport for AppTransport {
+         let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
+             .unwrap_or(45_000)
+             .max(15_000);
++        // Every piece that arrives is written down before it goes on: this is what tells the
++        // panel the reply is still being written, so its watchdog measures silence rather than
++        // the length of an answer.
++        let progress = Arc::clone(&self.progress);
++        let mut ticks = |chunk: &str| {
++            progress.fetch_add(1, Ordering::Relaxed);
++            on_chunk(chunk);
++        };
+         let (status, text) =
+-            crate::platform::http::post_json_stream(url, &flat, body, wait, on_chunk)
++            crate::platform::http::post_json_stream(url, &flat, body, wait, &mut ticks)
+                 .map_err(|err| failed("POST", url, err, began))?;
+         log::info!(
+-            "smart assist: POST (stream) {} -> {status} in {} ms: {}",
++            "smart assist: POST (stream) model={} {} -> {status} in {} ms: {}",
++            model_label(url),
+             shown_url(url),
+             began.elapsed().as_millis(),
+             head_of(&text)
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index 1835a86c1..cd6572176 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -108,6 +108,9 @@ pub(crate) struct AssistantPage {
+     started: Option<Instant>,
+     /// Counts the searches of the index, so a late one is not taken after its limit answered.
+     search_seq: u64,
++    /// The last progress count the watchdog saw: a higher one means a piece of the answer
++    /// arrived, which is not the silence the limit is about.
++    progress_seen: u64,
+     /// When the last step came back. A message that changes files takes more than one call (the
+     /// tool, then the answer after it), so the wait is judged from the last thing that arrived,
+     /// not from the first press: a working message must not be cut for being slow.
+@@ -120,6 +123,9 @@ pub(crate) struct AssistantPage {
+     /// The last step stopped for a missing key: the note says where the key goes, and the button
+     /// beside it opens that page instead of leaving the user to find it.
+     needs_key: bool,
++    /// The step was refused because the assistant is set to work without the internet: the
++    /// button beside the note turns that switch off and asks again with the same words.
++    offline_refused: Option<String>,
+     /// The folder's names are waiting for the user's yes (the spec's "the assistant needs to read
+     /// 84 files — [allow] [refuse]").
+     consent_ask: Option<usize>,
+@@ -142,10 +148,15 @@ pub(crate) struct AssistantPage {
+ /// The folder the panel's tab is showing, as the crate's host wants it: the explorer's own
+ /// listing, cut to what a panel can send. `None` when no folder is showing.
+ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
++    // The names that fit in a tool's answer; the counts are over the whole folder either way.
+     const MOST: usize = 200;
+     let Some(entries) = pane.read(cx).view() else {
+         return Listing::default();
+     };
++    let mut tally = arke_smart_assist::prompt::Tally::default();
++    for entry in entries.iter() {
++        tally.add(entry.is_dir_like(), &ext_of(&entry.name));
++    }
+     let more = entries.len().saturating_sub(MOST);
+     let listed = entries
+         .iter()
+@@ -157,20 +168,24 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
+             // The crate wants a day, not a formatted date: "which of these is old?" is a
+             // question the model can only answer with one.
+             changed: day_of(entry.modified),
+-            ext: entry
+-                .name
+-                .rsplit_once('.')
+-                .map(|(_, ext)| ext.to_lowercase())
+-                .filter(|ext| !ext.is_empty() && ext.len() <= 8)
+-                .unwrap_or_default(),
++            ext: ext_of(&entry.name),
+         })
+         .collect();
+     Listing {
+         entries: listed,
+         more,
++        tally,
+     }
+ }
+ 
++/// The extension of a name, lowercased, when it has a sensible one.
++fn ext_of(name: &str) -> String {
++    name.rsplit_once('.')
++        .map(|(_, ext)| ext.to_lowercase())
++        .filter(|ext| !ext.is_empty() && ext.len() <= 8)
++        .unwrap_or_default()
++}
++
+ /// `YYYY-MM-DD` for the crate, which asks for a day and nothing finer; empty when the time isn't
+ /// known, which the crate reads as "no date". Without it the model sees a folder of undated files
+ /// and can't answer "the old ones" or "what changed this month". The day is UTC: the panel has no
+@@ -387,10 +402,12 @@ impl AssistantPage {
+             thinking: false,
+             started: None,
+             last_step: None,
++            progress_seen: 0,
+             search_seq: 0,
+             phase: 0,
+             generation: 0,
+             needs_key: false,
++            offline_refused: None,
+             consent_ask: None,
+             consented: false,
+             wait_left: None,
+@@ -444,7 +461,7 @@ impl AssistantPage {
+             ..Ctx::default()
+         };
+         let listing = listing_of(cx, &self.pane);
+-        if SmartAssist::global(cx).settings().offline {
++        if SmartAssist::global(cx).offline() {
+             // Nothing leaves this PC: the message is answered here, at once, instead of being
+             // sent into a transport that would refuse it after a wait.
+             self.lines.push(Line {
+@@ -454,6 +471,7 @@ impl AssistantPage {
+             });
+             self.note = Some(SharedString::from(t!("smart.offline_line").into_owned()));
+             self.note_failed = true;
++            self.offline_refused = Some(text);
+             self.to_the_end();
+             cx.notify();
+             return;
+@@ -469,6 +487,7 @@ impl AssistantPage {
+         self.note = None;
+         self.note_failed = false;
+         self.needs_key = false;
++        self.offline_refused = None;
+         self.lines.push(Line {
+             from_user: true,
+             text: SharedString::from(text.clone()),
+@@ -596,6 +615,7 @@ impl AssistantPage {
+                         self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+                         self.note_failed = false;
+                         self.needs_key = false;
++                        self.offline_refused = None;
+                     }
+                 }
+                 self.wait_left = None;
+@@ -632,6 +652,9 @@ impl AssistantPage {
+                         self.in_flight = None;
+                         self.note_failed = !matches!(other, Outcome::Answered(_));
+                         self.needs_key = matches!(other, Outcome::NeedsKey);
++                        let refused =
++                            matches!(&other, Outcome::Offline).then(|| self.last_text.clone());
++                        self.offline_refused = refused;
+                         self.note = Some(note_for(other));
+                     }
+                 }
+@@ -761,6 +784,7 @@ impl AssistantPage {
+         self.note = None;
+         self.note_failed = false;
+         self.needs_key = false;
++        self.offline_refused = None;
+         self.to_the_end();
+         cx.notify();
+     }
+@@ -782,7 +806,12 @@ impl AssistantPage {
+         // writes plus a grace is let go here, with a line the user can read and the button that
+         // sends the same message again. This lives in the window's own loop, not on a timer of
+         // its own, so a busy background thread cannot starve it.
++        // The transport's own wait, twice, plus a grace: one step can make two calls (a stream
++        // and then a plain one when the stream fails early), so the window has to be at least
++        // that long. A piece of the answer arriving resets it, so this is the backstop for a
++        // line that went quiet, not the length of an answer.
+         let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
++            .saturating_mul(2)
+             .saturating_add(Duration::from_secs(20));
+         cx.spawn(async move |this, cx| {
+             loop {
+@@ -791,6 +820,13 @@ impl AssistantPage {
+                     if !page.thinking || page.generation != generation {
+                         return false;
+                     }
++                    // A piece of the answer that arrived since the last tick is progress, not
++                    // silence: the limit starts again from it.
++                    let progress = SmartAssist::global(cx).progress();
++                    if progress != page.progress_seen {
++                        page.progress_seen = progress;
++                        page.last_step = Some(Instant::now());
++                    }
+                     if page.last_step.is_some_and(|last| last.elapsed() > limit) {
+                         page.generation = page.generation.wrapping_add(1);
+                         page.thinking = false;
+@@ -2010,6 +2046,19 @@ impl Render for AssistantPage {
+                 }))
+                 .into_any_element()
+         });
++        let offline_way = self.offline_refused.clone().map(|text| {
++            Button::new("smart-offline-off", t!("smart.offline_off").to_string())
++                .variant(ButtonVariant::Primary)
++                .size(ButtonSize::Small)
++                .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
++                    SmartAssist::global(cx).change(|st| st.offline = false);
++                    this.offline_refused = None;
++                    this.note = None;
++                    this.note_failed = false;
++                    this.send_text(text.clone(), cx);
++                }))
++                .into_any_element()
++        });
+         let key_way = self.needs_key.then(|| {
+             let workspace = self.workspace.clone();
+             Button::new("smart-key-note", t!("smart.key_block_open").to_string())
+@@ -2099,7 +2148,8 @@ impl Render for AssistantPage {
+                     }))
+                     .children(retry)
+                     .children(note)
+-                    .children(key_way),
++                    .children(key_way)
++                    .children(offline_way),
+             )
+             .child(composer)
+     }
+diff --git a/crates/app/src/workspace/settings_panel/smart_assist.rs b/crates/app/src/workspace/settings_panel/smart_assist.rs
+index 1693d35f9..b32982a3c 100644
+--- a/crates/app/src/workspace/settings_panel/smart_assist.rs
++++ b/crates/app/src/workspace/settings_panel/smart_assist.rs
+@@ -182,11 +182,11 @@ pub(super) fn quick_apply(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyE
+         t!("smart.quick_apply"),
+         t!("smart.quick_apply_note"),
+         on,
+-        |st| {
+-            st.quick_apply_enabled = !st.quick_apply_enabled;
++        |st, value| {
++            st.quick_apply_enabled = value;
+             // Turning it off takes the mode with it: a mode that is on while its switch is off
+             // would keep applying without the card the user thinks they turned off.
+-            if !st.quick_apply_enabled && st.mode == PermissionMode::QuickApply {
++            if !value && st.mode == PermissionMode::QuickApply {
+                 st.mode = PermissionMode::SafeActions;
+             }
+         },
+@@ -205,12 +205,14 @@ pub(super) fn trash_off(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEle
+         t!("smart.no_trash"),
+         t!("smart.no_trash_note"),
+         blocked,
+-        |st| {
+-            if st.disabled_actions.contains(&ActionKind::MoveToTrash) {
++        |st, value| {
++            if value {
++                if !st.disabled_actions.contains(&ActionKind::MoveToTrash) {
++                    st.disabled_actions.push(ActionKind::MoveToTrash);
++                }
++            } else {
+                 st.disabled_actions
+                     .retain(|kind| *kind != ActionKind::MoveToTrash);
+-            } else {
+-                st.disabled_actions.push(ActionKind::MoveToTrash);
+             }
+         },
+     )
+@@ -245,7 +247,7 @@ pub(super) fn quick_look(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
+         t!("smart.quick_look"),
+         t!("smart.quick_look_note"),
+         on,
+-        |st| st.quick_look_read = !st.quick_look_read,
++        |st, value| st.quick_look_read = value,
+     )
+ }
+ 
+@@ -270,9 +272,24 @@ pub(super) fn history(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
+     )
+ }
+ 
+-/// Automatic, or a model the user named.
++/// Automatic, or one of the models the key's own list offered.
++///
++/// The pick has to be one of the names the chain actually holds: a name typed by hand was set to
++/// the empty string and then put back to Auto by `clamp`, so the row offered a choice that could
++/// not be kept. Here the options are the chain's own order, and what the user picks is what is
++/// written to the file.
+ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let manual = SmartAssist::global(cx).settings().model != ModelChoice::Auto;
++    let chosen = SmartAssist::global(cx).settings().model.clone();
++    // The names the chain would try, best first. Empty until a listing has been read, and then
++    // the row offers Auto alone rather than a list that isn't there.
++    let mut names = SmartAssist::global(cx).models();
++    // A model saved by hand stays on the row even when the list doesn't name it: the pick in
++    // force has to be visible, or the row would say Auto while another model is being asked.
++    if let ModelChoice::Manual(name) = &chosen
++        && !names.iter().any(|known| known == name)
++    {
++        names.insert(0, name.clone());
++    }
+     // The spec's small status line: which model answers, once a list has been fetched. Before
+     // that the note is the one it always was.
+     let note = match SmartAssist::global(cx).active_model() {
+@@ -283,32 +300,51 @@ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         )),
+         None => t!("smart.model_note"),
+     };
+-    on_off_row(
+-        p,
+-        "smart-model-auto",
+-        t!("smart.model"),
+-        note,
+-        manual,
+-        |st| {
+-            st.model = if st.model == ModelChoice::Auto {
+-                ModelChoice::Manual(String::new())
+-            } else {
+-                ModelChoice::Auto
+-            };
+-        },
++    let mut options: Vec<(usize, Cow<'static, str>)> = Vec::with_capacity(names.len() + 1);
++    options.push((0, label(t!("smart.model_auto"))));
++    for (at, name) in names.iter().enumerate() {
++        options.push((at + 1, Cow::Owned(name.clone())));
++    }
++    let current = match &chosen {
++        ModelChoice::Auto => 0,
++        ModelChoice::Manual(name) => names
++            .iter()
++            .position(|known| known == name)
++            .map_or(0, |at| at + 1),
++    };
++    rows::row(
++        Icon::Bolt,
++        title(t!("smart.model")),
++        Some(readable(note.into_owned())),
++        rows::choice_with(
++            "smart-model",
++            &options,
++            current,
++            move |value, cx| {
++                let choice = match value {
++                    0 => ModelChoice::Auto,
++                    at => ModelChoice::Manual(names[at - 1].clone()),
++                };
++                SmartAssist::global(cx).change(move |st| st.model = choice.clone());
++            },
++            None,
++            p.ui,
++        ),
+     )
+ }
+ 
+ /// The "no internet" switch: the assistant keeps to this PC.
+ pub(super) fn offline(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let on = SmartAssist::global(cx).settings().offline;
++    // The atomic, not the window's last copy: this row is what turns every message away while
++    // it is on, so it must draw and set what the assistant will really do.
++    let on = SmartAssist::global(cx).offline();
+     on_off_row(
+         p,
+         "smart-offline",
+         t!("smart.offline"),
+         t!("smart.offline_note"),
+         on,
+-        move |st| st.offline = !on,
++        |st, value| st.offline = value,
+     )
+ }
+ 
+@@ -363,7 +399,7 @@ fn on_off_row(
+     title_text: Cow<'_, str>,
+     note: Cow<'_, str>,
+     on: bool,
+-    toggle: impl Fn(&mut arke_smart_assist::Settings) + Clone + 'static,
++    set: impl Fn(&mut arke_smart_assist::Settings, bool) + Clone + 'static,
+ ) -> AnyElement {
+     let options: Vec<(bool, Cow<'static, str>)> = vec![
+         (false, label(t!("smart.off"))),
+@@ -378,12 +414,15 @@ fn on_off_row(
+             &options,
+             on,
+             move |value, cx| {
+-                let toggle = toggle.clone();
+-                SmartAssist::global(cx).change(move |st| {
+-                    if value != on {
+-                        toggle(st);
+-                    }
+-                });
++                // Picking the option the row already shows changes nothing: the model row would
++                // otherwise reset a named model to "auto" by being clicked while it was on.
++                if value == on {
++                    return;
++                }
++                // The clicked option, not a flip of the state the row was drawn with: a row drawn
++                // before the assistant took a turn would otherwise write the old state back.
++                let set = set.clone();
++                SmartAssist::global(cx).change(move |st| set(st, value));
+             },
+             None,
+             p.ui,
+diff --git a/crates/basit/src/json.rs b/crates/basit/src/json.rs
+new file mode 100755
+index 000000000..3be4ccd0e
+--- /dev/null
++++ b/crates/basit/src/json.rs
+@@ -0,0 +1,202 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Minimal JSON reader: objects, arrays, strings, numbers, bools, null.
++//! Written by hand so the crate keeps zero dependencies.
++
++use std::collections::HashMap;
++
++#[derive(Debug, Clone, PartialEq)]
++pub enum Json {
++    Null,
++    Bool(bool),
++    Num(f64),
++    Str(String),
++    Arr(Vec<Json>),
++    Obj(HashMap<String, Json>),
++}
++
++pub fn parse(src: &str) -> Result<Json, String> {
++    let b: Vec<char> = src.chars().collect();
++    let mut i = 0usize;
++    let v = value(&b, &mut i)?;
++    skip_ws(&b, &mut i);
++    Ok(v)
++}
++
++fn skip_ws(b: &[char], i: &mut usize) {
++    while *i < b.len() && (b[*i] == ' ' || b[*i] == '\n' || b[*i] == '\r' || b[*i] == '\t') {
++        *i += 1;
++    }
++}
++
++fn value(b: &[char], i: &mut usize) -> Result<Json, String> {
++    skip_ws(b, i);
++    if *i >= b.len() {
++        return Err("unexpected end".into());
++    }
++    match b[*i] {
++        '{' => object(b, i),
++        '[' => array(b, i),
++        '"' => Ok(Json::Str(string(b, i)?)),
++        't' => {
++            *i += 4;
++            Ok(Json::Bool(true))
++        }
++        'f' => {
++            *i += 5;
++            Ok(Json::Bool(false))
++        }
++        'n' => {
++            *i += 4;
++            Ok(Json::Null)
++        }
++        _ => number(b, i),
++    }
++}
++
++fn object(b: &[char], i: &mut usize) -> Result<Json, String> {
++    *i += 1;
++    let mut map = HashMap::new();
++    skip_ws(b, i);
++    if *i < b.len() && b[*i] == '}' {
++        *i += 1;
++        return Ok(Json::Obj(map));
++    }
++    loop {
++        skip_ws(b, i);
++        let k = string(b, i)?;
++        skip_ws(b, i);
++        if *i >= b.len() || b[*i] != ':' {
++            return Err("expected :".into());
++        }
++        *i += 1;
++        let v = value(b, i)?;
++        map.insert(k, v);
++        skip_ws(b, i);
++        if *i >= b.len() {
++            return Err("unterminated object".into());
++        }
++        match b[*i] {
++            ',' => {
++                *i += 1;
++            }
++            '}' => {
++                *i += 1;
++                return Ok(Json::Obj(map));
++            }
++            _ => return Err("expected , or }".into()),
++        }
++    }
++}
++
++fn array(b: &[char], i: &mut usize) -> Result<Json, String> {
++    *i += 1;
++    let mut out = Vec::new();
++    skip_ws(b, i);
++    if *i < b.len() && b[*i] == ']' {
++        *i += 1;
++        return Ok(Json::Arr(out));
++    }
++    loop {
++        out.push(value(b, i)?);
++        skip_ws(b, i);
++        if *i >= b.len() {
++            return Err("unterminated array".into());
++        }
++        match b[*i] {
++            ',' => {
++                *i += 1;
++            }
++            ']' => {
++                *i += 1;
++                return Ok(Json::Arr(out));
++            }
++            _ => return Err("expected , or ]".into()),
++        }
++    }
++}
++
++fn string(b: &[char], i: &mut usize) -> Result<String, String> {
++    skip_ws(b, i);
++    if *i >= b.len() || b[*i] != '"' {
++        return Err("expected string".into());
++    }
++    *i += 1;
++    let mut s = String::new();
++    while *i < b.len() {
++        let c = b[*i];
++        *i += 1;
++        match c {
++            '"' => return Ok(s),
++            '\\' => {
++                if *i >= b.len() {
++                    break;
++                }
++                let e = b[*i];
++                *i += 1;
++                match e {
++                    'n' => s.push('\n'),
++                    't' => s.push('\t'),
++                    'r' => s.push('\r'),
++                    'b' => s.push('\u{8}'),
++                    'f' => s.push('\u{c}'),
++                    'u' => {
++                        let mut code = 0u32;
++                        for _ in 0..4 {
++                            if *i >= b.len() {
++                                return Err("bad escape".into());
++                            }
++                            let h = b[*i].to_digit(16).ok_or("bad hex")?;
++                            code = code * 16 + h;
++                            *i += 1;
++                        }
++                        if let Some(ch) = std::char::from_u32(code) {
++                            s.push(ch);
++                        }
++                    }
++                    other => s.push(other),
++                }
++            }
++            _ => s.push(c),
++        }
++    }
++    Err("unterminated string".into())
++}
++
++fn number(b: &[char], i: &mut usize) -> Result<Json, String> {
++    let start = *i;
++    while *i < b.len()
++        && (b[*i].is_ascii_digit()
++            || b[*i] == '-'
++            || b[*i] == '+'
++            || b[*i] == '.'
++            || b[*i] == 'e'
++            || b[*i] == 'E')
++    {
++        *i += 1;
++    }
++    let s: String = b[start..*i].iter().collect();
++    s.parse::<f64>()
++        .map(Json::Num)
++        .map_err(|_| format!("bad number {}", s))
++}
++
++/// Collect every string value in a tree (used to build the vocabulary).
++pub fn all_strings(v: &Json, out: &mut Vec<String>) {
++    match v {
++        Json::Str(s) => out.push(s.clone()),
++        Json::Arr(items) => {
++            for it in items {
++                all_strings(it, out);
++            }
++        }
++        Json::Obj(map) => {
++            for (_, it) in map.iter() {
++                all_strings(it, out);
++            }
++        }
++        _ => {}
++    }
++}
+diff --git a/crates/basit/src/matcher.rs b/crates/basit/src/matcher.rs
+new file mode 100755
+index 000000000..e092760fb
+--- /dev/null
++++ b/crates/basit/src/matcher.rs
+@@ -0,0 +1,152 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Token-level phrase matching. Every rule works on whole words, never on
++//! byte offsets, so any Arabic word is safe to slice.
++
++use crate::tables::Tables;
++
++pub fn is_lit(w: &str) -> bool {
++    match w.strip_prefix("lit") {
++        Some(rest) => !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()),
++        None => false,
++    }
++}
++
++fn article_stripped(tok: &str, want: &str) -> bool {
++    matches!(tok.strip_prefix("ال"), Some(r) if r == want)
++}
++
++/// One word matches when it equals the wanted word, carries the article, or
++/// (first word of a phrase only) carries a conjunction before that.
++pub fn word_match(tok: &str, want: &str, conj: bool) -> bool {
++    if tok == want || article_stripped(tok, want) {
++        return true;
++    }
++    if conj {
++        for p in ["وال", "فال", "و", "ف"] {
++            if let Some(rest) = tok.strip_prefix(p) {
++                if rest == want || article_stripped(rest, want) {
++                    return true;
++                }
++            }
++        }
++    }
++    false
++}
++
++/// Longest match of `phrase` starting at `i`; returns the number of tokens used.
++fn match_at(toks: &[String], i: usize, words: &[&str], conj: bool) -> Option<usize> {
++    if i + words.len() > toks.len() {
++        return None;
++    }
++    if !word_match(&toks[i], words[0], conj) {
++        return None;
++    }
++    for (k, w) in words.iter().enumerate().skip(1) {
++        if !word_match(&toks[i + k], w, false) {
++            return None;
++        }
++    }
++    Some(words.len())
++}
++
++pub fn find_phrase(toks: &[String], phrase: &str, conj: bool) -> Option<(usize, usize)> {
++    let words: Vec<&str> = phrase.split_whitespace().collect();
++    if words.is_empty() {
++        return None;
++    }
++    for i in 0..toks.len() {
++        if let Some(n) = match_at(toks, i, &words, conj) {
++            return Some((i, n));
++        }
++    }
++    None
++}
++
++pub fn has(toks: &[String], phrase: &str) -> bool {
++    find_phrase(toks, phrase, true).is_some()
++}
++
++pub fn has_any(toks: &[String], list: &[String]) -> bool {
++    list.iter().any(|p| has(toks, p))
++}
++
++pub fn remove_first(toks: &mut Vec<String>, phrase: &str, conj: bool) -> bool {
++    match find_phrase(toks, phrase, conj) {
++        Some((i, n)) => {
++            toks.drain(i..i + n);
++            true
++        }
++        None => false,
++    }
++}
++
++pub fn remove_all(toks: &mut Vec<String>, phrase: &str, conj: bool) {
++    while remove_first(toks, phrase, conj) {}
++}
++
++pub fn remove_any(toks: &mut Vec<String>, list: &[String]) {
++    for p in list {
++        remove_all(toks, p, true);
++    }
++}
++
++/// First hit in a longest-first table; returns (index, len, value).
++pub fn find_table<T: Clone>(
++    toks: &[String],
++    table: &[(String, T)],
++    conj: bool,
++) -> Option<(usize, usize, T)> {
++    for i in 0..toks.len() {
++        for (phrase, val) in table {
++            let words: Vec<&str> = phrase.split_whitespace().collect();
++            if let Some(n) = match_at(toks, i, &words, conj) {
++                return Some((i, n, val.clone()));
++            }
++        }
++    }
++    None
++}
++
++/// Same as `find_table`, but only for a table keyed by one word.
++pub fn lookup_word<T: Clone>(
++    toks: &[String],
++    i: usize,
++    table: &[(String, T)],
++    conj: bool,
++) -> Option<T> {
++    for (phrase, val) in table {
++        if phrase.split_whitespace().count() != 1 {
++            continue;
++        }
++        if word_match(&toks[i], phrase, conj) {
++            return Some(val.clone());
++        }
++    }
++    None
++}
++
++pub fn count(toks: &[String], phrase: &str) -> usize {
++    let words: Vec<&str> = phrase.split_whitespace().collect();
++    if words.is_empty() {
++        return 0;
++    }
++    let mut n = 0;
++    for i in 0..toks.len() {
++        if match_at(toks, i, &words, true).is_some() {
++            n += 1;
++        }
++    }
++    n
++}
++
++pub fn place_key(tables: &Tables, w: &str) -> Option<String> {
++    for (phrase, id) in &tables.places {
++        if phrase.split_whitespace().count() == 1 && word_match(w, phrase, false) {
++            return Some(id.clone());
++        }
++    }
++    None
++}
+diff --git a/crates/smart_assist/src/local.rs b/crates/smart_assist/src/local.rs
+index 741555ce6..cc42b49f3 100644
+--- a/crates/smart_assist/src/local.rs
++++ b/crates/smart_assist/src/local.rs
+@@ -76,6 +76,120 @@ pub trait LocalReader: Send + Sync {
+     fn read(&self, text: &str, folder: &Path) -> Option<Plan>;
+ }
+ 
++/// A question about what is in the folder, answered without a model: no key, no network, no
++/// tokens. Counting is the one thing the app already knows and the model would have to be told
++/// the whole folder to work out.
++///
++/// It fires only on a counting question about a kind it can count, and never on a sentence that
++/// asks for something to be done: a verb means a plan, and a plan is not this.
++pub fn count_answer(
++    text: &str,
++    tally: &crate::prompt::Tally,
++    lang: crate::settings::Lang,
++) -> Option<String> {
++    let said = text.to_lowercase();
++    let counting = ["كام", "كم ", "عدد", "how many", "count"]
++        .iter()
++        .any(|word| said.contains(word));
++    if !counting {
++        return None;
++    }
++    // A change, not a question.
++    if [
++        "اعمل", "انقل", "امسح", "احذف", "غيّر", "غير ", "rename", "move", "delete", "create",
++    ]
++    .iter()
++    .any(|verb| said.contains(verb))
++    {
++        return None;
++    }
++    // An extension named outright wins: "كام pdf هنا" is about that extension, not about documents.
++    for (ext, count) in tally.ext.iter() {
++        if said.contains(ext.as_str()) {
++            return Some(say(*count, ext, lang));
++        }
++    }
++    let kinds: [(&str, &[&str]); 6] = [
++        (
++            "image",
++            &["صور", "صورة", "صوره", "image", "picture", "photo"],
++        ),
++        ("video", &["فيديو", "فيديوهات", "مقاطع", "video"]),
++        (
++            "audio",
++            &["صوت", "أغاني", "اغاني", "صوتيات", "audio", "song"],
++        ),
++        ("document", &["مستند", "مستندات", "ورق", "document", "doc "]),
++        ("archive", &["أرشيف", "ارشيف", "مضغوط", "archive", "zip"]),
++        ("other", &["ملفات", "ملف ", "file"]),
++    ];
++    for (kind, words) in kinds {
++        if words.iter().any(|word| said.contains(word)) {
++            let count = tally.kinds.get(kind).copied().unwrap_or(0);
++            return Some(say(count, kind, lang));
++        }
++    }
++    if ["فولدر", "مجلد", "folder"]
++        .iter()
++        .any(|word| said.contains(word))
++    {
++        return Some(say(tally.folders, "folder", lang));
++    }
++    None
++}
++
++/// The sentence, in the language the app is showing.
++fn say(count: usize, what: &str, lang: crate::settings::Lang) -> String {
++    // An extension is named as it is: "12 ملف pdf", not "12 ملفات".
++    if !matches!(
++        what,
++        "image" | "video" | "audio" | "document" | "archive" | "folder" | "other"
++    ) {
++        return match (count, lang) {
++            (0, crate::settings::Lang::Ar) => format!("مفيش ملفات {what} في الفولدر ده."),
++            (1, crate::settings::Lang::Ar) => format!("في ملف {what} واحد في الفولدر ده."),
++            (n, crate::settings::Lang::Ar) => format!("في {n} ملفات {what} في الفولدر ده."),
++            (0, crate::settings::Lang::En) => format!("There are no {what} files in this folder."),
++            (n, crate::settings::Lang::En) => format!("There are {n} {what} files in this folder."),
++        };
++    }
++    // The plural and the "one" phrase, because "1 صور" is not Arabic.
++    let (plural, one) = match what {
++        "image" => ("صور", "صورة واحدة"),
++        "video" => ("فيديوهات", "فيديو واحد"),
++        "audio" => ("ملفات صوتية", "ملف صوتي واحد"),
++        "document" => ("مستندات", "مستند واحد"),
++        "archive" => ("ملفات مضغوطة", "ملف مضغوط واحد"),
++        "folder" => ("فولدرات", "فولدر واحد"),
++        "other" => ("ملفات", "ملف واحد"),
++        _ => ("ملفات", "ملف واحد"),
++    };
++    let english = match what {
++        "image" => "images",
++        "video" => "videos",
++        "audio" => "audio files",
++        "document" => "documents",
++        "archive" => "archives",
++        "folder" => "folders",
++        "other" => "files",
++        _ => "files",
++    };
++    match lang {
++        crate::settings::Lang::En => {
++            if count == 0 {
++                format!("There are no {english} in this folder.")
++            } else {
++                format!("There are {count} {english} in this folder.")
++            }
++        }
++        crate::settings::Lang::Ar => match count {
++            0 => format!("مفيش {plural} في الفولدر ده."),
++            1 => format!("في {one} في الفولدر ده."),
++            _ => format!("في {count} {plural} في الفولدر ده."),
++        },
++    }
++}
++
+ #[cfg(test)]
+ #[expect(
+     clippy::unwrap_used,
+@@ -104,6 +218,45 @@ mod tests {
+ 
+     /// The shelf is not the bin: a sentence about the shelf never deletes, even when the tables
+     /// say `move_to_trash`, and a sentence that does ask to delete still may.
++    #[test]
++    fn a_counting_question_is_answered_without_a_model() {
++        let mut tally = crate::prompt::Tally::default();
++        for _ in 0..12 {
++            tally.add(false, "jpg");
++        }
++        tally.add(false, "pdf");
++        tally.add(true, "");
++        let said = count_answer("فين كام صورة هنا", &tally, crate::settings::Lang::Ar)
++            .expect("a count, not a model call");
++        assert_eq!(said, "في 12 صور في الفولدر ده.");
++        assert_eq!(
++            count_answer(
++                "how many images are here",
++                &tally,
++                crate::settings::Lang::En
++            )
++            .expect("a count"),
++            "There are 12 images in this folder."
++        );
++        assert_eq!(
++            count_answer("كام pdf هنا", &tally, crate::settings::Lang::Ar).expect("by extension"),
++            "في ملف pdf واحد في الفولدر ده."
++        );
++        assert_eq!(
++            count_answer("كام فولدر هنا", &tally, crate::settings::Lang::Ar).expect("folders"),
++            "في فولدر واحد في الفولدر ده."
++        );
++    }
++
++    #[test]
++    fn a_change_is_never_answered_as_a_count() {
++        let mut tally = crate::prompt::Tally::default();
++        tally.add(false, "jpg");
++        assert!(count_answer("اعمل فولدر اسمه صور", &tally, crate::settings::Lang::Ar).is_none());
++        assert!(count_answer("امسح الصور القديمة", &tally, crate::settings::Lang::Ar).is_none());
++        assert!(count_answer("إيه الجديد هنا؟", &tally, crate::settings::Lang::Ar).is_none());
++    }
++
+     #[test]
+     fn the_shelf_never_deletes() {
+         let trash = plan(ActionKind::MoveToTrash);
