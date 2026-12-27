@@ -1,0 +1,42 @@
+name: lock fix
+
+# Brings Cargo.lock on the base in line with Cargo.toml and pushes it as ci/lock-fix,
+# so trees cut from the base can build with `cargo build --locked`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    name: update the lock on the base
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ci/dock-chain
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@stable
+      - name: update the lock
+        run: |
+          set -euo pipefail
+          cargo metadata --format-version 1 > /dev/null
+          git diff --stat -- Cargo.lock || true
+          git diff --numstat -- Cargo.lock || true
+      - name: verify the lock now satisfies --locked
+        run: |
+          set -euo pipefail
+          cargo metadata --locked --format-version 1 > /dev/null
+          echo "::notice::lock is consistent now"
+      - name: push ci/lock-fix
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name Instinct
+          git config user.email instinct@users.noreply.github.com
+          git add Cargo.lock
+          git commit -m "ci: the lock file matches Cargo.toml"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/lock-fix
+          echo "::notice::pushed ci/lock-fix: $(git rev-parse --short HEAD)"
