@@ -1,0 +1,13 @@
+diff --git a/crates/app/src/scheduled_sync.rs b/crates/app/src/scheduled_sync.rs
+index 8cecd3e67..fe4681f48 100644
+--- a/crates/app/src/scheduled_sync.rs
++++ b/crates/app/src/scheduled_sync.rs
+@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
+ use std::sync::LazyLock;
+ use std::time::{Duration, SystemTime};
+ 
+-use arke_core::scheduled_sync::{Item, Repeat, plan};
++use arke_core::scheduled_sync::{Item, Repeat, fits, plan};
+ use parking_lot::Mutex;
+ use serde::{Deserialize, Serialize};
+ 
