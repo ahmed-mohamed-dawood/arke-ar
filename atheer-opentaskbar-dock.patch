@@ -1,0 +1,1476 @@
+diff --git a/.github/workflows/atheer-build.yml b/.github/workflows/atheer-build.yml
+index ef11df4..2c53611 100644
+--- a/.github/workflows/atheer-build.yml
++++ b/.github/workflows/atheer-build.yml
+@@ -44,11 +44,27 @@ jobs:
+         run: cargo xtask licenses
+       - name: Check locale files
+         run: cargo xtask i18n check
++      # The dock Arke ships (`crates/app/src/opentaskbar.rs`): OpenTaskBar's own release build, at a
++      # pinned version and hash, put where `bundled-dock` builds it into the exe from. The copy is
++      # not in the repository (`.gitignore`): this step is what puts it there.
++      - name: Fetch OpenTaskBar
++        shell: pwsh
++        run: |
++          $ErrorActionPreference = 'Stop'
++          $url = 'https://github.com/alztrk/opentaskbar/releases/download/v0.3.8-stable/OpenTaskbar-x64.exe'
++          $expected = '51369b698bdf75e00f6d9a4493430ac0c452bd0e8daead21affe5cb4eebcea36'
++          $dir = Join-Path $env:GITHUB_WORKSPACE 'crates/app/assets/dock'
++          New-Item -ItemType Directory -Path $dir -Force | Out-Null
++          $out = Join-Path $dir 'OpenTaskBar.exe'
++          Invoke-WebRequest -Uri $url -OutFile $out
++          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $out).Hash.ToLowerInvariant()
++          if ($hash -cne $expected) { throw "OpenTaskBar-x64.exe failed its pinned SHA-256 check ($hash)." }
++          Write-Host 'OpenTaskBar v0.3.8-stable fetched and verified.'
+       # The check comes before the build, on the same Windows runner: an import behind
+       # cfg(windows) that names a module which is not there passes every Linux check and then
+       # costs the whole build. A check is minutes; the build it saves is half an hour.
+       - name: Check the app compiles for Windows
+-        run: cargo check --locked --package arke-app --target x86_64-pc-windows-msvc
++        run: cargo check --locked --features bundled-dock --package arke-app --target x86_64-pc-windows-msvc
+       - name: Select next stable version
+         id: version
+         shell: pwsh
+@@ -85,7 +101,7 @@ jobs:
+           ARKE_CHANNEL: stable
+           ARKE_RELEASES_REPO: ahmed-mohamed-dawood/arke-ar
+           ARKE_VERSION: ${{ steps.version.outputs.version }}
+-        run: cargo build --locked --release --package arke-app --bin atheer
++        run: cargo build --locked --features bundled-dock --release --package arke-app --bin atheer
+       - name: Check executable and embedded version
+         shell: pwsh
+         env:
+diff --git a/.gitignore b/.gitignore
+index 6b6081b..98f9399 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -2,3 +2,6 @@
+ *.pdb
+ /dist
+ /dist-fast
++
++# The dock's program, downloaded by the release build (`bundled-dock` in crates/app/Cargo.toml)
++/crates/app/assets/dock/OpenTaskBar.exe
+diff --git a/THIRD_PARTY_NOTICES.md b/THIRD_PARTY_NOTICES.md
+index cddf128..d041171 100644
+--- a/THIRD_PARTY_NOTICES.md
++++ b/THIRD_PARTY_NOTICES.md
+@@ -55,6 +55,47 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
+ ```
+ 
++## OpenTaskBar (the dock's program, shipped)
++
++- License: MIT
++- Copyright (c) 2026 OpenTaskbar contributors
++- Source: <https://github.com/alztrk/opentaskbar>, release `v0.3.8-stable` (2026-12-24),
++  `OpenTaskbar-x64.exe`, SHA-256
++  `51369b698bdf75e00f6d9a4493430ac0c452bd0e8daead21affe5cb4eebcea36`
++
++The dock Arke shows is OpenTaskBar's own program, unmodified, built from that release
++(`crates/app/src/opentaskbar.rs`). Arke starts and stops it, opens its settings window and writes
++the dock rows of Settings › الدوك into its settings file; no line of its source is changed. The
++release build downloads the file at that version and hash and builds it into `atheer.exe`
++(`bundled-dock` in `crates/app/Cargo.toml`); the app unpacks it into its own local folder with
++this licence and OpenTaskBar's own `NOTICE` beside it (`crates/app/assets/dock/`). Its notices
++cover the components inside its binary, the Inter font (SIL Open Font License 1.1) among them.
++MIT is compatible with Arke's AGPL-3.0-only; the combined work ships as AGPL.
++
++```
++MIT License
++
++Copyright (c) 2026 OpenTaskbar contributors
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++```
++
+ ## nucleo (0.5) / nucleo-matcher
+ 
+ - License: Mozilla Public License 2.0
+diff --git a/crates/app/Cargo.toml b/crates/app/Cargo.toml
+index 24247d7..0477008 100644
+--- a/crates/app/Cargo.toml
++++ b/crates/app/Cargo.toml
+@@ -113,6 +113,10 @@ demo-devices = ["arke-remote/test-support"]
+ # Type-check the dock's Windows-only code on any system (`cargo check -p arke-app --features
+ # dock-typecheck`): it compiles a stand-in for the Windows layer instead of the real one.
+ dock-typecheck = ["arke-platform/dock-typecheck"]
++# The dock's program (`opentaskbar.rs`) built into `atheer.exe` from `assets/dock/OpenTaskBar.exe`,
++# which the release build downloads at a pinned version and hash
++# (`.github/workflows/atheer-build.yml`). Without it the program has to be beside `atheer.exe`.
++bundled-dock = []
+ 
+ [build-dependencies]
+ embed-resource = "3"
+diff --git a/crates/app/assets/dock/LICENSE b/crates/app/assets/dock/LICENSE
+new file mode 100644
+index 0000000..42459ed
+--- /dev/null
++++ b/crates/app/assets/dock/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 OpenTaskbar contributors
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/crates/app/assets/dock/NOTICE b/crates/app/assets/dock/NOTICE
+new file mode 100644
+index 0000000..cc2b37f
+--- /dev/null
++++ b/crates/app/assets/dock/NOTICE
+@@ -0,0 +1,755 @@
++OpenTaskbar — third-party notices
++================================
++
++OpenTaskbar itself is MIT licensed (see LICENSE). The components below
++are distributed as part of the Rust dependency graph. Each component
++remains under its own license; the SPDX expression shown is the one
++declared in the component's published Cargo metadata.
++
++Bundled font
++------------
++Inter (resources/fonts/Inter-*.ttf) — SIL Open Font License 1.1.
++Full text: resources/fonts/LICENSE.txt (also embedded in the app).
++
++Rust dependencies (name version — license)
++------------------------------------------
++- accesskit 0.24.1 — MIT OR Apache-2.0
++- accesskit_consumer 0.38.0 — MIT OR Apache-2.0
++- accesskit_windows 0.34.0 — MIT OR Apache-2.0
++- addr2line 0.27.1 — Apache-2.0 OR MIT
++- adler2 2.0.1 — 0BSD OR MIT OR Apache-2.0
++- aho-corasick 1.1.5 — Unlicense OR MIT
++    Copyright (c) 2015 Andrew Gallant
++- aligned 0.4.3 — MIT OR Apache-2.0
++    Copyright (c) 2017 Jorge Aparicio
++- aligned-vec 0.6.4 — MIT
++    Copyright (c) 2022 sarah
++- alloca 0.4.0 — MIT
++- anes 0.1.6 — MIT OR Apache-2.0
++- anstyle 1.0.15 — MIT OR Apache-2.0
++- anyhow 1.0.105 — MIT OR Apache-2.0
++- arbitrary 1.5.0 — MIT OR Apache-2.0
++    Copyright (c) 2019 Manish Goregaokar
++- arg_enum_proc_macro 0.3.4 — MIT
++    Copyright (c) 2018 Luca Barbato
++- arrayref 0.3.9 — BSD-2-Clause
++    Copyright (c) 2015 David Roundy <roundyd@physics.oregonstate.edu>
++- arrayvec 0.7.8 — MIT OR Apache-2.0
++    Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
++- as-slice 0.2.1 — MIT OR Apache-2.0
++    Copyright (c) 2018 Jorge Aparicio
++- async-channel 2.5.0 — Apache-2.0 OR MIT
++- async-task 4.8.0 — Apache-2.0 OR MIT
++- atomic 0.5.3 — Apache-2.0/MIT
++    Copyright (c) 2016 The Rust Project Developers
++- autocfg 1.5.1 — Apache-2.0 OR MIT
++    Copyright (c) 2018 Josh Stone
++- av-scenechange 0.14.1 — MIT
++    Copyright (c) 2019 Multimedia and Rust
++- av1-grain 0.2.5 — BSD-2-Clause
++    Copyright (c) 2022-2022, the rav1e contributors
++- avif-serialize 0.8.9 — BSD-3-Clause
++    Copyright (c) 2020, Cloudflare, Inc.
++- backtrace 0.3.77 — MIT OR Apache-2.0
++- base64 0.23.1 — MIT OR Apache-2.0
++    Copyright (c) 2015 Alice Maz
++- bit-set 0.11.1 — Apache-2.0 OR MIT
++    Copyright (c) 2023 The Rust Project Developers
++- bit-vec 0.10.2 — Apache-2.0 OR MIT
++    Copyright (c) 2023 The Rust Project Developers
++- bit_field 0.10.4 — MIT OR Apache-2.0
++    Copyright (c) 2016 Philipp Oppermann
++- bitflags 2.13.2 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- bitstream-io 4.10.0 — MIT/Apache-2.0
++    Copyright (c) 2017 Brian Langenberger
++- block-buffer 0.12.1 — MIT OR Apache-2.0
++    Copyright (c) 2018-2019 The RustCrypto Project Developers
++    Copyright (c) 2018-2025 The RustCrypto Project Developers
++- borsh 1.9.0 — MIT OR Apache-2.0
++- borsh-derive 1.9.0 — Apache-2.0
++- built 0.8.1 — MIT
++    Copyright (c) 2017-2023 Lukas Lueg
++- bumpalo 3.20.4 — MIT OR Apache-2.0
++    Copyright (c) 2019 Nick Fitzgerald
++- bytemuck 1.25.2 — Zlib OR Apache-2.0 OR MIT
++    Copyright (c) 2019 Daniel "Lokathor" Gee.
++- bytemuck_derive 1.12.1 — Zlib OR Apache-2.0 OR MIT
++- byteorder 1.5.1 — Unlicense OR MIT
++- byteorder-lite 0.1.0 — Unlicense OR MIT
++    Copyright (c) 2015 Andrew Gallant
++- bytes 1.12.2 — MIT
++    Copyright (c) 2018 Carl Lerche
++- c-enum 0.2.3 — MIT OR Apache-2.0
++- cast 0.3.0 — MIT OR Apache-2.0
++- cc 1.14.0 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- cfg-if 1.0.5 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- cfg_aliases 0.2.2 — MIT
++    Copyright (c) 2020 Katharos Technology
++- chacha20 0.10.2 — MIT OR Apache-2.0
++    Copyright (c) 2019-2026 The RustCrypto Project Developers
++- ciborium 0.2.2 — Apache-2.0
++- ciborium-io 0.2.2 — Apache-2.0
++- ciborium-ll 0.2.2 — Apache-2.0
++- clap 4.6.10 — MIT OR Apache-2.0
++- clap_builder 4.6.10 — MIT OR Apache-2.0
++- clap_lex 1.1.2 — MIT OR Apache-2.0
++- color_quant 1.1.0 — MIT
++    Copyright (c) 2016 PistonDevelopers
++- concurrent-queue 2.5.0 — Apache-2.0 OR MIT
++- const-oid 0.10.3 — Apache-2.0 OR MIT
++    Copyright (c) 2020-2026 The RustCrypto Project Developers
++- constant_time_eq 0.6.2 — CC0-1.0 OR MIT-0 OR Apache-2.0
++- convert_case 0.10.0 — MIT
++- convert_case 0.11.0 — MIT
++- core-foundation-sys 0.8.7 — MIT OR Apache-2.0
++    Copyright (c) 2012-2013 Mozilla Foundation
++- core_detect 1.0.0 — MIT/Apache-2.0
++    Copyright (c) 2017-2020 The Rust Project Developers
++- cpufeatures 0.3.1 — MIT OR Apache-2.0
++    Copyright (c) 2020-2025 The RustCrypto Project Developers
++    Copyright (c) 2020-2026 The RustCrypto Project Developers
++- crc32fast 1.5.6 — MIT OR Apache-2.0
++    Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
++- criterion 0.8.2 — Apache-2.0 OR MIT
++- criterion-plot 0.8.2 — Apache-2.0 OR MIT
++- crossbeam-deque 0.8.8 — MIT OR Apache-2.0
++    Copyright (c) 2019 The Crossbeam Project Developers
++- crossbeam-epoch 0.9.21 — MIT OR Apache-2.0
++    Copyright (c) 2019 The Crossbeam Project Developers
++- crossbeam-queue 0.3.14 — MIT OR Apache-2.0
++    Copyright (c) 2019 The Crossbeam Project Developers
++- crossbeam-utils 0.8.23 — MIT OR Apache-2.0
++    Copyright (c) 2019 The Crossbeam Project Developers
++- crunchy 0.2.4 — MIT
++    Copyright 2017-2023 Eira Fransham.
++- crypto-common 0.2.2 — MIT OR Apache-2.0
++    Copyright (c) 2021 RustCrypto Developers
++    Copyright (c) 2021-2026 RustCrypto Developers
++- data-url 0.3.2 — MIT OR Apache-2.0
++    Copyright (c) 2013-2025 The rust-url developers
++- derive_more 2.1.1 — MIT
++    Copyright (c) 2016 Jelte Fennema
++- derive_more-impl 2.1.1 — MIT
++- digest 0.11.3 — MIT OR Apache-2.0
++    Copyright (c) 2017 Artyom Pavlov
++    Copyright (c) 2017-2025 RustCrypto Developers
++- displaydoc 0.2.7 — MIT OR Apache-2.0
++- dunce 1.0.5 — CC0-1.0 OR MIT-0 OR Apache-2.0
++- dyn-clone 1.0.20 — MIT OR Apache-2.0
++- either 1.19.0 — MIT OR Apache-2.0
++    Copyright (c) 2015
++- embed-resource 3.0.12 — MIT
++    Copyright (c) 2017 nabijaczleweli
++- enumn 0.1.14 — MIT OR Apache-2.0
++- equator 0.4.2 — MIT
++    Copyright (c) 2023 sarah
++- equator-macro 0.4.2 — MIT
++    Copyright (c) 2023 sarah
++- equivalent 1.0.3 — Apache-2.0 OR MIT
++    Copyright (c) 2016--2023
++- errno 0.3.15 — MIT OR Apache-2.0
++    Copyright (c) 2014 Chris Wong
++- etagere 0.2.15 — MIT/Apache-2.0
++    Copyright 2020 Nicolas Silva
++- euclid 0.22.14 — MIT OR Apache-2.0
++    Copyright (c) 2012-2013 Mozilla Foundation
++- event-listener 5.4.2 — Apache-2.0 OR MIT
++- event-listener-strategy 0.5.4 — Apache-2.0 OR MIT
++- exr 1.74.3 — BSD-3-Clause
++    Copyright (c) Contributors to the OpenEXR Project. All rights reserved.
++- fastrand 2.5.0 — Apache-2.0 OR MIT
++- fax 0.2.7 — MIT
++    Copyright © 2021 The pdf-rs contributers.
++- fdeflate 0.3.7 — MIT OR Apache-2.0
++- find-msvc-tools 0.1.18 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- fixedbitset 0.5.9 — MIT OR Apache-2.0
++- flate2 1.1.11 — MIT OR Apache-2.0
++    Copyright (c) 2014-2026 Alex Crichton
++- float-cmp 0.9.0 — MIT
++    Copyright (c) 2014-2020 Optimal Computing (NZ) Ltd
++- flume 0.12.0 — Apache-2.0/MIT
++- fnv 1.0.7 — Apache-2.0 / MIT
++    Copyright (c) 2017 Contributors
++- foldhash 0.2.0 — Zlib
++    Copyright (c) 2024 Orson Peters
++- font-types 0.12.7 — MIT OR Apache-2.0
++- fontconfig-parser 0.5.8 — MIT
++    Copyright (c) 2021 Riey
++- fontdb 0.24.0 — MIT
++    Copyright (c) 2020 Yevhenii Reizner
++- form_urlencoded 1.2.3 — MIT OR Apache-2.0
++    Copyright (c) 2013-2016 The rust-url developers
++- futures 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- futures-channel 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- futures-concurrency 7.7.1 — MIT OR Apache-2.0
++- futures-core 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- futures-executor 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- futures-io 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- futures-lite 2.7.0 — Apache-2.0 OR MIT
++    Copyright (c) 2016 Alex Crichton
++- futures-macro 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- futures-sink 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- futures-task 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- futures-util 0.3.34 — MIT OR Apache-2.0
++    Copyright (c) 2016 Alex Crichton
++- getrandom 0.2.17 — MIT OR Apache-2.0
++    Copyright (c) 2018-2024 The rust-random Project Developers
++    Copyright (c) 2018-2025 The rust-random Project Developers
++    Copyright (c) 2018-2026 The rust-random Project Developers
++- getrandom 0.3.4 — MIT OR Apache-2.0
++    Copyright (c) 2018-2024 The rust-random Project Developers
++    Copyright (c) 2018-2025 The rust-random Project Developers
++    Copyright (c) 2018-2026 The rust-random Project Developers
++- getrandom 0.4.3 — MIT OR Apache-2.0
++    Copyright (c) 2018-2024 The rust-random Project Developers
++    Copyright (c) 2018-2025 The rust-random Project Developers
++    Copyright (c) 2018-2026 The rust-random Project Developers
++- gif 0.14.2 — MIT OR Apache-2.0
++    Copyright (c) 2015 nwin
++- gimli 0.34.1 — MIT OR Apache-2.0
++- gpui 0.3.0 — Apache-2.0
++    Copyright 2022 - 2025 Zed Industries, Inc.
++- gpui-macros 0.3.0 — Apache-2.0
++    Copyright 2022 - 2025 Zed Industries, Inc.
++- gpui_bench_metrics 0.3.0 — Apache-2.0
++- gpui_derive_refineable 0.3.0 — Apache-2.0
++    Copyright 2022 - 2025 Zed Industries, Inc.
++- gpui_http_client 0.3.0 — Apache-2.0
++    Copyright 2022 - 2025 Zed Industries, Inc.
++- gpui_platform_windows 0.3.0 — Apache-2.0
++- gpui_refineable 0.3.0 — Apache-2.0
++    Copyright 2022 - 2025 Zed Industries, Inc.
++- gpui_renderer_d3d11 0.3.0 — Apache-2.0
++- gpui_scheduler 0.3.0 — Apache-2.0
++- gpui_shared_string 0.3.0 — Apache-2.0
++- gpui_sum_tree 0.3.0 — Apache-2.0
++    Copyright 2022 - 2025 Zed Industries, Inc.
++- gpui_util 0.3.0 — Apache-2.0
++    Copyright 2022 - 2025 Zed Industries, Inc.
++- half 2.7.1 — MIT OR Apache-2.0
++- harfrust 0.12.0 — MIT
++- hash32 0.3.1 — MIT OR Apache-2.0
++- hashbrown 0.16.1 — MIT OR Apache-2.0
++    Copyright (c) 2016 Amanieu d'Antras
++- hashbrown 0.17.2 — MIT OR Apache-2.0
++    Copyright (c) 2016 Amanieu d'Antras
++- heapless 0.9.4 — MIT OR Apache-2.0
++- heck 0.5.0 — MIT OR Apache-2.0
++    Copyright (c) 2015 The Rust Project Developers
++- hermit-abi 0.5.3 — MIT OR Apache-2.0
++- http 1.5.0 — MIT OR Apache-2.0
++    Copyright 2017 http-rs authors
++- http-body 1.1.0 — MIT
++    Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors
++- hybrid-array 0.4.15 — MIT OR Apache-2.0
++    Copyright (c) 2022-2026 The RustCrypto Project Developers
++- icu_collections 2.4.0 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- icu_locale_core 2.4.0 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- icu_locale_fallback 2.4.0 — Unicode-3.0
++- icu_locale_fallback_data 2.4.0 — Unicode-3.0
++- icu_normalizer 2.4.0 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- icu_normalizer_data 2.4.0 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- icu_properties 2.4.0 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- icu_properties_data 2.4.0 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- icu_provider 2.4.0 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- icu_segmenter 2.4.0 — Unicode-3.0
++- icu_segmenter_data 2.4.0 — Unicode-3.0
++- idna 1.1.0 — MIT OR Apache-2.0
++    Copyright (c) 2013-2025 The rust-url developers
++- idna_adapter 1.2.2 — Apache-2.0 OR MIT
++    Copyright (c) The rust-url developers
++- image 0.25.10 — MIT OR Apache-2.0
++- image-webp 0.2.4 — MIT OR Apache-2.0
++- imagesize 0.15.0 — MIT
++    Copyright (c) 2017 Maiddog
++- imgref 1.12.3 — CC0-1.0 OR Apache-2.0
++- indexmap 2.14.2 — Apache-2.0 OR MIT
++    Copyright (c) 2016--2017
++- interpolate_name 0.2.4 — MIT
++    Copyright (c) 2018 Luca Barbato
++- inventory 0.3.25 — MIT OR Apache-2.0
++- itertools 0.13.0 — MIT OR Apache-2.0
++    Copyright (c) 2015
++- itertools 0.14.0 — MIT OR Apache-2.0
++    Copyright (c) 2015
++- itoa 1.0.19 — MIT OR Apache-2.0
++- jiff 0.2.46 — Unlicense OR MIT
++- jiff-core 0.1.8 — Unlicense OR MIT
++- jiff-static 0.2.46 — Unlicense OR MIT
++- jiff-tzdb 0.1.10 — Unlicense OR MIT
++- jiff-tzdb-platform 0.1.3 — Unlicense OR MIT
++- jobserver 0.1.35 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- js-sys 0.3.107 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- kurbo 0.13.1 — Apache-2.0 OR MIT
++    Copyright (c) 2018 Raph Levien
++- lebe 0.5.3 — BSD-3-Clause
++    Copyright (c) 2022 Contributors to the lebe Project. All rights reserved.
++- libc 0.2.191 — MIT OR Apache-2.0
++    Copyright (c) The Rust Project Developers
++- libfuzzer-sys 0.4.13 — (MIT OR Apache-2.0) AND NCSA
++    Copyright (c) 2010 The Rust Project Developers
++- libm 0.2.16 — MIT
++    Copyright (c) 2018 Jorge Aparicio
++- linux-raw-sys 0.12.1 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
++- litemap 0.8.3 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- lock_api 0.4.14 — MIT OR Apache-2.0
++    Copyright (c) 2016 The Rust Project Developers
++- log 0.4.35 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- loop9 0.1.5 — MIT
++- lyon_geom 1.0.20 — MIT OR Apache-2.0
++- lyon_path 1.0.19 — MIT OR Apache-2.0
++- maybe-rayon 0.1.1 — MIT
++    Copyright (c) 2021 Joshua Holmer
++- memchr 2.8.3 — Unlicense OR MIT
++    Copyright (c) 2015 Andrew Gallant
++- memmap2 0.9.12 — MIT OR Apache-2.0
++    Copyright (c) 2020 Yevhenii Reizner
++- memoffset 0.9.1 — MIT
++    Copyright (c) 2017 Gilad Naaman
++- miniz_oxide 0.8.9 — MIT OR Zlib OR Apache-2.0
++    Copyright 2013-2014 RAD Game Tools and Valve Software
++- miniz_oxide 0.9.1 — MIT OR Zlib OR Apache-2.0
++    Copyright 2013-2014 RAD Game Tools and Valve Software
++- moxcms 0.8.1 — BSD-3-Clause OR Apache-2.0
++    Copyright 2024 Radzivon Bartoshyk
++- multiversion 0.8.1 — MIT OR Apache-2.0
++    Copyright 2019 Caleb Zulawski
++- multiversion-macros 0.8.1 — MIT OR Apache-2.0
++    Copyright 2019 Caleb Zulawski
++- new_debug_unreachable 1.0.6 — MIT
++    Copyright (c) 2015 Jonathan Reem
++- nix 0.31.4 — MIT
++    Copyright (c) 2015 Carl Lerche + nix-rust Authors
++- no_std_io2 0.9.4 — Apache-2.0 OR MIT
++    Copyright (c) 2020-2021  Brendan Molloy <brendan@bbqsrc.net>
++- nom 8.0.0 — MIT
++    Copyright (c) 2014-2019 Geoffroy Couprie
++- noop_proc_macro 0.3.0 — MIT
++    Copyright (c) 2019 Luca Barbato
++- ntapi 0.4.3 — Apache-2.0 OR MIT
++- num-bigint 0.4.8 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- num-derive 0.4.2 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- num-integer 0.1.47 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- num-rational 0.4.2 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- num-traits 0.2.19 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- num_cpus 1.17.0 — MIT OR Apache-2.0
++    Copyright (c) 2015-2025 Sean McArthur
++- objc2-core-foundation 0.3.2 — Zlib OR Apache-2.0 OR MIT
++- objc2-core-video 0.3.2 — Zlib OR Apache-2.0 OR MIT
++- object 0.40.0 — Apache-2.0 OR MIT
++    Copyright (c) 2015 The Gimli Developers
++- once_cell 1.21.4 — MIT OR Apache-2.0
++- oorandom 11.1.5 — MIT
++- page_size 0.6.0 — MIT/Apache-2.0
++- parking 2.2.1 — Apache-2.0 OR MIT
++    Copyright 2014-2020 The Rust Project Developers
++- parking_lot 0.12.5 — MIT OR Apache-2.0
++    Copyright (c) 2016 The Rust Project Developers
++- parking_lot_core 0.9.12 — MIT OR Apache-2.0
++    Copyright (c) 2016 The Rust Project Developers
++- paste 1.0.15 — MIT OR Apache-2.0
++- pastey 0.1.1 — MIT OR Apache-2.0
++- percent-encoding 2.3.2 — MIT OR Apache-2.0
++    Copyright (c) 2013-2025 The rust-url developers
++- perf-event-data 0.1.8 — MIT OR Apache-2.0
++- perf-event-open-sys2 5.0.6 — MIT OR Apache-2.0
++- perf-event2 0.7.4 — MIT OR Apache-2.0
++- pico-args 0.5.0 — MIT
++    Copyright (c) 2019 Yevhenii Reizner
++- pin-project 1.2.0 — Apache-2.0 OR MIT
++- pin-project-internal 1.2.0 — Apache-2.0 OR MIT
++- pin-project-lite 0.2.18 — Apache-2.0 OR MIT
++- pkg-config 0.3.34 — MIT OR Apache-2.0
++- plainui 1.1.0 — MIT
++- plotters 0.3.7 — MIT
++- plotters-backend 0.3.7 — MIT
++- plotters-svg 0.3.7 — MIT
++- png 0.18.1 — MIT OR Apache-2.0
++    Copyright (c) 2015 nwin
++- pollster 0.2.5 — Apache-2.0/MIT
++    Copyright (c) 2020-2021 Joshua Barretto
++- pollster 0.4.0 — Apache-2.0/MIT
++    Copyright (c) 2020-2021 Joshua Barretto
++- polycool 0.4.0 — MIT OR Apache-2.0
++- portable-atomic 1.15.0 — Apache-2.0 OR MIT
++- portable-atomic-util 0.2.8 — Apache-2.0 OR MIT
++- postage 0.5.0 — MIT
++    Copyright (c) 2022 Austin Jones
++- potential_utf 0.1.6 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- ppv-lite86 0.2.21 — MIT OR Apache-2.0
++    Copyright 2019 The CryptoCorrosion Contributors
++- proc-macro-crate 3.5.0 — MIT OR Apache-2.0
++- proc-macro2 1.0.107 — MIT OR Apache-2.0
++- profiling 1.0.18 — MIT OR Apache-2.0
++- profiling-procmacros 1.0.18 — MIT OR Apache-2.0
++- proptest 1.12.0 — MIT OR Apache-2.0
++- proptest-macro 0.6.0 — MIT OR Apache-2.0
++- pxfm 0.1.30 — BSD-3-Clause OR Apache-2.0
++    Copyright 2024 Radzivon Bartoshyk
++- qoi 0.4.1 — MIT/Apache-2.0
++    Copyright (c) 2022 Ivan Smirnov
++- quick-error 1.2.3 — MIT/Apache-2.0
++    Copyright (c) 2015 The quick-error Developers
++- quick-error 2.0.1 — MIT/Apache-2.0
++    Copyright (c) 2015 The quick-error Developers
++- quick-xml 0.41.0 — MIT
++- quote 1.0.47 — MIT OR Apache-2.0
++- r-efi 5.3.0 — MIT OR Apache-2.0 OR LGPL-2.1-or-later
++- r-efi 6.0.0 — MIT OR Apache-2.0 OR LGPL-2.1-or-later
++- rand 0.8.8 — MIT OR Apache-2.0
++    Copyright 2018 Developers of the Rand project
++- rand 0.9.5 — MIT OR Apache-2.0
++    Copyright 2018 Developers of the Rand project
++- rand 0.10.5 — MIT OR Apache-2.0
++    Copyright 2018 Developers of the Rand project
++- rand_chacha 0.3.1 — MIT OR Apache-2.0
++    Copyright 2018 Developers of the Rand project
++- rand_chacha 0.9.0 — MIT OR Apache-2.0
++    Copyright 2018 Developers of the Rand project
++- rand_core 0.6.4 — MIT OR Apache-2.0
++    Copyright (c) 2018-2026 The Rand Project Developers
++    Copyright 2018 Developers of the Rand project
++- rand_core 0.9.5 — MIT OR Apache-2.0
++    Copyright (c) 2018-2026 The Rand Project Developers
++    Copyright 2018 Developers of the Rand project
++- rand_core 0.10.1 — MIT OR Apache-2.0
++    Copyright (c) 2018-2026 The Rand Project Developers
++    Copyright 2018 Developers of the Rand project
++- rand_xorshift 0.5.0 — MIT OR Apache-2.0
++- rav1e 0.8.1 — BSD-2-Clause
++    Copyright (c) 2017-2023, the rav1e contributors
++- ravif 0.13.0 — BSD-3-Clause
++    Copyright (c) 2020, Kornel
++- raw-window-handle 0.6.2 — MIT OR Apache-2.0 OR Zlib
++    Copyright (c) 2019 Osspial
++- rayon 1.12.0 — MIT OR Apache-2.0
++    Copyright (c) 2010 The Rust Project Developers
++- rayon-core 1.13.0 — MIT OR Apache-2.0
++    Copyright (c) 2010 The Rust Project Developers
++- read-fonts 0.41.0 — MIT OR Apache-2.0
++- redox_syscall 0.5.18 — MIT
++    Copyright (c) 2017 Redox OS Developers
++- ref-cast 1.0.27 — MIT OR Apache-2.0
++- ref-cast-impl 1.0.27 — MIT OR Apache-2.0
++- regex 1.13.2 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- regex-automata 0.4.19 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- regex-syntax 0.8.12 — MIT OR Apache-2.0
++    Copyright (c) 2014 The Rust Project Developers
++- resvg 0.49.0 — Apache-2.0 OR MIT
++    Copyright 2017 the Resvg Authors
++- rgb 0.8.53 — MIT
++    Copyright (c) 2019 Kornel
++- roxmltree 0.20.0 — MIT OR Apache-2.0
++    Copyright (c) 2018 Yevhenii Reizner
++- roxmltree 0.21.3 — MIT OR Apache-2.0
++    Copyright (c) 2018 Yevhenii Reizner
++- rustc-demangle 0.1.28 — MIT/Apache-2.0
++- rustc-hash 2.1.3 — Apache-2.0 OR MIT
++- rustc_version 0.4.1 — MIT OR Apache-2.0
++    Copyright (c) 2016 The Rust Project Developers
++- rustix 1.1.6 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
++- rustversion 1.0.23 — MIT OR Apache-2.0
++- rusty-fork 0.3.1 — MIT/Apache-2.0
++- ryu 1.0.23 — Apache-2.0 OR BSL-1.0
++- same-file 1.0.6 — Unlicense/MIT
++    Copyright (c) 2017 Andrew Gallant
++- schemars 1.2.3 — MIT
++    Copyright (c) 2019 Graham Esau
++- schemars_derive 1.2.3 — MIT
++    Copyright (c) 2019 Graham Esau
++- scopeguard 1.2.0 — MIT OR Apache-2.0
++    Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
++- seahash 4.1.0 — MIT
++- semver 1.0.28 — MIT OR Apache-2.0
++- serde 1.0.230 — MIT OR Apache-2.0
++- serde_core 1.0.230 — MIT OR Apache-2.0
++- serde_derive 1.0.230 — MIT OR Apache-2.0
++- serde_derive_internals 0.30.0 — MIT OR Apache-2.0
++- serde_json 1.0.157 — MIT OR Apache-2.0
++- serde_spanned 1.1.3 — MIT OR Apache-2.0
++    Copyright (c) Individual contributors
++- serde_urlencoded 0.7.1 — MIT/Apache-2.0
++    Copyright (c) 2016 Anthony Ramine
++- sha1_smol 1.0.1 — BSD-3-Clause
++    Copyright (c) 2018, the respective contributors, as shown by the AUTHORS file.
++- sha2 0.11.3 — MIT OR Apache-2.0
++    Copyright (c) 2006-2009 Graydon Hoare
++    Copyright (c) 2016-2026 The RustCrypto Project Developers
++- shlex 2.0.1 — MIT OR Apache-2.0
++    Copyright 2015 Nicholas Allegra (comex).
++- simd-adler32 0.3.10 — MIT
++    Copyright (c) [2021] [Marvin Countryman]
++- simd_helpers 0.1.1 — MIT
++    Copyright (c) 2019 Luca Barbato
++- simplecss 0.2.2 — Apache-2.0 OR MIT
++    Copyright (c) 2018 Reizner Evgeniy
++- siphasher 1.0.4 — MIT OR Apache-2.0
++- skrifa 0.44.0 — MIT OR Apache-2.0
++- slab 0.4.12 — MIT
++    Copyright (c) 2019 Carl Lerche
++- slotmap 1.1.1 — Zlib
++    Copyright (c) 2021 Orson Peters <orsonpeters@gmail.com>
++- smallvec 1.16.6 — MIT OR Apache-2.0
++    Copyright (c) 2018 The Servo Project Developers
++- smol_str 0.3.7 — MIT OR Apache-2.0
++- spin 0.9.9 — MIT
++    Copyright (c) 2014 Mathijs van de Nes
++- spin 0.10.1 — MIT
++    Copyright (c) 2014 Mathijs van de Nes
++- stable_deref_trait 1.2.1 — MIT OR Apache-2.0
++    Copyright (c) 2017 Robert Grosse
++- static_assertions 1.1.0 — MIT OR Apache-2.0
++    Copyright (c) 2017 Nikolai Vazquez
++- strict-num 0.1.1 — MIT
++    Copyright (c) 2022 Yevhenii Reizner
++- strum 0.28.0 — MIT
++    Copyright (c) 2019 Peter Glotfelty
++- strum_macros 0.28.0 — MIT
++    Copyright (c) 2019 Peter Glotfelty
++- svg_fmt 0.4.5 — MIT/Apache-2.0
++- svgtypes 0.16.2 — Apache-2.0 OR MIT
++    Copyright (c) 2018 Yevhenii Reizner
++- syn 2.0.119 — MIT OR Apache-2.0
++- syn 3.0.10 — MIT OR Apache-2.0
++- synstructure 0.14.0 — MIT
++    Copyright 2016 Nika Layzell
++- sysinfo 0.31.4 — MIT
++- taffy 0.16.1 — MIT
++- target-features 0.1.6 — MIT OR Apache-2.0
++    Copyright 2022 Caleb Zulawski
++- tempfile 3.27.0 — MIT OR Apache-2.0
++    Copyright (c) 2015 Steven Allen
++- thiserror 1.0.69 — MIT OR Apache-2.0
++- thiserror 2.0.21 — MIT OR Apache-2.0
++- thiserror-impl 1.0.69 — MIT OR Apache-2.0
++- thiserror-impl 2.0.21 — MIT OR Apache-2.0
++- tiff 0.11.3 — MIT
++    Copyright (c) 2018 PistonDevelopers
++- tiny-skia 0.12.0 — BSD-3-Clause
++    Copyright (c) 2011 Google Inc. All rights reserved.
++- tiny-skia-path 0.12.0 — BSD-3-Clause
++    Copyright (c) 2011 Google Inc. All rights reserved.
++- tinystr 0.8.5 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- tinytemplate 1.2.1 — Apache-2.0 OR MIT
++- tinyvec 1.13.3 — Zlib OR Apache-2.0 OR MIT
++    Copyright (c) 2019 Daniel "Lokathor" Gee.
++- toml 1.2.3+spec-1.1.0 — MIT OR Apache-2.0
++    Copyright (c) Individual contributors
++- toml_datetime 1.1.3+spec-1.1.0 — MIT OR Apache-2.0
++    Copyright (c) Individual contributors
++- toml_edit 0.25.21+spec-1.1.0 — MIT OR Apache-2.0
++    Copyright (c) Individual contributors
++- toml_parser 1.1.7+spec-1.1.0 — MIT OR Apache-2.0
++    Copyright (c) Individual contributors
++- toml_writer 1.2.0+spec-1.1.0 — MIT OR Apache-2.0
++    Copyright (c) Individual contributors
++- ttf-parser 0.25.1 — MIT OR Apache-2.0
++    Copyright (c) 2018 Yevhenii Reizner
++- typed-path 0.13.0 — MIT OR Apache-2.0
++- typenum 1.20.1 — MIT OR Apache-2.0
++    Copyright 2014 Paho Lurie-Gregg
++- unarray 0.1.4 — MIT OR Apache-2.0
++- unicode-bidi 0.3.18 — MIT OR Apache-2.0
++    Copyright (c) 2015 The Rust Project Developers
++- unicode-ident 1.0.27 — (MIT OR Apache-2.0) AND Unicode-3.0
++    Copyright © 1991-2023 Unicode, Inc.
++- unicode-normalization 0.1.26 — (MIT OR Apache-2.0) AND Unicode-3.0
++    Copyright (c) 2015 The Rust Project Developers
++- unicode-script 0.5.9 — MIT OR Apache-2.0
++    Copyright 2021 The Unicode-rs Developers
++- unicode-segmentation 1.14.0 — MIT OR Apache-2.0
++- unicode-vo 0.1.0 — MIT/Apache-2.0
++    Copyright (c) 2018 Reizner Evgeniy
++- url 2.5.9 — MIT OR Apache-2.0
++    Copyright (c) 2013-2025 The rust-url developers
++- usvg 0.49.0 — Apache-2.0 OR MIT
++    Copyright 2017 the Resvg Authors
++- utf8_iter 1.1.0 — Apache-2.0 OR MIT
++- utf_types 1.0.0 — Apache-2.0 OR MIT
++- uuid 1.29.3 — Apache-2.0 OR MIT
++    Copyright (c) 2014 The Rust Project Developers
++- v_frame 0.3.9 — BSD-2-Clause
++    Copyright (c) 2017-2022, the rav1e contributors
++- version_check 0.9.5 — MIT/Apache-2.0
++    Copyright (c) 2017-2018 Sergio Benitez
++- vswhom 0.1.0 — MIT
++    Copyright (c) 2019 nabijaczleweli
++- vswhom-sys 0.1.3 — MIT
++    Copyright (c) 2019 nabijaczleweli
++- wait-timeout 0.2.1 — MIT/Apache-2.0
++- waker-fn 1.2.0 — Apache-2.0 OR MIT
++- walkdir 2.5.1 — Unlicense/MIT
++    Copyright (c) 2015 Andrew Gallant
++- wasi 0.11.1+wasi-snapshot-preview1 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
++- wasip2 1.0.4+wasi-0.2.12 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
++- wasm-bindgen 0.2.130 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- wasm-bindgen-macro 0.2.130 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- wasm-bindgen-macro-support 0.2.130 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- wasm-bindgen-shared 0.2.130 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- web-sys 0.3.107 — MIT OR Apache-2.0
++    Copyright (c) 2014 Alex Crichton
++- web-time 1.1.0 — MIT OR Apache-2.0
++    Copyright 2023 dAxpeDDa
++- weezl 0.1.12 — MIT OR Apache-2.0
++    Copyright (c) HeroicKatora 2020
++- which 8.0.7 — MIT
++    Copyright (c) 2015 fangyuanziti
++- winapi 0.3.9 — MIT/Apache-2.0
++    Copyright (c) 2015-2018 The winapi-rs Developers
++- winapi-i686-pc-windows-gnu 0.4.0 — MIT/Apache-2.0
++- winapi-util 0.1.11 — Unlicense OR MIT
++    Copyright (c) 2017 Andrew Gallant
++- winapi-x86_64-pc-windows-gnu 0.4.0 — MIT/Apache-2.0
++- windows 0.57.0 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows 0.61.3 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows 0.62.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-capture 1.5.0 — MIT
++- windows-collections 0.2.0 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-collections 0.3.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-core 0.57.0 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-core 0.61.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-core 0.62.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-future 0.2.1 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-future 0.3.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-implement 0.57.0 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-implement 0.60.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-interface 0.57.0 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-interface 0.59.3 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-link 0.1.3 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-link 0.2.1 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-numerics 0.2.0 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-numerics 0.3.1 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-registry 0.6.1 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-result 0.1.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-result 0.3.4 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-result 0.4.1 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-strings 0.4.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-strings 0.5.1 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-sys 0.61.2 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-targets 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-threading 0.1.0 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows-threading 0.2.1 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows_aarch64_gnullvm 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows_aarch64_msvc 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows_i686_gnu 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows_i686_gnullvm 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows_i686_msvc 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows_x86_64_gnu 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows_x86_64_gnullvm 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- windows_x86_64_msvc 0.52.6 — MIT OR Apache-2.0
++    Copyright (c) Microsoft Corporation.
++- winnow 1.0.5 — MIT
++- winreg 0.56.0 — MIT
++    Copyright (c) 2015 Igor Shaula
++- wit-bindgen 0.57.1 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
++- writeable 0.6.4 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- x11 2.21.0 — MIT
++- xcb 1.7.1 — MIT
++- xmlwriter 0.1.0 — MIT
++    Copyright (c) 2019 Reizner Evgeniy
++- y4m 0.8.0 — MIT
++    Copyright (c) 2015-2019 PistonDevelopers
++- yoke 0.8.4 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- yoke-derive 0.8.4 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- zed-scap 0.3.0 — MIT
++- zerocopy 0.8.65 — BSD-2-Clause OR Apache-2.0 OR MIT
++    Copyright 2023 The Fuchsia Authors
++- zerocopy-derive 0.8.65 — BSD-2-Clause OR Apache-2.0 OR MIT
++    Copyright 2023 The Fuchsia Authors
++- zerofrom 0.1.8 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- zerofrom-derive 0.1.8 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- zeroize 1.9.2 — Apache-2.0 OR MIT
++    Copyright (c) 2018-2026 The RustCrypto Project Developers
++- zeroize_derive 1.5.0 — Apache-2.0 OR MIT
++    Copyright (c) 2019-2026 The RustCrypto Project Developers
++- zerotrie 0.2.5 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- zerovec 0.11.9 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- zerovec-derive 0.11.7 — Unicode-3.0
++    Copyright © 2020-2024 Unicode, Inc.
++- zip 9.9.0 — MIT
++    Copyright (c) 2014 Mathijs van de Nes
++- zlib-rs 0.6.9 — Zlib
++- zmij 1.0.23 — MIT
++- zune-core 0.5.3 — MIT OR Apache-2.0 OR Zlib
++    Copyright (c) zune-image developers
++- zune-inflate 0.2.54 — MIT OR Apache-2.0 OR Zlib
++- zune-jpeg 0.5.15 — MIT OR Apache-2.0 OR Zlib
++    Copyright (c) zune-image developers
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 83ca7b2..a106588 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -948,8 +948,26 @@ settings.dock:
+   en: Dock
+   ar: "الدوك"
+ settings.dock_desc:
+-  en: "A floating bar of your pinned apps and the windows that are open, just above the taskbar. The taskbar moves out of its way while the dock is up, and comes back when it closes."
+-  ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام مباشرة. شريط المهام بيتنحّى عن طريقه وهو شغال، ويرجع زي ما كان لما يتقفل."
++  en: "A floating bar of your pinned apps and the windows that are open, just above the taskbar. It runs OpenTaskBar, the open-source dock, which stands beside the Windows taskbar and leaves it as it is."
++  ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام مباشرة. شغّال بـ OpenTaskBar، الدوك المفتوح المصدر، اللي بيقف جنب شريط مهام ويندوز ويسيبه زي ما هو."
++settings.dock_settings:
++  en: "The dock's own settings"
++  ar: "إعدادات الدوك نفسها"
++settings.dock_settings_desc:
++  en: "Widgets, themes, monitors and the rest of what the dock can do are set in OpenTaskBar's own window."
++  ar: "الودجتس والثيمات والشاشات وباقي اللي الدوك بيعمله بتتظبط في نافذة OpenTaskBar نفسها."
++settings.dock_settings_open:
++  en: "Open"
++  ar: "افتح"
++settings.dock_restore:
++  en: "Windows taskbar back"
++  ar: "رجوع شريط مهام ويندوز"
++settings.dock_restore_desc:
++  en: "Puts Windows' own taskbar back and closes the dock: the same as the dock's own restore."
++  ar: "بيرجّع شريط مهام ويندوز ويقفل الدوك، زي الاسترجاع اللي جوه الدوك نفسه."
++settings.dock_restore_button:
++  en: "Restore"
++  ar: "استرجاع"
+ settings.dock_place:
+   en: "Where the dock stands"
+   ar: "مكان الدوك"
+diff --git a/crates/app/src/follow_settings.rs b/crates/app/src/follow_settings.rs
+index 1bdd796..440fbe0 100644
+--- a/crates/app/src/follow_settings.rs
++++ b/crates/app/src/follow_settings.rs
+@@ -195,14 +195,16 @@ pub(crate) fn follow_autostart_setting(
+     .detach();
+ }
+ 
+-/// The dock (`Settings::dock_on`): when on, its window opens above the taskbar and stays; when off
+-/// it closes, and the taskbar comes back. The taskbar's own two switches are followed the same way
+-/// while the dock runs. Windows only, where the dock is (`dock.rs`).
++/// The dock (`Settings::dock_on`): when on, OpenTaskBar is started above the taskbar, which is left
++/// exactly as it is; when off it is stopped cleanly and the taskbar comes back. The taskbar's own two
++/// switches are followed the same way while the dock Arke draws itself runs. Windows only.
+ #[cfg(windows)]
+ pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
+     let mut applied: Option<bool> = None;
+     // The taskbar switches as the taskbar was last moved for: custom, hide.
+     let mut taskbar: Option<(bool, bool)> = None;
++    // The dock rows as OpenTaskBar's settings file last got them.
++    let mut mirrored: Option<crate::opentaskbar::Essentials> = None;
+     cx.observe(store, move |store, cx| {
+         let store = store.read(cx);
+         // Before settings load the values are defaults; a copy started with `--dock` is showing
+@@ -216,13 +218,25 @@ pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>,
+             store.settings.dock_taskbar_custom,
+             store.settings.dock_hide_taskbar,
+         );
++        // The dock's settings are its program's: a row turned while it is up is written to its file
++        // and the dock reads the file again, without a restart (`opentaskbar.rs`).
++        let essentials = crate::opentaskbar::Essentials::of(&store.settings);
+         if applied != Some(wanted) {
+             let first = applied.is_none();
+             applied = Some(wanted);
+             // A copy started with `--dock` is showing it already; the default is off.
+             if !(first && !wanted) {
+-                crate::dock::set_open(wanted, cx);
++                if crate::opentaskbar::BUILTIN_DOCK_ENABLED {
++                    crate::dock::set_open(wanted, cx);
++                } else {
++                    // Started with the rows' values already written for it, and stopped cleanly.
++                    crate::opentaskbar::set_running(wanted, &store.settings);
++                }
+             }
++            mirrored = Some(essentials);
++        } else if wanted && mirrored != Some(essentials) {
++            mirrored = Some(essentials);
++            crate::opentaskbar::mirror(&store.settings);
+         }
+         // The taskbar follows its two switches while the dock runs: put back as it was and moved
+         // again, so a switch turned with the dock up takes effect at once. This is also what moves
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 68cf356..448658c 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -18,7 +18,9 @@
+ //!   arke --dock [--no-resident] (Windows) the dock instead of a window: a floating bar of the
+ //!                               taskbar's pins and the windows that are open, above the taskbar.
+ //!                               It does not hide the taskbar and takes no screen space from the
+-//!                               windows (see `dock.rs`).
++//!                               windows. The dock is OpenTaskBar's own program, which Arke starts
++//!                               and controls (see `opentaskbar.rs`); the dock drawn in `dock.rs`
++//!                               is kept and not started.
+ //!   arke --quit                 quit the resident process
+ //!   arke --api <json>           an integration API request; prints the JSON reply (see `api.rs`
+ //!                               and `docs/integration.md`)
+@@ -156,6 +158,7 @@ mod op_log;
+ mod op_news;
+ mod op_queue;
+ mod open_request;
++mod opentaskbar;
+ mod page_filter;
+ mod palette;
+ #[cfg(windows)]
+@@ -861,16 +864,22 @@ fn app_main(mut args: Args) {
+             open_explorer(cx, &services, start_path, bench, started_at)
+         };
+         explorer::ahead::end(cx);
+-        // The dock, when it was asked for: its own window, above the taskbar, and the taskbar left
+-        // exactly as it was (`crate::dock`).
++        // The dock, when it was asked for: OpenTaskBar's own window, above the taskbar, which is
++        // left exactly as it was (`crate::opentaskbar`).
+         #[cfg(windows)]
+         if show_dock {
+-            // The taskbar goes out of the dock's way first, so the two are never both in it.
+-            crate::dock_taskbar::put_aside(cx);
+-            crate::dock::set_open(true, cx);
+-            if !crate::dock::is_open(cx) {
+-                // No dock: the taskbar has nothing to make room for.
+-                crate::dock_taskbar::put_back();
++            if crate::opentaskbar::BUILTIN_DOCK_ENABLED {
++                // The taskbar goes out of the dock's way first, so the two are never both in it.
++                crate::dock_taskbar::put_aside(cx);
++                crate::dock::set_open(true, cx);
++                if !crate::dock::is_open(cx) {
++                    // No dock: the taskbar has nothing to make room for.
++                    crate::dock_taskbar::put_back();
++                }
++            } else {
++                // Its settings file is written from Arke's rows first, so it comes up as they say.
++                let settings = store.read(cx).settings.clone();
++                crate::opentaskbar::set_running(true, &settings);
+             }
+         }
+         if !first_window_opened && !resident {
+diff --git a/crates/app/src/opentaskbar.rs b/crates/app/src/opentaskbar.rs
+new file mode 100644
+index 0000000..87704a5
+--- /dev/null
++++ b/crates/app/src/opentaskbar.rs
+@@ -0,0 +1,315 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's engine: [OpenTaskBar], the open-source dock Arke ships instead of the one drawn in
++//! `dock.rs`.
++//!
++//! The dock is a program of its own: `OpenTaskBar.exe`, MIT, from
++//! <https://github.com/alztrk/opentaskbar>, the `v0.3.8-stable` release, unmodified. Arke starts it
++//! beside Windows' own taskbar (`--no-hide-taskbar`), stops it cleanly (`--command quit`, which puts
++//! the taskbar back), opens its settings window (`--command open-settings`) and puts the taskbar
++//! back by hand (`--restore`).
++//!
++//! Its settings are its own file, `%LOCALAPPDATA%\OpenTaskbar\settings.json`. The rows of Settings ›
++//! الدوك write the ones they show (where the dock stands, its height, its width, the gap under it,
++//! its glass and its clock) into that file, and a dock that is up reads it again
++//! (`--command reload-settings`) without a restart. Every other setting is OpenTaskBar's own, in its
++//! own window.
++//!
++//! Where the program is: beside `atheer.exe` (the installer's copy, or `dock/` under it), else the
++//! copy the release build builds into the exe (`bundled-dock`), unpacked into Arke's local folder
++//! the first time it is wanted.
++//!
++//! [OpenTaskBar]: https://github.com/alztrk/opentaskbar
++
++use std::path::{Path, PathBuf};
++use std::process::{Command, Stdio};
++use std::sync::atomic::{AtomicBool, Ordering};
++
++use serde_json::{Map, Value};
++
++use crate::paths;
++use crate::settings::{DockGlass, DockPlace, Settings};
++
++/// The dock drawn in `dock.rs` is kept in the tree and not started: OpenTaskBar is the engine, and
++/// two docks on the screen at once is the bug it replaces. The switch in Settings › الدوك and
++/// `--dock` both start OpenTaskBar instead.
++pub(crate) const BUILTIN_DOCK_ENABLED: bool = false;
++
++/// The program's file name: as it is put beside `atheer.exe`, and as the copy built into the exe is
++/// unpacked.
++const EXE_NAME: &str = "OpenTaskBar.exe";
++
++/// The copy of OpenTaskBar the release build builds into `atheer.exe`. Without that feature the
++/// program has to be beside `atheer.exe` already.
++#[cfg(feature = "bundled-dock")]
++const BUNDLED_EXE: &[u8] = include_bytes!("../assets/dock/OpenTaskBar.exe");
++
++/// Its licence and its notices, written beside the copy unpacked from the exe: MIT asks for the
++/// copyright notice and the permission notice wherever the program goes.
++#[cfg(feature = "bundled-dock")]
++const BUNDLED_LICENCE: &str = include_str!("../assets/dock/LICENSE");
++#[cfg(feature = "bundled-dock")]
++const BUNDLED_NOTICE: &str = include_str!("../assets/dock/NOTICE");
++
++/// Whether the dock that is up is the one Arke started: the settings are only sent to that one.
++static STARTED: AtomicBool = AtomicBool::new(false);
++
++/// OpenTaskBar's own settings file, where it keeps it
++/// (`crates/opentaskbar-core/src/paths.rs` in its tree).
++fn settings_path() -> Option<PathBuf> {
++    let base = std::env::var_os("LOCALAPPDATA")?;
++    Some(PathBuf::from(base).join("OpenTaskbar").join("settings.json"))
++}
++
++/// `OpenTaskBar.exe`: the copy beside Arke's own exe, the one in `dock/` under it, or the copy built
++/// into the exe, unpacked into Arke's local folder.
++pub(crate) fn exe() -> Option<PathBuf> {
++    if let Ok(own) = paths::own_exe() {
++        if let Some(dir) = own.parent() {
++            for candidate in [dir.join(EXE_NAME), dir.join("dock").join(EXE_NAME)] {
++                if candidate.is_file() {
++                    return Some(candidate);
++                }
++            }
++        }
++    }
++    unpacked()
++}
++
++/// The copy built into the exe, unpacked beside Arke's own files: `%LOCALAPPDATA%\Arke\dock`, or
++/// the `data` folder of a portable copy. `None` when this build has no copy in it.
++#[cfg(feature = "bundled-dock")]
++fn unpacked() -> Option<PathBuf> {
++    let dir = paths::local_dir()?.join("dock");
++    let path = dir.join(EXE_NAME);
++    let current = std::fs::metadata(&path).is_ok_and(|file| file.len() == BUNDLED_EXE.len() as u64);
++    if current {
++        return Some(path);
++    }
++    std::fs::create_dir_all(&dir).ok()?;
++    // Written beside it and renamed: a copy half written is never the one that runs.
++    let part = path.with_extension("exe.part");
++    std::fs::write(&part, BUNDLED_EXE).ok()?;
++    std::fs::rename(&part, &path).ok()?;
++    for (name, text) in [("LICENSE", BUNDLED_LICENCE), ("NOTICE", BUNDLED_NOTICE)] {
++        if let Err(err) = std::fs::write(dir.join(name), text) {
++            log::warn!("could not write OpenTaskBar's {name}: {err}");
++        }
++    }
++    Some(path)
++}
++
++/// Nothing built into this exe: the program has to be beside `atheer.exe`.
++#[cfg(not(feature = "bundled-dock"))]
++fn unpacked() -> Option<PathBuf> {
++    None
++}
++
++/// A command line for the program, with nothing of Arke's on its input or output.
++fn command() -> Option<Command> {
++    let mut cmd = Command::new(exe()?);
++    cmd.stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::null());
++    #[cfg(windows)]
++    {
++        use std::os::windows::process::CommandExt as _;
++        // `CREATE_NO_WINDOW`: the program is a windows program, and a console must never flash up
++        // over Arke's window when it is started.
++        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
++        cmd.creation_flags(CREATE_NO_WINDOW);
++    }
++    Some(cmd)
++}
++
++/// Starts or stops the dock.
++///
++/// Starting writes Arke's dock rows into OpenTaskBar's settings first, so it comes up as they say,
++/// then runs it with `--no-hide-taskbar`: the dock stands beside Windows' own taskbar, which is left
++/// exactly as it is. Stopping is the program's own clean exit (`--command quit`), which puts the
++/// taskbar back.
++pub(crate) fn set_running(on: bool, settings: &Settings) {
++    if !on {
++        // Sent even when this Arke did not start it: a dock left up by an earlier Arke is the one
++        // the switch is about.
++        STARTED.store(false, Ordering::Relaxed);
++        run(&["--command", "quit"]);
++        return;
++    }
++    mirror(settings);
++    let Some(mut cmd) = command() else {
++        log::warn!("the dock is on but {EXE_NAME} is not beside atheer.exe");
++        return;
++    };
++    cmd.arg("--no-hide-taskbar");
++    match cmd.spawn() {
++        Ok(_) => STARTED.store(true, Ordering::Relaxed),
++        Err(err) => log::warn!("could not start {EXE_NAME}: {err}"),
++    }
++}
++
++/// Opens OpenTaskBar's own settings window: every setting it has, which the rows here do not cover.
++pub(crate) fn open_settings() -> bool {
++    run(&["--command", "open-settings"])
++}
++
++/// Puts Windows' own taskbar back and closes the dock: the program's `--restore`, which is what its
++/// own "Restore taskbar" runs. It waits up to three seconds for a dock that is running, so call it
++/// off the UI thread.
++pub(crate) fn restore_taskbar() -> bool {
++    run(&["--restore"])
++}
++
++/// Runs the program with `args` and says whether it succeeded. The program answers a command it
++/// cannot deliver with a message of its own and a successful exit, so this is about the program
++/// starting at all.
++fn run(args: &[&str]) -> bool {
++    let Some(mut cmd) = command() else {
++        log::warn!("{EXE_NAME} is not there: {args:?} was not run");
++        return false;
++    };
++    cmd.args(args);
++    match cmd.status() {
++        Ok(status) => status.success(),
++        Err(err) => {
++            log::warn!("{EXE_NAME} {args:?} failed: {err}");
++            false
++        }
++    }
++}
++
++/// What Arke's dock rows say, as OpenTaskBar's file last got them: a change in any of them is a
++/// change to write.
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub(crate) struct Essentials {
++    place: DockPlace,
++    height: u16,
++    width: u16,
++    gap: u16,
++    glass: DockGlass,
++    opacity: u8,
++    full_width: bool,
++    clock: bool,
++}
++
++impl Essentials {
++    /// The rows of Settings › الدوك that OpenTaskBar's file carries.
++    pub(crate) fn of(settings: &Settings) -> Self {
++        Self {
++            place: settings.dock_place,
++            height: settings.dock_height,
++            width: settings.dock_width,
++            gap: settings.dock_gap,
++            glass: settings.dock_glass,
++            opacity: settings.dock_opacity,
++            full_width: settings.dock_full_width,
++            clock: settings.dock_clock,
++        }
++    }
++}
++
++/// Writes the dock rows into OpenTaskBar's own settings file, keeping every other key it holds (its
++/// own window's settings, and anything a later version added), and asks a dock Arke started to read
++/// the file again.
++///
++/// Only keys that exist in its schema are written: `DockSettings` in
++/// `crates/opentaskbar-core/src/settings/model.rs`, `v0.3.8-stable`, whose JSON keys are the Rust
++/// field names in `PascalCase`:
++///
++/// - `Position` (`Center`/`Left`/`Right`) from where the dock stands;
++/// - `DockHeightMode` (`Pixels`) and `DockHeightPixels` from the dock's height;
++/// - `DockWidthMode` (`Fill`/`Pixels`/`Auto`) and `DockWidthPixels` from filling the screen and the
++///   dock's width;
++/// - `DockBottomGapUnit` (`Pixels`) and `DockBottomGapPixels` from the gap;
++/// - `DockBackground` (`Glass`/`None`) and `Theme` (`Dark`/`Light`, when the glass says which) from
++///   the glass; the app's own overlay leaves `DockBackground` alone, since OpenTaskBar has no name
++///   for it;
++/// - `DockOpacity`, 0 to 1, from the glass's opacity, which Arke keeps as a percentage;
++/// - `ShowClockWidget` from the clock.
++pub(crate) fn mirror(settings: &Settings) {
++    let Some(path) = settings_path() else {
++        return;
++    };
++    let mut root = match std::fs::read(&path) {
++        Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
++            Ok(Value::Object(map)) => map,
++            Ok(_) => Map::new(),
++            Err(err) => {
++                // Its own file, and one it can read: written over, every setting in it would be
++                // lost, its own window's included. Left alone, and said so in the log.
++                log::warn!("OpenTaskBar's settings were left as they are: {err}");
++                return;
++            }
++        },
++        // No file yet: the dock's first start, which takes every other value from its defaults.
++        Err(_) => Map::new(),
++    };
++    let place = match settings.dock_place {
++        DockPlace::Center => "Center",
++        DockPlace::Start => "Left",
++        DockPlace::End => "Right",
++    };
++    root.insert("Position".to_owned(), Value::from(place));
++    root.insert("DockHeightMode".to_owned(), Value::from("Pixels"));
++    root.insert(
++        "DockHeightPixels".to_owned(),
++        Value::from(settings.dock_height),
++    );
++    if settings.dock_full_width {
++        root.insert("DockWidthMode".to_owned(), Value::from("Fill"));
++    } else if settings.dock_width == 0 {
++        root.insert("DockWidthMode".to_owned(), Value::from("Auto"));
++    } else {
++        root.insert("DockWidthMode".to_owned(), Value::from("Pixels"));
++        root.insert(
++            "DockWidthPixels".to_owned(),
++            Value::from(settings.dock_width),
++        );
++    }
++    root.insert("DockBottomGapUnit".to_owned(), Value::from("Pixels"));
++    root.insert(
++        "DockBottomGapPixels".to_owned(),
++        Value::from(settings.dock_gap),
++    );
++    root.insert(
++        "DockOpacity".to_owned(),
++        Value::from(f64::from(settings.dock_opacity) / 100.0),
++    );
++    root.insert("ShowClockWidget".to_owned(), Value::Bool(settings.dock_clock));
++    match settings.dock_glass {
++        DockGlass::None => {
++            root.insert("DockBackground".to_owned(), Value::from("None"));
++        }
++        DockGlass::Dark => {
++            root.insert("DockBackground".to_owned(), Value::from("Glass"));
++            root.insert("Theme".to_owned(), Value::from("Dark"));
++        }
++        DockGlass::Light => {
++            root.insert("DockBackground".to_owned(), Value::from("Glass"));
++            root.insert("Theme".to_owned(), Value::from("Light"));
++        }
++        // The app's own overlay, which OpenTaskBar has no name for: its `DockBackground` is left
++        // as the dock's own window set it rather than written over with the nearest thing.
++        DockGlass::Theme => {}
++    }
++    if let Err(err) = write(&path, &root) {
++        log::warn!("could not write OpenTaskBar's settings: {err}");
++        return;
++    }
++    if STARTED.load(Ordering::Relaxed) {
++        run(&["--command", "reload-settings"]);
++    }
++}
++
++/// Writes the settings file: beside it and renamed, so the dock never reads half of one.
++fn write(path: &Path, root: &Map<String, Value>) -> std::io::Result<()> {
++    if let Some(dir) = path.parent() {
++        std::fs::create_dir_all(dir)?;
++    }
++    let text = serde_json::to_vec_pretty(root).map_err(std::io::Error::other)?;
++    let part = path.with_extension("json.part");
++    std::fs::write(&part, text)?;
++    std::fs::rename(&part, path)
++}
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 973ea17..631f589 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1389,8 +1389,10 @@ pub(super) static ROWS: &[Row] = &[
+         "settings.dock_taskbar_custom",
+         startup::dock_taskbar_custom,
+     )
+-    // The dock is Windows only, and so is the taskbar it moves.
+-    .when(|_| cfg!(windows))
++    // The taskbar the dock drawn in `dock.rs` moves out of its way; OpenTaskBar's dock stands
++    // beside it and leaves it alone, so these two have nothing to move and are not shown
++    // (`opentaskbar.rs`).
++    .when(|_| cfg!(windows) && crate::opentaskbar::BUILTIN_DOCK_ENABLED)
+     .words(&["taskbar", "dock", "auto hide"])
+     .holds(on_off!(dock_taskbar_custom)),
+     Row::new(
+@@ -1400,10 +1402,32 @@ pub(super) static ROWS: &[Row] = &[
+         startup::dock_taskbar_hidden,
+     )
+     // Hiding it altogether is a choice inside "move it aside": with that off, this one means
+-    // nothing.
+-    .when(|p| cfg!(windows) && p.s.dock_taskbar_custom)
++    // nothing, and with OpenTaskBar's dock nothing moves the taskbar at all (`opentaskbar.rs`).
++    .when(|p| {
++        cfg!(windows)
++            && p.s.dock_taskbar_custom
++            && crate::opentaskbar::BUILTIN_DOCK_ENABLED
++    })
+     .words(&["taskbar", "dock", "hide"])
+     .holds(on_off!(dock_hide_taskbar)),
++    // OpenTaskBar's own settings window, and its restore: the dock's program has more than the
++    // rows here, and putting the taskbar back is its own action (`opentaskbar.rs`).
++    Row::new(
++        (P::Dock, G::Dock, 60),
++        "dock-settings",
++        "settings.dock_settings",
++        startup::dock_settings,
++    )
++    .words(&["dock", "opentaskbar", "settings", "widgets", "themes"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 61),
++        "dock-restore",
++        "settings.dock_restore",
++        startup::dock_restore,
++    )
++    .words(&["dock", "taskbar", "restore", "back"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
+     // Sidebar and Home.
+     Row::new(
+         (P::SidebarHome, G::Sidebar, 10),
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 9dd3d0d..7d94c18 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -317,6 +317,36 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+     )
+ }
+ 
++/// OpenTaskBar's own settings window: everything the dock's program has that the rows above do not
++/// cover (widgets, themes, monitors, and the rest), set where it sets it.
++pub(super) fn dock_settings(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Settings,
++        t!("settings.dock_settings"),
++        Some(t!("settings.dock_settings_desc")),
++        text_button("dock-settings", t!("settings.dock_settings_open"), |_, _, _| {
++            if !crate::opentaskbar::open_settings() {
++                log::warn!("OpenTaskBar's settings window could not be opened");
++            }
++        }),
++    )
++}
++
++/// Windows' own taskbar back, and the dock closed: OpenTaskBar's `--restore`, which waits up to
++/// three seconds for a dock that is running, so it runs off the UI thread.
++pub(super) fn dock_restore(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Restore,
++        t!("settings.dock_restore"),
++        Some(t!("settings.dock_restore_desc")),
++        text_button("dock-restore", t!("settings.dock_restore_button"), |_, _, _| {
++            crate::explorer::spawn_thread("opentaskbar-restore", || {
++                crate::opentaskbar::restore_taskbar();
++            });
++        }),
++    )
++}
++
+ pub(super) fn tray_icon(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::Tray,
+diff --git a/installer/arke.iss b/installer/arke.iss
+index 427987f..9f1f147 100644
+--- a/installer/arke.iss
++++ b/installer/arke.iss
+@@ -126,6 +126,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
+ 
+ [Files]
+ Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "atheer.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
++; The dock's program (`crates/app/src/opentaskbar.rs`): OpenTaskBar's own release build, which the
++; release workflow downloads at a pinned hash. It is not in the repository, so a setup made without
++; it leaves the line out (`skipifsourcedoesntexist`), and the app unpacks the copy built into the exe
++; instead.
++Source: "..\crates\app\assets\dock\OpenTaskBar.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+ 
+ [UninstallDelete]
+ ; Setup only knows atheer.exe.new.
