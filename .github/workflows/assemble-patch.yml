@@ -46,7 +46,8 @@ jobs:
           echo "expected: ${{ inputs.sha256 }}"
           got=$(sha256sum "${{ inputs.out }}" | cut -d' ' -f1)
           if [ "$got" != "${{ inputs.sha256 }}" ]; then echo "::error::sha256 mismatch: got $got"; exit 1; fi
-          if git diff --quiet -- "${{ inputs.out }}"; then echo "already identical on the branch, nothing to commit"; exit 0; fi
+          git add "${{ inputs.out }}"
+          if git diff --cached --quiet -- "${{ inputs.out }}"; then echo "already identical on the branch, nothing to commit"; exit 0; fi
           git config user.name "atheer-bot"
           git config user.email "atheer-bot@users.noreply.github.com"
           git add "${{ inputs.out }}"
