@@ -1,0 +1,566 @@
++    events.push((at, Tone::Plain, "[ ..  ] waiting for response...".to_owned()));
++    at += rng.range(12, 24) as f32 / 10.;
++    events.push((at, Tone::Bad, "[ !!  ] target closed the port".to_owned()));
++    at += rng.range(4, 10) as f32 / 10.;
++    events.push((at, Tone::Plain, format!("[ ..  ] reopening on {open_port}")));
++    at += rng.range(4, 10) as f32 / 10.;
++    events.push((at, Tone::Good, "[ ok  ] session restored".to_owned()));
++    at += rng.range(10, 20) as f32 / 10.;
++    events.push((at, Tone::Good, "[ ok  ] done, leaving".to_owned()));
++    // The devil speaks five times, spread over the run.
++    let hams = HAMS_LINES
++        .iter()
++        .enumerate()
++        .map(|(ix, line)| (at * (0.1 + 0.2 * ix as f32), *line))
++        .collect();
++    Script {
++        host,
++        ip,
++        ip2,
++        events,
++        nodes,
++        pulled,
++        stall: rng.range(94, 98) as u32,
++        reached: files,
++        hams,
++    }
++}
++
++/// One command typed with a mistake, taken back, and typed again: the small stumble that makes
++/// the rest of the run look like a hand rather than a video.
++fn typed_command(now: f32, host: &str) -> Option<String> {
++    let full = format!("sqlmap -u https://{host}/login --batch");
++    let keep = 24;
++    if now < 18.0 {
++        return None;
++    }
++    let head: String = full.chars().take(keep).collect();
++    if now < 18.8 {
++        let cut = ((now - 18.0) * 30.) as usize;
++        return Some(full.chars().take(cut.min(keep)).collect());
++    }
++    if now < 19.6 {
++        return Some(format!("{head}x"));
++    }
++    if now < 20.0 {
++        return Some(head);
++    }
++    let cut = ((now - 20.0) * 40.) as usize;
++    Some(full.chars().take((keep + cut).min(full.chars().count())).collect())
++}
++
++fn tone(tone: Tone) -> Rgba {
++    match tone {
++        Tone::Plain => theme::text(),
++        Tone::Key => theme::signal(),
++        Tone::Call => theme::text(),
++        Tone::Comment => theme::text_subtle(),
++        Tone::Literal => theme::signal(),
++        Tone::Bad => theme::danger(),
++        Tone::Good => theme::signal(),
++    }
++}
++
++/// How many characters of `line` are on screen at `now`.
++fn shown(line: &Line, now: f32) -> Option<usize> {
++    if now < line.at {
++        return None;
++    }
++    let total: usize = line.segs.iter().map(|seg| seg.0.chars().count()).sum();
++    let typed = ((now - line.at) * line.rate) as usize;
++    Some(typed.min(total))
++}
++
++/// One line of code, cut to the characters typed so far.
++fn code_row(number: usize, line: &Line, typed: usize) -> AnyElement {
++    let mut left = typed;
++    let mut spans: Vec<AnyElement> = Vec::new();
++    for seg in line.segs {
++        if left == 0 {
++            break;
++        }
++        let text: String = seg.0.chars().take(left).collect();
++        left = left.saturating_sub(seg.0.chars().count());
++        spans.push(
++            div()
++                .text_color(tone(seg.1))
++                .child(text)
++                .into_any_element(),
++        );
++    }
++    div()
++        .flex()
++        .items_center()
++        .gap(theme::s_8())
++        .child(
++            div()
++                .w(px(28.))
++                .text_color(theme::text_subtle())
++                .child(format!("{number:>2}"))
++                .into_any_element(),
++        )
++        .child(div().flex().items_center().children(spans))
++        .into_any_element()
++}
++
++/// The show over the window: `None` while it is off, where nothing is built at all.
++pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
++    if !running() {
++        return None;
++    }
++    let started = (*STARTED.lock())?;
++    let now = started.elapsed().as_secs_f32();
++    let script = SCRIPT.lock();
++    let script = script.as_ref()?;
++    // The one moment the show raises its voice: the target hangs up, and the run is done.
++    let escalate = (ESCALATE..ESCALATE + 3.).contains(&now);
++    let wash = (ESCALATE..ESCALATE + GLITCH).contains(&now);
++    // A glitch every few seconds, short enough to stay well under the flash limit.
++    let glitch = (now % 7.3) < 0.12;
++    let files = script.reached + (now * 137.) as u64;
++    // A bar that runs smoothly to the end is what gives a fake away: this one stops at 97 for
++    // two seconds, as a real one does while the last file is still being written.
++    let percent = if now > ESCALATE {
++        100
++    } else if (21.0..23.0).contains(&now) {
++        script.stall
++    } else {
++        ((now / 26. * 100.) as u32).min(97)
++    };
++
++
++    let mut rows: Vec<AnyElement> = Vec::new();
++    for (ix, line) in CODE.iter().enumerate() {
++        if let Some(typed) = shown(line, now) {
++            rows.push(code_row(ix + 1, line, typed));
++        }
++    }
++    let cursor = div()
++        .w(px(7.))
++        .h(px(14.))
++        .bg(theme::signal())
++        .into_any_element();
++    if (now * 2.) as u32 % 2 == 0 {
++        rows.push(
++            div()
++                .flex()
++                .items_center()
++                .gap(theme::s_8())
++                .child(
++                    div()
++                        .w(px(28.))
++                        .text_color(theme::text_subtle())
++                        .child(format!("{:>2}", CODE.len() + 1))
++                        .into_any_element(),
++                )
++                .child(cursor)
++                .into_any_element(),
++        );
++    }
++
++    let due: Vec<&(f32, Tone, String)> = script
++        .events
++        .iter()
++        .filter(|(at, _, _)| *at <= now)
++        .collect();
++    let mut logs: Vec<AnyElement> = due
++        .iter()
++        .rev()
++        .take(7)
++        .rev()
++        .map(|(_, kind, text)| {
++            div()
++                .text_color(tone(*kind))
++                .child(text.clone())
++                .into_any_element()
++        })
++        .collect();
++    if let Some(typed) = typed_command(now, &script.host) {
++        logs.push(
++            div()
++                .text_color(theme::text())
++                .child(format!("[ cmd ] {typed}"))
++                .into_any_element(),
++        );
++    }
++
++    let nodes: Vec<AnyElement> = script
++        .nodes
++        .iter()
++        .enumerate()
++        .map(|(ix, ip)| {
++            let live = (now * 3.) as usize % script.nodes.len() == ix;
++            div()
++                .flex()
++                .items_center()
++                .gap(theme::s_8())
++                .child(
++                    div()
++                        .w(px(6.))
++                        .h(px(6.))
++                        .rounded_full()
++                        .bg(if live { theme::signal() } else { theme::text_subtle() }),
++                )
++                .child(div().text_color(if live { theme::text() } else { theme::text_muted() }).child(*ip))
++                .into_any_element()
++        })
++        .collect();
++
++    let panel = div()
++        .w(px(300.))
++        .flex()
++        .flex_col()
++        .gap(theme::s_8())
++        .child(div().text_color(theme::text_subtle()).child(t!("prank.target").into_owned()))
++        .child(div().text_color(theme::text()).child(script.host.clone()))
++        .child(div().text_color(theme::text_muted()).child(script.ip.clone()))
++        .child(div().text_color(theme::text_subtle()).child(script.ip2.clone()))
++        .children(nodes)
++        .child(div().h(px(1.)).bg(theme::line()))
++        .child(
++            div()
++                .text_color(theme::text_muted())
++                .child(t!("prank.reached", count = format_count(files)).into_owned()),
++        )
++        .child(div().text_color(theme::text_muted()).child(format!("{percent}%")))
++        .child(
++            div()
++                .h(px(4.))
++                .rounded_full()
++                .bg(theme::wash_strong())
++                .child(div().h_full().w(px(percent as f32 * 2.8)).rounded_full().bg(theme::signal())),
++        )
++        .into_any_element();
++
++    let exit = div()
++        .id("prank-exit")
++        .cursor_pointer()
++        .text_color(theme::text_subtle())
++        .hover(|s| s.text_color(theme::text()))
++        .on_click(cx.listener(|_, _: &gpui::ClickEvent, _, cx| stop_with(cx)))
++        .child(t!("prank.exit").into_owned())
++        .into_any_element();
++
++    // A hand on the mouse: it never goes in a straight line and it stops now and then, which is
++    // the whole difference between a screen that moves and someone working.
++    let hand = {
++        let t = now;
++        let x = 240. + 210. * (t * 0.31).sin() + 70. * (t * 0.83).sin();
++        let y = 160. + 110. * (t * 0.24).cos() + 40. * (t * 0.71).cos();
++        div()
++            .absolute()
++            .left(px(x))
++            .top(px(y))
++            .w(px(9.))
++            .h(px(13.))
++            .rounded(theme::r_4())
++            .bg(theme::text().opacity(0.85))
++            .into_any_element()
++    };
++    // The clock in the corner, running from a session that started before the show did.
++    let clock = {
++        let secs = 724_u32 + now as u32;
++        div()
++            .absolute()
++            .top(theme::s_16())
++            .right(theme::s_16())
++            .text_color(theme::text_subtle())
++            .child(format!("{:02}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60))
++            .into_any_element()
++    };
++    // The peak: what came out of the target.
++    let pulled = (now > ESCALATE && now < ESCALATE + 7.).then(|| {
++        div()
++            .absolute()
++            .top(px(240.))
++            .right(px(320.))
++            .p(theme::s_12())
++            .rounded(theme::r_12())
++            .bg(theme::overlay())
++            .flex()
++            .flex_col()
++            .gap(px(2.))
++            .child(div().text_color(theme::signal()).child(t!("prank.pulled").into_owned()))
++            .children(script.pulled.iter().map(|path| {
++                div()
++                    .text_color(theme::text_muted())
++                    .child(path.clone())
++                    .into_any_element()
++            }))
++            .into_any_element()
++    });
++
++    // The little devil on the operator's shoulder: one seat in the corner, and only the face
++    // changes. Its lines are the ones written above, and nothing it says is recorded anywhere.
++    let hams = crate::settings::SettingsStore::global(cx)
++        .read(cx)
++        .settings
++        .prank_hams
++        .then(|| {
++            script
++                .hams
++                .iter()
++                .rev()
++                .find(|(at, _)| *at <= now)
++                .map(|(_, line)| *line)
++        })
++        .flatten()
++        .map(|line| {
++            div()
++                .absolute()
++                .bottom(theme::s_16())
++                .right(theme::s_16())
++                .flex()
++                .items_center()
++                .gap(theme::s_8())
++                .child(
++                    div()
++                        .max_w(px(280.))
++                        .p(theme::s_8())
++                        .rounded(theme::r_12())
++                        .bg(theme::overlay())
++                        .text_color(theme::text_muted())
++                        .child(line),
++                )
++                .child(
++                    // The imp: the character in the show's colors, drawn from the theme so it
++                    // follows the accent, with the two eyes lit and the two horns over it.
++                    div()
++                        .flex()
++                        .flex_col()
++                        .items_center()
++                        .gap(px(1.))
++                        .child(
++                            div()
++                                .flex()
++                                .gap(px(3.))
++                                .child(div().w(px(2.)).h(px(4.)).bg(theme::danger()))
++                                .child(div().w(px(2.)).h(px(4.)).bg(theme::danger())),
++                        )
++                        .child(
++                            div()
++                                .w(px(26.))
++                                .h(px(24.))
++                                .rounded_full()
++                                .bg(theme::danger().opacity(0.85))
++                                .flex()
++                                .items_center()
++                                .justify_center()
++                                .gap(px(5.))
++                                .child(div().w(px(4.)).h(px(4.)).rounded_full().bg(theme::text()))
++                                .child(div().w(px(4.)).h(px(4.)).rounded_full().bg(theme::text())),
++                        ),
++                )
++                .into_any_element()
++        });
++
++    let banner = escalate.then(|| {
++        let said = if now < ESCALATE + 1.5 {
++            t!("prank.banner").into_owned()
++        } else {
++            t!("prank.done").into_owned()
++        };
++        div()
++            .absolute()
++            .inset_0()
++            .when(wash, |d| d.bg(theme::danger().opacity(0.18)))
++            .child(
++                div()
++                    .absolute()
++                    .top(px(180.))
++                    .left_0()
++                    .w_full()
++                    .py(theme::s_16())
++                    .bg(theme::danger().opacity(0.85))
++                    .text_color(theme::text_on_disabled())
++                    .text_size(theme::fs_14())
++                    .flex()
++                    .items_center()
++                    .justify_center()
++                    .child(said),
++            )
++            .into_any_element()
++    });
++
++    let tear = glitch.then(|| {
++        div()
++            .absolute()
++            .inset_0()
++            .bg(theme::signal().opacity(0.10))
++            .into_any_element()
++    });
++
++    Some(
++        div()
++            .id("prank")
++            .absolute()
++            .inset_0()
++            .occlude()
++            .bg(theme::frame())
++            .text_size(theme::fs_12())
++            .font_family(theme::mono_font())
++            .flex()
++            .flex_col()
++            .p(theme::s_24())
++            .gap(theme::s_16())
++            .overflow_hidden()
++            .child(
++                div()
++                    .flex_1()
++                    .flex()
++                    .gap(theme::s_24())
++                    .overflow_hidden()
++                    .child(div().flex_1().flex().flex_col().children(rows))
++                    .child(panel),
++            )
++            .child(
++                div()
++                    .h(px(96.))
++                    .flex()
++                    .flex_col()
++                    .justify_end()
++                    .gap(px(2.))
++                    .border_t(px(1.))
++                    .border_color(theme::line())
++                    .pt(theme::s_8())
++                    .children(logs),
++            )
++            .child(div().flex().items_center().justify_between().child(exit))
++            .child(hand)
++            .child(clock)
++            .children(pulled)
++            .children(hams)
++            .children(banner)
++            .children(tear)
++            .child(
++                // One frame at a time, for as long as the show runs.
++                canvas(
++                    |_, _, _| (),
++                    |_, (), window, _| {
++                        if !running() {
++                            return;
++                        }
++                        // Esc three times, quickly, ends it: the show takes every press, so this
++                        // is the way out for anyone who does not find the button.
++                        window.on_key_event(
++                            |event: &gpui::KeyDownEvent, phase, _, cx| {
++                                if phase != gpui::DispatchPhase::Bubble
++                                    || event.is_held
++                                    || event.keystroke.key.to_string() != "escape"
++                                {
++                                    return;
++                                }
++                                let now = Instant::now();
++                                let mut last = LAST_ESC.lock();
++                                let count = match *last {
++                                    Some(then) if now.duration_since(then).as_millis() < 1500 => {
++                                        ESCAPES.fetch_add(1, Ordering::Relaxed) + 1
++                                    }
++                                    _ => 1,
++                                };
++                                ESCAPES.store(count, Ordering::Relaxed);
++                                *last = Some(now);
++                                drop(last);
++                                if count >= 3 {
++                                    ESCAPES.store(0, Ordering::Relaxed);
++                                    stop_with(cx);
++                                }
++                            },
++                        );
++                        crate::redraw::after_this_frame(window);
++                    },
++                )
++                .absolute()
++                .size_0(),
++            )
++            .into_any_element(),
++    )
++}
++
++/// The counts the panel shows, grouped the way the rest of the app writes them.
++fn format_count(count: u64) -> String {
++    let digits = count.to_string();
++    let mut out = String::new();
++    for (ix, ch) in digits.chars().enumerate() {
++        if ix > 0 && (digits.len() - ix) % 3 == 0 {
++            out.push(',');
++        }
++        out.push(ch);
++    }
++    out
++}
+diff --git a/crates/app/src/workspace/render.rs b/crates/app/src/workspace/render.rs
+index d869e953..de09da14 100644
+--- a/crates/app/src/workspace/render.rs
++++ b/crates/app/src/workspace/render.rs
+@@ -433,6 +433,9 @@ impl Render for Workspace {
+                     }),
+             )
+             .children(crate::frame_probe::marker())
++            // The show, over everything and taking every press (`prank.rs`); nothing is built
++            // while it is off.
++            .children(super::prank::overlay(cx))
+             // Over everything else: the edges that resize the window where the system doesn't.
+             .children(crate::chrome::resize_frame(window))
+             // What "Read status line" says (`status_read.rs`).
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index 299cc3c7..e90cd702 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -323,6 +323,33 @@ pub(super) fn motion_on(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
+     )
+ }
+ 
++/// The show: a joke that takes the window for a minute (`workspace/prank.rs`).
++pub(super) fn prank(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Bolt,
++        t!("settings.prank"),
++        Some(t!("settings.prank_desc")),
++        switch("prank", p.s.prank, |st| {
++            st.prank = !st.prank;
++            if st.prank {
++                crate::workspace::prank::start();
++            } else {
++                crate::workspace::prank::stop();
++            }
++        }),
++    )
++}
++
++/// The little devil that talks through the show.
++pub(super) fn prank_hams(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Bolt,
++        t!("settings.prank_hams"),
++        Some(t!("settings.prank_hams_desc")),
++        switch("prank-hams", p.s.prank_hams, |st| st.prank_hams = !st.prank_hams),
++    )
++}
++
+ /// The materials of the sidebar and the top bar (Windows 11 only).
+ pub(super) fn material_options() -> [(Material, Cow<'static, str>); 4] {
+     [
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 3aebdeef..040519c1 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -823,6 +823,18 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["animation", "motion", "effects", "reduce motion"])
+     .holds(on_off!(motion_on)),
++    Row::new((P::Appearance, G::Motion, 30), "prank", "settings.prank", appearance::prank)
++        .words(&["prank", "show", "demo", "hacker", "fun"])
++        .holds(on_off!(prank)),
++    Row::new(
++        (P::Appearance, G::Motion, 40),
++        "prank-hams",
++        "settings.prank_hams",
++        appearance::prank_hams,
++    )
++    .words(&["prank", "hams", "devil", "fun"])
++    .when(|p| p.s.prank)
++    .holds(on_off!(prank_hams)),
+     Row::new(
+         (P::Appearance, G::Motion, 20),
+         "motion-pack",
