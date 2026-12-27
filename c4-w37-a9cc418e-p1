@@ -1,0 +1,681 @@
++                let path = entry.path();
++                if path.is_dir() {
++                    found.push(path);
++                }
++            }
++        }
++        if let Some(profile) = std::env::var_os("USERPROFILE") {
++            let profile = std::path::PathBuf::from(profile);
++            for name in [
++                "Desktop",
++                "Documents",
++                "Downloads",
++                "Pictures",
++                "Music",
++                "Videos",
++            ] {
++                let path = profile.join(name);
++                if path.is_dir() && !found.contains(&path) {
++                    found.push(path);
++                }
++            }
++        }
++        found
++    }
++
++    /// Another folder, read the same way as this one.
++    fn listing_at(&self, path: &std::path::Path) -> Option<Listing> {
++        listing_from_disk(path)
++    }
++
++    /// A name looked for on the machine, for "افتح فولدر المسلسل": the same index the This PC
++    /// search reads ([`crate::global_search::search_published`], which is written for a thread
++    /// with no GPUI context and blocks, so it is called on the one the panel hands the question
++    /// to). The index is not always there — a fresh install, or global search switched off — and
++    /// then the places under the profile answer instead, four levels down, so the order still
++    /// does something on a machine with no index yet.
++    fn find_name(&self, name: &str, folders_only: bool) -> Vec<PathBuf> {
++        const MOST: usize = 9;
++        let wanted = name.trim();
++        if wanted.is_empty() {
++            return Vec::new();
++        }
++        let cancel = std::sync::atomic::AtomicBool::new(false);
++        match crate::global_search::search_published(wanted, 64, &cancel) {
++            Ok((hits, _)) => {
++                let mut found: Vec<PathBuf> = hits
++                    .into_iter()
++                    .filter(|hit| !folders_only || hit.is_dir)
++                    .map(|hit| hit.path)
++                    .collect();
++                rank_names(&mut found, wanted);
++                found.truncate(MOST);
++                found
++            }
++            Err(_) => {
++                let mut found = names_under_profile(&self.0, wanted, folders_only);
++                found.truncate(MOST);
++                found
++            }
++        }
++    }
++
++
+ }
+ 
+ fn not_ready() -> String {
+@@ -317,6 +524,50 @@
+             SharedString::from(t!("smart.op_trash").into_owned()),
+             SharedString::from(leaf(&action.path)),
+         ),
++        ActionKind::CopyFile => {
++            let to = action
++                .to
++                .as_ref()
++                .map_or_else(String::new, |path| leaf(path));
++            (
++                SharedString::from(t!("smart.op_copy_to", to = to).into_owned()),
++                SharedString::from(leaf(&action.path)),
++            )
++        }
++        ActionKind::AddToShelf => (
++            SharedString::from(t!("smart.op_shelf").into_owned()),
++            SharedString::from(leaf(&action.path)),
++        ),
++        ActionKind::RemoveFromShelf => (
++            SharedString::from(t!("smart.op_off_shelf").into_owned()),
++            SharedString::from(leaf(&action.path)),
++        ),
++        ActionKind::ClearShelf => (
++            SharedString::from(t!("smart.op_empty_shelf").into_owned()),
++            SharedString::from(String::new()),
++        ),
++        ActionKind::OpenFolder => (
++            SharedString::from(t!("smart.op_open_folder").into_owned()),
++            SharedString::from(leaf(&action.path)),
++        ),
++        ActionKind::GoBack => (
++            SharedString::from(t!("smart.op_back").into_owned()),
++            SharedString::from(String::new()),
++        ),
++        ActionKind::RunCommand => (
++            SharedString::from(t!("smart.op_command").into_owned()),
++            SharedString::from(action.name.clone().unwrap_or_default()),
++        ),
++        ActionKind::ShellVerb => (
++            SharedString::from(
++                t!(
++                    "smart.op_verb",
++                    verb = action.name.clone().unwrap_or_default()
++                )
++                .into_owned(),
++            ),
++            SharedString::from(leaf(&action.path)),
++        ),
+     }
+ }
+ 
+@@ -539,11 +790,15 @@
+     ) {
+         let handle = SmartAssist::global(cx).handle();
+         let generation = self.generation;
++        // What is on the shelf, for a talk-mode answer. Read here: the background thread has no
++        // window to ask the app anything with.
++        let shelf_len =
++            crate::shelf::ShelfStore::global_ref(cx).map_or(0, |shelf| shelf.shelf().len());
+         cx.spawn(async move |this, cx| {
+             let step = cx
+                 .background_executor()
+                 .spawn(async move {
+-                    let host = ListingHost(listing);
++                    let host = ListingHost(listing, shelf_len);
+                     let mut slot = handle.lock();
+                     match slot.as_mut() {
+                         Some(assist) => assist.begin(&text, &ctx, &host),
+@@ -551,7 +806,9 @@
+                     }
+                 })
+                 .await;
+-            let _ = this.update(cx, |page, cx| page.walk(step, generation, cx));
++            let _ = this.update_in(cx, |page, window, cx| {
++                page.walk(step, generation, window, cx);
++            });
+         })
+         .detach();
+     }
+@@ -565,11 +822,13 @@
+     ) {
+         let handle = SmartAssist::global(cx).handle();
+         let listing = listing_of(cx, &self.pane);
++        let shelf_len =
++            crate::shelf::ShelfStore::global_ref(cx).map_or(0, |shelf| shelf.shelf().len());
+         cx.spawn(async move |this, cx| {
+             let step = cx
+                 .background_executor()
+                 .spawn(async move {
+-                    let host = ListingHost(listing);
++                    let host = ListingHost(listing, shelf_len);
+                     let mut slot = handle.lock();
+                     match slot.as_mut() {
+                         Some(assist) => assist.feed(result, &host),
+@@ -577,14 +836,16 @@
+                     }
+                 })
+                 .await;
+-            let _ = this.update(cx, |page, cx| page.walk(step, generation, cx));
++            let _ = this.update_in(cx, |page, window, cx| {
++                page.walk(step, generation, window, cx);
++            });
+         })
+         .detach();
+     }
+ 
+     /// One step after another: a search goes to the index on a background task, the shelf takes
+     /// its paths here, and everything else is the crate's.
+-    fn walk(&mut self, step: Step, generation: u64, cx: &mut Context<Self>) {
++    fn walk(&mut self, step: Step, generation: u64, window: &mut Window, cx: &mut Context<Self>) {
+         self.last_step = Some(Instant::now());
+         // Stopped while this step was on its way: its answer is not this conversation's any more.
+         if generation != self.generation {
+@@ -611,7 +872,7 @@
+                         // Quick Apply: the mode's whole point is that the plan runs without the
+                         // card. What the card would have offered still holds — an item the gate
+                         // refused isn't runnable — and the batch keeps its one Undo.
+-                        self.run_plan(cx);
++                        self.run_plan(window, cx);
+                     } else {
+                         self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+                         self.note_failed = false;
+@@ -780,10 +1041,66 @@
+ 
+     /// Runs the plan the crate just made, without showing it first: Quick Apply's path. The plan
+     /// is taken out of the global before the batch is built, so its borrow ends first.
+-    fn run_plan(&mut self, cx: &mut Context<Self>) {
++    fn run_plan(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+         let Some(plan) = SmartAssist::global(cx).take_plan() else {
+             return;
+         };
++        // A command the user asked for by name runs exactly as its menu item does.
++        let wanted: Vec<SharedString> = plan
++            .items
++            .iter()
++            .filter(|item| item.action.kind == ActionKind::RunCommand && item.runnable())
++            .filter_map(|item| item.action.name.clone().map(SharedString::from))
++            .collect();
++        if !wanted.is_empty() {
++            for id in wanted {
++                if let Some(command) = crate::commands::find(id.as_str()) {
++                    let action = command.action();
++                    window.dispatch_action(action, cx);
++                }
++            }
++            self.note = None;
++            self.note_failed = false;
++            cx.notify();
++            return;
++        }
++        // A folder that was asked for is opened here: navigation is the pane's, not the queue's.
++        if let Some(back) = plan
++            .items
++            .iter()
++            .find(|item| item.action.kind == ActionKind::GoBack && item.runnable())
++        {
++            let _ = back;
++            let workspace = self.workspace.clone();
++            let _ = workspace.update(cx, |ws, cx| {
++                let view = ws.active_view().clone();
++                view.update(cx, |explorer, cx| {
++                    explorer.go_back(&crate::explorer::GoBack, window, cx);
++                });
++            });
++            self.note = None;
++            self.note_failed = false;
++            cx.notify();
++            return;
++        }
++        if let Some(open) = plan
++            .items
++            .iter()
++            .find(|item| item.action.kind == ActionKind::OpenFolder && item.runnable())
++        {
++            let path = open.action.path.clone();
++            let workspace = self.workspace.clone();
++            let _ = workspace.update(cx, |ws, cx| {
++                let view = ws.active_view().clone();
++                view.update(cx, |explorer, cx| {
++                    explorer.navigate(path, arke_core::NavKind::New, cx);
++                });
++            });
++            self.note = None;
++            self.note_failed = false;
++            cx.notify();
++            return;
++        }
+         let steps =
+             crate::smart_assist::batch_ops(cx, plan, |path| std::fs::metadata(path).is_ok());
+         if steps.is_empty() {
+@@ -2060,6 +2377,23 @@
+         let wait = self.wait_left;
+         let cancel = cx.entity().downgrade();
+         let note = self.note.clone().map(|note| self.note_row(note));
++        // The mode the conversation is in, in one short line above the box.
++        let mode_line = SmartAssist::global(cx).say_label().map(|label| {
++            div()
++                .flex()
++                .items_center()
++                .gap(theme::s_6())
++                .px(theme::s_8())
++                .child(
++                    div()
++                        .text_size(theme::fs_11())
++                        .text_color(theme::text_subtle())
++                        .child(SharedString::from(
++                            t!("smart.mode_line", mode = label).into_owned(),
++                        )),
++                )
++                .into_any_element()
++        });
+         // The way back from a failure: the same message again, from the box it came from.
+         let retry = self.lines.last().is_some_and(|line| line.failed).then(|| {
+             Button::new("smart-retry", t!("smart.retry").to_string())
+@@ -2175,6 +2509,7 @@
+                     }))
+                     .children(retry)
+                     .children(note)
++                    .children(mode_line)
+                     .children(key_way)
+                     .children(offline_way),
+             )
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -21,7 +21,7 @@
+ use crate::host::{Filter, Found, Host};
+ use crate::http::{NoTransport, Transport};
+ use crate::models::ModelCache;
+-use crate::plan::{self, Plan};
++use crate::plan::{self, Action, ActionKind, Plan, PlanItem};
+ use crate::prompt::{Entry, system_prompt};
+ use crate::rate_limit::{Limiter, Slot};
+ use crate::regex_samples::{self, Suggestion};
+@@ -104,6 +104,78 @@
+ }
+ 
+ /// The assistant.
++/// What the next messages are for. The user sets it with a prefix at the start of a message
++/// ("أمر/", "طلب/", "دردشة/", and the English forms), and it stays until they set another: a
++/// conversation that is all orders is a different thing from one that is all questions.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Say {
++    /// Every message is something to carry out.
++    Command,
++    /// Every message is a question about what is here.
++    Ask,
++    /// Talk. Not built yet, and it says so rather than guessing.
++    Chat,
++}
++
++impl Say {
++    /// The word the panel shows for it.
++    pub fn label(self, lang: crate::settings::Lang) -> &'static str {
++        match (self, lang) {
++            (Self::Command, crate::settings::Lang::Ar) => "أمر",
++            (Self::Ask, crate::settings::Lang::Ar) => "طلب",
++            (Self::Chat, crate::settings::Lang::Ar) => "دردشة",
++            (Self::Command, crate::settings::Lang::En) => "command",
++            (Self::Ask, crate::settings::Lang::En) => "ask",
++            (Self::Chat, crate::settings::Lang::En) => "chat",
++        }
++    }
++
++    /// The mode a prefix names, in any of the shapes people type it.
++    pub fn from_prefix(word: &str) -> Option<Self> {
++        let word = word
++            .trim()
++            .trim_matches('/')
++            .trim_end_matches(['/', '\\'])
++            .to_lowercase();
++        match word.as_str() {
++            "أمر" | "امر" | "أوامر" | "اوامر" | "cmd" | "command" | "do" => {
++                Some(Self::Command)
++            }
++            "طلب" | "طلبات" | "ask" | "question" | "q" => Some(Self::Ask),
++            "دردشة" | "دردشه" | "شات" | "chat" | "talk" => Some(Self::Chat),
++            _ => None,
++        }
++    }
++}
++
++/// The mode a message sets, and the message without the prefix. `None` when it sets none: the
++/// mode in force stays, and the whole text is the message.
++pub fn say_prefix(text: &str) -> (Option<Say>, String) {
++    let mut trimmed = text.trim_start();
++    // "/أمر" puts the slash before the word; "أمر/" puts it after.
++    let leading = trimmed.starts_with('/');
++    if leading {
++        trimmed = trimmed.trim_start_matches('/').trim_start();
++    }
++    let cut = trimmed
++        .find(|ch: char| ch.is_whitespace() || ch == '/')
++        .unwrap_or(trimmed.len());
++    let first = &trimmed[..cut];
++    let Some(say) = Say::from_prefix(first) else {
++        return (None, text.to_owned());
++    };
++    let after = trimmed[cut..].trim_start();
++    let after = if let Some(rest) = after.strip_prefix('/') {
++        rest
++    } else if leading || first.contains('/') {
++        after
++    } else {
++        // A word on its own is a word: the slash has to be there for it to be a mode.
++        return (None, text.to_owned());
++    };
++    (Some(say), after.trim_start_matches(['/', ' ']).to_owned())
++}
++
+ pub struct Assist {
+     settings: Settings,
+     store: Box<dyn KeyStore>,
+@@ -114,6 +186,9 @@
+     chat: Conversation,
+     /// The model that answered last, for the status line.
+     active: Option<String>,
++    /// What the messages are for, once the user has said. `None` keeps the old reading: a
++    /// question is answered, an order is carried out.
++    say: Option<Say>,
+     /// Where the cache is written; `None` keeps it in memory (tests, a portable run).
+     dir: Option<PathBuf>,
+     /// The gate for the message in flight, kept between steps.
+@@ -132,6 +207,9 @@
+     cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+     /// The local reader, when one is wired in: asked before any model, every time.
+     local: Option<Arc<dyn crate::local::LocalReader>>,
++    /// The places the last card offered, when it offered more than one: "افتح التاني" picks one of
++    /// them, and a card the user ignored is forgotten by the next plan that offers its own.
++    choices: Vec<PathBuf>,
+ }
+ 
+ impl Assist {
+@@ -161,6 +239,7 @@
+             limiter,
+             chat: Conversation::new(),
+             active: None,
++            say: None,
+             dir: None,
+             gate: None,
+             answer: Answer::default(),
+@@ -169,6 +248,7 @@
+             rounds: 0,
+             cancel: None,
+             local: None,
++            choices: Vec::new(),
+         }
+     }
+ 
+@@ -185,6 +265,11 @@
+         self.cache.chain()
+     }
+ 
++    /// What the messages are for, once the user has said: a mode holds until another one is set.
++    pub fn say(&self) -> Option<Say> {
++        self.say
++    }
++
+     /// The settings as they are now.
+     pub fn settings(&self) -> &Settings {
+         &self.settings
+@@ -279,6 +364,87 @@
+         self.cancel = Some(flag);
+     }
+ 
++    /// What the assistant says when nothing carried the message out: the list of what it can do
++    /// when that is what was asked for, "I don't know" for a question, and the order sentence for
++    /// anything else.
++    fn nothing_done(&self, text: &str, as_question: bool) -> String {
++        if crate::local::asks_help(text) {
++            return crate::local::help(self.settings.lang);
++        }
++        if as_question {
++            crate::local::dont_know_ask(self.settings.lang)
++        } else {
++            crate::local::dont_know_command(self.settings.lang)
++        }
++    }
++
++    /// The place the message picks out of a card that offered more than one: "التاني", "التالت",
++    /// "اللي في D", "اللي في التنزيلات". `None` when the message is not picking one, or picks one
++    /// the card did not offer.
++    fn pick_choice(&self, text: &str) -> Option<Plan> {
++        if self.choices.is_empty() {
++            return None;
++        }
++        let said = crate::local::normalise(text);
++        const ORDINALS: [(&[&str], usize); 4] = [
++            (&["الاول", "اول", "first"], 0),
++            (&["التاني", "الثاني", "تاني", "ثاني", "second"], 1),
++            (&["التالت", "الثالث", "تالت", "ثالث", "third"], 2),
++            (&["الرابع", "رابع", "fourth"], 3),
++        ];
++        let mut picked = None;
++        for (words, at) in ORDINALS {
++            if words.iter().any(|word| said.contains(word)) {
++                picked = self.choices.get(at);
++                break;
++            }
++        }
++        if picked.is_none()
++            && let Some(letter) = said.split_whitespace().find(|word| {
++                let mut chars = word.chars();
++                matches!((chars.next(), chars.next()), (Some(one), None) if one.is_ascii_alphabetic())
++            })
++        {
++            let drive = format!("{letter}:");
++            picked = self
++                .choices
++                .iter()
++                .find(|path| path.to_string_lossy().to_lowercase().starts_with(&drive));
++        }
++        if picked.is_none() {
++            let words: Vec<&str> = said
++                .split_whitespace()
++                .filter(|word| word.chars().count() > 1 && !STOP_WORDS.contains(word))
++                .collect();
++            picked = self.choices.iter().find(|path| {
++                let shown = crate::local::normalise(&path.to_string_lossy());
++                words.iter().any(|word| shown.contains(word))
++            });
++        }
++        let path = picked?.clone();
++        // A folder is opened in the pane; a file is handed to the program Windows opens it with.
++        let (kind, name) = if path.is_dir() {
++            (ActionKind::OpenFolder, None)
++        } else {
++            (ActionKind::ShellVerb, Some("open".to_owned()))
++        };
++        Some(Plan {
++            summary: format!("فتح {}", path.display()),
++            items: vec![PlanItem {
++                action: Action {
++                    kind,
++                    path,
++                    to: None,
++                    name,
++                },
++                selected: true,
++                clash: None,
++                refused: None,
++            }],
++            choices: Vec::new(),
++        })
++    }
++
+     /// Sleeps through the window the server named, in small steps so the stop button is heard.
+     /// `false` when the user stopped it.
+     fn hold(&self, wait: Duration) -> bool {
+@@ -320,7 +486,16 @@
+ 
+     /// Starts a message: the key, the consent, the folder's names, then the first step.
+     pub fn begin(&mut self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
++        // A prefix sets what the messages are for, and stays set until another one says otherwise.
++        let (said, text) = crate::assist::say_prefix(text);
++        if let Some(said) = said {
++            self.say = Some(said);
++        }
++        let text = text.as_str();
+         let mode = self.settings.effective_mode();
++        // What the mode says the next message is: a question, or something to carry out.
++        let asks_only = self.say == Some(Say::Ask);
++        let orders_only = self.say == Some(Say::Command);
+         // What the app already knows is answered here: counting the folder needs no key, no
+         // network and no tokens, and the count is the whole answer.
+         let listing = host.listing();
+@@ -330,7 +505,100 @@
+             .folder
+             .as_deref()
+             .is_some_and(|folder| folder == ctx.folder.as_path());
+-        if mode != PermissionMode::ChatOnly {
++        // A question that names a folder is answered from that folder, when the host can point at
++        // exactly one folder with that name. Two folders called the same thing are not a guess
++        // this assistant is allowed to make, and neither is a folder it could not read.
++        if mode != PermissionMode::ChatOnly
++            && let Some(name) = crate::local::folder_named(text)
++            && let Some(path) = crate::local::folder_by_name(&host.folders(), &name)
++            && path != ctx.folder
++            && let Some(other) = host.listing_at(&path)
++            && let Some(said) = crate::local::count_answer_in(
++                text,
++                &other.entries,
++                &other.tally,
++                self.settings.lang,
++                false,
++            )
++            .or_else(|| {
++                crate::local::name_answer_in(
++                    text,
++                    &other.entries,
++                    &other.tally,
++                    self.settings.lang,
++                    false,
++                )
++            })
++            .or_else(|| {
++                crate::local::where_answer_in(
++                    text,
++                    &other.entries,
++                    &other.tally,
++                    self.settings.lang,
++                    false,
++                )
++            })
++        {
++            self.chat.push_user(text);
++            return Step::Done(Answer {
++                text: said,
++                ..Answer::default()
++            });
++        }
++        // The order matters: a sentence this PC can carry out is an order, and an order answered
++        // with a count is a wrong answer. The planner reads it first; only what it cannot read is
++        // offered to the question layer.
++        // "افتح التاني": the answer to a card that offered more than one place. Read before the
++        // planner, which has no memory of the card and would read the same words as a new
++        // sentence about nothing.
++        if !asks_only
++            && let Some(plan) = self.pick_choice(text)
++        {
++            self.choices = plan.choices.clone();
++            self.chat.push_user(text);
++            return Step::Done(Answer {
++                text: String::new(),
++                plan: Some(plan),
++                found: Vec::new(),
++                staged: 0,
++            });
++        }
++        if !asks_only
++            && let Some(local) = self.local.clone()
++            && let Some(plan) = local.read(text, &ctx.folder, host)
++            && crate::local::allowed(text, &plan)
++        {
++            self.chat.push_user(text);
++            return Step::Done(Answer {
++                text: String::new(),
++                plan: Some(plan),
++                found: Vec::new(),
++                staged: 0,
++            });
++        }
++        // Talk is local too: it answers from this folder, this program and the list of things it
++        // can do, and says so plainly when the question is about anything else.
++        if self.say == Some(Say::Chat) {
++            let folder_name = ctx
++                .folder
++                .file_name()
++                .map(|name| name.to_string_lossy().into_owned())
++                .unwrap_or_default();
++            let facts = crate::local::ChatFacts {
++                folder: &folder_name,
++                entries: &listing.entries,
++                tally: &listing.tally,
++                mode: Say::Chat.label(self.settings.lang),
++                shelf: host.shelf_count(),
++            };
++            let said = crate::local::chat_answer(text, &facts, self.settings.lang);
++            self.chat.push_user(text);
++            return Step::Done(Answer {
++                text: said,
++                ..Answer::default()
++            });
++        }
++        if mode != PermissionMode::ChatOnly && !orders_only {
+             if !here {
+                 // The log is where a silent screen becomes readable: the pane had not caught up,
+                 // so the count belonged to another folder.
+@@ -370,32 +638,35 @@
+                 );
+             }
+         }
++        // A mode that says "only orders" or "only questions" does not fall through to anything
++        // else: what the layer it named could not do is the answer, in one plain sentence.
++        if orders_only || asks_only {
++            self.chat.push_user(text);
++            // The mode named the layer: in "orders only" an unanswered message is an order the
++            // assistant did not understand, and in "questions only" it is a question it cannot
++            // answer, whatever the sentence looked like.
++            return Step::Failed(Outcome::Error(self.nothing_done(text, asks_only)));
++        }
++        // No model is asked anything. What the local layer and the local plans could not carry out
++        // says so in one plain sentence, and the turn ends there: the code that talks to the model
++        // is still in the tree, behind a switch that is off.
++        if !self.settings.ai_enabled {
++            self.chat.push_user(text);
++            // A question that got no answer says "I don't know"; an order that was not carried
++            // out says which one it did not understand, and where the list is. Neither says why,
++            // and neither guesses.
++            return Step::Failed(Outcome::Error(
++                self.nothing_done(text, asks_only || crate::local::is_question(text)),
++            ));
++        }
+         let key = match self.store.load() {
+             Ok(Some(key)) => key,
+             Ok(None) => return Step::Failed(Outcome::NeedsKey),
+             Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
+         };
+-        let gate = Gate::new(
+-            Scope::roots(
+-                std::iter::once(ctx.folder.clone()).chain(ctx.extra_roots.iter().cloned()),
+-            ),
+-            &self.settings.ignore_extra,
+-        );
+-        // Local first, every time: a sentence this PC can carry out on its own never leaves it,
+-        // and it answers at once. What it cannot read goes to the model when there is one, and to
+-        // a plain sentence when the switch says there is not.
+-        if let Some(local) = self.local.clone()
+-            && let Some(plan) = local.read(text, &ctx.folder)
+-            && crate::local::allowed(text, &plan)
+-        {
+-            self.chat.push_user(text);
+-            return Step::Done(Answer {
+-                text: String::new(),
+-                plan: Some(plan),
+-                found: Vec::new(),
