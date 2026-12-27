@@ -1,0 +1,129 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index bd5703d..08e2071 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1889,7 +1889,8 @@ settings.search_default_arke:
+   en: Atheer's own files
+   ar: "ملفات أثير الخاصة"
+ 
+-# Smart Assist (المساعد الذكي): the page, its groups and its rows.
++# Basit (بسيط): the page, its groups and its rows. The engine is Basit; Smart Assist is
++# what it used to be called.
+ smart.suggest_pattern:
+   en: Suggest a pattern
+   ar: "اقترح نمط"
+@@ -1909,8 +1910,8 @@ smart.pattern_more:
+   en: "and %{count} more"
+   ar: "و%{count} كمان"
+ smart.title:
+-  en: Smart Assist
+-  ar: "المساعد الذكي"
++  en: Basit
++  ar: "بسيط"
+ smart.group_mode:
+   en: Safety and permissions
+   ar: "الأمان والصلاحيات"
+@@ -1966,8 +1967,8 @@ smart.mode:
+   en: Permission mode
+   ar: "وضع الصلاحيات"
+ smart.mode_note:
+-  en: What the assistant may do with your files. Safe Actions is the default; nothing runs before you tick it.
+-  ar: "المساعد يقدر يعمل إيه في ملفاتك. الوضع الآمن هو الافتراضي؛ مفيش حاجة بتتنفذ قبل ما توافق."
++  en: What Basit may do with your files. Safe Actions is the default; nothing runs before you tick it.
++  ar: "بسيط يقدر يعمل إيه في ملفاتك. الوضع الآمن هو الافتراضي؛ مفيش حاجة بتتنفذ قبل ما توافق."
+ smart.mode_chat:
+   en: Chat only
+   ar: "محادثة فقط"
+@@ -2002,8 +2003,8 @@ smart.no_trash:
+   en: Never move to the recycle bin
+   ar: "ممنوع النقل لسلة المحذوفات"
+ smart.no_trash_note:
+-  en: The assistant may still propose it; the row is shown but cannot run.
+-  ar: "المساعد ممكن يقترحها، بس الصف بيظهر ومش بيتنفذ."
++  en: Basit may still propose it; the row is shown but cannot run.
++  ar: "بسيط ممكن يقترحها، بس الصف بيظهر ومش بيتنفذ."
+ smart.attach:
+   en: Sending the folder's file names
+   ar: "إرسال أسماء ملفات المجلد"
+@@ -2071,11 +2072,11 @@ smart.card_ready:
+   en: A batch is ready below. Tick what should run, then Apply.
+   ar: "في دفعة جاهزة تحت. علّم على اللي عايزه يتنفذ وبعدين اضغط تطبيق."
+ smart.needs_key:
+-  en: Add your Gemini API key in Settings › Smart Assist first.
+-  ar: "ضيف مفتاح Gemini API من الإعدادات › المساعد الذكي الأول."
++  en: Add your Gemini API key in Settings › Basit first.
++  ar: "ضيف مفتاح Gemini API من الإعدادات › بسيط الأول."
+ smart.needs_consent:
+-  en: The assistant would read the names of %{files} files in this folder. Allow it?
+-  ar: "المساعد محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
++  en: Basit would read the names of %{files} files in this folder. Allow it?
++  ar: "بسيط محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
+ smart.wait:
+   en: Google asked to wait %{seconds} seconds.
+   ar: "جوجل طلبت استنى %{seconds} ثانية."
+@@ -2123,11 +2124,11 @@ smart.tag_quick:
+   en: "Quick"
+   ar: "سريع"
+ smart.open_settings:
+-  en: "Smart Assist settings"
+-  ar: "إعدادات المساعد"
++  en: "Basit settings"
++  ar: "إعدادات بسيط"
+ smart.close:
+-  en: "Close the assistant"
+-  ar: "اقفل المساعد"
++  en: "Close Basit"
++  ar: "اقفل بسيط"
+ smart.copy:
+   en: "Copy the answer"
+   ar: "انسخ الرد"
+@@ -2228,11 +2229,11 @@ smart.stopped:
+   en: "Stopped waiting. An answer that arrives later is dropped."
+   ar: "وقفت الانتظار. لو الرد وصل بعد كده هيتجاهل."
+ smart.key_block_title:
+-  en: "The assistant needs a key first"
+-  ar: "المساعد محتاج مفتاح الأول"
++  en: "Basit needs a key first"
++  ar: "بسيط محتاج مفتاح الأول"
+ smart.key_block_body:
+-  en: "Smart Assist asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
+-  ar: "المساعد الذكي بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
++  en: "Basit asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
++  ar: "بسيط بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
+ smart.key_block_open:
+   en: "Add the key"
+   ar: "ضيف المفتاح"
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 239440a..cd901a7 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -117,7 +117,8 @@ pub(super) const PAGES: [PageDef; 13] = [
+     PageDef {
+         id: PageId::SmartAssist,
+         title: "smart.title",
+-        icon: Icon::Bolt,
++        // Basit's own drawing: the engine's name is on the row, its face beside it.
++        icon: Icon::Basit,
+     },
+     PageDef {
+         id: PageId::Dock,
+diff --git a/crates/ui/assets/icons/basit.svg b/crates/ui/assets/icons/basit.svg
+new file mode 100644
+index 0000000..a43d25b
+--- /dev/null
++++ b/crates/ui/assets/icons/basit.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><circle cx="5.9" cy="6.5" r="0.65" fill="black" stroke="none"/><path d="M10.3 6.1v1"/><path d="M6.2 9.9c.55 1.05 1.35 1.55 2.25 1.5.95-.05 1.75-.6 2.15-1.6"/></svg>
+diff --git a/crates/ui/src/assets.rs b/crates/ui/src/assets.rs
+index e7225d9..005b439 100644
+--- a/crates/ui/src/assets.rs
++++ b/crates/ui/src/assets.rs
+@@ -71,6 +71,8 @@ icons![
+     ArrowUp => "arrow-up",
+     Refresh => "refresh",
+     Bolt => "bolt",
++    // Basit, the engine's own drawing: a plain face.
++    Basit => "basit",
+     ChevronRight => "chevron-right",
+     ChevronLeft => "chevron-left",
+     Drive => "drive",
