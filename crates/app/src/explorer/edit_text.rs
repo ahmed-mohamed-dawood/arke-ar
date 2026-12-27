@@ -56,9 +56,11 @@ impl Explorer {
     fn text_to_edit(&self, cx: &App) -> Option<PathBuf> {
         let pane = self.preview.read(cx);
         let preview = pane.preview.as_ref()?;
+        // The pictures a markdown file's text points at are the preview's business: the editor
+        // opens the file itself, so both fields of `Markdown` are beside the point here.
         let text = matches!(
             preview.body,
-            PreviewBody::Text { .. } | PreviewBody::Markdown(_)
+            PreviewBody::Text { .. } | PreviewBody::Markdown(..)
         );
         text.then(|| preview.path.clone())
     }

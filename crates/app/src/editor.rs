@@ -100,7 +100,7 @@ impl TextBuffer {
             self.undo.remove(0);
         }
         self.redo.clear();
-        self.step = Some(step);
+        self.step = step;
     }
 
     /// Takes the last step back; `false` when there is none.
@@ -695,12 +695,7 @@ impl Editor {
     }
 
     /// The wheel: the text scrolls by whole lines, the caret stays where it is.
-    fn on_scroll_wheel(
-        &mut self,
-        event: &ScrollEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn on_scroll(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
         let (line_height, rows) = {
             let drawn = self.drawn.borrow();
             match (*drawn).as_ref() {
@@ -1096,7 +1091,7 @@ impl Render for Editor {
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
-            .on_scroll_wheel(cx.listener(Self::on_scroll_wheel))
+            .on_scroll(cx.listener(Self::on_scroll))
             .child(
                 canvas(
                     |bounds, _window, _cx| bounds,
