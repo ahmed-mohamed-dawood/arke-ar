@@ -1729,6 +1729,10 @@ pub(crate) struct Settings {
     pub(crate) dock_glass: DockGlass,
     /// How solid that glass is, percent: 100 as made, 0 gone.
     pub(crate) dock_opacity: u8,
+    /// The bar fills the screen's width instead of being as wide as its row: the apps in the
+    /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
+    /// default, which is the capsule the dock has always been.
+    pub(crate) dock_full_width: bool,
     /// The row, in the order it is drawn: the apps and whatever stands beside them. `[Apps]` is
     /// the row the dock has always had. The clock is not in it: it is [`Self::dock_clock`], which
     /// stands at the end of the row, so that a theme or an older file that rewrites the order
@@ -1957,6 +1961,7 @@ impl Default for Settings {
             dock_width: 0,
             dock_glass: DockGlass::default(),
             dock_opacity: 100,
+            dock_full_width: false,
             dock_order: vec![DockSlot::Apps],
             dock_clock: true,
             dock_split: DockSplit::default(),
@@ -3020,7 +3025,7 @@ fn parse_noting(bytes: &[u8], path: &Path) -> Option<(Settings, Vec<String>)> {
 /// Schema version of the settings file, written in it as `version`. A file without one is version
 /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
 /// Raising it means adding the step to [`MIGRATIONS`].
-const SETTINGS_VERSION: u32 = 6;
+const SETTINGS_VERSION: u32 = 7;
 
 /// The migrations, in order: `MIGRATIONS[n]` brings a version-n file to version n + 1. Each gets
 /// the file's bytes (without a BOM) for keys that are no longer fields.
@@ -3031,6 +3036,7 @@ const MIGRATIONS: [fn(&mut Settings, &[u8]); SETTINGS_VERSION as usize] = [
     Settings::migrate_to_4,
     Settings::migrate_to_5,
     Settings::migrate_to_6,
+    Settings::migrate_to_7,
 ];
 
 /// Reads a settings file's contents (without a BOM): the fields, leniently, then the migrations
@@ -3194,6 +3200,23 @@ impl Settings {
     fn migrate_to_6(&mut self, _bytes: &[u8]) {
         if self.dock_order == [DockSlot::Apps] {
             self.dock_order = vec![DockSlot::Apps, DockSlot::Clock];
+        }
+    }
+
+    /// Version 6 to 7: the clock stands in every dock row. 0.17.18's step ([`Self::migrate_to_6`])
+    /// wrote it only into a row that was still the default `[Apps]`, so a row the user had arranged
+    /// himself kept no clock at all, and the switch beside the row could not give him one. The
+    /// clock goes at the end of a row that has none, a row that already has it keeps the place the
+    /// user gave it, and no row gets it twice. A file that never wrote the switch takes it on,
+    /// because the row it was written with had no clock either; one that says `false` is the
+    /// user's own choice and is left off.
+    fn migrate_to_7(&mut self, bytes: &[u8]) {
+        const SWITCH: &str = "dock_clock";
+        if !self.dock_order.contains(&DockSlot::Clock) {
+            self.dock_order.push(DockSlot::Clock);
+        }
+        if !bytes.windows(SWITCH.len()).any(|w| w == SWITCH.as_bytes()) {
+            self.dock_clock = true;
         }
     }
 

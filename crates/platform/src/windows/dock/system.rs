@@ -54,6 +54,15 @@ pub fn screen(hwnd: isize) -> Option<Screen> {
     Some(monitor_screen(window, flags, hwnd))
 }
 
+/// The primary monitor's rectangles and scale: where the taskbar stands, and where the dock is
+/// measured from before it has been placed anywhere. A window that has not been placed yet stands
+/// at the desktop's top left corner, and the monitor nearest to that corner is the left-hand one on
+/// a desktop with two side by side — measured from there the dock was centred on the wrong screen.
+pub fn screen_primary(hwnd: isize) -> Option<Screen> {
+    let window = HWND(hwnd as *mut core::ffi::c_void);
+    Some(monitor_screen(window, MONITOR_DEFAULTTOPRIMARY, hwnd))
+}
+
 fn monitor_screen(window: HWND, flags: MONITOR_FROM_FLAGS, hwnd: isize) -> Screen {
     // SAFETY: MonitorFromWindow answers for any handle, valid or not, and never blocks.
     let monitor = unsafe { MonitorFromWindow(window, flags) };
