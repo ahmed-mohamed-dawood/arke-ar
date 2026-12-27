@@ -1,0 +1,44 @@
+OS build 20348, theme dark
+taskbar 0,728-1024,768, visible True, state 0x0
+work area before the dock: 0,0-1024,728
+consoles minimized: 2
+dock window extended style 0x08200088: tool window True, no activate True
+dock window 0,694-1040,776
+note: the window rect reaches 48 px below the taskbar's top edge; that part is the window's transparent margin, so the pixels decide
+while the dock runs: taskbar state 0x0, rect 0,728-1024,768, visible False
+the dock's own log: [2026-12-27T05:24:42.680+00:00 INFO  arke_app::dock] dock: work area set to 724
+the taskbar on the screen while the dock runs: False
+work area after the dock: 0,0-1024,724; it gave up 4 px at the bottom (the dock set its bottom to 724)
+the dock says its marker is at D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state
+the marker the run looks for: D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state (there: False)
+no marker anywhere under the profile: the dock never got as far as moving the taskbar (its own log says why)
+the dock's own log: [2026-12-27T05:24:43.813+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:24:43.860+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:24:43.861+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:24:43.861+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:24:45.736+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar came back and is hidden again
+the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the taskbar is off the screen, so there is no top of it to keep clear
+the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:24:43.860+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+start button: 22,748 from the dock's own log
+after the dock stopped: taskbar state 0x0, rect 0,728-1024,768, visible True
+work area after the dock stopped: 0,0-1024,728
+done: the dock floats above a taskbar that is still there
