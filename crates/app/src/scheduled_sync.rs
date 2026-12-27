@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::{Duration, SystemTime};
 
-use arke_core::scheduled_sync::{Item, Repeat, plan};
+use arke_core::scheduled_sync::{Item, Repeat, fits, plan};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
