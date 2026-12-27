@@ -908,7 +908,8 @@ impl Workspace {
             .mr(theme::paper_gap())
             .mb(theme::paper_gap())
             .rounded(theme::r_paper())
-            .bg(theme::paper())
+            // The window's picture shows here too where the settings ask for it.
+            .when(!theme::backdrop_on_pages(), |d| d.bg(theme::paper()))
             .shadow(theme::elev_2())
             .overflow_hidden()
             .child(path_row)

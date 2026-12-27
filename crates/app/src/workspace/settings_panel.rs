@@ -703,7 +703,15 @@ impl Workspace {
 
     fn picked(&self, what: Browse, path: PathBuf, cx: &mut Context<Self>) {
         match what {
-            Browse::BackgroundImage => set(cx, |s| s.background_image = Some(path)),
+            Browse::BackgroundImage => set(cx, |s| {
+            if !s.background_library.iter().any(|kept| kept.path == path) {
+                s.background_library.push(crate::settings::Wallpaper {
+                    path: path.clone(),
+                    scope: crate::settings::BackdropScope::Both,
+                });
+            }
+            s.background_image = Some(path);
+        }),
             Browse::OpenWithProgram => set(cx, |s| {
                 if !s.open_with_extra.contains(&path) {
                     s.open_with_extra.push(path);
@@ -1918,7 +1926,8 @@ impl Render for SettingsPanel {
                     .mr(theme::paper_gap())
                     .mb(theme::paper_gap())
                     .rounded(theme::r_paper())
-                    .bg(theme::paper())
+                    // The window's picture shows here too where the settings ask for it.
+                    .when(!theme::backdrop_on_pages(), |d| d.bg(theme::paper()))
                     .shadow(theme::elev_2())
                     .overflow_hidden()
                     .child(

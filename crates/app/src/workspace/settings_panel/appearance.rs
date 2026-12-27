@@ -1095,11 +1095,179 @@ fn background_body(
                         .child(t!("settings.background_preview").into_owned()),
                 ),
         );
+    // The pictures kept: one click switches the background to one of them, rather than deleting
+    // the file and choosing another. A picture set before the library existed is listed first
+    // until another is added beside it.
+    let kept: Vec<std::path::PathBuf> = {
+        let mut kept: Vec<std::path::PathBuf> = s
+            .background_library
+            .iter()
+            .map(|wallpaper| wallpaper.path.clone())
+            .collect();
+        if let Some(current) = &s.background_image {
+            if !kept.iter().any(|path| path == current) {
+                kept.insert(0, current.clone());
+            }
+        }
+        kept
+    };
+    let library = (!kept.is_empty()).then(|| {
+        let picks = kept.into_iter().enumerate().map(|(ix, path)| {
+            let active = s.background_image.as_deref() == Some(path.as_path());
+            let name = path.file_name().map_or_else(
+                || path.display().to_string(),
+                |name| name.to_string_lossy().into_owned(),
+            );
+            let to_pick = path.clone();
+            let to_drop = path.clone();
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_6())
+                .rounded_full()
+                .border_1()
+                .border_color(if active { theme::signal() } else { theme::line() })
+                .px(theme::s_10())
+                .py(theme::s_4())
+                .child(
+                    div()
+                        .id(("background-pick", ix))
+                        .max_w(crate::theme::width_for_text(160.))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .cursor_pointer()
+                        .text_size(theme::fs_12())
+                        .text_color(if active {
+                            theme::text()
+                        } else {
+                            theme::text_muted()
+                        })
+                        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                            let path = to_pick.clone();
+                            set(cx, move |st: &mut Settings| {
+                                st.background_image = Some(path.clone());
+                            });
+                        }))
+                        .child(readable(name)),
+                )
+                .child(
+                    div()
+                        .id(("background-drop", ix))
+                        .flex_none()
+                        .cursor_pointer()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_subtle())
+                        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                            let path = to_drop.clone();
+                            set(cx, move |st: &mut Settings| {
+                                st.background_library.retain(|kept| kept.path != path);
+                                if st.background_image.as_deref() == Some(path.as_path()) {
+                                    st.background_image =
+                                        st.background_library.first().map(|kept| kept.path.clone());
+                                }
+                            });
+                        }))
+                        .child(readable(t!("settings.background_remove").into_owned())),
+                )
+                .into_any_element()
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_8())
+            .child(t!("settings.background_library").into_owned())
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .children(picks)
+                    .child(text_button(
+                        "background-add",
+                        t!("settings.background_add"),
+                        cx.listener(|_, _: &ClickEvent, _, cx| {
+                            cx.emit(SettingsEvent::Browse(Browse::BackgroundImage));
+                        }),
+                    )),
+            )
+    });
+    // Where the picture drawn shows: under the file list, under the pages, or both.
+    let scope = s.background_image.as_ref().map(|path| {
+        let path = path.clone();
+        let current = s.background_scope();
+        let mut pills: Vec<AnyElement> = Vec::new();
+        for (id, label, value) in [
+            (
+                "background-scope-both",
+                t!("settings.background_scope_both").into_owned(),
+                crate::settings::BackdropScope::Both,
+            ),
+            (
+                "background-scope-files",
+                t!("settings.background_scope_files").into_owned(),
+                crate::settings::BackdropScope::Files,
+            ),
+            (
+                "background-scope-pages",
+                t!("settings.background_scope_pages").into_owned(),
+                crate::settings::BackdropScope::Pages,
+            ),
+        ] {
+            let active = current == value;
+            let to_set = path.clone();
+            pills.push(
+                div()
+                    .id(id)
+                    .rounded_full()
+                    .border_1()
+                    .border_color(if active { theme::signal() } else { theme::line() })
+                    .px(theme::s_10())
+                    .py(theme::s_4())
+                    .cursor_pointer()
+                    .text_size(theme::fs_12())
+                    .text_color(if active {
+                        theme::text()
+                    } else {
+                        theme::text_muted()
+                    })
+                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                        let path = to_set.clone();
+                        set(cx, move |st: &mut Settings| {
+                            if !st.background_library.iter().any(|kept| kept.path == path) {
+                                st.background_library.push(crate::settings::Wallpaper {
+                                    path: path.clone(),
+                                    scope: value,
+                                });
+                                return;
+                            }
+                            if let Some(kept) =
+                                st.background_library.iter_mut().find(|kept| kept.path == path)
+                            {
+                                kept.scope = value;
+                            }
+                        });
+                    }))
+                    .child(readable(label))
+                    .into_any_element(),
+            );
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_8())
+            .child(t!("settings.background_scope").into_owned())
+            .child(div().flex().items_center().gap(theme::s_8()).children(pills))
+    });
+
     div()
         .flex()
         .flex_col()
         .gap(theme::s_16())
         .child(chooser)
+        .children(library)
+        .children(scope)
         .child(div().h(px(1.)).bg(theme::line()))
         .child(strength)
         .into_any_element()

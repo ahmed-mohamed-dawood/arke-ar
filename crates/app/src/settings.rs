@@ -1422,10 +1422,14 @@ pub(crate) struct Settings {
     pub(crate) font_weight: u16,
     /// Text size in percent, the text alone; `None` follows the system's.
     pub(crate) text_size: Option<u32>,
-    /// Image drawn under the file list.
+    /// Image drawn under the file list: the one the library has active.
     pub(crate) background_image: Option<PathBuf>,
     /// Background image opacity in percent.
     pub(crate) background_opacity: u8,
+    /// The pictures kept for the background, in the order the settings page lists them. The one
+    /// drawn is `background_image`; each carries where it shows, so switching between them is a
+    /// click rather than deleting a file and choosing another.
+    pub(crate) background_library: Vec<Wallpaper>,
     /// Interface scale in percent (80..=150), on top of the Windows DPI scale.
     pub(crate) ui_scale: u32,
     /// Dragged sidebar width at 100% scale; 0 is the default width.
@@ -1834,6 +1838,7 @@ impl Default for Settings {
             text_size: None,
             background_image: None,
             background_opacity: 20,
+            background_library: Vec::new(),
             ui_scale: 100,
             sidebar_width: 0.,
             sidebar_split: 0.,
@@ -2542,6 +2547,43 @@ impl Settings {
         }
         self.pinned.retain(|path| seen.insert(key(path)));
         self.tidy_favorite_groups();
+    }
+}
+
+/// Where a background picture shows: under the file list, under the pages (Settings and Home), or
+/// both.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(crate) enum BackdropScope {
+    /// Under everything: the sidebar, the file list and the pages.
+    #[default]
+    Both,
+    /// Under the file list only; the pages keep their paper.
+    Files,
+    /// Under the pages only; the file list keeps its paper.
+    Pages,
+}
+
+/// One picture the settings keep for the background, and where it shows.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct Wallpaper {
+    pub(crate) path: PathBuf,
+    #[serde(default)]
+    pub(crate) scope: BackdropScope,
+}
+
+impl Settings {
+    /// Where the picture being drawn shows: the library's entry for it, or both for a picture set
+    /// before the library existed.
+    pub(crate) fn background_scope(&self) -> BackdropScope {
+        self.background_image
+            .as_ref()
+            .and_then(|path| {
+                self.background_library
+                    .iter()
+                    .find(|kept| &kept.path == path)
+                    .map(|kept| kept.scope)
+            })
+            .unwrap_or_default()
     }
 }
 

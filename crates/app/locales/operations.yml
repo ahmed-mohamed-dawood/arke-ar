@@ -934,6 +934,9 @@ cloud.not_synced:
 shelf.clear_all:
   en: "Clear the shelf"
   ar: "مسح الرف"
+shelf.clear_all_confirm:
+  en: "Press again to clear the shelf"
+  ar: "اضغط تاني لمسح الرف"
 shelf.undo:
   en: "Undo (%{count})"
   ar: "تراجع (%{count})"

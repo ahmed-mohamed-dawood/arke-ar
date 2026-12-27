@@ -1,0 +1,371 @@
+section	sentence	label	typo
+Q	فيين كام صورة هنا	count:image	typo
+Q	كام صورة في الفولدر ده	count:image	no
+Q	كام صورة موجودة هنا	count:image	no
+Q	عدد الصور هنا كام	count:image	no
+Q	في كام صورة في المجلد ده	count:image	no
+Q	كام صوره هننا	count:image	typo
+Q	الصور اللي هنا كام	count:image	no
+Q	كام صورة عندي هنا	count:image	no
+Q	كام صورة في الفولدر	count:image	no
+Q	عايز أعرف كام صورة هنا	count:image	no
+Q	احسبلي عددد الصور	count:image	typo
+Q	كام صورة فيه	count:image	no
+Q	كام عدد الصورات هنا	count:image	no
+Q	كام صورات هنا	count:image	no
+Q	فيه كام صوره	count:image	no
+Q	كاام صورة كده	count:image	typo
+Q	عدد الصور كام	count:image	no
+Q	كام صورة تقريبا هنا	count:image	no
+Q	قولي كام صورة هنا	count:image	no
+Q	كام صورة شايفها	count:image	no
+Q	كاام صوره في المكان ده	count:image	typo
+Q	كام فيديو هنا	count:video	no
+Q	في كام فيديو في الفولدر ده	count:video	no
+Q	عدد الفيديوهات كام	count:video	no
+Q	كام فيديو موجود	count:video	no
+Q	كام فيديووهات هنا	count:video	typo
+Q	فين كام فيديو	count:video	no
+Q	كام مقطع فيديو هنا	count:video	no
+Q	كام فيديو عندي	count:video	no
+Q	عايز كام فيديو هنا	count:video	no
+Q	احسسب الفيديوهات	count:video	typo
+Q	كام فيديو في المجلد ده	count:video	no
+Q	فيه كام فيديو	count:video	no
+Q	كام ملف صوتي هنا	count:audio	no
+Q	كام أغنية في الفولدر ده	count:audio	no
+Q	عدد ملفات الصوت كاام	count:audio	typo
+Q	كام صوت هنا	count:audio	no
+Q	كام اغاني موجودة	count:audio	no
+Q	فين كام اغنية	count:audio	no
+Q	كام ملف صوت	count:audio	no
+Q	كاام أغنية عندي هنا	count:audio	typo
+Q	كام مستند هنا	count:documents	no
+Q	كام ملف مستند في الفولدر ده	count:documents	no
+Q	عدد المستندات كام	count:documents	no
+Q	كام مستندات هنا	count:documents	no
+Q	كاام ورقة هنا	count:documents	typo
+Q	كام مستند موجود	count:documents	no
+Q	كام مستند عندي	count:documents	no
+Q	كام ملف مضغوط هنا	count:archive	no
+Q	كام أرشيف في الفولدر ده	count:archive	no
+Q	عدد الملفات المضغغوطة كام	count:archive	typo
+Q	كام ملف zip هنا	count:archive	no
+Q	كام مضغوط هنا	count:archive	no
+Q	كام فولدر هنا	count:folders	no
+Q	كام مجلد في الفولدر ده	count:folders	no
+Q	عدد الفوللدرات كام	count:folders	typo
+Q	كام فولدر موجود	count:folders	no
+Q	كام مجلدات هنا	count:folders	no
+Q	كام فولدر جوه الفولدر ده	count:folders	no
+Q	فين كام فولدر	count:folders	no
+Q	كاام فولدر عندي	count:folders	typo
+Q	في كام ملف هنا	count:files	no
+Q	كام ملف في الفولدر ده	count:files	no
+Q	عدد الملفات هنا كام	count:files	no
+Q	كام ملفات موجودة	count:files	no
+Q	كام فايل هننا	count:files	typo
+Q	في كام فايل في المجلد ده	count:files	no
+Q	كام فايلات هنا	count:files	no
+Q	فين كام ملف	count:files	no
+Q	كام ملف عندي هنا	count:files	no
+Q	احسبلي عددد الملفات	count:files	typo
+Q	كام حاجة في الفولدر ده	count:files	no
+Q	كام حاجات هنا	count:files	no
+Q	كام عنصر في الفولدر	count:files	no
+Q	كام واحد في الفولدر ده	count:files	no
+Q	عددد الملفات كام	count:files	typo
+Q	كام ملف كده	count:files	no
+Q	كام pdf هنا	count:ext:pdf	no
+Q	كام ملف pdf في الفولدر ده	count:ext:pdf	no
+Q	عدد ال pdf كام	count:ext:pdf	no
+Q	كاام بي دي اف هنا	count:ext:pdf	typo
+Q	كام pdf موجود	count:ext:pdf	no
+Q	فين كام pdf	count:ext:pdf	no
+Q	كام ملف pdf عندي	count:ext:pdf	no
+Q	كام صورة وحجمهم قد ايه	count:image	no
+Q	كام صوررة هنا وحجمهم قد ايه	count:image	typo
+Q	عدد الصور وحجمهم كام	count:image	no
+Q	اي الفيديو ال هنا	name:video	no
+Q	اسم الفيديو ايه	name:video	no
+Q	الفيديو اللي هنا اسمه ايه	name:video	no
+Q	اييه اسم الفيديو	name:video	typo
+Q	which video is here	name:video	no
+Q	what is the video called	name:video	no
+Q	الفيديو اسمه ايه	name:video	no
+Q	عايز اسم الفيديو	name:video	no
+Q	اسم الصورة اييه	name:image	typo
+Q	اي صورة هنا	name:image	no
+Q	الصورة اللي هنا اسمها ايه	name:image	no
+Q	ايه اسم الصورة دي	name:image	no
+Q	اسم المستند ايه	name:document	no
+Q	اي مستتند هنا	name:document	typo
+Q	المستند اللي هنا اسمه ايه	name:document	no
+Q	فين الصور	where:image	no
+Q	فين صور الفولدر ده	where:image	no
+Q	ال صور فين	where:image	no
+Q	where arre the images	where:image	typo
+Q	فين الصورة	where:image	no
+Q	فين الفيديو	where:video	no
+Q	الفيديو فين	where:video	no
+Q	where is the video	where:video	no
+Q	فيين الفيديوهات	where:video	typo
+Q	كام صورة فوق 2 ميجا هنا	count:image	no
+Q	كام صورة أكبر من 2 ميجا	count:image	no
+Q	كام صورة اقل من واحد ميجا	count:image	no
+Q	كام صورة فوق 500 كيلو	count:image	no
+Q	كام صوررة النهارده	count:image	typo
+Q	كام صورة امبارح	count:image	no
+Q	كام صورة الشهر ده	count:image	no
+Q	كام صورة في الأسبوع ده	count:image	no
+Q	كام صورة كبيرة هنا	count:image	no
+Q	كاام صورة حجمها كبير	count:image	typo
+Q	إيه الجديد هنا	none	no
+Q	الملف اللي عدّلته امبارح اسمه ايه	none	no
+Q	ليه الملف مش بيفتح	none	no
+Q	مين عدّل الملف	none	no
+Q	امتى اتععدل الملف ده	none	typo
+Q	ازاي أضغط الملفات دي	none	no
+Q	اكتب لي قصيدة	none	no
+Q	ايه رأيك في الصور دي	none	no
+Q	الصور دي منين	none	no
+Q	اعممل ايه عشان أنظم الفولدر	none	typo
+Q	إزاي ألاقي الفيديوهات الكبيرة	none	no
+Q	فين التقرير	none	no
+Q	where is the report	none	no
+Q	why is this file not opening	none	no
+Q	whaat changed today	none	typo
+Q	summarise this folder	none	no
+Q	tell me a joke	none	no
+Q	إيه أحسن طريقة أرتب بيها	none	no
+Q	هل الملف ده مهم	none	no
+Q	ميين صاحب الملف ده	none	typo
+Q	الملف ده بتاع ايه	none	no
+Q	ايه نوع الملف ده	none	no
+Q	ليه الفولدر فاضي كده	none	no
+Q	أعمل باك أب إزاي	none	no
+Q	إيه الففرق بين الملفين	none	typo
+Q	قولي حاجة ظريفة	none	no
+Q	إزاي أشيل الملف من هنا	none	no
+Q	الفولدر ده كبير ليه	none	no
+Q	امتى آخر مرة عدّلت هنا	none	no
+Q	إيه آخر مللف فتحته	none	typo
+Q	فين الملفات القديمة	none	no
+Q	الملفات دي بتاعة ايه	none	no
+Q	عايز أعرف تاريخ الملفات	none	no
+Q	إيه الحاجات اللي اتغيرت	none	no
+C	اعمل فولدر اسمه تقاررير	plan:create_folder	typo
+C	انشئ مجلد جديد اسمه صور	plan:create_folder	no
+C	ضيف فولدر جديد اسمه أرشيف	plan:create_folder	no
+C	اعمل فولدر جديد اسمه 2026	plan:create_folder	no
+C	غير اسم الملف لتقرير	plan:rename_file	no
+C	سممي الملف تقرير نهائي	plan:rename_file	typo
+C	rename the file to report	plan:rename_file	no
+C	انقل التقرير للديسكتوب	plan:move_file	no
+C	حط الصورة في فولدر الصور	plan:move_file	no
+C	move the report to desktop	plan:move_file	no
+C	امسسح الصورة القديمة	plan:trash	typo
+C	احذف الملف ده	plan:trash	no
+C	delete the old picture	plan:trash	no
+C	حط الصورة في الشيلف	plan:shelf	no
+C	ضيف الملف للشيلت	plan:shelf	no
+C	انقل الصورة للششيف	plan:shelf	typo
+Q	يا بسيط فين كام صورة هنا	count:image	no
+Q	يا بسيط كام صورة في الفولدر ده	count:image	no
+Q	يا بسيط كام صورة موجودة هنا	count:image	no
+Q	يا بسيط عدد الصور هنا كام	count:image	no
+Q	يا بسيط في كام صورة في المجلد ده	count:image	typo
+Q	يا بسيط كام صوره هنا	count:image	no
+Q	يا بسيط الصور اللي هنا كام	count:image	no
+Q	يا بسيط كام صورة عندي هنا	count:image	no
+Q	يا بسيط كام صورة في الفولدر	count:image	no
+Q	يا بسيط عايز أعرف كام صوررة هنا	count:image	typo
+Q	يا بسيط احسبلي عدد الصور	count:image	no
+Q	يا بسيط كام صورة فيه	count:image	no
+Q	يا بسيط كام عدد الصورات هنا	count:image	no
+Q	يا بسيط كام صورات هنا	count:image	no
+Q	يا بسيط فيه كام صوره	count:image	typo
+Q	يا بسيط كام صورة كده	count:image	no
+Q	يا بسيط عدد الصور كام	count:image	no
+Q	يا بسيط كام صورة تقريبا هنا	count:image	no
+Q	يا بسيط قولي كام صورة هنا	count:image	no
+Q	يا بسيط كام صورة شايفها	count:image	typo
+Q	يا بسيط كام صوره في المكان ده	count:image	no
+Q	يا بسيط كام فيديو هنا	count:video	no
+Q	يا بسيط في كام فيديو في الفولدر ده	count:video	no
+Q	يا بسيط عدد الفيديوهات كام	count:video	no
+Q	يا بسيط كام فيديو موجود	count:video	typo
+Q	يا بسيط كام فيديوهات هنا	count:video	no
+Q	يا بسيط فين كام فيديو	count:video	no
+Q	يا بسيط كام مقطع فيديو هنا	count:video	no
+Q	يا بسيط كام فيديو عندي	count:video	no
+Q	يا بسيط عاييز كام فيديو هنا	count:video	typo
+Q	يا بسيط احسب الفيديوهات	count:video	no
+Q	يا بسيط كام فيديو في المجلد ده	count:video	no
+Q	يا بسيط فيه كام فيديو	count:video	no
+Q	يا بسيط كام ملف صوتي هنا	count:audio	no
+Q	يا بسيط كاام أغنية في الفولدر ده	count:audio	typo
+Q	يا بسيط عدد ملفات الصوت كام	count:audio	no
+Q	يا بسيط كام صوت هنا	count:audio	no
+Q	يا بسيط كام اغاني موجودة	count:audio	no
+Q	يا بسيط فين كام اغنية	count:audio	no
+Q	يا بسيط كام ملف صوت	count:audio	typo
+Q	يا بسيط كام أغنية عندي هنا	count:audio	no
+Q	يا بسيط كام مستند هنا	count:documents	no
+Q	يا بسيط كام ملف مستند في الفولدر ده	count:documents	no
+Q	يا بسيط عدد المستندات كام	count:documents	no
+Q	يا بسيط كام مستندات هنا	count:documents	typo
+Q	يا بسيط كام ورقة هنا	count:documents	no
+Q	يا بسيط كام مستند موجود	count:documents	no
+Q	يا بسيط كام مستند عندي	count:documents	no
+Q	يا بسيط كام ملف مضغوط هنا	count:archive	no
+Q	يا بسيط كام أرششيف في الفولدر ده	count:archive	typo
+Q	يا بسيط عدد الملفات المضغوطة كام	count:archive	no
+Q	يا بسيط كام ملف zip هنا	count:archive	no
+Q	يا بسيط كام مضغوط هنا	count:archive	no
+Q	يا بسيط كام فولدر هنا	count:folders	no
+Q	يا بسييط كام مجلد في الفولدر ده	count:folders	typo
+Q	يا بسيط عدد الفولدرات كام	count:folders	no
+Q	يا بسيط كام فولدر موجود	count:folders	no
+Q	يا بسيط كام مجلدات هنا	count:folders	no
+Q	يا بسيط كام فولدر جوه الفولدر ده	count:folders	no
+Q	يا بسيط فين كام فولدر	count:folders	typo
+Q	يا بسيط كام فولدر عندي	count:folders	no
+Q	يا بسيط في كام ملف هنا	count:files	no
+Q	يا بسيط كام ملف في الفولدر ده	count:files	no
+Q	يا بسيط عدد الملفات هنا كام	count:files	no
+Q	يا بسيط كام ملفات موجودة	count:files	typo
+Q	يا بسيط كام فايل هنا	count:files	no
+Q	يا بسيط في كام فايل في المجلد ده	count:files	no
+Q	يا بسيط كام فايلات هنا	count:files	no
+Q	يا بسيط فين كام ملف	count:files	no
+Q	يا بسيط كام ملف عندي هنا	count:files	typo
+Q	يا بسيط احسبلي عدد الملفات	count:files	no
+Q	يا بسيط كام حاجة في الفولدر ده	count:files	no
+Q	يا بسيط كام حاجات هنا	count:files	no
+Q	يا بسيط كام عنصر في الفولدر	count:files	no
+Q	يا بسيط كام واحد في الفولدر ده	count:files	typo
+Q	يا بسيط عدد الملفات كام	count:files	no
+Q	يا بسيط كام ملف كده	count:files	no
+Q	يا بسيط كام pdf هنا	count:ext:pdf	no
+Q	يا بسيط كام ملف pdf في الفولدر ده	count:ext:pdf	no
+Q	يا بسيط عدد ال pddf كام	count:ext:pdf	typo
+Q	يا بسيط كام بي دي اف هنا	count:ext:pdf	no
+Q	يا بسيط كام pdf موجود	count:ext:pdf	no
+Q	يا بسيط فين كام pdf	count:ext:pdf	no
+Q	يا بسيط كام ملف pdf عندي	count:ext:pdf	no
+Q	يا بسيط كام صوررة وحجمهم قد ايه	count:image	typo
+Q	يا بسيط كام صورة هنا وحجمهم قد ايه	count:image	no
+Q	يا بسيط عدد الصور وحجمهم كام	count:image	no
+Q	يا بسيط اي الفيديو ال هنا	name:video	no
+Q	يا بسيط اسم الفيديو ايه	name:video	no
+Q	يا بسييط الفيديو اللي هنا اسمه ايه	name:video	typo
+Q	يا بسيط ايه اسم الفيديو	name:video	no
+Q	يا بسيط which video is here	name:video	no
+Q	يا بسيط what is the video called	name:video	no
+Q	يا بسيط الفيديو اسمه ايه	name:video	no
+Q	يا بسيط عايز اسم الفيديو	name:video	typo
+Q	يا بسيط اسم الصورة ايه	name:image	no
+Q	يا بسيط اي صورة هنا	name:image	no
+Q	يا بسيط الصورة اللي هنا اسمها ايه	name:image	no
+Q	يا بسيط ايه اسم الصورة دي	name:image	no
+Q	يا بسيط اسم المستند ايه	name:document	typo
+Q	يا بسيط اي مستند هنا	name:document	no
+Q	يا بسيط المستند اللي هنا اسمه ايه	name:document	no
+Q	يا بسيط فين الصور	where:image	no
+Q	يا بسيط فين صور الفولدر ده	where:image	no
+Q	يا بسيط ال صور فين	where:image	typo
+Q	يا بسيط where are the images	where:image	no
+Q	يا بسيط فين الصورة	where:image	no
+Q	يا بسيط فين الفيديو	where:video	no
+Q	يا بسيط الفيديو فين	where:video	no
+Q	يا بسيط where is thhe video	where:video	typo
+Q	يا بسيط فين الفيديوهات	where:video	no
+Q	يا بسيط كام صورة فوق 2 ميجا هنا	count:image	no
+Q	يا بسيط كام صورة أكبر من 2 ميجا	count:image	no
+Q	يا بسيط كام صورة اقل من واحد ميجا	count:image	no
+Q	يا بسيط كام صورة فوق 5000 كيلو	count:image	typo
+Q	يا بسيط كام صورة النهارده	count:image	no
+Q	يا بسيط كام صورة امبارح	count:image	no
+Q	يا بسيط كام صورة الشهر ده	count:image	no
+Q	يا بسيط كام صورة في الأسبوع ده	count:image	no
+Q	يا بسيط كاام صورة كبيرة هنا	count:image	typo
+Q	يا بسيط كام صورة حجمها كبير	count:image	no
+Q	يا بسيط إيه الجديد هنا	none	no
+Q	يا بسيط الملف اللي عدّلته امبارح اسمه ايه	none	no
+Q	يا بسيط ليه الملف مش بيفتح	none	no
+Q	يا بسيط مين عدّل الملف	none	typo
+Q	يا بسيط امتى اتعدل الملف ده	none	no
+Q	يا بسيط ازاي أضغط الملفات دي	none	no
+Q	يا بسيط اكتب لي قصيدة	none	no
+Q	يا بسيط ايه رأيك في الصور دي	none	no
+Q	how many images are here	count:image	no
+Q	how many pictures in this folder	count:image	no
+Q	count the images	count:image	no
+Q	how many videos are there	count:video	no
+Q	how many audio files here	count:audio	no
+Q	how many documents in this folder	count:documents	no
+Q	how many archives here	count:archive	no
+Q	how many folders are here	count:folders	no
+Q	how many files in this folder	count:files	no
+Q	how many pdf files	count:ext:pdf	no
+Q	how many images over 2 mb	count:image	no
+Q	how many images from yesterday	count:image	no
+Q	how many images today	count:image	no
+Q	how many images this month	count:image	no
+Q	how big are the images	count:image	no
+Q	which video is here	name:video	no
+Q	what is the video called	name:video	no
+Q	what is the image called	name:image	no
+Q	name of the document	name:document	no
+Q	where are the images	where:image	no
+Q	where is the video	where:video	no
+Q	where are the pictures	where:image	no
+Q	how many items are in this folder	count:files	no
+Q	how many things here	count:files	no
+Q	count everything in this folder	count:files	no
+Q	how many big images	count:image	no
+Q	how many images under 500 kb	count:image	no
+Q	how many videos from this week	count:video	no
+Q	what is in this folder	none	no
+Q	summarise this folder	none	no
+Q	why is this file not opening	none	no
+Q	who changed this file	none	no
+Q	when was this file changed	none	no
+Q	what does this file contain	none	no
+Q	how do I zip these files	none	no
+Q	tell me a joke	none	no
+Q	which files are the oldest	none	no
+Q	what is the biggest file	none	no
+Q	how do I back this up	none	no
+Q	is this file important	none	no
+C	create a folder called reports	plan:create_folder	no
+C	make a new folder named photos	plan:create_folder	no
+C	rename the file to report	plan:rename_file	no
+C	move the report to desktop	plan:move_file	no
+C	delete the old picture	plan:trash	no
+C	put the image on the shelf	plan:shelf	no
+C	add these files to the shelf	plan:shelf	no
+C	create folder 2026	plan:create_folder	no
+C	move this to the pictures folder	plan:move_file	no
+C	trash the old ones	plan:trash	no
+Q	كام صورة في الفولدر ده بالظبط	count:image	no
+Q	عدّ لي الصور اللي هنا	count:image	no
+Q	كام صورة شوفتها في الفولدر	count:image	no
+Q	كام فيديو في المكان ده	count:video	no
+Q	كام ملف صوتي في المجلد	count:audio	no
+Q	كام مستند في الفولدر ده	count:documents	no
+Q	كام ملف مضغوط في المجلد	count:archive	no
+Q	كام مجلد جوه الفولدر	count:folders	no
+Q	كام ملف في المجلد ده	count:files	no
+Q	كام فايل في الفولدر ده	count:files	no
+Q	كام pdf في المجلد	count:ext:pdf	no
+Q	اسم الفيديو اللي هنا	name:video	no
+Q	الصورة اسمها ايه	name:image	no
+Q	فين صور هنا	where:image	no
+Q	كام صورة فوق 3 ميجا	count:image	no
+Q	كام صورة آخر أسبوع	count:image	no
+Q	إيه اللي في الفولدر ده	none	no
+Q	الملفات دي محتاجة إيه	none	no
+C	اعمل مجلد اسمه أرشيف 2026	plan:create_folder	no
+C	حط الملفات دي في الشيلف	plan:shelf	no
