@@ -1,0 +1,595 @@
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2265,6 +2265,9 @@
+ smart.op_folder:
+   en: "New folder"
+   ar: "مجلد جديد"
++smart.op_file:
++  en: "New file"
++  ar: "ملف جديد"
+ smart.op_move_to:
+   en: "Move to %{to}"
+   ar: "نقل إلى %{to}"
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -43,6 +43,11 @@
+         // The sentences this reader knows: the shelf, a copy from a folder the user names, a
+         // numbered rename, a folder, a move, a trash, the system's own verbs, a command and the
+         // way back up. Each is a change, so each is a plan the card asks about first.
++        // A sentence that asks for several things at once: the crate reads it into one ordered
++        // plan, so the folder is made before the files that go inside it.
++        if let Some(plan) = arke_smart_assist::compound::read(text, folder) {
++            return Some(plan);
++        }
+         // The commands the crate knows by rule: one row each in its table, so a later batch grows
+         // the list without touching this file.
+         if let Some(plan) = arke_smart_assist::registry::read(text, folder, host) {
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -616,6 +616,16 @@
+                 Some(BatchUndo::Remove(action.path.clone())),
+             ))
+         }
++        ActionKind::CreateFile => {
++            let parent = parent(&action.path)?;
++            Some((
++                FileOp::NewFile {
++                    parent,
++                    name: name(&action.path),
++                },
++                Some(BatchUndo::Remove(action.path.clone())),
++            ))
++        }
+         ActionKind::MoveFile => {
+             let dest = action.to.clone()?;
+             let from = action.path.clone();
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -500,6 +500,10 @@
+             SharedString::from(t!("smart.op_folder").into_owned()),
+             SharedString::from(leaf(&action.path)),
+         ),
++        ActionKind::CreateFile => (
++            SharedString::from(t!("smart.op_file").into_owned()),
++            SharedString::from(leaf(&action.path)),
++        ),
+         ActionKind::MoveFile => {
+             let to = action
+                 .to
+--- a/crates/smart_assist/build.rs
++++ b/crates/smart_assist/build.rs
+@@ -30,6 +30,23 @@
+     println!("cargo:rerun-if-changed=kb");
+     let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("kb.tsv");
+     std::fs::write(out, packed).expect("the packed knowledge base");
++
++    // The reading tables travel the same way, one file each, because the reader asks for them by
++    // name: a new table is a new file under `plan/`, and nothing in the code lists them.
++    let tables = PathBuf::from("plan");
++    let into = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("plan");
++    std::fs::create_dir_all(&into).expect("the plan tables' folder");
++    println!("cargo:rerun-if-changed=plan");
++    if let Ok(read) = std::fs::read_dir(&tables) {
++        for entry in read.flatten() {
++            let path = entry.path();
++            if path.extension().is_some_and(|ext| ext == "tsv") {
++                println!("cargo:rerun-if-changed={}", path.display());
++                let name = path.file_name().unwrap_or_default().to_owned();
++                std::fs::copy(&path, into.join(name)).expect("a plan table");
++            }
++        }
++    }
+ }
+ 
+ /// Every `.tsv` under `at`, folders and all: a topic may be a folder of its own.
+--- /dev/null
++++ b/crates/smart_assist/plan/actions.tsv
+@@ -0,0 +1,11 @@
++# الأفعال: كل فعل ومرادفاته (مصري + فصحى + إنجليزي)، والاسم اللي بيقول إن الجملة عنه.
++# action	أفعال	أسماء
++folder	اعمل,أنشئ,انشئ,أسوي,اسوي,سوّي,سوي,سو,سويلي,اعملي,اعمللي,أنشئلي,ضيف,زوّد,زود,حط,عايز,عاوز,محتاج,هاتلي,create,make,new,add	فولدر,فولدرات,مجلد,مجلدات,ديركتوري,folder,folders,directory,dir
++file	اعمل,أنشئ,انشئ,أسوي,اسوي,سوّي,سوي,سو,سويلي,اعملي,اعمللي,أنشئلي,ضيف,زوّد,زود,حط,عايز,عاوز,محتاج,هاتلي,create,make,new,add	ملف,ملفات,فايل,فايلات,دوكيومنت,file,files,document,documents
++open	افتح,أفتح,افتحلي,روح,خش,ادخل,دخلني,خدني,وريني,open,go,enter,navigate
++move	انقل,أنقل,نقل,حوّل,حول,حرّك,حرك,انقلهم,انقلها,شيل من هنا,حط هناك,move,cut
++copy	انسخ,أنسخ,نسخ,كوبي,خد نسخة,اعمل نسخة,copy,duplicate
++delete	امسح,أمسح,مسح,احذف,حذف,شيل,نضّف,نضف,فرّغ,delete,remove,erase,trash
++rename	سمّي,سمي,غيّر اسمه,غير اسمه,خليه اسمه,خلي اسمها,اسمه,rename
++find	دور,ابحث,بحث,فين,لقّي,لاقي,هات,find,search,where
++
+--- /dev/null
++++ b/crates/smart_assist/plan/formats.tsv
+@@ -0,0 +1,40 @@
++# الصيغ: كل الأسماء (عربي + إنجليزي + اختصار)، الامتداد، والاسم الافتراضي.
++# كلمات	امتداد	اسم
++html,اتش تي ام ال,htm,اتش تى ام ال	html	index
++css,ستايل شيت,css3,سي اس اس	css	style
++js,javascript,جافاسكريبت,جافا سكريبت,جاڤاسكريبت,جافا سكربت	js	app
++jsx,react,رياكت,جيس اكس	jsx	App
++ts,typescript,تايب سكريبت,تايب سكربت	ts	app
++tsx	tsx	App
++json,جيسون,جسون	json	data
++txt,text,تكست,نص	txt	notes
++md,markdown,ماركداون,مارك داون	md	README
++py,python,بايثون,بايثون3,باي	py	main
++ipynb,jupyter,جوبيتر	ipynb	notebook
++c,سي	c	main
++cpp,c++,cplusplus,سي بلس بلس,سي بلس,سي++	cpp	main
++h,hpp,هيدر,header	h	header
++cs,c#,csharp,سي شارب,سي شارب دوت نت	cs	Program
++java,جافا	java	Main
++kt,kotlin,كوتلن	kt	Main
++swift,سويفت	swift	main
++php	php	index
++rs,rust,رست	rs	main
++go,golang,جو	go	main
++rb,ruby,روبي	rb	main
++sql,اس كيو ال	sql	query
++yml,yaml,يمل	yml	config
++xml	xml	data
++csv	csv	data
++ini	ini	config
++toml	toml	config
++bat,batch,باتش	bat	run
++sh,bash,shell,شل	sh	script
++ps1,powershell,باور شل	ps1	script
++docx,word,وورد,مستند وورد	docx	مستند
++xlsx,excel,اكسل,إكسل,شيت	xlsx	جدول
++pptx,powerpoint,بوربوينت,باور بوينت	pptx	عرض
++pdf,بي دي اف	pdf	مستند
++png,image,صورة,صور,سكرين شوت	png	صورة
++jpg,jpeg,photo,فوتو	jpg	صورة
++mp4,video,فيديو,فيديوهات	mp4	فيديو
+--- /dev/null
++++ b/crates/smart_assist/plan/numbers.tsv
+@@ -0,0 +1,79 @@
++# الأعداد: الكلمة، والرقم.
++# كلمة	رقم
++واحد	1
++واحده	1
++واحدة	1
++one	1
++ملفين	2
++فايلين	2
++مجلدين	2
++اتنين	2
++اتنان	2
++اثنين	2
++two	2
++تلات	3
++تلاته	3
++ثلاث	3
++ثلاثة	3
++three	3
++اربع	4
++اربعه	4
++أربع	4
++أربعة	4
++four	4
++خمس	5
++خمسه	5
++خمسة	5
++five	5
++ست	6
++سته	6
++ستة	6
++six	6
++سبع	7
++سبعه	7
++سبعة	7
++seven	7
++تمن	8
++تمانيه	8
++ثمانية	8
++eight	8
++تسع	9
++تسعه	9
++تسعة	9
++nine	9
++عشر	10
++عشره	10
++عشرة	10
++ten	10
++حداشر	11
++احد عشر	11
++اتناشر	12
++اتنا عشر	12
++تلتاشر	13
++اربعطاشر	14
++خمستاشر	15
++ستاشر	16
++سبعتاشر	17
++تمنتاشر	18
++تسعتاشر	19
++عشرين	20
++عشرون	20
++تلاتين	30
++ثلاثين	30
++اربعين	40
++أربعين	40
++خمسين	50
++ستين	60
++سبعين	70
++تمانين	80
++ثمانين	80
++تسعين	90
++مية	100
++ميه	100
++مئة	100
++ميتين	200
++مئتين	200
++تلاتمية	300
++خمسمية	500
++الف	1000
++ألف	1000
+--- /dev/null
++++ b/crates/smart_assist/plan/places.tsv
+@@ -0,0 +1,10 @@
++# الأماكن: كل الأسماء، والمكان الحقيقي.
++# كلمات	مكان
++التنزيلات,تنزيلات,downloads,داونلودز,التحميلات,الداونلود	home:Downloads
++سطح المكتب,ديسكتوب,ديسك توب,desktop,الديسكتوب	home:Desktop
++المستندات,مستندات,documents,دوكيومنتس,الدوكيومنتس	home:Documents
++الصور,صور,pictures,فوتوز	home:Pictures
++الفيديوهات,فيديوهات,videos	home:Videos
++الموسيقى,موسيقى,music,اغاني	home:Music
++بارتيشن,بارتشن,برتيشن,برتشن,قسم,ديسك,ديسكك,درايف,قرص,partition,drive,volume	drive
++هنا,ده,دي,جواه,جوا,فيه,داخله,المفتوح,الحالي,هنا,here	here
+--- /dev/null
++++ b/crates/smart_assist/src/compound.rs
+@@ -0,0 +1,904 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! A sentence that asks for several steps at once: "اعمل فولدر أفق في E وجواه html وjs وcpp".
++//!
++//! Nothing here is written for one sentence. The words that name an action, a format, a place and
++//! a number are four tables under `plan/`, and the reader walks them: a new format or a new way of
++//! saying "make" is a new line in a table, never a new branch here. The sentence is cut into
++//! clauses on the words that carry it on ("و", "ثم", "بعدين"), each clause is read into an action,
++//! the formats it names, a count, a name and a place, and the steps come out in the order they
++//! were said: the folder first, then the files inside it.
++//!
++//! What it refuses: guessing. A clause with a clear action and a missing name or format is not a
++//! plan — the readers that ask one question get it instead. A sentence with no create action in it
++//! is not this reader's at all, and neither is one with a word that says "no".
++
++use std::path::{Path, PathBuf};
++
++use crate::plan::{Action, ActionKind, Plan, PlanItem};
++use crate::registry::normalise;
++
++/// The actions a sentence names, with the words that say them and the words that say what they
++/// are about.
++const ACTIONS: &str = include_str!(concat!(env!("OUT_DIR"), "/plan/actions.tsv"));
++/// The formats: the words people call them, the extension, and the name a new one gets.
++const FORMATS: &str = include_str!(concat!(env!("OUT_DIR"), "/plan/formats.tsv"));
++/// The places: the words people call them, and the folder each one means.
++const PLACES: &str = include_str!(concat!(env!("OUT_DIR"), "/plan/places.tsv"));
++/// The numbers: the words, and the count each one is.
++const NUMBERS: &str = include_str!(concat!(env!("OUT_DIR"), "/plan/numbers.tsv"));
++
++/// The words that carry a sentence on to its next request.
++const JOINERS: [&str; 10] = [
++    "و", "ثم", "بعدين", "بعدها", "بعد", "كمان", "وكمان", "بعدين", ",", "،",
++];
++
++/// The words a sentence uses that say nothing about what it wants.
++const NOISE: [&str; 24] = [
++    "لي", "لو", "من", "في", "على", "عن", "الى", "إلى", "يا", "بس", "كل", "عندي", "عندك", "برضه",
++    "please", "the", "a", "an", "to", "in", "on", "of", "me", "and",
++];
++
++/// What one clause asks for.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++enum Act {
++    Folder,
++    File,
++    /// An action this reader does not plan: open, move, copy, delete, rename, find. The clause is
++    /// still read, so the sentence is left whole to the readers that own it.
++    Other,
++}
++
++/// One step before it becomes a plan row.
++enum Step {
++    Folder(PathBuf),
++    File(PathBuf),
++}
++
++/// A format the sentence named.
++struct Shape {
++    ext: String,
++    stem: String,
++}
++
++/// Where a clause says the work happens.
++enum Place {
++    /// A real folder, resolved.
++    At(PathBuf),
++    /// "هنا": the folder on screen, or the one this plan just made.
++    Here,
++}
++
++/// The sentence as a plan, or `None` when it is not this reader's to plan.
++pub fn read(text: &str, folder: &Path) -> Option<Plan> {
++    if asks(text) || refused(text) {
++        return None;
++    }
++    let toks = tokens(text);
++    if toks.is_empty() {
++        return None;
++    }
++    let mut steps: Vec<Step> = Vec::new();
++    let mut made: Option<PathBuf> = None;
++    let mut made_name: Option<String> = None;
++    let mut files = 0usize;
++    let mut any_file = false;
++    for clause in clauses(&toks) {
++        let read = read_clause(&clause);
++        // A word this reader does not plan means the sentence belongs to another reader: a plan
++        // made of half of it would carry out half of what was asked.
++        if read.other {
++            return None;
++        }
++        if !read.folder && read.formats.is_empty() {
++            continue;
++        }
++        let place = match &read.place {
++            Some(Place::At(path)) => Some(path.clone()),
++            Some(Place::Here) => Some(made.clone().unwrap_or_else(|| folder.to_path_buf())),
++            None => None,
++        };
++        if read.folder {
++            // A folder with no name is a question, not a folder called nothing — unless the
++            // sentence spelled the path out, and the path is its name.
++            let path = match (&read.name, &place) {
++                (Some(name), Some(parent)) => {
++                    let same = parent
++                        .file_name()
++                        .is_some_and(|last| spoken(&last.to_string_lossy()) == spoken(name));
++                    if same {
++                        parent.clone()
++                    } else {
++                        parent.join(name)
++                    }
++                }
++                (Some(name), None) => folder.join(name),
++                (None, Some(parent)) if parent.file_name().is_some() => parent.clone(),
++                _ => return None,
++            };
++            made_name = path
++                .file_name()
++                .map(|last| last.to_string_lossy().into_owned());
++            made = Some(path.clone());
++            steps.push(Step::Folder(path));
++        }
++        if !read.formats.is_empty() {
++            // A file with no format is a question too: "ملف" alone is not an extension. Files made
++            // beside a folder this clause makes go inside it, never beside it.
++            let parent = if read.folder {
++                made.clone().unwrap_or_else(|| folder.to_path_buf())
++            } else {
++                place
++                    .or_else(|| made.clone())
++                    .unwrap_or_else(|| folder.to_path_buf())
++            };
++            let shapes = spread(&read.formats, read.count);
++            for (at, shape) in shapes.iter().enumerate() {
++                let name = if at < read.formats.len() {
++                    format!("{}.{}", shape.stem, shape.ext)
++                } else {
++                    format!("{}{}.{}", shape.stem, at + 1, shape.ext)
++                };
++                files += 1;
++                steps.push(Step::File(parent.join(name)));
++            }
++            any_file = true;
++        }
++    }
++    // A folder on its own is the single-folder command's row, not a plan: this reader exists for
++    // the sentence that asks for more than one thing.
++    if !any_file || steps.is_empty() {
++        return None;
++    }
++    let folders = steps
++        .iter()
++        .filter(|step| matches!(step, Step::Folder(_)))
++        .count();
++    let summary = match (folders, files) {
++        (0, files) => format!("{files} ملفات"),
++        (1, 1) => format!(
++            "فولدر {} وملف جواه",
++            made_name.unwrap_or_default()
++        ),
++        (folders, files) => format!("{folders} فولدر و{files} ملفات"),
++    };
++    let items = steps
++        .into_iter()
++        .map(|step| match step {
++            Step::Folder(path) => row(ActionKind::CreateFolder, path),
++            Step::File(path) => row(ActionKind::CreateFile, path),
++        })
++        .collect();
++    Some(Plan {
++        summary,
++        items,
++        choices: Vec::new(),
++    })
++}
++
++fn row(kind: ActionKind, path: PathBuf) -> PlanItem {
++    PlanItem {
++        action: Action {
++            kind,
++            path,
++            to: None,
++            name: None,
++        },
++        selected: true,
++        clash: None,
++        refused: None,
++    }
++}
++
++/// One clause, as the reader heard it.
++#[derive(Default)]
++struct Read {
++    folder: bool,
++    formats: Vec<Shape>,
++    count: Option<usize>,
++    name: Option<String>,
++    place: Option<Place>,
++    /// A word for an action this reader does not plan.
++    other: bool,
++}
++
++/// Reads one clause: what it makes, how many, what it is called, and where.
++fn read_clause(clause: &[Tok]) -> Read {
++    let mut read = Read::default();
++    let mut at = 0;
++    while at < clause.len() {
++        let norm = &clause[at].norm;
++        if NOISE.iter().any(|word| same(norm, word)) || JOINERS.iter().any(|word| same(norm, word))
++        {
++            at += 1;
++            continue;
++        }
++        // A format, longest phrase first: "سي بلس بلس" is one format, not three words.
++        if let Some((shape, used)) = shape_at(clause, at) {
++            read.formats.push(shape);
++            at += used;
++            continue;
++        }
++        if let Some(count) = count_at(clause, at) {
++            read.count = Some(count);
++            at += 1;
++            continue;
++        }
++        if let Some(place) = place_at(clause, at) {
++            // "جواه" says where inside the work goes, not which drive it is on: a place already
++            // named is the one that stands.
++            if read.place.is_none() || !matches!(place, Place::Here) {
++                read.place = Some(place);
++            }
++            at += 1;
++            continue;
++        }
++        if let Some((name, used)) = name_at(clause, at) {
++            if read.name.is_none() {
++                read.name = Some(name);
++            }
++            at += used;
++            continue;
++        }
++        if let Some(act) = action_at(clause, at) {
++            match act {
++                Act::Folder => read.folder = true,
++                Act::File => {}
++                Act::Other => read.other = true,
++            }
++            at += 1;
++            continue;
++        }
++        at += 1;
++    }
++    read
++}
++
++/// The sentence's clauses: a break at every joiner, and at a "و" glued to a verb or a name of a
++/// thing being made ("واعمل", "وملف").
++fn clauses(toks: &[Tok]) -> Vec<Vec<Tok>> {
++    let mut out: Vec<Vec<Tok>> = Vec::new();
++    let mut cur: Vec<Tok> = Vec::new();
++    for tok in toks {
++        let plain = JOINERS.contains(&tok.norm.as_str());
++        let glued = tok
++            .norm
++            .strip_prefix('و')
++            .filter(|rest| !rest.is_empty())
++            .is_some_and(|rest| verb(&Tok::of(rest)) || noun(&Tok::of(rest)));
++        if (plain || glued) && !cur.is_empty() {
++            out.push(std::mem::take(&mut cur));
++            if plain {
++                continue;
++            }
++        }
++        cur.push(tok.clone());
++    }
++    if !cur.is_empty() {
++        out.push(cur);
++    }
++    out
++}
++
++/// One word: as it was written, and as the reader compares it.
++#[derive(Clone)]
++struct Tok {
++    raw: String,
++    norm: String,
++    /// The same word with the letters Arabic glues in front taken off: "وجواه" is "جواه", and
++    /// "الـE" is "e". A prefix is only taken off when a word is left, so a short word is itself.
++    bare: String,
++}
++
++impl Tok {
++    fn of(text: &str) -> Self {
++        let norm = normalise(text);
++        let bare = ["وال", "بال", "كال", "ال", "و", "ف"]
++            .iter()
++            .find_map(|prefix| {
++                norm.strip_prefix(prefix)
++                    .filter(|rest| rest.chars().count() >= 2)
++                    .map(str::to_owned)
++            })
++            .unwrap_or_else(|| norm.clone());
++        Self {
++            raw: text.to_owned(),
++            norm,
++            bare,
++        }
++    }
++
++    /// Whether the word is one the table names, with or without its glued prefix.
++    fn is(&self, word: &str) -> bool {
++        same(&self.norm, word) || same(&self.bare, word)
++    }
++}
++
++fn tokens(text: &str) -> Vec<Tok> {
++    text.split_whitespace().map(Tok::of).collect()
++}
++
++/// The format a clause names at `at`, with how many words it took.
++fn shape_at(clause: &[Tok], at: usize) -> Option<(Shape, usize)> {
++    for len in (1..=4).rev() {
++        if at + len > clause.len() {
++            continue;
++        }
++        let phrase: Vec<&str> = clause[at..at + len].iter().map(|tok| tok.norm.as_str()).collect();
++        let phrase = phrase.join(" ");
++        // A format with the "و" of the sentence glued to it: "وjs" is js.
++        let bare = if len == 1 {
++            clause[at].bare.clone()
++        } else {
++            phrase.clone()
++        };
++        for line in table(FORMATS) {
++            let mut cols = line.split('\t');
++            let words = cols.next().unwrap_or_default();
++            let ext = cols.next().unwrap_or_default().trim();
++            let stem = cols.next().unwrap_or_default().trim();
++            if ext.is_empty() {
++                continue;
++            }
++            for word in words.split(',') {
++                if same(&phrase, word) || same(&bare, word) {
++                    return Some((
++                        Shape {
++                            ext: ext.to_owned(),
++                            stem: stem.to_owned(),
++                        },
++                        len,
++                    ));
++                }
++            }
++        }
