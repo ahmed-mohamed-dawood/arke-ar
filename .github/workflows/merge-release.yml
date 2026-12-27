@@ -1,0 +1,69 @@
+name: merge release
+
+# Brings the work branch onto the release line, applies the feature patches that only ever
+# existed as patch files, and (unless this is a dry run) pushes feat/atheer-ar, whose push is what
+# starts `Atheer build`. A dry run reports the conflicts and pushes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      patches:
+        description: "patch files on feat/arabic-rtl to apply after the merge (space separated)"
+        required: false
+        default: "reldrop2-084ac4cf.patch"
+      dry_run:
+        description: "true: merge and report only, push nothing"
+        required: true
+        default: "true"
+      message:
+        description: "commit message"
+        required: true
+        default: "merge: the work branch into the release line"
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    name: merge and report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 0
+          persist-credentials: false
+      - name: merge the work branch
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin feat/arabic-rtl
+          git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com \
+            merge --no-edit FETCH_HEAD || true
+          if [ -f .git/MERGE_HEAD ]; then
+            echo "::error::merge conflicts in $(git diff --name-only --diff-filter=U | wc -l) file(s)"
+            git diff --name-only --diff-filter=U | head -40 | while read -r f; do
+              echo "::error::conflict: $f"
+            done
+            exit 1
+          fi
+          echo "::notice::merge clean: $(git rev-parse --short HEAD)"
+      - name: apply the feature patches
+        if: success()
+        run: |
+          set -euo pipefail
+          for p in ${{ inputs.patches }}; do
+            git show "FETCH_HEAD:$p" > /tmp/p.patch
+            echo "patch $p: $(wc -c < /tmp/p.patch) bytes"
+            git apply -p1 /tmp/p.patch
+            echo "applied clean: $p"
+          done
+          git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com \
+            commit -am "${{ inputs.message }}" || echo "nothing to commit"
+          echo "::notice::tree ready: $(git rev-parse --short HEAD)"
+      - name: push the release line
+        if: success() && inputs.dry_run != 'true'
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:feat/atheer-ar
+          echo "::notice::pushed feat/atheer-ar: $(git rev-parse --short HEAD)"
