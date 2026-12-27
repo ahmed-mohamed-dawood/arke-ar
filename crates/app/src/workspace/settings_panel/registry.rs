@@ -1540,6 +1540,14 @@ pub(super) static ROWS: &[Row] = &[
     )
     .holds(on_off!(verify_copies)),
     Row::new(
+        (P::FileOps, G::Copy, 50),
+        "keep-replaced",
+        "settings.keep_replaced",
+        files::keep_replaced,
+    )
+    .words(&["replace", "overwrite", "previous version", "backup"])
+    .holds(on_off!(keep_replaced)),
+    Row::new(
         (P::FileOps, G::Delete, 10),
         "fast-recycle",
         "settings.fast_recycle",

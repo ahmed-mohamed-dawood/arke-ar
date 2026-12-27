@@ -153,6 +153,7 @@ mod pinyin;
 pub mod quarantine;
 pub mod rank;
 pub mod remote;
+pub mod replaced;
 pub mod scrub;
 pub mod scheduled_sync;
 pub mod search;

@@ -892,6 +892,14 @@ pub(crate) enum Announce {
         days: u32,
         folder: String,
     },
+    /// A copy or move wrote over files that were there, and the keeper has them for `days`: the
+    /// notice says where, so a replace that went over the wrong file is a way back rather than the
+    /// end of it.
+    Replaced {
+        count: usize,
+        days: u32,
+        folder: String,
+    },
 }
 
 impl Announce {
@@ -903,6 +911,11 @@ impl Announce {
                 days,
                 folder,
             } => tn!("notice.quarantined", count, days = days, folder = folder).into_owned(),
+            Self::Replaced {
+                count,
+                days,
+                folder,
+            } => tn!("notice.replaced", count, days = days, folder = folder).into_owned(),
         }
     }
 }
@@ -920,6 +933,14 @@ pub(crate) struct JobEnv {
     serialize: bool,
     /// Read copies back and compare them with their sources (setting).
     verify: bool,
+    /// Keep what a copy or move writes over, in the keeper on its drive (`replaced_keep.rs`): the
+    /// setting, read when the job starts.
+    keep_replaced: bool,
+    /// How many days the keeper keeps it (the setting), for the notice.
+    keep_replaced_days: u32,
+    /// What the keeper kept for this job, for the notice: written on the job's own thread, read
+    /// once the job is done.
+    kept: Arc<parking_lot::Mutex<Option<Announce>>>,
     /// The external copy program, when copies and moves go to it (setting).
     external_copy: Option<crate::external::Command>,
     /// See [`OpFollowUp::merged`].
@@ -1213,6 +1234,51 @@ impl JobEnv {
         Ok(settled)
     }
 
+    /// Moves what this copy or move is about to write over into the keeper on its own drive
+    /// (`crate::replaced_keep`), and leaves the notice it earns for when the operation is done.
+    /// Nothing happens when the setting is off or nothing is replaced. Background thread.
+    fn keep_what_it_replaces(&self, settled: &SettledOp) -> Vec<crate::replaced_keep::Kept> {
+        if !self.keep_replaced {
+            return Vec::new();
+        }
+        let kept = crate::replaced_keep::keep(settled);
+        if kept.is_empty() {
+            return kept;
+        }
+        // Where they wait: the keeper on the drive of the first one. One operation writing over
+        // files on two drives at once is not a thing, so one folder names them all.
+        let folder = match arke_core::replaced::folder_of(&kept[0].was) {
+            Some(folder) => folder.display().to_string(),
+            None => String::new(),
+        };
+        *self.kept.lock() = Some(Announce::Replaced {
+            count: kept.len(),
+            days: self.keep_replaced_days,
+            folder,
+        });
+        kept
+    }
+
+    /// Runs a settled copy or move with the keeper around it: what it writes over goes into the
+    /// keeper first, and comes back when the operation doesn't write there after all (a cancel, a
+    /// failure, a name taken meanwhile). Background thread.
+    fn run_kept(
+        &self,
+        settled: &SettledOp,
+        progress: &Arc<OpProgress>,
+    ) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
+        let kept = self.keep_what_it_replaces(settled);
+        let (result, undo) = self.shell.file_op_settled(settled, self.owner, progress);
+        crate::replaced_keep::put_back(&kept);
+        (result, undo)
+    }
+
+    /// The notice the keeper earned for the job on this thread, if any: the files the operation
+    /// wrote over, where they wait, and for how long.
+    fn take_kept(&self) -> Option<Announce> {
+        self.kept.lock().take()
+    }
+
     fn run_job(&self, op: &FileOp, progress: &Arc<OpProgress>) -> JobOutcome {
         if changes_share_list(op) {
             let refused = std::io::Error::other(t!("error.share_list").into_owned());
@@ -1270,7 +1336,7 @@ impl JobEnv {
         if let Some(turn) = &turn {
             turn.makes(&settled);
         }
-        let (result, undo) = self.shell.file_op_settled(&settled, self.owner, progress);
+        let (result, undo) = self.run_kept(&settled, progress);
         self.tell_tags(&settled, &result, undo.as_ref());
         let result = self.verified(&settled, remote, result, undo.as_ref(), progress);
         // Looked into only when items failed: nothing more to do otherwise.
@@ -1395,7 +1461,7 @@ impl JobEnv {
             };
             turn.makes(settled);
             let remote = op_paths(&settled.op).iter().any(|p| off_disk(p));
-            let (result, undo) = self.shell.file_op_settled(settled, self.owner, progress);
+            let (result, undo) = self.run_kept(settled, progress);
             self.tell_tags(settled, &result, undo.as_ref());
             let result = self.verified(settled, remote, result, undo.as_ref(), progress);
             (result, undo)
@@ -1446,7 +1512,7 @@ impl JobEnv {
                 Ok(settled) => settled,
                 Err(outcome) => return Ok(outcome),
             };
-            let (result, undo) = self.shell.file_op_settled(&settled, self.owner, progress);
+            let (result, undo) = self.run_kept(&settled, progress);
             self.tell_tags(&settled, &result, undo.as_ref());
             result
         }))
@@ -2332,6 +2398,9 @@ impl Explorer {
             owner: self.owner,
             serialize: settings.queue_same_drive,
             verify: settings.verify_copies,
+            keep_replaced: settings.keep_replaced,
+            keep_replaced_days: settings.keep_replaced_days,
+            kept: Arc::new(parking_lot::Mutex::new(None)),
             external_copy: transfer
                 .then(|| external_copy(&settings.external_copy))
                 .flatten(),
@@ -4636,6 +4705,8 @@ impl Explorer {
             let for_good = &progress.deleted_for_good;
             let announce = follow
                 .announce
+                // Or what the keeper kept of what this copy or move wrote over.
+                .or_else(|| env.take_kept())
                 .filter(|_| !for_good.load(std::sync::atomic::Ordering::Relaxed));
             deliver(
                 &tx,

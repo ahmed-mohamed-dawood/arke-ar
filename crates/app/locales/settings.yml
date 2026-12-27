@@ -1147,6 +1147,14 @@ settings.quarantine_days:
 settings.quarantine_help:
   en: "A permanent delete (Shift+Delete) moves the items to a hidden bin on their drive instead of removing them, and they go for good after this many days. They can be brought back from the bin until then."
   ar: "الحذف النهائي (Shift+Delete) بينقل العناصر لسلة مخفية على نفس الدرايف بدل ما يشيلها، وبتتشال نهائي بعد المدة دي. تقدر ترجّعها من السلة لحد ما الوقت ده يخلص."
+# What a copy or move writes over: the file that was there is moved into a keeper on its drive
+# first, so a replace is a way back for a week instead of the end of the file.
+settings.keep_replaced:
+  en: "Keep the file a copy or move writes over"
+  ar: "احتفظ بالملف اللي بيتكتب فوقه في النسخ أو النقل"
+settings.keep_replaced_help:
+  en: "A copy or move that replaces a file puts the one that was there in a hidden keeper on its drive first, and it goes for good a week later. The Recycle Bin never sees a replace, so this is the only way back from one. The keeper is .atheer-replaced at the root of each drive."
+  ar: "النسخ أو النقل اللي بيستبدل ملف بيحط اللي كان موجود في مخزن مخفي على نفس الدرايف الأول، وبيتشال نهائي بعد أسبوع. سلة المحذوفات مش بتشوف الاستبدال خالص، فده الطريق الوحيد للرجوع منه. المخزن اسمه .atheer-replaced في جذر كل درايف."
 settings.drag_default:
   en: "Dragging files with no key held"
   ar: "سحب الملفات دون ضغط أي مفتاح"

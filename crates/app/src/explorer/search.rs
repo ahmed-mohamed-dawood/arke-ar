@@ -247,23 +247,24 @@ impl Explorer {
         results
     }
 
-    /// `results` without what is inside a drive's quarantine bin (#35). The index has it, the
-    /// listing doesn't (the bin is never shown, hidden items or not), and a search that shows what
-    /// the folder leaves out would be a way round the bin. The similar hits after the exact ones
-    /// are counted again so the two stay apart.
+    /// `results` without what is inside a drive's quarantine bin (#35) or the keeper of what a
+    /// copy or move wrote over (`arke_core::replaced`). The index has both, the listing doesn't
+    /// (the quarantine bin is never shown, hidden items or not), and a search that shows what the
+    /// folder leaves out would be a way round them. The similar hits after the exact ones are
+    /// counted again so the two stay apart.
     fn without_quarantine(mut results: SearchResults) -> SearchResults {
-        if !results
-            .hits
-            .iter()
-            .any(|hit| arke_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)))
-        {
+        let left_out = |rel: &str| {
+            let path = std::path::Path::new(rel);
+            arke_core::quarantine::is_quarantine(path) || arke_core::replaced::is_replaced(path)
+        };
+        if !results.hits.iter().any(|hit| left_out(&hit.rel)) {
             return results;
         }
         let exact = results.hits.len().saturating_sub(results.similar);
         let mut kept = Vec::with_capacity(results.hits.len());
         let mut similar = 0;
         for (ix, hit) in results.hits.iter().enumerate() {
-            if arke_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)) {
+            if left_out(&hit.rel) {
                 continue;
             }
             if ix >= exact {

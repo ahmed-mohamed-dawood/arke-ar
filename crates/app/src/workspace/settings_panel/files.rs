@@ -289,6 +289,16 @@ on_off_row!(
     "verify-copies",
     verify_copies
 );
+// The way back from a replace, which the Recycle Bin never had: a copy or move that writes over a
+// file puts the one that was there in the keeper first (`arke_core::replaced`).
+on_off_row!(
+    keep_replaced,
+    Icon::Restore,
+    t!("settings.keep_replaced"),
+    Some(t!("settings.keep_replaced_help")),
+    "keep-replaced",
+    keep_replaced
+);
 
 // File operations › Delete and rename.
 on_off_row!(

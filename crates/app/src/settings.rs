@@ -1542,6 +1542,13 @@ pub(crate) struct Settings {
     /// How many days the quarantine bin keeps what was deleted for good
     /// (`arke_core::quarantine::DEFAULT_DAYS` unless the setting says otherwise).
     pub(crate) quarantine_days: u32,
+    /// A copy or move that writes over a file moves it into the keeper on its drive first, and the
+    /// keeper empties it after `keep_replaced_days` (`arke_core::replaced`). On unless it was
+    /// turned off: the point of it is protection, as with the quarantine bin.
+    pub(crate) keep_replaced: bool,
+    /// How many days the keeper keeps what a copy or move wrote over
+    /// (`arke_core::replaced::DEFAULT_DAYS` unless the setting says otherwise).
+    pub(crate) keep_replaced_days: u32,
     /// Ask when a rename changes the extension.
     pub(crate) warn_extension_change: bool,
     /// Copies, moves and deletes on the same physical drive run one after another.
@@ -1907,6 +1914,8 @@ impl Default for Settings {
             smart_folders: Vec::new(),
             quarantine: true,
             quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
+            keep_replaced: true,
+            keep_replaced_days: arke_core::replaced::DEFAULT_DAYS,
             warn_extension_change: true,
             queue_same_drive: true,
             verify_copies: false,

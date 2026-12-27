@@ -370,6 +370,14 @@ notice.quarantined_one:
 notice.quarantined_other:
   en: "Moved %{count} items to the quarantine bin — they go for good in %{days} days (%{folder})"
   ar: "اتنقل %{count} عنصر لسلة الحجر — هيتشالوا نهائي بعد %{days} يوم (%{folder})"
+# A copy or move wrote over files that were there: the old ones are in the keeper, where they wait
+# out the setting's days, and the notice says where so the way back is known.
+notice.replaced_one:
+  en: "The file it wrote over is kept for %{days} days (%{folder})"
+  ar: "الملف اللي اتكتب فوقه محفوظ %{days} يوم (%{folder})"
+notice.replaced_other:
+  en: "The %{count} files it wrote over are kept for %{days} days (%{folder})"
+  ar: "الـ%{count} ملف اللي اتكتب فوقهم محفوظين %{days} يوم (%{folder})"
 error.open_failed:
   en: "Couldn't open %{name}: %{error}"
   ar: "تعذّر فتح %{name}: %{error}"

@@ -161,6 +161,7 @@ mod palette;
 #[cfg(windows)]
 mod phone_host;
 mod quarantine_sweep;
+mod replaced_keep;
 mod scheduled_sync;
 // Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
 use platform::paths;
@@ -896,7 +897,13 @@ fn app_main(mut args: Args) {
                 .read(cx)
                 .settings
                 .quarantine_days;
-            quarantine_sweep::watch(keeps);
+            // The keeper empties on its own clock: a file a copy wrote over waits a week, not the
+            // month a delete for good waits.
+            let keeps_replaced = settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .keep_replaced_days;
+            quarantine_sweep::watch(keeps, keeps_replaced);
             // The scheduled folder syncs (`scheduled_sync.rs`): each runs at its own time while
             // Arke runs, and one whose time went while it was closed is caught up at this start.
             let syncs = settings::SettingsStore::global(cx)
