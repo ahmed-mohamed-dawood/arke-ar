@@ -47,6 +47,10 @@ const REFRESH: Duration = Duration::from_secs(2);
 /// onto it takes it away at once, rare enough that the walk over the windows is nothing.
 const WATCH_OVER: Duration = Duration::from_millis(200);
 
+/// The shortest the dock is drawn, in design px, when the room above the taskbar cannot hold the
+/// height the settings ask for: a dock that fits is better than one standing under the taskbar.
+const MIN_HEIGHT: f32 = 24.;
+
 /// How long after a click the row is read again: the window the click started or raised takes a
 /// moment to be there.
 const AFTER_CLICK: Duration = Duration::from_millis(500);
@@ -74,6 +78,11 @@ pub(crate) struct Dock {
     place: Placement,
     /// The display's scale: device pixels per design pixel.
     scale: f32,
+    /// The thickness of the strip the shell keeps for the dock, in device px, and zero when it
+    /// keeps none. The shell is asked for it only when it changes: `ABM_SETPOS` re-lays out the
+    /// work area, and asking on every step of a slider is what made a height or a gap reach the
+    /// window late.
+    strip: i32,
     /// The row: the pinned apps, then the apps that are open.
     items: Vec<Item>,
     /// One picture per program, by its path.
@@ -206,6 +215,7 @@ impl Dock {
             },
             clock: clock_now(),
             fullscreen: false,
+            strip: 0,
             popup: None,
             hover_since: None,
             showing: None,
@@ -306,27 +316,36 @@ impl Dock {
         // The strip the shell is asked to keep for the dock: its own height and the gap under it,
         // across the monitor. The shell takes it out of every window's work area, which is what
         // makes a maximised window end above the dock instead of under it.
-        let band = appbar::wanted(
-            screen.monitor,
-            appbar::Edge::Bottom,
-            layout::px(self.look.height + self.look.gap, screen.scale),
+        let thickness = layout::px(self.look.height + self.look.gap, screen.scale);
+        let band = appbar::wanted(screen.monitor, appbar::Edge::Bottom, thickness);
+        // The lowest line the dock may reach: the taskbar's own top while it shows, and the
+        // screen's edge when it does not. The shell's work area leaves out the taskbar **and** the
+        // strip this dock keeps, so the strip given back here leaves the taskbar's line — not the
+        // screen's. Standing on the screen's edge was what put the dock under the taskbar and cut
+        // the icons along its bottom. The strip is the one already kept, so the line is known
+        // without asking the shell again and the window still moves before it is placed.
+        let floor = (screen.work.bottom + self.strip).min(screen.monitor.bottom);
+        // The work area to stand on: the shell's own, ending at that line. Without the strip given
+        // back, every layout would find the work area shorter than the last one and climb.
+        let work = layout::Rect::new(
+            screen.work.left,
+            screen.work.top,
+            screen.work.right,
+            floor,
         );
-        let bar = if self.fullscreen {
-            None
-        } else {
-            system::reserve(self.hwnd, band)
-        };
-        // The work area to stand on: the shell's own, with the dock's strip given back. Without
-        // that, every layout would find the work area shorter than the last one and climb.
-        let work = match bar {
-            Some(bar) => layout::Rect::new(
-                screen.work.left,
-                screen.work.top,
-                screen.work.right,
-                screen.work.bottom.max(bar.bottom),
-            ),
-            None => screen.work,
-        };
+        // The height the room can hold: one the settings ask for that would reach past that line
+        // is cut to fit, so a small screen gets a shorter dock rather than one under the taskbar.
+        // The setting itself is left alone.
+        let room = (floor - screen.work.top) as f32 / screen.scale.max(0.01);
+        let height = self.look.height.min((room - self.look.gap).max(MIN_HEIGHT));
+        // The strip is kept for the dock so other windows end above it. The shell is asked only
+        // when the strip is a different one from the strip it is already keeping.
+        if !self.fullscreen && self.strip != thickness {
+            match system::reserve(self.hwnd, band) {
+                Some(_) => self.strip = thickness,
+                None => log::warn!("dock: the shell would not keep the strip {band:?}"),
+            }
+        }
         // The bars: one, or the three a theme's `split` asks for, each as wide as what it holds.
         let across = layout::across_area(screen.monitor, work);
         let bars: Vec<Bar> = match self.look.split {
@@ -335,7 +354,7 @@ impl Dock {
                     across,
                     screen.scale,
                     width,
-                    self.look.height,
+                    height,
                     self.look.gap,
                     self.look.across,
                 );
@@ -357,7 +376,7 @@ impl Dock {
                     across,
                     screen.scale,
                     widths,
-                    self.look.height,
+                    height,
                     self.look.gap,
                     ISLAND_SPACE,
                     self.look.across,
@@ -408,16 +427,32 @@ impl Dock {
         // One line that answers "why is it there": the rectangles it was measured from, the width
         // the row asked for and the width it got, and the side it was told to stand on. A dock at
         // the screen's left edge with a row wider than the work area is the row, not the side.
+        // The same line also carries what a report from a machine this cannot be run on needs:
+        // the place the settings ask for, the height and the gap the dock drew with (the height
+        // after the room above the taskbar cut it), the width the row needs against the width the
+        // capsule got, how many icons the row holds, and whether the clock is one of its slots.
         log::info!(
-            "dock: work {:?} monitor {:?} scale {} across {:?} row {} asked {} glass {:?} window {:?} slots {:?}",
+            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} glass {:?} window {:?} icons {} clock {} slots {:?}",
             screen.work,
             screen.monitor,
+            floor,
             screen.scale,
+            crate::settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .dock_place,
             self.look.across,
+            self.look.gap,
+            height,
+            self.look.height,
             layout::middle_width(&sizes, 0),
             self.look.width,
             place.glass,
             place.window,
+            self.items.len(),
+            self.look
+                .order
+                .contains(&crate::settings::DockSlot::Clock),
             self.look.order
         );
         // Nothing moved: the window is where it belongs and the region is the one it has. Placing
@@ -675,6 +710,7 @@ impl Dock {
                     // The strip goes back too: a full-screen application takes the whole screen,
                     // and a bar still holding its edge would leave the screen short.
                     system::release(self.hwnd);
+                    self.strip = 0;
                     log::info!("dock: a full-screen application is up; the dock is out of the way");
                 } else {
                     log::info!("dock: the full-screen application is gone; the dock is back");
