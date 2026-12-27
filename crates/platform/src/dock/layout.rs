@@ -120,6 +120,10 @@ pub fn side_within(width: f32, apps: usize, others: usize, others_width: f32, ce
 pub const DOCK_PADDING: f32 = 12.0;
 /// A clock's width, design px: the time over the date, as Windows' own taskbar shows it.
 pub const CLOCK_WIDTH: f32 = 72.0;
+
+/// How wide the search button is, design px: an icon's cell, the narrowest the row draws that is
+/// not the clock's own two lines.
+pub const SEARCH_WIDTH: f32 = 34.0;
 /// The room between two neighbouring items, design px.
 pub const ICON_GAP: f32 = 10.0;
 /// A separator's width, design px.
