@@ -769,7 +769,8 @@ fn share_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
         div()
             .text_size(theme::fs_11())
             .text_color(theme::text_muted())
-            .child(readable(t!("settings.about_share_desc").into_owned())),
+            .child(readable(t!("settings.about_share_desc").into_owned()))
+            .into_any_element(),
         div().flex_1().into_any_element(),
         div()
             .flex()
