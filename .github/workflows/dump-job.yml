@@ -1,0 +1,41 @@
+name: dump job
+
+# Pulls one job's full log with the repo token and pushes it to the ci-log branch,
+# because the job page only renders the tail of a long log.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dump:
+    name: dump one job log
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 1
+      - name: fetch the log
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+          JOB: "161327859755"
+        run: |
+          set -euo pipefail
+          curl -sSL -H "Authorization: Bearer ${TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/ahmed-mohamed-dawood/arke-ar/actions/jobs/${JOB}/logs" -o ci-log.txt
+          echo "log bytes: $(wc -c < ci-log.txt)"
+          grep -nE 'error(\[E[0-9]+\])?:|error:|panicked|^error|lock file|--locked' ci-log.txt > errors.txt || true
+          echo "error lines: $(wc -l < errors.txt)"
+          tail -40 ci-log.txt || true
+      - name: push
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          git checkout -B ci-log
+          git add -f ci-log.txt errors.txt
+          git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com commit -m "ci: the build log and its errors"
+          git push --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci-log
