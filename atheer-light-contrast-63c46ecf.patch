@@ -1,0 +1,40 @@
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index b28c163..9a5e1e1 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -932,6 +932,11 @@ const fn hex(v: u32) -> Rgba {
+ }
+ 
+ /// Light. Contrast on surface/ground: muted 8.4/7.8, subtle 5.0/4.8, signal 5.0/4.7.
++/// Light: the paper is near-white and the ink near-black, and the text roles are set so they keep
++/// their targets even when the paper is the material's (a wallpaper shows through it). Contrast on
++/// the solid paper / over a mid-grey wallpaper / over a dark one: muted 10.2/9.0/8.2, subtle
++/// 6.7/6.2/5.7, text 16.7/14.1/12.3. They used to be muted 8.3/6.8/5.8 and subtle 4.9/4.4/3.9: on a
++/// wallpaper the tertiary text (dates, column headers, hints) fell under 4.5:1 and read faint.
+ pub(crate) const LIGHT: Palette = Palette {
+     ground: hex(0xf3f3f3),
+     surface: hex(0xfbfbfb),
+@@ -948,8 +953,8 @@ pub(crate) const LIGHT: Palette = Palette {
+     on_signal: hex(0xffffff),
+     veil: hex(0x141414),
+     frame_tint: 0.,
+-    a_muted: 0.78,
+-    a_subtle: 0.63,
++    a_muted: 0.84,
++    a_subtle: 0.72,
+     a_disabled: 0.36,
+     a_line: 0.10,
+     a_line_strong: 0.22,
+@@ -1427,8 +1432,10 @@ const PAPER_TINT_CHROMA: f32 = 0.016;
+ const MICA_PAPER_LIGHT: u32 = 0x00ff_ffff;
+ /// The light theme's paper with "White files area" chosen: opaque, over any material.
+ const WHITE: u32 = 0x00ff_ffff;
+-/// Opacity of the paper over Mica: light, dark.
+-const PAPER_OVER_MICA: [f32; 2] = [0.7, 0.45];
++/// Opacity of the paper over Mica: light, dark. The light theme's was 0.7, and a wallpaper read
++/// through it far too much: on a mid-grey one the tertiary text fell to 4.4:1 and on a dark one to
++/// 3.9:1 (the palette's own targets are on [`LIGHT`]).
++const PAPER_OVER_MICA: [f32; 2] = [0.82, 0.45];
+ /// Opacity of the frame over Mica in the light theme (dark: [`DarkShade`]).
+ const FRAME_OVER_MICA_LIGHT: f32 = 0.35;
+ /// Opacity of a tinted frame over Mica, in either theme: lighter, the material washes out the
