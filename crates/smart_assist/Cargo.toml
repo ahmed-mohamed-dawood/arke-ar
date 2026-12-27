@@ -15,6 +15,13 @@ name = "arke_smart_assist"
 path = "src/lib.rs"
 doctest = false
 
+[features]
+# The hidden-mode show, a feature another patch owns (`prank::start()`). Off by default, because
+# the sentence is only in the table when the thing it opens is in the tree: a command that opens
+# nothing is worse than a sentence the reader does not know. Turn it on with the app's own
+# `prank` feature, once that patch is merged.
+prank = []
+
 [dependencies]
 log.workspace = true
 serde.workspace = true

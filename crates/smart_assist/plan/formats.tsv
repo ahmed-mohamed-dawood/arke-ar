@@ -1,0 +1,40 @@
+# الصيغ: كل الأسماء (عربي + إنجليزي + اختصار)، الامتداد، والاسم الافتراضي.
+# كلمات	امتداد	اسم
+html,اتش تي ام ال,htm,اتش تى ام ال	html	index
+css,ستايل شيت,css3,سي اس اس	css	style
+js,javascript,جافاسكريبت,جافا سكريبت,جاڤاسكريبت,جافا سكربت	js	app
+jsx,react,رياكت,جيس اكس	jsx	App
+ts,typescript,تايب سكريبت,تايب سكربت	ts	app
+tsx	tsx	App
+json,جيسون,جسون	json	data
+txt,text,تكست,نص	txt	notes
+md,markdown,ماركداون,مارك داون	md	README
+py,python,بايثون,بايثون3,باي	py	main
+ipynb,jupyter,جوبيتر	ipynb	notebook
+c,سي	c	main
+cpp,c++,cplusplus,سي بلس بلس,سي بلس,سي++	cpp	main
+h,hpp,هيدر,header	h	header
+cs,c#,csharp,سي شارب,سي شارب دوت نت	cs	Program
+java,جافا	java	Main
+kt,kotlin,كوتلن	kt	Main
+swift,سويفت	swift	main
+php	php	index
+rs,rust,رست	rs	main
+go,golang,جو	go	main
+rb,ruby,روبي	rb	main
+sql,اس كيو ال	sql	query
+yml,yaml,يمل	yml	config
+xml	xml	data
+csv	csv	data
+ini	ini	config
+toml	toml	config
+bat,batch,باتش	bat	run
+sh,bash,shell,شل	sh	script
+ps1,powershell,باور شل	ps1	script
+docx,word,وورد,مستند وورد	docx	مستند
+xlsx,excel,اكسل,إكسل,شيت	xlsx	جدول
+pptx,powerpoint,بوربوينت,باور بوينت	pptx	عرض
+pdf,بي دي اف	pdf	مستند
+png,image,صورة,صور,سكرين شوت	png	صورة
+jpg,jpeg,photo,فوتو	jpg	صورة
+mp4,video,فيديو,فيديوهات	mp4	فيديو
