@@ -1,0 +1,735 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index ce0ab72c7..9aef4e4c0 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -5,7 +5,6 @@
+ ### جديد
+ 
+ - هوية أثير وأيقونة جديدة، وصفحة «حول» فيها تفاصيل النسخة.
+-- الوسوم: وسم على أي ملف أو فولدر، ووسم واحد على كذا عنصر مرة واحدة، والبحث بالوسم بـ`tag:اسم`.
+ - سجل العمليات: النسخ والنقل والحذف والضغط بيتسجلوا، وتقدر ترجع تشوفهم بعد ما يخلصوا.
+ - كاشف المكرر: بيمشي على فولدر ويطلّع الملفات المتطابقة بالبايت، ومعاها المساحة الضايعة.
+ - سحب ملف على الدوك: افلت ملف على الشريط وهو بيروح على الرف.
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index fd4c4f94d..a3dbaadad 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -5,7 +5,6 @@
+ ### New
+ 
+ - Atheer's new identity and icon, and an About page with the build's own details.
+-- Tags: a tag on any file or folder, one tag on several items at once, and `tag:name` in the search box.
+ - Operation history: copies, moves, deletes and archives are kept, and can be read after they finish.
+ - Duplicate finder: walks a folder and lists the files that match byte for byte, with the space they waste.
+ - Drop on the dock: drag a file onto the bar and it goes on the shelf.
+diff --git a/crates/app/locales/tags.yml b/crates/app/locales/tags.yml
+index 54a31e5e6..141bef60b 100644
+--- a/crates/app/locales/tags.yml
++++ b/crates/app/locales/tags.yml
+@@ -24,9 +24,6 @@ tag.holds:
+ tag.color:
+   en: "Color"
+   ar: اللون
+-tag.rename:
+-  en: "Rename"
+-  ar: "إعادة تسمية"
+ tag.orange:
+   en: "Orange"
+   ar: برتقالي
+diff --git a/crates/app/locales/workspace.yml b/crates/app/locales/workspace.yml
+index e3b2c255b..1c736c68b 100644
+--- a/crates/app/locales/workspace.yml
++++ b/crates/app/locales/workspace.yml
+@@ -89,9 +89,6 @@ sidebar.forget_smart_folder:
+ sidebar.smart_folders:
+   en: "Smart folders"
+   ar: "مجلدات ذكية"
+-sidebar.tags:
+-  en: "Tags"
+-  ar: "الوسوم"
+ sidebar.favorites:
+   en: Favorites
+   ar: "المفضلة"
+diff --git a/crates/app/src/explorer/tagging.rs b/crates/app/src/explorer/tagging.rs
+index 225f9557f..d5209476a 100644
+--- a/crates/app/src/explorer/tagging.rs
++++ b/crates/app/src/explorer/tagging.rs
+@@ -18,7 +18,7 @@ mod places;
+ mod search;
+ mod sticking;
+ 
+-pub(crate) use colors::{OnPick, Pick, color_name, color_row};
++pub(crate) use colors::{OnPick, Pick, color_row};
+ pub(super) use list::{TagDrag, bind_keys, tag_over};
+ pub(super) use search::{Among, Listed, TagSearch, find};
+ pub(super) use sticking::carried;
+diff --git a/crates/app/src/explorer/tagging/colors.rs b/crates/app/src/explorer/tagging/colors.rs
+index 11c801e7b..80692820f 100644
+--- a/crates/app/src/explorer/tagging/colors.rs
++++ b/crates/app/src/explorer/tagging/colors.rs
+@@ -38,7 +38,7 @@ fn custom_look(rgb: u32) -> gpui::Rgba {
+ }
+ 
+ /// What a color is called.
+-pub(crate) fn color_name(color: TagColor) -> String {
++pub(in crate::explorer) fn color_name(color: TagColor) -> String {
+     match color {
+         TagColor::Red => t!("accent.red"),
+         TagColor::Orange => t!("tag.orange"),
+diff --git a/crates/app/src/explorer/tagging/list.rs b/crates/app/src/explorer/tagging/list.rs
+index 65dc97379..0f247ae5c 100644
+--- a/crates/app/src/explorer/tagging/list.rs
++++ b/crates/app/src/explorer/tagging/list.rs
+@@ -677,7 +677,12 @@ impl Explorer {
+     }
+ 
+     /// Records a change of tags for Undo, and says so with Undo beside it.
+-    pub(crate) fn tags_changed(&mut self, text: String, undo: TagUndo, cx: &mut Context<Self>) {
++    pub(in crate::explorer) fn tags_changed(
++        &mut self,
++        text: String,
++        undo: TagUndo,
++        cx: &mut Context<Self>,
++    ) {
+         let id = UndoHistory::push_tags(cx, undo, true);
+         self.notice.undo = Some((text.clone(), id));
+         self.notice.text = Some(text);
+diff --git a/crates/app/src/layout.rs b/crates/app/src/layout.rs
+index 295f1b6c9..7cbbb3b48 100644
+--- a/crates/app/src/layout.rs
++++ b/crates/app/src/layout.rs
+@@ -119,8 +119,6 @@ pub(crate) enum Item {
+     Network,
+     /// The smart folders (#15): saved searches drawn as folders, under the favorites as built.
+     Smart,
+-    /// The tags: a row each, opening what has it.
+-    Tags,
+     /// The vertical tabs (with the tabs on top, the sidebar has none).
+     Tabs,
+ }
+@@ -156,7 +154,6 @@ impl Region {
+                 Item::ThisPc,
+                 Item::Network,
+                 Item::Smart,
+-                Item::Tags,
+                 Item::Tabs,
+             ],
+         }
+@@ -342,7 +339,6 @@ impl Item {
+             Self::Favorites => t!("sidebar.favorites"),
+             Self::RecycleBin => t!("recycle.title"),
+             Self::Smart => t!("sidebar.smart_folders"),
+-            Self::Tags => t!("sidebar.tags"),
+             Self::Shelf => t!("shelf.title"),
+             Self::ThisPc => t!("sidebar.this_pc"),
+             Self::Network => t!("sidebar.network"),
+@@ -357,7 +353,6 @@ impl Item {
+             Self::Favorites => SidebarSection::Favorites,
+             Self::RecycleBin => SidebarSection::RecycleBin,
+             Self::Smart => SidebarSection::Smart,
+-            Self::Tags => SidebarSection::Tags,
+             Self::Shelf => SidebarSection::Shelf,
+             Self::ThisPc => SidebarSection::ThisPc,
+             Self::Network => SidebarSection::Network,
+@@ -372,7 +367,6 @@ impl Item {
+             SidebarSection::Favorites => Self::Favorites,
+             SidebarSection::RecycleBin => Self::RecycleBin,
+             SidebarSection::Smart => Self::Smart,
+-            SidebarSection::Tags => Self::Tags,
+             SidebarSection::Shelf => Self::Shelf,
+             SidebarSection::ThisPc => Self::ThisPc,
+             SidebarSection::Network => Self::Network,
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 3e3316b54..017bfb705 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -111,8 +111,6 @@ pub(crate) enum SidebarSection {
+     RecycleBin,
+     /// Smart folders (#15): saved searches drawn as folders of their own.
+     Smart,
+-    /// The tags: a row each, opening what has it.
+-    Tags,
+ }
+ 
+ /// A part of the Home page that can be hidden on its own (#1551), in the order Home draws them.
+diff --git a/crates/app/src/tests.rs b/crates/app/src/tests.rs
+index a96eedd76..5cf97b515 100644
+--- a/crates/app/src/tests.rs
++++ b/crates/app/src/tests.rs
+@@ -136,7 +136,6 @@ mod shortcut_drop;
+ mod side_menus;
+ mod sidebar_keys;
+ mod sidebar_sections;
+-mod sidebar_tags;
+ mod sidebar_tree;
+ mod sides;
+ mod similar_results;
+diff --git a/crates/app/src/tests/sidebar_tags.rs b/crates/app/src/tests/sidebar_tags.rs
+deleted file mode 100644
+index 234c6e24a..000000000
+--- a/crates/app/src/tests/sidebar_tags.rs
++++ /dev/null
+@@ -1,71 +0,0 @@
+-// Copyright (C) 2026 Koimsurai
+-// SPDX-License-Identifier: AGPL-3.0-only
+-// Additional terms under section 7 of the license: see NOTICE.
+-
+-//! GPUI tests for the tags' section in the sidebar (`workspace/sidebar/tags.rs`): a heading and a
+-//! row per tag while there are tags, and nothing at all, heading and all, while there are none.
+-
+-use arke_core::tags::{Tag, TagColor, TagId};
+-use gpui::px;
+-
+-use super::*;
+-use crate::settings::Settings;
+-use crate::settings::SettingsStore;
+-
+-fn change(cx: &mut VisualTestContext, f: impl FnOnce(&mut Settings) + 'static) {
+-    cx.update(|_, cx| SettingsStore::global(cx).update(cx, |s, cx| s.update(f, cx)));
+-    cx.run_until_parked();
+-}
+-
+-fn refresh(cx: &mut VisualTestContext) {
+-    for _ in 0..3 {
+-        cx.update(|window, _| window.refresh());
+-        cx.run_until_parked();
+-    }
+-}
+-
+-fn drawn(cx: &mut VisualTestContext, selector: &str) -> bool {
+-    let id: &'static str = Box::leak(selector.to_owned().into_boxed_str());
+-    cx.debug_bounds(id).is_some()
+-}
+-
+-/// A tag called `name`.
+-fn tag(id: u32, name: &str) -> Tag {
+-    Tag {
+-        id: TagId(id),
+-        name: name.to_owned(),
+-        color: TagColor::Blue,
+-    }
+-}
+-
+-/// A window on `C:\w`, with a folder in it.
+-fn window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
+-    let fs = FakeFs::new();
+-    fs.insert_dir(r"C:\w", vec![dir("a")]);
+-    fs.insert_dir(r"C:\w\a", Vec::new());
+-    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+-    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+-    cx.simulate_resize(gpui::size(px(1200.), px(900.)));
+-    refresh(cx);
+-    (ws, cx)
+-}
+-
+-/// The tags' heading and their rows are there while the settings hold tags, and go, heading and
+-/// all, when the last one is gone.
+-#[gpui::test]
+-fn the_tags_have_a_section_while_there_are_tags(cx: &mut TestAppContext) {
+-    let (_ws, cx) = window(cx);
+-    assert!(!drawn(cx, "tags-header"), "nothing to show yet");
+-
+-    change(cx, |st| st.tags = vec![tag(1, "work"), tag(2, "to do")]);
+-    refresh(cx);
+-    assert!(drawn(cx, "tags-header"), "the heading is there");
+-    assert!(drawn(cx, "tag-0"), "a row per tag");
+-    assert!(drawn(cx, "tag-1"), "the second tag too");
+-
+-    change(cx, |st| st.tags.clear());
+-    refresh(cx);
+-    assert!(!drawn(cx, "tags-header"), "the heading goes with them");
+-    assert!(!drawn(cx, "tag-0"), "and the rows");
+-}
+diff --git a/crates/app/src/workspace/edit_layout.rs b/crates/app/src/workspace/edit_layout.rs
+index 85688073b..6d20c7129 100644
+--- a/crates/app/src/workspace/edit_layout.rs
++++ b/crates/app/src/workspace/edit_layout.rs
+@@ -99,7 +99,6 @@ pub(in crate::workspace) const fn item_icon(item: Item) -> Icon {
+         Item::Home => Icon::KfHome,
+         Item::Favorites => Icon::Pin,
+         Item::Smart => Icon::Search,
+-        Item::Tags => Icon::Tag,
+         Item::Shelf => Icon::Shelf,
+         Item::ThisPc => Icon::Drive,
+         Item::Network => Icon::NetDrive,
+diff --git a/crates/app/src/workspace/rail.rs b/crates/app/src/workspace/rail.rs
+index f3c028a07..59941ec6a 100644
+--- a/crates/app/src/workspace/rail.rs
++++ b/crates/app/src/workspace/rail.rs
+@@ -1073,29 +1073,6 @@ impl Sidebar {
+                         );
+                     }
+                 }
+-                // The tags: one button per tag, as the full sidebar draws one row per tag.
+-                Item::Tags => {
+-                    let tags = crate::tags::tags(cx);
+-                    let mut first = true;
+-                    for tag in &tags {
+-                        if std::mem::take(&mut first) && !places.is_empty() {
+-                            places.push(divider());
+-                        }
+-                        let name = tag.name.clone();
+-                        places.push(
+-                            rail_button(
+-                                format!("rail-tag-{}", tag.id.0),
+-                                icon(Icon::Tag, false),
+-                                &tag.name,
+-                                false,
+-                            )
+-                            .on_click(self.on_window(move |this, _: &ClickEvent, window, cx| {
+-                                this.open_tag(name.clone(), window, cx);
+-                            }))
+-                            .into_any_element(),
+-                        );
+-                    }
+-                }
+                 _ => {}
+             }
+         }
+diff --git a/crates/app/src/workspace/sidebar.rs b/crates/app/src/workspace/sidebar.rs
+index 3de08d946..f22492cac 100644
+--- a/crates/app/src/workspace/sidebar.rs
++++ b/crates/app/src/workspace/sidebar.rs
+@@ -23,7 +23,6 @@ use std::path::{Path, PathBuf};
+ use std::rc::Rc;
+ 
+ use arke_core::filetype::FileKind;
+-use arke_core::tags::{TagColor, TagId};
+ use gpui::{
+     AnyElement, App, Bounds, Context, Div, Entity, Pixels, Point, ScrollHandle, SharedString,
+     Subscription, Window, div, prelude::*,
+@@ -59,7 +58,6 @@ mod sections;
+ mod smart;
+ mod submenu;
+ mod tabs;
+-mod tags;
+ mod tiles;
+ mod tree;
+ 
+@@ -238,19 +236,6 @@ pub(super) enum SidebarAction {
+     EditSmartFolderQuery(usize),
+     /// Takes the saved search out of the sidebar and the settings (#15).
+     ForgetSmartFolder(usize),
+-    /// Searches for everything that has the tag `name`, across the PC.
+-    OpenTag {
+-        name: String,
+-    },
+-    /// Names the tag in its row in the sidebar.
+-    RenameTag(TagId),
+-    /// Gives the tag another color.
+-    SetTagColor {
+-        id: TagId,
+-        color: TagColor,
+-    },
+-    /// Deletes the tag, off everything that has it; Ctrl+Z brings it back.
+-    DeleteTag(TagId),
+     /// "Empty Recycle Bin" from the Recycle Bin row's menu (#679): opens the page, which asks
+     /// first as its own button does.
+     EmptyRecycleBin,
+diff --git a/crates/app/src/workspace/sidebar/actions.rs b/crates/app/src/workspace/sidebar/actions.rs
+index 41d1c4346..be9ad1be1 100644
+--- a/crates/app/src/workspace/sidebar/actions.rs
++++ b/crates/app/src/workspace/sidebar/actions.rs
+@@ -272,38 +272,6 @@ impl Workspace {
+             SidebarAction::ForgetSmartFolder(at) => {
+                 crate::smart_folders::remove(at, cx);
+             }
+-            SidebarAction::OpenTag { name } => self.open_tag(name, window, cx),
+-            SidebarAction::RenameTag(id) => self.start_tag_rename(id, window, cx),
+-            SidebarAction::SetTagColor { id, color } => {
+-                // The name it has: the colors are their own entry, and the rename keeps it.
+-                let name = crate::tags::tags(cx)
+-                    .into_iter()
+-                    .find(|tag| tag.id == id)
+-                    .map(|tag| tag.name);
+-                if let (Some(name), Some(store)) = (name, crate::tags::TagStore::try_global(cx)) {
+-                    store.update(cx, |store, cx| {
+-                        store.change_tag(id, &name, color, cx);
+-                    });
+-                }
+-            }
+-            SidebarAction::DeleteTag(id) => {
+-                // Its name, for the notice the Explorer shows with Undo beside it: the same one
+-                // the tags' own list says, so a delete from here reads like a delete from there.
+-                let name = crate::tags::tags(cx)
+-                    .into_iter()
+-                    .find(|tag| tag.id == id)
+-                    .map(|tag| tag.name);
+-                let Some(store) = crate::tags::TagStore::try_global(cx) else {
+-                    return;
+-                };
+-                let undo = store.update(cx, |store, cx| store.remove_tag(id, cx));
+-                let (Some(undo), Some(name)) = (undo, name) else {
+-                    return;
+-                };
+-                let text = t!("tag.deleted", name = name).into_owned();
+-                let view = self.active_view().clone();
+-                view.update(cx, |explorer, cx| explorer.tags_changed(text, undo, cx));
+-            }
+             SidebarAction::OpenInNewWindow(path) => crate::instance::open_new_window(Some(path)),
+             SidebarAction::OpenInSplit(path) => {
+                 let tab_ix = self.active;
+diff --git a/crates/app/src/workspace/sidebar/favorites.rs b/crates/app/src/workspace/sidebar/favorites.rs
+index 587085e98..b5f2df0a9 100644
+--- a/crates/app/src/workspace/sidebar/favorites.rs
++++ b/crates/app/src/workspace/sidebar/favorites.rs
+@@ -8,7 +8,6 @@
+ use std::path::{Path, PathBuf};
+ use std::sync::Arc;
+ 
+-use arke_core::tags::TagId;
+ use gpui::{
+     AnimationExt, AnyElement, App, ClickEvent, Context, DragMoveEvent, Entity, FocusHandle,
+     Focusable as _, MouseButton, MouseDownEvent, Pixels, SharedString, Subscription, Window, div,
+@@ -719,8 +718,6 @@ enum Renamed {
+     Group(String),
+     /// A smart folder (#15) drawn at this place: its name, or with `query` its query.
+     Smart { at: usize, query: bool },
+-    /// A tag, in its row in the tags' section.
+-    Tag(TagId),
+ }
+ 
+ /// A favorite or a group being renamed in place, and the box it is typed in.
+@@ -897,28 +894,6 @@ impl Workspace {
+         self.start_rename(Renamed::Smart { at, query }, text, window, cx);
+     }
+ 
+-    /// Starts renaming the tag `id` in its row in the sidebar.
+-    pub(super) fn start_tag_rename(
+-        &mut self,
+-        id: TagId,
+-        window: &mut Window,
+-        cx: &mut Context<Self>,
+-    ) {
+-        let Some(tag) = crate::tags::tags(cx).into_iter().find(|tag| tag.id == id) else {
+-            return;
+-        };
+-        let name = tag.name.clone();
+-        self.start_rename(Renamed::Tag(id), name, window, cx);
+-    }
+-
+-    /// The box the tag `id` is renamed in, while it is drawn.
+-    pub(in crate::workspace) fn tag_rename_box(&self, id: TagId) -> Option<Entity<TextInput>> {
+-        self.favorite_rename
+-            .as_ref()
+-            .filter(|rename| matches!(&rename.what, Renamed::Tag(tag) if *tag == id))
+-            .map(|rename| rename.input.clone())
+-    }
+-
+     /// Starts renaming the group called `name` (#1272) in its title.
+     pub(super) fn start_group_rename(
+         &mut self,
+@@ -1000,16 +975,6 @@ impl Workspace {
+             Renamed::Smart { at, query: false } => {
+                 crate::smart_folders::rename(*at, &typed, cx);
+             }
+-            Renamed::Tag(id) => {
+-                // The color it has: this renames it, and the colors are their own menu entry.
+-                if let Some(tag) = crate::tags::tags(cx).into_iter().find(|tag| tag.id == *id) {
+-                    if let Some(store) = crate::tags::TagStore::try_global(cx) {
+-                        store.update(cx, |store, cx| {
+-                            store.change_tag(*id, &typed, tag.color, cx);
+-                        });
+-                    }
+-                }
+-            }
+         }
+         self.focus_back(rename.back.as_ref(), window, cx);
+         cx.notify();
+diff --git a/crates/app/src/workspace/sidebar/layout.rs b/crates/app/src/workspace/sidebar/layout.rs
+index 0ad9bb2fe..0bf9e9886 100644
+--- a/crates/app/src/workspace/sidebar/layout.rs
++++ b/crates/app/src/workspace/sidebar/layout.rs
+@@ -265,7 +265,6 @@ impl Sidebar {
+         let recycle_hidden = settings.is_hidden(SidebarSection::RecycleBin);
+         let favorites_hidden = settings.is_hidden(SidebarSection::Favorites);
+         let smart_collapsed = settings.is_collapsed(SidebarSection::Smart);
+-        let tags_collapsed = settings.is_collapsed(SidebarSection::Tags);
+         // Whether the favorites draw a list of folder rows (not just tiles, or a heading folded).
+         let favorites_listed = !favorites_hidden
+             && !settings.is_collapsed(SidebarSection::Favorites)
+@@ -408,27 +407,6 @@ impl Sidebar {
+                         items.push(hidden_section_row(Item::Smart));
+                     }
+                 }
+-                // The tags: a heading and a row per tag, nothing at all while there are none.
+-                Item::Tags => {
+-                    let rows = self.render_tags(cx);
+-                    if !rows.is_empty() {
+-                        let collapsed = tags_collapsed;
+-                        if rule {
+-                            items.push(section_rule(section_id(SidebarSection::Tags).0));
+-                        }
+-                        items.push(
+-                            self.section_header(SidebarSection::Tags, collapsed, Vec::new(), cx)
+-                                .into_any_element(),
+-                        );
+-                        if !collapsed {
+-                            let start = items.len();
+-                            items.extend(rows);
+-                            self.drop_in(SidebarSection::Tags, &mut items, start);
+-                        }
+-                    } else if editing {
+-                        items.push(hidden_section_row(Item::Tags));
+-                    }
+-                }
+                 Item::Network => {
+                     // Hidden (#387): no heading, rows or add button.
+                     if !network_hidden {
+diff --git a/crates/app/src/workspace/sidebar/sections.rs b/crates/app/src/workspace/sidebar/sections.rs
+index a35fc5b81..d0949a029 100644
+--- a/crates/app/src/workspace/sidebar/sections.rs
++++ b/crates/app/src/workspace/sidebar/sections.rs
+@@ -246,7 +246,6 @@ pub(super) fn section_id(section: SidebarSection) -> (&'static str, SharedString
+         SidebarSection::RecycleBin => ("open-recycle", t!("recycle.title")),
+         // The smart folders' heading: a saved search is drawn as a folder (#15).
+         SidebarSection::Smart => ("smart-folders-header", t!("sidebar.smart_folders")),
+-        SidebarSection::Tags => ("tags-header", t!("sidebar.tags")),
+     };
+     (id, title.into_owned().into())
+ }
+@@ -262,7 +261,6 @@ const fn section_icon(section: SidebarSection) -> Icon {
+         SidebarSection::Shelf => Icon::Shelf,
+         SidebarSection::RecycleBin => Icon::Trash,
+         SidebarSection::Smart => Icon::Search,
+-        SidebarSection::Tags => Icon::Tag,
+     }
+ }
+ 
+diff --git a/crates/app/src/workspace/sidebar/tags.rs b/crates/app/src/workspace/sidebar/tags.rs
+deleted file mode 100644
+index 90a2f5fc1..000000000
+--- a/crates/app/src/workspace/sidebar/tags.rs
++++ /dev/null
+@@ -1,230 +0,0 @@
+-// Copyright (C) 2026 Koimsurai
+-// SPDX-License-Identifier: AGPL-3.0-only
+-// Additional terms under section 7 of the license: see NOTICE.
+-
+-//! The tags' section: every tag a row, with how many items have it. A row opens a search for that
+-//! tag across the PC, as typing `tag:work` in the search box does. The tags themselves are
+-//! `crate::tags`; the rows are only how one is reached. A section with no tags draws nothing at
+-//! all, heading and all, as the smart folders' does, so a window that never made one looks as it
+-//! always did.
+-
+-use arke_core::tags::TagId;
+-use gpui::{
+-    AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, SharedString, Window, div,
+-    prelude::*, svg,
+-};
+-use rust_i18n::t;
+-
+-use super::{Sidebar, SidebarAction};
+-use crate::a11y::A11yExt as _;
+-use crate::assets::Icon;
+-use crate::layout::Item;
+-use crate::theme;
+-
+-/// How many items have each tag, and the revision of the tagged items they were counted from.
+-/// Counted again only when the tags on items change: a list of many thousand items is walked once,
+-/// not once a frame, and never on a thread that has to wait for a disk.
+-static COUNTS: std::sync::Mutex<Option<(u64, Vec<(u32, usize)>)>> = std::sync::Mutex::new(None);
+-
+-impl Sidebar {
+-    /// The tags' rows, or none while there are no tags.
+-    pub(super) fn render_tags(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+-        let tags = crate::tags::tags(cx);
+-        if tags.is_empty() {
+-            return Vec::new();
+-        }
+-        let counts = counts_of(cx);
+-        tags.into_iter()
+-            .enumerate()
+-            .map(|(at, tag)| {
+-                let count = counts
+-                    .iter()
+-                    .find(|(id, _)| *id == tag.id.0)
+-                    .map_or(0, |(_, count)| *count);
+-                self.render_tag_row(at, &tag, count)
+-            })
+-            .collect()
+-    }
+-
+-    /// One tag: its icon in its color, its name, and how many items have it. A click searches for
+-    /// it here, and files let go on the row get it.
+-    fn render_tag_row(&self, at: usize, tag: &arke_core::tags::Tag, count: usize) -> AnyElement {
+-        let label: SharedString = tag.name.clone().into();
+-        let id = SharedString::from(format!("tag-{at}"));
+-        let tip = format!("{}  ·  {}", tag.name, t!("tag.holds", count = count));
+-        let name = tag.name.clone();
+-        let id_of = tag.id;
+-        let menu = tag_menu(tag);
+-        let right_menu = menu.clone();
+-        // Its name, or the box it is being renamed in.
+-        let label_child: AnyElement = match self.tag_rename_box(tag.id) {
+-            Some(input) => div().flex_1().min_w_0().child(input).into_any_element(),
+-            None => div()
+-                .flex_1()
+-                .min_w_0()
+-                .truncate()
+-                .pl(theme::s_4())
+-                .child(label.clone())
+-                .into_any_element(),
+-        };
+-        div()
+-            .id(id.clone())
+-            .debug_selector({
+-                let id = id.clone();
+-                move || id.to_string()
+-            })
+-            .a11y(gpui::Role::TreeItem, label)
+-            // Where the layout editor finds the section (`layout/marks.rs`).
+-            .map(|d| crate::layout::marks::mark(d, crate::layout::marks::Mark::Item(Item::Tags)))
+-            .h(theme::h_row_side())
+-            .flex()
+-            .flex_none()
+-            .items_center()
+-            .gap(theme::s_4())
+-            .pl(theme::s_8())
+-            .pr(theme::s_8())
+-            .rounded(theme::r_8())
+-            .cursor_pointer()
+-            .hover(|s| s.bg(theme::wash()))
+-            .tooltip(crate::workspace::tooltip(tip))
+-            .child(
+-                svg()
+-                    .debug_selector(|| "tag-row-icon".to_owned())
+-                    .path(Icon::Tag.path())
+-                    .size(theme::icon())
+-                    .flex_none()
+-                    // The tag's own color, from the one place a color is turned into a paint.
+-                    .text_color(theme::tag(tag.color)),
+-            )
+-            .child(label_child)
+-            .child(
+-                div()
+-                    .debug_selector(|| "tag-row-count".to_owned())
+-                    .flex_none()
+-                    .text_color(theme::text_muted())
+-                    .child(SharedString::from(count.to_string())),
+-            )
+-            .on_click(self.on_window(move |this, _: &ClickEvent, window, cx| {
+-                this.run_sidebar_action(
+-                    SidebarAction::OpenTag {
+-                        name: name.clone(),
+-                    },
+-                    window,
+-                    cx,
+-                );
+-            }))
+-            .on_mouse_down(
+-                MouseButton::Right,
+-                self.on_window(move |this, e: &MouseDownEvent, _, cx| {
+-                    this.open_sidebar_menu(e.position, right_menu.clone(), cx);
+-                }),
+-            )
+-            // Files let go on it get the tag, as sticking it on them does.
+-            .on_drop(self.on_window(
+-                move |this, dragged: &crate::explorer::DraggedFiles, _, cx| {
+-                    this.tag_dropped(id_of, dragged, cx);
+-                },
+-            ))
+-            .into_any_element()
+-    }
+-
+-    /// Files let go on a tag's row get it.
+-    pub(in crate::workspace) fn tag_dropped(
+-        &mut self,
+-        id: TagId,
+-        dragged: &crate::explorer::DraggedFiles,
+-        cx: &mut Context<Self>,
+-    ) {
+-        let paths = dragged.paths(cx);
+-        if paths.is_empty() {
+-            return;
+-        }
+-        if let Some(store) = crate::tags::TagStore::try_global(cx) {
+-            store.update(cx, |store, cx| store.stick(&paths, true, cx));
+-        }
+-    }
+-
+-    /// Searches for everything that has the tag `name`, across the PC: what typing it in the
+-    /// search box does. The folder the tab is on doesn't narrow it, as for a saved search.
+-    pub(in crate::workspace) fn open_tag(
+-        &mut self,
+-        name: String,
+-        window: &mut Window,
+-        cx: &mut Context<Self>,
+-    ) {
+-        let text = arke_core::index_query::tag_term(&t!("tag.word"), [name.as_str()]);
+-        let search = crate::settings::SessionSearch {
+-            text,
+-            scope: crate::explorer::scope::Scope::default(),
+-            within: None,
+-        };
+-        let view = self.active_view().clone();
+-        view.update(cx, |explorer, cx| explorer.keep_search(search, cx));
+-        self.run_kept_searches(cx);
+-    }
+-}
+-
+-/// How many items have each tag, counted from the tagged items once per change of them.
+-fn counts_of(cx: &gpui::App) -> Vec<(u32, usize)> {
+-    let Some(store) = crate::tags::TagStore::try_global(cx) else {
+-        return Vec::new();
+-    };
+-    let items = store.read(cx).items();
+-    let revision = items.revision();
+-    if let Ok(held) = COUNTS.lock()
+-        && let Some((seen, counts)) = held.as_ref()
+-        && *seen == revision
+-    {
+-        return counts.clone();
+-    }
+-    let counts = count_from(items);
+-    if let Ok(mut held) = COUNTS.lock() {
+-        *held = Some((revision, counts.clone()));
+-    }
+-    counts
+-}
+-
+-/// One pass over the tagged items: how many have each tag. Items that are gone count for nothing,
+-/// as they do everywhere else.
+-fn count_from(items: &arke_core::tags::TagItems) -> Vec<(u32, usize)> {
+-    let mut counts: Vec<(u32, usize)> = Vec::new();
+-    for (_, item) in items.iter() {
+-        if item.gone {
+-            continue;
+-        }
+-        for tag in &item.tags {
+-            match counts.iter_mut().find(|(id, _)| *id == tag.0) {
+-                Some((_, count)) => *count += 1,
+-                None => counts.push((tag.0, 1)),
+-            }
+-        }
+-    }
+-    counts
+-}
+-
+-/// A tag's right-click menu: opening it, naming it, its colors, and deleting it.
+-pub(super) fn tag_menu(tag: &arke_core::tags::Tag) -> Vec<(SharedString, SidebarAction)> {
+-    let mut menu: Vec<(SharedString, SidebarAction)> = vec![
+-        (
+-            t!("sidebar.open_in_new_tab").to_string().into(),
+-            SidebarAction::OpenTag {
+-                name: tag.name.clone(),
+-            },
+-        ),
+-        (
+-            t!("tag.rename").to_string().into(),
+-            SidebarAction::RenameTag(tag.id),
+-        ),
+-    ];
+-    for color in arke_core::tags::TagColor::SET {
+-        menu.push((
+-            crate::explorer::tagging::color_name(color).into(),
+-            SidebarAction::SetTagColor { id: tag.id, color },
+-        ));
+-    }
+-    menu.push((
+-        t!("tag.delete").to_string().into(),
+-        SidebarAction::DeleteTag(tag.id),
+-    ));
+-    menu
+-}
