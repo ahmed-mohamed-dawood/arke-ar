@@ -77,6 +77,9 @@ pub fn place(hwnd: isize, client: Rect) -> bool {
     false
 }
 pub fn raise(hwnd: isize) {}
+pub fn frameless(hwnd: isize) -> bool {
+    false
+}
 pub fn window_rect(hwnd: isize) -> Option<Rect> {
     None
 }

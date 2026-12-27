@@ -82,6 +82,13 @@ const BAR_SWELL: f32 = 0.45;
 /// (`motion`'s 180 ms, which a crate outside `arke-ui` cannot name), so a new icon comes in with
 /// the same beat as every other surface.
 const ARRIVE: Duration = Duration::from_millis(180);
+/// How often a full-screen application is looked for again while the dock is out of its way: the
+/// shell's word that one is gone does not always come, and a dock that waited for it stayed gone.
+const FULLSCREEN_EVERY: Duration = Duration::from_secs(1);
+/// How often the dock is put back above the other topmost windows: the taskbar sliding in and out
+/// is topmost too, and a window that came after the dock stood over it until something moved the
+/// dock. No move, no resize, no activation: only the order.
+const RAISE_EVERY: Duration = Duration::from_secs(3);
 /// The frame the row is drawn at while something in it moves: 60 a second, the fastest the
 /// compositor shows. The loop sleeps this long instead of its usual tick while an icon is
 /// growing, and goes back to the tick when the row is at rest.
@@ -164,6 +171,16 @@ pub(crate) struct Dock {
     /// When each app that has just arrived in the row arrived, by its icon key: it grows into its
     /// place over [`ARRIVE`] instead of appearing at its size (`entrance`).
     arrived: HashMap<String, std::time::Instant>,
+    /// When a full-screen application was last looked for, while the dock is out of its way.
+    checked: Option<std::time::Instant>,
+    /// When the dock was last put back above the other topmost windows.
+    raised: Option<std::time::Instant>,
+    /// The thread that draws a window's picture, and where its answers come back. `PrintWindow`
+    /// waits on the window it asks, and a window that does not answer held the dock's own thread:
+    /// the dock stopped drawing, and a window that stopped answering is one Windows greys out. The
+    /// picture is therefore asked for here and read when it comes (`step`).
+    shots: Option<std::sync::mpsc::Sender<(isize, u32, u32)>>,
+    shots_back: Option<std::sync::mpsc::Receiver<(isize, Option<arke_core::thumbs::Thumbnail>)>>,
 }
 
 /// The dock's window while it is open, so the switch that shows it can close it again.
@@ -229,6 +246,21 @@ fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
 impl Dock {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hwnd = crate::shell::window_ref(window).map_or(0, |handle| handle.raw());
+        // The window pictures: asked for on this thread, drawn on another, read on the loop. A
+        // window that never answers costs the dock a preview, not its thread.
+        let (ask, asks) = std::sync::mpsc::channel::<(isize, u32, u32)>();
+        let (answers, back) = std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
+        std::thread::Builder::new()
+            .name("dock-shot".to_owned())
+            .spawn(move || {
+                while let Ok((window, w, h)) = asks.recv() {
+                    let shot = system::window_shot(window, w, h);
+                    if answers.send((window, shot)).is_err() {
+                        return;
+                    }
+                }
+            })
+            .ok();
         let mut dock = Dock {
             hwnd,
             place: Placement {
@@ -278,6 +310,10 @@ impl Dock {
             bar_key: "dock-bar".into(),
             hovering: false,
             arrived: HashMap::new(),
+            checked: None,
+            raised: None,
+            shots: Some(ask),
+            shots_back: Some(back),
         };
         if hwnd == 0 {
             log::error!("the dock's window has no handle to work with");
@@ -1101,24 +1137,36 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
             return;
         };
         let first = entry.windows.first().copied();
+        // The window's title is the one the row was read with: walking the windows again here was
+        // an enumeration of every window on the desktop, on the dock's own thread, for one line.
         let title = first
-            .and_then(|window| system::running().into_iter().find(|w| w.window == window))
-            .map(|w| w.title)
+            .and_then(|window| {
+                self.seen
+                    .iter()
+                    .find(|(held, _)| *held == window)
+                    .map(|(_, title)| title.clone())
+            })
             .filter(|title| !title.trim().is_empty())
             .unwrap_or_else(|| entry.name.clone());
         let px_w = layout::px(preview::PREVIEW_WIDTH, self.scale).max(1) as u32;
         let px_h = layout::px(preview::PREVIEW_HEIGHT, self.scale).max(1) as u32;
-        let shot = first.and_then(|window| system::window_shot(window, px_w, px_h));
-        let size = shot
-            .as_ref()
-            .map_or((px_w, px_h), |shot| (shot.width, shot.height));
-        let shot = shot.and_then(picture_of);
+        // The program's own icon stands in the preview until the window's picture comes back, and
+        // stays when it never does: a window that will not draw is a finished design, not a wait.
+        let icon = self
+            .key_at(item)
+            .and_then(|key| self.icons.get(&key).cloned());
         self.showing = Some(Showing {
             row,
-            shot,
+            window: first,
+            shot: None,
+            icon,
             caption: title,
-            size,
+            size: (px_w, px_h),
         });
+        // The picture is asked for on the shot thread; `step` puts it in when it arrives.
+        if let (Some(ask), Some(window)) = (self.shots.as_ref(), first) {
+            let _ = ask.send((window, px_w, px_h));
+        }
         self.relayout(cx);
     }
 
@@ -1135,7 +1183,11 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         if front == self.hwnd {
             return false;
         }
-        system::window_rect(front).is_some_and(|rect| rect.covers(&screen.monitor))
+        // A window with a frame is a window: a maximised one is laid a few pixels past the work
+        // area's edges and covered the monitor whole, which hid the dock for it. A full-screen
+        // application drops its frame.
+        system::frameless(front)
+            && system::window_rect(front).is_some_and(|rect| rect.covers(&screen.monitor))
     }
 
     /// Follows the display, the taskbar and the row: the window's own procedure says when the
@@ -1149,6 +1201,63 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
     /// size is a new placement and a new region, so the row is measured again here rather than
     /// drawn at one size inside a glass of another.
     fn step(&mut self, cx: &mut Context<Self>) -> Duration {
+        // A window picture that came back goes into the preview it was asked for, and one that
+        // came back for a preview that has since gone is dropped.
+        let mut drew = false;
+        while let Some((window, shot)) = self
+            .shots_back
+            .as_ref()
+            .and_then(|back| back.try_recv().ok())
+        {
+            let wanted = self
+                .showing
+                .as_ref()
+                .is_some_and(|showing| showing.window == Some(window));
+            if wanted && let Some(picture) = shot.and_then(picture_of) {
+                if let Some(showing) = self.showing.as_mut() {
+                    showing.shot = Some(picture);
+                    drew = true;
+                }
+            }
+        }
+        if drew {
+            self.relayout(cx);
+        }
+        // A full-screen application keeps the dock away until the shell says it is gone, and that
+        // word does not always come. The answer is asked for again here, once a second, so a dock
+        // that stepped aside always comes back.
+        if self.fullscreen {
+            let now = std::time::Instant::now();
+            if self
+                .checked
+                .map_or(true, |at| now.duration_since(at) >= FULLSCREEN_EVERY)
+            {
+                self.checked = Some(now);
+                if !self.fullscreen_now() {
+                    self.fullscreen = false;
+                    self.checked = None;
+                    log::info!("dock: the full-screen application is gone; the dock is back");
+                    self.relayout(cx);
+                    self.shown = self.placed;
+                    if self.placed {
+                        system::set_visible(self.hwnd, true);
+                    }
+                    return FRAME;
+                }
+            }
+            return WATCH_OVER;
+        }
+        // The dock is topmost, and so is the taskbar: a window that came after it stood over the
+        // dock until something moved it. Put back in front, without a move or an activation.
+        let now = std::time::Instant::now();
+        if self.hwnd != 0
+            && self
+                .raised
+                .map_or(true, |at| now.duration_since(at) >= RAISE_EVERY)
+        {
+            self.raised = Some(now);
+            system::raise(self.hwnd);
+        }
         // The apps that have finished arriving are dropped, so their place in the row is theirs
         // again and the row is measured once more at its real width.
         let before = self.arrived.len();
@@ -1338,7 +1447,11 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
 /// the window would not draw for us), the line under it, and the box it takes in design px.
 struct Showing {
     row: usize,
+    /// The window the preview is of, so the picture that comes back is put in the right preview.
+    window: Option<isize>,
     shot: Option<Arc<RenderImage>>,
+    /// The program's own picture, drawn while the window's is being drawn and when it never comes.
+    icon: Option<Arc<RenderImage>>,
     caption: String,
     size: (u32, u32),
 }
@@ -1754,14 +1867,16 @@ impl Dock {
         let w = popup.width() as f32 / scale;
         let h = popup.height() as f32 / scale;
         let row = showing.row;
-        let picture = showing.shot.clone();
+        let picture = showing.shot.clone().or_else(|| showing.icon.clone());
         let caption = showing.caption.clone();
         let picture: AnyElement = match picture {
-            Some(picture) => img(picture)
+            Some(picture) if showing.shot.is_some() => img(picture)
                 .max_w(px(w))
                 .max_h(px(h - 22.0))
                 .into_any_element(),
-            // a window that would not draw for us: the program's own icon, by design
+            // a window that would not draw for us, or has not drawn yet: the program's own icon,
+            // by design
+            Some(icon) => img(icon).size(px(44.0)).into_any_element(),
             None => div()
                 .size(px(44.0))
                 .rounded(px(10.0))
