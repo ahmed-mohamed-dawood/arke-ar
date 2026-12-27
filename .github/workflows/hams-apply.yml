@@ -13,11 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7f951b1
-          fetch-depth: 1
+          ref: feat/atheer-ar
+          fetch-depth: 0
       - name: unpack and apply
         env:
-          TOKEN: ${{ github.token }}
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
         run: |
           set -euo pipefail
           git fetch origin feat/arabic-rtl
