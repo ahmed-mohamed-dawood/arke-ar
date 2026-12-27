@@ -1,0 +1,250 @@
+# Hams's explanations, one entry per «؟» anchor. The keys are the anchor ids in
+# `src/hams/guide.rs`; the three sections are the bubble's lines (what it is, how to
+# use it, what is easy to miss).
+
+guide.toolbar_path.title:
+  en: "Path bar"
+  ar: "شريط المسار"
+guide.toolbar_path.what:
+  en: "The full path of the folder you are in, split into its parts."
+  ar: "المسار الكامل للمجلد اللي انت واقف فيه، مقسّم أجزاء."
+guide.toolbar_path.how:
+  en: "Click it to type a path yourself, or click one part to jump to it."
+  ar: "دوس عليه تكتب مسار بنفسك، أو دوس على جزء يوديك له على طول."
+guide.toolbar_path.tip:
+  en: "While you type, Tab completes a name and Enter takes you there."
+  ar: "وانت بتكتب المسار، Tab بتكمّل الاسم وEnter بتنقلك."
+
+guide.toolbar_nav.title:
+  en: "Back, forward, up"
+  ar: "رجوع · تقدّم · أعلى"
+guide.toolbar_nav.what:
+  en: "Three arrows for moving between the places you have been."
+  ar: "تلات أسهم للتنقل بين الأماكن اللي زرتها."
+guide.toolbar_nav.how:
+  en: "Click the arrow you want; the one under it names where it goes."
+  ar: "دوس السهم اللي عايزه، واللي تحته بيوريك اسم المكان."
+guide.toolbar_nav.tip:
+  en: "Up takes you to the parent folder in one click."
+  ar: "«أعلى» بيطلعك للمجلد الأب في دوسة واحدة."
+
+guide.toolbar_refresh.title:
+  en: "Refresh"
+  ar: "تحديث"
+guide.toolbar_refresh.what:
+  en: "Reads the folder again without leaving it."
+  ar: "بيقرا المجلد تاني من غير ما تخرج وتدخل."
+guide.toolbar_refresh.how:
+  en: "Click it when a file was changed by another program."
+  ar: "دوسه لما ملف يتغيّر من برنامج تاني."
+guide.toolbar_refresh.tip:
+  en: "Faster than going up and coming back down."
+  ar: "أسرع من إنك تطلع وتنزل تاني."
+
+guide.toolbar_search.title:
+  en: "Search"
+  ar: "البحث"
+guide.toolbar_search.what:
+  en: "The search box in the top bar."
+  ar: "مربع البحث اللي في الشريط العلوي."
+guide.toolbar_search.how:
+  en: "Type any part of a name; results appear as you type."
+  ar: "اكتب أي جزء من الاسم، والنتيجة بتظهر وانت بتكتب."
+guide.toolbar_search.tip:
+  en: "The arrow beside it sets where the search looks (Alt+Down)."
+  ar: "جنبه سهم بيحدد نطاق البحث (Alt+↓)."
+
+guide.search_scope.title:
+  en: "Search scope"
+  ar: "نطاق البحث"
+guide.search_scope.what:
+  en: "Says where the search looks: this folder, everything under it, or the whole computer."
+  ar: "بيقول البحث يدوّر فين: هذا المجلد، ولا اللي تحته، ولا الكمبيوتر كله."
+guide.search_scope.how:
+  en: "Click the arrow beside the search box and pick the scope."
+  ar: "دوس السهم اللي جنب مربع البحث واختار النطاق."
+guide.search_scope.tip:
+  en: "If it says the results may be incomplete, the index is still being built."
+  ar: "لو شفت «النتائج قد تكون غير مكتملة»، يبقى الفهرس لسه بيتبني."
+
+guide.filter_bar.title:
+  en: "Filters"
+  ar: "عوامل التصفية"
+guide.filter_bar.what:
+  en: "Narrow the result by type, size, date changed, or contents."
+  ar: "بتضيّق النتيجة بالنوع أو الحجم أو تاريخ التعديل أو المحتوى."
+guide.filter_bar.how:
+  en: "Click Filters and pick one; the remove button takes it off."
+  ar: "دوس «عوامل التصفية» واختار، وبتتشال بزر الإزالة."
+guide.filter_bar.tip:
+  en: "Contents looks inside the files themselves, and is not available in every place."
+  ar: "«المحتويات» بتدوّر جوه الملفات نفسها، ومش متاحة على كل الأماكن."
+
+guide.view_layout.title:
+  en: "Icons or list"
+  ar: "التخطيط: أيقونات / قائمة"
+guide.view_layout.what:
+  en: "How the files are shown: large icons or rows."
+  ar: "شكل عرض الملفات: أيقونات كبيرة ولا صفوف."
+guide.view_layout.how:
+  en: "In View options, pick the layout you like."
+  ar: "من «خيارات العرض» اختار التخطيط اللي يريحك."
+guide.view_layout.tip:
+  en: "Each layout keeps its own size and density."
+  ar: "كل شكل ليه حجمه وكثافته لوحده."
+
+guide.view_sort.title:
+  en: "Sort"
+  ar: "الترتيب"
+guide.view_sort.what:
+  en: "Orders the files by name, date, or size."
+  ar: "بيرتّب الملفات بالاسم أو التاريخ أو الحجم."
+guide.view_sort.how:
+  en: "View options, then Sort."
+  ar: "من «خيارات العرض» → ترتيب."
+guide.view_sort.tip:
+  en: "Reversing the order is one more click in the same list."
+  ar: "نفس القائمة فيها حجم الأيقونة والكثافة، فمش محتاج تدوّر عليهم في مكان تاني."
+
+guide.preview_pane.title:
+  en: "Preview pane"
+  ar: "لوحة المعاينة"
+guide.preview_pane.what:
+  en: "A side pane showing the selected file without opening it."
+  ar: "لوحة بتوريك الملف من غير ما تفتحه."
+guide.preview_pane.how:
+  en: "The button on the pane's edge collapses it or brings it back."
+  ar: "تظهرها وتخفيها من زرها، وفيها «معلومات» بتفاصيل أكتر."
+guide.preview_pane.tip:
+  en: "Photos, text, and video play here; a big file reads as it loads."
+  ar: "بتعرض صور وPDF وملفات أوفيس وفيديو، ولو الملف مقفول بكلمة مرور بتقولك."
+
+guide.split_view.title:
+  en: "Split view"
+  ar: "العرض المنقسم"
+guide.split_view.what:
+  en: "Two folders side by side in the same window."
+  ar: "نافذة واحدة بنصين جنب بعض."
+guide.split_view.how:
+  en: "The split buttons put the second pane on the left or the right."
+  ar: "افتح مجلد في الجانب التاني واسحب الملف من نص لنص."
+guide.split_view.tip:
+  en: "Dragging a file from one side to the other moves it."
+  ar: "كل نص ليه مساره الخاص، فالنقل بقى سحب واحد."
+
+guide.tabs.title:
+  en: "Tabs"
+  ar: "علامات التبويب"
+guide.tabs.what:
+  en: "Every folder you opened stays as a tab above the list."
+  ar: "أكتر من مجلد في نفس النافذة."
+guide.tabs.how:
+  en: "All shows every tab; the plus opens a new one."
+  ar: "افتح تبويب لكل مكان، واسحب التبويب لو عايز ترتّبهم."
+guide.tabs.tip:
+  en: "A middle click on a tab closes it."
+  ar: "«كل علامات التبويب» بتوريك اللي مفتوح كله مرة واحدة."
+
+guide.sidebar_places.title:
+  en: "Places"
+  ar: "الأماكن"
+guide.sidebar_places.what:
+  en: "The folders and drives you keep at hand, in the sidebar."
+  ar: "قائمة الأماكن المعروفة: مجلد المستخدم، التنزيلات، المستندات، الصور…"
+guide.sidebar_places.how:
+  en: "Click one to open it; a right click pins it or removes it."
+  ar: "دوس على أي واحدة تنقلك ليها."
+guide.sidebar_places.tip:
+  en: "A drive that is not connected stays listed, greyed, instead of vanishing."
+  ar: "نفس القائمة فيها الأقراص، فمش لازم تكتب C:\\ كل مرة."
+
+guide.dock_hams.title:
+  en: "Hams"
+  ar: "همس"
+guide.dock_hams.what:
+  en: "Me, sitting at the end of the dock."
+  ar: "الشخصية اللي بتشرح لك البرنامج."
+guide.dock_hams.how:
+  en: "Click me when you want something explained; the question mark does the same."
+  ar: "دوس على «؟» جنب أي عنصر، وهو يطير ويقعد جنبه ويشرح."
+guide.dock_hams.tip:
+  en: "A right click sends me back down at once."
+  ar: "كليك يمين عليه يقفله، ويرجع بأي «؟» تانية."
+
+guide.about_page.title:
+  en: "About and updates"
+  ar: "حول والتحديثات"
+guide.about_page.what:
+  en: "The version you are running, what changed in it, and who made it."
+  ar: "صفحة فيها المطوّر والتحديثات والترخيص."
+guide.about_page.how:
+  en: "Settings, then About."
+  ar: "افتحها من القائمة، وأول مرة همس بيحكيلك القصة."
+guide.about_page.tip:
+  en: "The update check only runs when you ask for it."
+  ar: "«ما الذي تغيّر» بتقولك الجديد قبل ما تحدّث."
+
+guide.settings_hams.title:
+  en: "Hams's settings"
+  ar: "إعدادات همس"
+guide.settings_hams.what:
+  en: "Where I stand, how big I am, and whether I move at all."
+  ar: "مكان التحكم في همس نفسه."
+guide.settings_hams.how:
+  en: "Settings, then Hams."
+  ar: "منه الحجم، والمكان على الشريط، والرسائل، والحركة."
+guide.settings_hams.tip:
+  en: "Turning motion off keeps the explanations; they just stop travelling."
+  ar: "وضع «الحركة مقفولة» بيخليه يظهر بـfade من غير طيران."
+
+guide.status_line.title:
+  en: "Status line"
+  ar: "شريط الحالة"
+guide.status_line.what:
+  en: "Says what the selection is: how many files, how big, and what is left."
+  ar: "سطر تحت القائمة بيقول المحدَّد وحجمه."
+guide.status_line.how:
+  en: "Look at the bottom of the window while you select."
+  ar: "بيتغيّر وانت بتحدد، وفيه أمر «قراءة شريط الحالة» بينطقه."
+guide.status_line.tip:
+  en: "With nothing selected it says what the folder holds."
+  ar: "«الجديد منذ آخر زيارة» مقترح لسه مش في الكود — يتأكد من الشجرة قبل ما يتحوّل لنص."
+
+guide.shelf_panel.title:
+  en: "Shelf"
+  ar: "الرف"
+guide.shelf_panel.what:
+  en: "A place to put files you will need in a moment, without moving them."
+  ar: "مكان بتجمع فيه ملفات من مجلدات مختلفة."
+guide.shelf_panel.how:
+  en: "Drop files on it, or right-click a file and add it to the shelf."
+  ar: "كليك يمين على الملف → «إضافة إلى الرف»، وبعدين «اعرض الرف» وتنقلهم كلهم مرة واحدة."
+guide.shelf_panel.tip:
+  en: "The shelf keeps the path only: nothing is copied or moved."
+  ar: "اللي بيتشال من الرف مش بيتمسح من مكانه، بيرجع مكانه بس."
+
+guide.section.what:
+  en: "What it is"
+  ar: "إيه ده"
+guide.section.how:
+  en: "How to use it"
+  ar: "إزاي"
+guide.section.tip:
+  en: "Easy to miss"
+  ar: "حاجة تفوتك"
+guide.ok:
+  en: "Got it"
+  ar: "تمام"
+guide.story.title:
+  en: "About Atheer"
+  ar: "عن أثير"
+guide.story.next:
+  en: "Next"
+  ar: "التالي"
+guide.story.done:
+  en: "Done"
+  ar: "خلصت"
+
+guide.story.again:
+  en: "Tell it again"
+  ar: "احكيلها تاني"

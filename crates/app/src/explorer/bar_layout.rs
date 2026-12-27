@@ -153,20 +153,27 @@ impl Explorer {
                             }),
                         ))
                         .into_any_element(),
-                    Item::Refresh => self.bar_item(
-                        Item::Refresh,
-                        ghost_button_signal(
-                            "refresh",
-                            Icon::Refresh,
-                            self.refresh_tinted(),
-                            can_refresh,
-                            crate::commands::with_key(t!("nav.refresh"), "refresh", cx),
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.refresh(&Refresh, window, cx);
-                            }),
-                        ),
-                        cx,
-                    ),
+                    Item::Refresh => div()
+                        .flex()
+                        .items_center()
+                        .gap(theme::s_4())
+                        .child(self.bar_item(
+                            Item::Refresh,
+                            ghost_button_signal(
+                                "refresh",
+                                Icon::Refresh,
+                                self.refresh_tinted(),
+                                can_refresh,
+                                crate::commands::with_key(t!("nav.refresh"), "refresh", cx),
+                                cx.listener(|this, _: &ClickEvent, window, cx| {
+                                    this.refresh(&Refresh, window, cx);
+                                }),
+                            ),
+                            cx,
+                        ))
+                        // Hams explains the refresh button from the button itself.
+                        .child(crate::hams::badge("toolbar.refresh"))
+                        .into_any_element(),
                     _ => self.bar_item(Item::EditLayout, edit_layout_button(), cx),
                 };
                 if self.display.bar.shows(item) {

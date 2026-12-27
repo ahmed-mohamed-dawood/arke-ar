@@ -770,6 +770,8 @@ impl Workspace {
                 tabmove::AreaPart::Strip
             }))
             .a11y(gpui::Role::TabList, self.strip_label(part, cx))
+            // Hams explains the tabs from the end of their strip.
+            .child(crate::hams::badge("tabs"))
             // Dropping a tab between tabs or on the empty space to the right moves it to the end.
             .on_drop(cx.listener(move |this, dragged: &DraggedTab, window, cx| {
                 let right = two.then_some(right);
