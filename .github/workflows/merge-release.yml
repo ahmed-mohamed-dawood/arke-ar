@@ -26,6 +26,14 @@ on:
         description: "true: apply and report only, push nothing"
         required: true
         default: "true"
+      base:
+        description: "branch to start from (the tree the patches are applied to)"
+        required: true
+        default: "feat/atheer-ar"
+      target:
+        description: "branch the commit is pushed to"
+        required: true
+        default: "feat/atheer-ar"
       message:
         description: "commit message"
         required: true
@@ -41,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feat/atheer-ar
+          ref: ${{ inputs.base }}
           fetch-depth: 0
           persist-credentials: false
       - name: the icon swap
@@ -92,5 +100,5 @@ jobs:
           TOKEN: ${{ secrets.PUSH_TOKEN }}
         run: |
           set -euo pipefail
-          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:feat/atheer-ar
-          echo "::notice::pushed feat/atheer-ar: $(git rev-parse --short HEAD)"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:${{ inputs.target }}
+          echo "::notice::pushed ${{ inputs.target }}: $(git rev-parse --short HEAD)"
