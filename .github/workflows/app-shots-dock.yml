@@ -71,7 +71,7 @@ jobs:
           try { [Microsoft.VisualBasic.Interaction]::AppActivate($p.Id) | Out-Null; "app activated" } catch { "AppActivate failed: $_" }
           Start-Sleep -Seconds 3
           $sig = '[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect); public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }'
-          $wt = Add-Type -MemberDefinition $sig -Name Win -Namespace Shots -PassThru
+          $wt = (Add-Type -MemberDefinition $sig -Name Win -Namespace Shots -PassThru)[-1]
           $r = New-Object Shots.Win+RECT
           if ($wt::GetWindowRect($p.MainWindowHandle, [ref]$r)) {
             "window rect: L=$($r.Left) T=$($r.Top) R=$($r.Right) B=$($r.Bottom)"
