@@ -1,0 +1,797 @@
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/locales/operations.yml a/arke-ar-63c46ecfe/crates/app/locales/operations.yml
+--- a/crates/app/locales/operations.yml	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/locales/operations.yml	2026-12-27 22:10:49.812169586 +0200
+@@ -370,6 +370,14 @@
+ notice.quarantined_other:
+   en: "Moved %{count} items to the quarantine bin — they go for good in %{days} days (%{folder})"
+   ar: "اتنقل %{count} عنصر لسلة الحجر — هيتشالوا نهائي بعد %{days} يوم (%{folder})"
++# A copy or move wrote over files that were there: the old ones are in the keeper, where they wait
++# out the setting's days, and the notice says where so the way back is known.
++notice.replaced_one:
++  en: "The file it wrote over is kept for %{days} days (%{folder})"
++  ar: "الملف اللي اتكتب فوقه محفوظ %{days} يوم (%{folder})"
++notice.replaced_other:
++  en: "The %{count} files it wrote over are kept for %{days} days (%{folder})"
++  ar: "الـ%{count} ملف اللي اتكتب فوقهم محفوظين %{days} يوم (%{folder})"
+ error.open_failed:
+   en: "Couldn't open %{name}: %{error}"
+   ar: "تعذّر فتح %{name}: %{error}"
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/locales/settings.yml a/arke-ar-63c46ecfe/crates/app/locales/settings.yml
+--- a/crates/app/locales/settings.yml	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/locales/settings.yml	2026-12-27 22:10:49.810897565 +0200
+@@ -1147,6 +1147,14 @@
+ settings.quarantine_help:
+   en: "A permanent delete (Shift+Delete) moves the items to a hidden bin on their drive instead of removing them, and they go for good after this many days. They can be brought back from the bin until then."
+   ar: "الحذف النهائي (Shift+Delete) بينقل العناصر لسلة مخفية على نفس الدرايف بدل ما يشيلها، وبتتشال نهائي بعد المدة دي. تقدر ترجّعها من السلة لحد ما الوقت ده يخلص."
++# What a copy or move writes over: the file that was there is moved into a keeper on its drive
++# first, so a replace is a way back for a week instead of the end of the file.
++settings.keep_replaced:
++  en: "Keep the file a copy or move writes over"
++  ar: "احتفظ بالملف اللي بيتكتب فوقه في النسخ أو النقل"
++settings.keep_replaced_help:
++  en: "A copy or move that replaces a file puts the one that was there in a hidden keeper on its drive first, and it goes for good a week later. The Recycle Bin never sees a replace, so this is the only way back from one. The keeper is .atheer-replaced at the root of each drive."
++  ar: "النسخ أو النقل اللي بيستبدل ملف بيحط اللي كان موجود في مخزن مخفي على نفس الدرايف الأول، وبيتشال نهائي بعد أسبوع. سلة المحذوفات مش بتشوف الاستبدال خالص، فده الطريق الوحيد للرجوع منه. المخزن اسمه .atheer-replaced في جذر كل درايف."
+ settings.drag_default:
+   en: "Dragging files with no key held"
+   ar: "سحب الملفات دون ضغط أي مفتاح"
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/explorer/ops.rs a/arke-ar-63c46ecfe/crates/app/src/explorer/ops.rs
+--- a/crates/app/src/explorer/ops.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/src/explorer/ops.rs	2026-12-27 22:26:53.819508678 +0200
+@@ -892,6 +892,14 @@
+         days: u32,
+         folder: String,
+     },
++    /// A copy or move wrote over files that were there, and the keeper has them for `days`: the
++    /// notice says where, so a replace that went over the wrong file is a way back rather than the
++    /// end of it.
++    Replaced {
++        count: usize,
++        days: u32,
++        folder: String,
++    },
+ }
+ 
+ impl Announce {
+@@ -903,6 +911,11 @@
+                 days,
+                 folder,
+             } => tn!("notice.quarantined", count, days = days, folder = folder).into_owned(),
++            Self::Replaced {
++                count,
++                days,
++                folder,
++            } => tn!("notice.replaced", count, days = days, folder = folder).into_owned(),
+         }
+     }
+ }
+@@ -920,6 +933,14 @@
+     serialize: bool,
+     /// Read copies back and compare them with their sources (setting).
+     verify: bool,
++    /// Keep what a copy or move writes over, in the keeper on its drive (`replaced_keep.rs`): the
++    /// setting, read when the job starts.
++    keep_replaced: bool,
++    /// How many days the keeper keeps it (the setting), for the notice.
++    keep_replaced_days: u32,
++    /// What the keeper kept for this job, for the notice: written on the job's own thread, read
++    /// once the job is done.
++    kept: Arc<parking_lot::Mutex<Option<Announce>>>,
+     /// The external copy program, when copies and moves go to it (setting).
+     external_copy: Option<crate::external::Command>,
+     /// See [`OpFollowUp::merged`].
+@@ -1213,6 +1234,51 @@
+         Ok(settled)
+     }
+ 
++    /// Moves what this copy or move is about to write over into the keeper on its own drive
++    /// (`crate::replaced_keep`), and leaves the notice it earns for when the operation is done.
++    /// Nothing happens when the setting is off or nothing is replaced. Background thread.
++    fn keep_what_it_replaces(&self, settled: &SettledOp) -> Vec<crate::replaced_keep::Kept> {
++        if !self.keep_replaced {
++            return Vec::new();
++        }
++        let kept = crate::replaced_keep::keep(settled);
++        if kept.is_empty() {
++            return kept;
++        }
++        // Where they wait: the keeper on the drive of the first one. One operation writing over
++        // files on two drives at once is not a thing, so one folder names them all.
++        let folder = match arke_core::replaced::folder_of(&kept[0].was) {
++            Some(folder) => folder.display().to_string(),
++            None => String::new(),
++        };
++        *self.kept.lock() = Some(Announce::Replaced {
++            count: kept.len(),
++            days: self.keep_replaced_days,
++            folder,
++        });
++        kept
++    }
++
++    /// Runs a settled copy or move with the keeper around it: what it writes over goes into the
++    /// keeper first, and comes back when the operation doesn't write there after all (a cancel, a
++    /// failure, a name taken meanwhile). Background thread.
++    fn run_kept(
++        &self,
++        settled: &SettledOp,
++        progress: &Arc<OpProgress>,
++    ) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
++        let kept = self.keep_what_it_replaces(settled);
++        let (result, undo) = self.shell.file_op_settled(settled, self.owner, progress);
++        crate::replaced_keep::put_back(&kept);
++        (result, undo)
++    }
++
++    /// The notice the keeper earned for the job on this thread, if any: the files the operation
++    /// wrote over, where they wait, and for how long.
++    fn take_kept(&self) -> Option<Announce> {
++        self.kept.lock().take()
++    }
++
+     fn run_job(&self, op: &FileOp, progress: &Arc<OpProgress>) -> JobOutcome {
+         if changes_share_list(op) {
+             let refused = std::io::Error::other(t!("error.share_list").into_owned());
+@@ -1270,7 +1336,7 @@
+         if let Some(turn) = &turn {
+             turn.makes(&settled);
+         }
+-        let (result, undo) = self.shell.file_op_settled(&settled, self.owner, progress);
++        let (result, undo) = self.run_kept(&settled, progress);
+         self.tell_tags(&settled, &result, undo.as_ref());
+         let result = self.verified(&settled, remote, result, undo.as_ref(), progress);
+         // Looked into only when items failed: nothing more to do otherwise.
+@@ -1395,7 +1461,7 @@
+             };
+             turn.makes(settled);
+             let remote = op_paths(&settled.op).iter().any(|p| off_disk(p));
+-            let (result, undo) = self.shell.file_op_settled(settled, self.owner, progress);
++            let (result, undo) = self.run_kept(settled, progress);
+             self.tell_tags(settled, &result, undo.as_ref());
+             let result = self.verified(settled, remote, result, undo.as_ref(), progress);
+             (result, undo)
+@@ -1446,7 +1512,7 @@
+                 Ok(settled) => settled,
+                 Err(outcome) => return Ok(outcome),
+             };
+-            let (result, undo) = self.shell.file_op_settled(&settled, self.owner, progress);
++            let (result, undo) = self.run_kept(&settled, progress);
+             self.tell_tags(&settled, &result, undo.as_ref());
+             result
+         }))
+@@ -2332,6 +2398,9 @@
+             owner: self.owner,
+             serialize: settings.queue_same_drive,
+             verify: settings.verify_copies,
++            keep_replaced: settings.keep_replaced,
++            keep_replaced_days: settings.keep_replaced_days,
++            kept: Arc::new(parking_lot::Mutex::new(None)),
+             external_copy: transfer
+                 .then(|| external_copy(&settings.external_copy))
+                 .flatten(),
+@@ -4636,6 +4705,8 @@
+             let for_good = &progress.deleted_for_good;
+             let announce = follow
+                 .announce
++                // Or what the keeper kept of what this copy or move wrote over.
++                .or_else(|| env.take_kept())
+                 .filter(|_| !for_good.load(std::sync::atomic::Ordering::Relaxed));
+             deliver(
+                 &tx,
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/explorer/search.rs a/arke-ar-63c46ecfe/crates/app/src/explorer/search.rs
+--- a/crates/app/src/explorer/search.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/src/explorer/search.rs	2026-12-27 22:11:05.084176467 +0200
+@@ -247,23 +247,24 @@
+         results
+     }
+ 
+-    /// `results` without what is inside a drive's quarantine bin (#35). The index has it, the
+-    /// listing doesn't (the bin is never shown, hidden items or not), and a search that shows what
+-    /// the folder leaves out would be a way round the bin. The similar hits after the exact ones
+-    /// are counted again so the two stay apart.
++    /// `results` without what is inside a drive's quarantine bin (#35) or the keeper of what a
++    /// copy or move wrote over (`arke_core::replaced`). The index has both, the listing doesn't
++    /// (the quarantine bin is never shown, hidden items or not), and a search that shows what the
++    /// folder leaves out would be a way round them. The similar hits after the exact ones are
++    /// counted again so the two stay apart.
+     fn without_quarantine(mut results: SearchResults) -> SearchResults {
+-        if !results
+-            .hits
+-            .iter()
+-            .any(|hit| arke_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)))
+-        {
++        let left_out = |rel: &str| {
++            let path = std::path::Path::new(rel);
++            arke_core::quarantine::is_quarantine(path) || arke_core::replaced::is_replaced(path)
++        };
++        if !results.hits.iter().any(|hit| left_out(&hit.rel)) {
+             return results;
+         }
+         let exact = results.hits.len().saturating_sub(results.similar);
+         let mut kept = Vec::with_capacity(results.hits.len());
+         let mut similar = 0;
+         for (ix, hit) in results.hits.iter().enumerate() {
+-            if arke_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)) {
++            if left_out(&hit.rel) {
+                 continue;
+             }
+             if ix >= exact {
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/lib.rs a/arke-ar-63c46ecfe/crates/app/src/lib.rs
+--- a/crates/app/src/lib.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/src/lib.rs	2026-12-27 22:10:27.973372004 +0200
+@@ -161,6 +161,7 @@
+ #[cfg(windows)]
+ mod phone_host;
+ mod quarantine_sweep;
++mod replaced_keep;
+ mod scheduled_sync;
+ // Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
+ use platform::paths;
+@@ -896,7 +897,13 @@
+                 .read(cx)
+                 .settings
+                 .quarantine_days;
+-            quarantine_sweep::watch(keeps);
++            // The keeper empties on its own clock: a file a copy wrote over waits a week, not the
++            // month a delete for good waits.
++            let keeps_replaced = settings::SettingsStore::global(cx)
++                .read(cx)
++                .settings
++                .keep_replaced_days;
++            quarantine_sweep::watch(keeps, keeps_replaced);
+             // The scheduled folder syncs (`scheduled_sync.rs`): each runs at its own time while
+             // Arke runs, and one whose time went while it was closed is caught up at this start.
+             let syncs = settings::SettingsStore::global(cx)
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/quarantine_sweep.rs a/arke-ar-63c46ecfe/crates/app/src/quarantine_sweep.rs
+--- a/crates/app/src/quarantine_sweep.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/src/quarantine_sweep.rs	2026-12-27 22:10:25.869449350 +0200
+@@ -2,19 +2,23 @@
+ // SPDX-License-Identifier: AGPL-3.0-only
+ // Additional terms under section 7 of the license: see NOTICE.
+ 
+-//! Emptying the quarantine bin (#35): what was deleted for good and has been in the bin longer
+-//! than the setting keeps it is removed for real.
++//! Emptying the two bins: the quarantine bin (#35), where what was deleted for good waits, and the
++//! keeper, where what a copy or move wrote over waits ([`arke_core::replaced`]). What has been in
++//! either longer than its own setting keeps it is removed for real.
+ //!
+ //! A little after Arke starts, so it doesn't compete with the window and the first listing, and
+ //! then once a day while Arke keeps running (it can stay in the notification area for days). Each
+ //! drive is swept on its own: one that was unplugged, or a folder that went while the sweep was
+ //! looking at it, is logged and left; a bin that couldn't be emptied today is emptied tomorrow,
+ //! and a sweep that stopped at the first trouble would leave every other drive's bin filling up.
++//!
++//! The two are swept apart because they are kept for different times: a delete for good is worth a
++//! month of room, a file that went over another is worth a week.
+ 
+ use std::path::{Path, PathBuf};
+ use std::time::{Duration, SystemTime};
+ 
+-use arke_core::quarantine;
++use arke_core::{quarantine, replaced};
+ 
+ /// How long after Arke starts the first sweep runs.
+ const FIRST: Duration = Duration::from_secs(90);
+@@ -22,29 +26,45 @@
+ /// How often after that. A day: the setting is counted in days, and the bin is not in a hurry.
+ const EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+ 
+-/// Starts the sweep, on a thread of its own: `days` is the setting as it was when Arke started,
+-/// and a change to it takes effect at the next start, which is soon enough for something counted
+-/// in days.
+-pub(crate) fn watch(days: u32) {
++/// Starts the sweep, on a thread of its own: `days` and `replaced_days` are the settings as they
++/// were when Arke started, and a change to either takes effect at the next start, which is soon
++/// enough for something counted in days.
++pub(crate) fn watch(days: u32, replaced_days: u32) {
+     arke_platform::spawn_thread("quarantine-sweep", move || {
+         std::thread::sleep(FIRST);
+         loop {
+-            let removed = sweep(days);
++            let removed = sweep(days) + sweep_replaced(replaced_days);
+             if removed > 0 {
+-                log::info!("quarantine bin: {removed} emptied");
++                log::info!("the bins: {removed} emptied");
+             }
+             std::thread::sleep(EVERY);
+         }
+     });
+ }
+ 
+-/// Empties what each local drive's bin has held longer than `days`, and says how many items went.
+-/// A drive, a bin or an item that can't be read or removed is logged and skipped: the rest of the
+-/// sweep goes on.
++/// Empties what each local drive's quarantine bin has held longer than `days`, and says how many
++/// items went.
+ pub(crate) fn sweep(days: u32) -> usize {
++    sweep_in(quarantine::folder_of, quarantine::expired, days)
++}
++
++/// Empties what each local drive's keeper has held longer than `days`, and says how many items
++/// went: the files a copy or move wrote over.
++pub(crate) fn sweep_replaced(days: u32) -> usize {
++    sweep_in(replaced::folder_of, replaced::expired, days)
++}
++
++/// Empties the bin `bin_of` names on each local drive, of what `expired` says is old enough. A
++/// drive, a bin or an item that can't be read or removed is logged and skipped: the rest of the
++/// sweep goes on.
++fn sweep_in(
++    bin_of: fn(&Path) -> Option<PathBuf>,
++    expired: fn(&[(PathBuf, Option<SystemTime>)], SystemTime, u32) -> Vec<PathBuf>,
++    days: u32,
++) -> usize {
+     let mut removed = 0;
+     for drive in crate::global_search::local_drives(&crate::platform::SystemShell) {
+-        let Some(bin) = quarantine::folder_of(&drive) else {
++        let Some(bin) = bin_of(&drive) else {
+             continue;
+         };
+         // A drive with no bin was never deleted into: nothing to do, and nothing to log.
+@@ -66,12 +86,12 @@
+                 .and_then(quarantine::time_of_name);
+             items.push((path, at));
+         }
+-        for path in quarantine::expired(&items, SystemTime::now(), days) {
++        for path in expired(&items, SystemTime::now(), days) {
+             match remove(&path) {
+                 Ok(()) => removed += 1,
+                 // Gone already, or never there: not a failure.
+                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+-                Err(err) => log::warn!("quarantine bin: {} stayed: {err}", path.display()),
++                Err(err) => log::warn!("a bin: {} stayed: {err}", path.display()),
+             }
+         }
+     }
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/replaced_keep.rs a/arke-ar-63c46ecfe/crates/app/src/replaced_keep.rs
+--- a/crates/app/src/replaced_keep.rs	1970-01-01 02:00:00.000000000 +0200
++++ b/crates/app/src/replaced_keep.rs	2026-12-27 22:10:18.687449610 +0200
+@@ -0,0 +1,111 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The keeper in practice: moving what a copy or move is about to write over into the folder on
++//! its drive, and putting it back when the operation doesn't write there after all.
++//!
++//! The rules are [`arke_core::replaced`]'s; this is the part that touches the disk. It runs on the
++//! operation's own background thread, before and after the engine is handed the items, so nothing
++//! of it is on the UI thread and nothing of it can stop an operation: a file that can't be kept
++//! (in use, read-only, too big, on a path with no drive) is replaced as it was before, and the log
++//! says why.
++//!
++//! A file is moved, not copied: the keeper is on the same drive as the file, so keeping one is one
++//! rename, and an operation with ten replaced files in it is as quick as one with none. That is
++//! also why the way back is free: the file is where it was, one rename away.
++
++use std::path::PathBuf;
++use std::time::SystemTime;
++
++use crate::shell::SettledOp;
++
++/// One file kept before it was written over: where it was, and where it waits.
++pub(crate) struct Kept {
++    /// The path it was at, which is where it goes back to.
++    pub(crate) was: PathBuf,
++    /// The path it waits at now, inside the keeper.
++    pub(crate) now: PathBuf,
++}
++
++/// Moves the files this operation will write over into the keeper on their own drive, and says
++/// which ones it kept: the caller tells the user once the operation is done, and puts back what it
++/// didn't write over.
++pub(crate) fn keep(settled: &SettledOp) -> Vec<Kept> {
++    if settled.replaced.is_empty() {
++        return Vec::new();
++    }
++    let at = SystemTime::now();
++    let mut kept = Vec::new();
++    for seen in &settled.replaced {
++        if !arke_core::replaced::worth_keeping(seen.size) {
++            continue;
++        }
++        let Some(now) = arke_core::replaced::place(&seen.path, at) else {
++            continue;
++        };
++        let now = free(now);
++        if let Some(folder) = now.parent()
++            && let Err(err) = std::fs::create_dir_all(folder)
++        {
++            log::warn!("the keeper's folder can't be made: {err}");
++            continue;
++        }
++        match std::fs::rename(&seen.path, &now) {
++            Ok(()) => kept.push(Kept {
++                was: seen.path.clone(),
++                now,
++            }),
++            Err(err) => log::warn!(
++                "{} is replaced as it was, not kept: {err}",
++                seen.path.display()
++            ),
++        }
++    }
++    kept
++}
++
++/// Puts back what the operation didn't write over after all: a cancel, a failure, a drive that
++/// filled, an item the engine refused because something else took its name meanwhile. A file the
++/// operation did land on keeps the old one in the keeper, which is what it is for; a file that is
++/// back at its place is left where it is.
++pub(crate) fn put_back(kept: &[Kept]) {
++    for kept in kept {
++        if kept.was.exists() {
++            continue;
++        }
++        if let Some(folder) = kept.was.parent()
++            && let Err(err) = std::fs::create_dir_all(folder)
++        {
++            log::warn!("{} couldn't be put back: {err}", kept.was.display());
++            continue;
++        }
++        if let Err(err) = std::fs::rename(&kept.now, &kept.was) {
++            log::warn!(
++                "{} is still in the keeper: {err}",
++                kept.now.display()
++            );
++        }
++    }
++}
++
++/// The path asked for, with a number after its name while one is taken: two operations in the same
++/// second write over two files of the same name in the same folder, and the second mustn't lose
++/// what the first kept.
++fn free(wanted: PathBuf) -> PathBuf {
++    if !wanted.exists() {
++        return wanted;
++    }
++    let name = wanted
++        .file_name()
++        .map(|name| name.to_string_lossy().into_owned())
++        .unwrap_or_default();
++    for n in 2..=9 {
++        let mut other = wanted.clone();
++        other.set_file_name(format!("{name} ({n})"));
++        if !other.exists() {
++            return other;
++        }
++    }
++    wanted
++}
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/settings/read.rs a/arke-ar-63c46ecfe/crates/app/src/settings/read.rs
+--- a/crates/app/src/settings/read.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/src/settings/read.rs	2026-12-27 22:10:34.838302415 +0200
+@@ -238,7 +238,7 @@
+         dock_clock dock_split dock_parts
+         start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+-        quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
++        quarantine quarantine_days keep_replaced keep_replaced_days dock_taskbar_custom dock_hide_taskbar;
+     lenient:
+         tab_layout tab_strip_place new_tab last_tab density search_default theme dark_shade file_icons accent
+         tint material copy_path_style start_location sort_by folders default_view nav_scope
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/settings.rs a/arke-ar-63c46ecfe/crates/app/src/settings.rs
+--- a/crates/app/src/settings.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/src/settings.rs	2026-12-27 22:10:34.838055605 +0200
+@@ -1542,6 +1542,13 @@
+     /// How many days the quarantine bin keeps what was deleted for good
+     /// (`arke_core::quarantine::DEFAULT_DAYS` unless the setting says otherwise).
+     pub(crate) quarantine_days: u32,
++    /// A copy or move that writes over a file moves it into the keeper on its drive first, and the
++    /// keeper empties it after `keep_replaced_days` (`arke_core::replaced`). On unless it was
++    /// turned off: the point of it is protection, as with the quarantine bin.
++    pub(crate) keep_replaced: bool,
++    /// How many days the keeper keeps what a copy or move wrote over
++    /// (`arke_core::replaced::DEFAULT_DAYS` unless the setting says otherwise).
++    pub(crate) keep_replaced_days: u32,
+     /// Ask when a rename changes the extension.
+     pub(crate) warn_extension_change: bool,
+     /// Copies, moves and deletes on the same physical drive run one after another.
+@@ -1907,6 +1914,8 @@
+             smart_folders: Vec::new(),
+             quarantine: true,
+             quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
++            keep_replaced: true,
++            keep_replaced_days: arke_core::replaced::DEFAULT_DAYS,
+             warn_extension_change: true,
+             queue_same_drive: true,
+             verify_copies: false,
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/workspace/settings_panel/files.rs a/arke-ar-63c46ecfe/crates/app/src/workspace/settings_panel/files.rs
+--- a/crates/app/src/workspace/settings_panel/files.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/src/workspace/settings_panel/files.rs	2026-12-27 22:10:44.806552034 +0200
+@@ -289,6 +289,16 @@
+     "verify-copies",
+     verify_copies
+ );
++// The way back from a replace, which the Recycle Bin never had: a copy or move that writes over a
++// file puts the one that was there in the keeper first (`arke_core::replaced`).
++on_off_row!(
++    keep_replaced,
++    Icon::Restore,
++    t!("settings.keep_replaced"),
++    Some(t!("settings.keep_replaced_help")),
++    "keep-replaced",
++    keep_replaced
++);
+ 
+ // File operations › Delete and rename.
+ on_off_row!(
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/app/src/workspace/settings_panel/registry.rs a/arke-ar-63c46ecfe/crates/app/src/workspace/settings_panel/registry.rs
+--- a/crates/app/src/workspace/settings_panel/registry.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/app/src/workspace/settings_panel/registry.rs	2026-12-27 22:10:44.807004239 +0200
+@@ -1540,6 +1540,14 @@
+     )
+     .holds(on_off!(verify_copies)),
+     Row::new(
++        (P::FileOps, G::Copy, 50),
++        "keep-replaced",
++        "settings.keep_replaced",
++        files::keep_replaced,
++    )
++    .words(&["replace", "overwrite", "previous version", "backup"])
++    .holds(on_off!(keep_replaced)),
++    Row::new(
+         (P::FileOps, G::Delete, 10),
+         "fast-recycle",
+         "settings.fast_recycle",
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/core/src/lib.rs a/arke-ar-63c46ecfe/crates/core/src/lib.rs
+--- a/crates/core/src/lib.rs	2026-12-27 21:43:23.000000000 +0200
++++ b/crates/core/src/lib.rs	2026-12-27 22:10:10.549122358 +0200
+@@ -153,6 +153,7 @@
+ pub mod quarantine;
+ pub mod rank;
+ pub mod remote;
++pub mod replaced;
+ pub mod scrub;
+ pub mod scheduled_sync;
+ pub mod search;
+diff -ruN -x target -x Cargo.lock base/arke-ar-63c46ecfe/crates/core/src/replaced.rs a/arke-ar-63c46ecfe/crates/core/src/replaced.rs
+--- a/crates/core/src/replaced.rs	1970-01-01 02:00:00.000000000 +0200
++++ b/crates/core/src/replaced.rs	2026-12-27 22:10:10.076168121 +0200
+@@ -0,0 +1,247 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The keeper for what a copy or move writes over: the file that was there before.
++//!
++//! Replacing a file is the one way to lose one that nothing else keeps. A delete goes to the
++//! Recycle Bin, and a delete for good goes to the quarantine bin (#35); a copy or move onto a name
++//! that is taken is neither, so the file that was there is gone the moment the new one lands. This
++//! is where it goes instead: a file the user chose to replace in the conflict dialog is moved into
++//! a folder on its own drive, under the folder it was in, before the operation writes the new one.
++//! It stays there for the setting's days and is emptied like the quarantine bin.
++//!
++//! The folder is `.atheer-replaced` at the root of each drive, beside the quarantine bin: it starts
++//! with a dot, so "Hide dotfiles" keeps it out of the way, and it can be opened by typing its path.
++//! What it holds is the folder it came from, so a file that was in `C:\work\reports\q4.docx` waits
++//! in `C:\.atheer-replaced\<time>\work\reports\q4.docx`, and the way back is the same path with
++//! the keeper's two parts taken off ([`back`]).
++//!
++//! What is here is the deciding: where a file goes, where it comes from again, which files are too
++//! big to keep, and what is old enough to be emptied. Nothing here touches a disk, so the rules are
++//! tested without one; the app's file operations move the files.
++//!
++//! A path with no drive of its own (a server's share, a phone, an archive, a folder made up by a
++//! program) has no keeper: a copy onto one of those is replaced as it was before.
++
++use std::path::{Path, PathBuf};
++use std::time::{Duration, SystemTime};
++
++/// The keeper's folder, at the root of each drive.
++pub const FOLDER: &str = ".atheer-replaced";
++
++/// How many days a replaced file waits before it is emptied: the default the setting starts at. A
++/// week: long enough to notice a file that went over the wrong one, short enough that the drive
++/// isn't held by it.
++pub const DEFAULT_DAYS: u32 = 7;
++
++/// The longest a setting may keep them. Past that the drive is only filling up.
++pub const MOST_DAYS: u32 = 90;
++
++/// The biggest file worth keeping. A replaced file is moved, not copied, so keeping one costs no
++/// room at the moment it happens; it costs its own room until it is emptied, and a very big file
++/// kept for a week is a drive the user needs back. Past this the replace is the one it was, and
++/// the notice counts it out.
++pub const MOST_BYTES: u64 = 4 * 1024 * 1024 * 1024;
++
++/// Whether `name` is the keeper's own name.
++#[must_use]
++pub fn is_name(name: &str) -> bool {
++    name.eq_ignore_ascii_case(FOLDER)
++}
++
++/// Whether `path` is the keeper or inside it: what a search leaves out, so a file that was written
++/// over is not offered as one of its own results.
++#[must_use]
++pub fn is_replaced(path: &Path) -> bool {
++    shown(path)
++        .split('\\')
++        .any(|part| part.eq_ignore_ascii_case(FOLDER))
++}
++
++/// The keeper's own folder on the drive `path` is on (`C:\.atheer-replaced`), which is what a
++/// notice names and what a user types to open it.
++#[must_use]
++pub fn folder_of(path: &Path) -> Option<PathBuf> {
++    Some(crate::quarantine::drive_root(path)?.join(FOLDER))
++}
++
++/// Where the file at `path` waits once a copy or move writes over it at `at`:
++/// `<drive>\.atheer-replaced\<time>\<the folder it was in>\<its name>`. `None` for a path with no
++/// drive of its own, which is replaced as it was before.
++#[must_use]
++pub fn place(path: &Path, at: SystemTime) -> Option<PathBuf> {
++    let root = shown(&crate::quarantine::drive_root(path)?);
++    let below = shown(&below(path)?);
++    let stamp = crate::quarantine::stamp(at);
++    Some(PathBuf::from(format!("{root}{FOLDER}\\{stamp}\\{below}")))
++}
++
++/// The path a kept file goes back to: [`place`] the other way round. `None` for a path that isn't
++/// one the keeper made.
++#[must_use]
++pub fn back(kept: &Path) -> Option<PathBuf> {
++    let root = shown(&crate::quarantine::drive_root(kept)?);
++    let below = shown(&below(kept)?);
++    let mut parts = below.split('\\');
++    if !parts.next()?.eq_ignore_ascii_case(FOLDER) {
++        return None;
++    }
++    // The time it went in: the batch it shares with what went in with it.
++    parts.next()?;
++    let rest: Vec<&str> = parts.filter(|part| !part.is_empty()).collect();
++    if rest.is_empty() {
++        return None;
++    }
++    Some(PathBuf::from(format!("{root}{}", rest.join("\\"))))
++}
++
++/// Whether a file of `size` bytes is one the keeper keeps: a file past [`MOST_BYTES`] is left to
++/// be replaced as it was.
++#[must_use]
++pub const fn worth_keeping(size: u64) -> bool {
++    size <= MOST_BYTES
++}
++
++/// The items of the keeper to empty now, from what it holds: each one's path and the time it went
++/// in (the time in its batch's name, or the time the file system gives it), and how many days the
++/// setting keeps them. An item whose time isn't known stays: emptying the keeper is not worth
++/// losing something that was never timed.
++#[must_use]
++pub fn expired(items: &[(PathBuf, Option<SystemTime>)], now: SystemTime, days: u32) -> Vec<PathBuf> {
++    crate::quarantine::expired(items, now, days.min(MOST_DAYS))
++}
++
++/// How long `days` is, held to [`MOST_DAYS`]: what a setting is read as.
++#[must_use]
++pub fn kept_for(days: u32) -> Duration {
++    Duration::from_secs(u64::from(days.min(MOST_DAYS)) * 24 * 60 * 60)
++}
++
++/// The path as text, with `/` written as `\\`.
++fn shown(path: &Path) -> String {
++    path.to_string_lossy().replace('/', "\\")
++}
++
++/// The part of a Windows path below its drive's root (`work\reports\q4.docx`): the folder it was
++/// in, kept whole so a file is found again where it was. `None` for a drive itself.
++fn below(path: &Path) -> Option<PathBuf> {
++    let root = shown(&crate::quarantine::drive_root(path)?);
++    let below = shown(path)
++        .strip_prefix(&root)?
++        .trim_start_matches('\\')
++        .to_owned();
++    if below.is_empty() {
++        return None;
++    }
++    Some(PathBuf::from(below))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{
++        DEFAULT_DAYS, FOLDER, MOST_BYTES, MOST_DAYS, back, expired, is_name, is_replaced, kept_for,
++        place, worth_keeping,
++    };
++    use std::path::{Path, PathBuf};
++    use std::time::{Duration, SystemTime, UNIX_EPOCH};
++
++    fn at(seconds: u64) -> SystemTime {
++        UNIX_EPOCH + Duration::from_secs(seconds)
++    }
++
++    /// The path a file is kept at, as text the way Windows writes it.
++    fn text(path: &Path) -> String {
++        path.to_string_lossy().replace('/', "\\")
++    }
++
++    /// A replaced file waits under the folder it was in, on its own drive, in the batch of the
++    /// moment it was written over.
++    #[test]
++    fn a_replaced_file_keeps_its_own_place() {
++        let kept = place(Path::new(r"C:\work\reports\q4.docx"), at(1_798_000_000)).expect("a drive");
++        assert_eq!(
++            text(&kept),
++            r"C:\.atheer-replaced\20261223-042640\work\reports\q4.docx"
++        );
++        // Its own drive, not the system drive.
++        let other = place(Path::new(r"D:\photos\a.jpg"), at(1_798_000_000)).expect("a drive");
++        assert_eq!(
++            text(&other),
++            r"D:\.atheer-replaced\20261223-042640\photos\a.jpg"
++        );
++    }
++
++    /// The way back is the path it came from, for every file the keeper kept.
++    #[test]
++    fn the_way_back_is_the_place_it_came_from() {
++        for path in [
++            Path::new(r"C:\work\reports\q4.docx"),
++            Path::new(r"C:\a.txt"),
++            Path::new(r"D:\photos\2026\day one\a b.jpg"),
++        ] {
++            let kept = place(path, at(1_798_000_000)).expect("a drive");
++            assert_eq!(back(&kept).as_deref(), Some(path));
++        }
++    }
++
++    /// A share, a relative path and a drive itself have no keeper, and nothing is invented for
++    /// them: they are replaced as they were before.
++    #[test]
++    fn only_a_drive_of_its_own_has_a_keeper() {
++        assert_eq!(place(Path::new(r"\\nas\media\a.mkv"), at(0)), None);
++        assert_eq!(place(Path::new(r"relative\a.txt"), at(0)), None);
++        assert_eq!(place(Path::new(r"C:\"), at(0)), None);
++        assert_eq!(back(Path::new(r"C:\work\a.txt")), None);
++        assert_eq!(back(Path::new(r"C:\.atheer-replaced\20261223-042640")), None);
++    }
++
++    /// The keeper and what is inside it are the keeper; a folder that only has its name in part is
++    /// not.
++    #[test]
++    fn the_keeper_is_told_from_a_lookalike() {
++        assert!(is_replaced(Path::new(r"C:\.atheer-replaced")));
++        assert!(is_replaced(Path::new(
++            r"C:\.atheer-replaced\20261223-042640\work\a.txt"
++        )));
++        assert!(is_replaced(Path::new(r"c:\.ATHEER-REPLACED\a.txt")));
++        assert!(!is_replaced(Path::new(r"C:\.atheer-replaced-old\a.txt")));
++        assert!(!is_replaced(Path::new(r"C:\work\a.txt")));
++        assert!(is_name(FOLDER));
++        assert!(is_name(".ATHEER-REPLACED"));
++        assert!(!is_name(".atheer-replaced-old"));
++        assert!(!is_name(""));
++    }
++
++    /// A file is kept up to the size the keeper holds to, and one past it is replaced as it was.
++    #[test]
++    fn a_file_too_big_to_keep_is_left() {
++        assert!(worth_keeping(0));
++        assert!(worth_keeping(MOST_BYTES));
++        assert!(!worth_keeping(MOST_BYTES + 1));
++    }
++
++    /// Only what is older than the setting is emptied; an item that was never timed stays, and a
++    /// setting past the limit keeps what the limit keeps.
++    #[test]
++    fn only_the_old_ones_are_emptied() {
++        let now = at(1_798_000_000);
++        let day = 24 * 60 * 60;
++        let batch = |name: &str, ago: u64| {
++            (
++                PathBuf::from(format!(r"C:\{FOLDER}\{name}")),
++                Some(at(1_798_000_000 - ago * day)),
++            )
++        };
++        let items = vec![
++            batch("old", 8),
++            batch("new", 6),
++            (PathBuf::from(format!(r"C:\{FOLDER}\never")), None),
++        ];
++        assert_eq!(expired(&items, now, DEFAULT_DAYS), vec![items[0].0.clone()]);
++        // A setting that keeps everything keeps everything, whatever it says.
++        assert!(expired(&items, now, 400).is_empty());
++        assert_eq!(kept_for(400), kept_for(MOST_DAYS));
++        assert_eq!(kept_for(DEFAULT_DAYS), Duration::from_secs(7 * 86_400));
++    }
++}
