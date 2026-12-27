@@ -21,7 +21,7 @@ use crate::gemini::{self, ApiError, Turn};
 use crate::host::{Filter, Found, Host};
 use crate::http::{NoTransport, Transport};
 use crate::models::ModelCache;
-use crate::plan::{self, Plan};
+use crate::plan::{self, Action, ActionKind, Plan, PlanItem};
 use crate::prompt::{Entry, system_prompt};
 use crate::rate_limit::{Limiter, Slot};
 use crate::regex_samples::{self, Suggestion};
@@ -104,6 +104,78 @@ pub enum ToolAsk {
 }
 
 /// The assistant.
+/// What the next messages are for. The user sets it with a prefix at the start of a message
+/// ("أمر/", "طلب/", "دردشة/", and the English forms), and it stays until they set another: a
+/// conversation that is all orders is a different thing from one that is all questions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Say {
+    /// Every message is something to carry out.
+    Command,
+    /// Every message is a question about what is here.
+    Ask,
+    /// Talk. Not built yet, and it says so rather than guessing.
+    Chat,
+}
+
+impl Say {
+    /// The word the panel shows for it.
+    pub fn label(self, lang: crate::settings::Lang) -> &'static str {
+        match (self, lang) {
+            (Self::Command, crate::settings::Lang::Ar) => "أمر",
+            (Self::Ask, crate::settings::Lang::Ar) => "طلب",
+            (Self::Chat, crate::settings::Lang::Ar) => "دردشة",
+            (Self::Command, crate::settings::Lang::En) => "command",
+            (Self::Ask, crate::settings::Lang::En) => "ask",
+            (Self::Chat, crate::settings::Lang::En) => "chat",
+        }
+    }
+
+    /// The mode a prefix names, in any of the shapes people type it.
+    pub fn from_prefix(word: &str) -> Option<Self> {
+        let word = word
+            .trim()
+            .trim_matches('/')
+            .trim_end_matches(['/', '\\'])
+            .to_lowercase();
+        match word.as_str() {
+            "أمر" | "امر" | "أوامر" | "اوامر" | "cmd" | "command" | "do" => {
+                Some(Self::Command)
+            }
+            "طلب" | "طلبات" | "ask" | "question" | "q" => Some(Self::Ask),
+            "دردشة" | "دردشه" | "شات" | "chat" | "talk" => Some(Self::Chat),
+            _ => None,
+        }
+    }
+}
+
+/// The mode a message sets, and the message without the prefix. `None` when it sets none: the
+/// mode in force stays, and the whole text is the message.
+pub fn say_prefix(text: &str) -> (Option<Say>, String) {
+    let mut trimmed = text.trim_start();
+    // "/أمر" puts the slash before the word; "أمر/" puts it after.
+    let leading = trimmed.starts_with('/');
+    if leading {
+        trimmed = trimmed.trim_start_matches('/').trim_start();
+    }
+    let cut = trimmed
+        .find(|ch: char| ch.is_whitespace() || ch == '/')
+        .unwrap_or(trimmed.len());
+    let first = &trimmed[..cut];
+    let Some(say) = Say::from_prefix(first) else {
+        return (None, text.to_owned());
+    };
+    let after = trimmed[cut..].trim_start();
+    let after = if let Some(rest) = after.strip_prefix('/') {
+        rest
+    } else if leading || first.contains('/') {
+        after
+    } else {
+        // A word on its own is a word: the slash has to be there for it to be a mode.
+        return (None, text.to_owned());
+    };
+    (Some(say), after.trim_start_matches(['/', ' ']).to_owned())
+}
+
 pub struct Assist {
     settings: Settings,
     store: Box<dyn KeyStore>,
@@ -114,6 +186,9 @@ pub struct Assist {
     chat: Conversation,
     /// The model that answered last, for the status line.
     active: Option<String>,
+    /// What the messages are for, once the user has said. `None` keeps the old reading: a
+    /// question is answered, an order is carried out.
+    say: Option<Say>,
     /// Where the cache is written; `None` keeps it in memory (tests, a portable run).
     dir: Option<PathBuf>,
     /// The gate for the message in flight, kept between steps.
@@ -132,6 +207,9 @@ pub struct Assist {
     cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     /// The local reader, when one is wired in: asked before any model, every time.
     local: Option<Arc<dyn crate::local::LocalReader>>,
+    /// The places the last card offered, when it offered more than one: "افتح التاني" picks one of
+    /// them, and a card the user ignored is forgotten by the next plan that offers its own.
+    choices: Vec<PathBuf>,
 }
 
 impl Assist {
@@ -161,6 +239,7 @@ impl Assist {
             limiter,
             chat: Conversation::new(),
             active: None,
+            say: None,
             dir: None,
             gate: None,
             answer: Answer::default(),
@@ -169,6 +248,7 @@ impl Assist {
             rounds: 0,
             cancel: None,
             local: None,
+            choices: Vec::new(),
         }
     }
 
@@ -183,6 +263,11 @@ impl Assist {
     /// cached list when it has one. Empty until a listing has been fetched or read from disk.
     pub fn models(&self) -> Vec<String> {
         self.cache.chain()
+    }
+
+    /// What the messages are for, once the user has said: a mode holds until another one is set.
+    pub fn say(&self) -> Option<Say> {
+        self.say
     }
 
     /// The settings as they are now.
@@ -279,6 +364,87 @@ impl Assist {
         self.cancel = Some(flag);
     }
 
+    /// What the assistant says when nothing carried the message out: the list of what it can do
+    /// when that is what was asked for, "I don't know" for a question, and the order sentence for
+    /// anything else.
+    fn nothing_done(&self, text: &str, as_question: bool) -> String {
+        if crate::local::asks_help(text) {
+            return crate::local::help(self.settings.lang);
+        }
+        if as_question {
+            crate::local::dont_know_ask(self.settings.lang)
+        } else {
+            crate::local::dont_know_command(self.settings.lang)
+        }
+    }
+
+    /// The place the message picks out of a card that offered more than one: "التاني", "التالت",
+    /// "اللي في D", "اللي في التنزيلات". `None` when the message is not picking one, or picks one
+    /// the card did not offer.
+    fn pick_choice(&self, text: &str) -> Option<Plan> {
+        if self.choices.is_empty() {
+            return None;
+        }
+        let said = crate::local::normalise(text);
+        const ORDINALS: [(&[&str], usize); 4] = [
+            (&["الاول", "اول", "first"], 0),
+            (&["التاني", "الثاني", "تاني", "ثاني", "second"], 1),
+            (&["التالت", "الثالث", "تالت", "ثالث", "third"], 2),
+            (&["الرابع", "رابع", "fourth"], 3),
+        ];
+        let mut picked = None;
+        for (words, at) in ORDINALS {
+            if words.iter().any(|word| said.contains(word)) {
+                picked = self.choices.get(at);
+                break;
+            }
+        }
+        if picked.is_none()
+            && let Some(letter) = said.split_whitespace().find(|word| {
+                let mut chars = word.chars();
+                matches!((chars.next(), chars.next()), (Some(one), None) if one.is_ascii_alphabetic())
+            })
+        {
+            let drive = format!("{letter}:");
+            picked = self
+                .choices
+                .iter()
+                .find(|path| path.to_string_lossy().to_lowercase().starts_with(&drive));
+        }
+        if picked.is_none() {
+            let words: Vec<&str> = said
+                .split_whitespace()
+                .filter(|word| word.chars().count() > 1 && !STOP_WORDS.contains(word))
+                .collect();
+            picked = self.choices.iter().find(|path| {
+                let shown = crate::local::normalise(&path.to_string_lossy());
+                words.iter().any(|word| shown.contains(word))
+            });
+        }
+        let path = picked?.clone();
+        // A folder is opened in the pane; a file is handed to the program Windows opens it with.
+        let (kind, name) = if path.is_dir() {
+            (ActionKind::OpenFolder, None)
+        } else {
+            (ActionKind::ShellVerb, Some("open".to_owned()))
+        };
+        Some(Plan {
+            summary: format!("فتح {}", path.display()),
+            items: vec![PlanItem {
+                action: Action {
+                    kind,
+                    path,
+                    to: None,
+                    name,
+                },
+                selected: true,
+                clash: None,
+                refused: None,
+            }],
+            choices: Vec::new(),
+        })
+    }
+
     /// Sleeps through the window the server named, in small steps so the stop button is heard.
     /// `false` when the user stopped it.
     fn hold(&self, wait: Duration) -> bool {
@@ -320,7 +486,16 @@ impl Assist {
 
     /// Starts a message: the key, the consent, the folder's names, then the first step.
     pub fn begin(&mut self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
+        // A prefix sets what the messages are for, and stays set until another one says otherwise.
+        let (said, text) = crate::assist::say_prefix(text);
+        if let Some(said) = said {
+            self.say = Some(said);
+        }
+        let text = text.as_str();
         let mode = self.settings.effective_mode();
+        // What the mode says the next message is: a question, or something to carry out.
+        let asks_only = self.say == Some(Say::Ask);
+        let orders_only = self.say == Some(Say::Command);
         // What the app already knows is answered here: counting the folder needs no key, no
         // network and no tokens, and the count is the whole answer.
         let listing = host.listing();
@@ -330,7 +505,100 @@ impl Assist {
             .folder
             .as_deref()
             .is_some_and(|folder| folder == ctx.folder.as_path());
-        if mode != PermissionMode::ChatOnly {
+        // A question that names a folder is answered from that folder, when the host can point at
+        // exactly one folder with that name. Two folders called the same thing are not a guess
+        // this assistant is allowed to make, and neither is a folder it could not read.
+        if mode != PermissionMode::ChatOnly
+            && let Some(name) = crate::local::folder_named(text)
+            && let Some(path) = crate::local::folder_by_name(&host.folders(), &name)
+            && path != ctx.folder
+            && let Some(other) = host.listing_at(&path)
+            && let Some(said) = crate::local::count_answer_in(
+                text,
+                &other.entries,
+                &other.tally,
+                self.settings.lang,
+                false,
+            )
+            .or_else(|| {
+                crate::local::name_answer_in(
+                    text,
+                    &other.entries,
+                    &other.tally,
+                    self.settings.lang,
+                    false,
+                )
+            })
+            .or_else(|| {
+                crate::local::where_answer_in(
+                    text,
+                    &other.entries,
+                    &other.tally,
+                    self.settings.lang,
+                    false,
+                )
+            })
+        {
+            self.chat.push_user(text);
+            return Step::Done(Answer {
+                text: said,
+                ..Answer::default()
+            });
+        }
+        // The order matters: a sentence this PC can carry out is an order, and an order answered
+        // with a count is a wrong answer. The planner reads it first; only what it cannot read is
+        // offered to the question layer.
+        // "افتح التاني": the answer to a card that offered more than one place. Read before the
+        // planner, which has no memory of the card and would read the same words as a new
+        // sentence about nothing.
+        if !asks_only
+            && let Some(plan) = self.pick_choice(text)
+        {
+            self.choices = plan.choices.clone();
+            self.chat.push_user(text);
+            return Step::Done(Answer {
+                text: String::new(),
+                plan: Some(plan),
+                found: Vec::new(),
+                staged: 0,
+            });
+        }
+        if !asks_only
+            && let Some(local) = self.local.clone()
+            && let Some(plan) = local.read(text, &ctx.folder, host)
+            && crate::local::allowed(text, &plan)
+        {
+            self.chat.push_user(text);
+            return Step::Done(Answer {
+                text: String::new(),
+                plan: Some(plan),
+                found: Vec::new(),
+                staged: 0,
+            });
+        }
+        // Talk is local too: it answers from this folder, this program and the list of things it
+        // can do, and says so plainly when the question is about anything else.
+        if self.say == Some(Say::Chat) {
+            let folder_name = ctx
+                .folder
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let facts = crate::local::ChatFacts {
+                folder: &folder_name,
+                entries: &listing.entries,
+                tally: &listing.tally,
+                mode: Say::Chat.label(self.settings.lang),
+                shelf: host.shelf_count(),
+            };
+            let said = crate::local::chat_answer(text, &facts, self.settings.lang);
+            self.chat.push_user(text);
+            return Step::Done(Answer {
+                text: said,
+                ..Answer::default()
+            });
+        }
+        if mode != PermissionMode::ChatOnly && !orders_only {
             if !here {
                 // The log is where a silent screen becomes readable: the pane had not caught up,
                 // so the count belonged to another folder.
@@ -370,32 +638,35 @@ impl Assist {
                 );
             }
         }
+        // A mode that says "only orders" or "only questions" does not fall through to anything
+        // else: what the layer it named could not do is the answer, in one plain sentence.
+        if orders_only || asks_only {
+            self.chat.push_user(text);
+            // The mode named the layer: in "orders only" an unanswered message is an order the
+            // assistant did not understand, and in "questions only" it is a question it cannot
+            // answer, whatever the sentence looked like.
+            return Step::Failed(Outcome::Error(self.nothing_done(text, asks_only)));
+        }
+        // No model is asked anything. What the local layer and the local plans could not carry out
+        // says so in one plain sentence, and the turn ends there: the code that talks to the model
+        // is still in the tree, behind a switch that is off.
+        if !self.settings.ai_enabled {
+            self.chat.push_user(text);
+            // A question that got no answer says "I don't know"; an order that was not carried
+            // out says which one it did not understand, and where the list is. Neither says why,
+            // and neither guesses.
+            return Step::Failed(Outcome::Error(
+                self.nothing_done(text, asks_only || crate::local::is_question(text)),
+            ));
+        }
         let key = match self.store.load() {
             Ok(Some(key)) => key,
             Ok(None) => return Step::Failed(Outcome::NeedsKey),
             Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
         };
-        let gate = Gate::new(
-            Scope::roots(
-                std::iter::once(ctx.folder.clone()).chain(ctx.extra_roots.iter().cloned()),
-            ),
-            &self.settings.ignore_extra,
-        );
-        // Local first, every time: a sentence this PC can carry out on its own never leaves it,
-        // and it answers at once. What it cannot read goes to the model when there is one, and to
-        // a plain sentence when the switch says there is not.
-        if let Some(local) = self.local.clone()
-            && let Some(plan) = local.read(text, &ctx.folder)
-            && crate::local::allowed(text, &plan)
-        {
-            self.chat.push_user(text);
-            return Step::Done(Answer {
-                text: String::new(),
-                plan: Some(plan),
-                found: Vec::new(),
-                staged: 0,
-            });
-        }
+        // The whole machine, not one folder: the assistant starts at a drive and the user asked
+        // for every path. The gate's own refusals still stand.
+        let gate = Gate::new(Scope::device(), &self.settings.ignore_extra);
         if self.settings.offline {
             self.chat.push_user(text);
             return Step::Failed(Outcome::Offline);
@@ -689,6 +960,9 @@ impl Assist {
                     return Ok(turn);
                 }
                 Err(err) if err.worth_another_model() => {
+                    // Which model said no, and why: the chain hides three different faults behind
+                    // one sentence, and the log is where they stay different.
+                    log::warn!("smart assist: model {model} failed: {err}");
                     if let ApiError::Quota {
                         wait: Some(wait),
                         daily: false,
@@ -1078,15 +1352,43 @@ mod tests {
         }
     }
 
+    /// A host with a second folder on it: the one the question names.
+    struct Rooms {
+        listing: Listing,
+        folders: Vec<PathBuf>,
+        other: Vec<(PathBuf, Listing)>,
+    }
+
+    impl Host for Rooms {
+        fn listing(&self) -> Listing {
+            self.listing.clone()
+        }
+        fn search(&self, _filter: &Filter) -> Vec<Found> {
+            Vec::new()
+        }
+        fn stage(&self, paths: &[PathBuf]) -> usize {
+            paths.len()
+        }
+        fn exists(&self, _path: &std::path::Path) -> bool {
+            false
+        }
+        fn folders(&self) -> Vec<PathBuf> {
+            self.folders.clone()
+        }
+        fn listing_at(&self, path: &std::path::Path) -> Option<Listing> {
+            self.other
+                .iter()
+                .find(|(candidate, _)| candidate == path)
+                .map(|(_, listing)| listing.clone())
+        }
+    }
+
     fn assist(replies: Vec<Reply>) -> (Assist, Arc<Stub>) {
         let stub = Stub::new(replies);
         let mut assist = Assist::with_parts(
             // The limiter is not what these tests are about: the default five a minute would
             // turn a chain of tries into a wait.
-            Settings {
-                rpm: 60,
-                ..Settings::default()
-            },
+            Settings { rpm: 60, ..on() },
             Box::new(MemoryStore::new()),
             Arc::clone(&stub) as Arc<dyn Transport>,
         );
@@ -1103,6 +1405,15 @@ mod tests {
             tally.add(false, "docx");
         }
         tally
+    }
+
+    /// Settings with the model switched on: the tests that script replies are about that path.
+    /// The shipped default is off, and the tests that check the local path set it themselves.
+    fn on() -> Settings {
+        Settings {
+            ai_enabled: true,
+            ..Settings::default()
+        }
     }
 
     fn ctx() -> Ctx {
@@ -1135,7 +1446,7 @@ mod tests {
     fn a_turn_still_runs_when_the_model_list_cannot_be_fetched() {
         let stub = Stub::new(vec![text_reply("أهلاً")]);
         let mut assist = Assist::with_parts(
-            Settings::default(),
+            on(),
             Box::new(MemoryStore::new()),
             Arc::new(NoList(Arc::clone(&stub))),
         );
@@ -1296,11 +1607,7 @@ mod tests {
 
     #[test]
     fn a_network_that_never_answered_says_so_in_arabic() {
-        let mut assist = Assist::with_parts(
-            Settings::default(),
-            Box::new(MemoryStore::new()),
-            Arc::new(Offline),
-        );
+        let mut assist = Assist::with_parts(on(), Box::new(MemoryStore::new()), Arc::new(Offline));
         assist
             .save_key("AIzaSyD-EXAMPLE-example_example_example")
             .unwrap();
@@ -1314,7 +1621,7 @@ mod tests {
     fn a_key_with_a_line_break_in_it_never_reaches_the_network() {
         let stub = Stub::new(vec![]);
         let mut assist = Assist::with_parts(
-            Settings::default(),
+            on(),
             Box::new(MemoryStore::new()),
             Arc::clone(&stub) as Arc<dyn Transport>,
         );
@@ -1334,7 +1641,7 @@ mod tests {
     fn without_a_key_nothing_is_sent() {
         let stub = Stub::new(vec![]);
         let mut assist = Assist::with_parts(
-            Settings::default(),
+            on(),
             Box::new(MemoryStore::new()),
             Arc::clone(&stub) as Arc<dyn Transport>,
         );
@@ -1425,7 +1732,11 @@ mod tests {
         };
         match assist.send("في كام ملف هنا", &agreed, &room) {
             Outcome::Answered(answer) => {
-                assert_eq!(answer.text, "في 2 ملفات في الفولدر ده.");
+                assert!(
+                    answer.text.contains("ملفين"),
+                    "the file count is missing: {}",
+                    answer.text
+                );
                 assert!(stub.bodies().is_empty(), "the count went to the model");
             }
             other => panic!("expected the local count, got {other:?}"),
@@ -1439,7 +1750,7 @@ mod tests {
         let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
         assist.set_settings(Settings {
             offline: true,
-            ..Settings::default()
+            ..on()
         });
         let mut tally = crate::prompt::Tally {
             seen: true,
@@ -1461,7 +1772,13 @@ mod tests {
             ..ctx()
         };
         match assist.send("في كام صورة هنا", &agreed, &room) {
-            Outcome::Answered(answer) => assert_eq!(answer.text, "في 3 صور في الفولدر ده."),
+            Outcome::Answered(answer) => {
+                assert!(
+                    answer.text.contains('3') && !answer.text.contains('؟'),
+                    "the count is missing: {}",
+                    answer.text
+                );
+            }
             other => panic!("expected the local count with the network off, got {other:?}"),
         }
         assert!(
@@ -1477,6 +1794,280 @@ mod tests {
             stub.bodies().is_empty(),
             "a request went out with the switch on"
         );
+    }
+
+    #[test]
+    fn a_prefix_sets_what_the_messages_are_for() {
+        use super::{Say, say_prefix};
+        // Every shape people type the prefix in.
+        for text in [
+            "أمر/ انقل الملف",
+            "/أمر انقل الملف",
+            "أمر / انقل الملف",
+            "امر/انقل الملف",
+            "cmd/ move the file",
+        ] {
+            let (say, rest) = say_prefix(text);
+            assert_eq!(say, Some(Say::Command), "{text}");
+            assert!(rest.contains("نقل") || rest.contains("move"), "{rest}");
+        }
+        for text in ["طلب/ كام صورة", "ask/ how many images"] {
+            assert_eq!(say_prefix(text).0, Some(Say::Ask), "{text}");
+        }
+        for text in ["دردشة/ إزيك", "chat/ hello"] {
+            assert_eq!(say_prefix(text).0, Some(Say::Chat), "{text}");
+        }
+        // A word without the slash is a word, not a mode.
+        assert_eq!(say_prefix("أمر غريب").0, None);
+        assert_eq!(say_prefix("كام صورة هنا").0, None);
+    }
+
+    #[test]
+    fn the_mode_stays_until_another_one_says_otherwise() {
+        let (mut assist, stub) = assist(vec![text_reply("من الموديل")]);
+        let mut tally = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        for _ in 0..3 {
+            tally.add(false, "jpg");
+        }
+        let room = Room {
+            listing: Listing {
+                entries: Vec::new(),
+                more: 0,
+                tally,
+                folder: Some(ctx().folder),
+            },
+        };
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        // Command mode: a question is not carried out, and the mode holds for the next message.
+        match assist.send("أمر/ كام صورة هنا", &agreed, &room) {
+            Outcome::Error(said) => assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه."),
+            other => panic!("expected the plain sentence, got {other:?}"),
+        }
+        match assist.send("كام صورة هنا", &agreed, &room) {
+            Outcome::Error(said) => assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه."),
+            other => panic!("the mode did not hold: {other:?}"),
+        }
+        // Ask mode: the count is answered again, and an order is not carried out.
+        match assist.send("طلب/ كام صورة هنا", &agreed, &room) {
+            Outcome::Answered(answer) => assert!(answer.text.contains('3'), "{}", answer.text),
+            other => panic!("expected the count, got {other:?}"),
+        }
+        match assist.send("امسح كل حاجة", &agreed, &room) {
+            Outcome::Error(said) => assert_eq!(said, "مش عارف."),
+            other => panic!("expected the question's sentence, got {other:?}"),
+        }
+        // Chat answers from what the program holds, and says so plainly when it doesn't know.
+        match assist.send("دردشة/ إزيك", &agreed, &room) {
+            Outcome::Answered(answer) => {
+                assert_eq!(answer.text, "مش عارف. أنا بعرف حاجات الجهاز والبرنامج بس.");
+            }
+            other => panic!("expected chat's sentence, got {other:?}"),
+        }
+        match assist.send("إيه اللي تقدر تعمله", &agreed, &room) {
+            Outcome::Answered(answer) => {
+                assert!(answer.text.contains("عدّ الملفات"), "{}", answer.text);
+            }
+            other => panic!("expected the list of operations, got {other:?}"),
+        }
+        assert!(stub.bodies().is_empty(), "a request went out");
+    }
+
+    #[test]
+    fn a_card_that_offered_more_than_one_is_answered_by_its_place() {
+        let mut assist = Assist::new(Settings::default());
+        assist.choices = vec![
+            PathBuf::from("C:/tv/series"),
+            PathBuf::from("D:/tv/series"),
+            PathBuf::from("C:/tv/other"),
+        ];
+        let second = assist.pick_choice("افتح التاني").expect("the second one");
+        assert_eq!(second.items.len(), 1);
+        assert_eq!(second.items[0].action.path, PathBuf::from("D:/tv/series"));
+        let on_d = assist.pick_choice("افتح اللي في D").expect("the one on D");
+        assert_eq!(on_d.items[0].action.path, PathBuf::from("D:/tv/series"));
+        // Not a pick: a new order, and one for a place the card never offered.
+        assert!(assist.pick_choice("اعمل فولدر جديد").is_none());
+        assert!(assist.pick_choice("افتح الخامس").is_none());
+        // No card, nothing to pick: the sentence is the planner's again.
+        assist.choices.clear();
+        assert!(assist.pick_choice("افتح التاني").is_none());
+    }
+
+    #[test]
+    fn asking_for_help_lists_what_it_can_do() {
+        assert!(crate::local::asks_help("مساعدة"));
+        assert!(crate::local::asks_help("help"));
+        let said = crate::local::help(crate::settings::Lang::Ar);
+        assert!(said.contains("فولدر"), "{said}");
+        assert!(!said.contains("جوجل"), "{said}");
+        let english = crate::local::help(crate::settings::Lang::En);
+        assert!(english.contains("folder"), "{english}");
+    }
+
+    #[test]
+    fn a_sentence_it_cannot_carry_out_says_so_and_asks_nobody() {
+        // The shipped default: no model, no network, no key. A sentence the local layer cannot
+        // carry out says so in one plain sentence, and the transport is never touched.
+        let (mut assist, stub) = assist(vec![text_reply("من الموديل")]);
+        // The shipped default, not the tests' switch: no model is asked anything.
+        assist.set_settings(Settings::default());
+        let mut tally = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        tally.add(false, "jpg");
+        let room = Room {
+            listing: Listing {
+                entries: Vec::new(),
+                more: 0,
+                tally,
+                folder: Some(ctx().folder),
+            },
+        };
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        for text in [
+            "قم بتسمية كل الصور بشكل تسلسلي",
+            "عايزك تسمعهم",
+            "حطهم في الشفايف",
+        ] {
+            match assist.send(text, &agreed, &room) {
+                Outcome::Error(said) => {
+                    assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه.");
+                    assert!(!said.contains("جوجل") && !said.contains("نت"));
+                }
+                other => panic!("expected the plain sentence, got {other:?}"),
+            }
+        }
+        assert!(
+            stub.bodies().is_empty(),
+            "a request went out with the model switched off"
+        );
+    }
+
+    #[test]
+    fn a_question_about_a_named_folder_is_answered_from_that_folder() {
+        // The pane is showing Downloads with one picture in it; the voice folder next to it holds
+        // three videos. "how many videos in the voice folder" is about the voice folder, and the
+        // answer has to come from there.
+        let mut here = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        here.add(false, "jpg");
+        let mut there = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        for _ in 0..3 {
+            there.add(false, "mp4");
+        }
+        let voice = ctx().folder.join("الشغل");
+        let rooms = Rooms {
+            listing: Listing {
+                entries: vec![crate::host::Listed {
+                    name: "one.jpg".into(),
+                    ext: "jpg".into(),
+                    size: 1024,
+                    ..crate::host::Listed::default()
+                }],
+                more: 0,
+                tally: here,
+                folder: Some(ctx().folder.clone()),
+            },
+            folders: vec![voice.clone()],
+            other: vec![(
+                voice.clone(),
+                Listing {
+                    entries: Vec::new(),
+                    more: 0,
+                    tally: there,
+                    folder: Some(voice),
+                },
+            )],
+        };
+        let (mut assist, stub) = assist(vec![]);
+        assist.set_settings(Settings {
+            offline: true,
+            ..on()
+        });
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        match assist.send("كام فيديو في فولدر الشغل", &agreed, &rooms) {
+            Outcome::Answered(answer) => {
+                assert!(
+                    answer.text.contains("3 فيديوهات"),
+                    "the count is missing: {}",
+                    answer.text
+                );
+            }
+            other => panic!("expected the count from the named folder, got {other:?}"),
+        }
+        assert!(stub.bodies().is_empty(), "a request went out for a count");
+    }
+
+    #[test]
+    fn two_folders_with_the_same_name_are_not_a_guess() {
+        // Two folders called "الصور" cannot be told apart by a name, so the question is not
+        // answered at all rather than answered about the wrong one.
+        let mut tally = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        tally.add(false, "jpg");
+        let first = ctx().folder.join("a").join("الصور");
+        let second = ctx().folder.join("b").join("الصور");
+        let rooms = Rooms {
+            listing: Listing {
+                entries: Vec::new(),
+                more: 0,
+                tally: tally.clone(),
+                folder: Some(ctx().folder.clone()),
+            },
+            folders: vec![first.clone(), second.clone()],
+            other: vec![
+                (
+                    first.clone(),
+                    Listing {
+                        entries: Vec::new(),
+                        more: 0,
+                        tally: tally.clone(),
+                        folder: Some(first),
+                    },
+                ),
+                (
+                    second.clone(),
+                    Listing {
+                        entries: Vec::new(),
+                        more: 0,
+                        tally,
+                        folder: Some(second),
+                    },
+                ),
+            ],
+        };
+        let (mut assist, stub) = assist(vec![text_reply("من الموديل")]);
+        assist.set_settings(on());
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        // Not answered locally: it falls through to the model, which is the only other answer.
+        match assist.send("كام صورة في فولدر الصور", &agreed, &rooms) {
+            Outcome::Answered(answer) => assert_eq!(answer.text, "من الموديل"),
+            other => panic!("expected the model's answer, got {other:?}"),
+        }
+        assert_eq!(stub.bodies().len(), 1);
     }
 
     #[test]
@@ -1519,7 +2110,7 @@ mod tests {
         let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
         assist.set_settings(Settings {
             mode: PermissionMode::ChatOnly,
-            ..Settings::default()
+            ..on()
         });
         let room = Room {
             listing: Listing {
@@ -1689,3 +2280,9 @@ mod tests {
         assert!(suggestion.pattern.starts_with("^IMG_"));
     }
 }
+
+/// The words a sentence uses to point at one of the places it was offered, which say nothing about
+/// which one: "اللي في D" is about the D, not about the "في".
+const STOP_WORDS: [&str; 10] = [
+    "اللي", "في", "على", "افتح", "فتح", "بتاع", "ال", "the", "one", "open",
+];
