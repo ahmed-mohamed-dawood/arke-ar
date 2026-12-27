@@ -177,6 +177,8 @@ pub(crate) struct SettingsPanel {
     expanded: HashSet<&'static str>,
     /// Background image path input.
     image_input: Entity<TextInput>,
+    /// Background video path input (`video_backdrop.rs`).
+    video_input: Entity<TextInput>,
     /// Installed fonts, listed in the background when the page opens.
     fonts: Rc<Vec<SharedString>>,
     /// The chosen font and the weights it comes in, read in the background.
@@ -293,6 +295,8 @@ pub(crate) struct SettingsPanel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Browse {
     BackgroundImage,
+    /// The video behind the window (`video_backdrop.rs`).
+    BackgroundVideo,
     OpenWithProgram,
     /// The program of the custom command being written.
     CommandProgram,
@@ -327,6 +331,17 @@ impl Browse {
                 t!("settings.filter_images"),
                 "*.png;*.jpg;*.jpeg;*.jfif;*.gif;*.bmp;*.webp;*.tif;*.tiff",
                 s.background_image
+                    .as_deref()
+                    .and_then(std::path::Path::parent)
+                    .map(PathBuf::from),
+            ),
+            // The formats the system's own decoders play (`video_host.rs`): MP4 and WebM first,
+            // then the rest of what Media Foundation reads on a stock Windows.
+            Self::BackgroundVideo => (
+                t!("settings.background_video_pick_title"),
+                t!("settings.filter_videos"),
+                "*.mp4;*.webm;*.m4v;*.mov;*.wmv;*.avi;*.mkv",
+                s.background_video
                     .as_deref()
                     .and_then(std::path::Path::parent)
                     .map(PathBuf::from),
@@ -703,6 +718,7 @@ impl Workspace {
 
     fn picked(&self, what: Browse, path: PathBuf, cx: &mut Context<Self>) {
         match what {
+            Browse::BackgroundVideo => set(cx, |s| s.background_video = Some(path)),
             Browse::BackgroundImage => set(cx, |s| {
             if !s.background_library.iter().any(|kept| kept.path == path) {
                 s.background_library.push(crate::settings::Wallpaper {
@@ -988,6 +1004,19 @@ impl SettingsPanel {
             input
         });
         subscriptions.push(cx.subscribe_in(&image_input, window, Self::on_image_input));
+        let video_input = cx.new(|cx| {
+            let mut input =
+                TextInput::new(t!("settings.background_video_path").to_string(), cx).key_stop();
+            input.set_text(
+                settings
+                    .background_video
+                    .as_ref()
+                    .map_or_default(|p| p.display().to_string()),
+                cx,
+            );
+            input
+        });
+        subscriptions.push(cx.subscribe_in(&video_input, window, Self::on_video_input));
         let import_input =
             cx.new(|cx| TextInput::new(t!("backup.import_placeholder").to_string(), cx).key_stop());
         subscriptions.push(cx.subscribe_in(&import_input, window, Self::on_import_input));
@@ -1107,6 +1136,7 @@ impl SettingsPanel {
                 HashSet::new()
             },
             image_input,
+            video_input,
             fonts: Rc::default(),
             font_weights: Default::default(),
             category: 0,

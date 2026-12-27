@@ -783,6 +783,13 @@ pub(super) static ROWS: &[Row] = &[
         },
     })),
     Row::new(
+        (P::Appearance, G::Colors, 65),
+        "background-video",
+        "settings.background_video",
+        appearance::background_video,
+    )
+    .words(&["video", "wallpaper", "live", "background"]),
+    Row::new(
         (P::Appearance, G::Colors, 70),
         "file-icons",
         "settings.file_icons",
@@ -1350,7 +1357,8 @@ pub(super) static ROWS: &[Row] = &[
         startup::dock_glass,
     )
     .words(&["dock", "glass", "theme", "transparent"])
-    .when(|p| cfg!(windows) && p.s.dock_on),
+    // The glass is the window's too, so it is reachable with the dock off.
+    .when(|_p| cfg!(windows)),
     Row::new(
         (P::Dock, G::Dock, 12),
         "dock-split",

@@ -545,9 +545,10 @@ impl DockPlace {
 }
 
 impl DockGlass {
-    /// The theme's `glass`: the app's own overlay, a dark glass, a light one, or none. Pure.
+    /// The theme's `glass`: the app's own overlay, a clear glass, a dark one, a light one, or none. Pure.
     pub(crate) fn from_theme(word: &str) -> DockGlass {
         match word {
+            "clear" => DockGlass::Clear,
             "dark" => DockGlass::Dark,
             "light" => DockGlass::Light,
             "none" => DockGlass::None,
@@ -584,19 +585,22 @@ impl Default for DockParts {
     }
 }
 
-/// What the dock's bar is made of: the app's own overlay (as it always has been), a dark glass, a
-/// light one, or no glass at all — only the icons.
+/// What the window is made of — the explorer's window and the dock's bar together, one setting for
+/// both: the app's own paper (as it always has been), a clear glass, a white one, a dark one, or no
+/// glass at all on the dock's bar (only the icons).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum DockGlass {
-    /// The theme's overlay, as the dock has always been drawn.
+    /// The app's paper, as the window has always been drawn: nothing of the desktop shows through.
     #[default]
     Theme,
+    /// A glass with little colour of its own: what is behind the window shows almost as it is.
+    Clear,
     /// A dark glass whatever the app's theme is.
     Dark,
     /// A light glass whatever the app's theme is.
     Light,
-    /// Nothing: the icons alone, over whatever is behind them.
+    /// Nothing: the icons alone, over whatever is behind them (the dock's bar only).
     None,
 }
 
@@ -1426,6 +1430,13 @@ pub(crate) struct Settings {
     pub(crate) background_image: Option<PathBuf>,
     /// Background image opacity in percent.
     pub(crate) background_opacity: u8,
+    /// Video behind the window, in the picture's place (`video_backdrop.rs`): muted and looping,
+    /// and it stops when nothing can see it. `None` is no video.
+    pub(crate) background_video: Option<PathBuf>,
+    /// The video is held still, from the settings.
+    pub(crate) background_video_paused: bool,
+    /// The video stops while the app is in the background, rather than drawing frames nobody sees.
+    pub(crate) background_video_pause_unfocused: bool,
     /// The pictures kept for the background, in the order the settings page lists them. The one
     /// drawn is `background_image`; each carries where it shows, so switching between them is a
     /// click rather than deleting a file and choosing another.
@@ -1848,6 +1859,9 @@ impl Default for Settings {
             text_size: None,
             background_image: None,
             background_opacity: 20,
+            background_video: None,
+            background_video_paused: false,
+            background_video_pause_unfocused: true,
             background_library: Vec::new(),
             ui_scale: 100,
             sidebar_width: 0.,
@@ -3761,6 +3775,7 @@ mod tests {
         assert_eq!(DockPlace::from_theme("start"), DockPlace::Start);
         assert_eq!(DockPlace::from_theme("end"), DockPlace::End);
         assert_eq!(DockPlace::from_theme("middle"), DockPlace::Center);
+        assert_eq!(DockGlass::from_theme("clear"), DockGlass::Clear);
         assert_eq!(DockGlass::from_theme("dark"), DockGlass::Dark);
         assert_eq!(DockGlass::from_theme("light"), DockGlass::Light);
         assert_eq!(DockGlass::from_theme("none"), DockGlass::None);

@@ -40,6 +40,7 @@ mod follow_rename;
 mod fresh;
 mod full_page;
 mod grain;
+mod video_backdrop;
 mod highlights_page;
 mod home_page;
 mod kept_search;
@@ -555,6 +556,8 @@ pub(crate) struct Workspace {
     start_clock: StartClock,
     /// What "Read status line" said last (`status_read.rs`).
     status_said: status_read::StatusSaid,
+    /// The video behind the window, when the settings name one (`video_backdrop.rs`).
+    video_backdrop: video_backdrop::VideoBackdrop,
 }
 
 impl Workspace {
@@ -748,6 +751,7 @@ impl Workspace {
         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
         let mut this = Self {
             closed: Vec::new(),
+            video_backdrop: video_backdrop::VideoBackdrop::new(),
             services,
             tabs: Vec::new(),
             active: 0,

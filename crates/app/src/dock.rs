@@ -1611,13 +1611,16 @@ fn clock_now() -> (String, String) {
 fn glass_fill(look: &Look) -> gpui::Rgba {
     use crate::settings::DockGlass;
     match look.glass {
-        // The bar is the app's own paper, the one the file list and the pages stand on, so the
+        // The bar is the app's paper, the one the file list and the pages stand on, so the
         // theme's colour and the background tint reach it as they reach everything else. It used
         // to be `theme::overlay()` — the colour of menus and tooltips, which carries none of the
         // tint — and the bar read as a lighter strip of its own. The percent still thins it.
-        DockGlass::Theme => theme::at_opacity(theme::surface(), look.opacity),
-        DockGlass::Dark => theme::dock_glass(true, look.opacity),
-        DockGlass::Light => theme::dock_glass(false, look.opacity),
+        DockGlass::Theme => theme::at_opacity(theme::paper(), look.opacity),
+        // The same three glasses the explorer's window is made of, from the same numbers: one
+        // setting, both surfaces, so the bar is never a different material from the window.
+        DockGlass::Clear => theme::glass_fill(theme::Glass::Clear, look.opacity),
+        DockGlass::Dark => theme::glass_fill(theme::Glass::Dark, look.opacity),
+        DockGlass::Light => theme::glass_fill(theme::Glass::White, look.opacity),
         // Nothing: the same glass at no opacity, so no colour of its own is made up here.
         DockGlass::None => theme::dock_glass(true, 0),
     }
@@ -1629,7 +1632,10 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
 /// glass of its own (the picture belongs to the theme's paper, not to a glass the user chose) or
 /// when there is no picture.
 fn backdrop_layer(look: &Look) -> Option<AnyElement> {
-    if look.glass != crate::settings::DockGlass::Theme {
+    // Behind a glass of the user's the picture would sit on top of the glass rather than under
+    // it (the window draws it under everything, the bar's copy is a child of the fill), so a
+    // glass carries none of it: what shows through the bar is what shows through the window.
+    if look.glass != crate::settings::DockGlass::Theme || theme::glass_on() {
         return None;
     }
     let (path, opacity) = theme::backdrop()?;
