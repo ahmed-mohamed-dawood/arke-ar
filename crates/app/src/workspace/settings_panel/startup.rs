@@ -295,6 +295,7 @@ pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
             "dock-glass",
             &[
                 (DockGlass::Theme, t!("settings.dock_glass_theme")),
+                (DockGlass::Clear, t!("settings.dock_glass_clear")),
                 (DockGlass::Dark, t!("settings.dock_glass_dark")),
                 (DockGlass::Light, t!("settings.dock_glass_light")),
                 (DockGlass::None, t!("settings.dock_glass_none")),

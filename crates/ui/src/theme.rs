@@ -173,6 +173,25 @@ pub fn backdrop() -> Option<(std::path::PathBuf, f32)> {
     BACKDROP.read().clone()
 }
 
+/// A video is the window's background instead of the picture (`background_video` in the settings):
+/// it stands where the picture stands, under the same rules, so everything that asks whether a
+/// picture is behind the list hears about the video too.
+static BACKDROP_VIDEO: AtomicBool = AtomicBool::new(false);
+
+/// Sets whether a video is the background. Returns whether it changed.
+pub fn set_backdrop_video(on: bool) -> bool {
+    let changed = BACKDROP_VIDEO.swap(on, Ordering::Relaxed) != on;
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+    changed
+}
+
+/// Whether a video is the background (`set_backdrop_video`).
+pub fn backdrop_video() -> bool {
+    BACKDROP_VIDEO.load(Ordering::Relaxed)
+}
+
 /// Where the background picture shows: under the file list, under the pages, or both.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BackdropScope {
@@ -190,12 +209,14 @@ static BACKDROP_SCOPE: parking_lot::RwLock<BackdropScope> = parking_lot::RwLock:
 
 /// Whether the picture shows under the file list.
 pub fn backdrop_on_files() -> bool {
-    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Files)
+    backdrop_video()
+        || matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Files)
 }
 
 /// Whether the picture shows under the pages.
 pub fn backdrop_on_pages() -> bool {
-    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Pages)
+    backdrop_video()
+        || matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Pages)
 }
 
 /// Sets where the picture shows. Returns whether it changed.
@@ -932,6 +953,11 @@ const fn hex(v: u32) -> Rgba {
 }
 
 /// Light. Contrast on surface/ground: muted 8.4/7.8, subtle 5.0/4.8, signal 5.0/4.7.
+/// Light: the paper is near-white and the ink near-black, and the text roles are set so they keep
+/// their targets even when the paper is the material's (a wallpaper shows through it). Contrast on
+/// the solid paper / over a mid-grey wallpaper / over a dark one: muted 10.2/9.0/8.2, subtle
+/// 6.7/6.2/5.7, text 16.7/14.1/12.3. They used to be muted 8.3/6.8/5.8 and subtle 4.9/4.4/3.9: on a
+/// wallpaper the tertiary text (dates, column headers, hints) fell under 4.5:1 and read faint.
 pub(crate) const LIGHT: Palette = Palette {
     ground: hex(0xf3f3f3),
     surface: hex(0xfbfbfb),
@@ -948,8 +974,8 @@ pub(crate) const LIGHT: Palette = Palette {
     on_signal: hex(0xffffff),
     veil: hex(0x141414),
     frame_tint: 0.,
-    a_muted: 0.78,
-    a_subtle: 0.63,
+    a_muted: 0.84,
+    a_subtle: 0.72,
     a_disabled: 0.36,
     a_line: 0.10,
     a_line_strong: 0.22,
@@ -1099,6 +1125,25 @@ static ACRYLIC: AtomicBool = AtomicBool::new(false);
 static FRAME_PAPER: AtomicBool = AtomicBool::new(false);
 /// The light theme's paper (the file list, the preview) is opaque white, whatever the material.
 static WHITE_PAPER: AtomicBool = AtomicBool::new(false);
+
+/// The glass the window is made of, when the user picks one for the explorer and the dock
+/// together (`settings::DockGlass`, one setting for both). The app's own paper until then.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Glass {
+    /// The app's own paper, as it always has been: the window is opaque and nothing of the
+    /// desktop shows through it.
+    #[default]
+    Paper,
+    /// A clear glass: little colour of its own, so what is behind it is read as it is.
+    Clear,
+    /// A white glass, whatever the app's theme is.
+    White,
+    /// A dark glass, whatever the app's theme is.
+    Dark,
+}
+
+/// The window's glass, as [`Glass`]'s number.
+static GLASS: AtomicU8 = AtomicU8::new(Glass::Paper as u8);
 /// Bumped on every mode or accent change. Each window remembers the version it drew and repaints fully on mismatch.
 static LOOK: AtomicU32 = AtomicU32::new(0);
 
@@ -1321,6 +1366,33 @@ pub fn mica() -> bool {
     MICA.load(Ordering::Relaxed) && !pure_black()
 }
 
+/// Sets the window's glass (the explorer's window and the dock's bar are the same one). Returns
+/// whether it changed.
+pub fn set_glass(glass: Glass) -> bool {
+    let value = glass as u8;
+    let changed = GLASS.swap(value, Ordering::Relaxed) != value;
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+    changed
+}
+
+/// The window's glass ([`set_glass`]).
+pub fn glass() -> Glass {
+    match GLASS.load(Ordering::Relaxed) {
+        value if value == Glass::Clear as u8 => Glass::Clear,
+        value if value == Glass::White as u8 => Glass::White,
+        value if value == Glass::Dark as u8 => Glass::Dark,
+        _ => Glass::Paper,
+    }
+}
+
+/// Whether the window is a glass of the user's rather than the app's own paper: it then stands on
+/// the material, which is what it has to show (`look.rs`), and its paper and frame are the glass.
+pub fn glass_on() -> bool {
+    glass() != Glass::Paper
+}
+
 /// The material behind the translucent surfaces is Acrylic, which shows the windows behind and
 /// not only the wallpaper, so those surfaces get a heavier layer ([`ACRYLIC_COVER`]).
 pub fn set_acrylic(on: bool) {
@@ -1381,8 +1453,10 @@ const PAPER_TINT_CHROMA: f32 = 0.016;
 const MICA_PAPER_LIGHT: u32 = 0x00ff_ffff;
 /// The light theme's paper with "White files area" chosen: opaque, over any material.
 const WHITE: u32 = 0x00ff_ffff;
-/// Opacity of the paper over Mica: light, dark.
-const PAPER_OVER_MICA: [f32; 2] = [0.7, 0.45];
+/// Opacity of the paper over Mica: light, dark. The light theme's was 0.7, and a wallpaper read
+/// through it far too much: on a mid-grey one the tertiary text fell to 4.4:1 and on a dark one to
+/// 3.9:1 (the palette's own targets are on [`LIGHT`]).
+const PAPER_OVER_MICA: [f32; 2] = [0.82, 0.45];
 /// Opacity of the frame over Mica in the light theme (dark: [`DarkShade`]).
 const FRAME_OVER_MICA_LIGHT: f32 = 0.35;
 /// Opacity of a tinted frame over Mica, in either theme: lighter, the material washes out the
@@ -1737,6 +1811,11 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
 /// Frame the sidebar and top bar are drawn on. Nearly transparent under Mica, with a slight scrim
 /// so text stays readable on bright wallpapers.
 pub fn frame() -> Rgba {
+    // The glass is one surface edge to edge: the sidebar's column and the top bar are made of it
+    // too, so no part of the window is a different material from the rest.
+    if glass_on() {
+        return glass_fill(glass(), 100);
+    }
     if frame_is_paper() || (is_dark() && dark_style() == DarkStyle::Pure) {
         // Pure black keeps no tint of its own (`DarkStyle::Pure`: "there is no material and no
         // background tint, and the frame is the paper's color"), so the frame is the paper and the
@@ -1806,6 +1885,11 @@ pub fn here_line() -> Rgba {
 
 /// Paper (list, preview): a translucent layer over the material under Mica (like WinUI's Layer), solid surface otherwise.
 pub fn paper() -> Rgba {
+    // A glass of the user's is the whole window's paper, the list and the pages alike, and what
+    // makes it a glass is the material behind it (`look.rs` turns that on with it).
+    if glass_on() {
+        return glass_fill(glass(), 100);
+    }
     if white_paper() {
         return hex(WHITE);
     }
@@ -1900,7 +1984,7 @@ pub fn card_raised() -> Rgba {
     // same picture as the file list and the pages, and an opaque card made the page read as a solid
     // box laid over it. Without a picture — or with it kept to the file list — the card is the
     // solid surface it always was, so nothing loses its contrast for nothing.
-    if backdrop().is_some() && backdrop_on_pages() {
+    if (backdrop().is_some() || backdrop_video()) && backdrop_on_pages() {
         alpha(raised, CARD_OVER_PICTURE)
     } else {
         raised
@@ -1933,6 +2017,24 @@ pub fn dock_glass(dark: bool, percent: u8) -> Rgba {
 pub fn at_opacity(colour: Rgba, percent: u8) -> Rgba {
     alpha(colour, colour.a * f32::from(percent.min(100)) / 100.0)
 }
+
+/// A glass's fill at `percent` of its opacity: the window's paper and the dock's bar are painted
+/// with this same one, so a theme reaches both at once and they read as one surface. The white and
+/// the dark are [`dock_glass`]'s own, not a second set of numbers that could drift from them. Pure.
+pub fn glass_fill(glass: Glass, percent: u8) -> Rgba {
+    match glass {
+        // Not a glass: the caller wants the paper, which [`paper`] gives.
+        Glass::Paper => surface(),
+        // Enough of a veil to hold the words on a bright desktop, little enough that the picture
+        // behind is read as it is.
+        Glass::Clear => alpha(hex(0xf2f2f4), CLEAR_GLASS * f32::from(percent.min(100)) / 100.),
+        Glass::White => dock_glass(false, percent),
+        Glass::Dark => dock_glass(true, percent),
+    }
+}
+
+/// How much of the clear glass is its own colour.
+const CLEAR_GLASS: f32 = 0.30;
 
 /// Paper: file list, preview.
 pub fn surface() -> Rgba {

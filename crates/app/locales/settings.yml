@@ -263,6 +263,36 @@ settings.background_preview:
 settings.background_hint:
   en: "You can also right-click an image › Set as Atheer background"
   ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية أثير"
+settings.background_video:
+  en: "Video background"
+  ar: "خلفية فيديو"
+settings.background_video_desc:
+  en: "A video behind the window instead of a picture: silent, looping, and it stops when nothing can see it. It fills the window without stretching."
+  ar: "فيديو ورا النافذة بدل الصورة: من غير صوت، بيلف، وبيقف لما مفيش حاجة شايفاه. بيملا النافذة من غير ما يتمدّد."
+settings.background_video_path:
+  en: "Path to a video (.mp4, .webm)"
+  ar: "مسار فيديو (.mp4، .webm)"
+settings.background_video_hint:
+  en: "Browse, or paste a path and press Enter. If it can't play, the picture above shows in its place."
+  ar: "اختار ملف، أو الصق المسار واضغط Enter. لو مش قادر يشتغل، الصورة اللي فوق بتحل مكانه."
+settings.background_video_pick_title:
+  en: "Choose a background video"
+  ar: "اختيار فيديو خلفية"
+settings.filter_videos:
+  en: "Videos"
+  ar: "الفيديو"
+settings.background_video_paused:
+  en: "Pause the video"
+  ar: "إيقاف الفيديو مؤقتًا"
+settings.background_video_paused_desc:
+  en: "Holds the picture still, without closing it."
+  ar: "بيوقف الصورة مكانها من غير ما يقفل الفيديو."
+settings.background_video_unfocused:
+  en: "Stop while Atheer is in the background"
+  ar: "يتوقف لما أثير يبقى في الخلفية"
+settings.background_video_unfocused_desc:
+  en: "Frames nobody sees cost the processor and the battery. On by default."
+  ar: "فريمات محدش شايفها بتاكل معالج وبطارية. مفعّل افتراضيًا."
 settings.background_library:
   en: "Pictures you keep"
   ar: "الصور المحفوظة"
@@ -978,14 +1008,17 @@ settings.dock_split_three:
   en: "Three"
   ar: "تلاتة"
 settings.dock_glass:
-  en: "Dock glass"
-  ar: "زجاج الدوك"
+  en: "Atheer's glass (window and dock)"
+  ar: "زجاج أثير (النافذة والدوك)"
 settings.dock_glass_desc:
-  en: "The bar behind the icons: the app's own overlay, a dark glass, a light one, or none at all."
-  ar: "الخلفية اللي ورا الأيقونات: خلفية أثير نفسها، زجاج داكن، زجاج فاتح، أو من غير خلفية خالص."
+  en: "One glass for the explorer's window and the dock's bar together: the app's own paper, a clear glass, a white one or a dark one. With the app's paper nothing of the desktop shows through."
+  ar: "زجاج واحد لنافذة الإكسبلورر وشريط الدوك مع بعض: ورق أثير نفسه، زجاج شفاف، زجاج أبيض، أو زجاج داكن. مع ورق أثير مفيش حاجة من سطح المكتب بتبان."
 settings.dock_glass_theme:
-  en: "The app's theme"
-  ar: "ثيم أثير"
+  en: "Atheer's paper"
+  ar: "ورق أثير"
+settings.dock_glass_clear:
+  en: "Clear glass"
+  ar: "زجاج شفاف"
 settings.dock_glass_dark:
   en: "Dark glass"
   ar: "زجاج داكن"
