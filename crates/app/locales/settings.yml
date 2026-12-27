@@ -2235,6 +2235,12 @@ smart.op_rename_to:
 smart.op_trash:
   en: "Move to the recycle bin"
   ar: "نقل لسلة المحذوفات"
+smart.op_copy_to:
+  en: "Copy to %{to}"
+  ar: "نسخ إلى %{to}"
+smart.op_shelf:
+  en: "Put on the shelf"
+  ar: "إضافة للرف"
 smart.consent_title:
   en: "Reading the folder's file names"
   ar: "قراءة أسماء الملفات"

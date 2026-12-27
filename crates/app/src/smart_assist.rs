@@ -483,7 +483,24 @@ pub(crate) fn batch_ops(
     let mut steps = Vec::new();
     let mut put_back = Vec::new();
     let mut created = Vec::new();
+    // The shelf is not a change to any file: the rows that only put things on it are done here,
+    // and the rest go through the queue as one batch.
+    let shelved: Vec<(std::path::PathBuf, bool)> = plan
+        .runnable()
+        .filter(|item| item.action.kind == ActionKind::AddToShelf)
+        .map(|item| (item.action.path.clone(), false))
+        .collect();
+    if !shelved.is_empty()
+        && let Some(shelf) = crate::shelf::ShelfStore::global_ref(cx)
+    {
+        shelf.update(cx, |shelf, cx| {
+            shelf.add(shelved, cx);
+        });
+    }
     for item in plan.runnable() {
+        if item.action.kind == ActionKind::AddToShelf {
+            continue;
+        }
         if let Some((op, undo)) = to_op(item) {
             match undo {
                 Some(BatchUndo::PutBack(item)) => put_back.push(item),
@@ -572,6 +589,20 @@ fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
             },
             None,
         )),
+        ActionKind::CopyFile => {
+            let dest = action.to.clone()?;
+            let copy = dest.join(name(&action.path));
+            Some((
+                FileOp::Copy {
+                    sources: vec![action.path.clone()],
+                    dest,
+                },
+                // Undoing a copy is taking the copy away: the original never moved.
+                Some(BatchUndo::Remove(copy)),
+            ))
+        }
+        // Handled before the queue is built: the shelf is not a file operation.
+        ActionKind::AddToShelf => None,
     }
 }
 

@@ -201,9 +201,13 @@ impl ApiError {
             Self::Busy => "في رسالة تانية لسه بتترد.".to_owned(),
             // The chain steps past a model that isn't there or won't take the tools, so these
             // only surface when nothing was left to try.
-            Self::NotFound | Self::ToolsRejected | Self::Shape(_) => {
-                "جوجل مش فاهم الطلب، جرّب تاني.".to_owned()
+            // Each of these is a different fault, and one sentence for all three leaves the user
+            // with nothing to do about any of them.
+            Self::NotFound => "الموديل اللي بنكلّم بيه مش موجود عند جوجل. هنجرب غيره.".to_owned(),
+            Self::ToolsRejected => {
+                "جوجل رفض الأدوات اللي بنبعت بيها، فمش قادر أنفّذ الطلب ده.".to_owned()
             }
+            Self::Shape(_) => "رد جوجل جه بشكل مش مفهوم، فمش قادر أكمّل.".to_owned(),
         }
     }
 }
@@ -311,10 +315,13 @@ pub fn build_request(system: &str, tools: &[ToolName], contents: Value) -> Value
 
 /// Reads a turn out of a reply body.
 pub fn parse_turn(body: &str) -> Result<Turn, ApiError> {
-    let value: Value =
-        serde_json::from_str(body).map_err(|err| ApiError::Shape(err.to_string()))?;
+    let value: Value = serde_json::from_str(body).map_err(|err| {
+        log::warn!("gemini: reply that is not json: {} ({err})", head(body));
+        ApiError::Shape(err.to_string())
+    })?;
     let mut turn = Turn::default();
     if !absorb(&mut turn, &value, true)? {
+        log::warn!("gemini: reply with no candidate: {}", head(body));
         return Err(ApiError::Shape("no candidate in the reply".to_owned()));
     }
     Ok(turn)
@@ -420,6 +427,12 @@ fn absorb(turn: &mut Turn, value: &Value, join_with_newline: bool) -> Result<boo
 
 /// Turns a failed reply into the error the caller acts on. Only the API's own message is kept:
 /// nothing from the request goes into it.
+/// The first part of a body, for a log line: enough to tell a rejected tool schema from a wrong
+/// model name, and short enough not to fill the file.
+fn head(body: &str) -> String {
+    body.chars().take(300).collect()
+}
+
 pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
     let message = serde_json::from_str::<Value>(body)
         .ok()
@@ -432,6 +445,9 @@ pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
         })
         .unwrap_or_else(|| body.chars().take(300).collect());
     let lower = message.to_lowercase();
+    // Every failure says what came back, once, in the log: without it the three faults below are
+    // one sentence and nobody can tell them apart afterwards.
+    log::warn!("gemini: status {status}, body {}", head(body));
     match status {
         404 => ApiError::NotFound,
         // A 429 always names a window, even when Google's own words don't: the free tier's
