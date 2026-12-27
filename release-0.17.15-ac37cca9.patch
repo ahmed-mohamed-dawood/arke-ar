@@ -1,0 +1,672 @@
+diff --git a/crates/app/locales/first_run.yml b/crates/app/locales/first_run.yml
+index c782c2e0a..171417430 100644
+--- a/crates/app/locales/first_run.yml
++++ b/crates/app/locales/first_run.yml
+@@ -234,8 +234,8 @@ whats_new.changelog:
+   en: "Full changelog"
+   ar: "سجل التغييرات الكامل"
+ whats_new.star:
+-  en: "If Atheer is useful to you, a ⭐ on GitHub helps other people find it."
+-  ar: "إن كان أثير مفيدًا لك، فنجمة ⭐ على GitHub تساعد الآخرين على إيجاده."
++  en: "If Atheer is useful to you, a star on GitHub helps other people find it."
++  ar: "إن كان أثير مفيدًا لك، فنجمة على GitHub تساعد الآخرين على إيجاده."
+ whats_new.highlights:
+   en: Highlights of this version
+   ar: أهم حاجات الإصدار ده
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 165aa538b..e0e0765f2 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2153,6 +2153,21 @@ smart.stop:
+ smart.stopped:
+   en: "Stopped waiting. An answer that arrives later is dropped."
+   ar: "وقفت الانتظار. لو الرد وصل بعد كده هيتجاهل."
++smart.offline:
++  en: "Work without the internet"
++  ar: "اشتغل بدون إنترنت"
++smart.offline_note:
++  en: "Nothing is sent to Google. The assistant answers that it is set to work without it."
++  ar: "مفيش أي حاجة بتتبعت لجوجل. المساعد بيرد إنه مظبوط على وضع بدون إنترنت."
++smart.offline_badge:
++  en: "No internet"
++  ar: "بدون إنترنت"
++smart.offline_line:
++  en: "The assistant is set to work without the internet. Turn it off in Settings to ask again."
++  ar: "المساعد مظبوط على وضع بدون إنترنت. اقفله من الإعدادات عشان تسأل تاني."
++smart.timed_out:
++  en: "No answer came back in time. The message can be sent again."
++  ar: "الرد ماوصلش في الوقت المسموح. تقدر تبعت الرسالة تاني."
+ smart.key_block_title:
+   en: "Basit needs a key first"
+   ar: "بسيط محتاج مفتاح الأول"
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+index 9df9750d8..961edfe74 100644
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -54,6 +54,8 @@ pub(crate) struct SmartAssist {
+     model_seen: RefCell<Option<String>>,
+     /// The wait the settings page writes, where the transport reads it.
+     timeout_ms: Arc<AtomicU32>,
++    /// The "no internet" switch, where the transport reads it.
++    offline: Arc<AtomicBool>,
+     /// What the transport's last call did, for the error line.
+     last: Arc<parking_lot::Mutex<Option<String>>>,
+     /// The window's cancel button, where the crate reads it between attempts.
+@@ -81,6 +83,7 @@ impl SmartAssist {
+             key_seen: Cell::new(false),
+             model_seen: RefCell::new(None),
+             timeout_ms: Arc::new(AtomicU32::new(45_000)),
++            offline: Arc::new(AtomicBool::new(false)),
+             last: Arc::new(parking_lot::Mutex::new(None)),
+             cancel: Arc::new(AtomicBool::new(false)),
+         }
+@@ -130,12 +133,14 @@ impl SmartAssist {
+             spoken(arke_smart_assist::cache::load_settings(&dir)),
+             key_store(),
+             Arc::new(AppTransport {
++                offline: Arc::clone(&self.offline),
+                 timeout_ms: Arc::clone(&self.timeout_ms),
+                 last: Arc::clone(&self.last),
+             }),
+         );
+         assist.set_cancel(Arc::clone(&self.cancel));
+         self.remember_timeout(assist.settings());
++        self.remember_offline(assist.settings());
+         assist.attach_dir(dir);
+         // The kept chat comes back with the settings that asked for it.
+         assist.restore_history();
+@@ -181,6 +186,7 @@ impl SmartAssist {
+         f(&mut settings);
+         let settings = spoken(settings);
+         self.remember_timeout(&settings);
++        self.remember_offline(&settings);
+         assist.set_settings(settings);
+     }
+ 
+@@ -291,6 +297,11 @@ impl SmartAssist {
+         }
+     }
+ 
++    /// Puts the "no internet" switch where the transport reads it.
++    fn remember_offline(&self, settings: &Settings) {
++        self.offline.store(settings.offline, Ordering::Relaxed);
++    }
++
+     /// Puts the settings' wait where the transport reads it.
+     fn remember_timeout(&self, settings: &Settings) {
+         self.timeout_ms
+@@ -562,6 +573,8 @@ fn key_store() -> Box<dyn KeyStore> {
+ /// Arke's own HTTPS: a GET for the model list, a POST for a turn, both through
+ /// `platform::http` so Windows' certificate store and proxy settings apply.
+ pub(crate) struct AppTransport {
++    /// The "no internet" switch: nothing leaves this PC while it is on.
++    offline: Arc<AtomicBool>,
+     /// The wait the settings page writes, in milliseconds. The transport is built once and the
+     /// number changes under it, so it is read on every call.
+     timeout_ms: Arc<AtomicU32>,
+@@ -643,6 +656,9 @@ fn failed(verb: &str, url: &str, err: HttpError, began: std::time::Instant) -> T
+ 
+ impl Transport for AppTransport {
+     fn get(&self, url: &str, headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
++        if self.offline.load(Ordering::Relaxed) {
++            return Err(offline_error());
++        }
+         let lines = header_lines(headers);
+         let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+         let began = std::time::Instant::now();
+@@ -664,10 +680,18 @@ impl Transport for AppTransport {
+         headers: &[(&str, &str)],
+         body: &str,
+     ) -> Result<Reply, TransportError> {
++        if self.offline.load(Ordering::Relaxed) {
++            return Err(offline_error());
++        }
+         let lines = header_lines(headers);
+         let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+         let began = std::time::Instant::now();
+-        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed)).unwrap_or(45_000);
++        // A wait of zero means "no timeout" to the HTTP stack: the settings page never writes
++        // one, and this keeps a hand-edited file from turning a message into a call that never
++        // ends.
++        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
++            .unwrap_or(45_000)
++            .max(15_000);
+         let (status, text) = crate::platform::http::post_json(url, &flat, body, wait)
+             .map_err(|err| failed("POST", url, err, began))?;
+         // The status, how long the answer took and Google's own first words: a refused request,
+@@ -690,10 +714,18 @@ impl Transport for AppTransport {
+         body: &str,
+         on_chunk: &mut dyn FnMut(&str),
+     ) -> Result<Reply, TransportError> {
++        if self.offline.load(Ordering::Relaxed) {
++            return Err(offline_error());
++        }
+         let lines = header_lines(headers);
+         let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+         let began = std::time::Instant::now();
+-        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed)).unwrap_or(45_000);
++        // A wait of zero means "no timeout" to the HTTP stack: the settings page never writes
++        // one, and this keeps a hand-edited file from turning a message into a call that never
++        // ends.
++        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
++            .unwrap_or(45_000)
++            .max(15_000);
+         let (status, text) =
+             crate::platform::http::post_json_stream(url, &flat, body, wait, on_chunk)
+                 .map_err(|err| failed("POST", url, err, began))?;
+@@ -708,6 +740,15 @@ impl Transport for AppTransport {
+     }
+ }
+ 
++/// What a call answers while the "no internet" switch is on: the app's own refusal, said plainly,
++/// and never a network failure, because the network was never tried.
++fn offline_error() -> TransportError {
++    TransportError::of(
++        TransportKind::Local,
++        "the assistant is set to work without the internet",
++    )
++}
++
+ impl AppTransport {
+     /// Writes down what the last call did, for the window's error line.
+     fn note(&self, url: &str, status: u16, ms: u128, text: &str) {
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index f04859a62..1835a86c1 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -50,6 +50,10 @@ const BIG_FILE: u64 = 10 * 1024 * 1024;
+ /// that reached the edge would read as the panel's own text rather than the user's.
+ const BUBBLE: f32 = 280.;
+ 
++/// How long a search of the index may take before the message goes on without it: the index is
++/// a convenience, and a message that waits for it for ever is not.
++const SEARCH_LIMIT: Duration = Duration::from_secs(10);
++
+ /// How often the thinking row redraws: the dots step and the seconds count.
+ const TICK: Duration = Duration::from_millis(250);
+ 
+@@ -102,6 +106,12 @@ pub(crate) struct AssistantPage {
+     thinking: bool,
+     /// When the step in flight started: the row counts from it, and offers to stop after a while.
+     started: Option<Instant>,
++    /// Counts the searches of the index, so a late one is not taken after its limit answered.
++    search_seq: u64,
++    /// When the last step came back. A message that changes files takes more than one call (the
++    /// tool, then the answer after it), so the wait is judged from the last thing that arrived,
++    /// not from the first press: a working message must not be cut for being slow.
++    last_step: Option<Instant>,
+     /// Which of the row's three dots is lit; the ticker moves it on.
+     phase: u8,
+     /// Bumped by "stop": an answer that comes back for a step the user gave up on is dropped
+@@ -376,6 +386,8 @@ impl AssistantPage {
+             note_failed: false,
+             thinking: false,
+             started: None,
++            last_step: None,
++            search_seq: 0,
+             phase: 0,
+             generation: 0,
+             needs_key: false,
+@@ -432,6 +444,20 @@ impl AssistantPage {
+             ..Ctx::default()
+         };
+         let listing = listing_of(cx, &self.pane);
++        if SmartAssist::global(cx).settings().offline {
++            // Nothing leaves this PC: the message is answered here, at once, instead of being
++            // sent into a transport that would refuse it after a wait.
++            self.lines.push(Line {
++                from_user: true,
++                text: SharedString::from(text.clone()),
++                failed: false,
++            });
++            self.note = Some(SharedString::from(t!("smart.offline_line").into_owned()));
++            self.note_failed = true;
++            self.to_the_end();
++            cx.notify();
++            return;
++        }
+         self.last_text = text.clone();
+         // Whether the words are the box's own: those are the ones it gives up now, and the ones
+         // it takes back if the step never left.
+@@ -459,6 +485,7 @@ impl AssistantPage {
+         }
+         self.thinking = true;
+         self.started = Some(Instant::now());
++        self.last_step = Some(Instant::now());
+         self.phase = 0;
+         self.to_the_end();
+         cx.notify();
+@@ -538,6 +565,7 @@ impl AssistantPage {
+     /// One step after another: a search goes to the index on a background task, the shelf takes
+     /// its paths here, and everything else is the crate's.
+     fn walk(&mut self, step: Step, generation: u64, cx: &mut Context<Self>) {
++        self.last_step = Some(Instant::now());
+         // Stopped while this step was on its way: its answer is not this conversation's any more.
+         if generation != self.generation {
+             return;
+@@ -611,6 +639,29 @@ impl AssistantPage {
+                 cx.notify();
+             }
+             Step::Ask(ToolAsk::Search(filter)) => {
++                // A search of the index that never comes back (a build in progress, a request
++                // that went nowhere) would hold the message for ever: it gets a limit of its
++                // own, and the message goes on without it. The answer that lands late is
++                // dropped, so the model never gets two results for one call.
++                self.search_seq = self.search_seq.wrapping_add(1);
++                let seq = self.search_seq;
++                cx.spawn(async move |this, cx| {
++                    cx.background_executor().timer(SEARCH_LIMIT).await;
++                    let _ = this.update(cx, |page, cx| {
++                        if page.search_seq != seq || !page.thinking {
++                            return;
++                        }
++                        page.search_seq = page.search_seq.wrapping_add(1);
++                        log::warn!("smart assist: the index search did not answer in time");
++                        page.note = None;
++                        page.feed_on_background(
++                            serde_json::json!({ "found": 0, "files": [] }),
++                            generation,
++                            cx,
++                        );
++                    });
++                })
++                .detach();
+                 let query = query_for(&filter);
+                 let task = query.as_ref().and_then(|query| {
+                     let global = crate::global_search::GlobalSearch::global(cx)?;
+@@ -655,6 +706,12 @@ impl AssistantPage {
+                         .collect();
+                     let result = serde_json::json!({ "found": files.len(), "files": files });
+                     let _ = this.update(cx, |page, cx| {
++                        // The limit above already answered for this call: a second answer would
++                        // be a second result for one call.
++                        if page.search_seq != seq {
++                            return;
++                        }
++                        page.search_seq = page.search_seq.wrapping_add(1);
+                         page.note = None;
+                         page.feed_on_background(result, generation, cx);
+                     });
+@@ -721,6 +778,12 @@ impl AssistantPage {
+             return;
+         }
+         let generation = self.generation;
++        // Nothing waits for ever: a step that has not come back in the wait the settings page
++        // writes plus a grace is let go here, with a line the user can read and the button that
++        // sends the same message again. This lives in the window's own loop, not on a timer of
++        // its own, so a busy background thread cannot starve it.
++        let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
++            .saturating_add(Duration::from_secs(20));
+         cx.spawn(async move |this, cx| {
+             loop {
+                 cx.background_executor().timer(TICK).await;
+@@ -728,6 +791,24 @@ impl AssistantPage {
+                     if !page.thinking || page.generation != generation {
+                         return false;
+                     }
++                    if page.last_step.is_some_and(|last| last.elapsed() > limit) {
++                        page.generation = page.generation.wrapping_add(1);
++                        page.thinking = false;
++                        page.started = None;
++                        page.last_step = None;
++                        page.in_flight = None;
++                        page.refocus = true;
++                        page.note = None;
++                        page.note_failed = false;
++                        page.lines.push(Line {
++                            from_user: false,
++                            text: SharedString::from(t!("smart.timed_out").into_owned()),
++                            failed: true,
++                        });
++                        page.to_the_end();
++                        cx.notify();
++                        return false;
++                    }
+                     page.phase = page.phase.wrapping_add(1) % 3;
+                     cx.notify();
+                     true
+@@ -984,7 +1065,11 @@ impl AssistantPage {
+     /// The header: the mark, the name, the mode it may act in, and the two ways out — the
+     /// settings page and closing the panel.
+     fn header(&self, cx: &mut Context<Self>) -> AnyElement {
+-        let mode = SmartAssist::global(cx).settings().effective_mode();
++        let settings = SmartAssist::global(cx).settings();
++        let mode = settings.effective_mode();
++        // The switch is on: the panel says so where the title is, so an assistant that refuses
++        // every message is not mistaken for a broken one.
++        let offline = settings.offline;
+         let workspace = self.workspace.clone();
+         let pane = self.pane.clone();
+         div()
+@@ -1019,6 +1104,19 @@ impl AssistantPage {
+                     .font_weight(theme::FW_STRONG)
+                     .child(SharedString::from(t!("smart.title").into_owned())),
+             )
++            .when(offline, |head| {
++                head.child(
++                    div()
++                        .flex_none()
++                        .px(theme::s_6())
++                        .py(px(2.))
++                        .rounded(theme::r_8())
++                        .bg(theme::wash_strong())
++                        .text_size(theme::fs_11())
++                        .text_color(theme::text_subtle())
++                        .child(SharedString::from(t!("smart.offline_badge").into_owned())),
++                )
++            })
+             .child(
+                 div()
+                     .flex_none()
+@@ -2018,6 +2116,7 @@ fn note_for(outcome: Outcome) -> SharedString {
+             SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
+         }
+         Outcome::Error(err) => SharedString::from(err),
++        Outcome::Offline => SharedString::from(t!("smart.offline_line").into_owned()),
+         Outcome::Answered(answer) => SharedString::from(answer.text),
+     }
+ }
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index ee11e0dac..68fd80943 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1805,6 +1805,13 @@ pub(super) static ROWS: &[Row] = &[
+         smart_assist::timeout,
+     )
+     .sub(),
++    Row::new(
++        (P::SmartAssist, G::SmartAdvanced, 22),
++        "smart-offline",
++        "smart.offline",
++        smart_assist::offline,
++    )
++    .sub(),
+     // About and updates. The header is the first of the page's cards, so it stands on the page
+     // like the rest of them.
+     Row::new(
+diff --git a/crates/app/src/workspace/settings_panel/smart_assist.rs b/crates/app/src/workspace/settings_panel/smart_assist.rs
+index 89cd7caac..1693d35f9 100644
+--- a/crates/app/src/workspace/settings_panel/smart_assist.rs
++++ b/crates/app/src/workspace/settings_panel/smart_assist.rs
+@@ -299,6 +299,19 @@ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+     )
+ }
+ 
++/// The "no internet" switch: the assistant keeps to this PC.
++pub(super) fn offline(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let on = SmartAssist::global(cx).settings().offline;
++    on_off_row(
++        p,
++        "smart-offline",
++        t!("smart.offline"),
++        t!("smart.offline_note"),
++        on,
++        move |st| st.offline = !on,
++    )
++}
++
+ /// How long one message waits for an answer. Written down, not hidden: a slow line and a dead
+ /// one look the same, and the user is the one who knows which they have.
+ pub(super) fn timeout(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+diff --git a/crates/platform/src/windows/http.rs b/crates/platform/src/windows/http.rs
+index e5efab842..410d1ef65 100644
+--- a/crates/platform/src/windows/http.rs
++++ b/crates/platform/src/windows/http.rs
+@@ -253,7 +253,17 @@ pub fn post_json_stream(
+     let status = exchange.status()?;
+     let mut out = Vec::new();
+     let mut buf = vec![0u8; 64 * 1024];
++    // A stream that stays open is not an answer: the whole call has a ceiling of four waits, and
++    // what arrived before it is kept. Without it a server that never closes the response holds
++    // the caller for ever.
++    let began = std::time::Instant::now();
++    let ceiling =
++        std::time::Duration::from_millis(u64::try_from(timeout_ms.max(1_000)).unwrap_or(45_000))
++            .saturating_mul(4);
+     loop {
++        if began.elapsed() >= ceiling {
++            break;
++        }
+         match exchange.read(&mut buf) {
+             Ok(0) => break,
+             Ok(read) => {
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index 18716b0ea..ffc3b3f8a 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -72,6 +72,9 @@ pub enum Outcome {
+     Wait(Duration),
+     /// Something went wrong, in words the user can act on.
+     Error(String),
++    /// The "no internet" switch is on and this PC could not work the message out on its own: the
++    /// panel says so instead of waiting for a model that will not be asked.
++    Offline,
+ }
+ 
+ /// One step of a message: an answer, or something the caller must do first.
+@@ -127,6 +130,8 @@ pub struct Assist {
+     /// HTTP stack is inside a blocking read), but nothing is started after it: no retry, no next
+     /// model, no next round.
+     cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
++    /// The local reader, when one is wired in: asked before any model, every time.
++    local: Option<Arc<dyn crate::local::LocalReader>>,
+ }
+ 
+ impl Assist {
+@@ -163,6 +168,7 @@ impl Assist {
+             pending: None,
+             rounds: 0,
+             cancel: None,
++            local: None,
+         }
+     }
+ 
+@@ -256,6 +262,11 @@ impl Assist {
+         chain
+     }
+ 
++    /// Wires the local reader in: from then on it is asked before any model.
++    pub fn set_local(&mut self, reader: Arc<dyn crate::local::LocalReader>) {
++        self.local = Some(reader);
++    }
++
+     /// The window's cancel button: the flag it sets is read between attempts, never inside the
+     /// one that is already on the wire.
+     pub fn set_cancel(&mut self, flag: Arc<std::sync::atomic::AtomicBool>) {
+@@ -300,6 +311,25 @@ impl Assist {
+             ),
+             &self.settings.ignore_extra,
+         );
++        // Local first, every time: a sentence this PC can carry out on its own never leaves it,
++        // and it answers at once. What it cannot read goes to the model when there is one, and to
++        // a plain sentence when the switch says there is not.
++        if let Some(local) = self.local.clone()
++            && let Some(plan) = local.read(text, &ctx.folder)
++            && crate::local::allowed(text, &plan)
++        {
++            self.chat.push_user(text);
++            return Step::Done(Answer {
++                text: String::new(),
++                plan: Some(plan),
++                found: Vec::new(),
++                staged: 0,
++            });
++        }
++        if self.settings.offline {
++            self.chat.push_user(text);
++            return Step::Failed(Outcome::Offline);
++        }
+         self.chat.push_user(text);
+ 
+         // The folder's own names, when the mode can use them and the user agreed.
+diff --git a/crates/smart_assist/src/gemini.rs b/crates/smart_assist/src/gemini.rs
+index 2c96a324f..4c8d7bb10 100644
+--- a/crates/smart_assist/src/gemini.rs
++++ b/crates/smart_assist/src/gemini.rs
+@@ -163,7 +163,7 @@ impl ApiError {
+             }
+             Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
+             Self::Slow(_) => {
+-                "جوجل اتأخر في الرد أكتر من المهلة. جرّب تاني، أو زوّد المهلة من الإعدادات.".to_owned()
++                "الرد ماوصلش في الوقت المسموح. جرّب تاني أو زوّد المهلة من الإعدادات.".to_owned()
+             }
+             Self::Refused(_) => {
+                 "حاجة في الشبكة رفضت الاتصال بجوجل. لو بتستخدم VPN أو بروكسي، جرّب من غيرهم."
+diff --git a/crates/smart_assist/src/lib.rs b/crates/smart_assist/src/lib.rs
+index b2445fb39..89c01920b 100644
+--- a/crates/smart_assist/src/lib.rs
++++ b/crates/smart_assist/src/lib.rs
+@@ -38,6 +38,7 @@ pub mod chat;
+ pub mod error_explain;
+ pub mod gemini;
+ pub mod host;
++pub mod local;
+ pub mod http;
+ pub mod models;
+ pub mod plan;
+diff --git a/crates/smart_assist/src/local.rs b/crates/smart_assist/src/local.rs
+new file mode 100644
+index 000000000..741555ce6
+--- /dev/null
++++ b/crates/smart_assist/src/local.rs
+@@ -0,0 +1,118 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Where a sentence this PC can carry out on its own plugs in.
++//!
++//! The Arabic reader that turns "حط الصورة في الشيلف" into a plan is its own feature, and this
++//! is the socket it goes into: one trait, one call, and the assistant's own path (local first,
++//! then the model, then a plain answer) does not change when it lands. Nothing here calls a
++//! model and nothing here reaches the network.
++
++use std::path::Path;
++
++use crate::plan::Plan;
++
++// How `basit` plugs in (its interface is in `basit-interface-ar.md`, and its crate has no
++// dependencies and no network):
++//
++//   * `Parser::load(tables, name_index)` once, at startup: the two JSON files travel inside the
++//     exe (`include_str!`), so there is nothing to install next to it.
++//   * `parse_with(raw, context_names, selected_names)`: `context_names` is the open folder's
++//     listing (the app already builds one for every message) and `selected_names` is the
++//     explorer's selection.
++//   * `Decision::Full(ir)` / `Decision::Plan(steps)` with `exec_kind == "plan"` becomes the
++//     [`Plan`] this trait returns: `exec_id` picks the [`crate::plan::ActionKind`], `scope` and
++//     `name`/`selector` pick the files, `target` is the destination, and `guards` are carried
++//     onto the card as they are.
++//   * `exec_kind == "tool"` (`stage_to_shelf`, `search_files`) is the app's own work: it comes
++//     back as an ask, not a plan.
++//   * `exec_kind == "command"` / `"request"` / `"menu"` runs the app's command by `exec_id`; no
++//     model is asked and no plan is built.
++//   * `Question` and `Out` answer in words: what is missing, or that this is outside the app.
++//
++// The app owns execution and undo; `basit` owns the words. Nothing above is written yet: it waits
++// for the crate.
++
++/// Whether a local plan may run at all, judged by its own words.
++///
++/// The Arabic reader's tables tie "شيلف" to the Recycle Bin, and "حط الصورة في الشيلف" means the
++/// shelf, not the bin. A sentence that talks about the shelf or the tray must never delete
++/// anything, whatever the tables say: a deletion only runs when the sentence itself asks for one.
++/// This is checked here, in the layer that runs the plan, so a wrong table can cost a refused
++/// message and not a file.
++#[must_use]
++pub fn allowed(text: &str, plan: &Plan) -> bool {
++    let deletes = plan
++        .items
++        .iter()
++        .any(|item| item.action.kind == crate::plan::ActionKind::MoveToTrash);
++    if !deletes {
++        return true;
++    }
++    let lower = text.to_lowercase();
++    let shelf = ["شيلف", "رف ", "الرف", "shelf", "tray"];
++    if shelf.iter().any(|word| lower.contains(word)) {
++        return false;
++    }
++    let delete_words = [
++        "احذف",
++        "امسح",
++        "حذف",
++        "مسح",
++        "زبالة",
++        "سلة",
++        "delete",
++        "trash",
++        "remove",
++    ];
++    delete_words.iter().any(|word| lower.contains(word))
++}
++
++/// A reader of commands that needs no network.
++pub trait LocalReader: Send + Sync {
++    /// The plan `text` asks for, when this PC can work it out on its own: `folder` is the one the
++    /// user is looking at, and `None` means this is not a command it knows.
++    fn read(&self, text: &str, folder: &Path) -> Option<Plan>;
++}
++
++#[cfg(test)]
++#[expect(
++    clippy::unwrap_used,
++    reason = "a test that cannot set up its own data should fail loudly, not return early"
++)]
++mod tests {
++    use super::*;
++    use crate::plan::{Action, ActionKind, PlanItem};
++
++    fn plan(kind: ActionKind) -> Plan {
++        Plan {
++            summary: String::new(),
++            items: vec![PlanItem {
++                action: Action {
++                    kind,
++                    path: "C:/pictures/one.png".into(),
++                    to: None,
++                    name: None,
++                },
++                selected: true,
++                clash: None,
++                refused: None,
++            }],
++        }
++    }
++
++    /// The shelf is not the bin: a sentence about the shelf never deletes, even when the tables
++    /// say `move_to_trash`, and a sentence that does ask to delete still may.
++    #[test]
++    fn the_shelf_never_deletes() {
++        let trash = plan(ActionKind::MoveToTrash);
++        assert!(!allowed("حط الصورة في الشيلف", &trash));
++        assert!(!allowed("حطها في الرف", &trash));
++        assert!(!allowed("put it on the shelf", &trash));
++        assert!(allowed("امسح الصورة", &trash));
++        assert!(allowed("حطها في السلة", &trash));
++        // A move is not a deletion, and nothing about it is refused.
++        assert!(allowed("حط الصورة في الشيلف", &plan(ActionKind::MoveFile)));
++    }
++}
+diff --git a/crates/smart_assist/src/settings.rs b/crates/smart_assist/src/settings.rs
+index 261c4391a..e95da5f5d 100644
+--- a/crates/smart_assist/src/settings.rs
++++ b/crates/smart_assist/src/settings.rs
+@@ -153,6 +153,9 @@ pub struct Settings {
+     /// page, not hidden: a slow line and a dead one look the same, and the user is the one who
+     /// knows which they have.
+     pub timeout_s: u32,
++    /// Nothing leaves this PC: every call to the model is refused before it is made. The tools
++    /// that work on the folder are still there; the assistant that talks about them is not.
++    pub offline: bool,
+     /// The commands the user turned off inside Safe Actions (e.g. `move_to_trash`).
+     pub disabled_actions: Vec<ActionKind>,
+     /// Whether the folder's names may go out with a message.
+@@ -176,6 +179,7 @@ impl Default for Settings {
+             model: ModelChoice::Auto,
+             rpm: 10,
+             timeout_s: 45,
++            offline: false,
+             disabled_actions: Vec::new(),
+             attach: AttachMode::Ask,
+             ignore_extra: Vec::new(),
