@@ -63,6 +63,25 @@ jobs:
           if (Test-Path $err) { Get-Content $err -ErrorAction SilentlyContinue | Select-Object -First 300 | Write-Host }
           "--- dock lines ---"
           Get-Content $out, $err -ErrorAction SilentlyContinue | Select-String -Pattern 'dock:' | ForEach-Object { $_.Line }
+          "--- bring the window to the front ---"
+          Add-Type -AssemblyName Microsoft.VisualBasic
+          try { [Microsoft.VisualBasic.Interaction]::AppActivate($p.Id) | Out-Null; "app activated" } catch { "AppActivate failed: $_" }
+          Start-Sleep -Seconds 3
+          $sig = '[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect); public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }'
+          $wt = Add-Type -MemberDefinition $sig -Name Win -Namespace Shots -PassThru
+          $r = New-Object Shots.Win+RECT
+          if ($wt::GetWindowRect($p.MainWindowHandle, [ref]$r)) {
+            "window rect: L=$($r.Left) T=$($r.Top) R=$($r.Right) B=$($r.Bottom)"
+          } else { "GetWindowRect failed" }
+          "--- log files the app wrote ---"
+          $logs = Get-ChildItem "$env:APPDATA", "$env:LOCALAPPDATA" -Recurse -Include *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 10
+          $logs | ForEach-Object { "{0}  {1} bytes  {2}" -f $_.FullName, $_.Length, $_.LastWriteTime }
+          $newest = $logs | Select-Object -First 1
+          if ($newest) {
+            "--- newest log: $($newest.FullName) ---"
+            Get-Content $newest.FullName -Tail 100 -ErrorAction SilentlyContinue | Write-Host
+            Copy-Item $newest.FullName "$PWD\shots\app-log.txt" -ErrorAction SilentlyContinue
+          } else { "no .log files under APPDATA or LOCALAPPDATA" }
           if ($p.HasExited) { "::warning::the app exited on its own, code $($p.ExitCode)" }
           Get-Process | Where-Object { $_.MainWindowTitle } |
             Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String | Write-Host
