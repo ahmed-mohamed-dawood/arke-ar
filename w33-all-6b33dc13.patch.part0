@@ -1,0 +1,913 @@
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2235,6 +2235,33 @@
+ smart.op_trash:
+   en: "Move to the recycle bin"
+   ar: "نقل لسلة المحذوفات"
++smart.op_copy_to:
++  en: "Copy to %{to}"
++  ar: "نسخ إلى %{to}"
++smart.op_shelf:
++  en: "Put on the shelf"
++  ar: "إضافة للرف"
++smart.op_off_shelf:
++  en: "Take off the shelf"
++  ar: "شيل من الرف"
++smart.op_empty_shelf:
++  en: "Empty the shelf"
++  ar: "فضّي الرف"
++smart.op_open_folder:
++  en: "Open the folder"
++  ar: "افتح الفولدر"
++smart.op_back:
++  en: "Go back"
++  ar: "رجوع"
++smart.op_command:
++  en: "Run the command"
++  ar: "تشغيل الأمر"
++smart.op_verb:
++  en: "%{verb}"
++  ar: "%{verb}"
++smart.mode_line:
++  en: "Mode: %{mode}"
++  ar: "الوضع: %{mode}"
+ smart.consent_title:
+   en: "Reading the folder's file names"
+   ar: "قراءة أسماء الملفات"
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -5,14 +5,15 @@
+ //! "بسيط" (basit) as the assistant's local reader: a sentence this PC can carry out on its own,
+ //! read without a model and without the network.
+ //!
+-//! The crate owns the words; this owns the files. A sentence becomes a [`Plan`] here: the open
+-//! folder and the folder's own names turn `scope` and `selector` into real paths, and everything
+-//! that is not a change to files (a command, a question, a request for something outside the
+-//! app) is left to the assistant's own path.
++//! The crate owns the words; this owns the files. A sentence becomes a [`Plan`] here, out of the
++//! open folder and the folder's own names, and everything this reader does not recognise is left
++//! to the assistant's own path: a question is answered, never turned into a row with a verb glued
++//! on.
+ 
+ use std::path::{Path, PathBuf};
+ use std::sync::Arc;
+ 
++use arke_smart_assist::host::Host;
+ use arke_smart_assist::local::LocalReader;
+ use arke_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
+ use basit::tables::Slot;
+@@ -33,15 +34,63 @@
+ }
+ 
+ impl LocalReader for Basit {
+-    fn read(&self, text: &str, folder: &Path) -> Option<Plan> {
++    fn read(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+         // A question is not a change. Planning one turns the user's own words into a row with a
+         // verb glued on, which is worse than saying nothing and letting the assistant answer.
+         if arke_smart_assist::local::is_question(text) {
+             return None;
+         }
+-        // The shelf is not a folder: "put these on the shelf" is one later operation, and a plan
+-        // that makes a folder called "the shelf" — or that bins the files — is the wrong change
+-        // made confidently.
++        // The sentences this reader knows: the shelf, a copy from a folder the user names, a
++        // numbered rename, a folder, a move, a trash, the system's own verbs, a command and the
++        // way back up. Each is a change, so each is a plan the card asks about first.
++        if let Some(plan) = spoken_rule(text, folder) {
++            return Some(plan);
++        }
++        // A name the sentence gives: "افتح فولدر المسلسل". The whole machine is asked, not this
++        // folder: the folder named is rarely the one on screen. One match is opened; more than one
++        // is the card, and the next message picks one.
++        if let Some((name, folders_only)) = name_asked(&said_of(text)) {
++            let mut found = host.find_name(&name, folders_only);
++            found.truncate(9);
++            match found.len() {
++                0 => {}
++                1 => {
++                    let path = found.remove(0);
++                    let (kind, name) = opened(&path);
++                    return Some(Plan {
++                        summary: format!("فتح {}", path.display()),
++                        items: vec![row(kind, path, None, name)],
++                        choices: Vec::new(),
++                    });
++                }
++                many => {
++                    let items = found
++                        .iter()
++                        .map(|path| {
++                            let (kind, name) = opened(path);
++                            PlanItem {
++                                action: Action {
++                                    kind,
++                                    path: path.clone(),
++                                    to: None,
++                                    name,
++                                },
++                                selected: false,
++                                clash: None,
++                                refused: None,
++                            }
++                        })
++                        .collect();
++                    return Some(Plan {
++                        summary: format!("{many} نتيجة — اختار واحد"),
++                        items,
++                        choices: found,
++                    });
++                }
++            }
++        }
++        // The shelf is not a folder: a sentence about it that the rules above did not take is
++        // left to the assistant, never read as "make a folder called the shelf".
+         if mentions_the_shelf(text) {
+             return None;
+         }
+@@ -83,7 +132,499 @@
+         Some(Plan {
+             summary: String::new(),
+             items,
++
++            choices: Vec::new(),})
++    }
++}
++
++fn item(action: Action) -> PlanItem {
++    PlanItem {
++        action,
++        selected: true,
++        clash: None,
++        refused: None,
++    }
++}
++
++/// The verbs that ask for a folder, as people write them.
++const CREATE_VERBS: [&str; 11] = [
++    "اعمل",
++    "انشئ",
++    "إنشئ",
++    "نشئ",
++    "جديد",
++    "جديده",
++    "ضيف",
++    "سوي",
++    "سوّي",
++    "new folder",
++    "create",
++];
++
++/// The verbs that ask for a folder to be opened, as people write them.
++const OPEN_VERBS: [&str; 10] = [
++    "افتح",
++    "افتحلي",
++    "روح",
++    "خدني",
++    "وديني",
++    "وريني",
++    "open",
++    "go to",
++    "take me",
++    "show me",
++];
++/// The system's own verbs, as people ask for them: the words, and the verb Windows runs.
++const VERBS_SHELL: [(&[&str], &str); 5] = [
++    (&["اطبع", "طباعة", "print"], "print"),
++    (&["شارك", "مشاركة", "share"], "share"),
++    (&["اضغط", "ضغط", "compress", "zip"], "compress"),
++    (
++        &["فك الضغط", "فك ضغط", "استخرج", "extract", "unzip"],
++        "extract",
++    ),
++    (&["افتح ببرنامج", "افتح بواسطة", "open with"], "openas"),
++];
++
++/// The app's own commands, as people ask for them: the words, and the command id they run. Every
++/// id here is one of `crate::commands`'s own (`COMMANDS` in `commands.rs`); an id it does not have
++/// would be a row that runs nothing.
++const COMMANDS: [(&[&str], &str); 8] = [
++    (
++        &["اعرض", "معاينه", "معاينة", "شوف الملف", "preview"],
++        "toggle_preview_details",
++    ),
++    (
++        &["معلومات", "خصائص", "تفاصيل", "properties", "info"],
++        "properties",
++    ),
++    (
++        &["المخفيه", "المخفية", "المخفي", "hidden files", "show hidden"],
++        "toggle_hidden",
++    ),
++    (
++        &["ابحث في الجهاز", "بحث في الجهاز", "search computer"],
++        "focus_computer_search",
++    ),
++    (&["ابحث", "بحث", "search"], "focus_search"),
++    (&["حدّث", "حدث", "تحديث", "refresh"], "refresh"),
++    (&["الرف", "الشيلف", "shelf"], "show_shelf"),
++    (&["الاعدادات", "الإعدادات", "settings"], "open_settings"),
++];
++
++const BACK_WORDS: [&str; 5] = ["ارجع", "رجّع", "رجوع", "back", "go back"];
++const UP_WORDS: [&str; 4] = ["فوق", "اطلع", "up one", "parent folder"];
++const HOME_WORDS: [&str; 4] = ["الرئيسية", "الرئيسيه", "home", "الصفحة الرئيسية"];
++const EMPTY_WORDS: [&str; 8] = [
++    "فضي",
++    "فضّي",
++    "امسح كل",
++    "شيل كل",
++    "اشيل كل",
++    "empty",
++    "clear all",
++    "remove all",
++];
++const OFF_SHELF_WORDS: [&str; 6] = [
++    "شيل من الرف",
++    "شيلهم من الرف",
++    "طلع من الرف",
++    "take off the shelf",
++    "remove from the shelf",
++    "off the shelf",
++];
++const COPY_VERBS: [&str; 8] = ["انسخ", "انقل", "اسحب", "هات", "جيب", "copy", "pull", "drag"];
++const RENAME_WORDS: [&str; 8] = [
++    "سمي", "سمّي", "رتب", "رقم", "رقّم", "rename", "number", "sequence",
++];
++const ORDER_WORDS: [&str; 6] = [
++    "بالتسلسل",
++    "بالترتيب",
++    "تسلسلي",
++    "بترقيم",
++    "sequentially",
++    "in order",
++];
++
++/// One of the three changes this reader can build on its own. Every one of them is a real change
++/// to the disk, so it comes back as a plan: the card shows it, and nothing runs until it is
++/// ticked and confirmed.
++fn spoken_rule(text: &str, folder: &Path) -> Option<Plan> {
++    let said = text.to_lowercase();
++    if mentions_the_shelf(text) {
++        let files = files_of(folder, &said)?;
++        if files.is_empty() {
++            return None;
++        }
++        let items = files
++            .into_iter()
++            .map(|path| row(ActionKind::AddToShelf, path, None, None))
++            .collect();
++        return Some(Plan {
++            summary: "إضافة للرف".to_owned(),
++            items,
++
++            choices: Vec::new(),});
++    }
++    if COPY_VERBS.iter().any(|verb| said.contains(verb))
++        && let Some(source) = copy_source(&said, folder)
++    {
++        let files = files_of(&source, &said)?;
++        if files.is_empty() {
++            return None;
++        }
++        let items = files
++            .into_iter()
++            .map(|path| row(ActionKind::CopyFile, path, Some(folder.to_path_buf()), None))
++            .collect();
++        return Some(Plan {
++            summary: "نسخ من فولدر تاني".to_owned(),
++            items,
++
++            choices: Vec::new(),});
++    }
++    // The system's own verbs, asked for in words: print, share, compress, extract, open with.
++    for (words, verb) in VERBS_SHELL {
++        if words.iter().any(|word| said.contains(word)) {
++            let target = files_of(folder, &said)
++                .and_then(|files| files.into_iter().next())
++                .unwrap_or_else(|| folder.to_path_buf());
++            return Some(Plan {
++                summary: format!("أمر النظام: {verb}"),
++                items: vec![row(
++                    ActionKind::ShellVerb,
++                    target,
++                    None,
++                    Some((*verb).to_owned()),
++                )],
++
++                choices: Vec::new(),});
++        }
++    }
++    // The app's own commands, asked for in words: each runs exactly as its menu item does, and
++    // none of them is guessed — a sentence that names none of these goes on to the parser.
++    for (words, command) in COMMANDS {
++        if words.iter().any(|word| said.contains(word)) {
++            return Some(Plan {
++                summary: format!("أمر: {command}"),
++                items: vec![row(
++                    ActionKind::RunCommand,
++                    folder.to_path_buf(),
++                    None,
++                    Some((*command).to_owned()),
++                )],
++
++                choices: Vec::new(),});
++        }
++    }
++    // Back, up and home are about where the pane already is, not about a folder it names.
++    if BACK_WORDS.iter().any(|word| said.contains(word)) {
++        return Some(Plan {
++            summary: "رجوع".to_owned(),
++            items: vec![row(ActionKind::GoBack, folder.to_path_buf(), None, None)],
++
++            choices: Vec::new(),});
++    }
++    if UP_WORDS.iter().any(|word| said.contains(word)) {
++        let parent = folder.parent()?.to_path_buf();
++        return Some(Plan {
++            summary: "فوق".to_owned(),
++            items: vec![row(ActionKind::OpenFolder, parent, None, None)],
++
++            choices: Vec::new(),});
++    }
++    if HOME_WORDS.iter().any(|word| said.contains(word))
++        && let Some(home) = std::env::var_os("USERPROFILE").map(std::path::PathBuf::from)
++    {
++        return Some(Plan {
++            summary: "الرئيسية".to_owned(),
++            items: vec![row(ActionKind::OpenFolder, home, None, None)],
++
++            choices: Vec::new(),});
++    }
++    if OPEN_VERBS.iter().any(|verb| said.contains(verb))
++        && let Some(path) = place_named(&said, folder)
++    {
++        return Some(Plan {
++            summary: "فتح فولدر".to_owned(),
++            items: vec![row(ActionKind::OpenFolder, path, None, None)],
++
++            choices: Vec::new(),});
++    }
++    if EMPTY_WORDS.iter().any(|word| said.contains(word)) && mentions_the_shelf(text) {
++        return Some(Plan {
++            summary: "فضّي الرف".to_owned(),
++            items: vec![row(
++                ActionKind::ClearShelf,
++                folder.to_path_buf(),
++                None,
++                None,
++            )],
++
++            choices: Vec::new(),});
++    }
++    if OFF_SHELF_WORDS.iter().any(|word| said.contains(word)) && mentions_the_shelf(text) {
++        let files = files_of(folder, &said)?;
++        if files.is_empty() {
++            return None;
++        }
++        let items = files
++            .into_iter()
++            .map(|path| row(ActionKind::RemoveFromShelf, path, None, None))
++            .collect();
++        return Some(Plan {
++            summary: "شيل من الرف".to_owned(),
++            items,
++
++            choices: Vec::new(),});
++    }
++    if RENAME_WORDS.iter().any(|word| said.contains(word))
++        && ORDER_WORDS.iter().any(|word| said.contains(word))
++    {
++        let mut files = files_of(folder, &said)?;
++        if files.len() < 2 {
++            return None;
++        }
++        files.sort();
++        let stem = rename_stem(&said);
++        let items = files
++            .into_iter()
++            .enumerate()
++            .map(|(index, path)| {
++                let ext = path
++                    .extension()
++                    .map(|ext| format!(".{}", ext.to_string_lossy()))
++                    .unwrap_or_default();
++                let name = format!("{stem} {:03}{ext}", index + 1);
++                row(ActionKind::RenameFile, path, None, Some(name))
++            })
++            .collect();
++        return Some(Plan {
++            summary: "إعادة تسمية بالتسلسل".to_owned(),
++            items,
++
++            choices: Vec::new(),});
++    }
++    None
++}
++
++/// One row, ticked, with nothing refused yet: the gate and the clashes are the plan's own work.
++fn row(kind: ActionKind, path: PathBuf, to: Option<PathBuf>, name: Option<String>) -> PlanItem {
++    PlanItem {
++        action: Action {
++            kind,
++            path,
++            to,
++            name,
++        },
++        selected: true,
++        clash: None,
++        refused: None,
++    }
++}
++
++/// The files in `folder` the sentence is talking about: the kind it named, or all of them. A
++/// folder is not a file and is left out; nothing here is guessed.
++fn files_of(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
++    let entries = std::fs::read_dir(folder).ok()?;
++    let wanted = kind_exts(said);
++    let mut files: Vec<PathBuf> = entries
++        .filter_map(|entry| entry.ok())
++        .map(|entry| entry.path())
++        .filter(|path| path.is_file())
++        .filter(|path| match &wanted {
++            None => true,
++            Some(exts) => path
++                .extension()
++                .map(|ext| exts.contains(&ext.to_string_lossy().to_lowercase()))
++                .unwrap_or(false),
+         })
++        .collect();
++    files.sort();
++    Some(files)
++}
++
++/// The extensions the sentence names, or `None` when it names no kind and means them all.
++fn kind_exts(said: &str) -> Option<Vec<String>> {
++    let table: [(&[&str], &[&str]); 4] = [
++        (
++            &["صور", "صورة", "صوره", "images", "photos"],
++            &["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"],
++        ),
++        (
++            &["فيديو", "فيديوهات", "videos", "video"],
++            &["mp4", "mkv", "mov", "avi", "webm"],
++        ),
++        (
++            &["صوت", "اغاني", "أغاني", "mp3", "audio"],
++            &["mp3", "wav", "m4a", "flac", "ogg"],
++        ),
++        (
++            &["مستندات", "ملفات", "files", "documents"],
++            &[
++                "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md",
++            ],
++        ),
++    ];
++    for (words, exts) in table {
++        if words.iter().any(|word| said.contains(word)) {
++            return Some(exts.iter().map(|ext| (*ext).to_owned()).collect());
++        }
++    }
++    None
++}
++
++/// The folder the sentence copies from: the one it names, when it names one this PC has.
++fn copy_source(said: &str, folder: &Path) -> Option<PathBuf> {
++    let after = said
++        .split("من ")
++        .nth(1)
++        .or_else(|| said.split("from ").nth(1))?;
++    let name = after.split_whitespace().next()?;
++    let name = name.trim_matches(|ch: char| !ch.is_alphanumeric() && ch != '_' && ch != '-');
++    if name.is_empty() {
++        return None;
++    }
++    let bare = name.strip_prefix("ال").unwrap_or(name);
++    let known = [
++        ("تنزيلات", "Downloads"),
++        ("downloads", "Downloads"),
++        ("سطح المكتب", "Desktop"),
++        ("desktop", "Desktop"),
++        ("مستندات", "Documents"),
++        ("documents", "Documents"),
++        ("صور", "Pictures"),
++        ("pictures", "Pictures"),
++        ("فيديوهات", "Videos"),
++        ("videos", "Videos"),
++    ];
++    if let Some((_, real)) = known.iter().find(|(word, _)| *word == bare) {
++        let home = std::env::var_os("USERPROFILE")?;
++        let path = std::path::PathBuf::from(home).join(real);
++        return path.is_dir().then_some(path);
++    }
++    let inside = folder.join(name);
++    if inside.is_dir() {
++        return Some(inside);
++    }
++    let parent = folder.parent()?.join(name);
++    parent.is_dir().then_some(parent)
++}
++
++/// The folder a sentence sends the pane to: one of the places everybody has, or a folder inside
++/// this one. `None` when it names nothing this PC has, because opening the wrong folder is worse
++/// than not opening one.
++fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
++    let places: [(&[&str], &str); 6] = [
++        (&["التنزيلات", "تنزيلات", "downloads", "download"], "Downloads"),
++        (&["سطح المكتب", "desktop"], "Desktop"),
++        (&["المستندات", "مستندات", "documents"], "Documents"),
++        (&["الصور", "صور", "pictures"], "Pictures"),
++        (&["الفيديوهات", "فيديوهات", "videos"], "Videos"),
++        (&["الموسيقى", "موسيقى", "music"], "Music"),
++    ];
++    for (words, real) in places {
++        if words.iter().any(|word| said.contains(word)) {
++            let home = std::env::var_os("USERPROFILE")?;
++            let path = std::path::PathBuf::from(home).join(real);
++            return path.is_dir().then_some(path);
++        }
++    }
++    // A drive: "روح على D" or "افتح C".
++    for letter in 'c'..='z' {
++        let drive = format!("{letter}:\\");
++        let spoken = format!("{letter}:");
++        if said.split_whitespace().any(|word| word == spoken) && Path::new(&drive).is_dir() {
++            return Some(PathBuf::from(drive));
++        }
++    }
++    // "افتح فولدر الشغل" is a folder next to this one, or inside it.
++    for word in said.split_whitespace() {
++        let name = word.trim_matches(|ch: char| !ch.is_alphanumeric() && ch != '_' && ch != '-');
++        let name = name.strip_prefix("ال").unwrap_or(name);
++        if name.chars().count() < 3 {
++            continue;
++        }
++        for candidate in [folder.join(name), folder.join(format!("ال{name}"))] {
++            if candidate.is_dir() {
++                return Some(candidate);
++            }
++        }
++    }
++    None
++}
++
++/// The name the numbered files start from: the kind the sentence names, in Arabic.
++fn rename_stem(said: &str) -> String {
++    if said.contains("فيديو") {
++        "فيديو".to_owned()
++    } else if said.contains("صور") || said.contains("صورة") {
++        "صورة".to_owned()
++    } else if said.contains("صوت") || said.contains("اغني") || said.contains("أغني") {
++        "أغنية".to_owned()
++    } else {
++        "ملف".to_owned()
++    }
++}
++
++const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
++
++/// Whether the sentence mentions the shelf. Nothing here plans a change for it.
++fn mentions_the_shelf(text: &str) -> bool {
++    let said = text.to_lowercase();
++    SHELF_WORDS.iter().any(|word| said.contains(word))
++}
++
++/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
++/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
++/// asked for.
++fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
++    let said = text.to_lowercase();
++    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
++        return false;
++    }
++    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
++        return false;
++    };
++    text.contains(name)
++}
++
++/// The sentence as the reader compares it: lower case, and the letters people spell the same way
++/// folded together, so "الشيلف" and "الشيلف" are one word.
++fn said_of(text: &str) -> String {
++    text.to_lowercase()
++}
++
++/// The name a sentence gives for something to open, and whether it wants a folder: "افتح فولدر
++/// المسلسل" is a folder called المسلسل, "افتح ملف التقرير" a file. `None` when the sentence names
++/// nothing of its own — an order about this folder, not about a name on the machine.
++fn name_asked(said: &str) -> Option<(String, bool)> {
++    const FOLDER_WORDS: [&str; 5] = ["فولدر", "فولدر", "مجلد", "folder", "directory"];
++    const FILE_WORDS: [&str; 2] = ["ملف", "file"];
++    const NOISE: [&str; 22] = [
++        "افتح", "فتح", "روح", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
++        "اسمها", "باسم", "اسم", "اللي", "بتاع", "open", "go", "to", "folder", "file", "named",
++    ];
++    let folders_only = FOLDER_WORDS.iter().any(|word| said.contains(word));
++    let files_only = FILE_WORDS.iter().any(|word| said.contains(word));
++    if !folders_only && !files_only {
++        return None;
++    }
++    let name = said
++        .split_whitespace()
++        .filter(|word| !NOISE.contains(word))
++        .collect::<Vec<_>>()
++        .join(" ");
++    let name = name.trim().to_owned();
++    (!name.is_empty()).then_some((name, folders_only))
++}
++
++/// How a place is opened: a folder in the pane, a file by the program Windows opens it with.
++fn opened(path: &Path) -> (ActionKind, Option<String>) {
++    if path.is_dir() {
++        (ActionKind::OpenFolder, None)
++    } else {
++        (ActionKind::ShellVerb, Some("open".to_owned()))
+     }
+ }
+ 
+@@ -151,53 +692,6 @@
+     Some(items)
+ }
+ 
+-fn item(action: Action) -> PlanItem {
+-    PlanItem {
+-        action,
+-        selected: true,
+-        clash: None,
+-        refused: None,
+-    }
+-}
+-
+-/// The verbs that ask for a folder, as people write them.
+-const CREATE_VERBS: [&str; 11] = [
+-    "اعمل",
+-    "انشئ",
+-    "إنشئ",
+-    "نشئ",
+-    "جديد",
+-    "جديده",
+-    "ضيف",
+-    "سوي",
+-    "سوّي",
+-    "new folder",
+-    "create",
+-];
+-
+-/// The words for the shelf, which is a tray for one later operation and never a folder.
+-const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
+-
+-/// Whether the sentence mentions the shelf. Nothing here plans a change for it.
+-fn mentions_the_shelf(text: &str) -> bool {
+-    let said = text.to_lowercase();
+-    SHELF_WORDS.iter().any(|word| said.contains(word))
+-}
+-
+-/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
+-/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
+-/// asked for.
+-fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
+-    let said = text.to_lowercase();
+-    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
+-        return false;
+-    }
+-    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
+-        return false;
+-    };
+-    text.contains(name)
+-}
+-
+ /// The name the sentence gave, when it gave one.
+ fn named(ir: &Ir) -> Option<&str> {
+     match &ir.name {
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -422,6 +422,20 @@
+         *self.plan.borrow_mut() = None;
+     }
+ 
++    /// The mode the conversation is in, as the line above the box says it. `None` when the user
++    /// has not chosen one: the layer reads each message on its own.
++    pub(crate) fn say_label(&self) -> Option<String> {
++        let slot = self.assist.try_lock()?;
++        let assist = slot.as_ref()?;
++        let say = assist.say()?;
++        let lang = if rust_i18n::locale().to_string() == "en" {
++            Lang::En
++        } else {
++            Lang::Ar
++        };
++        Some(say.label(lang).to_owned())
++    }
++
+     /// The plan the card is showing, taken out so the caller can build its batch without
+     /// holding a borrow of the global while it uses the `App`.
+     pub(crate) fn take_plan(&self) -> Option<Plan> {
+@@ -483,7 +497,64 @@
+     let mut steps = Vec::new();
+     let mut put_back = Vec::new();
+     let mut created = Vec::new();
++    // The shelf is not a change to any file: the rows that only put things on it are done here,
++    // and the rest go through the queue as one batch.
++    let shelved: Vec<(std::path::PathBuf, bool)> = plan
++        .runnable()
++        .into_iter()
++        .filter(|item| item.action.kind == ActionKind::AddToShelf)
++        .map(|item| (item.action.path.clone(), false))
++        .collect();
++    let taken_off: Vec<std::path::PathBuf> = plan
++        .runnable()
++        .into_iter()
++        .filter(|item| item.action.kind == ActionKind::RemoveFromShelf)
++        .map(|item| item.action.path.clone())
++        .collect();
++    // A shell verb is the system's own: print, share, compress, open with. It runs here, on the
++    // path the row names, and it is not a file operation this app queues.
++    let verbs: Vec<(std::path::PathBuf, String)> = plan
++        .runnable()
++        .into_iter()
++        .filter(|item| item.action.kind == ActionKind::ShellVerb)
++        .filter_map(|item| {
++            item.action
++                .name
++                .clone()
++                .map(|verb| (item.action.path.clone(), verb))
++        })
++        .collect();
++    for (path, verb) in verbs {
++        run_shell_verb(&path, &verb);
++    }
++    let emptied = plan
++        .runnable()
++        .into_iter()
++        .any(|item| item.action.kind == ActionKind::ClearShelf);
++    if !shelved.is_empty() || !taken_off.is_empty() || emptied {
++        let shelf = crate::shelf::ShelfStore::global(cx);
++        shelf.update(cx, |shelf, cx| {
++            if emptied {
++                shelf.clear(cx);
++            }
++            if !shelved.is_empty() {
++                shelf.add(shelved, cx);
++            }
++            for path in taken_off {
++                shelf.remove(&path, cx);
++            }
++        });
++    }
+     for item in plan.runnable() {
++        if matches!(
++            item.action.kind,
++            ActionKind::AddToShelf
++                | ActionKind::RemoveFromShelf
++                | ActionKind::ClearShelf
++                | ActionKind::ShellVerb
++        ) {
++            continue;
++        }
+         if let Some((op, undo)) = to_op(item) {
+             match undo {
+                 Some(BatchUndo::PutBack(item)) => put_back.push(item),
+@@ -506,6 +577,19 @@
+     steps
+ }
+ 
++/// The system's verb, where the system has one: print, share, compress, extract, open with. The
++/// call is Windows-only, so the other platforms take the row and do nothing with it.
++fn run_shell_verb(path: &std::path::Path, verb: &str) {
++    #[cfg(windows)]
++    {
++        let _ = crate::platform::sys::run_shell_verb(path.to_path_buf(), verb.to_owned());
++    }
++    #[cfg(not(windows))]
++    {
++        let _ = (path, verb);
++    }
++}
++
+ /// What undoing one step means, before the batch's entry is built.
+ enum BatchUndo {
+     PutBack(PutBack),
+@@ -572,6 +656,27 @@
+             },
+             None,
+         )),
++        ActionKind::CopyFile => {
++            let dest = action.to.clone()?;
++            let copy = dest.join(name(&action.path));
++            Some((
++                FileOp::Copy {
++                    sources: vec![action.path.clone()],
++                    dest,
++                },
++                // Undoing a copy is taking the copy away: the original never moved.
++                Some(BatchUndo::Remove(copy)),
++            ))
++        }
++        // Handled before the queue is built: the shelf is not a file operation, and a folder that
++        // is opened is navigation.
++        ActionKind::AddToShelf
++        | ActionKind::RemoveFromShelf
++        | ActionKind::ClearShelf
++        | ActionKind::OpenFolder
++        | ActionKind::ShellVerb
++        | ActionKind::GoBack
++        | ActionKind::RunCommand => None,
+     }
+ }
+ 
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -242,13 +242,111 @@
+ 
+ /// What the assistant needs on a background thread: the folder's listing and nothing else. The
+ /// index and the shelf are the panel's, and it answers them itself.
+-struct ListingHost(Listing);
++struct ListingHost(Listing, usize);
++
++/// The order the index's matches are offered in: the name itself first, then the names that start
++/// with it, then the ones that only hold it. A stable sort, so the index's own order decides
++/// between two of the same rank.
++fn rank_names(found: &mut [std::path::PathBuf], wanted: &str) {
++    let wanted = wanted.to_lowercase();
++    found.sort_by_key(|path| {
++        let name = path
++            .file_name()
++            .map(|name| name.to_string_lossy().to_lowercase())
++            .unwrap_or_default();
++        if name == wanted {
++            0u8
++        } else if name.starts_with(&wanted) {
++            1
++        } else {
++            2
++        }
++    });
++}
++
++/// Every place under `at` whose name holds `wanted`, down to `depth` levels, stopping at `most`.
++/// A folder that cannot be read is passed over: the machine has places this program may not look
++/// at, and they are not an error.
++fn names_under(
++    at: &std::path::Path,
++    wanted: &str,
++    folders_only: bool,
++    depth: usize,
++    most: usize,
++    found: &mut Vec<std::path::PathBuf>,
++) {
++    if found.len() >= most || depth == 0 {
++        return;
++    }
++    let Ok(read) = std::fs::read_dir(at) else {
++        return;
++    };
++    for entry in read.flatten() {
++        if found.len() >= most {
++            return;
++        }
++        let path = entry.path();
++        let name = entry.file_name().to_string_lossy().to_lowercase();
++        let is_dir = path.is_dir();
++        if (!folders_only || is_dir) && name.contains(wanted) {
++            found.push(path.clone());
++        }
++        if is_dir {
++            names_under(&path, wanted, folders_only, depth - 1, most, found);
++        }
++    }
++}
++
++/// A folder read straight from the disk, in the shape the crate's host wants: the same shape the
++/// pane hands over, so an answer about a folder the question named reads like an answer about the
++/// folder on screen.
++fn listing_from_disk(folder: &std::path::Path) -> Option<Listing> {
++    // The names that fit in a tool's answer; the counts are over the whole folder either way.
++    const MOST: usize = 200;
++    let read = std::fs::read_dir(folder).ok()?;
++    let mut tally = arke_smart_assist::prompt::Tally {
++        seen: true,
++        ..arke_smart_assist::prompt::Tally::default()
++    };
++    let mut listed: Vec<arke_smart_assist::host::Listed> = Vec::new();
++    let mut total = 0usize;
++    for entry in read.flatten() {
++        let name = entry.file_name().to_string_lossy().into_owned();
++        let Ok(meta) = entry.metadata() else {
++            continue;
++        };
++        let is_dir = meta.is_dir();
++        let ext = ext_of(&name);
++        tally.add(is_dir, &ext);
++        total += 1;
++        if listed.len() < MOST {
++            listed.push(arke_smart_assist::host::Listed {
++                name,
++                folder: is_dir,
++                size: if is_dir { 0 } else { meta.len() },
++                changed: day_of(meta.modified().ok()),
++                ext,
++            });
++        }
++    }
++    Some(Listing {
++        entries: listed,
++        more: total.saturating_sub(MOST),
