@@ -349,6 +349,7 @@ dependencies = [
  "arke-ui",
  "arke-video",
  "base64 0.22.1",
+ "basit",
  "embed-resource",
  "env_logger",
  "flate2",
@@ -513,6 +514,7 @@ dependencies = [
 name = "arke-smart-assist"
 version = "0.17.2"
 dependencies = [
+ "log",
  "parking_lot",
  "regex",
  "serde",
@@ -924,6 +926,10 @@ name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+
+[[package]]
+name = "basit"
+version = "0.1.0"
 
 [[package]]
 name = "bcrypt-pbkdf"
