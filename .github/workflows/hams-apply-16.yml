@@ -1,0 +1,38 @@
+name: hams apply 16
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    name: unpack and apply
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 0
+      - name: unpack and apply
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          git fetch origin feat/arabic-rtl
+          git show "origin/feat/arabic-rtl:hams-final2.tar.b64" > /tmp/hams.tar.b64
+          base64 -d /tmp/hams.tar.b64 > /tmp/hams.tar.gz
+          echo "tar bytes: $(wc -c < /tmp/hams.tar.gz)"
+          echo "422e06d5e1e15626fd07227b283aa15b92aa25deb48395125a655945b33c37d6  /tmp/hams.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/hams && tar xzf /tmp/hams.tar.gz -C /tmp/hams
+          cp -r /tmp/hams/crates "$PWD"/
+          git apply /tmp/hams/EDITS.diff
+          git add -A
+          echo "files changed: $(git diff --cached --name-only | wc -l)"
+          git diff --cached --stat | tail -5
+          git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com commit -m "ci: the hams batch2 on the 0.17.28 tree"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/hams-16
+          echo "::notice::pushed ci/hams-16: $(git rev-parse --short HEAD)"
+
+
