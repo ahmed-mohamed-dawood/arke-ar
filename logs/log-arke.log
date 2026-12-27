@@ -1,113 +1,140 @@
-[2026-12-27T05:24:40.678+00:00 INFO  arke_app::crashlog] main started (0.17.2 D:\a\arke-ar\arke-ar\target\debug\atheer.exe)
-[2026-12-27T05:24:40.679+00:00 INFO  arke_platform::windows::app_id] taskbar: process AppUserModelID Koimsurai.Arke.5f366d6574f99631 set
-[2026-12-27T05:24:40.683+00:00 INFO  arke_platform::windows::elevation] running as administrator like the desktop shell: starting as usual
-[2026-12-27T05:24:40.684+00:00 INFO  arke_app] resident mode
-[2026-12-27T05:24:40.699+00:00 INFO  gpui_windows::direct_write] Use Segoe UI as UI font.
-[2026-12-27T05:24:40.767+00:00 INFO  gpui_windows::directx_devices] Using GPU: Microsoft Basic Render Driver
-[2026-12-27T05:24:40.845+00:00 INFO  arke_platform::windows::devnotify] watching 1 drives for removal
-[2026-12-27T05:24:40.854+00:00 INFO  arke_app::tray] notification area icon added
-[2026-12-27T05:24:40.854+00:00 INFO  arke_app::platform::windows::folder_handler] folder handler: disabled by the environment
-[2026-12-27T05:24:40.855+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar before the dock: autohide false, always_on_top false, hidden false
-[2026-12-27T05:24:40.856+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar's state is kept in D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state (74 bytes on disk), pid 6500
-[2026-12-27T05:24:40.864+00:00 INFO  arke_app::platform::windows] taskbar pins: 0 of 6 shortcuts given Koimsurai.Arke.5f366d6574f99631, 0 could not be
-[2026-12-27T05:24:40.949+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar is hidden while the dock runs (autohide true, hidden true)
-[2026-12-27T05:24:40.950+00:00 INFO  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 2 entries: ["dock-taskbar.state (74 B)", "settings.json (293 B)"]
-[2026-12-27T05:24:41.030+00:00 INFO  gpui_windows::directx_devices] Created device with Direct3D 11.1 feature level.
-[2026-12-27T05:24:41.030+00:00 INFO  gpui_windows::directx_devices] DirectX devices made in 345.6 ms on another thread
-[2026-12-27T05:24:41.030+00:00 INFO  gpui_windows::directx_devices] waited 79.9 ms for the DirectX devices, 345.6 ms after they were started
-[2026-12-27T05:24:41.503+00:00 INFO  gpui_windows::directx_devices] renderer shaders made in 473.5 ms on another thread
-[2026-12-27T05:24:41.535+00:00 ERROR gpui-pre/src/window.rs:2203] handling move for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2201:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.536+00:00 ERROR gpui-pre/src/window.rs:2194] handling resize for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2192:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.548+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
-[2026-12-27T05:24:41.548+00:00 WARN  arke_app::dock] dock: 1 of 2 entries are not drawn: the shell had no icon for them
-[2026-12-27T05:24:41.549+00:00 INFO  arke_app::dock] dock: height 40 (the taskbar's)
-[2026-12-27T05:24:41.554+00:00 INFO  arke_app::dock] dock: work area set to 724
-[2026-12-27T05:24:41.555+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 768 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 126 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:41.555+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:41.555+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:41.574+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 126 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:41.574+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:41.574+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:41.593+00:00 ERROR gpui-pre/src/window.rs:2203] handling move for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2201:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.593+00:00 ERROR gpui-pre/src/window.rs:2194] handling resize for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2192:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.593+00:00 INFO  arke_app::dock] dock: asked Rect { left: 0, top: 694, right: 1024, bottom: 768 } took Some(Rect { left: 0, top: 694, right: 1024, bottom: 768 })
-[2026-12-27T05:24:41.594+00:00 ERROR gpui-pre/src/window.rs:1980] reading power state for frame request for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:1973:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.595+00:00 ERROR gpui-pre/src/window.rs:2121] presenting frame for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2114:26; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.595+00:00 ERROR gpui-pre/src/window.rs:2139] scheduling follow-up frame for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2125:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.596+00:00 ERROR gpui-pre/src/window.rs:2194] handling resize for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2192:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.596+00:00 ERROR gpui-pre/src/window.rs:2203] handling move for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2201:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2026-12-27T05:24:41.598+00:00 INFO  arke_app::resident] no window open: freed caches, lowered memory priority, EcoQoS on
-[2026-12-27T05:24:41.602+00:00 INFO  arke_app::droppable] dropped caches (): working set 47 -> 48 -> 47 MB, commit 17 -> 18 -> 17 MB (before, caches freed, heap trimmed)
-[2026-12-27T05:24:41.604+00:00 INFO  arke_app::follow_settings] dock: the taskbar is already moved aside for these switches
-[2026-12-27T05:24:41.642+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
-[2026-12-27T05:24:41.642+00:00 WARN  arke_app::dock] dock: 1 of 8 entries are not drawn: the shell had no icon for them
-[2026-12-27T05:24:41.659+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:41.659+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:41.659+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:41.664+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:41.664+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:41.664+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:41.665+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:41.665+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:41.665+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:41.665+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:41.665+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:41.665+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:41.666+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:41.666+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:41.666+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:42.172+00:00 INFO  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 2 entries: ["dock-taskbar.state (74 B)", "settings.json (5574 B)"]
-[2026-12-27T05:24:42.644+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:42.644+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:42.644+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:42.661+00:00 WARN  arke_app::dock_taskbar] dock: the marker is not on disk any more (watched from pid 6500)
-[2026-12-27T05:24:42.661+00:00 INFO  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 1 entries: ["settings.json (5574 B)"]
-[2026-12-27T05:24:42.680+00:00 INFO  arke_app::dock] dock: work area set to 724
-[2026-12-27T05:24:42.680+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 684 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:42.680+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:42.680+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.724+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar came back and is hidden again
-[2026-12-27T05:24:43.747+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 684 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.747+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.747+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.806+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.806+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.806+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.808+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.808+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.808+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.811+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.811+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.811+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.813+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.813+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.813+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.860+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.861+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.861+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:45.736+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar came back and is hidden again
-[2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-[2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-[2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-[2026-12-27T05:24:51.204+00:00 INFO  gpui_windows::events] window closed in 1.2 ms: drop target 0.4 ms, the app's close handlers 0.0 ms, accessibility 0.0 ms, Direct Manipulation 0.3 ms, renderer 0.4 ms
-[2026-12-27T05:24:51.205+00:00 INFO  arke_app::resident_service] last window closed, not staying in the background: quitting
-[2026-12-27T05:24:51.233+00:00 INFO  gpui_windows::platform] no window open: GPU memory released in 11.1 ms
-[2026-12-27T05:24:51.234+00:00 WARN  arke_app::dock_taskbar] dock: the taskbar's marker is not on disk (D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state); the copy this run kept is used
-[2026-12-27T05:24:51.235+00:00 WARN  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 1 entry: ["settings.json"]
-[2026-12-27T05:24:51.303+00:00 INFO  arke_app::dock_taskbar] dock: clearing the marker (put_back) in pid 6500: D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state
-[2026-12-27T05:24:51.303+00:00 INFO  arke_app::dock_taskbar] dock: the marker (put_back) is gone: Err(Os { code: 2, kind: NotFound, message: "The system cannot find the file specified." })
-[2026-12-27T05:24:51.304+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar is back as it was
-[2026-12-27T05:24:51.304+00:00 INFO  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 1 entries: ["settings.json (5574 B)"]
-[2026-12-27T05:24:51.337+00:00 INFO  arke_app::dock_taskbar] dock: nothing to put back (no marker at D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state)
+[2026-12-27T05:47:41.271+00:00 INFO  arke_app::crashlog] main started (0.17.2 D:\a\arke-ar\arke-ar\target\debug\atheer.exe)
+[2026-12-27T05:47:41.272+00:00 INFO  arke_platform::windows::app_id] taskbar: process AppUserModelID Koimsurai.Arke.5f366d6574f99631 set
+[2026-12-27T05:47:41.274+00:00 INFO  arke_platform::windows::elevation] running as administrator like the desktop shell: starting as usual
+[2026-12-27T05:47:41.275+00:00 INFO  arke_app] resident mode
+[2026-12-27T05:47:41.283+00:00 INFO  gpui_windows::direct_write] Use Segoe UI as UI font.
+[2026-12-27T05:47:41.331+00:00 INFO  gpui_windows::directx_devices] Using GPU: Microsoft Basic Render Driver
+[2026-12-27T05:47:41.407+00:00 INFO  arke_platform::windows::devnotify] watching 1 drives for removal
+[2026-12-27T05:47:41.417+00:00 INFO  arke_app::tray] notification area icon added
+[2026-12-27T05:47:41.418+00:00 INFO  arke_app::platform::windows::folder_handler] folder handler: disabled by the environment
+[2026-12-27T05:47:41.419+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar before the dock: autohide false, always_on_top false, hidden false
+[2026-12-27T05:47:41.419+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar's state is kept in D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state (74 bytes on disk), pid 2296
+[2026-12-27T05:47:41.429+00:00 INFO  arke_app::platform::windows] taskbar pins: 0 of 6 shortcuts given Koimsurai.Arke.5f366d6574f99631, 0 could not be
+[2026-12-27T05:47:41.487+00:00 INFO  gpui_windows::directx_devices] Created device with Direct3D 11.1 feature level.
+[2026-12-27T05:47:41.487+00:00 INFO  gpui_windows::directx_devices] DirectX devices made in 211.7 ms on another thread
+[2026-12-27T05:47:41.511+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar is hidden while the dock runs (autohide true, hidden true)
+[2026-12-27T05:47:41.512+00:00 INFO  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 2 entries: ["dock-taskbar.state (74 B)", "settings.json (293 B)"]
+[2026-12-27T05:47:41.512+00:00 INFO  gpui_windows::directx_devices] waited 0.0 ms for the DirectX devices, 236.6 ms after they were started
+[2026-12-27T05:47:42.094+00:00 INFO  gpui_windows::directx_devices] renderer shaders made in 606.1 ms on another thread
+[2026-12-27T05:47:42.100+00:00 WARN  arke_app::ui_stall] UI thread busy for 578 ms: WM_NCCREATE; on CPU for 16 ms of its last 516 ms
+[2026-12-27T05:47:42.109+00:00 WARN  arke_app::resource_growth] Process resources doubled (handles, USER objects, threads): 407 handles, 50 GDI objects, 17 USER objects, 23 threads (at the last line: 159 handles, 0 GDI objects, 2 USER objects, 7 threads)
+[2026-12-27T05:47:42.131+00:00 ERROR gpui-pre/src/window.rs:2203] handling move for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2201:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.131+00:00 ERROR gpui-pre/src/window.rs:2194] handling resize for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2192:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.144+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+[2026-12-27T05:47:42.144+00:00 WARN  arke_app::dock] dock: 1 of 2 entries are not drawn: the shell had no icon for them
+[2026-12-27T05:47:42.144+00:00 INFO  arke_app::dock] dock: height 40 (the taskbar's)
+[2026-12-27T05:47:42.149+00:00 INFO  arke_app::dock] dock: work area set to 724
+[2026-12-27T05:47:42.150+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 768 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 126 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:42.150+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:42.150+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:42.171+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 126 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:42.171+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:42.171+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:42.185+00:00 ERROR gpui-pre/src/window.rs:2203] handling move for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2201:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.185+00:00 ERROR gpui-pre/src/window.rs:2194] handling resize for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2192:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.185+00:00 INFO  arke_app::dock] dock: asked Rect { left: 0, top: 694, right: 1024, bottom: 768 } took Some(Rect { left: 0, top: 694, right: 1024, bottom: 768 })
+[2026-12-27T05:47:42.186+00:00 ERROR gpui-pre/src/window.rs:1980] reading power state for frame request for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:1973:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.186+00:00 ERROR gpui-pre/src/window.rs:2121] presenting frame for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2114:26; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.186+00:00 ERROR gpui-pre/src/window.rs:2139] scheduling follow-up frame for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2125:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.187+00:00 ERROR gpui-pre/src/window.rs:2194] handling resize for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2192:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.187+00:00 ERROR gpui-pre/src/window.rs:2203] handling move for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2201:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2026-12-27T05:47:42.189+00:00 INFO  arke_app::resident] no window open: freed caches, lowered memory priority, EcoQoS on
+[2026-12-27T05:47:42.191+00:00 INFO  arke_app::droppable] dropped caches (): working set 46 -> 47 -> 47 MB, commit 17 -> 17 -> 17 MB (before, caches freed, heap trimmed)
+[2026-12-27T05:47:42.194+00:00 INFO  arke_app::follow_settings] dock: the taskbar is already moved aside for these switches
+[2026-12-27T05:47:42.225+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+[2026-12-27T05:47:42.225+00:00 WARN  arke_app::dock] dock: 1 of 8 entries are not drawn: the shell had no icon for them
+[2026-12-27T05:47:42.231+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:42.231+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:42.231+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:42.237+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:42.237+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:42.237+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:42.292+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:42.292+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:42.292+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:42.293+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:42.293+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:42.293+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:42.294+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:42.294+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:42.294+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:42.789+00:00 INFO  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 2 entries: ["dock-taskbar.state (74 B)", "settings.json (5574 B)"]
+[2026-12-27T05:47:43.236+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:43.236+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:43.236+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:43.273+00:00 INFO  arke_app::dock] dock: work area set to 724
+[2026-12-27T05:47:43.273+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 684 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:43.273+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:43.273+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:43.424+00:00 WARN  arke_app::dock_taskbar] dock: the marker is not on disk any more (watched from pid 2296)
+[2026-12-27T05:47:43.424+00:00 INFO  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 1 entries: ["settings.json (5574 B)"]
+[2026-12-27T05:47:44.314+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar came back and is hidden again
+[2026-12-27T05:47:44.355+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 684 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.355+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.355+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.379+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.379+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.379+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.383+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.384+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.384+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.390+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.390+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.390+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.393+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.393+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.393+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.396+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.396+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.396+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.399+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.399+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.399+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.440+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.441+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.441+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.465+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.465+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.465+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:44.474+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:44.474+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:44.474+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:46.327+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar came back and is hidden again
+[2026-12-27T05:47:46.328+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:46.328+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:46.328+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:48.331+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+[2026-12-27T05:47:48.331+00:00 WARN  arke_app::dock] dock: 1 of 9 entries are not drawn: the shell had no icon for them
+[2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:47:58.383+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+[2026-12-27T05:47:58.383+00:00 WARN  arke_app::dock] dock: 1 of 9 entries are not drawn: the shell had no icon for them
+[2026-12-27T05:47:58.383+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:47:58.383+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:47:58.383+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:48:02.472+00:00 INFO  gpui_windows::window] gpui: DragEnter on HWND(0x2019e) with 1 path(s)
+[2026-12-27T05:48:02.547+00:00 INFO  arke_app::dock] dock: a drag is over the bar: the window is shown and the whole strip takes the drop (pointer Some((520, 748)), window Rect { left: 0, top: 694, right: 1024, bottom: 768 }, glass Rect { left: 0, top: 728, right: 1024, bottom: 768 })
+[2026-12-27T05:48:03.105+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:48:03.105+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:48:03.105+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:48:03.105+00:00 ERROR gpui-pre/src/window.rs:2203] handling move for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2201:22; existing mutable borrow group began at third_party\gpui-pre\src\app\async_context.rs:66:27
+[2026-12-27T05:48:03.105+00:00 ERROR gpui-pre/src/window.rs:2194] handling resize for window WindowId(1v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2192:22; existing mutable borrow group began at third_party\gpui-pre\src\app\async_context.rs:66:27
+[2026-12-27T05:48:03.106+00:00 INFO  arke_app::dock] dock: asked Rect { left: 0, top: 556, right: 1024, bottom: 768 } took Some(Rect { left: 0, top: 556, right: 1024, bottom: 768 })
+[2026-12-27T05:48:04.384+00:00 INFO  gpui_windows::virtual_drop] drop offers: Shell IDList Array (tymed 1), UsingDefaultDragImage (tymed 1), DragImageBits (tymed 1), DragContext (tymed 4), DragSourceHelperFlags (tymed 1), InShellDragLoop (tymed 1), CF_HDROP (tymed 1), FileName (tymed 1), FileContents (tymed 4), FileNameW (tymed 1), FileGroupDescriptorW (tymed 1); taking: CF_HDROP, 1 path(s); virtual files are offered too and left unused
+[2026-12-27T05:48:04.384+00:00 INFO  gpui_windows::window] gpui: Drop on HWND(0x2019e), 1 path(s) held since the drag entered
+[2026-12-27T05:48:04.384+00:00 INFO  gpui::elements::div] gpui: mouse up with a drag in hand: this element hovered false
+[2026-12-27T05:48:04.399+00:00 INFO  arke_app::dock] dock: the drag over the bar ended; the region is the glass again
+[2026-12-27T05:48:04.400+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+[2026-12-27T05:48:04.400+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+[2026-12-27T05:48:04.400+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+[2026-12-27T05:48:05.981+00:00 INFO  gpui_windows::events] window closed in 2.0 ms: drop target 0.4 ms, the app's close handlers 0.0 ms, accessibility 0.0 ms, Direct Manipulation 1.0 ms, renderer 0.5 ms
+[2026-12-27T05:48:05.982+00:00 INFO  arke_app::resident_service] last window closed, not staying in the background: quitting
+[2026-12-27T05:48:06.007+00:00 INFO  gpui_windows::platform] no window open: GPU memory released in 7.9 ms
+[2026-12-27T05:48:06.009+00:00 WARN  arke_app::dock_taskbar] dock: the taskbar's marker is not on disk (D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state); the copy this run kept is used
+[2026-12-27T05:48:06.009+00:00 WARN  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 1 entry: ["settings.json"]
+[2026-12-27T05:48:06.225+00:00 INFO  arke_app::dock_taskbar] dock: clearing the marker (put_back) in pid 2296: D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state
+[2026-12-27T05:48:06.225+00:00 INFO  arke_app::dock_taskbar] dock: the marker (put_back) is gone: Err(Os { code: 2, kind: NotFound, message: "The system cannot find the file specified." })
+[2026-12-27T05:48:06.225+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar is back as it was
+[2026-12-27T05:48:06.225+00:00 INFO  arke_app::dock_taskbar] dock: D:\a\_temp\arke-dock-profile\Roaming\Arke holds 1 entries: ["settings.json (5574 B)"]
+[2026-12-27T05:48:06.261+00:00 INFO  arke_app::dock_taskbar] dock: nothing to put back (no marker at D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state)

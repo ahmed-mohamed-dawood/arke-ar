@@ -2,43 +2,71 @@ OS build 20348, theme dark
 taskbar 0,728-1024,768, visible True, state 0x0
 work area before the dock: 0,0-1024,728
 consoles minimized: 2
+started for the row: Notepad pid 6548, Paint pid 1308, Calculator pid 2556
 dock window extended style 0x08200088: tool window True, no activate True
 dock window 0,694-1040,776
 note: the window rect reaches 48 px below the taskbar's top edge; that part is the window's transparent margin, so the pixels decide
 while the dock runs: taskbar state 0x0, rect 0,728-1024,768, visible False
-the dock's own log: [2026-12-27T05:24:42.680+00:00 INFO  arke_app::dock] dock: work area set to 724
+the dock's own log: [2026-12-27T05:47:43.273+00:00 INFO  arke_app::dock] dock: work area set to 724
 the taskbar on the screen while the dock runs: False
 work area after the dock: 0,0-1024,724; it gave up 4 px at the bottom (the dock set its bottom to 724)
 the dock says its marker is at D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state
 the marker the run looks for: D:\a\_temp\arke-dock-profile\Roaming\Arke\dock-taskbar.state (there: False)
 no marker anywhere under the profile: the dock never got as far as moving the taskbar (its own log says why)
-the dock's own log: [2026-12-27T05:24:43.813+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-the dock's own log: [2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-the dock's own log: [2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-the dock's own log: [2026-12-27T05:24:43.821+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-the dock's own log: [2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-the dock's own log: [2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-the dock's own log: [2026-12-27T05:24:43.837+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-the dock's own log: [2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-the dock's own log: [2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-the dock's own log: [2026-12-27T05:24:43.855+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-the dock's own log: [2026-12-27T05:24:43.860+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-the dock's own log: [2026-12-27T05:24:43.861+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-the dock's own log: [2026-12-27T05:24:43.861+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-the dock's own log: [2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-the dock's own log: [2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-the dock's own log: [2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-the dock's own log: [2026-12-27T05:24:45.736+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar came back and is hidden again
-the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:44.399+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:44.399+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:44.440+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:44.441+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:44.441+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:44.465+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:44.465+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:44.465+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:44.474+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:44.474+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:44.474+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:46.327+00:00 INFO  arke_app::dock_taskbar] dock: the taskbar came back and is hidden again
+the dock's own log: [2026-12-27T05:47:46.328+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:46.328+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:46.328+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:48.331+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+the dock's own log: [2026-12-27T05:47:48.331+00:00 WARN  arke_app::dock] dock: 1 of 9 entries are not drawn: the shell had no icon for them
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: button Search at 52,748
 the taskbar is off the screen, so there is no top of it to keep clear
-the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Start at 22,748
-the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: button Search at 52,748
-the dock's own log: [2026-12-27T05:24:43.860+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-the dock's own log: [2026-12-27T05:24:43.864+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
-the dock's own log: [2026-12-27T05:24:45.738+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:44.474+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:46.328+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 306 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
 start button: 22,748 from the dock's own log
+drop test file: C:\Users\runneradmin\Desktop\atheer-drop-test.txt (39 bytes)
+explorer window 60,60-860,560
+note: the shell named no item for the test file, so the first row is used
+drop: from 260,205 to 520,748 (the dock's buttons line)
+FAIL: the dock logged no drop, so nothing went on the shelf
+the dock's own log: [2026-12-27T05:47:46.328+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:48.331+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+the dock's own log: [2026-12-27T05:47:48.331+00:00 WARN  arke_app::dock] dock: 1 of 9 entries are not drawn: the shell had no icon for them
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:48.332+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:47:58.383+00:00 WARN  arke_app::dock] dock: no icon for C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+the dock's own log: [2026-12-27T05:47:58.383+00:00 WARN  arke_app::dock] dock: 1 of 9 entries are not drawn: the shell had no icon for them
+the dock's own log: [2026-12-27T05:47:58.383+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:47:58.383+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:47:58.383+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:48:02.547+00:00 INFO  arke_app::dock] dock: a drag is over the bar: the window is shown and the whole strip takes the drop (pointer Some((520, 748)), window Rect { left: 0, top: 694, right: 1024, bottom: 768 }, glass Rect { left: 0, top: 728, right: 1024, bottom: 768 })
+the dock's own log: [2026-12-27T05:48:03.105+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:48:03.105+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:48:03.105+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dock's own log: [2026-12-27T05:48:03.106+00:00 INFO  arke_app::dock] dock: asked Rect { left: 0, top: 556, right: 1024, bottom: 768 } took Some(Rect { left: 0, top: 556, right: 1024, bottom: 768 })
+the dock's own log: [2026-12-27T05:48:04.399+00:00 INFO  arke_app::dock] dock: the drag over the bar ended; the region is the glass again
+the dock's own log: [2026-12-27T05:48:04.400+00:00 INFO  arke_app::dock] dock: work Rect { left: 0, top: 0, right: 1024, bottom: 724 } monitor Rect { left: 0, top: 0, right: 1024, bottom: 768 } scale 1 across Middle row 336 asked 0 glass Rect { left: 0, top: 728, right: 1024, bottom: 768 } window Rect { left: 0, top: 694, right: 1024, bottom: 768 } slots [Apps, Clock]
+the dock's own log: [2026-12-27T05:48:04.400+00:00 INFO  arke_app::dock] dock: button Start at 22,748
+the dock's own log: [2026-12-27T05:48:04.400+00:00 INFO  arke_app::dock] dock: button Search at 52,748
+the dropped file is still there: True
 after the dock stopped: taskbar state 0x0, rect 0,728-1024,768, visible True
 work area after the dock stopped: 0,0-1024,728
-done: the dock floats above a taskbar that is still there
+shelf-window.png: the app's own window after the drop, for the shelf
+FAIL: the dock logged no drop
