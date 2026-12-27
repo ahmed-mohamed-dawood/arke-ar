@@ -1,0 +1,16 @@
+diff --git a/crates/ui/src/motion.rs b/crates/ui/src/motion.rs
+index 00b742fe1..180d09888 100644
+--- a/crates/ui/src/motion.rs
++++ b/crates/ui/src/motion.rs
+@@ -130,6 +130,11 @@ pub fn ease_out_soft(t: f32) -> f32 {
+     1. - (1. - t).powi(3)
+ }
+ 
++/// Accelerating curve for leaving: the mirror of [`ease_out`], behind linear at first.
++pub fn ease_in(t: f32) -> f32 {
++    1. - ease_out(1. - t)
++}
++
+ /// A spring a little under critical damping: it passes the target by about a tenth, comes back
+ /// a hair short and settles, as a soft thing that is pushed into a new shape (a dragged favorite
+ /// changing between a tile and a row). 0 at the start, 1 at the end; between, it may leave
