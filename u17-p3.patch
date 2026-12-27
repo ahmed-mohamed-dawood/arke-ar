@@ -1,0 +1,1562 @@
+diff --git a/crates/basit/fixtures/tables.json b/crates/basit/fixtures/tables.json
+index aae6c07..183ca62 100755
+--- a/crates/basit/fixtures/tables.json
++++ b/crates/basit/fixtures/tables.json
+@@ -3106,3 +3106,1557 @@
+    }
+   ],
+   [
++   "screenshotat",
++   {
++    "kind": "type",
++    "id": "screenshot"
++   }
++  ],
++  [
++   "بي بي تي اكس",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "اتش تي ام ال",
++   {
++    "kind": "ext",
++    "exts": [
++     "html"
++    ]
++   }
++  ],
++  [
++   "ملفات بايثون",
++   {
++    "kind": "ext",
++    "exts": [
++     "py"
++    ]
++   }
++  ],
++  [
++   "python files",
++   {
++    "kind": "ext",
++    "exts": [
++     "py"
++    ]
++   }
++  ],
++  [
++   "ملفات الصور",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "مقاطع فيديو",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "ملفات فيديو",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "video files",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "ملفات صوتيه",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "audio files",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "music files",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "sound files",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "malafat sot",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "ملفات برمجه",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "source code",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "ملفات تشغيل",
++   {
++    "kind": "type",
++    "id": "app"
++   }
++  ],
++  [
++   "ملفات تثبيت",
++   {
++    "kind": "type",
++    "id": "app"
++   }
++  ],
++  [
++   "executables",
++   {
++    "kind": "type",
++    "id": "app"
++   }
++  ],
++  [
++   "screenshots",
++   {
++    "kind": "type",
++    "id": "screenshot"
++   }
++  ],
++  [
++   "screen shot",
++   {
++    "kind": "type",
++    "id": "screenshot"
++   }
++  ],
++  [
++   "excel sheet",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "sheet excel",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "باوربوينتات",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "power point",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "bawer point",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "جي بي اي جي",
++   {
++    "kind": "ext",
++    "exts": [
++     "jpg",
++     "jpeg"
++    ]
++   }
++  ],
++  [
++   "ام بي اربعه",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp4"
++    ]
++   }
++  ],
++  [
++   "ام بي تلاته",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp3"
++    ]
++   }
++  ],
++  [
++   "جافا سكريبت",
++   {
++    "kind": "ext",
++    "exts": [
++     "js",
++     "mjs",
++     "cjs"
++    ]
++   }
++  ],
++  [
++   "gava script",
++   {
++    "kind": "ext",
++    "exts": [
++     "js",
++     "mjs",
++     "cjs"
++    ]
++   }
++  ],
++  [
++   "الفيديوهات",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "mostanadat",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "code files",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "installers",
++   {
++    "kind": "type",
++    "id": "app"
++   }
++  ],
++  [
++   "لقطات شاشه",
++   {
++    "kind": "type",
++    "id": "screenshot"
++   }
++  ],
++  [
++   "screenshot",
++   {
++    "kind": "type",
++    "id": "screenshot"
++   }
++  ],
++  [
++   "ملفات نصيه",
++   {
++    "kind": "type",
++    "id": "text"
++   }
++  ],
++  [
++   "text files",
++   {
++    "kind": "type",
++    "id": "text"
++   }
++  ],
++  [
++   "malaf word",
++   {
++    "kind": "ext",
++    "exts": [
++     "doc",
++     "docx"
++    ]
++   }
++  ],
++  [
++   "باور بوينت",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "بوربوينتات",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "powerpoint",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "jpeg image",
++   {
++    "kind": "ext",
++    "exts": [
++     "jpg",
++     "jpeg"
++    ]
++   }
++  ],
++  [
++   "sifen zeeb",
++   {
++    "kind": "ext",
++    "exts": [
++     "7z"
++    ]
++   }
++  ],
++  [
++   "جافاسكريبت",
++   {
++    "kind": "ext",
++    "exts": [
++     "js",
++     "mjs",
++     "cjs"
++    ]
++   }
++  ],
++  [
++   "javascript",
++   {
++    "kind": "ext",
++    "exts": [
++     "js",
++     "mjs",
++     "cjs"
++    ]
++   }
++  ],
++  [
++   "ملفات صور",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "el videos",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "ملفات صوت",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "المستندات",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "دوكيومنتس",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "documents",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "ملف مضغوط",
++   {
++    "kind": "type",
++    "id": "archive"
++   }
++  ],
++  [
++   "madghoota",
++   {
++    "kind": "type",
++    "id": "archive"
++   }
++  ],
++  [
++   "ملفات كود",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "لقطه شاشه",
++   {
++    "kind": "type",
++    "id": "screenshot"
++   }
++  ],
++  [
++   "سكرين شوت",
++   {
++    "kind": "type",
++    "id": "screenshot"
++   }
++  ],
++  [
++   "التسجيلات",
++   {
++    "kind": "type",
++    "id": "recordings"
++   }
++  ],
++  [
++   "اكس ال اس",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "باوربوينت",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "بور بوينت",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "bwr point",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "تي اكس تي",
++   {
++    "kind": "ext",
++    "exts": [
++     "txt"
++    ]
++   }
++  ],
++  [
++   "ti eks ti",
++   {
++    "kind": "ext",
++    "exts": [
++     "txt"
++    ]
++   }
++  ],
++  [
++   "جيه بي جي",
++   {
++    "kind": "ext",
++    "exts": [
++     "jpg",
++     "jpeg"
++    ]
++   }
++  ],
++  [
++   "jpg image",
++   {
++    "kind": "ext",
++    "exts": [
++     "jpg",
++     "jpeg"
++    ]
++   }
++  ],
++  [
++   "بي ان جيه",
++   {
++    "kind": "ext",
++    "exts": [
++     "png"
++    ]
++   }
++  ],
++  [
++   "ام بي فور",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp4"
++    ]
++   }
++  ],
++  [
++   "em key fi",
++   {
++    "kind": "ext",
++    "exts": [
++     "mkv"
++    ]
++   }
++  ],
++  [
++   "ام بي ثري",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp3"
++    ]
++   }
++  ],
++  [
++   "اي اكس اي",
++   {
++    "kind": "ext",
++    "exts": [
++     "exe"
++    ]
++   }
++  ],
++  [
++   "pictures",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "el sowar",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "فيديوهات",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "ڤيديوهات",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "fidyohat",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "الصوتيات",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "sawteyat",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "دوكيومنت",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "document",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "mostanad",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "archives",
++   {
++    "kind": "type",
++    "id": "archive"
++   }
++  ],
++  [
++   "سورس كود",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "بي دي اف",
++   {
++    "kind": "ext",
++    "exts": [
++     "pdf"
++    ]
++   }
++  ],
++  [
++   "by dy ef",
++   {
++    "kind": "ext",
++    "exts": [
++     "pdf"
++    ]
++   }
++  ],
++  [
++   "ملف وورد",
++   {
++    "kind": "ext",
++    "exts": [
++     "doc",
++     "docx"
++    ]
++   }
++  ],
++  [
++   "ملف اكسل",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "شيت اكسل",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "بوربوينت",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "بي بي تي",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "سي اس في",
++   {
++    "kind": "ext",
++    "exts": [
++     "csv"
++    ]
++   }
++  ],
++  [
++   "سي اس ڤي",
++   {
++    "kind": "ext",
++    "exts": [
++     "csv"
++    ]
++   }
++  ],
++  [
++   "si es fi",
++   {
++    "kind": "ext",
++    "exts": [
++     "csv"
++    ]
++   }
++  ],
++  [
++   "جي بي جي",
++   {
++    "kind": "ext",
++    "exts": [
++     "jpg",
++     "jpeg"
++    ]
++   }
++  ],
++  [
++   "gi bi gi",
++   {
++    "kind": "ext",
++    "exts": [
++     "jpg",
++     "jpeg"
++    ]
++   }
++  ],
++  [
++   "بي ان جي",
++   {
++    "kind": "ext",
++    "exts": [
++     "png"
++    ]
++   }
++  ],
++  [
++   "bi en gi",
++   {
++    "kind": "ext",
++    "exts": [
++     "png"
++    ]
++   }
++  ],
++  [
++   "جي اي اف",
++   {
++    "kind": "ext",
++    "exts": [
++     "gif"
++    ]
++   }
++  ],
++  [
++   "ام كي في",
++   {
++    "kind": "ext",
++    "exts": [
++     "mkv"
++    ]
++   }
++  ],
++  [
++   "ام كي ڤي",
++   {
++    "kind": "ext",
++    "exts": [
++     "mkv"
++    ]
++   }
++  ],
++  [
++   "زد اي بي",
++   {
++    "kind": "ext",
++    "exts": [
++     "zip"
++    ]
++   }
++  ],
++  [
++   "سيفن زيب",
++   {
++    "kind": "ext",
++    "exts": [
++     "7z"
++    ]
++   }
++  ],
++  [
++   "زي اي بي",
++   {
++    "kind": "ext",
++    "exts": [
++     "zip"
++    ]
++   }
++  ],
++  [
++   "picture",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "مستندات",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "ارشيفات",
++   {
++    "kind": "type",
++    "id": "archive"
++   }
++  ],
++  [
++   "archive",
++   {
++    "kind": "type",
++    "id": "archive"
++   }
++  ],
++  [
++   "arsheef",
++   {
++    "kind": "type",
++    "id": "archive"
++   }
++  ],
++  [
++   "barmaga",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "barameg",
++   {
++    "kind": "type",
++    "id": "app"
++   }
++  ],
++  [
++   "سكرينات",
++   {
++    "kind": "type",
++    "id": "screenshot"
++   }
++  ],
++  [
++   "تسجيلات",
++   {
++    "kind": "type",
++    "id": "recordings"
++   }
++  ],
++  [
++   "الشيتات",
++   {
++    "kind": "type",
++    "id": "sheets"
++   }
++  ],
++  [
++   "ملف نصي",
++   {
++    "kind": "type",
++    "id": "text"
++   }
++  ],
++  [
++   "بيدي اف",
++   {
++    "kind": "ext",
++    "exts": [
++     "pdf"
++    ]
++   }
++  ],
++  [
++   "bidi ef",
++   {
++    "kind": "ext",
++    "exts": [
++     "pdf"
++    ]
++   }
++  ],
++  [
++   "تيكس تي",
++   {
++    "kind": "ext",
++    "exts": [
++     "txt"
++    ]
++   }
++  ],
++  [
++   "ويب بيه",
++   {
++    "kind": "ext",
++    "exts": [
++     "webp"
++    ]
++   }
++  ],
++  [
++   "ام بي 4",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp4"
++    ]
++   }
++  ],
++  [
++   "em bi 4",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp4"
++    ]
++   }
++  ],
++  [
++   "ام بي 3",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp3"
++    ]
++   }
++  ],
++  [
++   "em bi 3",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp3"
++    ]
++   }
++  ],
++  [
++   "وين رار",
++   {
++    "kind": "ext",
++    "exts": [
++     "rar"
++    ]
++   }
++  ],
++  [
++   "سفن زيب",
++   {
++    "kind": "ext",
++    "exts": [
++     "7z"
++    ]
++   }
++  ],
++  [
++   "e eks e",
++   {
++    "kind": "ext",
++    "exts": [
++     "exe"
++    ]
++   }
++  ],
++  [
++   "baython",
++   {
++    "kind": "ext",
++    "exts": [
++     "py"
++    ]
++   }
++  ],
++  [
++   "images",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "photos",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "videos",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "صوتيات",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "aghani",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "arshif",
++   {
++    "kind": "type",
++    "id": "archive"
++   }
++  ],
++  [
++   "ويب بي",
++   {
++    "kind": "ext",
++    "exts": [
++     "webp"
++    ]
++   }
++  ],
++  [
++   "web bi",
++   {
++    "kind": "ext",
++    "exts": [
++     "webp"
++    ]
++   }
++  ],
++  [
++   "winrar",
++   {
++    "kind": "ext",
++    "exts": [
++     "rar"
++    ]
++   }
++  ],
++  [
++   "اكس اي",
++   {
++    "kind": "ext",
++    "exts": [
++     "exe"
++    ]
++   }
++  ],
++  [
++   "جي سون",
++   {
++    "kind": "ext",
++    "exts": [
++     "json"
++    ]
++   }
++  ],
++  [
++   "بايثون",
++   {
++    "kind": "ext",
++    "exts": [
++     "py"
++    ]
++   }
++  ],
++  [
++   "الصور",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "image",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "photo",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "sowar",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "فيديو",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "ڤيديو",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "video",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "fideo",
++   {
++    "kind": "type",
++    "id": "video"
++   }
++  ],
++  [
++   "اوديو",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "اغاني",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "audio",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "مستند",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "ارشيف",
++   {
++    "kind": "type",
++    "id": "archive"
++   }
++  ],
++  [
++   "اكواد",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "akwad",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "برامج",
++   {
++    "kind": "type",
++    "id": "app"
++   }
++  ],
++  [
++   "شيتات",
++   {
++    "kind": "type",
++    "id": "sheets"
++   }
++  ],
++  [
++   "اكسيل",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "excel",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "eksel",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "aksil",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "7 زيب",
++   {
++    "kind": "ext",
++    "exts": [
++     "7z"
++    ]
++   }
++  ],
++  [
++   "7-zip",
++   {
++    "kind": "ext",
++    "exts": [
++     "7z"
++    ]
++   }
++  ],
++  [
++   "جيسون",
++   {
++    "kind": "ext",
++    "exts": [
++     "json"
++    ]
++   }
++  ],
++  [
++   "geson",
++   {
++    "kind": "ext",
++    "exts": [
++     "json"
++    ]
++   }
++  ],
++  [
++   "جي اس",
++   {
++    "kind": "ext",
++    "exts": [
++     "js",
++     "mjs",
++     "cjs"
++    ]
++   }
++  ],
++  [
++   "صوره",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "sora",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "swar",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "sawt",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "code",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "نصيه",
++   {
++    "kind": "type",
++    "id": "text"
++   }
++  ],
++  [
++   "وورد",
++   {
++    "kind": "ext",
++    "exts": [
++     "doc",
++     "docx"
++    ]
++   }
++  ],
++  [
++   "word",
++   {
++    "kind": "ext",
++    "exts": [
++     "doc",
++     "docx"
++    ]
++   }
++  ],
++  [
++   "werd",
++   {
++    "kind": "ext",
++    "exts": [
++     "doc",
++     "docx"
++    ]
++   }
++  ],
++  [
++   "اكسل",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "geef",
++   {
++    "kind": "ext",
++    "exts": [
++     "gif"
++    ]
++   }
++  ],
++  [
++   "webp",
++   {
++    "kind": "ext",
++    "exts": [
++     "webp"
++    ]
++   }
++  ],
++  [
++   "zeeb",
++   {
++    "kind": "ext",
++    "exts": [
++     "zip"
++    ]
++   }
++  ],
++  [
++   "raar",
++   {
++    "kind": "ext",
++    "exts": [
++     "rar"
++    ]
++   }
++  ],
++  [
++   "7zip",
++   {
++    "kind": "ext",
++    "exts": [
++     "7z"
++    ]
++   }
++  ],
++  [
++   "json",
++   {
++    "kind": "ext",
++    "exts": [
++     "json"
++    ]
++   }
++  ],
++  [
++   "html",
++   {
++    "kind": "ext",
++    "exts": [
++     "html"
++    ]
++   }
++  ],
++  [
++   "صور",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ],
++  [
++   "صوت",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "sot",
++   {
++    "kind": "type",
++    "id": "audio"
++   }
++  ],
++  [
++   "كود",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "kod",
++   {
++    "kind": "type",
++    "id": "code"
++   }
++  ],
++  [
++   "نصي",
++   {
++    "kind": "type",
++    "id": "text"
++   }
++  ],
