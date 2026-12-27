@@ -1,0 +1,2089 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -58,6 +58,11 @@
+ arke-ui = { path = "crates/ui" }
+ arke-video = { path = "crates/video" }
+ 
++# Zed's sum tree (package `gpui_sum_tree`), the B-tree that sums a value over its items. Already
++# in the build through gpui-pre; the editor's index over a large file uses it directly, to find
++# a line by byte offset without walking the file. Keep in step with `gpui` above.
++sum_tree = { package = "gpui-pre-sum-tree", version = "=0.3.14" }
++
+ # The official `gpui` on crates.io stopped at 0.2.2; `gpui-pre` is a weekly snapshot of Zed
+ # (0.3.14 = zed@f126950). The API changes between snapshots, so the version is pinned.
+ # Equivalent git source: `git = "https://github.com/zed-industries/zed", rev = "f126950"`.
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -354,6 +354,7 @@
+  "foldhash",
+  "gpui-pre",
+  "gpui-pre-platform",
++ "gpui-pre-sum-tree",
+  "gpui-pre-windows",
+  "image",
+  "log",
+--- a/crates/app/Cargo.toml
++++ b/crates/app/Cargo.toml
+@@ -125,6 +125,9 @@
+ arke-ui = { workspace = true, features = ["test-support"] }
+ # Property tests for layout decisions: fold rules checked over generated widths
+ proptest = "1.12"
++# The editor's index over a large file: Zed's sum tree, already in the build through gpui-pre.
++# A dev-dependency until the buffer moves onto it (editor.rs has the tests that use it).
++sum_tree.workspace = true
+ 
+ [lints]
+ workspace = true
+--- a/crates/app/locales/workspace.yml
++++ b/crates/app/locales/workspace.yml
+@@ -506,6 +506,9 @@
+ cmd.rename:
+   en: Rename
+   ar: "إعادة تسمية"
++cmd.edit_text:
++  en: Edit text
++  ar: "تعديل النص"
+ cmd.new_folder:
+   en: New folder
+   ar: "مجلد جديد"
+@@ -754,3 +757,11 @@
+ layout.shown_done:
+   en: "%{name} shown"
+   ar: "%{name} ظاهر"
++
++# ─── The editor
++editor.unsaved:
++  en: Unsaved changes
++  ar: "فيه تغييرات مش محفوظة"
++editor.keys:
++  en: "Ctrl+S saves · Esc closes"
++  ar: "Ctrl+S بيحفظ · Esc بيقفل"
+--- a/crates/app/src/commands.rs
++++ b/crates/app/src/commands.rs
+@@ -374,6 +374,12 @@
+     ),
+     command!("rename", EXPLORER, ["f2"], crate::explorer::ops::RenameFile),
+     command!(
++        "edit_text",
++        EXPLORER,
++        ["ctrl-e"],
++        crate::explorer::EditText
++    ),
++    command!(
+         files "new_folder",
+         EXPLORER,
+         ["ctrl-shift-n"],
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -40,6 +40,7 @@
+ mod details;
+ mod dimensions;
+ mod dnd;
++mod edit_text;
+ // The shared drop policy: every place that takes drops asks it (through `dnd.rs`).
+ pub(crate) mod drop_policy;
+ pub(crate) mod elevate;
+@@ -182,6 +183,8 @@
+ actions!(
+     explorer,
+     [
++        /// Ctrl+E: the text the preview shows, opened in the editor over the pane.
++        EditText,
+         SelectPrev,
+         SelectNext,
+         SelectPageUp,
+@@ -364,6 +367,8 @@
+         KeyBinding::new("ctrl-h", ToggleHidden, root),
+         KeyBinding::new("ctrl-shift-c", CopyAsPath, root),
+         KeyBinding::new("ctrl-shift-a", AddToShelf, root),
++        // The text the preview shows, opened in the editor (`edit_text.rs`).
++        KeyBinding::new("ctrl-e", EditText, root),
+     ]);
+     // Same as Explorer: Ctrl+Shift+6 details, Ctrl+Shift+1/2/3/4 extra large, large, medium and
+     // small icons, Ctrl+Shift+5 list. The photo wall takes Ctrl+Shift+9, which Explorer leaves
+@@ -1260,6 +1265,10 @@
+     /// The preview pane and Quick Look: the item they show, its reads, scrolling, zoom and video
+     /// (an entity of its own, `preview/pane.rs`, which redraws on its own when a read lands).
+     pub(crate) preview: Entity<preview::PreviewPane>,
++    /// The text file being edited over the pane (`editor.rs`), while one is open, and the
++    /// read that opens it.
++    pub(crate) editing: Option<gpui::Entity<crate::editor::Editor>>,
++    pub(super) editor_task: Option<gpui::Task<()>>,
+     /// The preview pane's edge, which this pane drags (`preview.rs` keeps it).
+     preview_edge: preview::PaneEdge,
+     /// Cloud sync states of the current folder (`explorer/cloud.rs`).
+@@ -1644,6 +1653,8 @@
+             asked_sizes: asked_sizes::AskedSizes::default(),
+             sel_totals: selection_totals::TotalsCache::default(),
+             preview,
++            editing: None,
++            editor_task: None,
+             preview_edge: preview::PaneEdge::default(),
+             hover: preview::HoverTip::default(),
+             cloud: cloud::CloudStates::default(),
+--- a/crates/app/src/explorer/view.rs
++++ b/crates/app/src/explorer/view.rs
+@@ -374,7 +374,9 @@
+                     )
+                     .children((self.pane.split && self.pane.active).then(active_outline))
+                     .children(searching.then(search_outline))
+-                    .children(self.render_toast_stack(cx)),
++                    .children(self.render_toast_stack(cx))
++                    // A text file being edited (`edit_text.rs`), over the pane.
++                    .children(self.render_editor(window, cx)),
+             )
+             .children(self.render_floating(window, cx))
+             .children(self.render_right_drag_listener(cx))
+@@ -383,15 +385,16 @@
+ 
+ impl Explorer {
+     /// `run` as a command of the pane that does nothing while a dialog of this pane is open (a
+-    /// confirmation, the name conflicts, what to do with items the Recycle Bin can't hold): the
+-    /// dialog owns the keyboard, and its veil must not let Ctrl+L, F5, Ctrl+V and the rest reach
+-    /// the pane behind it. What belongs to the window (tabs, new window) isn't a command of the
+-    /// pane and goes on working.
++    /// confirmation, the name conflicts, what to do with items the Recycle Bin can't hold) or
++    /// while a text file is being edited over it (`edit_text.rs`): the dialog and the editor own
++    /// the keyboard, and its veil must not let Ctrl+L, F5, Ctrl+V and the rest reach the pane
++    /// behind it. What belongs to the window (tabs, new window) isn't a command of the pane and
++    /// goes on working.
+     pub(super) fn unless_asking<A: gpui::Action>(
+         run: fn(&mut Self, &A, &mut Window, &mut Context<Self>),
+     ) -> impl Fn(&mut Self, &A, &mut Window, &mut Context<Self>) + 'static {
+         move |this, action, window, cx| {
+-            if !this.confirm_dialog.is_open() {
++            if !this.confirm_dialog.is_open() && this.editing.is_none() {
+                 run(this, action, window, cx);
+             }
+         }
+@@ -430,6 +433,7 @@
+             .on_action(cx.listener(Self::unless_asking(Self::undo_file_op)))
+             .on_action(cx.listener(Self::unless_asking(Self::redo_file_op)))
+             .on_action(cx.listener(Self::unless_asking(Self::rename_file)))
++            .on_action(cx.listener(Self::unless_asking(Self::edit_text)))
+             .on_action(cx.listener(Self::unless_asking(Self::rename_next)))
+             .on_action(cx.listener(Self::unless_asking(Self::rename_prev)))
+             .on_action(cx.listener(Self::unless_asking(Self::new_folder)))
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -91,6 +91,7 @@
+ mod disk_turns;
+ mod drive_check;
+ mod droppable;
++mod editor;
+ mod explorer;
+ mod external;
+ mod file_icons;
+--- a/crates/app/src/tests.rs
++++ b/crates/app/src/tests.rs
+@@ -47,6 +47,8 @@
+ mod drag_threshold;
+ mod drive_check;
+ mod edit_layout;
++mod editor_arabic;
++mod editor_open;
+ mod elevate;
+ mod expanded_more_options;
+ mod external_programs;
+--- a/crates/ui/src/text_input.rs
++++ b/crates/ui/src/text_input.rs
+@@ -1840,6 +1840,16 @@
+     offset_at_x(&clusters(edges(), line.width, text), x).0
+ }
+ 
++/// The spans of `line` the selected bytes `selected` of its text cover, from the line's left edge:
++/// the first, and any more where right-to-left text splits the selection (#868). An editor that
++/// paints its own selection uses this, as a text box does.
++pub fn selected_spans(
++    line: &ShapedLine,
++    selected: Range<usize>,
++) -> (Option<Range<Pixels>>, Vec<Range<Pixels>>) {
++    selection_spans(glyph_edges(line), line.width(), &selected)
++}
++
+ /// Whether glyphs given as (left edge, text offset) are drawn in text order: left to right, each
+ /// at an offset no smaller than the one on its left. Then GPUI's own mapping between offsets and
+ /// positions is right.
+--- a/tools/window-shots.ps1
++++ b/tools/window-shots.ps1
+@@ -7,12 +7,13 @@
+ # -Lang ar starts Mova in Arabic: ARKE_LANG wins over the Language setting (crates/platform), and
+ # the setting is written too, so a page that reads it sees the same language. An empty -Lang is the
+ # system's language, which is what window-shots.yml shoots.
+-# -Page picks the screen: the folder the app opens, Home (no path), or Settings (Ctrl+,).
++# -Page picks the screen: the folder the app opens, Home (no path), Settings (Ctrl+,), or the editor
++# (Ctrl+E on an Arabic sample file in a folder of its own).
+ # -OutDir puts each set in its own folder, so one run can shoot several pages.
+ param(
+   [ValidateSet('light', 'dark')] [string] $Theme = 'light',
+   [string] $Lang = '',
+-  [ValidateSet('folder', 'home', 'settings')] [string] $Page = 'folder',
++  [ValidateSet('folder', 'home', 'settings', 'editor')] [string] $Page = 'folder',
+   [string] $OutDir = 'shots',
+   [int] $WindowWidth = 900,
+   [int] $WindowHeight = 560
+@@ -75,6 +76,12 @@
+     System.Threading.Thread.Sleep(60);
+     keybd_event(key, 0, 2, IntPtr.Zero); keybd_event(0x11, 0, 2, IntPtr.Zero);
+   }
++  // One key on its own, pressed and released.
++  public static void Key(byte vk) {
++    keybd_event(vk, 0, 0, IntPtr.Zero);
++    System.Threading.Thread.Sleep(60);
++    keybd_event(vk, 0, 2, IntPtr.Zero);
++  }
+ }
+ '@
+ [W]::SetProcessDPIAware() | Out-Null
+@@ -94,10 +101,20 @@
+ # ARKE_LANG is what the app reads first, before the setting (crates/platform: `ui_locale`).
+ if ($Lang) { $env:ARKE_LANG = $Lang } else { Remove-Item Env:\ARKE_LANG -ErrorAction SilentlyContinue }
+ 
+-# Home is the app with no path. The folder page opens C:\Windows, and Settings is that page with
+-# Ctrl+, on it.
++# The editor page opens a folder of its own with one Arabic file in it: the list previews the file
++# the folder opens on, and Ctrl+E opens that text in the editor. The text is base64 so this script
++# stays ASCII: UTF-8 without a BOM, tashkeel and all.
++$sampleDir = Join-Path $env:RUNNER_TEMP "arke-editor-sample-$language"
++Remove-Item $sampleDir -Recurse -Force -ErrorAction SilentlyContinue
++New-Item -ItemType Directory -Force $sampleDir | Out-Null
++$sampleB64 = 'Ly8g2YXYrdix2ZHYsSDYp9mE2YbYtdmI2LUg2YHZiiDYo9ir2YrYsTog2KfZgdiq2K0g2KfZhNmF2YTZgSDYqNmAIEN0cmwrRdiMINi52K/ZkdmE2Iwg2YjYp9it2YHYuCDYqNmAIEN0cmwrUwovLyDYp9mE2KrYtNmD2YrZhCDZhNin2LLZhSDZitio2KfZhiDZhdi42KjZiNi3OiDZg9mQ2KrZjtin2KjZjtip2Ywg2LnZjtix2Y7YqNmQ2YrZjtmR2KnZjCDYs9mO2YTZkNmK2YXZjtip2YzYjCDZiNin2YTZhdik2LTZkdixINmK2KjYr9ijINmF2YYg2KfZhNmK2YXZitmGLgpmbiDYp9mE2KrYrdmK2Kko2KfZhNin2LPZhTogJnN0ciwg2LnYr9ivOiB1MzIpIC0+IFN0cmluZyB7CiAgICBsZXQg2LHYs9in2YTYqSA9IGZvcm1hdCEoItij2YfZhNin2Ysg2YrYpyB72KfZhNin2LPZhX3YjCDYudmG2K/ZgyB72LnYr9ivfSDYsdiz2KfZhNipINis2K/Zitiv2KkiKTsKICAgINix2LPYp9mE2KkudHJpbSgpLnRvX3N0cmluZygpCn0K'
++$sample = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($sampleB64))
++[IO.File]::WriteAllText((Join-Path $sampleDir 'arabic-code.rs'), $sample, [Text.UTF8Encoding]::new($false))
++
++# Home is the app with no path. The folder page opens C:\Windows, Settings is that page with
++# Ctrl+, on it, and the editor page opens the sample folder.
+ $exe = Join-Path $PWD 'target\debug\atheer.exe'
+-$proc = if ($Page -eq 'home') { Start-Process $exe -PassThru } else { Start-Process $exe 'C:\Windows' -PassThru }
++$proc = if ($Page -eq 'home') { Start-Process $exe -PassThru } elseif ($Page -eq 'editor') { Start-Process $exe $sampleDir -PassThru } else { Start-Process $exe 'C:\Windows' -PassThru }
+ $window = [IntPtr]::Zero
+ for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
+   Start-Sleep -Milliseconds 500; $window = [W]::WindowOf([uint32]$proc.Id)
+@@ -129,6 +146,16 @@
+   $g.Dispose(); $bmp.Dispose()
+ }
+ 
++if ($Page -eq 'editor') {
++  [W]::Front($window) | Out-Null; Start-Sleep 1
++  [W]::Key(0x28) # Down: the folder's one file, in case the list opens with nothing selected
++  Start-Sleep 2
++  Shot 'preview'
++  [W]::Ctrl(0x45) # Ctrl+E opens the previewed text in the editor
++  Start-Sleep 3
++  Log 'opened the editor with Ctrl+E'
++}
++
+ [W]::SetForegroundWindow($window) | Out-Null; Start-Sleep 2
+ Shot 'active'
+ $notepad = Start-Process notepad -PassThru; Start-Sleep 3; $notepad.Refresh()
+--- a/.github/workflows/window-shots-ar.yml
++++ b/.github/workflows/window-shots-ar.yml
+@@ -4,9 +4,9 @@
+ # Language setting, see tools/window-shots.ps1 -Lang) and one set of screenshots is taken per page,
+ # so a layout or text change can be looked at without a Windows machine.
+ #
+-# Three pages: Home (no path), a folder (C:\Windows), and Settings (Ctrl+,). The PNGs are the
+-# artifact of the run; they are not compared with anything yet, so a red run means a page did not
+-# come up, not that the layout changed.
++# Four pages: Home (no path), a folder (C:\Windows), Settings (Ctrl+,), and the editor (Ctrl+E on an
++# Arabic sample file). The PNGs are the artifact of the run; they are not compared with anything yet,
++# so a red run means a page did not come up, not that the layout changed.
+ #
+ # Run by hand (Actions › window-shots-ar › Run workflow), on any branch.
+ on:
+@@ -68,6 +68,13 @@
+           THEME: ${{ inputs.theme }}
+           LANG_CODE: ${{ inputs.lang }}
+         run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:LANG_CODE -Page settings -WindowWidth 1280 -WindowHeight 800 -OutDir "shots/$env:LANG_CODE-settings-$env:THEME"
++      - name: Screenshots · editor
++        if: steps.build.outcome == 'success'
++        shell: powershell
++        env:
++          THEME: ${{ inputs.theme }}
++          LANG_CODE: ${{ inputs.lang }}
++        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:LANG_CODE -Page editor -WindowWidth 1280 -WindowHeight 800 -OutDir "shots/$env:LANG_CODE-editor-$env:THEME"
+       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+         if: always()
+         with:
+--- /dev/null
++++ b/crates/app/src/editor.rs
+@@ -0,0 +1,1301 @@
++//! The editor: a text file's text edited in place (txt, Markdown, code), Arabic included.
++//!
++//! GPUI has no direction of its own (#868): a line is shaped by the platform's text system, which
++//! lays a right-to-left paragraph out from its right, and the direction of each line is read back
++//! from its text ([`gpui::paragraph_direction`]). The caret and the selection are placed from the
++//! glyphs the line was drawn with ([`arke_ui::text_input::caret_x`],
++//! [`arke_ui::text_input::offset_for_x`], [`arke_ui::text_input::selected_spans`]), so in Arabic
++//! the caret starts at the right edge of the line and moves left as the offset grows, a click puts
++//! it between the two letters under the pointer, and a selection that crosses a left-to-right run
++//! (a path, a number) is drawn as more than one span.
++//!
++//! The text is edited by grapheme cluster: a letter and the tashkeel that shapes it are one step
++//! of the caret and one press of Backspace, as they are in any editor.
++
++use std::cell::RefCell;
++use std::ops::Range;
++use std::path::PathBuf;
++
++use arke_ui::text_input::{CaretSide, caret_x, offset_for_x, selected_spans};
++use gpui::{
++    App, Bounds, ClipboardItem, Context, CursorStyle, ElementInputHandler, Entity,
++    EntityInputHandler, FocusHandle, Focusable, Font, Hsla, KeyDownEvent, MouseButton,
++    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent, SharedString,
++    ShapedLine,
++    TextAlign, TextRun, UTF16Selection, Window, canvas, div, fill, point, prelude::*, size,
++};
++use unicode_segmentation::UnicodeSegmentation as _;
++
++use crate::theme;
++
++/// The text of an open file, and where the caret and the selection are in it: byte offsets, every
++/// one of them on a character's boundary.
++pub(crate) struct TextBuffer {
++    text: String,
++    /// Where typing goes.
++    caret: usize,
++    /// Where the selection started; the same as the caret when nothing is selected.
++    anchor: usize,
++    /// The start of each line, the first at 0.
++    starts: Vec<usize>,
++    /// Changed since the file was read or written.
++    dirty: bool,
++    /// The text before each step of editing, and the steps taken back that Redo puts again.
++    undo: Vec<Snapshot>,
++    redo: Vec<Snapshot>,
++    /// The run of edits being made: typing on, or erasing on, is one step.
++    step: Option<Step>,
++}
++
++/// The text and the caret as they were before a step of editing.
++struct Snapshot {
++    text: String,
++    caret: usize,
++    anchor: usize,
++}
++
++/// What a run of edits is: typing joins one step, erasing another, and anything else (a paste, a
++/// line break) is a step of its own.
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Step {
++    Typing,
++    Erasing,
++}
++
++/// Longest text kept a history of: past this, Undo is off (a snapshot is a copy of the text).
++const UNDO_MAX_BYTES: usize = 1 << 20;
++/// Most steps kept: the oldest go first.
++const UNDO_MAX_STEPS: usize = 200;
++
++impl TextBuffer {
++    pub(crate) fn new(text: impl Into<String>) -> Self {
++        let text = text.into();
++        Self {
++            starts: line_starts(&text),
++            text,
++            caret: 0,
++            anchor: 0,
++            dirty: false,
++            undo: Vec::new(),
++            redo: Vec::new(),
++            step: None,
++        }
++    }
++
++    /// The text as it was before this edit, unless it joins the step before it. `None`: a step of
++    /// its own.
++    fn remember(&mut self, step: Option<Step>) {
++        if self.text.len() > UNDO_MAX_BYTES {
++            return;
++        }
++        if step.is_some() && self.step == step {
++            return;
++        }
++        self.undo.push(Snapshot {
++            text: self.text.clone(),
++            caret: self.caret,
++            anchor: self.anchor,
++        });
++        if self.undo.len() > UNDO_MAX_STEPS {
++            self.undo.remove(0);
++        }
++        self.redo.clear();
++        self.step = Some(step);
++    }
++
++    /// Takes the last step back; `false` when there is none.
++    pub(crate) fn undo(&mut self) -> bool {
++        let Some(previous) = self.undo.pop() else {
++            return false;
++        };
++        let now = Snapshot {
++            text: std::mem::replace(&mut self.text, previous.text),
++            caret: self.caret,
++            anchor: self.anchor,
++        };
++        self.redo.push(now);
++        self.starts = line_starts(&self.text);
++        self.caret = previous.caret.min(self.text.len());
++        self.anchor = previous.anchor.min(self.text.len());
++        self.step = None;
++        self.dirty = true;
++        true
++    }
++
++    /// Puts back the last step taken back; `false` when there is none.
++    pub(crate) fn redo(&mut self) -> bool {
++        let Some(next) = self.redo.pop() else {
++            return false;
++        };
++        let now = Snapshot {
++            text: std::mem::replace(&mut self.text, next.text),
++            caret: self.caret,
++            anchor: self.anchor,
++        };
++        self.undo.push(now);
++        self.starts = line_starts(&self.text);
++        self.caret = next.caret.min(self.text.len());
++        self.anchor = next.anchor.min(self.text.len());
++        self.step = None;
++        self.dirty = true;
++        true
++    }
++
++    pub(crate) fn text(&self) -> &str {
++        &self.text
++    }
++
++    pub(crate) const fn caret(&self) -> usize {
++        self.caret
++    }
++
++    pub(crate) const fn anchor(&self) -> usize {
++        self.anchor
++    }
++
++    /// The selected bytes (empty: the caret).
++    pub(crate) fn selection(&self) -> Range<usize> {
++        self.anchor.min(self.caret)..self.anchor.max(self.caret)
++    }
++
++    pub(crate) fn selected_text(&self) -> &str {
++        &self.text[self.selection()]
++    }
++
++    pub(crate) const fn dirty(&self) -> bool {
++        self.dirty
++    }
++
++    pub(crate) fn mark_saved(&mut self) {
++        self.dirty = false;
++    }
++
++    pub(crate) fn line_count(&self) -> usize {
++        self.starts.len()
++    }
++
++    /// The byte the line starts at (`text.len()` past the last one).
++    pub(crate) fn line_start(&self, line: usize) -> usize {
++        self.starts.get(line).copied().unwrap_or(self.text.len())
++    }
++
++    /// The line `offset` is on.
++    pub(crate) fn line_of(&self, offset: usize) -> usize {
++        self.starts
++            .partition_point(|&start| start <= offset)
++            .saturating_sub(1)
++    }
++
++    /// `line`'s text, its line break left out.
++    pub(crate) fn line_text(&self, line: usize) -> &str {
++        &self.text[self.line_start(line)..self.line_end(line)]
++    }
++
++    /// The byte the line's text ends at, before its line break.
++    pub(crate) fn line_end(&self, line: usize) -> usize {
++        let start = self.line_start(line);
++        let mut end = self.line_start(line + 1).min(self.text.len());
++        if end > start && self.text.as_bytes()[end - 1] == b'\n' {
++            end -= 1;
++        }
++        if end > start && self.text.as_bytes()[end - 1] == b'\r' {
++            end -= 1;
++        }
++        end
++    }
++
++    /// Replaces `range` with `text` and puts the caret after it.
++    pub(crate) fn replace(&mut self, range: Range<usize>, text: &str) {
++        // One step of the history: a run of typing, a run of erasing, or a step of its own (a
++        // paste, a word deleted at once).
++        let step = if text.is_empty() {
++            Some(Step::Erasing)
++        } else if text.chars().count() > 1 {
++            None
++        } else {
++            Some(Step::Typing)
++        };
++        self.remember(step);
++        self.replace_now(range, text);
++    }
++
++    /// [`TextBuffer::replace`] without a step of its own: what every edit ends up doing.
++    fn replace_now(&mut self, range: Range<usize>, text: &str) {
++        let start = floor_boundary(&self.text, range.start.min(self.text.len()));
++        let end = floor_boundary(&self.text, range.end.min(self.text.len())).max(start);
++        self.text.replace_range(start..end, text);
++        self.starts = line_starts(&self.text);
++        self.caret = start + text.len();
++        self.anchor = self.caret;
++        self.dirty = true;
++    }
++
++    /// Types `text` over the selection.
++    pub(crate) fn insert(&mut self, text: &str) {
++        self.replace(self.selection(), text);
++    }
++
++    pub(crate) fn backspace(&mut self) {
++        let selection = self.selection();
++        if !selection.is_empty() {
++            self.replace(selection, "");
++            return;
++        }
++        let before = previous_grapheme(&self.text, self.caret);
++        self.replace(before..self.caret, "");
++    }
++
++    pub(crate) fn delete_forward(&mut self) {
++        let selection = self.selection();
++        if !selection.is_empty() {
++            self.replace(selection, "");
++            return;
++        }
++        let after = next_grapheme(&self.text, self.caret);
++        self.replace(self.caret..after, "");
++    }
++
++    /// Deletes the word before the caret (Ctrl+Backspace).
++    pub(crate) fn delete_word(&mut self) {
++        let selection = self.selection();
++        if !selection.is_empty() {
++            self.replace(selection, "");
++            return;
++        }
++        let before = arke_ui::text_input::previous_word(&self.text, self.caret);
++        self.replace(before..self.caret, "");
++    }
++
++    /// Puts the caret at `offset`; `extend` keeps the other end of the selection where it was.
++    pub(crate) fn set_caret(&mut self, offset: usize, extend: bool) {
++        let offset = floor_boundary(&self.text, offset.min(self.text.len()));
++        self.caret = offset;
++        if !extend {
++            self.anchor = offset;
++        }
++        // Moving the caret ends the run: what is typed next is a step of its own.
++        self.step = None;
++    }
++
++    /// The start and the end of the whole text (Ctrl+Home and Ctrl+End).
++    pub(crate) fn home_all(&mut self, extend: bool) {
++        self.set_caret(0, extend);
++    }
++
++    pub(crate) fn end_all(&mut self, extend: bool) {
++        self.set_caret(self.text.len(), extend);
++    }
++
++    pub(crate) fn select_all(&mut self) {
++        self.anchor = 0;
++        self.caret = self.text.len();
++    }
++
++    pub(crate) fn left(&mut self, extend: bool) {
++        let selection = self.selection();
++        if !extend && !selection.is_empty() {
++            self.set_caret(selection.start, false);
++            return;
++        }
++        let before = previous_grapheme(&self.text, self.caret);
++        self.set_caret(before, extend);
++    }
++
++    pub(crate) fn right(&mut self, extend: bool) {
++        let selection = self.selection();
++        if !extend && !selection.is_empty() {
++            self.set_caret(selection.end, false);
++            return;
++        }
++        let after = next_grapheme(&self.text, self.caret);
++        self.set_caret(after, extend);
++    }
++
++    pub(crate) fn word_left(&mut self, extend: bool) {
++        let before = arke_ui::text_input::previous_word(&self.text, self.caret);
++        self.set_caret(before, extend);
++    }
++
++    pub(crate) fn word_right(&mut self, extend: bool) {
++        let after = arke_ui::text_input::next_word(&self.text, self.caret);
++        self.set_caret(after, extend);
++    }
++
++    pub(crate) fn up(&mut self, extend: bool) {
++        self.move_line(-1, extend);
++    }
++
++    pub(crate) fn down(&mut self, extend: bool) {
++        self.move_line(1, extend);
++    }
++
++    /// Up or down one line, keeping the place in the line by characters.
++    fn move_line(&mut self, delta: isize, extend: bool) {
++        let line = self.line_of(self.caret);
++        let column = self.text[self.line_start(line)..self.caret].chars().count();
++        let target = if delta < 0 {
++            line.saturating_sub(delta.unsigned_abs())
++        } else {
++            (line + delta.unsigned_abs()).min(self.line_count().saturating_sub(1))
++        };
++        let start = self.line_start(target);
++        let text = self.line_text(target);
++        self.set_caret(start + byte_at_char(text, column), extend);
++    }
++
++    pub(crate) fn home(&mut self, extend: bool) {
++        let line = self.line_of(self.caret);
++        self.set_caret(self.line_start(line), extend);
++    }
++
++    pub(crate) fn end(&mut self, extend: bool) {
++        let line = self.line_of(self.caret);
++        self.set_caret(self.line_end(line), extend);
++    }
++}
++
++/// The start of every line of `text`, the first at 0.
++fn line_starts(text: &str) -> Vec<usize> {
++    let mut starts = vec![0];
++    for (at, byte) in text.bytes().enumerate() {
++        if byte == b'\n' {
++            starts.push(at + 1);
++        }
++    }
++    starts
++}
++
++/// The start of the grapheme cluster before `offset`: a letter and its tashkeel are one step.
++fn previous_grapheme(text: &str, offset: usize) -> usize {
++    let offset = offset.min(text.len());
++    text[..offset]
++        .grapheme_indices(true)
++        .next_back()
++        .map_or(0, |(at, _)| at)
++}
++
++/// The end of the grapheme cluster at `offset`.
++fn next_grapheme(text: &str, offset: usize) -> usize {
++    let offset = offset.min(text.len());
++    text[offset..]
++        .graphemes(true)
++        .next()
++        .map_or(offset, |grapheme| offset + grapheme.len())
++}
++
++/// The byte of the character `count` characters into `text` (the end of it, past that).
++fn byte_at_char(text: &str, count: usize) -> usize {
++    text.char_indices()
++        .nth(count)
++        .map_or(text.len(), |(at, _)| at)
++}
++
++/// `offset` moved back to the character boundary before it, when it is inside a character.
++fn floor_boundary(text: &str, offset: usize) -> usize {
++    let mut offset = offset.min(text.len());
++    while offset > 0 && !text.is_char_boundary(offset) {
++        offset -= 1;
++    }
++    offset
++}
++
++/// How many lines a scroll of `delta` covers, at least one.
++#[allow(
++    clippy::cast_possible_truncation,
++    clippy::cast_sign_loss,
++    reason = "a scroll covers a few whole lines, and a line is many pixels"
++)]
++fn lines_of(delta: Pixels, line_height: Pixels) -> usize {
++    let lines = (delta / line_height).round();
++    if lines < 1. { 1 } else { lines as usize }
++}
++
++/// Where the caret at `offset` of `line`'s text is drawn, from the line's left edge.
++pub(crate) fn caret_place(line: &ShapedLine, offset: usize) -> Pixels {
++    caret_x(line, offset, CaretSide::AfterPrevious)
++}
++
++/// An open file being edited: its text, the caret, the selection and the keys.
++pub(crate) struct Editor {
++    focus: FocusHandle,
++    buffer: TextBuffer,
++    path: PathBuf,
++    /// The first line drawn: the scroll position, in lines.
++    first: usize,
++    /// A selection being dragged out with the mouse.
++    dragging: bool,
++    /// The frame drawn last, for clicks and for the input method's caret.
++    drawn: RefCell<Option<Drawn>>,
++    /// An input method's composition, still being written.
++    marked: Option<Range<usize>>,
++}
++
++/// What the last frame drew.
++struct Drawn {
++    bounds: Bounds<Pixels>,
++    line_height: Pixels,
++    lines: Vec<DrawnLine>,
++    /// Where the caret was drawn, when the view had the keys.
++    caret: Option<Point<Pixels>>,
++}
++
++/// One line as drawn.
++struct DrawnLine {
++    /// The line's bytes in the buffer, its line break left out.
++    range: Range<usize>,
++    /// Where the line's own left edge is: right to left, the line starts on the right.
++    left: Pixels,
++    /// The line's top, from the text area's top.
++    top: Pixels,
++    shaped: ShapedLine,
++}
++
++impl Editor {
++    /// An editor on the file at `path`, showing `text` (what was read from it).
++    pub(crate) fn new(
++        path: PathBuf,
++        text: impl Into<String>,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) -> Self {
++        let focus = cx.focus_handle();
++        window.focus(&focus, cx);
++        Self {
++            focus,
++            buffer: TextBuffer::new(text),
++            path,
++            first: 0,
++            dragging: false,
++            drawn: RefCell::new(None),
++            marked: None,
++        }
++    }
++
++    /// Whether the text changed since it was read or written.
++    pub(crate) fn dirty(&self) -> bool {
++        self.buffer.dirty()
++    }
++
++    /// The file's name, as the pane's header names it.
++    pub(crate) fn file_name(&self) -> String {
++        self.path.file_name().map_or_else(
++            || self.path.display().to_string(),
++            |name| name.to_string_lossy().into_owned(),
++        )
++    }
++
++    /// Writes the text back to the file.
++    pub(crate) fn save(&mut self, cx: &mut Context<Self>) -> std::io::Result<()> {
++        if !self.buffer.dirty() {
++            return Ok(());
++        }
++        std::fs::write(&self.path, self.buffer.text())?;
++        self.buffer.mark_saved();
++        cx.notify();
++        Ok(())
++    }
++
++    /// Keeps the caret's line on screen, scrolling by whole lines.
++    fn follow_caret(&mut self) {
++        let line = self.buffer.line_of(self.buffer.caret());
++        let rows = {
++            let drawn = self.drawn.borrow();
++            (*drawn).as_ref().map_or(0, |drawn| drawn.lines.len())
++        };
++        if line < self.first {
++            self.first = line;
++        } else if rows > 0 && line >= self.first + rows {
++            self.first = line + 1 - rows;
++        }
++    }
++
++    /// The buffer offset the pointer at `position` is over.
++    fn offset_at(&self, position: Point<Pixels>) -> usize {
++        let drawn = self.drawn.borrow();
++        let Some(drawn) = (*drawn).as_ref() else {
++            return self.buffer.caret();
++        };
++        let Some(row) = drawn.row_at(position.y - drawn.bounds.top()) else {
++            return self.buffer.text().len();
++        };
++        let Some(line) = drawn.lines.get(row) else {
++            return self.buffer.text().len();
++        };
++        let x = position.x - drawn.bounds.left() - line.left;
++        let (offset, _side) = offset_for_x(&line.shaped, x);
++        (line.range.start + offset).min(line.range.end)
++    }
++
++    /// Where the caret at `offset` is drawn, in the frame drawn last.
++    fn caret_bounds(&self, offset: usize) -> Option<Bounds<Pixels>> {
++        let drawn = self.drawn.borrow();
++        let drawn = (*drawn).as_ref()?;
++        let line = drawn
++            .lines
++            .iter()
++            .rev()
++            .find(|line| offset >= line.range.start)?;
++        let x = drawn.bounds.left()
++            + line.left
++            + caret_place(&line.shaped, offset - line.range.start);
++        Some(Bounds::new(
++            point(x, drawn.bounds.top() + line.top),
++            size(theme::scaled_px(1.5), drawn.line_height),
++        ))
++    }
++
++    /// The byte offset for `units` UTF-16 code units into the text: what the platform counts in.
++    fn byte_at_utf16(&self, units: usize) -> usize {
++        let text = self.buffer.text();
++        let mut counted = 0;
++        for (at, ch) in text.char_indices() {
++            if counted >= units {
++                return at;
++            }
++            counted += ch.len_utf16();
++        }
++        text.len()
++    }
++
++    /// `range` as UTF-16 code units.
++    fn utf16_range(&self, range: &Range<usize>) -> Range<usize> {
++        let text = self.buffer.text();
++        let start = text[..range.start.min(text.len())].encode_utf16().count();
++        let end = text[..range.end.min(text.len())].encode_utf16().count();
++        start..end
++    }
++
++    fn on_key_down(&mut self, event: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
++        let keystroke = &event.keystroke;
++        let shift = keystroke.modifiers.shift;
++        let command = keystroke.modifiers.control || keystroke.modifiers.platform;
++        let word = command || keystroke.modifiers.alt;
++        let handled = match keystroke.key.as_str() {
++            "left" if word => {
++                self.buffer.word_left(shift);
++                true
++            }
++            "left" => {
++                self.buffer.left(shift);
++                true
++            }
++            "right" if word => {
++                self.buffer.word_right(shift);
++                true
++            }
++            "right" => {
++                self.buffer.right(shift);
++                true
++            }
++            "up" => {
++                self.buffer.up(shift);
++                true
++            }
++            "down" => {
++                self.buffer.down(shift);
++                true
++            }
++            "home" if command => {
++                self.buffer.home_all(shift);
++                true
++            }
++            "home" => {
++                self.buffer.home(shift);
++                true
++            }
++            "end" if command => {
++                self.buffer.end_all(shift);
++                true
++            }
++            "end" => {
++                self.buffer.end(shift);
++                true
++            }
++            "pageup" => {
++                self.page(-1, shift);
++                true
++            }
++            "pagedown" => {
++                self.page(1, shift);
++                true
++            }
++            "z" if command => {
++                if shift {
++                    self.buffer.redo();
++                } else {
++                    self.buffer.undo();
++                }
++                true
++            }
++            "y" if command => {
++                self.buffer.redo();
++                true
++            }
++            "backspace" if word => {
++                self.buffer.delete_word();
++                true
++            }
++            "backspace" => {
++                self.buffer.backspace();
++                true
++            }
++            "delete" => {
++                self.buffer.delete_forward();
++                true
++            }
++            "enter" => {
++                self.buffer.insert("\n");
++                true
++            }
++            "a" if command => {
++                self.buffer.select_all();
++                true
++            }
++            "c" if command => {
++                self.copy(cx);
++                true
++            }
++            "x" if command => {
++                self.copy(cx);
++                self.buffer.insert("");
++                true
++            }
++            "v" if command => {
++                self.paste(cx);
++                true
++            }
++            "s" if command => {
++                if let Err(err) = self.save(cx) {
++                    log::warn!("saving {} failed: {err}", self.path.display());
++                }
++                true
++            }
++            _ => false,
++        };
++        if handled {
++            self.follow_caret();
++            cx.notify();
++            cx.stop_propagation();
++        }
++    }
++
++    /// A screenful of lines up or down (PageUp, PageDown).
++    fn page(&mut self, direction: isize, extend: bool) {
++        let rows = {
++            let drawn = self.drawn.borrow();
++            (*drawn).as_ref().map_or(1, |drawn| drawn.lines.len().max(1))
++        };
++        for _ in 0..rows {
++            if direction < 0 {
++                self.buffer.up(extend);
++            } else {
++                self.buffer.down(extend);
++            }
++        }
++    }
++
++    /// The wheel: the text scrolls by whole lines, the caret stays where it is.
++    fn on_scroll_wheel(
++        &mut self,
++        event: &ScrollEvent,
++        _window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        let (line_height, rows) = {
++            let drawn = self.drawn.borrow();
++            match (*drawn).as_ref() {
++                Some(drawn) => (drawn.line_height, drawn.lines.len().max(1)),
++                None => (Pixels::ZERO, 1),
++            }
++        };
++        if line_height <= Pixels::ZERO {
++            return;
++        }
++        let delta = event.delta.pixel_delta(line_height).y;
++        if delta == Pixels::ZERO {
++            return;
++        }
++        let max_first = self.buffer.line_count().saturating_sub(rows);
++        if delta > Pixels::ZERO {
++            self.first = self.first.saturating_sub(lines_of(delta, line_height));
++        } else {
++            self.first = self
++                .first
++                .saturating_add(lines_of(-delta, line_height))
++                .min(max_first);
++        }
++        cx.notify();
++    }
++
++    /// The selection to the clipboard.
++    fn copy(&mut self, cx: &mut Context<Self>) {
++        let selected = self.buffer.selected_text();
++        if !selected.is_empty() {
++            cx.write_to_clipboard(ClipboardItem::new_string(selected.to_owned()));
++        }
++    }
++
++    /// The clipboard over the selection, its line breaks as the file keeps them.
++    fn paste(&mut self, cx: &mut Context<Self>) {
++        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
++            self.buffer.insert(&text.replace("\r\n", "\n"));
++        }
++    }
++
++    fn on_mouse_down(
++        &mut self,
++        event: &MouseDownEvent,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        window.focus(&self.focus, cx);
++        let at = self.offset_at(event.position);
++        self.buffer.set_caret(at, event.modifiers.shift);
++        self.dragging = true;
++        window.notify_text_selection_changed(&self.focus);
++        cx.notify();
++    }
++
++    fn on_mouse_move(
++        &mut self,
++        event: &MouseMoveEvent,
++        _window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        if !self.dragging {
++            return;
++        }
++        let at = self.offset_at(event.position);
++        self.buffer.set_caret(at, true);
++        cx.notify();
++    }
++
++    fn on_mouse_up(&mut self, _: &MouseUpEvent, _window: &mut Window, _cx: &mut Context<Self>) {
++        self.dragging = false;
++    }
++
++    /// The lines of `text` from `first` down that fit in `bounds`, each shaped with `font` and
++    /// laid where its direction puts it.
++    fn shape_lines(
++        text: &str,
++        first: usize,
++        bounds: Bounds<Pixels>,
++        font: Font,
++        font_size: Pixels,
++        color: Hsla,
++        line_height: Pixels,
++        window: &mut Window,
++    ) -> Vec<DrawnLine> {
++        let mut lines: Vec<DrawnLine> = Vec::new();
++        let mut top = Pixels::ZERO;
++        let mut offset = 0;
++        for (ix, raw) in text.split_inclusive('\n').enumerate() {
++            let start = offset;
++            offset += raw.len();
++            if ix < first {
++                continue;
++            }
++            if top >= bounds.size.height {
++                break;
++            }
++            let end = start + raw.trim_end_matches('\n').trim_end_matches('\r').len();
++            let line_text = &text[start..end];
++            let run = TextRun {
++                len: line_text.len(),
++                font: font.clone(),
++                color,
++                background_color: None,
++                underline: None,
++                strikethrough: None,
++            };
++            let shaped = window.text_system().shape_line(
++                SharedString::from(line_text.to_owned()),
++                font_size,
++                &[run],
++                None,
++            );
++            // The line runs where its first strong character does: Arabic from the right, a path
++            // or a number from the left.
++            let left = if gpui::paragraph_direction(line_text).is_rtl() {
++                (bounds.size.width - shaped.width()).max(Pixels::ZERO)
++            } else {
++                Pixels::ZERO
++            };
++            lines.push(DrawnLine {
++                range: start..end,
++                left,
++                top,
++                shaped,
++            });
++            top += line_height;
++        }
++        if lines.is_empty() {
++            let run = TextRun {
++                len: 0,
++                font,
++                color,
++                background_color: None,
++                underline: None,
++                strikethrough: None,
++            };
++            let shaped =
++                window
++                    .text_system()
++                    .shape_line(SharedString::default(), font_size, &[run], None);
++            lines.push(DrawnLine {
++                range: 0..0,
++                left: Pixels::ZERO,
++                top: Pixels::ZERO,
++                shaped,
++            });
++        }
++        lines
++    }
++
++    /// Paints the lines, the selection and the caret; the caret's place, when it was drawn.
++    fn draw(
++        lines: &[DrawnLine],
++        selection: Range<usize>,
++        caret: usize,
++        bounds: Bounds<Pixels>,
++        line_height: Pixels,
++        focused: bool,
++        window: &mut Window,
++        cx: &mut App,
++    ) -> Option<Point<Pixels>> {
++        let mut drawn_caret = None;
++        window.with_content_mask(Some(gpui::ContentMask { bounds }), |window| {
++            for line in lines {
++                let origin = point(bounds.left() + line.left, bounds.top() + line.top);
++                if let Err(err) =
++                    line.shaped
++                        .paint(origin, line_height, TextAlign::Left, None, window, cx)
++                {
++                    log::warn!("text paint failed: {err}");
++                }
++                // The part of the selection on this line, in the spans the glyphs put it in.
++                let from = selection.start.max(line.range.start);
++                let to = selection.end.min(line.range.end);
++                if from >= to {
++                    continue;
++                }
++                let local = (from - line.range.start)..(to - line.range.start);
++                let (first, rest) = selected_spans(&line.shaped, local);
++                for span in first.into_iter().chain(rest) {
++                    window.paint_quad(fill(
++                        Bounds::from_corners(
++                            point(origin.x + span.start, origin.y),
++                            point(origin.x + span.end, origin.y + line_height),
++                        ),
++                        theme::text_selection(),
++                    ));
++                }
++            }
++            if !focused {
++                return;
++            }
++            let Some(line) = lines.iter().rev().find(|line| caret >= line.range.start) else {
++                return;
++            };
++            let x = bounds.left() + line.left + caret_place(&line.shaped, caret - line.range.start);
++            let y = bounds.top() + line.top;
++            window.paint_quad(fill(
++                Bounds::new(point(x, y), size(theme::scaled_px(1.5), line_height)),
++                theme::signal(),
++            ));
++            drawn_caret = Some(point(x, y));
++        });
++        drawn_caret
++    }
++
++    /// Draws the frame, and records where everything went for the clicks and the input method.
++    fn paint(entity: &Entity<Self>, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
++        let (focus, text, caret, selection, first) = {
++            let editor = entity.read(cx);
++            (
++                editor.focus.clone(),
++                editor.buffer.text().to_owned(),
++                editor.buffer.caret(),
++                editor.buffer.selection(),
++                editor.first,
++            )
++        };
++        // Typing, the input method and the clipboard come here while this view has the keys.
++        window.handle_input(&focus, ElementInputHandler::new(bounds, entity.clone()), cx);
++
++        let style = window.text_style();
++        let font_size = style.font_size.to_pixels(window.rem_size());
++        let color = style.color;
++        let font = Font {
++            family: theme::mono_font(),
++            ..style.font()
++        };
++        let line_height = window.line_height();
++        let lines = Self::shape_lines(
++            &text,
++            first,
++            bounds,
++            font,
++            font_size,
++            color,
++            line_height,
++            window,
++        );
++        let focused = focus.is_focused(window);
++        let drawn_caret = Self::draw(
++            &lines,
++            selection,
++            caret,
++            bounds,
++            line_height,
++            focused,
++            window,
++            cx,
++        );
++        entity.update(cx, |editor, _cx| {
++            *editor.drawn.borrow_mut() = Some(Drawn {
++                bounds,
++                line_height,
++                lines,
++                caret: drawn_caret,
++            });
++        });
++    }
++}
++
++impl Drawn {
++    /// The row at `y` from the text area's top, or `None` below the last one drawn.
++    fn row_at(&self, y: Pixels) -> Option<usize> {
++        self.lines
++            .iter()
++            .position(|line| y < line.top + self.line_height)
++            .or_else(|| self.lines.len().checked_sub(1))
++    }
++}
++
++impl Focusable for Editor {
++    fn focus_handle(&self, _: &App) -> FocusHandle {
++        self.focus.clone()
++    }
++}
++
++impl EntityInputHandler for Editor {
++    fn text_for_range(
++        &mut self,
++        range_utf16: Range<usize>,
++        adjusted_range: &mut Option<Range<usize>>,
++        _window: &mut Window,
++        _cx: &mut Context<Self>,
++    ) -> Option<String> {
++        let range = self.byte_at_utf16(range_utf16.start)..self.byte_at_utf16(range_utf16.end);
++        *adjusted_range = Some(self.utf16_range(&range));
++        Some(self.buffer.text()[range].to_owned())
++    }
++
++    fn selected_text_range(
++        &mut self,
++        _ignore_disabled_input: bool,
++        _window: &mut Window,
++        _cx: &mut Context<Self>,
++    ) -> Option<UTF16Selection> {
++        Some(UTF16Selection {
++            range: self.utf16_range(&self.buffer.selection()),
++            reversed: self.buffer.caret() < self.buffer.anchor(),
++        })
++    }
++
++    fn marked_text_range(
++        &self,
++        _window: &mut Window,
++        _cx: &mut Context<Self>,
++    ) -> Option<Range<usize>> {
++        self.marked.as_ref().map(|range| self.utf16_range(range))
++    }
++
++    fn unmark_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        self.marked = None;
++        window.notify_text_input_changed(&self.focus);
++        cx.notify();
++    }
++
++    fn replace_text_in_range(
++        &mut self,
++        range_utf16: Option<Range<usize>>,
++        new_text: &str,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        let range = range_utf16
++            .map(|range| self.byte_at_utf16(range.start)..self.byte_at_utf16(range.end))
++            .or_else(|| self.marked.clone())
++            .unwrap_or_else(|| self.buffer.selection());
++        // What the platform types carries the line breaks the clipboard had: the file keeps its
++        // own, `\n`.
++        let new_text = new_text.replace("\r\n", "\n");
++        self.buffer.replace(range, &new_text);
++        self.marked = None;
++        self.follow_caret();
++        window.notify_text_input_changed(&self.focus);
++        cx.notify();
++    }
++
++    fn replace_and_mark_text_in_range(
++        &mut self,
++        range_utf16: Option<Range<usize>>,
++        new_text: &str,
++        _new_selected_range: Option<Range<usize>>,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        let range = range_utf16
++            .map(|range| self.byte_at_utf16(range.start)..self.byte_at_utf16(range.end))
++            .or_else(|| self.marked.clone())
++            .unwrap_or_else(|| self.buffer.selection());
++        let start = range.start;
++        self.buffer.replace(range, new_text);
++        self.marked = Some(start..start + new_text.len());
++        self.follow_caret();
++        window.notify_text_input_changed(&self.focus);
++        cx.notify();
++    }
++
++    fn bounds_for_range(
++        &mut self,
++        range_utf16: Range<usize>,
++        _element_bounds: Bounds<Pixels>,
++        _window: &mut Window,
++        _cx: &mut Context<Self>,
++    ) -> Option<Bounds<Pixels>> {
++        self.caret_bounds(self.byte_at_utf16(range_utf16.start))
++    }
++
++    fn character_index_for_point(
++        &mut self,
++        point: Point<Pixels>,
++        _window: &mut Window,
++        _cx: &mut Context<Self>,
++    ) -> Option<usize> {
++        let offset = self.offset_at(point);
++        Some(self.utf16_range(&(offset..offset)).start)
++    }
++}
++
++impl Render for Editor {
++    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let entity = cx.entity();
++        div()
++            .id("editor")
++            .debug_selector(|| "editor".to_owned())
++            .size_full()
++            .bg(theme::paper())
++            .cursor(CursorStyle::IBeam)
++            .track_focus(&self.focus)
++            // Captured before the pane's own keys: the editor owns Ctrl+C, Ctrl+V, Delete
++            // and the rest while it has the keyboard (`edit_text.rs` opens it).
++            .capture_key_down(cx.listener(Self::on_key_down))
++            .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
++            .on_mouse_move(cx.listener(Self::on_mouse_move))
++            .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
++            .on_scroll_wheel(cx.listener(Self::on_scroll_wheel))
++            .child(
++                canvas(
++                    |bounds, _window, _cx| bounds,
++                    move |bounds, _, window, cx| Self::paint(&entity, bounds, window, cx),
++                )
++                .size_full(),
++            )
++    }
++}
++
++#[cfg(test)]
++impl Editor {
++    pub(crate) fn text(&self) -> &str {
++        self.buffer.text()
++    }
++
++    pub(crate) fn caret(&self) -> usize {
++        self.buffer.caret()
++    }
++
++    pub(crate) fn selected_text(&self) -> &str {
++        self.buffer.selected_text()
++    }
++
++    /// Where the caret was drawn in the frame drawn last: its x, its line's left edge and the
++    /// line's width, all from the text area's left edge.
++    pub(crate) fn drawn_caret(&self) -> Option<(Pixels, Pixels, Pixels)> {
++        let drawn = self.drawn.borrow();
++        let drawn = (*drawn).as_ref()?;
++        let caret = drawn.caret?;
++        let line = drawn
++            .lines
++            .iter()
++            .rev()
++            .find(|line| caret.y - drawn.bounds.top() >= line.top)?;
++        Some((caret.x - drawn.bounds.left(), line.left, line.shaped.width()))
++    }
++
++    /// The spans the selection was drawn in on `line`, from the text area's left edge.
++    pub(crate) fn drawn_selection(&self, line: usize) -> Vec<(Pixels, Pixels)> {
++        let drawn = self.drawn.borrow();
++        let Some(drawn) = (*drawn).as_ref() else {
++            return Vec::new();
++        };
++        let selection = self.buffer.selection();
++        let Some(line) = drawn.lines.get(line) else {
++            return Vec::new();
++        };
++        let from = selection.start.max(line.range.start);
++        let to = selection.end.min(line.range.end);
++        if from >= to {
++            return Vec::new();
++        }
++        let local = (from - line.range.start)..(to - line.range.start);
++        let (first, rest) = selected_spans(&line.shaped, local);
++        first
++            .into_iter()
++            .chain(rest)
++            .map(|span| (line.left + span.start, line.left + span.end))
++            .collect()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn backspace_takes_the_mark_with_the_letter() {
++        let mut buffer = TextBuffer::new("مُحَمَّد");
++        buffer.set_caret(buffer.text().len(), false);
++        buffer.backspace();
++        assert_eq!(buffer.text(), "مُحَمَّ");
++        buffer.backspace();
++        assert_eq!(buffer.text(), "مُحَ");
++        assert!(buffer.dirty());
++    }
++
++    /// Every offset the buffer hands out is on a character's boundary: typing and deleting in
++    /// Arabic never leave half a character behind.
++    #[test]
++    fn offsets_stay_on_characters() {
++        let mut buffer = TextBuffer::new("لا مرحبا");
++        buffer.set_caret(3, false);
++        buffer.insert("ب");
++        assert_eq!(buffer.text(), "لاب مرحبا");
++        assert!(buffer.text().is_char_boundary(buffer.caret()));
++        buffer.backspace();
++        assert_eq!(buffer.text(), "لا مرحبا");
++    }
++
++    /// Up and down keep the place in the line by characters, in Arabic lines too.
++    #[test]
++    fn up_and_down_keep_the_place() {
++        let mut buffer = TextBuffer::new("مرحبا\nالسلام عليكم\nلا");
++        buffer.set_caret("مرحبا\nالس".len(), false);
++        buffer.down(false);
++        assert_eq!(buffer.line_of(buffer.caret()), 2);
++        assert_eq!(buffer.caret(), "مرحبا\nالسلام عليكم\nلا".len());
++    }
++
++    #[test]
++    fn enter_makes_a_line() {
++        let mut buffer = TextBuffer::new("مرحبا");
++        buffer.set_caret(buffer.text().len(), false);
++        buffer.insert("\n");
++        buffer.insert("بك");
++        assert_eq!(buffer.line_count(), 2);
++        assert_eq!(buffer.line_text(0), "مرحبا");
++        assert_eq!(buffer.line_text(1), "بك");
++    }
++
++    #[test]
++    fn saving_clears_the_change() {
++        let mut buffer = TextBuffer::new("مرحبا");
++        buffer.insert("!");
++        assert!(buffer.dirty());
++        buffer.mark_saved();
++        assert!(!buffer.dirty());
++    }
++}
++
++/// Zed's sum tree (`sum_tree`, through gpui-pre), tried on the shape the editor's line index will
++/// take: one item per chunk of the file, summing its bytes and lines, so a line is found by byte
++/// offset without walking the file. The buffer keeps its lines in a `Vec` for now (a file is read
++/// up to `EDIT_MAX`); the tree is what lets a bigger one be edited.
++#[cfg(test)]
++mod sum_tree_ready {
++    use sum_tree::{Bias, ContextLessSummary, Dimension, Item, SumTree};
++
++    /// What a run of chunks adds up to.
++    #[derive(Clone, Default, PartialEq, Eq, Debug)]
++    struct Totals {
++        bytes: usize,
++        lines: usize,
++    }
++
++    impl ContextLessSummary for Totals {
++        fn zero() -> Self {
++            Self::default()
++        }
++
++        fn add_summary(&mut self, summary: &Self) {
++            self.bytes += summary.bytes;
++            self.lines += summary.lines;
++        }
++    }
++
++    /// One chunk of the file.
++    #[derive(Clone)]
++    struct Chunk {
++        bytes: usize,
++        lines: usize,
++    }
++
++    impl Item for Chunk {
++        type Summary = Totals;
++
++        fn summary(&self, _: ()) -> Self::Summary {
++            Totals { bytes: self.bytes, lines: self.lines }
++        }
++    }
++
++    /// A byte offset to seek to.
++    #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
++    struct Bytes(usize);
++
++    impl<'a> Dimension<'a, Totals> for Bytes {
++        fn zero(_: ()) -> Self {
++            Self(0)
++        }
++
++        fn add_summary(&mut self, summary: &'a Totals, _: ()) {
++            self.0 += summary.bytes;
++        }
++    }
++
++    fn three_chunks() -> SumTree<Chunk> {
++        let mut tree = SumTree::default();
++        tree.push(Chunk { bytes: 10, lines: 1 }, ());
++        tree.push(Chunk { bytes: 20, lines: 2 }, ());
++        tree.push(Chunk { bytes: 5, lines: 1 }, ());
++        tree
++    }
++
++    #[test]
++    fn the_tree_adds_up_what_it_holds() {
++        let tree = three_chunks();
++        assert_eq!(tree.extent::<Bytes>(()), Bytes(35));
++        assert_eq!(tree.extent::<Totals>(()), Totals { bytes: 35, lines: 4 });
++        assert_eq!(tree.items(()).len(), 3);
++    }
++
++    #[test]
++    fn a_byte_offset_finds_the_chunk_that_holds_it() {
++        let tree = three_chunks();
++        let mut cursor = tree.cursor::<Bytes>(());
++        assert!(cursor.seek(&Bytes(15), Bias::Right));
++        assert_eq!(*cursor.start(), Bytes(10));
++        assert_eq!(cursor.item().map_or(0, |chunk| chunk.bytes), 20);
++    }
++}
+--- /dev/null
++++ b/crates/app/src/explorer/edit_text.rs
+@@ -0,0 +1,148 @@
++//! A text file edited in the pane (`editor.rs`): Ctrl+E opens the text the preview shows over the
++//! list, Ctrl+S in the editor writes it back, Esc closes it when nothing is unsaved.
++
++use std::path::PathBuf;
++use std::sync::Arc;
++
++use gpui::{AnyElement, App, Context, KeyDownEvent, Window, div, prelude::*};
++use rust_i18n::t;
++
++use super::Explorer;
++use super::preview::PreviewBody;
++use crate::editor::Editor;
++use crate::theme;
++
++/// Most a file may be to be edited in the pane: a bigger one is shown by the preview only.
++pub(crate) const EDIT_MAX: u64 = 8 << 20;
++
++impl Explorer {
++    /// Ctrl+E: the text the preview shows, opened in the editor over the pane.
++    pub(super) fn edit_text(
++        &mut self,
++        _: &super::EditText,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        if self.editing.is_some() {
++            return;
++        }
++        let Some(path) = self.text_to_edit(cx) else {
++            return;
++        };
++        let fs = Arc::clone(&self.services.fs);
++        let shell = Arc::clone(&self.services.shell);
++        let open = path.clone();
++        self.editor_task = Some(cx.spawn_in(window, async move |this, cx| {
++            let read = cx
++                .background_executor()
++                .spawn(async move {
++                    let bytes = fs.read(&path, EDIT_MAX).ok()?;
++                    let legacy = |bytes: &[u8]| shell.decode_ansi(bytes);
++                    arke_core::text::decode_text(&bytes, &legacy)
++                })
++                .await;
++            let Some((text, _encoding)) = read else {
++                return;
++            };
++            let _ = this.update_in(cx, |this, window, cx| {
++                let editor = cx.new(|cx| Editor::new(open, text, window, cx));
++                this.editing = Some(editor);
++                cx.notify();
++            });
++        }));
++    }
++
++    /// The file the keys edit: what the preview shows, when that is text.
++    fn text_to_edit(&self, cx: &App) -> Option<PathBuf> {
++        let pane = self.preview.read(cx);
++        let preview = pane.preview.as_ref()?;
++        let text = matches!(
++            preview.body,
++            PreviewBody::Text { .. } | PreviewBody::Markdown(_)
++        );
++        text.then(|| preview.path.clone())
++    }
++
++    /// Esc: closes the editor, unless it holds changes that were not saved (the header says so).
++    pub(super) fn close_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        let Some(editor) = self.editing.clone() else {
++            return;
++        };
++        if editor.read(cx).dirty() {
++            return;
++        }
++        self.editing = None;
++        self.editor_task = None;
++        window.focus(&self.list_focus, cx);
++        cx.notify();
++    }
++
++    /// The editor over the pane, while one is open: the file's name, whether it holds changes,
++    /// the keys that save and close it, and the text itself.
++    pub(super) fn render_editor(
++        &mut self,
++        _window: &mut Window,
++        cx: &mut Context<Self>,
++    ) -> Option<AnyElement> {
++        let editor = self.editing.clone()?;
++        let (name, dirty) = {
++            let editor = editor.read(cx);
++            (editor.file_name(), editor.dirty())
++        };
++        Some(
++            div()
++                .id("editor-overlay")
++                .debug_selector(|| "editor-overlay".to_owned())
++                .absolute()
++                .inset_0()
++                .flex()
++                .flex_col()
++                .bg(theme::paper())
++                // Before the pane's own keys, so Esc closes the editor and not something
++                // behind it.
++                .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
++                    if event.keystroke.key == "escape" {
++                        this.close_editor(window, cx);
++                        cx.stop_propagation();
++                    }
++                }))
++                .child(
++                    div()
++                        .flex()
++                        .flex_none()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .h(theme::h_ctx())
++                        .px(theme::s_12())
++                        .bg(theme::surface())
++                        .text_size(theme::fs_12())
++                        .child(
++                            div()
++                                .flex_1()
++                                .min_w_0()
++                                .overflow_hidden()
++                                .text_color(theme::text())
++                                .child(name),
++                        )
++                        .when(dirty, |d| {
++                            d.child(
++                                div()
++                                    .flex_none()
++                                    .text_size(theme::fs_11())
++                                    .text_color(theme::text_muted())
++                                    .child(t!("editor.unsaved").into_owned()),
++                            )
++                        })
++                        .child(
++                            div()
++                                .flex_none()
++                                .text_size(theme::fs_11())
++                                .text_color(theme::text_muted())
++                                .child(t!("editor.keys").into_owned()),
++                        ),
++                )
++                .child(div().flex_1().min_h_0().child(editor))
++                .into_any_element(),
++        )
++    }
++}
+--- /dev/null
++++ b/crates/app/src/tests/editor_arabic.rs
+@@ -0,0 +1,247 @@
++//! The editor in Arabic: typing through the platform's input path, the caret drawn from the
++//! right, the selection, and the letters' clusters, on the RTL layer the rest of the interface
++//! uses (#868).
++
++use std::path::PathBuf;
++
++use gpui::{Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, point, px};
++
++use crate::editor::Editor;
++
++/// The line the tests type and measure.
++const ARABIC: &str = "السلام عليكم";
++
++/// A window with an editor on a file in `C:\w`, showing `text`.
++fn open<'a>(cx: &'a mut TestAppContext, text: &str) -> (Entity<Editor>, &'a mut VisualTestContext) {
++    let path = PathBuf::from(r"C:\w\ملاحظات.txt");
++    let text = text.to_owned();
++    cx.add_window_view(move |window, cx| Editor::new(path, text, window, cx))
++}
++
++/// Draws the frames a change needs, so what was typed is on screen (and the input handler
++/// registered) before the next step.
++fn redraw(cx: &mut VisualTestContext) {
++    for _ in 0..3 {
++        cx.update(|window, _| window.refresh());
++        cx.run_until_parked();
++    }
++}
++
++/// Where the caret was drawn last: its x, its line's left edge and its line's width, all from the
++/// text area's left edge.
++fn caret_place(cx: &mut VisualTestContext, editor: &Entity<Editor>) -> (Pixels, Pixels, Pixels) {
++    cx.update(|_, cx| {
++        editor
++            .read(cx)
++            .drawn_caret()
++            .expect("the frame drew a caret")
++    })
++}
++
++/// The width of `text` shaped as one line in a window of its own.
++fn line_width(cx: &mut TestAppContext, text: &str) -> Pixels {
++    let (editor, cx) = open(cx, text);
++    redraw(cx);
++    caret_place(cx, &editor).2
++}
++
++/// Typing Arabic goes through the platform's text input, as an Arabic keyboard does, and leaves
++/// the caret at the end of what was typed: the left edge of an Arabic line.
++#[gpui::test]
++fn typing_arabic_puts_the_caret_at_the_left_end_of_the_line(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, "");
++    redraw(cx);
++    cx.simulate_input(ARABIC);
++    redraw(cx);
++    cx.update(|_, cx| {
++        let editor = editor.read(cx);
++        assert_eq!(editor.text(), ARABIC);
++        assert_eq!(editor.caret(), ARABIC.len());
++    });
++    let (x, left, width) = caret_place(cx, &editor);
++    assert!(
++        width > px(10.),
++        "the line was shaped, not left empty: {width:?}"
++    );
++    assert!(
++        x - left < px(1.5),
++        "the end of an Arabic line is its left edge: caret {x:?}, line {left:?}..{:?}",
++        left + width
++    );
++}
++
++/// Home and End run the other way round in an Arabic line: the start is on the right.
++#[gpui::test]
++fn the_caret_runs_from_the_right_in_arabic(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, ARABIC);
++    redraw(cx);
++    cx.simulate_keystrokes("home");
++    redraw(cx);
++    assert_eq!(cx.update(|_, cx| editor.read(cx).caret()), 0);
++    let (x, left, width) = caret_place(cx, &editor);
++    assert!(
++        x >= left + width - px(1.5),
++        "the start of an Arabic line is its right edge: caret {x:?}, line {left:?}..{:?}",
++        left + width
++    );
++    cx.simulate_keystrokes("end");
++    redraw(cx);
++    assert_eq!(cx.update(|_, cx| editor.read(cx).caret()), ARABIC.len());
++    let (x, left, _) = caret_place(cx, &editor);
++    assert!(
++        x <= left + px(1.5),
++        "the end of an Arabic line is its left edge: caret {x:?}, line starts {left:?}"
++    );
++}
++
++/// A click on the right half of the line lands where the text starts: the caret follows the
++/// glyphs, not the order the bytes are in.
++#[gpui::test]
++fn a_click_on_the_right_puts_the_caret_at_the_start(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, ARABIC);
++    redraw(cx);
++    let bounds = cx.debug_bounds("editor").expect("the editor was drawn");
++    let at = point(bounds.right() - px(4.), bounds.top() + px(4.));
++    cx.simulate_click(at, Modifiers::default());
++    redraw(cx);
++    assert_eq!(
++        cx.update(|_, cx| editor.read(cx).caret()),
++        0,
++        "the right end of an Arabic line is its start"
++    );
++}
++
++/// Selecting all of an Arabic line draws the selection from the right edge.
++#[gpui::test]
++fn the_selection_of_arabic_is_drawn_from_the_right(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, ARABIC);
++    redraw(cx);
++    cx.simulate_keystrokes("ctrl-a");
++    redraw(cx);
++    cx.update(|_, cx| {
++        let editor = editor.read(cx);
++        assert_eq!(editor.selected_text(), ARABIC);
++    });
++    let (_, left, width) = caret_place(cx, &editor);
++    let spans = cx.update(|_, cx| editor.read(cx).drawn_selection(0));
++    let (start, end) = spans.first().copied().expect("the selection was drawn");
++    assert!(
++        end >= left + width - px(1.5),
++        "the selection starts at the right edge: {start:?}..{end:?}, line {left:?}..{:?}",
++        left + width
++    );
++}
++
++/// A letter and its tashkeel are typed one after the other and deleted together: one Backspace
++/// takes the mark with its letter.
++#[gpui::test]
++fn a_mark_is_typed_and_deleted_with_its_letter(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, "");
++    redraw(cx);
++    cx.simulate_input("مُحَمَّد");
++    redraw(cx);
++    cx.update(|_, cx| assert_eq!(editor.read(cx).text(), "مُحَمَّد"));
++    cx.simulate_keystrokes("backspace");
++    redraw(cx);
++    cx.update(|_, cx| assert_eq!(editor.read(cx).text(), "مُحَمَّ"));
++    cx.simulate_keystrokes("backspace");
++    redraw(cx);
++    cx.update(|_, cx| assert_eq!(editor.read(cx).text(), "مُحَ"));
++}
++
++/// The lam-alef is one glyph of two letters: the caret between them is drawn inside it.
++#[gpui::test]
++fn the_caret_inside_a_ligature_sits_between_its_letters(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, "لا");
++    redraw(cx);
++    cx.simulate_keystrokes("home right");
++    redraw(cx);
++    assert_eq!(cx.update(|_, cx| editor.read(cx).caret()), 2);
++    let (x, left, width) = caret_place(cx, &editor);
++    assert!(
++        x > left && x < left + width,
++        "the caret is inside the lam-alef glyph: {x:?} in {left:?}..{:?}",
++        left + width
++    );
++}
++
++/// Each line runs in its own direction: the Arabic line starts on the right, the path line on
++/// the left, in one file.
++#[gpui::test]
++fn each_line_runs_in_its_own_direction(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, "مرحبا\nC:\\Windows\nالسلام");
++    redraw(cx);
++    cx.simulate_keystrokes("down down");
++    redraw(cx);
++    assert_eq!(
++        cx.update(|_, cx| editor.read(cx).caret()),
++        "مرحبا\nC:\\Windows\n".len()
++    );
++    let (x, left, width) = caret_place(cx, &editor);
++    assert!(
++        x >= left + width - px(1.5),
++        "the third line is Arabic and starts on the right: caret {x:?}, line {left:?}..{:?}",
++        left + width
++    );
++}
++
++/// Ctrl+S writes what was typed back to the file.
++#[gpui::test]
++fn ctrl_s_writes_the_file(cx: &mut TestAppContext) {
++    let path = std::env::temp_dir().join("arke-editor-save-test.txt");
++    std::fs::write(&path, "").expect("a file to edit");
++    let (editor, cx) = {
++        let path = path.clone();
++        cx.add_window_view(move |window, cx| Editor::new(path, "", window, cx))
++    };
++    redraw(cx);
++    cx.simulate_input(ARABIC);
++    redraw(cx);
++    cx.simulate_keystrokes("ctrl-s");
++    redraw(cx);
++    assert_eq!(
++        std::fs::read_to_string(&path).expect("the file was written"),
++        ARABIC
++    );
++    let _ = std::fs::remove_file(&path);
++}
++
++/// The caret of an Arabic line steps left, offset by offset, from the right edge to the left:
++/// the whole line, through the space between the words too.
++#[gpui::test]
++fn the_caret_steps_left_through_an_arabic_line(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, ARABIC);
++    redraw(cx);
++    cx.simulate_keystrokes("home");
++    let mut xs = Vec::new();
++    for _ in 0..=ARABIC.chars().count() {
++        redraw(cx);
++        xs.push(caret_place(cx, &editor).0);
++        cx.simulate_keystrokes("right");
++    }
++    // The spike's numbers, for the report: what the caret is drawn at, offset by offset.
++    println!("caret x by offset of {ARABIC}: {xs:?}");
++    assert_eq!(xs.len(), ARABIC.chars().count() + 1, "one place per offset");
++    assert!(
++        xs.windows(2).all(|pair| pair[1] < pair[0]),
++        "each offset is drawn further left than the one before it: {xs:?}"
++    );
++}
++
++/// Arabic letters join where Latin ones would not: three beh take less room than three beh with
++/// spaces between them, and lam-alef is one glyph, narrower than the two letters apart.
++#[gpui::test]
++fn arabic_letters_join(cx: &mut TestAppContext) {
++    let joined = line_width(cx, "ببب");
++    let apart = line_width(cx, "ب ب ب");
++    assert!(
++        joined < apart,
++        "the letters join and take less room: {joined:?} against {apart:?}"
++    );
++    let ligature = line_width(cx, "لا");
++    let letters = line_width(cx, "ل ا");
++    assert!(
++        ligature < letters,
++        "lam-alef is one glyph: {ligature:?} against {letters:?}"
++    );
++}
+--- /dev/null
++++ b/crates/app/src/tests/editor_open.rs
+@@ -0,0 +1,74 @@
++//! Ctrl+E: the text the preview shows, opened in the editor over the pane (`editor.rs`).
++
++use super::*;
++use gpui::{px, size};
++
++/// The preview pane on, as Settings › "Preview pane" turns it on.
++fn preview_pane_on(cx: &mut VisualTestContext) {
++    cx.simulate_resize(size(px(1500.), px(800.)));
++    cx.update(|_, cx| {
++        crate::settings::SettingsStore::global(cx)
++            .update(cx, |s, cx| s.update(|st| st.preview_pane = true, cx));
++    });
++    cx.run_until_parked();
++}
++
++/// The editor's text, once one is open.
++fn edited_text(view: &Entity<Explorer>, cx: &App) -> Option<String> {
++    view.read(cx)
++        .editing
++        .as_ref()
++        .map(|editor| editor.read(cx).text().to_owned())
++}
++
++#[gpui::test]
++fn ctrl_e_edits_the_text_the_preview_shows(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(r"C:\w", vec![file("ملاحظات.txt", 23)]);
++    fs.set_content(
++        Path::new(r"C:\w").join("ملاحظات.txt"),
++        "السلام عليكم".as_bytes().to_vec(),
++    );
++    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\w");
++    wait_until(cx, &view, "load", loaded(r"C:\w"));
++    preview_pane_on(cx);
++    cx.simulate_keystrokes("down");
++    wait_until_app(cx, &view, "the text preview", |v, cx| {
++        matches!(
++            v.preview.read(cx).shown().map(|preview| &preview.body),
++            Some(crate::explorer::PreviewBody::Text { .. })
++        )
++    });
++    cx.simulate_keystrokes("ctrl-e");
++    wait_until_app(cx, &view, "the editor", |v, _cx| v.editing.is_some());
++    assert_eq!(edited_text(&view, cx), Some("السلام عليكم".to_owned()));
++    // The keys are the editor's now: what is typed goes into the text at its caret.
++    cx.simulate_input("!");
++    cx.run_until_parked();
++    assert_eq!(edited_text(&view, cx), Some("!السلام عليكم".to_owned()));
++}
++
++/// Esc closes the editor while nothing is unsaved, and the list has the keys again.
++#[gpui::test]
++fn esc_closes_the_editor(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(r"C:\w", vec![file("ملاحظات.txt", 23)]);
++    fs.set_content(
++        Path::new(r"C:\w").join("ملاحظات.txt"),
++        "السلام عليكم".as_bytes().to_vec(),
++    );
++    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\w");
++    wait_until(cx, &view, "load", loaded(r"C:\w"));
++    preview_pane_on(cx);
++    cx.simulate_keystrokes("down");
++    wait_until_app(cx, &view, "the text preview", |v, cx| {
++        matches!(
++            v.preview.read(cx).shown().map(|preview| &preview.body),
++            Some(crate::explorer::PreviewBody::Text { .. })
++        )
++    });
++    cx.simulate_keystrokes("ctrl-e");
++    wait_until_app(cx, &view, "the editor", |v, _cx| v.editing.is_some());
++    cx.simulate_keystrokes("escape");
++    wait_until_app(cx, &view, "the editor closed", |v, _cx| v.editing.is_none());
++}
