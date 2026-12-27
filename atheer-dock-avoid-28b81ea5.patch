@@ -1,0 +1,36 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index e157b38..16c9898 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -704,10 +704,10 @@ impl Dock {
+         }
+     }
+ 
+-    /// Steps out of the way: while a window of an app stands over the glass, and the pointer is
+-    /// not on it, the dock's window goes; it comes back when that window does, or as soon as the
+-    /// pointer reaches the bottom of the screen. UI thread; the walk it needs is the one the row's
+-    /// own reading already does.
++    /// Keeps the dock on the screen. It stands over other applications' windows, as the taskbar
++    /// does: a window that reaches into the strip does not take it away. A full-screen application
++    /// is the one thing that does, and the shell says when one is up (`Note::Fullscreen`, kept in
++    /// `self.fullscreen`); this loop only makes sure the window is shown again when it is not.
+     fn avoid(&mut self, cx: &mut Context<Self>) {
+         if self.hwnd == 0 || self.fullscreen {
+             return;
+@@ -717,8 +717,14 @@ impl Dock {
+             // not laid out yet: there is nothing to be over, or out of the way of
+             return;
+         }
+-        let pointer_on = system::pointer().is_some_and(|(x, y)| glass.contains(x, y));
+-        let wanted = pointer_on || !system::covering(glass, self.hwnd);
++        // The answer used to be "the pointer is on the glass, or no application's window meets it"
++        // (`system::covering`). Every maximised window meets it — its bottom edge reaches the strip
++        // until the shell has been asked for it, and Windows does not lay a window out again because
++        // an app bar appeared — and so does any window dragged near the bottom. The dock hid itself
++        // for as long as the pointer was elsewhere, which on such a desktop was always: it was never
++        // on the screen at all. It is topmost (`island::place` asks for `HWND_TOPMOST`), so a window
++        // over the strip is not a reason to go.
++        let wanted = true;
+         // The screen answers differently from one tick to the next — an auto-hide taskbar sliding
+         // in under the dock, a window maximising, a work area moving by a bar's height — and acting
+         // on the first answer of each tick is what made the dock blink. A change has to hold.
