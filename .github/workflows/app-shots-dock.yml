@@ -61,6 +61,8 @@ jobs:
           }
           Start-Sleep -Seconds ${{ inputs.wait_seconds }}
           "process alive: $(-not $p.HasExited)"
+          Set-Content -Path "$PWD\shots\app.pid" -Value $p.Id
+          "pid written: $($p.Id)"
           "--- stdout ---"
           if (Test-Path $out) { Get-Content $out -ErrorAction SilentlyContinue | Select-Object -First 300 | Write-Host }
           "--- stderr ---"
@@ -97,12 +99,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $exe = (Get-ChildItem *.exe | Select-Object -First 1).FullName
-          $proc = Get-Process -Name ([System.IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $proc) { "no process named like the exe; falling back to any atheer process"; $proc = Get-Process | Where-Object { $_.ProcessName -like 'atheer*' } | Select-Object -First 1 }
-          if (-not $proc) { "::warning::no app process found, skipping the window capture"; exit 0 }
-          "capturing windows of pid $($proc.Id) ($($proc.ProcessName))"
-          .\.github\scripts\win-capture.ps1 -ProcessId $proc.Id -OutDir shots
+          $pidFile = "$PWD\shots\app.pid"
+          if (-not (Test-Path $pidFile)) { "::warning::no app.pid from the start step; skipping the window capture"; exit 0 }
+          $appPid = [int](Get-Content $pidFile | Select-Object -First 1)
+          "capturing windows of pid $appPid (from shots/app.pid)"
+          $script = Join-Path $env:GITHUB_WORKSPACE '.github/scripts/win-capture.ps1'
+          if (-not (Test-Path $script)) { "::warning::win-capture.ps1 not found at $script"; exit 0 }
+          & $script -ProcessId $appPid -OutDir shots
           Get-ChildItem shots | ForEach-Object { "{0} {1} bytes" -f $_.Name, $_.Length }
 
       - name: Screenshot the desktop
