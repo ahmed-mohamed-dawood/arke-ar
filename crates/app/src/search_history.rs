@@ -218,6 +218,26 @@ impl SearchHistory {
         });
     }
 
+    /// When the folder at `path` was last opened, in unix seconds: `None` where it never was, or
+    /// where history is off in settings (nothing is recorded then). Read before [`Self::record`]
+    /// is told of this visit, so it is the visit before this one.
+    pub(crate) fn last_visit(path: &Path, cx: &App) -> Option<u64> {
+        if !recordable(path)
+            || SettingsStore::try_global(cx)
+                .is_some_and(|s| !s.read(cx).settings.search_history)
+        {
+            return None;
+        }
+        let store = cx.try_global::<GlobalHistory>()?;
+        store
+            .0
+            .read(cx)
+            .frecency
+            .visits()
+            .find(|v| v.is_dir && arke_core::path::same(&v.path, path))
+            .map(|v| v.last)
+    }
+
     /// Forgets everything ("Clear history"): written at once, as any choice the user makes.
     pub(crate) fn clear(&mut self, cx: &mut Context<Self>) {
         self.frecency.clear();

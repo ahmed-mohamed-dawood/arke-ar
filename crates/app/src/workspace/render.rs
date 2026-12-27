@@ -432,6 +432,8 @@ impl Render for Workspace {
                     }),
             )
             .children(crate::frame_probe::marker())
+            // Over the window: the light it is lit by, which follows the pointer (`light.rs`).
+            .children(super::light::layer())
             // Over everything else: the edges that resize the window where the system doesn't.
             .children(crate::chrome::resize_frame(window))
             // What "Read status line" says (`status_read.rs`).

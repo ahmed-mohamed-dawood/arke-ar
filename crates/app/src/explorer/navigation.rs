@@ -971,6 +971,15 @@ impl Explorer {
         }
     }
 
+    /// A pane arrived at a folder: the visit before this one, which the status row measures what
+    /// changed against (`workspace/events.rs` reads it before the visit is recorded).
+    pub(crate) fn note_visit_since(&mut self, since: Option<u64>, cx: &mut Context<Self>) {
+        if self.since != since {
+            self.since = since;
+            cx.notify();
+        }
+    }
+
     /// Selects `names` when this view shows (or is loading) `folder` ("Show in folder" arrives
     /// after the folder was opened). Returns whether it was this view's folder.
     pub(crate) fn select_in_folder(

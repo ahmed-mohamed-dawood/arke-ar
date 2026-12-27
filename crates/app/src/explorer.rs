@@ -1328,6 +1328,10 @@ pub(crate) struct Explorer {
     /// A refresh the user asked for, and the list's fade (or the button's tint) once it lands
     /// (#612).
     refresh_flash: refresh_flash::RefreshFlash,
+    /// The visit before this one to the folder shown, in unix seconds: what the status row counts
+    /// as new (`status_chip.rs`). Set when a pane arrives at a folder, before the visit is
+    /// recorded (`workspace/events.rs`); `None` where the folder was never visited.
+    since: Option<u64>,
     pub(crate) show_loading: bool,
     /// What holds up the folder being opened, when its place says (`held_up.rs`).
     held_up: held_up::HeldUpWatch,
@@ -1748,6 +1752,7 @@ impl Explorer {
             tagging: tagging::Tagging::default(),
             measured: view::Measured::new(),
             refresh_flash: refresh_flash::RefreshFlash::default(),
+            since: None,
             show_loading: false,
             held_up: held_up::HeldUpWatch::default(),
             error: None,

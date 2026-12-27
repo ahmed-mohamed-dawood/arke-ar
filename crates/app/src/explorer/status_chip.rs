@@ -27,6 +27,8 @@
 //!   covers a file.
 
 use arke_core::format::{format_count, format_size};
+use std::sync::Arc;
+
 use gpui::{
     AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, Window, div,
     prelude::*,
@@ -109,6 +111,70 @@ impl Explorer {
             }
         }
         Some(text)
+    }
+
+    /// The items changed since the last visit to this folder, by name: what the status row
+    /// offers to select, so what changed can be copied, deleted or opened at once. `None` where
+    /// the folder was never visited before, nothing changed since, or a search's results are
+    /// shown. The visit itself is kept with the search history (`workspace/events.rs`).
+    pub(crate) fn since_last_visit(&self) -> Option<(usize, Vec<Arc<str>>)> {
+        let since = self.since?;
+        if self.search.mode || self.show_loading {
+            return None;
+        }
+        let model = self.model.as_ref()?;
+        let names: Vec<Arc<str>> = model
+            .entries
+            .iter()
+            .filter(|entry| {
+                // Files only: a folder's own time moves when anything inside it does, so a folder
+                // that merely had work done in it would count as new. A file's time is when its
+                // contents last changed, which is what "new here" means.
+                if entry.is_dir_like() {
+                    return false;
+                }
+                entry
+                    .modified
+                    .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                    .is_some_and(|then| then.as_secs() > since)
+            })
+            .map(|entry| Arc::clone(&entry.name))
+            .collect();
+        (!names.is_empty()).then(|| (names.len(), names))
+    }
+
+    /// "12 new since your last visit": a click selects them.
+    fn since_chip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (count, names) = self.since_last_visit()?;
+        let folder = self.model.as_ref().map(|model| model.path.clone())?;
+        let hint: String = t!("info.new_since_hint").into_owned();
+        Some(
+            div()
+                .id("status-row-new")
+                .debug_selector(|| "status-row-new".to_owned())
+                .a11y(gpui::Role::Button, hint.clone())
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .gap(theme::s_4())
+                .cursor_pointer()
+                .text_color(theme::signal())
+                .hover(|s| s.text_color(theme::text()))
+                .tooltip(crate::workspace::tooltip(hint))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    let _ = this.select_in_folder(&folder, names.clone(), cx);
+                }))
+                .child(
+                    div()
+                        .flex_shrink_0()
+                        .w(theme::s_4())
+                        .h(theme::s_4())
+                        .rounded_full()
+                        .bg(theme::signal()),
+                )
+                .child(t!("info.new_since", count = format_count(count)).into_owned())
+                .into_any_element(),
+        )
     }
 
     /// The status row along the bottom of the paper, under the list. Always drawn while the
@@ -211,6 +277,7 @@ impl Explorer {
                             .child(info),
                     )
                 })
+                .children(self.since_chip(cx))
                 .children(selection.map(|selection| {
                     // In a narrow pane it is cut short, not the tags' corner pushed out.
                     div()
@@ -328,8 +395,21 @@ impl Explorer {
     /// The row's text as a screen reader reads it ("6 items, 1 selected · 12 B"), for the
     /// window's status bar (`workspace/render.rs`), also while the row is hidden.
     pub(crate) fn status_line(&self, cx: &App) -> Option<String> {
-        self.status_texts(cx)
-            .map(|(info, selection)| join(&info, selection.as_deref(), ", "))
+        self.status_texts(cx).map(|(info, selection)| {
+            // The row draws what changed as a chip of its own, so it is said here instead.
+            let info = match self.since_last_visit() {
+                Some((count, _)) => {
+                    let new = t!("info.new_since", count = format_count(count)).into_owned();
+                    if info.is_empty() {
+                        new
+                    } else {
+                        format!("{info} · {new}")
+                    }
+                }
+                None => info,
+            };
+            join(&info, selection.as_deref(), ", ")
+        })
     }
 }
 

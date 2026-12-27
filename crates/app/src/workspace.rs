@@ -43,6 +43,7 @@ mod grain;
 mod highlights_page;
 mod home_page;
 mod kept_search;
+mod light;
 mod look;
 mod menu_editor;
 pub(crate) mod menuprefs;

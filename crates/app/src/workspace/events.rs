@@ -119,6 +119,12 @@ impl Workspace {
             self.focus_active(window, cx);
         }
         self.history_landed(source.entity_id(), kind, cx);
+        // Before this visit is recorded: what the pane says is new here is measured from the one
+        // before it (`explorer/status_chip.rs`). A refresh is the same visit.
+        if kind != NavKind::Refresh {
+            let since = crate::search_history::SearchHistory::last_visit(path, cx);
+            source.update(cx, |explorer, cx| explorer.note_visit_since(since, cx));
+        }
         crate::search_history::SearchHistory::record(path, true, cx);
         // The recent folders and the Network list change in memory only, written at the next
         // moment that saves the session (`session_state.rs`); no setting changes.

@@ -400,6 +400,12 @@ info.items_one:
 info.items_other:
   en: "%{count} items"
   ar: "%{count} عنصر"
+info.new_since:
+  en: "%{count} new since your last visit"
+  ar: "%{count} جديد منذ آخر زيارة"
+info.new_since_hint:
+  en: Select what changed since your last visit
+  ar: "اختَر ما تغيّر منذ آخر زيارة"
 time.today:
   en: "Today %{time}"
   ar: "اليوم %{time}"
