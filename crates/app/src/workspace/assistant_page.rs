@@ -242,11 +242,56 @@ fn query_for(filter: &Filter) -> Option<String> {
 
 /// What the assistant needs on a background thread: the folder's listing and nothing else. The
 /// index and the shelf are the panel's, and it answers them itself.
-struct ListingHost(Listing);
+struct ListingHost(Listing, usize);
+
+/// A folder read straight from the disk, in the shape the crate's host wants: the same shape the
+/// pane hands over, so an answer about a folder the question named reads like an answer about the
+/// folder on screen.
+fn listing_from_disk(folder: &std::path::Path) -> Option<Listing> {
+    // The names that fit in a tool's answer; the counts are over the whole folder either way.
+    const MOST: usize = 200;
+    let read = std::fs::read_dir(folder).ok()?;
+    let mut tally = arke_smart_assist::prompt::Tally {
+        seen: true,
+        ..arke_smart_assist::prompt::Tally::default()
+    };
+    let mut listed: Vec<arke_smart_assist::host::Listed> = Vec::new();
+    let mut total = 0usize;
+    for entry in read.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Ok(meta) = entry.metadata() else {
+            continue;
+        };
+        let is_dir = meta.is_dir();
+        let ext = ext_of(&name);
+        tally.add(is_dir, &ext);
+        total += 1;
+        if listed.len() < MOST {
+            listed.push(arke_smart_assist::host::Listed {
+                name,
+                folder: is_dir,
+                size: if is_dir { 0 } else { meta.len() },
+                changed: day_of(meta.modified().ok()),
+                ext,
+            });
+        }
+    }
+    Some(Listing {
+        entries: listed,
+        more: total.saturating_sub(MOST),
+        tally,
+        folder: Some(folder.to_path_buf()),
+    })
+}
 
 impl Host for ListingHost {
     fn listing(&self) -> Listing {
         self.0.clone()
+    }
+
+    /// The shelf's size, for the one place the crate counts it: a talk-mode answer.
+    fn shelf_count(&self) -> usize {
+        self.1
     }
 
     fn search(&self, _filter: &Filter) -> Vec<Found> {
@@ -259,6 +304,45 @@ impl Host for ListingHost {
 
     fn exists(&self, path: &std::path::Path) -> bool {
         std::fs::metadata(path).is_ok()
+    }
+
+    /// Every folder a question could name: the subfolders of this one, then the folders of the
+    /// profile people keep things in. The crate picks the one that matches, and refuses when two
+    /// do.
+    fn folders(&self) -> Vec<std::path::PathBuf> {
+        let mut found: Vec<std::path::PathBuf> = Vec::new();
+        if let Some(here) = &self.0.folder
+            && let Ok(read) = std::fs::read_dir(here)
+        {
+            for entry in read.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    found.push(path);
+                }
+            }
+        }
+        if let Some(profile) = std::env::var_os("USERPROFILE") {
+            let profile = std::path::PathBuf::from(profile);
+            for name in [
+                "Desktop",
+                "Documents",
+                "Downloads",
+                "Pictures",
+                "Music",
+                "Videos",
+            ] {
+                let path = profile.join(name);
+                if path.is_dir() && !found.contains(&path) {
+                    found.push(path);
+                }
+            }
+        }
+        found
+    }
+
+    /// Another folder, read the same way as this one.
+    fn listing_at(&self, path: &std::path::Path) -> Option<Listing> {
+        listing_from_disk(path)
     }
 }
 
@@ -316,6 +400,40 @@ fn action_lines(action: &Action) -> (SharedString, SharedString) {
         ActionKind::MoveToTrash => (
             SharedString::from(t!("smart.op_trash").into_owned()),
             SharedString::from(leaf(&action.path)),
+        ),
+        ActionKind::CopyFile => {
+            let to = action
+                .to
+                .as_ref()
+                .map_or_else(String::new, |path| leaf(path));
+            (
+                SharedString::from(t!("smart.op_copy_to", to = to).into_owned()),
+                SharedString::from(leaf(&action.path)),
+            )
+        }
+        ActionKind::AddToShelf => (
+            SharedString::from(t!("smart.op_shelf").into_owned()),
+            SharedString::from(leaf(&action.path)),
+        ),
+        ActionKind::RemoveFromShelf => (
+            SharedString::from(t!("smart.op_off_shelf").into_owned()),
+            SharedString::from(leaf(&action.path)),
+        ),
+        ActionKind::ClearShelf => (
+            SharedString::from(t!("smart.op_empty_shelf").into_owned()),
+            SharedString::from(String::new()),
+        ),
+        ActionKind::OpenFolder => (
+            SharedString::from(t!("smart.op_open_folder").into_owned()),
+            SharedString::from(leaf(&action.path)),
+        ),
+        ActionKind::GoBack => (
+            SharedString::from(t!("smart.op_back").into_owned()),
+            SharedString::from(String::new()),
+        ),
+        ActionKind::RunCommand => (
+            SharedString::from(t!("smart.op_command").into_owned()),
+            SharedString::from(action.name.clone().unwrap_or_default()),
         ),
     }
 }
@@ -539,11 +657,15 @@ impl AssistantPage {
     ) {
         let handle = SmartAssist::global(cx).handle();
         let generation = self.generation;
+        // What is on the shelf, for a talk-mode answer. Read here: the background thread has no
+        // window to ask the app anything with.
+        let shelf_len =
+            crate::shelf::ShelfStore::global_ref(cx).map_or(0, |shelf| shelf.shelf().len());
         cx.spawn(async move |this, cx| {
             let step = cx
                 .background_executor()
                 .spawn(async move {
-                    let host = ListingHost(listing);
+                    let host = ListingHost(listing, shelf_len);
                     let mut slot = handle.lock();
                     match slot.as_mut() {
                         Some(assist) => assist.begin(&text, &ctx, &host),
@@ -551,7 +673,9 @@ impl AssistantPage {
                     }
                 })
                 .await;
-            let _ = this.update(cx, |page, cx| page.walk(step, generation, cx));
+            let _ = this.update_in(cx, |page, window, cx| {
+                page.walk(step, generation, window, cx);
+            });
         })
         .detach();
     }
@@ -565,11 +689,13 @@ impl AssistantPage {
     ) {
         let handle = SmartAssist::global(cx).handle();
         let listing = listing_of(cx, &self.pane);
+        let shelf_len =
+            crate::shelf::ShelfStore::global_ref(cx).map_or(0, |shelf| shelf.shelf().len());
         cx.spawn(async move |this, cx| {
             let step = cx
                 .background_executor()
                 .spawn(async move {
-                    let host = ListingHost(listing);
+                    let host = ListingHost(listing, shelf_len);
                     let mut slot = handle.lock();
                     match slot.as_mut() {
                         Some(assist) => assist.feed(result, &host),
@@ -577,14 +703,16 @@ impl AssistantPage {
                     }
                 })
                 .await;
-            let _ = this.update(cx, |page, cx| page.walk(step, generation, cx));
+            let _ = this.update_in(cx, |page, window, cx| {
+                page.walk(step, generation, window, cx);
+            });
         })
         .detach();
     }
 
     /// One step after another: a search goes to the index on a background task, the shelf takes
     /// its paths here, and everything else is the crate's.
-    fn walk(&mut self, step: Step, generation: u64, cx: &mut Context<Self>) {
+    fn walk(&mut self, step: Step, generation: u64, window: &mut Window, cx: &mut Context<Self>) {
         self.last_step = Some(Instant::now());
         // Stopped while this step was on its way: its answer is not this conversation's any more.
         if generation != self.generation {
@@ -611,7 +739,7 @@ impl AssistantPage {
                         // Quick Apply: the mode's whole point is that the plan runs without the
                         // card. What the card would have offered still holds — an item the gate
                         // refused isn't runnable — and the batch keeps its one Undo.
-                        self.run_plan(cx);
+                        self.run_plan(window, cx);
                     } else {
                         self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
                         self.note_failed = false;
@@ -780,10 +908,66 @@ impl AssistantPage {
 
     /// Runs the plan the crate just made, without showing it first: Quick Apply's path. The plan
     /// is taken out of the global before the batch is built, so its borrow ends first.
-    fn run_plan(&mut self, cx: &mut Context<Self>) {
+    fn run_plan(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(plan) = SmartAssist::global(cx).take_plan() else {
             return;
         };
+        // A command the user asked for by name runs exactly as its menu item does.
+        let wanted: Vec<SharedString> = plan
+            .items
+            .iter()
+            .filter(|item| item.action.kind == ActionKind::RunCommand && item.runnable())
+            .filter_map(|item| item.action.name.clone().map(SharedString::from))
+            .collect();
+        if !wanted.is_empty() {
+            for id in wanted {
+                if let Some(command) = crate::commands::find(&id) {
+                    let action = command.action();
+                    window.dispatch_action(action, cx);
+                }
+            }
+            self.note = None;
+            self.note_failed = false;
+            cx.notify();
+            return;
+        }
+        // A folder that was asked for is opened here: navigation is the pane's, not the queue's.
+        if let Some(back) = plan
+            .items
+            .iter()
+            .find(|item| item.action.kind == ActionKind::GoBack && item.runnable())
+        {
+            let _ = back;
+            let workspace = self.workspace.clone();
+            let _ = workspace.update(cx, |ws, cx| {
+                let view = ws.active_view().clone();
+                view.update(cx, |explorer, cx| {
+                    explorer.navigate(PathBuf::new(), arke_core::NavKind::Back, cx);
+                });
+            });
+            self.note = None;
+            self.note_failed = false;
+            cx.notify();
+            return;
+        }
+        if let Some(open) = plan
+            .items
+            .iter()
+            .find(|item| item.action.kind == ActionKind::OpenFolder && item.runnable())
+        {
+            let path = open.action.path.clone();
+            let workspace = self.workspace.clone();
+            let _ = workspace.update(cx, |ws, cx| {
+                let view = ws.active_view().clone();
+                view.update(cx, |explorer, cx| {
+                    explorer.navigate(path, arke_core::NavKind::New, cx);
+                });
+            });
+            self.note = None;
+            self.note_failed = false;
+            cx.notify();
+            return;
+        }
         let steps =
             crate::smart_assist::batch_ops(cx, plan, |path| std::fs::metadata(path).is_ok());
         if steps.is_empty() {
@@ -2060,6 +2244,23 @@ impl Render for AssistantPage {
         let wait = self.wait_left;
         let cancel = cx.entity().downgrade();
         let note = self.note.clone().map(|note| self.note_row(note));
+        // The mode the conversation is in, in one short line above the box.
+        let mode_line = SmartAssist::global(cx).say_label().map(|label| {
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_6())
+                .px(theme::s_8())
+                .child(
+                    div()
+                        .text_size(theme::fs_11())
+                        .text_color(theme::text_subtle())
+                        .child(SharedString::from(
+                            t!("smart.mode_line", mode = label).into_owned(),
+                        )),
+                )
+                .into_any_element()
+        });
         // The way back from a failure: the same message again, from the box it came from.
         let retry = self.lines.last().is_some_and(|line| line.failed).then(|| {
             Button::new("smart-retry", t!("smart.retry").to_string())
@@ -2175,6 +2376,7 @@ impl Render for AssistantPage {
                     }))
                     .children(retry)
                     .children(note)
+                    .children(mode_line)
                     .children(key_way)
                     .children(offline_way),
             )

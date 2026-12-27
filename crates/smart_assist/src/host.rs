@@ -106,6 +106,23 @@ pub trait Host {
     fn stage(&self, paths: &[PathBuf]) -> usize;
     /// Whether something is already at this path (for the card's clash marks).
     fn exists(&self, path: &Path) -> bool;
+
+    /// Every folder a question could be naming: the subfolders of this one, then the well-known
+    /// folders of the profile. The crate picks the one that matches, and refuses when two do.
+    fn folders(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+
+    /// How many things are on the shelf. The shelf is the app's, and the crate only counts it.
+    fn shelf_count(&self) -> usize {
+        0
+    }
+
+    /// The listing of another folder, read the same way as this one. `None` when it cannot be
+    /// read: a count of a folder that was not read is worse than no answer.
+    fn listing_at(&self, _path: &Path) -> Option<Listing> {
+        None
+    }
 }
 
 /// A host with nothing in it: for tests and for a build with no window open.

@@ -101,6 +101,14 @@ pub(crate) struct Dock {
     shown: bool,
     /// How the settings have the dock: its size, where it stands, and what its bar is made of.
     look: Look,
+    /// The palette the row was last drawn with ([`theme::look`]): the accent, the theme, the tint
+    /// and the material are drawn from `theme::` and are no part of [`Look`], so a colour the user
+    /// changes has to be seen by the tick that walks the screen. Without it the dock kept the
+    /// colours it had until something else happened to repaint it.
+    seen_palette: u32,
+    /// Where the apps stand on the screen: the whole glass of a capsule, and the middle of a bar
+    /// that fills the screen. The pointer and the preview are measured against it.
+    apps_zone: layout::Rect,
     /// The clock's two lines as they are drawn now, so the minute turning is what redraws it.
     clock: (String, String),
     /// A full-screen application is up: the dock is out of the way and its strip is given back
@@ -211,6 +219,7 @@ impl Dock {
                 across: layout::Across::Middle,
                 glass: crate::settings::DockGlass::Theme,
                 opacity: 100,
+                full_width: false,
                 order: vec![
                     crate::settings::DockSlot::Apps,
                     crate::settings::DockSlot::Clock,
@@ -218,6 +227,8 @@ impl Dock {
                 split: crate::settings::DockSplit::One,
                 parts: crate::settings::DockParts::default(),
             },
+            seen_palette: theme::look(),
+            apps_zone: layout::Rect::default(),
             clock: clock_now(),
             fullscreen: false,
             strip: 0,
@@ -261,11 +272,24 @@ impl Dock {
         dock
     }
 
+    /// The monitor the dock stands on: the one the taskbar is on until it has been placed once,
+    /// and the one it stands on after that. The window GPUI makes stands at the desktop's top
+    /// left corner, and the monitor nearest to that corner on a desktop with two side by side is
+    /// the left-hand one: measured from there the dock was centred on the wrong screen and stayed
+    /// on it for good, whatever the setting said.
+    fn screen(&self) -> Option<system::Screen> {
+        if self.placed {
+            system::screen(self.hwnd)
+        } else {
+            system::screen_primary(self.hwnd)
+        }
+    }
+
     /// Puts the window where the row says it goes, and makes its region the glass: from then on
     /// the pointer is the dock's only over the glass, and reaches the taskbar everywhere else.
     /// A display at another scale is a new size for the pictures too, so the row is read again.
     fn relayout(&mut self, cx: &mut Context<Self>) {
-        let Some(screen) = system::screen(self.hwnd) else {
+        let Some(screen) = self.screen() else {
             return;
         };
         let rescale = (screen.scale - self.scale).abs() > 0.01;
@@ -351,46 +375,57 @@ impl Dock {
                 None => log::warn!("dock: the shell would not keep the strip {band:?}"),
             }
         }
-        // The bars: one, or the three a theme's `split` asks for, each as wide as what it holds.
+        // The bars: one that fills the screen, one as wide as its row, or the three a theme's
+        // `split` asks for, each as wide as what it holds.
         let across = layout::across_area(screen.monitor, work);
-        let bars: Vec<Bar> = match self.look.split {
-            crate::settings::DockSplit::One => {
-                let glass = layout::island_at(
-                    across,
-                    screen.scale,
-                    width,
-                    height,
-                    self.look.gap,
-                    self.look.across,
-                );
-                vec![Bar {
-                    slots: self.look.order.clone(),
-                    glass,
-                }]
-            }
-            crate::settings::DockSplit::Three => {
-                let groups = [
-                    self.look.parts.start.clone(),
-                    self.look.parts.center.clone(),
-                    self.look.parts.end.clone(),
-                ];
-                let widths = groups
-                    .each_ref()
-                    .map(|slots| layout::middle_width(&self.sizes_of(slots), 0));
-                let islands = layout::islands_at(
-                    across,
-                    screen.scale,
-                    widths,
-                    height,
-                    self.look.gap,
-                    ISLAND_SPACE,
-                    self.look.across,
-                );
-                groups
-                    .into_iter()
-                    .zip(islands)
-                    .filter_map(|(slots, glass)| glass.map(|glass| Bar { slots, glass }))
-                    .collect()
+        let bars: Vec<Bar> = if self.look.full_width {
+            // The bar takes the screen from edge to edge, so the width the user chose and the
+            // side it stands on have nothing to say about it: where the slots stand inside is
+            // the row's business, and a theme's split is three bars of a row, not of a screen.
+            vec![Bar {
+                slots: self.look.order.clone(),
+                glass: layout::island_full(across, screen.scale, height, self.look.gap),
+            }]
+        } else {
+            match self.look.split {
+                crate::settings::DockSplit::One => {
+                    let glass = layout::island_at(
+                        across,
+                        screen.scale,
+                        width,
+                        height,
+                        self.look.gap,
+                        self.look.across,
+                    );
+                    vec![Bar {
+                        slots: self.look.order.clone(),
+                        glass,
+                    }]
+                }
+                crate::settings::DockSplit::Three => {
+                    let groups = [
+                        self.look.parts.start.clone(),
+                        self.look.parts.center.clone(),
+                        self.look.parts.end.clone(),
+                    ];
+                    let widths = groups
+                        .each_ref()
+                        .map(|slots| layout::middle_width(&self.sizes_of(slots), 0));
+                    let islands = layout::islands_at(
+                        across,
+                        screen.scale,
+                        widths,
+                        height,
+                        self.look.gap,
+                        ISLAND_SPACE,
+                        self.look.across,
+                    );
+                    groups
+                        .into_iter()
+                        .zip(islands)
+                        .filter_map(|(slots, glass)| glass.map(|glass| Bar { slots, glass }))
+                        .collect()
+                }
             }
         };
         // What the dock covers as a whole: the bars together, and where the preview and the
@@ -401,13 +436,28 @@ impl Dock {
             .reduce(layout::union)
             .unwrap_or_default();
         let place = layout::placement(glass, screen.monitor, screen.scale);
+        // Where the apps stand and how wide each is: the whole glass of a capsule, and the middle
+        // of a bar that fills the screen (the row's other slots stand at its left, the clock at
+        // its right). The preview and the pointer are measured against this, not the whole bar.
+        let apps: Vec<f32> = std::iter::repeat_n(self.icon_side(), self.items.len()).collect();
+        self.apps_zone = if self.look.full_width {
+            let middle = layout::px(layout::middle_width(&apps, 0), screen.scale);
+            layout::Rect::from_xywh(
+                glass.left + (glass.width() - middle) / 2,
+                glass.top,
+                middle,
+                glass.height(),
+            )
+        } else {
+            glass
+        };
         // The preview stands over the glass, and the window has to hold it too: it grows upward
         // while a preview is up and shrinks back when it goes.
         let popup = self.showing.as_ref().map(|showing| {
             preview::popup_at(
-                glass,
+                self.apps_zone,
                 showing.row,
-                &sizes,
+                if self.look.full_width { &apps } else { &sizes },
                 screen.scale,
                 showing.size,
                 PREVIEW_GAP,
@@ -437,7 +487,7 @@ impl Dock {
         // after the room above the taskbar cut it), the width the row needs against the width the
         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
         log::info!(
-            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} glass {:?} window {:?} icons {} clock {} clock_text {:?} slots {:?}",
+            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} clock {} clock_text {:?} side {} slots {:?}",
             screen.work,
             screen.monitor,
             floor,
@@ -452,6 +502,7 @@ impl Dock {
             self.look.height,
             layout::middle_width(&sizes, 0),
             self.look.width,
+            self.look.full_width,
             place.glass,
             place.window,
             self.items.len(),
@@ -459,6 +510,7 @@ impl Dock {
                 .order
                 .contains(&crate::settings::DockSlot::Clock),
             self.clock,
+            self.icon_side(),
             self.look.order
         );
         // Nothing moved: the window is where it belongs and the region is the one it has. Placing
@@ -575,11 +627,33 @@ impl Dock {
         cx.notify();
     }
 
-    /// The side an icon is drawn at: what the glass's height holds after its padding, kept inside
-    /// the sizes an icon may be (`layout::icon_side`). The glass and the region stay the row's full
-    /// width and the height the user chose, whatever this is.
+    /// The side an icon is drawn at: what the glass's height holds after its padding, and never
+    /// more than the width the user chose can hold for the whole row. A width narrower than the
+    /// row makes the icons smaller rather than being ignored until it grows past the row, which is
+    /// what a width below the row's own width used to do. [`layout::ICON_MIN`] is the floor: a
+    /// width too narrow for even that keeps the floor and the glass cuts the row.
     fn icon_side(&self) -> f32 {
-        layout::icon_side(self.look.height)
+        let by_height = layout::icon_side(self.look.height);
+        // A bar that fills the screen is as wide as the screen: the width the user chose has
+        // nothing to say about the icons' side there.
+        if self.look.full_width || self.look.width <= 0.0 {
+            return by_height;
+        }
+        let (others, others_width) = self
+            .look
+            .order
+            .iter()
+            .filter_map(|slot| item_width(*slot))
+            .fold((0usize, 0.0f32), |(count, width), slot_width| {
+                (count + 1, width + slot_width)
+            });
+        layout::side_within(
+            self.look.width,
+            self.items.len(),
+            others,
+            others_width,
+            by_height,
+        )
     }
 
     /// The design width of everything in the row, in the order it is drawn: an app's width for
@@ -604,6 +678,17 @@ impl Dock {
             }
         }
         sizes
+    }
+
+    /// Redraws when the palette changes: the accent, the theme, the tint or the material. The row
+    /// takes every colour it has from `theme::`, which is no part of [`Look`], so without this a
+    /// colour the user picked reached the dock only when something else repainted it.
+    fn tick_palette(&mut self, cx: &mut Context<Self>) {
+        let palette = theme::look();
+        if palette != self.seen_palette {
+            self.seen_palette = palette;
+            cx.notify();
+        }
     }
 
     /// Redraws when the clock's minute turns: it is the only thing on the dock that changes on
@@ -734,7 +819,7 @@ impl Dock {
         self.icons.extend(icons);
         // The glass is as wide as its row: a program opened or closed changes the window and the
         // region with it, and the pointer goes through where nothing is drawn any more.
-        if let Some(screen) = system::screen(self.hwnd) {
+        if let Some(screen) = self.screen() {
             self.fit(&screen, dock_look(cx), cx);
         }
         cx.notify();
@@ -783,16 +868,36 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
     /// Follows the pointer: which icon it is on, and whether it has rested there long enough for
     /// that icon's preview. Called on the timer that already walks the screen (`avoid`).
     fn hover(&mut self, cx: &mut Context<Self>) {
-        // A split dock has three rows to follow; the preview follows the single one for now.
-        if self.hwnd == 0 || self.fullscreen || self.look.split != crate::settings::DockSplit::One {
+        // A split dock has three rows to follow; the preview follows the single one for now. A bar
+        // that fills the screen is one row, whatever the split says.
+        if self.hwnd == 0
+            || self.fullscreen
+            || (self.look.split != crate::settings::DockSplit::One && !self.look.full_width)
+        {
             return;
         }
         let Some((x, y)) = system::pointer() else {
             return;
         };
-        let sizes = self.sizes();
-        let over = preview::hovered(self.place.glass, &sizes, self.scale, x, y)
-            .and_then(|row| self.row_items().get(row).copied().flatten());
+        // The pointer is measured against where the apps stand: the glass of a capsule, and the
+        // middle of a bar that fills the screen, whose other slots stand outside that middle.
+        let (area, sizes) = if self.look.full_width {
+            let side = self.icon_side();
+            (
+                self.apps_zone,
+                std::iter::repeat_n(side, self.items.len()).collect::<Vec<f32>>(),
+            )
+        } else {
+            (self.place.glass, self.sizes())
+        };
+        let over = preview::hovered(area, &sizes, self.scale, x, y).and_then(|row| {
+            if self.look.full_width {
+                // The middle holds the apps alone, in their own order.
+                (row < self.items.len()).then_some(row)
+            } else {
+                self.row_items().get(row).copied().flatten()
+            }
+        });
         let Some(item) = over else {
             if self.hover_since.take().is_some() || self.showing.take().is_some() {
                 // the preview goes, and the window with it: it shrinks back to the glass
@@ -915,6 +1020,10 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         cx.observe(
             &store,
             |dock: &mut Dock, _: gpui::Entity<crate::settings::SettingsStore>, cx| {
+                // The palette is no part of `Look`, and every colour the row draws comes from it:
+                // a change repaints the dock now instead of waiting for the next time the row is
+                // read (the taskbar's pins are, every thirty seconds).
+                cx.notify();
                 if dock_look(cx) == dock.look {
                     return;
                 }
@@ -949,6 +1058,7 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
                     dock.apply_place(cx);
                     dock.hover(cx);
                     dock.tick_clock(cx);
+                    dock.tick_palette(cx);
                 });
             }
         })
@@ -1053,6 +1163,8 @@ struct Look {
     across: layout::Across,
     glass: crate::settings::DockGlass,
     opacity: u8,
+    /// The bar fills the screen instead of being as wide as its row.
+    full_width: bool,
     order: Vec<crate::settings::DockSlot>,
     split: crate::settings::DockSplit,
     parts: crate::settings::DockParts,
@@ -1080,6 +1192,7 @@ fn dock_look(cx: &mut gpui::App) -> Look {
         },
         glass: settings.dock_glass,
         opacity: settings.dock_opacity,
+        full_width: settings.dock_full_width,
         // The clock is its own switch and stands at the end of the row: an order a theme or an
         // older file rewrote cannot take it away, and turning it off cannot leave a gap.
         order: {
@@ -1197,7 +1310,10 @@ fn clock_now() -> (String, String) {
 fn glass_fill(look: &Look) -> gpui::Rgba {
     use crate::settings::DockGlass;
     match look.glass {
-        DockGlass::Theme => theme::overlay(),
+        // The theme's own overlay is a solid colour: the percent makes it a glass as well, or the
+        // setting did nothing for everyone who never chose a glass of their own, which is
+        // everyone, `DockGlass::Theme` being the default.
+        DockGlass::Theme => theme::at_opacity(theme::overlay(), look.opacity),
         DockGlass::Dark => theme::dock_glass(true, look.opacity),
         DockGlass::Light => theme::dock_glass(false, look.opacity),
         // Nothing: the same glass at no opacity, so no colour of its own is made up here.
@@ -1281,16 +1397,73 @@ impl Render for Dock {
             let w = measured.max(row_width(&bar.slots, self.items.len(), side));
             let x = left - (w - measured) / 2.0;
             let mut row: Vec<AnyElement> = Vec::with_capacity(bar.slots.len());
+            // A bar that fills the screen: the row's other slots stand at its left, the clock at
+            // its right, and the apps keep the screen's middle.
+            let mut left_zone: Vec<AnyElement> = Vec::new();
+            let mut right_zone: Vec<AnyElement> = Vec::new();
             for slot in &bar.slots {
                 match slot {
                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
                     other => {
                         if let Some(cell) = item_cell(*other, &self.clock, side, px(h)) {
-                            row.push(cell);
+                            if self.look.full_width && *other == crate::settings::DockSlot::Clock {
+                                right_zone.push(cell);
+                            } else if self.look.full_width {
+                                left_zone.push(cell);
+                            } else {
+                                row.push(cell);
+                            }
                         }
                     }
                 }
             }
+            // The row inside the glass: one line, or three zones of a bar that fills the screen.
+            // Equal weight on the two sides is what keeps the apps in the screen's middle
+            // whatever stands beside them.
+            let body = if self.look.full_width {
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .w_full()
+                    .h_full()
+                    .gap(px(layout::ICON_GAP))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .items_center()
+                            .gap(px(layout::ICON_GAP))
+                            .children(left_zone),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .gap(px(layout::ICON_GAP))
+                            .children(row),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .items_center()
+                            .justify_end()
+                            .gap(px(layout::ICON_GAP))
+                            .children(right_zone),
+                    )
+            } else {
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(layout::ICON_GAP))
+                    .children(row)
+            };
             layers.push(
                 div()
                     .absolute()
@@ -1308,7 +1481,7 @@ impl Render for Dock {
                     .justify_center()
                     .gap(px(layout::ICON_GAP))
                     .px(px(layout::DOCK_PADDING))
-                    .children(row)
+                    .child(body)
                     .into_any_element(),
             );
         }
