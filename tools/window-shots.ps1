@@ -7,12 +7,13 @@
 # -Lang ar starts Mova in Arabic: ARKE_LANG wins over the Language setting (crates/platform), and
 # the setting is written too, so a page that reads it sees the same language. An empty -Lang is the
 # system's language, which is what window-shots.yml shoots.
-# -Page picks the screen: the folder the app opens, Home (no path), or Settings (Ctrl+,).
+# -Page picks the screen: the folder the app opens, Home (no path), Settings (Ctrl+,), or the editor
+# (Ctrl+E on an Arabic sample file in a folder of its own).
 # -OutDir puts each set in its own folder, so one run can shoot several pages.
 param(
   [ValidateSet('light', 'dark')] [string] $Theme = 'light',
   [string] $Lang = '',
-  [ValidateSet('folder', 'home', 'settings')] [string] $Page = 'folder',
+  [ValidateSet('folder', 'home', 'settings', 'editor')] [string] $Page = 'folder',
   [string] $OutDir = 'shots',
   [int] $WindowWidth = 900,
   [int] $WindowHeight = 560
@@ -33,6 +34,8 @@ public static class W {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool p);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
@@ -75,6 +78,20 @@ public static class W {
     System.Threading.Thread.Sleep(60);
     keybd_event(key, 0, 2, IntPtr.Zero); keybd_event(0x11, 0, 2, IntPtr.Zero);
   }
+  // One key on its own, pressed and released.
+  public static void Key(byte vk) {
+    keybd_event(vk, 0, 0, IntPtr.Zero);
+    System.Threading.Thread.Sleep(60);
+    keybd_event(vk, 0, 2, IntPtr.Zero);
+  }
+  // A click at a screen point: press, then release.
+  public static void Click(int x, int y) {
+    SetCursorPos(x, y);
+    System.Threading.Thread.Sleep(80);
+    mouse_event(0x0002, 0, 0, 0, IntPtr.Zero);
+    System.Threading.Thread.Sleep(40);
+    mouse_event(0x0004, 0, 0, 0, IntPtr.Zero);
+  }
 }
 '@
 [W]::SetProcessDPIAware() | Out-Null
@@ -94,10 +111,20 @@ $env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
 # ARKE_LANG is what the app reads first, before the setting (crates/platform: `ui_locale`).
 if ($Lang) { $env:ARKE_LANG = $Lang } else { Remove-Item Env:\ARKE_LANG -ErrorAction SilentlyContinue }
 
-# Home is the app with no path. The folder page opens C:\Windows, and Settings is that page with
-# Ctrl+, on it.
+# The editor page opens a folder of its own with one Arabic file in it: the list previews the file
+# the folder opens on, and Ctrl+E opens that text in the editor. The text is base64 so this script
+# stays ASCII: UTF-8 without a BOM, tashkeel and all.
+$sampleDir = Join-Path $env:RUNNER_TEMP "arke-editor-sample-$language"
+Remove-Item $sampleDir -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $sampleDir | Out-Null
+$sampleB64 = 'Ly8g2YXYrdix2ZHYsSDYp9mE2YbYtdmI2LUg2YHZiiDYo9ir2YrYsTog2KfZgdiq2K0g2KfZhNmF2YTZgSDYqNmAIEN0cmwrRdiMINi52K/ZkdmE2Iwg2YjYp9it2YHYuCDYqNmAIEN0cmwrUwovLyDYp9mE2KrYtNmD2YrZhCDZhNin2LLZhSDZitio2KfZhiDZhdi42KjZiNi3OiDZg9mQ2KrZjtin2KjZjtip2Ywg2LnZjtix2Y7YqNmQ2YrZjtmR2KnZjCDYs9mO2YTZkNmK2YXZjtip2YzYjCDZiNin2YTZhdik2LTZkdixINmK2KjYr9ijINmF2YYg2KfZhNmK2YXZitmGLgpmbiDYp9mE2KrYrdmK2Kko2KfZhNin2LPZhTogJnN0ciwg2LnYr9ivOiB1MzIpIC0+IFN0cmluZyB7CiAgICBsZXQg2LHYs9in2YTYqSA9IGZvcm1hdCEoItij2YfZhNin2Ysg2YrYpyB72KfZhNin2LPZhX3YjCDYudmG2K/ZgyB72LnYr9ivfSDYsdiz2KfZhNipINis2K/Zitiv2KkiKTsKICAgINix2LPYp9mE2KkudHJpbSgpLnRvX3N0cmluZygpCn0K'
+$sample = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($sampleB64))
+[IO.File]::WriteAllText((Join-Path $sampleDir 'arabic-code.rs'), $sample, [Text.UTF8Encoding]::new($false))
+
+# Home is the app with no path. The folder page opens C:\Windows, Settings is that page with
+# Ctrl+, on it, and the editor page opens the sample folder.
 $exe = Join-Path $PWD 'target\debug\atheer.exe'
-$proc = if ($Page -eq 'home') { Start-Process $exe -PassThru } else { Start-Process $exe 'C:\Windows' -PassThru }
+$proc = if ($Page -eq 'home') { Start-Process $exe -PassThru } elseif ($Page -eq 'editor') { Start-Process $exe $sampleDir -PassThru } else { Start-Process $exe 'C:\Windows' -PassThru }
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 500; $window = [W]::WindowOf([uint32]$proc.Id)
@@ -127,6 +154,21 @@ function Shot($name) {
   Log ('  right  ' + (($span | ForEach-Object { Hex $bmp.GetPixel($width - 1 - $_, $midY) }) -join ' '))
   Log ('  bottom ' + (($span | ForEach-Object { Hex $bmp.GetPixel($midX, $height - 1 - $_) }) -join ' '))
   $g.Dispose(); $bmp.Dispose()
+}
+
+if ($Page -eq 'editor') {
+  [W]::Front($window) | Out-Null; Start-Sleep 1
+  # A click on the list, below the toolbar: focuses it, and selects the row there (empty space in a
+  # folder of one file, which the Down key below then fills).
+  $frame = [W]::Frame($window)
+  [W]::Click($frame.l + 240, $frame.t + 140)
+  Start-Sleep 1
+  [W]::Key(0x28) # Down: the folder's one file, in case the list opens with nothing selected
+  Start-Sleep 2
+  Shot 'preview'
+  [W]::Ctrl(0x45) # Ctrl+E opens the previewed text in the editor
+  Start-Sleep 3
+  Log 'opened the editor with Ctrl+E'
 }
 
 [W]::SetForegroundWindow($window) | Out-Null; Start-Sleep 2

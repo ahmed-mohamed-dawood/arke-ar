@@ -354,6 +354,7 @@ dependencies = [
  "foldhash",
  "gpui-pre",
  "gpui-pre-platform",
+ "gpui-pre-sum-tree",
  "gpui-pre-windows",
  "image",
  "log",

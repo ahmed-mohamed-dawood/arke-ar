@@ -40,6 +40,7 @@ mod copying;
 mod details;
 mod dimensions;
 mod dnd;
+mod edit_text;
 // The shared drop policy: every place that takes drops asks it (through `dnd.rs`).
 pub(crate) mod drop_policy;
 pub(crate) mod elevate;
@@ -182,6 +183,8 @@ use crate::text_input::TextInput;
 actions!(
     explorer,
     [
+        /// Ctrl+E: the text the preview shows, opened in the editor over the pane.
+        EditText,
         SelectPrev,
         SelectNext,
         SelectPageUp,
@@ -364,6 +367,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-h", ToggleHidden, root),
         KeyBinding::new("ctrl-shift-c", CopyAsPath, root),
         KeyBinding::new("ctrl-shift-a", AddToShelf, root),
+        // The text the preview shows, opened in the editor (`edit_text.rs`).
+        KeyBinding::new("ctrl-e", EditText, root),
     ]);
     // Same as Explorer: Ctrl+Shift+6 details, Ctrl+Shift+1/2/3/4 extra large, large, medium and
     // small icons, Ctrl+Shift+5 list. The photo wall takes Ctrl+Shift+9, which Explorer leaves
@@ -1260,6 +1265,10 @@ pub(crate) struct Explorer {
     /// The preview pane and Quick Look: the item they show, its reads, scrolling, zoom and video
     /// (an entity of its own, `preview/pane.rs`, which redraws on its own when a read lands).
     pub(crate) preview: Entity<preview::PreviewPane>,
+    /// The text file being edited over the pane (`editor.rs`), while one is open, and the
+    /// read that opens it.
+    pub(crate) editing: Option<gpui::Entity<crate::editor::Editor>>,
+    pub(super) editor_task: Option<gpui::Task<()>>,
     /// The preview pane's edge, which this pane drags (`preview.rs` keeps it).
     preview_edge: preview::PaneEdge,
     /// Cloud sync states of the current folder (`explorer/cloud.rs`).
@@ -1644,6 +1653,8 @@ impl Explorer {
             asked_sizes: asked_sizes::AskedSizes::default(),
             sel_totals: selection_totals::TotalsCache::default(),
             preview,
+            editing: None,
+            editor_task: None,
             preview_edge: preview::PaneEdge::default(),
             hover: preview::HoverTip::default(),
             cloud: cloud::CloudStates::default(),

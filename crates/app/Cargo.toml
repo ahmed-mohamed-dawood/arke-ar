@@ -125,6 +125,9 @@ arke-remote = { workspace = true, features = ["test-support"] }
 arke-ui = { workspace = true, features = ["test-support"] }
 # Property tests for layout decisions: fold rules checked over generated widths
 proptest = "1.12"
+# The editor's index over a large file: Zed's sum tree, already in the build through gpui-pre.
+# A dev-dependency until the buffer moves onto it (editor.rs has the tests that use it).
+sum_tree.workspace = true
 
 [lints]
 workspace = true

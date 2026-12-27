@@ -374,6 +374,12 @@ pub(crate) static COMMANDS: &[Command] = &[
     ),
     command!("rename", EXPLORER, ["f2"], crate::explorer::ops::RenameFile),
     command!(
+        "edit_text",
+        EXPLORER,
+        ["ctrl-e"],
+        crate::explorer::EditText
+    ),
+    command!(
         files "new_folder",
         EXPLORER,
         ["ctrl-shift-n"],

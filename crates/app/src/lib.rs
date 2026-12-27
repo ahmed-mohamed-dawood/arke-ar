@@ -91,6 +91,7 @@ mod demo_phone;
 mod disk_turns;
 mod drive_check;
 mod droppable;
+mod editor;
 mod explorer;
 mod external;
 mod file_icons;

@@ -1840,6 +1840,16 @@ pub fn offset_in_layout(line: &LineLayout, text: &str, x: Pixels) -> usize {
     offset_at_x(&clusters(edges(), line.width, text), x).0
 }
 
+/// The spans of `line` the selected bytes `selected` of its text cover, from the line's left edge:
+/// the first, and any more where right-to-left text splits the selection (#868). An editor that
+/// paints its own selection uses this, as a text box does.
+pub fn selected_spans(
+    line: &ShapedLine,
+    selected: Range<usize>,
+) -> (Option<Range<Pixels>>, Vec<Range<Pixels>>) {
+    selection_spans(glyph_edges(line), line.width(), &selected)
+}
+
 /// Whether glyphs given as (left edge, text offset) are drawn in text order: left to right, each
 /// at an offset no smaller than the one on its left. Then GPUI's own mapping between offsets and
 /// positions is right.

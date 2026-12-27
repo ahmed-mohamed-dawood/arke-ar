@@ -506,6 +506,9 @@ cmd.delete_permanently:
 cmd.rename:
   en: Rename
   ar: "إعادة تسمية"
+cmd.edit_text:
+  en: Edit text
+  ar: "تعديل النص"
 cmd.new_folder:
   en: New folder
   ar: "مجلد جديد"
@@ -754,3 +757,11 @@ layout.hidden_done:
 layout.shown_done:
   en: "%{name} shown"
   ar: "%{name} ظاهر"
+
+# ─── The editor
+editor.unsaved:
+  en: Unsaved changes
+  ar: "فيه تغييرات مش محفوظة"
+editor.keys:
+  en: "Ctrl+S saves · Esc closes"
+  ar: "Ctrl+S بيحفظ · Esc بيقفل"

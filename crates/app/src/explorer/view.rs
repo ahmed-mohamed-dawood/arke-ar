@@ -374,7 +374,9 @@ impl Render for Explorer {
                     )
                     .children((self.pane.split && self.pane.active).then(active_outline))
                     .children(searching.then(search_outline))
-                    .children(self.render_toast_stack(cx)),
+                    .children(self.render_toast_stack(cx))
+                    // A text file being edited (`edit_text.rs`), over the pane.
+                    .children(self.render_editor(window, cx)),
             )
             .children(self.render_floating(window, cx))
             .children(self.render_right_drag_listener(cx))
@@ -383,15 +385,16 @@ impl Render for Explorer {
 
 impl Explorer {
     /// `run` as a command of the pane that does nothing while a dialog of this pane is open (a
-    /// confirmation, the name conflicts, what to do with items the Recycle Bin can't hold): the
-    /// dialog owns the keyboard, and its veil must not let Ctrl+L, F5, Ctrl+V and the rest reach
-    /// the pane behind it. What belongs to the window (tabs, new window) isn't a command of the
-    /// pane and goes on working.
+    /// confirmation, the name conflicts, what to do with items the Recycle Bin can't hold) or
+    /// while a text file is being edited over it (`edit_text.rs`): the dialog and the editor own
+    /// the keyboard, and its veil must not let Ctrl+L, F5, Ctrl+V and the rest reach the pane
+    /// behind it. What belongs to the window (tabs, new window) isn't a command of the pane and
+    /// goes on working.
     pub(super) fn unless_asking<A: gpui::Action>(
         run: fn(&mut Self, &A, &mut Window, &mut Context<Self>),
     ) -> impl Fn(&mut Self, &A, &mut Window, &mut Context<Self>) + 'static {
         move |this, action, window, cx| {
-            if !this.confirm_dialog.is_open() {
+            if !this.confirm_dialog.is_open() && this.editing.is_none() {
                 run(this, action, window, cx);
             }
         }
@@ -430,6 +433,7 @@ impl Explorer {
             .on_action(cx.listener(Self::unless_asking(Self::undo_file_op)))
             .on_action(cx.listener(Self::unless_asking(Self::redo_file_op)))
             .on_action(cx.listener(Self::unless_asking(Self::rename_file)))
+            .on_action(cx.listener(Self::unless_asking(Self::edit_text)))
             .on_action(cx.listener(Self::unless_asking(Self::rename_next)))
             .on_action(cx.listener(Self::unless_asking(Self::rename_prev)))
             .on_action(cx.listener(Self::unless_asking(Self::new_folder)))

@@ -58,6 +58,11 @@ arke-remote = { path = "crates/remote" }
 arke-ui = { path = "crates/ui" }
 arke-video = { path = "crates/video" }
 
+# Zed's sum tree (package `gpui_sum_tree`), the B-tree that sums a value over its items. Already
+# in the build through gpui-pre; the editor's index over a large file uses it directly, to find
+# a line by byte offset without walking the file. Keep in step with `gpui` above.
+sum_tree = { package = "gpui-pre-sum-tree", version = "=0.3.14" }
+
 # The official `gpui` on crates.io stopped at 0.2.2; `gpui-pre` is a weekly snapshot of Zed
 # (0.3.14 = zed@f126950). The API changes between snapshots, so the version is pinned.
 # Equivalent git source: `git = "https://github.com/zed-industries/zed", rev = "f126950"`.
