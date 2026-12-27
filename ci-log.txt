@@ -1,0 +1,808 @@
+﻿2026-12-27T21:07:29.6426680Z Current runner version: '2.338.2'
+2026-12-27T21:07:29.6450012Z ##[group]Runner Image Provisioner
+2026-12-27T21:07:29.6450900Z Hosted Compute Agent
+2026-12-27T21:07:29.6451405Z Version: 20261207.648
+2026-12-27T21:07:29.6452029Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-27T21:07:29.6452711Z Build Date: 2026-12-07T12:11:09Z
+2026-12-27T21:07:29.6453347Z Worker ID: {696aaa25-837c-447e-b18e-de6e231dd2fe}
+2026-12-27T21:07:29.6454043Z Region: westcentralus
+2026-12-27T21:07:29.6454618Z Cloud: Azure
+2026-12-27T21:07:29.6455110Z ##[endgroup]
+2026-12-27T21:07:29.6456221Z ##[group]Operating System
+2026-12-27T21:07:29.6456803Z Microsoft Windows Server 2022
+2026-12-27T21:07:29.6457473Z 10.0.20348
+2026-12-27T21:07:29.6457931Z Datacenter
+2026-12-27T21:07:29.6458419Z ##[endgroup]
+2026-12-27T21:07:29.6458907Z ##[group]Runner Image
+2026-12-27T21:07:29.6459455Z Image: windows-2022
+2026-12-27T21:07:29.6459955Z Version: 20261213.394.1
+2026-12-27T21:07:29.6461963Z Included Software: https://github.com/actions/runner-images/blob/win22/20261213.394/images/windows/Windows2022-Readme.md
+2026-12-27T21:07:29.6463509Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261213.394
+2026-12-27T21:07:29.6464356Z ##[endgroup]
+2026-12-27T21:07:29.6465393Z ##[group]GITHUB_TOKEN Permissions
+2026-12-27T21:07:29.6467171Z Contents: read
+2026-12-27T21:07:29.6467687Z Metadata: read
+2026-12-27T21:07:29.6468173Z ##[endgroup]
+2026-12-27T21:07:29.6469957Z Secret source: Actions
+2026-12-27T21:07:29.6470771Z Cache mode: write
+2026-12-27T21:07:29.6471381Z Prepare workflow directory
+2026-12-27T21:07:29.6770919Z Prepare all required actions
+2026-12-27T21:07:29.6818204Z Getting action download info
+2026-12-27T21:07:30.1441178Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-27T21:07:30.2416334Z Download action repository 'Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-27T21:07:30.5968990Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-27T21:07:30.8221803Z Complete job name: Arabic window shots
+2026-12-27T21:07:30.9824694Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-27T21:07:30.9826469Z with:
+2026-12-27T21:07:30.9827074Z   persist-credentials: false
+2026-12-27T21:07:30.9827782Z   repository: ahmed-mohamed-dawood/arke-ar
+2026-12-27T21:07:30.9832039Z   token: ***
+2026-12-27T21:07:30.9832592Z   ssh-strict: true
+2026-12-27T21:07:30.9833145Z   ssh-user: git
+2026-12-27T21:07:30.9833681Z   clean: true
+2026-12-27T21:07:30.9834221Z   sparse-checkout-cone-mode: true
+2026-12-27T21:07:30.9834844Z   fetch-depth: 1
+2026-12-27T21:07:30.9835341Z   fetch-tags: false
+2026-12-27T21:07:30.9835893Z   show-progress: true
+2026-12-27T21:07:30.9836415Z   lfs: false
+2026-12-27T21:07:30.9836904Z   submodules: false
+2026-12-27T21:07:30.9837497Z   set-safe-directory: true
+2026-12-27T21:07:30.9838092Z   allow-unsafe-pr-checkout: false
+2026-12-27T21:07:30.9838953Z ##[endgroup]
+2026-12-27T21:07:31.1283582Z Syncing repository: ahmed-mohamed-dawood/arke-ar
+2026-12-27T21:07:31.1285593Z ##[group]Getting Git version info
+2026-12-27T21:07:31.1286313Z Working directory is 'D:\a\arke-ar\arke-ar'
+2026-12-27T21:07:31.2066028Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T21:07:31.5142844Z git version 2.56.1.windows.2
+2026-12-27T21:07:31.5184285Z ##[endgroup]
+2026-12-27T21:07:31.5201462Z Temporarily overriding HOME='D:\a\_temp\8e822f63-b148-4c3f-b931-feecbaf456e6' before making global git config changes
+2026-12-27T21:07:31.5202959Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T21:07:31.5212680Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\arke-ar\arke-ar
+2026-12-27T21:07:31.5690007Z Deleting the contents of 'D:\a\arke-ar\arke-ar'
+2026-12-27T21:07:31.5694659Z ##[group]Determining repository object format
+2026-12-27T21:07:31.5696691Z ##[endgroup]
+2026-12-27T21:07:31.5697772Z ##[group]Initializing the repository
+2026-12-27T21:07:31.5706040Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\arke-ar\arke-ar
+2026-12-27T21:07:31.6380065Z Initialized empty Git repository in D:/a/arke-ar/arke-ar/.git/
+2026-12-27T21:07:31.6419250Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/ahmed-mohamed-dawood/arke-ar
+2026-12-27T21:07:31.7181636Z ##[endgroup]
+2026-12-27T21:07:31.7182468Z ##[group]Disabling automatic garbage collection
+2026-12-27T21:07:31.7190031Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-27T21:07:31.7472209Z ##[endgroup]
+2026-12-27T21:07:31.7473260Z ##[group]Setting up auth
+2026-12-27T21:07:31.7474058Z Removing SSH command configuration
+2026-12-27T21:07:31.7483556Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T21:07:31.7764590Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T21:07:32.9644220Z Removing HTTP extra header
+2026-12-27T21:07:32.9653861Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T21:07:32.9933190Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T21:07:33.4383235Z Removing includeIf entries pointing to credentials config files
+2026-12-27T21:07:33.4397328Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T21:07:33.4683986Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T21:07:33.9257680Z [command]"C:\Program Files\Git\bin\git.exe" config --file D:\a\_temp\git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-27T21:07:33.9601442Z [command]"C:\Program Files\Git\bin\git.exe" config --local includeIf.gitdir:D:/a/arke-ar/arke-ar/.git.path D:\a\_temp\git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config
+2026-12-27T21:07:33.9877227Z [command]"C:\Program Files\Git\bin\git.exe" config --local includeIf.gitdir:D:/a/arke-ar/arke-ar/.git/worktrees/*.path D:\a\_temp\git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config
+2026-12-27T21:07:34.0174036Z [command]"C:\Program Files\Git\bin\git.exe" config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config
+2026-12-27T21:07:34.0449084Z [command]"C:\Program Files\Git\bin\git.exe" config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config
+2026-12-27T21:07:34.0724221Z ##[endgroup]
+2026-12-27T21:07:34.0724855Z ##[group]Fetching the repository
+2026-12-27T21:07:34.0734974Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +c4cb55eb0982fe3436c22004c6ca9a628af889f2:refs/remotes/origin/feat/atheer-ar
+2026-12-27T21:07:36.9231456Z From https://github.com/ahmed-mohamed-dawood/arke-ar
+2026-12-27T21:07:36.9232994Z  * [new ref]         c4cb55eb0982fe3436c22004c6ca9a628af889f2 -> origin/feat/atheer-ar
+2026-12-27T21:07:36.9288246Z [command]"C:\Program Files\Git\bin\git.exe" branch --list --remote origin/feat/atheer-ar
+2026-12-27T21:07:36.9618110Z   origin/feat/atheer-ar
+2026-12-27T21:07:36.9654199Z [command]"C:\Program Files\Git\bin\git.exe" rev-parse refs/remotes/origin/feat/atheer-ar
+2026-12-27T21:07:36.9954573Z c4cb55eb0982fe3436c22004c6ca9a628af889f2
+2026-12-27T21:07:36.9982672Z ##[endgroup]
+2026-12-27T21:07:36.9983487Z ##[group]Determining the checkout info
+2026-12-27T21:07:36.9984404Z ##[endgroup]
+2026-12-27T21:07:36.9996500Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-27T21:07:37.0361603Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-27T21:07:37.0633326Z ##[group]Checking out the ref
+2026-12-27T21:07:37.0641066Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B feat/atheer-ar refs/remotes/origin/feat/atheer-ar
+2026-12-27T21:07:37.5877832Z Switched to a new branch 'feat/atheer-ar'
+2026-12-27T21:07:37.5896877Z branch 'feat/atheer-ar' set up to track 'origin/feat/atheer-ar'.
+2026-12-27T21:07:37.5961627Z ##[endgroup]
+2026-12-27T21:07:37.6347442Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-27T21:07:37.6605494Z c4cb55eb0982fe3436c22004c6ca9a628af889f2
+2026-12-27T21:07:37.6643388Z ##[group]Removing auth
+2026-12-27T21:07:37.6644068Z Removing SSH command configuration
+2026-12-27T21:07:37.6655319Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T21:07:37.6952231Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T21:07:38.1490014Z Removing HTTP extra header
+2026-12-27T21:07:38.1501662Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T21:07:38.1785964Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T21:07:38.6508776Z Removing includeIf entries pointing to credentials config files
+2026-12-27T21:07:38.6519281Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T21:07:38.6781502Z includeif.gitdir:D:/a/arke-ar/arke-ar/.git.path
+2026-12-27T21:07:38.6782103Z includeif.gitdir:D:/a/arke-ar/arke-ar/.git/worktrees/*.path
+2026-12-27T21:07:38.6782569Z includeif.gitdir:/github/workspace/.git.path
+2026-12-27T21:07:38.6783101Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-27T21:07:38.6816858Z [command]"C:\Program Files\Git\bin\git.exe" config --local --get-all includeif.gitdir:D:/a/arke-ar/arke-ar/.git.path
+2026-12-27T21:07:38.7065174Z D:\a\_temp\git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config
+2026-12-27T21:07:38.7105204Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset includeif.gitdir:D:/a/arke-ar/arke-ar/.git.path D\:\\a\\_temp\\git\-credentials\-2668b9b7\-b511\-4cbe\-ac0e\-904e2489fc77\.config
+2026-12-27T21:07:38.7400637Z [command]"C:\Program Files\Git\bin\git.exe" config --local --get-all includeif.gitdir:D:/a/arke-ar/arke-ar/.git/worktrees/*.path
+2026-12-27T21:07:38.7642838Z D:\a\_temp\git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config
+2026-12-27T21:07:38.7679955Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset includeif.gitdir:D:/a/arke-ar/arke-ar/.git/worktrees/*.path D\:\\a\\_temp\\git\-credentials\-2668b9b7\-b511\-4cbe\-ac0e\-904e2489fc77\.config
+2026-12-27T21:07:38.7959623Z [command]"C:\Program Files\Git\bin\git.exe" config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-27T21:07:38.8201012Z /github/runner_temp/git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config
+2026-12-27T21:07:38.8235823Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-2668b9b7\-b511\-4cbe\-ac0e\-904e2489fc77\.config
+2026-12-27T21:07:38.8518042Z [command]"C:\Program Files\Git\bin\git.exe" config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-27T21:07:38.8762864Z /github/runner_temp/git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config
+2026-12-27T21:07:38.8798570Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-2668b9b7\-b511\-4cbe\-ac0e\-904e2489fc77\.config
+2026-12-27T21:07:38.9076691Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T21:07:39.3498555Z Removing credentials config 'D:\a\_temp\git-credentials-2668b9b7-b511-4cbe-ac0e-904e2489fc77.config'
+2026-12-27T21:07:39.3510323Z ##[endgroup]
+2026-12-27T21:07:39.3890203Z ##[group]Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+2026-12-27T21:07:39.3890736Z with:
+2026-12-27T21:07:39.3891081Z   shared-key: window-shots
+2026-12-27T21:07:39.3891474Z   prefix-key: v0-rust
+2026-12-27T21:07:39.3891789Z   add-job-id-key: true
+2026-12-27T21:07:39.3892110Z   add-rust-environment-hash-key: true
+2026-12-27T21:07:39.3892432Z   cache-targets: true
+2026-12-27T21:07:39.3892731Z   cache-all-crates: false
+2026-12-27T21:07:39.3893061Z   cache-workspace-crates: false
+2026-12-27T21:07:39.3893349Z   save-if: true
+2026-12-27T21:07:39.3893620Z   cache-provider: github
+2026-12-27T21:07:39.3893905Z   cache-bin: true
+2026-12-27T21:07:39.3894209Z   lookup-only: false
+2026-12-27T21:07:39.3894476Z   cmd-format: {0}
+2026-12-27T21:07:39.3894728Z ##[endgroup]
+2026-12-27T21:09:13.7046908Z ##[group]Cache Configuration
+2026-12-27T21:09:13.7047637Z Cache Provider:
+2026-12-27T21:09:13.7048099Z     github
+2026-12-27T21:09:13.7048428Z Workspaces:
+2026-12-27T21:09:13.7049001Z     D:\a\arke-ar\arke-ar
+2026-12-27T21:09:13.7049418Z Cache Paths:
+2026-12-27T21:09:13.7049740Z     C:\Users\runneradmin\.cargo\bin
+2026-12-27T21:09:13.7050146Z     C:\Users\runneradmin\.cargo\.crates.toml
+2026-12-27T21:09:13.7050614Z     C:\Users\runneradmin\.cargo\.crates2.json
+2026-12-27T21:09:13.7050994Z     C:\Users\runneradmin\.cargo\registry
+2026-12-27T21:09:13.7051400Z     C:\Users\runneradmin\.cargo\git
+2026-12-27T21:09:13.7051781Z     D:\a\arke-ar\arke-ar\target
+2026-12-27T21:09:13.7052117Z Restore Key:
+2026-12-27T21:09:13.7052510Z     v0-rust-window-shots-Windows_NT-x64-45eb10ef
+2026-12-27T21:09:13.7052937Z Cache Key:
+2026-12-27T21:09:13.7053684Z     v0-rust-window-shots-Windows_NT-x64-45eb10ef-356efa33
+2026-12-27T21:09:13.7054410Z .. Prefix:
+2026-12-27T21:09:13.7055191Z   - v0-rust-window-shots-Windows_NT-x64
+2026-12-27T21:09:13.7055590Z .. Environment considered:
+2026-12-27T21:09:13.7055887Z   - Rust Versions:
+2026-12-27T21:09:13.7056298Z     - 1.100.0 x86_64-pc-windows-msvc 0ef1bc386059596dada8fb65b50425aab2ea637a
+2026-12-27T21:09:13.7056812Z     - 1.100.1 x86_64-pc-windows-msvc 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-27T21:09:13.7057203Z   - CARGO_INCREMENTAL
+2026-12-27T21:09:13.7057498Z .. Lockfiles considered:
+2026-12-27T21:09:13.7057823Z   - D:\a\arke-ar\arke-ar\.cargo\config.toml
+2026-12-27T21:09:13.7058163Z   - D:\a\arke-ar\arke-ar\Cargo.lock
+2026-12-27T21:09:13.7058489Z   - D:\a\arke-ar\arke-ar\crates\app\Cargo.toml
+2026-12-27T21:09:13.7058827Z   - D:\a\arke-ar\arke-ar\crates\basit\Cargo.toml
+2026-12-27T21:09:13.7059200Z   - D:\a\arke-ar\arke-ar\crates\core\Cargo.toml
+2026-12-27T21:09:13.7059548Z   - D:\a\arke-ar\arke-ar\crates\formats\Cargo.toml
+2026-12-27T21:09:13.7059900Z   - D:\a\arke-ar\arke-ar\crates\indexd\Cargo.toml
+2026-12-27T21:09:13.7060259Z   - D:\a\arke-ar\arke-ar\crates\lang\Cargo.toml
+2026-12-27T21:09:13.7060618Z   - D:\a\arke-ar\arke-ar\crates\notes\Cargo.toml
+2026-12-27T21:09:13.7061054Z   - D:\a\arke-ar\arke-ar\crates\platform\Cargo.toml
+2026-12-27T21:09:13.7062421Z   - D:\a\arke-ar\arke-ar\crates\recap\Cargo.toml
+2026-12-27T21:09:13.7062866Z   - D:\a\arke-ar\arke-ar\crates\remote\Cargo.toml
+2026-12-27T21:09:13.7063482Z   - D:\a\arke-ar\arke-ar\crates\smart_assist\Cargo.toml
+2026-12-27T21:09:13.7063851Z   - D:\a\arke-ar\arke-ar\crates\ui\Cargo.toml
+2026-12-27T21:09:13.7064228Z   - D:\a\arke-ar\arke-ar\crates\video-host\Cargo.toml
+2026-12-27T21:09:13.7064620Z   - D:\a\arke-ar\arke-ar\crates\video\Cargo.toml
+2026-12-27T21:09:13.7064961Z   - D:\a\arke-ar\arke-ar\rust-toolchain.toml
+2026-12-27T21:09:13.7065348Z   - D:\a\arke-ar\arke-ar\tools\genfiles\Cargo.toml
+2026-12-27T21:09:13.7066037Z   - D:\a\arke-ar\arke-ar\tools\genicon\Cargo.toml
+2026-12-27T21:09:13.7066434Z   - D:\a\arke-ar\arke-ar\tools\xtask\Cargo.toml
+2026-12-27T21:09:13.7067015Z ##[endgroup]
+2026-12-27T21:09:13.7067170Z 
+2026-12-27T21:09:13.7067600Z ... Restoring cache ...
+2026-12-27T21:09:13.9937918Z Cache hit for: v0-rust-window-shots-Windows_NT-x64-45eb10ef-356efa33
+2026-12-27T21:09:15.2204032Z Received 88080384 of 860615511 (10.2%), 83.7 MBs/sec
+2026-12-27T21:09:16.2343215Z Received 167772160 of 860615511 (19.5%), 79.3 MBs/sec
+2026-12-27T21:09:17.4289966Z Received 268435456 of 860615511 (31.2%), 79.7 MBs/sec
+2026-12-27T21:09:18.7377429Z Received 402653184 of 860615511 (46.8%), 85.0 MBs/sec
+2026-12-27T21:09:19.8719385Z Received 536870912 of 860615511 (62.4%), 90.6 MBs/sec
+2026-12-27T21:09:21.1590652Z Received 671088640 of 860615511 (78.0%), 92.2 MBs/sec
+2026-12-27T21:09:22.4576344Z Received 805306368 of 860615511 (93.6%), 93.2 MBs/sec
+2026-12-27T21:09:22.9622486Z Received 860615511 of 860615511 (100.0%), 93.9 MBs/sec
+2026-12-27T21:09:22.9625507Z Cache Size: ~821 MB (860615511 B)
+2026-12-27T21:09:22.9748998Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/bf2e76c4-bd79-4d48-aa55-eb84f1922dfc/cache.tzst -P -C D:/a/arke-ar/arke-ar --force-local --use-compress-program "zstd -d"
+2026-12-27T21:09:36.7046919Z Cache restored successfully
+2026-12-27T21:09:36.7768621Z Restored from cache key "v0-rust-window-shots-Windows_NT-x64-45eb10ef-356efa33" full match: true.
+2026-12-27T21:09:37.2064108Z ##[group]Run cargo build -p arke-app
+2026-12-27T21:09:37.2064796Z [36;1mcargo build -p arke-app[0m
+2026-12-27T21:09:37.4440476Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-27T21:09:37.4440947Z env:
+2026-12-27T21:09:37.4441241Z   CACHE_ON_FAILURE: false
+2026-12-27T21:09:37.4441587Z   CARGO_INCREMENTAL: 0
+2026-12-27T21:09:37.4441860Z ##[endgroup]
+2026-12-27T21:09:37.8495700Z warning: missing `[lints]` to inherit `[workspace.lints]`
+2026-12-27T21:09:37.8496195Z   --> crates\basit\Cargo.toml
+2026-12-27T21:09:37.8501116Z    = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+2026-12-27T21:09:37.8501595Z help: to inherit `workspace.lints, add:
+2026-12-27T21:09:37.8501952Z    |
+2026-12-27T21:09:37.8502276Z 11 ~ path = "src/lib.rs"
+2026-12-27T21:09:37.8502563Z 12 + [lints]
+2026-12-27T21:09:37.8502836Z 13 + workspace = true
+2026-12-27T21:09:37.8503180Z    |
+2026-12-27T21:09:37.8503592Z help: to clarify your intent to not inherit, add:
+2026-12-27T21:09:37.8503976Z    |
+2026-12-27T21:09:37.8504239Z 11 ~ path = "src/lib.rs"
+2026-12-27T21:09:37.8504846Z 12 + [lints]
+2026-12-27T21:09:37.8505140Z    |
+2026-12-27T21:09:37.8505413Z warning: `basit` (manifest) generated 1 warning
+2026-12-27T21:09:37.9378835Z     Updating crates.io index
+2026-12-27T21:10:14.1544885Z    Compiling nucleo-matcher v0.3.1 (D:\a\arke-ar\arke-ar\third_party\nucleo-matcher)
+2026-12-27T21:10:14.1566044Z    Compiling arke-core v0.0.0 (D:\a\arke-ar\arke-ar\crates\core)
+2026-12-27T21:10:14.1574745Z    Compiling arke-formats v0.0.0 (D:\a\arke-ar\arke-ar\crates\formats)
+2026-12-27T21:10:14.1591176Z    Compiling gpui-pre v0.3.14 (D:\a\arke-ar\arke-ar\third_party\gpui-pre)
+2026-12-27T21:10:16.8265253Z    Compiling nucleo v0.5.0
+2026-12-27T21:10:17.4287279Z    Compiling gpui-pre-windows v0.3.14 (D:\a\arke-ar\arke-ar\third_party\gpui-pre-windows)
+2026-12-27T21:10:17.8738483Z    Compiling accesskit_windows v0.34.0 (D:\a\arke-ar\arke-ar\third_party\accesskit_windows)
+2026-12-27T21:10:19.5051272Z    Compiling arke-remote v0.0.0 (D:\a\arke-ar\arke-ar\crates\remote)
+2026-12-27T21:10:19.8125204Z    Compiling arke-platform v0.0.0 (D:\a\arke-ar\arke-ar\crates\platform)
+2026-12-27T21:10:20.1493435Z    Compiling arke-indexd v0.17.2 (D:\a\arke-ar\arke-ar\crates\indexd)
+2026-12-27T21:10:20.4957171Z    Compiling arke-app v0.17.2 (D:\a\arke-ar\arke-ar\crates\app)
+2026-12-27T21:10:22.0989211Z    Compiling arke-lang v0.0.0 (D:\a\arke-ar\arke-ar\crates\lang)
+2026-12-27T21:10:22.8011734Z    Compiling arke-video v0.0.0 (D:\a\arke-ar\arke-ar\crates\video)
+2026-12-27T21:10:23.2117500Z    Compiling arke-smart-assist v0.17.2 (D:\a\arke-ar\arke-ar\crates\smart_assist)
+2026-12-27T21:10:23.9939829Z warning: unused variable: `ext`
+2026-12-27T21:10:23.9941991Z    --> crates\smart_assist\src\local.rs:354:20
+2026-12-27T21:10:23.9945744Z     |
+2026-12-27T21:10:24.0325470Z 354 |         Asked::Ext(ext) => ("ملفات", "ملف واحد", "files"),
+2026-12-27T21:10:24.0780772Z     |                    ^^^ help: if this is intentional, prefix it with an underscore: `_ext`
+2026-12-27T21:10:24.1438403Z     |
+2026-12-27T21:10:24.1595191Z     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+2026-12-27T21:10:24.1595749Z 
+2026-12-27T21:10:24.1596100Z warning: unused variable: `plural`
+2026-12-27T21:10:24.1977985Z    --> crates\smart_assist\src\local.rs:393:10
+2026-12-27T21:10:24.2221073Z     |
+2026-12-27T21:10:24.2683597Z 393 |     let (plural, _, english) = match asked {
+2026-12-27T21:10:24.3120705Z     |          ^^^^^^ help: if this is intentional, prefix it with an underscore: `_plural`
+2026-12-27T21:10:24.3123712Z 
+2026-12-27T21:10:24.3124637Z warning: unused variable: `ext`
+2026-12-27T21:10:24.3476223Z    --> crates\smart_assist\src\local.rs:397:20
+2026-12-27T21:10:24.4102416Z     |
+2026-12-27T21:10:24.4728686Z 397 |         Asked::Ext(ext) => ("ملفات", "ملف واحد", "files"),
+2026-12-27T21:10:24.5048364Z     |                    ^^^ help: if this is intentional, prefix it with an underscore: `_ext`
+2026-12-27T21:10:24.5510874Z 
+2026-12-27T21:10:24.6141503Z warning: function `flat_of` is never used
+2026-12-27T21:10:24.6771965Z    --> crates\smart_assist\src\local.rs:650:4
+2026-12-27T21:10:24.7075853Z     |
+2026-12-27T21:10:24.7356440Z 650 | fn flat_of(word: &str) -> String {
+2026-12-27T21:10:24.7358071Z     |    ^^^^^^^
+2026-12-27T21:10:24.7359100Z     |
+2026-12-27T21:10:24.7536781Z     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+2026-12-27T21:10:24.7538235Z 
+2026-12-27T21:10:24.7538841Z warning: missing documentation for a method
+2026-12-27T21:10:24.7540702Z    --> crates\smart_assist\src\gemini.rs:154:5
+2026-12-27T21:10:24.7896517Z     |
+2026-12-27T21:10:24.7898446Z 154 |     pub fn retryable(&self) -> bool {
+2026-12-27T21:10:24.7899378Z     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:10:24.8799278Z     |
+2026-12-27T21:10:24.9268282Z     = note: requested on the command line with `-W missing-docs`
+2026-12-27T21:10:24.9376761Z 
+2026-12-27T21:10:24.9378525Z warning: missing documentation for a function
+2026-12-27T21:10:24.9379749Z    --> crates\smart_assist\src\local.rs:116:1
+2026-12-27T21:10:24.9431596Z     |
+2026-12-27T21:10:24.9905894Z 116 | / pub fn count_answer(
+2026-12-27T21:10:24.9907556Z 117 | |     text: &str,
+2026-12-27T21:10:24.9908476Z 118 | |     entries: &[crate::host::Listed],
+2026-12-27T21:10:24.9942313Z 119 | |     tally: &crate::prompt::Tally,
+2026-12-27T21:10:25.0831130Z 120 | |     lang: crate::settings::Lang,
+2026-12-27T21:10:25.1300972Z 121 | | ) -> Option<String> {
+2026-12-27T21:10:25.1404552Z     | |___________________^
+2026-12-27T21:10:25.1405932Z 
+2026-12-27T21:10:25.8853519Z    Compiling arke-notes v0.0.0 (D:\a\arke-ar\arke-ar\crates\notes)
+2026-12-27T21:10:26.9514445Z    Compiling basit v0.1.0 (D:\a\arke-ar\arke-ar\crates\basit)
+2026-12-27T21:10:27.2589065Z warning: missing documentation for a struct field
+2026-12-27T21:10:27.3060973Z   --> crates\core\src\folder_limits.rs:36:13
+2026-12-27T21:10:27.3690016Z    |
+2026-12-27T21:10:27.4211835Z 36 |     Under { left: u64 },
+2026-12-27T21:10:27.4238881Z    |             ^^^^^^^^^
+2026-12-27T21:10:27.4363753Z    |
+2026-12-27T21:10:27.4429589Z    = note: requested on the command line with `-W missing-docs`
+2026-12-27T21:10:27.4431245Z 
+2026-12-27T21:10:27.4432493Z warning: missing documentation for a struct field
+2026-12-27T21:10:27.4433400Z   --> crates\core\src\folder_limits.rs:38:12
+2026-12-27T21:10:27.4434155Z    |
+2026-12-27T21:10:27.4434707Z 38 |     Over { by: u64 },
+2026-12-27T21:10:27.4435309Z    |            ^^^^^^^
+2026-12-27T21:10:27.4435759Z 
+2026-12-27T21:10:27.4436931Z warning: missing documentation for a struct field
+2026-12-27T21:10:27.4437864Z   --> crates\core\src\theme_file.rs:47:16
+2026-12-27T21:10:27.4438543Z    |
+2026-12-27T21:10:27.4440114Z 47 |     BadValue { field: &'static str, value: String },
+2026-12-27T21:10:27.4450970Z    |                ^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:10:27.4451579Z 
+2026-12-27T21:10:27.4451994Z warning: missing documentation for a struct field
+2026-12-27T21:10:27.4452726Z   --> crates\core\src\theme_file.rs:47:37
+2026-12-27T21:10:27.4453367Z    |
+2026-12-27T21:10:27.4453957Z 47 |     BadValue { field: &'static str, value: String },
+2026-12-27T21:10:27.4454631Z    |                                     ^^^^^^^^^^^^^
+2026-12-27T21:10:27.4455072Z 
+2026-12-27T21:10:27.4455475Z warning: missing documentation for a struct field
+2026-12-27T21:10:27.4456142Z   --> crates\core\src\theme_file.rs:58:20
+2026-12-27T21:10:27.4456706Z    |
+2026-12-27T21:10:27.4457338Z 58 |     ModeMismatch { mode: String, light: bool },
+2026-12-27T21:10:27.4458071Z    |                    ^^^^^^^^^^^^
+2026-12-27T21:10:27.4458502Z 
+2026-12-27T21:10:27.4458855Z warning: missing documentation for a struct field
+2026-12-27T21:10:27.4459701Z   --> crates\core\src\theme_file.rs:58:34
+2026-12-27T21:10:27.4460346Z    |
+2026-12-27T21:10:27.4462024Z 58 |     ModeMismatch { mode: String, light: bool },
+2026-12-27T21:10:27.4462770Z    |                                  ^^^^^^^^^^^
+2026-12-27T21:10:27.4463152Z 
+2026-12-27T21:10:27.4463537Z warning: missing documentation for a function
+2026-12-27T21:10:27.4464179Z   --> crates\core\src\time.rs:94:1
+2026-12-27T21:10:27.4464765Z    |
+2026-12-27T21:10:27.4465437Z 94 | pub fn system_time_from_filetime(ticks: u64) -> Option<SystemTime> {
+2026-12-27T21:10:27.4466241Z    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:10:27.4466704Z 
+2026-12-27T21:10:27.4467483Z warning: `arke-smart-assist` (lib) generated 6 warnings (run `cargo fix --lib -p arke-smart-assist` to apply 3 suggestions)
+2026-12-27T21:10:27.5895581Z warning: variable does not need to be mutable
+2026-12-27T21:10:27.5896610Z     --> crates\basit\src\lib.rs:2413:13
+2026-12-27T21:10:27.5897314Z      |
+2026-12-27T21:10:27.5897886Z 2413 |         let mut src: Vec<String> = places
+2026-12-27T21:10:27.5898650Z      |             ----^^^
+2026-12-27T21:10:27.5899238Z      |             |
+2026-12-27T21:10:27.5899906Z      |             help: remove this `mut`
+2026-12-27T21:10:27.5900498Z      |
+2026-12-27T21:10:27.5901126Z      = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+2026-12-27T21:10:27.5901825Z 
+2026-12-27T21:10:27.6727462Z warning: method `in_vocab` is never used
+2026-12-27T21:10:27.6728346Z    --> crates\basit\src\lib.rs:245:8
+2026-12-27T21:10:27.6729076Z     |
+2026-12-27T21:10:27.6729563Z 176 | impl Parser {
+2026-12-27T21:10:27.6730196Z     | ----------- method in this implementation
+2026-12-27T21:10:27.6730888Z ...
+2026-12-27T21:10:27.6731371Z 245 |     fn in_vocab(&self, w: &str) -> bool {
+2026-12-27T21:10:27.6732069Z     |        ^^^^^^^^
+2026-12-27T21:10:27.6732570Z     |
+2026-12-27T21:10:27.6733190Z     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+2026-12-27T21:10:27.6733816Z 
+2026-12-27T21:10:29.0328166Z warning: `basit` (lib) generated 2 warnings (run `cargo fix --lib -p basit` to apply 1 suggestion)
+2026-12-27T21:10:31.4824444Z warning: missing documentation for a method
+2026-12-27T21:10:31.5762008Z     --> third_party\gpui-pre\src\window.rs:6168:5
+2026-12-27T21:10:31.5762793Z      |
+2026-12-27T21:10:31.6387887Z 6168 | /     pub fn on_mouse_event<Event: MouseEvent>(
+2026-12-27T21:10:31.6694422Z 6169 | |         &mut self,
+2026-12-27T21:10:31.6696288Z 6170 | |         mut listener: impl FnMut(&Event, DispatchPhase, &mut Window, &mut App) + 'static,
+2026-12-27T21:10:31.6697996Z 6171 | |     ) {
+2026-12-27T21:10:31.8315433Z      | |_____^
+2026-12-27T21:10:31.8612034Z      |
+2026-12-27T21:10:31.9824449Z note: the lint level is defined here
+2026-12-27T21:10:31.9825283Z     --> third_party\gpui-pre\src\gpui.rs:2:9
+2026-12-27T21:10:32.0296540Z      |
+2026-12-27T21:10:32.0607826Z    2 | #![warn(missing_docs)]
+2026-12-27T21:10:32.1748042Z      |         ^^^^^^^^^^^^
+2026-12-27T21:10:32.1751557Z 
+2026-12-27T21:10:46.9088624Z warning: missing documentation for a function
+2026-12-27T21:10:46.9101318Z    --> crates\platform\src\windows\dock\system.rs:114:1
+2026-12-27T21:10:47.0812580Z     |
+2026-12-27T21:10:47.0851807Z 114 | pub fn foreground() -> Option<isize> {
+2026-12-27T21:10:47.1124997Z     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:10:47.1125606Z     |
+2026-12-27T21:10:47.3022128Z     = note: requested on the command line with `-W missing-docs`
+2026-12-27T21:10:47.3177632Z 
+2026-12-27T21:10:47.4880288Z warning: missing documentation for a function
+2026-12-27T21:10:47.5034794Z    --> crates\platform\src\windows\elevation.rs:345:1
+2026-12-27T21:10:47.5335505Z     |
+2026-12-27T21:10:47.5337267Z 345 | pub fn desktop_user_light_theme() -> Option<bool> {
+2026-12-27T21:10:47.5338412Z     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:10:47.6363546Z 
+2026-12-27T21:10:57.2157737Z warning: `arke-core` (lib) generated 7 warnings
+2026-12-27T21:10:57.2161789Z    Compiling gpui-pre-platform v0.3.14
+2026-12-27T21:10:58.3054099Z    Compiling arke-ui v0.0.0 (D:\a\arke-ar\arke-ar\crates\ui)
+2026-12-27T21:11:04.2588133Z warning: `arke-platform` (lib) generated 2 warnings
+2026-12-27T21:11:09.1154162Z warning: unused import: `serde_json::Value`
+2026-12-27T21:11:09.1157902Z   --> crates\app\src\smart_assist.rs:19:5
+2026-12-27T21:11:09.1466906Z    |
+2026-12-27T21:11:09.3197088Z 19 | use serde_json::Value;
+2026-12-27T21:11:09.3511980Z    |     ^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:09.5080778Z    |
+2026-12-27T21:11:09.5230513Z    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+2026-12-27T21:11:09.5542350Z 
+2026-12-27T21:11:09.7105456Z warning: unused import: `DockSlot`
+2026-12-27T21:11:09.7582160Z   --> crates\app\src\workspace\settings_panel\startup.rs:24:45
+2026-12-27T21:11:09.7618354Z    |
+2026-12-27T21:11:09.7620489Z 24 | use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+2026-12-27T21:11:09.7621931Z    |                                             ^^^^^^^^
+2026-12-27T21:11:09.7893359Z 
+2026-12-27T21:11:26.8450804Z warning: unused variable: `glass`
+2026-12-27T21:11:26.8512735Z    --> crates\app\src\dock.rs:695:13
+2026-12-27T21:11:26.8513844Z     |
+2026-12-27T21:11:26.8879886Z 695 |         let glass = placed.glass;
+2026-12-27T21:11:26.8881026Z     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_glass`
+2026-12-27T21:11:26.8882000Z     |
+2026-12-27T21:11:26.8882711Z     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+2026-12-27T21:11:26.8883435Z 
+2026-12-27T21:11:26.8883745Z warning: unused variable: `side`
+2026-12-27T21:11:26.8884456Z     --> crates\app\src\dock.rs:1563:5
+2026-12-27T21:11:26.8885159Z      |
+2026-12-27T21:11:26.8885625Z 1563 |     side: f32,
+2026-12-27T21:11:26.8886474Z      |     ^^^^ help: if this is intentional, prefix it with an underscore: `_side`
+2026-12-27T21:11:26.8887051Z 
+2026-12-27T21:11:42.2640337Z warning: unused variable: `cx`
+2026-12-27T21:11:42.3054716Z   --> crates\app\src\workspace\settings_panel\about.rs:96:23
+2026-12-27T21:11:42.3185926Z    |
+2026-12-27T21:11:42.3523169Z 96 | fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyElement {
+2026-12-27T21:11:42.4297574Z    |                       ^^ help: if this is intentional, prefix it with an underscore: `_cx`
+2026-12-27T21:11:42.5077685Z 
+2026-12-27T21:11:42.5547183Z warning: unused variable: `cx`
+2026-12-27T21:11:42.6328828Z    --> crates\app\src\workspace\settings_panel\appearance.rs:665:40
+2026-12-27T21:11:42.7109299Z     |
+2026-12-27T21:11:42.7110308Z 665 | pub(super) fn icon_color(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+2026-12-27T21:11:42.7578936Z     |                                        ^^ help: if this is intentional, prefix it with an underscore: `_cx`
+2026-12-27T21:11:42.8366799Z 
+2026-12-27T21:11:43.0878073Z warning: unused variable: `p`
+2026-12-27T21:11:43.0879126Z   --> crates\app\src\workspace\settings_panel\smart_assist.rs:38:22
+2026-12-27T21:11:43.1510687Z    |
+2026-12-27T21:11:43.2292156Z 38 | pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+2026-12-27T21:11:43.2760290Z    |                      ^ help: if this is intentional, prefix it with an underscore: `_p`
+2026-12-27T21:11:43.3548664Z 
+2026-12-27T21:11:44.2650475Z warning: unused variable: `id`
+2026-12-27T21:11:44.2651616Z    --> crates\app\src\workspace\sidebar\tags.rs:136:9
+2026-12-27T21:11:44.2768800Z     |
+2026-12-27T21:11:44.3711715Z 136 |         id: TagId,
+2026-12-27T21:11:44.4024660Z     |         ^^ help: if this is intentional, prefix it with an underscore: `_id`
+2026-12-27T21:11:44.4655494Z 
+2026-12-27T21:11:44.5750971Z warning: unused variable: `window`
+2026-12-27T21:11:44.6073944Z    --> crates\app\src\workspace\sidebar\tags.rs:154:9
+2026-12-27T21:11:44.6685343Z     |
+2026-12-27T21:11:44.6686072Z 154 |         window: &mut Window,
+2026-12-27T21:11:44.7786431Z     |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_window`
+2026-12-27T21:11:44.8101161Z 
+2026-12-27T21:11:45.8336447Z warning: constant `MODIFICATIONS_COPYRIGHT` is never used
+2026-12-27T21:11:45.8340028Z   --> crates\app\src\build_info.rs:25:18
+2026-12-27T21:11:45.8340923Z    |
+2026-12-27T21:11:45.8341784Z 25 | pub(crate) const MODIFICATIONS_COPYRIGHT: &str = "Copyright (C) 2026 Ahmed Dawood";
+2026-12-27T21:11:45.8342712Z    |                  ^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8343333Z    |
+2026-12-27T21:11:45.8344042Z    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+2026-12-27T21:11:45.8344814Z 
+2026-12-27T21:11:45.8345217Z warning: method `glass_in_window` is never used
+2026-12-27T21:11:45.8345848Z     --> crates\app\src\dock.rs:1439:8
+2026-12-27T21:11:45.8347747Z      |
+2026-12-27T21:11:45.8348800Z  246 | impl Dock {
+2026-12-27T21:11:45.8349427Z      | --------- method in this implementation
+2026-12-27T21:11:45.8350087Z ...
+2026-12-27T21:11:45.8350711Z 1439 |     fn glass_in_window(&self) -> [f32; 4] {
+2026-12-27T21:11:45.8352763Z      |        ^^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8353183Z 
+2026-12-27T21:11:45.8353766Z warning: function `structure_plan` is never used
+2026-12-27T21:11:45.8354608Z     --> crates\app\src\explorer\ops.rs:1579:4
+2026-12-27T21:11:45.8355174Z      |
+2026-12-27T21:11:45.8355609Z 1579 | fn structure_plan(
+2026-12-27T21:11:45.8356141Z      |    ^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8356490Z 
+2026-12-27T21:11:45.8356820Z warning: function `structure_only` is never used
+2026-12-27T21:11:45.8357475Z     --> crates\app\src\explorer\ops.rs:1622:4
+2026-12-27T21:11:45.8358934Z      |
+2026-12-27T21:11:45.8359473Z 1622 | fn structure_only(
+2026-12-27T21:11:45.8359996Z      |    ^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8360367Z 
+2026-12-27T21:11:45.8360821Z warning: methods `split_file_into`, `join_parts`, and `paste_structure_into` are never used
+2026-12-27T21:11:45.8362332Z     --> crates\app\src\explorer\ops.rs:2609:19
+2026-12-27T21:11:45.8362910Z      |
+2026-12-27T21:11:45.8363451Z 2322 | impl Explorer {
+2026-12-27T21:11:45.8365136Z      | ------------- methods in this implementation
+2026-12-27T21:11:45.8365777Z ...
+2026-12-27T21:11:45.8366278Z 2609 |     pub(crate) fn split_file_into(
+2026-12-27T21:11:45.8366850Z      |                   ^^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8367370Z ...
+2026-12-27T21:11:45.8369854Z 2675 |     pub(crate) fn join_parts(&mut self, manifest: PathBuf, cx: &mut Context<Self>) {
+2026-12-27T21:11:45.8370657Z      |                   ^^^^^^^^^^
+2026-12-27T21:11:45.8371251Z ...
+2026-12-27T21:11:45.8372005Z 2748 |     pub(crate) fn paste_structure_into(&mut self, dest: PathBuf, cx: &mut Context<Self>) {
+2026-12-27T21:11:45.8372855Z      |                   ^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8375271Z 
+2026-12-27T21:11:45.8376137Z warning: function `is_on` is never used
+2026-12-27T21:11:45.8376834Z   --> crates\app\src\icon_pack.rs:36:15
+2026-12-27T21:11:45.8378040Z    |
+2026-12-27T21:11:45.8378521Z 36 | pub(crate) fn is_on() -> bool {
+2026-12-27T21:11:45.8379142Z    |               ^^^^^
+2026-12-27T21:11:45.8379522Z 
+2026-12-27T21:11:45.8379852Z warning: function `path` is never used
+2026-12-27T21:11:45.8380468Z   --> crates\app\src\op_log.rs:94:15
+2026-12-27T21:11:45.8382150Z    |
+2026-12-27T21:11:45.8383689Z 94 | pub(crate) fn path() -> Option<&'static Path> {
+2026-12-27T21:11:45.8384760Z    |               ^^^^
+2026-12-27T21:11:45.8385156Z 
+2026-12-27T21:11:45.8386920Z warning: method `theme_id` is never used
+2026-12-27T21:11:45.8389355Z    --> crates\app\src\settings.rs:509:19
+2026-12-27T21:11:45.8390453Z     |
+2026-12-27T21:11:45.8390934Z 490 | impl DockSlot {
+2026-12-27T21:11:45.8391482Z     | ------------- method in this implementation
+2026-12-27T21:11:45.8392109Z ...
+2026-12-27T21:11:45.8392617Z 509 |     pub(crate) fn theme_id(self) -> &'static str {
+2026-12-27T21:11:45.8393257Z     |                   ^^^^^^^^
+2026-12-27T21:11:45.8393658Z 
+2026-12-27T21:11:45.8395327Z warning: methods `begin`, `feed`, `last_attempt`, `with_last_attempt`, `settle_clashes`, and `forget_plan` are never used
+2026-12-27T21:11:45.8396257Z    --> crates\app\src\smart_assist.rs:280:19
+2026-12-27T21:11:45.8396794Z     |
+2026-12-27T21:11:45.8397322Z  79 | impl SmartAssist {
+2026-12-27T21:11:45.8397850Z     | ---------------- methods in this implementation
+2026-12-27T21:11:45.8398807Z ...
+2026-12-27T21:11:45.8399511Z 280 |     pub(crate) fn begin(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
+2026-12-27T21:11:45.8400280Z     |                   ^^^^^
+2026-12-27T21:11:45.8400896Z ...
+2026-12-27T21:11:45.8401674Z 302 |     pub(crate) fn feed(&self, result: serde_json::Value, host: &dyn Host) -> Step {
+2026-12-27T21:11:45.8407106Z     |                   ^^^^
+2026-12-27T21:11:45.8407746Z ...
+2026-12-27T21:11:45.8408342Z 320 |     pub(crate) fn last_attempt(&self) -> Option<String> {
+2026-12-27T21:11:45.8408955Z     |                   ^^^^^^^^^^^^
+2026-12-27T21:11:45.8409483Z ...
+2026-12-27T21:11:45.8410031Z 328 |     fn with_last_attempt(&self, step: Step) -> Step {
+2026-12-27T21:11:45.8410716Z     |        ^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8411257Z ...
+2026-12-27T21:11:45.8411848Z 408 |     pub(crate) fn settle_clashes(&self, number: bool, host: &dyn Host) {
+2026-12-27T21:11:45.8412632Z     |                   ^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8413165Z ...
+2026-12-27T21:11:45.8413624Z 421 |     pub(crate) fn forget_plan(&self) {
+2026-12-27T21:11:45.8414250Z     |                   ^^^^^^^^^^^
+2026-12-27T21:11:45.8414656Z 
+2026-12-27T21:11:45.8415698Z warning: field `owner` is never read
+2026-12-27T21:11:45.8416960Z   --> crates\app\src\workspace\assistant_page.rs:93:16
+2026-12-27T21:11:45.8418053Z    |
+2026-12-27T21:11:45.8418618Z 91 | pub(crate) struct AssistantPage {
+2026-12-27T21:11:45.8419285Z    |                   ------------- field in this struct
+2026-12-27T21:11:45.8419984Z 92 |     /// The tab that owns the page.
+2026-12-27T21:11:45.8420574Z 93 |     pub(super) owner: Owner,
+2026-12-27T21:11:45.8421200Z    |                ^^^^^
+2026-12-27T21:11:45.8421821Z 
+2026-12-27T21:11:45.8422166Z warning: function `row_icon_lg` is never used
+2026-12-27T21:11:45.8422859Z    --> crates\app\src\workspace\settings_panel\rows.rs:414:29
+2026-12-27T21:11:45.8423492Z     |
+2026-12-27T21:11:45.8424351Z 414 | pub(in crate::workspace) fn row_icon_lg(icon: Icon, color: gpui::Rgba) -> gpui::Div {
+2026-12-27T21:11:45.8425228Z     |                             ^^^^^^^^^^^
+2026-12-27T21:11:45.8425674Z 
+2026-12-27T21:11:45.8426018Z warning: function `link_row` is never used
+2026-12-27T21:11:45.8426696Z    --> crates\app\src\workspace\settings_panel\rows.rs:430:29
+2026-12-27T21:11:45.8427308Z     |
+2026-12-27T21:11:45.8427890Z 430 | pub(in crate::workspace) fn link_row(
+2026-12-27T21:11:45.8428462Z     |                             ^^^^^^^^
+2026-12-27T21:11:45.8428927Z 
+2026-12-27T21:11:45.8429219Z warning: function `card_row_text` is never used
+2026-12-27T21:11:45.8429884Z    --> crates\app\src\workspace\settings_panel\rows.rs:467:4
+2026-12-27T21:11:45.8430527Z     |
+2026-12-27T21:11:45.8431156Z 467 | fn card_row_text(title: SharedString, desc: Option<Cow<'static, str>>) -> gpui::Div {
+2026-12-27T21:11:45.8431842Z     |    ^^^^^^^^^^^^^
+2026-12-27T21:11:45.8432195Z 
+2026-12-27T21:11:45.8432492Z warning: function `chevron` is never used
+2026-12-27T21:11:45.8433102Z    --> crates\app\src\workspace\settings_panel\rows.rs:490:29
+2026-12-27T21:11:45.8433757Z     |
+2026-12-27T21:11:45.8434334Z 490 | pub(in crate::workspace) fn chevron() -> AnyElement {
+2026-12-27T21:11:45.8434970Z     |                             ^^^^^^^
+2026-12-27T21:11:45.8435364Z 
+2026-12-27T21:11:45.8435623Z warning: constant `POINTS_LEFT` is never used
+2026-12-27T21:11:45.8436281Z    --> crates\app\src\workspace\settings_panel\rows.rs:504:7
+2026-12-27T21:11:45.8436910Z     |
+2026-12-27T21:11:45.8437423Z 504 | const POINTS_LEFT: &str = "\u{2039}";
+2026-12-27T21:11:45.8438075Z     |       ^^^^^^^^^^^
+2026-12-27T21:11:45.8438382Z 
+2026-12-27T21:11:45.8438980Z warning: constant `POINTS_RIGHT` is never used
+2026-12-27T21:11:45.8439692Z    --> crates\app\src\workspace\settings_panel\rows.rs:505:7
+2026-12-27T21:11:45.8440364Z     |
+2026-12-27T21:11:45.8440899Z 505 | const POINTS_RIGHT: &str = "\u{203a}";
+2026-12-27T21:11:45.8441474Z     |       ^^^^^^^^^^^^
+2026-12-27T21:11:45.8441841Z 
+2026-12-27T21:11:45.8442136Z warning: function `chevron_char` is never used
+2026-12-27T21:11:45.8442843Z    --> crates\app\src\workspace\settings_panel\rows.rs:511:4
+2026-12-27T21:11:45.8443493Z     |
+2026-12-27T21:11:45.8443974Z 511 | fn chevron_char(rtl: bool) -> &'static str {
+2026-12-27T21:11:45.8444623Z     |    ^^^^^^^^^^^^
+2026-12-27T21:11:45.8444911Z 
+2026-12-27T21:11:45.8518477Z warning: binding has unit type `()`
+2026-12-27T21:11:45.8519367Z    --> crates\app\src\dock.rs:343:17
+2026-12-27T21:11:45.8520130Z     |
+2026-12-27T21:11:45.8520837Z 343 |                 let _ = dock.update(cx, |this, cx| this.dropped(paths, cx));
+2026-12-27T21:11:45.8521857Z     |                 ^^^^-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:45.8522604Z     |                     |
+2026-12-27T21:11:45.8523409Z     |                     this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:45.8524145Z     |
+2026-12-27T21:11:45.8524804Z     = note: requested on the command line with `-W unit-bindings`
+2026-12-27T21:11:45.8525459Z 
+2026-12-27T21:11:45.9547569Z warning: unreachable `pub` item
+2026-12-27T21:11:45.9548604Z   --> crates\app\src\explorer\preview\turn_save.rs:26:1
+2026-12-27T21:11:45.9549385Z    |
+2026-12-27T21:11:45.9550090Z 26 | pub fn save(path: &Path, by: Turn) -> Result<PathBuf, String> {
+2026-12-27T21:11:45.9551033Z    | ---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:45.9551681Z    | |
+2026-12-27T21:11:45.9552293Z    | help: consider restricting its visibility: `pub(super)`
+2026-12-27T21:11:45.9553078Z    |
+2026-12-27T21:11:45.9553685Z    = help: or consider exporting it for use by other crates
+2026-12-27T21:11:45.9555026Z    = note: requested on the command line with `-W unreachable-pub`
+2026-12-27T21:11:45.9555611Z 
+2026-12-27T21:11:46.0979039Z warning: binding has unit type `()`
+2026-12-27T21:11:46.0979872Z     --> crates\app\src\workspace\assistant_page.rs:1215:25
+2026-12-27T21:11:46.0980460Z      |
+2026-12-27T21:11:46.0980943Z 1215 |                           let _ = pane.update(cx, |explorer, cx| {
+2026-12-27T21:11:46.0981765Z      |                           ^   - this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.0982390Z      |  _________________________|
+2026-12-27T21:11:46.0983242Z      | |
+2026-12-27T21:11:46.0983701Z 1216 | |                             explorer.assistant = None;
+2026-12-27T21:11:46.0984336Z 1217 | |                             cx.notify();
+2026-12-27T21:11:46.0984813Z 1218 | |                         });
+2026-12-27T21:11:46.0985211Z      | |___________________________^
+2026-12-27T21:11:46.0985502Z 
+2026-12-27T21:11:46.0985784Z warning: binding has unit type `()`
+2026-12-27T21:11:46.0986415Z     --> crates\app\src\workspace\assistant_page.rs:1554:37
+2026-12-27T21:11:46.0988356Z      |
+2026-12-27T21:11:46.0989246Z 1554 |   ...                   let _ = page.update(cx, |page, cx| {
+2026-12-27T21:11:46.0989977Z      |                         ^   - this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.0990554Z      |  _______________________|
+2026-12-27T21:11:46.0990967Z      | |
+2026-12-27T21:11:46.0991347Z 1555 | | ...                       page.note = None;
+2026-12-27T21:11:46.0991890Z 1556 | | ...                       cx.notify();
+2026-12-27T21:11:46.0992905Z 1557 | | ...                   });
+2026-12-27T21:11:46.0993439Z      | |_________________________^
+2026-12-27T21:11:46.0993733Z 
+2026-12-27T21:11:46.0993909Z warning: binding has unit type `()`
+2026-12-27T21:11:46.0995462Z     --> crates\app\src\workspace\assistant_page.rs:1671:41
+2026-12-27T21:11:46.0996239Z      |
+2026-12-27T21:11:46.0997119Z 1671 |   ...                   let _ = page.update(cx, |page, cx| {
+2026-12-27T21:11:46.0998956Z      |                         ^   - this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.0999518Z      |  _______________________|
+2026-12-27T21:11:46.0999899Z      | |
+2026-12-27T21:11:46.1000250Z 1672 | | ...                       page.note = None;
+2026-12-27T21:11:46.1000813Z 1673 | | ...                       page.note_failed = false;
+2026-12-27T21:11:46.1001282Z 1674 | | ...                       cx.notify();
+2026-12-27T21:11:46.1001670Z 1675 | | ...                   });
+2026-12-27T21:11:46.1001973Z      | |_________________________^
+2026-12-27T21:11:46.1002170Z 
+2026-12-27T21:11:46.1002316Z warning: binding has unit type `()`
+2026-12-27T21:11:46.1002774Z     --> crates\app\src\workspace\assistant_page.rs:1686:41
+2026-12-27T21:11:46.1003921Z      |
+2026-12-27T21:11:46.1004367Z 1686 | ...                   let _ = page.update(cx, |_, cx| cx.notify());
+2026-12-27T21:11:46.1004997Z      |                       ^^^^-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:46.1005352Z      |                           |
+2026-12-27T21:11:46.1005744Z      |                           this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.1006030Z 
+2026-12-27T21:11:46.1006179Z warning: binding has unit type `()`
+2026-12-27T21:11:46.1006558Z     --> crates\app\src\workspace\assistant_page.rs:1697:41
+2026-12-27T21:11:46.1006907Z      |
+2026-12-27T21:11:46.1007199Z 1697 | ...                   let _ = page.update(cx, |_, cx| cx.notify());
+2026-12-27T21:11:46.1007645Z      |                       ^^^^-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:46.1007977Z      |                           |
+2026-12-27T21:11:46.1008344Z      |                           this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.1008622Z 
+2026-12-27T21:11:46.1008736Z warning: binding has unit type `()`
+2026-12-27T21:11:46.1009122Z     --> crates\app\src\workspace\assistant_page.rs:1795:37
+2026-12-27T21:11:46.1009641Z      |
+2026-12-27T21:11:46.1009931Z 1795 |   ...                   let _ = page.update(cx, |page, cx| {
+2026-12-27T21:11:46.1010369Z      |                         ^   - this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.1010798Z      |  _______________________|
+2026-12-27T21:11:46.1011076Z      | |
+2026-12-27T21:11:46.1011369Z 1796 | | ...                       page.pattern = None;
+2026-12-27T21:11:46.1011729Z 1797 | | ...                       cx.notify();
+2026-12-27T21:11:46.1012088Z 1798 | | ...                   });
+2026-12-27T21:11:46.1012372Z      | |_________________________^
+2026-12-27T21:11:46.1012537Z 
+2026-12-27T21:11:46.1012829Z warning: binding has unit type `()`
+2026-12-27T21:11:46.1013235Z     --> crates\app\src\workspace\assistant_page.rs:1821:25
+2026-12-27T21:11:46.1013564Z      |
+2026-12-27T21:11:46.1013884Z 1821 |                           let _ = page.update(cx, |page, cx| {
+2026-12-27T21:11:46.1014316Z      |                           ^   - this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.1014745Z      |  _________________________|
+2026-12-27T21:11:46.1015022Z      | |
+2026-12-27T21:11:46.1015296Z 1822 | |                             page.consented = true;
+2026-12-27T21:11:46.1015702Z 1823 | |                             page.consent_ask = None;
+2026-12-27T21:11:46.1016106Z 1824 | |                             page.note = None;
+2026-12-27T21:11:46.1016435Z ...    |
+2026-12-27T21:11:46.1016700Z 1827 | |                             cx.notify();
+2026-12-27T21:11:46.1017012Z 1828 | |                         });
+2026-12-27T21:11:46.1017362Z      | |___________________________^
+2026-12-27T21:11:46.1017533Z 
+2026-12-27T21:11:46.1017680Z warning: binding has unit type `()`
+2026-12-27T21:11:46.1018046Z     --> crates\app\src\workspace\assistant_page.rs:1843:25
+2026-12-27T21:11:46.1018394Z      |
+2026-12-27T21:11:46.1018829Z 1843 |                           let _ = page.update(cx, |page, cx| {
+2026-12-27T21:11:46.1019273Z      |                           ^   - this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.1019654Z      |  _________________________|
+2026-12-27T21:11:46.1019978Z      | |
+2026-12-27T21:11:46.1020265Z 1844 | |                             page.consented = true;
+2026-12-27T21:11:46.1020653Z 1845 | |                             page.consent_ask = None;
+2026-12-27T21:11:46.1021036Z 1846 | |                             page.note = None;
+2026-12-27T21:11:46.1021380Z ...    |
+2026-12-27T21:11:46.1021661Z 1849 | |                             cx.notify();
+2026-12-27T21:11:46.1021988Z 1850 | |                         });
+2026-12-27T21:11:46.1022280Z      | |___________________________^
+2026-12-27T21:11:46.1022493Z 
+2026-12-27T21:11:46.1022633Z warning: binding has unit type `()`
+2026-12-27T21:11:46.1023756Z     --> crates\app\src\workspace\assistant_page.rs:1862:25
+2026-12-27T21:11:46.1024303Z      |
+2026-12-27T21:11:46.1024911Z 1862 |                           let _ = page.update(cx, |page, cx| {
+2026-12-27T21:11:46.1025407Z      |                           ^   - this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.1025796Z      |  _________________________|
+2026-12-27T21:11:46.1026065Z      | |
+2026-12-27T21:11:46.1026365Z 1863 | |                             page.consent_ask = None;
+2026-12-27T21:11:46.1026756Z 1864 | |                             cx.notify();
+2026-12-27T21:11:46.1027080Z 1865 | |                         });
+2026-12-27T21:11:46.1027373Z      | |___________________________^
+2026-12-27T21:11:46.1027577Z 
+2026-12-27T21:11:46.1027675Z warning: binding has unit type `()`
+2026-12-27T21:11:46.1028077Z     --> crates\app\src\workspace\assistant_page.rs:2170:45
+2026-12-27T21:11:46.1028424Z      |
+2026-12-27T21:11:46.1028730Z 2170 | ...                   let _ = page.update(cx, |_, cx| cx.notify());
+2026-12-27T21:11:46.1029127Z      |                       ^^^^-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-27T21:11:46.1029652Z      |                           |
+2026-12-27T21:11:46.1030030Z      |                           this pattern is inferred to be the unit type `()`
+2026-12-27T21:11:46.1030308Z 
+2026-12-27T21:11:47.6989515Z warning: `gpui-pre` (lib) generated 1 warning
+2026-12-27T21:12:37.0681190Z warning: `arke-app` (lib) generated 38 warnings (run `cargo fix --lib -p arke-app` to apply 10 suggestions)
+2026-12-27T21:12:41.9322438Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 04s
+2026-12-27T21:12:42.2310681Z ##[group]Run ./tools/window-shots.ps1 -Theme dark -Lang ar -Shots features
+2026-12-27T21:12:42.2311354Z [36;1m./tools/window-shots.ps1 -Theme dark -Lang ar -Shots features[0m
+2026-12-27T21:12:42.2351339Z shell: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.EXE -command ". '{0}'"
+2026-12-27T21:12:42.2351841Z env:
+2026-12-27T21:12:42.2352113Z   CACHE_ON_FAILURE: false
+2026-12-27T21:12:42.2352452Z   CARGO_INCREMENTAL: 0
+2026-12-27T21:12:42.2352741Z ##[endgroup]
+2026-12-27T21:12:45.0936432Z OS build 20348, theme dark, language ar
+2026-12-27T21:12:45.8664312Z settings: {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
+2026-12-27T21:12:45.8665239Z  "open_folders_in_arke":false,"welcome_seen":true,"theme":"dark","language":"ar",
+2026-12-27T21:12:45.8665840Z  "window":{"x":120,"y":110,"width":900,"height":760,"maximized":false},
+2026-12-27T21:12:45.8666684Z  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"],
+2026-12-27T21:12:45.8667407Z  "smart_folders":[["PDFs","C:\\Windows","ext:dll"]],
+2026-12-27T21:12:45.8667884Z  "folder_limits":[["C:\\Windows",1073741824]]}
+2026-12-27T21:12:52.9331350Z consoles minimized: 2
+2026-12-27T21:12:56.1887906Z active frame 119,106-1021,867
+2026-12-27T21:12:56.2037728Z   top    0374DC 0374DC 274E71 101012 101012 101012
+2026-12-27T21:12:56.2083423Z   left   00B8FE 00B8FE 26657D 0F0F11 0F0F10 0F0F10
+2026-12-27T21:12:56.2292280Z   right  0540B8 0540B8 283C65 101012 101012 101012
+2026-12-27T21:12:56.2320846Z   bottom 000000 000000 000000 000000 000000 000000
+2026-12-27T21:13:01.3119064Z inactive frame 119,106-1021,867
+2026-12-27T21:13:01.3142963Z   top    0374DC 0374DC 2C6599 101012 101012 101012
+2026-12-27T21:13:01.3168160Z   left   00B8FE 00B8FE 2B87AA 0F0F11 0F0F10 0F0F10
+2026-12-27T21:13:01.3191760Z   right  0540B8 0540B8 2D4A86 101012 101012 101012
+2026-12-27T21:13:01.3215485Z   bottom 000000 000000 000000 000000 000000 000000
+2026-12-27T21:13:03.4024121Z sidebar window 119,106-1021,867
+2026-12-27T21:13:07.4955982Z folder-properties window 189,32-951,689
+2026-12-27T21:13:18.4463393Z drive-properties window 189,32-951,689
+2026-12-27T21:13:27.3734301Z context-menu window 119,106-1021,867
+2026-12-27T21:13:44.9139635Z drive-properties window 189,34-951,689
+2026-12-27T21:13:45.8976739Z done
+2026-12-27T21:13:45.9721518Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+2026-12-27T21:13:45.9722087Z with:
+2026-12-27T21:13:45.9722458Z   name: arabic-shots-c4cb55eb0982fe3436c22004c6ca9a628af889f2
+2026-12-27T21:13:45.9722866Z   path: shots
+2026-12-27T21:13:45.9723449Z   if-no-files-found: warn
+2026-12-27T21:13:45.9723803Z   compression-level: 6
+2026-12-27T21:13:45.9724072Z   overwrite: false
+2026-12-27T21:13:45.9724366Z   include-hidden-files: false
+2026-12-27T21:13:45.9724660Z   archive: true
+2026-12-27T21:13:45.9724954Z env:
+2026-12-27T21:13:45.9725209Z   CACHE_ON_FAILURE: false
+2026-12-27T21:13:45.9725480Z   CARGO_INCREMENTAL: 0
+2026-12-27T21:13:45.9725766Z ##[endgroup]
+2026-12-27T21:13:46.1411831Z With the provided path, there will be 14 files uploaded
+2026-12-27T21:13:46.1416849Z Artifact name is valid!
+2026-12-27T21:13:46.1418083Z Root directory input is valid!
+2026-12-27T21:13:46.4370916Z Uploading artifact: arabic-shots-c4cb55eb0982fe3436c22004c6ca9a628af889f2.zip
+2026-12-27T21:13:46.4406259Z Beginning upload of artifact content to blob storage
+2026-12-27T21:13:47.0715190Z Uploaded bytes 522606
+2026-12-27T21:13:47.1362386Z Finished uploading artifact content to blob storage!
+2026-12-27T21:13:47.1363423Z SHA256 digest of uploaded artifact is 69621e484a3b93b14e2a00e8fd9eed845839a41005e0e884e5d45227c000418e
+2026-12-27T21:13:47.1364757Z Finalizing artifact upload
+2026-12-27T21:13:47.5435037Z Artifact arabic-shots-c4cb55eb0982fe3436c22004c6ca9a628af889f2 successfully finalized. Artifact ID 18000462632
+2026-12-27T21:13:47.5435965Z Artifact arabic-shots-c4cb55eb0982fe3436c22004c6ca9a628af889f2 has been successfully uploaded! Final size is 522606 bytes. Artifact ID is 18000462632
+2026-12-27T21:13:47.5441638Z Artifact download URL: https://github.com/ahmed-mohamed-dawood/arke-ar/actions/runs/52171635279/artifacts/18000462632
+2026-12-27T21:13:47.5789815Z Post job cleanup.
+2026-12-27T21:13:47.7215249Z Cache up-to-date.
+2026-12-27T21:13:47.7498363Z Post job cleanup.
+2026-12-27T21:13:47.9290142Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-27T21:13:47.9621515Z git version 2.56.1.windows.2
+2026-12-27T21:13:47.9676597Z Temporarily overriding HOME='D:\a\_temp\a045b94a-132e-48e5-a51d-460dc1f7aea8' before making global git config changes
+2026-12-27T21:13:47.9677772Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-27T21:13:47.9686373Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\arke-ar\arke-ar
+2026-12-27T21:13:47.9959415Z Removing SSH command configuration
+2026-12-27T21:13:47.9969536Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-27T21:13:48.0246380Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-27T21:13:48.4692694Z Removing HTTP extra header
+2026-12-27T21:13:48.4702838Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-27T21:13:48.4982316Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-27T21:13:48.9519937Z Removing includeIf entries pointing to credentials config files
+2026-12-27T21:13:48.9530834Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-27T21:13:48.9807739Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-27T21:13:49.4569722Z Cleaning up orphan processes
+2026-12-27T21:13:49.4830633Z Terminate orphan process: pid (6844) (vctip)
