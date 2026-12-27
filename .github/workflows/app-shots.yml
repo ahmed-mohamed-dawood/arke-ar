@@ -10,7 +10,7 @@ on:
         required: true
         default: "v0.17.19"
       wait_seconds:
-        description: "how long to let the app settle before the first shot"
+        description: "how long to let the app settle before the shot"
         required: true
         default: "25"
 
@@ -41,6 +41,7 @@ jobs:
           $p = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds ${{ inputs.wait_seconds }}
           "process alive: $(-not $p.HasExited)"
+          if ($p.HasExited) { "::warning::the app exited on its own, code $($p.ExitCode)" }
           Get-Process | Where-Object { $_.MainWindowTitle } |
             Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String | Write-Host
 
@@ -60,35 +61,6 @@ jobs:
           "distinct colours sampled: $distinct"
           if ($distinct -le 1) { "::warning::the desktop capture looks blank - the runner may have no visible desktop session" }
           $g.Dispose(); $b.Dispose()
-
-      - name: Screenshot the app window itself
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          Add-Type -AssemblyName System.Drawing
-          Add-Type @"
-          using System;
-          using System.Runtime.InteropServices;
-          public class Win {
-            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
-            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-            public struct RECT { public int Left, Top, Right, Bottom; }
-          }
-"@
-          $proc = Get-Process | Where-Object { $_.MainWindowTitle -and $_.ProcessName -notmatch 'pwsh|powershell|conhost|explorer|TextInputHost' } | Select-Object -First 1
-          if (-not $proc) { "::warning::no window found to capture"; exit 0 }
-          "capturing '$($proc.MainWindowTitle)' ($($proc.ProcessName))"
-          $h = $proc.MainWindowHandle
-          $r = New-Object Win+RECT
-          [Win]::GetWindowRect($h, [ref]$r) | Out-Null
-          $w = [Math]::Max($r.Right - $r.Left, 1); $hh = [Math]::Max($r.Bottom - $r.Top, 1)
-          $bmp = New-Object Drawing.Bitmap $w, $hh
-          $g = [Drawing.Graphics]::FromImage($bmp)
-          $dc = $g.GetHdc()
-          [Win]::PrintWindow($h, $dc, 2) | Out-Null
-          $g.ReleaseHdc($dc); $g.Dispose()
-          $bmp.Save("$PWD\shots\window.png", [Drawing.Imaging.ImageFormat]::Png)
-          $bmp.Dispose()
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
