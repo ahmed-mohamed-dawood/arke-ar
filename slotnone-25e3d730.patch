@@ -1,0 +1,12 @@
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index 0a84cba15..b13d2ce71 100644
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -227,7 +227,6 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
+                 };
+                 out.extend(list.iter().map(|ext| (*ext).to_owned()));
+             }
+-            Slot::None => {}
+         }
+     }
+     (!out.is_empty()).then_some(out)
