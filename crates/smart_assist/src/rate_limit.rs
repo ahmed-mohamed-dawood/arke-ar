@@ -126,6 +126,27 @@ impl Limiter {
     }
 }
 
+/// Whether a 429 is the day's allowance rather than the minute's. Google's own words say so when
+/// the quota is a daily one ("per day", `GenerateRequestsPerDayPerProjectPerModel`), and a wait
+/// measured in hours can only be a daily reset: a per-minute window is under a minute.
+pub fn is_daily(body: &str, wait: Option<Duration>) -> bool {
+    let lower = body.to_lowercase();
+    if [
+        "per day",
+        "perday",
+        "daily",
+        "requests per day",
+        "free_tier_requests",
+        "per_day",
+    ]
+    .iter()
+    .any(|word| lower.contains(word))
+    {
+        return true;
+    }
+    wait.is_some_and(|wait| wait >= Duration::from_secs(3600))
+}
+
 /// How long the server wants the client to wait: its header if it sent one, else the delay in its
 /// JSON, else the sentence it wrote in the message. `None` when it didn't say.
 pub fn retry_after(header: Option<&str>, body: &str) -> Option<Duration> {
@@ -310,5 +331,18 @@ mod tests {
             retry_after(None, r#"{"error":{"code":429,"message":"no delay here"}}"#),
             None
         );
+    }
+
+    #[test]
+    fn a_daily_quota_is_told_apart_from_a_minute() {
+        assert!(!is_daily(
+            r#"{"error":{"message":"Please retry in 30s."}}"#,
+            Some(Duration::from_secs(30))
+        ));
+        assert!(is_daily(
+            r#"{"error":{"message":"Quota exceeded for metric: generate_content_free_tier_requests, limit: 200, per day"}}"#,
+            None
+        ));
+        assert!(is_daily("", Some(Duration::from_secs(66_174))));
     }
 }

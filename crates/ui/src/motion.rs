@@ -145,11 +145,6 @@ pub fn spring(t: f32) -> f32 {
     1. - decay * ((damped * t).cos() + ZETA * OMEGA / damped * (damped * t).sin())
 }
 
-/// Accelerating curve for leaving: starts gently, then goes (quadratic).
-pub(crate) fn ease_in(t: f32) -> f32 {
-    t * t
-}
-
 /// Surfaces entering or moving: [`BASE`], bent by the chosen animation pack (its curve, and its
 /// duration held near the pace the app was tuned to).
 pub fn enter() -> Animation {
@@ -159,13 +154,17 @@ pub fn enter() -> Animation {
 
 /// A panel sliding in by its own width, the sidebar ([`BASE`], eased with [`ease_out_soft`]).
 pub fn drawer() -> Animation {
-    Animation::new(BASE).with_easing(ease_out_soft)
+    let (duration, curve) = pack::paced(pack::Event::Move, BASE, 0.9, 90, 420);
+    Animation::new(duration).with_easing(move |t| curve.eval(t))
 }
 
 /// A context menu appearing ([`MENU`], eased out: most of the fade lands on the first frame, so
 /// it reads as instant without popping). Draw it with [`fade_in`].
 pub fn menu_enter() -> Animation {
-    Animation::new(MENU).with_easing(ease_out)
+    // A pack that arrives late and a pack that snaps are told apart by the curve more than by the
+    // length, so a menu takes both: its own short pace, bent by the pack.
+    let (duration, curve) = pack::paced(pack::Event::Move, MENU, 0.55, 60, 220);
+    Animation::new(duration).with_easing(move |t| curve.eval(t))
 }
 
 /// A copy's flash ([`FLASH`], faded out along the chosen pack's copy curve). The flash is long on
@@ -177,14 +176,16 @@ pub fn copy_flash() -> Animation {
 
 /// A control changing state in place ([`FAST`], eased out).
 pub fn fast() -> Animation {
-    Animation::new(FAST).with_easing(ease_out)
+    let (duration, curve) = pack::paced(pack::Event::Copy, FAST, 0.7, 70, 240);
+    Animation::new(duration).with_easing(move |t| curve.eval(t))
 }
 
 /// A dismissed surface leaving ([`EXIT`], linear progress: [`slide_out`] eases the motion in).
 /// The pack bends what enters; what leaves keeps its own short length, so a ghost never outlives
 /// the time its surface is kept for.
 pub fn exit() -> Animation {
-    Animation::new(EXIT)
+    let (duration, curve) = pack::paced(pack::Event::Delete, EXIT, 0.8, 70, 300);
+    Animation::new(duration).with_easing(move |t| curve.eval(t))
 }
 
 /// Element at progress `t` (0 to 1): fades in and slides from offset (`dx`, `dy`) into place.
@@ -229,16 +230,15 @@ pub fn corner_card(card: impl IntoElement) -> AnyElement {
         .into_any_element()
 }
 
-/// Element at progress `t` (0 to 1, linear): fades out while sliding (eased in) toward offset
-/// (`dx`, `dy`).
+/// Element at progress `t` (0 to 1, already shaped by the pack's leaving curve, see [`exit`]):
+/// fades out while sliding toward offset (`dx`, `dy`).
 pub fn slide_out<E: Styled>(el: E, t: f32, dx: f32, dy: f32) -> E {
     if !enabled() {
         return el;
     }
-    let moved = ease_in(t);
     el.opacity((1. - t).clamp(0., 1.))
-        .left(px(dx * moved))
-        .top(px(dy * moved))
+        .left(px(dx * t))
+        .top(px(dy * t))
 }
 
 /// Fade `el` in on appearance (sliding from the offset). Replays when `id` changes or the element is

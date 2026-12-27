@@ -529,6 +529,29 @@ mod tests {
     }
 
     #[test]
+    fn a_shelf_add_is_a_reference_and_leaves_the_files_alone() {
+        let dir = std::env::temp_dir().join(format!("arke-shelf-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let png = dir.join("ar logo.png");
+        let mp4 = dir.join("ar logo.mp4");
+        std::fs::write(&png, b"png bytes").expect("a file");
+        std::fs::write(&mp4, b"mp4 bytes").expect("a file");
+        let mut shelf = Shelf::default();
+        let added = shelf.add([(png.clone(), false), (mp4.clone(), false)]);
+        assert_eq!(added, 2, "both files went on the shelf");
+        // The originals are untouched, byte for byte, and still where they were.
+        assert_eq!(std::fs::read(&png).expect("still there"), b"png bytes");
+        assert_eq!(std::fs::read(&mp4).expect("still there"), b"mp4 bytes");
+        // Adding the same two again adds nothing: the shelf is a set of references.
+        assert_eq!(shelf.add([(png.clone(), false), (mp4.clone(), false)]), 0);
+        // And taking them off changes nothing on disk either.
+        shelf.remove_all(&[png.clone(), mp4.clone()]);
+        assert!(shelf.is_empty());
+        assert_eq!(std::fs::read(&png).expect("still there"), b"png bytes");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn missing_items_stay_unless_moved_away() {
         let mut shelf = Shelf::default();
         shelf.add([

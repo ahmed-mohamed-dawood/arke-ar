@@ -62,6 +62,9 @@ pub enum ApiError {
     Quota {
         /// How long to wait, when Google says.
         wait: Option<Duration>,
+        /// The day's allowance rather than the minute's. The two read completely differently to
+        /// the user: one is a pause, the other is "come back tomorrow".
+        daily: bool,
     },
     /// The model refused the tools: step down to one that takes them.
     ToolsRejected,
@@ -106,14 +109,19 @@ impl fmt::Display for ApiError {
         match self {
             Self::NotFound => f.write_str("this model isn't available to this key"),
             Self::Busy => f.write_str("another message is still being answered"),
-            Self::Quota { wait: Some(wait) } => {
+            Self::Quota { daily: true, .. } => f.write_str(
+                "the free daily allowance is used up; it comes back after midnight Pacific",
+            ),
+            Self::Quota {
+                wait: Some(wait), ..
+            } => {
                 write!(
                     f,
                     "the free quota is used up; try again in {}s",
                     wait.as_secs()
                 )
             }
-            Self::Quota { wait: None } => f.write_str("the free quota is used up"),
+            Self::Quota { wait: None, .. } => f.write_str("the free quota is used up"),
             Self::ToolsRejected => f.write_str("this model won't take the tools"),
             Self::Auth => f.write_str("the key was refused: check it in Settings › Smart Assist"),
             Self::Transport(message) => write!(f, "no answer from Google ({message})"),
@@ -162,22 +170,27 @@ impl ApiError {
         // One short sentence each, and never the raw text Google sent: the panel shows this as
         // it is, and an English sentence inside an Arabic window reads as a crash.
         match self {
-            // The quota and the overloaded model read differently to the user: one is spent
-            // until it comes back, the other is worth one more try now.
-            Self::Quota { wait: Some(wait) } => format!(
-                "كوتة جوجل المجانية خلصت. جرّب تاني بعد {}.",
-                said_wait(*wait)
-            ),
-            Self::Quota { wait: None } => {
+            // The day's allowance and the minute's read completely differently: one is a pause,
+            // the other is "come back tomorrow". Neither is a raw number of seconds.
+            Self::Quota { daily: true, .. } => {
+                "وصلت حد الاستخدام اليومي. بيرجع بعد نص الليل بتوقيت المحيط الهادي.".to_owned()
+            }
+            Self::Quota {
+                wait: Some(wait), ..
+            } => {
+                format!(
+                    "كوتة جوجل المجانية خلصت. جرّب تاني بعد {}.",
+                    said_wait(*wait)
+                )
+            }
+            Self::Quota { wait: None, .. } => {
                 "كوتة جوجل المجانية خلصت للموديل ده. جرّب بعد شوية أو استخدم مفتاح تاني.".to_owned()
             }
             Self::Other { .. } => {
                 "جوجل مشغول دلوقتي وكل الموديلات اللي جرّبناها ما ردّتش. جرّب تاني بعد لحظة.".to_owned()
             }
             Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
-            Self::Slow(_) => {
-                "الرد ماوصلش في الوقت المسموح. جرّب تاني أو زوّد المهلة من الإعدادات.".to_owned()
-            }
+            Self::Slow(_) => "الرد ماوصلش في الوقت المسموح. جرّب تاني.".to_owned(),
             Self::Refused(_) => {
                 "حاجة في الشبكة رفضت الاتصال بجوجل. لو بتستخدم VPN أو بروكسي، جرّب من غيرهم."
                     .to_owned()
@@ -425,6 +438,7 @@ pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
         // limit is per minute, so a minute is the wait when nothing else is said.
         429 => ApiError::Quota {
             wait: Some(retry_after(header, body).unwrap_or(Duration::from_secs(60))),
+            daily: crate::rate_limit::is_daily(body, retry_after(header, body)),
         },
         400 | 422 if mentions_tools(&lower) => ApiError::ToolsRejected,
         401 | 403 => ApiError::Auth,
@@ -502,20 +516,36 @@ mod tests {
     }
 
     #[test]
+    fn the_days_allowance_is_its_own_sentence() {
+        let daily = ApiError::Quota {
+            wait: Some(Duration::from_secs(66_174)),
+            daily: true,
+        };
+        assert_eq!(
+            daily.text(crate::settings::Lang::Ar),
+            "وصلت حد الاستخدام اليومي. بيرجع بعد نص الليل بتوقيت المحيط الهادي."
+        );
+        // Not a countdown: nothing about it is a pause to sit through.
+        assert!(matches!(daily, ApiError::Quota { daily: true, .. }));
+    }
+
+    #[test]
     fn a_429_is_a_quota_with_the_servers_wait() {
         let body = r#"{"error":{"code":429,"message":"Quota exceeded","details":[
             {"retryDelay":"9s"}]}}"#;
         assert_eq!(
             classify(429, body, None),
             ApiError::Quota {
-                wait: Some(Duration::from_secs(9))
+                wait: Some(Duration::from_secs(9)),
+                daily: false
             }
         );
         // No window named: the free tier's limit is per minute, so a minute is the wait.
         assert_eq!(
             classify(429, r#"{"error":{"message":"limit: 0"}}"#, None),
             ApiError::Quota {
-                wait: Some(Duration::from_secs(60))
+                wait: Some(Duration::from_secs(60)),
+                daily: false
             }
         );
     }

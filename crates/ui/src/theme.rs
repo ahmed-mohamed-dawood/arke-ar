@@ -173,6 +173,43 @@ pub fn backdrop() -> Option<(std::path::PathBuf, f32)> {
     BACKDROP.read().clone()
 }
 
+/// Where the background picture shows: under the file list, under the pages, or both.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BackdropScope {
+    /// Under everything: the sidebar, the file list and the pages.
+    #[default]
+    Both,
+    /// Under the file list only; the pages keep their paper.
+    Files,
+    /// Under the pages only; the file list keeps its paper.
+    Pages,
+}
+
+/// Where the picture shows now.
+static BACKDROP_SCOPE: parking_lot::RwLock<BackdropScope> = parking_lot::RwLock::new(BackdropScope::Both);
+
+/// Whether the picture shows under the file list.
+pub fn backdrop_on_files() -> bool {
+    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Files)
+}
+
+/// Whether the picture shows under the pages.
+pub fn backdrop_on_pages() -> bool {
+    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Pages)
+}
+
+/// Sets where the picture shows. Returns whether it changed.
+pub fn set_backdrop_scope(scope: BackdropScope) -> bool {
+    let mut now = BACKDROP_SCOPE.write();
+    if *now == scope {
+        return false;
+    }
+    *now = scope;
+    drop(now);
+    LOOK.fetch_add(1, Ordering::Relaxed);
+    true
+}
+
 /// Sets the background image (`None` for none). Returns whether it changed.
 pub fn set_backdrop(image: Option<(std::path::PathBuf, f32)>) -> bool {
     let mut backdrop = BACKDROP.write();

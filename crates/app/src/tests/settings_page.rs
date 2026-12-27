@@ -276,6 +276,56 @@ fn the_about_foot_stays_in_a_narrow_window(cx: &mut TestAppContext) {
     }
 }
 
+/// The About page's top card, as Ahmed drew it: the words and the two buttons on one side, his
+/// picture standing in the card's paper on the other, as tall as the card and never over the
+/// button. In 0.17.17 the picture was placed absolutely over the words, so the check-updates button
+/// was drawn on his face; the two are columns of one row now, and this holds the split at every
+/// width the reference is read at.
+#[gpui::test]
+fn the_about_page_puts_his_picture_beside_the_words(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    settings_category(cx, &t!("settings.about"));
+    for (width, height) in [(1440., 900.), (1280., 720.)] {
+        cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(height)));
+        cx.run_until_parked();
+        let hero = cx.debug_bounds("about-hero").expect("the top card");
+        let photo = cx.debug_bounds("about-photo").expect("his picture");
+        let check = cx
+            .debug_bounds("about-check-updates")
+            .expect("the check-updates button");
+        assert!(
+            !check.intersects(&photo),
+            "the check-updates button {check:?} is drawn over his picture {photo:?} in a \
+             {width}x{height} window"
+        );
+        assert!(
+            photo.left() == hero.left() || photo.right() == hero.right(),
+            "his picture {photo:?} stands inside the card {hero:?} rather than at its edge"
+        );
+        assert!(
+            (f32::from(photo.size.height) - f32::from(hero.size.height)).abs() < 1.,
+            "his picture is {:?} high in a card {:?} high in a {width}x{height} window",
+            photo.size.height,
+            hero.size.height
+        );
+    }
+    // A narrow window: one column, the picture in a card under the words rather than beside them.
+    cx.simulate_resize(gpui::size(gpui::px(900.), gpui::px(800.)));
+    cx.run_until_parked();
+    let words = cx.debug_bounds("about-identity").expect("the words");
+    let picture = cx
+        .debug_bounds("about-developer")
+        .expect("his picture's card");
+    assert!(
+        picture.top() >= words.bottom(),
+        "a 900 px window is still two columns: the picture {picture:?} sits beside the words {words:?}"
+    );
+}
+
 /// The license line on the licenses page stays inside a narrow window instead of running out of
 /// it (#1825).
 #[gpui::test]

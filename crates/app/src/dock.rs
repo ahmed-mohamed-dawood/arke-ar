@@ -51,6 +51,11 @@ const WATCH_OVER: Duration = Duration::from_millis(200);
 /// height the settings ask for: a dock that fits is better than one standing under the taskbar.
 const MIN_HEIGHT: f32 = 24.;
 
+/// How tall a line of the clock's text stands against its own size. The cell has to hold both of
+/// its lines whatever the clock says: `23:59` and `12:59 PM` are the same two lines, and a line
+/// carrying seconds is a wider one, not a taller one.
+const CLOCK_LINE: f32 = 1.3;
+
 /// How long after a click the row is read again: the window the click started or raised takes a
 /// moment to be there.
 const AFTER_CLICK: Duration = Duration::from_millis(500);
@@ -432,7 +437,7 @@ impl Dock {
         // after the room above the taskbar cut it), the width the row needs against the width the
         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
         log::info!(
-            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} glass {:?} window {:?} icons {} clock {} slots {:?}",
+            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} glass {:?} window {:?} icons {} clock {} clock_text {:?} slots {:?}",
             screen.work,
             screen.monitor,
             floor,
@@ -453,6 +458,7 @@ impl Dock {
             self.look
                 .order
                 .contains(&crate::settings::DockSlot::Clock),
+            self.clock,
             self.look.order
         );
         // Nothing moved: the window is where it belongs and the region is the one it has. Placing
@@ -687,15 +693,40 @@ impl Dock {
         let px_needed = (self.icon_side() * self.scale * 2.0).round().max(16.0) as u32;
         let mut icons: HashMap<String, Arc<RenderImage>> = HashMap::new();
         for item in &items {
-            let Some(target) = item.target.as_deref() else {
+            // The program's own file first: the sharpest and the quickest picture of it.
+            if let Some(target) = item.target.as_deref() {
+                let key = target.display().to_string();
+                if self.icons.contains_key(&key) {
+                    continue;
+                }
+                if let Some(picture) = system::icon(target, px_needed).and_then(picture_of) {
+                    icons.insert(key, picture);
+                    continue;
+                }
+            }
+            // Then the shell's picture of the app behind the window. A packaged app (WhatsApp,
+            // Settings, Calendar) is hosted by `ApplicationFrameHost.exe`, whose file carries no
+            // icon of the app's: its AppUserModelID names the package, and the package has a logo.
+            let Some(window) = item.windows.first().copied() else {
+                log::info!("dock: no icon for {:?}: no program file and no window", item.name);
                 continue;
             };
-            let key = target.display().to_string();
+            let key = Self::icon_key(item, Some(window));
             if self.icons.contains_key(&key) {
                 continue;
             }
-            if let Some(picture) = system::icon(target, px_needed).and_then(picture_of) {
-                icons.insert(key, picture);
+            let aumid = running
+                .iter()
+                .find(|running| running.window == window)
+                .and_then(|running| running.aumid.clone());
+            match system::window_icon(window, aumid.as_deref(), px_needed).and_then(picture_of) {
+                Some(picture) => {
+                    icons.insert(key, picture);
+                }
+                None => log::info!(
+                    "dock: no icon for {:?}: its program's file gave none and the shell has none for the window (aumid {aumid:?})",
+                    item.name
+                ),
             }
         }
         self.items = items;
@@ -709,7 +740,16 @@ impl Dock {
         cx.notify();
     }
 
-    /// What the shell said about the bars: the strip is asked for again, or the dock steps out of
+    /// The name an app's icon is kept under: the program's path when it has one, else its first
+/// window. A packaged app has no program of its own to name — the host it runs under is not it.
+fn icon_key(item: &Item, window: Option<isize>) -> String {
+    item.target.as_deref().map_or_else(
+        || format!("window:{}", window.unwrap_or_default()),
+        |target| target.display().to_string(),
+    )
+}
+
+/// What the shell said about the bars: the strip is asked for again, or the dock steps out of
     /// a full-screen application's way and comes back when it goes.
     fn shell_note(&mut self, note: system::Note, cx: &mut Context<Self>) {
         match note {
@@ -1107,30 +1147,39 @@ fn item_cell(
     slot: crate::settings::DockSlot,
     clock: &(String, String),
     side: f32,
+    height: gpui::Pixels,
 ) -> Option<AnyElement> {
     use crate::settings::DockSlot;
     Some(match slot {
-        DockSlot::Clock => div()
-            .flex_none()
-            .w(px(layout::CLOCK_WIDTH))
-            .h(px(side))
-            .flex()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .child(
-                div()
-                    .text_size(theme::fs_12())
-                    .text_color(theme::text())
-                    .child(clock.0.clone()),
-            )
-            .child(
-                div()
-                    .text_size(theme::fs_11())
-                    .text_color(theme::text_muted())
-                    .child(clock.1.clone()),
-            )
-            .into_any_element(),
+        // As tall as its own two lines, and never shorter than the glass. A cell an icon tall gave
+        // the two lines an icon's room, and the date was cut off under the time: the clock was in
+        // the row and drew nothing anyone could read.
+        DockSlot::Clock => {
+            let lines = (theme::fs_12() + theme::fs_11()) * CLOCK_LINE;
+            div()
+                .flex_none()
+                .w(px(layout::CLOCK_WIDTH))
+                .h(height.max(lines + theme::s_4()))
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text())
+                        .child(clock.0.clone()),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(theme::fs_11())
+                        .text_color(theme::text_muted())
+                        .child(clock.1.clone()),
+                )
+                .into_any_element()
+        }
         _ => return None,
     })
 }
@@ -1177,8 +1226,7 @@ impl Render for Dock {
             let picture = self
                 .items
                 .get(ix)
-                .and_then(|item| item.target.as_deref())
-                .map(|target| target.display().to_string())
+                .map(|item| Self::icon_key(item, item.windows.first().copied()))
                 .and_then(|key| self.icons.get(&key).cloned());
             // `.id` first: `on_click` is a stateful element's (an element without an id has no
             // state to keep a listener in), and the id is the item's place in the row.
@@ -1196,11 +1244,30 @@ impl Render for Dock {
                 );
             cell = match picture {
                 Some(picture) => cell.child(img(picture).size(px(side))),
+                // No picture for this one: the shell would not give its icon (a Store app whose
+                // window belongs to another program, a target that has gone). A flat tile read as
+                // an empty slot and the row looked like it held fewer apps than it does, so the
+                // tile carries the app's first letter and every slot reads as one.
                 None => cell.child(
                     div()
                         .size(px(side - 8.0))
                         .rounded(px(10.0))
-                        .bg(theme::tray()),
+                        .bg(theme::tray())
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(
+                            div()
+                                .text_size(theme::fs_11())
+                                .text_color(theme::text())
+                                .child(
+                                    self.items
+                                        .get(ix)
+                                        .and_then(|item| item.name.chars().next())
+                                        .map(|first| first.to_uppercase().to_string())
+                                        .unwrap_or_default(),
+                                ),
+                        ),
                 ),
             };
             app_cells.push(cell.into_any_element());
@@ -1218,7 +1285,7 @@ impl Render for Dock {
                 match slot {
                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
                     other => {
-                        if let Some(cell) = item_cell(*other, &self.clock, side) {
+                        if let Some(cell) = item_cell(*other, &self.clock, side, px(h)) {
                             row.push(cell);
                         }
                     }

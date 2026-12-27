@@ -57,6 +57,10 @@ const SEARCH_LIMIT: Duration = Duration::from_secs(10);
 /// How often the thinking row redraws: the dots step and the seconds count.
 const TICK: Duration = Duration::from_millis(250);
 
+/// The longest wait worth counting down for the user. Past this the number is Google saying the
+/// key is spent, not a pause to sit through: it becomes a sentence and a retry.
+const LONG_WAIT: Duration = Duration::from_secs(120);
+
 /// What "suggest a pattern" came back with: the pattern the model proposed, its one-line note,
 /// and the names it turns the whole selection into.
 struct PatternAsk {
@@ -153,10 +157,16 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
     let Some(entries) = pane.read(cx).view() else {
         return Listing::default();
     };
-    let mut tally = arke_smart_assist::prompt::Tally::default();
+    let mut tally = arke_smart_assist::prompt::Tally {
+        seen: true,
+        ..arke_smart_assist::prompt::Tally::default()
+    };
     for entry in entries.iter() {
         tally.add(entry.is_dir_like(), &ext_of(&entry.name));
     }
+    // The entries' own folder, not the one being navigated to: `display_path` prefers the pending
+    // target while `view()` still holds the folder the user just left.
+    let folder = pane.read(cx).listed_path().map(std::path::PathBuf::from);
     let more = entries.len().saturating_sub(MOST);
     let listed = entries
         .iter()
@@ -175,6 +185,7 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
         entries: listed,
         more,
         tally,
+        folder,
     }
 }
 
@@ -461,21 +472,11 @@ impl AssistantPage {
             ..Ctx::default()
         };
         let listing = listing_of(cx, &self.pane);
-        if SmartAssist::global(cx).offline() {
-            // Nothing leaves this PC: the message is answered here, at once, instead of being
-            // sent into a transport that would refuse it after a wait.
-            self.lines.push(Line {
-                from_user: true,
-                text: SharedString::from(text.clone()),
-                failed: false,
-            });
-            self.note = Some(SharedString::from(t!("smart.offline_line").into_owned()));
-            self.note_failed = true;
-            self.offline_refused = Some(text);
-            self.to_the_end();
-            cx.notify();
-            return;
-        }
+        // The "no internet" switch is the engine's to apply, and it applies it after the local
+        // layer: counting a folder, naming the file in it and the local plans all work with the
+        // network off, and refusing the message here would have thrown that away before the layer
+        // ever saw it. What the engine refuses comes back as `Outcome::Offline`, with the button
+        // that turns the switch off.
         self.last_text = text.clone();
         // Whether the words are the box's own: those are the ones it gives up now, and the ones
         // it takes back if the step never left.
@@ -639,7 +640,21 @@ impl AssistantPage {
                     }
                     Outcome::Wait(wait) => {
                         self.in_flight = None;
-                        self.wait_left = Some(wait);
+                        // A raw number is not an answer: "wait 66250 seconds" is Google saying the
+                        // key is spent for the day, and counting it down for eighteen hours helps
+                        // nobody. A long wait becomes one sentence and the button that tries
+                        // again; a short one keeps its countdown.
+                        if wait > LONG_WAIT {
+                            if let Some(line) = self.lines.last_mut() {
+                                line.failed = true;
+                            }
+                            self.wait_left = None;
+                            self.note =
+                                Some(SharedString::from(t!("smart.wait_long").into_owned()));
+                            self.note_failed = true;
+                        } else {
+                            self.wait_left = Some(wait);
+                        }
                     }
                     Outcome::NeedsConsent { files } => {
                         self.consent_ask = Some(files);
@@ -656,6 +671,12 @@ impl AssistantPage {
                             matches!(&other, Outcome::Offline).then(|| self.last_text.clone());
                         self.offline_refused = refused;
                         self.note = Some(note_for(other));
+                        // Every failure offers the way back: the same words again.
+                        if self.note_failed
+                            && let Some(line) = self.lines.last_mut()
+                        {
+                            line.failed = true;
+                        }
                     }
                 }
                 self.to_the_end();
@@ -744,7 +765,13 @@ impl AssistantPage {
             Step::Ask(ToolAsk::Stage(paths)) => {
                 let shelf = crate::shelf::ShelfStore::global(cx);
                 let staged = shelf.update(cx, |shelf, cx| {
-                    shelf.add(paths.into_iter().map(|path| (path, false)), cx)
+                    // A folder on the shelf is a folder: the store keeps that bit, and a folder
+                    // filed as a file is a row that opens the wrong thing.
+                    let items = paths.into_iter().map(|path| {
+                        let is_dir = std::fs::metadata(&path).is_ok_and(|meta| meta.is_dir());
+                        (path, is_dir)
+                    });
+                    shelf.add(items, cx)
                 });
                 self.feed_on_background(serde_json::json!({ "staged": staged }), generation, cx);
             }
@@ -812,7 +839,7 @@ impl AssistantPage {
         // line that went quiet, not the length of an answer.
         let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
             .saturating_mul(2)
-            .saturating_add(Duration::from_secs(20));
+            .saturating_add(Duration::from_secs(40));
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(TICK).await;
@@ -2163,7 +2190,12 @@ fn note_for(outcome: Outcome) -> SharedString {
             SharedString::from(t!("smart.needs_consent", files = files).into_owned())
         }
         Outcome::Wait(wait) => {
-            SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
+            if wait.as_secs() >= 60 {
+                let minutes = wait.as_secs().div_ceil(60);
+                SharedString::from(t!("smart.wait_minutes", minutes = minutes).into_owned())
+            } else {
+                SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
+            }
         }
         Outcome::Error(err) => SharedString::from(err),
         Outcome::Offline => SharedString::from(t!("smart.offline_line").into_owned()),

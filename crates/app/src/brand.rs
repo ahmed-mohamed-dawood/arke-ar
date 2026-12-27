@@ -137,13 +137,16 @@ pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
 }
 
 static AUTHOR: LazyLock<Arc<Image>> =
-    LazyLock::new(|| jpeg(include_bytes!("../assets/brand/atheer-author.jpg")));
+    LazyLock::new(|| jpeg(include_bytes!("../assets/brand/atheer-author-about.jpg")));
 
 fn jpeg(bytes: &'static [u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Jpeg, bytes.to_vec()))
 }
 
-/// The author's picture on the About page, square: `size` on each side, rounded by the caller.
+/// The author's picture on the About page, square: `size` on each side, rounded by the caller. The
+/// file is his own photograph with the empty grey margin around him trimmed off, which is the one
+/// change he allows: his background is still there, nothing is cut out of it, and no filter goes
+/// over it.
 pub(crate) fn author_photo(size: gpui::Pixels) -> impl IntoElement {
     img(AUTHOR.clone()).size(size).flex_none()
 }
