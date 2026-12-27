@@ -1,0 +1,800 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index ff6ca7b..7cbad9e 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -263,6 +263,36 @@ settings.background_preview:
+ settings.background_hint:
+   en: "You can also right-click an image › Set as Atheer background"
+   ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية أثير"
++settings.background_video:
++  en: "Video background"
++  ar: "خلفية فيديو"
++settings.background_video_desc:
++  en: "A video behind the window instead of a picture: silent, looping, and it stops when nothing can see it. It fills the window without stretching."
++  ar: "فيديو ورا النافذة بدل الصورة: من غير صوت، بيلف، وبيقف لما مفيش حاجة شايفاه. بيملا النافذة من غير ما يتمدّد."
++settings.background_video_path:
++  en: "Path to a video (.mp4, .webm)"
++  ar: "مسار فيديو (.mp4، .webm)"
++settings.background_video_hint:
++  en: "Browse, or paste a path and press Enter. If it can't play, the picture above shows in its place."
++  ar: "اختار ملف، أو الصق المسار واضغط Enter. لو مش قادر يشتغل، الصورة اللي فوق بتحل مكانه."
++settings.background_video_pick_title:
++  en: "Choose a background video"
++  ar: "اختيار فيديو خلفية"
++settings.filter_videos:
++  en: "Videos"
++  ar: "الفيديو"
++settings.background_video_paused:
++  en: "Pause the video"
++  ar: "إيقاف الفيديو مؤقتًا"
++settings.background_video_paused_desc:
++  en: "Holds the picture still, without closing it."
++  ar: "بيوقف الصورة مكانها من غير ما يقفل الفيديو."
++settings.background_video_unfocused:
++  en: "Stop while Atheer is in the background"
++  ar: "يتوقف لما أثير يبقى في الخلفية"
++settings.background_video_unfocused_desc:
++  en: "Frames nobody sees cost the processor and the battery. On by default."
++  ar: "فريمات محدش شايفها بتاكل معالج وبطارية. مفعّل افتراضيًا."
+ settings.background_library:
+   en: "Pictures you keep"
+   ar: "الصور المحفوظة"
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 4fd5aee..8e8269d 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1446,6 +1446,13 @@ pub(crate) struct Settings {
+     pub(crate) background_image: Option<PathBuf>,
+     /// Background image opacity in percent.
+     pub(crate) background_opacity: u8,
++    /// Video behind the window, in the picture's place (`video_backdrop.rs`): muted and looping,
++    /// and it stops when nothing can see it. `None` is no video.
++    pub(crate) background_video: Option<PathBuf>,
++    /// The video is held still, from the settings.
++    pub(crate) background_video_paused: bool,
++    /// The video stops while the app is in the background, rather than drawing frames nobody sees.
++    pub(crate) background_video_pause_unfocused: bool,
+     /// The pictures kept for the background, in the order the settings page lists them. The one
+     /// drawn is `background_image`; each carries where it shows, so switching between them is a
+     /// click rather than deleting a file and choosing another.
+@@ -1872,6 +1879,9 @@ impl Default for Settings {
+             text_size: None,
+             background_image: None,
+             background_opacity: 20,
++            background_video: None,
++            background_video_paused: false,
++            background_video_pause_unfocused: true,
+             background_library: Vec::new(),
+             ui_scale: 100,
+             sidebar_width: 0.,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index debcdc7..b6c00df 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -215,7 +215,9 @@ settings! {
+         search_network_auto
+         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
+         sidebar_peek sidebar_follow
+-        layout_tip_seen font font_weight text_size background_image background_opacity ui_scale sidebar_width
++        layout_tip_seen font font_weight text_size background_image background_opacity
++        background_video background_video_paused background_video_pause_unfocused
++        ui_scale sidebar_width
+         theme_file
+         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
+         motion_on motion_pack
+diff --git a/crates/app/src/workspace.rs b/crates/app/src/workspace.rs
+index df99b60..4e49bb4 100644
+--- a/crates/app/src/workspace.rs
++++ b/crates/app/src/workspace.rs
+@@ -40,6 +40,7 @@ mod follow_rename;
+ mod fresh;
+ mod full_page;
+ mod grain;
++mod video_backdrop;
+ mod highlights_page;
+ mod home_page;
+ mod kept_search;
+@@ -555,6 +556,8 @@ pub(crate) struct Workspace {
+     start_clock: StartClock,
+     /// What "Read status line" said last (`status_read.rs`).
+     status_said: status_read::StatusSaid,
++    /// The video behind the window, when the settings name one (`video_backdrop.rs`).
++    video_backdrop: video_backdrop::VideoBackdrop,
+ }
+ 
+ impl Workspace {
+@@ -748,6 +751,7 @@ impl Workspace {
+         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
+         let mut this = Self {
+             closed: Vec::new(),
++            video_backdrop: video_backdrop::VideoBackdrop::new(),
+             services,
+             tabs: Vec::new(),
+             active: 0,
+diff --git a/crates/app/src/workspace/look.rs b/crates/app/src/workspace/look.rs
+index 47a0e5b..28c8c87 100644
+--- a/crates/app/src/workspace/look.rs
++++ b/crates/app/src/workspace/look.rs
+@@ -91,6 +91,9 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
+     theme::set_scale(look.ui_scale);
+     theme::set_sidebar_base(look.sidebar_width);
+     theme::set_density(look.density);
++    // A video stands in for the picture, and the picture stays under it for the file that
++    // can't play (`video_backdrop.rs`).
++    theme::set_backdrop_video(look.background_video.is_some());
+     theme::set_backdrop(look.background_image.clone().map(|path| {
+         (
+             path,
+diff --git a/crates/app/src/workspace/render.rs b/crates/app/src/workspace/render.rs
+index e576530..d869e95 100644
+--- a/crates/app/src/workspace/render.rs
++++ b/crates/app/src/workspace/render.rs
+@@ -90,6 +90,7 @@ impl Render for Workspace {
+         self.home_follow_navigation(cx);
+         self.home_sync_favorite_images(window, cx);
+         self.sync_history_pages(cx);
++        self.sync_video_backdrop(window, cx);
+         self.whats_new_follow_navigation(cx);
+         self.welcome_follow_navigation(cx);
+         // Once the pages followed the navigation: what the tab shows now is settled.
+@@ -545,6 +546,9 @@ impl Workspace {
+             // One picture behind the whole frame: the sidebar's column and the paper are both
+             // drawn over it, so a window with a picture set is one picture, edge to edge.
+             .children(crate::explorer::window_backdrop(cx))
++            // Over the picture and under everything else: the video is the background when one
++            // is set, and the picture shows where it can't play (`video_backdrop.rs`).
++            .children(self.video_backdrop.element(window))
+             .child(left)
+             .child(content)
+             .when(!gone, |d| d.children(self.render_sidebar_edge(cx)))
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 923ea05..b906398 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -177,6 +177,8 @@ pub(crate) struct SettingsPanel {
+     expanded: HashSet<&'static str>,
+     /// Background image path input.
+     image_input: Entity<TextInput>,
++    /// Background video path input (`video_backdrop.rs`).
++    video_input: Entity<TextInput>,
+     /// Installed fonts, listed in the background when the page opens.
+     fonts: Rc<Vec<SharedString>>,
+     /// The chosen font and the weights it comes in, read in the background.
+@@ -293,6 +295,8 @@ pub(crate) struct SettingsPanel {
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(super) enum Browse {
+     BackgroundImage,
++    /// The video behind the window (`video_backdrop.rs`).
++    BackgroundVideo,
+     OpenWithProgram,
+     /// The program of the custom command being written.
+     CommandProgram,
+@@ -331,6 +335,17 @@ impl Browse {
+                     .and_then(std::path::Path::parent)
+                     .map(PathBuf::from),
+             ),
++            // The formats the system's own decoders play (`video_host.rs`): MP4 and WebM first,
++            // then the rest of what Media Foundation reads on a stock Windows.
++            Self::BackgroundVideo => (
++                t!("settings.background_video_pick_title"),
++                t!("settings.filter_videos"),
++                "*.mp4;*.webm;*.m4v;*.mov;*.wmv;*.avi;*.mkv",
++                s.background_video
++                    .as_deref()
++                    .and_then(std::path::Path::parent)
++                    .map(PathBuf::from),
++            ),
+             Self::OpenWithProgram => (
+                 t!("openwith.pick_title"),
+                 t!("openwith.filter"),
+@@ -703,6 +718,7 @@ impl Workspace {
+ 
+     fn picked(&self, what: Browse, path: PathBuf, cx: &mut Context<Self>) {
+         match what {
++            Browse::BackgroundVideo => set(cx, |s| s.background_video = Some(path)),
+             Browse::BackgroundImage => set(cx, |s| {
+             if !s.background_library.iter().any(|kept| kept.path == path) {
+                 s.background_library.push(crate::settings::Wallpaper {
+@@ -988,6 +1004,19 @@ impl SettingsPanel {
+             input
+         });
+         subscriptions.push(cx.subscribe_in(&image_input, window, Self::on_image_input));
++        let video_input = cx.new(|cx| {
++            let mut input =
++                TextInput::new(t!("settings.background_video_path").to_string(), cx).key_stop();
++            input.set_text(
++                settings
++                    .background_video
++                    .as_ref()
++                    .map_or_default(|p| p.display().to_string()),
++                cx,
++            );
++            input
++        });
++        subscriptions.push(cx.subscribe_in(&video_input, window, Self::on_video_input));
+         let import_input =
+             cx.new(|cx| TextInput::new(t!("backup.import_placeholder").to_string(), cx).key_stop());
+         subscriptions.push(cx.subscribe_in(&import_input, window, Self::on_import_input));
+@@ -1107,6 +1136,7 @@ impl SettingsPanel {
+                 HashSet::new()
+             },
+             image_input,
++            video_input,
+             fonts: Rc::default(),
+             font_weights: Default::default(),
+             category: 0,
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index 701ef62..299cc3c 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -429,6 +429,113 @@ pub(super) fn background(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
+     )
+ }
+ 
++/// The video behind the window (`video_backdrop.rs`): the file, whether it is held still, and
++/// whether it stops while the app is in the background. It stands where the picture stands, and
++/// the picture shows in its place when it can't play.
++pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let (s, page) = (p.s, p.panel);
++    let input = &page.video_input;
++    let field = crate::components::field(input, p.window, cx).w_full();
++    let browse = text_button(
++        "background-video-browse",
++        t!("settings.browse"),
++        cx.listener(|_, _: &ClickEvent, _, cx| {
++            cx.emit(SettingsEvent::Browse(Browse::BackgroundVideo));
++        }),
++    );
++    let chooser = div()
++        .flex()
++        .flex_col()
++        .gap(theme::s_8())
++        .child(field)
++        .child(
++            div()
++                .flex()
++                .items_center()
++                .gap(theme::s_8())
++                .child(browse)
++                .when(s.background_video.is_some(), |d| {
++                    d.child(text_button(
++                        "background-video-clear",
++                        t!("settings.background_clear"),
++                        |_, _, cx| set(cx, |st| st.background_video = None),
++                    ))
++                }),
++        )
++        .child(
++            div()
++                .text_size(theme::fs_12())
++                .text_color(theme::text_subtle())
++                .child(readable(t!("settings.background_video_hint").into_owned())),
++        );
++    card(
++        Icon::PlayBadge,
++        t!("settings.background_video"),
++        Some(t!("settings.background_video_desc")),
++        div()
++            .flex()
++            .flex_col()
++            .gap(theme::s_12())
++            .child(chooser)
++            .child(
++                div()
++                    .flex()
++                    .items_center()
++                    .justify_between()
++                    .gap(theme::s_12())
++                    .child(
++                        div()
++                            .flex()
++                            .flex_col()
++                            .gap(theme::s_2())
++                            .child(t!("settings.background_video_paused").into_owned())
++                            .child(
++                                div()
++                                    .text_size(theme::fs_12())
++                                    .text_color(theme::text_subtle())
++                                    .child(readable(
++                                        t!("settings.background_video_paused_desc").into_owned(),
++                                    )),
++                            ),
++                    )
++                    .child(switch("background-video-paused", s.background_video_paused, |st| {
++                        st.background_video_paused = !st.background_video_paused;
++                    })),
++            )
++            .child(
++                div()
++                    .flex()
++                    .items_center()
++                    .justify_between()
++                    .gap(theme::s_12())
++                    .child(
++                        div()
++                            .flex()
++                            .flex_col()
++                            .gap(theme::s_2())
++                            .child(t!("settings.background_video_unfocused").into_owned())
++                            .child(
++                                div()
++                                    .text_size(theme::fs_12())
++                                    .text_color(theme::text_subtle())
++                                    .child(readable(
++                                        t!("settings.background_video_unfocused_desc").into_owned(),
++                                    )),
++                            ),
++                    )
++                    .child(switch(
++                        "background-video-unfocused",
++                        s.background_video_pause_unfocused,
++                        |st| {
++                            st.background_video_pause_unfocused =
++                                !st.background_video_pause_unfocused;
++                        },
++                    )),
++            )
++            .into_any_element(),
++    )
++}
++
+ pub(super) fn font(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     font_card(p.s, &p.panel.fonts, p.ui)
+ }
+@@ -1442,6 +1549,28 @@ impl SettingsPanel {
+         }
+     }
+ 
++    /// The video behind the window, typed or pasted as a path: the same way the picture is set
++    /// (`on_image_input`).
++    pub(super) fn on_video_input(
++        &mut self,
++        input: &Entity<TextInput>,
++        event: &InputEvent,
++        window: &mut Window,
++        cx: &mut Context<Self>,
++    ) {
++        if *event == InputEvent::Changed {
++            return;
++        }
++        if *event == InputEvent::Confirm {
++            let text = input.read(cx).committed_text();
++            let text = text.trim().trim_matches('"').trim();
++            let path = (!text.is_empty()).then(|| PathBuf::from(text));
++            set(cx, |s| s.background_video = path);
++        }
++        window.focus(&self.focus, cx);
++        self.sync_accent_input(window, cx);
++    }
++
+     pub(super) fn on_image_input(
+         &mut self,
+         input: &Entity<TextInput>,
+@@ -1469,6 +1598,21 @@ impl SettingsPanel {
+         // Settings changed: the background image may be a new one.
+         self.sync_backdrop_thumb(cx);
+         // Same for the background image path, which the clear button and image context menu can change.
++        // The video's path, which the card's Browse and Clear buttons change.
++        let video = self.video_input.clone();
++        if !video.focus_handle(cx).is_focused(window) {
++            let text = SettingsStore::global(cx)
++                .read(cx)
++                .settings
++                .background_video
++                .as_ref()
++                .map_or_default(|p| p.display().to_string());
++            video.update(cx, |input, cx| {
++                if input.text() != text {
++                    input.set_text(text, cx);
++                }
++            });
++        }
+         let image = self.image_input.clone();
+         if !image.focus_handle(cx).is_focused(window) {
+             let text = SettingsStore::global(cx)
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 4f32b3c..d800edc 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -786,6 +786,13 @@ pub(super) static ROWS: &[Row] = &[
+                 )
+         },
+     })),
++    Row::new(
++        (P::Appearance, G::Colors, 65),
++        "background-video",
++        "settings.background_video",
++        appearance::background_video,
++    )
++    .words(&["video", "wallpaper", "live", "background"]),
+     Row::new(
+         (P::Appearance, G::Colors, 70),
+         "file-icons",
+diff --git a/crates/app/src/workspace/video_backdrop.rs b/crates/app/src/workspace/video_backdrop.rs
+new file mode 100644
+index 0000000..05be3bc
+--- /dev/null
++++ b/crates/app/src/workspace/video_backdrop.rs
+@@ -0,0 +1,326 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! A video behind the window: the same decoder Quick Look plays with (`video_host`), in a host of
++//! its own, muted and looping, drawn under everything the window draws.
++//!
++//! The settings name the file (`background_video`). The video stands where the background picture
++//! stands and under the same rules — where it shows, and the veils cards take over it
++//! (`theme::backdrop_on_files`, `theme::card_raised`) — and it stands in for it: the picture is
++//! drawn first, and a video that opened covers it. A file that can't play (no decoder on this
++//! system, a broken file) leaves the picture in its place and nothing fails: the window is drawn
++//! as it is without one.
++//!
++//! A wallpaper is a picture, so it is silent, it loops (the host's `ended` sends it back to the
++//! start), and it stops when nothing can see it: the window hidden or minimized, and — when the
++//! setting says so — while the app is in the background. Drawing a frame per frame is the cost of
++//! the feature, and a window nobody sees has no reason to pay it.
++
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicU64, Ordering};
++use std::sync::Arc;
++
++use gpui::{AnyElement, Context, Window, div, px, prelude::*};
++
++use crate::explorer::Services;
++use crate::video_host::{Command, PlayState, Report, VideoSession};
++use crate::workspace::Workspace;
++
++/// The largest frame worth making: the window is never bigger than the screen.
++const MAX: (u32, u32) = (3840, 2160);
++
++/// Names each ring of frames this window draws, so two of them are never taken for one another.
++static NEXT_RING: AtomicU64 = AtomicU64::new(1);
++
++/// A new ring of textures from a host's handles; its first frame is texture 0. The same shape
++/// Quick Look's own frames take (`explorer/preview/video.rs`), made here rather than reached for
++/// there: the wallpaper owns its ring, and Quick Look's module keeps its own to itself. On Linux
++/// the one handle is the ring's shared memory, mapped here.
++fn ring(handles: Vec<u64>, width: u32, height: u32) -> crate::platform::SharedTexture {
++    let id = NEXT_RING.fetch_add(1, Ordering::Relaxed);
++    let handles: Arc<[u64]> = Arc::from(handles);
++    let current = Arc::new(std::sync::atomic::AtomicUsize::new(0));
++    #[cfg(target_os = "linux")]
++    return crate::platform::SharedTexture::new(id, handles, current, width, height);
++    #[cfg(not(target_os = "linux"))]
++    crate::platform::SharedTexture {
++        id,
++        handles,
++        current,
++        width,
++        height,
++    }
++}
++
++/// The window's video background.
++pub(crate) struct VideoBackdrop {
++    /// The file the settings name.
++    path: Option<PathBuf>,
++    /// The host playing it, while one does.
++    session: Option<VideoSession>,
++    /// The ring of frames the host writes into, once it opened.
++    texture: Option<crate::platform::SharedTexture>,
++    /// What the settings ask of it: play, or pause.
++    wanted: bool,
++    /// The host could not play this file, so the still picture stands in for it.
++    failed: bool,
++}
++
++impl VideoBackdrop {
++    /// Nothing playing: the settings have not named a video yet.
++    pub(crate) fn new() -> Self {
++        Self {
++            path: None,
++            session: None,
++            texture: None,
++            wanted: true,
++            failed: false,
++        }
++    }
++
++    /// Follows the settings: opens the file they name, closes one they no longer do, and plays or
++    /// pauses with them.
++    pub(crate) fn sync(
++        &mut self,
++        path: Option<&Path>,
++        paused: bool,
++        services: &Services,
++        window: &mut Window,
++        cx: &mut Context<Workspace>,
++    ) {
++        if self.path.as_deref() != path {
++            self.close();
++            self.path = path.map(Path::to_path_buf);
++            self.failed = false;
++            if let Some(file) = self.path.clone() {
++                self.open(&file, services, window, cx);
++            }
++        }
++        let wanted = !paused;
++        if wanted != self.wanted {
++            self.wanted = wanted;
++            if let Some(session) = &self.session {
++                session.send(if wanted {
++                    Command::Play
++                } else {
++                    Command::Pause
++                });
++            }
++        }
++    }
++
++    /// Whether a video is up: the window draws it in the picture's place.
++    pub(crate) fn showing(&self) -> bool {
++        self.texture.is_some() && !self.failed
++    }
++
++    /// The frame the host last wrote, over the whole window. `None` until it opens, or when it
++    /// could not: the still picture is what shows then.
++    ///
++    /// Cover, never stretch: the picture keeps its shape and fills the window, and what it has too
++    /// much of is cut at the edges — the way a wallpaper is laid. A stretched video is a video
++    /// with the wrong shape, and a background is the one place nobody can miss it.
++    pub(crate) fn element(&self, window: &Window) -> Option<AnyElement> {
++        if !self.showing() {
++            return None;
++        }
++        let texture = self.texture.clone()?;
++        let view = window.viewport_size();
++        let (vw, vh) = (f32::from(view.width), f32::from(view.height));
++        let (tw, th) = (texture.width as f32, texture.height as f32);
++        // The larger of the two fits, so neither side is short.
++        let scale = if tw > 0. && th > 0. {
++            (vw / tw).max(vh / th)
++        } else {
++            1.
++        };
++        let (w, h) = (tw * scale, th * scale);
++        // Centred: the overflow is shared between the two edges.
++        let (left, top) = ((vw - w) / 2., (vh - h) / 2.);
++        let frame = |child: AnyElement| {
++            div()
++                .absolute()
++                .left(px(left))
++                .top(px(top))
++                .w(px(w))
++                .h(px(h))
++                .child(child)
++                .into_any_element()
++        };
++        // The same way Quick Look draws a video's frame (`explorer/preview/video.rs`).
++        #[cfg(windows)]
++        {
++            Some(frame(gpui::surface(texture).size_full().into_any_element()))
++        }
++        #[cfg(target_os = "linux")]
++        {
++            let frames = texture.frames()?;
++            Some(frame(gpui::surface(frames).size_full().into_any_element()))
++        }
++        #[cfg(not(any(windows, target_os = "linux")))]
++        {
++            let _ = texture;
++            None
++        }
++    }
++
++    /// Stops the video and lets its host go. The next window draws it again from the start.
++    pub(crate) fn close(&mut self) {
++        self.session = None;
++        self.texture = None;
++    }
++
++    /// Opens `file` in a host of its own, and reads what the host says about it on a task of its
++    /// own: the reports arrive while the window draws, never on its thread.
++    fn open(
++        &mut self,
++        file: &Path,
++        services: &Services,
++        window: &mut Window,
++        cx: &mut Context<Workspace>,
++    ) {
++        let Some(session) = services.shell.open_video(file, MAX) else {
++            // No decoder here at all: the still picture stands in, silently.
++            self.failed = true;
++            return;
++        };
++        // A wallpaper is a picture: no sound, ever.
++        session.send(Command::Mute { muted: true });
++        if self.wanted {
++            session.send(Command::Play);
++        }
++        let reports = session.reports.clone();
++        let id = session.id;
++        self.session = Some(session);
++        cx.spawn_in(window, async move |this, cx| {
++            // One update per batch: the host reports a frame, and a position or two, while the
++            // window draws; each report on its own would be a redraw each.
++            while let Ok(first) = reports.recv_async().await {
++                let mut batch = vec![first];
++                batch.extend(reports.try_iter());
++                let alive = this.update_in(cx, |this, window, cx| {
++                    this.video_backdrop.reports(id, batch, window, cx);
++                });
++                if alive.is_err() {
++                    break;
++                }
++            }
++        })
++        .detach();
++    }
++
++    /// A batch of reports from the host: frames to draw, a size that changed, the end (back to
++    /// the start for the loop), or the video failing (the picture takes its place).
++    fn reports(
++        &mut self,
++        id: u64,
++        batch: Vec<Report>,
++        window: &mut Window,
++        cx: &mut Context<Workspace>,
++    ) {
++        for report in batch {
++            self.report(id, report, window, cx);
++        }
++    }
++
++    /// One report: a frame is presented (nothing is laid out again for it), and anything that
++    /// changes what is drawn is a redraw.
++    fn report(&mut self, id: u64, report: Report, window: &mut Window, cx: &mut Context<Workspace>) {
++        if self.session.as_ref().map(|s| s.id) != Some(id) {
++            return;
++        }
++        match report {
++            Report::Opened {
++                width,
++                height,
++                handles,
++                ..
++            } => {
++                if let Some(session) = &self.session {
++                    session.keep_handles(&handles);
++                }
++                // A file with no picture (a sound track only) is no wallpaper.
++                if width == 0 || height == 0 {
++                    self.failed = true;
++                } else {
++                    self.texture = Some(ring(handles, width, height));
++                }
++                cx.notify();
++            }
++            Report::Resized {
++                width,
++                height,
++                handles,
++                ..
++            } => {
++                if let Some(session) = &self.session {
++                    session.keep_handles(&handles);
++                }
++                if let (Some(old), Some(session)) = (self.texture.take(), &self.session) {
++                    session.release_handles(&old.handles);
++                }
++                self.texture = Some(ring(handles, width, height));
++                cx.notify();
++            }
++            Report::Frame { index, .. } => {
++                if let Some(texture) = &self.texture {
++                    texture.current.store(index, Ordering::Release);
++                }
++                // The frame is the only thing that changed: present it, without laying the window
++                // out again (`preview/video.rs` does the same for a playing video).
++                window.request_present();
++            }
++            // The loop: the host stops at the end, so it is sent back to the start, which is what
++            // a wallpaper does. Nothing else is asked of it.
++            Report::State {
++                state: PlayState::Ended,
++                ..
++            } if self.wanted => {
++                if let Some(session) = &self.session {
++                    session.send(Command::Seek { seconds: 0. });
++                    session.send(Command::Play);
++                }
++            }
++            Report::State { .. } => cx.notify(),
++            // Where it is: nothing here reads the time.
++            Report::Position { .. } => {}
++            // A decoder that failed mid-file, or a system that plays no videos at all: the still
++            // picture is the background, and the log has the reason (`video_host.rs`).
++            Report::Error { .. } | Report::Unavailable { .. } => {
++                self.failed = true;
++                self.close();
++                cx.notify();
++            }
++            Report::Closed { .. } => {
++                self.close();
++                cx.notify();
++            }
++        }
++    }
++}
++
++impl Workspace {
++    /// Follows the settings: the video the window shows behind everything, paused when they say
++    /// so or while the app is in the background (an optional setting, on by default: a window
++    /// nobody is looking at has no reason to draw frames).
++    pub(crate) fn sync_video_backdrop(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        // Minimized or hidden, nothing of the window is on the screen, and frames drawn then are
++        // paid for and never seen. It goes on playing the moment it is back.
++        let hidden = crate::shell::window_ref(window)
++            .map(crate::platform::sys::is_minimized)
++            .unwrap_or(false);
++        let (path, paused) = {
++            let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
++            (
++                settings.background_video.clone(),
++                settings.background_video_paused
++                    || hidden
++                    || (settings.background_video_pause_unfocused && !window.is_window_active()),
++            )
++        };
++        let services = self.services.clone();
++        self.video_backdrop
++            .sync(path.as_deref(), paused, &services, window, cx);
++    }
++}
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index 9a5e1e1..c369b69 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -173,6 +173,25 @@ pub fn backdrop() -> Option<(std::path::PathBuf, f32)> {
+     BACKDROP.read().clone()
+ }
+ 
++/// A video is the window's background instead of the picture (`background_video` in the settings):
++/// it stands where the picture stands, under the same rules, so everything that asks whether a
++/// picture is behind the list hears about the video too.
++static BACKDROP_VIDEO: AtomicBool = AtomicBool::new(false);
++
++/// Sets whether a video is the background. Returns whether it changed.
++pub fn set_backdrop_video(on: bool) -> bool {
++    let changed = BACKDROP_VIDEO.swap(on, Ordering::Relaxed) != on;
++    if changed {
++        LOOK.fetch_add(1, Ordering::Relaxed);
++    }
++    changed
++}
++
++/// Whether a video is the background (`set_backdrop_video`).
++pub fn backdrop_video() -> bool {
++    BACKDROP_VIDEO.load(Ordering::Relaxed)
++}
++
+ /// Where the background picture shows: under the file list, under the pages, or both.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub enum BackdropScope {
+@@ -190,12 +209,14 @@ static BACKDROP_SCOPE: parking_lot::RwLock<BackdropScope> = parking_lot::RwLock:
+ 
+ /// Whether the picture shows under the file list.
+ pub fn backdrop_on_files() -> bool {
+-    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Files)
++    backdrop_video()
++        || matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Files)
+ }
+ 
+ /// Whether the picture shows under the pages.
+ pub fn backdrop_on_pages() -> bool {
+-    matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Pages)
++    backdrop_video()
++        || matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Pages)
+ }
+ 
+ /// Sets where the picture shows. Returns whether it changed.
+@@ -1963,7 +1984,7 @@ pub fn card_raised() -> Rgba {
+     // same picture as the file list and the pages, and an opaque card made the page read as a solid
+     // box laid over it. Without a picture — or with it kept to the file list — the card is the
+     // solid surface it always was, so nothing loses its contrast for nothing.
+-    if backdrop().is_some() && backdrop_on_pages() {
++    if (backdrop().is_some() || backdrop_video()) && backdrop_on_pages() {
+         alpha(raised, CARD_OVER_PICTURE)
+     } else {
+         raised
