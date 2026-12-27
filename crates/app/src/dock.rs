@@ -495,13 +495,25 @@ impl Dock {
             return;
         };
         if self.hwnd == 0 {
+            // No window to put it in yet: the placement is kept for the turn that has one.
+            self.wanted = Some(placed);
             return;
         }
         let window = placed.window;
         let glass = placed.glass;
+        let was_placed = self.placed;
         self.placed = system::place(self.hwnd, window);
         if !self.placed {
-            log::warn!("the dock's window could not be placed at {window:?}");
+            // The shell did not take it: a taskbar that moved, a strip it is still re-laying out.
+            // The placement goes back so the next turn of the loop asks again — taking it and
+            // dropping it left the dock unplaced with nothing left to place it, and it stayed
+            // gone until it was switched off and on again.
+            self.wanted = Some(placed);
+            if was_placed {
+                // Said once, on the way in: a shell that refuses every turn would fill the log.
+                log::warn!("the dock's window could not be placed at {window:?}");
+            }
+            return;
         }
         // What the shell did with it: a rectangle it took is the dock where it was asked to be, and
         // one it answered with something else (a bar holding the edge, a screen that is not the one
@@ -605,7 +617,7 @@ impl Dock {
     /// not on it, the dock's window goes; it comes back when that window does, or as soon as the
     /// pointer reaches the bottom of the screen. UI thread; the walk it needs is the one the row's
     /// own reading already does.
-    fn avoid(&mut self) {
+    fn avoid(&mut self, cx: &mut Context<Self>) {
         if self.hwnd == 0 || self.fullscreen {
             return;
         }
@@ -632,8 +644,12 @@ impl Dock {
         if act {
             self.pending = None;
             if wanted && !self.placed {
-                // nowhere to put it yet: keep it hidden until it is
+                // Nowhere to put it yet: measure it again and place it there, rather than staying
+                // hidden until something else asks. A taskbar that moved or went away leaves the
+                // window where the shell refused it, and the dock used to stay gone until it was
+                // switched off and on.
                 self.shown = false;
+                self.relayout(cx);
                 return;
             }
             self.shown = wanted;
@@ -884,7 +900,7 @@ impl Dock {
             loop {
                 cx.background_executor().timer(WATCH_OVER).await;
                 let _ = this.update(cx, |dock, cx| {
-                    dock.avoid();
+                    dock.avoid(cx);
                     // A placement the loop was handed but has not applied yet is applied here as
                     // well as in the deferred turn: a `defer` from a settings change does not
                     // always reach the loop (a slider moved in another window, the dock's own
