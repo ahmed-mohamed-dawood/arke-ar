@@ -1,0 +1,343 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 3be31fb62..10c81eb26 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,6 +1,7 @@
+ [workspace]
+ resolver = "3"
+ members = [
++    "crates/basit",
+     "crates/core",
+     "crates/formats",
+     "crates/app",
+diff --git a/crates/app/Cargo.toml b/crates/app/Cargo.toml
+index e1c6a1af8..24247d779 100644
+--- a/crates/app/Cargo.toml
++++ b/crates/app/Cargo.toml
+@@ -19,6 +19,7 @@ name = "atheer"
+ path = "src/main.rs"
+ 
+ [dependencies]
++basit = { path = "../basit" }
+ arke-core.workspace = true
+ arke-lang.workspace = true
+ arke-notes.workspace = true
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index e4e808a99..b897cdf1d 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -1,5 +1,39 @@
+ # ما الجديد في أثير
+ 
++## 0.17.15 (2026-12-27)
++
++### المساعد
++- لو الرد ماوصلش في الوقت، بيقولك وتقدر تبعت الرسالة تاني بدل ما يفضل معلّق.
++- مفتاح «اشتغل بدون إنترنت» موجود، ولما يكون شغال بيرفض ويقولك بدل ما يعلّق.
++- المسار المحلي بقى يتوصل صح، والرف مستحيل يتحوّل لحذف.
++
++### الإعدادات
++- قسم المزامنة بقى بيظهر في الإعدادات.
++
++### الواجهة
++- شيلنا الإيموجي من الواجهة.
++
++## 0.17.14 (2026-12-27)
++
++### بسيط
++- محرّك أوامر جديد اسمه «بسيط».
++
++### ما الجديد
++- صفحة «ما الجديد» بقت تعرض اللي اتغيّر في كل نسخة.
++
++### الرف
++- زرار «امسح الكل» في الرف.
++
++### الثيمات
++- لينك لمتجر الثيمات من الإعدادات.
++
++### المزامنة
++- المزامنة بقت مجدولة.
++
++### الدوك
++- سلايدرات للارتفاع والمسافة والشفافية، والدوك بيتغيّر تحت إيدك.
++- كبسولة الدوك وأيقوناتها بقت جوه الشريط.
++
+ ## 0.17.13 (2026-12-27)
+ 
+ ### الهوية
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index 28c0a4967..5ccfc9052 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -1,5 +1,39 @@
+ # What's new in Atheer
+ 
++## 0.17.15 (2026-12-27)
++
++### Assistant
++- When the reply does not arrive in time, it tells you, and you can send the message again instead of waiting on a spinner.
++- The "work offline" switch is there, and while it is on the assistant refuses and says so instead of hanging.
++- The local path connects properly, and the Shelf can no longer turn into a delete.
++
++### Settings
++- The sync section shows up in Settings again.
++
++### Interface
++- The emoji are gone from the interface.
++
++## 0.17.14 (2026-12-27)
++
++### Basit
++- A new command engine called Basit.
++
++### What's new
++- The What's new page now shows what changed in each version.
++
++### Shelf
++- A clear all button on the Shelf.
++
++### Themes
++- A link to the themes store from Settings.
++
++### Sync
++- Sync can be scheduled.
++
++### Dock
++- Sliders for the height, the gap and the opacity, and the dock changes under your hand.
++- The dock's capsule and its icons sit inside the bar.
++
+ ## 0.17.13 (2026-12-27)
+ 
+ ### Identity
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 40cb4410c..1c094f26e 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2048,6 +2048,9 @@ smart.history_keep:
+ smart.model:
+   en: Model
+   ar: "الموديل"
++smart.model_auto:
++  en: "Auto"
++  ar: "تلقائي"
+ smart.model_note:
+   en: Automatic picks Flash, then Flash-Lite. Advanced lets you name one.
+   ar: "التلقائي بيختار Flash وبعده Flash-Lite. المتقدم بيخليك تحدد واحد."
+@@ -2248,8 +2251,11 @@ smart.offline_badge:
+   en: "No internet"
+   ar: "بدون إنترنت"
+ smart.offline_line:
+-  en: "The assistant is set to work without the internet. Turn it off in Settings to ask again."
+-  ar: "المساعد مظبوط على وضع بدون إنترنت. اقفله من الإعدادات عشان تسأل تاني."
++  en: "The assistant is set to work without the internet. The switch is under Settings › Basit › Advanced; turn it off there to ask again."
++  ar: "المساعد مظبوط على وضع بدون إنترنت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة؛ اقفله من هناك عشان تسأل تاني."
++smart.offline_off:
++  en: "Turn it off and ask again"
++  ar: "اقفله واسأل تاني"
+ smart.timed_out:
+   en: "No answer came back in time. The message can be sent again."
+   ar: "الرد ماوصلش في الوقت المسموح. تقدر تبعت الرسالة تاني."
+diff --git a/crates/app/src/brand.rs b/crates/app/src/brand.rs
+index e95c15826..9d5d375f3 100644
+--- a/crates/app/src/brand.rs
++++ b/crates/app/src/brand.rs
+@@ -148,37 +148,6 @@ pub(crate) fn author_photo(size: gpui::Pixels) -> impl IntoElement {
+     img(AUTHOR.clone()).size(size).flex_none()
+ }
+ 
+-/// The developer's picture as he sent it: cut out, the background behind him transparent, so the
+-/// card shows through around him and his hair and shoulder can stand over its edge.
+-static DEVELOPER: LazyLock<Arc<Image>> =
+-    LazyLock::new(|| png(include_bytes!("../assets/brand/developer-ahmed.png")));
+-
+-/// The same picture turned round: in a left-to-right layout he stands on the card's other side,
+-/// and unturned he would look away from the program's name instead of at it. The file he sent is
+-/// kept as it is — this is the drawing's, not the picture's.
+-static DEVELOPER_LTR: LazyLock<Arc<Image>> =
+-    LazyLock::new(|| png(include_bytes!("../assets/brand/developer-ahmed-ltr.png")));
+-
+-/// The developer's picture's width over its height (569 by 760). It is drawn at its own shape and
+-/// never squeezed into a box of another one; the About page sizes it from this, and a test reads
+-/// the PNG's own header so replacing the file with one of another shape fails there rather than
+-/// stretching him.
+-pub(crate) const DEVELOPER_ASPECT: f32 = 569. / 760.;
+-
+-/// The developer's picture, `height` tall and as wide as its own shape makes it, turned to face
+-/// the name in a left-to-right layout.
+-pub(crate) fn developer_photo(height: gpui::Pixels) -> impl IntoElement {
+-    let picture = if arke_ui::direction::is_rtl() {
+-        DEVELOPER.clone()
+-    } else {
+-        DEVELOPER_LTR.clone()
+-    };
+-    img(picture)
+-        .w(height * DEVELOPER_ASPECT)
+-        .h(height)
+-        .flex_none()
+-}
+-
+ /// About page mark, shown next to the app name and version. 62 px: the drawing sits within its
+ /// canvas with more room around it since it was centered for the taskbar (#1012), and at 56 px it
+ /// looked smaller than before; 62 gives it the area it had (its box 88×73 of 96 against 93×84).
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index e18949c33..68cf35629 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -78,6 +78,7 @@ mod api;
+ mod api_host;
+ mod app_windows;
+ mod archive_password;
++mod basit_reader;
+ mod assets;
+ mod bench;
+ mod bench_index;
+diff --git a/crates/basit/Cargo.toml b/crates/basit/Cargo.toml
+new file mode 100644
+index 000000000..c0134ac43
+--- /dev/null
++++ b/crates/basit/Cargo.toml
+@@ -0,0 +1,11 @@
++[package]
++name = "basit"
++version = "0.1.0"
++edition = "2021"
++publish = false
++license = "AGPL-3.0-only"
++description = "بسيط: the Egyptian-Arabic command parser (no dependencies, no network)"
++
++[lib]
++name = "basit"
++path = "src/lib.rs"
+diff --git a/crates/smart_assist/src/gemini.rs b/crates/smart_assist/src/gemini.rs
+index 4c8d7bb10..ac1746cd3 100644
+--- a/crates/smart_assist/src/gemini.rs
++++ b/crates/smart_assist/src/gemini.rs
+@@ -91,10 +91,13 @@ pub enum ApiError {
+ impl ApiError {
+     /// Whether another model in the chain is worth trying.
+     pub fn worth_another_model(&self) -> bool {
++        // A 5xx is Google's own model being overloaded, and a different model is exactly the
++        // thing that answers when one is: it steps on like a spent quota does, after the retry
++        // ladder for this model has run.
+         matches!(
+             self,
+             Self::NotFound | Self::Quota { .. } | Self::ToolsRejected
+-        )
++        ) || matches!(self, Self::Other { status, .. } if *status >= 500)
+     }
+ }
+ 
+@@ -142,7 +145,9 @@ impl ApiError {
+ 
+     pub fn retryable(&self) -> bool {
+         match self {
+-            Self::Quota { .. } | Self::Transport(_) => true,
++            // A spent window is not a momentary stumble: retrying it a second later spends one
++            // more request of a budget that is already gone. The turn waits it out instead.
++            Self::Transport(_) => true,
+             Self::Other { status, .. } => *status >= 500,
+             _ => false,
+         }
+@@ -157,9 +162,17 @@ impl ApiError {
+         // One short sentence each, and never the raw text Google sent: the panel shows this as
+         // it is, and an English sentence inside an Arabic window reads as a crash.
+         match self {
+-            // A 429, a 5xx and anything else Google answered that isn't handled below.
+-            Self::Quota { .. } | Self::Other { .. } => {
+-                "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.".to_owned()
++            // The quota and the overloaded model read differently to the user: one is spent
++            // until it comes back, the other is worth one more try now.
++            Self::Quota { wait: Some(wait) } => format!(
++                "كوتة جوجل المجانية خلصت. جرّب تاني بعد {}.",
++                said_wait(*wait)
++            ),
++            Self::Quota { wait: None } => {
++                "كوتة جوجل المجانية خلصت للموديل ده. جرّب بعد شوية أو استخدم مفتاح تاني.".to_owned()
++            }
++            Self::Other { .. } => {
++                "جوجل مشغول دلوقتي وكل الموديلات اللي جرّبناها ما ردّتش. جرّب تاني بعد لحظة.".to_owned()
+             }
+             Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
+             Self::Slow(_) => {
+@@ -184,6 +197,16 @@ impl ApiError {
+ 
+ impl std::error::Error for ApiError {}
+ 
++/// A wait as the user reads it: seconds under a minute, minutes above it.
++fn said_wait(wait: Duration) -> String {
++    let seconds = wait.as_secs();
++    if seconds >= 60 {
++        format!("{} دقيقة", seconds.div_ceil(60))
++    } else {
++        format!("{seconds} ثانية")
++    }
++}
++
+ /// The header the key travels in.
+ fn key_header(key: &ApiKey) -> Vec<(&'static str, &str)> {
+     vec![("x-goog-api-key", key.expose())]
+@@ -398,8 +421,10 @@ pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
+     let lower = message.to_lowercase();
+     match status {
+         404 => ApiError::NotFound,
++        // A 429 always names a window, even when Google's own words don't: the free tier's
++        // limit is per minute, so a minute is the wait when nothing else is said.
+         429 => ApiError::Quota {
+-            wait: retry_after(header, body),
++            wait: Some(retry_after(header, body).unwrap_or(Duration::from_secs(60))),
+         },
+         400 | 422 if mentions_tools(&lower) => ApiError::ToolsRejected,
+         401 | 403 => ApiError::Auth,
+@@ -486,9 +511,12 @@ mod tests {
+                 wait: Some(Duration::from_secs(9))
+             }
+         );
++        // No window named: the free tier's limit is per minute, so a minute is the wait.
+         assert_eq!(
+             classify(429, r#"{"error":{"message":"limit: 0"}}"#, None),
+-            ApiError::Quota { wait: None }
++            ApiError::Quota {
++                wait: Some(Duration::from_secs(60))
++            }
+         );
+     }
+ 
+diff --git a/crates/smart_assist/src/host.rs b/crates/smart_assist/src/host.rs
+index 0a1fbdc06..7345041f6 100644
+--- a/crates/smart_assist/src/host.rs
++++ b/crates/smart_assist/src/host.rs
+@@ -35,6 +35,9 @@ pub struct Listing {
+     pub entries: Vec<Listed>,
+     /// How many were left out.
+     pub more: usize,
++    /// Counts over the whole folder, so a question about "how many" is answered with numbers
++    /// rather than with every path in it.
++    pub tally: crate::prompt::Tally,
+ }
+ 
+ /// A file the index found.
+diff --git a/crates/smart_assist/src/settings.rs b/crates/smart_assist/src/settings.rs
+index e95da5f5d..ab04c6aa8 100644
+--- a/crates/smart_assist/src/settings.rs
++++ b/crates/smart_assist/src/settings.rs
+@@ -177,7 +177,7 @@ impl Default for Settings {
+             mode: PermissionMode::SafeActions,
+             quick_apply_enabled: false,
+             model: ModelChoice::Auto,
+-            rpm: 10,
++            rpm: 5,
+             timeout_s: 45,
+             offline: false,
+             disabled_actions: Vec::new(),
+@@ -243,7 +243,9 @@ mod tests {
+         assert_eq!(settings.attach, AttachMode::Ask);
+         assert!(!settings.quick_look_read);
+         assert_eq!(settings.history, HistoryMode::MemoryOnly);
+-        assert_eq!(settings.rpm, 10);
++        // Five a minute: the free tier's own limit, so the limiter stops the app before Google
++        // does. A 429 we caused is worse than a wait we scheduled.
++        assert_eq!(settings.rpm, 5);
+         assert_eq!(settings.model, ModelChoice::Auto);
+     }
+ 
