@@ -1,0 +1,3573 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index c70dfe28..e1bf8294 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -339,6 +339,7 @@ name = "arke-app"
+ version = "0.17.2"
+ dependencies = [
+  "accesskit",
++ "arke-convert",
+  "arke-core",
+  "arke-indexd",
+  "arke-lang",
+@@ -379,6 +380,16 @@ dependencies = [
+  "zip",
+ ]
+ 
++[[package]]
++name = "arke-convert"
++version = "0.0.0"
++dependencies = [
++ "image",
++ "pulldown-cmark",
++ "sha2",
++ "zip",
++]
++
+ [[package]]
+ name = "arke-core"
+ version = "0.0.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 10c81eb2..76bc4231 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -2,6 +2,7 @@
+ resolver = "3"
+ members = [
+     "crates/basit",
++    "crates/convert",
+     "crates/core",
+     "crates/formats",
+     "crates/app",
+@@ -51,6 +52,7 @@ ureq = { version = "3.5", default-features = false, features = ["rustls", "platf
+ # Linux: the names of the shared thumbnail cache's files, the MD5 of a file's URI
+ # (`linux/thumbnailer.rs`); already in the lock file
+ md5 = "0.8"
++arke-convert = { path = "crates/convert" }
+ arke-core = { path = "crates/core" }
+ arke-formats = { path = "crates/formats" }
+ arke-indexd = { path = "crates/indexd" }
+diff --git a/crates/app/Cargo.toml b/crates/app/Cargo.toml
+index 24247d77..40869699 100644
+--- a/crates/app/Cargo.toml
++++ b/crates/app/Cargo.toml
+@@ -20,6 +20,7 @@ path = "src/main.rs"
+ 
+ [dependencies]
+ basit = { path = "../basit" }
++arke-convert.workspace = true
+ arke-core.workspace = true
+ arke-lang.workspace = true
+ arke-notes.workspace = true
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index 846acc22..25fe2fb0 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -980,3 +980,10 @@ menu.folder_stats:
+ menu.set_folder_limit:
+   en: Set a size limit…
+   ar: "حدد حد الحجم…"
++menu.convert_to:
++  en: "Convert to"
++  ar: "تحويل إلى"
++# After a format that takes minutes on a processor alone (VP9, AV1): "WEBM (slow)".
++menu.convert_slow:
++  en: " (slow)"
++  ar: " (أبطأ)"
+diff --git a/crates/app/locales/operations.yml b/crates/app/locales/operations.yml
+index 9cdab530..aac141f5 100644
+--- a/crates/app/locales/operations.yml
++++ b/crates/app/locales/operations.yml
+@@ -1478,3 +1478,27 @@ folder_limit.ok:
+ folder_limit.remove:
+   en: Remove the limit
+   ar: "شيل الحد"
++op.convert:
++  en: "Convert"
++  ar: "تحويل"
++convert.done:
++  en: "Made “%{name}”, beside the file."
++  ar: "اتعمل «%{name}»، جنب الملف."
++convert.failed:
++  en: "“%{name}” didn't convert: %{error}"
++  ar: "«%{name}» ماتحولش: %{error}"
++convert.needs_engine:
++  en: "This needs %{engine} (%{size}). It is downloaded once from Settings › Files › Libraries, and every conversion after that works offline."
++  ar: "ده محتاج %{engine} (%{size}). بيتنزّل مرة واحدة من الإعدادات › الملفات › المكتبات، وبعد كده كل التحويلات بتشتغل أوفلاين."
++convert.no_room:
++  en: "There isn't room for it: it needs %{need} and the disk has %{free}."
++  ar: "مفيش مساحة: محتاج %{need} والمتاح %{free}."
++convert.no_folder:
++  en: "Arke has no folder of its own to keep the program in."
++  ar: "مفيش فولدر خاص بأثير نحط فيه البرنامج."
++convert.bad_checksum:
++  en: "The download isn't the file it should be: it was thrown away. Try again."
++  ar: "اللي نزل مش الملف الصح: اتمسح. جرّب تاني."
++convert.unsupported:
++  en: "That conversion isn't one Arke makes."
++  ar: "التحويل ده مش من اللي أثير بيعملها."
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index a55a5277..6e720ead 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2463,3 +2463,18 @@ settings.sync_day_7:
+ settings.sync_overlaps:
+   en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
+   ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."
++settings.file_convert:
++  en: "Convert to"
++  ar: "تحويل إلى"
++settings.file_convert_desc:
++  en: "A file's menu offers the formats it can become, beside it. Everything runs on this PC, with no network."
++  ar: "منيو الملف بيعرض الصيغ اللي ينفع يتحول لها، جنبه. كله بيشتغل على الجهاز، من غير نت."
++settings.library_checking:
++  en: "Checking the download…"
++  ar: "بيتفحص الملف اللي نزل…"
++settings.library_unpacking:
++  en: "Unpacking…"
++  ar: "بيتفك…"
++settings.library_failed:
++  en: "Didn't work: %{error}"
++  ar: "محصلش: %{error}"
+diff --git a/crates/app/src/conversion.rs b/crates/app/src/conversion.rs
+new file mode 100644
+index 00000000..5ef0b885
+--- /dev/null
++++ b/crates/app/src/conversion.rs
+@@ -0,0 +1,488 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Converting a file into another format: the "Convert to" menu (`explorer/menu/convert.rs`) and
++//! the two programs the conversions that Arke can't do itself need (`arke-convert`).
++//!
++//! Everything here is local. A conversion reads the file, runs the program on it and writes the
++//! result beside it; the network is touched only to download one of the two programs, once, and
++//! never again (`Engine::download`).
++//!
++//! The downloads are Arke's own, not Windows' installs: the files go into `%LOCALAPPDATA%\Arke\
++//! engines`, are checked against the SHA-256 the build was made with, and are unpacked there. A
++//! download that was stopped continues where it stopped (the file it writes stays), and a stopped
++//! one is picked up by the same button.
++//!
++//! A conversion runs on a background thread with a card in the progress center: the fraction done
++//! for FFmpeg (which reports it), a bar that only says "working" for LibreOffice (which doesn't),
++//! and Cancel on both, which kills the program and deletes what it was writing.
++
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
++use std::sync::{Arc, LazyLock};
++
++use gpui::App;
++use parking_lot::Mutex;
++use rust_i18n::t;
++
++use arke_convert::engine::Install;
++use arke_convert::{Engine, Failure, Problem, Sink};
++use arke_platform::types::Work;
++
++use crate::explorer::AppEvent;
++use crate::shell::OpProgress;
++
++/// How far an engine's download has got.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) enum State {
++    /// Not on this PC.
++    Missing,
++    /// Coming down: how much of it is here, of how much (0 in `total` while unknown).
++    Downloading { done: u64, total: u64 },
++    /// Downloaded, being checked against its SHA-256.
++    Checking,
++    /// Checked, being unpacked into Arke's folder.
++    Unpacking,
++    /// Ready to convert with.
++    Ready,
++    /// It didn't work, and why: the line under the row.
++    Failed(String),
++}
++
++impl State {
++    /// Whether it is on its way: the row shows what it is doing and offers Cancel.
++    pub(crate) fn working(&self) -> bool {
++        matches!(
++            self,
++            Self::Downloading { .. } | Self::Checking | Self::Unpacking
++        )
++    }
++}
++
++/// The two engines' state, and what stops each download.
++struct Engines {
++    states: [State; 2],
++    stops: [Option<Arc<AtomicBool>>; 2],
++}
++
++/// One for the process: the settings page and the menu both read it, and the download thread
++/// writes it.
++static ENGINES: LazyLock<Mutex<Engines>> = LazyLock::new(|| {
++    // What the disk says: an engine unpacked by an earlier run is ready before anything is
++    // clicked.
++    let root = root();
++    let state = |engine: Engine| {
++        if root.as_ref().is_some_and(|root| engine.installed(root)) {
++            State::Ready
++        } else {
++            State::Missing
++        }
++    };
++    Mutex::new(Engines {
++        states: [state(Engine::Ffmpeg), state(Engine::LibreOffice)],
++        stops: [None, None],
++    })
++});
++
++/// Where the engines' files are kept.
++pub(crate) fn root() -> Option<PathBuf> {
++    arke_platform::paths::local_dir().map(|dir| dir.join("engines"))
++}
++
++/// Where `engine`'s own files are.
++fn engine_of(engine: Engine) -> usize {
++    match engine {
++        Engine::Ffmpeg => 0,
++        Engine::LibreOffice => 1,
++    }
++}
++
++/// How `engine`'s download is doing.
++pub(crate) fn state(engine: Engine) -> State {
++    ENGINES.lock().states[engine_of(engine)].clone()
++}
++
++/// Whether an engine is being downloaded or unpacked right now.
++pub(crate) fn busy() -> bool {
++    ENGINES.lock().states.iter().any(State::working)
++}
++
++/// Whether Arke is installed with room for a conversion to be made at all: without a folder of its
++/// own there is nowhere for an engine to go.
++pub(crate) fn available() -> bool {
++    root().is_some()
++}
++
++/// Whether the menu offers conversions: Settings › Files › Libraries' own switch.
++pub(crate) fn enabled(cx: &App) -> bool {
++    crate::settings::SettingsStore::try_global(cx)
++        .is_some_and(|store| store.read(cx).settings.file_convert)
++}
++
++/// Whether `path` is a file the "Convert to" menu has something to offer for.
++pub(crate) fn convertible(path: &Path) -> bool {
++    let Some(name) = path.file_name() else {
++        return false;
++    };
++    arke_convert::format_of_name(&name.to_string_lossy())
++        .is_some_and(|format| !arke_convert::targets(format).is_empty())
++}
++
++fn set(engine: Engine, state: State) {
++    let mut engines = ENGINES.lock();
++    engines.states[engine_of(engine)] = state;
++    if !engines.states[engine_of(engine)].working() {
++        engines.stops[engine_of(engine)] = None;
++    }
++}
++
++/// Starts `engine`'s download (or continues one that was stopped), and says so as it goes.
++pub(crate) fn download(engine: Engine) {
++    let Some(root) = root() else {
++        set(engine, State::Failed(t!("convert.no_folder").into_owned()));
++        return;
++    };
++    let download = engine.download();
++    let folder = engine.folder(&root);
++    {
++        let mut engines = ENGINES.lock();
++        let at = engine_of(engine);
++        if engines.states[at].working() || engines.states[at] == State::Ready {
++            return;
++        }
++        // Room is checked before a byte is asked for: 119 MB and then 366 MB are not started on a
++        // disk that can't hold them, and the row says what is needed and what there is.
++        if std::fs::create_dir_all(&folder).is_ok()
++            && let Some(free) = crate::platform::sys::free_space(&folder)
++            && free < engine.room_needed()
++        {
++            engines.states[at] = State::Failed(
++                t!(
++                    "convert.no_room",
++                    need = size_text(engine.room_needed()),
++                    free = size_text(free)
++                )
++                .into_owned(),
++            );
++            return;
++        }
++        let stop = Arc::new(AtomicBool::new(false));
++        engines.stops[at] = Some(Arc::clone(&stop));
++        engines.states[at] = State::Downloading {
++            done: 0,
++            total: download.bytes,
++        };
++    }
++    log::info!(
++        "conversion: downloading {} from {}",
++        engine.id(),
++        download.url
++    );
++    std::thread::spawn(move || fetch(engine, root, stop));
++}
++
++/// Stops `engine`'s download where it is. What came down stays, so the next one continues.
++pub(crate) fn stop(engine: Engine) {
++    let engines = ENGINES.lock();
++    if let Some(stop) = &engines.stops[engine_of(engine)] {
++        stop.store(true, Ordering::Relaxed);
++    }
++}
++
++/// The download and unpacking themselves: on a thread of its own.
++fn fetch(engine: Engine, root: PathBuf, stop: Arc<AtomicBool>) {
++    let download = engine.download();
++    let folder = engine.folder(&root);
++    let archive = folder.join(download.file);
++    let stopped = || stop.load(Ordering::Relaxed);
++    // The file is opened for reading as well as writing: a download that was stopped continues
++    // after what it already holds.
++    let mut file = match std::fs::OpenOptions::new()
++        .create(true)
++        .read(true)
++        .write(true)
++        .truncate(false)
++        .open(&archive)
++    {
++        Ok(file) => file,
++        Err(err) => return set(engine, State::Failed(err.to_string())),
++    };
++    let mut progress = |done: u64, total: Option<u64>| {
++        set(
++            engine,
++            State::Downloading {
++                done,
++                total: total.unwrap_or(download.bytes),
++            },
++        );
++        !stopped()
++    };
++    let got = crate::platform::http::get_resumed_via(download.url, &mut file, &mut progress, None);
++    drop(file);
++    if stopped() {
++        return set(engine, State::Missing);
++    }
++    match got {
++        Ok(()) => {}
++        Err(crate::platform::http::HttpError::Stopped) => return set(engine, State::Missing),
++        Err(err) => return set(engine, State::Failed(err.to_string())),
++    }
++    set(engine, State::Checking);
++    let checksum = match arke_convert::engine::sha256_of(&archive) {
++        Ok(checksum) => checksum,
++        Err(err) => return set(engine, State::Failed(err.to_string())),
++    };
++    if checksum != download.sha256 {
++        // Not the bytes this build was made for: a mirror that serves something else, or a
++        // download that went wrong. It is thrown away rather than run.
++        let _ = std::fs::remove_file(&archive);
++        log::warn!(
++            "conversion: {} came down as {checksum}, not {}",
++            engine.id(),
++            download.sha256
++        );
++        return set(
++            engine,
++            State::Failed(t!("convert.bad_checksum").into_owned()),
++        );
++    }
++    set(engine, State::Unpacking);
++    let program = engine.program(&root);
++    let unpacked = match download.how {
++        Install::Zip { member } => arke_convert::engine::take_from_zip(&archive, member, &program),
++        Install::Msi => lay_out(&archive, &folder),
++    };
++    match unpacked {
++        Ok(()) => {}
++        Err(err) => return set(engine, State::Failed(err.to_string())),
++    }
++    // The archive is 37 MB to 350 MB the program doesn't need again.
++    let _ = std::fs::remove_file(&archive);
++    log::info!("conversion: {} is ready", engine.id());
++    set(engine, State::Ready);
++}
++
++/// LibreOffice's MSI laid out into `folder` without installing it: no administrator, no registry,
++/// no Start menu entry, and nothing of a LibreOffice the user already has is touched.
++#[cfg(windows)]
++fn lay_out(msi: &Path, folder: &Path) -> std::io::Result<()> {
++    use std::os::windows::process::CommandExt as _;
++    /// `CREATE_NO_WINDOW`: no console window flashes while it works.
++    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
++    let log = folder.join("unpack.log");
++    let mut command = std::process::Command::new("msiexec.exe");
++    command
++        .arg("/a")
++        .arg(msi)
++        .arg("/qn")
++        // The property takes its value quoted: the folder is under a user's own, which may have a
++        // space in it.
++        .arg(format!("TARGETDIR=\"{}\"", folder.display()))
++        .arg("/L*v")
++        .arg(&log)
++        .creation_flags(CREATE_NO_WINDOW);
++    let status = command.status()?;
++    if !status.success() {
++        return Err(std::io::Error::other(format!(
++            "msiexec finished with {:?}: {}",
++            status.code(),
++            log.display()
++        )));
++    }
++    Ok(())
++}
++
++/// Where there is no Windows installer to lay the MSI out with, there is no LibreOffice either:
++/// the settings' rows for it are Windows' own (`libraries.rs`).
++#[cfg(not(windows))]
++fn lay_out(_: &Path, _: &Path) -> std::io::Result<()> {
++    Err(std::io::Error::other(
++        "LibreOffice is laid out by Windows' own installer",
++    ))
++}
++
++/// Converts `path` into the format `target` names, with a card in the progress center. What it
++/// needs but doesn't have is said in the corner rather than half way through.
++pub(crate) fn convert(
++    target: &'static str,
++    path: PathBuf,
++    events: flume::Sender<AppEvent>,
++    cx: &mut App,
++) {
++    let Some(to) = arke_convert::format_of(target) else {
++        return;
++    };
++    let Some(root) = root() else {
++        let _ = events.send(AppEvent::Notice(Err(t!("convert.no_folder").into_owned())));
++        return;
++    };
++    // A folder of its own for this job: LibreOffice writes the input's name into it, and its
++    // profile must not be the one of a LibreOffice the user has open.
++    static NEXT: AtomicU64 = AtomicU64::new(1);
++    let scratch = root
++        .join("temp")
++        .join(format!("job-{}", NEXT.fetch_add(1, Ordering::Relaxed)));
++    let name = path.file_name().map_or_else(
++        || path.display().to_string(),
++        |name| name.to_string_lossy().into_owned(),
++    );
++    match arke_convert::plan(&path, to, &root, &scratch) {
++        Ok(job) => {
++            let (id, progress) =
++                crate::op_center::OpCenter::begin(cx, "op.convert", Some((name.clone(), 1)));
++            let work = scratch.clone();
++            crate::explorer::spawn_thread("convert", move || {
++                // The file it made is the one the plan picked beside the input.
++                let made = job.output.clone();
++                let result = arke_convert::run(&job, &JobSink { progress }).map(|()| made);
++                // Whatever it made of its own folder goes: the result is beside the input.
++                let _ = std::fs::remove_dir_all(&work);
++                let _ = events.send(AppEvent::ConvertDone {
++                    job: id,
++                    name,
++                    result,
++                });
++            });
++        }
++        Err(Problem::Missing(engine)) => {
++            // The download is the settings page's, once, and after it the conversion works with
++            // no network at all.
++            let _ = events.send(AppEvent::Notice(Err(t!(
++                "convert.needs_engine",
++                engine = engine.name(),
++                size = size_text(engine.download().bytes)
++            )
++            .into_owned())));
++        }
++        Err(Problem::NoRoom { need, free }) => {
++            let _ = events.send(AppEvent::Notice(Err(t!(
++                "convert.no_room",
++                need = size_text(need),
++                free = size_text(free)
++            )
++            .into_owned())));
++        }
++        Err(Problem::Unsupported) | Err(Problem::NoName) => {
++            let _ = events.send(AppEvent::Notice(
++                Err(t!("convert.unsupported").into_owned()),
++            ));
++        }
++    }
++}
++
++/// What a running conversion tells the progress center, and what it asks it.
++struct JobSink {
++    progress: Arc<OpProgress>,
++}
++
++impl Sink for JobSink {
++    fn progress(&self, fraction: Option<f32>) {
++        match fraction {
++            // A thousandth of the work, which is all a bar needs and keeps it whole.
++            Some(fraction) => self.progress.set_work(Work {
++                done: thousandths(fraction),
++                total: 1000,
++                in_bytes: false,
++            }),
++            // Unknown: the bar says "working" and no share of anything.
++            None => self.progress.set_work(Work {
++                done: 0,
++                total: 0,
++                in_bytes: false,
++            }),
++        }
++    }
++
++    fn stopped(&self) -> bool {
++        self.progress.cancel.load(Ordering::Relaxed)
++    }
++}
++
++/// A share of the work, between 0 and 1, in thousandths.
++fn thousandths(fraction: f32) -> u64 {
++    let fraction = fraction.clamp(0.0, 1.0);
++    // The cast lints are off for the app (`Cargo.toml`): a share of a file is never negative nor
++    // past the whole.
++    (fraction * 1000.0) as u64
++}
++
++/// `done` of `total` as a whole percentage, 0 while the total isn't known yet.
++fn percent(done: u64, total: u64) -> u32 {
++    if total == 0 {
++        return 0;
++    }
++    u32::try_from(done.saturating_mul(100) / total).unwrap_or(100)
++}
++
++/// A size as the settings and the messages say it (`349 MB`).
++pub(crate) fn size_text(bytes: u64) -> String {
++    arke_core::format::format_size(bytes)
++}
++
++/// The line under an engine's row: what it is doing, or why it isn't there.
++pub(crate) fn state_text(engine: Engine) -> String {
++    let download = engine.download();
++    match state(engine) {
++        State::Ready => t!("settings.library_installed").into_owned(),
++        State::Missing => t!(
++            "settings.library_not_installed",
++            size = format!(
++                "{} / {}",
++                size_text(download.bytes),
++                size_text(download.installed)
++            )
++        )
++        .into_owned(),
++        State::Downloading { done, total } => t!(
++            "settings.library_downloading",
++            percent = percent(done, total)
++        )
++        .into_owned(),
++        State::Checking => t!("settings.library_checking").into_owned(),
++        State::Unpacking => t!("settings.library_unpacking").into_owned(),
++        State::Failed(why) => t!("settings.library_failed", error = why).into_owned(),
++    }
++}
++
++/// What a conversion's failure is said as.
++pub(crate) fn failure_text(failure: &Failure) -> String {
++    match failure {
++        Failure::Missing(engine) => t!(
++            "convert.needs_engine",
++            engine = engine.name(),
++            size = size_text(engine.download().bytes)
++        )
++        .into_owned(),
++        other => other.to_string(),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_size_is_written_the_way_the_settings_write_one() {
++        assert_eq!(size_text(119_467_219), "114 MB");
++        assert!(size_text(366_170_112).ends_with("MB"));
++    }
++
++    #[test]
++    fn working_states_are_the_ones_with_something_to_stop() {
++        assert!(State::Downloading { done: 1, total: 2 }.working());
++        assert!(State::Checking.working());
++        assert!(State::Unpacking.working());
++        assert!(!State::Ready.working());
++        assert!(!State::Missing.working());
++        assert!(!State::Failed(String::new()).working());
++    }
++
++    #[test]
++    fn an_engine_that_is_not_there_is_not_convertible_to() {
++        // A picture's own formats need nothing, so they are always convertible.
++        assert!(convertible(Path::new("photo.png")));
++        assert!(!convertible(Path::new("song.unknownext")));
++        assert!(!convertible(Path::new("no-extension")));
++    }
++}
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index 4309381b..18e07088 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -492,6 +492,13 @@ pub(crate) enum AppEvent {
+         path: PathBuf,
+         result: Result<crate::shell::AccessGrant, crate::shell::ShellError>,
+     },
++    /// A conversion finished, was stopped, or failed: the format it made is beside the file it
++    /// was made from (`conversion.rs`).
++    ConvertDone {
++        job: u64,
++        name: String,
++        result: Result<PathBuf, arke_convert::Failure>,
++    },
+     /// The folder shown (`gone`) no longer exists: `to` is the nearest folder above it that does,
+     /// which the pane goes to if it still shows `gone`.
+     FolderGone {
+diff --git a/crates/app/src/explorer/events.rs b/crates/app/src/explorer/events.rs
+index 0765d4cc..6616df75 100644
+--- a/crates/app/src/explorer/events.rs
++++ b/crates/app/src/explorer/events.rs
+@@ -269,6 +269,9 @@ impl Explorer {
+                     self.handle_extract_done(job, result, folder, undo, cx);
+                 }
+             }
++            AppEvent::ConvertDone { job, name, result } => {
++                self.handle_convert_done(job, name, result, cx);
++            }
+             AppEvent::ArchiveJobPlacing(job) => {
+                 crate::op_center::OpCenter::placing(cx, job);
+                 cx.notify();
+@@ -302,6 +305,46 @@ impl Explorer {
+         }
+     }
+ 
++    /// A conversion ended: the card in the progress center is closed with what it did, and the
++    /// corner says where the result is (or why there is none).
++    pub(super) fn handle_convert_done(
++        &mut self,
++        job: u64,
++        name: String,
++        result: Result<PathBuf, arke_convert::Failure>,
++        cx: &mut Context<Self>,
++    ) {
++        use crate::shell::OpOutcome;
++        let outcome = match &result {
++            Ok(_) => Ok(OpOutcome::Done),
++            Err(arke_convert::Failure::Cancelled) => Ok(OpOutcome::Cancelled),
++            Err(err) => Err(crate::conversion::failure_text(err)),
++        };
++        crate::op_center::OpCenter::finish(cx, job, "op.convert", &outcome);
++        match result {
++            Ok(path) => {
++                let made = path.file_name().map_or_else(
++                    || path.display().to_string(),
++                    |made| made.to_string_lossy().into_owned(),
++                );
++                self.notice.text = Some(t!("convert.done", name = made).into_owned());
++            }
++            // Whoever stopped it knows; there is nothing to say about it.
++            Err(arke_convert::Failure::Cancelled) => {}
++            Err(err) => {
++                self.error = Some(
++                    t!(
++                        "convert.failed",
++                        name = name,
++                        error = crate::conversion::failure_text(&err)
++                    )
++                    .into_owned(),
++                );
++            }
++        }
++        cx.notify();
++    }
++
+     pub(super) fn handle_io(&mut self, event: IoEvent, cx: &mut Context<Self>) {
+         let current = self.dir_service.current_gen();
+         match event {
+diff --git a/crates/app/src/explorer/menu.rs b/crates/app/src/explorer/menu.rs
+index b1fb545d..1b9ddaa4 100644
+--- a/crates/app/src/explorer/menu.rs
++++ b/crates/app/src/explorer/menu.rs
+@@ -54,6 +54,7 @@ mod access;
+ mod archive;
+ mod build;
+ mod commands;
++mod convert;
+ mod drop_parts;
+ mod keys;
+ mod lazy;
+@@ -247,6 +248,9 @@ pub(crate) enum MenuCommand {
+     SetBackground,
+     /// Import this `.json` as an Arke settings backup.
+     ImportSettings,
++    /// "Convert to": turn the file picked into this format (`arke-convert`'s id: `png`, `mp4`,
++    /// `pdf`), with the engine that format needs (`conversion.rs`).
++    ConvertTo(&'static str),
+     /// Path bar: copy the address as plain text, without quotes.
+     CopyAddress,
+     /// Path bar: switch to typing a path.
+diff --git a/crates/app/src/explorer/menu/build.rs b/crates/app/src/explorer/menu/build.rs
+index f36d9ff9..b76dd445 100644
+--- a/crates/app/src/explorer/menu/build.rs
++++ b/crates/app/src/explorer/menu/build.rs
+@@ -16,6 +16,7 @@ use rust_i18n::t;
+ 
+ use super::access::{Cues, add_rows, own_access};
+ use super::archive::{is_archive, zip_stem_for_targets};
++use super::convert;
+ use super::new_types::{NewList, new_rows};
+ use super::tags::add_tags_row;
+ use super::{
+@@ -321,6 +322,8 @@ impl Explorer {
+         if let Some(kept) = cloud {
+             add_cloud_items(&mut entries, kept);
+         }
++        // "Convert to" (`conversion.rs`): the formats this file can become, one level down.
++        convert::add_row(&mut entries, &targets, cx);
+         let tags = add_tags_row(&mut entries, &targets, cx);
+         add_custom_rows(&mut entries, self.custom_rows(&targets, cx), KEYED);
+         let entries = as_set(entries, extended, cx);
+diff --git a/crates/app/src/explorer/menu/commands.rs b/crates/app/src/explorer/menu/commands.rs
+index 50639975..ab7a807d 100644
+--- a/crates/app/src/explorer/menu/commands.rs
++++ b/crates/app/src/explorer/menu/commands.rs
+@@ -270,6 +270,12 @@ impl Explorer {
+             }
+             C::OpenTerminal => self.open_terminal(&targets),
+             C::Compress => self.start_compress(&targets, cx),
++            // "Convert to": one file into another format, beside it (`conversion.rs`).
++            C::ConvertTo(format) => {
++                if let Some((path, false)) = targets.first().cloned() {
++                    crate::conversion::convert(format, path, self.events_tx.clone(), cx);
++                }
++            }
+             C::MoveToNewFolder => self.move_into_new_folder(cx),
+             C::CopyToPeer | C::MoveToPeer => self.transfer_to_peer(command == C::MoveToPeer, cx),
+             C::OpenInNewWindow => {
+diff --git a/crates/app/src/explorer/menu/convert.rs b/crates/app/src/explorer/menu/convert.rs
+new file mode 100644
+index 00000000..c370db7b
+--- /dev/null
++++ b/crates/app/src/explorer/menu/convert.rs
+@@ -0,0 +1,208 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! "Convert to": the formats the file picked can become, and the one row that opens the list
++//! (`conversion.rs` does the work).
++//!
++//! The list is the file's own: a PNG is offered JPEG, WebP, BMP and the rest, never MP4; a video
++//! is offered the other containers, its sound on its own, and a GIF; a document is offered the
++//! other documents and a PDF. Its own format is never in the list, because converting a file into
++//! what it already is would only make a copy with another name.
++//!
++//! The list is worked out when the menu is built, from the file's name alone, so nothing is read
++//! from the disk to draw it. A format whose engine isn't installed is still in the list: picking it
++//! says the download is the first time only. Hiding it would leave a menu that says nothing about
++//! what the file can become.
++
++use std::path::{Path, PathBuf};
++
++use gpui::SharedString;
++use rust_i18n::t;
++
++use super::{MenuCommand, MenuEntry, lab};
++use crate::assets::Icon;
++
++/// Adds "Convert to" to `entries` (a single file's menu) and returns whether it did. Nothing is
++/// added when the setting is off, when more than one item is picked, for a folder, or for a format
++/// there is nothing to convert into.
++pub(super) fn add_row(
++    entries: &mut Vec<MenuEntry>,
++    targets: &[(PathBuf, bool)],
++    cx: &gpui::App,
++) -> bool {
++    if !crate::conversion::enabled(cx) || !crate::conversion::available() {
++        return false;
++    }
++    // One file, not a folder: a conversion makes a file out of a file.
++    let Some((path, false)) = targets.first() else {
++        return false;
++    };
++    if targets.len() > 1 {
++        return false;
++    }
++    let Some(row) = submenu(path) else {
++        return false;
++    };
++    // Before the archive commands, where what is done to a file ends and what is done with its
++    // content begins; the last row when the menu has no archive commands (a search result).
++    let at = entries
++        .iter()
++        .position(|entry| {
++            matches!(entry, MenuEntry::Item(item) if matches!(item.command, MenuCommand::Compress))
++        })
++        .unwrap_or(entries.len());
++    entries.insert(at, row);
++    true
++}
++
++/// The "Convert to" row of `path`, or `None` when nothing here converts it.
++fn submenu(path: &Path) -> Option<MenuEntry> {
++    let name = path.file_name()?.to_string_lossy().into_owned();
++    let format = arke_convert::format_of_name(&name)?;
++    let targets = arke_convert::targets(format);
++    if targets.is_empty() {
++        return None;
++    }
++    let mut children: Vec<MenuEntry> = targets
++        .iter()
++        .map(|target| {
++            let mut label = target.format.id.to_uppercase();
++            // What takes minutes rather than seconds says so before it is picked: VP9 in WebM and
++            // AV1 in AVIF are encoded by the processor alone.
++            if target.slow {
++                label.push_str(&t!("menu.convert_slow"));
++            }
++            super::item(
++                lab(label_key(target.format.id), SharedString::from(label)),
++                None,
++                MenuCommand::ConvertTo(target.format.id),
++            )
++        })
++        .collect();
++    super::decorate(&mut children);
++    Some(MenuEntry::Submenu {
++        label: t!("menu.convert_to").into(),
++        access: None,
++        enabled: true,
++        icon: None,
++        glyph: Some(Icon::Refresh),
++        children,
++        shell: false,
++        lazy: None,
++        // Not one of the submenus Settings › Context menu arranges: it is a row of the menu, and
++        // the switch that shows it is the one in Settings › Files › Libraries.
++        key: None,
++        pin: None,
++    })
++}
++
++/// A stable name for a row's label: the access key and the search read it, and two formats never
++/// share one. The ids are the table's own `&'static str`, so the names are too.
++fn label_key(id: &'static str) -> &'static str {
++    match id {
++        "png" => "convert_png",
++        "jpg" => "convert_jpg",
++        "bmp" => "convert_bmp",
++        "gif" => "convert_gif",
++        "tiff" => "convert_tiff",
++        "ico" => "convert_ico",
++        "webp" => "convert_webp",
++        "avif" => "convert_avif",
++        "mp4" => "convert_mp4",
++        "mkv" => "convert_mkv",
++        "webm" => "convert_webm",
++        "mov" => "convert_mov",
++        "avi" => "convert_avi",
++        "mp3" => "convert_mp3",
++        "wav" => "convert_wav",
++        "flac" => "convert_flac",
++        "m4a" => "convert_m4a",
++        "ogg" => "convert_ogg",
++        "opus" => "convert_opus",
++        "wma" => "convert_wma",
++        "docx" => "convert_docx",
++        "odt" => "convert_odt",
++        "rtf" => "convert_rtf",
++        "txt" => "convert_txt",
++        "html" => "convert_html",
++        "md" => "convert_md",
++        "xlsx" => "convert_xlsx",
++        "ods" => "convert_ods",
++        "csv" => "convert_csv",
++        "tsv" => "convert_tsv",
++        "pptx" => "convert_pptx",
++        "odp" => "convert_odp",
++        "pdf" => "convert_pdf",
++        _ => "convert_other",
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn labels(path: &str) -> Vec<String> {
++        let row = submenu(Path::new(path)).expect("a row");
++        let MenuEntry::Submenu { children, .. } = row else {
++            panic!("a submenu");
++        };
++        children
++            .iter()
++            .filter_map(|entry| match entry {
++                MenuEntry::Item(item) => Some(item.label.to_string()),
++                _ => None,
++            })
++            .collect()
++    }
++
++    #[test]
++    fn a_picture_is_offered_the_other_pictures() {
++        let labels = labels(r"C:\photos\holiday.png");
++        assert!(
++            labels.iter().any(|label| label.starts_with("WEBP")),
++            "{labels:?}"
++        );
++        assert!(
++            !labels.iter().any(|label| label.starts_with("PNG")),
++            "{labels:?}"
++        );
++        assert!(
++            !labels.iter().any(|label| label.starts_with("MP4")),
++            "{labels:?}"
++        );
++    }
++
++    #[test]
++    fn a_file_nothing_converts_has_no_row() {
++        assert!(submenu(Path::new("notes.unknownext")).is_none());
++        assert!(submenu(Path::new("no-extension")).is_none());
++    }
++
++    #[test]
++    fn the_slow_ones_say_so() {
++        let labels = labels("clip.mp4");
++        let webm = labels
++            .iter()
++            .find(|label| label.starts_with("WEBM"))
++            .expect("a webm row");
++        assert_ne!(webm, "WEBM", "the slow ones are marked: {labels:?}");
++    }
++
++    #[test]
++    fn every_row_runs_a_conversion_of_its_own_format() {
++        let row = submenu(Path::new("report.docx")).expect("a row");
++        let MenuEntry::Submenu { children, .. } = row else {
++            panic!("a submenu");
++        };
++        for entry in children {
++            let MenuEntry::Item(item) = entry else {
++                panic!("a row");
++            };
++            let MenuCommand::ConvertTo(id) = item.command else {
++                panic!("a conversion");
++            };
++            assert!(arke_convert::format_of(id).is_some(), "{id}");
++        }
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 68cf3562..93f9ef98 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -96,6 +96,7 @@ mod cli;
+ )]
+ mod cloud_places;
+ mod commands;
++mod conversion;
+ mod crashlog;
+ mod custom_commands;
+ #[cfg(feature = "demo-devices")]
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 61119a32..68cf0b81 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1544,6 +1544,10 @@ pub(crate) struct Settings {
+     pub(crate) quarantine_days: u32,
+     /// Ask when a rename changes the extension.
+     pub(crate) warn_extension_change: bool,
++    /// "Convert to" in a file's menu (`conversion.rs`): the formats the file can become, with the
++    /// engine each needs. On unless it was turned off; the engines themselves are downloaded from
++    /// Settings › Files › Libraries, and nothing is downloaded without that.
++    pub(crate) file_convert: bool,
+     /// Copies, moves and deletes on the same physical drive run one after another.
+     pub(crate) queue_same_drive: bool,
+     /// Read copies back and compare them with their sources.
+@@ -1908,6 +1912,7 @@ impl Default for Settings {
+             quarantine: true,
+             quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
+             warn_extension_change: true,
++            file_convert: true,
+             queue_same_drive: true,
+             verify_copies: false,
+             external_copy: String::new(),
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index debcdc79..1edae8d7 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -238,7 +238,8 @@ settings! {
+         dock_clock dock_split dock_parts
+         start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+-        quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
++        quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar
++        file_convert;
+     lenient:
+         tab_layout tab_strip_place new_tab last_tab density search_default theme dark_shade file_icons accent
+         tint material copy_path_style start_location sort_by folders default_view nav_scope
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 923ea05b..dcf34605 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -52,6 +52,7 @@ mod context_menu;
+ mod exclude_box;
+ mod files;
+ mod general;
++mod libraries;
+ mod own_commands;
+ mod registry;
+ mod reset;
+diff --git a/crates/app/src/workspace/settings_panel/libraries.rs b/crates/app/src/workspace/settings_panel/libraries.rs
+new file mode 100644
+index 00000000..7145874a
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/libraries.rs
+@@ -0,0 +1,108 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Settings › Files › "Libraries": the switch that shows "Convert to" in a file's menu, and the two
++//! programs the conversions Arke can't do itself need (`conversion.rs`).
++//!
++//! Each program is one row: what it is, what it weighs, and one button that downloads it or stops
++//! it. The line under the name is the truth of the moment: not installed (with what it costs),
++//! coming down (with the percentage), being checked, being unpacked, ready, or why it failed. The
++//! sizes are said before the button is pressed, not after the download starts, and the room on the
++//! disk is checked first: nothing starts a 350 MB download on a disk that can't hold it.
++//!
++//! While a download runs the page redraws itself four times a second, so the percentage moves
++//! without anything else being clicked.
++
++use std::time::Duration;
++
++use gpui::{AnyElement, App, Context, SharedString, WeakEntity, div, prelude::*};
++use rust_i18n::t;
++
++use super::rows::{card, switch, text_button};
++use super::{Page, SettingsPanel};
++use crate::assets::Icon;
++use crate::conversion::{self, State};
++use arke_convert::Engine;
++
++/// How often the page redraws itself while an engine is coming down.
++const TICK: Duration = Duration::from_millis(250);
++
++/// The switch: "Convert to" in the file menu, or not.
++pub(super) fn convert_switch(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Refresh,
++        t!("settings.file_convert"),
++        Some(t!("settings.file_convert_desc")),
++        switch("file-convert", p.s.file_convert, |st| {
++            st.file_convert = !st.file_convert;
++        }),
++    )
++}
++
++/// FFmpeg: video and audio.
++pub(super) fn ffmpeg(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    engine_row(Engine::Ffmpeg, Icon::PlayBadge, cx)
++}
++
++/// LibreOffice: documents, spreadsheets, presentations, and anything to PDF.
++pub(super) fn office(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    engine_row(Engine::LibreOffice, Icon::PageLine, cx)
++}
++
++/// One engine's row: its name, what it is doing, and the one button it has.
++fn engine_row(engine: Engine, icon: Icon, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let state = conversion::state(engine);
++    let view = cx.entity().downgrade();
++    let control = match &state {
++        // Here: nothing to press. The line under the name says so.
++        State::Ready => div().into_any_element(),
++        // On its way: the button stops it, and what came down stays for the next try.
++        _ if state.working() => text_button(
++            button_id(engine, "-cancel"),
++            t!("settings.library_cancel"),
++            move |_, _, cx| {
++                conversion::stop(engine);
++                keep_drawing(view.clone(), cx);
++            },
++        ),
++        // Not here, or it didn't work: the button fetches it (or fetches the rest of it).
++        _ => {
++            let label = match state {
++                State::Failed(_) => t!("settings.library_retry"),
++                _ => t!("settings.library_download"),
++            };
++            text_button(button_id(engine, "-download"), label, move |_, _, cx| {
++                conversion::download(engine);
++                keep_drawing(view.clone(), cx);
++            })
++        }
++    };
++    card(
++        icon,
++        SharedString::from(engine.name()),
++        Some(std::borrow::Cow::Owned(conversion::state_text(engine))),
++        control,
++    )
++}
++
++/// The row's button id: one per engine and action, so the keyboard and the tests find it.
++fn button_id(engine: Engine, what: &'static str) -> &'static str {
++    match (engine, what) {
++        (Engine::Ffmpeg, "-cancel") => "engine-ffmpeg-cancel",
++        (Engine::Ffmpeg, _) => "engine-ffmpeg-download",
++        (Engine::LibreOffice, "-cancel") => "engine-libreoffice-cancel",
++        (Engine::LibreOffice, _) => "engine-libreoffice-download",
++    }
++}
++
++/// Redraws the page while something is coming down, so the percentage moves on its own.
++fn keep_drawing(view: WeakEntity<SettingsPanel>, cx: &mut App) {
++    cx.spawn(async move |cx| {
++        while conversion::busy() {
++            cx.background_executor().timer(TICK).await;
++            let _ = view.update(cx, |_, cx| cx.notify());
++        }
++    })
++    .detach();
++}
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index e7c10ef6..a8d8517e 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -18,7 +18,7 @@ use rust_i18n::t;
+ 
+ use super::rows::{self, group_with, needs};
+ use super::{
+-    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
++    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general, libraries,
+     own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup, sync_jobs,
+     tabs_sidebar,
+ };
+@@ -1565,6 +1565,41 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["rename"])
+     .holds(on_off!(warn_extension_change)),
++    // "Convert to" and the two programs it needs (`conversion.rs`, `libraries.rs`).
++    Row::new(
++        (P::FileOps, G::Engines, 10),
++        "file-convert",
++        "settings.file_convert",
++        libraries::convert_switch,
++    )
++    .words(&[
++        "convert",
++        "conversion",
++        "format",
++        "png",
++        "jpg",
++        "mp4",
++        "pdf",
++    ])
++    .holds(on_off!(file_convert)),
++    Row::new(
++        (P::FileOps, G::Engines, 20),
++        "engine-ffmpeg",
++        "settings.engine_ffmpeg",
++        libraries::ffmpeg,
++    )
++    .words(&["ffmpeg", "video", "audio", "convert", "mkv", "mp4"])
++    // The engines are Windows programs unpacked into Arke's own folder: no rows where they
++    // can't be run.
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::FileOps, G::Engines, 30),
++        "engine-libreoffice",
++        "settings.engine_libreoffice",
++        libraries::office,
++    )
++    .words(&["libreoffice", "document", "pdf", "convert", "docx", "xlsx"])
++    .when(|_| cfg!(windows)),
+     Row::new(
+         (P::FileOps, G::Sync, 10),
+         "scheduled-sync",
+diff --git a/crates/convert/Cargo.toml b/crates/convert/Cargo.toml
+new file mode 100644
+index 00000000..1e72b0a2
+--- /dev/null
++++ b/crates/convert/Cargo.toml
+@@ -0,0 +1,16 @@
++[package]
++name = "arke-convert"
++description = "Converting a file into another format on this PC: which formats a file can become, and the program that does it (Arke itself, FFmpeg, or LibreOffice)"
++edition.workspace = true
++rust-version.workspace = true
++license.workspace = true
++publish.workspace = true
++
++[dependencies]
++image.workspace = true
++pulldown-cmark = { workspace = true, features = ["html"] }
++sha2.workspace = true
++zip.workspace = true
++
++[lints]
++workspace = true
+diff --git a/crates/convert/src/builtin.rs b/crates/convert/src/builtin.rs
+new file mode 100644
+index 00000000..40561d89
+--- /dev/null
++++ b/crates/convert/src/builtin.rs
+@@ -0,0 +1,433 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! What Arke converts by itself: pictures between the formats the `image` crate reads and writes,
++//! and the two text conversions that are a rewrite of the same text. Nothing here downloads
++//! anything, so these work the moment Arke does.
++//!
++//! The pictures are decoded whole and written again: a PNG to JPEG keeps its pixels, a GIF gives
++//! its first frame (the other frames of an animation are a video's business, and go through
++//! FFmpeg), and WebP is written lossless, which is larger than a lossy one but loses nothing.
++
++use std::io::Write as _;
++use std::path::Path;
++
++use image::{ExtendedColorType, ImageFormat};
++
++use crate::format::{Format, Kind};
++use crate::job::Failure;
++
++/// Whether Arke itself does `from` into `to`, the same list `format::targets` puts in the menu.
++pub fn handles(from: &Format, to: &Format) -> bool {
++    if from.id == to.id {
++        return false;
++    }
++    match (from.id, to.id) {
++        // Pictures, by the encoders in the build. AVIF is not one of them.
++        (_, "avif") => false,
++        (_, "png" | "jpg" | "bmp" | "gif" | "tiff" | "ico" | "webp") => from.kind == Kind::Image,
++        // The text rewrites: Markdown's one conversion, HTML's to plain text, and a
++        // spreadsheet's text between the comma and the tab. Everything else is laid out by
++        // LibreOffice, which reads the same files better.
++        ("md", "html") => true,
++        ("html", "txt") => true,
++        ("csv", "tsv") | ("tsv", "csv") => true,
++        _ => false,
++    }
++}
++
++/// Converts `input` into `output`, which is `to`. `progress` is told 0 to 1 as it goes: a picture
++/// has two steps (read, write) and the text one.
++pub fn convert(
++    input: &Path,
++    output: &Path,
++    to: &Format,
++    progress: &dyn Fn(f32),
++) -> Result<(), Failure> {
++    match to.kind {
++        Kind::Image => image(input, output, to, progress),
++        _ => text(input, output, to),
++    }
++}
++
++/// A picture, decoded and written again in `to`'s format.
++fn image(input: &Path, output: &Path, to: &Format, progress: &dyn Fn(f32)) -> Result<(), Failure> {
++    let reader = image::ImageReader::open(input)
++        .map_err(|err| Failure::read(input, err))?
++        .with_guessed_format()
++        .map_err(|err| Failure::read(input, err))?;
++    let picture = reader.decode().map_err(|err| Failure::decode(input, err))?;
++    progress(0.5);
++    let file = std::fs::File::create(output).map_err(|err| Failure::write(output, err))?;
++    let mut out = std::io::BufWriter::new(file);
++    let written = match to.id {
++        "jpg" => picture
++            .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
++                &mut out, 90,
++            ))
++            .map_err(|err| Failure::encode(output, err)),
++        "webp" => {
++            let (width, height) = (picture.width(), picture.height());
++            let bytes = picture.to_rgba8();
++            image::codecs::webp::WebPEncoder::new_lossless(&mut out)
++                .encode(bytes.as_raw(), width, height, ExtendedColorType::Rgba8)
++                .map_err(|err| Failure::encode(output, err))
++        }
++        other => {
++            let format = match other {
++                "png" => ImageFormat::Png,
++                "bmp" => ImageFormat::Bmp,
++                "gif" => ImageFormat::Gif,
++                "tiff" => ImageFormat::Tiff,
++                "ico" => ImageFormat::Ico,
++                _ => return Err(Failure::Unsupported),
++            };
++            picture
++                .write_to(&mut out, format)
++                .map_err(|err| Failure::encode(output, err))
++        }
++    };
++    written?;
++    out.flush().map_err(|err| Failure::write(output, err))?;
++    progress(1.0);
++    Ok(())
++}
++
++/// The text conversions: Markdown to HTML, HTML to text, and a spreadsheet's text between the
++/// comma and the tab.
++fn text(input: &Path, output: &Path, to: &Format) -> Result<(), Failure> {
++    let source = read_text(input)?;
++    let written = match (to.id, to.kind) {
++        ("html", _) => markdown_to_html(&source),
++        ("txt", _) => html_to_text(&source),
++        ("csv", Kind::Calc) => delimited(&source, b',', b'\t'),
++        ("tsv", Kind::Calc) => delimited(&source, b'\t', b','),
++        _ => return Err(Failure::Unsupported),
++    };
++    std::fs::write(output, written).map_err(|err| Failure::write(output, err))
++}
++
++/// The file as text: UTF-8, or the bytes read as Windows-1256 and the like only when they aren't
++/// UTF-8 at all (a CSV out of an old spreadsheet).
++fn read_text(input: &Path) -> Result<String, Failure> {
++    let bytes = std::fs::read(input).map_err(|err| Failure::read(input, err))?;
++    match String::from_utf8(bytes) {
++        Ok(text) => Ok(text),
++        Err(err) => Ok(err
++            .into_bytes()
++            .iter()
++            .map(|byte| char::from(*byte))
++            .collect()),
++    }
++}
++
++/// Markdown as an HTML fragment, as the file itself stands (no page around it).
++fn markdown_to_html(source: &str) -> String {
++    let mut options = pulldown_cmark::Options::empty();
++    options.insert(pulldown_cmark::Options::ENABLE_TABLES);
++    options.insert(pulldown_cmark::Options::ENABLE_STRIKETHROUGH);
++    options.insert(pulldown_cmark::Options::ENABLE_TASKLISTS);
++    let parser = pulldown_cmark::Parser::new_ext(source, options);
++    let mut html = String::with_capacity(source.len() * 2);
++    pulldown_cmark::html::push_html(&mut html, parser);
++    html
++}
++
++/// The words of an HTML file, one line per line of it: the tags dropped, the entities a browser
++/// would read turned back into their characters, and the scripts and styles left out (their text
++/// is not what a reader wants).
++fn html_to_text(source: &str) -> String {
++    let mut out = String::with_capacity(source.len());
++    let mut rest = source;
++    while let Some(start) = rest.find('<') {
++        push_entities(&mut out, &rest[..start]);
++        let Some(end) = rest[start..].find('>') else {
++            break;
++        };
++        let tag = &rest[start + 1..start + end];
++        rest = &rest[start + end + 1..];
++        let name = tag
++            .trim_start_matches('/')
++            .split(|c: char| c.is_whitespace() || c == '/')
++            .next()
++            .unwrap_or_default()
++            .to_ascii_lowercase();
++        // A line of its own where a browser starts one.
++        if matches!(
++            name.as_str(),
++            "p" | "div"
++                | "br"
++                | "li"
++                | "tr"
++                | "h1"
++                | "h2"
++                | "h3"
++                | "h4"
++                | "h5"
++                | "h6"
++                | "title"
++                | "section"
++                | "article"
++                | "header"
++                | "footer"
++        ) {
++            out.push('\n');
++        }
++        // What a script or a style holds is not text to read: skipped whole.
++        if matches!(name.as_str(), "script" | "style") && !tag.starts_with('/') {
++            let close = format!("</{name}");
++            if let Some(at) = rest.to_ascii_lowercase().find(&close) {
++                let after = rest[at..].find('>').map_or(rest.len(), |end| at + end + 1);
++                rest = &rest[after..];
++            }
++        }
++    }
++    push_entities(&mut out, rest);
++    tidy_lines(&out)
++}
++
++/// The text with the entities a browser reads turned back into characters, appended to `out`.
++fn push_entities(out: &mut String, text: &str) {
++    let mut rest = text;
++    while let Some(at) = rest.find('&') {
++        out.push_str(&rest[..at]);
++        let tail = &rest[at..];
++        let Some(end) = tail.find(';').filter(|end| *end <= 10) else {
++            out.push('&');
++            rest = &tail[1..];
++            continue;
++        };
++        let entity = &tail[1..end];
++        let turned = match entity {
++            "amp" => Some('&'),
++            "lt" => Some('<'),
++            "gt" => Some('>'),
++            "quot" => Some('"'),
++            "apos" => Some('\''),
++            "nbsp" => Some(' '),
++            _ => entity
++                .strip_prefix('#')
++                .and_then(|digits| {
++                    if let Some(hex) = digits.strip_prefix(['x', 'X']) {
++                        u32::from_str_radix(hex, 16).ok()
++                    } else {
++                        digits.parse::<u32>().ok()
++                    }
++                })
++                .and_then(char::from_u32),
++        };
++        match turned {
++            Some(character) => {
++                out.push(character);
++                rest = &tail[end + 1..];
++            }
++            None => {
++                out.push('&');
++                rest = &tail[1..];
++            }
++        }
++    }
++    out.push_str(rest);
++}
++
++/// The lines of `text` without the blank ones a page is full of, each trimmed, and the run of them
++/// kept in order.
++fn tidy_lines(text: &str) -> String {
++    let mut out = String::with_capacity(text.len());
++    let mut blank = true;
++    for line in text.lines() {
++        let line = line.trim();
++        if line.is_empty() {
++            blank = true;
++            continue;
++        }
++        if !blank {
++            out.push('\n');
++        }
++        out.push_str(line);
++        blank = false;
++    }
++    out.push('\n');
++    out
++}
++
++/// A comma- or tab-separated file rewritten with the other separator, quotes kept where they are
++/// needed and dropped where they aren't.
++fn delimited(source: &str, from: u8, to: u8) -> String {
++    let separator = char::from(to);
++    let mut out = String::with_capacity(source.len());
++    for record in records(source, from) {
++        let line: Vec<String> = record
++            .iter()
++            .map(|field| quote_if_needed(field, separator))
++            .collect();
++        out.push_str(&line.join(&separator.to_string()));
++        out.push_str(if source.contains("\r\n") {
++            "\r\n"
++        } else {
++            "\n"
++        });
++    }
++    out
++}
++
++/// The records of a delimited file: fields split on `separator`, quotes read the way a spreadsheet
++/// reads them (a doubled quote inside a quoted field is one quote, a separator inside quotes is
++/// part of the field).
++fn records(source: &str, separator: u8) -> Vec<Vec<String>> {
++    let bytes = source.as_bytes();
++    let mut rows: Vec<Vec<String>> = Vec::new();
++    let mut row: Vec<String> = Vec::new();
++    let mut field = String::new();
++    let mut quoted = false;
++    let mut at_field_start = true;
++    let mut index = 0;
++    while index < bytes.len() {
++        let byte = bytes[index];
++        if quoted {
++            if byte == b'"' {
++                if bytes.get(index + 1) == Some(&b'"') {
++                    field.push('"');
++                    index += 2;
++                    continue;
++                }
++                quoted = false;
++                index += 1;
++                continue;
++            }
++            field.push(char::from(byte));
++            index += 1;
++            continue;
++        }
++        match byte {
++            b'"' if at_field_start => {
++                quoted = true;
++                at_field_start = false;
++            }
++            b'\r' => {}
++            b'\n' => {
++                row.push(std::mem::take(&mut field));
++                rows.push(std::mem::take(&mut row));
++                at_field_start = true;
++            }
++            byte if byte == separator => {
++                row.push(std::mem::take(&mut field));
++                at_field_start = true;
++            }
++            byte => {
++                field.push(char::from(byte));
++                at_field_start = false;
++            }
++        }
++        index += 1;
++    }
++    if !field.is_empty() || !row.is_empty() {
++        row.push(field);
++        rows.push(row);
++    }
++    rows
++}
++
++/// `field` quoted when it holds the separator, a quote or a line break, and plain otherwise.
++fn quote_if_needed(field: &str, separator: char) -> String {
++    let needs = field.contains(separator)
++        || field.contains('"')
++        || field.contains('\n')
++        || field.contains('\r')
++        || field.trim() != field;
++    if needs {
++        format!("\"{}\"", field.replace('"', "\"\""))
++    } else {
++        field.to_owned()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn scratch(name: &str) -> std::path::PathBuf {
++        let dir = std::env::temp_dir().join("arke-convert-builtin").join(name);
++        let _ = std::fs::remove_dir_all(&dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        dir
++    }
++
++    #[test]
++    fn a_png_becomes_a_jpeg_a_bmp_and_a_webp() {
++        let dir = scratch("pictures");
++        let png = dir.join("in.png");
++        let picture = image::RgbaImage::from_pixel(4, 3, image::Rgba([200, 40, 10, 255]));
++        picture.save(&png).unwrap();
++        for id in ["jpg", "bmp", "gif", "tiff", "ico", "webp"] {
++            let to = crate::format::format_of(id).unwrap();
++            let out = dir.join(format!("out.{id}"));
++            convert(&png, &out, to, &|_| {}).unwrap();
++            let back = image::ImageReader::open(&out)
++                .unwrap()
++                .with_guessed_format()
++                .unwrap()
++                .decode()
++                .unwrap();
++            assert_eq!((back.width(), back.height()), (4, 3), "{id}");
++            std::fs::remove_file(&out).unwrap();
++        }
++        std::fs::remove_file(&png).unwrap();
++    }
++
++    #[test]
++    fn markdown_becomes_html() {
++        let html = markdown_to_html("# Title\n\nSome *words* and `code`.\n");
++        assert!(html.contains("<h1>Title</h1>"), "{html}");
++        assert!(html.contains("<em>words</em>"), "{html}");
++        assert!(html.contains("<code>code</code>"), "{html}");
++    }
++
++    #[test]
++    fn html_becomes_the_words_of_it() {
++        let text = html_to_text(
++            "<html><head><style>p { color: red }</style><title>Report</title></head>\
++             <body><p>First &amp; second</p><p>Third &#1610;&#1575;</p>\
++             <script>var x = 1;</script></body></html>",
++        );
++        assert!(text.contains("Report"), "{text}");
++        assert!(text.contains("First & second"), "{text}");
++        assert!(text.contains("Third يا"), "{text}");
++        assert!(!text.contains("color: red"), "{text}");
++        assert!(!text.contains("var x"), "{text}");
++    }
++
++    #[test]
++    fn a_comma_file_becomes_a_tab_file_and_back() {
++        let csv = "name,note\r\nAhmed,\"a, b\"\r\nSara,plain\r\n";
++        let tsv = delimited(csv, b',', b'\t');
++        assert_eq!(tsv, "name\tnote\r\nAhmed\ta, b\r\nSara\tplain\r\n");
++        let back = delimited(&tsv, b'\t', b',');
++        assert_eq!(back, "name,note\r\nAhmed,\"a, b\"\r\nSara,plain\r\n");
++    }
++
++    #[test]
++    fn a_quote_inside_a_field_is_kept() {
++        let csv = "a,\"say \"\"hi\"\"\"\n";
++        // A field holding a quote is written quoted again: the tab file has to read back the same.
++        assert_eq!(delimited(csv, b',', b'\t'), "a\t\"say \"\"hi\"\"\"\n");
++    }
++
++    #[test]
++    fn what_arke_does_not_do_itself_is_refused() {
++        let of = |id| crate::format::format_of(id).unwrap();
++        assert!(!handles(of("png"), of("avif")));
++        assert!(!handles(of("mp4"), of("mkv")));
++        assert!(!handles(of("docx"), of("pdf")));
++        assert!(!handles(of("docx"), of("txt")), "LibreOffice reads a docx");
++        assert!(
++            !handles(of("png"), of("png")),
++            "the same format is no conversion"
++        );
++        assert!(handles(of("png"), of("webp")));
++        assert!(handles(of("md"), of("html")));
++        assert!(handles(of("html"), of("txt")));
++        assert!(handles(of("csv"), of("tsv")));
++    }
++}
+diff --git a/crates/convert/src/engine.rs b/crates/convert/src/engine.rs
+new file mode 100644
+index 00000000..42de9209
+--- /dev/null
++++ b/crates/convert/src/engine.rs
+@@ -0,0 +1,261 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The two programs that do what Arke can't do itself, and where their files come from.
++//!
++//! Both are downloaded once, from the address their author publishes them at, checked against the
++//! SHA-256 below (the bytes are the ones this build was tested with, and a mirror that serves
++//! anything else is refused), unpacked into Arke's own folder, and used from there. After that
++//! nothing about converting touches the network.
++//!
++//! The addresses are the versioned ones, never "latest": the checksum belongs to that version, so
++//! the download can't move out from under it. Moving to a newer version is a change here, with the
++//! new checksum and the new sizes.
++//!
++//! Neither program is installed the way Windows installs one: FFmpeg's `ffmpeg.exe` is taken out of
++//! its archive, and LibreOffice's MSI is laid out with `msiexec /a` (an administrative install),
++//! which writes the program's files into a folder of ours without touching the registry, the Start
++//! menu, or any copy of LibreOffice the user already has.
++
++use std::io::Read as _;
++use std::path::{Path, PathBuf};
++
++/// The program that does a conversion Arke can't do itself.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum Engine {
++    Ffmpeg,
++    LibreOffice,
++}
++
++/// What a download is, and what it leaves behind.
++#[derive(Clone, Copy, Debug)]
++pub struct Download {
++    /// Where it is downloaded from: the author's own release of one version.
++    pub url: &'static str,
++    /// The SHA-256 of the bytes at `url`.
++    pub sha256: &'static str,
++    /// Bytes the download is.
++    pub bytes: u64,
++    /// Bytes it takes once unpacked, which is what the disk has to have room for.
++    pub installed: u64,
++    /// The name it is saved as while it downloads, under the engines folder.
++    pub file: &'static str,
++    /// The program's file, under the engine's folder: its presence is the installation.
++    pub program: &'static str,
++    /// What the program is licensed under, for the row in Settings.
++    pub licence: &'static str,
++    pub how: Install,
++}
++
++/// How the download becomes a program.
++#[derive(Clone, Copy, Debug)]
++pub enum Install {
++    /// A zip holding the program at `member`; only that member is taken out.
++    Zip { member: &'static str },
++    /// An MSI, laid out into a folder without installing it.
++    Msi,
++}
++
++impl Engine {
++    /// Both, in the order Settings lists them.
++    pub const ALL: [Self; 2] = [Self::Ffmpeg, Self::LibreOffice];
++
++    /// Its name in the settings, the state and the folder it keeps its files in.
++    pub const fn id(self) -> &'static str {
++        match self {
++            Self::Ffmpeg => "ffmpeg",
++            Self::LibreOffice => "libreoffice",
++        }
++    }
++
++    /// What it is called in the interface (a proper name, the same in every language).
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::Ffmpeg => "FFmpeg",
++            Self::LibreOffice => "LibreOffice",
++        }
++    }
++
++    pub const fn download(self) -> Download {
++        match self {
++            Self::Ffmpeg => FFMPEG,
++            Self::LibreOffice => LIBREOFFICE,
++        }
++    }
++
++    /// The folder it keeps its own files in, under the engines folder.
++    pub fn folder(self, root: &Path) -> PathBuf {
++        root.join(self.id())
++    }
++
++    /// The program's file: there when it is ready to use.
++    pub fn program(self, root: &Path) -> PathBuf {
++        self.folder(root).join(self.download().program)
++    }
++
++    /// Whether it can be used from `root` right now.
++    pub fn installed(self, root: &Path) -> bool {
++        self.program(root).is_file()
++    }
++
++    /// Room the download needs on the disk before it starts: what it downloads and what it
++    /// unpacks, and the archive is deleted only once the unpacking worked.
++    pub const fn room_needed(self) -> u64 {
++        let download = self.download();
++        download.bytes + download.installed
++    }
++
++    /// The engine of `id` (`ffmpeg`, `libreoffice`), for state read back from the settings.
++    pub fn from_id(id: &str) -> Option<Self> {
++        Self::ALL.into_iter().find(|engine| engine.id() == id)
++    }
++}
++
++/// FFmpeg 9.1 "essentials" for Windows x86-64, from gyan.dev, who builds FFmpeg for Windows. The
++/// essentials build has the encoders converting needs: x264, x265, VP8/VP9, AV1 (libaom), MP3
++/// (lame), Opus, Vorbis, FLAC, and the WebP and AVIF still encoders. Only `ffmpeg.exe` is taken
++/// out of the archive; `ffplay.exe` and `ffprobe.exe` stay in it.
++const FFMPEG: Download = Download {
++    url: "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
++    sha256: "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
++    bytes: 119_467_219,
++    installed: 110_590_976,
++    file: "ffmpeg-9.1-essentials_build.zip",
++    program: "ffmpeg.exe",
++    licence: "GPL-3.0-or-later",
++    how: Install::Zip {
++        member: "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe",
++    },
++};
++
++/// LibreOffice 25.8.7 for Windows x86-64 (the "still" release), from The Document Foundation. The
++/// MSI is laid out with `msiexec /a`, so no administrator is needed and nothing is registered.
++const LIBREOFFICE: Download = Download {
++    url: "https://download.documentfoundation.org/libreoffice/stable/25.8.7/win/x86_64/LibreOffice_25.8.7_Win_x86-64.msi",
++    sha256: "ecdb65e76f5e91dc198b8c8dce5b5d6e1eb12fea6023553e52b591afd10b619d",
++    bytes: 366_170_112,
++    installed: 786_432_000,
++    file: "LibreOffice_25.8.7_Win_x86-64.msi",
++    program: "program/soffice.exe",
++    licence: "MPL-2.0",
++    how: Install::Msi,
++};
++
++/// The SHA-256 of a file, in the lower-case hex the checksums above are written in. Reads the file
++/// through: background threads only.
++pub fn sha256_of(path: &Path) -> std::io::Result<String> {
++    use sha2::Digest as _;
++    let mut file = std::fs::File::open(path)?;
++    let mut hasher = sha2::Sha256::new();
++    let mut buffer = vec![0u8; 1 << 20];
++    loop {
++        let read = file.read(&mut buffer)?;
++        if read == 0 {
++            break;
++        }
++        hasher.update(&buffer[..read]);
++    }
++    let digest = hasher.finalize();
++    let mut hex = String::with_capacity(64);
++    for byte in digest {
++        use std::fmt::Write as _;
++        let _ = write!(hex, "{byte:02x}");
++    }
++    Ok(hex)
++}
++
++/// Takes `member` out of the zip at `archive` and writes it to `dest`, making its folder. Any other
++/// member is skipped without being decompressed.
++pub fn take_from_zip(archive: &Path, member: &str, dest: &Path) -> std::io::Result<u64> {
++    let file = std::fs::File::open(archive)?;
++    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file))
++        .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidData, err))?;
++    let mut entry = zip
++        .by_name(member)
++        .map_err(|_| std::io::Error::new(std::io::ErrorKind::NotFound, member.to_owned()))?;
++    if let Some(folder) = dest.parent() {
++        std::fs::create_dir_all(folder)?;
++    }
++    // Written beside the name it is to have and renamed at the end: a half-written program is
++    // never mistaken for a whole one.
++    let mut part = dest.as_os_str().to_owned();
++    part.push(".part");
++    let part = PathBuf::from(part);
++    let mut out = std::fs::File::create(&part)?;
++    let written = std::io::copy(&mut entry, &mut out)?;
++    out.sync_all()?;
++    drop(out);
++    std::fs::rename(&part, dest)?;
++    Ok(written)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn every_engine_has_its_own_name_and_folder() {
++        assert_eq!(Engine::Ffmpeg.id(), "ffmpeg");
++        assert_eq!(Engine::LibreOffice.id(), "libreoffice");
++        assert_eq!(Engine::from_id("ffmpeg"), Some(Engine::Ffmpeg));
++        assert_eq!(Engine::from_id("pandoc"), None);
++        let root = Path::new("/engines");
++        assert_eq!(
++            Engine::Ffmpeg.program(root),
++            Path::new("/engines/ffmpeg/ffmpeg.exe")
++        );
++        assert_eq!(
++            Engine::LibreOffice.program(root),
++            Path::new("/engines/libreoffice/program/soffice.exe")
++        );
++    }
++
++    #[test]
++    fn a_checksum_is_the_lower_case_hex_of_the_bytes() {
++        let dir = std::env::temp_dir().join("arke-convert-checksum");
++        std::fs::create_dir_all(&dir).unwrap();
++        let path = dir.join("abc.txt");
++        std::fs::write(&path, b"abc").unwrap();
++        assert_eq!(
++            sha256_of(&path).unwrap(),
++            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
++        );
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
++
++    #[test]
++    fn one_member_comes_out_of_a_zip_and_the_rest_stay_in_it() {
++        let dir = std::env::temp_dir().join("arke-convert-zip");
++        std::fs::create_dir_all(&dir).unwrap();
++        let archive = dir.join("a.zip");
++        {
++            let mut writer = zip::ZipWriter::new(std::fs::File::create(&archive).unwrap());
++            let stored = zip::write::SimpleFileOptions::default();
++            use std::io::Write as _;
++            writer.start_file("a/one.exe", stored).unwrap();
++            writer.write_all(b"the program").unwrap();
++            writer.start_file("a/two.exe", stored).unwrap();
++            writer.write_all(b"not this one").unwrap();
++            writer.finish().unwrap();
++        }
++        let out = dir.join("here/one.exe");
++        let written = take_from_zip(&archive, "a/one.exe", &out).unwrap();
++        assert_eq!(written, 11);
++        assert_eq!(std::fs::read(&out).unwrap(), b"the program");
++        assert!(!out.with_extension("exe.part").exists());
++        assert!(take_from_zip(&archive, "a/missing.exe", &out).is_err());
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
++
++    #[test]
++    fn room_is_what_is_downloaded_and_unpacked() {
++        let ffmpeg = Engine::Ffmpeg.download();
++        assert_eq!(
++            Engine::Ffmpeg.room_needed(),
++            ffmpeg.bytes + ffmpeg.installed
++        );
++        assert!(ffmpeg.sha256.len() == 64, "a full SHA-256");
++        assert!(Engine::LibreOffice.download().sha256.len() == 64);
++    }
++}
+diff --git a/crates/convert/src/ffmpeg.rs b/crates/convert/src/ffmpeg.rs
+new file mode 100644
+index 00000000..103b33c5
+--- /dev/null
++++ b/crates/convert/src/ffmpeg.rs
+@@ -0,0 +1,284 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! What FFmpeg is asked to do: the arguments of one conversion, and the two lines of its output
++//! that say how far it has got.
++//!
++//! Every conversion re-encodes: the sound and the picture are made for the format they go into,
++//! rather than copied into a container that may not hold them (an MP4's H.264 does not belong in
++//! WebM, and a copy that only works sometimes is worse than a conversion that always does). The
++//! settings are the ones that keep a phone video watchable and a laptop able to encode it: H.264 at
++//! `veryfast`, VP9 in WebM (the one that takes its time), and a GIF at 12 frames a second, 480
++//! pixels wide.
++//!
++//! Progress comes from `-progress pipe:1`: a line of `key=value` every second, of which
++//! `out_time_us` is how much of the file is done. The length to divide it by is read from the
++//! input first (`-i` alone, whose output says `Duration:`), because the progress itself never
++//! says how long the file is.
++
++use std::ffi::OsString;
++use std::path::Path;
++
++use crate::format::{Format, Kind};
++
++/// Whether FFmpeg does `from` into `to`.
++pub fn handles(from: &Format, to: &Format) -> bool {
++    if from.id == to.id {
++        return false;
++    }
++    match (from.kind, to.kind) {
++        (Kind::Video, Kind::Video | Kind::Audio) => true,
++        (Kind::Audio, Kind::Audio) => true,
++        // A video's frames as an animation, and an animation back into a video.
++        (Kind::Video, Kind::Image) => to.id == "gif",
++        (Kind::Image, Kind::Video) => from.id == "gif",
++        (Kind::Image, Kind::Image) => to.id == "avif",
++        _ => false,
++    }
++}
++
++/// The arguments that convert `input` into `output`, without the program itself.
++pub fn args(input: &Path, output: &Path, from: &Format, to: &Format) -> Vec<OsString> {
++    let mut args: Vec<OsString> = [
++        // No banner in the output, and nothing read from a keyboard Arke doesn't have.
++        "-hide_banner",
++        "-nostdin",
++        // The name was free when it was picked; nothing of the user's is overwritten anyway.
++        "-y",
++        // Progress as `key=value` lines on the standard output, which the caller reads.
++        "-progress",
++        "pipe:1",
++        "-nostats",
++        "-i",
++    ]
++    .iter()
++    .map(OsString::from)
++    .collect();
++    args.push(input.into());
++    match to.kind {
++        Kind::Video => video(&mut args, to),
++        Kind::Audio => audio(&mut args, to),
++        Kind::Image if to.id == "gif" => {
++            args.extend(
++                [
++                    "-vf",
++                    // 12 frames a second and no wider than 480: a GIF that opens on a phone
++                    // rather than one that fills its storage.
++                    "fps=12,scale=480:-1:flags=lanczos",
++                    "-loop",
++                    "0",
++                    "-an",
++                ]
++                .iter()
++                .map(OsString::from),
++            );
++        }
++        Kind::Image => {
++            // AVIF: one still picture, encoded by libaom on the processor.
++            args.extend(
++                [
++                    "-c:v",
++                    "libaom-av1",
++                    "-still-picture",
++                    "1",
++                    "-crf",
++                    "30",
++                    "-cpu-used",
++                    "8",
++                    "-b:v",
++                    "0",
++                    "-frames:v",
++                    "1",
++                ]
++                .iter()
++                .map(OsString::from),
++            );
++        }
++        _ => {}
++    }
++    let _ = from;
++    args.push(output.into());
++    args
++}
++
++/// The picture and sound settings of a video target.
++fn video(args: &mut Vec<OsString>, to: &Format) {
++    let settings: &[&str] = match to.id {
++        // H.264 with AAC: what every phone, television and player reads. `faststart` puts the
++        // index at the front, so the file plays while it is still being read.
++        "mp4" => &[
++            "-c:v",
++            "libx264",
++            "-preset",
++            "veryfast",
++            "-crf",
++            "20",
++            "-c:a",
++            "aac",
++            "-b:a",
++            "160k",
++            "-movflags",
++            "+faststart",
++        ],
++        "mov" => &[
++            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k",
++        ],
++        "mkv" => &[
++            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k",
++        ],
++        // The web's own pair, and the slowest of the list on a processor without a video encoder.
++        "webm" => &[
++            "-c:v",
++            "libvpx-vp9",
++            "-crf",
++            "32",
++            "-b:v",
++            "0",
++            "-row-mt",
++            "1",
++            "-c:a",
++            "libopus",
++            "-b:a",
++            "96k",
++        ],
++        // AVI is the old format it is: MPEG-4 video and MP3 sound.
++        "avi" => &[
++            "-c:v",
++            "mpeg4",
++            "-q:v",
++            "4",
++            "-c:a",
++            "libmp3lame",
++            "-b:a",
++            "192k",
++        ],
++        _ => &["-c", "copy"],
++    };
++    args.extend(settings.iter().map(OsString::from));
++}
++
++/// The sound of a file, in the target's format, the picture left out.
++fn audio(args: &mut Vec<OsString>, to: &Format) {
++    let settings: &[&str] = match to.id {
++        "mp3" => &["-vn", "-c:a", "libmp3lame", "-b:a", "192k"],
++        "wav" => &["-vn", "-c:a", "pcm_s16le"],
++        "flac" => &["-vn", "-c:a", "flac"],
++        "m4a" => &["-vn", "-c:a", "aac", "-b:a", "192k"],
++        "ogg" => &["-vn", "-c:a", "libvorbis", "-q:a", "5"],
++        "opus" => &["-vn", "-c:a", "libopus", "-b:a", "96k"],
++        "wma" => &["-vn", "-c:a", "wmav2", "-b:a", "192k"],
++        _ => &["-vn"],
++    };
++    args.extend(settings.iter().map(OsString::from));
++}
++
++/// How long the file `ffmpeg -i` described is, in seconds, from the `Duration:` line of its
++/// output. `None` for a file that doesn't say (a live stream, a broken file).
++pub fn duration(output: &str) -> Option<f64> {
++    let at = output.find("Duration:")?;
++    let rest = output[at + "Duration:".len()..].trim_start();
++    let stamp = rest.split(',').next()?.trim();
++    clock(stamp)
++}
++
++/// A `HH:MM:SS.ss` stamp as seconds.
++pub fn clock(stamp: &str) -> Option<f64> {
++    let mut parts = stamp.split(':');
++    let hours: f64 = parts.next()?.trim().parse().ok()?;
++    let minutes: f64 = parts.next()?.trim().parse().ok()?;
++    let seconds: f64 = parts.next()?.trim().parse().ok()?;
++    if parts.next().is_some() {
++        return None;
++    }
++    Some(hours.mul_add(3600.0, minutes.mul_add(60.0, seconds)))
++}
++
++/// The seconds of the conversion done, from one line of `-progress` output. Both the `_us` and the
++/// `_ms` line are in microseconds (FFmpeg's `out_time_ms` is misnamed), and `out_time` is the same
++/// as a stamp.
++pub fn out_time(line: &str) -> Option<f64> {
++    let (key, value) = line.trim().split_once('=')?;
++    match key {
++        "out_time_us" | "out_time_ms" => {
++            let micros: f64 = value.trim().parse().ok()?;
++            Some(micros / 1_000_000.0)
++        }
++        "out_time" => clock(value.trim()),
++        _ => None,
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::format::format_of;
++
++    #[test]
++    fn an_mp4_becomes_a_webm_with_the_web_pair() {
++        let args = args(
++            Path::new("in.mp4"),
++            Path::new("out.webm"),
++            format_of("mp4").unwrap(),
++            format_of("webm").unwrap(),
++        );
++        let text: Vec<String> = args
++            .iter()
++            .map(|arg| arg.to_string_lossy().into_owned())
++            .collect();
++        assert!(text.contains(&"libvpx-vp9".to_owned()), "{text:?}");
++        assert!(text.contains(&"libopus".to_owned()), "{text:?}");
++        assert_eq!(text.last().map(String::as_str), Some("out.webm"));
++        assert!(text.iter().any(|arg| arg == "in.mp4"));
++    }
++
++    #[test]
++    fn a_videos_sound_comes_out_without_the_picture() {
++        let args = args(
++            Path::new("in.mkv"),
++            Path::new("out.mp3"),
++            format_of("mkv").unwrap(),
++            format_of("mp3").unwrap(),
++        );
++        let text: Vec<String> = args
++            .iter()
++            .map(|arg| arg.to_string_lossy().into_owned())
++            .collect();
++        assert!(text.contains(&"-vn".to_owned()), "{text:?}");
++        assert!(text.contains(&"libmp3lame".to_owned()), "{text:?}");
++    }
++
++    #[test]
++    fn a_video_becomes_an_animation_and_an_animation_a_video() {
++        assert!(handles(
++            format_of("mp4").unwrap(),
++            format_of("gif").unwrap()
++        ));
++        assert!(handles(
++            format_of("gif").unwrap(),
++            format_of("mp4").unwrap()
++        ));
++        assert!(!handles(
++            format_of("png").unwrap(),
++            format_of("mp4").unwrap()
++        ));
++    }
++
++    #[test]
++    fn the_length_of_a_file_is_read_from_what_ffmpeg_says_of_it() {
++        let output = "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'a.mp4':\n  \
++             Duration: 00:01:23.45, start: 0.000000, bitrate: 1200 kb/s\n";
++        assert_eq!(duration(output), Some(83.45));
++        assert_eq!(duration("  Duration: N/A, bitrate: N/A"), None);
++        assert_eq!(duration("nothing here"), None);
++    }
++
++    #[test]
++    fn progress_lines_are_seconds() {
++        assert_eq!(out_time("out_time_us=1500000"), Some(1.5));
++        assert_eq!(out_time("out_time_ms=1500000"), Some(1.5));
++        assert_eq!(out_time("out_time=00:00:02.500000"), Some(2.5));
++        assert_eq!(out_time("frame=42"), None);
++        assert_eq!(out_time("out_time_us=N/A"), None);
++    }
++}
+diff --git a/crates/convert/src/format.rs b/crates/convert/src/format.rs
+new file mode 100644
+index 00000000..2a5563be
+--- /dev/null
++++ b/crates/convert/src/format.rs
+@@ -0,0 +1,501 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The formats a file can be turned into, and which of the three does each conversion.
++//!
++//! One table (`FORMATS`) holds every format Arke knows here, and the rules in [`engine_for`] decide
++//! what becomes what. Same kind to same kind is the common case (PNG to WebP, MP4 to MKV, DOCX to
++//! ODT); a video to its sound, and anything to PDF, are the two the rules allow across kinds.
++//!
++//! A format marked `written_only` is one Arke writes and never reads: AVIF and PDF. A file that
++//! already is one has no conversions (there is nothing here that opens it), which is what keeps a
++//! right click on a PDF from offering a list that would all fail.
++
++use crate::Engine;
++
++/// What a format holds, as far as converting goes: the kind decides which engine can do it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum Kind {
++    /// A picture: one image, or the first frame of an animated one.
++    Image,
++    Video,
++    Audio,
++    /// A word-processor document.
++    Writer,
++    /// A spreadsheet.
++    Calc,
++    /// A presentation.
++    Slides,
++    /// PDF, which Arke only writes.
++    Pdf,
++}
++
++/// A format: what a file is saved as.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Format {
++    /// Stable id: what the menu, the settings and the saved state name it by.
++    pub id: &'static str,
++    /// The extension a file of it is written with, without the dot.
++    pub ext: &'static str,
++    pub kind: Kind,
++    /// The other extensions files of it are named with (`.jpeg` for `.jpg`).
++    pub also: &'static [&'static str],
++    /// Written by Arke, never read by it: a target only.
++    pub written_only: bool,
++}
++
++/// Every format a file can be, or be turned into.
++pub const FORMATS: &[Format] = &[
++    Format {
++        id: "png",
++        ext: "png",
++        kind: Kind::Image,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "jpg",
++        ext: "jpg",
++        kind: Kind::Image,
++        also: &["jpeg", "jpe", "jfif"],
++        written_only: false,
++    },
++    Format {
++        id: "bmp",
++        ext: "bmp",
++        kind: Kind::Image,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "gif",
++        ext: "gif",
++        kind: Kind::Image,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "tiff",
++        ext: "tiff",
++        kind: Kind::Image,
++        also: &["tif"],
++        written_only: false,
++    },
++    Format {
++        id: "ico",
++        ext: "ico",
++        kind: Kind::Image,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "webp",
++        ext: "webp",
++        kind: Kind::Image,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "avif",
++        ext: "avif",
++        kind: Kind::Image,
++        also: &[],
++        written_only: true,
++    },
++    Format {
++        id: "mp4",
++        ext: "mp4",
++        kind: Kind::Video,
++        also: &["m4v"],
++        written_only: false,
++    },
++    Format {
++        id: "mkv",
++        ext: "mkv",
++        kind: Kind::Video,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "webm",
++        ext: "webm",
++        kind: Kind::Video,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "mov",
++        ext: "mov",
++        kind: Kind::Video,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "avi",
++        ext: "avi",
++        kind: Kind::Video,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "mp3",
++        ext: "mp3",
++        kind: Kind::Audio,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "wav",
++        ext: "wav",
++        kind: Kind::Audio,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "flac",
++        ext: "flac",
++        kind: Kind::Audio,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "m4a",
++        ext: "m4a",
++        kind: Kind::Audio,
++        also: &["aac"],
++        written_only: false,
++    },
++    Format {
++        id: "ogg",
++        ext: "ogg",
++        kind: Kind::Audio,
++        also: &["oga"],
++        written_only: false,
++    },
++    Format {
++        id: "opus",
++        ext: "opus",
++        kind: Kind::Audio,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "wma",
++        ext: "wma",
++        kind: Kind::Audio,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "docx",
++        ext: "docx",
++        kind: Kind::Writer,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "odt",
++        ext: "odt",
++        kind: Kind::Writer,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "rtf",
++        ext: "rtf",
++        kind: Kind::Writer,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "txt",
++        ext: "txt",
++        kind: Kind::Writer,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "html",
++        ext: "html",
++        kind: Kind::Writer,
++        also: &["htm"],
++        written_only: false,
++    },
++    Format {
++        id: "md",
++        ext: "md",
++        kind: Kind::Writer,
++        also: &["markdown"],
++        written_only: false,
++    },
++    Format {
++        id: "xlsx",
++        ext: "xlsx",
++        kind: Kind::Calc,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "ods",
++        ext: "ods",
++        kind: Kind::Calc,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "csv",
++        ext: "csv",
++        kind: Kind::Calc,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "tsv",
++        ext: "tsv",
++        kind: Kind::Calc,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "pptx",
++        ext: "pptx",
++        kind: Kind::Slides,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "odp",
++        ext: "odp",
++        kind: Kind::Slides,
++        also: &[],
++        written_only: false,
++    },
++    Format {
++        id: "pdf",
++        ext: "pdf",
++        kind: Kind::Pdf,
++        also: &[],
++        written_only: true,
++    },
++];
++
++/// What does a conversion.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Doer {
++    /// Arke itself: nothing to download.
++    Arke,
++    /// One of the two programs downloaded once (`engine.rs`).
++    Engine(Engine),
++}
++
++/// One format a file can become, and what does the conversion.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Target {
++    pub format: &'static Format,
++    pub doer: Doer,
++    /// It takes noticeably longer than the rest of the list on a processor without a video
++    /// encoder (VP9 in WebM, AV1 in AVIF): the menu says so before it is picked.
++    pub slow: bool,
++}
++
++impl Target {
++    /// The engine it needs, or `None` when Arke does it by itself.
++    pub const fn engine(&self) -> Option<Engine> {
++        match self.doer {
++            Doer::Arke => None,
++            Doer::Engine(engine) => Some(engine),
++        }
++    }
++}
++
++/// The format files of the extension `ext` (without the dot, any case) are.
++pub fn format_of(ext: &str) -> Option<&'static Format> {
++    let ext = ext.trim_start_matches('.').to_lowercase();
++    FORMATS
++        .iter()
++        .find(|format| format.ext == ext || format.also.contains(&ext.as_str()))
++}
++
++/// The format of the file named `name`.
++pub fn format_of_name(name: &str) -> Option<&'static Format> {
++    let (_, ext) = name.rsplit_once('.')?;
++    format_of(ext)
++}
++
++/// Every format the file of `from` can be turned into, its own left out, the ones that need
++/// nothing downloaded first.
++pub fn targets(from: &Format) -> Vec<Target> {
++    if from.written_only {
++        return Vec::new();
++    }
++    let mut targets: Vec<Target> = FORMATS
++        .iter()
++        .filter(|to| to.id != from.id)
++        .filter_map(|to| {
++            Some(Target {
++                format: to,
++                doer: doer(from, to)?,
++                slow: is_slow(to),
++            })
++        })
++        .collect();
++    targets.sort_by_key(|target| (rank(from, target), target.format.id));
++    targets
++}
++
++/// What does `from` into `to`, or `None` when nothing here does. The three programs' own rules
++/// (`builtin.rs`, `ffmpeg.rs`, `office.rs`) decide, in the order they are asked: what Arke does by
++/// itself first, so a conversion that needs nothing downloaded is never sent to an engine.
++fn doer(from: &Format, to: &Format) -> Option<Doer> {
++    if crate::builtin::handles(from, to) {
++        return Some(Doer::Arke);
++    }
++    if crate::ffmpeg::handles(from, to) {
++        return Some(Doer::Engine(Engine::Ffmpeg));
++    }
++    if crate::office::handles(from, to) {
++        return Some(Doer::Engine(Engine::LibreOffice));
++    }
++    None
++}
++
++/// What a target is worth in the list: the same kind first, then what needs nothing downloaded.
++/// A file's own kind is the one a person reaches for most.
++fn rank(from: &Format, target: &Target) -> (u8, u8) {
++    let doer = match target.doer {
++        Doer::Arke => 0,
++        Doer::Engine(Engine::Ffmpeg) => 1,
++        Doer::Engine(Engine::LibreOffice) => 2,
++    };
++    (u8::from(from.kind != target.format.kind), doer)
++}
++
++/// VP9 and AV1 are encoded by the processor alone: minutes for what the others do in seconds.
++fn is_slow(to: &Format) -> bool {
++    matches!(to.id, "webm" | "avif")
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn ids(from: &str) -> Vec<&'static str> {
++        let format = format_of(from).expect("a format of the table");
++        targets(format)
++            .into_iter()
++            .map(|target| target.format.id)
++            .collect()
++    }
++
++    #[test]
++    fn a_picture_becomes_the_other_pictures_and_a_pdf() {
++        let list = ids("png");
++        for id in ["jpg", "bmp", "gif", "tiff", "ico", "webp", "avif", "pdf"] {
++            assert!(list.contains(&id), "{id} is offered for a png: {list:?}");
++        }
++        assert!(
++            !list.contains(&"png"),
++            "its own format is left out: {list:?}"
++        );
++        assert!(!list.contains(&"mp4"), "a picture is no video: {list:?}");
++    }
++
++    #[test]
++    fn a_video_becomes_the_other_containers_its_sound_and_a_gif() {
++        let list = ids("mp4");
++        for id in [
++            "mkv", "webm", "mov", "avi", "gif", "mp3", "wav", "flac", "m4a",
++        ] {
++            assert!(list.contains(&id), "{id} is offered for an mp4: {list:?}");
++        }
++        assert!(!list.contains(&"png"), "a video is no picture: {list:?}");
++        assert!(!list.contains(&"pdf"));
++    }
++
++    #[test]
++    fn what_arke_does_by_itself_is_marked_as_such() {
++        let format = format_of("png").unwrap();
++        let webp = targets(format)
++            .into_iter()
++            .find(|target| target.format.id == "webp")
++            .expect("a webp");
++        assert_eq!(webp.doer, Doer::Arke);
++        assert_eq!(webp.engine(), None);
++        let pdf = targets(format)
++            .into_iter()
++            .find(|target| target.format.id == "pdf")
++            .expect("a pdf");
++        assert_eq!(pdf.engine(), Some(Engine::LibreOffice));
++        assert!(pdf.slow == false, "a pdf is written quickly");
++    }
++
++    #[test]
++    fn a_document_becomes_pdf_and_the_other_documents() {
++        let list = ids("docx");
++        for id in ["pdf", "odt", "rtf", "txt", "html"] {
++            assert!(list.contains(&id), "{id} is offered for a docx: {list:?}");
++        }
++        assert!(
++            !list.contains(&"xlsx"),
++            "a document is no spreadsheet: {list:?}"
++        );
++    }
++
++    #[test]
++    fn markdown_becomes_html_and_nothing_else() {
++        assert_eq!(ids("md"), vec!["html"]);
++    }
++
++    #[test]
++    fn a_spreadsheet_becomes_a_pdf_a_csv_and_the_other_sheets() {
++        let list = ids("xlsx");
++        for id in ["pdf", "ods", "csv"] {
++            assert!(list.contains(&id), "{id} is offered for an xlsx: {list:?}");
++        }
++        assert!(!list.contains(&"docx"));
++    }
++
++    #[test]
++    fn what_arke_never_reads_offers_nothing() {
++        assert!(ids("pdf").is_empty());
++        assert!(ids("avif").is_empty());
++    }
++
++    #[test]
++    fn the_ones_needing_nothing_come_first() {
++        let list = ids("png");
++        let first_pdf = list.iter().position(|id| *id == "pdf").expect("a pdf");
++        let first_avif = list.iter().position(|id| *id == "avif").expect("an avif");
++        assert!(
++            first_avif < first_pdf,
++            "the engines keep their order: {list:?}"
++        );
++        assert_eq!(list[0], "bmp", "nothing to download first: {list:?}");
++    }
++
++    #[test]
++    fn every_format_of_the_table_does_something() {
++        // A format that is neither offered nor offers anything is one in the table for nothing.
++        for format in FORMATS {
++            let offered = FORMATS.iter().any(|from| {
++                targets(from)
++                    .iter()
++                    .any(|target| target.format.id == format.id)
++            });
++            assert!(
++                offered || !targets(format).is_empty(),
++                "{} is neither a target nor a source",
++                format.id
++            );
++        }
++    }
++
++    #[test]
++    fn extensions_find_their_format() {
++        assert_eq!(format_of(".JPEG").map(|f| f.id), Some("jpg"));
++        assert_eq!(format_of("tif").map(|f| f.id), Some("tiff"));
++        assert!(format_of_name("report.tar.gz").is_none());
++        assert!(format_of("nope").is_none());
++    }
++}
+diff --git a/crates/convert/src/job.rs b/crates/convert/src/job.rs
+new file mode 100644
+index 00000000..83b49c8a
+--- /dev/null
++++ b/crates/convert/src/job.rs
+@@ -0,0 +1,611 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! One conversion: what it is going to do ([`plan`]), and doing it ([`run`]).
++//!
++//! A job is worked out before anything runs, so what would fail is known before a click rather
++//! than half way through a 20-minute encode: the engine it needs is installed, there is room for
++//! the result, and the name it writes is free (the second `holiday.mkv` in a folder becomes
++//! `holiday (2).mkv`, never an overwrite).
++//!
++//! Running is one of three things:
++//! - Arke itself, in this thread (`builtin.rs`).
++//! - FFmpeg, as a child process whose `-progress` lines are read for the fraction done.
++//! - LibreOffice, as a child process that says nothing until it is done: the bar stays at "working"
++//!   rather than pretending to know.
++//!
++//! The caller's [`Sink`] is told how far it has got and asked whether to stop; a stopped job kills
++//! the child and deletes what it was writing, so a cancelled conversion leaves nothing behind.
++
++use std::ffi::OsString;
++use std::io::BufRead as _;
++use std::path::{Path, PathBuf};
++use std::process::{Command, Stdio};
++
++use crate::engine::Engine;
++use crate::format::Format;
++use crate::{builtin, ffmpeg, office};
++
++/// What runs the conversion.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Program {
++    /// Arke itself.
++    Arke,
++    Ffmpeg(PathBuf),
++    LibreOffice(PathBuf),
++}
++
++/// A conversion that can run: everything it needs is there.
++#[derive(Clone, Debug)]
++pub struct Job {
++    pub program: Program,
++    pub input: PathBuf,
++    /// Where the result goes: a name that was free when the job was made.
++    pub output: PathBuf,
++    pub from: &'static Format,
++    pub to: &'static Format,
++    /// FFmpeg's arguments, the program itself left out.
++    pub args: Vec<OsString>,
++    /// LibreOffice's filter, and the two folders it needs of its own.
++    pub filter: &'static str,
++    pub profile: PathBuf,
++    pub work: PathBuf,
++}
++
++/// Why a conversion can't be made (yet).
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Problem {
++    /// Nothing here turns that into that.
++    Unsupported,
++    /// The format's engine isn't installed.
++    Missing(Engine),
++    /// The disk hasn't room for the result.
++    NoRoom { need: u64, free: u64 },
++    /// No name could be found for the result.
++    NoName,
++}
++
++/// Why a conversion that started didn't finish.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Failure {
++    /// Nothing here turns that into that.
++    Unsupported,
++    /// The engine isn't installed after all (removed while Arke ran).
++    Missing(Engine),
++    /// The user stopped it.
++    Cancelled,
++    Read {
++        path: PathBuf,
++        why: String,
++    },
++    Write {
++        path: PathBuf,
++        why: String,
++    },
++    Decode {
++        path: PathBuf,
++        why: String,
++    },
++    Encode {
++        path: PathBuf,
++        why: String,
++    },
++    /// The program couldn't be started at all.
++    Spawn {
++        program: PathBuf,
++        why: String,
++    },
++    /// The program ran and gave up: `detail` is the end of what it said.
++    Failed {
++        program: String,
++        code: Option<i32>,
++        detail: String,
++    },
++    /// The program said it was done and wrote nothing.
++    NoResult {
++        path: PathBuf,
++    },
++}
++
++impl Failure {
++    pub(crate) fn read(path: &Path, err: impl std::fmt::Display) -> Self {
++        Self::Read {
++            path: path.to_path_buf(),
++            why: err.to_string(),
++        }
++    }
++
++    pub(crate) fn write(path: &Path, err: impl std::fmt::Display) -> Self {
++        Self::Write {
++            path: path.to_path_buf(),
++            why: err.to_string(),
++        }
++    }
++
++    pub(crate) fn decode(path: &Path, err: impl std::fmt::Display) -> Self {
++        Self::Decode {
++            path: path.to_path_buf(),
++            why: err.to_string(),
++        }
++    }
++
++    pub(crate) fn encode(path: &Path, err: impl std::fmt::Display) -> Self {
++        Self::Encode {
++            path: path.to_path_buf(),
++            why: err.to_string(),
++        }
++    }
++}
++
++impl std::fmt::Display for Failure {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        match self {
++            Self::Unsupported => write!(formatter, "no conversion for this format"),
++            Self::Missing(engine) => write!(formatter, "{} is not installed", engine.name()),
++            Self::Cancelled => write!(formatter, "cancelled"),
++            Self::Read { path, why } | Self::Write { path, why } => {
++                write!(formatter, "{}: {why}", path.display())
++            }
++            Self::Decode { path, why } | Self::Encode { path, why } => {
++                write!(formatter, "{}: {why}", path.display())
++            }
++            Self::Spawn { program, why } => {
++                write!(formatter, "{}: {why}", program.display())
++            }
++            Self::Failed {
++                program,
++                code,
++                detail,
++            } => {
++                let code = code.map_or_else(|| "no exit code".to_owned(), |c| c.to_string());
++                write!(formatter, "{program} failed ({code}): {detail}")
++            }
++            Self::NoResult { path } => write!(formatter, "{}: nothing was written", path.display()),
++        }
++    }
++}
++
++impl std::error::Error for Failure {}
++
++/// What a running job is told, and what it asks: how far it has got, and whether to stop.
++pub trait Sink {
++    /// The share of the work done, 0 to 1; `None` while it can't be known (LibreOffice says
++    /// nothing until it is done).
++    fn progress(&self, fraction: Option<f32>);
++    /// Whether the user asked to stop.
++    fn stopped(&self) -> bool;
++}
++
++/// A [`Sink`] that neither reports nor stops: for a conversion run on its own.
++pub struct Quiet;
++
++impl Sink for Quiet {
++    fn progress(&self, _fraction: Option<f32>) {}
++
++    fn stopped(&self) -> bool {
++        false
++    }
++}
++
++/// The job that converts `input` into `to`, or why it can't. `root` holds the engines, `scratch`
++/// is a folder Arke may write into (the engines' own, or the temp folder).
++pub fn plan(
++    input: &Path,
++    to: &'static Format,
++    root: &Path,
++    scratch: &Path,
++) -> Result<Job, Problem> {
++    let Some(from) = crate::format::format_of_name(&input.to_string_lossy()) else {
++        return Err(Problem::Unsupported);
++    };
++    if from.id == to.id || !input.is_file() {
++        return Err(Problem::Unsupported);
++    }
++    let output = unique_output(input, to).ok_or(Problem::NoName)?;
++    let mut job = Job {
++        program: Program::Arke,
++        input: input.to_path_buf(),
++        output,
++        from,
++        to,
++        args: Vec::new(),
++        filter: "",
++        // LibreOffice's own profile and the folder it writes into: two, so neither is read as
++        // the other.
++        profile: scratch.join("profile"),
++        work: scratch.join("out"),
++    };
++    if builtin::handles(from, to) {
++        return Ok(job);
++    }
++    if ffmpeg::handles(from, to) {
++        let program = Engine::Ffmpeg.program(root);
++        if !program.is_file() {
++            return Err(Problem::Missing(Engine::Ffmpeg));
++        }
++        job.args = ffmpeg::args(&job.input, &job.output, from, to);
++        job.program = Program::Ffmpeg(program);
++        return Ok(job);
++    }
++    if office::handles(from, to) {
++        let program = Engine::LibreOffice.program(root);
++        if !program.is_file() {
++            return Err(Problem::Missing(Engine::LibreOffice));
++        }
++        job.filter = office::filter(to);
++        job.program = Program::LibreOffice(program);
++        return Ok(job);
++    }
++    Err(Problem::Unsupported)
++}
++
++/// `input`'s folder, its name, and `to`'s extension, with a number after the name when something
++/// there is called so already.
++fn unique_output(input: &Path, to: &Format) -> Option<PathBuf> {
++    let folder = input.parent()?;
++    let stem = input.file_stem()?.to_string_lossy().into_owned();
++    let taken = |name: &str| folder.join(name).exists();
++    let first = format!("{stem}.{}", to.ext);
++    if !taken(&first) {
++        return Some(folder.join(first));
++    }
++    // A hundred names are enough for a folder anyone would keep; past that, nothing is offered
++    // rather than a name that runs on.
++    (2..=100)
++        .map(|number| format!("{stem} ({number}).{}", to.ext))
++        .find(|name| !taken(name))
++        .map(|name| folder.join(name))
++}
++
++/// Runs `job`, telling `sink` how it goes.
++pub fn run(job: &Job, sink: &dyn Sink) -> Result<(), Failure> {
++    let result = match &job.program {
++        Program::Arke => {
++            if sink.stopped() {
++                Err(Failure::Cancelled)
++            } else {
++                builtin::convert(&job.input, &job.output, job.to, &|fraction| {
++                    sink.progress(Some(fraction));
++                })
++            }
++        }
++        Program::Ffmpeg(program) => run_ffmpeg(program, job, sink),
++        Program::LibreOffice(program) => run_office(program, job, sink),
++    };
++    // A conversion that didn't finish leaves no half-written file behind, whatever went wrong.
++    if result.is_err() && job.output.is_file() {
++        let _ = std::fs::remove_file(&job.output);
++    }
++    result
++}
++
++/// FFmpeg, with the fraction done read from its progress lines.
++fn run_ffmpeg(program: &Path, job: &Job, sink: &dyn Sink) -> Result<(), Failure> {
++    if sink.stopped() {
++        return Err(Failure::Cancelled);
++    }
++    let length = length_of(program, &job.input);
++    let mut child = {
++        let mut command = Command::new(program);
++        command
++            .args(&job.args)
++            .stdin(Stdio::null())
++            .stdout(Stdio::piped())
++            .stderr(Stdio::piped());
++        without_console(&mut command);
++        command.spawn().map_err(|err| Failure::Spawn {
++            program: program.to_path_buf(),
++            why: err.to_string(),
++        })?
++    };
++    // What it says on the error output is where the reason is when it fails; read beside the
++    // progress, so a long message never fills the pipe and stops it.
++    let complaints = child.stderr.take().map(|stderr| {
++        std::thread::spawn(move || {
++            let mut said = String::new();
++            for line in std::io::BufReader::new(stderr)
++                .lines()
++                .map_while(Result::ok)
++            {
++                said.push_str(&line);
++                said.push('\n');
++                if said.len() > 8_000 {
++                    said.drain(..4_000);
++                }
++            }
++            said
++        })
++    });
++    if let Some(stdout) = child.stdout.take() {
++        for line in std::io::BufReader::new(stdout)
++            .lines()
++            .map_while(Result::ok)
++        {
++            if sink.stopped() {
++                let _ = child.kill();
++                let _ = child.wait();
++                return Err(Failure::Cancelled);
++            }
++            if let (Some(done), Some(length)) = (ffmpeg::out_time(&line), length)
++                && length > 0.0
++            {
++                sink.progress(Some((done / length).clamp(0.0, 1.0) as f32));
++            }
++        }
++    }
++    let status = child.wait().map_err(|err| Failure::Spawn {
++        program: program.to_path_buf(),
++        why: err.to_string(),
++    })?;
++    let said = complaints
++        .and_then(|handle| handle.join().ok())
++        .unwrap_or_default();
++    if sink.stopped() {
++        return Err(Failure::Cancelled);
++    }
++    if !status.success() {
++        return Err(Failure::Failed {
++            program: "FFmpeg".to_owned(),
++            code: status.code(),
++            detail: tail(&said),
++        });
++    }
++    if !job.output.is_file() {
++        return Err(Failure::NoResult {
++            path: job.output.clone(),
++        });
++    }
++    sink.progress(Some(1.0));
++    Ok(())
++}
++
++/// How long the input is, in seconds, as FFmpeg says when asked about it alone. `None` when it
++/// doesn't say: the conversion runs, and the bar simply doesn't move.
++fn length_of(program: &Path, input: &Path) -> Option<f64> {
++    let mut command = Command::new(program);
++    command
++        .args(["-hide_banner", "-i"])
++        .arg(input)
++        .stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::piped());
++    without_console(&mut command);
++    let output = command.output().ok()?;
++    ffmpeg::duration(&String::from_utf8_lossy(&output.stderr))
++}
++
++/// LibreOffice, which says nothing until it is done: the bar shows work in progress, and stopping
++/// it kills the program.
++fn run_office(program: &Path, job: &Job, sink: &dyn Sink) -> Result<(), Failure> {
++    if sink.stopped() {
++        return Err(Failure::Cancelled);
++    }
++    let written = office::written(&job.work, &job.input, job.to);
++    for folder in [&job.work, &job.profile] {
++        std::fs::create_dir_all(folder).map_err(|err| Failure::write(folder, err))?;
++    }
++    let mut command = Command::new(program);
++    command
++        .args(office::args(
++            &job.profile,
++            &job.work,
++            &job.input,
++            job.filter,
++        ))
++        .stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::piped());
++    without_console(&mut command);
++    let mut child = command.spawn().map_err(|err| Failure::Spawn {
++        program: program.to_path_buf(),
++        why: err.to_string(),
++    })?;
++    let complaints = child.stderr.take().map(|stderr| {
++        std::thread::spawn(move || {
++            let mut said = String::new();
++            for line in std::io::BufReader::new(stderr)
++                .lines()
++                .map_while(Result::ok)
++            {
++                said.push_str(&line);
++                said.push('\n');
++            }
++            said
++        })
++    });
++    sink.progress(None);
++    let status = loop {
++        if sink.stopped() {
++            let _ = child.kill();
++            let _ = child.wait();
++            let _ = std::fs::remove_file(&written);
++            return Err(Failure::Cancelled);
++        }
++        match child.try_wait() {
++            Ok(Some(status)) => break status,
++            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(200)),
++            Err(err) => {
++                return Err(Failure::Spawn {
++                    program: program.to_path_buf(),
++                    why: err.to_string(),
++                });
++            }
++        }
++    };
++    let said = complaints
++        .and_then(|handle| handle.join().ok())
++        .unwrap_or_default();
++    if !written.is_file() {
++        return Err(Failure::Failed {
++            program: "LibreOffice".to_owned(),
++            code: status.code(),
++            detail: tail(&said),
++        });
++    }
++    // The name the conversion was planned for: free when it was planned, and if something took it
++    // in the meantime, the next free one.
++    let output = if job.output.exists() {
++        unique_output(&job.input, job.to).unwrap_or_else(|| job.output.clone())
++    } else {
++        job.output.clone()
++    };
++    std::fs::rename(&written, &output).map_err(|err| Failure::write(&output, err))?;
++    sink.progress(Some(1.0));
++    Ok(())
++}
++
++/// The end of what a program said: the last lines are the reason, the rest is its noise.
++fn tail(said: &str) -> String {
++    let lines: Vec<&str> = said
++        .lines()
++        .filter(|line| !line.trim().is_empty())
++        .collect();
++    let from = lines.len().saturating_sub(6);
++    lines[from..].join("\n")
++}
++
++/// No console window for the child, where there is such a thing to ask for.
++fn without_console(command: &mut Command) {
++    #[cfg(windows)]
++    {
++        use std::os::windows::process::CommandExt as _;
++        /// `CREATE_NO_WINDOW`, as the platform's own helpers name it.
++        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
++        command.creation_flags(CREATE_NO_WINDOW);
++    }
++    #[cfg(not(windows))]
++    let _ = command;
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn scratch(name: &str) -> PathBuf {
++        let dir = std::env::temp_dir().join("arke-convert-job").join(name);
++        // A run that failed left its folder behind: the next one starts from nothing.
++        let _ = std::fs::remove_dir_all(&dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        dir
++    }
++
++    #[test]
++    fn a_name_that_is_free_is_taken_and_a_taken_one_gets_a_number() {
++        let dir = scratch("names");
++        let input = dir.join("holiday.png");
++        std::fs::write(&input, b"x").unwrap();
++        let to = crate::format::format_of("jpg").unwrap();
++        assert_eq!(unique_output(&input, to).unwrap(), dir.join("holiday.jpg"));
++        std::fs::write(dir.join("holiday.jpg"), b"x").unwrap();
++        assert_eq!(
++            unique_output(&input, to).unwrap(),
++            dir.join("holiday (2).jpg")
++        );
++        std::fs::write(dir.join("holiday (2).jpg"), b"x").unwrap();
++        assert_eq!(
++            unique_output(&input, to).unwrap(),
++            dir.join("holiday (3).jpg")
++        );
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
++
++    #[test]
++    fn a_picture_to_a_picture_needs_nothing_downloaded() {
++        let dir = scratch("plan-arke");
++        let input = dir.join("a.png");
++        std::fs::write(&input, b"x").unwrap();
++        let job = plan(
++            &input,
++            crate::format::format_of("webp").unwrap(),
++            &dir.join("engines"),
++            &dir,
++        )
++        .unwrap();
++        assert_eq!(job.program, Program::Arke);
++        assert_eq!(job.output, dir.join("a.webp"));
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
++
++    #[test]
++    fn a_video_to_a_video_says_which_engine_is_missing() {
++        let dir = scratch("plan-missing");
++        let input = dir.join("a.mp4");
++        std::fs::write(&input, b"x").unwrap();
++        let problem = plan(
++            &input,
++            crate::format::format_of("mkv").unwrap(),
++            &dir.join("engines"),
++            &dir,
++        )
++        .unwrap_err();
++        assert_eq!(problem, Problem::Missing(Engine::Ffmpeg));
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
++
++    #[test]
++    fn the_same_format_is_no_conversion() {
++        let dir = scratch("plan-same");
++        let input = dir.join("a.png");
++        std::fs::write(&input, b"x").unwrap();
++        assert_eq!(
++            plan(&input, crate::format::format_of("png").unwrap(), &dir, &dir).unwrap_err(),
++            Problem::Unsupported
++        );
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
++
++    #[test]
++    fn a_picture_converts_end_to_end_through_run() {
++        let dir = scratch("run-arke");
++        let input = dir.join("dot.png");
++        image::RgbaImage::from_pixel(2, 2, image::Rgba([1, 2, 3, 255]))
++            .save(&input)
++            .unwrap();
++        let job = plan(
++            &input,
++            crate::format::format_of("bmp").unwrap(),
++            &dir.join("engines"),
++            &dir,
++        )
++        .unwrap();
++        run(&job, &Quiet).unwrap();
++        assert!(dir.join("dot.bmp").is_file());
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
++
++    #[test]
++    fn a_stopped_job_does_nothing_and_leaves_nothing() {
++        struct Stop;
++        impl Sink for Stop {
++            fn progress(&self, _fraction: Option<f32>) {}
++            fn stopped(&self) -> bool {
++                true
++            }
++        }
++        let dir = scratch("run-stop");
++        let input = dir.join("dot.png");
++        image::RgbaImage::from_pixel(2, 2, image::Rgba([1, 2, 3, 255]))
++            .save(&input)
++            .unwrap();
++        let job = plan(
++            &input,
++            crate::format::format_of("gif").unwrap(),
++            &dir.join("engines"),
++            &dir,
++        )
++        .unwrap();
++        assert_eq!(run(&job, &Stop).unwrap_err(), Failure::Cancelled);
++        assert!(!dir.join("dot.gif").exists());
++        std::fs::remove_dir_all(&dir).unwrap();
++    }
++
++    #[test]
++    fn the_reason_is_the_end_of_what_the_program_said() {
++        let said = "line 1\nline 2\n\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\n";
++        let tail = tail(said);
++        assert!(tail.starts_with("line 3"), "{tail}");
++        assert!(tail.ends_with("line 8"), "{tail}");
++        assert!(!tail.contains("line 1"), "{tail}");
++    }
++}
+diff --git a/crates/convert/src/lib.rs b/crates/convert/src/lib.rs
+new file mode 100644
+index 00000000..83918dcf
+--- /dev/null
++++ b/crates/convert/src/lib.rs
+@@ -0,0 +1,31 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Converting a file into another format, on this PC and with no network: which formats a file
++//! can become, and what does the work for each of them.
++//!
++//! Three do the work, in this order of preference:
++//! - Arke itself (`builtin.rs`): the images the `image` crate already reads and writes, and the
++//!   text conversions that are a parse and a write. Nothing to download, so they work on a fresh
++//!   install.
++//! - FFmpeg (`ffmpeg.rs`): video and audio, and AVIF stills.
++//! - LibreOffice (`office.rs`): documents, spreadsheets and presentations, and anything to PDF.
++//!
++//! The engines are other programs, downloaded once and kept (`engine.rs`). A conversion never
++//! touches the network: the engines run on the file as it is.
++//!
++//! The list a file's menu offers is [`targets`]: every format the file can really become, its own
++//! format left out. A format whose engine isn't installed is still offered (the menu says what it
++//! needs); nothing is promised that would fail after the click.
++
++pub mod builtin;
++pub mod engine;
++pub mod ffmpeg;
++pub mod format;
++pub mod job;
++pub mod office;
++
++pub use engine::Engine;
++pub use format::{Doer, Format, Kind, Target, format_of, format_of_name, targets};
++pub use job::{Failure, Job, Problem, Program, Sink, plan, run};
+diff --git a/crates/convert/src/office.rs b/crates/convert/src/office.rs
+new file mode 100644
+index 00000000..9c089e74
+--- /dev/null
++++ b/crates/convert/src/office.rs
+@@ -0,0 +1,180 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! What LibreOffice is asked to do. One program, `soffice.exe`, with `--convert-to`: it opens the
++//! file the way its own window would, and saves it in the format named. That is the only way to a
++//! PDF that looks like the document did, and the only reader here for the formats Word, Excel and
++//! PowerPoint write.
++//!
++//! Two things make it usable from a background thread:
++//! - `--headless` and the flags that keep it from showing anything, restoring a session, or
++//!   checking for another copy already running.
++//! - A profile folder of its own (`-env:UserInstallation`), so it never locks, changes or reads the
++//!   profile of a LibreOffice the user has open.
++//!
++//! It writes the result under the input's own name with the new extension, which may be a name
++//! already taken in the folder the file is in. So it writes into a folder of Arke's, and the file
++//! is moved to the name that was free once the conversion is done (`job.rs`).
++
++use std::ffi::OsString;
++use std::path::{Path, PathBuf};
++
++use crate::format::{Format, Kind};
++
++/// Whether LibreOffice does `from` into `to`.
++pub fn handles(from: &Format, to: &Format) -> bool {
++    // It has no Markdown reader or writer, and its spreadsheet reader takes a tab-separated file
++    // for one long column of text: neither end of those is a conversion, so neither is offered.
++    if matches!(from.id, "md" | "tsv") || matches!(to.id, "md" | "tsv") {
++        return false;
++    }
++    match (from.kind, to.kind) {
++        (Kind::Writer | Kind::Calc | Kind::Slides, Kind::Writer | Kind::Calc | Kind::Slides) => {
++            from.kind == to.kind
++        }
++        (Kind::Image | Kind::Writer | Kind::Calc | Kind::Slides, Kind::Pdf) => true,
++        _ => false,
++    }
++}
++
++/// The filter `--convert-to` takes for `to`: the format's name as LibreOffice knows it, and for the
++/// Office formats the writer that reads and writes them.
++pub fn filter(to: &Format) -> &'static str {
++    match to.id {
++        "pdf" => "pdf",
++        "docx" => "docx:MS Word 2007 XML",
++        "odt" => "odt:writer8",
++        "rtf" => "rtf:Rich Text Format",
++        "txt" => "txt:Text",
++        "html" => "html:HTML (StarWriter)",
++        "xlsx" => "xlsx:Calc MS Excel 2007 XML",
++        "ods" => "ods:calc8",
++        "csv" => "csv:Text - txt - csv (StarCalc)",
++        "pptx" => "pptx:Impress MS PowerPoint 2007 XML",
++        "odp" => "odp:impress8",
++        // Anything else is a bug in the table, not a format to guess at.
++        _ => "",
++    }
++}
++
++/// The arguments that convert `input` into `out_dir`, without the program itself.
++pub fn args(profile: &Path, out_dir: &Path, input: &Path, filter: &str) -> Vec<OsString> {
++    let profile = format!("-env:UserInstallation={}", file_uri(profile));
++    [
++        "--headless",
++        "--invisible",
++        "--norestore",
++        "--nolockcheck",
++        "--nodefault",
++        "--nofirststartwizard",
++        &profile,
++        "--convert-to",
++        filter,
++        "--outdir",
++    ]
++    .iter()
++    .map(OsString::from)
++    .chain(std::iter::once(out_dir.as_os_str().into()))
++    .chain(std::iter::once(input.as_os_str().into()))
++    .collect()
++}
++
++/// Where LibreOffice writes the converted file: the input's name with the target's extension, in
++/// `out_dir`.
++pub fn written(out_dir: &Path, input: &Path, to: &Format) -> PathBuf {
++    let stem = input
++        .file_stem()
++        .map_or_else(|| "converted".into(), |stem| stem.to_os_string());
++    let mut name = stem;
++    name.push(".");
++    name.push(to.ext);
++    out_dir.join(name)
++}
++
++/// `path` as a `file:///` address, which is what LibreOffice's profile flag takes: forward
++/// slashes, and the characters that would end the address written as `%XX`.
++pub fn file_uri(path: &Path) -> String {
++    let text = path.to_string_lossy().replace('\\', "/");
++    let mut uri = String::with_capacity(text.len() + 8);
++    uri.push_str("file://");
++    if !text.starts_with('/') {
++        uri.push('/');
++    }
++    for byte in text.bytes() {
++        match byte {
++            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' | b':' => {
++                uri.push(char::from(byte));
++            }
++            _ => {
++                use std::fmt::Write as _;
++                let _ = write!(uri, "%{byte:02X}");
++            }
++        }
++    }
++    uri
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::format::format_of;
++
++    #[test]
++    fn a_document_becomes_a_pdf_through_the_pdf_filter() {
++        let args = args(
++            Path::new(r"C:\Temp\profile"),
++            Path::new(r"C:\Temp\out"),
++            Path::new(r"C:\Users\Ahmed\report.docx"),
++            filter(format_of("pdf").unwrap()),
++        );
++        let text: Vec<String> = args
++            .iter()
++            .map(|arg| arg.to_string_lossy().into_owned())
++            .collect();
++        assert!(text.contains(&"--headless".to_owned()), "{text:?}");
++        assert!(text.contains(&"--convert-to".to_owned()), "{text:?}");
++        assert!(text.contains(&"pdf".to_owned()), "{text:?}");
++        assert!(
++            text.iter()
++                .any(|arg| arg == "-env:UserInstallation=file:///C:/Temp/profile"),
++            "{text:?}"
++        );
++        assert_eq!(
++            text.last().map(String::as_str),
++            Some(r"C:\Users\Ahmed\report.docx")
++        );
++    }
++
++    #[test]
++    fn every_office_format_has_a_filter() {
++        for format in crate::format::FORMATS {
++            if !handles(format_of("docx").unwrap(), format)
++                && !handles(format_of("xlsx").unwrap(), format)
++                && !handles(format_of("pptx").unwrap(), format)
++            {
++                continue;
++            }
++            assert!(!filter(format).is_empty(), "{} has no filter", format.id);
++        }
++    }
++
++    #[test]
++    fn the_converted_file_is_named_after_the_input() {
++        let written = written(
++            Path::new("/out"),
++            Path::new("/in/My Report.docx"),
++            format_of("pdf").unwrap(),
++        );
++        assert_eq!(written, Path::new("/out/My Report.pdf"));
++    }
++
++    #[test]
++    fn a_profile_path_becomes_an_address() {
++        assert_eq!(
++            file_uri(Path::new(r"C:\Users\Ahmed Dawood\AppData\Local\Arke")),
++            "file:///C:/Users/Ahmed%20Dawood/AppData/Local/Arke"
++        );
++        assert_eq!(file_uri(Path::new("/tmp/a b")), "file:///tmp/a%20b");
++    }
++}
