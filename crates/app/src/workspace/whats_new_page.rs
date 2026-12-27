@@ -70,6 +70,11 @@ pub(super) struct UpdatedNotice {
     seen: Option<String>,
 }
 
+/// The release that carries the gold: the one that brings a new identity and several features at
+/// once. Written here rather than in the notes, which are text and read the same everywhere: a
+/// release becomes gold when someone says so, and the next one is one line away.
+const GOLD_RELEASE: &str = "0.17.13";
+
 /// One version on the page.
 struct Section {
     release: Release,
@@ -585,11 +590,30 @@ impl WhatsNewPage {
                     .chain(tag.as_deref()),
             )
         };
+        // The one release worth noticing at a glance: its number in gold, and a small badge under
+        // it saying what kind of release it is. Nothing else on the page changes color.
+        let gold = release.version == GOLD_RELEASE;
         let header = Self::fold_header(Fold::Version(ix), open, spoken, cx)
             .child(
                 div()
+                    .flex()
+                    .flex_col()
                     .font_weight(theme::FW_STRONG)
-                    .child(release.version.clone()),
+                    .when(gold, |d| d.text_color(theme::gold()))
+                    .child(release.version.clone())
+                    .when(gold, |d| {
+                        d.child(
+                            div()
+                                .mt(theme::s_2())
+                                .px(theme::s_6())
+                                .rounded(theme::r_4())
+                                .bg(theme::gold_wash())
+                                .text_size(theme::fs_11())
+                                .font_weight(theme::FW_STRONG)
+                                .text_color(theme::gold())
+                                .child(t!("whats_new.major").into_owned()),
+                        )
+                    }),
             )
             .children(release.date.clone().map(muted))
             .children(counts.map(muted))

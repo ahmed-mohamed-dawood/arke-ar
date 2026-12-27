@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use arke_core::tags::TagId;
 use gpui::{
     AnimationExt, AnyElement, App, ClickEvent, Context, DragMoveEvent, Entity, FocusHandle,
     Focusable as _, MouseButton, MouseDownEvent, Pixels, SharedString, Subscription, Window, div,

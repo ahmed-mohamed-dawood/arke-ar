@@ -121,7 +121,7 @@ impl Sidebar {
             )
             // Files let go on it get the tag, as sticking it on them does.
             .on_drop(self.on_window(
-                move |this, dragged: &crate::explorer::dnd::DraggedFiles, _, cx| {
+                move |this, dragged: &crate::explorer::DraggedFiles, _, cx| {
                     this.tag_dropped(id_of, dragged, cx);
                 },
             ))
@@ -132,7 +132,7 @@ impl Sidebar {
     pub(in crate::workspace) fn tag_dropped(
         &mut self,
         id: TagId,
-        dragged: &crate::explorer::dnd::DraggedFiles,
+        dragged: &crate::explorer::DraggedFiles,
         cx: &mut Context<Self>,
     ) {
         let paths = dragged.paths(cx);

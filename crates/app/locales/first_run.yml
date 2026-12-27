@@ -176,6 +176,9 @@ update.badge:
 update.notice_body:
   en: "Nothing changes until you choose to update; the new version starts when Atheer restarts"
   ar: "لا شيء يتغيّر حتى تختار التحديث؛ يبدأ الإصدار الجديد عند إعادة تشغيل أثير"
+whats_new.major:
+  en: "Major release"
+  ar: "إصدار كبير"
 whats_new.title:
   en: "What's new"
   ar: "ما الجديد"

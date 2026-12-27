@@ -2029,6 +2029,24 @@ pub fn wash_strong() -> Rgba {
     alpha(p().ink, p().a_wash_strong)
 }
 
+// --- Semantic: gold ---
+
+/// The gold of a release worth noticing: the one that brings a new identity and several features
+/// at once. It marks the version's number and its small badge, and nothing else: gold on
+/// everything is emphasis on nothing. Lighter in the dark theme so it reads on the darker paper.
+pub fn gold() -> Rgba {
+    if is_dark() {
+        hex(0xd9_b8_5e)
+    } else {
+        hex(0x9a_74_18)
+    }
+}
+
+/// A faint wash of that gold, behind the badge's text.
+pub fn gold_wash() -> Rgba {
+    alpha(gold(), if is_dark() { 0.16 } else { 0.10 })
+}
+
 // --- Semantic: signal ---
 
 /// Accent (Arke orange by default): selection, focus, primary buttons, progress.

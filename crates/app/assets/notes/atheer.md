@@ -1,5 +1,15 @@
 # What's new in Atheer
 
+## 0.17.13 (2026-12-27)
+
+### New
+
+- Atheer's new identity and icon, and an About page with the build's own details.
+- Tags: a tag on any file or folder, one tag on several items at once, and `tag:name` in the search box.
+- Operation history: copies, moves, deletes and archives are kept, and can be read after they finish.
+- Duplicate finder: walks a folder and lists the files that match byte for byte, with the space they waste.
+- Drop on the dock: drag a file onto the bar and it goes on the shelf.
+
 ## 0.17.11 (2026-12-26)
 
 ### New
