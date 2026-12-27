@@ -416,14 +416,35 @@ impl Explorer {
                 // Search results keep their own order (relevance, or their headers).
                 Item::Sort if shown && !self.search.mode && !fold.sort_folded() => {
                     let sort = self.render_sort_options(window, cx);
-                    tools.push(self.bar_item(Item::Sort, sort, cx));
+                    tools.push(
+                        div()
+                            .flex()
+                            .items_center()
+                            .child(self.bar_item(Item::Sort, sort, cx))
+                            .child(crate::hams::badge("view.sort"))
+                            .into_any_element(),
+                    );
                 }
                 Item::View if switcher => {
                     let views = self.render_view_switcher(window, cx).into_any_element();
-                    tools.push(self.bar_item(Item::View, views, cx));
+                    tools.push(
+                        div()
+                            .flex()
+                            .items_center()
+                            .child(self.bar_item(Item::View, views, cx))
+                            .child(crate::hams::badge("view.layout"))
+                            .into_any_element(),
+                    );
                 }
                 // View options, which is never hidden: its right click is the bar's own menu.
-                Item::View => tools.push(self.render_view_options(false, window, cx)),
+                Item::View => tools.push(
+                    div()
+                        .flex()
+                        .items_center()
+                        .child(self.render_view_options(false, window, cx))
+                        .child(crate::hams::badge("view.layout"))
+                        .into_any_element(),
+                ),
                 Item::Sync
                     if shown
                         && self.pane.pair_toggles
@@ -439,7 +460,14 @@ impl Explorer {
                 }
                 Item::Preview if shown => {
                     let preview = preview_button(self.display.preview_pane, cx);
-                    tools.push(self.bar_item(Item::Preview, preview, cx));
+                    tools.push(
+                        div()
+                            .flex()
+                            .items_center()
+                            .child(self.bar_item(Item::Preview, preview, cx))
+                            .child(crate::hams::badge("preview.pane"))
+                            .into_any_element(),
+                    );
                 }
                 Item::Split if shown => {
                     let pane = cx.entity().downgrade();
@@ -460,7 +488,14 @@ impl Explorer {
                         }),
                         cx,
                     );
-                    tools.push(self.bar_item(Item::Split, split, cx));
+                    tools.push(
+                        div()
+                            .flex()
+                            .items_center()
+                            .child(self.bar_item(Item::Split, split, cx))
+                            .child(crate::hams::badge("split.view"))
+                            .into_any_element(),
+                    );
                 }
                 _ => {}
             }

@@ -666,7 +666,9 @@ impl Sidebar {
             .id("sidebar-places")
             .flex()
             .flex_col()
-            .gap(theme::s_2());
+            .gap(theme::s_2())
+            // Hams explains the places from the top of their list.
+            .child(crate::hams::badge("sidebar.places"));
         // The line between the places and the tabs dragged (now, or before): the places take
         // at most that height, as far as the tabs' three rows leave room.
         let split = (!horizontal).then(|| self.places_split(cx)).flatten();
