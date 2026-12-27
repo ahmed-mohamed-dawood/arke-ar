@@ -6,13 +6,22 @@ name: merge release
 # There is no branch merge here on purpose: feat/arabic-rtl and feat/atheer-ar share a merge base
 # (a272bf9b) but differ in 265 files, and the release line already carries the dock work, Smart
 # Assist and the icon sizes that the work branch does not have.
+#
+# The icon swap rides here too, because the 46 brand files are binary and the only write path into
+# the repo is the web editor, which takes text: atheer-icon-swap.b64.part0 and .part1 are the
+# zip in base64, and the step below puts the zip back together, checks its sha256, and runs the
+# swap script that ships inside it.
 on:
   workflow_dispatch:
     inputs:
       patches:
         description: "patch files on feat/arabic-rtl to apply, in order (space separated)"
         required: true
-        default: "reldrop2-084ac4cf.patch ops-tags-251fd4de.patch dupfinder-real-3835bbf0.patch 0001-feat-operations-keep-a-log-of-the-operations-that-ch-df3f06ae.patch"
+        default: "reldrop2-084ac4cf.patch ops-tags-251fd4de.patch dupfinder-real-3835bbf0.patch"
+      icons:
+        description: "1: also unpack the icon swap and run its swap.sh before the patches (0: skip)"
+        required: true
+        default: "0"
       dry_run:
         description: "true: apply and report only, push nothing"
         required: true
@@ -35,11 +44,29 @@ jobs:
           ref: feat/atheer-ar
           fetch-depth: 0
           persist-credentials: false
+      - name: the icon swap
+        if: inputs.icons == '1'
+        run: |
+          set -euo pipefail
+          git fetch origin feat/arabic-rtl
+          for i in 0 1; do
+            git show "origin/feat/arabic-rtl:atheer-icon-swap.b64.part$i" >> /tmp/icons.b64
+          done
+          base64 -d /tmp/icons.b64 > /tmp/icons.zip
+          echo "zip bytes: $(wc -c < /tmp/icons.zip)"
+          echo "cff609a2213850571125ca395a840b10828d3891d23923362c08b6bb857fd846  /tmp/icons.zip" | sha256sum -c -
+          unzip -q /tmp/icons.zip -d /tmp/icons
+          chmod +x /tmp/icons/atheer-icon-swap/swap.sh
+          /tmp/icons/atheer-icon-swap/swap.sh "$PWD"
+          git add -A
+          echo "::notice::icon swap done, files changed: $(git diff --cached --name-only | wc -l)"
+          git diff --cached --stat | tail -5
       - name: apply the feature patches
         run: |
           set -euo pipefail
           git fetch origin feat/arabic-rtl
-          for p in ${{ inputs.patches }}; do
+          patches="${{ inputs.patches }}"
+          for p in $patches; do
             git show "origin/feat/arabic-rtl:$p" > /tmp/p.patch
             echo "patch $p: $(wc -c < /tmp/p.patch) bytes"
             if git apply -p1 /tmp/p.patch; then
@@ -52,6 +79,10 @@ jobs:
             fi
             git add -A
           done
+          if git diff --cached --quiet; then
+            echo "::error::nothing to commit: no patch applied and no icon swap"
+            exit 1
+          fi
           git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com \
             commit -m "${{ inputs.message }}"
           echo "::notice::tree ready: $(git rev-parse --short HEAD)"
