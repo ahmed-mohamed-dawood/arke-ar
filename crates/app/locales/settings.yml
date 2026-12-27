@@ -2463,3 +2463,18 @@ settings.sync_day_7:
 settings.sync_overlaps:
   en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
   ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."
+settings.file_convert:
+  en: "Convert to"
+  ar: "تحويل إلى"
+settings.file_convert_desc:
+  en: "A file's menu offers the formats it can become, beside it. Everything runs on this PC, with no network."
+  ar: "منيو الملف بيعرض الصيغ اللي ينفع يتحول لها، جنبه. كله بيشتغل على الجهاز، من غير نت."
+settings.library_checking:
+  en: "Checking the download…"
+  ar: "بيتفحص الملف اللي نزل…"
+settings.library_unpacking:
+  en: "Unpacking…"
+  ar: "بيتفك…"
+settings.library_failed:
+  en: "Didn't work: %{error}"
+  ar: "محصلش: %{error}"

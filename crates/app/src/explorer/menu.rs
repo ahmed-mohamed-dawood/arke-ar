@@ -54,6 +54,7 @@ mod access;
 mod archive;
 mod build;
 mod commands;
+mod convert;
 mod drop_parts;
 mod keys;
 mod lazy;
@@ -247,6 +248,9 @@ pub(crate) enum MenuCommand {
     SetBackground,
     /// Import this `.json` as an Arke settings backup.
     ImportSettings,
+    /// "Convert to": turn the file picked into this format (`arke-convert`'s id: `png`, `mp4`,
+    /// `pdf`), with the engine that format needs (`conversion.rs`).
+    ConvertTo(&'static str),
     /// Path bar: copy the address as plain text, without quotes.
     CopyAddress,
     /// Path bar: switch to typing a path.

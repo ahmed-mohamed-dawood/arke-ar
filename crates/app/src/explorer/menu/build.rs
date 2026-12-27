@@ -16,6 +16,7 @@ use rust_i18n::t;
 
 use super::access::{Cues, add_rows, own_access};
 use super::archive::{is_archive, zip_stem_for_targets};
+use super::convert;
 use super::new_types::{NewList, new_rows};
 use super::tags::add_tags_row;
 use super::{
@@ -321,6 +322,8 @@ impl Explorer {
         if let Some(kept) = cloud {
             add_cloud_items(&mut entries, kept);
         }
+        // "Convert to" (`conversion.rs`): the formats this file can become, one level down.
+        convert::add_row(&mut entries, &targets, cx);
         let tags = add_tags_row(&mut entries, &targets, cx);
         add_custom_rows(&mut entries, self.custom_rows(&targets, cx), KEYED);
         let entries = as_set(entries, extended, cx);

@@ -1478,3 +1478,27 @@ folder_limit.ok:
 folder_limit.remove:
   en: Remove the limit
   ar: "شيل الحد"
+op.convert:
+  en: "Convert"
+  ar: "تحويل"
+convert.done:
+  en: "Made “%{name}”, beside the file."
+  ar: "اتعمل «%{name}»، جنب الملف."
+convert.failed:
+  en: "“%{name}” didn't convert: %{error}"
+  ar: "«%{name}» ماتحولش: %{error}"
+convert.needs_engine:
+  en: "This needs %{engine} (%{size}). It is downloaded once from Settings › Files › Libraries, and every conversion after that works offline."
+  ar: "ده محتاج %{engine} (%{size}). بيتنزّل مرة واحدة من الإعدادات › الملفات › المكتبات، وبعد كده كل التحويلات بتشتغل أوفلاين."
+convert.no_room:
+  en: "There isn't room for it: it needs %{need} and the disk has %{free}."
+  ar: "مفيش مساحة: محتاج %{need} والمتاح %{free}."
+convert.no_folder:
+  en: "Arke has no folder of its own to keep the program in."
+  ar: "مفيش فولدر خاص بأثير نحط فيه البرنامج."
+convert.bad_checksum:
+  en: "The download isn't the file it should be: it was thrown away. Try again."
+  ar: "اللي نزل مش الملف الصح: اتمسح. جرّب تاني."
+convert.unsupported:
+  en: "That conversion isn't one Arke makes."
+  ar: "التحويل ده مش من اللي أثير بيعملها."

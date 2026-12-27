@@ -1544,6 +1544,10 @@ pub(crate) struct Settings {
     pub(crate) quarantine_days: u32,
     /// Ask when a rename changes the extension.
     pub(crate) warn_extension_change: bool,
+    /// "Convert to" in a file's menu (`conversion.rs`): the formats the file can become, with the
+    /// engine each needs. On unless it was turned off; the engines themselves are downloaded from
+    /// Settings › Files › Libraries, and nothing is downloaded without that.
+    pub(crate) file_convert: bool,
     /// Copies, moves and deletes on the same physical drive run one after another.
     pub(crate) queue_same_drive: bool,
     /// Read copies back and compare them with their sources.
@@ -1908,6 +1912,7 @@ impl Default for Settings {
             quarantine: true,
             quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
             warn_extension_change: true,
+            file_convert: true,
             queue_same_drive: true,
             verify_copies: false,
             external_copy: String::new(),

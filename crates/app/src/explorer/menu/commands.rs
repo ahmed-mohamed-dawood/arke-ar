@@ -270,6 +270,12 @@ impl Explorer {
             }
             C::OpenTerminal => self.open_terminal(&targets),
             C::Compress => self.start_compress(&targets, cx),
+            // "Convert to": one file into another format, beside it (`conversion.rs`).
+            C::ConvertTo(format) => {
+                if let Some((path, false)) = targets.first().cloned() {
+                    crate::conversion::convert(format, path, self.events_tx.clone(), cx);
+                }
+            }
             C::MoveToNewFolder => self.move_into_new_folder(cx),
             C::CopyToPeer | C::MoveToPeer => self.transfer_to_peer(command == C::MoveToPeer, cx),
             C::OpenInNewWindow => {

@@ -339,6 +339,7 @@ name = "arke-app"
 version = "0.17.2"
 dependencies = [
  "accesskit",
+ "arke-convert",
  "arke-core",
  "arke-indexd",
  "arke-lang",
@@ -376,6 +377,16 @@ dependencies = [
  "unicode-segmentation",
  "windows 0.62.2",
  "windows-core 0.62.2",
+ "zip",
+]
+
+[[package]]
+name = "arke-convert"
+version = "0.0.0"
+dependencies = [
+ "image",
+ "pulldown-cmark",
+ "sha2",
  "zip",
 ]
 

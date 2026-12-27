@@ -269,6 +269,9 @@ impl Explorer {
                     self.handle_extract_done(job, result, folder, undo, cx);
                 }
             }
+            AppEvent::ConvertDone { job, name, result } => {
+                self.handle_convert_done(job, name, result, cx);
+            }
             AppEvent::ArchiveJobPlacing(job) => {
                 crate::op_center::OpCenter::placing(cx, job);
                 cx.notify();
@@ -300,6 +303,46 @@ impl Explorer {
             AppEvent::PhotoHeaders { job, batch } => self.photo_headers_arrived(job, batch, cx),
             AppEvent::MediaReads { token, found } => self.reads_arrived(token, found, cx),
         }
+    }
+
+    /// A conversion ended: the card in the progress center is closed with what it did, and the
+    /// corner says where the result is (or why there is none).
+    pub(super) fn handle_convert_done(
+        &mut self,
+        job: u64,
+        name: String,
+        result: Result<PathBuf, arke_convert::Failure>,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::shell::OpOutcome;
+        let outcome = match &result {
+            Ok(_) => Ok(OpOutcome::Done),
+            Err(arke_convert::Failure::Cancelled) => Ok(OpOutcome::Cancelled),
+            Err(err) => Err(crate::conversion::failure_text(err)),
+        };
+        crate::op_center::OpCenter::finish(cx, job, "op.convert", &outcome);
+        match result {
+            Ok(path) => {
+                let made = path.file_name().map_or_else(
+                    || path.display().to_string(),
+                    |made| made.to_string_lossy().into_owned(),
+                );
+                self.notice.text = Some(t!("convert.done", name = made).into_owned());
+            }
+            // Whoever stopped it knows; there is nothing to say about it.
+            Err(arke_convert::Failure::Cancelled) => {}
+            Err(err) => {
+                self.error = Some(
+                    t!(
+                        "convert.failed",
+                        name = name,
+                        error = crate::conversion::failure_text(&err)
+                    )
+                    .into_owned(),
+                );
+            }
+        }
+        cx.notify();
     }
 
     pub(super) fn handle_io(&mut self, event: IoEvent, cx: &mut Context<Self>) {

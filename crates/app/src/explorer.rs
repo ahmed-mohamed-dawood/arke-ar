@@ -492,6 +492,13 @@ pub(crate) enum AppEvent {
         path: PathBuf,
         result: Result<crate::shell::AccessGrant, crate::shell::ShellError>,
     },
+    /// A conversion finished, was stopped, or failed: the format it made is beside the file it
+    /// was made from (`conversion.rs`).
+    ConvertDone {
+        job: u64,
+        name: String,
+        result: Result<PathBuf, arke_convert::Failure>,
+    },
     /// The folder shown (`gone`) no longer exists: `to` is the nearest folder above it that does,
     /// which the pane goes to if it still shows `gone`.
     FolderGone {

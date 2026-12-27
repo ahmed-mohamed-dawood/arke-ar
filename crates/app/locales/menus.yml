@@ -980,3 +980,10 @@ menu.folder_stats:
 menu.set_folder_limit:
   en: Set a size limit…
   ar: "حدد حد الحجم…"
+menu.convert_to:
+  en: "Convert to"
+  ar: "تحويل إلى"
+# After a format that takes minutes on a processor alone (VP9, AV1): "WEBM (slow)".
+menu.convert_slow:
+  en: " (slow)"
+  ar: " (أبطأ)"

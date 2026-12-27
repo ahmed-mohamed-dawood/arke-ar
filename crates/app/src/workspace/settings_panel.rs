@@ -52,6 +52,7 @@ mod context_menu;
 mod exclude_box;
 mod files;
 mod general;
+mod libraries;
 mod own_commands;
 mod registry;
 mod reset;

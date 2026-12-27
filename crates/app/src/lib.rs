@@ -96,6 +96,7 @@ mod cli;
 )]
 mod cloud_places;
 mod commands;
+mod conversion;
 mod crashlog;
 mod custom_commands;
 #[cfg(feature = "demo-devices")]

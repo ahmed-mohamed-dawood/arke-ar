@@ -1,0 +1,16 @@
+[package]
+name = "arke-convert"
+description = "Converting a file into another format on this PC: which formats a file can become, and the program that does it (Arke itself, FFmpeg, or LibreOffice)"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+image.workspace = true
+pulldown-cmark = { workspace = true, features = ["html"] }
+sha2.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

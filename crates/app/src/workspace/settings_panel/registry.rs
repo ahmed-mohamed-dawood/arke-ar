@@ -18,7 +18,7 @@ use rust_i18n::t;
 
 use super::rows::{self, group_with, needs};
 use super::{
-    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
+    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general, libraries,
     own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup, sync_jobs,
     tabs_sidebar,
 };
@@ -1565,6 +1565,41 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["rename"])
     .holds(on_off!(warn_extension_change)),
+    // "Convert to" and the two programs it needs (`conversion.rs`, `libraries.rs`).
+    Row::new(
+        (P::FileOps, G::Engines, 10),
+        "file-convert",
+        "settings.file_convert",
+        libraries::convert_switch,
+    )
+    .words(&[
+        "convert",
+        "conversion",
+        "format",
+        "png",
+        "jpg",
+        "mp4",
+        "pdf",
+    ])
+    .holds(on_off!(file_convert)),
+    Row::new(
+        (P::FileOps, G::Engines, 20),
+        "engine-ffmpeg",
+        "settings.engine_ffmpeg",
+        libraries::ffmpeg,
+    )
+    .words(&["ffmpeg", "video", "audio", "convert", "mkv", "mp4"])
+    // The engines are Windows programs unpacked into Arke's own folder: no rows where they
+    // can't be run.
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::FileOps, G::Engines, 30),
+        "engine-libreoffice",
+        "settings.engine_libreoffice",
+        libraries::office,
+    )
+    .words(&["libreoffice", "document", "pdf", "convert", "docx", "xlsx"])
+    .when(|_| cfg!(windows)),
     Row::new(
         (P::FileOps, G::Sync, 10),
         "scheduled-sync",

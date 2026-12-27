@@ -20,6 +20,7 @@ path = "src/main.rs"
 
 [dependencies]
 basit = { path = "../basit" }
+arke-convert.workspace = true
 arke-core.workspace = true
 arke-lang.workspace = true
 arke-notes.workspace = true
