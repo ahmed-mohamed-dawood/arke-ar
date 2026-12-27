@@ -47,14 +47,22 @@ jobs:
           $ErrorActionPreference = 'Continue'
           $exe = (Get-ChildItem *.exe | Select-Object -First 1).FullName
           $argline = "${{ inputs.args }}"
+          $out = "$PWD\shots\app-stdout.txt"
+          $err = "$PWD\shots\app-stderr.txt"
           "starting $exe with args: [$argline]"
           if ($argline.Trim().Length -gt 0) {
-            $p = Start-Process -FilePath $exe -ArgumentList $argline -PassThru
+            $p = Start-Process -FilePath $exe -ArgumentList $argline -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
           } else {
-            $p = Start-Process -FilePath $exe -PassThru
+            $p = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
           }
           Start-Sleep -Seconds ${{ inputs.wait_seconds }}
           "process alive: $(-not $p.HasExited)"
+          "--- stdout ---"
+          if (Test-Path $out) { Get-Content $out -ErrorAction SilentlyContinue | Select-Object -First 300 | Write-Host }
+          "--- stderr ---"
+          if (Test-Path $err) { Get-Content $err -ErrorAction SilentlyContinue | Select-Object -First 300 | Write-Host }
+          "--- dock lines ---"
+          Get-Content $out, $err -ErrorAction SilentlyContinue | Select-String -Pattern 'dock:' | ForEach-Object { $_.Line }
           if ($p.HasExited) { "::warning::the app exited on its own, code $($p.ExitCode)" }
           Get-Process | Where-Object { $_.MainWindowTitle } |
             Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String | Write-Host
@@ -90,6 +98,7 @@ jobs:
           git rm -rf . 2>$null | Out-Null
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Copy-Item "$env:GITHUB_WORKSPACE\shots\*.png" shots\
+          Copy-Item "$env:GITHUB_WORKSPACE\shots\*.txt" shots\ -ErrorAction SilentlyContinue
           Get-ChildItem shots | ForEach-Object { "{0} {1} bytes" -f $_.Name, $_.Length }
           "tag ${{ inputs.tag }} args [${{ inputs.args }}] run ${{ github.run_id }}" | Set-Content shots\README.txt
           git config user.name "atheer-bot"
