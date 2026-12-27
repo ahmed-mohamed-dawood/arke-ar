@@ -1,0 +1,55 @@
+name: assemble patch
+
+# Joins patch parts that were uploaded through the web editor (one file at a time,
+# because the editor times out on a large file) into one patch on feat/arabic-rtl,
+# then checks the sha256. Writes only that branch; merge-release is still the only
+# thing that touches feat/atheer-ar.
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "part file names on feat/arabic-rtl, in order (space separated)"
+        required: true
+        default: "w33-all-6b33dc13.patch.part0 w33-all-6b33dc13.patch.1 w33-all-6b33dc13.patch.2 w33-all-6b33dc13.patch.3"
+      out:
+        description: "assembled patch file name"
+        required: true
+        default: "w33-all-6b33dc13.patch"
+      sha256:
+        description: "expected sha256 of the assembled patch"
+        required: true
+        default: "0b8fbdf074cc32132db3038474707853d5631770c82eb5ba5354eb36014f6fe8"
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Join the parts and check the hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          d="$RUNNER_TEMP/asm"
+          git clone --depth 1 --branch feat/arabic-rtl "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" "$d"
+          cd "$d"
+          : > "${{ inputs.out }}"
+          for p in ${{ inputs.parts }}; do
+            test -f "$p" || { echo "missing part: $p"; exit 1; }
+            cat "$p" >> "${{ inputs.out }}"
+            echo "part $p: $(wc -c < "$p") bytes"
+          done
+          echo "assembled: $(wc -c < "${{ inputs.out }}") bytes"
+          echo "sha256:   $(sha256sum "${{ inputs.out }}" | cut -d' ' -f1)"
+          echo "expected: ${{ inputs.sha256 }}"
+          got=$(sha256sum "${{ inputs.out }}" | cut -d' ' -f1)
+          if [ "$got" != "${{ inputs.sha256 }}" ]; then echo "::error::sha256 mismatch: got $got"; exit 1; fi
+          if git diff --quiet -- "${{ inputs.out }}"; then echo "already identical on the branch, nothing to commit"; exit 0; fi
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          git add "${{ inputs.out }}"
+          git commit -m "patch: assemble ${{ inputs.out }} from parts"
+          git push origin HEAD:feat/arabic-rtl
+          echo "pushed ${{ inputs.out }} to feat/arabic-rtl"
