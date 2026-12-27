@@ -15,6 +15,7 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
+use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
@@ -232,7 +233,12 @@ pub fn minimize(hwnd: isize) {
 
 /// Starts a program: the shortcut when there is one (it carries the arguments and the working
 /// folder the user pinned), else the program itself. Returns whether Windows started it.
+///
+/// Runs on a thread of its own (`Dock::clicked`), so COM is initialized here: the shell wants it
+/// for a shortcut or a shell item, and a thread that has it in another mode already
+/// (`RPC_E_CHANGED_MODE`) is left as it is and not uninitialized by this call.
 pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
+    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     let file = shortcut.unwrap_or(target);
     let wide: Vec<u16> = file
         .as_os_str()
@@ -251,6 +257,10 @@ pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
     // SAFETY: the two strings live until the call returns, and info is a valid struct of the size
     // it says.
     let started = unsafe { ShellExecuteExW(&raw mut info) };
+    if com.is_ok() {
+        // SAFETY: pairs with the successful `CoInitializeEx` above, on this thread.
+        unsafe { CoUninitialize() };
+    }
     // by reference: the error is borrowed, `started` is still whole for the answer below
     if let Err(err) = &started {
         log::warn!("dock: {file:?} could not be started: {err}");

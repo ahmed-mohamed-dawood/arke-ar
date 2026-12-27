@@ -133,7 +133,13 @@ pub const SEPARATOR_WIDTH: f32 = 1.0;
 pub const EDGE_MARGIN: f32 = 4.0;
 /// The room above the glass, design px: an icon grown 1.55 times and standing 12 px above the
 /// glass's bottom edge reaches 21.2 px over its top edge, and a bounce takes it 10 px higher.
-pub const WINDOW_HEADROOM: f32 = 34.0;
+/// The room above the glass, design px: an icon grown 1.55 times and standing 12 px above the
+/// glass's bottom edge reaches 21.2 px over its top edge, and a bounce takes it 10 px higher —
+/// and a preview stands over the glass too (`preview::PREVIEW_HEIGHT` plus its gap), so the window
+/// holds one whether or not one is up. It used to be made tall only while a preview was showing,
+/// and growing the window under the pointer moved the row out from under it: the icon under the
+/// mouse went, and came back when the pointer left.
+pub const WINDOW_HEADROOM: f32 = 208.0;
 /// What the window keeps beyond the side margin on each side, design px, for the glass widening
 /// while the icons grow under the pointer.
 pub const MIDDLE_RESERVE: f32 = 40.0;

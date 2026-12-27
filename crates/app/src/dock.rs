@@ -1092,6 +1092,14 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
                 cx.background_executor().timer(WATCH_OVER).await;
                 let _ = this.update(cx, |dock, cx| {
                     dock.avoid(cx);
+                    // The settings are the row's shape: a look that no longer matches the one the
+                    // bars were built from is measured again here, whatever the observer saw or
+                    // missed. A switch flipped while this window was idle — «fill the screen» off
+                    // and on again — left the bars at the old width and the dock a small strip at
+                    // the screen's corner until something else happened to re-fit it.
+                    if dock_look(cx) != dock.look {
+                        dock.relayout(cx);
+                    }
                     // A placement the loop was handed but has not applied yet is applied here as
                     // well as in the deferred turn: a `defer` from a settings change does not
                     // always reach the loop (a slider moved in another window, the dock's own
@@ -1145,7 +1153,16 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
                 }
             }
             Click::Launch { target, shortcut } => {
-                let _ = system::launch(&target, shortcut.as_deref());
+                // The shell is asked off the UI thread. `launch` hands `ShellExecuteEx` the
+                // `SEE_MASK_NOASYNC` flag, which asks the shell to finish before it returns — and
+                // while it waits the shell pumps this thread's messages. Doing that inside a click
+                // handler re-enters gpui in the middle of its own dispatch, the same hazard this
+                // file already defers `SetWindowPos` for (`fit`), and a program started from the
+                // dock took the whole app down with it. `read_pins` runs its shell work on a
+                // thread for the same reason.
+                crate::explorer::spawn_thread("dock-launch", move || {
+                    let _ = system::launch(&target, shortcut.as_deref());
+                });
             }
             Click::Nothing => {}
         }
