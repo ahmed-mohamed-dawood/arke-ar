@@ -263,6 +263,27 @@ settings.background_preview:
 settings.background_hint:
   en: "You can also right-click an image › Set as Atheer background"
   ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية أثير"
+settings.background_library:
+  en: "Pictures you keep"
+  ar: "الصور المحفوظة"
+settings.background_add:
+  en: "Add a picture"
+  ar: "إضافة صورة"
+settings.background_remove:
+  en: "Remove"
+  ar: "إزالة"
+settings.background_scope:
+  en: "Where it shows"
+  ar: "مكان الظهور"
+settings.background_scope_both:
+  en: "Everything"
+  ar: "كل حاجة"
+settings.background_scope_files:
+  en: "Files only"
+  ar: "الملفات بس"
+settings.background_scope_pages:
+  en: "Settings and Home"
+  ar: "الإعدادات والرئيسية"
 settings.checkboxes:
   en: Item check boxes
   ar: "مربعات اختيار العناصر"

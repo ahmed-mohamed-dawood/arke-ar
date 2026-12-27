@@ -153,7 +153,10 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
     let Some(entries) = pane.read(cx).view() else {
         return Listing::default();
     };
-    let mut tally = arke_smart_assist::prompt::Tally::default();
+    let mut tally = arke_smart_assist::prompt::Tally {
+        seen: true,
+        ..arke_smart_assist::prompt::Tally::default()
+    };
     for entry in entries.iter() {
         tally.add(entry.is_dir_like(), &ext_of(&entry.name));
     }
@@ -812,7 +815,7 @@ impl AssistantPage {
         // line that went quiet, not the length of an answer.
         let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
             .saturating_mul(2)
-            .saturating_add(Duration::from_secs(20));
+            .saturating_add(Duration::from_secs(40));
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(TICK).await;

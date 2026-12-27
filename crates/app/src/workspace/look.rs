@@ -97,6 +97,13 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
             f32::from(look.background_opacity.clamp(5, 100)) / 100.,
         )
     }));
+    // Where the picture shows: the file list, the pages, or both. A picture the library does not
+    // hold (one set before the library existed) shows under both.
+    theme::set_backdrop_scope(match look.background_scope() {
+        crate::settings::BackdropScope::Both => theme::BackdropScope::Both,
+        crate::settings::BackdropScope::Files => theme::BackdropScope::Files,
+        crate::settings::BackdropScope::Pages => theme::BackdropScope::Pages,
+    });
     // Material follows the setting; machines without Mica always get solid (Acrylic included).
     theme::set_mica(look.material != crate::settings::Material::Solid);
     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);

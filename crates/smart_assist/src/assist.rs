@@ -558,8 +558,25 @@ impl Assist {
             match self.limiter.try_acquire(Instant::now()) {
                 Slot::Go => {}
                 // A pause is not a failure: it is the same quota answer, with the time the
-                // server itself asked for, and the panel shows it as a countdown.
+                // server itself asked for. A window we are still inside is waited out like the
+                // one Google names, once; only a second pause in one message is shown as a
+                // countdown for the user to decide.
                 Slot::Busy => return Err(ApiError::Busy),
+                Slot::Wait(wait) if !held && wait <= HOLD_CAP => {
+                    held = true;
+                    self.limiter.cooldown(Instant::now(), wait);
+                    if !self.hold(wait) {
+                        return Err(ApiError::Cancelled);
+                    }
+                    hard = Instant::now()
+                        + Duration::from_secs(u64::from(self.settings.timeout_s).saturating_mul(2));
+                    self.limiter.cancel_cooldown();
+                    match self.limiter.try_acquire(Instant::now()) {
+                        Slot::Go => {}
+                        Slot::Busy => return Err(ApiError::Busy),
+                        Slot::Wait(left) => return Err(ApiError::Quota { wait: Some(left) }),
+                    }
+                }
                 Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
             }
             let mut result = self.ask(key, model, request);

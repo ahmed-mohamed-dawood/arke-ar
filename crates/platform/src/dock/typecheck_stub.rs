@@ -52,6 +52,10 @@ pub fn activate(hwnd: isize) {}
 pub fn aumid(window: isize) -> Option<String> {
     None
 }
+
+pub fn window_icon(window: isize, aumid: Option<&str>, px: u32) -> Option<Thumbnail> {
+    None
+}
 pub fn covering(glass: Rect, own: isize) -> bool {
     false
 }

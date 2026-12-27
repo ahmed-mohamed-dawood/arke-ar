@@ -242,6 +242,7 @@ settings! {
         tint material copy_path_style start_location sort_by folders default_view nav_scope
         language drag_default update_channel_choice group_by;
     lists:
+        background_library
         pinned favorite_groups favorite_files search_network search_network_excluded
         search_skipped_drives search_excluded search_defaults_added_back net_places_removed
         remote_places insecure_http hidden_places place_order tags column_order

@@ -15,8 +15,8 @@ use std::path::{Component, Path, Prefix};
 use arke_core::thumbs::{Thumbnail, decode_thumbnail};
 use windows::Win32::Foundation::SIZE;
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, GetDC, GetDIBits, GetDeviceCaps,
-    GetObjectW, HBITMAP, HGDIOBJ, LOGPIXELSX, ReleaseDC,
+    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits,
+    GetDeviceCaps, GetObjectW, HBITMAP, HGDIOBJ, LOGPIXELSX, ReleaseDC,
 };
 use windows::Win32::Storage::FileSystem::GetDriveTypeW;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
@@ -179,6 +179,85 @@ pub fn resource_icon(path: &Path, index: i32, px: u32) -> Option<Thumbnail> {
     let mut parts = ICONINFO::default();
     // SAFETY: icon is a valid icon; parts is a valid out struct.
     unsafe { GetIconInfo(*icon, &raw mut parts) }.ok()?;
+    // SAFETY: GetIconInfo made both bitmaps for this caller; deleted on drop, after they are read.
+    let color = unsafe { Owned::new(parts.hbmColor) };
+    // SAFETY: as above.
+    let mask = unsafe { Owned::new(parts.hbmMask) };
+    icon_pixels(*color, *mask)
+}
+
+/// The logo a packaged app's AppUserModelID names, `px` wide: the picture Windows' own Start menu
+/// and taskbar draw for it, read through the shell's item for the app
+/// (`shell:AppsFolder\<AUMID>`) with `IShellItemImageFactory::GetImage(SIIGBF_ICONONLY)`, the same
+/// call the icons above come from. Nothing of the app runs: the shell reads the package's picture.
+/// `None` when the shell has no item for the ID or no picture for the item.
+pub fn package_icon(aumid: &str, px: u32) -> Option<Thumbnail> {
+    let _com = Com::init().ok()?;
+    let name = wide(format!("shell:AppsFolder\\{aumid}"));
+    // SAFETY: name is NUL-terminated and outlives the call; the item is asked for by name.
+    let factory: IShellItemImageFactory =
+        unsafe { SHCreateItemFromParsingName(PCWSTR(name.as_ptr()), None) }.ok()?;
+    let side = i32::try_from(px.clamp(16, LARGEST_ICON)).unwrap_or(256);
+    // SAFETY: the factory answers with a bitmap it made for this caller; deleted below.
+    let bitmap = unsafe { factory.GetImage(SIZE { cx: side, cy: side }, SIIGBF_ICONONLY) }.ok()?;
+    let icon = icon_pixels(bitmap, HBITMAP::default());
+    // SAFETY: the bitmap came from GetImage and is deleted once, here.
+    unsafe {
+        let _ = DeleteObject(HGDIOBJ(bitmap.0));
+    }
+    icon
+}
+
+/// The icon Windows keeps for a window itself: the window's own (`WM_GETICON`, the big one and
+/// then the small), and the icon its class carries when the window has none of its own. A
+/// packaged app's window is hosted by `ApplicationFrameHost.exe`, which has no icon of the app's,
+/// and this is often the only picture of the app the shell will give for it. `None` when neither
+/// answers.
+pub fn window_icon(window: isize) -> Option<Thumbnail> {
+    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GCLP_HICON, GetClassLongPtrW, ICON_BIG, ICON_SMALL2, SMTO_ABORTIFHUNG, SendMessageTimeoutW,
+        WM_GETICON,
+    };
+    let h = HWND(window as *mut core::ffi::c_void);
+    let mut found = HICON::default();
+    for which in [ICON_BIG, ICON_SMALL2] {
+        let mut answer = 0usize;
+        // SAFETY: h is a window; the call reads its icon and writes one number into `answer`.
+        let sent = unsafe {
+            SendMessageTimeoutW(
+                h,
+                WM_GETICON,
+                WPARAM(which as usize),
+                LPARAM(0),
+                SMTO_ABORTIFHUNG,
+                100,
+                Some(&raw mut answer),
+            )
+        };
+        if sent.0 != 0 && answer != 0 {
+            found = HICON(answer as *mut core::ffi::c_void);
+            break;
+        }
+    }
+    if found.is_invalid() {
+        // SAFETY: h is a window; its class's icon is a handle the class owns.
+        let class = unsafe { GetClassLongPtrW(h, GCLP_HICON) };
+        if class != 0 {
+            found = HICON(class as *mut core::ffi::c_void);
+        }
+    }
+    if found.is_invalid() {
+        return None;
+    }
+    icon_thumbnail(found)
+}
+
+/// An icon's pixels, its colour and mask bitmaps read and given back by the caller's drop.
+fn icon_thumbnail(icon: HICON) -> Option<Thumbnail> {
+    let mut parts = ICONINFO::default();
+    // SAFETY: icon is a valid icon; parts is a valid out struct.
+    unsafe { GetIconInfo(icon, &raw mut parts) }.ok()?;
     // SAFETY: GetIconInfo made both bitmaps for this caller; deleted on drop, after they are read.
     let color = unsafe { Owned::new(parts.hbmColor) };
     // SAFETY: as above.
