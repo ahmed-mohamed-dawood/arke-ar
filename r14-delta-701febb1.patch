@@ -1,0 +1,146 @@
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 0a467d54a..7d12a1143 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -244,8 +244,10 @@ pub(crate) struct SettingsPanel {
+     dropdown_window: Rc<Cell<Option<gpui::AnyWindowHandle>>>,
+     /// Thumbnail of the background image, decoded in the background when it changes.
+     backdrop: Option<appearance::BackdropThumb>,
+-    /// Whether a slider (the background's opacity, the default icon size) is being dragged.
+-    slider_drag: Rc<Cell<bool>>,
++    /// Which slider is being dragged, by its id. One slider's drag moves that slider and no
++    /// other: a page holds several (the dock's width, gap, height and opacity), and one flag
++    /// between them made every one of them follow the same pointer.
++    slider_drags: Rc<RefCell<HashMap<&'static str, Rc<Cell<bool>>>>>,
+     /// The details columns' labels while one is dragged or moved by key (#2229).
+     column_moves: sorting::ColumnMoves,
+     /// "Remove Arke from this PC" confirmation, when open.
+@@ -935,6 +937,16 @@ impl Workspace {
+ }
+ 
+ impl SettingsPanel {
++    /// The drag state of the slider called `id`: made the first time it is drawn and kept after,
++    /// so a drag survives the redraws that the setting it moves causes.
++    pub(super) fn slider_drag(&self, id: &'static str) -> Rc<Cell<bool>> {
++        self.slider_drags
++            .borrow_mut()
++            .entry(id)
++            .or_default()
++            .clone()
++    }
++
+     #[expect(
+         clippy::too_many_lines,
+         reason = "the page's whole state is made here, field by field"
+@@ -1118,7 +1130,7 @@ impl SettingsPanel {
+             dropdown_buttons: Rc::default(),
+             dropdown_window,
+             backdrop: None,
+-            slider_drag: Rc::default(),
++            slider_drags: Rc::default(),
+             column_moves: sorting::ColumnMoves::default(),
+             #[cfg(windows)]
+             uninstall: None,
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index 1089e5b8f..5790b9cae 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -1080,7 +1080,7 @@ fn background_body(
+                         .flex()
+                         .items_center()
+                         .gap(theme::s_12())
+-                        .child(opacity_slider(opacity, Rc::clone(&page.slider_drag)))
++                        .child(opacity_slider(opacity, page.slider_drag("background-opacity")))
+                         .child(
+                             div()
+                                 .w(crate::theme::width_for_text(40.))
+diff --git a/crates/app/src/workspace/settings_panel/sorting.rs b/crates/app/src/workspace/settings_panel/sorting.rs
+index 0048fb5b5..05432b128 100644
+--- a/crates/app/src/workspace/settings_panel/sorting.rs
++++ b/crates/app/src/workspace/settings_panel/sorting.rs
+@@ -131,7 +131,7 @@ fn default_size(p: &Page<'_>) -> AnyElement {
+     let value = default_size_label(p.s);
+     let track = crate::slider::slider(
+         size.fraction(),
+-        Rc::clone(&p.panel.slider_drag),
++        p.panel.slider_drag("default-icon-size"),
+         Rc::new(|fraction: f32, _: &mut Window, cx: &mut App| {
+             set_default_size(IconSize::from_fraction(fraction), cx);
+         }),
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 509d83d9e..6e433686e 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -176,7 +176,7 @@ pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
+             (40, 96, 2),
+             p.s.dock_height,
+             format!("{}", p.s.dock_height),
+-            std::rc::Rc::clone(&p.panel.slider_drag),
++            p.panel.slider_drag("dock-height"),
+             std::rc::Rc::new(|height: u16, cx: &mut App| {
+                 set(cx, &move |st: &mut Settings| st.dock_height = height)
+             }),
+@@ -196,7 +196,7 @@ pub(super) fn dock_gap(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
+             (0, 32, 1),
+             p.s.dock_gap,
+             format!("{}", p.s.dock_gap),
+-            std::rc::Rc::clone(&p.panel.slider_drag),
++            p.panel.slider_drag("dock-gap"),
+             std::rc::Rc::new(|gap: u16, cx: &mut App| {
+                 set(cx, &move |st: &mut Settings| st.dock_gap = gap)
+             }),
+@@ -220,7 +220,7 @@ pub(super) fn dock_width(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+             } else {
+                 format!("{}", p.s.dock_width)
+             },
+-            std::rc::Rc::clone(&p.panel.slider_drag),
++            p.panel.slider_drag("dock-width"),
+             std::rc::Rc::new(|width: u16, cx: &mut App| {
+                 set(cx, &move |st: &mut Settings| st.dock_width = width)
+             }),
+@@ -297,7 +297,7 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+             (20, 100, 5),
+             u16::from(p.s.dock_opacity),
+             format!("{}%", p.s.dock_opacity),
+-            std::rc::Rc::clone(&p.panel.slider_drag),
++            p.panel.slider_drag("dock-opacity"),
+             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
+                 set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
+             }),
+diff --git a/crates/ui/src/slider.rs b/crates/ui/src/slider.rs
+index 6d4c00483..18f80e74a 100644
+--- a/crates/ui/src/slider.rs
++++ b/crates/ui/src/slider.rs
+@@ -64,17 +64,30 @@ pub fn slider(
+             window.paint_quad(gpui::fill(center, theme::signal()).corner_radii(dot / 2.));
+ 
+             let at = move |x: Pixels| ((x - left) / width).clamp(0., 1.);
++            // The band is the target, a little past it: a press near the line is a press on the
++            // slider, not on the row behind it. A press on the knob grabs it where it stands
++            // instead of jumping it to the value it already has, which read as a dead knob.
++            let hit = Bounds::new(
++                point(bounds.origin.x, bounds.origin.y - px(4.)),
++                size(bounds.size.width, bounds.size.height + px(8.)),
++            );
++            let grab = Bounds::new(
++                point(knob.origin.x - px(4.), knob.origin.y - px(4.)),
++                size(knob.size.width + px(8.), knob.size.height + px(8.)),
++            );
+             let (d, slide) = (Rc::clone(&dragging), Rc::clone(&on_slide));
+             window.on_mouse_event(move |e: &MouseDownEvent, phase, window, cx| {
+                 if phase != DispatchPhase::Bubble
+                     || e.button != MouseButton::Left
+-                    || !bounds.contains(&e.position)
++                    || !hit.contains(&e.position)
+                 {
+                     return;
+                 }
+                 cx.stop_propagation();
+                 d.set(true);
+-                slide(at(e.position.x), window, cx);
++                if !grab.contains(&e.position) {
++                    slide(at(e.position.x), window, cx);
++                }
+                 window.refresh();
+             });
+             let (d, slide) = (Rc::clone(&dragging), on_slide);
