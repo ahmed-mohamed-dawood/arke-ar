@@ -1984,7 +1984,7 @@ impl Default for Settings {
             dock_opacity: 100,
             dock_magnify: 100,
             dock_full_width: false,
-            dock_order: vec![DockSlot::Apps],
+            dock_order: vec![DockSlot::Apps, DockSlot::Search],
             dock_clock: true,
             dock_split: DockSplit::default(),
             dock_parts: DockParts::default(),
@@ -3047,7 +3047,7 @@ fn parse_noting(bytes: &[u8], path: &Path) -> Option<(Settings, Vec<String>)> {
 /// Schema version of the settings file, written in it as `version`. A file without one is version
 /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
 /// Raising it means adding the step to [`MIGRATIONS`].
-const SETTINGS_VERSION: u32 = 7;
+const SETTINGS_VERSION: u32 = 8;
 
 /// The migrations, in order: `MIGRATIONS[n]` brings a version-n file to version n + 1. Each gets
 /// the file's bytes (without a BOM) for keys that are no longer fields.
@@ -3059,6 +3059,7 @@ const MIGRATIONS: [fn(&mut Settings, &[u8]); SETTINGS_VERSION as usize] = [
     Settings::migrate_to_5,
     Settings::migrate_to_6,
     Settings::migrate_to_7,
+    Settings::migrate_to_8,
 ];
 
 /// Reads a settings file's contents (without a BOM): the fields, leniently, then the migrations
@@ -3232,6 +3233,20 @@ impl Settings {
     /// user gave it, and no row gets it twice. A file that never wrote the switch takes it on,
     /// because the row it was written with had no clock either; one that says `false` is the
     /// user's own choice and is left off.
+    /// The dock's row gains the search button: it stands where the clock does, before it, and a
+    /// row the user arranged keeps its own order and only gains the one slot.
+    fn migrate_to_8(&mut self, _bytes: &[u8]) {
+        if self.dock_order.contains(&DockSlot::Search) {
+            return;
+        }
+        let at = self
+            .dock_order
+            .iter()
+            .position(|slot| *slot == DockSlot::Clock)
+            .unwrap_or(self.dock_order.len());
+        self.dock_order.insert(at, DockSlot::Search);
+    }
+
     fn migrate_to_7(&mut self, bytes: &[u8]) {
         const SWITCH: &str = "dock_clock";
         if !self.dock_order.contains(&DockSlot::Clock) {

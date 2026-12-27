@@ -867,6 +867,9 @@ fn app_main(mut args: Args) {
         if show_dock {
             // The taskbar goes out of the dock's way first, so the two are never both in it.
             crate::dock_taskbar::put_aside(cx);
+            // The services a window is opened with, for the dock's search button: the dock is a
+            // window of its own and can be up with every Arke window closed.
+            crate::dock::set_services(services.clone());
             crate::dock::set_open(true, cx);
             if !crate::dock::is_open(cx) {
                 // No dock: the taskbar has nothing to make room for.
