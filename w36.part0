@@ -1,0 +1,700 @@
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2274,6 +2274,33 @@
+ smart.op_trash:
+   en: "Move to the recycle bin"
+   ar: "نقل لسلة المحذوفات"
++smart.op_copy_to:
++  en: "Copy to %{to}"
++  ar: "نسخ إلى %{to}"
++smart.op_shelf:
++  en: "Put on the shelf"
++  ar: "إضافة للرف"
++smart.op_off_shelf:
++  en: "Take off the shelf"
++  ar: "شيل من الرف"
++smart.op_empty_shelf:
++  en: "Empty the shelf"
++  ar: "فضّي الرف"
++smart.op_open_folder:
++  en: "Open the folder"
++  ar: "افتح الفولدر"
++smart.op_back:
++  en: "Go back"
++  ar: "رجوع"
++smart.op_command:
++  en: "Run the command"
++  ar: "تشغيل الأمر"
++smart.op_verb:
++  en: "%{verb}"
++  ar: "%{verb}"
++smart.mode_line:
++  en: "Mode: %{mode}"
++  ar: "الوضع: %{mode}"
+ smart.consent_title:
+   en: "Reading the folder's file names"
+   ar: "قراءة أسماء الملفات"
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -5,14 +5,15 @@
+ //! "بسيط" (basit) as the assistant's local reader: a sentence this PC can carry out on its own,
+ //! read without a model and without the network.
+ //!
+-//! The crate owns the words; this owns the files. A sentence becomes a [`Plan`] here: the open
+-//! folder and the folder's own names turn `scope` and `selector` into real paths, and everything
+-//! that is not a change to files (a command, a question, a request for something outside the
+-//! app) is left to the assistant's own path.
++//! The crate owns the words; this owns the files. A sentence becomes a [`Plan`] here, out of the
++//! open folder and the folder's own names, and everything this reader does not recognise is left
++//! to the assistant's own path: a question is answered, never turned into a row with a verb glued
++//! on.
+ 
+ use std::path::{Path, PathBuf};
+ use std::sync::Arc;
+ 
++use arke_smart_assist::host::Host;
+ use arke_smart_assist::local::LocalReader;
+ use arke_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
+ use basit::tables::Slot;
+@@ -33,15 +34,65 @@
+ }
+ 
+ impl LocalReader for Basit {
+-    fn read(&self, text: &str, folder: &Path) -> Option<Plan> {
++    fn read(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+         // A question is not a change. Planning one turns the user's own words into a row with a
+         // verb glued on, which is worse than saying nothing and letting the assistant answer.
+         if arke_smart_assist::local::is_question(text) {
+             return None;
+         }
+-        // The shelf is not a folder: "put these on the shelf" is one later operation, and a plan
+-        // that makes a folder called "the shelf" — or that bins the files — is the wrong change
+-        // made confidently.
++        // The sentences this reader knows: the shelf, a copy from a folder the user names, a
++        // numbered rename, a folder, a move, a trash, the system's own verbs, a command and the
++        // way back up. Each is a change, so each is a plan the card asks about first.
++        // The commands the crate knows by rule: one row each in its table, so a later batch grows
++        // the list without touching this file.
++        if let Some(plan) = arke_smart_assist::registry::read(text, folder, host) {
++            return Some(plan);
++        }
++        // A name the sentence gives: "افتح فولدر المسلسل". The whole machine is asked, not this
++        // folder: the folder named is rarely the one on screen. One match is opened; more than one
++        // is the card, and the next message picks one.
++        if let Some((name, folders_only)) = name_asked(&said_of(text)) {
++            let mut found = host.find_name(&name, folders_only);
++            found.truncate(9);
++            match found.len() {
++                0 => {}
++                1 => {
++                    let path = found.remove(0);
++                    let (kind, name) = opened(&path);
++                    return Some(Plan {
++                        summary: format!("فتح {}", path.display()),
++                        items: vec![row(kind, path, None, name)],
++                        choices: Vec::new(),
++                    });
++                }
++                many => {
++                    let items = found
++                        .iter()
++                        .map(|path| {
++                            let (kind, name) = opened(path);
++                            PlanItem {
++                                action: Action {
++                                    kind,
++                                    path: path.clone(),
++                                    to: None,
++                                    name,
++                                },
++                                selected: false,
++                                clash: None,
++                                refused: None,
++                            }
++                        })
++                        .collect();
++                    return Some(Plan {
++                        summary: format!("{many} نتيجة — اختار واحد"),
++                        items,
++                        choices: found,
++                    });
++                }
++            }
++        }
++        // The shelf is not a folder: a sentence about it that the rules above did not take is
++        // left to the assistant, never read as "make a folder called the shelf".
+         if mentions_the_shelf(text) {
+             return None;
+         }
+@@ -83,7 +134,109 @@
+         Some(Plan {
+             summary: String::new(),
+             items,
+-        })
++
++            choices: Vec::new(),})
++    }
++}
++
++/// One row of a plan, ticked: the card shows it and the gate decides whether it runs.
++fn row(kind: ActionKind, path: PathBuf, to: Option<PathBuf>, name: Option<String>) -> PlanItem {
++    PlanItem {
++        action: Action {
++            kind,
++            path,
++            to,
++            name,
++        },
++        selected: true,
++        clash: None,
++        refused: None,
++    }
++}
++
++fn item(action: Action) -> PlanItem {
++    PlanItem {
++        action,
++        selected: true,
++        clash: None,
++        refused: None,
++    }
++}
++
++/// The verbs that ask for a folder, as people write them.
++const CREATE_VERBS: [&str; 11] = [
++    "اعمل",
++    "انشئ",
++    "إنشئ",
++    "نشئ",
++    "جديد",
++    "جديده",
++    "ضيف",
++    "سوي",
++    "سوّي",
++    "new folder",
++    "create",
++];
++
++/// The words for the shelf, which is a tray for one later operation and never a folder.
++const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
++
++/// Whether the sentence mentions the shelf. A sentence about it that the table did not take is
++/// left to the assistant, never read as "make a folder called the shelf".
++fn mentions_the_shelf(text: &str) -> bool {
++    let said = text.to_lowercase();
++    SHELF_WORDS.iter().any(|word| said.contains(word))
++}
++
++/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
++/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
++/// asked for.
++fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
++    let said = text.to_lowercase();
++    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
++        return false;
++    }
++    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
++        return false;
++    };
++    text.contains(name)
++}
++
++/// The sentence as the reader compares it.
++fn said_of(text: &str) -> String {
++    text.to_lowercase()
++}
++
++/// The name a sentence gives for something to open, and whether it wants a folder: "افتح فولدر
++/// المسلسل" is a folder called المسلسل, "افتح ملف التقرير" a file. `None` when the sentence names
++/// nothing of its own — an order about this folder, not about a name on the machine.
++fn name_asked(said: &str) -> Option<(String, bool)> {
++    const FOLDER_WORDS: [&str; 5] = ["فولدر", "فولدر", "مجلد", "folder", "directory"];
++    const FILE_WORDS: [&str; 2] = ["ملف", "file"];
++    const NOISE: [&str; 22] = [
++        "افتح", "فتح", "روح", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
++        "اسمها", "باسم", "اسم", "اللي", "بتاع", "open", "go", "to", "folder", "file", "named",
++    ];
++    let folders_only = FOLDER_WORDS.iter().any(|word| said.contains(word));
++    let files_only = FILE_WORDS.iter().any(|word| said.contains(word));
++    if !folders_only && !files_only {
++        return None;
++    }
++    let name = said
++        .split_whitespace()
++        .filter(|word| !NOISE.contains(word))
++        .collect::<Vec<_>>()
++        .join(" ");
++    let name = name.trim().to_owned();
++    (!name.is_empty()).then_some((name, folders_only))
++}
++
++/// How a place is opened: a folder in the pane, a file by the program Windows opens it with.
++fn opened(path: &Path) -> (ActionKind, Option<String>) {
++    if path.is_dir() {
++        (ActionKind::OpenFolder, None)
++    } else {
++        (ActionKind::ShellVerb, Some("open".to_owned()))
+     }
+ }
+ 
+@@ -151,53 +304,6 @@
+     Some(items)
+ }
+ 
+-fn item(action: Action) -> PlanItem {
+-    PlanItem {
+-        action,
+-        selected: true,
+-        clash: None,
+-        refused: None,
+-    }
+-}
+-
+-/// The verbs that ask for a folder, as people write them.
+-const CREATE_VERBS: [&str; 11] = [
+-    "اعمل",
+-    "انشئ",
+-    "إنشئ",
+-    "نشئ",
+-    "جديد",
+-    "جديده",
+-    "ضيف",
+-    "سوي",
+-    "سوّي",
+-    "new folder",
+-    "create",
+-];
+-
+-/// The words for the shelf, which is a tray for one later operation and never a folder.
+-const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
+-
+-/// Whether the sentence mentions the shelf. Nothing here plans a change for it.
+-fn mentions_the_shelf(text: &str) -> bool {
+-    let said = text.to_lowercase();
+-    SHELF_WORDS.iter().any(|word| said.contains(word))
+-}
+-
+-/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
+-/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
+-/// asked for.
+-fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
+-    let said = text.to_lowercase();
+-    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
+-        return false;
+-    }
+-    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
+-        return false;
+-    };
+-    text.contains(name)
+-}
+-
+ /// The name the sentence gave, when it gave one.
+ fn named(ir: &Ir) -> Option<&str> {
+     match &ir.name {
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -52,6 +52,10 @@
+ /// height the settings ask for: a dock that fits is better than one standing under the taskbar.
+ const MIN_HEIGHT: f32 = 24.;
+ 
++/// How wide the search button is, design px: an icon's cell, the same width as the clock's
++/// narrowest.
++const SEARCH_WIDTH: f32 = 34.0;
++
+ /// How tall a line of the clock's text stands against its own size. The cell has to hold both of
+ /// its lines whatever the clock says: `23:59` and `12:59 PM` are the same two lines, and a line
+ /// carrying seconds is a wider one, not a taller one.
+@@ -460,6 +464,9 @@
+                     }
+                 });
+             }
++            // The dock never takes the keyboard, so the button hands the search to Arke's own
++            // window: the box is there, focused, and a result opens in Arke's pane.
++            DockSlot::Search => open_search(cx),
+             _ => {}
+         }
+     }
+@@ -1258,6 +1265,7 @@
+             );
+         Some(match slot {
+             DockSlot::Start => cell.child(start_glyph()).into_any_element(),
++            DockSlot::Search => cell.child(search_glyph()).into_any_element(),
+             DockSlot::Power => cell.child(power_glyph()).into_any_element(),
+             DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => {
+                 // A command that has been clicked once says so on its own cell, and only a second
+@@ -1754,6 +1762,7 @@
+     use crate::settings::DockSlot;
+     match slot {
+         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
++        DockSlot::Search => Some(SEARCH_WIDTH),
+         DockSlot::Start | DockSlot::Power => Some(BUTTON_SIDE),
+         DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => Some(COMMAND_WIDTH),
+         _ => None,
+@@ -1815,6 +1824,32 @@
+         .into_any_element()
+ }
+ 
++/// The search button's picture: the ring of a magnifier with its handle under it.
++fn search_glyph() -> AnyElement {
++    div()
++        .size(px(16.0))
++        .child(
++            div()
++                .absolute()
++                .left(px(3.0))
++                .top(px(2.0))
++                .size(px(8.0))
++                .rounded(px(4.0))
++                .border_1()
++                .border_color(theme::text()),
++        )
++        .child(
++            div()
++                .absolute()
++                .left(px(10.0))
++                .top(px(10.0))
++                .w(px(2.0))
++                .h(px(5.0))
++                .bg(theme::text()),
++        )
++        .into_any_element()
++}
++
+ /// The power button's picture: a ring with the line of a power symbol standing over it.
+ fn power_glyph() -> AnyElement {
+     div()
+@@ -1841,6 +1876,41 @@
+         .into_any_element()
+ }
+ 
++/// The services a window is opened with, for the dock's search when no window is open: the dock is
++/// a window of its own and holds none of them. Set once at start, on the UI thread.
++thread_local! {
++    static SERVICES: std::cell::RefCell<Option<crate::explorer::Services>> =
++        const { std::cell::RefCell::new(None) };
++}
++
++/// Keeps the services the dock's search opens a window with (`lib.rs`, once the app is up).
++pub(crate) fn set_services(services: crate::explorer::Services) {
++    SERVICES.with(|slot| *slot.borrow_mut() = Some(services));
++}
++
++/// The dock's search button: Arke's window comes up with "Search this PC" focused, and a result
++/// opens in Arke's own pane. The index behind it is the one "بسيط" reads too
++/// (`global_search::search_published`), so the two never disagree about what is on the machine. A
++/// window that isn't open is opened first: resident mode leaves the dock up with every window
++/// closed.
++fn open_search(cx: &mut App) {
++    if crate::app_windows::last_window(cx).is_none()
++        && let Some(services) = SERVICES.with(|slot| slot.borrow().clone())
++    {
++        let now = std::time::Instant::now();
++        crate::app_windows::open_in_front(cx, &services, None, None, now, now);
++    }
++    // The window's own search box, set to "Search this PC" and focused: the same call the global
++    // hotkey makes, so the dock's button and the key do one thing.
++    if let Some(host) = crate::app_windows::last_window(cx) {
++        let _ = host.update(cx, |workspace, window, cx| {
++            crate::app_windows::bring_to_front(window, None);
++            workspace.focus_computer_search(window, cx);
++        });
++    }
++    cx.activate(true);
++}
++
+ /// The clock's two lines, in the machine's own time.
+ fn clock_now() -> (String, String) {
+     arke_core::time::clock_text(
+--- a/crates/app/src/global_hotkey.rs
++++ b/crates/app/src/global_hotkey.rs
+@@ -26,6 +26,13 @@
+ /// The command whose key this is (`commands.rs`).
+ pub(crate) const COMMAND_ID: &str = "global_search";
+ 
++/// The key it is registered with until the user records one of their own: Ctrl+Shift+Space, the
++/// shape of the system's own search key (Win+S). Ctrl+Space is left alone — it is the input
++/// method's in most setups — and the file list's Shift+Space preview is a key of Arke's windows,
++/// not a global one, so the two never meet. A key another program holds fails to register, and the
++/// settings row says so instead of taking it.
++const DEFAULT_KEY: &str = "ctrl-shift-space";
++
+ /// What registers a key with the system: [`SystemBackend`], or a fake in tests. The value it
+ /// returns gives the key back when dropped.
+ pub(crate) trait Backend {
+@@ -121,7 +128,8 @@
+         .shortcuts
+         .get(COMMAND_ID)
+         .and_then(|keys| keys.first())
+-        .and_then(|key| crate::commands::canonical(key));
++        .and_then(|key| crate::commands::canonical(key))
++        .or_else(|| crate::commands::canonical(DEFAULT_KEY));
+     let state = cx.global_mut::<State>();
+     if state.chord == wanted {
+         return;
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -867,6 +867,9 @@
+         if show_dock {
+             // The taskbar goes out of the dock's way first, so the two are never both in it.
+             crate::dock_taskbar::put_aside(cx);
++            // The services a window is opened with, for the dock's search button: the dock is a
++            // window of its own and can be up with every Arke window closed.
++            crate::dock::set_services(services.clone());
+             crate::dock::set_open(true, cx);
+             if !crate::dock::is_open(cx) {
+                 // No dock: the taskbar has nothing to make room for.
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1991,7 +1991,7 @@
+             dock_magnify: 100,
+             dock_start: true,
+             dock_full_width: false,
+-            dock_order: vec![DockSlot::Apps],
++            dock_order: vec![DockSlot::Apps, DockSlot::Search],
+             dock_clock: true,
+             dock_split: DockSplit::default(),
+             dock_parts: DockParts::default(),
+@@ -3054,7 +3054,7 @@
+ /// Schema version of the settings file, written in it as `version`. A file without one is version
+ /// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
+ /// Raising it means adding the step to [`MIGRATIONS`].
+-const SETTINGS_VERSION: u32 = 7;
++const SETTINGS_VERSION: u32 = 8;
+ 
+ /// The migrations, in order: `MIGRATIONS[n]` brings a version-n file to version n + 1. Each gets
+ /// the file's bytes (without a BOM) for keys that are no longer fields.
+@@ -3066,6 +3066,7 @@
+     Settings::migrate_to_5,
+     Settings::migrate_to_6,
+     Settings::migrate_to_7,
++    Settings::migrate_to_8,
+ ];
+ 
+ /// Reads a settings file's contents (without a BOM): the fields, leniently, then the migrations
+@@ -3239,6 +3240,20 @@
+     /// user gave it, and no row gets it twice. A file that never wrote the switch takes it on,
+     /// because the row it was written with had no clock either; one that says `false` is the
+     /// user's own choice and is left off.
++    /// The dock's row gains the search button: it stands where the clock does, before it, and a
++    /// row the user arranged keeps its own order and only gains the one slot.
++    fn migrate_to_8(&mut self, _bytes: &[u8]) {
++        if self.dock_order.contains(&DockSlot::Search) {
++            return;
++        }
++        let at = self
++            .dock_order
++            .iter()
++            .position(|slot| *slot == DockSlot::Clock)
++            .unwrap_or(self.dock_order.len());
++        self.dock_order.insert(at, DockSlot::Search);
++    }
++
+     fn migrate_to_7(&mut self, bytes: &[u8]) {
+         const SWITCH: &str = "dock_clock";
+         if !self.dock_order.contains(&DockSlot::Clock) {
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -422,6 +422,20 @@
+         *self.plan.borrow_mut() = None;
+     }
+ 
++    /// The mode the conversation is in, as the line above the box says it. `None` when the user
++    /// has not chosen one: the layer reads each message on its own.
++    pub(crate) fn say_label(&self) -> Option<String> {
++        let slot = self.assist.try_lock()?;
++        let assist = slot.as_ref()?;
++        let say = assist.say()?;
++        let lang = if rust_i18n::locale().to_string() == "en" {
++            Lang::En
++        } else {
++            Lang::Ar
++        };
++        Some(say.label(lang).to_owned())
++    }
++
+     /// The plan the card is showing, taken out so the caller can build its batch without
+     /// holding a borrow of the global while it uses the `App`.
+     pub(crate) fn take_plan(&self) -> Option<Plan> {
+@@ -483,7 +497,64 @@
+     let mut steps = Vec::new();
+     let mut put_back = Vec::new();
+     let mut created = Vec::new();
++    // The shelf is not a change to any file: the rows that only put things on it are done here,
++    // and the rest go through the queue as one batch.
++    let shelved: Vec<(std::path::PathBuf, bool)> = plan
++        .runnable()
++        .into_iter()
++        .filter(|item| item.action.kind == ActionKind::AddToShelf)
++        .map(|item| (item.action.path.clone(), false))
++        .collect();
++    let taken_off: Vec<std::path::PathBuf> = plan
++        .runnable()
++        .into_iter()
++        .filter(|item| item.action.kind == ActionKind::RemoveFromShelf)
++        .map(|item| item.action.path.clone())
++        .collect();
++    // A shell verb is the system's own: print, share, compress, open with. It runs here, on the
++    // path the row names, and it is not a file operation this app queues.
++    let verbs: Vec<(std::path::PathBuf, String)> = plan
++        .runnable()
++        .into_iter()
++        .filter(|item| item.action.kind == ActionKind::ShellVerb)
++        .filter_map(|item| {
++            item.action
++                .name
++                .clone()
++                .map(|verb| (item.action.path.clone(), verb))
++        })
++        .collect();
++    for (path, verb) in verbs {
++        run_shell_verb(&path, &verb);
++    }
++    let emptied = plan
++        .runnable()
++        .into_iter()
++        .any(|item| item.action.kind == ActionKind::ClearShelf);
++    if !shelved.is_empty() || !taken_off.is_empty() || emptied {
++        let shelf = crate::shelf::ShelfStore::global(cx);
++        shelf.update(cx, |shelf, cx| {
++            if emptied {
++                shelf.clear(cx);
++            }
++            if !shelved.is_empty() {
++                shelf.add(shelved, cx);
++            }
++            for path in taken_off {
++                shelf.remove(&path, cx);
++            }
++        });
++    }
+     for item in plan.runnable() {
++        if matches!(
++            item.action.kind,
++            ActionKind::AddToShelf
++                | ActionKind::RemoveFromShelf
++                | ActionKind::ClearShelf
++                | ActionKind::ShellVerb
++        ) {
++            continue;
++        }
+         if let Some((op, undo)) = to_op(item) {
+             match undo {
+                 Some(BatchUndo::PutBack(item)) => put_back.push(item),
+@@ -506,6 +577,19 @@
+     steps
+ }
+ 
++/// The system's verb, where the system has one: print, share, compress, extract, open with. The
++/// call is Windows-only, so the other platforms take the row and do nothing with it.
++fn run_shell_verb(path: &std::path::Path, verb: &str) {
++    #[cfg(windows)]
++    {
++        let _ = crate::platform::sys::run_shell_verb(path.to_path_buf(), verb.to_owned());
++    }
++    #[cfg(not(windows))]
++    {
++        let _ = (path, verb);
++    }
++}
++
+ /// What undoing one step means, before the batch's entry is built.
+ enum BatchUndo {
+     PutBack(PutBack),
+@@ -572,6 +656,27 @@
+             },
+             None,
+         )),
++        ActionKind::CopyFile => {
++            let dest = action.to.clone()?;
++            let copy = dest.join(name(&action.path));
++            Some((
++                FileOp::Copy {
++                    sources: vec![action.path.clone()],
++                    dest,
++                },
++                // Undoing a copy is taking the copy away: the original never moved.
++                Some(BatchUndo::Remove(copy)),
++            ))
++        }
++        // Handled before the queue is built: the shelf is not a file operation, and a folder that
++        // is opened is navigation.
++        ActionKind::AddToShelf
++        | ActionKind::RemoveFromShelf
++        | ActionKind::ClearShelf
++        | ActionKind::OpenFolder
++        | ActionKind::ShellVerb
++        | ActionKind::GoBack
++        | ActionKind::RunCommand => None,
+     }
+ }
+ 
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -242,13 +242,111 @@
+ 
+ /// What the assistant needs on a background thread: the folder's listing and nothing else. The
+ /// index and the shelf are the panel's, and it answers them itself.
+-struct ListingHost(Listing);
++struct ListingHost(Listing, usize);
++
++/// The order the index's matches are offered in: the name itself first, then the names that start
++/// with it, then the ones that only hold it. A stable sort, so the index's own order decides
++/// between two of the same rank.
++fn rank_names(found: &mut [std::path::PathBuf], wanted: &str) {
++    let wanted = wanted.to_lowercase();
++    found.sort_by_key(|path| {
++        let name = path
++            .file_name()
++            .map(|name| name.to_string_lossy().to_lowercase())
++            .unwrap_or_default();
++        if name == wanted {
++            0u8
++        } else if name.starts_with(&wanted) {
++            1
++        } else {
++            2
++        }
++    });
++}
++
++/// Every place under `at` whose name holds `wanted`, down to `depth` levels, stopping at `most`.
++/// A folder that cannot be read is passed over: the machine has places this program may not look
++/// at, and they are not an error.
++fn names_under(
++    at: &std::path::Path,
++    wanted: &str,
++    folders_only: bool,
++    depth: usize,
++    most: usize,
++    found: &mut Vec<std::path::PathBuf>,
++) {
++    if found.len() >= most || depth == 0 {
++        return;
++    }
++    let Ok(read) = std::fs::read_dir(at) else {
++        return;
++    };
++    for entry in read.flatten() {
++        if found.len() >= most {
++            return;
++        }
++        let path = entry.path();
++        let name = entry.file_name().to_string_lossy().to_lowercase();
++        let is_dir = path.is_dir();
++        if (!folders_only || is_dir) && name.contains(wanted) {
++            found.push(path.clone());
++        }
++        if is_dir {
++            names_under(&path, wanted, folders_only, depth - 1, most, found);
++        }
++    }
++}
++
++/// A folder read straight from the disk, in the shape the crate's host wants: the same shape the
++/// pane hands over, so an answer about a folder the question named reads like an answer about the
++/// folder on screen.
++fn listing_from_disk(folder: &std::path::Path) -> Option<Listing> {
++    // The names that fit in a tool's answer; the counts are over the whole folder either way.
++    const MOST: usize = 200;
++    let read = std::fs::read_dir(folder).ok()?;
++    let mut tally = arke_smart_assist::prompt::Tally {
