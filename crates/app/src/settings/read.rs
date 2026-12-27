@@ -220,7 +220,7 @@ settings! {
         ui_scale sidebar_width
         theme_file
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
-        motion_on motion_pack
+        motion_on motion_pack prank prank_hams
         tags_on tag_names
         sort_descending default_icon_size remember_folder_views keep_running open_folders_in_arke
         win_e_opens_arke single_window swipe_nav fast_recycle fast_copy confirm_recycle
