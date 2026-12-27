@@ -181,6 +181,110 @@ pub(crate) fn window_mark() -> &'static [u8] {
     FILES[ix(window_shown())].3
 }
 
+/// The mark on Settings › About's big card: the one the interface shows, except for the automatic
+/// dark-theme choice. That one (`black`) is a dark grey mark, and on the card's dark paper it all
+/// but disappears; the blue mark — the icon the program is known by — is drawn in its place, and
+/// every colour the person picks for themselves is drawn as picked.
+pub(crate) fn about_card_mark(size: gpui::Pixels) -> AnyElement {
+    match shown() {
+        "black" => mark_in("blue", size),
+        picked => mark_in(picked, size),
+    }
+}
+
+/// A picture a page draws, in the four shapes the interface can need it: the app's own
+/// right-to-left layout and the left-to-right one, each in the dark theme and the light one.
+pub(crate) struct Supplied {
+    /// The right-to-left drawing: the dark theme's picture, then the light one's.
+    pub(crate) rtl: (&'static [u8], &'static [u8]),
+    /// The left-to-right drawing: the dark theme's picture, then the light one's.
+    pub(crate) ltr: (&'static [u8], &'static [u8]),
+}
+
+/// A picture Ahmed supplies for a page, kept in `assets/brand/`: the file keeps its name, a new
+/// picture of the same name replaces it without a line changing, and a page whose picture has not
+/// come yet draws nothing where it would go - no box, no broken picture, the words alone as they
+/// are. `None` is a page waiting for its picture.
+///
+/// A picture comes in the four shapes the interface can need it: the app's own right-to-left
+/// layout and the left-to-right one (a name signed in Arabic, a window drawn with its sidebar
+/// where that layout puts it), each in the dark theme and the light one.
+pub(crate) const SIGNATURE: Option<&'static Supplied> = Some(&Supplied {
+    rtl: (
+        include_bytes!("../assets/brand/signature.png"),
+        include_bytes!("../assets/brand/signature-light.png"),
+    ),
+    ltr: (
+        include_bytes!("../assets/brand/signature-ltr.png"),
+        include_bytes!("../assets/brand/signature-ltr-light.png"),
+    ),
+});
+
+/// The picture at the top of the corner notice after an update ("Updated to 0.17.11 - See what
+/// changed"): a drawing of the program in its own colours, [`SIGNATURE`]'s rule for the two
+/// themes.
+pub(crate) const NOTICE_PICTURE: Option<&'static Supplied> = Some(&Supplied {
+    rtl: (
+        include_bytes!("../assets/brand/notice.png"),
+        include_bytes!("../assets/brand/notice-light.png"),
+    ),
+    ltr: (
+        include_bytes!("../assets/brand/notice-ltr.png"),
+        include_bytes!("../assets/brand/notice-ltr-light.png"),
+    ),
+});
+
+/// The signature's width over its height, and the notice picture's. The two are drawn at these
+/// shapes, so a picture is asked for at one rather than stretched into it.
+pub(crate) const SIGNATURE_ASPECT: f32 = 5.;
+pub(crate) const NOTICE_ASPECT: f32 = 2.;
+
+/// [`SIGNATURE`] at `height`, as wide as its own shape makes it: `None` when it has not been
+/// supplied, so the caller draws its words as the whole of the line.
+pub(crate) fn supplied(
+    picture: Option<&'static Supplied>,
+    aspect: f32,
+    height: gpui::Pixels,
+) -> Option<AnyElement> {
+    Some(
+        img(png(supplied_bytes(picture)?))
+            .h(height)
+            .w(height * aspect)
+            .flex_none()
+            .into_any_element(),
+    )
+}
+
+/// The picture for this layout and this theme: the layout's half of the pair, then the dark or
+/// the light one of those two.
+fn supplied_bytes(picture: Option<&'static Supplied>) -> Option<&'static [u8]> {
+    let picture = picture?;
+    let (dark, light) = if arke_ui::direction::is_rtl() {
+        picture.rtl
+    } else {
+        picture.ltr
+    };
+    Some(if theme::is_dark() { dark } else { light })
+}
+
+/// [`supplied`] across the width it is given rather than at a height: the notice's picture, which
+/// stands at the top of the card it is in. It is drawn at the shape it was drawn for, so nothing
+/// in it is cut or letterboxed.
+pub(crate) fn supplied_wide(
+    picture: Option<&'static Supplied>,
+    aspect: f32,
+    radius: gpui::Pixels,
+) -> Option<AnyElement> {
+    Some(
+        img(png(supplied_bytes(picture)?))
+            .w_full()
+            .aspect_ratio(aspect)
+            .rounded(radius)
+            .flex_none()
+            .into_any_element(),
+    )
+}
+
 /// The mark for one of the settings page's choices, as its 96 px picture, whether or not it is the
 /// one shown.
 pub(crate) fn mark_in(name: &str, size: gpui::Pixels) -> AnyElement {

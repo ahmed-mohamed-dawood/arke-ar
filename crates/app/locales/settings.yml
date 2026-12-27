@@ -1171,17 +1171,76 @@ settings.about_changed:
   en: "What changed in Atheer"
   ar: "ما الذي تغيّر في أثير"
 settings.about_changed_1:
-  en: "A complete Arabic interface with a careful RTL experience"
-  ar: "واجهة عربية كاملة وتجربة RTL متقنة"
+  en: "Complete Arabic RTL interface"
+  ar: "واجهة عربية كاملة بترتيب RTL"
+settings.about_changed_1_desc:
+  en: "Careful right-to-left experience"
+  ar: "تجربة من اليمين إلى اليسار متقنة"
 settings.about_changed_2:
-  en: "Fast tabs and Arabic search"
+  en: "Fast tabs & smart Arabic search"
   ar: "تبويبات سريعة وبحث عربي ذكي"
+settings.about_changed_2_desc:
+  en: "Responsive tab system & search"
+  ar: "نظام تبويبات سريع وبحث ذكي"
 settings.about_changed_3:
-  en: "Substantial fixes to performance and the keyboard shortcuts"
-  ar: "إصلاحات جوهرية في الأداء واختصارات الكيبورد"
+  en: "Performance & shortcut fixes"
+  ar: "إصلاحات الأداء والاختصارات"
+settings.about_changed_3_desc:
+  en: "Substantial fixes and optimization"
+  ar: "إصلاحات جوهرية وتحسينات"
 settings.about_all_features:
   en: "See everything Atheer can do"
   ar: "عرض جميع ميزات أثير"
+settings.about_star_github:
+  en: "Star on GitHub"
+  ar: "نجمة على GitHub"
+settings.about_updates_diag:
+  en: "Updates & Diagnostics"
+  ar: "التحديثات والتشخيص"
+settings.about_release_channel:
+  en: "Release channel"
+  ar: "قناة الإصدار"
+settings.about_show_whats_new:
+  en: "Show what's new after updating"
+  ar: "إظهار ما الجديد بعد التحديث"
+settings.about_show_whats_new_desc:
+  en: "Opens highlights once when updating"
+  ar: "يفتح ملخص ما الجديد مرة واحدة بعد التحديث"
+settings.about_reopen_welcome:
+  en: "Reopen Welcome page"
+  ar: "إعادة فتح صفحة الترحيب"
+settings.about_download_route:
+  en: "Download route: %{route}"
+  ar: "مسار التنزيل: %{route}"
+settings.about_route_default:
+  en: "Default (GitHub directly)"
+  ar: "الافتراضي (GitHub مباشرة)"
+settings.about_source_attribution:
+  en: "Source & Attribution"
+  ar: "المصدر والحقوق"
+settings.about_built_on:
+  en: "Built on %{holder}'s %{project} project"
+  ar: "مبني على مشروع %{project} من %{holder}"
+settings.about_dock_via:
+  en: "Dock via %{project} (%{license})"
+  ar: "الشريط عبر %{project} (%{license})"
+settings.about_dock_by:
+  en: "Dock by %{project} (%{license})"
+  ar: "الشريط من %{project} (%{license})"
+settings.about_copyright_line:
+  en: "Copyright © %{year} %{holders}"
+  ar: "حقوق النشر © %{year} %{holders}"
+# The first line beside his name, on the picture.
+settings.about_author_role_short:
+  en: "Builder & maintainer"
+  ar: "باني المشروع ومشرفه"
+# The second line, beside his tag.
+settings.about_author_line:
+  en: "Arabic RTL experience for Windows"
+  ar: "تجربة عربية RTL للويندوز"
+settings.version_badge:
+  en: "v%{version}"
+  ar: "v%{version}"
 settings.source_code_desc:
   en: "Atheer's repository on GitHub, built on Koimsurai's project"
   ar: "مستودع أثير على GitHub، مبني على مشروع Koimsurai"
@@ -1210,6 +1269,32 @@ settings.source_code:
 settings.licenses:
   en: "Licenses"
   ar: "التراخيص"
+# The page the About page's foot opens: what the program is under, whose work it stands on, and
+# the texts themselves.
+settings.page_licenses:
+  en: "Sources & licenses"
+  ar: "المصادر والتراخيص"
+settings.licenses_program:
+  en: "This program"
+  ar: "هذا البرنامج"
+settings.licenses_built_on:
+  en: "Built on"
+  ar: "مبني على"
+settings.licenses_texts:
+  en: "License texts"
+  ar: "نصوص التراخيص"
+settings.licenses_texts_note:
+  en: "The notice, the full AGPL-3.0 text, the third-party notices, then every crate's license."
+  ar: "الإشعار، ونص AGPL-3.0 كاملًا، وإشعارات الأطراف الثالثة، ثم ترخيص كل حزمة."
+settings.licenses_modifications:
+  en: "Changes © %{year} %{holder}, under section 7 of AGPL-3.0: see NOTICE."
+  ar: "التعديلات © %{year} %{holder}، بموجب المادة 7 من AGPL-3.0: راجع NOTICE."
+settings.licenses_open_full:
+  en: "Open the full texts"
+  ar: "افتح النصوص كاملة"
+settings.about_open_licenses:
+  en: "Sources & licenses"
+  ar: "المصادر والتراخيص"
 settings.star_on_github:
   en: "Star Atheer on GitHub"
   ar: "نجمة على GitHub"
@@ -1963,6 +2048,9 @@ smart.history_keep:
 smart.model:
   en: Model
   ar: "الموديل"
+smart.model_auto:
+  en: "Auto"
+  ar: "تلقائي"
 smart.model_note:
   en: Automatic picks Flash, then Flash-Lite. Advanced lets you name one.
   ar: "التلقائي بيختار Flash وبعده Flash-Lite. المتقدم بيخليك تحدد واحد."
@@ -2163,8 +2251,11 @@ smart.offline_badge:
   en: "No internet"
   ar: "بدون إنترنت"
 smart.offline_line:
-  en: "The assistant is set to work without the internet. Turn it off in Settings to ask again."
-  ar: "المساعد مظبوط على وضع بدون إنترنت. اقفله من الإعدادات عشان تسأل تاني."
+  en: "The assistant is set to work without the internet. The switch is under Settings › Basit › Advanced; turn it off there to ask again."
+  ar: "المساعد مظبوط على وضع بدون إنترنت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة؛ اقفله من هناك عشان تسأل تاني."
+smart.offline_off:
+  en: "Turn it off and ask again"
+  ar: "اقفله واسأل تاني"
 smart.timed_out:
   en: "No answer came back in time. The message can be sent again."
   ar: "الرد ماوصلش في الوقت المسموح. تقدر تبعت الرسالة تاني."

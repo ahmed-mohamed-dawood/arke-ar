@@ -35,6 +35,9 @@ pub struct Listing {
     pub entries: Vec<Listed>,
     /// How many were left out.
     pub more: usize,
+    /// Counts over the whole folder, so a question about "how many" is answered with numbers
+    /// rather than with every path in it.
+    pub tally: crate::prompt::Tally,
 }
 
 /// A file the index found.

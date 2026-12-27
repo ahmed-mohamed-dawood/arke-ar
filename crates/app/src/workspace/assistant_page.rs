@@ -108,6 +108,9 @@ pub(crate) struct AssistantPage {
     started: Option<Instant>,
     /// Counts the searches of the index, so a late one is not taken after its limit answered.
     search_seq: u64,
+    /// The last progress count the watchdog saw: a higher one means a piece of the answer
+    /// arrived, which is not the silence the limit is about.
+    progress_seen: u64,
     /// When the last step came back. A message that changes files takes more than one call (the
     /// tool, then the answer after it), so the wait is judged from the last thing that arrived,
     /// not from the first press: a working message must not be cut for being slow.
@@ -120,6 +123,9 @@ pub(crate) struct AssistantPage {
     /// The last step stopped for a missing key: the note says where the key goes, and the button
     /// beside it opens that page instead of leaving the user to find it.
     needs_key: bool,
+    /// The step was refused because the assistant is set to work without the internet: the
+    /// button beside the note turns that switch off and asks again with the same words.
+    offline_refused: Option<String>,
     /// The folder's names are waiting for the user's yes (the spec's "the assistant needs to read
     /// 84 files — [allow] [refuse]").
     consent_ask: Option<usize>,
@@ -142,10 +148,15 @@ pub(crate) struct AssistantPage {
 /// The folder the panel's tab is showing, as the crate's host wants it: the explorer's own
 /// listing, cut to what a panel can send. `None` when no folder is showing.
 fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
+    // The names that fit in a tool's answer; the counts are over the whole folder either way.
     const MOST: usize = 200;
     let Some(entries) = pane.read(cx).view() else {
         return Listing::default();
     };
+    let mut tally = arke_smart_assist::prompt::Tally::default();
+    for entry in entries.iter() {
+        tally.add(entry.is_dir_like(), &ext_of(&entry.name));
+    }
     let more = entries.len().saturating_sub(MOST);
     let listed = entries
         .iter()
@@ -157,18 +168,22 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
             // The crate wants a day, not a formatted date: "which of these is old?" is a
             // question the model can only answer with one.
             changed: day_of(entry.modified),
-            ext: entry
-                .name
-                .rsplit_once('.')
-                .map(|(_, ext)| ext.to_lowercase())
-                .filter(|ext| !ext.is_empty() && ext.len() <= 8)
-                .unwrap_or_default(),
+            ext: ext_of(&entry.name),
         })
         .collect();
     Listing {
         entries: listed,
         more,
+        tally,
     }
+}
+
+/// The extension of a name, lowercased, when it has a sensible one.
+fn ext_of(name: &str) -> String {
+    name.rsplit_once('.')
+        .map(|(_, ext)| ext.to_lowercase())
+        .filter(|ext| !ext.is_empty() && ext.len() <= 8)
+        .unwrap_or_default()
 }
 
 /// `YYYY-MM-DD` for the crate, which asks for a day and nothing finer; empty when the time isn't
@@ -387,10 +402,12 @@ impl AssistantPage {
             thinking: false,
             started: None,
             last_step: None,
+            progress_seen: 0,
             search_seq: 0,
             phase: 0,
             generation: 0,
             needs_key: false,
+            offline_refused: None,
             consent_ask: None,
             consented: false,
             wait_left: None,
@@ -444,7 +461,7 @@ impl AssistantPage {
             ..Ctx::default()
         };
         let listing = listing_of(cx, &self.pane);
-        if SmartAssist::global(cx).settings().offline {
+        if SmartAssist::global(cx).offline() {
             // Nothing leaves this PC: the message is answered here, at once, instead of being
             // sent into a transport that would refuse it after a wait.
             self.lines.push(Line {
@@ -454,6 +471,7 @@ impl AssistantPage {
             });
             self.note = Some(SharedString::from(t!("smart.offline_line").into_owned()));
             self.note_failed = true;
+            self.offline_refused = Some(text);
             self.to_the_end();
             cx.notify();
             return;
@@ -469,6 +487,7 @@ impl AssistantPage {
         self.note = None;
         self.note_failed = false;
         self.needs_key = false;
+        self.offline_refused = None;
         self.lines.push(Line {
             from_user: true,
             text: SharedString::from(text.clone()),
@@ -596,6 +615,7 @@ impl AssistantPage {
                         self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
                         self.note_failed = false;
                         self.needs_key = false;
+                        self.offline_refused = None;
                     }
                 }
                 self.wait_left = None;
@@ -632,6 +652,9 @@ impl AssistantPage {
                         self.in_flight = None;
                         self.note_failed = !matches!(other, Outcome::Answered(_));
                         self.needs_key = matches!(other, Outcome::NeedsKey);
+                        let refused =
+                            matches!(&other, Outcome::Offline).then(|| self.last_text.clone());
+                        self.offline_refused = refused;
                         self.note = Some(note_for(other));
                     }
                 }
@@ -761,6 +784,7 @@ impl AssistantPage {
         self.note = None;
         self.note_failed = false;
         self.needs_key = false;
+        self.offline_refused = None;
         self.to_the_end();
         cx.notify();
     }
@@ -782,7 +806,12 @@ impl AssistantPage {
         // writes plus a grace is let go here, with a line the user can read and the button that
         // sends the same message again. This lives in the window's own loop, not on a timer of
         // its own, so a busy background thread cannot starve it.
+        // The transport's own wait, twice, plus a grace: one step can make two calls (a stream
+        // and then a plain one when the stream fails early), so the window has to be at least
+        // that long. A piece of the answer arriving resets it, so this is the backstop for a
+        // line that went quiet, not the length of an answer.
         let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
+            .saturating_mul(2)
             .saturating_add(Duration::from_secs(20));
         cx.spawn(async move |this, cx| {
             loop {
@@ -790,6 +819,13 @@ impl AssistantPage {
                 let keep = this.update(cx, |page, cx| {
                     if !page.thinking || page.generation != generation {
                         return false;
+                    }
+                    // A piece of the answer that arrived since the last tick is progress, not
+                    // silence: the limit starts again from it.
+                    let progress = SmartAssist::global(cx).progress();
+                    if progress != page.progress_seen {
+                        page.progress_seen = progress;
+                        page.last_step = Some(Instant::now());
                     }
                     if page.last_step.is_some_and(|last| last.elapsed() > limit) {
                         page.generation = page.generation.wrapping_add(1);
@@ -2010,6 +2046,19 @@ impl Render for AssistantPage {
                 }))
                 .into_any_element()
         });
+        let offline_way = self.offline_refused.clone().map(|text| {
+            Button::new("smart-offline-off", t!("smart.offline_off").to_string())
+                .variant(ButtonVariant::Primary)
+                .size(ButtonSize::Small)
+                .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+                    SmartAssist::global(cx).change(|st| st.offline = false);
+                    this.offline_refused = None;
+                    this.note = None;
+                    this.note_failed = false;
+                    this.send_text(text.clone(), cx);
+                }))
+                .into_any_element()
+        });
         let key_way = self.needs_key.then(|| {
             let workspace = self.workspace.clone();
             Button::new("smart-key-note", t!("smart.key_block_open").to_string())
@@ -2099,7 +2148,8 @@ impl Render for AssistantPage {
                     }))
                     .children(retry)
                     .children(note)
-                    .children(key_way),
+                    .children(key_way)
+                    .children(offline_way),
             )
             .child(composer)
     }

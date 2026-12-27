@@ -815,9 +815,10 @@ fn settings_about_shows_it_and_turns_it_off(cx: &mut TestAppContext) {
     );
 }
 
-/// Settings › About: "What's new in this version" and its switch sit right under the update card.
+/// Settings › About: "What's new in this version" and its switch sit in the page's own card,
+/// above the update card that installs one.
 #[gpui::test]
-fn about_has_whats_new_under_the_update_card(cx: &mut TestAppContext) {
+fn about_has_whats_new_in_its_own_card(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
@@ -830,8 +831,11 @@ fn about_has_whats_new_under_the_update_card(cx: &mut TestAppContext) {
     let update = cx.debug_bounds("update").expect("update card");
     let link = cx.debug_bounds("whats-new-show").expect("link");
     let auto = cx.debug_bounds("whats-new-auto").expect("switch");
-    assert!(link.origin.y > update.origin.y, "under the update card");
-    assert!(auto.origin.y > link.origin.y, "then its switch");
+    assert!(
+        link.origin.y < update.origin.y,
+        "in the page's own card, above the update card"
+    );
+    assert!(auto.origin.y < update.origin.y, "with its switch");
 }
 
 /// What `update_page::open_url` was asked to open (tests open no browser).

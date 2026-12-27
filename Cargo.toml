@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/basit",
     "crates/core",
     "crates/formats",
     "crates/app",

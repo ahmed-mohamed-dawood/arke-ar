@@ -45,6 +45,7 @@ pub(super) enum PageId {
     SmartAssist,
     Dock,
     About,
+    Licenses,
 }
 
 impl PageId {
@@ -63,7 +64,7 @@ pub(super) struct PageDef {
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Arke rather than a setting.
-pub(super) const PAGES: [PageDef; 13] = [
+pub(super) const PAGES: [PageDef; 14] = [
     PageDef {
         id: PageId::General,
         title: "settings.page_general",
@@ -130,6 +131,11 @@ pub(super) const PAGES: [PageDef; 13] = [
         title: "settings.about",
         icon: Icon::Info,
     },
+    PageDef {
+        id: PageId::Licenses,
+        title: "settings.page_licenses",
+        icon: Icon::Terminal,
+    },
 ];
 
 /// A group of rows on a page.
@@ -173,6 +179,7 @@ pub(super) enum GroupId {
     SmartAdvanced,
     AboutRows,
     AboutAdvanced,
+    LicensesRows,
 }
 
 /// How a group is drawn.
@@ -411,6 +418,7 @@ pub(super) static GROUPS: &[GroupDef] = &[
         PageId::About,
         Some("settings.group_advanced"),
     ),
+    GroupDef::cards(GroupId::LicensesRows, PageId::Licenses, None),
 ];
 
 /// What a row draws.
@@ -1830,27 +1838,9 @@ pub(super) static ROWS: &[Row] = &[
         "update.title",
         about::update,
     ),
-    Row::new(
-        (P::About, G::AboutRows, 20),
-        "whats-new",
-        "whats_new.link",
-        about::whats_new,
-    )
-    .sub(),
-    Row::new(
-        (P::About, G::AboutRows, 30),
-        "whats-new-auto",
-        "whats_new.auto",
-        about::whats_new_auto,
-    )
-    .sub()
-    .holds(on_off!(whats_new_auto)),
-    Row::new(
-        (P::About, G::AboutRows, 40),
-        "setup-guide",
-        "onboarding.settings_title",
-        about::setup_guide,
-    ),
+    // What's new, the switch that opens it after an update, and the way back to the welcome
+    // page are drawn in the page's own cards now (about::header): the three rows that had them
+    // are gone with them, so nothing is said twice.
     Row::new(
         (P::About, G::AboutRows, 50),
         "report",
@@ -1879,6 +1869,14 @@ pub(super) static ROWS: &[Row] = &[
     )
     // A portable copy has nothing to uninstall: deleting its folder removes it (#345).
     .when(|_| cfg!(windows) && !crate::paths::is_portable()),
+    // Sources and licenses: a page of its own, so the About page says what the program is and
+    // this one says what it rests on, the licence one press from either.
+    Row::new(
+        (P::Licenses, G::LicensesRows, 5),
+        "licenses-page",
+        "settings.page_licenses",
+        about::licenses_page,
+    ),
 ];
 
 thread_local! {
@@ -2059,16 +2057,13 @@ mod tests {
         assert!(pages.is_sorted(), "{pages:?}");
     }
 
-    /// The status bar is a row of its own, not a line under "Show check boxes"; What's new hangs
-    /// under the update card, and the route, the settings file and removal are plain rows of
-    /// their own group.
+    /// The status bar is a row of its own, not a line under "Show check boxes"; the route, the
+    /// settings file and removal are plain rows of their own group.
     #[test]
     fn rows_that_read_as_options_of_another_are_placed_on_purpose() {
         let by_key = |key: &str| find(key).expect("the row exists");
         assert!(!by_key("status-chip").sub);
         assert_eq!(by_key("status-chip").group, by_key("show-checkboxes").group);
-        assert!(by_key("whats-new").sub && by_key("whats-new-auto").sub);
-        assert_eq!(by_key("whats-new").group, by_key("update").group);
         for key in ["update-route", "settings-file", "uninstall"] {
             assert_eq!(by_key(key).group, GroupId::AboutAdvanced, "{key}");
             assert!(!by_key(key).sub, "{key}");

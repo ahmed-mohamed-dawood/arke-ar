@@ -177,7 +177,7 @@ impl Default for Settings {
             mode: PermissionMode::SafeActions,
             quick_apply_enabled: false,
             model: ModelChoice::Auto,
-            rpm: 10,
+            rpm: 5,
             timeout_s: 45,
             offline: false,
             disabled_actions: Vec::new(),
@@ -243,7 +243,9 @@ mod tests {
         assert_eq!(settings.attach, AttachMode::Ask);
         assert!(!settings.quick_look_read);
         assert_eq!(settings.history, HistoryMode::MemoryOnly);
-        assert_eq!(settings.rpm, 10);
+        // Five a minute: the free tier's own limit, so the limiter stops the app before Google
+        // does. A 429 we caused is worse than a wait we scheduled.
+        assert_eq!(settings.rpm, 5);
         assert_eq!(settings.model, ModelChoice::Auto);
     }
 

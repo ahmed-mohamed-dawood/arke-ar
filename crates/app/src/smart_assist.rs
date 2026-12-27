@@ -13,7 +13,7 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
 use gpui::{App, Global};
 use serde_json::Value;
@@ -50,12 +50,18 @@ pub(crate) struct SmartAssist {
     /// draws on the main thread: these are what it reads then, instead of waiting for a network
     /// answer to finish.
     seen: RefCell<Settings>,
+    /// The chain's names, as the settings page's picker shows them: the last copy read, because
+    /// the page draws while a turn may hold the assistant.
+    models_seen: RefCell<Vec<String>>,
     key_seen: Cell<bool>,
     model_seen: RefCell<Option<String>>,
     /// The wait the settings page writes, where the transport reads it.
     timeout_ms: Arc<AtomicU32>,
     /// The "no internet" switch, where the transport reads it.
     offline: Arc<AtomicBool>,
+    /// Bumped for every piece of a streamed answer that arrives. The panel's watchdog reads it:
+    /// a reply that is being written is not silence, and must not be thrown away as one.
+    progress: Arc<AtomicU64>,
     /// What the transport's last call did, for the error line.
     last: Arc<parking_lot::Mutex<Option<String>>>,
     /// The window's cancel button, where the crate reads it between attempts.
@@ -80,10 +86,12 @@ impl SmartAssist {
             explain: RefCell::new(None),
             busy: Cell::new(false),
             seen: RefCell::new(Settings::default()),
+            models_seen: RefCell::new(Vec::new()),
             key_seen: Cell::new(false),
             model_seen: RefCell::new(None),
             timeout_ms: Arc::new(AtomicU32::new(45_000)),
             offline: Arc::new(AtomicBool::new(false)),
+            progress: Arc::new(AtomicU64::new(0)),
             last: Arc::new(parking_lot::Mutex::new(None)),
             cancel: Arc::new(AtomicBool::new(false)),
         }
@@ -134,11 +142,14 @@ impl SmartAssist {
             key_store(),
             Arc::new(AppTransport {
                 offline: Arc::clone(&self.offline),
+                progress: Arc::clone(&self.progress),
                 timeout_ms: Arc::clone(&self.timeout_ms),
                 last: Arc::clone(&self.last),
             }),
         );
         assist.set_cancel(Arc::clone(&self.cancel));
+        // The local reader is asked before any model, every time.
+        assist.set_local(crate::basit_reader::Basit::embedded());
         self.remember_timeout(assist.settings());
         self.remember_offline(assist.settings());
         assist.attach_dir(dir);
@@ -176,6 +187,36 @@ impl SmartAssist {
         drop(slot);
         *self.seen.borrow_mut() = settings.clone();
         settings
+    }
+
+    /// Whether the assistant is set to work without the internet. The settings row reads it
+    /// here, from the same atomic the transport does, rather than from the copy the window took
+    /// before the turn: a row drawn mid-turn shows what the assistant will actually do, and a
+    /// click on it is never measured against a state that has moved.
+    pub(crate) fn offline(&self) -> bool {
+        self.offline.load(Ordering::Relaxed)
+    }
+
+    /// The models the chain would try, for the picker. Never waits: a turn holds the assistant
+    /// for as long as the network takes, and the page draws while it does.
+    pub(crate) fn models(&self) -> Vec<String> {
+        let Some(slot) = self.assist.try_lock() else {
+            return self.models_seen.borrow().clone();
+        };
+        let Some(assist) = slot.as_ref() else {
+            return self.models_seen.borrow().clone();
+        };
+        let names = assist.models();
+        drop(slot);
+        *self.models_seen.borrow_mut() = names.clone();
+        names
+    }
+
+    /// How many pieces of a streamed answer have arrived so far. It only ever goes up: the panel
+    /// compares it with the last number it saw, so a change means the reply is still being
+    /// written, however long the whole of it takes.
+    pub(crate) fn progress(&self) -> u64 {
+        self.progress.load(Ordering::Relaxed)
     }
 
     /// Changes the settings and writes them next to the cache.
@@ -575,6 +616,8 @@ fn key_store() -> Box<dyn KeyStore> {
 pub(crate) struct AppTransport {
     /// The "no internet" switch: nothing leaves this PC while it is on.
     offline: Arc<AtomicBool>,
+    /// The panel's sign that the answer is still coming, one step per piece received.
+    progress: Arc<AtomicU64>,
     /// The wait the settings page writes, in milliseconds. The transport is built once and the
     /// number changes under it, so it is read on every call.
     timeout_ms: Arc<AtomicU32>,
@@ -591,6 +634,13 @@ fn model_in(url: &str) -> &str {
         .split(':')
         .next()
         .unwrap_or("")
+}
+
+/// The model, for a log line that has to say which one failed even when the address is
+/// redacted on its way to whoever reads the log. `-` for a call that names no model.
+fn model_label(url: &str) -> &str {
+    let model = model_in(url);
+    if model.is_empty() { "-" } else { model }
 }
 
 /// The URL as it may be written down: no query string, which is where a key would ride if one
@@ -647,7 +697,8 @@ fn kind_of(err: &HttpError) -> TransportKind {
 /// elapsed time and the system's own words: no key, no header, no request body.
 fn failed(verb: &str, url: &str, err: HttpError, began: std::time::Instant) -> TransportError {
     log::warn!(
-        "smart assist: {verb} {} failed after {} ms: {err}",
+        "smart assist: {verb} model={} {} failed after {} ms: {err}",
+        model_label(url),
         shown_url(url),
         began.elapsed().as_millis()
     );
@@ -667,7 +718,8 @@ impl Transport for AppTransport {
         // The URL carries no key (it goes in a header), so it is safe to write down; the status
         // is what tells a 403 from a dead network, and the time says whether the wait was long.
         log::info!(
-            "smart assist: GET {} -> {status} in {} ms",
+            "smart assist: GET model={} {} -> {status} in {} ms",
+            model_label(url),
             shown_url(url),
             began.elapsed().as_millis()
         );
@@ -698,7 +750,8 @@ impl Transport for AppTransport {
         // a slow answer and a dead line all read the same in the panel, and this is the line that
         // tells them apart.
         log::info!(
-            "smart assist: POST {} -> {status} in {} ms: {}",
+            "smart assist: POST model={} {} -> {status} in {} ms: {}",
+            model_label(url),
             shown_url(url),
             began.elapsed().as_millis(),
             head_of(&text)
@@ -726,11 +779,20 @@ impl Transport for AppTransport {
         let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
             .unwrap_or(45_000)
             .max(15_000);
+        // Every piece that arrives is written down before it goes on: this is what tells the
+        // panel the reply is still being written, so its watchdog measures silence rather than
+        // the length of an answer.
+        let progress = Arc::clone(&self.progress);
+        let mut ticks = |chunk: &str| {
+            progress.fetch_add(1, Ordering::Relaxed);
+            on_chunk(chunk);
+        };
         let (status, text) =
-            crate::platform::http::post_json_stream(url, &flat, body, wait, on_chunk)
+            crate::platform::http::post_json_stream(url, &flat, body, wait, &mut ticks)
                 .map_err(|err| failed("POST", url, err, began))?;
         log::info!(
-            "smart assist: POST (stream) {} -> {status} in {} ms: {}",
+            "smart assist: POST (stream) model={} {} -> {status} in {} ms: {}",
+            model_label(url),
             shown_url(url),
             began.elapsed().as_millis(),
             head_of(&text)

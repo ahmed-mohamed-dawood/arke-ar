@@ -23,6 +23,48 @@ pub(crate) const UPSTREAM_URL: &str = "https://github.com/Koimsurai/Arke";
 /// The copyright of the changes made to the original, in the same words in every language
 /// (NOTICE, section 7(b)). The About page prints both lines.
 pub(crate) const MODIFICATIONS_COPYRIGHT: &str = "Copyright (C) 2026 Ahmed Dawood";
+/// The year both copyright lines carry.
+pub(crate) const COPYRIGHT_YEAR: &str = "2026";
+/// Whose Arke is, on its own: the About page's attribution line reads it from here rather than
+/// carrying the name in its layout.
+pub(crate) const UPSTREAM_HOLDER: &str = "Koimsurai";
+/// Whose the changes are, on their own, beside [`UPSTREAM_HOLDER`].
+pub(crate) const MODIFICATIONS_HOLDER: &str = "Ahmed Dawood";
+
+/// One part of the program that came from somewhere else, as Settings › About › Source and
+/// attribution names it: whose work it is, what it is called, under which licence, and where its
+/// source is. The page reads these; none of it is written in the layout, so the line follows the
+/// data when a part changes.
+pub(crate) struct Credit {
+    /// What the part is called (`Arke`, `rustyfiles`).
+    pub(crate) what: &'static str,
+    /// Whose work it is.
+    pub(crate) holder: &'static str,
+    /// The licence it comes under, as its notice writes it.
+    pub(crate) license: &'static str,
+    /// Where its source is published.
+    pub(crate) url: &'static str,
+}
+
+/// The project Atheer was built on: the AGPL asks for its name and its source beside the
+/// copyright.
+pub(crate) const UPSTREAM: Credit = Credit {
+    what: "Arke",
+    holder: UPSTREAM_HOLDER,
+    license: "AGPL-3.0",
+    url: UPSTREAM_URL,
+};
+
+/// The dock's own parts, each with the notice its licence asks to travel with every copy of what
+/// was taken. The new bar is built on OpenTaskbar (MIT): when it ships, its entry is added here
+/// and the page's line follows without the layout being touched. rustyfiles stays until then —
+/// its code is still in this build.
+pub(crate) const DOCK: &[Credit] = &[Credit {
+    what: "rustyfiles",
+    holder: "Özer Güzel (gelenmedya)",
+    license: "MIT",
+    url: "https://github.com/gelenmedya/rustyfiles",
+}];
 /// Whose Arke is, in Settings › About; the same words in every language (NOTICE, section 7(b)).
 #[cfg_attr(
     not(test),
@@ -43,6 +85,11 @@ const THIRD_PARTY_LICENSES: &[u8] =
 /// references), with its licenses where they apply (Settings › About › Licenses, before the
 /// crates').
 pub(crate) const THIRD_PARTY_NOTICES: &str = include_str!("../../../THIRD_PARTY_NOTICES.md");
+
+/// Arke's own notice, as the Licenses page prints it above the full texts.
+pub(crate) fn notice_text() -> &'static str {
+    NOTICE
+}
 
 /// What Settings › About › Licenses shows: Arke's notice and license, the third-party notices, then
 /// every crate's license text.

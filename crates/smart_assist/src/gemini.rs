@@ -91,10 +91,13 @@ pub enum ApiError {
 impl ApiError {
     /// Whether another model in the chain is worth trying.
     pub fn worth_another_model(&self) -> bool {
+        // A 5xx is Google's own model being overloaded, and a different model is exactly the
+        // thing that answers when one is: it steps on like a spent quota does, after the retry
+        // ladder for this model has run.
         matches!(
             self,
             Self::NotFound | Self::Quota { .. } | Self::ToolsRejected
-        )
+        ) || matches!(self, Self::Other { status, .. } if *status >= 500)
     }
 }
 
@@ -142,7 +145,9 @@ impl ApiError {
 
     pub fn retryable(&self) -> bool {
         match self {
-            Self::Quota { .. } | Self::Transport(_) => true,
+            // A spent window is not a momentary stumble: retrying it a second later spends one
+            // more request of a budget that is already gone. The turn waits it out instead.
+            Self::Transport(_) => true,
             Self::Other { status, .. } => *status >= 500,
             _ => false,
         }
@@ -157,9 +162,17 @@ impl ApiError {
         // One short sentence each, and never the raw text Google sent: the panel shows this as
         // it is, and an English sentence inside an Arabic window reads as a crash.
         match self {
-            // A 429, a 5xx and anything else Google answered that isn't handled below.
-            Self::Quota { .. } | Self::Other { .. } => {
-                "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.".to_owned()
+            // The quota and the overloaded model read differently to the user: one is spent
+            // until it comes back, the other is worth one more try now.
+            Self::Quota { wait: Some(wait) } => format!(
+                "كوتة جوجل المجانية خلصت. جرّب تاني بعد {}.",
+                said_wait(*wait)
+            ),
+            Self::Quota { wait: None } => {
+                "كوتة جوجل المجانية خلصت للموديل ده. جرّب بعد شوية أو استخدم مفتاح تاني.".to_owned()
+            }
+            Self::Other { .. } => {
+                "جوجل مشغول دلوقتي وكل الموديلات اللي جرّبناها ما ردّتش. جرّب تاني بعد لحظة.".to_owned()
             }
             Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
             Self::Slow(_) => {
@@ -183,6 +196,16 @@ impl ApiError {
 }
 
 impl std::error::Error for ApiError {}
+
+/// A wait as the user reads it: seconds under a minute, minutes above it.
+fn said_wait(wait: Duration) -> String {
+    let seconds = wait.as_secs();
+    if seconds >= 60 {
+        format!("{} دقيقة", seconds.div_ceil(60))
+    } else {
+        format!("{seconds} ثانية")
+    }
+}
 
 /// The header the key travels in.
 fn key_header(key: &ApiKey) -> Vec<(&'static str, &str)> {
@@ -398,8 +421,10 @@ pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
     let lower = message.to_lowercase();
     match status {
         404 => ApiError::NotFound,
+        // A 429 always names a window, even when Google's own words don't: the free tier's
+        // limit is per minute, so a minute is the wait when nothing else is said.
         429 => ApiError::Quota {
-            wait: retry_after(header, body),
+            wait: Some(retry_after(header, body).unwrap_or(Duration::from_secs(60))),
         },
         400 | 422 if mentions_tools(&lower) => ApiError::ToolsRejected,
         401 | 403 => ApiError::Auth,
@@ -486,9 +511,12 @@ mod tests {
                 wait: Some(Duration::from_secs(9))
             }
         );
+        // No window named: the free tier's limit is per minute, so a minute is the wait.
         assert_eq!(
             classify(429, r#"{"error":{"message":"limit: 0"}}"#, None),
-            ApiError::Quota { wait: None }
+            ApiError::Quota {
+                wait: Some(Duration::from_secs(60))
+            }
         );
     }
 

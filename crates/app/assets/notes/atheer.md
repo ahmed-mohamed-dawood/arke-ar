@@ -1,5 +1,39 @@
 # What's new in Atheer
 
+## 0.17.15 (2026-12-27)
+
+### Assistant
+- When the reply does not arrive in time, it tells you, and you can send the message again instead of waiting on a spinner.
+- The "work offline" switch is there, and while it is on the assistant refuses and says so instead of hanging.
+- The local path connects properly, and the Shelf can no longer turn into a delete.
+
+### Settings
+- The sync section shows up in Settings again.
+
+### Interface
+- The emoji are gone from the interface.
+
+## 0.17.14 (2026-12-27)
+
+### Basit
+- A new command engine called Basit.
+
+### What's new
+- The What's new page now shows what changed in each version.
+
+### Shelf
+- A clear all button on the Shelf.
+
+### Themes
+- A link to the themes store from Settings.
+
+### Sync
+- Sync can be scheduled.
+
+### Dock
+- Sliders for the height, the gap and the opacity, and the dock changes under your hand.
+- The dock's capsule and its icons sit inside the bar.
+
 ## 0.17.13 (2026-12-27)
 
 ### Identity

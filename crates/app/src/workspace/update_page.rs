@@ -31,7 +31,7 @@ pub(super) const HOW_AUTOMATIC: &str = "update-admin-how";
 
 /// Summary text on the right side of the closed card: the update status. The version itself is
 /// shown once, in the About header.
-fn summary(state: &UpdateState, admin: bool) -> String {
+pub(super) fn summary(state: &UpdateState, admin: bool) -> String {
     match state {
         // A restart doesn't put it in (#2165).
         UpdateState::Ready(r, _) if admin => {
@@ -565,7 +565,7 @@ pub(super) fn found_downloading_text(version: &str, got: u64, total: u64) -> Str
 }
 
 /// "Last checked: 5 minutes ago" under the status; a week or more ago, the date.
-fn last_checked_line(checked: u64, shell: &dyn crate::shell::Shell) -> String {
+pub(super) fn last_checked_line(checked: u64, shell: &dyn crate::shell::Shell) -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());

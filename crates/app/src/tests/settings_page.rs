@@ -221,8 +221,63 @@ fn settings_rows_keep_their_titles_in_a_narrow_window(cx: &mut TestAppContext) {
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
-/// The license line on the About page goes onto more lines in a narrow window instead of running
-/// out of it (#1825).
+/// Settings > Sources and licenses: the page the About page's foot opens carries the licence,
+/// where the source is, whose work this stands on and the notice the licence asks to travel with
+/// every copy.
+#[gpui::test]
+fn the_licenses_page_carries_the_notice(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    settings_category(cx, &t!("settings.about"));
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("about-licenses").is_some(),
+        "the About page's foot opens the licenses page"
+    );
+    settings_category(cx, &t!("settings.page_licenses"));
+    cx.run_until_parked();
+    for id in ["licenses-source", "licenses-legal", "licenses-notice"] {
+        assert!(
+            cx.debug_bounds(id).is_some(),
+            "{id} is on the licenses page"
+        );
+    }
+}
+
+/// The About page's foot stays inside the window with Ahmed's signature beside the words, at
+/// every width the window can be: the signature is a picture, and a picture is the one thing on
+/// the page that a narrow window can push past its edge.
+#[gpui::test]
+fn the_about_foot_stays_in_a_narrow_window(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    settings_category(cx, &t!("settings.about"));
+    for width in [1600., 1280., 1024., 720.] {
+        cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(2000.)));
+        cx.run_until_parked();
+        let foot = cx
+            .debug_bounds("about-footer")
+            .expect("the About page's foot");
+        assert!(
+            foot.right() <= gpui::px(width),
+            "the foot is cut off in a {width} px window: {foot:?}"
+        );
+        let signature = cx.debug_bounds("about-signature").expect("the signature");
+        assert!(
+            signature.left() >= gpui::px(0.) && signature.right() <= gpui::px(width),
+            "the signature is outside a {width} px window: {signature:?}"
+        );
+    }
+}
+
+/// The license line on the licenses page stays inside a narrow window instead of running out of
+/// it (#1825).
 #[gpui::test]
 fn the_license_line_stays_in_a_narrow_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -230,16 +285,16 @@ fn the_license_line_stays_in_a_narrow_window(cx: &mut TestAppContext) {
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
-    settings_category(cx, &t!("settings.about"));
-    let mut line = |width: f32| {
+    settings_category(cx, &t!("settings.page_licenses"));
+    for width in [1600., 720.] {
         cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(2000.)));
         cx.run_until_parked();
-        cx.debug_bounds("about-legal").expect("the license line")
-    };
-    let wide = line(1600.);
-    let narrow = line(720.);
-    assert!(narrow.right() < gpui::px(720.), "cut off: {narrow:?}");
-    assert!(narrow.size.height > wide.size.height, "{narrow:?}");
+        let line = cx.debug_bounds("licenses-legal").expect("the license line");
+        assert!(
+            line.right() <= gpui::px(width),
+            "cut off in a {width} px window: {line:?}"
+        );
+    }
 }
 
 /// #1825: the dropdown of "Back and forward" gives way to its title in a narrow window and has
@@ -1087,8 +1142,8 @@ fn uninstall_asks_before_removing(cx: &mut TestAppContext) {
         "the About page shows the remove button"
     );
     assert!(
-        cx.debug_bounds("about-source").is_some() && cx.debug_bounds("about-licenses").is_some(),
-        "the license line links to the source code and the license texts"
+        cx.debug_bounds("about-licenses").is_some(),
+        "the About page's foot links to the licenses page"
     );
     press_as(cx, "Button", &t!("uninstall.button"));
     assert_eq!(uninstall_asked(cx), Some(false));

@@ -231,6 +231,8 @@ icons![
     CopyPath => "copy-path",
     Font => "font",
     Update => "update",
+    // What changed in a version: the four-pointed star the About page's card heads with
+    Sparkle => "sparkle",
     Feedback => "feedback",
     Tray => "tray",
     TabNew => "tab-new",

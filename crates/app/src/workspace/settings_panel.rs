@@ -1619,7 +1619,7 @@ impl SettingsPanel {
             .iter()
             .enumerate()
             .flat_map(|(ix, def)| {
-                let line = (ix + 1 == PAGES.len()).then(nav_line);
+                let line = (ix + 1 >= PAGES.len() - 1).then(nav_line);
                 let category = nav_category(ix, def, ix == selected, look, cx);
                 line.into_iter().chain(std::iter::once(category))
             })
@@ -1751,13 +1751,25 @@ impl SettingsPanel {
                     }))
                     .child(
                         div()
-                            .id("settings-page-title")
-                            .debug_selector(|| "settings-page-title".to_owned())
-                            .a11y(gpui::Role::Heading, title.clone())
-                            .aria_level(1)
+                            .flex()
+                            .items_center()
+                            .gap(theme::s_8())
                             .min_w_0()
-                            .map(theme::type_page_title)
-                            .child(title),
+                            .child(
+                                div()
+                                    .id("settings-page-title")
+                                    .debug_selector(|| "settings-page-title".to_owned())
+                                    .a11y(gpui::Role::Heading, title.clone())
+                                    .aria_level(1)
+                                    .min_w_0()
+                                    .map(theme::type_page_title)
+                                    .child(title),
+                            )
+                            // About and updates wears the version it is beside its title: the
+                            // one number a reader looks for on that page.
+                            .children(
+                                (def.id == registry::PageId::About).then(about::title_badge),
+                            ),
                     )
                     .children(reset)
                     .into_any_element(),

@@ -182,11 +182,11 @@ pub(super) fn quick_apply(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyE
         t!("smart.quick_apply"),
         t!("smart.quick_apply_note"),
         on,
-        |st| {
-            st.quick_apply_enabled = !st.quick_apply_enabled;
+        |st, value| {
+            st.quick_apply_enabled = value;
             // Turning it off takes the mode with it: a mode that is on while its switch is off
             // would keep applying without the card the user thinks they turned off.
-            if !st.quick_apply_enabled && st.mode == PermissionMode::QuickApply {
+            if !value && st.mode == PermissionMode::QuickApply {
                 st.mode = PermissionMode::SafeActions;
             }
         },
@@ -205,12 +205,14 @@ pub(super) fn trash_off(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEle
         t!("smart.no_trash"),
         t!("smart.no_trash_note"),
         blocked,
-        |st| {
-            if st.disabled_actions.contains(&ActionKind::MoveToTrash) {
+        |st, value| {
+            if value {
+                if !st.disabled_actions.contains(&ActionKind::MoveToTrash) {
+                    st.disabled_actions.push(ActionKind::MoveToTrash);
+                }
+            } else {
                 st.disabled_actions
                     .retain(|kind| *kind != ActionKind::MoveToTrash);
-            } else {
-                st.disabled_actions.push(ActionKind::MoveToTrash);
             }
         },
     )
@@ -245,7 +247,7 @@ pub(super) fn quick_look(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
         t!("smart.quick_look"),
         t!("smart.quick_look_note"),
         on,
-        |st| st.quick_look_read = !st.quick_look_read,
+        |st, value| st.quick_look_read = value,
     )
 }
 
@@ -270,9 +272,24 @@ pub(super) fn history(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEleme
     )
 }
 
-/// Automatic, or a model the user named.
+/// Automatic, or one of the models the key's own list offered.
+///
+/// The pick has to be one of the names the chain actually holds: a name typed by hand was set to
+/// the empty string and then put back to Auto by `clamp`, so the row offered a choice that could
+/// not be kept. Here the options are the chain's own order, and what the user picks is what is
+/// written to the file.
 pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let manual = SmartAssist::global(cx).settings().model != ModelChoice::Auto;
+    let chosen = SmartAssist::global(cx).settings().model.clone();
+    // The names the chain would try, best first. Empty until a listing has been read, and then
+    // the row offers Auto alone rather than a list that isn't there.
+    let mut names = SmartAssist::global(cx).models();
+    // A model saved by hand stays on the row even when the list doesn't name it: the pick in
+    // force has to be visible, or the row would say Auto while another model is being asked.
+    if let ModelChoice::Manual(name) = &chosen
+        && !names.iter().any(|known| known == name)
+    {
+        names.insert(0, name.clone());
+    }
     // The spec's small status line: which model answers, once a list has been fetched. Before
     // that the note is the one it always was.
     let note = match SmartAssist::global(cx).active_model() {
@@ -283,32 +300,51 @@ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
         )),
         None => t!("smart.model_note"),
     };
-    on_off_row(
-        p,
-        "smart-model-auto",
-        t!("smart.model"),
-        note,
-        manual,
-        |st| {
-            st.model = if st.model == ModelChoice::Auto {
-                ModelChoice::Manual(String::new())
-            } else {
-                ModelChoice::Auto
-            };
-        },
+    let mut options: Vec<(usize, Cow<'static, str>)> = Vec::with_capacity(names.len() + 1);
+    options.push((0, label(t!("smart.model_auto"))));
+    for (at, name) in names.iter().enumerate() {
+        options.push((at + 1, Cow::Owned(name.clone())));
+    }
+    let current = match &chosen {
+        ModelChoice::Auto => 0,
+        ModelChoice::Manual(name) => names
+            .iter()
+            .position(|known| known == name)
+            .map_or(0, |at| at + 1),
+    };
+    rows::row(
+        Icon::Bolt,
+        title(t!("smart.model")),
+        Some(readable(note.into_owned())),
+        rows::choice_with(
+            "smart-model",
+            &options,
+            current,
+            move |value, cx| {
+                let choice = match value {
+                    0 => ModelChoice::Auto,
+                    at => ModelChoice::Manual(names[at - 1].clone()),
+                };
+                SmartAssist::global(cx).change(move |st| st.model = choice.clone());
+            },
+            None,
+            p.ui,
+        ),
     )
 }
 
 /// The "no internet" switch: the assistant keeps to this PC.
 pub(super) fn offline(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let on = SmartAssist::global(cx).settings().offline;
+    // The atomic, not the window's last copy: this row is what turns every message away while
+    // it is on, so it must draw and set what the assistant will really do.
+    let on = SmartAssist::global(cx).offline();
     on_off_row(
         p,
         "smart-offline",
         t!("smart.offline"),
         t!("smart.offline_note"),
         on,
-        move |st| st.offline = !on,
+        |st, value| st.offline = value,
     )
 }
 
@@ -363,7 +399,7 @@ fn on_off_row(
     title_text: Cow<'_, str>,
     note: Cow<'_, str>,
     on: bool,
-    toggle: impl Fn(&mut arke_smart_assist::Settings) + Clone + 'static,
+    set: impl Fn(&mut arke_smart_assist::Settings, bool) + Clone + 'static,
 ) -> AnyElement {
     let options: Vec<(bool, Cow<'static, str>)> = vec![
         (false, label(t!("smart.off"))),
@@ -378,12 +414,15 @@ fn on_off_row(
             &options,
             on,
             move |value, cx| {
-                let toggle = toggle.clone();
-                SmartAssist::global(cx).change(move |st| {
-                    if value != on {
-                        toggle(st);
-                    }
-                });
+                // Picking the option the row already shows changes nothing: the model row would
+                // otherwise reset a named model to "auto" by being clicked while it was on.
+                if value == on {
+                    return;
+                }
+                // The clicked option, not a flip of the state the row was drawn with: a row drawn
+                // before the assistant took a turn would otherwise write the old state back.
+                let set = set.clone();
+                SmartAssist::global(cx).change(move |st| set(st, value));
             },
             None,
             p.ui,

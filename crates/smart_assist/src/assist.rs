@@ -22,7 +22,7 @@ use crate::host::{Filter, Found, Host};
 use crate::http::{NoTransport, Transport};
 use crate::models::ModelCache;
 use crate::plan::{self, Plan};
-use crate::prompt::{Entry, compact_listing, system_prompt};
+use crate::prompt::{Entry, system_prompt};
 use crate::rate_limit::{Limiter, Slot};
 use crate::regex_samples::{self, Suggestion};
 use crate::safety::{Gate, Scope, untrusted};
@@ -179,6 +179,12 @@ impl Assist {
         self.dir = Some(dir);
     }
 
+    /// The models the chain would try, in its order: the settings page's picker, and the
+    /// cached list when it has one. Empty until a listing has been fetched or read from disk.
+    pub fn models(&self) -> Vec<String> {
+        self.cache.chain()
+    }
+
     /// The settings as they are now.
     pub fn settings(&self) -> &Settings {
         &self.settings
@@ -273,6 +279,21 @@ impl Assist {
         self.cancel = Some(flag);
     }
 
+    /// Sleeps through the window the server named, in small steps so the stop button is heard.
+    /// `false` when the user stopped it.
+    fn hold(&self, wait: Duration) -> bool {
+        let wait = if cfg!(test) { Duration::ZERO } else { wait };
+        let began = Instant::now();
+        while began.elapsed() < wait {
+            if self.stopped() {
+                return false;
+            }
+            let left = wait.saturating_sub(began.elapsed());
+            std::thread::sleep(Duration::from_millis(200).min(left));
+        }
+        !self.stopped()
+    }
+
     /// Whether the user stopped this message.
     fn stopped(&self) -> bool {
         self.cancel
@@ -299,12 +320,24 @@ impl Assist {
 
     /// Starts a message: the key, the consent, the folder's names, then the first step.
     pub fn begin(&mut self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
+        let mode = self.settings.effective_mode();
+        // What the app already knows is answered here: counting the folder needs no key, no
+        // network and no tokens, and the count is the whole answer.
+        if mode != PermissionMode::ChatOnly
+            && let Some(said) =
+                crate::local::count_answer(text, &host.listing().tally, self.settings.lang)
+        {
+            self.chat.push_user(text);
+            return Step::Done(Answer {
+                text: said,
+                ..Answer::default()
+            });
+        }
         let key = match self.store.load() {
             Ok(Some(key)) => key,
             Ok(None) => return Step::Failed(Outcome::NeedsKey),
             Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
         };
-        let mode = self.settings.effective_mode();
         let gate = Gate::new(
             Scope::roots(
                 std::iter::once(ctx.folder.clone()).chain(ctx.extra_roots.iter().cloned()),
@@ -334,32 +367,17 @@ impl Assist {
 
         // The folder's own names, when the mode can use them and the user agreed.
         if mode != PermissionMode::ChatOnly {
+            // The folder itself no longer travels with the question: the model asks for it with
+            // `list_current_folder`, and pays for it only when the answer needs it. The consent
+            // stays where it was, because the tool's answer carries the same names the listing
+            // would have.
             let listing = host.listing();
-            if self.settings.attach == AttachMode::Ask
-                && !ctx.consented
-                && !listing.entries.is_empty()
+            if self.settings.attach == AttachMode::Ask && !ctx.consented && listing.tally.total > 0
             {
                 self.chat.messages.pop();
                 return Step::Failed(Outcome::NeedsConsent {
-                    files: listing.entries.len(),
+                    files: listing.tally.total,
                 });
-            }
-            if !listing.entries.is_empty() {
-                let entries: Vec<Entry<'_>> = listing
-                    .entries
-                    .iter()
-                    .map(|item| Entry {
-                        name: &item.name,
-                        folder: item.folder,
-                        size: item.size,
-                        changed: &item.changed,
-                        ext: &item.ext,
-                    })
-                    .collect();
-                let compact = compact_listing(&entries, listing.more);
-                self.chat.push_user(format!(
-                    "The folder the user is in right now, as data: {compact}"
-                ));
             }
         }
 
@@ -520,10 +538,22 @@ impl Assist {
         let mut last = ApiError::NotFound;
         // One message gets this long in total: with the retries and the model chain, an
         // unbounded wait is what made the panel sit there for two minutes.
-        let deadline = Instant::now() + Duration::from_secs(u64::from(self.settings.timeout_s));
+        let began = Instant::now();
+        let deadline = began + Duration::from_secs(u64::from(self.settings.timeout_s));
+        // Stepping on to another model is worth the wait, but not an unbounded one: the whole
+        // chain gets twice the wait of one call, which is the window the panel allows a step
+        // before it stops believing the answer is still coming.
+        let mut hard =
+            began + Duration::from_secs(u64::from(self.settings.timeout_s).saturating_mul(2));
+        // One hold per message: a window that is spent twice in one turn is a limit the user has
+        // to know about, not something to keep sleeping through.
+        let mut held = false;
         for model in chain.iter().take(4) {
             if self.stopped() {
                 return Err(ApiError::Cancelled);
+            }
+            if Instant::now() >= hard {
+                break;
             }
             match self.limiter.try_acquire(Instant::now()) {
                 Slot::Go => {}
@@ -552,6 +582,32 @@ impl Assist {
                 result = self.ask(key, model, request);
                 self.limiter.release();
             }
+            // A spent minute is not a failure: the server said how long the window is, so the
+            // turn waits it out and asks the same model again, rather than handing back an error
+            // the user can only answer by pressing send once more.
+            if let Err(ApiError::Quota { wait: Some(wait) }) = &result
+                && !held
+                && *wait <= HOLD_CAP
+            {
+                held = true;
+                let wait = *wait;
+                self.limiter.cooldown(Instant::now(), wait);
+                if !self.hold(wait) {
+                    return Err(ApiError::Cancelled);
+                }
+                // The pause was not the answer's fault: the window for the answer starts again.
+                hard = Instant::now()
+                    + Duration::from_secs(u64::from(self.settings.timeout_s).saturating_mul(2));
+                self.limiter.cancel_cooldown();
+                match self.limiter.try_acquire(Instant::now()) {
+                    Slot::Go => {
+                        result = self.ask(key, model, request);
+                        self.limiter.release();
+                    }
+                    Slot::Busy => return Err(ApiError::Busy),
+                    Slot::Wait(left) => return Err(ApiError::Quota { wait: Some(left) }),
+                }
+            }
             match result {
                 Ok(turn) => {
                     self.active = Some(model.clone());
@@ -579,8 +635,16 @@ impl Assist {
     /// refusal Google itself sent (a missing model, a spent quota) is answered the same way by
     /// both, so it is passed on rather than asked for twice.
     fn ask(&self, key: &ApiKey, model: &str, request: &Value) -> Result<Turn, ApiError> {
+        // One wait for both ways of asking. A stream that ran out its window is not followed by
+        // a plain call with a fresh window of its own: together they were twice the wait the
+        // panel allows a step, so the panel gave up first and threw away an answer still coming.
+        let began = Instant::now();
+        let budget = Duration::from_secs(u64::from(self.settings.timeout_s));
         match gemini::generate_stream(&*self.transport, key, model, request, &mut |_| {}) {
-            Err(ApiError::Transport(_) | ApiError::Slow(_) | ApiError::Broken(_)) => {
+            Err(err @ (ApiError::Transport(_) | ApiError::Slow(_) | ApiError::Broken(_))) => {
+                if began.elapsed() >= budget {
+                    return Err(err);
+                }
                 gemini::generate(&*self.transport, key, model, request)
             }
             other => other,
@@ -622,8 +686,20 @@ impl Assist {
         match tool {
             Some(ToolName::ListCurrentFolder) => {
                 let listing = host.listing();
+                let entries: Vec<Entry<'_>> = listing
+                    .entries
+                    .iter()
+                    .map(|item| Entry {
+                        name: &item.name,
+                        folder: item.folder,
+                        size: item.size,
+                        changed: &item.changed,
+                        ext: &item.ext,
+                    })
+                    .collect();
+                let shown = entries.len();
                 (
-                    json!({ "items": listing.entries.len(), "more": listing.more }),
+                    crate::prompt::listing_value(&entries, &listing.tally, listing.more, shown),
                     None,
                 )
             }
@@ -778,6 +854,11 @@ impl Assist {
 
 /// How long one message may spend on the network, retries and the model chain included.
 
+/// The longest pause a turn sits through itself. The free tier's limit is per minute, so a
+/// window that fits inside one is worth waiting for; a longer one is the user's to decide, and he
+/// is told how long it is instead of being kept waiting in the dark.
+const HOLD_CAP: Duration = Duration::from_secs(65);
+
 /// How long to wait before trying the same model again: Google is busy, not wrong.
 #[cfg(not(test))]
 const BACKOFF: [Duration; 3] = [
@@ -920,7 +1001,12 @@ mod tests {
     fn assist(replies: Vec<Reply>) -> (Assist, Arc<Stub>) {
         let stub = Stub::new(replies);
         let mut assist = Assist::with_parts(
-            Settings::default(),
+            // The limiter is not what these tests are about: the default five a minute would
+            // turn a chain of tries into a wait.
+            Settings {
+                rpm: 60,
+                ..Settings::default()
+            },
             Box::new(MemoryStore::new()),
             Arc::clone(&stub) as Arc<dyn Transport>,
         );
@@ -928,6 +1014,15 @@ mod tests {
             .save_key("AIzaSyD-EXAMPLE-example_example_example")
             .unwrap();
         (assist, stub)
+    }
+
+    /// A tally of `n` files, for a room whose folder has that many things in it.
+    fn tally_of(n: usize) -> crate::prompt::Tally {
+        let mut tally = crate::prompt::Tally::default();
+        for _ in 0..n {
+            tally.add(false, "docx");
+        }
+        tally
     }
 
     fn ctx() -> Ctx {
@@ -986,7 +1081,16 @@ mod tests {
     fn a_turn_that_failed_does_not_leave_the_next_one_waiting() {
         // The limiter is single-flight: if a failed request didn't hand the slot back, every
         // message after it would be answered "another message is still being answered".
+        // Every model in the chain, and every try of it: a 5xx now steps on to the next model,
+        // so the whole chain has to be spent before the turn is allowed to fail.
+        // The stub's list has two models, and each one is tried four times (the first call and
+        // the three retries): a 5xx steps on to the next model, so the chain is spent before the
+        // turn is allowed to fail.
         let (mut assist, stub) = assist(vec![
+            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
+            Reply::new(500, r#"{"error":{"message":"boom"}}"#),
             Reply::new(500, r#"{"error":{"message":"boom"}}"#),
             Reply::new(500, r#"{"error":{"message":"boom"}}"#),
             Reply::new(500, r#"{"error":{"message":"boom"}}"#),
@@ -1025,6 +1129,51 @@ mod tests {
     }
 
     #[test]
+    fn a_spent_minute_is_waited_out_instead_of_failed() {
+        // A 429 with the window Google named: the turn waits it (no time at all in a test) and
+        // asks the same model again. Two requests, not the 1/3/7 ladder and not an error.
+        let (mut assist, stub) = assist(vec![
+            Reply::new(
+                429,
+                r#"{"error":{"code":429,"message":"quota","details":[{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"30s"}]}}"#,
+            ),
+            text_reply("أهلاً"),
+        ]);
+        match assist.send("hello", &ctx(), &Empty) {
+            Outcome::Answered(answer) => assert_eq!(answer.text, "أهلاً"),
+            other => panic!("expected an answer after the wait, got {other:?}"),
+        }
+        assert_eq!(
+            stub.bodies().len(),
+            2,
+            "the wait, then the same model again"
+        );
+    }
+
+    #[test]
+    fn a_busy_model_steps_to_the_next_one_instead_of_giving_up() {
+        // One model's whole ladder, then the next model answers: the message is answered, not
+        // failed. A 503 is the model being overloaded, which is the one thing another model
+        // fixes.
+        let (mut assist, stub) = assist(vec![
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
+            text_reply("أهلاً"),
+        ]);
+        match assist.send("hello", &ctx(), &Empty) {
+            Outcome::Answered(answer) => assert_eq!(answer.text, "أهلاً"),
+            other => panic!("expected an answer, got {other:?}"),
+        }
+        assert_eq!(
+            stub.bodies().len(),
+            5,
+            "the ladder, then one request to the next model"
+        );
+    }
+
+    #[test]
     fn a_google_that_stays_busy_says_so_in_arabic() {
         let (mut assist, _) = assist(vec![
             Reply::new(503, r#"{"error":{"message":"high demand"}}"#),
@@ -1034,7 +1183,10 @@ mod tests {
         ]);
         match assist.send("hello", &ctx(), &Empty) {
             Outcome::Error(said) => {
-                assert_eq!(said, "جوجل مشغول دلوقتي، جرّب تاني بعد لحظة.");
+                assert_eq!(
+                    said,
+                    "جوجل مشغول دلوقتي وكل الموديلات اللي جرّبناها ما ردّتش. جرّب تاني بعد لحظة."
+                );
                 assert!(
                     !said.contains("demand"),
                     "the raw text reached the panel: {said}"
@@ -1123,6 +1275,7 @@ mod tests {
                     ..Listed::default()
                 }],
                 more: 0,
+                tally: tally_of(1),
             },
         };
         assert!(matches!(
@@ -1132,6 +1285,40 @@ mod tests {
         assert!(stub.bodies().is_empty());
         // Nothing was left in the chat, so agreeing and sending again asks once.
         assert!(assist.chat().is_empty());
+    }
+
+    #[test]
+    fn the_folder_is_not_sent_with_the_question() {
+        // The model asks for the folder with a tool when it needs it. Sending it with every
+        // question is what made one question cost tens of thousands of tokens.
+        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
+        let room = Room {
+            listing: Listing {
+                entries: vec![Listed {
+                    name: "secret-plan.docx".into(),
+                    ..Listed::default()
+                }],
+                more: 0,
+                tally: tally_of(1),
+            },
+        };
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        assert!(matches!(
+            assist.send("إيه الجديد في الفولدر ده؟", &agreed, &room),
+            Outcome::Answered(_)
+        ));
+        let body = &stub.bodies()[0];
+        assert!(
+            !body.contains("secret-plan"),
+            "a name went out with the question"
+        );
+        assert!(
+            !body.contains("\"total\""),
+            "the folder's summary went out with the question"
+        );
     }
 
     #[test]
@@ -1148,6 +1335,7 @@ mod tests {
                     ..Listed::default()
                 }],
                 more: 0,
+                tally: tally_of(1),
             },
         };
         let outcome = assist.send("إزاي ألاقي ملفات PDF كبيرة؟", &ctx(), &room);

@@ -2020,6 +2020,13 @@ impl Workspace {
                 .bg(theme::overlay())
                 .shadow(theme::elev_float())
                 .text_size(theme::fs_13())
+                // The notice's picture, when one has been supplied: the notice is its words alone
+                // until then.
+                .children(crate::brand::supplied_wide(
+                    crate::brand::NOTICE_PICTURE,
+                    crate::brand::NOTICE_ASPECT,
+                    theme::r_12(),
+                ))
                 .child(
                     div()
                         .flex()
