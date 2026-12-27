@@ -1,0 +1,153 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index 362dc73..5d5341d 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -1,5 +1,14 @@
+ # ما الجديد في أثير
+ 
++## 0.17.13 (2026-12-27)
++
++### جديد
++
++- هوية أثير وأيقونة جديدة، وصفحة «حول» فيها تفاصيل النسخة.
++- الوسوم: وسم على أي ملف أو فولدر، ووسم واحد على كذا عنصر مرة واحدة، والبحث بالوسم بـ`tag:اسم`.
++- سجل العمليات: النسخ والنقل والحذف والضغط بيتسجلوا، وتقدر ترجع تشوفهم بعد ما يخلصوا.
++- كاشف المكرر: بيمشي على فولدر ويطلّع الملفات المتطابقة بالبايت، ومعاها المساحة الضايعة.
++
+ ## 0.17.11 (2026-12-26)
+ 
+ ### جديد
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index 38325e5..99d1223 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -1,5 +1,14 @@
+ # What's new in Atheer
+ 
++## 0.17.13 (2026-12-27)
++
++### New
++
++- Atheer's new identity and icon, and an About page with the build's own details.
++- Tags: a tag on any file or folder, one tag on several items at once, and `tag:name` in the search box.
++- Operation history: copies, moves, deletes and archives are kept, and can be read after they finish.
++- Duplicate finder: walks a folder and lists the files that match byte for byte, with the space they waste.
++
+ ## 0.17.11 (2026-12-26)
+ 
+ ### New
+diff --git a/crates/app/locales/first_run.yml b/crates/app/locales/first_run.yml
+index 5703f31..b65089f 100644
+--- a/crates/app/locales/first_run.yml
++++ b/crates/app/locales/first_run.yml
+@@ -176,6 +176,9 @@ update.badge:
+ update.notice_body:
+   en: "Nothing changes until you choose to update; the new version starts when Atheer restarts"
+   ar: "لا شيء يتغيّر حتى تختار التحديث؛ يبدأ الإصدار الجديد عند إعادة تشغيل أثير"
++whats_new.major:
++  en: "Major release"
++  ar: "إصدار كبير"
+ whats_new.title:
+   en: "What's new"
+   ar: "ما الجديد"
+diff --git a/crates/app/src/workspace/whats_new_page.rs b/crates/app/src/workspace/whats_new_page.rs
+index 6227440..a0524cf 100644
+--- a/crates/app/src/workspace/whats_new_page.rs
++++ b/crates/app/src/workspace/whats_new_page.rs
+@@ -70,6 +70,11 @@ pub(super) struct UpdatedNotice {
+     seen: Option<String>,
+ }
+ 
++/// The release that carries the gold: the one that brings a new identity and several features at
++/// once. Written here rather than in the notes, which are text and read the same everywhere: a
++/// release becomes gold when someone says so, and the next one is one line away.
++const GOLD_RELEASE: &str = "0.17.13";
++
+ /// One version on the page.
+ struct Section {
+     release: Release,
+@@ -585,11 +590,30 @@ impl WhatsNewPage {
+                     .chain(tag.as_deref()),
+             )
+         };
++        // The one release worth noticing at a glance: its number in gold, and a small badge under
++        // it saying what kind of release it is. Nothing else on the page changes color.
++        let gold = release.version == GOLD_RELEASE;
+         let header = Self::fold_header(Fold::Version(ix), open, spoken, cx)
+             .child(
+                 div()
++                    .flex()
++                    .flex_col()
+                     .font_weight(theme::FW_STRONG)
+-                    .child(release.version.clone()),
++                    .when(gold, |d| d.text_color(theme::gold()))
++                    .child(release.version.clone())
++                    .when(gold, |d| {
++                        d.child(
++                            div()
++                                .mt(theme::s_2())
++                                .px(theme::s_6())
++                                .rounded(theme::r_4())
++                                .bg(theme::gold_wash())
++                                .text_size(theme::fs_11())
++                                .font_weight(theme::FW_STRONG)
++                                .text_color(theme::gold())
++                                .child(t!("whats_new.major").into_owned()),
++                        )
++                    }),
+             )
+             .children(release.date.clone().map(muted))
+             .children(counts.map(muted))
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index dc8648c..a1597e3 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -2029,6 +2029,24 @@ pub fn wash_strong() -> Rgba {
+     alpha(p().ink, p().a_wash_strong)
+ }
+ 
++// --- Semantic: gold ---
++
++/// The gold of a release worth noticing: the one that brings a new identity and several features
++/// at once. It marks the version's number and its small badge, and nothing else: gold on
++/// everything is emphasis on nothing. Lighter in the dark theme so it reads on the darker paper.
++pub fn gold() -> Rgba {
++    if is_dark() {
++        hex(0xd9_b8_5e)
++    } else {
++        hex(0x9a_74_18)
++    }
++}
++
++/// A faint wash of that gold, behind the badge's text.
++pub fn gold_wash() -> Rgba {
++    alpha(gold(), if is_dark() { 0.16 } else { 0.10 })
++}
++
+ // --- Semantic: signal ---
+ 
+ /// Accent (Arke orange by default): selection, focus, primary buttons, progress.
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index 5d5341d..ce0ab72 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -8,6 +8,7 @@
+ - الوسوم: وسم على أي ملف أو فولدر، ووسم واحد على كذا عنصر مرة واحدة، والبحث بالوسم بـ`tag:اسم`.
+ - سجل العمليات: النسخ والنقل والحذف والضغط بيتسجلوا، وتقدر ترجع تشوفهم بعد ما يخلصوا.
+ - كاشف المكرر: بيمشي على فولدر ويطلّع الملفات المتطابقة بالبايت، ومعاها المساحة الضايعة.
++- سحب ملف على الدوك: افلت ملف على الشريط وهو بيروح على الرف.
+ 
+ ## 0.17.11 (2026-12-26)
+ 
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index 99d1223..fd4c4f9 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -8,6 +8,7 @@
+ - Tags: a tag on any file or folder, one tag on several items at once, and `tag:name` in the search box.
+ - Operation history: copies, moves, deletes and archives are kept, and can be read after they finish.
+ - Duplicate finder: walks a folder and lists the files that match byte for byte, with the space they waste.
++- Drop on the dock: drag a file onto the bar and it goes on the shelf.
+ 
+ ## 0.17.11 (2026-12-26)
+ 
