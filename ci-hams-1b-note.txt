@@ -1,0 +1,1 @@
+ci hams-1b: the hams guide tar on the 0.17.28 head (7f951b1). commit abc6af97
