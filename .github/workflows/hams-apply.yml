@@ -17,7 +17,7 @@ jobs:
           fetch-depth: 1
       - name: unpack and apply
         env:
-          TOKEN: ${{ secrets.PUSH_TOKEN }}
+          TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git fetch origin feat/arabic-rtl
@@ -34,4 +34,5 @@ jobs:
           git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com commit -m "ci: the hams guide on the 0.17.28 tree"
           git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/hams-1b
           echo "::notice::pushed ci/hams-1b: $(git rev-parse --short HEAD)"
+
 
