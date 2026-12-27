@@ -1,0 +1,19 @@
+diff --git a/crates/app/src/workspace/look.rs b/crates/app/src/workspace/look.rs
+index 477464e..47a0e5b 100644
+--- a/crates/app/src/workspace/look.rs
++++ b/crates/app/src/workspace/look.rs
+@@ -114,7 +114,13 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
+         crate::settings::DockGlass::Theme | crate::settings::DockGlass::None => theme::Glass::Paper,
+     });
+     // Material follows the setting; machines without Mica always get solid (Acrylic included).
+-    theme::set_mica(look.material != crate::settings::Material::Solid);
++    //
++    // And only under a glass of the user's. Mica is not a colour of the app's: it is the desktop's
++    // own wallpaper, drawn by Windows behind the window, and with it on the app was showing the
++    // picture the user had on their desktop — the frame of every window had it, chosen or not
++    // (`Material::Mica` is the default). The app's paper stands on itself until a glass is picked;
++    // then the material is what the glass has to show, and the setting says which.
++    theme::set_mica(look.material != crate::settings::Material::Solid && theme::glass_on());
+     theme::set_acrylic(look.material == crate::settings::Material::Acrylic);
+     window.set_background_appearance(if theme::mica() {
+         match look.material {
