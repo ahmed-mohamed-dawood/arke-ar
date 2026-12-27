@@ -1,0 +1,2535 @@
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index b13d2ce71..037331c42 100644
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -34,6 +34,17 @@ impl Basit {
+ 
+ impl LocalReader for Basit {
+     fn read(&self, text: &str, folder: &Path) -> Option<Plan> {
++        // A question is not a change. Planning one turns the user's own words into a row with a
++        // verb glued on, which is worse than saying nothing and letting the assistant answer.
++        if arke_smart_assist::local::is_question(text) {
++            return None;
++        }
++        // The shelf is not a folder: "put these on the shelf" is one later operation, and a plan
++        // that makes a folder called "the shelf" — or that bins the files — is the wrong change
++        // made confidently.
++        if mentions_the_shelf(text) {
++            return None;
++        }
+         let names = context_names(folder);
+         let decision = self.parser.parse_with(text, &names, &[]);
+         let steps: Vec<&Ir> = match &decision {
+@@ -50,11 +61,25 @@ impl LocalReader for Basit {
+             if ir.exec_kind.as_deref() != Some("plan") {
+                 return None;
+             }
++            // A folder is only made when the sentence asks for one in words the user typed.
++            if ir.exec_id.as_deref() == Some("create_folder")
++                && !folder_is_asked_for(text, named(ir))
++            {
++                return None;
++            }
+             items.extend(items_for(ir, folder)?);
+         }
+         if items.is_empty() {
+             return None;
+         }
++        // A move with nowhere to go is not a plan: the card would read "move to" and then the
++        // file, with the destination missing.
++        if items
++            .iter()
++            .any(|item| item.action.kind == ActionKind::MoveFile && item.action.to.is_none())
++        {
++            return None;
++        }
+         Some(Plan {
+             summary: String::new(),
+             items,
+@@ -135,6 +160,44 @@ fn item(action: Action) -> PlanItem {
+     }
+ }
+ 
++/// The verbs that ask for a folder, as people write them.
++const CREATE_VERBS: [&str; 11] = [
++    "اعمل",
++    "انشئ",
++    "إنشئ",
++    "نشئ",
++    "جديد",
++    "جديده",
++    "ضيف",
++    "سوي",
++    "سوّي",
++    "new folder",
++    "create",
++];
++
++/// The words for the shelf, which is a tray for one later operation and never a folder.
++const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
++
++/// Whether the sentence mentions the shelf. Nothing here plans a change for it.
++fn mentions_the_shelf(text: &str) -> bool {
++    let said = text.to_lowercase();
++    SHELF_WORDS.iter().any(|word| said.contains(word))
++}
++
++/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
++/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
++/// asked for.
++fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
++    let said = text.to_lowercase();
++    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
++        return false;
++    }
++    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
++        return false;
++    };
++    text.contains(name)
++}
++
+ /// The name the sentence gave, when it gave one.
+ fn named(ir: &Ir) -> Option<&str> {
+     match &ir.name {
+@@ -231,3 +294,33 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
+     }
+     (!out.is_empty()).then_some(out)
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::{folder_is_asked_for, mentions_the_shelf};
++
++    #[test]
++    fn a_shelf_sentence_never_becomes_a_plan() {
++        // From his machine: "حط انشر 10 صور في الشيلت" came back as a new folder called "الشيلت".
++        assert!(mentions_the_shelf("حط انشر 10 صور في الشيلت"));
++        assert!(mentions_the_shelf("حط الصورة في الشيلف"));
++        assert!(!mentions_the_shelf("اعمل فولدر اسمه تقارير"));
++    }
++
++    #[test]
++    fn a_folder_is_made_only_when_the_sentence_asks_for_one_by_name() {
++        assert!(folder_is_asked_for(
++            "اعمل فولدر اسمه تقارير",
++            Some("تقارير")
++        ));
++        assert!(folder_is_asked_for(
++            "ضيف فولدر جديد اسمه صور 2026",
++            Some("صور 2026")
++        ));
++        // A name that is not in the sentence is a name the user did not give.
++        assert!(!folder_is_asked_for("اعمل فولدر", Some("مجلد جديد")));
++        // No create verb: "حط" is not "make a folder".
++        assert!(!folder_is_asked_for("حط الصور هنا", Some("الصور")));
++        assert!(!folder_is_asked_for("اعمل فولدر", None));
++    }
++}
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index e535cb5c9..a98b5e1bc 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -51,6 +51,11 @@ const WATCH_OVER: Duration = Duration::from_millis(200);
+ /// height the settings ask for: a dock that fits is better than one standing under the taskbar.
+ const MIN_HEIGHT: f32 = 24.;
+ 
++/// How tall a line of the clock's text stands against its own size. The cell has to hold both of
++/// its lines whatever the clock says: `23:59` and `12:59 PM` are the same two lines, and a line
++/// carrying seconds is a wider one, not a taller one.
++const CLOCK_LINE: f32 = 1.3;
++
+ /// How long after a click the row is read again: the window the click started or raised takes a
+ /// moment to be there.
+ const AFTER_CLICK: Duration = Duration::from_millis(500);
+@@ -432,7 +437,7 @@ impl Dock {
+         // after the room above the taskbar cut it), the width the row needs against the width the
+         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
+         log::info!(
+-            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} glass {:?} window {:?} icons {} clock {} slots {:?}",
++            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} glass {:?} window {:?} icons {} clock {} clock_text {:?} slots {:?}",
+             screen.work,
+             screen.monitor,
+             floor,
+@@ -453,6 +458,7 @@ impl Dock {
+             self.look
+                 .order
+                 .contains(&crate::settings::DockSlot::Clock),
++            self.clock,
+             self.look.order
+         );
+         // Nothing moved: the window is where it belongs and the region is the one it has. Placing
+@@ -687,15 +693,40 @@ impl Dock {
+         let px_needed = (self.icon_side() * self.scale * 2.0).round().max(16.0) as u32;
+         let mut icons: HashMap<String, Arc<RenderImage>> = HashMap::new();
+         for item in &items {
+-            let Some(target) = item.target.as_deref() else {
++            // The program's own file first: the sharpest and the quickest picture of it.
++            if let Some(target) = item.target.as_deref() {
++                let key = target.display().to_string();
++                if self.icons.contains_key(&key) {
++                    continue;
++                }
++                if let Some(picture) = system::icon(target, px_needed).and_then(picture_of) {
++                    icons.insert(key, picture);
++                    continue;
++                }
++            }
++            // Then the shell's picture of the app behind the window. A packaged app (WhatsApp,
++            // Settings, Calendar) is hosted by `ApplicationFrameHost.exe`, whose file carries no
++            // icon of the app's: its AppUserModelID names the package, and the package has a logo.
++            let Some(window) = item.windows.first().copied() else {
++                log::info!("dock: no icon for {:?}: no program file and no window", item.name);
+                 continue;
+             };
+-            let key = target.display().to_string();
++            let key = Self::icon_key(item, Some(window));
+             if self.icons.contains_key(&key) {
+                 continue;
+             }
+-            if let Some(picture) = system::icon(target, px_needed).and_then(picture_of) {
+-                icons.insert(key, picture);
++            let aumid = running
++                .iter()
++                .find(|running| running.window == window)
++                .and_then(|running| running.aumid.clone());
++            match system::window_icon(window, aumid.as_deref(), px_needed).and_then(picture_of) {
++                Some(picture) => {
++                    icons.insert(key, picture);
++                }
++                None => log::info!(
++                    "dock: no icon for {:?}: its program's file gave none and the shell has none for the window (aumid {aumid:?})",
++                    item.name
++                ),
+             }
+         }
+         self.items = items;
+@@ -709,7 +740,16 @@ impl Dock {
+         cx.notify();
+     }
+ 
+-    /// What the shell said about the bars: the strip is asked for again, or the dock steps out of
++    /// The name an app's icon is kept under: the program's path when it has one, else its first
++/// window. A packaged app has no program of its own to name — the host it runs under is not it.
++fn icon_key(item: &Item, window: Option<isize>) -> String {
++    item.target.as_deref().map_or_else(
++        || format!("window:{}", window.unwrap_or_default()),
++        |target| target.display().to_string(),
++    )
++}
++
++/// What the shell said about the bars: the strip is asked for again, or the dock steps out of
+     /// a full-screen application's way and comes back when it goes.
+     fn shell_note(&mut self, note: system::Note, cx: &mut Context<Self>) {
+         match note {
+@@ -1107,30 +1147,39 @@ fn item_cell(
+     slot: crate::settings::DockSlot,
+     clock: &(String, String),
+     side: f32,
++    height: gpui::Pixels,
+ ) -> Option<AnyElement> {
+     use crate::settings::DockSlot;
+     Some(match slot {
+-        DockSlot::Clock => div()
+-            .flex_none()
+-            .w(px(layout::CLOCK_WIDTH))
+-            .h(px(side))
+-            .flex()
+-            .flex_col()
+-            .items_center()
+-            .justify_center()
+-            .child(
+-                div()
+-                    .text_size(theme::fs_12())
+-                    .text_color(theme::text())
+-                    .child(clock.0.clone()),
+-            )
+-            .child(
+-                div()
+-                    .text_size(theme::fs_11())
+-                    .text_color(theme::text_muted())
+-                    .child(clock.1.clone()),
+-            )
+-            .into_any_element(),
++        // As tall as its own two lines, and never shorter than the glass. A cell an icon tall gave
++        // the two lines an icon's room, and the date was cut off under the time: the clock was in
++        // the row and drew nothing anyone could read.
++        DockSlot::Clock => {
++            let lines = (theme::fs_12() + theme::fs_11()) * CLOCK_LINE;
++            div()
++                .flex_none()
++                .w(px(layout::CLOCK_WIDTH))
++                .h(height.max(lines + theme::s_4()))
++                .flex()
++                .flex_col()
++                .items_center()
++                .justify_center()
++                .child(
++                    div()
++                        .flex_none()
++                        .text_size(theme::fs_12())
++                        .text_color(theme::text())
++                        .child(clock.0.clone()),
++                )
++                .child(
++                    div()
++                        .flex_none()
++                        .text_size(theme::fs_11())
++                        .text_color(theme::text_muted())
++                        .child(clock.1.clone()),
++                )
++                .into_any_element()
++        }
+         _ => return None,
+     })
+ }
+@@ -1177,8 +1226,7 @@ impl Render for Dock {
+             let picture = self
+                 .items
+                 .get(ix)
+-                .and_then(|item| item.target.as_deref())
+-                .map(|target| target.display().to_string())
++                .map(|item| Self::icon_key(item, item.windows.first().copied()))
+                 .and_then(|key| self.icons.get(&key).cloned());
+             // `.id` first: `on_click` is a stateful element's (an element without an id has no
+             // state to keep a listener in), and the id is the item's place in the row.
+@@ -1196,11 +1244,30 @@ impl Render for Dock {
+                 );
+             cell = match picture {
+                 Some(picture) => cell.child(img(picture).size(px(side))),
++                // No picture for this one: the shell would not give its icon (a Store app whose
++                // window belongs to another program, a target that has gone). A flat tile read as
++                // an empty slot and the row looked like it held fewer apps than it does, so the
++                // tile carries the app's first letter and every slot reads as one.
+                 None => cell.child(
+                     div()
+                         .size(px(side - 8.0))
+                         .rounded(px(10.0))
+-                        .bg(theme::tray()),
++                        .bg(theme::tray())
++                        .flex()
++                        .items_center()
++                        .justify_center()
++                        .child(
++                            div()
++                                .text_size(theme::fs_11())
++                                .text_color(theme::text())
++                                .child(
++                                    self.items
++                                        .get(ix)
++                                        .and_then(|item| item.name.chars().next())
++                                        .map(|first| first.to_uppercase().to_string())
++                                        .unwrap_or_default(),
++                                ),
++                        ),
+                 ),
+             };
+             app_cells.push(cell.into_any_element());
+@@ -1218,7 +1285,7 @@ impl Render for Dock {
+                 match slot {
+                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
+                     other => {
+-                        if let Some(cell) = item_cell(*other, &self.clock, side) {
++                        if let Some(cell) = item_cell(*other, &self.clock, side, px(h)) {
+                             row.push(cell);
+                         }
+                     }
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index cd6572176..351262e42 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -57,6 +57,10 @@ const SEARCH_LIMIT: Duration = Duration::from_secs(10);
+ /// How often the thinking row redraws: the dots step and the seconds count.
+ const TICK: Duration = Duration::from_millis(250);
+ 
++/// The longest wait worth counting down for the user. Past this the number is Google saying the
++/// key is spent, not a pause to sit through: it becomes a sentence and a retry.
++const LONG_WAIT: Duration = Duration::from_secs(120);
++
+ /// What "suggest a pattern" came back with: the pattern the model proposed, its one-line note,
+ /// and the names it turns the whole selection into.
+ struct PatternAsk {
+@@ -153,10 +157,16 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
+     let Some(entries) = pane.read(cx).view() else {
+         return Listing::default();
+     };
+-    let mut tally = arke_smart_assist::prompt::Tally::default();
++    let mut tally = arke_smart_assist::prompt::Tally {
++        seen: true,
++        ..arke_smart_assist::prompt::Tally::default()
++    };
+     for entry in entries.iter() {
+         tally.add(entry.is_dir_like(), &ext_of(&entry.name));
+     }
++    // The entries' own folder, not the one being navigated to: `display_path` prefers the pending
++    // target while `view()` still holds the folder the user just left.
++    let folder = pane.read(cx).listed_path().map(std::path::PathBuf::from);
+     let more = entries.len().saturating_sub(MOST);
+     let listed = entries
+         .iter()
+@@ -175,6 +185,7 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
+         entries: listed,
+         more,
+         tally,
++        folder,
+     }
+ }
+ 
+@@ -461,21 +472,11 @@ impl AssistantPage {
+             ..Ctx::default()
+         };
+         let listing = listing_of(cx, &self.pane);
+-        if SmartAssist::global(cx).offline() {
+-            // Nothing leaves this PC: the message is answered here, at once, instead of being
+-            // sent into a transport that would refuse it after a wait.
+-            self.lines.push(Line {
+-                from_user: true,
+-                text: SharedString::from(text.clone()),
+-                failed: false,
+-            });
+-            self.note = Some(SharedString::from(t!("smart.offline_line").into_owned()));
+-            self.note_failed = true;
+-            self.offline_refused = Some(text);
+-            self.to_the_end();
+-            cx.notify();
+-            return;
+-        }
++        // The "no internet" switch is the engine's to apply, and it applies it after the local
++        // layer: counting a folder, naming the file in it and the local plans all work with the
++        // network off, and refusing the message here would have thrown that away before the layer
++        // ever saw it. What the engine refuses comes back as `Outcome::Offline`, with the button
++        // that turns the switch off.
+         self.last_text = text.clone();
+         // Whether the words are the box's own: those are the ones it gives up now, and the ones
+         // it takes back if the step never left.
+@@ -639,7 +640,21 @@ impl AssistantPage {
+                     }
+                     Outcome::Wait(wait) => {
+                         self.in_flight = None;
+-                        self.wait_left = Some(wait);
++                        // A raw number is not an answer: "wait 66250 seconds" is Google saying the
++                        // key is spent for the day, and counting it down for eighteen hours helps
++                        // nobody. A long wait becomes one sentence and the button that tries
++                        // again; a short one keeps its countdown.
++                        if wait > LONG_WAIT {
++                            if let Some(line) = self.lines.last_mut() {
++                                line.failed = true;
++                            }
++                            self.wait_left = None;
++                            self.note =
++                                Some(SharedString::from(t!("smart.wait_long").into_owned()));
++                            self.note_failed = true;
++                        } else {
++                            self.wait_left = Some(wait);
++                        }
+                     }
+                     Outcome::NeedsConsent { files } => {
+                         self.consent_ask = Some(files);
+@@ -656,6 +671,12 @@ impl AssistantPage {
+                             matches!(&other, Outcome::Offline).then(|| self.last_text.clone());
+                         self.offline_refused = refused;
+                         self.note = Some(note_for(other));
++                        // Every failure offers the way back: the same words again.
++                        if self.note_failed
++                            && let Some(line) = self.lines.last_mut()
++                        {
++                            line.failed = true;
++                        }
+                     }
+                 }
+                 self.to_the_end();
+@@ -744,7 +765,13 @@ impl AssistantPage {
+             Step::Ask(ToolAsk::Stage(paths)) => {
+                 let shelf = crate::shelf::ShelfStore::global(cx);
+                 let staged = shelf.update(cx, |shelf, cx| {
+-                    shelf.add(paths.into_iter().map(|path| (path, false)), cx)
++                    // A folder on the shelf is a folder: the store keeps that bit, and a folder
++                    // filed as a file is a row that opens the wrong thing.
++                    let items = paths.into_iter().map(|path| {
++                        let is_dir = std::fs::metadata(&path).is_ok_and(|meta| meta.is_dir());
++                        (path, is_dir)
++                    });
++                    shelf.add(items, cx)
+                 });
+                 self.feed_on_background(serde_json::json!({ "staged": staged }), generation, cx);
+             }
+@@ -812,7 +839,7 @@ impl AssistantPage {
+         // line that went quiet, not the length of an answer.
+         let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
+             .saturating_mul(2)
+-            .saturating_add(Duration::from_secs(20));
++            .saturating_add(Duration::from_secs(40));
+         cx.spawn(async move |this, cx| {
+             loop {
+                 cx.background_executor().timer(TICK).await;
+@@ -2163,7 +2190,12 @@ fn note_for(outcome: Outcome) -> SharedString {
+             SharedString::from(t!("smart.needs_consent", files = files).into_owned())
+         }
+         Outcome::Wait(wait) => {
+-            SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
++            if wait.as_secs() >= 60 {
++                let minutes = wait.as_secs().div_ceil(60);
++                SharedString::from(t!("smart.wait_minutes", minutes = minutes).into_owned())
++            } else {
++                SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
++            }
+         }
+         Outcome::Error(err) => SharedString::from(err),
+         Outcome::Offline => SharedString::from(t!("smart.offline_line").into_owned()),
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index 062e53429..47b0adade 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -40,39 +40,37 @@ const TAGLINE: &str = if cfg!(windows) {
+     "settings.about_tagline_linux"
+ };
+ 
+-/// The big card's height at 100%: the reference's 235 px.
+-const HERO_H: f32 = 236.;
++/// The page's own scale: a length here is the reference's own number, at the window's scale.
++const PAGE: f32 = 1.;
+ 
+-/// One step up for the whole page: the reference's sizes are this much more than the settings
+-/// page's ordinary ones, so the page fills a window instead of leaving a band of empty paper
+-/// under it. Every length below goes through [`at`], and every text through the next size up, so
+-/// the proportions hold.
+-const PAGE: f32 = 1.15;
+-
+-/// A length of the reference's page, at this window's scale and one step up.
++/// A length of the reference's page, at this window's scale.
+ fn at(base: f32) -> gpui::Pixels {
+     theme::scaled_px(base * PAGE)
+ }
+ 
+-/// The share of the card the picture's part takes: Ahmed's reference, 38%.
+-const PHOTO_COL: f32 = 0.38;
++/// The top card's height at 100%: the picture stands the card's height, flush with its foot, and the
++/// words keep to the same band, so neither is drawn over the other.
++const HERO_H: f32 = 224.;
+ 
+-/// The page: the card with the program and the person in it, the three cards under it, and the
+-/// notices across the foot. One column in a narrow window: the picture and the words under each
+-/// other, and the three cards stacked, so nothing is squeezed off the page's edge.
++/// The page: the one card with the program and the person in it, the three cards under it, and the
++/// notices across the foot. One column in a narrow window: the words in a card of their own with
++/// the picture in a card under them, and the three cards stacked, so nothing is squeezed off the
++/// page's edge.
+ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let narrow = p.window.viewport_size().width < one_column_below();
+     div()
+         .flex()
+         .flex_col()
+-        .gap(at(16.))
++        .gap(at(13.))
+         .max_w(theme::scaled_px(1120.))
+         .font_family(crate::BUNDLED_UI_FONT)
+         .child(hero(p, cx, narrow))
+         .child(
+             div()
++                .debug_selector(|| "about-cards".to_owned())
++                .w_full()
+                 .flex()
+-                .gap(at(16.))
++                .gap(at(15.))
+                 .when(narrow, |d| d.flex_col())
+                 .when(!narrow, |d| d.items_stretch())
+                 .child(changed_card(cx))
+@@ -83,38 +81,12 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
+         .into_any_element()
+ }
+ 
+-/// Below this the window is one column. Ahmed's reference is read at 1440×900 and 1280×720, both
+-/// above it; the narrower widths a settings window can be dragged to fall below it.
+-fn one_column_below() -> gpui::Pixels {
+-    theme::width_for_text(1100.)
+-}
+-
+-/// The page's badge, beside its title: the version this copy is (`v0.17.11`). Drawn from the
+-/// build's own number, so it is never a number typed here.
+-pub(super) fn title_badge() -> AnyElement {
+-    div()
+-        .debug_selector(|| "about-title-badge".to_owned())
+-        .flex_none()
+-        .font_family(theme::mono_font())
+-        .rounded_full()
+-        .bg(theme::wash())
+-        .px(theme::s_8())
+-        .py(theme::s_2())
+-        .text_size(theme::fs_12())
+-        .text_color(theme::text_muted())
+-        .child(readable(
+-            t!(
+-                "settings.version_badge",
+-                version = crate::build_info::VERSION
+-            )
+-            .into_owned(),
+-        ))
+-        .into_any_element()
+-}
+-
+-/// The big card: the program's identity and the two things one does from here on the side the
+-/// layout starts at, the developer's picture on the side it ends at. One column in a narrow
+-/// window: the words in their own card, the picture in a card under it.
++/// The top card, as Ahmed drew it: the program's identity and the two things one does from here on
++/// the side the layout starts at, and the developer's picture standing in the card's own paper on
++/// the side it ends at, his name and his line beside it. The two are columns of one row, so nothing
++/// is drawn over anything.
++///
++/// One column in a narrow window: the words in a card of their own, the picture in a card under it.
+ fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyElement {
+     if narrow {
+         return div()
+@@ -122,15 +94,14 @@ fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyEleme
+             .w_full()
+             .flex()
+             .flex_col()
+-            .gap(at(16.))
++            .gap(at(13.))
+             .child(
+                 div()
+                     .w_full()
+                     .rounded(theme::r_card())
+                     .bg(theme::card_raised())
+                     .shadow(hero_shadow())
+-                    .p(at(20.))
+-                    .child(identity(p, cx, true)),
++                    .child(identity(p)),
+             )
+             .child(developer(true))
+             .into_any_element();
+@@ -139,9 +110,11 @@ fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyEleme
+         .debug_selector(|| "about-hero".to_owned())
+         .w_full()
+         .min_h(at(HERO_H))
++        .flex()
++        .items_stretch()
+         .child(hero_card())
++        .child(identity(p))
+         .child(developer(false))
+-        .child(identity(p, cx, false))
+         .into_any_element()
+ }
+ 
+@@ -158,6 +131,35 @@ fn hero_card() -> AnyElement {
+         .into_any_element()
+ }
+ 
++/// Below this the window is one column. Ahmed's reference is read at 1440×900 and 1280×720, both
++/// above it; the narrower widths a settings window can be dragged to fall below it.
++fn one_column_below() -> gpui::Pixels {
++    theme::width_for_text(1100.)
++}
++
++/// The page's badge, beside its title: the version this copy is (`v0.17.11`). Drawn from the
++/// build's own number, so it is never a number typed here.
++pub(super) fn title_badge() -> AnyElement {
++    div()
++        .debug_selector(|| "about-title-badge".to_owned())
++        .flex_none()
++        .font_family(theme::mono_font())
++        .rounded_full()
++        .bg(theme::wash())
++        .px(theme::s_8())
++        .py(theme::s_2())
++        .text_size(theme::fs_11())
++        .text_color(theme::text_muted())
++        .child(readable(
++            t!(
++                "settings.version_badge",
++                version = crate::build_info::VERSION
++            )
++            .into_owned(),
++        ))
++        .into_any_element()
++}
++
+ /// The card's shadows: the raised paper's, then a wide, faint one in [`theme::signal`].
+ fn hero_shadow() -> Vec<BoxShadow> {
+     let mut shadows = theme::elev_card();
+@@ -183,140 +185,155 @@ fn glow(alpha: f32, blur: gpui::Pixels) -> BoxShadow {
+     }
+ }
+ 
+-/// The name, what the program is, the version's three pills and the two buttons, in the column
+-/// beside the picture.
+-fn identity(p: &Page<'_>, cx: &mut Context<SettingsPanel>, full: bool) -> AnyElement {
++/// The program's own side of the card: its mark, its name, what it is, the version's three pills
++/// and the two things one does from here, at the start of the card, and his name and his line at
++/// the foot of it, beside the picture.
++fn identity(p: &Page<'_>) -> AnyElement {
++    div()
++        .debug_selector(|| "about-identity".to_owned())
++        .flex_1()
++        .min_w_0()
++        .flex()
++        .flex_col()
++        .justify_between()
++        .gap(at(16.))
++        .p(at(22.))
++        .child(
++            div()
++                .flex()
++                .flex_col()
++                .gap(at(18.))
++                .child(identity_head(p))
++                .child(identity_buttons()),
++        )
++        .child(div().w_full().flex().justify_end().child(author_line()))
++        .into_any_element()
++}
++
++/// The card's first line: the mark in the colour the interface is drawn with, then the name, what
++/// the program is and the version's three pills.
++fn identity_head(p: &Page<'_>) -> AnyElement {
+     // The name in the interface's language, and the one it is written with in Latin letters
+     // beside it unless they are the same word (English says "Atheer" once).
+     let name = t!("app.name").into_owned();
+     let latin = name != "Atheer";
+     div()
+-        .when(full, |d| d.w_full())
+-        .when(!full, |d| d.w(gpui::relative(1. - PHOTO_COL)))
+         .flex()
+-        .flex_col()
++        .items_center()
+         .gap(at(16.))
+-        .px(at(24.))
+-        .py(at(20.))
++        .child(
++            // The mark in the colour the interface is drawn with (Appearance › icon colour), the
++            // same picture the sidebar shows, not one file for this page.
++            div()
++                .id("about-mark")
++                .flex_none()
++                .cursor_pointer()
++                .rounded(at(12.))
++                .bg(theme::paper())
++                .border_1()
++                .border_color(theme::line())
++                // The same light the picture has, behind the mark: the accent the person chose, so
++                // the card's two pictures sit in one light.
++                .shadow(vec![glow(if theme::is_dark() { 0.34 } else { 0.20 }, at(28.))])
++                .p(at(8.))
++                .on_click(|_, _, cx| {
++                    if MARK_CLICKS.fetch_add(1, Ordering::Relaxed) >= 4 {
++                        cx.refresh_windows();
++                    }
++                })
++                .child(crate::brand::about_card_mark(at(44.))),
++        )
+         .child(
+             div()
++                .flex_1()
++                .min_w_0()
+                 .flex()
+-                .items_center()
+-                .gap(at(16.))
+-                .child(
+-                    // The mark in the colour the interface is drawn with (Appearance › icon
+-                    // colour), the same picture the sidebar shows, not one file for this page.
+-                    div()
+-                        .id("about-mark")
+-                        .flex_none()
+-                        .cursor_pointer()
+-                        .rounded(at(16.))
+-                        .bg(theme::paper())
+-                        .border_1()
+-                        .border_color(theme::line())
+-                        // The same light the picture has, behind the mark: the accent the person
+-                        // chose, so the card's two pictures sit in one light.
+-                        .shadow(vec![glow(
+-                            if theme::is_dark() { 0.34 } else { 0.20 },
+-                            at(34.),
+-                        )])
+-                        .p(at(10.))
+-                        .on_click(|_, _, cx| {
+-                            if MARK_CLICKS.fetch_add(1, Ordering::Relaxed) >= 4 {
+-                                cx.refresh_windows();
+-                            }
+-                        })
+-                        .child(crate::brand::about_card_mark(at(56.))),
+-                )
++                .flex_col()
++                .gap(at(7.))
+                 .child(
+                     div()
+-                        .flex_1()
+-                        .min_w_0()
+                         .flex()
+-                        .flex_col()
+-                        .gap(theme::s_6())
++                        .items_baseline()
++                        .gap(theme::s_8())
+                         .child(
+                             div()
+-                                .flex()
+-                                .items_baseline()
+-                                .gap(theme::s_8())
+-                                .child(
+-                                    div()
+-                                        .text_size(theme::fs_30())
+-                                        .font_weight(theme::FW_STRONG)
+-                                        .child(readable(name)),
+-                                )
+-                                .children(latin.then(|| {
+-                                    div()
+-                                        .text_size(theme::fs_20())
+-                                        .text_color(theme::text_subtle())
+-                                        .child(readable("Atheer"))
+-                                        .into_any_element()
+-                                })),
++                                .text_size(theme::fs_24())
++                                .font_weight(theme::FW_STRONG)
++                                .child(readable(name)),
+                         )
+-                        .child(
++                        .children(latin.then(|| {
+                             div()
+-                                .text_size(theme::fs_20())
+-                                .text_color(theme::text_muted())
+-                                .child(readable(t!(TAGLINE).into_owned())),
+-                        )
+-                        .child(version_pills(p.s.update_channel()))
+-                        .when(MARK_CLICKS.load(Ordering::Relaxed) >= 5, |d| {
+-                            d.child(
+-                                div()
+-                                    .pt(theme::s_4())
+-                                    .text_size(theme::fs_13())
+-                                    .text_color(theme::text_muted())
+-                                    .child(readable(EGG_LINE)),
+-                            )
+-                        }),
+-                ),
+-        )
+-        .child(
+-            div()
+-                .flex()
+-                .items_center()
+-                .gap(at(8.))
+-                .child(
+-                    Button::new(
+-                        "about-check-updates",
+-                        t!("settings.about_check_updates").to_string(),
+-                    )
+-                    .variant(ButtonVariant::Primary)
+-                    .size(ButtonSize::Regular)
+-                    .h(at(46.))
+-                    .px(at(20.))
+-                    .text_size(theme::fs_20())
+-                    .icon(Icon::Refresh)
+-                    // The same check the update card runs: the answer lands in `UpdateState`,
+-                    // which this page draws, so the button reports what it found.
+-                    .on_click(|_, _, cx| {
+-                        let channel = crate::settings::SettingsStore::global(cx)
+-                            .read(cx)
+-                            .settings
+-                            .update_channel();
+-                        crate::update::start_check(channel, cx);
+-                    }),
++                                .text_size(theme::fs_15())
++                                .text_color(theme::text_subtle())
++                                .child(readable("Atheer"))
++                                .into_any_element()
++                        })),
+                 )
+                 .child(
+-                    Button::new("about-star", t!("settings.about_star_github").to_string())
+-                        .size(ButtonSize::Regular)
+-                        .h(at(46.))
+-                        .px(at(20.))
+-                        .text_size(theme::fs_20())
+-                        .icon(Icon::Github)
+-                        .on_click(|_, _, cx| {
+-                            super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+-                        }),
+-                ),
++                    div()
++                        .text_size(theme::fs_14())
++                        .text_color(theme::text_muted())
++                        .child(readable(t!(TAGLINE).into_owned())),
++                )
++                .child(version_pills(p.s.update_channel()))
++                .when(MARK_CLICKS.load(Ordering::Relaxed) >= 5, |d| {
++                    d.child(
++                        div()
++                            .pt(theme::s_4())
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text_muted())
++                            .child(readable(EGG_LINE)),
++                    )
++                }),
+         )
+-        .child(author_line())
+         .into_any_element()
+ }
+ 
+-/// Who wrote it, beside the program's own name: his name, what he does, what the program is for
+-/// and the handle he is known by. Written beside the picture rather than over it, so the picture
+-/// stays the file he sent.
++/// The two things one does from here, side by side under the words: the update check, filled in the
++/// accent, and the star, outlined.
++fn identity_buttons() -> AnyElement {
++    div()
++        .flex()
++        .flex_wrap()
++        .gap(at(10.))
++        .child(
++            Button::new(
++                "about-check-updates",
++                t!("settings.about_check_updates").to_string(),
++            )
++            .variant(ButtonVariant::Primary)
++            .size(ButtonSize::Regular)
++            .h(at(40.))
++            .px(at(16.))
++            .text_size(theme::fs_14())
++            .icon(Icon::Refresh)
++            // The same check the update card runs: the answer lands in `UpdateState`, which this
++            // page draws, so the button reports what it found.
++            .on_click(|_, _, cx| {
++                let channel = crate::settings::SettingsStore::global(cx)
++                    .read(cx)
++                    .settings
++                    .update_channel();
++                crate::update::start_check(channel, cx);
++            }),
++        )
++        .child(
++            Button::new("about-star", t!("settings.about_star_github").to_string())
++                .size(ButtonSize::Regular)
++                .h(at(40.))
++                .px(at(16.))
++                .text_size(theme::fs_14())
++                .icon(Icon::Github)
++                .on_click(|_, _, cx| {
++                    super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
++                }),
++        )
++        .into_any_element()
++}
++
++/// Who wrote it, at the foot of the card beside the picture: his name, what he does, what the
++/// program is for and the handle he is known by. Written beside the picture rather than over it, so
++/// the picture stays the file he sent.
+ fn author_line() -> AnyElement {
+     div()
+         .flex()
+@@ -334,14 +351,16 @@ fn author_line() -> AnyElement {
+         .child(
+             div()
+                 .flex_none()
+-                .text_size(theme::fs_13())
++                .text_size(theme::fs_12())
+                 .text_color(theme::text_subtle())
+-                .child(readable(t!("settings.about_author_role_short").into_owned())),
++                .child(readable(
++                    t!("settings.about_author_role_short").into_owned(),
++                )),
+         )
+         .child(
+             div()
+                 .flex_none()
+-                .text_size(theme::fs_13())
++                .text_size(theme::fs_12())
+                 .text_color(theme::text_subtle())
+                 .child(readable(t!("settings.about_author_line").into_owned())),
+         )
+@@ -372,9 +391,9 @@ fn pill(text: impl Into<SharedString>) -> AnyElement {
+     div()
+         .rounded_full()
+         .bg(theme::wash())
+-        .px(at(9.))
++        .px(at(8.))
+         .py(at(3.))
+-        .text_size(theme::fs_14())
++        .text_size(theme::fs_11())
+         .text_color(theme::text_muted())
+         .child(readable(text))
+         .into_any_element()
+@@ -391,43 +410,35 @@ fn mark(icon: Icon, color: Rgba) -> AnyElement {
+         .into_any_element()
+ }
+ 
+-/// The developer's picture: the file he sent, square, with its own background. It is drawn at its
+-/// own shape inside the card, standing on the card's foot, and nothing is drawn over it or behind
+-/// it: no cut-out, no halo, no gradient. His name and his line are written beside the program's
+-/// name in the other column rather than over the picture.
++/// The developer's picture: the file he sent, square, standing in the card's own paper at the side
++/// it ends at, the height of the card and flush with its foot, as in the reference. Its light
++/// background stays: nothing is cut out of it, no filter and no gradient goes over it.
+ fn developer(narrow: bool) -> AnyElement {
+-    let photo = if narrow {
+-        at(HERO_H * 0.72)
+-    } else {
+-        at(HERO_H - 16.)
+-    };
+-    let picture = div()
++    let photo = div()
++        .debug_selector(|| "about-photo".to_owned())
+         .flex_none()
+         .rounded(at(14.))
+-        .child(crate::brand::author_photo(photo));
++        .child(crate::brand::author_photo(at(HERO_H)));
+     if narrow {
+         return div()
+             .debug_selector(|| "about-developer".to_owned())
+             .w_full()
++            .flex()
++            .justify_center()
+             .rounded(theme::r_card())
+             .bg(theme::card_raised())
+             .shadow(hero_shadow())
+             .p(at(20.))
+-            .flex()
+-            .justify_center()
+-            .child(picture)
++            .child(photo)
+             .into_any_element();
+     }
+     div()
+         .debug_selector(|| "about-developer".to_owned())
+-        .absolute()
+-        .bottom_0()
+-        .w(gpui::relative(PHOTO_COL))
+-        .h(at(HERO_H))
++        .flex_none()
+         .flex()
+         .items_end()
+-        .justify_center()
+-        .child(picture)
++        .justify_end()
++        .child(photo)
+         .into_any_element()
+ }
+ 
+@@ -472,7 +483,7 @@ fn card_head(icon: Icon, title: impl Into<SharedString>) -> AnyElement {
+         )
+         .child(
+             div()
+-                .text_size(theme::fs_15())
++                .text_size(theme::fs_13())
+                 .font_weight(theme::FW_STRONG)
+                 .child(readable(title)),
+         )
+@@ -487,7 +498,7 @@ fn changed_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
+         t!("settings.about_all_features").into_owned(),
+     )
+     .key_stop()
+-    .text_size(theme::fs_13())
++    .text_size(theme::fs_12())
+     .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+         cx.emit(SettingsEvent::WhatsNew(
+             super::super::whats_new_page::Mode::Browse,
+@@ -549,13 +560,13 @@ fn bullet(icon: Icon, title: String, desc: String) -> AnyElement {
+                 .gap(theme::s_2())
+                 .child(
+                     div()
+-                        .text_size(theme::fs_14())
++                        .text_size(theme::fs_12())
+                         .font_weight(theme::FW_STRONG)
+                         .child(readable(title)),
+                 )
+                 .child(
+                     div()
+-                        .text_size(theme::fs_13())
++                        .text_size(theme::fs_11())
+                         .text_color(theme::text_muted())
+                         .child(readable(desc)),
+                 ),
+@@ -593,7 +604,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                     .gap(theme::s_8())
+                     .child(
+                         div()
+-                            .text_size(theme::fs_13())
++                            .text_size(theme::fs_12())
+                             .font_weight(theme::FW_STRONG)
+                             .child(readable(t!("settings.about_release_channel").into_owned())),
+                     )
+@@ -601,13 +612,13 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+             )
+             .child(
+                 div()
+-                    .text_size(theme::fs_12())
++                    .text_size(theme::fs_11())
+                     .text_color(state_color(&state))
+                     .child(readable(super::super::update_page::summary(&state, false))),
+             )
+             .children(checked.map(|checked| {
+                 div()
+-                    .text_size(theme::fs_12())
++                    .text_size(theme::fs_11())
+                     .text_color(theme::text_subtle())
+                     .child(readable(checked))
+                     .into_any_element()
+@@ -627,13 +638,13 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                     .gap(theme::s_2())
+                     .child(
+                         div()
+-                            .text_size(theme::fs_13())
++                            .text_size(theme::fs_12())
+                             .font_weight(theme::FW_STRONG)
+                             .child(readable(t!("settings.about_show_whats_new").into_owned())),
+                     )
+                     .child(
+                         div()
+-                            .text_size(theme::fs_12())
++                            .text_size(theme::fs_11())
+                             .text_color(theme::text_muted())
+                             .child(readable(
+                                 t!("settings.about_show_whats_new_desc").into_owned(),
+@@ -659,7 +670,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+             .into_any_element(),
+         div().flex_1().into_any_element(),
+         div()
+-            .text_size(theme::fs_12())
++            .text_size(theme::fs_11())
+             .text_color(theme::text_subtle())
+             .child(readable(
+                 t!("settings.about_download_route", route = route).into_owned(),
+@@ -721,7 +732,7 @@ fn source_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
+                     t!("settings.about_open_licenses").into_owned(),
+                 )
+                 .key_stop()
+-                .text_size(theme::fs_13())
++                .text_size(theme::fs_12())
+                 .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
+                     panel.show_category(super::registry::PageId::Licenses.ix(), cx);
+                 })),
+@@ -739,7 +750,7 @@ fn credit_line(text: impl Into<SharedString>) -> AnyElement {
+         .gap(theme::s_8())
+         .child(
+             div()
+-                .text_size(theme::fs_12())
++                .text_size(theme::fs_11())
+                 .text_color(theme::text_subtle())
+                 .child("•"),
+         )
+@@ -747,7 +758,7 @@ fn credit_line(text: impl Into<SharedString>) -> AnyElement {
+             div()
+                 .flex_1()
+                 .min_w_0()
+-                .text_size(theme::fs_12())
++                .text_size(theme::fs_11())
+                 .text_color(theme::text_muted())
+                 .child(readable(text)),
+         )
+@@ -795,7 +806,7 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
+         )
+         .child(
+             div()
+-                .text_size(theme::fs_12())
++                .text_size(theme::fs_11())
+                 .text_color(theme::text_subtle())
+                 .child(readable(format!("{line} \u{b7} {license}"))),
+         )
+@@ -805,7 +816,7 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
+                 t!("settings.about_open_licenses").into_owned(),
+             )
+             .key_stop()
+-            .text_size(theme::fs_12())
++            .text_size(theme::fs_11())
+             .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
+                 panel.show_category(super::registry::PageId::Licenses.ix(), cx);
+             })),
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index 5790b9cae..701ef62ca 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -1095,11 +1095,179 @@ fn background_body(
+                         .child(t!("settings.background_preview").into_owned()),
+                 ),
+         );
++    // The pictures kept: one click switches the background to one of them, rather than deleting
++    // the file and choosing another. A picture set before the library existed is listed first
++    // until another is added beside it.
++    let kept: Vec<std::path::PathBuf> = {
++        let mut kept: Vec<std::path::PathBuf> = s
++            .background_library
++            .iter()
++            .map(|wallpaper| wallpaper.path.clone())
++            .collect();
++        if let Some(current) = &s.background_image {
++            if !kept.iter().any(|path| path == current) {
++                kept.insert(0, current.clone());
++            }
++        }
++        kept
++    };
++    let library = (!kept.is_empty()).then(|| {
++        let picks = kept.into_iter().enumerate().map(|(ix, path)| {
++            let active = s.background_image.as_deref() == Some(path.as_path());
++            let name = path.file_name().map_or_else(
++                || path.display().to_string(),
++                |name| name.to_string_lossy().into_owned(),
++            );
++            let to_pick = path.clone();
++            let to_drop = path.clone();
++            div()
++                .flex()
++                .items_center()
++                .gap(theme::s_6())
++                .rounded_full()
++                .border_1()
++                .border_color(if active { theme::signal() } else { theme::line() })
++                .px(theme::s_10())
++                .py(theme::s_4())
++                .child(
++                    div()
++                        .id(("background-pick", ix))
++                        .max_w(crate::theme::width_for_text(160.))
++                        .overflow_hidden()
++                        .whitespace_nowrap()
++                        .text_ellipsis()
++                        .cursor_pointer()
++                        .text_size(theme::fs_12())
++                        .text_color(if active {
++                            theme::text()
++                        } else {
++                            theme::text_muted()
++                        })
++                        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
++                            let path = to_pick.clone();
++                            set(cx, move |st: &mut Settings| {
++                                st.background_image = Some(path.clone());
++                            });
++                        }))
++                        .child(readable(name)),
++                )
++                .child(
++                    div()
++                        .id(("background-drop", ix))
++                        .flex_none()
++                        .cursor_pointer()
++                        .text_size(theme::fs_12())
++                        .text_color(theme::text_subtle())
++                        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
++                            let path = to_drop.clone();
++                            set(cx, move |st: &mut Settings| {
++                                st.background_library.retain(|kept| kept.path != path);
++                                if st.background_image.as_deref() == Some(path.as_path()) {
++                                    st.background_image =
++                                        st.background_library.first().map(|kept| kept.path.clone());
++                                }
++                            });
++                        }))
++                        .child(readable(t!("settings.background_remove").into_owned())),
++                )
++                .into_any_element()
++        });
++        div()
++            .flex()
++            .flex_col()
++            .gap(theme::s_8())
++            .child(t!("settings.background_library").into_owned())
++            .child(
++                div()
++                    .flex()
++                    .flex_wrap()
++                    .items_center()
++                    .gap(theme::s_8())
++                    .children(picks)
++                    .child(text_button(
++                        "background-add",
++                        t!("settings.background_add"),
++                        cx.listener(|_, _: &ClickEvent, _, cx| {
++                            cx.emit(SettingsEvent::Browse(Browse::BackgroundImage));
++                        }),
++                    )),
++            )
++    });
++    // Where the picture drawn shows: under the file list, under the pages, or both.
++    let scope = s.background_image.as_ref().map(|path| {
++        let path = path.clone();
++        let current = s.background_scope();
++        let mut pills: Vec<AnyElement> = Vec::new();
++        for (id, label, value) in [
++            (
++                "background-scope-both",
++                t!("settings.background_scope_both").into_owned(),
++                crate::settings::BackdropScope::Both,
++            ),
++            (
++                "background-scope-files",
++                t!("settings.background_scope_files").into_owned(),
++                crate::settings::BackdropScope::Files,
++            ),
++            (
++                "background-scope-pages",
++                t!("settings.background_scope_pages").into_owned(),
++                crate::settings::BackdropScope::Pages,
++            ),
++        ] {
++            let active = current == value;
++            let to_set = path.clone();
++            pills.push(
++                div()
++                    .id(id)
++                    .rounded_full()
++                    .border_1()
++                    .border_color(if active { theme::signal() } else { theme::line() })
++                    .px(theme::s_10())
++                    .py(theme::s_4())
++                    .cursor_pointer()
++                    .text_size(theme::fs_12())
++                    .text_color(if active {
++                        theme::text()
++                    } else {
++                        theme::text_muted()
++                    })
++                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
++                        let path = to_set.clone();
++                        set(cx, move |st: &mut Settings| {
++                            if !st.background_library.iter().any(|kept| kept.path == path) {
++                                st.background_library.push(crate::settings::Wallpaper {
++                                    path: path.clone(),
++                                    scope: value,
++                                });
++                                return;
++                            }
++                            if let Some(kept) =
++                                st.background_library.iter_mut().find(|kept| kept.path == path)
++                            {
++                                kept.scope = value;
++                            }
++                        });
++                    }))
++                    .child(readable(label))
++                    .into_any_element(),
++            );
++        }
++        div()
++            .flex()
++            .flex_col()
++            .gap(theme::s_8())
++            .child(t!("settings.background_scope").into_owned())
++            .child(div().flex().items_center().gap(theme::s_8()).children(pills))
++    });
++
+     div()
+         .flex()
+         .flex_col()
+         .gap(theme::s_16())
+         .child(chooser)
++        .children(library)
++        .children(scope)
+         .child(div().h(px(1.)).bg(theme::line()))
+         .child(strength)
+         .into_any_element()
+diff --git a/crates/platform/src/windows/icons.rs b/crates/platform/src/windows/icons.rs
+index d02be12a7..24106d008 100644
+--- a/crates/platform/src/windows/icons.rs
++++ b/crates/platform/src/windows/icons.rs
+@@ -15,8 +15,8 @@ use std::path::{Component, Path, Prefix};
+ use arke_core::thumbs::{Thumbnail, decode_thumbnail};
+ use windows::Win32::Foundation::SIZE;
+ use windows::Win32::Graphics::Gdi::{
+-    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, GetDC, GetDIBits, GetDeviceCaps,
+-    GetObjectW, HBITMAP, HGDIOBJ, LOGPIXELSX, ReleaseDC,
++    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits,
++    GetDeviceCaps, GetObjectW, HBITMAP, HGDIOBJ, LOGPIXELSX, ReleaseDC,
+ };
+ use windows::Win32::Storage::FileSystem::GetDriveTypeW;
+ use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
+@@ -186,6 +186,85 @@ pub fn resource_icon(path: &Path, index: i32, px: u32) -> Option<Thumbnail> {
+     icon_pixels(*color, *mask)
+ }
+ 
++/// The logo a packaged app's AppUserModelID names, `px` wide: the picture Windows' own Start menu
++/// and taskbar draw for it, read through the shell's item for the app
++/// (`shell:AppsFolder\<AUMID>`) with `IShellItemImageFactory::GetImage(SIIGBF_ICONONLY)`, the same
++/// call the icons above come from. Nothing of the app runs: the shell reads the package's picture.
++/// `None` when the shell has no item for the ID or no picture for the item.
++pub fn package_icon(aumid: &str, px: u32) -> Option<Thumbnail> {
++    let _com = Com::init().ok()?;
++    let name = wide(format!("shell:AppsFolder\\{aumid}"));
++    // SAFETY: name is NUL-terminated and outlives the call; the item is asked for by name.
++    let factory: IShellItemImageFactory =
++        unsafe { SHCreateItemFromParsingName(PCWSTR(name.as_ptr()), None) }.ok()?;
++    let side = i32::try_from(px.clamp(16, LARGEST_ICON)).unwrap_or(256);
++    // SAFETY: the factory answers with a bitmap it made for this caller; deleted below.
++    let bitmap = unsafe { factory.GetImage(SIZE { cx: side, cy: side }, SIIGBF_ICONONLY) }.ok()?;
++    let icon = icon_pixels(bitmap, HBITMAP::default());
++    // SAFETY: the bitmap came from GetImage and is deleted once, here.
++    unsafe {
++        let _ = DeleteObject(HGDIOBJ(bitmap.0));
++    }
++    icon
++}
++
++/// The icon Windows keeps for a window itself: the window's own (`WM_GETICON`, the big one and
++/// then the small), and the icon its class carries when the window has none of its own. A
++/// packaged app's window is hosted by `ApplicationFrameHost.exe`, which has no icon of the app's,
++/// and this is often the only picture of the app the shell will give for it. `None` when neither
++/// answers.
++pub fn window_icon(window: isize) -> Option<Thumbnail> {
++    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
++    use windows::Win32::UI::WindowsAndMessaging::{
++        GCLP_HICON, GetClassLongPtrW, ICON_BIG, ICON_SMALL2, SMTO_ABORTIFHUNG, SendMessageTimeoutW,
++        WM_GETICON,
++    };
++    let h = HWND(window as *mut core::ffi::c_void);
++    let mut found = HICON::default();
++    for which in [ICON_BIG, ICON_SMALL2] {
++        let mut answer = 0usize;
++        // SAFETY: h is a window; the call reads its icon and writes one number into `answer`.
++        let sent = unsafe {
++            SendMessageTimeoutW(
++                h,
++                WM_GETICON,
++                WPARAM(which as usize),
++                LPARAM(0),
++                SMTO_ABORTIFHUNG,
++                100,
++                Some(&raw mut answer),
++            )
++        };
++        if sent.0 != 0 && answer != 0 {
++            found = HICON(answer as *mut core::ffi::c_void);
++            break;
++        }
++    }
++    if found.is_invalid() {
++        // SAFETY: h is a window; its class's icon is a handle the class owns.
++        let class = unsafe { GetClassLongPtrW(h, GCLP_HICON) };
++        if class != 0 {
++            found = HICON(class as *mut core::ffi::c_void);
++        }
++    }
++    if found.is_invalid() {
++        return None;
++    }
++    icon_thumbnail(found)
++}
++
++/// An icon's pixels, its colour and mask bitmaps read and given back by the caller's drop.
++fn icon_thumbnail(icon: HICON) -> Option<Thumbnail> {
++    let mut parts = ICONINFO::default();
++    // SAFETY: icon is a valid icon; parts is a valid out struct.
++    unsafe { GetIconInfo(icon, &raw mut parts) }.ok()?;
++    // SAFETY: GetIconInfo made both bitmaps for this caller; deleted on drop, after they are read.
++    let color = unsafe { Owned::new(parts.hbmColor) };
++    // SAFETY: as above.
++    let mask = unsafe { Owned::new(parts.hbmMask) };
++    icon_pixels(*color, *mask)
++}
++
+ /// Largest picture file a packaged app's icon is read from: its logos are a few kilobytes.
+ const APP_LOGO_MAX: u64 = 1024 * 1024;
+ 
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index 7a6c10e36..53348dcc4 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -323,15 +323,40 @@ impl Assist {
+         let mode = self.settings.effective_mode();
+         // What the app already knows is answered here: counting the folder needs no key, no
+         // network and no tokens, and the count is the whole answer.
+-        if mode != PermissionMode::ChatOnly
+-            && let Some(said) =
+-                crate::local::count_answer(text, &host.listing().tally, self.settings.lang)
+-        {
+-            self.chat.push_user(text);
+-            return Step::Done(Answer {
+-                text: said,
+-                ..Answer::default()
+-            });
++        let listing = host.listing();
++        // The count is only about the folder he is standing in: a listing the pane has not caught
++        // up with is another folder's count, and answering with it is worse than not answering.
++        let here = listing
++            .folder
++            .as_deref()
++            .is_some_and(|folder| folder == ctx.folder.as_path());
++        if mode != PermissionMode::ChatOnly {
++            if !here {
++                // The log is where a silent screen becomes readable: the pane had not caught up,
++                // so the count belonged to another folder.
++                log::debug!("smart assist: no local answer: the listing is another folder's");
++            } else if let Some(said) =
++                crate::local::count_answer(text, &listing.tally, self.settings.lang).or_else(|| {
++                    crate::local::name_answer(
++                        text,
++                        &listing.entries,
++                        &listing.tally,
++                        self.settings.lang,
++                    )
++                })
++            {
++                self.chat.push_user(text);
++                return Step::Done(Answer {
++                    text: said,
++                    ..Answer::default()
++                });
++            } else {
++                log::debug!(
++                    "smart assist: no local answer: intent not recognised ({} entries, read={})",
++                    listing.tally.total,
++                    listing.tally.seen
++                );
++            }
+         }
+         let key = match self.store.load() {
+             Ok(Some(key)) => key,
+@@ -371,7 +396,6 @@ impl Assist {
+             // `list_current_folder`, and pays for it only when the answer needs it. The consent
+             // stays where it was, because the tool's answer carries the same names the listing
+             // would have.
+-            let listing = host.listing();
+             if self.settings.attach == AttachMode::Ask && !ctx.consented && listing.tally.total > 0
+             {
+                 self.chat.messages.pop();
+@@ -558,9 +582,36 @@ impl Assist {
+             match self.limiter.try_acquire(Instant::now()) {
+                 Slot::Go => {}
+                 // A pause is not a failure: it is the same quota answer, with the time the
+-                // server itself asked for, and the panel shows it as a countdown.
++                // server itself asked for. A window we are still inside is waited out like the
++                // one Google names, once; only a second pause in one message is shown as a
++                // countdown for the user to decide.
+                 Slot::Busy => return Err(ApiError::Busy),
+-                Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
++                Slot::Wait(wait) if !held && wait <= HOLD_CAP => {
++                    held = true;
++                    self.limiter.cooldown(Instant::now(), wait);
++                    if !self.hold(wait) {
++                        return Err(ApiError::Cancelled);
++                    }
++                    hard = Instant::now()
++                        + Duration::from_secs(u64::from(self.settings.timeout_s).saturating_mul(2));
++                    self.limiter.cancel_cooldown();
++                    match self.limiter.try_acquire(Instant::now()) {
++                        Slot::Go => {}
++                        Slot::Busy => return Err(ApiError::Busy),
++                        Slot::Wait(left) => {
++                            return Err(ApiError::Quota {
++                                wait: Some(left),
++                                daily: false,
++                            });
++                        }
++                    }
++                }
++                Slot::Wait(wait) => {
++                    return Err(ApiError::Quota {
++                        wait: Some(wait),
++                        daily: false,
++                    });
++                }
+             }
+             let mut result = self.ask(key, model, request);
+             self.limiter.release();
+@@ -585,7 +636,10 @@ impl Assist {
+             // A spent minute is not a failure: the server said how long the window is, so the
+             // turn waits it out and asks the same model again, rather than handing back an error
+             // the user can only answer by pressing send once more.
+-            if let Err(ApiError::Quota { wait: Some(wait) }) = &result
++            if let Err(ApiError::Quota {
++                wait: Some(wait),
++                daily: false,
++            }) = &result
+                 && !held
+                 && *wait <= HOLD_CAP
+             {
+@@ -605,7 +659,12 @@ impl Assist {
+                         self.limiter.release();
+                     }
+                     Slot::Busy => return Err(ApiError::Busy),
+-                    Slot::Wait(left) => return Err(ApiError::Quota { wait: Some(left) }),
++                    Slot::Wait(left) => {
++                        return Err(ApiError::Quota {
++                            wait: Some(left),
++                            daily: false,
++                        });
++                    }
+                 }
+             }
+             match result {
+@@ -618,7 +677,11 @@ impl Assist {
+                     return Ok(turn);
+                 }
+                 Err(err) if err.worth_another_model() => {
+-                    if let ApiError::Quota { wait: Some(wait) } = &err {
++                    if let ApiError::Quota {
++                        wait: Some(wait),
++                        daily: false,
++                    } = &err
++                    {
+                         self.limiter.cooldown(Instant::now(), *wait);
+                     }
+                     last = err;
+@@ -886,7 +949,12 @@ fn backoff() -> &'static [Duration] {
+ 
+ fn outcome_for(err: ApiError, lang: crate::settings::Lang) -> Outcome {
+     match err {
+-        ApiError::Quota { wait: Some(wait) } => Outcome::Wait(wait),
++        ApiError::Quota {
++            wait: Some(wait),
++            daily: false,
++        } => Outcome::Wait(wait),
++        // The day's allowance is not a pause to count down: it is a sentence and a retry.
++        ApiError::Quota { daily: true, .. } => Outcome::Error(err.text(lang)),
+         other => Outcome::Error(other.text(lang)),
+     }
+ }
+@@ -1276,6 +1344,7 @@ mod tests {
+                 }],
+                 more: 0,
+                 tally: tally_of(1),
++                folder: Some(ctx().folder),
+             },
+         };
+         assert!(matches!(
+@@ -1287,6 +1356,117 @@ mod tests {
+         assert!(assist.chat().is_empty());
+     }
+ 
++    #[test]
++    fn a_count_of_another_folder_is_not_answered() {
++        // The pane has not caught up: its view still holds the folder he just left. Its count is
++        // not this folder's count, and saying it here is a confident wrong answer.
++        let (mut assist, _) = assist(vec![text_reply("أهلاً")]);
++        let mut tally = crate::prompt::Tally {
++            seen: true,
++            ..crate::prompt::Tally::default()
++        };
++        for _ in 0..201 {
++            tally.add(false, "jpg");
++        }
++        let room = Room {
++            listing: Listing {
++                entries: Vec::new(),
++                more: 0,
++                tally,
++                folder: Some(r"C:\Users\ahmed\Pictures".into()),
++            },
++        };
++        let agreed = Ctx {
++            consented: true,
++            ..ctx()
++        };
++        assert!(
++            matches!(
++                assist.send("في كام صوره هنا", &agreed, &room),
++                Outcome::Answered(_)
++            ),
++            "the count of another folder was answered as this one's"
++        );
++    }
++
++    #[test]
++    fn a_folder_of_two_pictures_asked_about_files_answers_two() {
++        // From his machine: two pictures in the folder, "في كام ملف هنا" answered "none".
++        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
++        let mut tally = crate::prompt::Tally {
++            seen: true,
++            ..crate::prompt::Tally::default()
++        };
++        tally.add(false, "jpg");
++        tally.add(false, "jpg");
++        let room = Room {
++            listing: Listing {
++                entries: Vec::new(),
++                more: 0,
++                tally,
++                folder: Some(ctx().folder),
++            },
++        };
++        let agreed = Ctx {
++            consented: true,
++            ..ctx()
++        };
++        match assist.send("في كام ملف هنا", &agreed, &room) {
++            Outcome::Answered(answer) => {
++                assert_eq!(answer.text, "في 2 ملفات في الفولدر ده.");
++                assert!(stub.bodies().is_empty(), "the count went to the model");
++            }
++            other => panic!("expected the local count, got {other:?}"),
++        }
++    }
++
++    #[test]
++    fn a_count_answers_with_the_network_off_and_sends_nothing() {
++        // The switch is on. A question the local layer knows is still answered, and the transport
++        // is never asked: no request, no wait, no "offline" refusal for a count.
++        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
++        assist.set_settings(Settings {
++            offline: true,
++            ..Settings::default()
++        });
++        let mut tally = crate::prompt::Tally {
++            seen: true,
++            ..crate::prompt::Tally::default()
++        };
++        for _ in 0..3 {
++            tally.add(false, "jpg");
++        }
++        let room = Room {
++            listing: Listing {
++                entries: Vec::new(),
++                more: 0,
++                tally,
++                folder: Some(ctx().folder),
++            },
++        };
++        let agreed = Ctx {
++            consented: true,
++            ..ctx()
++        };
++        match assist.send("في كام صورة هنا", &agreed, &room) {
++            Outcome::Answered(answer) => assert_eq!(answer.text, "في 3 صور في الفولدر ده."),
++            other => panic!("expected the local count with the network off, got {other:?}"),
++        }
++        assert!(
++            stub.bodies().is_empty(),
++            "a request went out with the switch on"
++        );
++        // A question the layer cannot answer still says why, and does not pretend to think.
++        assert!(matches!(
++            assist.send("اكتب لي قصيدة", &agreed, &room),
++            Outcome::Offline
++        ));
++        assert!(
++            stub.bodies().is_empty(),
++            "a request went out with the switch on"
++        );
++    }
++
+     #[test]
+     fn the_folder_is_not_sent_with_the_question() {
+         // The model asks for the folder with a tool when it needs it. Sending it with every
+@@ -1300,6 +1480,7 @@ mod tests {
+                 }],
+                 more: 0,
+                 tally: tally_of(1),
++                folder: Some(ctx().folder),
+             },
+         };
+         let agreed = Ctx {
+@@ -1336,6 +1517,7 @@ mod tests {
+                 }],
+                 more: 0,
+                 tally: tally_of(1),
++                folder: Some(ctx().folder),
+             },
+         };
+         let outcome = assist.send("إزاي ألاقي ملفات PDF كبيرة؟", &ctx(), &room);
+diff --git a/crates/smart_assist/src/gemini.rs b/crates/smart_assist/src/gemini.rs
+index ac1746cd3..4c85c54b3 100644
+--- a/crates/smart_assist/src/gemini.rs
++++ b/crates/smart_assist/src/gemini.rs
+@@ -62,6 +62,9 @@ pub enum ApiError {
+     Quota {
+         /// How long to wait, when Google says.
+         wait: Option<Duration>,
++        /// The day's allowance rather than the minute's. The two read completely differently to
++        /// the user: one is a pause, the other is "come back tomorrow".
++        daily: bool,
+     },
+     /// The model refused the tools: step down to one that takes them.
+     ToolsRejected,
+@@ -106,14 +109,19 @@ impl fmt::Display for ApiError {
+         match self {
+             Self::NotFound => f.write_str("this model isn't available to this key"),
+             Self::Busy => f.write_str("another message is still being answered"),
+-            Self::Quota { wait: Some(wait) } => {
++            Self::Quota { daily: true, .. } => f.write_str(
++                "the free daily allowance is used up; it comes back after midnight Pacific",
++            ),
++            Self::Quota {
++                wait: Some(wait), ..
++            } => {
+                 write!(
+                     f,
+                     "the free quota is used up; try again in {}s",
+                     wait.as_secs()
+                 )
+             }
+-            Self::Quota { wait: None } => f.write_str("the free quota is used up"),
++            Self::Quota { wait: None, .. } => f.write_str("the free quota is used up"),
+             Self::ToolsRejected => f.write_str("this model won't take the tools"),
+             Self::Auth => f.write_str("the key was refused: check it in Settings › Smart Assist"),
+             Self::Transport(message) => write!(f, "no answer from Google ({message})"),
+@@ -162,22 +170,27 @@ impl ApiError {
+         // One short sentence each, and never the raw text Google sent: the panel shows this as
+         // it is, and an English sentence inside an Arabic window reads as a crash.
+         match self {
+-            // The quota and the overloaded model read differently to the user: one is spent
+-            // until it comes back, the other is worth one more try now.
+-            Self::Quota { wait: Some(wait) } => format!(
+-                "كوتة جوجل المجانية خلصت. جرّب تاني بعد {}.",
+-                said_wait(*wait)
+-            ),
+-            Self::Quota { wait: None } => {
++            // The day's allowance and the minute's read completely differently: one is a pause,
++            // the other is "come back tomorrow". Neither is a raw number of seconds.
++            Self::Quota { daily: true, .. } => {
++                "وصلت حد الاستخدام اليومي. بيرجع بعد نص الليل بتوقيت المحيط الهادي.".to_owned()
++            }
++            Self::Quota {
++                wait: Some(wait), ..
++            } => {
++                format!(
++                    "كوتة جوجل المجانية خلصت. جرّب تاني بعد {}.",
++                    said_wait(*wait)
++                )
++            }
++            Self::Quota { wait: None, .. } => {
+                 "كوتة جوجل المجانية خلصت للموديل ده. جرّب بعد شوية أو استخدم مفتاح تاني.".to_owned()
+             }
+             Self::Other { .. } => {
+                 "جوجل مشغول دلوقتي وكل الموديلات اللي جرّبناها ما ردّتش. جرّب تاني بعد لحظة.".to_owned()
+             }
+             Self::Transport(_) => "مش قادر أوصل لجوجل، اتأكد من النت وجرّب تاني.".to_owned(),
+-            Self::Slow(_) => {
+-                "الرد ماوصلش في الوقت المسموح. جرّب تاني أو زوّد المهلة من الإعدادات.".to_owned()
+-            }
++            Self::Slow(_) => "الرد ماوصلش في الوقت المسموح. جرّب تاني.".to_owned(),
+             Self::Refused(_) => {
+                 "حاجة في الشبكة رفضت الاتصال بجوجل. لو بتستخدم VPN أو بروكسي، جرّب من غيرهم."
+                     .to_owned()
+@@ -425,6 +438,7 @@ pub fn classify(status: u16, body: &str, header: Option<&str>) -> ApiError {
+         // limit is per minute, so a minute is the wait when nothing else is said.
+         429 => ApiError::Quota {
+             wait: Some(retry_after(header, body).unwrap_or(Duration::from_secs(60))),
++            daily: crate::rate_limit::is_daily(body, retry_after(header, body)),
+         },
+         400 | 422 if mentions_tools(&lower) => ApiError::ToolsRejected,
+         401 | 403 => ApiError::Auth,
+@@ -501,6 +515,20 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn the_days_allowance_is_its_own_sentence() {
++        let daily = ApiError::Quota {
++            wait: Some(Duration::from_secs(66_174)),
++            daily: true,
++        };
++        assert_eq!(
++            daily.text(crate::settings::Lang::Ar),
++            "وصلت حد الاستخدام اليومي. بيرجع بعد نص الليل بتوقيت المحيط الهادي."
++        );
++        // Not a countdown: nothing about it is a pause to sit through.
++        assert!(matches!(daily, ApiError::Quota { daily: true, .. }));
++    }
++
+     #[test]
+     fn a_429_is_a_quota_with_the_servers_wait() {
+         let body = r#"{"error":{"code":429,"message":"Quota exceeded","details":[
+@@ -508,14 +536,16 @@ mod tests {
+         assert_eq!(
+             classify(429, body, None),
+             ApiError::Quota {
+-                wait: Some(Duration::from_secs(9))
++                wait: Some(Duration::from_secs(9)),
++                daily: false
+             }
+         );
+         // No window named: the free tier's limit is per minute, so a minute is the wait.
+         assert_eq!(
+             classify(429, r#"{"error":{"message":"limit: 0"}}"#, None),
+             ApiError::Quota {
+-                wait: Some(Duration::from_secs(60))
++                wait: Some(Duration::from_secs(60)),
++                daily: false
+             }
+         );
+     }
+diff --git a/crates/smart_assist/src/local.rs b/crates/smart_assist/src/local.rs
+index cc42b49f3..ee1ece11d 100644
+--- a/crates/smart_assist/src/local.rs
++++ b/crates/smart_assist/src/local.rs
+@@ -82,111 +82,388 @@ pub trait LocalReader: Send + Sync {
+ ///
+ /// It fires only on a counting question about a kind it can count, and never on a sentence that
+ /// asks for something to be done: a verb means a plan, and a plan is not this.
++/// Whether a sentence is a question rather than an instruction. The local reader plans changes;
++/// a question is never a change, and a plan built out of one is an answer made of the user's own
++/// words with a verb glued on.
++pub fn is_question(text: &str) -> bool {
++    let said = normalise(text);
++    [
++        "كام",
++        "كم",
++        "فين",
++        "ايه",
++        "إيه",
++        "ليه",
++        "ازاي",
++        "هل",
++        "مين",
++        "امتي",
++        "قد ايه",
++        "?",
++        "؟",
++        "how many",
++        "where",
++        "what",
++        "why",
++        "which",
++        "when",
++        "who",
++    ]
++    .iter()
++    .any(|word| said.contains(word))
++}
++
+ pub fn count_answer(
+     text: &str,
+     tally: &crate::prompt::Tally,
+     lang: crate::settings::Lang,
+ ) -> Option<String> {
+-    let said = text.to_lowercase();
+-    let counting = ["كام", "كم ", "عدد", "how many", "count"]
+-        .iter()
+-        .any(|word| said.contains(word));
+-    if !counting {
++    let said = normalise(text);
++    if !asks_how_many(&said) || asks_for_a_change(&said) {
+         return None;
+     }
+-    // A change, not a question.
+-    if [
+-        "اعمل", "انقل", "امسح", "احذف", "غيّر", "غير ", "rename", "move", "delete", "create",
+-    ]
+-    .iter()
+-    .any(|verb| said.contains(verb))
+-    {
++    let asked = asked_for(&said, tally)?;
++    // The question was understood: from here every path is an answer, never silence. A folder
++    // that could not be read is said out loud, because an empty screen reads as a broken app.
++    if !tally.seen {
++        return Some(unreadable(lang));
++    }
++    if tally.total == 0 {
++        return Some(match lang {
++            crate::settings::Lang::En => "This folder is empty.".to_owned(),
++            crate::settings::Lang::Ar => "الفولدر ده فاضي.".to_owned(),
++        });
++    }
++    Some(match asked {
++        Asked::Ext(ext) => say(tally.ext.get(&ext).copied().unwrap_or(0), &ext, tally, lang),
++        // "a file" is every entry that is not a folder, whatever kind it is: a folder of pictures
++        // is a folder of files, and answering "none" to it is a wrong answer, not a small one.
++        Asked::Files => say_plain(tally.total.saturating_sub(tally.folders), "file", lang),
++        Asked::Kind(kind) => say(
++            tally.kinds.get(kind).copied().unwrap_or(0),
++            kind,
++            tally,
++            lang,
++        ),
++        Asked::Folders => say(tally.folders, "folder", tally, lang),
++    })
++}
++
++/// A question about the name of a file rather than how many there are: "which video is here",
++/// "what is the video called". Answered from the listing when exactly one file of that kind is in
++/// it, which is the case that does not need a model at all.
++pub fn name_answer(
++    text: &str,
++    entries: &[crate::host::Listed],
++    tally: &crate::prompt::Tally,
++    lang: crate::settings::Lang,
++) -> Option<String> {
++    let said = normalise(text);
++    if asks_for_a_change(&said) {
+         return None;
+     }
+-    // An extension named outright wins: "كام pdf هنا" is about that extension, not about documents.
+-    for (ext, count) in tally.ext.iter() {
++    let asking = ["اسم", "ايه اسم", "which", "name", "called"]
++        .iter()
++        .any(|word| said.contains(word))
++        || said.contains("اي ");
++    if !asking {
++        return None;
++    }
++    let (kind, _) = KINDS
++        .iter()
++        .find(|(_, words)| words.iter().any(|word| said.contains(word)))?;
++    if !tally.seen {
++        return Some(unreadable(lang));
++    }
++    let found: Vec<&crate::host::Listed> = entries
++        .iter()
++        .filter(|entry| !entry.folder && crate::prompt::kind_of(&entry.ext) == *kind)
++        .collect();
++    let (plural, one, english) = words(kind);
++    let named = |name: &str| match lang {
++        crate::settings::Lang::Ar => format!("{one} اللي هنا اسمه {name}."),
++        crate::settings::Lang::En => format!("The {} here is {name}.", one_en(kind)),
++    };
++    Some(match found.len() {
++        0 => match lang {
++            crate::settings::Lang::Ar => format!("مفيش {plural} في الفولدر ده."),
++            crate::settings::Lang::En => format!("There are no {english} in this folder."),
++        },
++        1 => named(&found[0].name),
++        n => match lang {
++            crate::settings::Lang::Ar => {
++                format!("فيه {n} {plural}، أولهم {}.", found[0].name)
++            }
++            crate::settings::Lang::En => {
++                format!("There are {n} {english}; the first is {}.", found[0].name)
++            }
++        },
++    })
++}
++
++/// What the sentence is asking to be counted.
++enum Asked {
++    /// One extension, named in the sentence.
++    Ext(String),
++    /// A kind of file, by the words people use for it.
++    Kind(&'static str),
++    /// Files of any kind.
++    Files,
++    /// The folders themselves.
++    Folders,
++}
++
++/// The target of a count, if the sentence names one. An extension named outright wins: "how many
++/// pdfs" is about that extension, not about documents.
++fn asked_for(said: &str, tally: &crate::prompt::Tally) -> Option<Asked> {
++    let mut exts: Vec<&String> = tally.ext.keys().collect();
++    exts.sort();
++    for ext in exts {
+         if said.contains(ext.as_str()) {
+-            return Some(say(*count, ext, lang));
++            return Some(Asked::Ext(ext.clone()));
+         }
+     }
+-    let kinds: [(&str, &[&str]); 6] = [
+-        (
+-            "image",
+-            &["صور", "صورة", "صوره", "image", "picture", "photo"],
+-        ),
+-        ("video", &["فيديو", "فيديوهات", "مقاطع", "video"]),
+-        (
+-            "audio",
+-            &["صوت", "أغاني", "اغاني", "صوتيات", "audio", "song"],
+-        ),
+-        ("document", &["مستند", "مستندات", "ورق", "document", "doc "]),
+-        ("archive", &["أرشيف", "ارشيف", "مضغوط", "archive", "zip"]),
+-        ("other", &["ملفات", "ملف ", "file"]),
+-    ];
+-    for (kind, words) in kinds {
++    if FILES.iter().any(|word| said.contains(word)) {
++        return Some(Asked::Files);
++    }
++    for (kind, words) in KINDS {
+         if words.iter().any(|word| said.contains(word)) {
+-            let count = tally.kinds.get(kind).copied().unwrap_or(0);
+-            return Some(say(count, kind, lang));
++            return Some(Asked::Kind(kind));
+         }
+     }
+     if ["فولدر", "مجلد", "folder"]
+         .iter()
+         .any(|word| said.contains(word))
+     {
+-        return Some(say(tally.folders, "folder", lang));
++        return Some(Asked::Folders);
+     }
+     None
+ }
+ 
+-/// The sentence, in the language the app is showing.
+-fn say(count: usize, what: &str, lang: crate::settings::Lang) -> String {
++/// Whether the sentence is a "how many" question.
++fn asks_how_many(said: &str) -> bool {
++    ["كام", "كم", "عدد", "how many", "count"]
++        .iter()
++        .any(|word| said.contains(word))
++}
++
++/// Whether the sentence asks for something to be done. A change is never answered as a count.
++fn asks_for_a_change(said: &str) -> bool {
++    [
++        "اعمل", "انقل", "امسح", "احذف", "غير", "رتب", "حط", "rename", "move", "delete", "create",
++    ]
++    .iter()
++    .any(|verb| said.contains(verb))
++}
++
++/// The one sentence for a folder that could not be read: the local layer says it cannot, rather
++/// than answering zero or saying nothing at all.
++fn unreadable(lang: crate::settings::Lang) -> String {
++    match lang {
++        crate::settings::Lang::Ar => "مقدرتش أقرأ الفولدر ده دلوقتي. جرّب تفتحه تاني.".to_owned(),
++        crate::settings::Lang::En => {
++            "I could not read this folder just now. Try opening it again.".to_owned()
++        }
++    }
++}
++
++/// The words that mean a file of any kind.
++const FILES: [&str; 12] = [
++    "ملفات",
++    "ملف",
++    "فايلات",
++    "فايل",
++    "فايلز",
++    "الملفات",
++    "الملف",
++    "الفايلات",
++    "الفايل",
++    "files",
++    "file",
++    "items",
++];
++
++/// The words that name one kind. Every list is in the normalised spelling (see [`normalise`]).
++const KINDS: [(&str, &[&str]); 6] = [
++    (
++        "image",
++        &[
++            "صور",
++            "صوره",
++            "صورات",
++            "الصورات",
++            "الصور",
++            "ايميج",
++            "image",
++            "picture",
++            "photo",
++        ],
++    ),
++    (
++        "video",
++        &[
++            "فيديو",
++            "فيديوهات",
++            "فديو",
++            "فديوهات",
++            "الفيديو",
++            "الفيديوهات",
++            "مقاطع",
++            "video",
++            "clip",
++        ],
++    ),
++    (
++        "audio",
++        &["صوت", "اغاني", "اغنيه", "الاغاني", "صوتيات", "audio", "song"],
++    ),
++    (
++        "document",
++        &["مستند", "مستندات", "المستندات", "ورق", "document", "doc"],
++    ),
++    ("archive", &["ارشيف", "الارشيف", "مضغوط", "archive", "zip"]),
++    ("other", &["غيرها", "تاني", "other"]),
++];
++
++/// The text as it is matched: no diacritics, and one spelling of the letters people type two
++/// ways. `صورة` and `صوره` are the same question.
++fn normalise(text: &str) -> String {
++    text.chars()
++        .filter(|ch| !matches!(ch, '\u{0640}' | '\u{064b}'..='\u{0652}' | '\u{0670}'))
++        .map(|ch| match ch {
++            'أ' | 'إ' | 'آ' => 'ا',
++            'ى' => 'ي',
++            'ة' => 'ه',
++            other => other,
++        })
++        .collect::<String>()
++        .to_lowercase()
++}
++
++/// The English singular of a kind, for "there is one …".
++fn one_en(what: &str) -> &'static str {
++    match what {
++        "image" => "image",
++        "video" => "video",
++        "audio" => "audio file",
++        "document" => "document",
++        "archive" => "archive",
++        "folder" => "folder",
++        _ => "file",
++    }
++}
++
++/// The plural, the "one" phrase and the English plural of a kind.
++fn words(what: &str) -> (&'static str, &'static str, &'static str) {
++    match what {
++        "image" => ("صور", "صورة واحدة", "images"),
++        "video" => ("فيديوهات", "فيديو واحد", "videos"),
++        "audio" => ("ملفات صوتية", "ملف صوتي واحد", "audio files"),
++        "document" => ("مستندات", "مستند واحد", "documents"),
++        "archive" => ("ملفات مضغوطة", "ملف مضغوط واحد", "archives"),
++        "folder" => ("فولدرات", "فولدر واحد", "folders"),
++        _ => ("ملفات", "ملف واحد", "files"),
++    }
++}
++
++/// The sentence, in the language the app is showing. A zero on a folder that is not empty is
++/// said with what is actually in it, so that "none" is never the whole answer.
++/// The sentence for a kind, without the breakdown: used where the count is the whole answer.
++fn say_plain(count: usize, what: &str, lang: crate::settings::Lang) -> String {
++    let (plural, one, english) = words(what);
++    match (count, lang) {
++        (0, crate::settings::Lang::Ar) => format!("مفيش {plural} في الفولدر ده."),
++        (0, crate::settings::Lang::En) => format!("There are no {english} in this folder."),
++        (1, crate::settings::Lang::Ar) => format!("في {one} في الفولدر ده."),
++        (1, crate::settings::Lang::En) => format!("There is one {} in this folder.", one_en(what)),
++        (n, crate::settings::Lang::Ar) => format!("في {n} {plural} في الفولدر ده."),
++        (n, crate::settings::Lang::En) => format!("There are {n} {english} in this folder."),
++    }
++}
++
++fn say(
++    count: usize,
++    what: &str,
++    tally: &crate::prompt::Tally,
++    lang: crate::settings::Lang,
++) -> String {
+     // An extension is named as it is: "12 ملف pdf", not "12 ملفات".
+-    if !matches!(
++    let known = matches!(
+         what,
+-        "image" | "video" | "audio" | "document" | "archive" | "folder" | "other"
+-    ) {
++        "image" | "video" | "audio" | "document" | "archive" | "folder" | "file"
++    );
++    if !known {
+         return match (count, lang) {
+-            (0, crate::settings::Lang::Ar) => format!("مفيش ملفات {what} في الفولدر ده."),
++            (0, crate::settings::Lang::Ar) => {
++                format!(
++                    "مفيش ملفات {what} في الفولدر ده. {}",
++                    breakdown(tally, lang)
++                )
++            }
+             (1, crate::settings::Lang::Ar) => format!("في ملف {what} واحد في الفولدر ده."),
+             (n, crate::settings::Lang::Ar) => format!("في {n} ملفات {what} في الفولدر ده."),
+-            (0, crate::settings::Lang::En) => format!("There are no {what} files in this folder."),
++            (0, crate::settings::Lang::En) => {
++                format!(
++                    "There are no {what} files in this folder. {}",
++                    breakdown(tally, lang)
++                )
++            }
+             (n, crate::settings::Lang::En) => format!("There are {n} {what} files in this folder."),
+         };
+     }
+-    // The plural and the "one" phrase, because "1 صور" is not Arabic.
+-    let (plural, one) = match what {
+-        "image" => ("صور", "صورة واحدة"),
+-        "video" => ("فيديوهات", "فيديو واحد"),
+-        "audio" => ("ملفات صوتية", "ملف صوتي واحد"),
+-        "document" => ("مستندات", "مستند واحد"),
+-        "archive" => ("ملفات مضغوطة", "ملف مضغوط واحد"),
+-        "folder" => ("فولدرات", "فولدر واحد"),
+-        "other" => ("ملفات", "ملف واحد"),
+-        _ => ("ملفات", "ملف واحد"),
+-    };
+-    let english = match what {
+-        "image" => "images",
+-        "video" => "videos",
+-        "audio" => "audio files",
+-        "document" => "documents",
+-        "archive" => "archives",
+-        "folder" => "folders",
+-        "other" => "files",
+-        _ => "files",
+-    };
++    let (plural, one, english) = words(what);
++    match (count, lang) {
++        (0, _) if tally.total > 0 => format!(
++            "{} {}",
++            match lang {
++                crate::settings::Lang::Ar => format!("مفيش {plural} في الفولدر ده."),
++                crate::settings::Lang::En => format!("There are no {english} in this folder."),
++            },
++            breakdown(tally, lang)
++        ),
++        (0, crate::settings::Lang::Ar) => format!("مفيش {plural} في الفولدر ده."),
++        (0, crate::settings::Lang::En) => format!("There are no {english} in this folder."),
++        (1, crate::settings::Lang::Ar) => format!("في {one} في الفولدر ده."),
++        (1, crate::settings::Lang::En) => format!("There is one {} in this folder.", one_en(what)),
++        (n, crate::settings::Lang::Ar) => format!("في {n} {plural} في الفولدر ده."),
++        (n, crate::settings::Lang::En) => format!("There are {n} {english} in this folder."),
++    }
++}
++
++/// What the folder does hold, by kind, biggest first: "فيه 201 ملف: 150 صورة، 40 مستند، 11 غيرها."
++fn breakdown(tally: &crate::prompt::Tally, lang: crate::settings::Lang) -> String {
++    let mut kinds: Vec<(&str, usize)> = tally
++        .kinds
++        .iter()
++        .filter(|(_, count)| **count > 0)
++        .map(|(kind, count)| (*kind, *count))
++        .collect();
++    // The folders are part of the count the sentence gives, so they are part of the list too:
++    // "17 things: 12 images, 4 documents" left the reader adding up to 16.
++    if tally.folders > 0 {
++        kinds.push(("folder", tally.folders));
++    }
++    kinds.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
++    // Three is a sentence; a folder with eight kinds is a table, and the panel has no room for
++    // one.
++    kinds.truncate(3);
++    let parts: Vec<String> = kinds
++        .iter()
++        .map(|(kind, count)| match lang {
++            crate::settings::Lang::Ar => format!("{count} {}", words(kind).0),
++            crate::settings::Lang::En => format!("{count} {}", words(kind).2),
++        })
++        .collect();
++    if parts.is_empty() {
++        return String::new();
++    }
+     match lang {
++        crate::settings::Lang::Ar => {
++            format!("بس فيه {} حاجة جواه: {}.", tally.total, parts.join("، "))
++        }
+         crate::settings::Lang::En => {
+-            if count == 0 {
+-                format!("There are no {english} in this folder.")
+-            } else {
+-                format!("There are {count} {english} in this folder.")
+-            }
++            format!("It holds {} items: {}.", tally.total, parts.join(", "))
+         }
+-        crate::settings::Lang::Ar => match count {
+-            0 => format!("مفيش {plural} في الفولدر ده."),
+-            1 => format!("في {one} في الفولدر ده."),
+-            _ => format!("في {count} {plural} في الفولدر ده."),
+-        },
+     }
+ }
+ 
+@@ -218,9 +495,60 @@ mod tests {
+ 
+     /// The shelf is not the bin: a sentence about the shelf never deletes, even when the tables
+     /// say `move_to_trash`, and a sentence that does ask to delete still may.
++    /// A tally the app built from a folder it could read.
++    fn seen() -> crate::prompt::Tally {
++        crate::prompt::Tally {
++            seen: true,
++            ..crate::prompt::Tally::default()
++        }
++    }
++
++    #[test]
++    fn a_folder_of_images_asked_about_with_the_word_file_does_not_answer_zero() {
++        // His folder: 201 pictures and nothing else. "فين كام ملف هنا" is a question about the
++        // files in it, and the answer is 201, not none.
++        let mut tally = seen();
++        for _ in 0..201 {
++            tally.add(false, "jpg");
++        }
++        let said = count_answer("فين كام ملف هنا", &tally, crate::settings::Lang::Ar)
++            .expect("a count, not a model call");
++        assert!(
++            said.contains("201"),
++            "the answer left the folder's own files out: {said}"
++        );
++        assert!(!said.contains("مفيش ملفات في الفولدر ده."), "{said}");
++        // The other spelling of the same question is a count word too.
++        let said = count_answer("في كام فايل هنا", &tally, crate::settings::Lang::Ar)
++            .expect("a count, not a model call");
++        assert!(said.contains("201"), "{said}");
++        // And a kind that really is absent says what is there instead of a bare zero.
++        let said =
++            count_answer("كام فيديو هنا", &tally, crate::settings::Lang::Ar).expect("a count");
++        assert!(said.contains("مفيش فيديوهات"), "{said}");
++        assert!(said.contains("201"), "the breakdown is missing: {said}");
++    }
++
++    #[test]
++    fn a_folder_that_was_not_read_and_an_empty_one_are_different_answers() {
++        let mut unseen = crate::prompt::Tally::default();
++        unseen.add(false, "jpg");
++        // Not silence: an empty screen reads as a broken app, so the layer says it could not
++        // read the folder instead of answering zero or saying nothing.
++        assert_eq!(
++            count_answer("كام صورة هنا", &unseen, crate::settings::Lang::Ar).expect("a sentence"),
++            "مقدرتش أقرأ الفولدر ده دلوقتي. جرّب تفتحه تاني."
++        );
++        let empty = seen();
++        assert_eq!(
++            count_answer("كام صورة هنا", &empty, crate::settings::Lang::Ar).expect("a count"),
++            "الفولدر ده فاضي."
++        );
++    }
++
+     #[test]
+     fn a_counting_question_is_answered_without_a_model() {
+-        let mut tally = crate::prompt::Tally::default();
++        let mut tally = seen();
+         for _ in 0..12 {
+             tally.add(false, "jpg");
+         }
+@@ -248,9 +576,173 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn an_unrecognised_question_is_not_answered_at_all() {
++        // From his machine: a question about a folder of four PDFs, in words the layer does not
++        // know. The right answer is no answer, not the question with a verb glued on.
++        let mut tally = seen();
++        for _ in 0..4 {
++            tally.add(false, "pdf");
++        }
++        tally.add(true, "");
++        for text in ["في كام دي اي اف الشيفرة", "في كام دي اي هنا", "فين التقرير"]
++        {
++            assert!(
++                count_answer(text, &tally, crate::settings::Lang::Ar).is_none(),
++                "answered a question it did not understand: {text}"
++            );
++        }
++    }
++
++    #[test]
++    fn no_answer_echoes_the_question_and_every_answer_is_a_known_shape() {
++        let mut tally = seen();
++        for _ in 0..12 {
++            tally.add(false, "jpg");
++        }
++        for _ in 0..4 {
++            tally.add(false, "pdf");
++        }
++        tally.add(true, "");
++        // Commands (which must not be answered) and questions (which may be), in both languages.
++        let corpus = [
++            "افتح مسح",
++            "امسح التاني",
++            "افتح الديسكتوب",
++            "حط الصورة في الشيلف",
++            "اعمل فولدر اسمه تقارير",
++            "انقل التقرير للديسكتوب",
++            "سمي الملف تقرير",
++            "رتب التنزيلات",
++            "احذف الصور القديمة",
++            "فين كام صورة هنا",
++            "في كام فايل هنا",
++            "كام pdf هنا",
++            "كام فولدر هنا",
++            "كام فيديو هنا",
++            "كام صوت هنا",
++            "في كام دي اي اف الشيفرة",
++            "في كام دي اي هنا",
++            "إيه الجديد هنا؟",
++            "الملف اللي عدّلته امبارح اسمه ايه",
++            "ليه الملف مش بيفتح",
++            "ازاي ألاقي الفيديوهات الكبيرة",
++            "مين عدّل الملف",
++            "امتى اتعدل",
++            "هل فيه صور هنا",
++            "how many images are here",
++            "how many pdf files",
++            "where is the report",
++            "delete the old pictures",
++            "count the videos",
++        ];
++        let shapes = [
++            "في ",
++            "مفيش ",
++            "الفولدر ده فاضي.",
++            "بس فيه ",
++            "There are ",
++            "There is ",
++            "This folder is empty.",
++            "It holds ",
++        ];
++        let mut answered = 0;
++        for text in corpus {
++            for lang in [crate::settings::Lang::Ar, crate::settings::Lang::En] {
++                let Some(said) = count_answer(text, &tally, lang) else {
++                    continue;
++                };
++                answered += 1;
++                assert!(
++                    !said.contains(text) && !text.contains(said.as_str()),
++                    "the answer echoes the question: {text} -> {said}"
++                );
++                assert!(
++                    shapes.iter().any(|shape| said.starts_with(shape)),
++                    "not one of the known shapes: {said}"
++                );
++                assert!(
++                    !said.contains("؟"),
++                    "a question came back as an answer: {said}"
++                );
++            }
++        }
++        println!(
++            "answered {answered} of {} sentence-language pairs",
++            corpus.len() * 2
++        );
++    }
++
++    #[test]
++    fn a_question_about_the_name_is_answered_from_the_listing() {
++        // His folder: one png and one mp4. "اي الفيديو ال هنا" is about the name, not the count.
++        let mut tally = crate::prompt::Tally {
++            seen: true,
++            ..crate::prompt::Tally::default()
++        };
++        let listed = |name: &str, ext: &str| crate::host::Listed {
++            name: name.to_owned(),
++            ext: ext.to_owned(),
++            ..crate::host::Listed::default()
++        };
++        let entries = vec![
++            listed("ar logo[00_00_04][20230326-231611].png", "png"),
++            listed("ar logo.mp4", "mp4"),
++        ];
++        tally.add(false, "png");
++        tally.add(false, "mp4");
++        assert_eq!(
++            name_answer(
++                "اي الفيديو ال هنا",
++                &entries,
++                &tally,
++                crate::settings::Lang::Ar
++            )
++            .expect("a name, not a model call"),
++            "فيديو واحد اللي هنا اسمه ar logo.mp4."
++        );
++        assert_eq!(
++            name_answer(
++                "what is the video called",
++                &entries,
++                &tally,
++                crate::settings::Lang::En
++            )
++            .expect("a name"),
++            "The video here is ar logo.mp4."
++        );
++    }
++
++    #[test]
++    fn the_plurals_people_actually_type_are_understood() {
++        let mut tally = crate::prompt::Tally {
++            seen: true,
++            ..crate::prompt::Tally::default()
++        };
++        for _ in 0..3 {
++            tally.add(false, "png");
++        }
++        for _ in 0..2 {
++            tally.add(false, "mp4");
++        }
++        assert_eq!(
++            count_answer("كام عدد الصورات هنا", &tally, crate::settings::Lang::Ar)
++                .expect("a count"),
++            "في 3 صور في الفولدر ده."
++        );
++        assert_eq!(
++            count_answer("في كام فيديو هنا", &tally, crate::settings::Lang::Ar).expect("a count"),
++            "في 2 فيديوهات في الفولدر ده."
++        );
++        assert_eq!(
++            count_answer("كام الملفات هنا", &tally, crate::settings::Lang::Ar).expect("a count"),
++            "في 5 ملفات في الفولدر ده."
++        );
++    }
++
+     #[test]
+     fn a_change_is_never_answered_as_a_count() {
+-        let mut tally = crate::prompt::Tally::default();
++        let mut tally = seen();
+         tally.add(false, "jpg");
+         assert!(count_answer("اعمل فولدر اسمه صور", &tally, crate::settings::Lang::Ar).is_none());
+         assert!(count_answer("امسح الصور القديمة", &tally, crate::settings::Lang::Ar).is_none());
