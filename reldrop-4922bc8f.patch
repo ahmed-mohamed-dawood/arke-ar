@@ -1,0 +1,117 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 9ab8d8954..103731560 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -231,6 +231,18 @@ impl Dock {
+         // The window is shown by the placement `relayout` asked for, once the loop applies it: a
+         // window at the corner it was made in is worse than no dock.
+         dock.watch(cx);
++        // Files dropped on the glass go on the shelf: the window answers the drop itself, before
++        // it becomes a click. The bar is shown, hidden and resized under a drag, so an element's
++        // hit box is not something a drop can be made to depend on.
++        {
++            let dock = cx.entity();
++            window.on_file_drop(move |paths, _window, cx| {
++                let paths = paths.paths().to_vec();
++                log::info!("dock: a drop arrived with {} path(s)", paths.len());
++                let _ = dock.update(cx, |this, cx| this.dropped(paths, cx));
++            });
++        }
++
+         dock
+     }
+ 
+@@ -253,6 +265,24 @@ impl Dock {
+         }
+     }
+ 
++    /// Files dropped on the dock go on the shelf: it keeps the path and moves nothing, so a drop
++    /// never touches the file itself, and the bar says how many arrived.
++    fn dropped(&mut self, paths: Vec<std::path::PathBuf>, cx: &mut Context<Self>) {
++        if paths.is_empty() {
++            return;
++        }
++        let targets: Vec<(std::path::PathBuf, bool)> = paths
++            .into_iter()
++            .map(|path| {
++                let dir = path.is_dir();
++                (path, dir)
++            })
++            .collect();
++        let added = crate::shelf::ShelfStore::global(cx).update(cx, |s, cx| s.add(targets, cx));
++        log::info!("dock: {} dropped item(s) went on the shelf", added);
++        cx.notify();
++    }
++
+     /// Puts the window and its region where the row says: the glass is as wide as the items in it
+     /// (or the width the user chose), so a program opened or closed moves and resizes both, and
+     /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
+diff --git a/third_party/gpui-pre/src/window.rs b/third_party/gpui-pre/src/window.rs
+index 8a0cb18e2..3edcaa1e2 100644
+--- a/third_party/gpui-pre/src/window.rs
++++ b/third_party/gpui-pre/src/window.rs
+@@ -47,6 +47,7 @@ use refineable::Refineable;
+ use scheduler::Instant;
+ use slotmap::SlotMap;
+ use smallvec::SmallVec;
++use crate::interactive::ExternalPaths;
+ use std::{
+     any::{Any, TypeId},
+     borrow::Cow,
+@@ -1279,6 +1280,10 @@ pub struct Window {
+     default_prevented: bool,
+     mouse_position: Point<Pixels>,
+     mouse_hit_test: HitTest,
++    /// What the window itself does with files dropped on it, in the order it was asked: no hit
++    /// test stands between a drop and these, so a window that moves or resizes under the drag
++    /// still takes it (`Window::on_file_drop`).
++    file_drop_listeners: Vec<Rc<dyn Fn(&ExternalPaths, &mut Window, &mut App)>>,
+     modifiers: Modifiers,
+     capslock: Capslock,
+     scale_factor: f32,
+@@ -2525,6 +2530,7 @@ impl Window {
+             default_prevented: true,
+             mouse_position,
+             mouse_hit_test: HitTest::default(),
++            file_drop_listeners: Vec::new(),
+             modifiers,
+             capslock,
+             scale_factor,
+@@ -6147,6 +6153,18 @@ impl Window {
+     /// the listener will be cleared.
+     ///
+     /// This method should only be called as part of the paint phase of element drawing.
++    /// Calls `listener` when files are dropped on this window, whatever is under the pointer.
++    ///
++    /// The window's own listeners answer the drop itself, before it is turned into a click, so a
++    /// drop is not lost to a hit test: a bar that changes size while a drag is over it has no
++    /// stable hitbox to be found in. Every listener added is called; a window can have several.
++    pub fn on_file_drop(
++        &mut self,
++        listener: impl Fn(&ExternalPaths, &mut Window, &mut App) + 'static,
++    ) {
++        self.file_drop_listeners.push(Rc::new(listener));
++    }
++
+     pub fn on_mouse_event<Event: MouseEvent>(
+         &mut self,
+         mut listener: impl FnMut(&Event, DispatchPhase, &mut Window, &mut App) + 'static,
+@@ -6421,6 +6439,18 @@ impl Window {
+                 FileDropEvent::Submit { position } => {
+                     cx.activate(true);
+                     self.mouse_position = position;
++                    // Arke: the window's own drop listeners hear the files here, before the drop
++                    // becomes a click and before any hit test is consulted.
++                    let dropped: Option<ExternalPaths> = cx
++                        .active_drag
++                        .as_ref()
++                        .and_then(|drag| drag.value.as_ref().downcast_ref::<ExternalPaths>())
++                        .map(|paths| paths.clone());
++                    if let Some(paths) = dropped {
++                        for listener in self.file_drop_listeners.clone() {
++                            listener(&paths, self, cx);
++                        }
++                    }
+                     PlatformInput::MouseUp(MouseUpEvent {
+                         button: MouseButton::Left,
+                         position,
