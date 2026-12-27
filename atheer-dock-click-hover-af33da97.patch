@@ -1,0 +1,92 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 020e9d7..5f9fd67 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -1092,6 +1092,14 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+                 cx.background_executor().timer(WATCH_OVER).await;
+                 let _ = this.update(cx, |dock, cx| {
+                     dock.avoid(cx);
++                    // The settings are the row's shape: a look that no longer matches the one the
++                    // bars were built from is measured again here, whatever the observer saw or
++                    // missed. A switch flipped while this window was idle — «fill the screen» off
++                    // and on again — left the bars at the old width and the dock a small strip at
++                    // the screen's corner until something else happened to re-fit it.
++                    if dock_look(cx) != dock.look {
++                        dock.relayout(cx);
++                    }
+                     // A placement the loop was handed but has not applied yet is applied here as
+                     // well as in the deferred turn: a `defer` from a settings change does not
+                     // always reach the loop (a slider moved in another window, the dock's own
+@@ -1145,7 +1153,16 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+                 }
+             }
+             Click::Launch { target, shortcut } => {
+-                let _ = system::launch(&target, shortcut.as_deref());
++                // The shell is asked off the UI thread. `launch` hands `ShellExecuteEx` the
++                // `SEE_MASK_NOASYNC` flag, which asks the shell to finish before it returns — and
++                // while it waits the shell pumps this thread's messages. Doing that inside a click
++                // handler re-enters gpui in the middle of its own dispatch, the same hazard this
++                // file already defers `SetWindowPos` for (`fit`), and a program started from the
++                // dock took the whole app down with it. `read_pins` runs its shell work on a
++                // thread for the same reason.
++                crate::explorer::spawn_thread("dock-launch", move || {
++                    let _ = system::launch(&target, shortcut.as_deref());
++                });
+             }
+             Click::Nothing => {}
+         }
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index 49cd425..9a29de0 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -133,7 +133,13 @@ pub const SEPARATOR_WIDTH: f32 = 1.0;
+ pub const EDGE_MARGIN: f32 = 4.0;
+ /// The room above the glass, design px: an icon grown 1.55 times and standing 12 px above the
+ /// glass's bottom edge reaches 21.2 px over its top edge, and a bounce takes it 10 px higher.
+-pub const WINDOW_HEADROOM: f32 = 34.0;
++/// The room above the glass, design px: an icon grown 1.55 times and standing 12 px above the
++/// glass's bottom edge reaches 21.2 px over its top edge, and a bounce takes it 10 px higher —
++/// and a preview stands over the glass too (`preview::PREVIEW_HEIGHT` plus its gap), so the window
++/// holds one whether or not one is up. It used to be made tall only while a preview was showing,
++/// and growing the window under the pointer moved the row out from under it: the icon under the
++/// mouse went, and came back when the pointer left.
++pub const WINDOW_HEADROOM: f32 = 208.0;
+ /// What the window keeps beyond the side margin on each side, design px, for the glass widening
+ /// while the icons grow under the pointer.
+ pub const MIDDLE_RESERVE: f32 = 40.0;
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index 91f77e6..aae7732 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -15,6 +15,7 @@ use std::os::windows::ffi::OsStrExt;
+ use std::path::{Path, PathBuf};
+ 
+ use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
++use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
+ use windows::Win32::System::Threading::{
+     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+ };
+@@ -232,7 +233,12 @@ pub fn minimize(hwnd: isize) {
+ 
+ /// Starts a program: the shortcut when there is one (it carries the arguments and the working
+ /// folder the user pinned), else the program itself. Returns whether Windows started it.
++///
++/// Runs on a thread of its own (`Dock::clicked`), so COM is initialized here: the shell wants it
++/// for a shortcut or a shell item, and a thread that has it in another mode already
++/// (`RPC_E_CHANGED_MODE`) is left as it is and not uninitialized by this call.
+ pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
++    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+     let file = shortcut.unwrap_or(target);
+     let wide: Vec<u16> = file
+         .as_os_str()
+@@ -251,6 +257,10 @@ pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
+     // SAFETY: the two strings live until the call returns, and info is a valid struct of the size
+     // it says.
+     let started = unsafe { ShellExecuteExW(&raw mut info) };
++    if com.is_ok() {
++        // SAFETY: pairs with the successful `CoInitializeEx` above, on this thread.
++        unsafe { CoUninitialize() };
++    }
+     // by reference: the error is borrowed, `started` is still whole for the answer below
+     if let Err(err) = &started {
+         log::warn!("dock: {file:?} could not be started: {err}");
