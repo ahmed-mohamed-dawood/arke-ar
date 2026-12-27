@@ -1725,10 +1725,16 @@ pub(crate) struct Settings {
     /// The glass's width, design pixels; `0` is as wide as the row it holds, which is what the
     /// dock did before it had a setting.
     pub(crate) dock_width: u16,
+    /// The glass's corner radius, design pixels: `DEFAULT_RADIUS` (24) unless the user changed it.
+    /// `0` is a square bar.
+    pub(crate) dock_radius: u16,
     /// What the bar is made of (`DockGlass`).
     pub(crate) dock_glass: DockGlass,
     /// How solid that glass is, percent: 100 as made, 0 gone.
     pub(crate) dock_opacity: u8,
+    /// How much an icon grows under the pointer, percent of the app's own spring (`motion::Swell`,
+    /// 25%): 100 as it is everywhere else in Arke, 0 no growth at all, 150 half again as much.
+    pub(crate) dock_magnify: u16,
     /// The bar fills the screen's width instead of being as wide as its row: the apps in the
     /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
     /// default, which is the capsule the dock has always been.
@@ -1959,8 +1965,10 @@ impl Default for Settings {
             dock_height: 72,
             dock_gap: 4,
             dock_width: 0,
+            dock_radius: 24,
             dock_glass: DockGlass::default(),
             dock_opacity: 100,
+            dock_magnify: 100,
             dock_full_width: false,
             dock_order: vec![DockSlot::Apps],
             dock_clock: true,

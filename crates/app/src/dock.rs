@@ -245,6 +245,8 @@ impl Dock {
                 width: 0.0,
                 height: layout::MIDDLE_HEIGHT,
                 gap: layout::MARGIN_BOTTOM,
+                radius: layout::DEFAULT_RADIUS,
+                magnify: 1.0,
                 across: layout::Across::Middle,
                 glass: crate::settings::DockGlass::Theme,
                 opacity: 100,
@@ -327,8 +329,17 @@ impl Dock {
     /// over the glass's top edge, and the glass is where the window's region ends: the icon would
     /// be cut along it.
     fn drawn_height(&self) -> f32 {
-        let (grow, _) = self.swell.scale(&self.bar_key, self.hovering);
-        self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL)
+        let (grow, _) = self.swell.scale(&self.bar_key, self.hovering && self.grows());
+        // The swell follows the growth the user asked for: a dock set not to grow does not swell
+        // either, and one set to grow more gets the room for it.
+        self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL * self.look.magnify)
+    }
+
+    /// Whether the pointer grows the icons at all: the setting is a share of the app's spring, and
+    /// zero is a dock that does not move, so nothing is asked of the spring and the loop keeps its
+    /// usual tick.
+    fn grows(&self) -> bool {
+        self.look.magnify > 0.0
     }
 
     /// The key an app's icon is kept under, by its place in the row: `None` past the row.
@@ -680,7 +691,7 @@ impl Dock {
         // deferred to the turn after the frame (`place` never runs from inside one).
         // At rest no icon stands out of the glass, so the glass is the whole region; the icons are
         // what the magnification (the next phase) adds to it.
-        let radius = layout::px(layout::DEFAULT_RADIUS, self.scale) as f32;
+        let radius = layout::px(self.look.radius, self.scale) as f32;
         let mut parts: Vec<hit::Part> = Vec::new();
         for bar in &self.bars {
             let bar_in_window = [
@@ -1145,14 +1156,15 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         let settled = before != self.arrived.len();
         // The bar, and every icon: `Swell` is asked for each of them so the one the pointer has
         // just left is the one that goes back, not the one it is on.
-        let (_, bar) = self.swell.scale(&self.bar_key, self.hovering);
+        let grows = self.grows();
+        let (_, bar) = self.swell.scale(&self.bar_key, self.hovering && grows);
         let mut moving = bar;
         for ix in 0..self.items.len() {
             let over = self.hover_since.is_some_and(|(held, _)| held == ix);
             if let Some(key) = self.key_at(ix) {
                 let (_, one) = self
                     .swell
-                    .scale(&gpui::SharedString::from(key), over && self.hovering);
+                    .scale(&gpui::SharedString::from(key), over && self.hovering && grows);
                 moving |= one;
             }
         }
@@ -1347,6 +1359,11 @@ struct Look {
     width: f32,
     height: f32,
     gap: f32,
+    /// The glass's corner radius, design px.
+    radius: f32,
+    /// How much an icon grows under the pointer, as a share of the app's spring: 1 is the growth
+    /// the rest of Arke uses, 0 none.
+    magnify: f32,
     across: layout::Across,
     glass: crate::settings::DockGlass,
     opacity: u8,
@@ -1372,6 +1389,8 @@ fn dock_look(cx: &mut gpui::App) -> Look {
         width: f32::from(settings.dock_width),
         height: f32::from(settings.dock_height),
         gap: f32::from(settings.dock_gap),
+        radius: f32::from(settings.dock_radius),
+        magnify: f32::from(settings.dock_magnify) / 100.0,
         across: match settings.dock_place {
             DockPlace::Center => layout::Across::Middle,
             DockPlace::Start => layout::Across::Start,
@@ -1528,7 +1547,7 @@ impl Render for Dock {
         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
         // made in. See `fit_view`.
         self.fit_view(window, cx);
-        let radius = layout::DEFAULT_RADIUS;
+        let radius = self.look.radius;
         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
         // ones standing out of it, and the glass itself is never cut.
@@ -1542,9 +1561,16 @@ impl Render for Dock {
             // (`entrance`), and larger while the pointer is on it (`Swell`, the spring the
             // sidebar's icons grow with).
             let entered = self.entrance(ix);
-            let over = self.hovering && self.hover_since.is_some_and(|(held, _)| held == ix);
+            let over =
+                self.hovering && self.grows() && self.hover_since.is_some_and(|(held, _)| held == ix);
             let grown = key.as_ref().map_or(1.0, |key| {
-                self.swell.scale(&gpui::SharedString::from(key.clone()), over).0
+                let spring = self
+                    .swell
+                    .scale(&gpui::SharedString::from(key.clone()), over)
+                    .0;
+                // The setting is a share of that spring, so 100% is the growth every other icon
+                // in Arke has and 0% is a dock that does not move at all.
+                1.0 + (spring - 1.0) * self.look.magnify
             });
             let cell_side = side * entered;
             let icon = cell_side * grown;

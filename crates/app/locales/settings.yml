@@ -1001,6 +1001,18 @@ settings.dock_opacity:
 settings.dock_opacity_desc:
   en: "How solid the glass is: 100% is as it comes, 20% lets what is behind it show through. For no glass at all, pick \"No glass\" above."
   ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٢٠٪ بيبان اللي وراه. ولما مش عايز زجاج خالص، اختار \"من غير زجاج\" فوق."
+settings.dock_radius:
+  en: "Corner radius"
+  ar: "استدارة الزجاج"
+settings.dock_radius_desc:
+  en: "How round the glass's corners are, in pixels: 24 as it comes, 0 for a square bar."
+  ar: "قد إيه زوايا الزجاج مدوّرة، بالبكسل: ٢٤ زي ما هو، ٠ لشريط مربّع."
+settings.dock_magnify:
+  en: "Grow under the pointer"
+  ar: "تكبير الأيقونة تحت المؤشر"
+settings.dock_magnify_desc:
+  en: "How much an icon grows while the pointer is on it, as a share of the app's own motion (25%): 100% as everywhere else in Arke, 0% no growth."
+  ar: "قد إيه الأيقونة بتكبر والمؤشر عليها، نسبة لحركة البرنامج نفسها (٢٥٪): ١٠٠٪ زي باقي أثير، ٠٪ من غير تكبير خالص."
 settings.dock_full:
   en: "Fill the screen"
   ar: "يملأ الشاشة"

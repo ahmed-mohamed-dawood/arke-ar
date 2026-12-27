@@ -1368,6 +1368,22 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["dock", "opacity", "transparent"])
     .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
     Row::new(
+        (P::Dock, G::Dock, 14),
+        "dock-radius",
+        "settings.dock_radius",
+        startup::dock_radius,
+    )
+    .words(&["dock", "radius", "corner", "round"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 15),
+        "dock-magnify",
+        "settings.dock_magnify",
+        startup::dock_magnify,
+    )
+    .words(&["dock", "magnify", "hover", "grow", "animation"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
         (P::Dock, G::Dock, 13),
         "dock-full",
         "settings.dock_full",
