@@ -129,6 +129,10 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         A::RenameSmartFolder(_) => Icon::Rename,
         A::EditSmartFolderQuery(_) => Icon::Search,
         A::ForgetSmartFolder(_) => Icon::Trash,
+        A::OpenTag { .. } => Icon::Tag,
+        A::RenameTag(_) => Icon::Rename,
+        A::SetTagColor { .. } => Icon::Tag,
+        A::DeleteTag(_) => Icon::Trash,
         A::ShelfOpen(_) => Icon::Open,
         A::Unsplit(_)
         | A::TabToOtherSide(_)
@@ -250,6 +254,11 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
     Some(match action {
         A::OpenInNewTab(_) | A::OpenRecycleInNewTab | A::OpenSmartFolder { .. } => "open_tab",
         A::RenameSmartFolder(_) | A::EditSmartFolderQuery(_) | A::ForgetSmartFolder(_) => {
+            return None;
+        }
+        // A tag's rows take none either: a tag's menu is picked with the mouse, as a saved
+        // search's is.
+        A::OpenTag { .. } | A::RenameTag(_) | A::SetTagColor { .. } | A::DeleteTag(_) => {
             return None;
         }
         // "Add" and "Remove" are one row with two texts, and each has its own letter.
@@ -443,6 +452,10 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         A::OpenSmartFolder { .. } => 13,
         A::ToggleFollow(_) => 14,
         A::RenameSmartFolder(_) | A::EditSmartFolderQuery(_) | A::ForgetSmartFolder(_) => 13,
+        // A tag's own menu: opening it first, then naming it, its colors, and taking it away.
+        A::OpenTag { .. } => 13,
+        A::RenameTag(_) | A::SetTagColor { .. } => 13,
+        A::DeleteTag(_) => 34,
         A::FavoritesAsList(_) => 15,
         // The "All tabs" list: the tabs, then what the title row had no room for.
         A::SwitchToTab(_) => 16,

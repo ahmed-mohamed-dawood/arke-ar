@@ -643,6 +643,14 @@ impl Sidebar {
             .map(|r| r.input.clone())
     }
 
+    /// The box the tag `id` is renamed in, while it is drawn.
+    pub(in crate::workspace) fn tag_rename_box(&self, id: TagId) -> Option<Entity<TextInput>> {
+        self.favorite_rename
+            .as_ref()
+            .filter(|rename| matches!(&rename.what, Renamed::Tag(tag) if *tag == id))
+            .map(|rename| rename.input.clone())
+    }
+
     /// Whether the box to rename the group called `name` in is drawn for the first time.
     pub(super) fn group_rename_starts(&self, name: &str) -> bool {
         self.favorite_rename
@@ -909,14 +917,6 @@ impl Workspace {
         };
         let name = tag.name.clone();
         self.start_rename(Renamed::Tag(id), name, window, cx);
-    }
-
-    /// The box the tag `id` is renamed in, while it is drawn.
-    pub(in crate::workspace) fn tag_rename_box(&self, id: TagId) -> Option<Entity<TextInput>> {
-        self.favorite_rename
-            .as_ref()
-            .filter(|rename| matches!(&rename.what, Renamed::Tag(tag) if *tag == id))
-            .map(|rename| rename.input.clone())
     }
 
     /// Starts renaming the group called `name` (#1272) in its title.

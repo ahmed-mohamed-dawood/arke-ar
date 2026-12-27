@@ -210,7 +210,7 @@ impl Area {
 
 impl Item {
     /// Every item.
-    pub(crate) const ALL: [Self; 27] = [
+    pub(crate) const ALL: [Self; 28] = [
         Self::Back,
         Self::Forward,
         Self::Refresh,
@@ -237,6 +237,7 @@ impl Item {
         Self::ThisPc,
         Self::Network,
         Self::Smart,
+        Self::Tags,
         Self::Tabs,
     ];
 
@@ -269,6 +270,7 @@ impl Item {
             Self::ThisPc => "this_pc",
             Self::Network => "network",
             Self::Smart => "smart_folders",
+            Self::Tags => "tags",
             Self::Tabs => "tabs",
         }
     }
@@ -297,6 +299,7 @@ impl Item {
             | Self::ThisPc
             | Self::Network
             | Self::Smart
+            | Self::Tags
             | Self::Tabs => Region::Sidebar,
         }
     }

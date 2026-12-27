@@ -15,7 +15,7 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use super::{Sidebar, SidebarAction};
+use super::{Sidebar, SidebarAction, Workspace};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::layout::Item;
@@ -120,14 +120,16 @@ impl Sidebar {
                 }),
             )
             // Files let go on it get the tag, as sticking it on them does.
-            .on_drop(self.on_window(
-                move |this, dragged: &crate::explorer::DraggedFiles, _, cx| {
+            .on_drop(
+                self.on_window(move |this, dragged: &crate::explorer::DraggedFiles, _, cx| {
                     this.tag_dropped(id_of, dragged, cx);
-                },
-            ))
+                }),
+            )
             .into_any_element()
     }
+}
 
+impl Workspace {
     /// Files let go on a tag's row get it.
     pub(in crate::workspace) fn tag_dropped(
         &mut self,
