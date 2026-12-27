@@ -424,6 +424,20 @@ impl SmartAssist {
 
     /// The plan the card is showing, taken out so the caller can build its batch without
     /// holding a borrow of the global while it uses the `App`.
+    /// The mode the conversation is in, as the line above the box says it. `None` when the user
+    /// has not chosen one: the layer reads each message on its own.
+    pub(crate) fn say_label(&self) -> Option<String> {
+        let slot = self.assist.try_lock()?;
+        let assist = slot.as_ref()?;
+        let say = assist.say()?;
+        let lang = if rust_i18n::locale().to_string() == "en" {
+            Lang::En
+        } else {
+            Lang::Ar
+        };
+        Some(say.label(lang).to_owned())
+    }
+
     pub(crate) fn take_plan(&self) -> Option<Plan> {
         self.plan.borrow_mut().take()
     }
@@ -483,7 +497,45 @@ pub(crate) fn batch_ops(
     let mut steps = Vec::new();
     let mut put_back = Vec::new();
     let mut created = Vec::new();
+    // The shelf is not a change to any file: the rows that only put things on it are done here,
+    // and the rest go through the queue as one batch.
+    let shelved: Vec<(std::path::PathBuf, bool)> = plan
+        .runnable()
+        .into_iter()
+        .filter(|item| item.action.kind == ActionKind::AddToShelf)
+        .map(|item| (item.action.path.clone(), false))
+        .collect();
+    let taken_off: Vec<std::path::PathBuf> = plan
+        .runnable()
+        .into_iter()
+        .filter(|item| item.action.kind == ActionKind::RemoveFromShelf)
+        .map(|item| item.action.path.clone())
+        .collect();
+    let emptied = plan
+        .runnable()
+        .into_iter()
+        .any(|item| item.action.kind == ActionKind::ClearShelf);
+    if !shelved.is_empty() || !taken_off.is_empty() || emptied {
+        let shelf = crate::shelf::ShelfStore::global(cx);
+        shelf.update(cx, |shelf, cx| {
+            if emptied {
+                shelf.clear(cx);
+            }
+            if !shelved.is_empty() {
+                shelf.add(shelved, cx);
+            }
+            for path in taken_off {
+                shelf.remove(&path, cx);
+            }
+        });
+    }
     for item in plan.runnable() {
+        if matches!(
+            item.action.kind,
+            ActionKind::AddToShelf | ActionKind::RemoveFromShelf | ActionKind::ClearShelf
+        ) {
+            continue;
+        }
         if let Some((op, undo)) = to_op(item) {
             match undo {
                 Some(BatchUndo::PutBack(item)) => put_back.push(item),
@@ -572,6 +624,24 @@ fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
             },
             None,
         )),
+        ActionKind::CopyFile => {
+            let dest = action.to.clone()?;
+            let copy = dest.join(name(&action.path));
+            Some((
+                FileOp::Copy {
+                    sources: vec![action.path.clone()],
+                    dest,
+                },
+                // Undoing a copy is taking the copy away: the original never moved.
+                Some(BatchUndo::Remove(copy)),
+            ))
+        }
+        // Handled before the queue is built: the shelf is not a file operation, and a folder that
+        // is opened is navigation.
+        ActionKind::AddToShelf
+        | ActionKind::RemoveFromShelf
+        | ActionKind::ClearShelf
+        | ActionKind::OpenFolder => None,
     }
 }
 

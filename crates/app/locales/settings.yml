@@ -1001,6 +1001,12 @@ settings.dock_opacity:
 settings.dock_opacity_desc:
   en: "How solid the glass is: 100% is as it comes, 60% lets what is behind it show through."
   ar: "قد إيه الزجاج معتم: ١٠٠٪ زي ما هو، ٦٠٪ بيبان اللي وراه."
+settings.dock_full:
+  en: "Fill the screen"
+  ar: "يملأ الشاشة"
+settings.dock_full_desc:
+  en: "The bar runs from one edge of the screen to the other: the apps in the middle, the clock and the date at the right, the rest of the row at the left. Off, it is a capsule as wide as its row."
+  ar: "الشريط يمتد من حرف الشاشة لحرفها: الأيقونات في النص، والساعة والتاريخ على اليمين، وباقي الصف على الشمال. ولما يكون مقفول، يفضل كبسولة بعرض اللي جواها."
 settings.dock_clock:
   en: "Clock"
   ar: "الساعة"
@@ -2235,6 +2241,30 @@ smart.op_rename_to:
 smart.op_trash:
   en: "Move to the recycle bin"
   ar: "نقل لسلة المحذوفات"
+smart.op_copy_to:
+  en: "Copy to %{to}"
+  ar: "نسخ إلى %{to}"
+smart.op_shelf:
+  en: "Put on the shelf"
+  ar: "إضافة للرف"
+smart.op_off_shelf:
+  en: "Take off the shelf"
+  ar: "شيل من الرف"
+smart.op_empty_shelf:
+  en: "Empty the shelf"
+  ar: "فضّي الرف"
+smart.op_open_folder:
+  en: "Open the folder"
+  ar: "افتح الفولدر"
+smart.op_back:
+  en: "Go back"
+  ar: "رجوع"
+smart.op_command:
+  en: "Run the command"
+  ar: "تشغيل الأمر"
+smart.mode_line:
+  en: "Mode: %{mode}"
+  ar: "الوضع: %{mode}"
 smart.consent_title:
   en: "Reading the folder's file names"
   ar: "قراءة أسماء الملفات"

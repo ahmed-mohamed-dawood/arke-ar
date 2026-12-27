@@ -234,7 +234,8 @@ settings! {
         shortcuts update_auto update_checked update_dismissed update_route
         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
-        dock_glass dock_opacity dock_order dock_clock dock_split dock_parts start_menu start_menu_offered
+        dock_full_width dock_glass dock_opacity dock_order dock_clock dock_split dock_parts
+        start_menu start_menu_offered
         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
     lenient:
