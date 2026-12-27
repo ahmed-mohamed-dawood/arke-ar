@@ -2277,6 +2277,9 @@ smart.plan_ticked:
 smart.op_folder:
   en: "New folder"
   ar: "مجلد جديد"
+smart.op_file:
+  en: "New file"
+  ar: "ملف جديد"
 smart.op_move_to:
   en: "Move to %{to}"
   ar: "نقل إلى %{to}"
@@ -2286,6 +2289,33 @@ smart.op_rename_to:
 smart.op_trash:
   en: "Move to the recycle bin"
   ar: "نقل لسلة المحذوفات"
+smart.op_copy_to:
+  en: "Copy to %{to}"
+  ar: "نسخ إلى %{to}"
+smart.op_shelf:
+  en: "Put on the shelf"
+  ar: "إضافة للرف"
+smart.op_off_shelf:
+  en: "Take off the shelf"
+  ar: "شيل من الرف"
+smart.op_empty_shelf:
+  en: "Empty the shelf"
+  ar: "فضّي الرف"
+smart.op_open_folder:
+  en: "Open the folder"
+  ar: "افتح الفولدر"
+smart.op_back:
+  en: "Go back"
+  ar: "رجوع"
+smart.op_command:
+  en: "Run the command"
+  ar: "تشغيل الأمر"
+smart.op_verb:
+  en: "%{verb}"
+  ar: "%{verb}"
+smart.mode_line:
+  en: "Mode: %{mode}"
+  ar: "الوضع: %{mode}"
 smart.consent_title:
   en: "Reading the folder's file names"
   ar: "قراءة أسماء الملفات"
