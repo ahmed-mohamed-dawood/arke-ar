@@ -323,6 +323,33 @@ pub(super) fn motion_on(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
     )
 }
 
+/// The show: a joke that takes the window for a minute (`workspace/prank.rs`).
+pub(super) fn prank(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Bolt,
+        t!("settings.prank"),
+        Some(t!("settings.prank_desc")),
+        switch("prank", p.s.prank, |st| {
+            st.prank = !st.prank;
+            if st.prank {
+                crate::workspace::prank::start();
+            } else {
+                crate::workspace::prank::stop();
+            }
+        }),
+    )
+}
+
+/// The little devil that talks through the show.
+pub(super) fn prank_hams(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Bolt,
+        t!("settings.prank_hams"),
+        Some(t!("settings.prank_hams_desc")),
+        switch("prank-hams", p.s.prank_hams, |st| st.prank_hams = !st.prank_hams),
+    )
+}
+
 /// The materials of the sidebar and the top bar (Windows 11 only).
 pub(super) fn material_options() -> [(Material, Cow<'static, str>); 4] {
     [
