@@ -119,11 +119,25 @@ pub fn count_answer(
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
 ) -> Option<String> {
+    count_answer_in(text, entries, tally, lang, true)
+}
+
+/// The count for a folder the host resolved by name: whether the sentence names another folder is
+/// the caller's business there.
+pub fn count_answer_in(
+    text: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+    here_only: bool,
+) -> Option<String> {
     let said = normalise(text);
     if !asks_how_many(&said)
         || asks_for_a_change(&said)
         || asks_how(&said)
         || asks_who_or_opinion(&said)
+        || asks_outside_the_listing(&said)
+        || (here_only && names_another_folder(&said))
     {
         return None;
     }
@@ -149,25 +163,37 @@ pub fn count_answer(
         .collect();
     let Some(limit) = limit else {
         return Some(match asked {
-            Asked::Ext(ext) => say(tally.ext.get(&ext).copied().unwrap_or(0), &ext, tally, lang),
-            Asked::Files => say_plain(tally.total.saturating_sub(tally.folders), "file", lang),
+            Asked::Ext(ext) => say(
+                tally.ext.get(&ext).copied().unwrap_or(0),
+                &ext,
+                tally,
+                lang,
+                &said,
+            ),
+            Asked::Files => say_plain(
+                tally.total.saturating_sub(tally.folders),
+                "file",
+                lang,
+                &said,
+            ),
             Asked::Kind(kind) => say(
                 tally.kinds.get(kind).copied().unwrap_or(0),
                 kind,
                 tally,
                 lang,
+                &said,
             ),
-            Asked::Folders => say(tally.folders, "folder", tally, lang),
+            Asked::Folders => say(tally.folders, "folder", tally, lang, &said),
         });
     };
     // A question about the size of the files themselves, not how many there are.
     if limit == Limit::TotalSize {
         let total: u64 = matching.iter().map(|entry| entry.size).sum();
-        return Some(size_said(total, &asked, lang));
+        return Some(size_said(total, &asked, lang, &said));
     }
     let kept: Vec<&&crate::host::Listed> =
         matching.iter().filter(|entry| limit.keeps(entry)).collect();
-    Some(narrowed(kept.len(), &asked, lang))
+    Some(narrowed(kept.len(), &asked, lang, &said))
 }
 
 /// A bound in a question: a size, a date, or a question about the size itself.
@@ -202,12 +228,27 @@ impl Limit {
 /// The bound in a sentence, if there is one.
 fn bound(said: &str) -> Limit {
     let flat = said.split_whitespace().collect::<Vec<_>>().join(" ");
-    let about_size = ["حجم", "size", "mb", "ميجا", "كيلو", "جيجا", "gb", "kb"]
-        .iter()
-        .any(|word| flat.contains(word));
+    let about_size = [
+        "حجم",
+        "مساح",
+        "واخد",
+        "واخده",
+        "ماخد",
+        "بتاخد",
+        "شاغل",
+        "size",
+        "mb",
+        "ميجا",
+        "كيلو",
+        "جيجا",
+        "gb",
+        "kb",
+    ]
+    .iter()
+    .any(|word| flat.contains(word));
     let bound_word = [
         "فوق", "اكبر", "أكبر", "اكتر", "أكتر", "اقل", "أقل", "تحت", "over", "above", "under",
-        "less", "more",
+        "less", "more", "bigger", "smaller", "larger", "than",
     ]
     .iter()
     .any(|word| flat.contains(word));
@@ -346,32 +387,89 @@ fn matches(asked: &Asked, ext: &str) -> bool {
 }
 
 /// The sentence for a count that a bound narrowed: "3 of them".
-fn narrowed(count: usize, asked: &Asked, lang: crate::settings::Lang) -> String {
-    let (plural, one, english) = match asked {
-        Asked::Kind(kind) => words(kind),
-        Asked::Files => words("file"),
-        Asked::Folders => words("folder"),
-        Asked::Ext(ext) => ("ملفات", "ملف واحد", "files"),
+/// The forms a counted noun takes: many, two, one, and the bare singular that eleven and up go
+/// back to. Arabic says two with its own word, three to ten with the plural, and eleven and up
+/// with the singular again.
+fn forms(what: &str) -> (&'static str, &'static str, &'static str, &'static str) {
+    match what {
+        "image" => ("صور", "صورتين", "صورة واحدة", "صورة"),
+        "video" => ("فيديوهات", "فيديوين", "فيديو واحد", "فيديو"),
+        "audio" => ("ملفات صوتية", "ملفين صوت", "ملف صوتي واحد", "ملف صوتي"),
+        "document" => ("مستندات", "مستندين", "مستند واحد", "مستند"),
+        "archive" => (
+            "ملفات مضغوطة",
+            "ملفين مضغوطين",
+            "ملف مضغوط واحد",
+            "ملف مضغوط",
+        ),
+        "folder" => ("فولدرات", "فولدرين", "فولدر واحد", "فولدر"),
+        _ => ("ملفات", "ملفين", "ملف واحد", "ملف"),
+    }
+}
+
+/// "صورتين" for two, "٥ صور" for five, "٣٠٦ صورة" for three hundred and six: the way a person
+/// says it, not a number dropped into a plural.
+fn counted(n: usize, what: &str) -> String {
+    let (plural, dual, one, singular) = forms(what);
+    match n {
+        0 => format!("مفيش {plural}"),
+        1 => one.to_owned(),
+        2 => dual.to_owned(),
+        3..=10 => format!("{n} {plural}"),
+        _ => format!("{n} {singular}"),
+    }
+}
+
+/// One of a few ways to say the same thing, chosen by the question itself: the same question
+/// always gets the same answer, and two different questions rarely get the same sentence.
+fn pick<'a>(seed: &str, variants: &[&'a str]) -> &'a str {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in seed.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    variants[(hash % variants.len() as u64) as usize]
+}
+
+fn narrowed(count: usize, asked: &Asked, lang: crate::settings::Lang, seed: &str) -> String {
+    let what = match asked {
+        Asked::Kind(kind) => *kind,
+        Asked::Files => "file",
+        Asked::Folders => "folder",
+        Asked::Ext(_) => "file",
     };
     let ext = match asked {
         Asked::Ext(ext) => Some(ext.as_str()),
         _ => None,
     };
-    match (count, lang) {
-        (0, crate::settings::Lang::Ar) => "مفيش حاجة في الفولدر ده بالقيود دي.".to_owned(),
-        (0, crate::settings::Lang::En) => "Nothing in this folder matches that.".to_owned(),
-        (1, crate::settings::Lang::Ar) => format!("في {one} بالقيود دي."),
-        (1, crate::settings::Lang::En) => {
-            format!("There is one {} that matches.", one_en_of(&plural))
+    match lang {
+        crate::settings::Lang::En => match (count, ext) {
+            (0, _) => "Nothing in this folder matches that.".to_owned(),
+            (1, _) => "There is one that matches.".to_owned(),
+            (n, Some(ext)) => format!("There are {n} {ext} files that match."),
+            (n, None) => format!("There are {n} {} that match.", words(what).2),
+        },
+        crate::settings::Lang::Ar => {
+            let said = match ext {
+                // An extension is named as it is: "٥ ملفات pdf", not "٥ pdf".
+                Some(ext) if count > 2 => format!("{count} ملفات {ext}"),
+                Some(ext) if count == 2 => "ملفين".to_owned(),
+                Some(ext) => format!("ملف {ext} واحد"),
+                None => counted(count, what),
+            };
+            if count == 0 {
+                return "مفيش حاجة بالقيود دي.".to_owned();
+            }
+            pick(
+                seed,
+                &[
+                    &format!("بالقيود دي: {said}."),
+                    &format!("{said} بالقيود دي."),
+                    &format!("اللي بالقيود دي {said}."),
+                ],
+            )
+            .to_owned()
         }
-        (n, crate::settings::Lang::Ar) => match ext {
-            Some(ext) => format!("في {n} ملفات {ext} بالقيود دي."),
-            None => format!("في {n} {plural} بالقيود دي."),
-        },
-        (n, crate::settings::Lang::En) => match ext {
-            Some(ext) => format!("There are {n} {ext} files that match."),
-            None => format!("There are {n} {english} that match."),
-        },
     }
 }
 
@@ -389,12 +487,12 @@ fn one_en_of(plural: &str) -> &'static str {
 }
 
 /// The total size of the files the question was about.
-fn size_said(total: u64, asked: &Asked, lang: crate::settings::Lang) -> String {
-    let (plural, _, english) = match asked {
-        Asked::Kind(kind) => words(kind),
-        Asked::Files => words("file"),
-        Asked::Folders => words("folder"),
-        Asked::Ext(ext) => ("ملفات", "ملف واحد", "files"),
+fn size_said(total: u64, asked: &Asked, lang: crate::settings::Lang, seed: &str) -> String {
+    let what = match asked {
+        Asked::Kind(kind) => *kind,
+        Asked::Files => "file",
+        Asked::Folders => "folder",
+        Asked::Ext(_) => "file",
     };
     let size = if total >= 1024 * 1024 * 1024 {
         format!("{:.1} جيجا", total as f64 / (1024.0 * 1024.0 * 1024.0))
@@ -404,8 +502,19 @@ fn size_said(total: u64, asked: &Asked, lang: crate::settings::Lang) -> String {
         format!("{} كيلو", total / 1024)
     };
     match lang {
-        crate::settings::Lang::Ar => format!("حجمهم كله {size}."),
-        crate::settings::Lang::En => format!("They come to {size} in total ({english})."),
+        crate::settings::Lang::Ar => pick(
+            seed,
+            &[
+                &format!("واخدين {size} كلهم."),
+                &format!("حجمهم كله {size}."),
+                &format!("{size} بالظبط."),
+                &format!("مجموعهم {size}."),
+            ],
+        )
+        .to_owned(),
+        crate::settings::Lang::En => {
+            format!("They come to {size} in total ({}).", words(what).2)
+        }
     }
 }
 
@@ -425,8 +534,25 @@ pub fn where_answer(
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
 ) -> Option<String> {
+    where_answer_in(text, entries, tally, lang, true)
+}
+
+/// The place for a folder the host resolved by name.
+pub fn where_answer_in(
+    text: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+    here_only: bool,
+) -> Option<String> {
     let said = normalise(text);
-    if asks_for_a_change(&said) || asks_how(&said) || asks_who_or_opinion(&said) {
+    let said_text = said.clone();
+    if asks_for_a_change(&said)
+        || asks_how(&said)
+        || asks_who_or_opinion(&said)
+        || asks_outside_the_listing(&said)
+        || (here_only && names_another_folder(&said))
+    {
         return None;
     }
     if !["فين", "where"]
@@ -457,7 +583,16 @@ pub fn where_answer(
         (1, crate::settings::Lang::Ar) => format!("{one} اللي هنا اسمه {}.", names[0]),
         (1, crate::settings::Lang::En) => format!("The {} here is {}.", one_en(kind), names[0]),
         (n, crate::settings::Lang::Ar) => {
-            format!("فيه {n} {plural}، أولهم: {}.", names.join("، "))
+            let said = counted(n, kind);
+            pick(
+                &said_text,
+                &[
+                    &format!("{said}: {}.", names.join("، ")),
+                    &format!("أولهم {}.", names.join("، ")),
+                    &format!("دول اللي عندي من {said}: {}.", names.join("، ")),
+                ],
+            )
+            .to_owned()
         }
         (n, crate::settings::Lang::En) => {
             format!("There are {n} {english}: {}.", names.join(", "))
@@ -527,8 +662,25 @@ pub fn name_answer(
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
 ) -> Option<String> {
+    name_answer_in(text, entries, tally, lang, true)
+}
+
+/// The name for a folder the host resolved by name.
+pub fn name_answer_in(
+    text: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+    here_only: bool,
+) -> Option<String> {
     let said = normalise(text);
-    if asks_for_a_change(&said) || asks_how(&said) || asks_who_or_opinion(&said) {
+    let said_text = said.clone();
+    if asks_for_a_change(&said)
+        || asks_how(&said)
+        || asks_who_or_opinion(&said)
+        || asks_outside_the_listing(&said)
+        || (here_only && names_another_folder(&said))
+    {
         return None;
     }
     let asking = ["اسم", "ايه اسم", "which", "name", "called"]
@@ -561,7 +713,16 @@ pub fn name_answer(
         1 => named(&found[0].name),
         n => match lang {
             crate::settings::Lang::Ar => {
-                format!("فيه {n} {plural}، أولهم {}.", found[0].name)
+                let said = counted(n, kind);
+                pick(
+                    &said_text,
+                    &[
+                        &format!("أولهم {}.", found[0].name),
+                        &format!("{said}، أولهم {}.", found[0].name),
+                        &format!("زي {}.", found[0].name),
+                    ],
+                )
+                .to_owned()
             }
             crate::settings::Lang::En => {
                 format!("There are {n} {english}; the first is {}.", found[0].name)
@@ -668,7 +829,225 @@ fn kind_of_words(said: &str) -> Option<&'static str> {
 fn asks_how(said: &str) -> bool {
     ["ازاي", "إزاي", "كيف", "how do", "how can", "how to"]
         .iter()
-        .any(|word| said.contains(word))
+        .any(|word| said.contains(normalise(word).as_str()))
+}
+
+/// Whether the sentence asks for something the folder listing does not carry: a full path, a
+/// duration, a date, a quality, the properties of one entry, or entries filtered by a word in
+/// their name. The listing has a name, a kind, a size and a date per entry and nothing else, so
+/// answering one of these with a count or a name is an answer to a different question.
+fn asks_outside_the_listing(said: &str) -> bool {
+    [
+        "مسار",
+        "path",
+        "مكان",
+        "مده",
+        "ساعات",
+        "دقايق",
+        "دقيقه",
+        "تاريخ",
+        "اتفتح",
+        "فتحته",
+        "اخر تعديل",
+        "اخر ملف",
+        "جوده",
+        "دقه",
+        "ريزوليوشن",
+        "resolution",
+        "خصائص",
+        "تفاصيل",
+        "معلومات",
+        "properties",
+        "عمق",
+        "مستوي",
+        "بالطول",
+        "بالعرض",
+        "اسمه فيه",
+        "اسمها فيه",
+        "اللي اسمها",
+        "باسم",
+        "مكرر",
+        "تكرار",
+        "مخفي",
+        "مخفيه",
+        "فاضي",
+        "فاضيه",
+        "فاض يه",
+        "اقدم",
+        "احدث",
+        "اكبر ملف",
+        "اصغر ملف",
+        "اكبر فولدر",
+        "اصغر فولدر",
+        "الجهاز",
+        "البارتيشن",
+        "الهارد",
+        "الديسك",
+        "ابعاد",
+        "اللي قبل",
+        "اللي بعد",
+        "دور على",
+        "فين الملف",
+        "فين ملف",
+        "في المية",
+        "نسبة امتلاء",
+        "قارن",
+        "anywhere",
+        "find ",
+        "موجود",
+        "هل فيه",
+        "فيه ملف",
+        "في ملف اسمه",
+        "فاضل",
+        "متاح",
+        "free space",
+        "حجمه صفر",
+        "حجمها صفر",
+        "صفر",
+        // Facts about the machine, not about this folder.
+        "بطاريه",
+        "بطارية",
+        "نسخه",
+        "نسخة",
+        "اصدار",
+        "إصدار",
+        "فيرجن",
+        "version",
+        "battery",
+        "رام",
+        "معالج",
+        "ويندوز",
+        "النظام",
+    ]
+    .iter()
+    .any(|word| {
+        said.contains(normalise(word).as_str())
+            || squeeze(said).contains(squeeze(&normalise(word)).as_str())
+    })
+}
+
+/// The folder a sentence names, when it names one: "فولدر الصوت" is "الصوت", and "في المستندات"
+/// is "مستندات". The name comes back without its article and without the words around it, so the
+/// host can look for exactly one folder that answers to it.
+pub fn folder_named(text: &str) -> Option<String> {
+    let said = normalise(text);
+    let words: Vec<&str> = said.split_whitespace().collect();
+    let here = [
+        "ده", "دي", "دى", "دة", "هنا", "هذا", "هذه", "this", "here", "دول",
+    ];
+    let skip = [
+        "اسمه",
+        "اسمها",
+        "باسم",
+        "اللي",
+        "اللى",
+        "بتاع",
+        "الجديد",
+        "جديد",
+    ];
+    for (index, word) in words.iter().enumerate() {
+        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+        let bare = bare.strip_prefix("ال").unwrap_or(bare);
+        if !["فولدر", "فولدرات", "مجلد", "مجلدات", "folder", "folders"].contains(&bare)
+        {
+            continue;
+        }
+        // The name is the next word that is not a pointer to this folder and not a filler.
+        for next in words.iter().skip(index + 1).take(3) {
+            let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+            if next.is_empty() || here.contains(&next) || skip.contains(&next) {
+                continue;
+            }
+            let name = next.strip_prefix("ال").unwrap_or(next);
+            return Some(name.to_owned());
+        }
+    }
+    // "في المستندات" names the Documents folder.
+    for (index, word) in words.iter().enumerate() {
+        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+        if !["في", "فى", "in"].contains(&bare) {
+            continue;
+        }
+        let Some(next) = words.get(index + 1) else {
+            continue;
+        };
+        let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+        if let Some(bare) = next.strip_prefix("ال")
+            && kind_of_words(bare).is_some()
+        {
+            return Some(bare.to_owned());
+        }
+    }
+    None
+}
+
+/// The one folder that answers to a name. `None` when none does, and when two do: two folders
+/// called "الصور" cannot be told apart by a name, and a count of the wrong one is a wrong answer.
+pub fn folder_by_name(folders: &[std::path::PathBuf], name: &str) -> Option<std::path::PathBuf> {
+    // The article is how the sentence says "the", not part of the folder's name: "الصوت" and
+    // "صوت" are the same folder.
+    let wanted = normalise(name);
+    let wanted = wanted.strip_prefix("ال").unwrap_or(&wanted).to_owned();
+    let mut found: Vec<&std::path::PathBuf> = folders
+        .iter()
+        .filter(|path| {
+            path.file_name()
+                .map(|leaf| {
+                    let leaf = normalise(&leaf.to_string_lossy());
+                    leaf.strip_prefix("ال").unwrap_or(&leaf) == wanted
+                })
+                .unwrap_or(false)
+        })
+        .collect();
+    found.dedup();
+    if found.len() == 1 {
+        Some(found[0].clone())
+    } else {
+        None
+    }
+}
+
+/// Whether the sentence names a folder that is not this one. The listing is the folder he is
+/// standing in, so "how many files in the voice folder" has no answer here even though the words
+/// are the ones this layer knows.
+fn names_another_folder(said: &str) -> bool {
+    let words: Vec<&str> = said.split_whitespace().collect();
+    for (index, word) in words.iter().enumerate() {
+        let bare = word.strip_prefix("ال").unwrap_or(word);
+        if !["فولدر", "فولدرات", "مجلد", "مجلدات", "folder", "folders"].contains(&bare)
+        {
+            continue;
+        }
+        match words.get(index + 1) {
+            None => {}
+            Some(next) => {
+                let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+                let here = [
+                    "ده", "دي", "هنا", "هذا", "هذه", "this", "here", "دول", "دى", "دة",
+                ];
+                if !here.contains(&next) && !next.is_empty() {
+                    return true;
+                }
+            }
+        }
+    }
+    // "في المستندات" is the Documents folder, not the documents here: a definite kind of entry
+    // after "in" names a folder.
+    for (index, word) in words.iter().enumerate() {
+        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+        if !["في", "فى", "in"].contains(&bare) {
+            continue;
+        }
+        if let Some(next) = words.get(index + 1) {
+            let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+            if let Some(bare) = next.strip_prefix("ال")
+                && kind_of_words(bare).is_some()
+            {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Whether the sentence asks who, when, why or what the assistant thinks. None of that is in the
@@ -691,13 +1070,287 @@ fn asks_who_or_opinion(said: &str) -> bool {
     .any(|word| said.contains(word))
 }
 
+/// A word with its doubled letters collapsed: "نضضفلي" is "نضفلي", and "كاام" is "كام". A slip on
+/// the doubled letter is the commonest typo in Arabic typing, and it does not change the word.
+fn squeeze(word: &str) -> String {
+    let mut out = String::with_capacity(word.len());
+    for ch in word.chars() {
+        if out.chars().next_back() != Some(ch) {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 /// Whether the sentence asks for something to be done. A change is never answered as a count.
 fn asks_for_a_change(said: &str) -> bool {
-    [
-        "اعمل", "انقل", "امسح", "احذف", "غير", "رتب", "حط", "rename", "move", "delete", "create",
+    let words: Vec<&str> = said
+        .split_whitespace()
+        .map(|token| token.strip_prefix("ال").unwrap_or(token))
+        .collect();
+    VERBS.iter().any(|verb| {
+        let verb = squeeze(verb);
+        words.iter().any(|word| squeeze(word).starts_with(&verb))
+    }) || [
+        "rename", "move", "delete", "create", "copy", "zip", "unzip", "install", "download",
+        "compress", "extract", "replace",
     ]
     .iter()
     .any(|verb| said.contains(verb))
+}
+
+/// The verbs that ask for something to be done. A sentence that says one of them is an order, and
+/// an order answered with a count is the wrong answer to a question nobody asked.
+const VERBS: [&str; 98] = [
+    "اعمل",
+    "كريت",
+    "انشئ",
+    "أنشئ",
+    "سطب",
+    "نزل",
+    "حمل",
+    "ثبت",
+    "انسخ",
+    "انقل",
+    "نقل",
+    "احذف",
+    "امسح",
+    "شيل",
+    "حدف",
+    "احدف",
+    "نضف",
+    "نظف",
+    "نظم",
+    "رتب",
+    "اضغط",
+    "فك",
+    "حول",
+    "حدث",
+    "شارك",
+    "افتح",
+    "اقفل",
+    "ضيف",
+    "زود",
+    "خد",
+    "قسم",
+    "غير",
+    "عدل",
+    "عدل",
+    "رقم",
+    "صغر",
+    "كبر",
+    "ابحث",
+    "سيرش",
+    "ضع",
+    "ارفع",
+    "احفظ",
+    "الغي",
+    "جميع",
+    "فصل",
+    "دمج",
+    "استخرج",
+    "اتاكد",
+    "حط",
+    "بعت",
+    "رجع",
+    "نقلهم",
+    "حمله",
+    "سيب",
+    "خلي",
+    "سجل",
+    "وضح",
+    "اظهر",
+    "اعرض",
+    "نزلهم",
+    "افصل",
+    "قلل",
+    "سمي",
+    "نضف",
+    "ظبط",
+    "اضبط",
+    "صلح",
+    "شوف",
+    "حدد",
+    "ارمي",
+    "امل",
+    "دليت",
+    "ديلت",
+    "هات",
+    "هاتلي",
+    "رص",
+    "سيب",
+    "ضيع",
+    "الغى",
+    "مسح",
+    "قص",
+    "ابعت",
+    "كونفرت",
+    "ترجم",
+    "نضضف",
+    "ادمج",
+    "اضط",
+    "اكستراكت",
+    "نل",
+    "انل",
+    "استخرج",
+    "كرر",
+    "بدل",
+    "ودي",
+    "موف",
+    "لم",
+    "اجمع",
+    "جمع",
+];
+
+/// What a talk-mode answer may be built from: this folder, this program, and the list of things
+/// the assistant can do. Nothing else — there is no encyclopedia behind it.
+pub struct ChatFacts<'a> {
+    /// The folder the pane is showing, by name.
+    pub folder: &'a str,
+    /// Its entries, as the panel knows them.
+    pub entries: &'a [crate::host::Listed],
+    /// The counts over the whole folder.
+    pub tally: &'a crate::prompt::Tally,
+    /// The mode the conversation is in, as the panel writes it.
+    pub mode: &'a str,
+    /// What is on the shelf.
+    pub shelf: usize,
+}
+
+/// The list of things this assistant can do, said as operations rather than as features.
+pub fn capabilities(lang: crate::settings::Lang) -> String {
+    match lang {
+        crate::settings::Lang::Ar => "بعرف أعمل الحاجات دي:\n\
+             • عدّ الملفات: «كام صورة هنا»\n\
+             • أسماء الملفات: «اسم الملف إيه»\n\
+             • مكانها: «فين الصور»\n\
+             • حجمها: «حجم الصور كام»\n\
+             • فتح فولدر: «افتح التنزيلات»\n\
+             • تنقّل: «ارجع»، «فوق»، «الرئيسية»\n\
+             • نسخ: «انسخ صور التنزيلات هنا»\n\
+             • تسمية: «سمّي الصور بالتسلسل»\n\
+             • الرف: «حطهم في الرف»، «شيل من الرف»، «فضّي الرف»\n\
+             • معاينة ومعلومات: «اعرض الملف»، «معلومات الملف»\n\
+             • المخفي: «خبّي الملفات المخفية»\n\
+             • امسح: «امسح الملف» (لسلة المحذوفات)"
+            .to_owned(),
+        crate::settings::Lang::En => "I can do these:\n\
+             • count: \"how many images here\"\n\
+             • names: \"what is the file called\"\n\
+             • where: \"where are the images\"\n\
+             • size: \"how big are the images\"\n\
+             • open a folder: \"open Downloads\"\n\
+             • move around: \"back\", \"up\", \"home\"\n\
+             • copy: \"copy the images from Downloads here\"\n\
+             • rename: \"number the images\"\n\
+             • the shelf: \"put them on the shelf\", \"empty the shelf\"\n\
+             • preview and info: \"preview the file\", \"file info\"\n\
+             • hidden files: \"show hidden files\"\n\
+             • delete: \"delete the file\" (to the recycle bin)"
+            .to_owned(),
+    }
+}
+
+/// The sentence for a talk-mode question with no answer here.
+pub fn chat_dont_know(lang: crate::settings::Lang) -> String {
+    match lang {
+        crate::settings::Lang::Ar => "مش عارف. أنا بعرف حاجات الجهاز والبرنامج بس.".to_owned(),
+        crate::settings::Lang::En => {
+            "I don't know. I only know about this machine and this app.".to_owned()
+        }
+    }
+}
+
+/// Talk mode, answered from what this program actually holds: the folder, the shelf, the mode,
+/// and the list of operations. A question about anything else gets [`chat_dont_know`].
+pub fn chat_answer(text: &str, facts: &ChatFacts<'_>, lang: crate::settings::Lang) -> String {
+    let said = normalise(text);
+    // What can you do?
+    let asking_what = [
+        "تقدر تعمل",
+        "بتعرف تعمل",
+        "تعمل ايه",
+        "what can you do",
+        "help",
+        "مساعده",
+        "مساعدة",
+    ]
+    .iter()
+    .any(|word| said.contains(word));
+    if asking_what {
+        return capabilities(lang);
+    }
+    // What is on the shelf, and where am I?
+    if ["الرف", "الشيلف", "shelf"]
+        .iter()
+        .any(|word| said.contains(word))
+    {
+        return match lang {
+            crate::settings::Lang::Ar => format!(
+                "على الرف {} حاجة.",
+                crate::local::counted_plain(facts.shelf)
+            ),
+            crate::settings::Lang::En => format!("The shelf has {} items.", facts.shelf),
+        };
+    }
+    if ["الوضع", "mode"].iter().any(|word| said.contains(word)) {
+        return match lang {
+            crate::settings::Lang::Ar => format!("الوضع الحالي: {}.", facts.mode),
+            crate::settings::Lang::En => format!("Mode: {}.", facts.mode),
+        };
+    }
+    if ["اسم الفولدر", "فولدر ايه", "which folder", "what folder"]
+        .iter()
+        .any(|word| said.contains(word))
+    {
+        return match lang {
+            crate::settings::Lang::Ar => format!(
+                "إنت في «{}» وفيه {}.",
+                facts.folder,
+                crate::local::counted_plain(facts.tally.total)
+            ),
+            crate::settings::Lang::En => format!(
+                "You are in \"{}\", with {} items.",
+                facts.folder, facts.tally.total
+            ),
+        };
+    }
+    // The folder's own questions are the same ones the question layer answers.
+    if let Some(said) = count_answer(text, facts.entries, facts.tally, lang)
+        .or_else(|| name_answer(text, facts.entries, facts.tally, lang))
+        .or_else(|| where_answer(text, facts.entries, facts.tally, lang))
+    {
+        return said;
+    }
+    chat_dont_know(lang)
+}
+
+/// A number as a person says it: "حاجة واحدة", "حاجتين", "٥ حاجات".
+pub fn counted_plain(n: usize) -> String {
+    match n {
+        0 => "مفيش حاجة".to_owned(),
+        1 => "حاجة واحدة".to_owned(),
+        2 => "حاجتين".to_owned(),
+        3..=10 => format!("{n} حاجات"),
+        _ => format!("{n} حاجة"),
+    }
+}
+
+/// The sentence for a sentence the assistant cannot carry out: plain, and about itself, with
+/// nothing about a model, a key or a network in it.
+/// The sentence for a question this PC cannot answer: shorter than the order's, and just as plain.
+pub fn dont_know_ask(lang: crate::settings::Lang) -> String {
+    match lang {
+        crate::settings::Lang::Ar => "مش عارف.".to_owned(),
+        crate::settings::Lang::En => "I don't know.".to_owned(),
+    }
+}
+
+pub fn dont_know(lang: crate::settings::Lang) -> String {
+    match lang {
+        crate::settings::Lang::Ar => "مش عارف أعمل ده.".to_owned(),
+        crate::settings::Lang::En => "I can't do that.".to_owned(),
+    }
 }
 
 /// The one sentence for a folder that could not be read: the local layer says it cannot, rather
@@ -843,15 +1496,40 @@ fn words(what: &str) -> (&'static str, &'static str, &'static str) {
 /// The sentence, in the language the app is showing. A zero on a folder that is not empty is
 /// said with what is actually in it, so that "none" is never the whole answer.
 /// The sentence for a kind, without the breakdown: used where the count is the whole answer.
-fn say_plain(count: usize, what: &str, lang: crate::settings::Lang) -> String {
-    let (plural, one, english) = words(what);
-    match (count, lang) {
-        (0, crate::settings::Lang::Ar) => format!("مفيش {plural} في الفولدر ده."),
-        (0, crate::settings::Lang::En) => format!("There are no {english} in this folder."),
-        (1, crate::settings::Lang::Ar) => format!("في {one} في الفولدر ده."),
-        (1, crate::settings::Lang::En) => format!("There is one {} in this folder.", one_en(what)),
-        (n, crate::settings::Lang::Ar) => format!("في {n} {plural} في الفولدر ده."),
-        (n, crate::settings::Lang::En) => format!("There are {n} {english} in this folder."),
+fn say_plain(count: usize, what: &str, lang: crate::settings::Lang, seed: &str) -> String {
+    match lang {
+        crate::settings::Lang::En => {
+            let english = words(what).2;
+            match count {
+                0 => "There are no files here.".to_owned(),
+                1 => "There is one file here.".to_owned(),
+                n => format!("There are {n} {english} files here."),
+            }
+        }
+        crate::settings::Lang::Ar => match count {
+            0 => pick(
+                seed,
+                &[
+                    "مفيش ملفات هنا.",
+                    "مافيش ولا ملف في الفولدر ده.",
+                    "الفولدر مفيهوش ملفات.",
+                ],
+            )
+            .to_owned(),
+            _ => {
+                let said = counted(count, what);
+                pick(
+                    seed,
+                    &[
+                        &format!("فيه {said} هنا."),
+                        &format!("{said} في الفولدر ده."),
+                        &format!("حسبتهم: {said}."),
+                        &format!("لقيت {said}."),
+                    ],
+                )
+                .to_owned()
+            }
+        },
     }
 }
 
@@ -860,8 +1538,9 @@ fn say(
     what: &str,
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
+    seed: &str,
 ) -> String {
-    // An extension is named as it is: "12 ملف pdf", not "12 ملفات".
+    // An extension is named as it is: "١٢ ملف pdf", not "١٢ ملفات".
     let known = matches!(
         what,
         "image" | "video" | "audio" | "document" | "archive" | "folder" | "file"
@@ -869,38 +1548,69 @@ fn say(
     if !known {
         return match (count, lang) {
             (0, crate::settings::Lang::Ar) => {
-                format!(
-                    "مفيش ملفات {what} في الفولدر ده. {}",
-                    breakdown(tally, lang)
-                )
+                format!("مفيش ملفات {what} هنا. {}", breakdown(tally, lang))
             }
-            (1, crate::settings::Lang::Ar) => format!("في ملف {what} واحد في الفولدر ده."),
-            (n, crate::settings::Lang::Ar) => format!("في {n} ملفات {what} في الفولدر ده."),
+            (1, crate::settings::Lang::Ar) => format!("فيه ملف {what} واحد."),
+            (n, crate::settings::Lang::Ar) => format!("فيه {n} ملف {what}."),
             (0, crate::settings::Lang::En) => {
-                format!(
-                    "There are no {what} files in this folder. {}",
-                    breakdown(tally, lang)
-                )
+                format!("There are no {what} files here. {}", breakdown(tally, lang))
             }
-            (n, crate::settings::Lang::En) => format!("There are {n} {what} files in this folder."),
+            (1, crate::settings::Lang::En) => format!("There is one {what} file here."),
+            (n, crate::settings::Lang::En) => format!("There are {n} {what} files here."),
         };
     }
-    let (plural, one, english) = words(what);
-    match (count, lang) {
-        (0, _) if tally.total > 0 => format!(
-            "{} {}",
-            match lang {
-                crate::settings::Lang::Ar => format!("مفيش {plural} في الفولدر ده."),
-                crate::settings::Lang::En => format!("There are no {english} in this folder."),
-            },
-            breakdown(tally, lang)
-        ),
-        (0, crate::settings::Lang::Ar) => format!("مفيش {plural} في الفولدر ده."),
-        (0, crate::settings::Lang::En) => format!("There are no {english} in this folder."),
-        (1, crate::settings::Lang::Ar) => format!("في {one} في الفولدر ده."),
-        (1, crate::settings::Lang::En) => format!("There is one {} in this folder.", one_en(what)),
-        (n, crate::settings::Lang::Ar) => format!("في {n} {plural} في الفولدر ده."),
-        (n, crate::settings::Lang::En) => format!("There are {n} {english} in this folder."),
+    match lang {
+        crate::settings::Lang::En => {
+            let english = words(what).2;
+            match count {
+                0 if tally.total > 0 => {
+                    format!("There are no {english} here. {}", breakdown(tally, lang))
+                }
+                0 => format!("There are no {english} here."),
+                1 => "There is one here.".to_owned(),
+                n => format!("There are {n} {english} here."),
+            }
+        }
+        crate::settings::Lang::Ar => match count {
+            0 if tally.total > 0 => {
+                let (plural, _, _, singular) = forms(what);
+                format!(
+                    "{}{}",
+                    pick(
+                        seed,
+                        &[
+                            &format!("مفيش {plural} هنا. "),
+                            &format!("مافيش ولا {singular} في الفولدر ده. "),
+                            &format!("مش لاقي {plural} هنا. "),
+                        ]
+                    ),
+                    breakdown(tally, lang)
+                )
+            }
+            0 => pick(
+                seed,
+                &[
+                    "مفيش حاجة من دي هنا.",
+                    "مافيش ولا واحد في الفولدر ده.",
+                    "مش لاقي حاجة زي دي هنا.",
+                ],
+            )
+            .to_owned(),
+            _ => {
+                let said = counted(count, what);
+                pick(
+                    seed,
+                    &[
+                        &format!("فيه {said} هنا."),
+                        &format!("{said} في الفولدر ده."),
+                        &format!("حسبتهم: {said}."),
+                        &format!("لقيت {said}."),
+                        &format!("{said} بالظبط."),
+                    ],
+                )
+                .to_owned()
+            }
+        },
     }
 }
 
@@ -991,7 +1701,7 @@ mod tests {
             said.contains("201"),
             "the answer left the folder's own files out: {said}"
         );
-        assert!(!said.contains("مفيش ملفات في الفولدر ده."), "{said}");
+        assert!(!said.contains("مفيش ملفات هنا."), "{said}");
         // The other spelling of the same question is a count word too.
         let said = count_answer("في كام فايل هنا", &[], &tally, crate::settings::Lang::Ar)
             .expect("a count, not a model call");
@@ -999,7 +1709,10 @@ mod tests {
         // And a kind that really is absent says what is there instead of a bare zero.
         let said =
             count_answer("كام فيديو هنا", &[], &tally, crate::settings::Lang::Ar).expect("a count");
-        assert!(said.contains("مفيش فيديوهات"), "{said}");
+        assert!(
+            said.contains("فيديوهات") || said.contains("فيديو "),
+            "{said}"
+        );
         assert!(said.contains("201"), "the breakdown is missing: {said}");
     }
 
@@ -1031,25 +1744,27 @@ mod tests {
         tally.add(true, "");
         let said = count_answer("فين كام صورة هنا", &[], &tally, crate::settings::Lang::Ar)
             .expect("a count, not a model call");
-        assert_eq!(said, "في 12 صور في الفولدر ده.");
-        assert_eq!(
+        assert!(said.contains("12"), "the count is missing: {said}");
+        assert!(!said.contains("؟"), "a question came back: {said}");
+        assert!(
             count_answer(
                 "how many images are here",
                 &[],
                 &tally,
                 crate::settings::Lang::En,
             )
-            .expect("a count"),
-            "There are 12 images in this folder."
+            .expect("a count")
+            .contains("12"),
+            "the English count is missing its number"
         );
-        assert_eq!(
-            count_answer("كام pdf هنا", &[], &tally, crate::settings::Lang::Ar)
-                .expect("by extension"),
-            "في ملف pdf واحد في الفولدر ده."
-        );
-        assert_eq!(
-            count_answer("كام فولدر هنا", &[], &tally, crate::settings::Lang::Ar).expect("folders"),
-            "في فولدر واحد في الفولدر ده."
+        let said = count_answer("كام pdf هنا", &[], &tally, crate::settings::Lang::Ar)
+            .expect("by extension");
+        assert!(said.contains("pdf"), "the extension is missing: {said}");
+        let said =
+            count_answer("كام فولدر هنا", &[], &tally, crate::settings::Lang::Ar).expect("folders");
+        assert!(
+            said.contains("فولدر واحد"),
+            "the folder count is missing: {said}"
         );
     }
 
@@ -1114,6 +1829,14 @@ mod tests {
             "count the videos",
         ];
         let shapes = [
+            "فيه ",
+            "حسبتهم: ",
+            "لقيت ",
+            "بالقيود دي: ",
+            "اللي بالقيود دي ",
+            "مفيش ",
+            "مافيش ",
+            "مش لاقي ",
             "في ",
             "مفيش ",
             "الفولدر ده فاضي.",
@@ -1135,7 +1858,9 @@ mod tests {
                     "the answer echoes the question: {text} -> {said}"
                 );
                 assert!(
-                    shapes.iter().any(|shape| said.starts_with(shape)),
+                    shapes.iter().any(|shape| said.starts_with(shape))
+                        || said.chars().next().is_some_and(|ch| ch.is_ascii_digit())
+                        || said.ends_with("في الفولدر ده."),
                     "not one of the known shapes: {said}"
                 );
                 assert!(
@@ -1202,26 +1927,20 @@ mod tests {
         for _ in 0..2 {
             tally.add(false, "mp4");
         }
-        assert_eq!(
-            count_answer(
-                "كام عدد الصورات هنا",
-                &[],
-                &tally,
-                crate::settings::Lang::Ar
-            )
-            .expect("a count"),
-            "في 3 صور في الفولدر ده."
-        );
-        assert_eq!(
-            count_answer("في كام فيديو هنا", &[], &tally, crate::settings::Lang::Ar)
-                .expect("a count"),
-            "في 2 فيديوهات في الفولدر ده."
-        );
-        assert_eq!(
-            count_answer("كام الملفات هنا", &[], &tally, crate::settings::Lang::Ar)
-                .expect("a count"),
-            "في 5 ملفات في الفولدر ده."
-        );
+        let said = count_answer(
+            "كام عدد الصورات هنا",
+            &[],
+            &tally,
+            crate::settings::Lang::Ar,
+        )
+        .expect("a count");
+        assert!(said.contains('3'), "the count is missing: {said}");
+        let said = count_answer("في كام فيديو هنا", &[], &tally, crate::settings::Lang::Ar)
+            .expect("a count");
+        assert!(said.contains("فيديوين"), "the dual is missing: {said}");
+        let said = count_answer("كام الملفات هنا", &[], &tally, crate::settings::Lang::Ar)
+            .expect("a count");
+        assert!(said.contains("5 ملفات"), "the count is missing: {said}");
     }
 
     #[test]
@@ -1246,25 +1965,27 @@ mod tests {
             tally.add(false, "jpg");
         }
         // A count that ignores the bound is a wrong answer: this one counts only what fits.
-        assert_eq!(
-            count_answer(
-                "كام صورة فوق 2 ميجا هنا",
-                &entries,
-                &tally,
-                crate::settings::Lang::Ar
-            )
-            .expect("a narrowed count"),
-            "في 2 صور بالقيود دي."
+        let said = count_answer(
+            "كام صورة فوق 2 ميجا هنا",
+            &entries,
+            &tally,
+            crate::settings::Lang::Ar,
+        )
+        .expect("a narrowed count");
+        assert!(
+            said.contains("صورتين"),
+            "the narrowed count is missing: {said}"
         );
-        assert_eq!(
-            count_answer(
-                "كام صورة أقل من 2 ميجا هنا",
-                &entries,
-                &tally,
-                crate::settings::Lang::Ar
-            )
-            .expect("a narrowed count"),
-            "في صورة واحدة بالقيود دي."
+        let said = count_answer(
+            "كام صورة أقل من 2 ميجا هنا",
+            &entries,
+            &tally,
+            crate::settings::Lang::Ar,
+        )
+        .expect("a narrowed count");
+        assert!(
+            said.contains("صورة واحدة") || said.contains("صوره واحده"),
+            "the narrowed count is missing: {said}"
         );
         // The size itself, when that is what was asked.
         assert!(
@@ -1275,7 +1996,7 @@ mod tests {
                 crate::settings::Lang::Ar
             )
             .expect("a size")
-            .starts_with("حجمهم كله 9.0 ميجا"),
+            .contains("9.0 ميجا"),
         );
         // A bound this layer cannot work out is no answer at all, not a count of everything.
         assert!(
@@ -1327,11 +2048,13 @@ mod tests {
         for _ in 0..4 {
             tally.add(false, "png");
         }
-        assert_eq!(
-            where_answer("فين الصور", &entries, &tally, crate::settings::Lang::Ar)
-                .expect("a where answer"),
-            "فيه 4 صور، أولهم: a.png، b.png، c.png."
+        let said = where_answer("فين الصور", &entries, &tally, crate::settings::Lang::Ar)
+            .expect("a where answer");
+        assert!(
+            said.contains("a.png") && said.contains("b.png") && said.contains("c.png"),
+            "the names are missing: {said}"
         );
+        assert!(!said.contains("d.png"), "a fourth name got in: {said}");
     }
 
     #[test]
