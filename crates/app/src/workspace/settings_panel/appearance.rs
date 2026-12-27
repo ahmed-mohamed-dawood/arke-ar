@@ -291,7 +291,7 @@ fn chosen_pack(p: &Page<'_>) -> &'static str {
 
 /// Which pack the app's animations draw with.
 pub(super) fn motion_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    card(
+    let row = card(
         Icon::Bolt,
         t!("settings.motion_pack"),
         Some(t!("settings.motion_pack_desc")),
@@ -307,7 +307,14 @@ pub(super) fn motion_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
             },
             p.ui,
         ),
-    )
+    );
+    // Hams explains his own settings from the row that moves him.
+    div()
+        .flex()
+        .items_center()
+        .child(row)
+        .child(crate::hams::badge("settings.hams"))
+        .into_any_element()
 }
 
 /// The app's own switch for its animations, above the pack: off, nothing moves.

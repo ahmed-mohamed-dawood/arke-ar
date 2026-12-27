@@ -712,6 +712,11 @@ pub(crate) enum SessionPage {
     Shelf,
 }
 
+/// A setting that is on unless it was turned off.
+const fn yes() -> bool {
+    true
+}
+
 const fn half() -> f32 {
     0.5
 }
@@ -1266,6 +1271,14 @@ pub(crate) struct Settings {
     pub(crate) quick_access_seen: Option<Vec<PathBuf>>,
     /// Recycle Bin row at the end of the pinned list.
     pub(crate) recycle_pinned: bool,
+    /// Hams told the About page's story: it opens once by itself, and the page's button tells it
+    /// again. Written when the last step is reached.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) hams_guide_seen: bool,
+    /// Hams moves: the flight from where he stands to the element he explains. Off, he is beside
+    /// it at once and only the bubble fades in.
+    #[serde(default = "yes", skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) hams_motion: bool,
     pub(crate) tab_layout: TabLayout,
     /// Where the tab strip is drawn with the tabs on top (layout edit mode).
     pub(crate) tab_strip_place: TabStripPlace,
@@ -1794,6 +1807,8 @@ impl Default for Settings {
             favorites: None,
             quick_access_seen: None,
             recycle_pinned: true,
+            hams_guide_seen: false,
+            hams_motion: true,
             tab_layout: TabLayout::default(),
             tab_strip_place: TabStripPlace::default(),
             one_tab_per_folder: true,

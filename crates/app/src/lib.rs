@@ -126,6 +126,9 @@ mod frame_probe;
 mod fresh_redraw;
 mod global_hotkey;
 mod global_search;
+// The marks are wired one element at a time; until then the module is built and unused.
+#[allow(dead_code)]
+mod hams;
 mod home;
 #[cfg(windows)]
 mod host_pipe;
@@ -876,6 +879,8 @@ fn app_main(mut args: Args) {
                 crate::dock_taskbar::put_back();
             }
         }
+        // Hams, in his own window: he is drawn there and nowhere else (`crate::hams`).
+        crate::hams::open(cx);
         if !first_window_opened && !resident {
             cx.quit();
             return;

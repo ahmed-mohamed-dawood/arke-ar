@@ -73,7 +73,15 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
         // page keeps that much empty paper above it and nothing is cut at the scroll's top.
         .pt(at(BLEED + 4.))
         .font_family(crate::BUNDLED_UI_FONT)
-        .child(hero(p, cx, narrow))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(at(8.))
+                .child(hero(p, cx, narrow))
+                // Hams explains this page from beside its first card.
+                .child(crate::hams::badge("about.page")),
+        )
         .child(
             div()
                 .debug_selector(|| "about-cards".to_owned())

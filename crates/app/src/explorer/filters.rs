@@ -580,7 +580,15 @@ impl Explorer {
             .flex()
             .flex_col()
             .gap(theme::s_8())
-            .child(super::scope::panel_heading(t!("filter.section"), clear))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_4())
+                    .child(super::scope::panel_heading(t!("filter.section"), clear))
+                    // Hams explains the filters from their heading.
+                    .child(crate::hams::badge("filter.bar")),
+            )
             .child(
                 div()
                     .id("filter-group")
