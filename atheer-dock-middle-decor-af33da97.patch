@@ -1,0 +1,81 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index ceaeb92..bbf3323 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -31,7 +31,7 @@ use arke_platform::dock::preview;
+ use arke_platform::dock::stay;
+ use arke_platform::dock::system;
+ use rust_i18n::t;
+-use gpui::{
++use gpui::{MouseButton, MouseDownEvent,
+     AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render,
+     RenderImage, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
+     img, prelude::*, px, size,
+@@ -434,6 +434,24 @@ impl Dock {
+         slots
+     }
+ 
++    /// A middle click on an app: another copy of it. The taskbar opens one for a program that
++    /// takes one, and so does this; a program that keeps a single copy brings its window forward
++    /// instead, which is what the program itself does with a second start.
++    fn middle(&mut self, ix: usize, _cx: &mut Context<Self>) {
++        let Some(item) = self.items.get(ix) else {
++            return;
++        };
++        let Some(target) = item.target.clone() else {
++            return;
++        };
++        let shortcut = item.shortcut.clone();
++        // Off the UI thread, for `clicked`'s reason: the shell pumps this thread's messages while
++        // it works.
++        crate::explorer::spawn_thread("dock-launch", move || {
++            let _ = system::launch(&target, shortcut.as_deref());
++        });
++    }
++
+     /// A click on a row cell that is not an app: the Start menu, the power button and its
+     /// commands. A command is never one click away: the first click arms it and says so on the
+     /// cell, and only a second click on the same cell, within [`ARMED_FOR`], runs it.
+@@ -1963,6 +1981,13 @@ impl Render for Dock {
+                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
+                         this.clicked(ix, cx)
+                     }),
++                )
++                // A middle click opens another copy of the program, as the taskbar's does.
++                .on_mouse_down(
++                    MouseButton::Middle,
++                    cx.listener(move |this: &mut Dock, _: &MouseDownEvent, _window, cx| {
++                        this.middle(ix, cx);
++                    }),
+                 );
+             cell = match picture {
+                 Some(picture) => cell.child(img(picture).size(px(icon))),
+@@ -2110,6 +2135,10 @@ impl Render for Dock {
+                     .into_any_element(),
+             );
+         }
++        // The decoration layer: over every bar, under the preview. Nothing is drawn in it yet.
++        if let Some(decoration) = self.decoration_layer() {
++            layers.push(decoration);
++        }
+         if let Some(preview) = self.preview_layer() {
+             layers.push(preview);
+         }
+@@ -2118,6 +2147,17 @@ impl Render for Dock {
+ }
+ 
+ impl Dock {
++    /// The dock's decoration layer: where a seasonal decoration is drawn — a Christmas tree in
++    /// December, lanterns in Ramadan, the Eid decoration — over the glass and under the preview.
++    ///
++    /// Nothing is drawn here today. The layer is the place for it: it is laid over every bar of a
++    /// split dock, it moves and swells with the dock, and it is inside the window's region, so a
++    /// decoration drawn here is clipped and hit-tested like the rest of the dock and needs no
++    /// window, no region and no second view of its own.
++    fn decoration_layer(&self) -> Option<AnyElement> {
++        None
++    }
++
+     /// The preview's own layer: the window's picture over the line under it, coming in with a
+     /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
+     fn preview_layer(&self) -> Option<AnyElement> {
