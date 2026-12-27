@@ -1,0 +1,894 @@
++        "odt" => "convert_odt",
++        "rtf" => "convert_rtf",
++        "txt" => "convert_txt",
++        "html" => "convert_html",
++        "md" => "convert_md",
++        "xlsx" => "convert_xlsx",
++        "ods" => "convert_ods",
++        "csv" => "convert_csv",
++        "tsv" => "convert_tsv",
++        "pptx" => "convert_pptx",
++        "odp" => "convert_odp",
++        "pdf" => "convert_pdf",
++        _ => "convert_other",
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn labels(path: &str) -> Vec<String> {
++        let row = submenu(Path::new(path)).expect("a row");
++        let MenuEntry::Submenu { children, .. } = row else {
++            panic!("a submenu");
++        };
++        children
++            .iter()
++            .filter_map(|entry| match entry {
++                MenuEntry::Item(item) => Some(item.label.to_string()),
++                _ => None,
++            })
++            .collect()
++    }
++
++    #[test]
++    fn a_picture_is_offered_the_other_pictures() {
++        let labels = labels(r"C:\photos\holiday.png");
++        assert!(
++            labels.iter().any(|label| label.starts_with("WEBP")),
++            "{labels:?}"
++        );
++        assert!(
++            !labels.iter().any(|label| label.starts_with("PNG")),
++            "{labels:?}"
++        );
++        assert!(
++            !labels.iter().any(|label| label.starts_with("MP4")),
++            "{labels:?}"
++        );
++    }
++
++    #[test]
++    fn a_file_nothing_converts_has_no_row() {
++        assert!(submenu(Path::new("notes.unknownext")).is_none());
++        assert!(submenu(Path::new("no-extension")).is_none());
++    }
++
++    #[test]
++    fn the_slow_ones_say_so() {
++        let labels = labels("clip.mp4");
++        let webm = labels
++            .iter()
++            .find(|label| label.starts_with("WEBM"))
++            .expect("a webm row");
++        assert_ne!(webm, "WEBM", "the slow ones are marked: {labels:?}");
++    }
++
++    #[test]
++    fn every_row_runs_a_conversion_of_its_own_format() {
++        let row = submenu(Path::new("report.docx")).expect("a row");
++        let MenuEntry::Submenu { children, .. } = row else {
++            panic!("a submenu");
++        };
++        for entry in children {
++            let MenuEntry::Item(item) = entry else {
++                panic!("a row");
++            };
++            let MenuCommand::ConvertTo(id) = item.command else {
++                panic!("a conversion");
++            };
++            assert!(arke_convert::format_of(id).is_some(), "{id}");
++        }
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 68cf3562..93f9ef98 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -96,6 +96,7 @@ mod cli;
+ )]
+ mod cloud_places;
+ mod commands;
++mod conversion;
+ mod crashlog;
+ mod custom_commands;
+ #[cfg(feature = "demo-devices")]
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 61119a32..68cf0b81 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1544,6 +1544,10 @@ pub(crate) struct Settings {
+     pub(crate) quarantine_days: u32,
+     /// Ask when a rename changes the extension.
+     pub(crate) warn_extension_change: bool,
++    /// "Convert to" in a file's menu (`conversion.rs`): the formats the file can become, with the
++    /// engine each needs. On unless it was turned off; the engines themselves are downloaded from
++    /// Settings › Files › Libraries, and nothing is downloaded without that.
++    pub(crate) file_convert: bool,
+     /// Copies, moves and deletes on the same physical drive run one after another.
+     pub(crate) queue_same_drive: bool,
+     /// Read copies back and compare them with their sources.
+@@ -1908,6 +1912,7 @@ impl Default for Settings {
+             quarantine: true,
+             quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
+             warn_extension_change: true,
++            file_convert: true,
+             queue_same_drive: true,
+             verify_copies: false,
+             external_copy: String::new(),
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index debcdc79..1edae8d7 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -238,7 +238,8 @@ settings! {
+         dock_clock dock_split dock_parts
+         start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+-        quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
++        quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar
++        file_convert;
+     lenient:
+         tab_layout tab_strip_place new_tab last_tab density search_default theme dark_shade file_icons accent
+         tint material copy_path_style start_location sort_by folders default_view nav_scope
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 923ea05b..dcf34605 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -52,6 +52,7 @@ mod context_menu;
+ mod exclude_box;
+ mod files;
+ mod general;
++mod libraries;
+ mod own_commands;
+ mod registry;
+ mod reset;
+diff --git a/crates/app/src/workspace/settings_panel/libraries.rs b/crates/app/src/workspace/settings_panel/libraries.rs
+new file mode 100644
+index 00000000..7145874a
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/libraries.rs
+@@ -0,0 +1,108 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Settings › Files › "Libraries": the switch that shows "Convert to" in a file's menu, and the two
++//! programs the conversions Arke can't do itself need (`conversion.rs`).
++//!
++//! Each program is one row: what it is, what it weighs, and one button that downloads it or stops
++//! it. The line under the name is the truth of the moment: not installed (with what it costs),
++//! coming down (with the percentage), being checked, being unpacked, ready, or why it failed. The
++//! sizes are said before the button is pressed, not after the download starts, and the room on the
++//! disk is checked first: nothing starts a 350 MB download on a disk that can't hold it.
++//!
++//! While a download runs the page redraws itself four times a second, so the percentage moves
++//! without anything else being clicked.
++
++use std::time::Duration;
++
++use gpui::{AnyElement, App, Context, SharedString, WeakEntity, div, prelude::*};
++use rust_i18n::t;
++
++use super::rows::{card, switch, text_button};
++use super::{Page, SettingsPanel};
++use crate::assets::Icon;
++use crate::conversion::{self, State};
++use arke_convert::Engine;
++
++/// How often the page redraws itself while an engine is coming down.
++const TICK: Duration = Duration::from_millis(250);
++
++/// The switch: "Convert to" in the file menu, or not.
++pub(super) fn convert_switch(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Refresh,
++        t!("settings.file_convert"),
++        Some(t!("settings.file_convert_desc")),
++        switch("file-convert", p.s.file_convert, |st| {
++            st.file_convert = !st.file_convert;
++        }),
++    )
++}
++
++/// FFmpeg: video and audio.
++pub(super) fn ffmpeg(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    engine_row(Engine::Ffmpeg, Icon::PlayBadge, cx)
++}
++
++/// LibreOffice: documents, spreadsheets, presentations, and anything to PDF.
++pub(super) fn office(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    engine_row(Engine::LibreOffice, Icon::PageLine, cx)
++}
++
++/// One engine's row: its name, what it is doing, and the one button it has.
++fn engine_row(engine: Engine, icon: Icon, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let state = conversion::state(engine);
++    let view = cx.entity().downgrade();
++    let control = match &state {
++        // Here: nothing to press. The line under the name says so.
++        State::Ready => div().into_any_element(),
++        // On its way: the button stops it, and what came down stays for the next try.
++        _ if state.working() => text_button(
++            button_id(engine, "-cancel"),
++            t!("settings.library_cancel"),
++            move |_, _, cx| {
++                conversion::stop(engine);
++                keep_drawing(view.clone(), cx);
++            },
++        ),
++        // Not here, or it didn't work: the button fetches it (or fetches the rest of it).
++        _ => {
++            let label = match state {
++                State::Failed(_) => t!("settings.library_retry"),
++                _ => t!("settings.library_download"),
++            };
++            text_button(button_id(engine, "-download"), label, move |_, _, cx| {
++                conversion::download(engine);
++                keep_drawing(view.clone(), cx);
++            })
++        }
++    };
++    card(
++        icon,
++        SharedString::from(engine.name()),
++        Some(std::borrow::Cow::Owned(conversion::state_text(engine))),
++        control,
++    )
++}
++
++/// The row's button id: one per engine and action, so the keyboard and the tests find it.
++fn button_id(engine: Engine, what: &'static str) -> &'static str {
++    match (engine, what) {
++        (Engine::Ffmpeg, "-cancel") => "engine-ffmpeg-cancel",
++        (Engine::Ffmpeg, _) => "engine-ffmpeg-download",
++        (Engine::LibreOffice, "-cancel") => "engine-libreoffice-cancel",
++        (Engine::LibreOffice, _) => "engine-libreoffice-download",
++    }
++}
++
++/// Redraws the page while something is coming down, so the percentage moves on its own.
++fn keep_drawing(view: WeakEntity<SettingsPanel>, cx: &mut App) {
++    cx.spawn(async move |cx| {
++        while conversion::busy() {
++            cx.background_executor().timer(TICK).await;
++            let _ = view.update(cx, |_, cx| cx.notify());
++        }
++    })
++    .detach();
++}
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index e7c10ef6..a8d8517e 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -18,7 +18,7 @@ use rust_i18n::t;
+ 
+ use super::rows::{self, group_with, needs};
+ use super::{
+-    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
++    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general, libraries,
+     own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup, sync_jobs,
+     tabs_sidebar,
+ };
+@@ -1565,6 +1565,41 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["rename"])
+     .holds(on_off!(warn_extension_change)),
++    // "Convert to" and the two programs it needs (`conversion.rs`, `libraries.rs`).
++    Row::new(
++        (P::FileOps, G::Engines, 10),
++        "file-convert",
++        "settings.file_convert",
++        libraries::convert_switch,
++    )
++    .words(&[
++        "convert",
++        "conversion",
++        "format",
++        "png",
++        "jpg",
++        "mp4",
++        "pdf",
++    ])
++    .holds(on_off!(file_convert)),
++    Row::new(
++        (P::FileOps, G::Engines, 20),
++        "engine-ffmpeg",
++        "settings.engine_ffmpeg",
++        libraries::ffmpeg,
++    )
++    .words(&["ffmpeg", "video", "audio", "convert", "mkv", "mp4"])
++    // The engines are Windows programs unpacked into Arke's own folder: no rows where they
++    // can't be run.
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::FileOps, G::Engines, 30),
++        "engine-libreoffice",
++        "settings.engine_libreoffice",
++        libraries::office,
++    )
++    .words(&["libreoffice", "document", "pdf", "convert", "docx", "xlsx"])
++    .when(|_| cfg!(windows)),
+     Row::new(
+         (P::FileOps, G::Sync, 10),
+         "scheduled-sync",
+diff --git a/crates/convert/Cargo.toml b/crates/convert/Cargo.toml
+new file mode 100644
+index 00000000..1e72b0a2
+--- /dev/null
++++ b/crates/convert/Cargo.toml
+@@ -0,0 +1,16 @@
++[package]
++name = "arke-convert"
++description = "Converting a file into another format on this PC: which formats a file can become, and the program that does it (Arke itself, FFmpeg, or LibreOffice)"
++edition.workspace = true
++rust-version.workspace = true
++license.workspace = true
++publish.workspace = true
++
++[dependencies]
++image.workspace = true
++pulldown-cmark = { workspace = true, features = ["html"] }
++sha2.workspace = true
++zip.workspace = true
++
++[lints]
++workspace = true
+diff --git a/crates/convert/src/builtin.rs b/crates/convert/src/builtin.rs
+new file mode 100644
+index 00000000..40561d89
+--- /dev/null
++++ b/crates/convert/src/builtin.rs
+@@ -0,0 +1,433 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! What Arke converts by itself: pictures between the formats the `image` crate reads and writes,
++//! and the two text conversions that are a rewrite of the same text. Nothing here downloads
++//! anything, so these work the moment Arke does.
++//!
++//! The pictures are decoded whole and written again: a PNG to JPEG keeps its pixels, a GIF gives
++//! its first frame (the other frames of an animation are a video's business, and go through
++//! FFmpeg), and WebP is written lossless, which is larger than a lossy one but loses nothing.
++
++use std::io::Write as _;
++use std::path::Path;
++
++use image::{ExtendedColorType, ImageFormat};
++
++use crate::format::{Format, Kind};
++use crate::job::Failure;
++
++/// Whether Arke itself does `from` into `to`, the same list `format::targets` puts in the menu.
++pub fn handles(from: &Format, to: &Format) -> bool {
++    if from.id == to.id {
++        return false;
++    }
++    match (from.id, to.id) {
++        // Pictures, by the encoders in the build. AVIF is not one of them.
++        (_, "avif") => false,
++        (_, "png" | "jpg" | "bmp" | "gif" | "tiff" | "ico" | "webp") => from.kind == Kind::Image,
++        // The text rewrites: Markdown's one conversion, HTML's to plain text, and a
++        // spreadsheet's text between the comma and the tab. Everything else is laid out by
++        // LibreOffice, which reads the same files better.
++        ("md", "html") => true,
++        ("html", "txt") => true,
++        ("csv", "tsv") | ("tsv", "csv") => true,
++        _ => false,
++    }
++}
++
++/// Converts `input` into `output`, which is `to`. `progress` is told 0 to 1 as it goes: a picture
++/// has two steps (read, write) and the text one.
++pub fn convert(
++    input: &Path,
++    output: &Path,
++    to: &Format,
++    progress: &dyn Fn(f32),
++) -> Result<(), Failure> {
++    match to.kind {
++        Kind::Image => image(input, output, to, progress),
++        _ => text(input, output, to),
++    }
++}
++
++/// A picture, decoded and written again in `to`'s format.
++fn image(input: &Path, output: &Path, to: &Format, progress: &dyn Fn(f32)) -> Result<(), Failure> {
++    let reader = image::ImageReader::open(input)
++        .map_err(|err| Failure::read(input, err))?
++        .with_guessed_format()
++        .map_err(|err| Failure::read(input, err))?;
++    let picture = reader.decode().map_err(|err| Failure::decode(input, err))?;
++    progress(0.5);
++    let file = std::fs::File::create(output).map_err(|err| Failure::write(output, err))?;
++    let mut out = std::io::BufWriter::new(file);
++    let written = match to.id {
++        "jpg" => picture
++            .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
++                &mut out, 90,
++            ))
++            .map_err(|err| Failure::encode(output, err)),
++        "webp" => {
++            let (width, height) = (picture.width(), picture.height());
++            let bytes = picture.to_rgba8();
++            image::codecs::webp::WebPEncoder::new_lossless(&mut out)
++                .encode(bytes.as_raw(), width, height, ExtendedColorType::Rgba8)
++                .map_err(|err| Failure::encode(output, err))
++        }
++        other => {
++            let format = match other {
++                "png" => ImageFormat::Png,
++                "bmp" => ImageFormat::Bmp,
++                "gif" => ImageFormat::Gif,
++                "tiff" => ImageFormat::Tiff,
++                "ico" => ImageFormat::Ico,
++                _ => return Err(Failure::Unsupported),
++            };
++            picture
++                .write_to(&mut out, format)
++                .map_err(|err| Failure::encode(output, err))
++        }
++    };
++    written?;
++    out.flush().map_err(|err| Failure::write(output, err))?;
++    progress(1.0);
++    Ok(())
++}
++
++/// The text conversions: Markdown to HTML, HTML to text, and a spreadsheet's text between the
++/// comma and the tab.
++fn text(input: &Path, output: &Path, to: &Format) -> Result<(), Failure> {
++    let source = read_text(input)?;
++    let written = match (to.id, to.kind) {
++        ("html", _) => markdown_to_html(&source),
++        ("txt", _) => html_to_text(&source),
++        ("csv", Kind::Calc) => delimited(&source, b',', b'\t'),
++        ("tsv", Kind::Calc) => delimited(&source, b'\t', b','),
++        _ => return Err(Failure::Unsupported),
++    };
++    std::fs::write(output, written).map_err(|err| Failure::write(output, err))
++}
++
++/// The file as text: UTF-8, or the bytes read as Windows-1256 and the like only when they aren't
++/// UTF-8 at all (a CSV out of an old spreadsheet).
++fn read_text(input: &Path) -> Result<String, Failure> {
++    let bytes = std::fs::read(input).map_err(|err| Failure::read(input, err))?;
++    match String::from_utf8(bytes) {
++        Ok(text) => Ok(text),
++        Err(err) => Ok(err
++            .into_bytes()
++            .iter()
++            .map(|byte| char::from(*byte))
++            .collect()),
++    }
++}
++
++/// Markdown as an HTML fragment, as the file itself stands (no page around it).
++fn markdown_to_html(source: &str) -> String {
++    let mut options = pulldown_cmark::Options::empty();
++    options.insert(pulldown_cmark::Options::ENABLE_TABLES);
++    options.insert(pulldown_cmark::Options::ENABLE_STRIKETHROUGH);
++    options.insert(pulldown_cmark::Options::ENABLE_TASKLISTS);
++    let parser = pulldown_cmark::Parser::new_ext(source, options);
++    let mut html = String::with_capacity(source.len() * 2);
++    pulldown_cmark::html::push_html(&mut html, parser);
++    html
++}
++
++/// The words of an HTML file, one line per line of it: the tags dropped, the entities a browser
++/// would read turned back into their characters, and the scripts and styles left out (their text
++/// is not what a reader wants).
++fn html_to_text(source: &str) -> String {
++    let mut out = String::with_capacity(source.len());
++    let mut rest = source;
++    while let Some(start) = rest.find('<') {
++        push_entities(&mut out, &rest[..start]);
++        let Some(end) = rest[start..].find('>') else {
++            break;
++        };
++        let tag = &rest[start + 1..start + end];
++        rest = &rest[start + end + 1..];
++        let name = tag
++            .trim_start_matches('/')
++            .split(|c: char| c.is_whitespace() || c == '/')
++            .next()
++            .unwrap_or_default()
++            .to_ascii_lowercase();
++        // A line of its own where a browser starts one.
++        if matches!(
++            name.as_str(),
++            "p" | "div"
++                | "br"
++                | "li"
++                | "tr"
++                | "h1"
++                | "h2"
++                | "h3"
++                | "h4"
++                | "h5"
++                | "h6"
++                | "title"
++                | "section"
++                | "article"
++                | "header"
++                | "footer"
++        ) {
++            out.push('\n');
++        }
++        // What a script or a style holds is not text to read: skipped whole.
++        if matches!(name.as_str(), "script" | "style") && !tag.starts_with('/') {
++            let close = format!("</{name}");
++            if let Some(at) = rest.to_ascii_lowercase().find(&close) {
++                let after = rest[at..].find('>').map_or(rest.len(), |end| at + end + 1);
++                rest = &rest[after..];
++            }
++        }
++    }
++    push_entities(&mut out, rest);
++    tidy_lines(&out)
++}
++
++/// The text with the entities a browser reads turned back into characters, appended to `out`.
++fn push_entities(out: &mut String, text: &str) {
++    let mut rest = text;
++    while let Some(at) = rest.find('&') {
++        out.push_str(&rest[..at]);
++        let tail = &rest[at..];
++        let Some(end) = tail.find(';').filter(|end| *end <= 10) else {
++            out.push('&');
++            rest = &tail[1..];
++            continue;
++        };
++        let entity = &tail[1..end];
++        let turned = match entity {
++            "amp" => Some('&'),
++            "lt" => Some('<'),
++            "gt" => Some('>'),
++            "quot" => Some('"'),
++            "apos" => Some('\''),
++            "nbsp" => Some(' '),
++            _ => entity
++                .strip_prefix('#')
++                .and_then(|digits| {
++                    if let Some(hex) = digits.strip_prefix(['x', 'X']) {
++                        u32::from_str_radix(hex, 16).ok()
++                    } else {
++                        digits.parse::<u32>().ok()
++                    }
++                })
++                .and_then(char::from_u32),
++        };
++        match turned {
++            Some(character) => {
++                out.push(character);
++                rest = &tail[end + 1..];
++            }
++            None => {
++                out.push('&');
++                rest = &tail[1..];
++            }
++        }
++    }
++    out.push_str(rest);
++}
++
++/// The lines of `text` without the blank ones a page is full of, each trimmed, and the run of them
++/// kept in order.
++fn tidy_lines(text: &str) -> String {
++    let mut out = String::with_capacity(text.len());
++    let mut blank = true;
++    for line in text.lines() {
++        let line = line.trim();
++        if line.is_empty() {
++            blank = true;
++            continue;
++        }
++        if !blank {
++            out.push('\n');
++        }
++        out.push_str(line);
++        blank = false;
++    }
++    out.push('\n');
++    out
++}
++
++/// A comma- or tab-separated file rewritten with the other separator, quotes kept where they are
++/// needed and dropped where they aren't.
++fn delimited(source: &str, from: u8, to: u8) -> String {
++    let separator = char::from(to);
++    let mut out = String::with_capacity(source.len());
++    for record in records(source, from) {
++        let line: Vec<String> = record
++            .iter()
++            .map(|field| quote_if_needed(field, separator))
++            .collect();
++        out.push_str(&line.join(&separator.to_string()));
++        out.push_str(if source.contains("\r\n") {
++            "\r\n"
++        } else {
++            "\n"
++        });
++    }
++    out
++}
++
++/// The records of a delimited file: fields split on `separator`, quotes read the way a spreadsheet
++/// reads them (a doubled quote inside a quoted field is one quote, a separator inside quotes is
++/// part of the field).
++fn records(source: &str, separator: u8) -> Vec<Vec<String>> {
++    let bytes = source.as_bytes();
++    let mut rows: Vec<Vec<String>> = Vec::new();
++    let mut row: Vec<String> = Vec::new();
++    let mut field = String::new();
++    let mut quoted = false;
++    let mut at_field_start = true;
++    let mut index = 0;
++    while index < bytes.len() {
++        let byte = bytes[index];
++        if quoted {
++            if byte == b'"' {
++                if bytes.get(index + 1) == Some(&b'"') {
++                    field.push('"');
++                    index += 2;
++                    continue;
++                }
++                quoted = false;
++                index += 1;
++                continue;
++            }
++            field.push(char::from(byte));
++            index += 1;
++            continue;
++        }
++        match byte {
++            b'"' if at_field_start => {
++                quoted = true;
++                at_field_start = false;
++            }
++            b'\r' => {}
++            b'\n' => {
++                row.push(std::mem::take(&mut field));
++                rows.push(std::mem::take(&mut row));
++                at_field_start = true;
++            }
++            byte if byte == separator => {
++                row.push(std::mem::take(&mut field));
++                at_field_start = true;
++            }
++            byte => {
++                field.push(char::from(byte));
++                at_field_start = false;
++            }
++        }
++        index += 1;
++    }
++    if !field.is_empty() || !row.is_empty() {
++        row.push(field);
++        rows.push(row);
++    }
++    rows
++}
++
++/// `field` quoted when it holds the separator, a quote or a line break, and plain otherwise.
++fn quote_if_needed(field: &str, separator: char) -> String {
++    let needs = field.contains(separator)
++        || field.contains('"')
++        || field.contains('\n')
++        || field.contains('\r')
++        || field.trim() != field;
++    if needs {
++        format!("\"{}\"", field.replace('"', "\"\""))
++    } else {
++        field.to_owned()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn scratch(name: &str) -> std::path::PathBuf {
++        let dir = std::env::temp_dir().join("arke-convert-builtin").join(name);
++        let _ = std::fs::remove_dir_all(&dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        dir
++    }
++
++    #[test]
++    fn a_png_becomes_a_jpeg_a_bmp_and_a_webp() {
++        let dir = scratch("pictures");
++        let png = dir.join("in.png");
++        let picture = image::RgbaImage::from_pixel(4, 3, image::Rgba([200, 40, 10, 255]));
++        picture.save(&png).unwrap();
++        for id in ["jpg", "bmp", "gif", "tiff", "ico", "webp"] {
++            let to = crate::format::format_of(id).unwrap();
++            let out = dir.join(format!("out.{id}"));
++            convert(&png, &out, to, &|_| {}).unwrap();
++            let back = image::ImageReader::open(&out)
++                .unwrap()
++                .with_guessed_format()
++                .unwrap()
++                .decode()
++                .unwrap();
++            assert_eq!((back.width(), back.height()), (4, 3), "{id}");
++            std::fs::remove_file(&out).unwrap();
++        }
++        std::fs::remove_file(&png).unwrap();
++    }
++
++    #[test]
++    fn markdown_becomes_html() {
++        let html = markdown_to_html("# Title\n\nSome *words* and `code`.\n");
++        assert!(html.contains("<h1>Title</h1>"), "{html}");
++        assert!(html.contains("<em>words</em>"), "{html}");
++        assert!(html.contains("<code>code</code>"), "{html}");
++    }
++
++    #[test]
++    fn html_becomes_the_words_of_it() {
++        let text = html_to_text(
++            "<html><head><style>p { color: red }</style><title>Report</title></head>\
++             <body><p>First &amp; second</p><p>Third &#1610;&#1575;</p>\
++             <script>var x = 1;</script></body></html>",
++        );
++        assert!(text.contains("Report"), "{text}");
++        assert!(text.contains("First & second"), "{text}");
++        assert!(text.contains("Third يا"), "{text}");
++        assert!(!text.contains("color: red"), "{text}");
++        assert!(!text.contains("var x"), "{text}");
++    }
++
++    #[test]
++    fn a_comma_file_becomes_a_tab_file_and_back() {
++        let csv = "name,note\r\nAhmed,\"a, b\"\r\nSara,plain\r\n";
++        let tsv = delimited(csv, b',', b'\t');
++        assert_eq!(tsv, "name\tnote\r\nAhmed\ta, b\r\nSara\tplain\r\n");
++        let back = delimited(&tsv, b'\t', b',');
++        assert_eq!(back, "name,note\r\nAhmed,\"a, b\"\r\nSara,plain\r\n");
++    }
++
++    #[test]
++    fn a_quote_inside_a_field_is_kept() {
++        let csv = "a,\"say \"\"hi\"\"\"\n";
++        // A field holding a quote is written quoted again: the tab file has to read back the same.
++        assert_eq!(delimited(csv, b',', b'\t'), "a\t\"say \"\"hi\"\"\"\n");
++    }
++
++    #[test]
++    fn what_arke_does_not_do_itself_is_refused() {
++        let of = |id| crate::format::format_of(id).unwrap();
++        assert!(!handles(of("png"), of("avif")));
++        assert!(!handles(of("mp4"), of("mkv")));
++        assert!(!handles(of("docx"), of("pdf")));
++        assert!(!handles(of("docx"), of("txt")), "LibreOffice reads a docx");
++        assert!(
++            !handles(of("png"), of("png")),
++            "the same format is no conversion"
++        );
++        assert!(handles(of("png"), of("webp")));
++        assert!(handles(of("md"), of("html")));
++        assert!(handles(of("html"), of("txt")));
++        assert!(handles(of("csv"), of("tsv")));
++    }
++}
+diff --git a/crates/convert/src/engine.rs b/crates/convert/src/engine.rs
+new file mode 100644
+index 00000000..42de9209
+--- /dev/null
++++ b/crates/convert/src/engine.rs
+@@ -0,0 +1,261 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The two programs that do what Arke can't do itself, and where their files come from.
++//!
++//! Both are downloaded once, from the address their author publishes them at, checked against the
++//! SHA-256 below (the bytes are the ones this build was tested with, and a mirror that serves
++//! anything else is refused), unpacked into Arke's own folder, and used from there. After that
++//! nothing about converting touches the network.
++//!
++//! The addresses are the versioned ones, never "latest": the checksum belongs to that version, so
++//! the download can't move out from under it. Moving to a newer version is a change here, with the
++//! new checksum and the new sizes.
++//!
++//! Neither program is installed the way Windows installs one: FFmpeg's `ffmpeg.exe` is taken out of
++//! its archive, and LibreOffice's MSI is laid out with `msiexec /a` (an administrative install),
++//! which writes the program's files into a folder of ours without touching the registry, the Start
++//! menu, or any copy of LibreOffice the user already has.
++
++use std::io::Read as _;
++use std::path::{Path, PathBuf};
++
++/// The program that does a conversion Arke can't do itself.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum Engine {
++    Ffmpeg,
++    LibreOffice,
++}
++
++/// What a download is, and what it leaves behind.
++#[derive(Clone, Copy, Debug)]
++pub struct Download {
++    /// Where it is downloaded from: the author's own release of one version.
++    pub url: &'static str,
++    /// The SHA-256 of the bytes at `url`.
++    pub sha256: &'static str,
++    /// Bytes the download is.
++    pub bytes: u64,
++    /// Bytes it takes once unpacked, which is what the disk has to have room for.
++    pub installed: u64,
++    /// The name it is saved as while it downloads, under the engines folder.
++    pub file: &'static str,
++    /// The program's file, under the engine's folder: its presence is the installation.
++    pub program: &'static str,
++    /// What the program is licensed under, for the row in Settings.
++    pub licence: &'static str,
++    pub how: Install,
++}
++
++/// How the download becomes a program.
++#[derive(Clone, Copy, Debug)]
++pub enum Install {
++    /// A zip holding the program at `member`; only that member is taken out.
++    Zip { member: &'static str },
++    /// An MSI, laid out into a folder without installing it.
++    Msi,
++}
++
++impl Engine {
++    /// Both, in the order Settings lists them.
++    pub const ALL: [Self; 2] = [Self::Ffmpeg, Self::LibreOffice];
++
++    /// Its name in the settings, the state and the folder it keeps its files in.
++    pub const fn id(self) -> &'static str {
++        match self {
++            Self::Ffmpeg => "ffmpeg",
++            Self::LibreOffice => "libreoffice",
++        }
++    }
++
++    /// What it is called in the interface (a proper name, the same in every language).
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::Ffmpeg => "FFmpeg",
++            Self::LibreOffice => "LibreOffice",
++        }
++    }
++
++    pub const fn download(self) -> Download {
++        match self {
++            Self::Ffmpeg => FFMPEG,
++            Self::LibreOffice => LIBREOFFICE,
++        }
++    }
++
++    /// The folder it keeps its own files in, under the engines folder.
++    pub fn folder(self, root: &Path) -> PathBuf {
++        root.join(self.id())
++    }
++
++    /// The program's file: there when it is ready to use.
++    pub fn program(self, root: &Path) -> PathBuf {
++        self.folder(root).join(self.download().program)
++    }
++
++    /// Whether it can be used from `root` right now.
++    pub fn installed(self, root: &Path) -> bool {
++        self.program(root).is_file()
++    }
++
++    /// Room the download needs on the disk before it starts: what it downloads and what it
++    /// unpacks, and the archive is deleted only once the unpacking worked.
++    pub const fn room_needed(self) -> u64 {
++        let download = self.download();
++        download.bytes + download.installed
++    }
++
++    /// The engine of `id` (`ffmpeg`, `libreoffice`), for state read back from the settings.
++    pub fn from_id(id: &str) -> Option<Self> {
++        Self::ALL.into_iter().find(|engine| engine.id() == id)
++    }
++}
