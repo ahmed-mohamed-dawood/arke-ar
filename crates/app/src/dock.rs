@@ -52,6 +52,10 @@ const WATCH_OVER: Duration = Duration::from_millis(200);
 /// height the settings ask for: a dock that fits is better than one standing under the taskbar.
 const MIN_HEIGHT: f32 = 24.;
 
+/// How wide the search button is, design px: an icon's cell, the same width as the clock's
+/// narrowest.
+const SEARCH_WIDTH: f32 = 34.0;
+
 /// How tall a line of the clock's text stands against its own size. The cell has to hold both of
 /// its lines whatever the clock says: `23:59` and `12:59 PM` are the same two lines, and a line
 /// carrying seconds is a wider one, not a taller one.
@@ -460,6 +464,9 @@ impl Dock {
                     }
                 });
             }
+            // The dock never takes the keyboard, so the button hands the search to Arke's own
+            // window: the box is there, focused, and a result opens in Arke's pane.
+            DockSlot::Search => open_search(cx),
             _ => {}
         }
     }
@@ -1258,6 +1265,7 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
             );
         Some(match slot {
             DockSlot::Start => cell.child(start_glyph()).into_any_element(),
+            DockSlot::Search => cell.child(search_glyph()).into_any_element(),
             DockSlot::Power => cell.child(power_glyph()).into_any_element(),
             DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => {
                 // A command that has been clicked once says so on its own cell, and only a second
@@ -1754,6 +1762,7 @@ fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
     use crate::settings::DockSlot;
     match slot {
         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
+        DockSlot::Search => Some(SEARCH_WIDTH),
         DockSlot::Start | DockSlot::Power => Some(BUTTON_SIDE),
         DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => Some(COMMAND_WIDTH),
         _ => None,
@@ -1815,6 +1824,32 @@ fn start_glyph() -> AnyElement {
         .into_any_element()
 }
 
+/// The search button's picture: the ring of a magnifier with its handle under it.
+fn search_glyph() -> AnyElement {
+    div()
+        .size(px(16.0))
+        .child(
+            div()
+                .absolute()
+                .left(px(3.0))
+                .top(px(2.0))
+                .size(px(8.0))
+                .rounded(px(4.0))
+                .border_1()
+                .border_color(theme::text()),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(px(10.0))
+                .top(px(10.0))
+                .w(px(2.0))
+                .h(px(5.0))
+                .bg(theme::text()),
+        )
+        .into_any_element()
+}
+
 /// The power button's picture: a ring with the line of a power symbol standing over it.
 fn power_glyph() -> AnyElement {
     div()
@@ -1839,6 +1874,41 @@ fn power_glyph() -> AnyElement {
                 .border_color(theme::text()),
         )
         .into_any_element()
+}
+
+/// The services a window is opened with, for the dock's search when no window is open: the dock is
+/// a window of its own and holds none of them. Set once at start, on the UI thread.
+thread_local! {
+    static SERVICES: std::cell::RefCell<Option<crate::explorer::Services>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Keeps the services the dock's search opens a window with (`lib.rs`, once the app is up).
+pub(crate) fn set_services(services: crate::explorer::Services) {
+    SERVICES.with(|slot| *slot.borrow_mut() = Some(services));
+}
+
+/// The dock's search button: Arke's window comes up with "Search this PC" focused, and a result
+/// opens in Arke's own pane. The index behind it is the one "بسيط" reads too
+/// (`global_search::search_published`), so the two never disagree about what is on the machine. A
+/// window that isn't open is opened first: resident mode leaves the dock up with every window
+/// closed.
+fn open_search(cx: &mut App) {
+    if crate::app_windows::last_window(cx).is_none()
+        && let Some(services) = SERVICES.with(|slot| slot.borrow().clone())
+    {
+        let now = std::time::Instant::now();
+        crate::app_windows::open_in_front(cx, &services, None, None, now, now);
+    }
+    // The window's own search box, set to "Search this PC" and focused: the same call the global
+    // hotkey makes, so the dock's button and the key do one thing.
+    if let Some(host) = crate::app_windows::last_window(cx) {
+        let _ = host.update(cx, |workspace, window, cx| {
+            crate::app_windows::bring_to_front(window, None);
+            workspace.focus_computer_search(window, cx);
+        });
+    }
+    cx.activate(true);
 }
 
 /// The clock's two lines, in the machine's own time.

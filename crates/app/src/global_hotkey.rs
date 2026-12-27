@@ -26,6 +26,13 @@ use crate::settings::SettingsStore;
 /// The command whose key this is (`commands.rs`).
 pub(crate) const COMMAND_ID: &str = "global_search";
 
+/// The key it is registered with until the user records one of their own: Ctrl+Shift+Space, the
+/// shape of the system's own search key (Win+S). Ctrl+Space is left alone — it is the input
+/// method's in most setups — and the file list's Shift+Space preview is a key of Arke's windows,
+/// not a global one, so the two never meet. A key another program holds fails to register, and the
+/// settings row says so instead of taking it.
+const DEFAULT_KEY: &str = "ctrl-shift-space";
+
 /// What registers a key with the system: [`SystemBackend`], or a fake in tests. The value it
 /// returns gives the key back when dropped.
 pub(crate) trait Backend {
@@ -121,7 +128,8 @@ fn sync(
         .shortcuts
         .get(COMMAND_ID)
         .and_then(|keys| keys.first())
-        .and_then(|key| crate::commands::canonical(key));
+        .and_then(|key| crate::commands::canonical(key))
+        .or_else(|| crate::commands::canonical(DEFAULT_KEY));
     let state = cx.global_mut::<State>();
     if state.chord == wanted {
         return;
