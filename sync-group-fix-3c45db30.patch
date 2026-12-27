@@ -1,0 +1,45 @@
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index ee11e0d..eb72f92 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -333,6 +333,10 @@ pub(super) static GROUPS: &[GroupDef] = &[
+         Some("settings.group_libraries"),
+     )
+     .note("settings.group_libraries_note"),
++    // The folder syncs that run themselves at a time the user set (`sync_jobs.rs`): the row
++    // below draws every job with its last run, and the form that adds one.
++    GroupDef::boxed(GroupId::Sync, PageId::FileOps, Some("settings.group_sync"))
++        .note("settings.group_sync_note"),
+     GroupDef::boxed(GroupId::SearchTop, PageId::Search, None),
+     GroupDef::boxed(
+         GroupId::Index,
+@@ -1513,6 +1517,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["rename"])
+     .holds(on_off!(warn_extension_change)),
++    Row::new(
++        (P::FileOps, G::Sync, 10),
++        "scheduled-sync",
++        "settings.sync_title",
++        sync_jobs::draw,
++    )
++    .words(&["sync", "schedule", "mirror", "backup", "copy"])
++    .holds(Holds::UserData),
+     // Search.
+     Row::new(
+         (P::Search, G::SearchTop, 10),
+@@ -1635,14 +1647,6 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["order", "separator", "hide", "reorder", "icons"])
+     .holds(Holds::UserData),
+-    Row::new(
+-        (P::FileOps, G::Sync, 10),
+-        "scheduled-sync",
+-        "settings.sync_title",
+-        sync_jobs::draw,
+-    )
+-    .words(&["sync", "schedule", "mirror", "backup", "copy"])
+-    .holds(Holds::UserData),
+     Row::new(
+         (P::ContextMenu, G::OwnCommands, 10),
+         "own-commands",
