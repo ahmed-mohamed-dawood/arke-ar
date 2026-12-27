@@ -105,6 +105,9 @@ pub fn kind_of(ext: &str) -> &'static str {
 /// so that "how many pictures are here?" is answered from numbers rather than from 200 paths.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Tally {
+    /// Whether the app could read the folder at all. A folder it could not read is not a folder
+    /// with nothing in it, and the difference decides whether a count is an answer or a guess.
+    pub seen: bool,
     /// Every entry in the folder, not just the ones that fit in the summary.
     pub total: usize,
     /// How many of them are folders.

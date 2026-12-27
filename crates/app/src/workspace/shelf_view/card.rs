@@ -202,6 +202,15 @@ fn folder_line(path: &Path, name_of: impl Fn(&Path) -> Option<String>) -> String
 /// is not part of the card.
 const UNDO_SECS: u64 = 20;
 
+/// How long a "clear all" press waits for its confirmation. The shelf holds what the user put
+/// there by hand, so one press asks and a second empties it.
+const CONFIRM_SECS: u64 = 4;
+
+/// A "clear all" that has been asked once and is waiting for its second press.
+struct ShelfClearAsked(std::time::Instant);
+
+impl gpui::Global for ShelfClearAsked {}
+
 fn item_h() -> Pixels {
     theme::h_row_comfortable()
 }
@@ -362,6 +371,10 @@ impl Sidebar {
         let undo = cx
             .try_global::<crate::shelf::ShelfUndo>()
             .map(|undo| (undo.taken.clone(), undo.at));
+        // A press of "clear all" that is waiting for its second one.
+        let asked = cx
+            .try_global::<ShelfClearAsked>()
+            .is_some_and(|asked| asked.0.elapsed().as_secs() < CONFIRM_SECS);
         let items = self.shelf.entries.len();
         // The rows' gaps, the padding and the edge.
         let frame = theme::s_4() * 5. + px(2.);
@@ -402,7 +415,7 @@ impl Sidebar {
                 "shelf-card",
                 self.workspace.clone(),
             ))
-            .child(self.shelf_title(items, undo))
+            .child(self.shelf_title(items, undo, asked))
             .map(|d| {
                 if items == 0 {
                     d.child(
@@ -425,6 +438,7 @@ impl Sidebar {
         &self,
         items: usize,
         undo: Option<(Vec<(PathBuf, bool)>, std::time::Instant)>,
+        asked: bool,
     ) -> AnyElement {
         let button = |id, icon, size, label: String| {
             IconButton::new(id, icon, label.clone())
@@ -493,10 +507,15 @@ impl Sidebar {
                                 "shelf-clear-all",
                                 Icon::Trash,
                                 IconButtonSize::Compact,
-                                t!("shelf.clear_all").into_owned(),
+                                if asked {
+                                    t!("shelf.clear_all_confirm").into_owned()
+                                } else {
+                                    t!("shelf.clear_all").into_owned()
+                                },
                             )
+                            .when(asked, |d| d.bg(theme::signal_wash()))
                             .on_click(self.on_window(
-                                |this, _: &ClickEvent, _, cx| this.clear_shelf_all(cx),
+                                |this, _: &ClickEvent, _, cx| this.clear_shelf_all_asked(cx),
                             )),
                         )
                         .child(
@@ -833,6 +852,37 @@ impl Sidebar {
 
 /// What the items' clicks and keys ask of the window.
 impl Workspace {
+    /// "Clear all" asked: the first press asks and the second empties. A press made by mistake is
+    /// a question that runs out, not a shelf that is gone.
+    fn clear_shelf_all_asked(&mut self, cx: &mut Context<Self>) {
+        let standing = cx
+            .try_global::<ShelfClearAsked>()
+            .is_some_and(|asked| asked.0.elapsed().as_secs() < CONFIRM_SECS);
+        if standing {
+            cx.remove_global::<ShelfClearAsked>();
+            self.clear_shelf_all(cx);
+            return;
+        }
+        cx.set_global(ShelfClearAsked(std::time::Instant::now()));
+        cx.notify();
+        // The question goes when its time is up, so a press made much later starts a new one.
+        cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(CONFIRM_SECS))
+                .await;
+            let _ = this.update(cx, |_, cx| {
+                if cx
+                    .try_global::<ShelfClearAsked>()
+                    .is_some_and(|asked| asked.0.elapsed().as_secs() >= CONFIRM_SECS)
+                {
+                    cx.remove_global::<ShelfClearAsked>();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
     /// "Clear all" on the shelf: it goes, and what it held is kept for a few seconds so it can be
     /// put back. The shelf holds what the user put there by hand, so this is the one action here
     /// that can lose work.

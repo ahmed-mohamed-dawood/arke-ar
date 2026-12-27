@@ -465,6 +465,10 @@ impl Workspace {
             .relative()
             .flex()
             .flex_col()
+            // The sidebar stands in the window's picture like the paper does, a shade deeper than
+            // it so the column still reads as its own surface: the picture shows through, dimmed
+            // just enough to hold the words and the marks.
+            .children(theme::backdrop().is_some().then(sidebar_shade))
             .child(self.sidebar.clone());
         // Settings and Recycle Bin pages replace the panes; the sidebar stays.
         let content = match self.render_settings_page(window, cx) {
@@ -537,6 +541,9 @@ impl Workspace {
             .flex()
             .flex_1()
             .min_h_0()
+            // One picture behind the whole frame: the sidebar's column and the paper are both
+            // drawn over it, so a window with a picture set is one picture, edge to edge.
+            .children(crate::explorer::window_backdrop(cx))
             .child(left)
             .child(content)
             .when(!gone, |d| d.children(self.render_sidebar_edge(cx)))
@@ -568,6 +575,21 @@ impl Workspace {
                 .into_any_element(),
         )
     }
+}
+
+/// The shade the sidebar's column takes over the window's picture: the theme's paper at a low
+/// alpha, so the column reads as a surface of its own without hiding the picture behind it.
+fn sidebar_shade() -> AnyElement {
+    div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .bg(gpui::Rgba {
+            a: if theme::is_dark() { 0.28 } else { 0.18 },
+            ..theme::paper()
+        })
+        .into_any_element()
 }
 
 impl Workspace {

@@ -263,6 +263,27 @@ settings.background_preview:
 settings.background_hint:
   en: "You can also right-click an image › Set as Atheer background"
   ar: "يمكنك أيضًا الضغط بالزر الأيمن على صورة › تعيين كخلفية أثير"
+settings.background_library:
+  en: "Pictures you keep"
+  ar: "الصور المحفوظة"
+settings.background_add:
+  en: "Add a picture"
+  ar: "إضافة صورة"
+settings.background_remove:
+  en: "Remove"
+  ar: "إزالة"
+settings.background_scope:
+  en: "Where it shows"
+  ar: "مكان الظهور"
+settings.background_scope_both:
+  en: "Everything"
+  ar: "كل حاجة"
+settings.background_scope_files:
+  en: "Files only"
+  ar: "الملفات بس"
+settings.background_scope_pages:
+  en: "Settings and Home"
+  ar: "الإعدادات والرئيسية"
 settings.checkboxes:
   en: Item check boxes
   ar: "مربعات اختيار العناصر"
@@ -2093,6 +2114,12 @@ smart.needs_consent:
 smart.wait:
   en: Google asked to wait %{seconds} seconds.
   ar: "جوجل طلبت استنى %{seconds} ثانية."
+smart.wait_minutes:
+  en: Google asked to wait about %{minutes} minutes.
+  ar: "جوجل طلبت استنى حوالي %{minutes} دقيقة."
+smart.wait_long:
+  en: "Google is refusing requests right now (the limit for this key). Try again in a little while."
+  ar: "جوجل رافضة الطلبات دلوقتي (حد الاستخدام بتاع المفتاح). جرّب تاني بعد شوية."
 smart.select_all:
   en: Select all
   ar: "تحديد الكل"
@@ -2251,14 +2278,14 @@ smart.offline_badge:
   en: "No internet"
   ar: "بدون إنترنت"
 smart.offline_line:
-  en: "The assistant is set to work without the internet. The switch is under Settings › Basit › Advanced; turn it off there to ask again."
-  ar: "المساعد مظبوط على وضع بدون إنترنت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة؛ اقفله من هناك عشان تسأل تاني."
+  en: "This question needs the internet. Questions about this folder are answered without it. The switch is under Settings › Basit › Advanced."
+  ar: "السؤال ده محتاج إنترنت. الأسئلة عن الفولدر ده أنا برد عليها من غير نت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة."
 smart.offline_off:
   en: "Turn it off and ask again"
   ar: "اقفله واسأل تاني"
 smart.timed_out:
   en: "No answer came back in time. The message can be sent again."
-  ar: "الرد ماوصلش في الوقت المسموح. تقدر تبعت الرسالة تاني."
+  ar: "الرد ماوصلش في الوقت المسموح. ابعت تاني."
 smart.key_block_title:
   en: "Basit needs a key first"
   ar: "بسيط محتاج مفتاح الأول"

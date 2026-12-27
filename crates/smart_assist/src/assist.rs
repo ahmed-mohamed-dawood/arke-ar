@@ -323,15 +323,52 @@ impl Assist {
         let mode = self.settings.effective_mode();
         // What the app already knows is answered here: counting the folder needs no key, no
         // network and no tokens, and the count is the whole answer.
-        if mode != PermissionMode::ChatOnly
-            && let Some(said) =
-                crate::local::count_answer(text, &host.listing().tally, self.settings.lang)
-        {
-            self.chat.push_user(text);
-            return Step::Done(Answer {
-                text: said,
-                ..Answer::default()
-            });
+        let listing = host.listing();
+        // The count is only about the folder he is standing in: a listing the pane has not caught
+        // up with is another folder's count, and answering with it is worse than not answering.
+        let here = listing
+            .folder
+            .as_deref()
+            .is_some_and(|folder| folder == ctx.folder.as_path());
+        if mode != PermissionMode::ChatOnly {
+            if !here {
+                // The log is where a silent screen becomes readable: the pane had not caught up,
+                // so the count belonged to another folder.
+                log::debug!("smart assist: no local answer: the listing is another folder's");
+            } else if let Some(said) = crate::local::count_answer(
+                text,
+                &listing.entries,
+                &listing.tally,
+                self.settings.lang,
+            )
+            .or_else(|| {
+                crate::local::name_answer(
+                    text,
+                    &listing.entries,
+                    &listing.tally,
+                    self.settings.lang,
+                )
+            })
+            .or_else(|| {
+                crate::local::where_answer(
+                    text,
+                    &listing.entries,
+                    &listing.tally,
+                    self.settings.lang,
+                )
+            }) {
+                self.chat.push_user(text);
+                return Step::Done(Answer {
+                    text: said,
+                    ..Answer::default()
+                });
+            } else {
+                log::debug!(
+                    "smart assist: no local answer: intent not recognised ({} entries, read={})",
+                    listing.tally.total,
+                    listing.tally.seen
+                );
+            }
         }
         let key = match self.store.load() {
             Ok(Some(key)) => key,
@@ -371,7 +408,6 @@ impl Assist {
             // `list_current_folder`, and pays for it only when the answer needs it. The consent
             // stays where it was, because the tool's answer carries the same names the listing
             // would have.
-            let listing = host.listing();
             if self.settings.attach == AttachMode::Ask && !ctx.consented && listing.tally.total > 0
             {
                 self.chat.messages.pop();
@@ -558,9 +594,36 @@ impl Assist {
             match self.limiter.try_acquire(Instant::now()) {
                 Slot::Go => {}
                 // A pause is not a failure: it is the same quota answer, with the time the
-                // server itself asked for, and the panel shows it as a countdown.
+                // server itself asked for. A window we are still inside is waited out like the
+                // one Google names, once; only a second pause in one message is shown as a
+                // countdown for the user to decide.
                 Slot::Busy => return Err(ApiError::Busy),
-                Slot::Wait(wait) => return Err(ApiError::Quota { wait: Some(wait) }),
+                Slot::Wait(wait) if !held && wait <= HOLD_CAP => {
+                    held = true;
+                    self.limiter.cooldown(Instant::now(), wait);
+                    if !self.hold(wait) {
+                        return Err(ApiError::Cancelled);
+                    }
+                    hard = Instant::now()
+                        + Duration::from_secs(u64::from(self.settings.timeout_s).saturating_mul(2));
+                    self.limiter.cancel_cooldown();
+                    match self.limiter.try_acquire(Instant::now()) {
+                        Slot::Go => {}
+                        Slot::Busy => return Err(ApiError::Busy),
+                        Slot::Wait(left) => {
+                            return Err(ApiError::Quota {
+                                wait: Some(left),
+                                daily: false,
+                            });
+                        }
+                    }
+                }
+                Slot::Wait(wait) => {
+                    return Err(ApiError::Quota {
+                        wait: Some(wait),
+                        daily: false,
+                    });
+                }
             }
             let mut result = self.ask(key, model, request);
             self.limiter.release();
@@ -585,7 +648,10 @@ impl Assist {
             // A spent minute is not a failure: the server said how long the window is, so the
             // turn waits it out and asks the same model again, rather than handing back an error
             // the user can only answer by pressing send once more.
-            if let Err(ApiError::Quota { wait: Some(wait) }) = &result
+            if let Err(ApiError::Quota {
+                wait: Some(wait),
+                daily: false,
+            }) = &result
                 && !held
                 && *wait <= HOLD_CAP
             {
@@ -605,7 +671,12 @@ impl Assist {
                         self.limiter.release();
                     }
                     Slot::Busy => return Err(ApiError::Busy),
-                    Slot::Wait(left) => return Err(ApiError::Quota { wait: Some(left) }),
+                    Slot::Wait(left) => {
+                        return Err(ApiError::Quota {
+                            wait: Some(left),
+                            daily: false,
+                        });
+                    }
                 }
             }
             match result {
@@ -618,7 +689,11 @@ impl Assist {
                     return Ok(turn);
                 }
                 Err(err) if err.worth_another_model() => {
-                    if let ApiError::Quota { wait: Some(wait) } = &err {
+                    if let ApiError::Quota {
+                        wait: Some(wait),
+                        daily: false,
+                    } = &err
+                    {
                         self.limiter.cooldown(Instant::now(), *wait);
                     }
                     last = err;
@@ -886,7 +961,12 @@ fn backoff() -> &'static [Duration] {
 
 fn outcome_for(err: ApiError, lang: crate::settings::Lang) -> Outcome {
     match err {
-        ApiError::Quota { wait: Some(wait) } => Outcome::Wait(wait),
+        ApiError::Quota {
+            wait: Some(wait),
+            daily: false,
+        } => Outcome::Wait(wait),
+        // The day's allowance is not a pause to count down: it is a sentence and a retry.
+        ApiError::Quota { daily: true, .. } => Outcome::Error(err.text(lang)),
         other => Outcome::Error(other.text(lang)),
     }
 }
@@ -1276,6 +1356,7 @@ mod tests {
                 }],
                 more: 0,
                 tally: tally_of(1),
+                folder: Some(ctx().folder),
             },
         };
         assert!(matches!(
@@ -1285,6 +1366,117 @@ mod tests {
         assert!(stub.bodies().is_empty());
         // Nothing was left in the chat, so agreeing and sending again asks once.
         assert!(assist.chat().is_empty());
+    }
+
+    #[test]
+    fn a_count_of_another_folder_is_not_answered() {
+        // The pane has not caught up: its view still holds the folder he just left. Its count is
+        // not this folder's count, and saying it here is a confident wrong answer.
+        let (mut assist, _) = assist(vec![text_reply("أهلاً")]);
+        let mut tally = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        for _ in 0..201 {
+            tally.add(false, "jpg");
+        }
+        let room = Room {
+            listing: Listing {
+                entries: Vec::new(),
+                more: 0,
+                tally,
+                folder: Some(r"C:\Users\ahmed\Pictures".into()),
+            },
+        };
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        assert!(
+            matches!(
+                assist.send("في كام صوره هنا", &agreed, &room),
+                Outcome::Answered(_)
+            ),
+            "the count of another folder was answered as this one's"
+        );
+    }
+
+    #[test]
+    fn a_folder_of_two_pictures_asked_about_files_answers_two() {
+        // From his machine: two pictures in the folder, "في كام ملف هنا" answered "none".
+        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
+        let mut tally = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        tally.add(false, "jpg");
+        tally.add(false, "jpg");
+        let room = Room {
+            listing: Listing {
+                entries: Vec::new(),
+                more: 0,
+                tally,
+                folder: Some(ctx().folder),
+            },
+        };
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        match assist.send("في كام ملف هنا", &agreed, &room) {
+            Outcome::Answered(answer) => {
+                assert_eq!(answer.text, "في 2 ملفات في الفولدر ده.");
+                assert!(stub.bodies().is_empty(), "the count went to the model");
+            }
+            other => panic!("expected the local count, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_count_answers_with_the_network_off_and_sends_nothing() {
+        // The switch is on. A question the local layer knows is still answered, and the transport
+        // is never asked: no request, no wait, no "offline" refusal for a count.
+        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
+        assist.set_settings(Settings {
+            offline: true,
+            ..Settings::default()
+        });
+        let mut tally = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        for _ in 0..3 {
+            tally.add(false, "jpg");
+        }
+        let room = Room {
+            listing: Listing {
+                entries: Vec::new(),
+                more: 0,
+                tally,
+                folder: Some(ctx().folder),
+            },
+        };
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        match assist.send("في كام صورة هنا", &agreed, &room) {
+            Outcome::Answered(answer) => assert_eq!(answer.text, "في 3 صور في الفولدر ده."),
+            other => panic!("expected the local count with the network off, got {other:?}"),
+        }
+        assert!(
+            stub.bodies().is_empty(),
+            "a request went out with the switch on"
+        );
+        // A question the layer cannot answer still says why, and does not pretend to think.
+        assert!(matches!(
+            assist.send("اكتب لي قصيدة", &agreed, &room),
+            Outcome::Offline
+        ));
+        assert!(
+            stub.bodies().is_empty(),
+            "a request went out with the switch on"
+        );
     }
 
     #[test]
@@ -1300,6 +1492,7 @@ mod tests {
                 }],
                 more: 0,
                 tally: tally_of(1),
+                folder: Some(ctx().folder),
             },
         };
         let agreed = Ctx {
@@ -1336,6 +1529,7 @@ mod tests {
                 }],
                 more: 0,
                 tally: tally_of(1),
+                folder: Some(ctx().folder),
             },
         };
         let outcome = assist.send("إزاي ألاقي ملفات PDF كبيرة؟", &ctx(), &room);

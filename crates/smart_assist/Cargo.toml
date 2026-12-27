@@ -16,6 +16,7 @@ path = "src/lib.rs"
 doctest = false
 
 [dependencies]
+log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # The samples a Batch Rename pattern is checked against before the user sees it

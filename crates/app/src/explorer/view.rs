@@ -354,9 +354,11 @@ impl Render for Explorer {
                     .mr(self.paper_margin_right())
                     .mb(theme::paper_gap())
                     .rounded(theme::r_paper())
-                    .bg(theme::paper())
+                    // The picture is the window's (`window_backdrop`), so the sheet is clear
+                    // where one shows under the file list and keeps the theme's paper where none
+                    // does.
+                    .when(!theme::backdrop_on_files(), |d| d.bg(theme::paper()))
                     .shadow(theme::elev_2())
-                    .children(backdrop_layer(cx))
                     // Split view: the active side's paper is faintly tinted too, under its rows,
                     // beside its accent edge (D779).
                     .children((self.pane.split && self.pane.active).then(active_tint))
@@ -729,9 +731,11 @@ impl Explorer {
     }
 }
 
-/// Background image covering the list paper, drawn underneath (gpui reads and decodes it in the
-/// background). None if unset.
-fn backdrop_layer(cx: &mut App) -> Option<impl IntoElement> {
+/// The background image across the whole window, drawn underneath everything (gpui reads and
+/// decodes it in the background). It is one picture for the frame: the sidebar and the paper stand
+/// in the same one, rather than the paper carrying a picture of its own and the sidebar carrying
+/// none. None if unset.
+pub(crate) fn window_backdrop(cx: &mut App) -> Option<impl IntoElement> {
     let (path, opacity) = theme::backdrop()?;
     // The first frame it is drawn in (again, after it was dropped): from now on it is held in
     // memory and can be given back.
@@ -745,7 +749,6 @@ fn backdrop_layer(cx: &mut App) -> Option<impl IntoElement> {
             .top_0()
             .left_0()
             .size_full()
-            .rounded(theme::r_paper())
             .overflow_hidden()
             .opacity(opacity)
             .child(

@@ -38,6 +38,11 @@ pub struct Listing {
     /// Counts over the whole folder, so a question about "how many" is answered with numbers
     /// rather than with every path in it.
     pub tally: crate::prompt::Tally,
+    /// The folder these entries belong to. The app reads the pane's view, and a pane that has
+    /// not caught up yet hands over the folder the user just left: a count of that folder said
+    /// about this one is a confident wrong answer, so the path travels with the count and the
+    /// two have to agree.
+    pub folder: Option<PathBuf>,
 }
 
 /// A file the index found.

@@ -34,6 +34,17 @@ impl Basit {
 
 impl LocalReader for Basit {
     fn read(&self, text: &str, folder: &Path) -> Option<Plan> {
+        // A question is not a change. Planning one turns the user's own words into a row with a
+        // verb glued on, which is worse than saying nothing and letting the assistant answer.
+        if arke_smart_assist::local::is_question(text) {
+            return None;
+        }
+        // The shelf is not a folder: "put these on the shelf" is one later operation, and a plan
+        // that makes a folder called "the shelf" — or that bins the files — is the wrong change
+        // made confidently.
+        if mentions_the_shelf(text) {
+            return None;
+        }
         let names = context_names(folder);
         let decision = self.parser.parse_with(text, &names, &[]);
         let steps: Vec<&Ir> = match &decision {
@@ -50,9 +61,23 @@ impl LocalReader for Basit {
             if ir.exec_kind.as_deref() != Some("plan") {
                 return None;
             }
+            // A folder is only made when the sentence asks for one in words the user typed.
+            if ir.exec_id.as_deref() == Some("create_folder")
+                && !folder_is_asked_for(text, named(ir))
+            {
+                return None;
+            }
             items.extend(items_for(ir, folder)?);
         }
         if items.is_empty() {
+            return None;
+        }
+        // A move with nowhere to go is not a plan: the card would read "move to" and then the
+        // file, with the destination missing.
+        if items
+            .iter()
+            .any(|item| item.action.kind == ActionKind::MoveFile && item.action.to.is_none())
+        {
             return None;
         }
         Some(Plan {
@@ -133,6 +158,44 @@ fn item(action: Action) -> PlanItem {
         clash: None,
         refused: None,
     }
+}
+
+/// The verbs that ask for a folder, as people write them.
+const CREATE_VERBS: [&str; 11] = [
+    "اعمل",
+    "انشئ",
+    "إنشئ",
+    "نشئ",
+    "جديد",
+    "جديده",
+    "ضيف",
+    "سوي",
+    "سوّي",
+    "new folder",
+    "create",
+];
+
+/// The words for the shelf, which is a tray for one later operation and never a folder.
+const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
+
+/// Whether the sentence mentions the shelf. Nothing here plans a change for it.
+fn mentions_the_shelf(text: &str) -> bool {
+    let said = text.to_lowercase();
+    SHELF_WORDS.iter().any(|word| said.contains(word))
+}
+
+/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
+/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
+/// asked for.
+fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
+    let said = text.to_lowercase();
+    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
+        return false;
+    }
+    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
+        return false;
+    };
+    text.contains(name)
 }
 
 /// The name the sentence gave, when it gave one.
@@ -230,4 +293,34 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
         }
     }
     (!out.is_empty()).then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{folder_is_asked_for, mentions_the_shelf};
+
+    #[test]
+    fn a_shelf_sentence_never_becomes_a_plan() {
+        // From his machine: "حط انشر 10 صور في الشيلت" came back as a new folder called "الشيلت".
+        assert!(mentions_the_shelf("حط انشر 10 صور في الشيلت"));
+        assert!(mentions_the_shelf("حط الصورة في الشيلف"));
+        assert!(!mentions_the_shelf("اعمل فولدر اسمه تقارير"));
+    }
+
+    #[test]
+    fn a_folder_is_made_only_when_the_sentence_asks_for_one_by_name() {
+        assert!(folder_is_asked_for(
+            "اعمل فولدر اسمه تقارير",
+            Some("تقارير")
+        ));
+        assert!(folder_is_asked_for(
+            "ضيف فولدر جديد اسمه صور 2026",
+            Some("صور 2026")
+        ));
+        // A name that is not in the sentence is a name the user did not give.
+        assert!(!folder_is_asked_for("اعمل فولدر", Some("مجلد جديد")));
+        // No create verb: "حط" is not "make a folder".
+        assert!(!folder_is_asked_for("حط الصور هنا", Some("الصور")));
+        assert!(!folder_is_asked_for("اعمل فولدر", None));
+    }
 }
