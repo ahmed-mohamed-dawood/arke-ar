@@ -695,7 +695,12 @@ impl Editor {
     }
 
     /// The wheel: the text scrolls by whole lines, the caret stays where it is.
-    fn on_scroll(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
+    fn on_scroll(
+        &mut self,
+        event: &ScrollEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let (line_height, rows) = {
             let drawn = self.drawn.borrow();
             match (*drawn).as_ref() {
