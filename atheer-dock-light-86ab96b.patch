@@ -1,0 +1,92 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 020e9d7..b6fcac6 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -1352,10 +1352,11 @@ fn clock_now() -> (String, String) {
+ fn glass_fill(look: &Look) -> gpui::Rgba {
+     use crate::settings::DockGlass;
+     match look.glass {
+-        // The theme's own overlay is a solid colour: the percent makes it a glass as well, or the
+-        // setting did nothing for everyone who never chose a glass of their own, which is
+-        // everyone, `DockGlass::Theme` being the default.
+-        DockGlass::Theme => theme::at_opacity(theme::overlay(), look.opacity),
++        // The bar is the app's own paper, the one the file list and the pages stand on, so the
++        // theme's colour and the background tint reach it as they reach everything else. It used
++        // to be `theme::overlay()` — the colour of menus and tooltips, which carries none of the
++        // tint — and the bar read as a lighter strip of its own. The percent still thins it.
++        DockGlass::Theme => theme::at_opacity(theme::surface(), look.opacity),
+         DockGlass::Dark => theme::dock_glass(true, look.opacity),
+         DockGlass::Light => theme::dock_glass(false, look.opacity),
+         // Nothing: the same glass at no opacity, so no colour of its own is made up here.
+@@ -1363,6 +1364,28 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
+     }
+ }
+ 
++/// The app's background picture, drawn inside the bar: the same picture, at the same opacity and
++/// the same way of filling its box as [`crate::explorer::window_backdrop`] draws under the rest of
++/// the window, so no part of the screen is lit differently from another. `None` when the dock has a
++/// glass of its own (the picture belongs to the theme's paper, not to a glass the user chose) or
++/// when there is no picture.
++fn backdrop_layer(look: &Look) -> Option<AnyElement> {
++    if look.glass != crate::settings::DockGlass::Theme {
++        return None;
++    }
++    let (path, opacity) = theme::backdrop()?;
++    Some(
++        div()
++            .absolute()
++            .top_0()
++            .left_0()
++            .size_full()
++            .opacity(opacity)
++            .child(gpui::img(path).size_full().object_fit(gpui::ObjectFit::Cover))
++            .into_any_element(),
++    )
++}
++
+ /// A picture GPUI can draw from what the platform layer read.
+ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
+     // The same conversion every other picture in Arke goes through: the bytes an icon or a shot
+@@ -1531,6 +1554,7 @@ impl Render for Dock {
+                     .w(px(w))
+                     .h(px(h))
+                     .rounded(px(radius))
++                    .overflow_hidden()
+                     .bg(glass_fill(&self.look))
+                     .border_1()
+                     .border_color(theme::line())
+@@ -1540,6 +1564,7 @@ impl Render for Dock {
+                     .justify_center()
+                     .gap(px(layout::ICON_GAP))
+                     .px(px(layout::DOCK_PADDING))
++                    .children(backdrop_layer(&self.look))
+                     .child(body)
+                     .into_any_element(),
+             );
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index ddd745c..6f9e6ff 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -1885,8 +1885,21 @@ pub fn card_raised() -> Rgba {
+     } else {
+         CARD_LIFT_LIGHT
+     };
+-    mix(surface(), hex(0xffffff), lift)
++    let raised = mix(surface(), hex(0xffffff), lift);
++    // Over the window's background picture the card is a veil, not a lid: Settings stands on the
++    // same picture as the file list and the pages, and an opaque card made the page read as a solid
++    // box laid over it. Without a picture — or with it kept to the file list — the card is the
++    // solid surface it always was, so nothing loses its contrast for nothing.
++    if backdrop().is_some() && backdrop_on_pages() {
++        alpha(raised, CARD_OVER_PICTURE)
++    } else {
++        raised
++    }
+ }
++
++/// How much of the background picture shows through a card over it. Enough that the picture is
++/// read behind the rows, little enough that the text on them keeps its contrast.
++const CARD_OVER_PICTURE: f32 = 0.78;
+ /// The fill of what rests in the sidebar in a frame of its own (a favorite tile, a group of
+ /// favorites), its edge [`line`]: about halfway from the frame to [`here_fill`].
+ pub fn tray() -> Rgba {
