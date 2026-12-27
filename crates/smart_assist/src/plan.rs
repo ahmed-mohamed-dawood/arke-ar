@@ -18,7 +18,7 @@ use serde_json::Value;
 use crate::safety::{Gate, Refusal};
 use crate::settings::Lang;
 
-/// The four commands. `move_to_trash` is the one the user may switch off in Safe Actions.
+/// The commands. `move_to_trash` is the one the user may switch off in Safe Actions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ActionKind {
@@ -30,6 +30,26 @@ pub enum ActionKind {
     RenameFile,
     /// Sends to the Recycle Bin. The one command a user may switch off in Safe Actions.
     MoveToTrash,
+    /// Copies a file or a folder into another folder. The original stays where it is, which is
+    /// what separates it from a move.
+    CopyFile,
+    /// Puts files on the shelf: a list to work on, not a change to any of them. Undoing it takes
+    /// them off the shelf and touches no file.
+    AddToShelf,
+    /// Takes one thing off the shelf. The file stays where it is.
+    RemoveFromShelf,
+    /// Empties the shelf. Not one file is touched: the list is the only thing cleared.
+    ClearShelf,
+    /// Opens a folder in the pane. A place to look at, not a change to anything.
+    OpenFolder,
+    /// Goes back to the folder before this one. History's, not the disk's.
+    GoBack,
+    /// Runs a Windows shell verb on a path: print, share, compress, extract, open with. The verb
+    /// is in `name`; the system runs it, exactly as the context menu's own item would.
+    ShellVerb,
+    /// Runs one of the app's own commands by name (preview, properties, hidden files, a new
+    /// folder). The command is in `name`; the app dispatches it exactly as its menu does.
+    RunCommand,
 }
 
 impl ActionKind {
@@ -40,6 +60,14 @@ impl ActionKind {
             Self::MoveFile => "move_file",
             Self::RenameFile => "rename_file",
             Self::MoveToTrash => "move_to_trash",
+            Self::CopyFile => "copy_file",
+            Self::AddToShelf => "add_to_shelf",
+            Self::RemoveFromShelf => "remove_from_shelf",
+            Self::ClearShelf => "clear_shelf",
+            Self::OpenFolder => "open_folder",
+            Self::GoBack => "go_back",
+            Self::RunCommand => "run_command",
+            Self::ShellVerb => "shell_verb",
         }
     }
 
@@ -50,6 +78,14 @@ impl ActionKind {
             Self::MoveFile,
             Self::RenameFile,
             Self::MoveToTrash,
+            Self::CopyFile,
+            Self::AddToShelf,
+            Self::RemoveFromShelf,
+            Self::ClearShelf,
+            Self::OpenFolder,
+            Self::GoBack,
+            Self::RunCommand,
+            Self::ShellVerb,
         ]
         .into_iter()
         .find(|kind| kind.as_str() == name)
@@ -129,6 +165,10 @@ pub struct Plan {
     pub summary: String,
     /// The rows, in the order they run.
     pub items: Vec<PlanItem>,
+    /// The places a search found, when there was more than one: the card shows them, and the next
+    /// message picks one by its place in this list ("the second one", "the one in D").
+    #[serde(default)]
+    pub choices: Vec<PathBuf>,
 }
 
 /// Why the arguments couldn't become a plan at all.
@@ -204,6 +244,7 @@ pub fn from_args(
     let mut plan = Plan {
         summary,
         items: Vec::with_capacity(actions.len()),
+        choices: Vec::new(),
     };
     // Two rows may aim at one name that isn't on the disk yet, so `exists` can't see it: the batch
     // has to remember what it has already claimed, or both would land on the same path.
@@ -322,7 +363,26 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
             }
             _ => None,
         },
-        ActionKind::MoveToTrash => None,
+        // A copy lands beside the original in the folder it is copied into, so it can clash the
+        // same way a move does.
+        ActionKind::CopyFile => match (&action.to, split_name(&action.path).1) {
+            (Some(to), Some(file)) => Some(if to.extension().is_some() {
+                to.clone()
+            } else {
+                join_name(to, &file)
+            }),
+            _ => None,
+        },
+        // A recycle changes nothing on the disk, and neither does anything the shelf does or a
+        // folder opened to look at.
+        ActionKind::MoveToTrash
+        | ActionKind::AddToShelf
+        | ActionKind::RemoveFromShelf
+        | ActionKind::ClearShelf
+        | ActionKind::OpenFolder
+        | ActionKind::GoBack
+        | ActionKind::RunCommand
+        | ActionKind::ShellVerb => None,
     }
 }
 

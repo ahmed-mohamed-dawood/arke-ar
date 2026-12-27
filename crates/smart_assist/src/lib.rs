@@ -45,6 +45,7 @@ pub mod plan;
 pub mod prompt;
 pub mod rate_limit;
 pub mod regex_samples;
+pub mod registry;
 pub mod safety;
 pub mod secret;
 pub mod settings;
