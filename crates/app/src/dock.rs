@@ -1352,15 +1352,38 @@ fn clock_now() -> (String, String) {
 fn glass_fill(look: &Look) -> gpui::Rgba {
     use crate::settings::DockGlass;
     match look.glass {
-        // The theme's own overlay is a solid colour: the percent makes it a glass as well, or the
-        // setting did nothing for everyone who never chose a glass of their own, which is
-        // everyone, `DockGlass::Theme` being the default.
-        DockGlass::Theme => theme::at_opacity(theme::overlay(), look.opacity),
+        // The bar is the app's own paper, the one the file list and the pages stand on, so the
+        // theme's colour and the background tint reach it as they reach everything else. It used
+        // to be `theme::overlay()` — the colour of menus and tooltips, which carries none of the
+        // tint — and the bar read as a lighter strip of its own. The percent still thins it.
+        DockGlass::Theme => theme::at_opacity(theme::surface(), look.opacity),
         DockGlass::Dark => theme::dock_glass(true, look.opacity),
         DockGlass::Light => theme::dock_glass(false, look.opacity),
         // Nothing: the same glass at no opacity, so no colour of its own is made up here.
         DockGlass::None => theme::dock_glass(true, 0),
     }
+}
+
+/// The app's background picture, drawn inside the bar: the same picture, at the same opacity and
+/// the same way of filling its box as [`crate::explorer::window_backdrop`] draws under the rest of
+/// the window, so no part of the screen is lit differently from another. `None` when the dock has a
+/// glass of its own (the picture belongs to the theme's paper, not to a glass the user chose) or
+/// when there is no picture.
+fn backdrop_layer(look: &Look) -> Option<AnyElement> {
+    if look.glass != crate::settings::DockGlass::Theme {
+        return None;
+    }
+    let (path, opacity) = theme::backdrop()?;
+    Some(
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .opacity(opacity)
+            .child(gpui::img(path).size_full().object_fit(gpui::ObjectFit::Cover))
+            .into_any_element(),
+    )
 }
 
 /// A picture GPUI can draw from what the platform layer read.
@@ -1531,6 +1554,7 @@ impl Render for Dock {
                     .w(px(w))
                     .h(px(h))
                     .rounded(px(radius))
+                    .overflow_hidden()
                     .bg(glass_fill(&self.look))
                     .border_1()
                     .border_color(theme::line())
@@ -1540,6 +1564,7 @@ impl Render for Dock {
                     .justify_center()
                     .gap(px(layout::ICON_GAP))
                     .px(px(layout::DOCK_PADDING))
+                    .children(backdrop_layer(&self.look))
                     .child(body)
                     .into_any_element(),
             );

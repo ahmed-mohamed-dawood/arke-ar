@@ -1737,7 +1737,10 @@ fn mix(base: Rgba, other: Rgba, t: f32) -> Rgba {
 /// Frame the sidebar and top bar are drawn on. Nearly transparent under Mica, with a slight scrim
 /// so text stays readable on bright wallpapers.
 pub fn frame() -> Rgba {
-    if frame_is_paper() {
+    if frame_is_paper() || (is_dark() && dark_style() == DarkStyle::Pure) {
+        // Pure black keeps no tint of its own (`DarkStyle::Pure`: "there is no material and no
+        // background tint, and the frame is the paper's color"), so the frame is the paper and the
+        // window is one colour.
         return paper();
     }
     let base = mix(ground(), signal(), p().frame_tint);
@@ -1807,6 +1810,13 @@ pub fn paper() -> Rgba {
         return hex(WHITE);
     }
     if !mica() {
+        // Pure black ([`PURE`]) is #000000 for the surface, and a list left at it is then the one
+        // part of the window with no lift at all: the sidebar and the frame stand
+        // [`HERE_LIFT_DARK`] above it, so the middle read as a hole in the screen. It takes the
+        // same lift, so the window is one colour from edge to edge.
+        if is_dark() && dark_style() == DarkStyle::Pure {
+            return mix(surface(), p().ink, HERE_LIFT_DARK);
+        }
         return surface();
     }
     let base = paper_tint(2).unwrap_or_else(|| {
@@ -1885,8 +1895,21 @@ pub fn card_raised() -> Rgba {
     } else {
         CARD_LIFT_LIGHT
     };
-    mix(surface(), hex(0xffffff), lift)
+    let raised = mix(surface(), hex(0xffffff), lift);
+    // Over the window's background picture the card is a veil, not a lid: Settings stands on the
+    // same picture as the file list and the pages, and an opaque card made the page read as a solid
+    // box laid over it. Without a picture — or with it kept to the file list — the card is the
+    // solid surface it always was, so nothing loses its contrast for nothing.
+    if backdrop().is_some() && backdrop_on_pages() {
+        alpha(raised, CARD_OVER_PICTURE)
+    } else {
+        raised
+    }
 }
+
+/// How much of the background picture shows through a card over it. Enough that the picture is
+/// read behind the rows, little enough that the text on them keeps its contrast.
+const CARD_OVER_PICTURE: f32 = 0.78;
 /// The fill of what rests in the sidebar in a frame of its own (a favorite tile, a group of
 /// favorites), its edge [`line`]: about halfway from the frame to [`here_fill`].
 pub fn tray() -> Rgba {
