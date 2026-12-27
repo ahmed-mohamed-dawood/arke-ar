@@ -1,0 +1,34 @@
+diff --git a/crates/app/src/workspace/sidebar/favorites.rs b/crates/app/src/workspace/sidebar/favorites.rs
+index 5fb87e09e..587085e98 100644
+--- a/crates/app/src/workspace/sidebar/favorites.rs
++++ b/crates/app/src/workspace/sidebar/favorites.rs
+@@ -8,6 +8,7 @@
+ use std::path::{Path, PathBuf};
+ use std::sync::Arc;
+ 
++use arke_core::tags::TagId;
+ use gpui::{
+     AnimationExt, AnyElement, App, ClickEvent, Context, DragMoveEvent, Entity, FocusHandle,
+     Focusable as _, MouseButton, MouseDownEvent, Pixels, SharedString, Subscription, Window, div,
+diff --git a/crates/app/src/workspace/sidebar/tags.rs b/crates/app/src/workspace/sidebar/tags.rs
+index c9db36ecf..90a2f5fc1 100644
+--- a/crates/app/src/workspace/sidebar/tags.rs
++++ b/crates/app/src/workspace/sidebar/tags.rs
+@@ -121,7 +121,7 @@ impl Sidebar {
+             )
+             // Files let go on it get the tag, as sticking it on them does.
+             .on_drop(self.on_window(
+-                move |this, dragged: &crate::explorer::dnd::DraggedFiles, _, cx| {
++                move |this, dragged: &crate::explorer::DraggedFiles, _, cx| {
+                     this.tag_dropped(id_of, dragged, cx);
+                 },
+             ))
+@@ -132,7 +132,7 @@ impl Sidebar {
+     pub(in crate::workspace) fn tag_dropped(
+         &mut self,
+         id: TagId,
+-        dragged: &crate::explorer::dnd::DraggedFiles,
++        dragged: &crate::explorer::DraggedFiles,
+         cx: &mut Context<Self>,
+     ) {
+         let paths = dragged.paths(cx);
