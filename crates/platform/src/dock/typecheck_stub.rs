@@ -90,6 +90,9 @@ pub fn window_shot(hwnd: isize, max_w: u32, max_h: u32) -> Option<Thumbnail> {
 pub fn screen(hwnd: isize) -> Option<Screen> {
     None
 }
+pub fn screen_primary(hwnd: isize) -> Option<Screen> {
+    screen(hwnd)
+}
 pub fn pointer() -> Option<(i32, i32)> {
     None
 }

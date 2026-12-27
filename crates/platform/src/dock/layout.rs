@@ -102,6 +102,20 @@ pub const ICON_MAX: f32 = 64.0;
 pub fn icon_side(height: f32) -> f32 {
     (height - 2.0 * DOCK_PADDING - ICON_SLACK).clamp(ICON_MIN, ICON_MAX)
 }
+
+/// The side an icon can be at so the whole row fits a glass `width` design px: what is left of the
+/// width after the padding, the slots that are not icons and the gaps, shared between `apps`
+/// icons. `ceiling` is the side the height gives; [`ICON_MIN`] is the floor, so a width too narrow
+/// for even that keeps the floor and the row is what the glass cuts. Pure.
+pub fn side_within(width: f32, apps: usize, others: usize, others_width: f32, ceiling: f32) -> f32 {
+    let ceiling = ceiling.max(ICON_MIN);
+    if apps == 0 {
+        return ceiling;
+    }
+    let gaps = (apps + others).saturating_sub(1) as f32 * ICON_GAP;
+    let room = width - 2.0 * DOCK_PADDING - others_width - gaps;
+    (room / apps as f32).clamp(ICON_MIN, ceiling)
+}
 /// The glass's padding on every side, design px.
 pub const DOCK_PADDING: f32 = 12.0;
 /// A clock's width, design px: the time over the date, as Windows' own taskbar shows it.
@@ -284,6 +298,15 @@ pub fn across_area(monitor: Rect, work: Rect) -> Rect {
         right: monitor.right,
         bottom: work.bottom,
     }
+}
+
+/// The glass of a dock that fills the screen: the whole `across` area, from the screen's left edge
+/// to its right one, `height` tall and `gap` above the work area's bottom edge. The row's own width
+/// has nothing to say about it; where the slots stand inside it is the row's business. Pure.
+pub fn island_full(across: Rect, scale: f32, height: f32, gap: f32) -> Rect {
+    let bottom = across.bottom - px(gap, scale);
+    let h = px(height, scale);
+    Rect::from_xywh(across.left, bottom - h, across.width().max(0), h)
 }
 
 /// [`island_at`] as the dock stood before it had settings: in the middle, [`MIDDLE_HEIGHT`] tall,
