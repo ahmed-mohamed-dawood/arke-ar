@@ -72,6 +72,9 @@ pub enum Outcome {
     Wait(Duration),
     /// Something went wrong, in words the user can act on.
     Error(String),
+    /// The "no internet" switch is on and this PC could not work the message out on its own: the
+    /// panel says so instead of waiting for a model that will not be asked.
+    Offline,
 }
 
 /// One step of a message: an answer, or something the caller must do first.
@@ -127,6 +130,8 @@ pub struct Assist {
     /// HTTP stack is inside a blocking read), but nothing is started after it: no retry, no next
     /// model, no next round.
     cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+    /// The local reader, when one is wired in: asked before any model, every time.
+    local: Option<Arc<dyn crate::local::LocalReader>>,
 }
 
 impl Assist {
@@ -163,6 +168,7 @@ impl Assist {
             pending: None,
             rounds: 0,
             cancel: None,
+            local: None,
         }
     }
 
@@ -256,6 +262,11 @@ impl Assist {
         chain
     }
 
+    /// Wires the local reader in: from then on it is asked before any model.
+    pub fn set_local(&mut self, reader: Arc<dyn crate::local::LocalReader>) {
+        self.local = Some(reader);
+    }
+
     /// The window's cancel button: the flag it sets is read between attempts, never inside the
     /// one that is already on the wire.
     pub fn set_cancel(&mut self, flag: Arc<std::sync::atomic::AtomicBool>) {
@@ -300,6 +311,25 @@ impl Assist {
             ),
             &self.settings.ignore_extra,
         );
+        // Local first, every time: a sentence this PC can carry out on its own never leaves it,
+        // and it answers at once. What it cannot read goes to the model when there is one, and to
+        // a plain sentence when the switch says there is not.
+        if let Some(local) = self.local.clone()
+            && let Some(plan) = local.read(text, &ctx.folder)
+            && crate::local::allowed(text, &plan)
+        {
+            self.chat.push_user(text);
+            return Step::Done(Answer {
+                text: String::new(),
+                plan: Some(plan),
+                found: Vec::new(),
+                staged: 0,
+            });
+        }
+        if self.settings.offline {
+            self.chat.push_user(text);
+            return Step::Failed(Outcome::Offline);
+        }
         self.chat.push_user(text);
 
         // The folder's own names, when the mode can use them and the user agreed.

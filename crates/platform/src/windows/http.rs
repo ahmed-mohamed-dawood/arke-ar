@@ -253,7 +253,17 @@ pub fn post_json_stream(
     let status = exchange.status()?;
     let mut out = Vec::new();
     let mut buf = vec![0u8; 64 * 1024];
+    // A stream that stays open is not an answer: the whole call has a ceiling of four waits, and
+    // what arrived before it is kept. Without it a server that never closes the response holds
+    // the caller for ever.
+    let began = std::time::Instant::now();
+    let ceiling =
+        std::time::Duration::from_millis(u64::try_from(timeout_ms.max(1_000)).unwrap_or(45_000))
+            .saturating_mul(4);
     loop {
+        if began.elapsed() >= ceiling {
+            break;
+        }
         match exchange.read(&mut buf) {
             Ok(0) => break,
             Ok(read) => {

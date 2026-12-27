@@ -153,6 +153,9 @@ pub struct Settings {
     /// page, not hidden: a slow line and a dead one look the same, and the user is the one who
     /// knows which they have.
     pub timeout_s: u32,
+    /// Nothing leaves this PC: every call to the model is refused before it is made. The tools
+    /// that work on the folder are still there; the assistant that talks about them is not.
+    pub offline: bool,
     /// The commands the user turned off inside Safe Actions (e.g. `move_to_trash`).
     pub disabled_actions: Vec<ActionKind>,
     /// Whether the folder's names may go out with a message.
@@ -176,6 +179,7 @@ impl Default for Settings {
             model: ModelChoice::Auto,
             rpm: 10,
             timeout_s: 45,
+            offline: false,
             disabled_actions: Vec::new(),
             attach: AttachMode::Ask,
             ignore_extra: Vec::new(),

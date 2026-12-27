@@ -2153,6 +2153,21 @@ smart.stop:
 smart.stopped:
   en: "Stopped waiting. An answer that arrives later is dropped."
   ar: "وقفت الانتظار. لو الرد وصل بعد كده هيتجاهل."
+smart.offline:
+  en: "Work without the internet"
+  ar: "اشتغل بدون إنترنت"
+smart.offline_note:
+  en: "Nothing is sent to Google. The assistant answers that it is set to work without it."
+  ar: "مفيش أي حاجة بتتبعت لجوجل. المساعد بيرد إنه مظبوط على وضع بدون إنترنت."
+smart.offline_badge:
+  en: "No internet"
+  ar: "بدون إنترنت"
+smart.offline_line:
+  en: "The assistant is set to work without the internet. Turn it off in Settings to ask again."
+  ar: "المساعد مظبوط على وضع بدون إنترنت. اقفله من الإعدادات عشان تسأل تاني."
+smart.timed_out:
+  en: "No answer came back in time. The message can be sent again."
+  ar: "الرد ماوصلش في الوقت المسموح. تقدر تبعت الرسالة تاني."
 smart.key_block_title:
   en: "Basit needs a key first"
   ar: "بسيط محتاج مفتاح الأول"

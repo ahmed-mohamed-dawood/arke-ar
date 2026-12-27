@@ -1805,6 +1805,13 @@ pub(super) static ROWS: &[Row] = &[
         smart_assist::timeout,
     )
     .sub(),
+    Row::new(
+        (P::SmartAssist, G::SmartAdvanced, 22),
+        "smart-offline",
+        "smart.offline",
+        smart_assist::offline,
+    )
+    .sub(),
     // About and updates. The header is the first of the page's cards, so it stands on the page
     // like the rest of them.
     Row::new(

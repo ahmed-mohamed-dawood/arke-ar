@@ -38,6 +38,7 @@ pub mod chat;
 pub mod error_explain;
 pub mod gemini;
 pub mod host;
+pub mod local;
 pub mod http;
 pub mod models;
 pub mod plan;

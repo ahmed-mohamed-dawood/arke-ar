@@ -50,6 +50,10 @@ const BIG_FILE: u64 = 10 * 1024 * 1024;
 /// that reached the edge would read as the panel's own text rather than the user's.
 const BUBBLE: f32 = 280.;
 
+/// How long a search of the index may take before the message goes on without it: the index is
+/// a convenience, and a message that waits for it for ever is not.
+const SEARCH_LIMIT: Duration = Duration::from_secs(10);
+
 /// How often the thinking row redraws: the dots step and the seconds count.
 const TICK: Duration = Duration::from_millis(250);
 
@@ -102,6 +106,12 @@ pub(crate) struct AssistantPage {
     thinking: bool,
     /// When the step in flight started: the row counts from it, and offers to stop after a while.
     started: Option<Instant>,
+    /// Counts the searches of the index, so a late one is not taken after its limit answered.
+    search_seq: u64,
+    /// When the last step came back. A message that changes files takes more than one call (the
+    /// tool, then the answer after it), so the wait is judged from the last thing that arrived,
+    /// not from the first press: a working message must not be cut for being slow.
+    last_step: Option<Instant>,
     /// Which of the row's three dots is lit; the ticker moves it on.
     phase: u8,
     /// Bumped by "stop": an answer that comes back for a step the user gave up on is dropped
@@ -376,6 +386,8 @@ impl AssistantPage {
             note_failed: false,
             thinking: false,
             started: None,
+            last_step: None,
+            search_seq: 0,
             phase: 0,
             generation: 0,
             needs_key: false,
@@ -432,6 +444,20 @@ impl AssistantPage {
             ..Ctx::default()
         };
         let listing = listing_of(cx, &self.pane);
+        if SmartAssist::global(cx).settings().offline {
+            // Nothing leaves this PC: the message is answered here, at once, instead of being
+            // sent into a transport that would refuse it after a wait.
+            self.lines.push(Line {
+                from_user: true,
+                text: SharedString::from(text.clone()),
+                failed: false,
+            });
+            self.note = Some(SharedString::from(t!("smart.offline_line").into_owned()));
+            self.note_failed = true;
+            self.to_the_end();
+            cx.notify();
+            return;
+        }
         self.last_text = text.clone();
         // Whether the words are the box's own: those are the ones it gives up now, and the ones
         // it takes back if the step never left.
@@ -459,6 +485,7 @@ impl AssistantPage {
         }
         self.thinking = true;
         self.started = Some(Instant::now());
+        self.last_step = Some(Instant::now());
         self.phase = 0;
         self.to_the_end();
         cx.notify();
@@ -538,6 +565,7 @@ impl AssistantPage {
     /// One step after another: a search goes to the index on a background task, the shelf takes
     /// its paths here, and everything else is the crate's.
     fn walk(&mut self, step: Step, generation: u64, cx: &mut Context<Self>) {
+        self.last_step = Some(Instant::now());
         // Stopped while this step was on its way: its answer is not this conversation's any more.
         if generation != self.generation {
             return;
@@ -611,6 +639,29 @@ impl AssistantPage {
                 cx.notify();
             }
             Step::Ask(ToolAsk::Search(filter)) => {
+                // A search of the index that never comes back (a build in progress, a request
+                // that went nowhere) would hold the message for ever: it gets a limit of its
+                // own, and the message goes on without it. The answer that lands late is
+                // dropped, so the model never gets two results for one call.
+                self.search_seq = self.search_seq.wrapping_add(1);
+                let seq = self.search_seq;
+                cx.spawn(async move |this, cx| {
+                    cx.background_executor().timer(SEARCH_LIMIT).await;
+                    let _ = this.update(cx, |page, cx| {
+                        if page.search_seq != seq || !page.thinking {
+                            return;
+                        }
+                        page.search_seq = page.search_seq.wrapping_add(1);
+                        log::warn!("smart assist: the index search did not answer in time");
+                        page.note = None;
+                        page.feed_on_background(
+                            serde_json::json!({ "found": 0, "files": [] }),
+                            generation,
+                            cx,
+                        );
+                    });
+                })
+                .detach();
                 let query = query_for(&filter);
                 let task = query.as_ref().and_then(|query| {
                     let global = crate::global_search::GlobalSearch::global(cx)?;
@@ -655,6 +706,12 @@ impl AssistantPage {
                         .collect();
                     let result = serde_json::json!({ "found": files.len(), "files": files });
                     let _ = this.update(cx, |page, cx| {
+                        // The limit above already answered for this call: a second answer would
+                        // be a second result for one call.
+                        if page.search_seq != seq {
+                            return;
+                        }
+                        page.search_seq = page.search_seq.wrapping_add(1);
                         page.note = None;
                         page.feed_on_background(result, generation, cx);
                     });
@@ -721,11 +778,35 @@ impl AssistantPage {
             return;
         }
         let generation = self.generation;
+        // Nothing waits for ever: a step that has not come back in the wait the settings page
+        // writes plus a grace is let go here, with a line the user can read and the button that
+        // sends the same message again. This lives in the window's own loop, not on a timer of
+        // its own, so a busy background thread cannot starve it.
+        let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
+            .saturating_add(Duration::from_secs(20));
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(TICK).await;
                 let keep = this.update(cx, |page, cx| {
                     if !page.thinking || page.generation != generation {
+                        return false;
+                    }
+                    if page.last_step.is_some_and(|last| last.elapsed() > limit) {
+                        page.generation = page.generation.wrapping_add(1);
+                        page.thinking = false;
+                        page.started = None;
+                        page.last_step = None;
+                        page.in_flight = None;
+                        page.refocus = true;
+                        page.note = None;
+                        page.note_failed = false;
+                        page.lines.push(Line {
+                            from_user: false,
+                            text: SharedString::from(t!("smart.timed_out").into_owned()),
+                            failed: true,
+                        });
+                        page.to_the_end();
+                        cx.notify();
                         return false;
                     }
                     page.phase = page.phase.wrapping_add(1) % 3;
@@ -984,7 +1065,11 @@ impl AssistantPage {
     /// The header: the mark, the name, the mode it may act in, and the two ways out — the
     /// settings page and closing the panel.
     fn header(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mode = SmartAssist::global(cx).settings().effective_mode();
+        let settings = SmartAssist::global(cx).settings();
+        let mode = settings.effective_mode();
+        // The switch is on: the panel says so where the title is, so an assistant that refuses
+        // every message is not mistaken for a broken one.
+        let offline = settings.offline;
         let workspace = self.workspace.clone();
         let pane = self.pane.clone();
         div()
@@ -1019,6 +1104,19 @@ impl AssistantPage {
                     .font_weight(theme::FW_STRONG)
                     .child(SharedString::from(t!("smart.title").into_owned())),
             )
+            .when(offline, |head| {
+                head.child(
+                    div()
+                        .flex_none()
+                        .px(theme::s_6())
+                        .py(px(2.))
+                        .rounded(theme::r_8())
+                        .bg(theme::wash_strong())
+                        .text_size(theme::fs_11())
+                        .text_color(theme::text_subtle())
+                        .child(SharedString::from(t!("smart.offline_badge").into_owned())),
+                )
+            })
             .child(
                 div()
                     .flex_none()
@@ -2018,6 +2116,7 @@ fn note_for(outcome: Outcome) -> SharedString {
             SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
         }
         Outcome::Error(err) => SharedString::from(err),
+        Outcome::Offline => SharedString::from(t!("smart.offline_line").into_owned()),
         Outcome::Answered(answer) => SharedString::from(answer.text),
     }
 }

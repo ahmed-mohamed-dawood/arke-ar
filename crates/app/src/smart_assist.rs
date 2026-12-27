@@ -54,6 +54,8 @@ pub(crate) struct SmartAssist {
     model_seen: RefCell<Option<String>>,
     /// The wait the settings page writes, where the transport reads it.
     timeout_ms: Arc<AtomicU32>,
+    /// The "no internet" switch, where the transport reads it.
+    offline: Arc<AtomicBool>,
     /// What the transport's last call did, for the error line.
     last: Arc<parking_lot::Mutex<Option<String>>>,
     /// The window's cancel button, where the crate reads it between attempts.
@@ -81,6 +83,7 @@ impl SmartAssist {
             key_seen: Cell::new(false),
             model_seen: RefCell::new(None),
             timeout_ms: Arc::new(AtomicU32::new(45_000)),
+            offline: Arc::new(AtomicBool::new(false)),
             last: Arc::new(parking_lot::Mutex::new(None)),
             cancel: Arc::new(AtomicBool::new(false)),
         }
@@ -130,12 +133,14 @@ impl SmartAssist {
             spoken(arke_smart_assist::cache::load_settings(&dir)),
             key_store(),
             Arc::new(AppTransport {
+                offline: Arc::clone(&self.offline),
                 timeout_ms: Arc::clone(&self.timeout_ms),
                 last: Arc::clone(&self.last),
             }),
         );
         assist.set_cancel(Arc::clone(&self.cancel));
         self.remember_timeout(assist.settings());
+        self.remember_offline(assist.settings());
         assist.attach_dir(dir);
         // The kept chat comes back with the settings that asked for it.
         assist.restore_history();
@@ -181,6 +186,7 @@ impl SmartAssist {
         f(&mut settings);
         let settings = spoken(settings);
         self.remember_timeout(&settings);
+        self.remember_offline(&settings);
         assist.set_settings(settings);
     }
 
@@ -289,6 +295,11 @@ impl SmartAssist {
             }
             other => other,
         }
+    }
+
+    /// Puts the "no internet" switch where the transport reads it.
+    fn remember_offline(&self, settings: &Settings) {
+        self.offline.store(settings.offline, Ordering::Relaxed);
     }
 
     /// Puts the settings' wait where the transport reads it.
@@ -562,6 +573,8 @@ fn key_store() -> Box<dyn KeyStore> {
 /// Arke's own HTTPS: a GET for the model list, a POST for a turn, both through
 /// `platform::http` so Windows' certificate store and proxy settings apply.
 pub(crate) struct AppTransport {
+    /// The "no internet" switch: nothing leaves this PC while it is on.
+    offline: Arc<AtomicBool>,
     /// The wait the settings page writes, in milliseconds. The transport is built once and the
     /// number changes under it, so it is read on every call.
     timeout_ms: Arc<AtomicU32>,
@@ -643,6 +656,9 @@ fn failed(verb: &str, url: &str, err: HttpError, began: std::time::Instant) -> T
 
 impl Transport for AppTransport {
     fn get(&self, url: &str, headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
+        if self.offline.load(Ordering::Relaxed) {
+            return Err(offline_error());
+        }
         let lines = header_lines(headers);
         let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
         let began = std::time::Instant::now();
@@ -664,10 +680,18 @@ impl Transport for AppTransport {
         headers: &[(&str, &str)],
         body: &str,
     ) -> Result<Reply, TransportError> {
+        if self.offline.load(Ordering::Relaxed) {
+            return Err(offline_error());
+        }
         let lines = header_lines(headers);
         let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
         let began = std::time::Instant::now();
-        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed)).unwrap_or(45_000);
+        // A wait of zero means "no timeout" to the HTTP stack: the settings page never writes
+        // one, and this keeps a hand-edited file from turning a message into a call that never
+        // ends.
+        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
+            .unwrap_or(45_000)
+            .max(15_000);
         let (status, text) = crate::platform::http::post_json(url, &flat, body, wait)
             .map_err(|err| failed("POST", url, err, began))?;
         // The status, how long the answer took and Google's own first words: a refused request,
@@ -690,10 +714,18 @@ impl Transport for AppTransport {
         body: &str,
         on_chunk: &mut dyn FnMut(&str),
     ) -> Result<Reply, TransportError> {
+        if self.offline.load(Ordering::Relaxed) {
+            return Err(offline_error());
+        }
         let lines = header_lines(headers);
         let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
         let began = std::time::Instant::now();
-        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed)).unwrap_or(45_000);
+        // A wait of zero means "no timeout" to the HTTP stack: the settings page never writes
+        // one, and this keeps a hand-edited file from turning a message into a call that never
+        // ends.
+        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
+            .unwrap_or(45_000)
+            .max(15_000);
         let (status, text) =
             crate::platform::http::post_json_stream(url, &flat, body, wait, on_chunk)
                 .map_err(|err| failed("POST", url, err, began))?;
@@ -706,6 +738,15 @@ impl Transport for AppTransport {
         self.note(url, status, began.elapsed().as_millis(), &text);
         Ok(Reply::new(status, text))
     }
+}
+
+/// What a call answers while the "no internet" switch is on: the app's own refusal, said plainly,
+/// and never a network failure, because the network was never tried.
+fn offline_error() -> TransportError {
+    TransportError::of(
+        TransportKind::Local,
+        "the assistant is set to work without the internet",
+    )
 }
 
 impl AppTransport {

@@ -299,6 +299,19 @@ pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
     )
 }
 
+/// The "no internet" switch: the assistant keeps to this PC.
+pub(super) fn offline(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let on = SmartAssist::global(cx).settings().offline;
+    on_off_row(
+        p,
+        "smart-offline",
+        t!("smart.offline"),
+        t!("smart.offline_note"),
+        on,
+        move |st| st.offline = !on,
+    )
+}
+
 /// How long one message waits for an answer. Written down, not hidden: a slow line and a dead
 /// one look the same, and the user is the one who knows which they have.
 pub(super) fn timeout(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {

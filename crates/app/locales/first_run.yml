@@ -234,8 +234,8 @@ whats_new.changelog:
   en: "Full changelog"
   ar: "سجل التغييرات الكامل"
 whats_new.star:
-  en: "If Atheer is useful to you, a ⭐ on GitHub helps other people find it."
-  ar: "إن كان أثير مفيدًا لك، فنجمة ⭐ على GitHub تساعد الآخرين على إيجاده."
+  en: "If Atheer is useful to you, a star on GitHub helps other people find it."
+  ar: "إن كان أثير مفيدًا لك، فنجمة على GitHub تساعد الآخرين على إيجاده."
 whats_new.highlights:
   en: Highlights of this version
   ar: أهم حاجات الإصدار ده
