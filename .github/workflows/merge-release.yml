@@ -54,7 +54,7 @@ jobs:
           done
           base64 -d /tmp/icons.b64 > /tmp/icons.zip
           echo "zip bytes: $(wc -c < /tmp/icons.zip)"
-          echo "cff609a2213850571125ca395a840b10828d3891d23923362c08b6bb857fd846  /tmp/icons.zip" | sha256sum -c -
+          echo "2fc836df0fd03ea53226fa1172bb8da0bbab5695f5136b6e58074a5a70f0e192  /tmp/icons.zip" | sha256sum -c -
           unzip -q /tmp/icons.zip -d /tmp/icons
           chmod +x /tmp/icons/atheer-icon-swap/swap.sh
           /tmp/icons/atheer-icon-swap/swap.sh "$PWD"
