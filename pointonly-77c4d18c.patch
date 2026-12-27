@@ -1,0 +1,26 @@
+From 41873ce8c89dca1d17827c89b3236f15cec1acf1 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sun, 27 Dec 2026 01:32:45 +0200
+Subject: [PATCH] fix(tests): import Point in the rtl marquee test
+
+crates/app/src/tests/rtl_marquee.rs used Point<Pixels> in area_between without importing it, so the test build stopped with E0425 before any test could run.
+---
+ crates/app/src/tests/rtl_marquee.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/crates/app/src/tests/rtl_marquee.rs b/crates/app/src/tests/rtl_marquee.rs
+index 25b85e38..b38d9b46 100644
+--- a/crates/app/src/tests/rtl_marquee.rs
++++ b/crates/app/src/tests/rtl_marquee.rs
+@@ -7,7 +7,7 @@
+ //! The List view's columns are a row too, and take the same care.
+ 
+ use arke_ui::direction::{LayoutDirection, set_layout_direction};
+-use gpui::{Bounds, Modifiers, MouseButton, Pixels, point, px};
++use gpui::{Bounds, Modifiers, MouseButton, Pixels, Point, point, px};
+ 
+ use super::*;
+ use crate::explorer::ViewMode;
+-- 
+2.34.1
+
