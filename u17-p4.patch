@@ -1,0 +1,1562 @@
+diff --git a/crates/basit/fixtures/tables.json b/crates/basit/fixtures/tables.json
+index 183ca62..46846f7 100755
+--- a/crates/basit/fixtures/tables.json
++++ b/crates/basit/fixtures/tables.json
+@@ -4660,3 +4660,1557 @@
+     "id": "text"
+    }
+   ],
++  [
++   "pdf",
++   {
++    "kind": "ext",
++    "exts": [
++     "pdf"
++    ]
++   }
++  ],
++  [
++   "ورد",
++   {
++    "kind": "ext",
++    "exts": [
++     "doc",
++     "docx"
++    ]
++   }
++  ],
++  [
++   "txt",
++   {
++    "kind": "ext",
++    "exts": [
++     "txt"
++    ]
++   }
++  ],
++  [
++   "csv",
++   {
++    "kind": "ext",
++    "exts": [
++     "csv"
++    ]
++   }
++  ],
++  [
++   "png",
++   {
++    "kind": "ext",
++    "exts": [
++     "png"
++    ]
++   }
++  ],
++  [
++   "جيف",
++   {
++    "kind": "ext",
++    "exts": [
++     "gif"
++    ]
++   }
++  ],
++  [
++   "gif",
++   {
++    "kind": "ext",
++    "exts": [
++     "gif"
++    ]
++   }
++  ],
++  [
++   "mp4",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp4"
++    ]
++   }
++  ],
++  [
++   "mkv",
++   {
++    "kind": "ext",
++    "exts": [
++     "mkv"
++    ]
++   }
++  ],
++  [
++   "mp3",
++   {
++    "kind": "ext",
++    "exts": [
++     "mp3"
++    ]
++   }
++  ],
++  [
++   "ويف",
++   {
++    "kind": "ext",
++    "exts": [
++     "wav"
++    ]
++   }
++  ],
++  [
++   "واف",
++   {
++    "kind": "ext",
++    "exts": [
++     "wav"
++    ]
++   }
++  ],
++  [
++   "wav",
++   {
++    "kind": "ext",
++    "exts": [
++     "wav"
++    ]
++   }
++  ],
++  [
++   "wef",
++   {
++    "kind": "ext",
++    "exts": [
++     "wav"
++    ]
++   }
++  ],
++  [
++   "زيب",
++   {
++    "kind": "ext",
++    "exts": [
++     "zip"
++    ]
++   }
++  ],
++  [
++   "zip",
++   {
++    "kind": "ext",
++    "exts": [
++     "zip"
++    ]
++   }
++  ],
++  [
++   "رار",
++   {
++    "kind": "ext",
++    "exts": [
++     "rar"
++    ]
++   }
++  ],
++  [
++   "rar",
++   {
++    "kind": "ext",
++    "exts": [
++     "rar"
++    ]
++   }
++  ],
++  [
++   "exe",
++   {
++    "kind": "ext",
++    "exts": [
++     "exe"
++    ]
++   }
++  ],
++  [
++   "جف",
++   {
++    "kind": "ext",
++    "exts": [
++     "gif"
++    ]
++   }
++  ],
++  [
++   "زب",
++   {
++    "kind": "ext",
++    "exts": [
++     "zip"
++    ]
++   }
++  ],
++  [
++   "7z",
++   {
++    "kind": "ext",
++    "exts": [
++     "7z"
++    ]
++   }
++  ],
++  [
++   "التسجيل",
++   {
++    "kind": "type",
++    "id": "recordings"
++   }
++  ],
++  [
++   "زت اي بي",
++   {
++    "kind": "ext",
++    "exts": [
++     "zip"
++    ]
++   }
++  ],
++  [
++   "زاد اي بي",
++   {
++    "kind": "ext",
++    "exts": [
++     "zip"
++    ]
++   }
++  ]
++ ],
++ "compound": [
++  [
++   "عروض البوربوينت",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "عروض بوربوينت",
++   {
++    "kind": "ext",
++    "exts": [
++     "ppt",
++     "pptx"
++    ]
++   }
++  ],
++  [
++   "شيتات الاكسل",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "شيتات اكسل",
++   {
++    "kind": "ext",
++    "exts": [
++     "xls",
++     "xlsx",
++     "xlsm"
++    ]
++   }
++  ],
++  [
++   "ملفات الوورد",
++   {
++    "kind": "ext",
++    "exts": [
++     "doc",
++     "docx"
++    ]
++   }
++  ],
++  [
++   "ملفات وورد",
++   {
++    "kind": "ext",
++    "exts": [
++     "doc",
++     "docx"
++    ]
++   }
++  ],
++  [
++   "ملفات البي دي اف",
++   {
++    "kind": "ext",
++    "exts": [
++     "pdf"
++    ]
++   }
++  ],
++  [
++   "ملفات بي دي اف",
++   {
++    "kind": "ext",
++    "exts": [
++     "pdf"
++    ]
++   }
++  ],
++  [
++   "الملفات النصيه",
++   {
++    "kind": "type",
++    "id": "text"
++   }
++  ],
++  [
++   "ملفات نصيه",
++   {
++    "kind": "type",
++    "id": "text"
++   }
++  ],
++  [
++   "العروض السعريه",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "عروض سعريه",
++   {
++    "kind": "type",
++    "id": "document"
++   }
++  ],
++  [
++   "الملفات الاصليه",
++   {
++    "kind": "type",
++    "id": "file"
++   }
++  ],
++  [
++   "الملفات الذاتيه",
++   {
++    "kind": "type",
++    "id": "image"
++   }
++  ]
++ ],
++ "guards": [
++  [
++   "زي ما هو",
++   "preserve_tree"
++  ],
++  [
++   "من غير ما تفك محتواه",
++   "preserve_container"
++  ],
++  [
++   "من غير ما تفك محتوياته",
++   "preserve_folder_tree"
++  ],
++  [
++   "كل",
++   "all_explicit"
++  ],
++  [
++   "كلها",
++   "all_explicit"
++  ],
++  [
++   "كلهم",
++   "all_explicit"
++  ],
++  [
++   "بما فيهم",
++   "include_named_selector"
++  ],
++  [
++   "مع",
++   "include_named_selector"
++  ],
++  [
++   "سيب الاصل",
++   "preserve_original"
++  ],
++  [
++   "من غير ما تغير الامتداد",
++   "preserve_extension"
++  ],
++  [
++   "سيب الامتداد زي ما هو",
++   "preserve_extension"
++  ],
++  [
++   "من غير نقل",
++   "display_only"
++  ],
++  [
++   "من غير ما تغير مكانها",
++   "display_only"
++  ],
++  [
++   "من غير حذف او نقل",
++   "display_only"
++  ],
++  [
++   "من غير ما تغير الفلاتر",
++   "display_only"
++  ],
++  [
++   "مش اخر سبع ايام",
++   "explicit_calendar_not_rolling"
++  ],
++  [
++   "من غير فك ضغط",
++   "preserve_container"
++  ],
++  [
++   "بدون فك ضغط",
++   "preserve_container"
++  ],
++  [
++   "من غير ما تسيب نسخه",
++   "no_copy_left"
++  ],
++  [
++   "بس لو مفيش تعارض",
++   "only_if_no_conflict"
++  ],
++  [
++   "بعد التاكد من المساحه",
++   "check_space"
++  ],
++  [
++   "حذف عادي مش نهايي",
++   "recycle_only"
++  ],
++  [
++   "حذف عادي",
++   "recycle_only"
++  ],
++  [
++   "مش نهايي",
++   "recycle_only"
++  ],
++  [
++   "من غير ما تدخل ملفات تانيه",
++   "only_selector"
++  ],
++  [
++   "سيب الباقي",
++   "only_selector"
++  ],
++  [
++   "من غير ما تمسح الاصل",
++   "shelf_only"
++  ],
++  [
++   "سيب مكانها علي القرص",
++   "shelf_only"
++  ],
++  [
++   "موقتا",
++   "shelf_only"
++  ],
++  [
++   "عشان ارجعلها",
++   "shelf_only"
++  ],
++  [
++   "وسيبه",
++   "clipboard_only"
++  ],
++  [
++   "وسيبها جاهزه للصق",
++   "clipboard_only"
++  ],
++  [
++   "سيبها جاهزه للصق",
++   "clipboard_only"
++  ],
++  [
++   "من غير تغيير الامتداد",
++   "preserve_extension"
++  ],
++  [
++   "علي نسخه منفصله",
++   "work_on_copy"
++  ],
++  [
++   "من غير ما تغير البيانات الاصليه",
++   "work_on_copy"
++  ],
++  [
++   "من غير ما تفتح",
++   "display_only"
++  ],
++  [
++   "من غير ما تفتح اي ملف",
++   "display_only"
++  ],
++  [
++   "من غير ما تفتح ملف",
++   "display_only"
++  ],
++  [
++   "من غير ما تعمل نسخه",
++   "no_copy_left"
++  ],
++  [
++   "جاهز للصق",
++   "clipboard_only"
++  ],
++  [
++   "سيبه جاهز",
++   "clipboard_only"
++  ],
++  [
++   "من غير ما تنقل",
++   "display_only"
++  ],
++  [
++   "من غير ما تحذف او تنقل",
++   "display_only"
++  ],
++  [
++   "سيب اي ملفات تانيه زي ما هي",
++   "only_selector"
++  ],
++  [
++   "وسيب اي ملفات تانيه زي ما هي",
++   "only_selector"
++  ],
++  [
++   "سيب الملفات التانيه زي ما هي",
++   "only_selector"
++  ],
++  [
++   "وسيب الملفات التانيه زي ما هي",
++   "only_selector"
++  ],
++  [
++   "سيب اي ملفات تانيه",
++   "only_selector"
++  ],
++  [
++   "وسيب الباقي زي ما هو",
++   "only_selector"
++  ],
++  [
++   "من غير ما تفتح ملف تاني",
++   "display_only"
++  ],
++  [
++   "من غير ما تفتح ملف تاني مشابه",
++   "display_only"
++  ],
++  [
++   "من غير ما تفتح اي ملف تاني",
++   "display_only"
++  ]
++ ],
++ "neg": [
++  [
++   "نسخه",
++   "no_copy_left"
++  ],
++  [
++   "نسخ",
++   "no_copy_left"
++  ],
++  [
++   "تسيب نسخه",
++   "no_copy_left"
++  ],
++  [
++   "تعمل نسخه",
++   "no_copy_left"
++  ],
++  [
++   "تعمل نسخ",
++   "no_copy_left"
++  ],
++  [
++   "تفك",
++   "preserve_container"
++  ],
++  [
++   "تفك محتواه",
++   "preserve_container"
++  ],
++  [
++   "تفك محتوياته",
++   "preserve_container"
++  ],
++  [
++   "تفك ضغط",
++   "preserve_container"
++  ],
++  [
++   "تفتح",
++   "display_only"
++  ],
++  [
++   "تفتح ملف",
++   "display_only"
++  ],
++  [
++   "تفتح اي ملف",
++   "display_only"
++  ],
++  [
++   "تنقل",
++   "display_only"
++  ],
++  [
++   "تحذف",
++   "display_only"
++  ],
++  [
++   "تحذف او تنقل",
++   "display_only"
++  ],
++  [
++   "تمسح الاصل",
++   "shelf_only"
++  ],
++  [
++   "تلمس الاصل",
++   "shelf_only"
++  ],
++  [
++   "تدخل ملفات تانيه",
++   "only_selector"
++  ],
++  [
++   "تدخل ملفات",
++   "only_selector"
++  ],
++  [
++   "تغير مكانها",
++   "display_only"
++  ],
++  [
++   "تغير مكانه",
++   "display_only"
++  ],
++  [
++   "تعمل فولدرات",
++   "no_folder_create"
++  ],
++  [
++   "تعمل مجلدات",
++   "no_folder_create"
++  ],
++  [
++   "تغير الامتداد",
++   "preserve_extension"
++  ],
++  [
++   "تغير البيانات الاصليه",
++   "work_on_copy"
++  ],
++  [
++   "تحذف اي حاجه",
++   "display_only"
++  ],
++  [
++   "تحذف حاجه",
++   "display_only"
++  ],
++  [
++   "لصق",
++   "no_paste"
++  ],
++  [
++   "تلزقه",
++   "no_paste"
++  ],
++  [
++   "تلزقه لسه",
++   "no_paste"
++  ],
++  [
++   "المجلدات",
++   "exclude_folders"
++  ],
++  [
++   "الفولدرات",
++   "exclude_folders"
++  ],
++  [
++   "تلمس الفولدرات التانية",
++   "preserve_original"
++  ],
++  [
++   "تلمس",
++   "preserve_original"
++  ],
++  [
++   "تغير حاجه جواه",
++   "preserve_container"
++  ],
++  [
++   "تغير حاجه",
++   "preserve_container"
++  ],
++  [
++   "ملفات الوورد",
++   "only_selector"
++  ],
++  [
++   "تمسحه من المستندات",
++   "shelf_only"
++  ],
++  [
++   "تمسحه",
++   "shelf_only"
++  ],
++  [
++   "تدخل اي فولدر جواه",
++   "display_only"
++  ],
++  [
++   "تدخل اي فولدر",
++   "display_only"
++  ],
++  [
++   "تفكه علي القرص",
++   "preserve_container"
++  ],
++  [
++   "تفكه",
++   "preserve_container"
++  ],
++  [
++   "تغير اسماءها",
++   "preserve_names"
++  ],
++  [
++   "تغير اماكنهم",
++   "display_only"
++  ],
++  [
++   "تغير الفلتر",
++   "preserve_filter"
++  ]
++ ],
++ "cond": [
++  [
++   "لو موجود",
++   "only_if_exists"
++  ],
++  [
++   "لو مفيش تعارض",
++   "only_if_no_conflict"
++  ],
++  [
++   "لو فيه اكتر من واحد",
++   "ask_if_multiple"
++  ],
++  [
++   "لو فيه اكتر من اختيار",
++   "ask_if_multiple"
++  ],
++  [
++   "لو مش موجود",
++   "only_if_missing"
++  ],
++  [
++   "لو مش واضح",
++   "ask_if_unclear"
++  ],
++  [
++   "بعد ما تتاكد",
++   "verify_first"
++  ],
++  [
++   "بعد التاكد",
++   "verify_first"
++  ],
++  [
++   "قبل ما تنفذ",
++   "require_confirmation"
++  ],
++  [
++   "قبل ما تحذف",
++   "require_confirmation"
++  ],
++  [
++   "من غير ما تمسح",
++   "preserve_container"
++  ],
++  [
++   "بشرط",
++   "conditional_unnamed"
++  ]
++ ],
++ "meta": [
++  "وما تكملش بالتخمين",
++  "ما تكملش بالتخمين",
++  "ما تفترضش",
++  "لحد ما اقولك",
++  "لحد ما اقولك عليه",
++  "واطلب موافقتي",
++  "اطلب موافقتي",
++  "خد موافقتي",
++  "استاذن",
++  "استاذنك",
++  "قبل التنفيذ",
++  "قبل ما تنفذ",
++  "قبل ما تبدأ",
++  "اعرض النتيجه",
++  "وريني النتيجه",
++  "اعرض التفاصيل",
++  "اعرض معاينه",
++  "اعرض معاينة",
++  "وريني هتعمل ايه",
++  "قولي هتعمل ايه"
++ ],
++ "filler": [
++  "اثير",
++  "احتاجه",
++  "احتياطيه",
++  "احدث",
++  "احنا",
++  "اخترته",
++  "اخد",
++  "اخذ",
++  "اخر",
++  "اسم",
++  "اسمها",
++  "اعمل",
++  "ال",
++  "الاحتياطي",
++  "الارشيف",
++  "الاسم",
++  "الاصغر",
++  "الامتداد",
++  "التسليم",
++  "التي",
++  "الخطابات",
++  "الدراسه",
++  "الدرايف",
++  "الزقه",
++  "الشاشه",
++  "الشغل",
++  "الصوت",
++  "الفعلي",
++  "الفواتير",
++  "الفولدر",
++  "الفيديو",
++  "القديم",
++  "القديمه",
++  "القرص",
++  "اللي",
++  "اللي قدامك",
++  "اللي قدامي",
++  "الليسته",
++  "المجلد",
++  "المحاضرات",
++  "المحدد",
++  "المحدده",
++  "المشروع",
++  "المضغوط",
++  "المضغوطه",
++  "الملف",
++  "الملفات",
++  "الموجود",
++  "الموجوده",
++  "النسخ",
++  "النهارده",
++  "الويندوز",
++  "الي",
++  "اماكنها",
++  "امتدادها",
++  "انا",
++  "او",
++  "اول",
++  "اوي",
++  "اي",
++  "ب",
++  "بارتيشن",
++  "باسم",
++  "باقي",
++  "بالترتيب",
++  "بالعكس",
++  "بتاع",
++  "بتاعت",
++  "بتاعتك",
++  "بتاعتها",
++  "بتاعك",
++  "بتاعه",
++  "بتوع",
++  "بتوعه",
++  "برضه",
++  "برضو",
++  "بس",
++  "بعدين",
++  "بعينه",
++  "بقولك",
++  "بقي",
++  "بكلمه",
++  "بنظام",
++  "بنفس",
++  "بيه",
++  "تاريخه",
++  "تاريخها",
++  "تاني",
++  "تبقي",
++  "تحت",
++  "تحط",
++  "تضيف",
++  "تعمل",
++  "تغير",
++  "تفتح",
++  "تمشي",
++  "تنقل",
++  "جاهزه",
++  "جديد",
++  "جمعت",
++  "جوا",
++  "جوه",
++  "حاجات",
++  "حاجه",
++  "حجمه",
++  "حجمها",
++  "حسابات",
++  "حطيتها",
++  "خالص",
++  "خد",
++  "خدلي",
++  "خذ",
++  "خلي",
++  "خليه",
++  "خليها",
++  "خليهم",
++  "دا",
++  "داخل",
++  "ده",
++  "دوت",
++  "دول",
++  "دي",
++  "ديت",
++  "راكبه",
++  "رتب",
++  "شرط",
++  "شغالين",
++  "عاوز",
++  "عاوزك",
++  "عاوزها",
++  "عايز",
++  "عايزك",
++  "عايزها",
++  "عروض",
++  "عشان",
++  "علشان",
++  "علي",
++  "عليه",
++  "عليها",
++  "عن",
++  "عند",
++  "ف",
++  "فوق",
++  "فولدر",
++  "في",
++  "قدامي",
++  "قص",
++  "كدا",
++  "كده",
++  "كل",
++  "كلها",
++  "كلهم",
++  "كمان",
++  "ل",
++  "لحد",
++  "لسته",
++  "لقطات",
++  "للصق",
++  "لم",
++  "لي",
++  "متحدد",
++  "مجلد",
++  "محتواها",
++  "مرتبه",
++  "مش",
++  "مفيهوش",
++  "مكان",
++  "مكانها",
++  "مكتوب",
++  "ملف",
++  "ملفات",
++  "ممكن",
++  "من",
++  "منه",
++  "منها",
++  "موجود",
++  "ميجا",
++  "ميه",
++  "نسخه",
++  "نفس",
++  "نفسه",
++  "نفسها",
++  "نوع",
++  "هنا",
++  "هناك",
++  "و",
++  "وخليه",
++  "ورا",
++  "يبدا",
++  "يبقي",
++  "يحط",
++  "يظهر",
++  "يعني",
++  "ييجي",
++  "مثلا",
++  "جرب"
++ ],
++ "preps": [
++  "من",
++  "في",
++  "علي",
++  "الي",
++  "ل",
++  "جوه",
++  "جوا",
++  "داخل",
++  "تحت",
++  "عند",
++  "ب"
++ ],
++ "vocab": [
++  "2adeem",
++  "2adima",
++  "2aren",
++  "2os",
++  "3",
++  "3al",
++  "3al desktop",
++  "3al gehaz",
++  "3ala",
++  "3ala el a2al",
++  "3ala el aktar",
++  "3aleh",
++  "3aleh tag",
++  "3aleha",
++  "4",
++  "5afeef",
++  "5afif",
++  "5od",
++  "5od nos5a",
++  "7",
++  "7 زيب",
++  "7-zip",
++  "7ad",
++  "7ad a2sa",
++  "7agm",
++  "7agmha",
++  "7agmo",
++  "7aly",
++  "7azf",
++  "7azf neha2y",
++  "7ot",
++  "7ot 3al shelf",
++  "7ot fel shelf",
++  "7ot tag",
++  "7z",
++  "7zip",
++  "8ayar",
++  "8ayar esm",
++  "8eir",
++  "8er",
++  "<",
++  "<=",
++  "=",
++  ">",
++  ">=",
++  "a",
++  "a2al",
++  "a2al men",
++  "a2sa",
++  "a5er",
++  "a5er ta3deel",
++  "a5r",
++  "a7",
++  "a7 er",
++  "add",
++  "add tag",
++  "add to shelf",
++  "adeem",
++  "aghani",
++  "akbar",
++  "akbar men",
++  "akher",
++  "aksil",
++  "aktar",
++  "aktar mn",
++  "akwad",
++  "ana",
++  "and",
++  "archive",
++  "archives",
++  "are",
++  "arsheef",
++  "arshif",
++  "as8ar",
++  "as8ar mn",
++  "asabee3",
++  "ascending",
++  "at",
++  "at least",
++  "at most",
++  "audio",
++  "audio files",
++  "awel",
++  "awel esmo",
++  "ayam",
++  "ayyam",
++  "b",
++  "b esm",
++  "barameg",
++  "barmaga",
++  "bartishen",
++  "bartishen c",
++  "bartishen d",
++  "bawer",
++  "bawer point",
++  "bayt",
++  "baython",
++  "begins",
++  "bel",
++  "bel taree5",
++  "bel7agm",
++  "below",
++  "belsm",
++  "belzabt",
++  "belzbt",
++  "ben",
++  "ben we",
++  "between",
++  "between and",
++  "beyebda2",
++  "beyebda2 b",
++  "bi",
++  "bi en gi",
++  "bidi",
++  "bidi ef",
++  "big",
++  "bigger",
++  "bigger than",
++  "bin",
++  "but",
++  "but not",
++  "bwr",
++  "bwr point",
++  "by",
++  "by dy ef",
++  "by modified date",
++  "by name",
++  "by size",
++  "byebda",
++  "byebda b",
++  "byte",
++  "bytes",
++  "c",
++  "c drive",
++  "c:",
++  "called",
++  "change",
++  "change the name",
++  "changed",
++  "clean",
++  "clean up",
++  "clear",
++  "clear shelf",
++  "clipboard",
++  "code",
++  "code files",
++  "compare",
++  "compressed",
++  "compressed files",
++  "computer",
++  "contains",
++  "content",
++  "content contains",
++  "contents",
++  "copy",
++  "create",
++  "create a folder",
++  "created",
++  "creation",
++  "creation date",
++  "csv",
++  "current",
++  "current folder",
++  "current month",
++  "current week",
++  "current year",
++  "cut",
++  "cut to clipboard",
++  "d",
++  "d drive",
++  "d:",
++  "da",
++  "dah",
++  "dakhel",
++  "dakhel el malaf",
++  "date",
++  "date taken",
++  "dawar",
++  "dawar 3ala",
++  "dawarli",
++  "dawarli 3ala",
++  "dawwar",
++  "day",
++  "days",
++  "de",
++  "dee",
++  "deef",
++  "deef lel shelf",
++  "deh",
++  "delete",
++  "delete permanently",
++  "deletion",
++  "descending",
++  "desk",
++  "desk top",
++  "desktop",
++  "di",
++  "directories",
++  "directory",
++  "disk",
++  "document",
++  "document files",
++  "documents",
++  "documents folder",
++  "dol",
++  "download",
++  "download date",
++  "download folder",
++  "downloaded",
++  "downloads",
++  "downloads folder",
++  "drayv",
++  "drive",
++  "drive c",
++  "drive d",
++  "drive dee",
++  "drive f",
++  "drive g",
++  "drive h",
++  "drive i",
++  "drive see",
++  "dropbox",
++  "duplicate",
++  "dy",
++  "e",
++  "e eks e",
++  "e3mel",
++  "e3mel cut",
++  "e3mel nos5a",
++  "e3mel tag",
++  "eb7as",
++  "ef",
++  "efta7",
++  "efta7ly",
++  "eks",
++  "eksel",
++  "el",
++  "el computer kolo",
++  "el desktop",
++  "el documents",
++  "el downloads",
++  "el esbo3 dah",
++  "el esbo3 el 7aly",
++  "el esbo3 elly fat",
++  "el file da",
++  "el flasha",
++  "el folder da",
++  "el folder dah",
++  "el gehaz kolo",
++  "el mogalad da",
++  "el mostanadat",
++  "el naharda",
++  "el osboo3 da",
++  "el osboo3 eli fat",
++  "el pictures",
++  "el sana deh",
++  "el sana di",
++  "el shahr da",
++  "el shahr el 7aly",
++  "el shahr elly fat",
++  "el sowar",
++  "el videos",
++  "eli",
++  "elly",
++  "elly ana me5taro",
++  "elly m7adedhom",
++  "elnaharda",
++  "elnazilat",
++  "elnharda",
++  "elsana",
++  "elsana de",
++  "elshahr",
++  "elshahr dah",
++  "elshahr eli fat",
++  "em",
++  "em bi 3",
++  "em bi 4",
++  "em key fi",
++  "embare7",
++  "embareh",
++  "embari7",
++  "empty",
++  "emsa7",
++  "emsa7 neha2y",
++  "emsa7ly",
++  "emtedad",
++  "emtidad",
++  "en",
++  "en2el",
++  "en2elly",
++  "enaharda",
++  "ensakh",
++  "ensakhly",
++  "equal",
++  "equal to",
++  "er",
++  "es",
++  "esbo3",
++  "eshra7",
++  "esm",
++  "esmha",
++  "esmha feh",
++  "esmo",
++  "esmoh",
++  "et3adal",
++  "et3adlet",
++  "et3amal",
++  "et3amlet",
++  "et7amal",
++  "etghayar",
++  "etnasha2",
++  "etnazel",
++  "etsawar",
++  "etsh",
++  "etsh ti em el",
++  "exactly",
++  "excel",
++  "excel sheet",
++  "except",
++  "excluding",
++  "exe",
++  "executables",
++  "explain",
++  "extension",
++  "f",
++  "f drive",
++  "f:",
++  "faddy",
++  "faddy el shelf",
++  "fat",
++  "fatesh",
++  "fayel",
++  "faylat",
++  "fe",
++  "fe el esm",
++  "feeha",
++  "feen",
++  "feh",
++  "feha",
++  "fel",
++  "fen",
++  "fi",
++  "fideo",
++  "fidyohat",
++  "file",
++  "file contents",
++  "file extension",
++  "file name contains",
++  "file size",
++  "filename",
++  "filename contains",
++  "filename starts with",
++  "files",
++  "find",
++  "flash",
++  "flash drive",
++  "flasha",
++  "flashah",
++  "flesha",
++  "fo2",
++  "folddar",
++  "folddar el documents",
++  "folder",
++  "folder el sowar",
++  "folderat",
++  "folders",
++  "for",
++  "format",
++  "format el file",
++  "from",
++  "from to",
++  "g",
++  "g drive",
++  "g:",
++  "gama3",
++  "gava",
++  "gava script",
++  "gb",
++  "gedeed",
++  "gedid",
++  "geef",
++  "gega",
++  "gehaz",
++  "geson",
++  "get",
++  "get me",
++  "ghayar",
++  "ghayar esm",
++  "gi",
++  "gi bi gi",
++  "gib",
++  "gif",
++  "giga",
++  "gigabytes",
++  "gogl",
++  "gogl drive",
++  "google",
++  "google drive",
++  "gowa",
++  "gowa el",
++  "gowa el file",
++  "gowah",
++  "greater",
++  "greater than",
++  "greater than or equal to",
++  "group",
++  "h",
++  "h drive",
++  "h:",
++  "has",
++  "hat",
++  "hatli",
++  "hatly",
++  "heavy",
++  "heavy files",
++  "hena",
++  "here",
++  "hom",
++  "hour",
++  "hours",
++  "html",
++  "i",
++  "i drive",
++  "i:",
++  "image",
++  "images",
++  "in",
++  "in the name",
++  "inside",
++  "inside the file",
++  "installers",
++  "is",
++  "it",
++  "item",
++  "javascript",
++  "javascript files",
++  "jiga",
++  "jpeg",
++  "jpeg image",
++  "jpg",
++  "jpg image",
++  "json",
++  "kb",
++  "kbeer",
++  "kbeera",
++  "kebir",
++  "key",
++  "kib",
++  "kilo",
++  "kilo byte",
++  "kilobytes",
++  "kod",
++  "kolo",
++  "la2eely",
++  "la5as",
++  "large",
++  "larger",
++  "larger than",
++  "last",
++  "last modified",
++  "last month",
++  "last week",
++  "launch",
++  "le",
++  "least",
++  "leh",
++  "lel",
++  "less",
++  "less than",
++  "less than or equal to",
++  "lightweight",
++  "list",
++  "list out",
++  "look",
++  "look for",
++  "m7adedhom",
++  "mad8ota",
++  "madghoota",
++  "make",
++  "make a copy",
++  "make a folder",
++  "maktab",
++  "maktob",
++  "maktob feha",
++  "maktoob",
++  "maktoob feh",
++  "malaf",
++  "malaf word",
++  "malafat",
++  "malafat code",
++  "malafat mad8ota",
++  "malafat sot",
++  "malafat tash8eel",
++  "masa7to",
++  "mb",
++  "mbare7",
++  "me",
++  "me5taro",
++  "mega",
++  "mega byte",
++  "megabytes",
++  "men",
++  "men 8er",
++  "men dol",
++  "men le",
++  "menhom",
++  "mesh",
++  "mesh a2al men",
++  "mesh aktar mn",
++  "mib",
++  "microsoft",
++  "microsoft excel",
++  "microsoft word",
++  "miga",
++  "mkv",
++  "mn",
++  "modified",
++  "mogalad",
++  "mogaladat",
++  "month",
++  "more",
