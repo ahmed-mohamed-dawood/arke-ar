@@ -1,0 +1,162 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sun, 27 Dec 2026 10:34:00 +0200
+Subject: [PATCH] fix(sidebar): the tags' rows where the sidebar keeps them
+
+The tags' section was written against a tree whose Workspace and Sidebar split the sidebar's own
+methods the other way: the drop, the search and the rename box sat on Workspace while the rows that
+call them are the Sidebar's, and the tag menu's actions and the new item had no arms in the
+sidebar's menu or the layout's own matches. Each is where its caller is now, and the matches are
+whole again.
+---
+ crates/app/src/layout.rs                       |  5 ++++-
+ crates/app/src/workspace/sidebar/favorites.rs  | 16 ++++++++--------
+ crates/app/src/workspace/sidebar/menu.rs       | 13 +++++++++++++
+ crates/app/src/workspace/sidebar/tags.rs       | 12 +++++++-----
+ 4 files changed, 32 insertions(+), 14 deletions(-)
+
+diff --git a/crates/app/src/layout.rs b/crates/app/src/layout.rs
+index 295f1b6c..61101055 100644
+--- a/crates/app/src/layout.rs
++++ b/crates/app/src/layout.rs
+@@ -210,7 +210,7 @@ impl Area {
+ 
+ impl Item {
+     /// Every item.
+-    pub(crate) const ALL: [Self; 27] = [
++    pub(crate) const ALL: [Self; 28] = [
+         Self::Back,
+         Self::Forward,
+         Self::Refresh,
+@@ -237,6 +237,7 @@ impl Item {
+         Self::ThisPc,
+         Self::Network,
+         Self::Smart,
++        Self::Tags,
+         Self::Tabs,
+     ];
+ 
+@@ -269,6 +270,7 @@ impl Item {
+             Self::ThisPc => "this_pc",
+             Self::Network => "network",
+             Self::Smart => "smart_folders",
++            Self::Tags => "tags",
+             Self::Tabs => "tabs",
+         }
+     }
+@@ -297,6 +299,7 @@ impl Item {
+             | Self::ThisPc
+             | Self::Network
+             | Self::Smart
++            | Self::Tags
+             | Self::Tabs => Region::Sidebar,
+         }
+     }
+diff --git a/crates/app/src/workspace/sidebar/favorites.rs b/crates/app/src/workspace/sidebar/favorites.rs
+index 587085e9..b9fc5aef 100644
+--- a/crates/app/src/workspace/sidebar/favorites.rs
++++ b/crates/app/src/workspace/sidebar/favorites.rs
+@@ -643,6 +643,14 @@ impl Sidebar {
+             .map(|r| r.input.clone())
+     }
+ 
++    /// The box the tag `id` is renamed in, while it is drawn.
++    pub(in crate::workspace) fn tag_rename_box(&self, id: TagId) -> Option<Entity<TextInput>> {
++        self.favorite_rename
++            .as_ref()
++            .filter(|rename| matches!(&rename.what, Renamed::Tag(tag) if *tag == id))
++            .map(|rename| rename.input.clone())
++    }
++
+     /// Whether the box to rename the group called `name` in is drawn for the first time.
+     pub(super) fn group_rename_starts(&self, name: &str) -> bool {
+         self.favorite_rename
+@@ -911,14 +919,6 @@ impl Workspace {
+         self.start_rename(Renamed::Tag(id), name, window, cx);
+     }
+ 
+-    /// The box the tag `id` is renamed in, while it is drawn.
+-    pub(in crate::workspace) fn tag_rename_box(&self, id: TagId) -> Option<Entity<TextInput>> {
+-        self.favorite_rename
+-            .as_ref()
+-            .filter(|rename| matches!(&rename.what, Renamed::Tag(tag) if *tag == id))
+-            .map(|rename| rename.input.clone())
+-    }
+-
+     /// Starts renaming the group called `name` (#1272) in its title.
+     pub(super) fn start_group_rename(
+         &mut self,
+diff --git a/crates/app/src/workspace/sidebar/menu.rs b/crates/app/src/workspace/sidebar/menu.rs
+index 889609ae..2c94c91e 100644
+--- a/crates/app/src/workspace/sidebar/menu.rs
++++ b/crates/app/src/workspace/sidebar/menu.rs
+@@ -129,6 +129,10 @@ pub(super) const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
+         A::RenameSmartFolder(_) => Icon::Rename,
+         A::EditSmartFolderQuery(_) => Icon::Search,
+         A::ForgetSmartFolder(_) => Icon::Trash,
++        A::OpenTag { .. } => Icon::Tag,
++        A::RenameTag(_) => Icon::Rename,
++        A::SetTagColor { .. } => Icon::Tag,
++        A::DeleteTag(_) => Icon::Trash,
+         A::ShelfOpen(_) => Icon::Open,
+         A::Unsplit(_)
+         | A::TabToOtherSide(_)
+@@ -252,6 +256,11 @@ fn access_name(label: &str, action: &SidebarAction) -> Option<&'static str> {
+         A::RenameSmartFolder(_) | A::EditSmartFolderQuery(_) | A::ForgetSmartFolder(_) => {
+             return None;
+         }
++        // A tag's rows take none either: a tag's menu is picked with the mouse, as a saved
++        // search's is.
++        A::OpenTag { .. } | A::RenameTag(_) | A::SetTagColor { .. } | A::DeleteTag(_) => {
++            return None;
++        }
+         // "Add" and "Remove" are one row with two texts, and each has its own letter.
+         A::TogglePin(_) if label != t!("sidebar.remove_favorite") => "fav_add",
+         A::TogglePin(_) => "fav_remove",
+@@ -443,6 +452,10 @@ const fn menu_group(action: &SidebarAction) -> u8 {
+         A::OpenSmartFolder { .. } => 13,
+         A::ToggleFollow(_) => 14,
+         A::RenameSmartFolder(_) | A::EditSmartFolderQuery(_) | A::ForgetSmartFolder(_) => 13,
++        // A tag's own menu: opening it first, then naming it, its colors, and taking it away.
++        A::OpenTag { .. } => 13,
++        A::RenameTag(_) | A::SetTagColor { .. } => 13,
++        A::DeleteTag(_) => 34,
+         A::FavoritesAsList(_) => 15,
+         // The "All tabs" list: the tabs, then what the title row had no room for.
+         A::SwitchToTab(_) => 16,
+diff --git a/crates/app/src/workspace/sidebar/tags.rs b/crates/app/src/workspace/sidebar/tags.rs
+index 90a2f5fc..737f8697 100644
+--- a/crates/app/src/workspace/sidebar/tags.rs
++++ b/crates/app/src/workspace/sidebar/tags.rs
+@@ -15,7 +15,7 @@ use gpui::{
+ };
+ use rust_i18n::t;
+ 
+-use super::{Sidebar, SidebarAction};
++use super::{Sidebar, SidebarAction, Workspace};
+ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::layout::Item;
+@@ -120,14 +120,16 @@ impl Sidebar {
+                 }),
+             )
+             // Files let go on it get the tag, as sticking it on them does.
+-            .on_drop(self.on_window(
+-                move |this, dragged: &crate::explorer::DraggedFiles, _, cx| {
++            .on_drop(
++                self.on_window(move |this, dragged: &crate::explorer::DraggedFiles, _, cx| {
+                     this.tag_dropped(id_of, dragged, cx);
+-                },
+-            ))
++                }),
++            )
+             .into_any_element()
+     }
++}
+ 
++impl Workspace {
+     /// Files let go on a tag's row get it.
+     pub(in crate::workspace) fn tag_dropped(
+         &mut self,
+-- 
+2.34.1
