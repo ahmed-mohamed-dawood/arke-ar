@@ -40,39 +40,37 @@ const TAGLINE: &str = if cfg!(windows) {
     "settings.about_tagline_linux"
 };
 
-/// The big card's height at 100%: the reference's 235 px.
-const HERO_H: f32 = 236.;
+/// The page's own scale: a length here is the reference's own number, at the window's scale.
+const PAGE: f32 = 1.;
 
-/// One step up for the whole page: the reference's sizes are this much more than the settings
-/// page's ordinary ones, so the page fills a window instead of leaving a band of empty paper
-/// under it. Every length below goes through [`at`], and every text through the next size up, so
-/// the proportions hold.
-const PAGE: f32 = 1.15;
-
-/// A length of the reference's page, at this window's scale and one step up.
+/// A length of the reference's page, at this window's scale.
 fn at(base: f32) -> gpui::Pixels {
     theme::scaled_px(base * PAGE)
 }
 
-/// The share of the card the picture's part takes: Ahmed's reference, 38%.
-const PHOTO_COL: f32 = 0.38;
+/// The top card's height at 100%: the picture stands the card's height, flush with its foot, and the
+/// words keep to the same band, so neither is drawn over the other.
+const HERO_H: f32 = 224.;
 
-/// The page: the card with the program and the person in it, the three cards under it, and the
-/// notices across the foot. One column in a narrow window: the picture and the words under each
-/// other, and the three cards stacked, so nothing is squeezed off the page's edge.
+/// The page: the one card with the program and the person in it, the three cards under it, and the
+/// notices across the foot. One column in a narrow window: the words in a card of their own with
+/// the picture in a card under them, and the three cards stacked, so nothing is squeezed off the
+/// page's edge.
 pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let narrow = p.window.viewport_size().width < one_column_below();
     div()
         .flex()
         .flex_col()
-        .gap(at(16.))
+        .gap(at(13.))
         .max_w(theme::scaled_px(1120.))
         .font_family(crate::BUNDLED_UI_FONT)
         .child(hero(p, cx, narrow))
         .child(
             div()
+                .debug_selector(|| "about-cards".to_owned())
+                .w_full()
                 .flex()
-                .gap(at(16.))
+                .gap(at(15.))
                 .when(narrow, |d| d.flex_col())
                 .when(!narrow, |d| d.items_stretch())
                 .child(changed_card(cx))
@@ -80,6 +78,56 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
                 .child(source_card(cx)),
         )
         .child(about_footer(cx))
+        .into_any_element()
+}
+
+/// The top card, as Ahmed drew it: the program's identity and the two things one does from here on
+/// the side the layout starts at, and the developer's picture standing in the card's own paper on
+/// the side it ends at, his name and his line beside it. The two are columns of one row, so nothing
+/// is drawn over anything.
+///
+/// One column in a narrow window: the words in a card of their own, the picture in a card under it.
+fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyElement {
+    if narrow {
+        return div()
+            .debug_selector(|| "about-hero".to_owned())
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(at(13.))
+            .child(
+                div()
+                    .w_full()
+                    .rounded(theme::r_card())
+                    .bg(theme::card_raised())
+                    .shadow(hero_shadow())
+                    .child(identity(p)),
+            )
+            .child(developer(true))
+            .into_any_element();
+    }
+    div()
+        .debug_selector(|| "about-hero".to_owned())
+        .w_full()
+        .min_h(at(HERO_H))
+        .flex()
+        .items_stretch()
+        .child(hero_card())
+        .child(identity(p))
+        .child(developer(false))
+        .into_any_element()
+}
+
+/// The card itself: the paper the picture stands on and the glow around both. Its own shadow is
+/// the theme's, plus a halo in the accent the person chose in Appearance, so the card follows the
+/// accent rather than carrying a colour of its own.
+fn hero_card() -> AnyElement {
+    div()
+        .absolute()
+        .inset_0()
+        .rounded(theme::r_card())
+        .bg(theme::card_raised())
+        .shadow(hero_shadow())
         .into_any_element()
 }
 
@@ -100,7 +148,7 @@ pub(super) fn title_badge() -> AnyElement {
         .bg(theme::wash())
         .px(theme::s_8())
         .py(theme::s_2())
-        .text_size(theme::fs_12())
+        .text_size(theme::fs_11())
         .text_color(theme::text_muted())
         .child(readable(
             t!(
@@ -109,52 +157,6 @@ pub(super) fn title_badge() -> AnyElement {
             )
             .into_owned(),
         ))
-        .into_any_element()
-}
-
-/// The big card: the program's identity and the two things one does from here on the side the
-/// layout starts at, the developer's picture on the side it ends at. One column in a narrow
-/// window: the words in their own card, the picture in a card under it.
-fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyElement {
-    if narrow {
-        return div()
-            .debug_selector(|| "about-hero".to_owned())
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap(at(16.))
-            .child(
-                div()
-                    .w_full()
-                    .rounded(theme::r_card())
-                    .bg(theme::card_raised())
-                    .shadow(hero_shadow())
-                    .p(at(20.))
-                    .child(identity(p, cx, true)),
-            )
-            .child(developer(true))
-            .into_any_element();
-    }
-    div()
-        .debug_selector(|| "about-hero".to_owned())
-        .w_full()
-        .min_h(at(HERO_H))
-        .child(hero_card())
-        .child(developer(false))
-        .child(identity(p, cx, false))
-        .into_any_element()
-}
-
-/// The card itself: the paper the picture stands on and the glow around both. Its own shadow is
-/// the theme's, plus a halo in the accent the person chose in Appearance, so the card follows the
-/// accent rather than carrying a colour of its own.
-fn hero_card() -> AnyElement {
-    div()
-        .absolute()
-        .inset_0()
-        .rounded(theme::r_card())
-        .bg(theme::card_raised())
-        .shadow(hero_shadow())
         .into_any_element()
 }
 
@@ -183,140 +185,155 @@ fn glow(alpha: f32, blur: gpui::Pixels) -> BoxShadow {
     }
 }
 
-/// The name, what the program is, the version's three pills and the two buttons, in the column
-/// beside the picture.
-fn identity(p: &Page<'_>, cx: &mut Context<SettingsPanel>, full: bool) -> AnyElement {
+/// The program's own side of the card: its mark, its name, what it is, the version's three pills
+/// and the two things one does from here, at the start of the card, and his name and his line at
+/// the foot of it, beside the picture.
+fn identity(p: &Page<'_>) -> AnyElement {
+    div()
+        .debug_selector(|| "about-identity".to_owned())
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .justify_between()
+        .gap(at(16.))
+        .p(at(22.))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(at(18.))
+                .child(identity_head(p))
+                .child(identity_buttons()),
+        )
+        .child(div().w_full().flex().justify_end().child(author_line()))
+        .into_any_element()
+}
+
+/// The card's first line: the mark in the colour the interface is drawn with, then the name, what
+/// the program is and the version's three pills.
+fn identity_head(p: &Page<'_>) -> AnyElement {
     // The name in the interface's language, and the one it is written with in Latin letters
     // beside it unless they are the same word (English says "Atheer" once).
     let name = t!("app.name").into_owned();
     let latin = name != "Atheer";
     div()
-        .when(full, |d| d.w_full())
-        .when(!full, |d| d.w(gpui::relative(1. - PHOTO_COL)))
         .flex()
-        .flex_col()
+        .items_center()
         .gap(at(16.))
-        .px(at(24.))
-        .py(at(20.))
+        .child(
+            // The mark in the colour the interface is drawn with (Appearance › icon colour), the
+            // same picture the sidebar shows, not one file for this page.
+            div()
+                .id("about-mark")
+                .flex_none()
+                .cursor_pointer()
+                .rounded(at(12.))
+                .bg(theme::paper())
+                .border_1()
+                .border_color(theme::line())
+                // The same light the picture has, behind the mark: the accent the person chose, so
+                // the card's two pictures sit in one light.
+                .shadow(vec![glow(if theme::is_dark() { 0.34 } else { 0.20 }, at(28.))])
+                .p(at(8.))
+                .on_click(|_, _, cx| {
+                    if MARK_CLICKS.fetch_add(1, Ordering::Relaxed) >= 4 {
+                        cx.refresh_windows();
+                    }
+                })
+                .child(crate::brand::about_card_mark(at(44.))),
+        )
         .child(
             div()
+                .flex_1()
+                .min_w_0()
                 .flex()
-                .items_center()
-                .gap(at(16.))
-                .child(
-                    // The mark in the colour the interface is drawn with (Appearance › icon
-                    // colour), the same picture the sidebar shows, not one file for this page.
-                    div()
-                        .id("about-mark")
-                        .flex_none()
-                        .cursor_pointer()
-                        .rounded(at(16.))
-                        .bg(theme::paper())
-                        .border_1()
-                        .border_color(theme::line())
-                        // The same light the picture has, behind the mark: the accent the person
-                        // chose, so the card's two pictures sit in one light.
-                        .shadow(vec![glow(
-                            if theme::is_dark() { 0.34 } else { 0.20 },
-                            at(34.),
-                        )])
-                        .p(at(10.))
-                        .on_click(|_, _, cx| {
-                            if MARK_CLICKS.fetch_add(1, Ordering::Relaxed) >= 4 {
-                                cx.refresh_windows();
-                            }
-                        })
-                        .child(crate::brand::about_card_mark(at(56.))),
-                )
+                .flex_col()
+                .gap(at(7.))
                 .child(
                     div()
-                        .flex_1()
-                        .min_w_0()
                         .flex()
-                        .flex_col()
-                        .gap(theme::s_6())
+                        .items_baseline()
+                        .gap(theme::s_8())
                         .child(
                             div()
-                                .flex()
-                                .items_baseline()
-                                .gap(theme::s_8())
-                                .child(
-                                    div()
-                                        .text_size(theme::fs_30())
-                                        .font_weight(theme::FW_STRONG)
-                                        .child(readable(name)),
-                                )
-                                .children(latin.then(|| {
-                                    div()
-                                        .text_size(theme::fs_20())
-                                        .text_color(theme::text_subtle())
-                                        .child(readable("Atheer"))
-                                        .into_any_element()
-                                })),
+                                .text_size(theme::fs_24())
+                                .font_weight(theme::FW_STRONG)
+                                .child(readable(name)),
                         )
-                        .child(
+                        .children(latin.then(|| {
                             div()
-                                .text_size(theme::fs_20())
-                                .text_color(theme::text_muted())
-                                .child(readable(t!(TAGLINE).into_owned())),
-                        )
-                        .child(version_pills(p.s.update_channel()))
-                        .when(MARK_CLICKS.load(Ordering::Relaxed) >= 5, |d| {
-                            d.child(
-                                div()
-                                    .pt(theme::s_4())
-                                    .text_size(theme::fs_13())
-                                    .text_color(theme::text_muted())
-                                    .child(readable(EGG_LINE)),
-                            )
-                        }),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(at(8.))
-                .child(
-                    Button::new(
-                        "about-check-updates",
-                        t!("settings.about_check_updates").to_string(),
-                    )
-                    .variant(ButtonVariant::Primary)
-                    .size(ButtonSize::Regular)
-                    .h(at(46.))
-                    .px(at(20.))
-                    .text_size(theme::fs_20())
-                    .icon(Icon::Refresh)
-                    // The same check the update card runs: the answer lands in `UpdateState`,
-                    // which this page draws, so the button reports what it found.
-                    .on_click(|_, _, cx| {
-                        let channel = crate::settings::SettingsStore::global(cx)
-                            .read(cx)
-                            .settings
-                            .update_channel();
-                        crate::update::start_check(channel, cx);
-                    }),
+                                .text_size(theme::fs_15())
+                                .text_color(theme::text_subtle())
+                                .child(readable("Atheer"))
+                                .into_any_element()
+                        })),
                 )
                 .child(
-                    Button::new("about-star", t!("settings.about_star_github").to_string())
-                        .size(ButtonSize::Regular)
-                        .h(at(46.))
-                        .px(at(20.))
-                        .text_size(theme::fs_20())
-                        .icon(Icon::Github)
-                        .on_click(|_, _, cx| {
-                            super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
-                        }),
-                ),
+                    div()
+                        .text_size(theme::fs_14())
+                        .text_color(theme::text_muted())
+                        .child(readable(t!(TAGLINE).into_owned())),
+                )
+                .child(version_pills(p.s.update_channel()))
+                .when(MARK_CLICKS.load(Ordering::Relaxed) >= 5, |d| {
+                    d.child(
+                        div()
+                            .pt(theme::s_4())
+                            .text_size(theme::fs_12())
+                            .text_color(theme::text_muted())
+                            .child(readable(EGG_LINE)),
+                    )
+                }),
         )
-        .child(author_line())
         .into_any_element()
 }
 
-/// Who wrote it, beside the program's own name: his name, what he does, what the program is for
-/// and the handle he is known by. Written beside the picture rather than over it, so the picture
-/// stays the file he sent.
+/// The two things one does from here, side by side under the words: the update check, filled in the
+/// accent, and the star, outlined.
+fn identity_buttons() -> AnyElement {
+    div()
+        .flex()
+        .flex_wrap()
+        .gap(at(10.))
+        .child(
+            Button::new(
+                "about-check-updates",
+                t!("settings.about_check_updates").to_string(),
+            )
+            .variant(ButtonVariant::Primary)
+            .size(ButtonSize::Regular)
+            .h(at(40.))
+            .px(at(16.))
+            .text_size(theme::fs_14())
+            .icon(Icon::Refresh)
+            // The same check the update card runs: the answer lands in `UpdateState`, which this
+            // page draws, so the button reports what it found.
+            .on_click(|_, _, cx| {
+                let channel = crate::settings::SettingsStore::global(cx)
+                    .read(cx)
+                    .settings
+                    .update_channel();
+                crate::update::start_check(channel, cx);
+            }),
+        )
+        .child(
+            Button::new("about-star", t!("settings.about_star_github").to_string())
+                .size(ButtonSize::Regular)
+                .h(at(40.))
+                .px(at(16.))
+                .text_size(theme::fs_14())
+                .icon(Icon::Github)
+                .on_click(|_, _, cx| {
+                    super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+                }),
+        )
+        .into_any_element()
+}
+
+/// Who wrote it, at the foot of the card beside the picture: his name, what he does, what the
+/// program is for and the handle he is known by. Written beside the picture rather than over it, so
+/// the picture stays the file he sent.
 fn author_line() -> AnyElement {
     div()
         .flex()
@@ -334,14 +351,16 @@ fn author_line() -> AnyElement {
         .child(
             div()
                 .flex_none()
-                .text_size(theme::fs_13())
+                .text_size(theme::fs_12())
                 .text_color(theme::text_subtle())
-                .child(readable(t!("settings.about_author_role_short").into_owned())),
+                .child(readable(
+                    t!("settings.about_author_role_short").into_owned(),
+                )),
         )
         .child(
             div()
                 .flex_none()
-                .text_size(theme::fs_13())
+                .text_size(theme::fs_12())
                 .text_color(theme::text_subtle())
                 .child(readable(t!("settings.about_author_line").into_owned())),
         )
@@ -372,9 +391,9 @@ fn pill(text: impl Into<SharedString>) -> AnyElement {
     div()
         .rounded_full()
         .bg(theme::wash())
-        .px(at(9.))
+        .px(at(8.))
         .py(at(3.))
-        .text_size(theme::fs_14())
+        .text_size(theme::fs_11())
         .text_color(theme::text_muted())
         .child(readable(text))
         .into_any_element()
@@ -391,43 +410,35 @@ fn mark(icon: Icon, color: Rgba) -> AnyElement {
         .into_any_element()
 }
 
-/// The developer's picture: the file he sent, square, with its own background. It is drawn at its
-/// own shape inside the card, standing on the card's foot, and nothing is drawn over it or behind
-/// it: no cut-out, no halo, no gradient. His name and his line are written beside the program's
-/// name in the other column rather than over the picture.
+/// The developer's picture: the file he sent, square, standing in the card's own paper at the side
+/// it ends at, the height of the card and flush with its foot, as in the reference. Its light
+/// background stays: nothing is cut out of it, no filter and no gradient goes over it.
 fn developer(narrow: bool) -> AnyElement {
-    let photo = if narrow {
-        at(HERO_H * 0.72)
-    } else {
-        at(HERO_H - 16.)
-    };
-    let picture = div()
+    let photo = div()
+        .debug_selector(|| "about-photo".to_owned())
         .flex_none()
         .rounded(at(14.))
-        .child(crate::brand::author_photo(photo));
+        .child(crate::brand::author_photo(at(HERO_H)));
     if narrow {
         return div()
             .debug_selector(|| "about-developer".to_owned())
             .w_full()
+            .flex()
+            .justify_center()
             .rounded(theme::r_card())
             .bg(theme::card_raised())
             .shadow(hero_shadow())
             .p(at(20.))
-            .flex()
-            .justify_center()
-            .child(picture)
+            .child(photo)
             .into_any_element();
     }
     div()
         .debug_selector(|| "about-developer".to_owned())
-        .absolute()
-        .bottom_0()
-        .w(gpui::relative(PHOTO_COL))
-        .h(at(HERO_H))
+        .flex_none()
         .flex()
         .items_end()
-        .justify_center()
-        .child(picture)
+        .justify_end()
+        .child(photo)
         .into_any_element()
 }
 
@@ -472,7 +483,7 @@ fn card_head(icon: Icon, title: impl Into<SharedString>) -> AnyElement {
         )
         .child(
             div()
-                .text_size(theme::fs_15())
+                .text_size(theme::fs_13())
                 .font_weight(theme::FW_STRONG)
                 .child(readable(title)),
         )
@@ -487,7 +498,7 @@ fn changed_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
         t!("settings.about_all_features").into_owned(),
     )
     .key_stop()
-    .text_size(theme::fs_13())
+    .text_size(theme::fs_12())
     .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
         cx.emit(SettingsEvent::WhatsNew(
             super::super::whats_new_page::Mode::Browse,
@@ -549,13 +560,13 @@ fn bullet(icon: Icon, title: String, desc: String) -> AnyElement {
                 .gap(theme::s_2())
                 .child(
                     div()
-                        .text_size(theme::fs_14())
+                        .text_size(theme::fs_12())
                         .font_weight(theme::FW_STRONG)
                         .child(readable(title)),
                 )
                 .child(
                     div()
-                        .text_size(theme::fs_13())
+                        .text_size(theme::fs_11())
                         .text_color(theme::text_muted())
                         .child(readable(desc)),
                 ),
@@ -593,7 +604,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     .gap(theme::s_8())
                     .child(
                         div()
-                            .text_size(theme::fs_13())
+                            .text_size(theme::fs_12())
                             .font_weight(theme::FW_STRONG)
                             .child(readable(t!("settings.about_release_channel").into_owned())),
                     )
@@ -601,13 +612,13 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             )
             .child(
                 div()
-                    .text_size(theme::fs_12())
+                    .text_size(theme::fs_11())
                     .text_color(state_color(&state))
                     .child(readable(super::super::update_page::summary(&state, false))),
             )
             .children(checked.map(|checked| {
                 div()
-                    .text_size(theme::fs_12())
+                    .text_size(theme::fs_11())
                     .text_color(theme::text_subtle())
                     .child(readable(checked))
                     .into_any_element()
@@ -627,13 +638,13 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     .gap(theme::s_2())
                     .child(
                         div()
-                            .text_size(theme::fs_13())
+                            .text_size(theme::fs_12())
                             .font_weight(theme::FW_STRONG)
                             .child(readable(t!("settings.about_show_whats_new").into_owned())),
                     )
                     .child(
                         div()
-                            .text_size(theme::fs_12())
+                            .text_size(theme::fs_11())
                             .text_color(theme::text_muted())
                             .child(readable(
                                 t!("settings.about_show_whats_new_desc").into_owned(),
@@ -659,7 +670,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             .into_any_element(),
         div().flex_1().into_any_element(),
         div()
-            .text_size(theme::fs_12())
+            .text_size(theme::fs_11())
             .text_color(theme::text_subtle())
             .child(readable(
                 t!("settings.about_download_route", route = route).into_owned(),
@@ -721,7 +732,7 @@ fn source_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
                     t!("settings.about_open_licenses").into_owned(),
                 )
                 .key_stop()
-                .text_size(theme::fs_13())
+                .text_size(theme::fs_12())
                 .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
                     panel.show_category(super::registry::PageId::Licenses.ix(), cx);
                 })),
@@ -739,7 +750,7 @@ fn credit_line(text: impl Into<SharedString>) -> AnyElement {
         .gap(theme::s_8())
         .child(
             div()
-                .text_size(theme::fs_12())
+                .text_size(theme::fs_11())
                 .text_color(theme::text_subtle())
                 .child("•"),
         )
@@ -747,7 +758,7 @@ fn credit_line(text: impl Into<SharedString>) -> AnyElement {
             div()
                 .flex_1()
                 .min_w_0()
-                .text_size(theme::fs_12())
+                .text_size(theme::fs_11())
                 .text_color(theme::text_muted())
                 .child(readable(text)),
         )
@@ -795,7 +806,7 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
         )
         .child(
             div()
-                .text_size(theme::fs_12())
+                .text_size(theme::fs_11())
                 .text_color(theme::text_subtle())
                 .child(readable(format!("{line} \u{b7} {license}"))),
         )
@@ -805,7 +816,7 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
                 t!("settings.about_open_licenses").into_owned(),
             )
             .key_stop()
-            .text_size(theme::fs_12())
+            .text_size(theme::fs_11())
             .on_click(cx.listener(|panel, _: &ClickEvent, _, cx| {
                 panel.show_category(super::registry::PageId::Licenses.ix(), cx);
             })),

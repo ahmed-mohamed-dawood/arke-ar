@@ -655,9 +655,25 @@ impl CubicBezier {
 /// The pace an app surface takes from the pack: `event`'s duration, held to the pace the app was
 /// tuned to (90 to 220 ms, so a long pack never makes a panel feel slow), and its curve.
 pub fn pace(event: Event, fallback: Duration) -> (Duration, CubicBezier) {
-    // Three quarters of the pack's own length, held between 100 and 340 ms: a pack still reads as
-    // itself (snap is quick, cinema is slow), and no surface drags as long as a whole window does.
-    (scaled(event, fallback, 0.75, 100, 340), curve(event))
+    // The pack's own length, held between 90 and 420 ms: a pack still reads as itself (snap is
+    // quick, cinema is slow), and no surface drags as long as a whole window does. The band is wide
+    // on purpose: squeezed into a narrow one, every pack took the same time and the only thing left
+    // of it was its name.
+    (scaled(event, fallback, 0.9, 90, 420), curve(event))
+}
+
+/// The same for a surface with a pace of its own: `share` of the pack's length, between `least` and
+/// `most`, and the pack's own curve. A menu opening, a switch turning and a surface leaving are
+/// what a person meets all day, so they take the pack's curve too: with only what enters reading
+/// the pack, every pack looked like the same animation.
+pub fn paced(
+    event: Event,
+    fallback: Duration,
+    share: f32,
+    least: u64,
+    most: u64,
+) -> (Duration, CubicBezier) {
+    (scaled(event, fallback, share, least, most), curve(event))
 }
 
 #[cfg(test)]

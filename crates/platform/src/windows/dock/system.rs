@@ -110,3 +110,15 @@ pub fn foreground() -> Option<isize> {
 pub fn icon(exe: &Path, px: u32) -> Option<Thumbnail> {
     crate::windows::icons::resource_icon(exe, 0, px)
 }
+
+/// An icon for a window whose program's file gave none, `px` pixels wide: the packaged app's own
+/// logo when the window carries an AppUserModelID (WhatsApp, Settings, Calendar), else the icon
+/// Windows keeps for the window itself. `None` when the shell has neither.
+pub fn window_icon(window: isize, aumid: Option<&str>, px: u32) -> Option<Thumbnail> {
+    if let Some(id) = aumid {
+        if let Some(icon) = crate::windows::icons::package_icon(id, px) {
+            return Some(icon);
+        }
+    }
+    crate::windows::icons::window_icon(window)
+}

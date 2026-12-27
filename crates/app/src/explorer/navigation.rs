@@ -56,6 +56,14 @@ impl Explorer {
         self.kept_path().filter(|_| !self.shows_shelf())
     }
 
+    /// The folder the entries in hand belong to. Unlike [`Explorer::display_path`] this never
+    /// answers with the folder being navigated to: a pane that has not caught up yet still holds
+    /// the previous folder's entries, and anything counting them has to know which folder they
+    /// are.
+    pub(crate) fn listed_path(&self) -> Option<&Path> {
+        self.model.as_ref().map(|model| model.path.as_path())
+    }
+
     /// The folder the pane is on, or would be without the shelf's list over it: what its tab is
     /// kept by (the session, a closed tab, a tab moved to another window).
     pub(crate) fn kept_path(&self) -> Option<&Path> {
