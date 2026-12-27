@@ -1,0 +1,894 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index c70dfe28..e1bf8294 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -339,6 +339,7 @@ name = "arke-app"
+ version = "0.17.2"
+ dependencies = [
+  "accesskit",
++ "arke-convert",
+  "arke-core",
+  "arke-indexd",
+  "arke-lang",
+@@ -379,6 +380,16 @@ dependencies = [
+  "zip",
+ ]
+ 
++[[package]]
++name = "arke-convert"
++version = "0.0.0"
++dependencies = [
++ "image",
++ "pulldown-cmark",
++ "sha2",
++ "zip",
++]
++
+ [[package]]
+ name = "arke-core"
+ version = "0.0.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 10c81eb2..76bc4231 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -2,6 +2,7 @@
+ resolver = "3"
+ members = [
+     "crates/basit",
++    "crates/convert",
+     "crates/core",
+     "crates/formats",
+     "crates/app",
+@@ -51,6 +52,7 @@ ureq = { version = "3.5", default-features = false, features = ["rustls", "platf
+ # Linux: the names of the shared thumbnail cache's files, the MD5 of a file's URI
+ # (`linux/thumbnailer.rs`); already in the lock file
+ md5 = "0.8"
++arke-convert = { path = "crates/convert" }
+ arke-core = { path = "crates/core" }
+ arke-formats = { path = "crates/formats" }
+ arke-indexd = { path = "crates/indexd" }
+diff --git a/crates/app/Cargo.toml b/crates/app/Cargo.toml
+index 24247d77..40869699 100644
+--- a/crates/app/Cargo.toml
++++ b/crates/app/Cargo.toml
+@@ -20,6 +20,7 @@ path = "src/main.rs"
+ 
+ [dependencies]
+ basit = { path = "../basit" }
++arke-convert.workspace = true
+ arke-core.workspace = true
+ arke-lang.workspace = true
+ arke-notes.workspace = true
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index 846acc22..25fe2fb0 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -980,3 +980,10 @@ menu.folder_stats:
+ menu.set_folder_limit:
+   en: Set a size limit…
+   ar: "حدد حد الحجم…"
++menu.convert_to:
++  en: "Convert to"
++  ar: "تحويل إلى"
++# After a format that takes minutes on a processor alone (VP9, AV1): "WEBM (slow)".
++menu.convert_slow:
++  en: " (slow)"
++  ar: " (أبطأ)"
+diff --git a/crates/app/locales/operations.yml b/crates/app/locales/operations.yml
+index 9cdab530..aac141f5 100644
+--- a/crates/app/locales/operations.yml
++++ b/crates/app/locales/operations.yml
+@@ -1478,3 +1478,27 @@ folder_limit.ok:
+ folder_limit.remove:
+   en: Remove the limit
+   ar: "شيل الحد"
++op.convert:
++  en: "Convert"
++  ar: "تحويل"
++convert.done:
++  en: "Made “%{name}”, beside the file."
++  ar: "اتعمل «%{name}»، جنب الملف."
++convert.failed:
++  en: "“%{name}” didn't convert: %{error}"
++  ar: "«%{name}» ماتحولش: %{error}"
++convert.needs_engine:
++  en: "This needs %{engine} (%{size}). It is downloaded once from Settings › Files › Libraries, and every conversion after that works offline."
++  ar: "ده محتاج %{engine} (%{size}). بيتنزّل مرة واحدة من الإعدادات › الملفات › المكتبات، وبعد كده كل التحويلات بتشتغل أوفلاين."
++convert.no_room:
++  en: "There isn't room for it: it needs %{need} and the disk has %{free}."
++  ar: "مفيش مساحة: محتاج %{need} والمتاح %{free}."
++convert.no_folder:
++  en: "Arke has no folder of its own to keep the program in."
++  ar: "مفيش فولدر خاص بأثير نحط فيه البرنامج."
++convert.bad_checksum:
++  en: "The download isn't the file it should be: it was thrown away. Try again."
++  ar: "اللي نزل مش الملف الصح: اتمسح. جرّب تاني."
++convert.unsupported:
++  en: "That conversion isn't one Arke makes."
++  ar: "التحويل ده مش من اللي أثير بيعملها."
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index a55a5277..6e720ead 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2463,3 +2463,18 @@ settings.sync_day_7:
+ settings.sync_overlaps:
+   en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
+   ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."
++settings.file_convert:
++  en: "Convert to"
++  ar: "تحويل إلى"
++settings.file_convert_desc:
++  en: "A file's menu offers the formats it can become, beside it. Everything runs on this PC, with no network."
++  ar: "منيو الملف بيعرض الصيغ اللي ينفع يتحول لها، جنبه. كله بيشتغل على الجهاز، من غير نت."
++settings.library_checking:
++  en: "Checking the download…"
++  ar: "بيتفحص الملف اللي نزل…"
++settings.library_unpacking:
++  en: "Unpacking…"
++  ar: "بيتفك…"
++settings.library_failed:
++  en: "Didn't work: %{error}"
++  ar: "محصلش: %{error}"
+diff --git a/crates/app/src/conversion.rs b/crates/app/src/conversion.rs
+new file mode 100644
+index 00000000..5ef0b885
+--- /dev/null
++++ b/crates/app/src/conversion.rs
+@@ -0,0 +1,488 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Converting a file into another format: the "Convert to" menu (`explorer/menu/convert.rs`) and
++//! the two programs the conversions that Arke can't do itself need (`arke-convert`).
++//!
++//! Everything here is local. A conversion reads the file, runs the program on it and writes the
++//! result beside it; the network is touched only to download one of the two programs, once, and
++//! never again (`Engine::download`).
++//!
++//! The downloads are Arke's own, not Windows' installs: the files go into `%LOCALAPPDATA%\Arke\
++//! engines`, are checked against the SHA-256 the build was made with, and are unpacked there. A
++//! download that was stopped continues where it stopped (the file it writes stays), and a stopped
++//! one is picked up by the same button.
++//!
++//! A conversion runs on a background thread with a card in the progress center: the fraction done
++//! for FFmpeg (which reports it), a bar that only says "working" for LibreOffice (which doesn't),
++//! and Cancel on both, which kills the program and deletes what it was writing.
++
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
++use std::sync::{Arc, LazyLock};
++
++use gpui::App;
++use parking_lot::Mutex;
++use rust_i18n::t;
++
++use arke_convert::engine::Install;
++use arke_convert::{Engine, Failure, Problem, Sink};
++use arke_platform::types::Work;
++
++use crate::explorer::AppEvent;
++use crate::shell::OpProgress;
++
++/// How far an engine's download has got.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) enum State {
++    /// Not on this PC.
++    Missing,
++    /// Coming down: how much of it is here, of how much (0 in `total` while unknown).
++    Downloading { done: u64, total: u64 },
++    /// Downloaded, being checked against its SHA-256.
++    Checking,
++    /// Checked, being unpacked into Arke's folder.
++    Unpacking,
++    /// Ready to convert with.
++    Ready,
++    /// It didn't work, and why: the line under the row.
++    Failed(String),
++}
++
++impl State {
++    /// Whether it is on its way: the row shows what it is doing and offers Cancel.
++    pub(crate) fn working(&self) -> bool {
++        matches!(
++            self,
++            Self::Downloading { .. } | Self::Checking | Self::Unpacking
++        )
++    }
++}
++
++/// The two engines' state, and what stops each download.
++struct Engines {
++    states: [State; 2],
++    stops: [Option<Arc<AtomicBool>>; 2],
++}
++
++/// One for the process: the settings page and the menu both read it, and the download thread
++/// writes it.
++static ENGINES: LazyLock<Mutex<Engines>> = LazyLock::new(|| {
++    // What the disk says: an engine unpacked by an earlier run is ready before anything is
++    // clicked.
++    let root = root();
++    let state = |engine: Engine| {
++        if root.as_ref().is_some_and(|root| engine.installed(root)) {
++            State::Ready
++        } else {
++            State::Missing
++        }
++    };
++    Mutex::new(Engines {
++        states: [state(Engine::Ffmpeg), state(Engine::LibreOffice)],
++        stops: [None, None],
++    })
++});
++
++/// Where the engines' files are kept.
++pub(crate) fn root() -> Option<PathBuf> {
++    arke_platform::paths::local_dir().map(|dir| dir.join("engines"))
++}
++
++/// Where `engine`'s own files are.
++fn engine_of(engine: Engine) -> usize {
++    match engine {
++        Engine::Ffmpeg => 0,
++        Engine::LibreOffice => 1,
++    }
++}
++
++/// How `engine`'s download is doing.
++pub(crate) fn state(engine: Engine) -> State {
++    ENGINES.lock().states[engine_of(engine)].clone()
++}
++
++/// Whether an engine is being downloaded or unpacked right now.
++pub(crate) fn busy() -> bool {
++    ENGINES.lock().states.iter().any(State::working)
++}
++
++/// Whether Arke is installed with room for a conversion to be made at all: without a folder of its
++/// own there is nowhere for an engine to go.
++pub(crate) fn available() -> bool {
++    root().is_some()
++}
++
++/// Whether the menu offers conversions: Settings › Files › Libraries' own switch.
++pub(crate) fn enabled(cx: &App) -> bool {
++    crate::settings::SettingsStore::try_global(cx)
++        .is_some_and(|store| store.read(cx).settings.file_convert)
++}
++
++/// Whether `path` is a file the "Convert to" menu has something to offer for.
++pub(crate) fn convertible(path: &Path) -> bool {
++    let Some(name) = path.file_name() else {
++        return false;
++    };
++    arke_convert::format_of_name(&name.to_string_lossy())
++        .is_some_and(|format| !arke_convert::targets(format).is_empty())
++}
++
++fn set(engine: Engine, state: State) {
++    let mut engines = ENGINES.lock();
++    engines.states[engine_of(engine)] = state;
++    if !engines.states[engine_of(engine)].working() {
++        engines.stops[engine_of(engine)] = None;
++    }
++}
++
++/// Starts `engine`'s download (or continues one that was stopped), and says so as it goes.
++pub(crate) fn download(engine: Engine) {
++    let Some(root) = root() else {
++        set(engine, State::Failed(t!("convert.no_folder").into_owned()));
++        return;
++    };
++    let download = engine.download();
++    let folder = engine.folder(&root);
++    {
++        let mut engines = ENGINES.lock();
++        let at = engine_of(engine);
++        if engines.states[at].working() || engines.states[at] == State::Ready {
++            return;
++        }
++        // Room is checked before a byte is asked for: 119 MB and then 366 MB are not started on a
++        // disk that can't hold them, and the row says what is needed and what there is.
++        if std::fs::create_dir_all(&folder).is_ok()
++            && let Some(free) = crate::platform::sys::free_space(&folder)
++            && free < engine.room_needed()
++        {
++            engines.states[at] = State::Failed(
++                t!(
++                    "convert.no_room",
++                    need = size_text(engine.room_needed()),
++                    free = size_text(free)
++                )
++                .into_owned(),
++            );
++            return;
++        }
++        let stop = Arc::new(AtomicBool::new(false));
++        engines.stops[at] = Some(Arc::clone(&stop));
++        engines.states[at] = State::Downloading {
++            done: 0,
++            total: download.bytes,
++        };
++    }
++    log::info!(
++        "conversion: downloading {} from {}",
++        engine.id(),
++        download.url
++    );
++    std::thread::spawn(move || fetch(engine, root, stop));
++}
++
++/// Stops `engine`'s download where it is. What came down stays, so the next one continues.
++pub(crate) fn stop(engine: Engine) {
++    let engines = ENGINES.lock();
++    if let Some(stop) = &engines.stops[engine_of(engine)] {
++        stop.store(true, Ordering::Relaxed);
++    }
++}
++
++/// The download and unpacking themselves: on a thread of its own.
++fn fetch(engine: Engine, root: PathBuf, stop: Arc<AtomicBool>) {
++    let download = engine.download();
++    let folder = engine.folder(&root);
++    let archive = folder.join(download.file);
++    let stopped = || stop.load(Ordering::Relaxed);
++    // The file is opened for reading as well as writing: a download that was stopped continues
++    // after what it already holds.
++    let mut file = match std::fs::OpenOptions::new()
++        .create(true)
++        .read(true)
++        .write(true)
++        .truncate(false)
++        .open(&archive)
++    {
++        Ok(file) => file,
++        Err(err) => return set(engine, State::Failed(err.to_string())),
++    };
++    let mut progress = |done: u64, total: Option<u64>| {
++        set(
++            engine,
++            State::Downloading {
++                done,
++                total: total.unwrap_or(download.bytes),
++            },
++        );
++        !stopped()
++    };
++    let got = crate::platform::http::get_resumed_via(download.url, &mut file, &mut progress, None);
++    drop(file);
++    if stopped() {
++        return set(engine, State::Missing);
++    }
++    match got {
++        Ok(()) => {}
++        Err(crate::platform::http::HttpError::Stopped) => return set(engine, State::Missing),
++        Err(err) => return set(engine, State::Failed(err.to_string())),
++    }
++    set(engine, State::Checking);
++    let checksum = match arke_convert::engine::sha256_of(&archive) {
++        Ok(checksum) => checksum,
++        Err(err) => return set(engine, State::Failed(err.to_string())),
++    };
++    if checksum != download.sha256 {
++        // Not the bytes this build was made for: a mirror that serves something else, or a
++        // download that went wrong. It is thrown away rather than run.
++        let _ = std::fs::remove_file(&archive);
++        log::warn!(
++            "conversion: {} came down as {checksum}, not {}",
++            engine.id(),
++            download.sha256
++        );
++        return set(
++            engine,
++            State::Failed(t!("convert.bad_checksum").into_owned()),
++        );
++    }
++    set(engine, State::Unpacking);
++    let program = engine.program(&root);
++    let unpacked = match download.how {
++        Install::Zip { member } => arke_convert::engine::take_from_zip(&archive, member, &program),
++        Install::Msi => lay_out(&archive, &folder),
++    };
++    match unpacked {
++        Ok(()) => {}
++        Err(err) => return set(engine, State::Failed(err.to_string())),
++    }
++    // The archive is 37 MB to 350 MB the program doesn't need again.
++    let _ = std::fs::remove_file(&archive);
++    log::info!("conversion: {} is ready", engine.id());
++    set(engine, State::Ready);
++}
++
++/// LibreOffice's MSI laid out into `folder` without installing it: no administrator, no registry,
++/// no Start menu entry, and nothing of a LibreOffice the user already has is touched.
++#[cfg(windows)]
++fn lay_out(msi: &Path, folder: &Path) -> std::io::Result<()> {
++    use std::os::windows::process::CommandExt as _;
++    /// `CREATE_NO_WINDOW`: no console window flashes while it works.
++    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
++    let log = folder.join("unpack.log");
++    let mut command = std::process::Command::new("msiexec.exe");
++    command
++        .arg("/a")
++        .arg(msi)
++        .arg("/qn")
++        // The property takes its value quoted: the folder is under a user's own, which may have a
++        // space in it.
++        .arg(format!("TARGETDIR=\"{}\"", folder.display()))
++        .arg("/L*v")
++        .arg(&log)
++        .creation_flags(CREATE_NO_WINDOW);
++    let status = command.status()?;
++    if !status.success() {
++        return Err(std::io::Error::other(format!(
++            "msiexec finished with {:?}: {}",
++            status.code(),
++            log.display()
++        )));
++    }
++    Ok(())
++}
++
++/// Where there is no Windows installer to lay the MSI out with, there is no LibreOffice either:
++/// the settings' rows for it are Windows' own (`libraries.rs`).
++#[cfg(not(windows))]
++fn lay_out(_: &Path, _: &Path) -> std::io::Result<()> {
++    Err(std::io::Error::other(
++        "LibreOffice is laid out by Windows' own installer",
++    ))
++}
++
++/// Converts `path` into the format `target` names, with a card in the progress center. What it
++/// needs but doesn't have is said in the corner rather than half way through.
++pub(crate) fn convert(
++    target: &'static str,
++    path: PathBuf,
++    events: flume::Sender<AppEvent>,
++    cx: &mut App,
++) {
++    let Some(to) = arke_convert::format_of(target) else {
++        return;
++    };
++    let Some(root) = root() else {
++        let _ = events.send(AppEvent::Notice(Err(t!("convert.no_folder").into_owned())));
++        return;
++    };
++    // A folder of its own for this job: LibreOffice writes the input's name into it, and its
++    // profile must not be the one of a LibreOffice the user has open.
++    static NEXT: AtomicU64 = AtomicU64::new(1);
++    let scratch = root
++        .join("temp")
++        .join(format!("job-{}", NEXT.fetch_add(1, Ordering::Relaxed)));
++    let name = path.file_name().map_or_else(
++        || path.display().to_string(),
++        |name| name.to_string_lossy().into_owned(),
++    );
++    match arke_convert::plan(&path, to, &root, &scratch) {
++        Ok(job) => {
++            let (id, progress) =
++                crate::op_center::OpCenter::begin(cx, "op.convert", Some((name.clone(), 1)));
++            let work = scratch.clone();
++            crate::explorer::spawn_thread("convert", move || {
++                // The file it made is the one the plan picked beside the input.
++                let made = job.output.clone();
++                let result = arke_convert::run(&job, &JobSink { progress }).map(|()| made);
++                // Whatever it made of its own folder goes: the result is beside the input.
++                let _ = std::fs::remove_dir_all(&work);
++                let _ = events.send(AppEvent::ConvertDone {
++                    job: id,
++                    name,
++                    result,
++                });
++            });
++        }
++        Err(Problem::Missing(engine)) => {
++            // The download is the settings page's, once, and after it the conversion works with
++            // no network at all.
++            let _ = events.send(AppEvent::Notice(Err(t!(
++                "convert.needs_engine",
++                engine = engine.name(),
++                size = size_text(engine.download().bytes)
++            )
++            .into_owned())));
++        }
++        Err(Problem::NoRoom { need, free }) => {
++            let _ = events.send(AppEvent::Notice(Err(t!(
++                "convert.no_room",
++                need = size_text(need),
++                free = size_text(free)
++            )
++            .into_owned())));
++        }
++        Err(Problem::Unsupported) | Err(Problem::NoName) => {
++            let _ = events.send(AppEvent::Notice(
++                Err(t!("convert.unsupported").into_owned()),
++            ));
++        }
++    }
++}
++
++/// What a running conversion tells the progress center, and what it asks it.
++struct JobSink {
++    progress: Arc<OpProgress>,
++}
++
++impl Sink for JobSink {
++    fn progress(&self, fraction: Option<f32>) {
++        match fraction {
++            // A thousandth of the work, which is all a bar needs and keeps it whole.
++            Some(fraction) => self.progress.set_work(Work {
++                done: thousandths(fraction),
++                total: 1000,
++                in_bytes: false,
++            }),
++            // Unknown: the bar says "working" and no share of anything.
++            None => self.progress.set_work(Work {
++                done: 0,
++                total: 0,
++                in_bytes: false,
++            }),
++        }
++    }
++
++    fn stopped(&self) -> bool {
++        self.progress.cancel.load(Ordering::Relaxed)
++    }
++}
++
++/// A share of the work, between 0 and 1, in thousandths.
++fn thousandths(fraction: f32) -> u64 {
++    let fraction = fraction.clamp(0.0, 1.0);
++    // The cast lints are off for the app (`Cargo.toml`): a share of a file is never negative nor
++    // past the whole.
++    (fraction * 1000.0) as u64
++}
++
++/// `done` of `total` as a whole percentage, 0 while the total isn't known yet.
++fn percent(done: u64, total: u64) -> u32 {
++    if total == 0 {
++        return 0;
++    }
++    u32::try_from(done.saturating_mul(100) / total).unwrap_or(100)
++}
++
++/// A size as the settings and the messages say it (`349 MB`).
++pub(crate) fn size_text(bytes: u64) -> String {
++    arke_core::format::format_size(bytes)
++}
++
++/// The line under an engine's row: what it is doing, or why it isn't there.
++pub(crate) fn state_text(engine: Engine) -> String {
++    let download = engine.download();
++    match state(engine) {
++        State::Ready => t!("settings.library_installed").into_owned(),
++        State::Missing => t!(
++            "settings.library_not_installed",
++            size = format!(
++                "{} / {}",
++                size_text(download.bytes),
++                size_text(download.installed)
++            )
++        )
++        .into_owned(),
++        State::Downloading { done, total } => t!(
++            "settings.library_downloading",
++            percent = percent(done, total)
++        )
++        .into_owned(),
++        State::Checking => t!("settings.library_checking").into_owned(),
++        State::Unpacking => t!("settings.library_unpacking").into_owned(),
++        State::Failed(why) => t!("settings.library_failed", error = why).into_owned(),
++    }
++}
++
++/// What a conversion's failure is said as.
++pub(crate) fn failure_text(failure: &Failure) -> String {
++    match failure {
++        Failure::Missing(engine) => t!(
++            "convert.needs_engine",
++            engine = engine.name(),
++            size = size_text(engine.download().bytes)
++        )
++        .into_owned(),
++        other => other.to_string(),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_size_is_written_the_way_the_settings_write_one() {
++        assert_eq!(size_text(119_467_219), "114 MB");
++        assert!(size_text(366_170_112).ends_with("MB"));
++    }
++
++    #[test]
++    fn working_states_are_the_ones_with_something_to_stop() {
++        assert!(State::Downloading { done: 1, total: 2 }.working());
++        assert!(State::Checking.working());
++        assert!(State::Unpacking.working());
++        assert!(!State::Ready.working());
++        assert!(!State::Missing.working());
++        assert!(!State::Failed(String::new()).working());
++    }
++
++    #[test]
++    fn an_engine_that_is_not_there_is_not_convertible_to() {
++        // A picture's own formats need nothing, so they are always convertible.
++        assert!(convertible(Path::new("photo.png")));
++        assert!(!convertible(Path::new("song.unknownext")));
++        assert!(!convertible(Path::new("no-extension")));
++    }
++}
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index 4309381b..18e07088 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -492,6 +492,13 @@ pub(crate) enum AppEvent {
+         path: PathBuf,
+         result: Result<crate::shell::AccessGrant, crate::shell::ShellError>,
+     },
++    /// A conversion finished, was stopped, or failed: the format it made is beside the file it
++    /// was made from (`conversion.rs`).
++    ConvertDone {
++        job: u64,
++        name: String,
++        result: Result<PathBuf, arke_convert::Failure>,
++    },
+     /// The folder shown (`gone`) no longer exists: `to` is the nearest folder above it that does,
+     /// which the pane goes to if it still shows `gone`.
+     FolderGone {
+diff --git a/crates/app/src/explorer/events.rs b/crates/app/src/explorer/events.rs
+index 0765d4cc..6616df75 100644
+--- a/crates/app/src/explorer/events.rs
++++ b/crates/app/src/explorer/events.rs
+@@ -269,6 +269,9 @@ impl Explorer {
+                     self.handle_extract_done(job, result, folder, undo, cx);
+                 }
+             }
++            AppEvent::ConvertDone { job, name, result } => {
++                self.handle_convert_done(job, name, result, cx);
++            }
+             AppEvent::ArchiveJobPlacing(job) => {
+                 crate::op_center::OpCenter::placing(cx, job);
+                 cx.notify();
+@@ -302,6 +305,46 @@ impl Explorer {
+         }
+     }
+ 
++    /// A conversion ended: the card in the progress center is closed with what it did, and the
++    /// corner says where the result is (or why there is none).
++    pub(super) fn handle_convert_done(
++        &mut self,
++        job: u64,
++        name: String,
++        result: Result<PathBuf, arke_convert::Failure>,
++        cx: &mut Context<Self>,
++    ) {
++        use crate::shell::OpOutcome;
++        let outcome = match &result {
++            Ok(_) => Ok(OpOutcome::Done),
++            Err(arke_convert::Failure::Cancelled) => Ok(OpOutcome::Cancelled),
++            Err(err) => Err(crate::conversion::failure_text(err)),
++        };
++        crate::op_center::OpCenter::finish(cx, job, "op.convert", &outcome);
++        match result {
++            Ok(path) => {
++                let made = path.file_name().map_or_else(
++                    || path.display().to_string(),
++                    |made| made.to_string_lossy().into_owned(),
++                );
++                self.notice.text = Some(t!("convert.done", name = made).into_owned());
++            }
++            // Whoever stopped it knows; there is nothing to say about it.
++            Err(arke_convert::Failure::Cancelled) => {}
++            Err(err) => {
++                self.error = Some(
++                    t!(
++                        "convert.failed",
++                        name = name,
++                        error = crate::conversion::failure_text(&err)
++                    )
++                    .into_owned(),
++                );
++            }
++        }
++        cx.notify();
++    }
++
+     pub(super) fn handle_io(&mut self, event: IoEvent, cx: &mut Context<Self>) {
+         let current = self.dir_service.current_gen();
+         match event {
+diff --git a/crates/app/src/explorer/menu.rs b/crates/app/src/explorer/menu.rs
+index b1fb545d..1b9ddaa4 100644
+--- a/crates/app/src/explorer/menu.rs
++++ b/crates/app/src/explorer/menu.rs
+@@ -54,6 +54,7 @@ mod access;
+ mod archive;
+ mod build;
+ mod commands;
++mod convert;
+ mod drop_parts;
+ mod keys;
+ mod lazy;
+@@ -247,6 +248,9 @@ pub(crate) enum MenuCommand {
+     SetBackground,
+     /// Import this `.json` as an Arke settings backup.
+     ImportSettings,
++    /// "Convert to": turn the file picked into this format (`arke-convert`'s id: `png`, `mp4`,
++    /// `pdf`), with the engine that format needs (`conversion.rs`).
++    ConvertTo(&'static str),
+     /// Path bar: copy the address as plain text, without quotes.
+     CopyAddress,
+     /// Path bar: switch to typing a path.
+diff --git a/crates/app/src/explorer/menu/build.rs b/crates/app/src/explorer/menu/build.rs
+index f36d9ff9..b76dd445 100644
+--- a/crates/app/src/explorer/menu/build.rs
++++ b/crates/app/src/explorer/menu/build.rs
+@@ -16,6 +16,7 @@ use rust_i18n::t;
+ 
+ use super::access::{Cues, add_rows, own_access};
+ use super::archive::{is_archive, zip_stem_for_targets};
++use super::convert;
+ use super::new_types::{NewList, new_rows};
+ use super::tags::add_tags_row;
+ use super::{
+@@ -321,6 +322,8 @@ impl Explorer {
+         if let Some(kept) = cloud {
+             add_cloud_items(&mut entries, kept);
+         }
++        // "Convert to" (`conversion.rs`): the formats this file can become, one level down.
++        convert::add_row(&mut entries, &targets, cx);
+         let tags = add_tags_row(&mut entries, &targets, cx);
+         add_custom_rows(&mut entries, self.custom_rows(&targets, cx), KEYED);
+         let entries = as_set(entries, extended, cx);
+diff --git a/crates/app/src/explorer/menu/commands.rs b/crates/app/src/explorer/menu/commands.rs
+index 50639975..ab7a807d 100644
+--- a/crates/app/src/explorer/menu/commands.rs
++++ b/crates/app/src/explorer/menu/commands.rs
+@@ -270,6 +270,12 @@ impl Explorer {
+             }
+             C::OpenTerminal => self.open_terminal(&targets),
+             C::Compress => self.start_compress(&targets, cx),
++            // "Convert to": one file into another format, beside it (`conversion.rs`).
++            C::ConvertTo(format) => {
++                if let Some((path, false)) = targets.first().cloned() {
++                    crate::conversion::convert(format, path, self.events_tx.clone(), cx);
++                }
++            }
+             C::MoveToNewFolder => self.move_into_new_folder(cx),
+             C::CopyToPeer | C::MoveToPeer => self.transfer_to_peer(command == C::MoveToPeer, cx),
+             C::OpenInNewWindow => {
+diff --git a/crates/app/src/explorer/menu/convert.rs b/crates/app/src/explorer/menu/convert.rs
+new file mode 100644
+index 00000000..c370db7b
+--- /dev/null
++++ b/crates/app/src/explorer/menu/convert.rs
+@@ -0,0 +1,208 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! "Convert to": the formats the file picked can become, and the one row that opens the list
++//! (`conversion.rs` does the work).
++//!
++//! The list is the file's own: a PNG is offered JPEG, WebP, BMP and the rest, never MP4; a video
++//! is offered the other containers, its sound on its own, and a GIF; a document is offered the
++//! other documents and a PDF. Its own format is never in the list, because converting a file into
++//! what it already is would only make a copy with another name.
++//!
++//! The list is worked out when the menu is built, from the file's name alone, so nothing is read
++//! from the disk to draw it. A format whose engine isn't installed is still in the list: picking it
++//! says the download is the first time only. Hiding it would leave a menu that says nothing about
++//! what the file can become.
++
++use std::path::{Path, PathBuf};
++
++use gpui::SharedString;
++use rust_i18n::t;
++
++use super::{MenuCommand, MenuEntry, lab};
++use crate::assets::Icon;
++
++/// Adds "Convert to" to `entries` (a single file's menu) and returns whether it did. Nothing is
++/// added when the setting is off, when more than one item is picked, for a folder, or for a format
++/// there is nothing to convert into.
++pub(super) fn add_row(
++    entries: &mut Vec<MenuEntry>,
++    targets: &[(PathBuf, bool)],
++    cx: &gpui::App,
++) -> bool {
++    if !crate::conversion::enabled(cx) || !crate::conversion::available() {
++        return false;
++    }
++    // One file, not a folder: a conversion makes a file out of a file.
++    let Some((path, false)) = targets.first() else {
++        return false;
++    };
++    if targets.len() > 1 {
++        return false;
++    }
++    let Some(row) = submenu(path) else {
++        return false;
++    };
++    // Before the archive commands, where what is done to a file ends and what is done with its
++    // content begins; the last row when the menu has no archive commands (a search result).
++    let at = entries
++        .iter()
++        .position(|entry| {
++            matches!(entry, MenuEntry::Item(item) if matches!(item.command, MenuCommand::Compress))
++        })
++        .unwrap_or(entries.len());
++    entries.insert(at, row);
++    true
++}
++
++/// The "Convert to" row of `path`, or `None` when nothing here converts it.
++fn submenu(path: &Path) -> Option<MenuEntry> {
++    let name = path.file_name()?.to_string_lossy().into_owned();
++    let format = arke_convert::format_of_name(&name)?;
++    let targets = arke_convert::targets(format);
++    if targets.is_empty() {
++        return None;
++    }
++    let mut children: Vec<MenuEntry> = targets
++        .iter()
++        .map(|target| {
++            let mut label = target.format.id.to_uppercase();
++            // What takes minutes rather than seconds says so before it is picked: VP9 in WebM and
++            // AV1 in AVIF are encoded by the processor alone.
++            if target.slow {
++                label.push_str(&t!("menu.convert_slow"));
++            }
++            super::item(
++                lab(label_key(target.format.id), SharedString::from(label)),
++                None,
++                MenuCommand::ConvertTo(target.format.id),
++            )
++        })
++        .collect();
++    super::decorate(&mut children);
++    Some(MenuEntry::Submenu {
++        label: t!("menu.convert_to").into(),
++        access: None,
++        enabled: true,
++        icon: None,
++        glyph: Some(Icon::Refresh),
++        children,
++        shell: false,
++        lazy: None,
++        // Not one of the submenus Settings › Context menu arranges: it is a row of the menu, and
++        // the switch that shows it is the one in Settings › Files › Libraries.
++        key: None,
++        pin: None,
++    })
++}
++
++/// A stable name for a row's label: the access key and the search read it, and two formats never
++/// share one. The ids are the table's own `&'static str`, so the names are too.
++fn label_key(id: &'static str) -> &'static str {
++    match id {
++        "png" => "convert_png",
++        "jpg" => "convert_jpg",
++        "bmp" => "convert_bmp",
++        "gif" => "convert_gif",
++        "tiff" => "convert_tiff",
++        "ico" => "convert_ico",
++        "webp" => "convert_webp",
++        "avif" => "convert_avif",
++        "mp4" => "convert_mp4",
++        "mkv" => "convert_mkv",
++        "webm" => "convert_webm",
++        "mov" => "convert_mov",
++        "avi" => "convert_avi",
++        "mp3" => "convert_mp3",
++        "wav" => "convert_wav",
++        "flac" => "convert_flac",
++        "m4a" => "convert_m4a",
++        "ogg" => "convert_ogg",
++        "opus" => "convert_opus",
++        "wma" => "convert_wma",
++        "docx" => "convert_docx",
