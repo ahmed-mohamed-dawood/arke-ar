@@ -978,14 +978,17 @@ settings.dock_split_three:
   en: "Three"
   ar: "تلاتة"
 settings.dock_glass:
-  en: "Dock glass"
-  ar: "زجاج الدوك"
+  en: "Atheer's glass (window and dock)"
+  ar: "زجاج أثير (النافذة والدوك)"
 settings.dock_glass_desc:
-  en: "The bar behind the icons: the app's own overlay, a dark glass, a light one, or none at all."
-  ar: "الخلفية اللي ورا الأيقونات: خلفية أثير نفسها، زجاج داكن، زجاج فاتح، أو من غير خلفية خالص."
+  en: "One glass for the explorer's window and the dock's bar together: the app's own paper, a clear glass, a white one or a dark one. With the app's paper nothing of the desktop shows through."
+  ar: "زجاج واحد لنافذة الإكسبلورر وشريط الدوك مع بعض: ورق أثير نفسه، زجاج شفاف، زجاج أبيض، أو زجاج داكن. مع ورق أثير مفيش حاجة من سطح المكتب بتبان."
 settings.dock_glass_theme:
-  en: "The app's theme"
-  ar: "ثيم أثير"
+  en: "Atheer's paper"
+  ar: "ورق أثير"
+settings.dock_glass_clear:
+  en: "Clear glass"
+  ar: "زجاج شفاف"
 settings.dock_glass_dark:
   en: "Dark glass"
   ar: "زجاج داكن"
