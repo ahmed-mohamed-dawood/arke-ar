@@ -131,6 +131,11 @@ pub(crate) struct Dock {
     /// turn of the loop (see `apply_place`), because the shell answers a `SetWindowPos` on the
     /// spot and a move made from inside a click re-enters gpui mid-borrow.
     wanted: Option<Placement>,
+    /// Where the row is drawn from: the window and the glass `fit` last worked out. Kept here as
+    /// well as in [`Self::wanted`] because a frame can be drawn between the two — `fit` has the new
+    /// bars at once and the window only takes them on the next turn of the loop — and a bar drawn
+    /// against the previous window's corner is a bar in the wrong place, cut at the window's edge.
+    drawn: Placement,
     /// A change in whether the dock should be shown, waiting to hold long enough to be acted on
     /// (`stay::settled`): what stops the dock blinking when the screen answers differently from
     /// one tick to the next.
@@ -238,6 +243,10 @@ impl Dock {
             bars: Vec::new(),
             placed: false,
             wanted: None,
+            drawn: Placement {
+                window: layout::Rect::default(),
+                glass: layout::Rect::default(),
+            },
             pending: None,
         };
         if hwnd == 0 {
@@ -539,6 +548,7 @@ impl Dock {
         self.bars = bars;
         self.popup = popup;
         self.wanted = Some(Placement { window, glass });
+        self.drawn = Placement { window, glass };
         let entity = cx.entity();
         cx.defer(move |cx| {
             entity.update(cx, |dock, cx| dock.apply_place(cx));
@@ -704,10 +714,10 @@ impl Dock {
         }
     }
 
-    /// Steps out of the way: while a window of an app stands over the glass, and the pointer is
-    /// not on it, the dock's window goes; it comes back when that window does, or as soon as the
-    /// pointer reaches the bottom of the screen. UI thread; the walk it needs is the one the row's
-    /// own reading already does.
+    /// Keeps the dock on the screen. It stands over other applications' windows, as the taskbar
+    /// does: a window that reaches into the strip does not take it away. A full-screen application
+    /// is the one thing that does, and the shell says when one is up (`Note::Fullscreen`, kept in
+    /// `self.fullscreen`); this loop only makes sure the window is shown again when it is not.
     fn avoid(&mut self, cx: &mut Context<Self>) {
         if self.hwnd == 0 || self.fullscreen {
             return;
@@ -717,8 +727,14 @@ impl Dock {
             // not laid out yet: there is nothing to be over, or out of the way of
             return;
         }
-        let pointer_on = system::pointer().is_some_and(|(x, y)| glass.contains(x, y));
-        let wanted = pointer_on || !system::covering(glass, self.hwnd);
+        // The answer used to be "the pointer is on the glass, or no application's window meets it"
+        // (`system::covering`). Every maximised window meets it — its bottom edge reaches the strip
+        // until the shell has been asked for it, and Windows does not lay a window out again because
+        // an app bar appeared — and so does any window dragged near the bottom. The dock hid itself
+        // for as long as the pointer was elsewhere, which on such a desktop was always: it was never
+        // on the screen at all. It is topmost (`island::place` asks for `HWND_TOPMOST`), so a window
+        // over the strip is not a reason to go.
+        let wanted = true;
         // The screen answers differently from one tick to the next — an auto-hide taskbar sliding
         // in under the dock, a window maximising, a work area moving by a bar's height — and acting
         // on the first answer of each tick is what made the dock blink. A change has to hold.
@@ -1120,8 +1136,8 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
     fn box_in_window(&self, rect: layout::Rect) -> [f32; 4] {
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
         [
-            (rect.left - self.place.window.left) as f32 / scale,
-            (rect.top - self.place.window.top) as f32 / scale,
+            (rect.left - self.drawn.window.left) as f32 / scale,
+            (rect.top - self.drawn.window.top) as f32 / scale,
             rect.width() as f32 / scale,
             rect.height() as f32 / scale,
         ]
@@ -1332,7 +1348,7 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
 }
 
 impl Render for Dock {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let radius = layout::DEFAULT_RADIUS;
         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
@@ -1396,6 +1412,20 @@ impl Render for Dock {
             // after the geometry was measured still stands whole, centred on the same middle.
             let w = measured.max(row_width(&bar.slots, self.items.len(), side));
             let x = left - (w - measured) / 2.0;
+            // What the window can show: a window narrower than the bar — the shell took a smaller
+            // rectangle, or the view has not followed the window yet — drew the bar's left edge
+            // alone, and the apps stand past it and read as gone. What is drawn is the part of the
+            // bar the window holds, and the apps stay in the middle of that part.
+            let view_w = f32::from(window.bounds().size.width);
+            let (x, w) = {
+                let right = if view_w > 1.0 {
+                    (x + w).min(view_w)
+                } else {
+                    x + w
+                };
+                let left = x.max(0.0);
+                (left, (right - left).max(0.0))
+            };
             let mut row: Vec<AnyElement> = Vec::with_capacity(bar.slots.len());
             // A bar that fills the screen: the row's other slots stand at its left, the clock at
             // its right, and the apps keep the screen's middle.
