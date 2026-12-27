@@ -1,0 +1,76 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 16c9898..69ce207 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -131,6 +131,11 @@ pub(crate) struct Dock {
+     /// turn of the loop (see `apply_place`), because the shell answers a `SetWindowPos` on the
+     /// spot and a move made from inside a click re-enters gpui mid-borrow.
+     wanted: Option<Placement>,
++    /// Where the row is drawn from: the window and the glass `fit` last worked out. Kept here as
++    /// well as in [`Self::wanted`] because a frame can be drawn between the two — `fit` has the new
++    /// bars at once and the window only takes them on the next turn of the loop — and a bar drawn
++    /// against the previous window's corner is a bar in the wrong place, cut at the window's edge.
++    drawn: Placement,
+     /// A change in whether the dock should be shown, waiting to hold long enough to be acted on
+     /// (`stay::settled`): what stops the dock blinking when the screen answers differently from
+     /// one tick to the next.
+@@ -238,6 +243,10 @@ impl Dock {
+             bars: Vec::new(),
+             placed: false,
+             wanted: None,
++            drawn: Placement {
++                window: layout::Rect::default(),
++                glass: layout::Rect::default(),
++            },
+             pending: None,
+         };
+         if hwnd == 0 {
+@@ -539,6 +548,7 @@ impl Dock {
+         self.bars = bars;
+         self.popup = popup;
+         self.wanted = Some(Placement { window, glass });
++        self.drawn = Placement { window, glass };
+         let entity = cx.entity();
+         cx.defer(move |cx| {
+             entity.update(cx, |dock, cx| dock.apply_place(cx));
+@@ -1126,8 +1136,8 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+     fn box_in_window(&self, rect: layout::Rect) -> [f32; 4] {
+         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
+         [
+-            (rect.left - self.place.window.left) as f32 / scale,
+-            (rect.top - self.place.window.top) as f32 / scale,
++            (rect.left - self.drawn.window.left) as f32 / scale,
++            (rect.top - self.drawn.window.top) as f32 / scale,
+             rect.width() as f32 / scale,
+             rect.height() as f32 / scale,
+         ]
+@@ -1338,7 +1348,7 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
+ }
+ 
+ impl Render for Dock {
+-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+         let radius = layout::DEFAULT_RADIUS;
+         let mut app_cells: Vec<AnyElement> = Vec::with_capacity(self.items.len());
+         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
+@@ -1402,6 +1412,20 @@ impl Render for Dock {
+             // after the geometry was measured still stands whole, centred on the same middle.
+             let w = measured.max(row_width(&bar.slots, self.items.len(), side));
+             let x = left - (w - measured) / 2.0;
++            // What the window can show: a window narrower than the bar — the shell took a smaller
++            // rectangle, or the view has not followed the window yet — drew the bar's left edge
++            // alone, and the apps stand past it and read as gone. What is drawn is the part of the
++            // bar the window holds, and the apps stay in the middle of that part.
++            let view_w = f32::from(window.bounds().size.width);
++            let (x, w) = {
++                let right = if view_w > 1.0 {
++                    (x + w).min(view_w)
++                } else {
++                    x + w
++                };
++                let left = x.max(0.0);
++                (left, (right - left).max(0.0))
++            };
+             let mut row: Vec<AnyElement> = Vec::with_capacity(bar.slots.len());
+             // A bar that fills the screen: the row's other slots stand at its left, the clock at
+             // its right, and the apps keep the screen's middle.
