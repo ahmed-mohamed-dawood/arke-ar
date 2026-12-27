@@ -1,0 +1,41 @@
+name: push test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  t:
+    name: push test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/arabic-rtl
+          fetch-depth: 1
+      - name: token length and push
+        env:
+          PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "PUSH_TOKEN length: ${#PUSH_TOKEN}"
+          echo "GH_TOKEN length: ${#GH_TOKEN}"
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@atheer.invalid"
+          git commit --allow-empty -m "push test"
+          set +e
+          echo "=== push with PUSH_TOKEN ==="
+          git remote set-url origin "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push origin HEAD:ci/push-test > /tmp/o1.txt 2>&1
+          rc1=$?
+          cat /tmp/o1.txt
+          echo "PUSH_TOKEN exit=$rc1"
+          echo "=== push with GH_TOKEN ==="
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push origin HEAD:ci/push-test2 > /tmp/o2.txt 2>&1
+          rc2=$?
+          cat /tmp/o2.txt
+          echo "GH_TOKEN exit=$rc2"
+          echo "::notice::PUSH_TOKEN exit=$rc1 GH_TOKEN exit=$rc2"
