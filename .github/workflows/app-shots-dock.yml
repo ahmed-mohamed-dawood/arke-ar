@@ -1,0 +1,100 @@
+name: app shots dock
+
+# Runs a released Atheer exe on a real Windows runner, optionally with flags,
+# screenshots the desktop, and publishes the pngs on a scratch branch so the
+# bytes can be read. Not a release, not a tag, not feat/atheer-ar.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag to screenshot (for example v0.17.20)"
+        required: true
+        default: "v0.17.20"
+      args:
+        description: "command line flags for the exe (for example --dock)"
+        required: false
+        default: "--dock"
+      wait_seconds:
+        description: "how long to let the app settle before the shot"
+        required: true
+        default: "30"
+      branch:
+        description: "scratch branch to publish the pngs on"
+        required: true
+        default: "shots/app-01720"
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    name: run the exe and capture the screen
+    runs-on: windows-latest
+    steps:
+      - name: Download the release exe
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          gh release download "${{ inputs.tag }}" --pattern '*.exe' --dir . --repo "${{ github.repository }}"
+          Get-ChildItem *.exe | ForEach-Object { "{0} {1} bytes" -f $_.Name, $_.Length }
+
+      - name: Start it and let it draw
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Get-ChildItem *.exe | Select-Object -First 1).FullName
+          $argline = "${{ inputs.args }}"
+          "starting $exe with args: [$argline]"
+          if ($argline.Trim().Length -gt 0) {
+            $p = Start-Process -FilePath $exe -ArgumentList $argline -PassThru
+          } else {
+            $p = Start-Process -FilePath $exe -PassThru
+          }
+          Start-Sleep -Seconds ${{ inputs.wait_seconds }}
+          "process alive: $(-not $p.HasExited)"
+          if ($p.HasExited) { "::warning::the app exited on its own, code $($p.ExitCode)" }
+          Get-Process | Where-Object { $_.MainWindowTitle } |
+            Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String | Write-Host
+
+      - name: Screenshot the desktop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = New-Object Drawing.Bitmap 1920, 1080
+          $g = [Drawing.Graphics]::FromImage($b)
+          $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
+          $b.Save("$PWD\shots\desktop.png", [Drawing.Imaging.ImageFormat]::Png)
+          $sample = @()
+          foreach ($x in 10, 300, 900, 1500) { foreach ($y in 10, 300, 700, 1000) { $c = $b.GetPixel($x, $y); $sample += "$($c.R),$($c.G),$($c.B)" } }
+          "samples: $($sample -join ' | ')"
+          $distinct = ($sample | Sort-Object -Unique).Count
+          "distinct colours sampled: $distinct"
+          if ($distinct -le 1) { "::warning::the desktop capture looks blank - the runner may have no visible desktop session" }
+          Get-Item "$PWD\shots\desktop.png" | ForEach-Object { "desktop.png $($_.Length) bytes" }
+          $g.Dispose(); $b.Dispose()
+
+      - name: Publish the pngs on the scratch branch
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $d = Join-Path $env:RUNNER_TEMP 'pub'
+          git clone --depth 1 "https://x-access-token:$env:GH_TOKEN@github.com/${{ github.repository }}.git" $d
+          Set-Location $d
+          git checkout --orphan "${{ inputs.branch }}"
+          git rm -rf . 2>$null | Out-Null
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\shots\*.png" shots\
+          Get-ChildItem shots | ForEach-Object { "{0} {1} bytes" -f $_.Name, $_.Length }
+          "tag ${{ inputs.tag }} args [${{ inputs.args }}] run ${{ github.run_id }}" | Set-Content shots\README.txt
+          git config user.name "atheer-bot"
+          git config user.email "atheer-bot@users.noreply.github.com"
+          git add shots
+          git commit -m "shots: ${{ inputs.tag }} ${{ inputs.args }}"
+          git push -f origin "HEAD:refs/heads/${{ inputs.branch }}"
+          "pushed to ${{ inputs.branch }}"
