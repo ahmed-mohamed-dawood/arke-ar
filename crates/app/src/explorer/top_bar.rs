@@ -697,6 +697,9 @@ impl Explorer {
                     .child(path),
             )
             .child(info)
+            // The shelf's own action, in the bar of the pane that lists it: the shelf is one
+            // shelf wherever it is shown, and "clear all" belongs to it, not to the sidebar.
+            .when_some(self.shelf_bar_actions(cx), |d, actions| d.child(actions))
             .child(super::view::buttons::vertical_divider())
             .child(view)
             .into_any_element()

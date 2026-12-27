@@ -154,6 +154,7 @@ pub mod quarantine;
 pub mod rank;
 pub mod remote;
 pub mod scrub;
+pub mod scheduled_sync;
 pub mod search;
 pub mod selection;
 pub mod service;

@@ -85,6 +85,14 @@ pub(super) fn theme_file(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
             cx.listener(|_, _: &ClickEvent, _, cx| {
                 cx.emit(SettingsEvent::Browse(Browse::ThemeFile));
             }),
+        ))
+        // The store the theme files come from: in the row beside the import, where the eye is.
+        .child(text_button(
+            "themes-store",
+            t!("settings.themes_store"),
+            |_, _, cx| {
+                super::super::update_page::open_url(crate::build_info::THEMES_URL, cx);
+            },
         ));
     if s.theme_file.is_some() {
         buttons = buttons.child(text_button(
@@ -1072,7 +1080,7 @@ fn background_body(
                         .flex()
                         .items_center()
                         .gap(theme::s_12())
-                        .child(opacity_slider(opacity, Rc::clone(&page.slider_drag)))
+                        .child(opacity_slider(opacity, page.slider_drag("background-opacity")))
                         .child(
                             div()
                                 .w(crate::theme::width_for_text(40.))

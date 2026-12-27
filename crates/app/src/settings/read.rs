@@ -248,7 +248,7 @@ settings! {
         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
         home_hidden home_folded
         menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra
-        smart_folders folder_limits;
+        smart_folders folder_limits sync_jobs;
     unset_or_lists:
         favorites quick_access_seen sidebar_foot;
     sections:

@@ -2,13 +2,25 @@
 
 ## 0.17.13 (2026-12-27)
 
-### New
+### Identity
+- Atheer's new icon, and an About page that says which version and build you are on.
 
-- Atheer's new identity and icon, and an About page with the build's own details.
-- Tags: a tag on any file or folder, one tag on several items at once, and `tag:name` in the search box.
-- Operation history: copies, moves, deletes and archives are kept, and can be read after they finish.
-- Duplicate finder: walks a folder and lists the files that match byte for byte, with the space they waste.
-- Drop on the dock: drag a file onto the bar and it goes on the shelf.
+### Tags
+- A tag on any file or folder.
+- One tag on several items at once.
+- `tag:name` in the search box finds what carries it.
+
+### Operation history
+- Copies, moves, deletes and archives are recorded.
+- Read them after they finish.
+
+### Duplicate finder
+- Walks a folder and lists the files that match byte for byte.
+- With the space each set wastes.
+
+### Dock
+- Drop a file on the dock's bar and it goes on the shelf.
+- The count shows on the shelf's icon in the bar.
 
 ## 0.17.11 (2026-12-26)
 

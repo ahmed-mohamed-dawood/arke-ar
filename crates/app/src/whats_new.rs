@@ -38,6 +38,14 @@ const CHANGELOGS: [(&str, &str); 2] = [
     ("ar", include_str!("../assets/notes/atheer.ar.md")),
 ];
 
+/// Basit's own notes by language: the command engine that is still being built on the side, and
+/// isn't in this build. Written in Arabic first, like the changelogs, and the English says the
+/// same.
+const BASIT: [(&str, &str); 2] = [
+    ("en", include_str!("../assets/notes/basit.md")),
+    ("ar", include_str!("../assets/notes/basit.ar.md")),
+];
+
 /// Changesets of an RC or nightly build, separated by U+001E lines; empty otherwise.
 const PENDING: &str = include_str!(concat!(env!("OUT_DIR"), "/pending_changesets.txt"));
 
@@ -143,6 +151,16 @@ pub(crate) fn releases(lang: &str) -> Vec<Release> {
         .find(|(l, _)| *l == lang)
         .map_or(CHANGELOGS[0].1, |(_, md)| md);
     notes::parse_changelog(md)
+}
+
+/// Basit's notes in `lang`, read like a version's: the paragraph that says where it stands, then a
+/// line per part.
+pub(crate) fn basit(lang: &str) -> Vec<Block> {
+    let md = BASIT
+        .iter()
+        .find(|(l, _)| *l == lang)
+        .map_or(BASIT[0].1, |(_, md)| md);
+    notes::parse_blocks(md)
 }
 
 /// This build's own changes when it is an RC or nightly (`None` for stable and dev builds).

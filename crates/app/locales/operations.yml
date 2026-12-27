@@ -931,6 +931,15 @@ cloud.syncing:
 cloud.not_synced:
   en: "Not synced yet, or the sync client reported a problem"
   ar: "لم تُزامن بعد، أو أبلغ عميل المزامنة عن مشكلة"
+shelf.clear_all:
+  en: "Clear the shelf"
+  ar: "مسح الرف"
+shelf.undo:
+  en: "Undo (%{count})"
+  ar: "تراجع (%{count})"
+shelf.undo_hint:
+  en: "Put back everything that was just taken off the shelf"
+  ar: "رجّع كل اللي اتشال من الرف دلوقتي"
 shelf.title:
   en: Shelf
   ar: "الرف"

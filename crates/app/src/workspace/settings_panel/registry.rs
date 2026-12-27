@@ -19,7 +19,7 @@ use rust_i18n::t;
 use super::rows::{self, group_with, needs};
 use super::{
     Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
-    own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup,
+    own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup, sync_jobs,
     tabs_sidebar,
 };
 use crate::assets::Icon;
@@ -117,7 +117,8 @@ pub(super) const PAGES: [PageDef; 13] = [
     PageDef {
         id: PageId::SmartAssist,
         title: "smart.title",
-        icon: Icon::Bolt,
+        // Basit's own drawing: the engine's name is on the row, its face beside it.
+        icon: Icon::Basit,
     },
     PageDef {
         id: PageId::Dock,
@@ -152,6 +153,7 @@ pub(super) enum GroupId {
     Copy,
     Delete,
     Engines,
+    Sync,
     SearchTop,
     Index,
     Scope,
@@ -1632,6 +1634,14 @@ pub(super) static ROWS: &[Row] = &[
         context_menu::customize,
     )
     .words(&["order", "separator", "hide", "reorder", "icons"])
+    .holds(Holds::UserData),
+    Row::new(
+        (P::FileOps, G::Sync, 10),
+        "scheduled-sync",
+        "settings.sync_title",
+        sync_jobs::draw,
+    )
+    .words(&["sync", "schedule", "mirror", "backup", "copy"])
     .holds(Holds::UserData),
     Row::new(
         (P::ContextMenu, G::OwnCommands, 10),

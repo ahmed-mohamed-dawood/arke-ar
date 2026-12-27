@@ -131,7 +131,7 @@ fn default_size(p: &Page<'_>) -> AnyElement {
     let value = default_size_label(p.s);
     let track = crate::slider::slider(
         size.fraction(),
-        Rc::clone(&p.panel.slider_drag),
+        p.panel.slider_drag("default-icon-size"),
         Rc::new(|fraction: f32, _: &mut Window, cx: &mut App| {
             set_default_size(IconSize::from_fraction(fraction), cx);
         }),

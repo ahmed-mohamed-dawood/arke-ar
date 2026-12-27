@@ -234,6 +234,18 @@ struct GlobalShelf(Entity<ShelfStore>);
 
 impl Global for GlobalShelf {}
 
+/// What the last "clear all" took off the shelf, and when: kept outside both the sidebar (which
+/// offers it back) and the window (which answers the press) because the two are different
+/// entities and the offer belongs to neither. Not saved anywhere: it lives for its few seconds.
+pub(crate) struct ShelfUndo {
+    /// The items as they were, in the shelf's order.
+    pub(crate) taken: Vec<(PathBuf, bool)>,
+    /// When they were taken, so the offer can go when its time is up.
+    pub(crate) at: std::time::Instant,
+}
+
+impl Global for ShelfUndo {}
+
 impl JsonStore for ShelfStore {
     const NAME: &'static str = "shelf";
     const SAVE_DELAY: Option<Duration> = Some(SAVE_DELAY);

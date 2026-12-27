@@ -71,6 +71,8 @@ icons![
     ArrowUp => "arrow-up",
     Refresh => "refresh",
     Bolt => "bolt",
+    // Basit, the engine's own drawing: a plain face.
+    Basit => "basit",
     ChevronRight => "chevron-right",
     ChevronLeft => "chevron-left",
     Drive => "drive",

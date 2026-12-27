@@ -14,13 +14,20 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use gpui::{Context, Window};
+use gpui::{AnyElement, ClickEvent, Context, Window, div, prelude::*};
 use rust_i18n::t;
 
 use super::search_select::Fresh;
 use super::tagging::Listed;
 use super::{AddToShelf, Explorer};
+use crate::assets::Icon;
+use crate::components::{IconButton, IconButtonSize};
 use crate::shelf::ShelfStore;
+use crate::theme;
+
+/// How long the shelf's own bar offers "undo" for. The same as the card in the sidebar: the shelf
+/// is one shelf, and the offer reads the same wherever it was cleared from.
+const SHELF_UNDO_SECS: u64 = 20;
 
 impl Explorer {
     /// The pane lists what is on the shelf.
@@ -63,6 +70,106 @@ impl Explorer {
             revision: self.tags_revision(cx),
         };
         self.look_at(listed, query, why, cx);
+    }
+
+    /// The shelf's own button in the pane's bar: clear it all, and the offer to put it back for a
+    /// few seconds. `None` unless this pane lists the shelf.
+    pub(super) fn shelf_bar_actions(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !self.shows_shelf() {
+            return None;
+        }
+        let count = ShelfStore::global(cx).read(cx).shelf().items().len();
+        let undo = cx
+            .try_global::<crate::shelf::ShelfUndo>()
+            .map(|undo| (undo.taken.len(), undo.at));
+        if count == 0 && undo.is_none() {
+            return None;
+        }
+        let label = t!("shelf.clear_all").into_owned();
+        let button = IconButton::new("shelf-clear-all", Icon::Trash, label.clone())
+            .size(IconButtonSize::Compact)
+            .into_div()
+            .tooltip(crate::workspace::tooltip(label))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_shelf_all(cx)));
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(theme::s_4())
+                .when(count > 0, |d| d.child(button))
+                .when_some(undo, |d, (taken, at)| {
+                    d.when(at.elapsed().as_secs() < SHELF_UNDO_SECS, |d| {
+                        d.child(
+                            div()
+                                .id("shelf-undo")
+                                .flex_none()
+                                .px(theme::s_6())
+                                .rounded(theme::r_4())
+                                .text_size(theme::fs_12())
+                                .text_color(theme::signal())
+                                .cursor_pointer()
+                                .hover(|d| d.bg(theme::signal_wash()))
+                                .tooltip(crate::workspace::tooltip(
+                                    t!("shelf.undo_hint").into_owned(),
+                                ))
+                                .child(t!("shelf.undo", count = taken).into_owned())
+                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                    this.put_back_on_shelf(cx)
+                                })),
+                        )
+                    })
+                })
+                .into_any_element(),
+        )
+    }
+
+    /// "Clear all" from the shelf's own bar: the shelf goes, and what it held is kept for a few
+    /// seconds so it can be put back.
+    fn clear_shelf_all(&mut self, cx: &mut Context<Self>) {
+        let store = ShelfStore::global(cx);
+        let taken: Vec<(PathBuf, bool)> = store
+            .read(cx)
+            .shelf()
+            .items()
+            .iter()
+            .map(|item| (item.path.clone(), item.is_dir))
+            .collect();
+        if taken.is_empty() {
+            return;
+        }
+        store.update(cx, |store, cx| store.clear(cx));
+        cx.set_global(crate::shelf::ShelfUndo {
+            taken,
+            at: std::time::Instant::now(),
+        });
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(SHELF_UNDO_SECS))
+                .await;
+            let _ = this.update(cx, |_, cx| {
+                if cx
+                    .try_global::<crate::shelf::ShelfUndo>()
+                    .is_some_and(|undo| undo.at.elapsed().as_secs() >= SHELF_UNDO_SECS)
+                {
+                    cx.remove_global::<crate::shelf::ShelfUndo>();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// "Undo": what the last "clear all" took goes back on the shelf, in the order it was in.
+    fn put_back_on_shelf(&mut self, cx: &mut Context<Self>) {
+        let Some(undo) = cx.try_global::<crate::shelf::ShelfUndo>() else {
+            return;
+        };
+        let taken = undo.taken.clone();
+        cx.remove_global::<crate::shelf::ShelfUndo>();
+        ShelfStore::global(cx).update(cx, |store, cx| store.add(taken, cx));
+        cx.notify();
     }
 
     /// Delete in the shelf's list: the selected items leave the shelf, and the files stay.

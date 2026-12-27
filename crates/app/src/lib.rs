@@ -160,6 +160,7 @@ mod palette;
 #[cfg(windows)]
 mod phone_host;
 mod quarantine_sweep;
+mod scheduled_sync;
 // Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
 use platform::paths;
 mod pick_file;
@@ -895,6 +896,14 @@ fn app_main(mut args: Args) {
                 .settings
                 .quarantine_days;
             quarantine_sweep::watch(keeps);
+            // The scheduled folder syncs (`scheduled_sync.rs`): each runs at its own time while
+            // Arke runs, and one whose time went while it was closed is caught up at this start.
+            let syncs = settings::SettingsStore::global(cx)
+                .read(cx)
+                .settings
+                .sync_jobs
+                .clone();
+            scheduled_sync::watch(syncs);
             prewarm_shell_host();
             // What the system drive's Recycle Bin holds, for the first delete (#379).
             platform::sys::warm_up_recycle_bin();

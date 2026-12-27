@@ -176,7 +176,7 @@ pub(super) fn dock_height(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
             (40, 96, 2),
             p.s.dock_height,
             format!("{}", p.s.dock_height),
-            std::rc::Rc::clone(&p.panel.slider_drag),
+            p.panel.slider_drag("dock-height"),
             std::rc::Rc::new(|height: u16, cx: &mut App| {
                 set(cx, &move |st: &mut Settings| st.dock_height = height)
             }),
@@ -196,7 +196,7 @@ pub(super) fn dock_gap(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEleme
             (0, 32, 1),
             p.s.dock_gap,
             format!("{}", p.s.dock_gap),
-            std::rc::Rc::clone(&p.panel.slider_drag),
+            p.panel.slider_drag("dock-gap"),
             std::rc::Rc::new(|gap: u16, cx: &mut App| {
                 set(cx, &move |st: &mut Settings| st.dock_gap = gap)
             }),
@@ -220,7 +220,7 @@ pub(super) fn dock_width(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
             } else {
                 format!("{}", p.s.dock_width)
             },
-            std::rc::Rc::clone(&p.panel.slider_drag),
+            p.panel.slider_drag("dock-width"),
             std::rc::Rc::new(|width: u16, cx: &mut App| {
                 set(cx, &move |st: &mut Settings| st.dock_width = width)
             }),
@@ -297,7 +297,7 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
             (20, 100, 5),
             u16::from(p.s.dock_opacity),
             format!("{}%", p.s.dock_opacity),
-            std::rc::Rc::clone(&p.panel.slider_drag),
+            p.panel.slider_drag("dock-opacity"),
             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
                 set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
             }),

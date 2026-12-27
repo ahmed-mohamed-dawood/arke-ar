@@ -62,6 +62,7 @@ mod shortcuts;
 mod smart_assist;
 mod sorting;
 mod startup;
+mod sync_jobs;
 mod tabs_sidebar;
 mod tiles;
 
@@ -208,6 +209,8 @@ pub(crate) struct SettingsPanel {
     menu_rows: super::menuprefs::RowKeys,
     /// Context menu › Custom commands: the form, and the keyboard on the rows.
     own_commands: own_commands::OwnCommands,
+    /// Files › Scheduled sync: the form while a job is being added.
+    syncs: sync_jobs::Draft,
     /// Context menu › Customize menu order, while it is open: a page of its own over the Context
     /// menu page (#1431).
     pub(super) menu_editor: Option<super::menu_editor::Editor>,
@@ -241,8 +244,10 @@ pub(crate) struct SettingsPanel {
     dropdown_window: Rc<Cell<Option<gpui::AnyWindowHandle>>>,
     /// Thumbnail of the background image, decoded in the background when it changes.
     backdrop: Option<appearance::BackdropThumb>,
-    /// Whether a slider (the background's opacity, the default icon size) is being dragged.
-    slider_drag: Rc<Cell<bool>>,
+    /// Which slider is being dragged, by its id. One slider's drag moves that slider and no
+    /// other: a page holds several (the dock's width, gap, height and opacity), and one flag
+    /// between them made every one of them follow the same pointer.
+    slider_drags: Rc<RefCell<HashMap<&'static str, Rc<Cell<bool>>>>>,
     /// The details columns' labels while one is dragged or moved by key (#2229).
     column_moves: sorting::ColumnMoves,
     /// "Remove Arke from this PC" confirmation, when open.
@@ -298,6 +303,10 @@ pub(super) enum Browse {
     NewTabFolder,
     /// A theme file to import (`.atheer`, the themes site's own).
     ThemeFile,
+    /// The folder a scheduled sync reads from.
+    SyncSource,
+    /// The folder a scheduled sync writes into.
+    SyncTarget,
 }
 
 impl Browse {
@@ -310,6 +319,8 @@ impl Browse {
         };
         let (title, filter_name, patterns, folder) = match self {
             Self::StartFolder => return folder_request(&s.start_folder),
+            // A sync's two folders start where new windows do: a folder is picked from anywhere.
+            Self::SyncSource | Self::SyncTarget => return folder_request(&s.start_folder),
             Self::NewTabFolder => return folder_request(&s.new_tab_folder),
             Self::BackgroundImage => (
                 t!("settings.background_pick_title"),
@@ -703,6 +714,11 @@ impl Workspace {
                     let _ = panel.update(cx, |panel, cx| panel.command_program(&path, cx));
                 }
             }
+            Browse::SyncSource | Browse::SyncTarget => {
+                if let Some(panel) = self.settings_view() {
+                    let _ = panel.update(cx, |panel, cx| panel.sync_picked(what, path, cx));
+                }
+            }
             Browse::StartFolder => set(cx, |s| {
                 s.start_folder = Some(path);
                 s.start_location = StartLocation::Folder;
@@ -921,6 +937,16 @@ impl Workspace {
 }
 
 impl SettingsPanel {
+    /// The drag state of the slider called `id`: made the first time it is drawn and kept after,
+    /// so a drag survives the redraws that the setting it moves causes.
+    pub(super) fn slider_drag(&self, id: &'static str) -> Rc<Cell<bool>> {
+        self.slider_drags
+            .borrow_mut()
+            .entry(id)
+            .or_default()
+            .clone()
+    }
+
     #[expect(
         clippy::too_many_lines,
         reason = "the page's whole state is made here, field by field"
@@ -1087,6 +1113,7 @@ impl SettingsPanel {
             assist_key,
             menu_rows: super::menuprefs::RowKeys::default(),
             own_commands: own_commands::OwnCommands::new(cx),
+            syncs: sync_jobs::Draft::new(),
             menu_editor: None,
             route_input,
             copy_input,
@@ -1103,7 +1130,7 @@ impl SettingsPanel {
             dropdown_buttons: Rc::default(),
             dropdown_window,
             backdrop: None,
-            slider_drag: Rc::default(),
+            slider_drags: Rc::default(),
             column_moves: sorting::ColumnMoves::default(),
             #[cfg(windows)]
             uninstall: None,

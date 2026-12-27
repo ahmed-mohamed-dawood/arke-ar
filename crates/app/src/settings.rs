@@ -1513,6 +1513,9 @@ pub(crate) struct Settings {
     /// Folder size limits (addition 12): a folder and the most bytes it may hold, as
     /// `arke_core::folder_limits` reads them. Empty until the user sets one.
     pub(crate) folder_limits: Vec<(String, u64)>,
+    /// The scheduled folder syncs (`scheduled_sync.rs`): a folder copied into another at a local
+    /// time, every day or on one weekday. Kept in order; the Settings page adds and removes them.
+    pub(crate) sync_jobs: Vec<crate::scheduled_sync::SyncJob>,
     /// A delete for good goes to the quarantine bin on its drive first (#35), and the bin empties
     /// it after `quarantine_days`. On unless it was turned off: the point of it is protection.
     pub(crate) quarantine: bool,
@@ -1865,6 +1868,7 @@ impl Default for Settings {
             dock_taskbar_custom: true,
             dock_hide_taskbar: false,
             folder_limits: Vec::new(),
+            sync_jobs: Vec::new(),
             smart_folders: Vec::new(),
             quarantine: true,
             quarantine_days: arke_core::quarantine::DEFAULT_DAYS,

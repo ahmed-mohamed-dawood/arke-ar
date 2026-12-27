@@ -64,17 +64,30 @@ pub fn slider(
             window.paint_quad(gpui::fill(center, theme::signal()).corner_radii(dot / 2.));
 
             let at = move |x: Pixels| ((x - left) / width).clamp(0., 1.);
+            // The band is the target, a little past it: a press near the line is a press on the
+            // slider, not on the row behind it. A press on the knob grabs it where it stands
+            // instead of jumping it to the value it already has, which read as a dead knob.
+            let hit = Bounds::new(
+                point(bounds.origin.x, bounds.origin.y - px(4.)),
+                size(bounds.size.width, bounds.size.height + px(8.)),
+            );
+            let grab = Bounds::new(
+                point(knob.origin.x - px(4.), knob.origin.y - px(4.)),
+                size(knob.size.width + px(8.), knob.size.height + px(8.)),
+            );
             let (d, slide) = (Rc::clone(&dragging), Rc::clone(&on_slide));
             window.on_mouse_event(move |e: &MouseDownEvent, phase, window, cx| {
                 if phase != DispatchPhase::Bubble
                     || e.button != MouseButton::Left
-                    || !bounds.contains(&e.position)
+                    || !hit.contains(&e.position)
                 {
                     return;
                 }
                 cx.stop_propagation();
                 d.set(true);
-                slide(at(e.position.x), window, cx);
+                if !grab.contains(&e.position) {
+                    slide(at(e.position.x), window, cx);
+                }
                 window.refresh();
             });
             let (d, slide) = (Rc::clone(&dragging), on_slide);

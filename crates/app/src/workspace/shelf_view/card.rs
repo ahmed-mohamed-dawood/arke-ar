@@ -198,6 +198,10 @@ fn folder_line(path: &Path, name_of: impl Fn(&Path) -> Option<String>) -> String
 }
 
 /// Heights of the card's parts, which its least height adds up.
+/// How long "clear all" can be taken back for. Long enough to notice, short enough that the offer
+/// is not part of the card.
+const UNDO_SECS: u64 = 20;
+
 fn item_h() -> Pixels {
     theme::h_row_comfortable()
 }
@@ -354,6 +358,10 @@ impl Sidebar {
     }
 
     pub(super) fn shelf_card(&self, room: Room, cx: &mut Context<Self>) -> Stateful<gpui::Div> {
+        // What the last "clear all" took, while it can still be put back.
+        let undo = cx
+            .try_global::<crate::shelf::ShelfUndo>()
+            .map(|undo| (undo.taken.clone(), undo.at));
         let items = self.shelf.entries.len();
         // The rows' gaps, the padding and the edge.
         let frame = theme::s_4() * 5. + px(2.);
@@ -394,7 +402,7 @@ impl Sidebar {
                 "shelf-card",
                 self.workspace.clone(),
             ))
-            .child(self.shelf_title(items))
+            .child(self.shelf_title(items, undo))
             .map(|d| {
                 if items == 0 {
                     d.child(
@@ -413,7 +421,11 @@ impl Sidebar {
     }
 
     /// The name and the count, then the buttons that open the items in a tab and close the card.
-    fn shelf_title(&self, items: usize) -> AnyElement {
+    fn shelf_title(
+        &self,
+        items: usize,
+        undo: Option<(Vec<(PathBuf, bool)>, std::time::Instant)>,
+    ) -> AnyElement {
         let button = |id, icon, size, label: String| {
             IconButton::new(id, icon, label.clone())
                 .size(size)
@@ -444,7 +456,31 @@ impl Sidebar {
                     .truncate()
                     .text_size(theme::fs_12())
                     .text_color(theme::text_muted())
-                    .when(items > 0, |d| d.child(self.shelf.count_text())),
+                    .when(items > 0, |d| d.child(self.shelf.count_text()))
+                    .when_some(undo, |d, (taken, at)| {
+                        // A few seconds to take it back: the shelf holds what was put there by
+                        // hand, and clearing it is the one thing here that loses work.
+                        d.when(at.elapsed().as_secs() < UNDO_SECS, |d| {
+                            d.child(
+                                div()
+                                    .id("shelf-undo")
+                                    .flex_none()
+                                    .px(theme::s_6())
+                                    .rounded(theme::r_4())
+                                    .text_size(theme::fs_12())
+                                    .text_color(theme::signal())
+                                    .cursor_pointer()
+                                    .hover(|d| d.bg(theme::signal_wash()))
+                                    .tooltip(crate::workspace::tooltip(
+                                        t!("shelf.undo_hint").into_owned(),
+                                    ))
+                                    .child(t!("shelf.undo", count = taken.len()).into_owned())
+                                    .on_click(self.on_window(move |this, _: &ClickEvent, _, cx| {
+                                        this.put_back_on_shelf(cx);
+                                    })),
+                            )
+                        })
+                    }),
             )
             .child(
                 div()
@@ -453,6 +489,17 @@ impl Sidebar {
                     .items_center()
                     .when(items > 0, |d| {
                         d.child(
+                            button(
+                                "shelf-clear-all",
+                                Icon::Trash,
+                                IconButtonSize::Compact,
+                                t!("shelf.clear_all").into_owned(),
+                            )
+                            .on_click(self.on_window(
+                                |this, _: &ClickEvent, _, cx| this.clear_shelf_all(cx),
+                            )),
+                        )
+                        .child(
                             button(
                                 "shelf-open-tab",
                                 Icon::TabOpen,
@@ -786,6 +833,57 @@ impl Sidebar {
 
 /// What the items' clicks and keys ask of the window.
 impl Workspace {
+    /// "Clear all" on the shelf: it goes, and what it held is kept for a few seconds so it can be
+    /// put back. The shelf holds what the user put there by hand, so this is the one action here
+    /// that can lose work.
+    fn clear_shelf_all(&mut self, cx: &mut Context<Self>) {
+        let store = ShelfStore::global(cx);
+        let taken: Vec<(PathBuf, bool)> = store
+            .read(cx)
+            .shelf()
+            .items()
+            .iter()
+            .map(|item| (item.path.clone(), item.is_dir))
+            .collect();
+        if taken.is_empty() {
+            return;
+        }
+        store.update(cx, |store, cx| store.clear(cx));
+        cx.set_global(crate::shelf::ShelfUndo {
+            taken,
+            at: std::time::Instant::now(),
+        });
+        cx.notify();
+        // The offer goes when its time is up, whether or not anything else happens: an offer that
+        // stays until the next redraw is one that can be pressed by mistake much later.
+        cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(UNDO_SECS))
+                .await;
+            let _ = this.update(cx, |_, cx| {
+                if cx
+                    .try_global::<crate::shelf::ShelfUndo>()
+                    .is_some_and(|undo| undo.at.elapsed().as_secs() >= UNDO_SECS)
+                {
+                    cx.remove_global::<crate::shelf::ShelfUndo>();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// "Undo": what the last "clear all" took goes back on the shelf, in the order it was in.
+    fn put_back_on_shelf(&mut self, cx: &mut Context<Self>) {
+        let Some(undo) = cx.try_global::<crate::shelf::ShelfUndo>() else {
+            return;
+        };
+        let taken = undo.taken.clone();
+        cx.remove_global::<crate::shelf::ShelfUndo>();
+        ShelfStore::global(cx).update(cx, |store, cx| store.add(taken, cx));
+        cx.notify();
+    }
+
     /// A click on an item, its press already seen to ([`Sidebar::press_shelf_item`]): it opens
     /// where the file list's click would open one, and the keyboard goes to it.
     fn click_shelf_item(

@@ -572,9 +572,13 @@ impl WhatsNewPage {
         let open = self.expanded.contains(&ix);
         let release = &section.release;
         let tag = self.tag(ix, section);
+        // The release that carries the gold: its number in gold, a small badge under it saying
+        // what kind of release it is, and its notes drawn as a page of their own (see
+        // [`Self::major`]). Nothing else on the page changes color.
+        let gold = release.version == GOLD_RELEASE;
         // The newest version says how many changes of each kind it has, as its list starts
-        // folded.
-        let counts = (ix == 0)
+        // folded. The gold release's own body says what is in it, group by group.
+        let counts = (ix == 0 && !gold)
             .then(|| counts_text(&section.blocks))
             .filter(|c| !c.is_empty());
         // Read as "0.10.2 · What's new, date, counts, tag": the version alone didn't say what the
@@ -590,9 +594,6 @@ impl WhatsNewPage {
                     .chain(tag.as_deref()),
             )
         };
-        // The one release worth noticing at a glance: its number in gold, and a small badge under
-        // it saying what kind of release it is. Nothing else on the page changes color.
-        let gold = release.version == GOLD_RELEASE;
         let header = Self::fold_header(Fold::Version(ix), open, spoken, cx)
             .child(
                 div()
@@ -618,9 +619,15 @@ impl WhatsNewPage {
             .children(release.date.clone().map(muted))
             .children(counts.map(muted))
             .children(tag.map(tag_label));
-        let body = open.then(|| match &section.areas {
-            Some(by_area) => self.areas_in_version(ix, section, by_area, cx),
-            None => version_notes(ix, section),
+        let body = open.then(|| {
+            if gold {
+                major_release(ix, section)
+            } else {
+                match &section.areas {
+                    Some(by_area) => self.areas_in_version(ix, section, by_area, cx),
+                    None => version_notes(ix, section),
+                }
+            }
         });
         fold_frame(header, body)
     }
@@ -1162,6 +1169,239 @@ fn highlight_view(
                     .children(button),
             ),
         })
+        .into_any_element()
+}
+
+/// The gold release's body, drawn as a page of its own: its changes a group at a time, each
+/// group named with a rule beside it, and under them the engine that isn't in this build yet
+/// in a block of its own ([`Self::basit`]).
+fn major_release(ix: usize, section: &Section) -> AnyElement {
+    // The notes' headings are the groups; a line before the first one leads.
+    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+    let mut lead: Vec<String> = Vec::new();
+    for block in &section.blocks {
+        match block {
+            Block::Heading(heading) => groups.push((whats_new::plain(heading), Vec::new())),
+            Block::Item(item) => {
+                let line = whats_new::line(item).1;
+                match groups.last_mut() {
+                    Some((_, lines)) => lines.push(line),
+                    None => lead.push(line),
+                }
+            }
+            Block::Text(text) => lead.push(whats_new::plain(text)),
+        }
+    }
+    let described = lead
+        .iter()
+        .cloned()
+        .chain(groups.iter().flat_map(|(heading, lines)| {
+            std::iter::once(heading.clone()).chain(lines.iter().cloned())
+        }))
+        .collect::<Vec<String>>()
+        .join("\n");
+    let name = format!("{} · {}", section.release.version, t!("whats_new.title"));
+    div()
+        .id(("whats-new-major", ix))
+        .debug_selector(move || format!("whats-new-major-{ix}"))
+        .a11y_lazy(gpui::Role::Group, || name.clone())
+        .a11y_node(move |node| node.set_description(described))
+        .flex()
+        .flex_col()
+        .gap(theme::s_16())
+        .px(theme::s_16())
+        .pt(theme::s_4())
+        .pb(theme::s_16())
+        .children(lead.into_iter().map(major_line))
+        .children(groups.into_iter().map(major_group))
+        .child(basit_block())
+        .into_any_element()
+}
+
+/// The engine that isn't in this build yet, in a block of its own under the release's changes:
+/// where it stands first, then a line per part. Its words are in `assets/notes/basit*.md`, so they
+/// say the same thing in every language the notes are written in.
+fn basit_block() -> AnyElement {
+    let blocks = whats_new::basit(whats_new::notes_lang());
+    let mut said: Vec<String> = Vec::new();
+    let mut parts: Vec<(String, String)> = Vec::new();
+    for block in &blocks {
+        match block {
+            Block::Heading(text) | Block::Text(text) => said.push(whats_new::plain(text)),
+            Block::Item(item) => {
+                let line = whats_new::line(item).1;
+                match line.split_once(':') {
+                    Some((label, value)) => {
+                        parts.push((label.trim().to_owned(), value.trim().to_owned()));
+                    }
+                    None => parts.push((String::new(), line)),
+                }
+            }
+        }
+    }
+    let described = said
+        .iter()
+        .cloned()
+        .chain(parts.iter().map(|(label, value)| {
+            if label.is_empty() {
+                value.clone()
+            } else {
+                format!("{label}: {value}")
+            }
+        }))
+        .collect::<Vec<String>>()
+        .join("\n");
+    div()
+        .id("whats-new-basit")
+        .debug_selector(|| "whats-new-basit".to_owned())
+        .a11y_lazy(gpui::Role::Group, || {
+            t!("whats_new.basit_name").into_owned()
+        })
+        .a11y_node(move |node| node.set_description(described))
+        .mt(theme::s_4())
+        .p(theme::s_12())
+        .rounded(theme::r_12())
+        .border_1()
+        .border_color(theme::line())
+        .bg(theme::card())
+        .flex()
+        .flex_col()
+        .gap(theme::s_10())
+        .child(basit_head())
+        .children(said.into_iter().map(|text| {
+            let spoken = text.clone();
+            div()
+                .id(ElementId::Name(
+                    format!("whats-new-basit-said-{text}").into(),
+                ))
+                .a11y_text(|| spoken)
+                .text_color(theme::text_muted())
+                .child(text)
+                .into_any_element()
+        }))
+        .child(basit_parts(parts))
+        .into_any_element()
+}
+
+/// The block's own row: its drawing, its name, and the word that says it isn't in this build yet.
+fn basit_head() -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(theme::s_8())
+        .child(
+            svg()
+                .path(Icon::Basit.path())
+                .flex_none()
+                .size(theme::icon())
+                .text_color(theme::text()),
+        )
+        .child(
+            div()
+                .text_size(theme::fs_14())
+                .font_weight(theme::FW_STRONG)
+                .child(t!("whats_new.basit_name").into_owned()),
+        )
+        .child(
+            div()
+                .px(theme::s_6())
+                .rounded(theme::R_FULL)
+                .bg(theme::wash())
+                .text_size(theme::fs_11())
+                .font_weight(theme::FW_STRONG)
+                .text_color(theme::text_muted())
+                .child(t!("whats_new.basit_dev").into_owned()),
+        )
+}
+
+/// What the engine says about itself: a name and what it is worth, a line each.
+fn basit_parts(parts: Vec<(String, String)>) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_6())
+        .children(parts.into_iter().map(|(label, value)| {
+            let spoken = if label.is_empty() {
+                value.clone()
+            } else {
+                format!("{label}: {value}")
+            };
+            div()
+                .id(ElementId::Name(
+                    format!("whats-new-basit-part-{label}-{value}").into(),
+                ))
+                .a11y_text(|| spoken)
+                .flex()
+                .items_start()
+                .gap(theme::s_8())
+                .children((!label.is_empty()).then(|| {
+                    div()
+                        .flex_none()
+                        .w(theme::width_for_text(88.))
+                        .text_color(theme::text_muted())
+                        .child(label)
+                }))
+                .child(div().flex_1().min_w_0().child(value))
+                .into_any_element()
+        }))
+}
+
+/// A line of the gold release's notes: a small square, and what it says.
+fn major_line(text: String) -> AnyElement {
+    let spoken = text.clone();
+    div()
+        .id(ElementId::Name(format!("whats-new-major-line-{text}").into()))
+        .a11y_text(move || spoken)
+        .flex()
+        .items_start()
+        .gap(theme::s_8())
+        .child(
+            div()
+                .flex_none()
+                .mt(theme::s_6())
+                .w(theme::s_4())
+                .h(theme::s_4())
+                .rounded(theme::s_2())
+                .bg(theme::line_strong()),
+        )
+        .child(div().flex_1().min_w_0().child(text))
+        .into_any_element()
+}
+
+/// A group of the gold release's notes: its name after a short rule, its lines under it.
+fn major_group((heading, lines): (String, Vec<String>)) -> AnyElement {
+    let spoken = heading.clone();
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_8())
+                .child(
+                    div()
+                        .flex_none()
+                        .w(theme::s_12())
+                        .h(theme::s_2())
+                        .rounded(theme::R_FULL)
+                        .bg(theme::line_strong()),
+                )
+                .child(
+                    div()
+                        .id(ElementId::Name(
+                            format!("whats-new-major-group-{heading}").into(),
+                        ))
+                        .a11y(gpui::Role::Heading, spoken)
+                        .aria_level(3)
+                        .text_size(theme::fs_12())
+                        .font_weight(theme::FW_STRONG)
+                        .text_color(theme::text_muted())
+                        .child(heading),
+                ),
+        )
+        .children(lines.into_iter().map(major_line))
         .into_any_element()
 }
 

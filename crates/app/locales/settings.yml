@@ -116,6 +116,9 @@ settings.theme_none:
 settings.theme_import:
   en: "Import a theme…"
   ar: "استيراد سمة…"
+settings.themes_store:
+  en: "Browse the themes store"
+  ar: "تصفح متجر الثيمات"
 settings.theme_import_title:
   en: "Choose a theme file"
   ar: "اختر ملف سمة"
@@ -1811,7 +1814,8 @@ settings.search_default_arke:
   en: Atheer's own files
   ar: "ملفات أثير الخاصة"
 
-# Smart Assist (المساعد الذكي): the page, its groups and its rows.
+# Basit (بسيط): the page, its groups and its rows. The engine is Basit; Smart Assist is
+# what it used to be called.
 smart.suggest_pattern:
   en: Suggest a pattern
   ar: "اقترح نمط"
@@ -1831,8 +1835,8 @@ smart.pattern_more:
   en: "and %{count} more"
   ar: "و%{count} كمان"
 smart.title:
-  en: Smart Assist
-  ar: "المساعد الذكي"
+  en: Basit
+  ar: "بسيط"
 smart.group_mode:
   en: Safety and permissions
   ar: "الأمان والصلاحيات"
@@ -1888,8 +1892,8 @@ smart.mode:
   en: Permission mode
   ar: "وضع الصلاحيات"
 smart.mode_note:
-  en: What the assistant may do with your files. Safe Actions is the default; nothing runs before you tick it.
-  ar: "المساعد يقدر يعمل إيه في ملفاتك. الوضع الآمن هو الافتراضي؛ مفيش حاجة بتتنفذ قبل ما توافق."
+  en: What Basit may do with your files. Safe Actions is the default; nothing runs before you tick it.
+  ar: "بسيط يقدر يعمل إيه في ملفاتك. الوضع الآمن هو الافتراضي؛ مفيش حاجة بتتنفذ قبل ما توافق."
 smart.mode_chat:
   en: Chat only
   ar: "محادثة فقط"
@@ -1924,8 +1928,8 @@ smart.no_trash:
   en: Never move to the recycle bin
   ar: "ممنوع النقل لسلة المحذوفات"
 smart.no_trash_note:
-  en: The assistant may still propose it; the row is shown but cannot run.
-  ar: "المساعد ممكن يقترحها، بس الصف بيظهر ومش بيتنفذ."
+  en: Basit may still propose it; the row is shown but cannot run.
+  ar: "بسيط ممكن يقترحها، بس الصف بيظهر ومش بيتنفذ."
 smart.attach:
   en: Sending the folder's file names
   ar: "إرسال أسماء ملفات المجلد"
@@ -1993,11 +1997,11 @@ smart.card_ready:
   en: A batch is ready below. Tick what should run, then Apply.
   ar: "في دفعة جاهزة تحت. علّم على اللي عايزه يتنفذ وبعدين اضغط تطبيق."
 smart.needs_key:
-  en: Add your Gemini API key in Settings › Smart Assist first.
-  ar: "ضيف مفتاح Gemini API من الإعدادات › المساعد الذكي الأول."
+  en: Add your Gemini API key in Settings › Basit first.
+  ar: "ضيف مفتاح Gemini API من الإعدادات › بسيط الأول."
 smart.needs_consent:
-  en: The assistant would read the names of %{files} files in this folder. Allow it?
-  ar: "المساعد محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
+  en: Basit would read the names of %{files} files in this folder. Allow it?
+  ar: "بسيط محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
 smart.wait:
   en: Google asked to wait %{seconds} seconds.
   ar: "جوجل طلبت استنى %{seconds} ثانية."
@@ -2045,11 +2049,11 @@ smart.tag_quick:
   en: "Quick"
   ar: "سريع"
 smart.open_settings:
-  en: "Smart Assist settings"
-  ar: "إعدادات المساعد"
+  en: "Basit settings"
+  ar: "إعدادات بسيط"
 smart.close:
-  en: "Close the assistant"
-  ar: "اقفل المساعد"
+  en: "Close Basit"
+  ar: "اقفل بسيط"
 smart.copy:
   en: "Copy the answer"
   ar: "انسخ الرد"
@@ -2150,11 +2154,140 @@ smart.stopped:
   en: "Stopped waiting. An answer that arrives later is dropped."
   ar: "وقفت الانتظار. لو الرد وصل بعد كده هيتجاهل."
 smart.key_block_title:
-  en: "The assistant needs a key first"
-  ar: "المساعد محتاج مفتاح الأول"
+  en: "Basit needs a key first"
+  ar: "بسيط محتاج مفتاح الأول"
 smart.key_block_body:
-  en: "Smart Assist asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
-  ar: "المساعد الذكي بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
+  en: "Basit asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
+  ar: "بسيط بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
 smart.key_block_open:
   en: "Add the key"
   ar: "ضيف المفتاح"
+settings.group_sync:
+  en: "Scheduled sync"
+  ar: "المزامنة المجدولة"
+settings.group_sync_note:
+  en: "Folders copied into one another at a time you set, while Arke runs. Nothing is taken from the folder you copy from."
+  ar: "مجلدات بتتنسخ في بعض في وقت تحدده، وأثير شغال. مفيش حاجة بتتشال من المجلد اللي بتنسخ منه."
+settings.sync_title:
+  en: "Syncs"
+  ar: "المزامنات"
+settings.sync_add:
+  en: "Add a sync"
+  ar: "أضف مزامنة"
+settings.sync_add_desc:
+  en: "Pick two folders and a time; Arke copies them from then on."
+  ar: "اختار مجلدين ووقت، وأثير بينسخهم من بعد كده."
+settings.sync_add_button:
+  en: "Add"
+  ar: "إضافة"
+settings.sync_source:
+  en: "From"
+  ar: "من"
+settings.sync_target:
+  en: "To"
+  ar: "إلى"
+settings.sync_pick:
+  en: "Choose a folder"
+  ar: "اختار مجلد"
+settings.sync_when:
+  en: "When"
+  ar: "الوقت"
+settings.sync_every_day:
+  en: "Every day"
+  ar: "كل يوم"
+settings.sync_every_week:
+  en: "Every week"
+  ar: "كل أسبوع"
+settings.sync_day:
+  en: "Which day"
+  ar: "أي يوم"
+settings.sync_hour:
+  en: "Hour"
+  ar: "الساعة"
+settings.sync_minute:
+  en: "Minute"
+  ar: "الدقيقة"
+settings.sync_am:
+  en: " am"
+  ar: " ص"
+settings.sync_pm:
+  en: " pm"
+  ar: " م"
+settings.sync_mirror:
+  en: "Mirror"
+  ar: "المرآة"
+settings.sync_mirror_on:
+  en: "On"
+  ar: "مفتوحة"
+settings.sync_mirror_off:
+  en: "Off"
+  ar: "مقفولة"
+settings.sync_mirror_note:
+  en: "Mirroring removes from the target what the source doesn't have. It is the only thing a sync deletes; left off, a sync only adds and updates."
+  ar: "المرآة بتشيل من الوجهة اللي مش موجود في المصدر. دي الحاجة الوحيدة اللي المزامنة بتمسحها؛ وهي مقفولة، المزامنة بتضيف وتحدّث بس."
+settings.sync_save:
+  en: "Add sync"
+  ar: "أضف المزامنة"
+settings.sync_cancel:
+  en: "Cancel"
+  ar: "إلغاء"
+settings.sync_run_now:
+  en: "Run now"
+  ar: "شغّلها الآن"
+settings.sync_remove:
+  en: "Remove"
+  ar: "احذفها"
+settings.sync_on:
+  en: "On"
+  ar: "مفعّلة"
+settings.sync_off:
+  en: "Off"
+  ar: "موقوفة"
+settings.sync_never:
+  en: "Hasn't run yet"
+  ar: "لسه ما اشتغلتش"
+settings.sync_did:
+  en: "%{copied} copied, %{removed} removed, %{failed} failed"
+  ar: "%{copied} منسوخ، %{removed} متشال، %{failed} فشل"
+settings.sync_late:
+  en: "ran late"
+  ar: "فاتت في وقتها"
+settings.sync_source_missing:
+  en: "The folder it copies from isn't there"
+  ar: "المجلد اللي بتنسخ منه مش موجود"
+settings.sync_target_missing:
+  en: "The folder it copies into isn't there"
+  ar: "المجلد اللي بتنسخ فيه مش موجود"
+settings.sync_from_to:
+  en: "%{from} → %{to}"
+  ar: "%{from} ← %{to}"
+settings.sync_every_day_at:
+  en: "every day at %{time}"
+  ar: "كل يوم الساعة %{time}"
+settings.sync_every_week_at:
+  en: "every %{day} at %{time}"
+  ar: "كل %{day} الساعة %{time}"
+settings.sync_day_1:
+  en: "Monday"
+  ar: "الاتنين"
+settings.sync_day_2:
+  en: "Tuesday"
+  ar: "التلات"
+settings.sync_day_3:
+  en: "Wednesday"
+  ar: "الأربع"
+settings.sync_day_4:
+  en: "Thursday"
+  ar: "الخميس"
+settings.sync_day_5:
+  en: "Friday"
+  ar: "الجمعة"
+settings.sync_day_6:
+  en: "Saturday"
+  ar: "السبت"
+settings.sync_day_7:
+  en: "Sunday"
+  ar: "الحد"
+settings.sync_overlaps:
+  en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
+  ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."

@@ -13,6 +13,9 @@ pub(crate) const RELEASES_REPO: &str = env!("ARKE_RELEASES_REPO");
 /// Where Arke's source code is published (Settings › About › Source code).
 pub(crate) const SOURCE_URL: &str = "https://github.com/ahmed-mohamed-dawood/arke-ar";
 
+/// The themes store, opened in the user's browser from Settings › Appearance › Theme file.
+pub(crate) const THEMES_URL: &str = "https://atheer-themes.pages.dev";
+
 /// Where the program Atheer was built on is published. It stays on the About page next to whose
 /// copyright it is: the AGPL asks for both, and a name without its source is not the notice.
 pub(crate) const UPSTREAM_URL: &str = "https://github.com/Koimsurai/Arke";
