@@ -244,6 +244,46 @@ fn query_for(filter: &Filter) -> Option<String> {
 /// index and the shelf are the panel's, and it answers them itself.
 struct ListingHost(Listing);
 
+/// A folder read straight from the disk, in the shape the crate's host wants: the same shape the
+/// pane hands over, so an answer about a folder the question named reads like an answer about the
+/// folder on screen.
+fn listing_from_disk(folder: &std::path::Path) -> Option<Listing> {
+    // The names that fit in a tool's answer; the counts are over the whole folder either way.
+    const MOST: usize = 200;
+    let read = std::fs::read_dir(folder).ok()?;
+    let mut tally = arke_smart_assist::prompt::Tally {
+        seen: true,
+        ..arke_smart_assist::prompt::Tally::default()
+    };
+    let mut listed: Vec<arke_smart_assist::host::Listed> = Vec::new();
+    let mut total = 0usize;
+    for entry in read.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Ok(meta) = entry.metadata() else {
+            continue;
+        };
+        let is_dir = meta.is_dir();
+        let ext = ext_of(&name);
+        tally.add(is_dir, &ext);
+        total += 1;
+        if listed.len() < MOST {
+            listed.push(arke_smart_assist::host::Listed {
+                name,
+                folder: is_dir,
+                size: if is_dir { 0 } else { meta.len() },
+                changed: day_of(meta.modified().ok()),
+                ext,
+            });
+        }
+    }
+    Some(Listing {
+        entries: listed,
+        more: total.saturating_sub(MOST),
+        tally,
+        folder: Some(folder.to_path_buf()),
+    })
+}
+
 impl Host for ListingHost {
     fn listing(&self) -> Listing {
         self.0.clone()
@@ -259,6 +299,45 @@ impl Host for ListingHost {
 
     fn exists(&self, path: &std::path::Path) -> bool {
         std::fs::metadata(path).is_ok()
+    }
+
+    /// Every folder a question could name: the subfolders of this one, then the folders of the
+    /// profile people keep things in. The crate picks the one that matches, and refuses when two
+    /// do.
+    fn folders(&self) -> Vec<std::path::PathBuf> {
+        let mut found: Vec<std::path::PathBuf> = Vec::new();
+        if let Some(here) = &self.0.folder
+            && let Ok(read) = std::fs::read_dir(here)
+        {
+            for entry in read.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    found.push(path);
+                }
+            }
+        }
+        if let Some(profile) = std::env::var_os("USERPROFILE") {
+            let profile = std::path::PathBuf::from(profile);
+            for name in [
+                "Desktop",
+                "Documents",
+                "Downloads",
+                "Pictures",
+                "Music",
+                "Videos",
+            ] {
+                let path = profile.join(name);
+                if path.is_dir() && !found.contains(&path) {
+                    found.push(path);
+                }
+            }
+        }
+        found
+    }
+
+    /// Another folder, read the same way as this one.
+    fn listing_at(&self, path: &std::path::Path) -> Option<Listing> {
+        listing_from_disk(path)
     }
 }
 
@@ -315,6 +394,20 @@ fn action_lines(action: &Action) -> (SharedString, SharedString) {
         ),
         ActionKind::MoveToTrash => (
             SharedString::from(t!("smart.op_trash").into_owned()),
+            SharedString::from(leaf(&action.path)),
+        ),
+        ActionKind::CopyFile => {
+            let to = action
+                .to
+                .as_ref()
+                .map_or_else(String::new, |path| leaf(path));
+            (
+                SharedString::from(t!("smart.op_copy_to", to = to).into_owned()),
+                SharedString::from(leaf(&action.path)),
+            )
+        }
+        ActionKind::AddToShelf => (
+            SharedString::from(t!("smart.op_shelf").into_owned()),
             SharedString::from(leaf(&action.path)),
         ),
     }
