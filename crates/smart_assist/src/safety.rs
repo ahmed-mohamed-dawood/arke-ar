@@ -155,6 +155,12 @@ impl Scope {
         }
     }
 
+    /// The whole machine: every drive, every folder. The user asked for it, and the gate's own
+    /// refusals (the Windows folder, `..` out of a root) still stand.
+    pub fn device() -> Self {
+        Self { roots: Vec::new() }
+    }
+
     /// Whether `path` is inside one of the roots. A bare name ("report.pdf") counts as inside:
     /// it is a name in the current folder, which is the only place the app resolves it against.
     pub fn allows(&self, path: &Path) -> bool {
@@ -164,7 +170,11 @@ impl Scope {
             return false;
         }
         if parts.len() == 1 && !text.contains(['\\', '/']) && !text.contains(':') {
-            return !self.roots.is_empty();
+            return true;
+        }
+        // No roots at all is the whole machine: the pane starts at a drive, not at one folder.
+        if self.roots.is_empty() {
+            return true;
         }
         let joined = parts.join("/");
         self.roots
