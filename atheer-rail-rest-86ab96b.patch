@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Sun, 27 Dec 2026 20:36:00 +0200
+Subject: [PATCH] fix(sidebar): rest at the edge the sidebar is on
+
+The strip that opens the collapsed sidebar when the pointer rests in it was measured from the
+window's left edge, which is where the column is only when the layout runs left to right. Right to
+left it is the right edge, so the strip sat on the wrong side of the window and resting at the
+edge did nothing. It is measured from the start now, as the edge that closes the open sidebar
+already was, so both edges follow the layout.
+---
+ crates/app/src/workspace/rail.rs | 19 +++++++++++++------
+ 1 file changed, 13 insertions(+), 6 deletions(-)
+
+diff --git a/crates/app/src/workspace/rail.rs b/crates/app/src/workspace/rail.rs
+index f3c028a..16a1cd9 100644
+--- a/crates/app/src/workspace/rail.rs
++++ b/crates/app/src/workspace/rail.rs
+@@ -174,9 +174,10 @@ fn kept_in_view(room: gpui::Pixels, lens: [usize; 4]) -> [f32; 4] {
+ /// there and clicks without the sidebar opening under the pointer. A quarter of a second: half a
+ /// second felt like waiting for it (#511, #520).
+ pub(super) const PEEK_OPEN: Duration = Duration::from_millis(250);
+-/// The strip along the window's left edge where resting opens the sidebar (#1154), at 100%:
+-/// narrower than the margin left of the column's buttons (8 px), so it never takes a pointer
+-/// heading for one of them. Maximized, the screen's edge stops the pointer in it.
++/// The strip along the window's edge where resting opens the sidebar (#1154), at 100%: the left
++/// edge, or the right one when the layout runs right to left. Narrower than the margin left of
++/// the column's buttons (8 px), so it never takes a pointer heading for one of them. Maximized,
++/// the screen's edge stops the pointer in it.
+ const PEEK_EDGE: f32 = 6.;
+ /// How long the pointer can be outside the open sidebar before it closes (a slip past its edge
+ /// doesn't close it).
+@@ -454,10 +455,11 @@ impl Workspace {
+         })
+     }
+ 
+-    /// Whether `x` (in the window) is in the strip along the window's left edge where resting
+-    /// opens the collapsed sidebar ([`PEEK_EDGE`]).
+-    fn at_peek_edge(x: gpui::Pixels) -> bool {
+-        x < theme::scaled_px(PEEK_EDGE)
++    /// Whether `x` (in the window, `width` across) is in the strip along the window's edge where
++    /// resting opens the collapsed sidebar ([`PEEK_EDGE`]): measured from the start, so it is the
++    /// right edge when the layout runs right to left.
++    fn at_peek_edge(x: gpui::Pixels, width: gpui::Pixels) -> bool {
++        arke_ui::direction::from_start(x, width) < theme::scaled_px(PEEK_EDGE)
+     }
+ 
+     /// The pointer moved over or left the column: open the full sidebar over the content once it
+@@ -968,8 +970,11 @@ impl Sidebar {
+             }))
+             // The rest starts over with every move, and only counts at the window's edge (#1154);
+             // a press is a pick, not a rest.
+-            .on_mouse_move(self.on_window(|this, e: &gpui::MouseMoveEvent, _, cx| {
+-                this.rail_hovered(Workspace::at_peek_edge(e.position.x), cx);
++            .on_mouse_move(self.on_window(|this, e: &gpui::MouseMoveEvent, window, cx| {
++                this.rail_hovered(
++                    Workspace::at_peek_edge(e.position.x, window.viewport_size().width),
++                    cx,
++                );
+             }))
+             // Heard before the button under the pointer takes the press.
+             .capture_any_mouse_down(cx.listener(|this, _: &MouseDownEvent, _, _| {
+-- 
+2.34.1
+
