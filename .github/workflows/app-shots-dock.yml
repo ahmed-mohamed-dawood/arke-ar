@@ -63,6 +63,9 @@ jobs:
           if (Test-Path $err) { Get-Content $err -ErrorAction SilentlyContinue | Select-Object -First 300 | Write-Host }
           "--- dock lines ---"
           Get-Content $out, $err -ErrorAction SilentlyContinue | Select-String -Pattern 'dock:' | ForEach-Object { $_.Line }
+          "--- clear the desktop ---"
+          try { $sh = New-Object -ComObject Shell.Application; $sh.MinimizeAll(); "minimized all windows" } catch { "MinimizeAll failed: $_" }
+          Start-Sleep -Seconds 2
           "--- bring the window to the front ---"
           Add-Type -AssemblyName Microsoft.VisualBasic
           try { [Microsoft.VisualBasic.Interaction]::AppActivate($p.Id) | Out-Null; "app activated" } catch { "AppActivate failed: $_" }
@@ -91,12 +94,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = New-Object Drawing.Bitmap 1920, 1080
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          "screen: $($bounds.Width)x$($bounds.Height) at $($bounds.X),$($bounds.Y)"
+          $b = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
           $g = [Drawing.Graphics]::FromImage($b)
-          $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
+          $g.CopyFromScreen($bounds.X, $bounds.Y, 0, 0, $b.Size)
           $b.Save("$PWD\shots\desktop.png", [Drawing.Imaging.ImageFormat]::Png)
           $sample = @()
-          foreach ($x in 10, 300, 900, 1500) { foreach ($y in 10, 300, 700, 1000) { $c = $b.GetPixel($x, $y); $sample += "$($c.R),$($c.G),$($c.B)" } }
+          $xs = @(10, [int]($bounds.Width/4), [int]($bounds.Width/2), [int]($bounds.Width*3/4)) | Where-Object { $_ -lt $bounds.Width }
+          $ys = @(10, [int]($bounds.Height/4), [int]($bounds.Height/2), [int]($bounds.Height*3/4)) | Where-Object { $_ -lt $bounds.Height }
+          foreach ($x in $xs) { foreach ($y in $ys) { $c = $b.GetPixel($x, $y); $sample += "$($c.R),$($c.G),$($c.B)" } }
           "samples: $($sample -join ' | ')"
           $distinct = ($sample | Sort-Object -Unique).Count
           "distinct colours sampled: $distinct"
