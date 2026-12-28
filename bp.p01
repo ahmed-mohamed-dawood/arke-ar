@@ -1,0 +1,1493 @@
+-        .id("op-center-explanation")
+-        .flex()
+-        .flex_col()
+-        .gap(theme::s_2())
+-        .text_size(theme::fs_12())
+-        .text_color(theme::text_muted())
+-        .child(lines.cause)
+-        .when(!lines.fix.is_empty(), |d| d.child(lines.fix))
+-        .into_any_element()
+-}
+-
+ /// Every failed item of a row, name and reason each; it scrolls when the list is long.
+ fn failures_list(job: usize, list: &crate::shell::FailureList) -> AnyElement {
+     div()
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+index a38e687..f7c1348 100644
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -2,76 +2,48 @@
+ // SPDX-License-Identifier: AGPL-3.0-only
+ // Additional terms under section 7 of the license: see NOTICE.
+ 
+-//! Smart Assist in the app: the state the screens share, the transport it sends through, the host
+-//! it reads the disk through, and the hop from a ticked plan into Atheer's own operations queue.
++//! Smart Assist in the app: the state the screens share, the host it reads the disk through, and
++//! the hop from a ticked plan into Atheer's own operations queue.
+ //!
+-//! The rules are all in `arke-smart-assist`; this module is the thin binding the spec asks for:
+-//! it holds one [`Assist`] for the window, loads it the first time something asks for it (never at
+-//! startup), and hands the crate what only the app knows — the folder the user is looking at, the
+-//! index's search, the shelf, and the queue that runs a batch with one Undo.
++//! The rules are all in `arke-smart-assist`; this module is the thin binding: it holds one
++//! [`Assist`] for the window, loads it the first time something asks for it (never at startup),
++//! and hands the crate what only the app knows — the folder the user is looking at, the index's
++//! search, the shelf, and the queue that runs a batch with one Undo.
+ 
+ use std::cell::{Cell, RefCell};
+ use std::path::PathBuf;
+ use std::sync::Arc;
+-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+ 
+ use gpui::{App, Global};
+-use serde_json::Value;
+ 
+ use arke_smart_assist::assist::{Assist, Ctx, Outcome, Step};
+-use arke_smart_assist::error_explain::Explanation;
+ use arke_smart_assist::host::Host;
+-use arke_smart_assist::http::{Reply, Transport, TransportError, TransportKind};
+ use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
+-use arke_smart_assist::secret::KeyStore;
+ use arke_smart_assist::settings::{Lang, Settings};
+ 
+-use crate::platform::http::HttpError;
+-
+ use arke_platform::types::{FileOp, PutBack, Undo};
+ 
+ /// The one assistant a window has.
+ pub(crate) struct SmartAssist {
+     /// Built on first use: opening Settings › Smart Assist or the panel. Nothing here reads a
+-    /// cache or opens a socket at startup.
+-    /// Behind a lock, so the network call can run on a background thread while the window keeps
+-    /// drawing: the panel clones the handle and takes the assistant there.
++    /// file at startup.
+     assist: Arc<parking_lot::Mutex<Option<Assist>>>,
+-    /// Where `sa_settings.json` and `sa_model_cache.json` live.
++    /// Where `sa_settings.json` lives.
+     dir: RefCell<Option<PathBuf>>,
+-    /// The last plan the model proposed, waiting for the card's ticks.
++    /// The last plan the local layer proposed, waiting for the card's ticks.
+     plan: RefCell<Option<Plan>>,
+-    /// The last "explain this error": which job it is about, and the two lines that came back.
+-    explain: RefCell<Option<(u64, Explanation)>>,
+-    /// Whether a turn is out on the network right now. The assistant is taken out of its slot
+-    /// while one is, so nothing may build a second one behind it.
++    /// Whether a turn is in flight right now. The assistant is taken out of its slot while one
++    /// is, so nothing may build a second one behind it.
+     busy: Cell<bool>,
+     /// What the window was last shown. A turn has the assistant out of its slot, and the window
+-    /// draws on the main thread: these are what it reads then, instead of waiting for a network
+-    /// answer to finish.
++    /// draws on the main thread: this is what it reads then.
+     seen: RefCell<Settings>,
+-    /// The chain's names, as the settings page's picker shows them: the last copy read, because
+-    /// the page draws while a turn may hold the assistant.
+-    models_seen: RefCell<Vec<String>>,
+-    key_seen: Cell<bool>,
+-    model_seen: RefCell<Option<String>>,
+-    /// The wait the settings page writes, where the transport reads it.
+-    timeout_ms: Arc<AtomicU32>,
+-    /// The "no internet" switch, where the transport reads it.
+-    offline: Arc<AtomicBool>,
+-    /// Bumped for every piece of a streamed answer that arrives. The panel's watchdog reads it:
+-    /// a reply that is being written is not silence, and must not be thrown away as one.
+-    progress: Arc<AtomicU64>,
+-    /// What the transport's last call did, for the error line.
+-    last: Arc<parking_lot::Mutex<Option<String>>>,
+-    /// The window's cancel button, where the crate reads it between attempts.
+-    cancel: Arc<AtomicBool>,
+ }
+ 
+ impl Global for SmartAssist {}
+ 
+-/// What the settings page last said about the key — "saved in Windows", or why not. It lives here
+-/// because the buttons get an `App`, not the page (`Page.panel` is a reference, not an entity).
++/// What the settings page last said — "saved", or why not. It lives here because the buttons get
++/// an `App`, not the page (`Page.panel` is a reference, not an entity).
+ pub(crate) struct Said(pub(crate) RefCell<Option<String>>);
+ 
+ impl Global for Said {}
+@@ -83,23 +55,14 @@ impl SmartAssist {
+             assist: Arc::new(parking_lot::Mutex::new(None)),
+             dir: RefCell::new(None),
+             plan: RefCell::new(None),
+-            explain: RefCell::new(None),
+             busy: Cell::new(false),
+             seen: RefCell::new(Settings::default()),
+-            models_seen: RefCell::new(Vec::new()),
+-            key_seen: Cell::new(false),
+-            model_seen: RefCell::new(None),
+-            timeout_ms: Arc::new(AtomicU32::new(45_000)),
+-            offline: Arc::new(AtomicBool::new(false)),
+-            progress: Arc::new(AtomicU64::new(0)),
+-            last: Arc::new(parking_lot::Mutex::new(None)),
+-            cancel: Arc::new(AtomicBool::new(false)),
+         }
+     }
+ 
+-    /// Puts the assistant in the app's globals, once per app, with the folder its two files live
+-    /// in. Nothing is read here: the settings, the cache and the kept chat wait for
+-    /// [`Self::ready`], so opening Arke never touches the disk for this feature.
++    /// Puts the assistant in the app's globals, once per app, with the folder its file lives in.
++    /// Nothing is read here: the settings wait for [`Self::ready`], so opening Arke never touches
++    /// the disk for this feature.
+     pub(crate) fn init(cx: &mut App, dir: Option<PathBuf>) {
+         if !cx.has_global::<Self>() {
+             let assist = Self::new();
+@@ -118,43 +81,25 @@ impl SmartAssist {
+         Arc::clone(&self.assist)
+     }
+ 
+-    /// The assistant, built the first time something asks for it: the panel opening, its settings
+-    /// page, or "explain this error". Every other method answers with defaults until then, and
+-    /// nothing is read at startup.
++    /// The assistant, built the first time something asks for it: the panel opening or its
++    /// settings page. Every other method answers with defaults until then.
+     pub(crate) fn ready(&self) {
+         // A turn has the assistant out of its slot. Building another one now would read the
+-        // settings, the key and the kept chat again on the main thread, and then throw the
+-        // running conversation away when it put the new one back.
++        // settings again on the main thread, and then throw the running one away when it put the
++        // new one back.
+         if self.busy.get() {
+             return;
+         }
+-        let built = self.assist.lock().is_some();
+-        if built {
++        if self.assist.lock().is_some() {
+             return;
+         }
+         let Some(dir) = self.dir.borrow().clone() else {
+             return;
+         };
+-        // The real parts, not `Assist::new`'s session-only ones: the key goes to Windows'
+-        // Credential Manager and the calls go through Arke's own HTTPS.
+-        let mut assist = Assist::with_parts(
+-            spoken(arke_smart_assist::cache::load_settings(&dir)),
+-            key_store(),
+-            Arc::new(AppTransport {
+-                offline: Arc::clone(&self.offline),
+-                progress: Arc::clone(&self.progress),
+-                timeout_ms: Arc::clone(&self.timeout_ms),
+-                last: Arc::clone(&self.last),
+-            }),
+-        );
+-        assist.set_cancel(Arc::clone(&self.cancel));
+-        // The local reader is asked before any model, every time.
++        let mut assist = Assist::new(spoken(arke_smart_assist::cache::load_settings(&dir)));
++        // The local reader is what answers, every time.
+         assist.set_local(crate::basit_reader::Basit::embedded());
+-        self.remember_timeout(assist.settings());
+-        self.remember_offline(assist.settings());
+         assist.attach_dir(dir);
+-        // The kept chat comes back with the settings that asked for it.
+-        assist.restore_history();
+         *self.assist.lock() = Some(assist);
+     }
+ 
+@@ -174,8 +119,7 @@ impl SmartAssist {
+     }
+ 
+     /// The settings, as the page draws them. A copy: the page edits through [`Self::change`].
+-    /// This is called while the window draws, so it never waits: a turn holds the assistant for
+-    /// as long as the network takes, and waiting for it here froze the whole window.
++    /// This is called while the window draws, so it never waits.
+     pub(crate) fn settings(&self) -> Settings {
+         let Some(slot) = self.assist.try_lock() else {
+             return self.seen.borrow().clone();
+@@ -189,123 +133,24 @@ impl SmartAssist {
+         settings
+     }
+ 
+-    /// Whether the assistant is set to work without the internet. The settings row reads it
+-    /// here, from the same atomic the transport does, rather than from the copy the window took
+-    /// before the turn: a row drawn mid-turn shows what the assistant will actually do, and a
+-    /// click on it is never measured against a state that has moved.
+-    pub(crate) fn offline(&self) -> bool {
+-        self.offline.load(Ordering::Relaxed)
+-    }
+-
+-    /// The models the chain would try, for the picker. Never waits: a turn holds the assistant
+-    /// for as long as the network takes, and the page draws while it does.
+-    pub(crate) fn models(&self) -> Vec<String> {
+-        let Some(slot) = self.assist.try_lock() else {
+-            return self.models_seen.borrow().clone();
+-        };
+-        let Some(assist) = slot.as_ref() else {
+-            return self.models_seen.borrow().clone();
+-        };
+-        let names = assist.models();
+-        drop(slot);
+-        *self.models_seen.borrow_mut() = names.clone();
+-        names
+-    }
+-
+-    /// How many pieces of a streamed answer have arrived so far. It only ever goes up: the panel
+-    /// compares it with the last number it saw, so a change means the reply is still being
+-    /// written, however long the whole of it takes.
+-    pub(crate) fn progress(&self) -> u64 {
+-        self.progress.load(Ordering::Relaxed)
+-    }
+-
+-    /// Changes the settings and writes them next to the cache.
++    /// Changes the settings and writes them next to the assistant's own file.
+     pub(crate) fn change(&self, f: impl FnOnce(&mut Settings)) {
+         let mut slot = self.assist.lock();
+         let Some(assist) = slot.as_mut() else { return };
+         let mut settings = assist.settings().clone();
+         f(&mut settings);
+-        let settings = spoken(settings);
+-        self.remember_timeout(&settings);
+-        self.remember_offline(&settings);
+-        assist.set_settings(settings);
+-    }
+-
+-    /// The key, as the page shows it: saved or not.
+-    /// The model the crate will try first, once it has a list of them: the settings page's status
+-    /// line, and what makes a report like "no answer" diagnosable.
+-    pub(crate) fn active_model(&self) -> Option<String> {
+-        let Some(slot) = self.assist.try_lock() else {
+-            return self.model_seen.borrow().clone();
+-        };
+-        let Some(assist) = slot.as_ref() else {
+-            return self.model_seen.borrow().clone();
+-        };
+-        let model = assist.active_model().map(str::to_owned);
+-        drop(slot);
+-        *self.model_seen.borrow_mut() = model.clone();
+-        model
+-    }
+-
+-    pub(crate) fn has_key(&self) -> bool {
+-        let Some(slot) = self.assist.try_lock() else {
+-            return self.key_seen.get();
+-        };
+-        let Some(assist) = slot.as_ref() else {
+-            return self.key_seen.get();
+-        };
+-        let has = assist.has_key();
+-        drop(slot);
+-        self.key_seen.set(has);
+-        has
+-    }
+-
+-    pub(crate) fn save_key(&self, key: &str) -> Result<(), String> {
+-        let mut slot = self.assist.lock();
+-        let Some(assist) = slot.as_mut() else {
+-            return Err("the assistant isn't ready yet".to_owned());
+-        };
+-        assist.save_key(key)
++        assist.set_settings(spoken(settings));
+     }
+ 
+-    pub(crate) fn delete_key(&self) -> Result<(), String> {
+-        let mut slot = self.assist.lock();
+-        let Some(assist) = slot.as_mut() else {
+-            return Err("the assistant isn't ready yet".to_owned());
+-        };
+-        assist.delete_key()
+-    }
+-
+-    /// Starts a message. The panel feeds it what the app found until it is answered.
++    /// Starts a message. The local layer answers it or says plainly that it could not.
+     pub(crate) fn begin(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
+-        // Taken out of the slot, not locked inside it: a turn waits on the network, and the
+-        // window draws on the main thread. Holding the lock across that wait is what froze the
+-        // whole window in 0.17.8 — every reader on the main thread waited with it.
+-        // A new message is a new intent: whatever the last cancel button set is done with.
+-        self.cancel.store(false, Ordering::Relaxed);
+-        let Some(mut assist) = self.assist.lock().take() else {
+-            return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
+-        };
+-        self.busy.set(true);
+-        let step = self.with_last_attempt(assist.begin(text, ctx, host));
+-        *self.assist.lock() = Some(assist);
+-        self.busy.set(false);
+-        if let Step::Done(answer) = &step
+-            && let Some(plan) = &answer.plan
+-        {
+-            *self.plan.borrow_mut() = Some(plan.clone());
+-        }
+-        step
+-    }
+-
+-    /// The app's answer to a step's ask.
+-    pub(crate) fn feed(&self, result: serde_json::Value, host: &dyn Host) -> Step {
+-        // As in [`Self::begin`]: out of the slot for the length of the call.
++        // Taken out of the slot, not locked inside it: the window draws on the main thread, and
++        // holding the lock across the answer is what froze the whole window in 0.17.8.
+         let Some(mut assist) = self.assist.lock().take() else {
+             return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
+         };
+         self.busy.set(true);
+-        let step = self.with_last_attempt(assist.feed(result, host));
++        let step = assist.begin(text, ctx, host);
+         *self.assist.lock() = Some(assist);
+         self.busy.set(false);
+         if let Step::Done(answer) = &step
+@@ -316,75 +161,7 @@ impl SmartAssist {
+         step
+     }
+ 
+-    /// What the transport's last call did, if anything has been asked yet. Never waits.
+-    pub(crate) fn last_attempt(&self) -> Option<String> {
+-        let slot = self.last.try_lock();
+-        let held = slot.as_ref()?;
+-        held.as_ref().cloned()
+-    }
+-
+-    /// The window's error line says what the last call did, so a report like "it just failed" can
+-    /// be read without opening a log file.
+-    fn with_last_attempt(&self, step: Step) -> Step {
+-        match step {
+-            Step::Failed(Outcome::Error(said)) => {
+-                let said = match self.last_attempt() {
+-                    Some(last) => format!("{said} · آخر محاولة: {last}"),
+-                    None => said,
+-                };
+-                Step::Failed(Outcome::Error(said))
+-            }
+-            other => other,
+-        }
+-    }
+-
+-    /// Puts the "no internet" switch where the transport reads it.
+-    fn remember_offline(&self, settings: &Settings) {
+-        self.offline.store(settings.offline, Ordering::Relaxed);
+-    }
+-
+-    /// Puts the settings' wait where the transport reads it.
+-    fn remember_timeout(&self, settings: &Settings) {
+-        self.timeout_ms
+-            .store(settings.timeout_s.saturating_mul(1000), Ordering::Relaxed);
+-    }
+-
+-    /// The window's cancel button. The call already on the wire cannot be interrupted (the HTTP
+-    /// stack is inside a blocking read), but nothing is started after it: no retry, no next
+-    /// model, no next round, and the answer that lands is dropped by the panel's generation.
+-    /// Never waits, so a click cannot freeze the window.
+-    pub(crate) fn cancel_turn(&self) {
+-        self.cancel.store(true, Ordering::Relaxed);
+-    }
+-
+-    /// Stops waiting out a quota window: the next message goes out as soon as it is asked for.
+-    /// A click on the window's thread never waits for a turn that is out on the network.
+-    pub(crate) fn cancel_wait(&self) {
+-        let Some(mut slot) = self.assist.try_lock() else {
+-            return;
+-        };
+-        if let Some(assist) = slot.as_mut() {
+-            assist.cancel_wait();
+-        }
+-    }
+-
+-    /// "Explain this error": what the queue's own message means, and what to do that is safe.
+-    pub(crate) fn set_explanation(&self, job: u64, explanation: Explanation) {
+-        *self.explain.borrow_mut() = Some((job, explanation));
+-    }
+-
+-    /// The explanation for this job, if the model has given one.
+-    pub(crate) fn explanation(&self, job: u64) -> Option<Explanation> {
+-        self.explain
+-            .borrow()
+-            .as_ref()
+-            .filter(|(about, _)| *about == job)
+-            .map(|(_, lines)| lines.clone())
+-    }
+-
+-    /// Hands the card the plan the answer carried. The panel's steps come back on a thread that
+-    /// holds the assistant itself, so this is the one place the window can file them: a plan left
+-    /// in the answer alone is a note promising a card that never comes.
++    /// Hands the card the plan the answer carried.
+     pub(crate) fn set_plan(&self, plan: Plan) {
+         *self.plan.borrow_mut() = Some(plan);
+     }
+@@ -450,51 +227,6 @@ impl SmartAssist {
+     }
+ }
+ 
+-/// "Test the connection and find the model", on whichever thread the caller is on: the settings
+-/// page runs it on a background one, so a slow network never holds the window.
+-pub(crate) fn test_connection_on(
+-    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+-) -> Result<Vec<String>, String> {
+-    let mut slot = handle.lock();
+-    let Some(assist) = slot.as_mut() else {
+-        return Err("the assistant isn't ready yet".to_owned());
+-    };
+-    assist.test_connection().map_err(|err| err.to_string())
+-}
+-
+-/// "Explain this error", on whichever thread the caller is on: the queue's button calls it on a
+-/// background one, so the window keeps drawing while the model answers.
+-pub(crate) fn explain_on(
+-    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+-    error: &str,
+-) -> Result<Explanation, String> {
+-    let mut slot = handle.lock();
+-    let Some(assist) = slot.as_mut() else {
+-        return Err("the assistant isn't ready yet".to_owned());
+-    };
+-    assist.explain_error(error)
+-}
+-
+-/// "Suggest a pattern" for Batch Rename, on whichever thread the caller is on: the picked names
+-/// go out, the pattern comes back, and the names it makes of the whole selection come back with
+-/// it. The crate compiled and ran the pattern over them before this returned.
+-pub(crate) fn suggest_pattern_on(
+-    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+-    samples: &[String],
+-    names: &[String],
+-) -> Result<(String, String, Vec<String>), String> {
+-    let mut slot = handle.lock();
+-    let Some(assist) = slot.as_mut() else {
+-        return Err("the assistant isn't ready yet".to_owned());
+-    };
+-    let suggestion = assist.suggest_regex(samples)?;
+-    let renumbered = arke_smart_assist::regex_samples::renumber(&suggestion, names)?;
+-    Ok((suggestion.pattern, suggestion.note, renumbered))
+-}
+-
+-/// Turns a plan's ticked rows into the operations the queue runs, and records one Undo for the
+-/// whole batch. The steps are returned rather than run here: running them is the explorer's job
+-/// (it owns the queue, the progress and the failure dialogs).
+ pub(crate) fn batch_ops(
+     cx: &mut App,
+     mut plan: Plan,
+@@ -697,20 +429,8 @@ fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
+     }
+ }
+ 
+-/// The headers as the system's HTTP call wants them: one `Name: value` line each. It takes whole
+-/// lines — a bare name and a bare value on their own are not headers, and Windows answers that
+-/// with "the parameter is incorrect" before anything leaves the machine.
+-fn header_lines(headers: &[(&str, &str)]) -> Vec<String> {
+-    headers
+-        .iter()
+-        .map(|(name, value)| format!("{name}: {}", value.trim()))
+-        .collect()
+-}
+-
+-/// Where the key is kept: Windows' Credential Manager (DPAPI-sealed, per user), or the session's
+-/// own store where there is no vault — there the key lasts as long as Arke runs.
+-/// The crate writes its own sentences (a refused key, a spent quota, a name Google doesn't have):
+-/// it is told which language the app is showing so those arrive in it.
++/// The crate writes its own sentences (a question it cannot answer, a command it did not
++/// understand): it is told which language the app is showing so those arrive in it.
+ fn spoken(mut settings: Settings) -> Settings {
+     settings.lang = if rust_i18n::locale().to_string() == "en" {
+         Lang::En
+@@ -720,227 +440,3 @@ fn spoken(mut settings: Settings) -> Settings {
+     settings
+ }
+ 
+-fn key_store() -> Box<dyn KeyStore> {
+-    #[cfg(windows)]
+-    {
+-        Box::new(arke_smart_assist::secret::WindowsVault::new())
+-    }
+-    #[cfg(not(windows))]
+-    {
+-        Box::new(arke_smart_assist::secret::MemoryStore::new())
+-    }
+-}
+-
+-/// The app's HTTPS, as the crate wants it.
+-///
+-/// Arke's own HTTPS: a GET for the model list, a POST for a turn, both through
+-/// `platform::http` so Windows' certificate store and proxy settings apply.
+-pub(crate) struct AppTransport {
+-    /// The "no internet" switch: nothing leaves this PC while it is on.
+-    offline: Arc<AtomicBool>,
+-    /// The panel's sign that the answer is still coming, one step per piece received.
+-    progress: Arc<AtomicU64>,
+-    /// The wait the settings page writes, in milliseconds. The transport is built once and the
+-    /// number changes under it, so it is read on every call.
+-    timeout_ms: Arc<AtomicU32>,
+-    /// What the last call did: the status, how long it took and the model. The window shows it
+-    /// under a failure, so a report like "it just failed" can be read without opening a log file.
+-    /// No key, no header, no body.
+-    last: Arc<parking_lot::Mutex<Option<String>>>,
+-}
+-
+-/// The model a call was for, taken from the URL it went to.
+-fn model_in(url: &str) -> &str {
+-    url.rsplit_once("/models/")
+-        .map_or("", |(_, rest)| rest)
+-        .split(':')
+-        .next()
+-        .unwrap_or("")
+-}
+-
+-/// The model, for a log line that has to say which one failed even when the address is
+-/// redacted on its way to whoever reads the log. `-` for a call that names no model.
+-fn model_label(url: &str) -> &str {
+-    let model = model_in(url);
+-    if model.is_empty() { "-" } else { model }
+-}
+-
+-/// The URL as it may be written down: no query string, which is where a key would ride if one
+-/// ever did. The key itself travels in a header and never reaches a log line.
+-fn shown_url(url: &str) -> &str {
+-    url.split('?').next().unwrap_or(url)
+-}
+-
+-/// The first words of a reply on one line: Google's own reason, capped so a log line stays a log
+-/// line. The request's body never goes to a log, and the key travels in a header.
+-fn head_of(text: &str) -> String {
+-    let flat: String = text
+-        .chars()
+-        .map(|c| if c.is_control() { ' ' } else { c })
+-        .take(200)
+-        .collect();
+-    flat.trim().to_owned()
+-}
+-
+-/// Which kind of failure an HTTP error is. The user is told a different thing for each, because
+-/// the thing to do about it is different: check the connection, wait longer, fix the key, or
+-/// report the app. The system's own code decides it for a system failure, since that code is the
+-/// only thing that tells a short wait from a dead line.
+-fn kind_of(err: &HttpError) -> TransportKind {
+-    match err {
+-        // Something answered, and it wasn't Google: a proxy's 407, a captive portal's page.
+-        HttpError::Status(_) => TransportKind::Refused,
+-        // Nothing to do with the network: the URL was wrong, the HTTP stack wasn't there, or the
+-        // system wouldn't take the request.
+-        HttpError::NotHttps { .. }
+-        | HttpError::BadUrl { .. }
+-        | HttpError::Write(_)
+-        | HttpError::NotText(_)
+-        | HttpError::Stopped => TransportKind::Local,
+-        // A model answers in one piece at the end, so 12002 is the wait running out on an answer
+-        // that was still coming, not a dead line. The rest of WinHTTP's own codes are the
+-        // network's (no such host, can't connect, TLS); the ones left over are the request the
+-        // app built (87 is a parameter WinHTTP wouldn't take).
+-        HttpError::System(_) => match err.code() {
+-            Some(12002) => TransportKind::Slow,
+-            Some(12007 | 12029 | 12037 | 12038 | 12044 | 12045 | 12057 | 12169 | 12175) => {
+-                TransportKind::Network
+-            }
+-            Some(_) => TransportKind::Local,
+-            // Nothing to read a code from: the network is the one worth assuming, because it is
+-            // the one the user can do something about.
+-            None => TransportKind::Network,
+-        },
+-    }
+-}
+-
+-/// A failed call: written down by its reason and how long it waited, and handed to the crate as
+-/// the kind of failure it is. The log line holds the address without its query string, the
+-/// elapsed time and the system's own words: no key, no header, no request body.
+-fn failed(verb: &str, url: &str, err: HttpError, began: std::time::Instant) -> TransportError {
+-    log::warn!(
+-        "smart assist: {verb} model={} {} failed after {} ms: {err}",
+-        model_label(url),
+-        shown_url(url),
+-        began.elapsed().as_millis()
+-    );
+-    TransportError::of(kind_of(&err), err.to_string())
+-}
+-
+-impl Transport for AppTransport {
+-    fn get(&self, url: &str, headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
+-        if self.offline.load(Ordering::Relaxed) {
+-            return Err(offline_error());
+-        }
+-        let lines = header_lines(headers);
+-        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+-        let began = std::time::Instant::now();
+-        let (status, body) = crate::platform::http::get_text_with_status(url, &flat)
+-            .map_err(|err| failed("GET", url, err, began))?;
+-        // The URL carries no key (it goes in a header), so it is safe to write down; the status
+-        // is what tells a 403 from a dead network, and the time says whether the wait was long.
+-        log::info!(
+-            "smart assist: GET model={} {} -> {status} in {} ms",
+-            model_label(url),
+-            shown_url(url),
+-            began.elapsed().as_millis()
+-        );
+-        Ok(Reply::new(status, body))
+-    }
+-
+-    fn post_json(
+-        &self,
+-        url: &str,
+-        headers: &[(&str, &str)],
+-        body: &str,
+-    ) -> Result<Reply, TransportError> {
+-        if self.offline.load(Ordering::Relaxed) {
+-            return Err(offline_error());
+-        }
+-        let lines = header_lines(headers);
+-        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+-        let began = std::time::Instant::now();
+-        // A wait of zero means "no timeout" to the HTTP stack: the settings page never writes
+-        // one, and this keeps a hand-edited file from turning a message into a call that never
+-        // ends.
+-        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
+-            .unwrap_or(45_000)
+-            .max(15_000);
+-        let (status, text) = crate::platform::http::post_json(url, &flat, body, wait)
+-            .map_err(|err| failed("POST", url, err, began))?;
+-        // The status, how long the answer took and Google's own first words: a refused request,
+-        // a slow answer and a dead line all read the same in the panel, and this is the line that
+-        // tells them apart.
+-        log::info!(
+-            "smart assist: POST model={} {} -> {status} in {} ms: {}",
+-            model_label(url),
+-            shown_url(url),
+-            began.elapsed().as_millis(),
+-            head_of(&text)
+-        );
+-        self.note(url, status, began.elapsed().as_millis(), &text);
+-        Ok(Reply::new(status, text))
+-    }
+-
+-    fn post_json_stream(
+-        &self,
+-        url: &str,
+-        headers: &[(&str, &str)],
+-        body: &str,
+-        on_chunk: &mut dyn FnMut(&str),
+-    ) -> Result<Reply, TransportError> {
+-        if self.offline.load(Ordering::Relaxed) {
+-            return Err(offline_error());
+-        }
+-        let lines = header_lines(headers);
+-        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+-        let began = std::time::Instant::now();
+-        // A wait of zero means "no timeout" to the HTTP stack: the settings page never writes
+-        // one, and this keeps a hand-edited file from turning a message into a call that never
+-        // ends.
+-        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
+-            .unwrap_or(45_000)
+-            .max(15_000);
+-        // Every piece that arrives is written down before it goes on: this is what tells the
+-        // panel the reply is still being written, so its watchdog measures silence rather than
+-        // the length of an answer.
+-        let progress = Arc::clone(&self.progress);
+-        let mut ticks = |chunk: &str| {
+-            progress.fetch_add(1, Ordering::Relaxed);
+-            on_chunk(chunk);
+-        };
+-        let (status, text) =
+-            crate::platform::http::post_json_stream(url, &flat, body, wait, &mut ticks)
+-                .map_err(|err| failed("POST", url, err, began))?;
+-        log::info!(
+-            "smart assist: POST (stream) model={} {} -> {status} in {} ms: {}",
+-            model_label(url),
+-            shown_url(url),
+-            began.elapsed().as_millis(),
+-            head_of(&text)
+-        );
+-        self.note(url, status, began.elapsed().as_millis(), &text);
+-        Ok(Reply::new(status, text))
+-    }
+-}
+-
+-/// What a call answers while the "no internet" switch is on: the app's own refusal, said plainly,
+-/// and never a network failure, because the network was never tried.
+-fn offline_error() -> TransportError {
+-    TransportError::of(
+-        TransportKind::Local,
+-        "the assistant is set to work without the internet",
+-    )
+-}
+-
+-impl AppTransport {
+-    /// Writes down what the last call did, for the window's error line.
+-    fn note(&self, url: &str, status: u16, ms: u128, text: &str) {
+-        let line = format!(
+-            "{status} في {ms} مللي · الموديل {} · {}",
+-            model_in(url),
+-            head_of(text)
+-        );
+-        *self.last.lock() = Some(line);
+-    }
+-}
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index 7fa7072..9eb16bf 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -28,11 +28,10 @@ use rust_i18n::t;
+ 
+ use super::Workspace;
+ use super::pages::Owner;
+-use arke_platform::types::FileOp;
+-use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
++use arke_smart_assist::assist::{Ctx, Outcome, Step};
+ use arke_smart_assist::host::{Filter, Found, Host, Listing};
+ use arke_smart_assist::plan::{Action, ActionKind};
+-use arke_smart_assist::settings::{AttachMode, PermissionMode};
++use arke_smart_assist::settings::PermissionMode;
+ 
+ use crate::assets::Icon;
+ use crate::components::{
+@@ -63,12 +62,6 @@ const LONG_WAIT: Duration = Duration::from_secs(120);
+ 
+ /// What "suggest a pattern" came back with: the pattern the model proposed, its one-line note,
+ /// and the names it turns the whole selection into.
+-struct PatternAsk {
+-    pattern: String,
+-    note: String,
+-    renames: Vec<(PathBuf, String)>,
+-}
+-
+ /// One line of the chat.
+ struct Line {
+     from_user: bool,
+@@ -110,42 +103,18 @@ pub(crate) struct AssistantPage {
+     thinking: bool,
+     /// When the step in flight started: the row counts from it, and offers to stop after a while.
+     started: Option<Instant>,
+-    /// Counts the searches of the index, so a late one is not taken after its limit answered.
+-    search_seq: u64,
+-    /// The last progress count the watchdog saw: a higher one means a piece of the answer
+-    /// arrived, which is not the silence the limit is about.
+-    progress_seen: u64,
+-    /// When the last step came back. A message that changes files takes more than one call (the
+-    /// tool, then the answer after it), so the wait is judged from the last thing that arrived,
+-    /// not from the first press: a working message must not be cut for being slow.
+-    last_step: Option<Instant>,
+     /// Which of the row's three dots is lit; the ticker moves it on.
+     phase: u8,
+     /// Bumped by "stop": an answer that comes back for a step the user gave up on is dropped
+     /// rather than dropping into the chat minutes later.
+     generation: u64,
+-    /// The last step stopped for a missing key: the note says where the key goes, and the button
+-    /// beside it opens that page instead of leaving the user to find it.
+-    needs_key: bool,
+-    /// The step was refused because the assistant is set to work without the internet: the
+-    /// button beside the note turns that switch off and asks again with the same words.
+-    offline_refused: Option<String>,
+-    /// The folder's names are waiting for the user's yes (the spec's "the assistant needs to read
+-    /// 84 files — [allow] [refuse]").
+-    consent_ask: Option<usize>,
+-    /// The user said yes to this folder's names.
+-    consented: bool,
+-    /// How long Google asked to wait, when it asked (the countdown's start).
+-    wait_left: Option<std::time::Duration>,
+-    /// What was last typed, so "allow" can send it again.
++    /// What was last typed, so the same words can be sent again.
+     last_text: String,
+     /// The words of the message in the air. If it turns out never to have left, the box gets them
+     /// back: losing what the user typed is worse than a line they have to send twice.
+     in_flight: Option<String>,
+     /// The send came from the box, so the box takes the focus back when the answer lands.
+     refocus: bool,
+-    /// The last "suggest a pattern", waiting for the user's apply.
+-    pattern: Option<PatternAsk>,
+     _input_events: Subscription,
+ }
+ 
+@@ -664,20 +633,11 @@ impl AssistantPage {
+             note_failed: false,
+             thinking: false,
+             started: None,
+-            last_step: None,
+-            progress_seen: 0,
+-            search_seq: 0,
+             phase: 0,
+             generation: 0,
+-            needs_key: false,
+-            offline_refused: None,
+-            consent_ask: None,
+-            consented: false,
+-            wait_left: None,
+             last_text: String::new(),
+             in_flight: None,
+             refocus: false,
+-            pattern: None,
+             _input_events: cx.subscribe(
+                 &input,
+                 |this: &mut Self, _input, event: &InputEvent, cx| {
+@@ -729,16 +689,11 @@ impl AssistantPage {
+             .collect();
+         let ctx = Ctx {
+             folder,
+-            consented: self.consented,
++            consented: true,
+             selected,
+             ..Ctx::default()
+         };
+         let listing = listing_of(cx, &self.pane);
+-        // The "no internet" switch is the engine's to apply, and it applies it after the local
+-        // layer: counting a folder, naming the file in it and the local plans all work with the
+-        // network off, and refusing the message here would have thrown that away before the layer
+-        // ever saw it. What the engine refuses comes back as `Outcome::Offline`, with the button
+-        // that turns the switch off.
+         self.last_text = text.clone();
+         // Whether the words are the box's own: those are the ones it gives up now, and the ones
+         // it takes back if the step never left.
+@@ -749,8 +704,6 @@ impl AssistantPage {
+         }
+         self.note = None;
+         self.note_failed = false;
+-        self.needs_key = false;
+-        self.offline_refused = None;
+         self.lines.push(Line {
+             from_user: true,
+             text: SharedString::from(text.clone()),
+@@ -767,7 +720,6 @@ impl AssistantPage {
+         }
+         self.thinking = true;
+         self.started = Some(Instant::now());
+-        self.last_step = Some(Instant::now());
+         self.phase = 0;
+         self.to_the_end();
+         cx.notify();
+@@ -823,41 +775,9 @@ impl AssistantPage {
+         })
+         .detach();
+     }
+-
+-    /// A step's answer, back to the assistant on a thread of its own.
+-    fn feed_on_background(
+-        &mut self,
+-        result: serde_json::Value,
+-        generation: u64,
+-        cx: &mut Context<Self>,
+-    ) {
+-        let handle = SmartAssist::global(cx).handle();
+-        let listing = listing_of(cx, &self.pane);
+-        let shelf_len =
+-            crate::shelf::ShelfStore::global_ref(cx).map_or(0, |shelf| shelf.shelf().len());
+-        cx.spawn(async move |this, cx| {
+-            let step = cx
+-                .background_executor()
+-                .spawn(async move {
+-                    let host = ListingHost(listing, shelf_len);
+-                    let mut slot = handle.lock();
+-                    match slot.as_mut() {
+-                        Some(assist) => assist.feed(result, &host),
+-                        None => Step::Failed(Outcome::Error(not_ready())),
+-                    }
+-                })
+-                .await;
+-            let _ = this.update_in(cx, |page, window, cx| {
+-                page.walk(step, generation, window, cx);
+-            });
+-        })
+-        .detach();
+-    }
+-
+     /// One step after another: a search goes to the index on a background task, the shelf takes
+     /// its paths here, and everything else is the crate's.
+     fn walk(&mut self, step: Step, generation: u64, window: &mut Window, cx: &mut Context<Self>) {
+-        self.last_step = Some(Instant::now());
+         // Stopped while this step was on its way: its answer is not this conversation's any more.
+         if generation != self.generation {
+             return;
+@@ -892,21 +812,17 @@ impl AssistantPage {
+                     } else {
+                         self.note = Some(SharedString::from(t!("smart.card_ready").into_owned()));
+                         self.note_failed = false;
+-                        self.needs_key = false;
+-                        self.offline_refused = None;
+                     }
+                 }
+-                self.wait_left = None;
+                 self.to_the_end();
+                 cx.notify();
+             }
+             Step::Failed(outcome) => {
+                 self.thinking = false;
+                 self.started = None;
+-                self.wait_left = None;
++                // Not a note under the chat: a failure looks like a failure, and the button
++                // under it sends the same message again.
+                 match outcome {
+-                    // Not a note under the chat: a failure looks like a failure, and the button
+-                    // under it sends the same message again.
+                     Outcome::Error(said) => {
+                         self.in_flight = None;
+                         self.lines.push(Line {
+@@ -915,143 +831,15 @@ impl AssistantPage {
+                             failed: true,
+                         });
+                     }
+-                    Outcome::Wait(wait) => {
++                    Outcome::Answered(answer) => {
+                         self.in_flight = None;
+-                        // A raw number is not an answer: "wait 66250 seconds" is Google saying the
+-                        // key is spent for the day, and counting it down for eighteen hours helps
+-                        // nobody. A long wait becomes one sentence and the button that tries
+-                        // again; a short one keeps its countdown.
+-                        if wait > LONG_WAIT {
+-                            if let Some(line) = self.lines.last_mut() {
+-                                line.failed = true;
+-                            }
+-                            self.wait_left = None;
+-                            self.note =
+-                                Some(SharedString::from(t!("smart.wait_long").into_owned()));
+-                            self.note_failed = true;
+-                        } else {
+-                            self.wait_left = Some(wait);
+-                        }
+-                    }
+-                    Outcome::NeedsConsent { files } => {
+-                        self.consent_ask = Some(files);
+-                        // The message wasn't sent: the question takes its place in the chat, and
+-                        // the words go back in the box rather than out with it.
+-                        self.lines.pop();
+-                        self.put_back(cx);
+-                    }
+-                    other => {
+-                        self.in_flight = None;
+-                        self.note_failed = !matches!(other, Outcome::Answered(_));
+-                        self.needs_key = matches!(other, Outcome::NeedsKey);
+-                        let refused =
+-                            matches!(&other, Outcome::Offline).then(|| self.last_text.clone());
+-                        self.offline_refused = refused;
+-                        self.note = Some(note_for(other));
+-                        // Every failure offers the way back: the same words again.
+-                        if self.note_failed
+-                            && let Some(line) = self.lines.last_mut()
+-                        {
+-                            line.failed = true;
+-                        }
++                        self.note = Some(SharedString::from(answer.text));
++                        self.note_failed = false;
+                     }
+                 }
+                 self.to_the_end();
+                 cx.notify();
+             }
+-            Step::Ask(ToolAsk::Search(filter)) => {
+-                // A search of the index that never comes back (a build in progress, a request
+-                // that went nowhere) would hold the message for ever: it gets a limit of its
+-                // own, and the message goes on without it. The answer that lands late is
+-                // dropped, so the model never gets two results for one call.
+-                self.search_seq = self.search_seq.wrapping_add(1);
+-                let seq = self.search_seq;
+-                cx.spawn(async move |this, cx| {
+-                    cx.background_executor().timer(SEARCH_LIMIT).await;
+-                    let _ = this.update(cx, |page, cx| {
+-                        if page.search_seq != seq || !page.thinking {
+-                            return;
+-                        }
+-                        page.search_seq = page.search_seq.wrapping_add(1);
+-                        log::warn!("smart assist: the index search did not answer in time");
+-                        page.note = None;
+-                        page.feed_on_background(
+-                            serde_json::json!({ "found": 0, "files": [] }),
+-                            generation,
+-                            cx,
+-                        );
+-                    });
+-                })
+-                .detach();
+-                let query = query_for(&filter);
+-                let task = query.as_ref().and_then(|query| {
+-                    let global = crate::global_search::GlobalSearch::global(cx)?;
+-                    if !global.read(cx).enabled() {
+-                        return None;
+-                    }
+-                    global.read(cx).search(
+-                        query.clone(),
+-                        filter.limit,
+-                        false,
+-                        arke_core::index_query::BestBy::Match,
+-                        cx,
+-                    )
+-                });
+-                let Some(task) = task else {
+-                    // No index yet: the answer is "nothing found", and the message goes on.
+-                    self.feed_on_background(
+-                        serde_json::json!({ "found": 0, "files": [] }),
+-                        generation,
+-                        cx,
+-                    );
+-                    return;
+-                };
+-                self.note = Some(SharedString::from(t!("smart.searching").into_owned()));
+-                self.note_failed = false;
+-                cx.notify();
+-                cx.spawn(async move |this, cx| {
+-                    let found = task.await;
+-                    let files: Vec<serde_json::Value> = found
+-                        .exact
+-                        .iter()
+-                        .map(|hit| {
+-                            serde_json::json!({
+-                                "p": hit.path.to_string_lossy(),
+-                                "s": hit.size,
+-                                // The search's own hits carry a time as well: "the ones changed
+-                                // this month" has to work from a search, not only from the
+-                                // folder's list.
+-                                "d": day_of(hit.modified),
+-                            })
+-                        })
+-                        .collect();
+-                    let result = serde_json::json!({ "found": files.len(), "files": files });
+-                    let _ = this.update(cx, |page, cx| {
+-                        // The limit above already answered for this call: a second answer would
+-                        // be a second result for one call.
+-                        if page.search_seq != seq {
+-                            return;
+-                        }
+-                        page.search_seq = page.search_seq.wrapping_add(1);
+-                        page.note = None;
+-                        page.feed_on_background(result, generation, cx);
+-                    });
+-                })
+-                .detach();
+-            }
+-            Step::Ask(ToolAsk::Stage(paths)) => {
+-                let shelf = crate::shelf::ShelfStore::global(cx);
+-                let staged = shelf.update(cx, |shelf, cx| {
+-                    // A folder on the shelf is a folder: the store keeps that bit, and a folder
+-                    // filed as a file is a row that opens the wrong thing.
+-                    let items = paths.into_iter().map(|path| {
+-                        let is_dir = std::fs::metadata(&path).is_ok_and(|meta| meta.is_dir());
+-                        (path, is_dir)
+-                    });
+-                    shelf.add(items, cx)
+-                });
+-                self.feed_on_background(serde_json::json!({ "staged": staged }), generation, cx);
+-            }
+         }
+     }
+ 
+@@ -1143,8 +931,6 @@ impl AssistantPage {
+         });
+         self.note = None;
+         self.note_failed = false;
+-        self.needs_key = false;
+-        self.offline_refused = None;
+         self.to_the_end();
+         cx.notify();
+     }
+@@ -1162,17 +948,6 @@ impl AssistantPage {
+             return;
+         }
+         let generation = self.generation;
+-        // Nothing waits for ever: a step that has not come back in the wait the settings page
+-        // writes plus a grace is let go here, with a line the user can read and the button that
+-        // sends the same message again. This lives in the window's own loop, not on a timer of
+-        // its own, so a busy background thread cannot starve it.
+-        // The transport's own wait, twice, plus a grace: one step can make two calls (a stream
+-        // and then a plain one when the stream fails early), so the window has to be at least
+-        // that long. A piece of the answer arriving resets it, so this is the backstop for a
+-        // line that went quiet, not the length of an answer.
+-        let limit = Duration::from_secs(u64::from(SmartAssist::global(cx).settings().timeout_s))
+-            .saturating_mul(2)
+-            .saturating_add(Duration::from_secs(40));
+         cx.spawn(async move |this, cx| {
+             loop {
+                 cx.background_executor().timer(TICK).await;
+@@ -1180,31 +955,6 @@ impl AssistantPage {
+                     if !page.thinking || page.generation != generation {
+                         return false;
+                     }
+-                    // A piece of the answer that arrived since the last tick is progress, not
+-                    // silence: the limit starts again from it.
+-                    let progress = SmartAssist::global(cx).progress();
+-                    if progress != page.progress_seen {
+-                        page.progress_seen = progress;
+-                        page.last_step = Some(Instant::now());
+-                    }
+-                    if page.last_step.is_some_and(|last| last.elapsed() > limit) {
+-                        page.generation = page.generation.wrapping_add(1);
+-                        page.thinking = false;
+-                        page.started = None;
+-                        page.last_step = None;
+-                        page.in_flight = None;
+-                        page.refocus = true;
+-                        page.note = None;
+-                        page.note_failed = false;
+-                        page.lines.push(Line {
+-                            from_user: false,
+-                            text: SharedString::from(t!("smart.timed_out").into_owned()),
+-                            failed: true,
+-                        });
+-                        page.to_the_end();
+-                        cx.notify();
+-                        return false;
+-                    }
+                     page.phase = page.phase.wrapping_add(1) % 3;
+                     cx.notify();
+                     true
+@@ -1295,18 +1045,6 @@ impl AssistantPage {
+                                             .into_owned(),
+                                     )),
+                             )
+-                            // Cancelling the turn itself, not only this page's wait for it: the
+-                            // assistant stops what it is doing (`smart_assist`), and the row goes
+-                            // when the answer does not come.
+-                            .child(
+-                                Button::new("smart-cancel-turn", t!("smart.cancel").to_string())
+-                                    .variant(ButtonVariant::Subtle)
+-                                    .size(ButtonSize::Small)
+-                                    .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+-                                        SmartAssist::global(cx).cancel_turn();
+-                                        this.stop_waiting(cx);
+-                                    })),
+-                            ),
+                     ),
+             )
+             .into_any_element()
+@@ -1325,62 +1063,6 @@ impl AssistantPage {
+         self.note_failed = false;
+         cx.notify();
+     }
+-
+-    /// "Suggest a pattern" for Batch Rename: the picked names go out, and the pattern that comes
+-    /// back is run over the whole selection here, so the card shows the names it would make.
+-    fn suggest_pattern(&mut self, cx: &mut Context<Self>) {
+-        // The pane's own selection: the same list the user is looking at, not the window's
+-        // active pane.
+-        let targets = self.pane.read(cx).selected_targets();
+-        if targets.len() < 2 {
+-            // The count the check used is the count the message says: no second opinion.
+-            self.note = Some(SharedString::from(
+-                t!("smart.pattern_needs_two", count = targets.len()).into_owned(),
+-            ));
+-            self.note_failed = false;
+-            cx.notify();
+-            return;
+-        }
+-        let samples: Vec<String> = targets
+-            .iter()
+-            .take(3)
+-            .map(|(_, name)| name.to_string())
+-            .collect();
+-        let names: Vec<String> = targets.iter().map(|(_, name)| name.to_string()).collect();
+-        let paths: Vec<PathBuf> = targets.iter().map(|(path, _)| path.clone()).collect();
+-        let handle = SmartAssist::global(cx).handle();
+-        self.note = Some(SharedString::from(t!("smart.pattern_asking").into_owned()));
+-        self.note_failed = false;
+-        cx.notify();
+-        cx.spawn(async move |this, cx| {
+-            let answer =
+-                cx.background_executor()
+-                    .spawn(async move {
+-                        crate::smart_assist::suggest_pattern_on(&handle, &samples, &names)
+-                    })
+-                    .await;
+-            let _ = this.update(cx, |page, cx| {
+-                match answer {
+-                    Ok((pattern, note, made)) => {
+-                        let renames = paths.into_iter().zip(made).collect();
+-                        page.pattern = Some(PatternAsk {
+-                            pattern,
+-                            note,
+-                            renames,
+-                        });
+-                        page.note = None;
+-                    }
+-                    Err(why) => {
+-                        page.note = Some(SharedString::from(why));
+-                        page.note_failed = true;
+-                    }
+-                }
+-                cx.notify();
+-            });
+-        })
+-        .detach();
+-    }
+-
+     /// The suggestions the empty panel offers: made of the folder in front of it, so the panel
+     /// offers what this folder can actually be asked for instead of three fixed sentences.
+     fn suggestions(&self, cx: &App) -> Vec<Suggestion> {
+@@ -1565,14 +1247,10 @@ impl AssistantPage {
+         );
+         let entries = self.pane.read(cx).view().map_or(0, |entries| entries.len());
+         let selected = self.pane.read(cx).selected_targets().len();
+-        let auto = SmartAssist::global(cx).settings().attach == AttachMode::Auto;
+         let mut line = t!("smart.context_files", folder = folder, files = entries).into_owned();
+         if selected > 0 {
+             line.push_str(&t!("smart.context_selected", count = selected).into_owned());
+         }
+-        if auto {
+-            line.push_str(&t!("smart.context_auto").into_owned());
+-        }
+         div()
+             .flex()
+             .items_center()
+@@ -1599,9 +1277,6 @@ impl AssistantPage {
+     /// Before the first question: what the assistant is for, and the three things this folder
+     /// most invites.
+     fn empty_state(&self, cx: &mut Context<Self>) -> AnyElement {
+-        if !SmartAssist::global(cx).has_key() {
+-            return self.key_block(cx);
+-        }
+         let suggestions = self.suggestions(cx);
+         let mut rows: Vec<AnyElement> = Vec::with_capacity(suggestions.len());
+         for (at, suggestion) in suggestions.into_iter().enumerate() {
+@@ -1712,64 +1387,6 @@ impl AssistantPage {
+             )
+             .into_any_element()
+     }
+-
+-    /// The empty panel without a key: what the assistant is, what it needs, and the one press that
+-    /// puts the key in. Three suggestions it could not answer would be a promise the panel cannot
+-    /// keep on a first run.
+-    fn key_block(&self, _cx: &mut Context<Self>) -> AnyElement {
+-        let workspace = self.workspace.clone();
+-        div()
+-            .flex()
+-            .flex_col()
+-            .items_center()
+-            .gap(theme::s_6())
+-            .pt(theme::s_20())
+-            .px(theme::s_4())
+-            .child(
+-                div()
+-                    .size(px(44.))
+-                    .flex()
+-                    .items_center()
+-                    .justify_center()
+-                    .rounded(theme::r_card())
+-                    .bg(theme::signal_wash())
+-                    .child(
+-                        svg()
+-                            .path(Icon::Bolt.path())
+-                            .size(px(22.))
+-                            .text_color(theme::signal()),
+-                    ),
+-            )
+-            .child(
+-                div()
+-                    .mt(theme::s_4())
+-                    .text_size(theme::fs_15())
+-                    .font_weight(theme::FW_STRONG)
+-                    .child(SharedString::from(t!("smart.key_block_title").into_owned())),
+-            )
+-            .child(
+-                div()
+-                    .text_center()
+-                    .text_size(theme::fs_12())
+-                    .text_color(theme::text_subtle())
+-                    .child(SharedString::from(t!("smart.key_block_body").into_owned())),
+-            )
+-            .child(
+-                div().mt(theme::s_12()).child(
+-                    Button::new("smart-key-open", t!("smart.key_block_open").to_string())
+-                        .variant(ButtonVariant::Primary)
+-                        .size(ButtonSize::Regular)
+-                        .on_click(move |_, window, cx| {
+-                            let workspace = workspace.clone();
+-                            let _ = workspace.update(cx, |workspace, cx| {
+-                                workspace.open_settings_smart_assist(window, cx);
+-                            });
+-                        }),
+-                ),
+-            )
+-            .into_any_element()
+-    }
+-
+     /// One line of the chat: the user's own in a bubble at the start edge, the answer as text
+     /// with the assistant's mark beside it and the way to copy it.
+     fn turn(&self, at: usize, line: &Line) -> AnyElement {
+@@ -2034,223 +1651,7 @@ impl AssistantPage {
+                 )
+                 .into_any_element(),
+         )
+-    }
+-
+-    /// The suggested pattern and the names it makes of the selection, with one button that turns
+-    /// them into one rename the queue runs and one Undo takes back.
+-    fn pattern_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+-        let ask = self.pattern.as_ref()?;
+-        let shown: Vec<AnyElement> = ask
+-            .renames
+-            .iter()
+-            .take(4)
+-            .map(|(path, made)| {
+-                let was = path
+-                    .file_name()
+-                    .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+-                div()
+-                    .text_size(theme::fs_11())
+-                    .text_color(theme::text_subtle())
+-                    .overflow_hidden()
+-                    .text_ellipsis_middle()
+-                    .child(SharedString::from(format!("{was} → {made}")))
+-                    .into_any_element()
+-            })
+-            .collect();
+-        let more = ask.renames.len().saturating_sub(shown.len());
+-        let page = cx.entity();
+-        let workspace = self.workspace.clone();
+-        let renames = ask.renames.clone();
+-        Some(
+-            div()
+-                .flex()
+-                .flex_col()
+-                .gap(theme::s_4())
+-                .p(theme::s_12())
+-                .rounded(theme::r_12())
+-                .border_1()
+-                .border_color(theme::line())
+-                .bg(theme::card_raised())
+-                .child(
+-                    div()
+-                        .text_size(theme::fs_12())
+-                        .font_weight(theme::FW_STRONG)
+-                        .child(SharedString::from(t!("smart.pattern_title").into_owned())),
+-                )
+-                .child(
+-                    div()
+-                        .text_size(theme::fs_13())
+-                        .child(SharedString::from(ask.pattern.clone())),
+-                )
+-                .when(!ask.note.is_empty(), |card| {
+-                    card.child(
+-                        div()
+-                            .text_size(theme::fs_11())
+-                            .text_color(theme::text_subtle())
+-                            .child(SharedString::from(ask.note.clone())),
+-                    )
+-                })
+-                .children(shown)
+-                .when(more > 0, |card| {
+-                    card.child(
+-                        div()
+-                            .text_size(theme::fs_11())
+-                            .text_color(theme::text_subtle())
+-                            .child(SharedString::from(
+-                                t!("smart.pattern_more", count = more).into_owned(),
+-                            )),
+-                    )
+-                })
+-                .child(
+-                    Button::new("smart-pattern-apply", t!("smart.pattern_apply").to_string())
+-                        .variant(ButtonVariant::Primary)
+-                        .size(ButtonSize::Small)
+-                        .on_click(move |_, _, cx| {
+-                            if renames.is_empty() {
+-                                return;
+-                            }
+-                            let items = renames.clone();
+-                            let _ = workspace.update(cx, |ws, cx| {
+-                                let view = ws.active_view().clone();
+-                                view.update(cx, |explorer, cx| {
+-                                    explorer.run_op(
+-                                        FileOp::RenameMany { items },
+-                                        crate::explorer::ops::OpFollowUp::default(),
+-                                        cx,
+-                                    );
+-                                });
+-                            });
+-                            // The same rule as the consent buttons: never through the page's own
+-                            // context.
+-                            let page = page.clone();
+-                            cx.spawn(async move |cx| {
+-                                cx.update(|cx| {
+-                                    let _ = page.update(cx, |page, cx| {
+-                                        page.pattern = None;
+-                                        cx.notify();
+-                                    });
+-                                });
+-                            })
+-                            .detach();
+-                        }),
+-                )
+-                .into_any_element(),
+-        )
+-    }
+-
+-    /// The question the panel asks before it reads a folder's names, and the three answers: yes
+-    /// once, yes for good, or no.
+-    fn consent_card(&self, files: usize, cx: &mut Context<Self>) -> AnyElement {
+-        let page = cx.entity();
+-        let last_text = self.last_text.clone();
+-        let allow = {
+-            let page = page.clone();
+-            let text = last_text.clone();
+-            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+-                let page = page.clone();
+-                let text = text.clone();
+-                cx.spawn(async move |cx| {
+-                    cx.update(|cx| {
+-                        let _ = page.update(cx, |page, cx| {
+-                            page.consented = true;
+-                            page.consent_ask = None;
+-                            page.note = None;
+-                            page.note_failed = false;
+-                            page.send_text(text, cx);
+-                            cx.notify();
+-                        });
+-                    });
+-                })
+-                .detach();
+-            }
+-        };
+-        let allow_always = {
+-            let page = page.clone();
+-            let text = last_text.clone();
+-            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+-                SmartAssist::global(cx).change(|settings| settings.attach = AttachMode::Auto);
+-                let page = page.clone();
+-                let text = text.clone();
+-                cx.spawn(async move |cx| {
+-                    cx.update(|cx| {
+-                        let _ = page.update(cx, |page, cx| {
+-                            page.consented = true;
+-                            page.consent_ask = None;
+-                            page.note = None;
+-                            page.note_failed = false;
+-                            page.send_text(text, cx);
+-                            cx.notify();
+-                        });
+-                    });
+-                })
+-                .detach();
+-            }
+-        };
+-        let refuse = {
+-            let page = page.clone();
+-            move |_: &ClickEvent, _: &mut Window, cx: &mut App| {
+-                let page = page.clone();
+-                cx.spawn(async move |cx| {
+-                    cx.update(|cx| {
+-                        let _ = page.update(cx, |page, cx| {
+-                            page.consent_ask = None;
+-                            cx.notify();
+-                        });
+-                    });
+-                })
+-                .detach();
+-            }
+-        };
+-        div()
+-            .flex()
+-            .flex_col()
+-            .gap(theme::s_8())
+-            .p(theme::s_12())
+-            .rounded(theme::r_12())
+-            .border_1()
+-            .border_color(theme::signal_line())
+-            .bg(theme::card_raised())
+-            .child(
+-                div()
+-                    .text_size(theme::fs_12())
+-                    .font_weight(theme::FW_STRONG)
+-                    .child(SharedString::from(t!("smart.consent_title").into_owned())),
+-            )
+-            .child(
+-                div()
+-                    .text_size(theme::fs_12())
+-                    .text_color(theme::text_muted())
+-                    .child(SharedString::from(
+-                        t!("smart.needs_consent", files = files).into_owned(),
+-                    )),
+-            )
+-            .child(
+-                div()
+-                    .flex()
+-                    .items_center()
+-                    .gap(theme::s_6())
+-                    .child(
+-                        Button::new("smart-allow", t!("smart.allow").to_string())
+-                            .variant(ButtonVariant::Primary)
+-                            .size(ButtonSize::Small)
+-                            .on_click(allow),
+-                    )
+-                    .child(
+-                        Button::new("smart-refuse", t!("smart.refuse").to_string())
+-                            .size(ButtonSize::Small)
+-                            .on_click(refuse),
+-                    )
+-                    .child(
