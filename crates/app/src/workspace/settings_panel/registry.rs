@@ -44,6 +44,7 @@ pub(super) enum PageId {
     Integration,
     SmartAssist,
     Dock,
+    Hams,
     About,
     Licenses,
 }
@@ -64,7 +65,7 @@ pub(super) struct PageDef {
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Arke rather than a setting.
-pub(super) const PAGES: [PageDef; 14] = [
+pub(super) const PAGES: [PageDef; 15] = [
     PageDef {
         id: PageId::General,
         title: "settings.page_general",
@@ -127,6 +128,11 @@ pub(super) const PAGES: [PageDef; 14] = [
         icon: Icon::WindowStart,
     },
     PageDef {
+        id: PageId::Hams,
+        title: "settings.page_hams",
+        icon: Icon::Info,
+    },
+    PageDef {
         id: PageId::About,
         title: "settings.about",
         icon: Icon::Info,
@@ -142,6 +148,7 @@ pub(super) const PAGES: [PageDef; 14] = [
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum GroupId {
     GeneralNote,
+    Hams,
     GeneralTop,
     Startup,
     Data,
@@ -318,6 +325,7 @@ pub(super) static GROUPS: &[GroupDef] = &[
     ),
     // The taskbar the dock stands on. Its rows are Windows only, so on a Linux desktop the group
     // has nothing to draw and is left out.
+    GroupDef::boxed(GroupId::Hams, PageId::Hams, Some("settings.group_hams")),
     GroupDef::boxed(GroupId::Dock, PageId::Dock, Some("settings.group_dock"))
         .note("settings.group_dock_note"),
     GroupDef::boxed(
@@ -1870,6 +1878,27 @@ pub(super) static ROWS: &[Row] = &[
         "smart-offline",
         "smart.offline",
         smart_assist::offline,
+    )
+    .sub(),
+    // Hams: where he stands, whether he moves, and the story again. A page of his own, so the
+    // settings list says he is there at all.
+    Row::new(
+        (P::Hams, G::Hams, 10),
+        "hams-dock",
+        "settings.hams_dock",
+        appearance::hams_dock,
+    ),
+    Row::new(
+        (P::Hams, G::Hams, 20),
+        "hams-motion",
+        "settings.hams_motion",
+        appearance::hams_motion,
+    ),
+    Row::new(
+        (P::Hams, G::Hams, 30),
+        "hams-story",
+        "settings.hams_story",
+        appearance::hams_story,
     )
     .sub(),
     // About and updates. The header is the first of the page's cards, so it stands on the page

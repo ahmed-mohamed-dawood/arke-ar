@@ -461,6 +461,9 @@ pub(crate) enum DockSlot {
     Battery,
     /// How busy the processor is.
     Cpu,
+    /// Hams: the small character in the row, which explains the dock and the program
+    /// (`crate::hams`). Drawn when Settings › Appearance keeps him in the dock.
+    Hams,
 }
 
 /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
@@ -501,6 +504,7 @@ impl DockSlot {
             "language" => DockSlot::Language,
             "battery" => DockSlot::Battery,
             "cpu" => DockSlot::Cpu,
+            "hams" => DockSlot::Hams,
             _ => return None,
         })
     }
@@ -517,6 +521,7 @@ impl DockSlot {
             DockSlot::Language => "language",
             DockSlot::Battery => "battery",
             DockSlot::Cpu => "cpu",
+            DockSlot::Hams => "hams",
         }
     }
 }
@@ -1271,6 +1276,10 @@ pub(crate) struct Settings {
     pub(crate) quick_access_seen: Option<Vec<PathBuf>>,
     /// Recycle Bin row at the end of the pinned list.
     pub(crate) recycle_pinned: bool,
+    /// Hams in the dock: the small character in the row instead of the one that floats over the
+    /// screen. Off, he floats and the row has no item of his (`crate::hams`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) hams_dock_only: bool,
     /// Hams told the About page's story: it opens once by itself, and the page's button tells it
     /// again. Written when the last step is reached.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -1813,6 +1822,7 @@ impl Default for Settings {
             favorites: None,
             quick_access_seen: None,
             recycle_pinned: true,
+            hams_dock_only: false,
             hams_guide_seen: false,
             hams_motion: true,
             tab_layout: TabLayout::default(),
