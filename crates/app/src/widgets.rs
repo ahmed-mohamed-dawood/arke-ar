@@ -25,8 +25,9 @@ use arke_core::file_look::Look;
 use arke_core::filetype::{FileKind, kind_for_extension};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Global, InteractiveElement,
-    MouseButton, MouseDownEvent, Pixels, Render, SharedString, Window, WindowBackgroundAppearance,
-    WindowBounds, WindowDecorations, WindowKind, WindowOptions, div, point, prelude::*, px, size,
+    MouseButton, MouseDownEvent, Pixels, Render, SharedString, StatefulInteractiveElement as _,
+    Window, WindowBackgroundAppearance, WindowBounds, WindowDecorations, WindowKind, WindowOptions,
+    div, point, prelude::*, px, size,
 };
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
