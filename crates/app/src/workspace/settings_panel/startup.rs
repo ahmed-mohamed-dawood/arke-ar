@@ -298,6 +298,28 @@ pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
+/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
+/// one that is running and says what the other would need, rather than offering a choice that
+/// would do nothing when picked.
+pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_kind"),
+        Some(t!("settings.dock_kind_desc")),
+        div()
+            .flex()
+            .items_center()
+            .gap(crate::theme::s_8())
+            .child(
+                div()
+                    .text_size(crate::theme::fs_12())
+                    .text_color(crate::theme::text())
+                    .child(t!("settings.dock_kind_atheer")),
+            )
+            .into_any_element(),
+    )
+}
+
 /// How solid that glass is.
 pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
