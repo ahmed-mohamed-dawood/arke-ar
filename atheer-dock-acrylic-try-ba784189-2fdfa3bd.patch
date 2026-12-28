@@ -1,0 +1,40 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index a115205..0c5874e 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -307,7 +307,14 @@ fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+         is_movable: false,
+         is_resizable: false,
+         is_minimizable: false,
+-        window_background: WindowBackgroundAppearance::Transparent,
++        // Acrylic, asked for once, here: the bar shows the desktop behind it and Windows blurs
++        // it. It is set at creation and never asked for again — a window whose material changes
++        // while it is up is a window Windows rebuilds, and that is the white-then-black flash.
++        // Whether this window type takes it is a question only a Windows machine answers: the
++        // dock's window has no redirection bitmap (its pixels are DirectComposition's,
++        // `island::adopt`), and the accent a backdrop is drawn with may have nothing to sit
++        // behind. `dock_styles` logs what the window actually is.
++        window_background: WindowBackgroundAppearance::AcrylicBackdrop,
+         ..Default::default()
+     };
+     match cx.open_window(options, |window, cx| cx.new(|cx| Dock::new(window, cx))) {
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index e4f63a2..7f30843 100644
+--- a/crates/platform/src/windows/dock/island.rs
++++ b/crates/platform/src/windows/dock/island.rs
+@@ -213,6 +213,15 @@ pub fn adopt(hwnd: isize) -> bool {
+         return false;
+     }
+     let ex = ex_style(h);
++    // Said once, in the log, so a question about what this window can be asked for is answered by
++    // the machine rather than by what the API documents: a window with
++    // `WS_EX_NOREDIRECTIONBITMAP` has no redirection surface for DWM to blur behind, and no
++    // backdrop material will show on it.
++    log::info!(
++        "dock: window styles ex={ex:#010x} no-redirection-bitmap={} layered={}",
++        ex & 0x0020_0000 != 0,
++        ex & 0x0008_0000 != 0
++    );
+     let want = island_ex_style(ex);
+     if want != ex {
+         // Windows only takes a changed TOOLWINDOW / APPWINDOW into account for the taskbar when
