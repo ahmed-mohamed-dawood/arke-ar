@@ -30,7 +30,7 @@ use arke_platform::dock::model::{self, Click, Item, Pinned};
 use arke_platform::dock::preview;
 use arke_platform::dock::stay;
 use arke_platform::dock::system;
-use gpui::{
+use gpui::{MouseButton, MouseDownEvent,
     AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render,
     RenderImage, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
     img, prelude::*, px, size,
@@ -206,6 +206,50 @@ pub(crate) fn set_open(open: bool, cx: &mut App) {
     // The window goes; this copy stays, as it does with any window closed (the dock is one of
     // Arke's windows, not a program of its own).
     let _ = handle.update(cx, |_, window, _| window.remove_window());
+}
+
+/// How often the dock checks that it is still there.
+const DOG_EVERY: Duration = Duration::from_secs(2);
+
+/// Keeps the dock alive, and never leaves a machine with no bar at all.
+///
+/// Every [`DOG_EVERY`] it asks whether a dock the settings ask for is open, and opens it again
+/// when it is not: a window that was closed by something else, a start that came before the
+/// settings had loaded, a shell that took the window away. A dock that cannot be opened at all
+/// gives the Windows taskbar back ([`crate::dock_taskbar::put_back`]) — the worst case is then the
+/// bar the machine started with, which is what the user can still work in, not a screen with
+/// neither.
+///
+/// What it cannot see is a dock whose window is open but whose thread has stopped answering: that
+/// one is Windows' own "not responding", and the answer to it is a second process watching this
+/// one, which is not this.
+pub(crate) fn watch_dog(cx: &mut App) {
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(DOG_EVERY).await;
+            let wanted = cx
+                .update(|cx| {
+                    crate::settings::SettingsStore::global(cx)
+                        .read(cx)
+                        .settings
+                        .dock_on
+                })
+                .unwrap_or(false);
+            if !wanted {
+                continue;
+            }
+            if cx.update(|cx| is_open(cx)).unwrap_or(true) {
+                continue;
+            }
+            log::warn!("dock: it is not open and the settings ask for it; opening it again");
+            let _ = cx.update(|cx| set_open(true, cx));
+            if !cx.update(|cx| is_open(cx)).unwrap_or(true) {
+                log::error!("dock: it could not be opened again; the Windows taskbar goes back");
+                let _ = cx.update(|cx| crate::dock_taskbar::put_back());
+            }
+        }
+    })
+    .detach();
 }
 
 /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
@@ -433,6 +477,24 @@ impl Dock {
             .map(|path| {
                 let dir = path.is_dir();
                 (path, dir)
+    /// A middle click on an app: another copy of it. The taskbar opens one for a program that
+    /// takes one, and so does this; a program that keeps a single copy brings its window forward
+    /// instead, which is what the program itself does with a second start.
+    fn middle(&mut self, ix: usize, _cx: &mut Context<Self>) {
+        let Some(item) = self.items.get(ix) else {
+            return;
+        };
+        let Some(target) = item.target.clone() else {
+            return;
+        };
+        let shortcut = item.shortcut.clone();
+        // Off the UI thread, for `clicked`'s reason: the shell pumps this thread's messages while
+        // it works.
+        crate::explorer::spawn_thread("dock-launch", move || {
+            let _ = system::launch(&target, shortcut.as_deref());
+        });
+    }
+
             })
             .collect();
         let added = crate::shelf::ShelfStore::global(cx).update(cx, |s, cx| s.add(targets, cx));
@@ -1759,6 +1821,13 @@ impl Render for Dock {
                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
                         this.clicked(ix, cx)
                     }),
+                )
+                // A middle click opens another copy of the program, as the taskbar's does.
+                .on_mouse_down(
+                    MouseButton::Middle,
+                    cx.listener(move |this: &mut Dock, _: &MouseDownEvent, _window, cx| {
+                        this.middle(ix, cx);
+                    }),
                 );
             cell = match picture {
                 Some(picture) => cell.child(img(picture).size(px(icon))),
@@ -1928,6 +1997,10 @@ impl Render for Dock {
                     .into_any_element(),
             );
         }
+        // The decoration layer: over every bar, under the preview. Nothing is drawn in it yet.
+        if let Some(decoration) = self.decoration_layer() {
+            layers.push(decoration);
+        }
         if let Some(preview) = self.preview_layer() {
             layers.push(preview);
         }
@@ -1936,6 +2009,17 @@ impl Render for Dock {
 }
 
 impl Dock {
+    /// The dock's decoration layer: where a seasonal decoration is drawn — a Christmas tree in
+    /// December, lanterns in Ramadan, the Eid decoration — over the glass and under the preview.
+    ///
+    /// Nothing is drawn here today. The layer is the place for it: it is laid over every bar of a
+    /// split dock, it moves and swells with the dock, and it is inside the window's region, so a
+    /// decoration drawn here is clipped and hit-tested like the rest of the dock and needs no
+    /// window, no region and no second view of its own.
+    fn decoration_layer(&self) -> Option<AnyElement> {
+        None
+    }
+
     /// The preview's own layer: the window's picture over the line under it, coming in with a
     /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
     fn preview_layer(&self) -> Option<AnyElement> {
