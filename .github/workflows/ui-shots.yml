@@ -100,13 +100,19 @@ jobs:
             if (-not $ciOnly) { break }
             $appCommit = (git rev-parse --short=8 "$appCommit~1").Trim()
           }
-          $version = ''
-          try { $version = ((git describe --tags --abbrev=0) -replace '^v', '').Trim() } catch { }
-          if (-not $version) { $version = ((Select-String -Path Cargo.toml -Pattern '^version' | Select-Object -First 1).Line -split '"')[1] }
-          "app source $appCommit (head $head), version $version"
-          $env:ARKE_VERSION = $version; $env:ATHEER_VERSION = $version
-          $env:ARKE_COMMIT = $appCommit; $env:ATHEER_COMMIT = $appCommit
-          $env:ARKE_CHANNEL = 'stable'; $env:ATHEER_CHANNEL = 'stable'
+          # A release is a commit a version tag points at; anything else is a dev build and says so
+          # itself. Claiming "stable 0.17.40" on a commit that is not the release would be the very
+          # thing these shots exist to rule out.
+          $tag = (git tag --points-at $appCommit | Select-Object -First 1)
+          if ($tag) {
+            $version = ($tag -replace '^v', '').Trim()
+            "app source $appCommit (head $head) is release $tag"
+            $env:ARKE_VERSION = $version; $env:ATHEER_VERSION = $version
+            $env:ARKE_COMMIT = $appCommit; $env:ATHEER_COMMIT = $appCommit
+            $env:ARKE_CHANNEL = 'stable'; $env:ATHEER_CHANNEL = 'stable'
+          } else {
+            "app source $appCommit (head $head) is not a tagged release; the app reports its own dev version and commit"
+          }
           # The binary is `atheer` today; --bin keeps working when the packages are renamed.
           cargo build --bin atheer
           if (-not (Test-Path target\debug\atheer.exe)) {
