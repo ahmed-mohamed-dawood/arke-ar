@@ -13,5 +13,8 @@ mod art;
 mod guide;
 mod window;
 
-pub(crate) use guide::badge;
-pub(crate) use window::{explain, open, open_story_once, remember_story, story_seen, tell};
+pub(crate) use art::{Look, Palette, picture};
+pub(crate) use guide::{Anchor, badge};
+pub(crate) use window::{
+    explain, open, open_story_once, remember_story, set_dock_only, story_seen, tell,
+};

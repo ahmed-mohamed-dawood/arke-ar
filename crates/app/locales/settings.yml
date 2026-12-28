@@ -2535,3 +2535,10 @@ settings.sync_day_7:
 settings.sync_overlaps:
   en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
   ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."
+
+settings.hams_dock:
+  en: "Hams in the dock"
+  ar: "همس في الدوك"
+settings.hams_dock_desc:
+  en: "The small character in the dock's row, instead of the one that floats over the screen. He explains the dock when you click him."
+  ar: "همس كأيقونة صغيرة في شريط الدوك بدل الكائن اللي بيعوم على الشاشة. بيدوس عليه فيشرحلك الدوك."
