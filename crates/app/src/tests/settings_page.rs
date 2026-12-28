@@ -207,6 +207,10 @@ fn settings_rows_keep_their_titles_in_a_narrow_window(cx: &mut TestAppContext) {
             crate::theme::scaled_px(6000.),
         ));
         for page in PAGES {
+            // Sources and licenses is not a row of the list: the About page's foot opens it.
+            if t!(page) == t!("settings.page_licenses") {
+                continue;
+            }
             settings_category(cx, &t!(page));
             let (measured, squeezed) = squeezed_rows(cx);
             let at = format!("{locale} at {scale}%, {page}");
@@ -237,8 +241,8 @@ fn the_licenses_page_carries_the_notice(cx: &mut TestAppContext) {
         cx.debug_bounds("about-licenses").is_some(),
         "the About page's foot opens the licenses page"
     );
-    settings_category(cx, &t!("settings.page_licenses"));
-    cx.run_until_parked();
+    // Its one door: the foot's link, since the list has no row for it.
+    click_drawn_with(cx, "about-licenses", gpui::Modifiers::none());
     for id in ["licenses-source", "licenses-legal", "licenses-notice"] {
         assert!(
             cx.debug_bounds(id).is_some(),
@@ -247,9 +251,9 @@ fn the_licenses_page_carries_the_notice(cx: &mut TestAppContext) {
     }
 }
 
-/// The About page's foot stays inside the window with Ahmed's signature beside the words, at
-/// every width the window can be: the signature is a picture, and a picture is the one thing on
-/// the page that a narrow window can push past its edge.
+/// The About page's foot stays inside the window at every width the window can be: it is one
+/// line of words and the way to the licence page, and a narrow window must not push its last word
+/// past the edge.
 #[gpui::test]
 fn the_about_foot_stays_in_a_narrow_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -268,10 +272,10 @@ fn the_about_foot_stays_in_a_narrow_window(cx: &mut TestAppContext) {
             foot.right() <= gpui::px(width),
             "the foot is cut off in a {width} px window: {foot:?}"
         );
-        let signature = cx.debug_bounds("about-signature").expect("the signature");
+        let link = cx.debug_bounds("about-licenses").expect("the licence link");
         assert!(
-            signature.left() >= gpui::px(0.) && signature.right() <= gpui::px(width),
-            "the signature is outside a {width} px window: {signature:?}"
+            link.left() >= gpui::px(0.) && link.right() <= gpui::px(width),
+            "the licence link is outside a {width} px window: {link:?}"
         );
     }
 }
@@ -303,7 +307,7 @@ fn the_about_page_stands_his_picture_out_of_the_card(cx: &mut TestAppContext) {
         );
         assert!(
             photo.top() < hero.top(),
-            "his hair stays inside the card in a {width}x{height} window: picture {photo:?}, card \
+            "his head stays inside the card in a {width}x{height} window: picture {photo:?}, card \
              {hero:?}"
         );
         assert!(
@@ -336,7 +340,8 @@ fn the_license_line_stays_in_a_narrow_window(cx: &mut TestAppContext) {
     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
-    settings_category(cx, &t!("settings.page_licenses"));
+    settings_category(cx, &t!("settings.about"));
+    click_drawn_with(cx, "about-licenses", gpui::Modifiers::none());
     for width in [1600., 720.] {
         cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(2000.)));
         cx.run_until_parked();

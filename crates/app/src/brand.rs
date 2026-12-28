@@ -136,22 +136,38 @@ pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
     img(LARGE[ix(shown())].clone()).size(size).flex_none()
 }
 
-static CUTOUT: LazyLock<Arc<Image>> = LazyLock::new(|| {
+/// His photograph in the light theme: the file's own colour.
+static PORTRAIT_COLOR: LazyLock<Arc<Image>> = LazyLock::new(|| {
     png(include_bytes!(
-        "../assets/about/developer_portrait_cutout.png"
+        "../assets/about/developer_portrait_color.png"
     ))
 });
 
-/// The same photograph cut out of its background: the file the project already carries with a real
-/// alpha channel, his hair and hood on it, and the shoulders fading into whatever card he stands on
-/// (`assets/about/developer_portrait_cutout.png`). Nothing is drawn behind him: no paper, no frame,
-/// no filter.
+/// His photograph in the dark theme: the same frame in grey, so the page does not put a warm face on
+/// a near-black card.
+static PORTRAIT_GRAY: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    png(include_bytes!(
+        "../assets/about/developer_portrait_gray.png"
+    ))
+});
+
+/// His photograph on the About page. Both files are the same frame of the same photograph
+/// (`assets/about/developer_portrait_color.png` and `..._gray.png`): its black background is gone
+/// (only that background's alpha was cleared, the black shirt the hood encloses is still there), and
+/// the last band of the left, right and bottom edges is dissolved, so the hood and the shoulder melt
+/// into the card behind them instead of ending on a hard line. The pixels are the photograph's; only
+/// alpha was ramped, so nothing is cut, filtered or tinted. The light theme gets the colour, the dark
+/// one the grey.
 ///
-/// The file is drawn into the box it is given, so it is cut to that box's own shape (528x628, the
-/// 264x314 it is drawn at, twice): `Img` in this version of gpui has no fit mode, and a picture of
-/// another shape would be stretched.
-pub(crate) fn author_cutout(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
-    img(CUTOUT.clone()).w(width).h(height).flex_none()
+/// The file is drawn into the box it is given (528x628, the 264x314 it is drawn at, twice): `Img`
+/// in this version of gpui has no fit mode, and a picture of another shape would be stretched.
+pub(crate) fn author_portrait(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
+    let portrait = if theme::is_dark() {
+        PORTRAIT_GRAY.clone()
+    } else {
+        PORTRAIT_COLOR.clone()
+    };
+    img(portrait).w(width).h(height).flex_none()
 }
 
 /// About page mark, shown next to the app name and version. 62 px: the drawing sits within its
@@ -215,6 +231,11 @@ pub(crate) struct Supplied {
 /// A picture comes in the four shapes the interface can need it: the app's own right-to-left
 /// layout and the left-to-right one (a name signed in Arabic, a window drawn with its sidebar
 /// where that layout puts it), each in the dark theme and the light one.
+///
+/// The About page's foot is one line of words now (his name, the copyright, the licence and the
+/// way to the texts), so nothing draws this one: it stays with the assets, ready for the page that
+/// asks for a signature again.
+#[allow(dead_code)]
 pub(crate) const SIGNATURE: Option<&'static Supplied> = Some(&Supplied {
     rtl: (
         include_bytes!("../assets/brand/signature.png"),
@@ -242,11 +263,13 @@ pub(crate) const NOTICE_PICTURE: Option<&'static Supplied> = Some(&Supplied {
 
 /// The signature's width over its height, and the notice picture's. The two are drawn at these
 /// shapes, so a picture is asked for at one rather than stretched into it.
+#[allow(dead_code)]
 pub(crate) const SIGNATURE_ASPECT: f32 = 5.;
 pub(crate) const NOTICE_ASPECT: f32 = 2.;
 
 /// [`SIGNATURE`] at `height`, as wide as its own shape makes it: `None` when it has not been
 /// supplied, so the caller draws its words as the whole of the line.
+#[allow(dead_code)]
 pub(crate) fn supplied(
     picture: Option<&'static Supplied>,
     aspect: f32,
