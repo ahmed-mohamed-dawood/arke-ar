@@ -1,0 +1,651 @@
++                DockSlot::Search => self.dock_search,
++                DockSlot::Calendar => self.dock_calendar,
++                DockSlot::Power => self.dock_start,
++                DockSlot::Clock => self.dock_clock,
++                _ => true,
++            };
++            if *slot == DockSlot::Clock {
++                entry.options.insert("date".to_owned(), self.dock_date);
++            }
++            if !row.iter().any(|held| held.slot == *slot) {
++                row.push(entry);
++            }
++        }
++        // Then the rest, in the order a new file lists them: what the old file did not name is
++        // off unless it is one of the two the dock always had.
++        for slot in DockSlot::all() {
++            if row.iter().any(|held| held.slot == *slot) {
++                continue;
++            }
++            let shown = match slot {
++                DockSlot::Apps | DockSlot::Clock => true,
++                DockSlot::Start | DockSlot::Power => self.dock_start,
++                DockSlot::Search => self.dock_search,
++                DockSlot::Calendar => self.dock_calendar,
++                _ => false,
++            };
++            let mut entry = DockEntry::shown(*slot);
++            entry.shown = shown;
++            if *slot == DockSlot::Clock {
++                entry.options.insert("date".to_owned(), self.dock_date);
++            }
++            row.push(entry);
++        }
++        row
++    }
++
++    /// Whether the row shows `slot`, from [`Self::dock_row`].
++    pub(crate) fn dock_shows(&self, slot: DockSlot) -> bool {
++        self.dock_row()
++            .into_iter()
++            .find(|entry| entry.slot == slot)
++            .is_some_and(|entry| entry.shown)
++    }
++
++    /// One of a slot's options, from [`Self::dock_row`].
++    pub(crate) fn dock_option(&self, slot: DockSlot, name: &str, fallback: bool) -> bool {
++        self.dock_row()
++            .into_iter()
++            .find(|entry| entry.slot == slot)
++            .map_or(fallback, |entry| entry.option(name, fallback))
++    }
+ }
+ 
+ /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
+@@ -475,6 +647,20 @@ pub(crate) enum DockSplit {
+     Three,
+ }
+ 
++/// Where the icons stand inside a bar that fills the screen: against its start, in its middle, or
++/// against its end. A capsule is as wide as its row, so the three are the same there.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum DockAlign {
++    /// Against the bar's start.
++    Start,
++    /// In the bar's middle, as the taskbar's icons are.
++    #[default]
++    Center,
++    /// Against the bar's end.
++    End,
++}
++
+ /// What stands in each island of a split dock (the theme file's `dock.parts`). The default is the
+ /// site's own: start and search at the start, the apps in the middle, the clock at the end.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+@@ -494,13 +680,21 @@ impl DockSlot {
+         Some(match id {
+             "apps" => DockSlot::Apps,
+             "search" => DockSlot::Search,
++            "calendar" => DockSlot::Calendar,
+             "start" => DockSlot::Start,
++            "power" => DockSlot::Power,
++            "shutdown" => DockSlot::Shutdown,
++            "restart" => DockSlot::Restart,
++            "sleep" => DockSlot::Sleep,
+             "clock" => DockSlot::Clock,
+             "network" => DockSlot::Network,
+             "volume" => DockSlot::Volume,
+             "language" => DockSlot::Language,
+             "battery" => DockSlot::Battery,
+             "cpu" => DockSlot::Cpu,
++            "shelf" => DockSlot::Shelf,
++            "recycle_bin" => DockSlot::RecycleBin,
++            "desktop" => DockSlot::Desktop,
+             _ => return None,
+         })
+     }
+@@ -510,13 +704,21 @@ impl DockSlot {
+         match self {
+             DockSlot::Apps => "apps",
+             DockSlot::Search => "search",
++            DockSlot::Calendar => "calendar",
+             DockSlot::Start => "start",
++            DockSlot::Power => "power",
++            DockSlot::Shutdown => "shutdown",
++            DockSlot::Restart => "restart",
++            DockSlot::Sleep => "sleep",
+             DockSlot::Clock => "clock",
+             DockSlot::Network => "network",
+             DockSlot::Volume => "volume",
+             DockSlot::Language => "language",
+             DockSlot::Battery => "battery",
+             DockSlot::Cpu => "cpu",
++            DockSlot::Shelf => "shelf",
++            DockSlot::RecycleBin => "recycle_bin",
++            DockSlot::Desktop => "desktop",
+         }
+     }
+ }
+@@ -544,15 +746,16 @@ impl DockPlace {
+     }
+ }
+ 
+-impl DockGlass {
+-    /// The theme's `glass`: the app's own overlay, a clear glass, a dark one, a light one, or none. Pure.
+-    pub(crate) fn from_theme(word: &str) -> DockGlass {
++impl DockTheme {
++    /// The theme's `glass`: the app's own theme, a clear one, a dark one, a light one, or none.
++    /// `theme` and `glass` are what a file has always written for the first, so both read as it. Pure.
++    pub(crate) fn from_theme(word: &str) -> DockTheme {
+         match word {
+-            "clear" => DockGlass::Clear,
+-            "dark" => DockGlass::Dark,
+-            "light" => DockGlass::Light,
+-            "none" => DockGlass::None,
+-            _ => DockGlass::Theme,
++            "clear" => DockTheme::Clear,
++            "dark" => DockTheme::Dark,
++            "light" => DockTheme::Light,
++            "none" => DockTheme::None,
++            _ => DockTheme::Follow,
+         }
+     }
+ }
+@@ -585,15 +788,16 @@ impl Default for DockParts {
+     }
+ }
+ 
+-/// What the window is made of — the explorer's window and the dock's bar together, one setting for
+-/// both: the app's own paper (as it always has been), a clear glass, a white one, a dark one, or no
+-/// glass at all on the dock's bar (only the icons).
++/// The dock's own theme: what its bar is made of, chosen for the dock alone. One theme concept,
++/// two surfaces — the window's theme is `theme` and `theme_file`, and this is the dock's, so a
++/// setting here never repaints the window and a setting there never repaints the dock.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+ #[serde(rename_all = "snake_case")]
+-pub(crate) enum DockGlass {
+-    /// The app's paper, as the window has always been drawn: nothing of the desktop shows through.
++pub(crate) enum DockTheme {
++    /// The app's own theme, as the bar has always followed it: its colour, and nothing of the
++    /// desktop showing through.
+     #[default]
+-    Theme,
++    Follow,
+     /// A glass with little colour of its own: what is behind the window shows almost as it is.
+     Clear,
+     /// A dark glass whatever the app's theme is.
+@@ -1758,13 +1962,32 @@ pub(crate) struct Settings {
+     /// The glass's corner radius, design pixels: `DEFAULT_RADIUS` (24) unless the user changed it.
+     /// `0` is a square bar.
+     pub(crate) dock_radius: u16,
+-    /// What the bar is made of (`DockGlass`).
+-    pub(crate) dock_glass: DockGlass,
++    /// The dock's own theme (`DockTheme`): what its bar is made of. A file that still says
++    /// `dock_glass` is read as this, with the same value (`settings/read.rs`).
++    pub(crate) dock_theme: DockTheme,
+     /// How solid that glass is, percent: 100 as made, 0 gone.
+     pub(crate) dock_opacity: u8,
+     /// How much an icon grows under the pointer, percent of the app's own spring (`motion::Swell`,
+     /// 25%): 100 as it is everywhere else in Arke, 0 no growth at all, 150 half again as much.
+     pub(crate) dock_magnify: u16,
++    /// Whether the row carries the Start button at its start and the power button at its end. On
++    /// by default: a dock without them leaves no way to open the Start menu or to shut the
++    /// machine down from it.
++    pub(crate) dock_start: bool,
++    /// Whether the row carries the search button. On by default, as the taskbar's is.
++    pub(crate) dock_search: bool,
++    /// Whether the row carries the calendar button, which opens the calendar.
++    pub(crate) dock_calendar: bool,
++    /// Whether the clock shows the date beside the time. Off leaves the time alone: the date was
++    /// under it, which made the row taller than it needed to be and the date hard to read.
++    pub(crate) dock_date: bool,
++    /// Where the icons stand inside a bar that fills the screen (`DockAlign`): at its start, its
++    /// middle, or its end. A capsule is as wide as its row, so this says nothing there.
++    pub(crate) dock_align: DockAlign,
++    /// The row itself, as a list of entries: what it holds, in what order, and which of it is
++    /// shown (`DockEntry`). Empty in a file written before the row was a list; [`Self::dock_row`]
++    /// builds it from the settings that came before and the file is written back with it.
++    pub(crate) dock_entries: Vec<DockEntry>,
+     /// The bar fills the screen's width instead of being as wide as its row: the apps in the
+     /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
+     /// default, which is the capsule the dock has always been.
+@@ -2003,9 +2226,15 @@ impl Default for Settings {
+             dock_gap: 4,
+             dock_width: 0,
+             dock_radius: 24,
+-            dock_glass: DockGlass::default(),
++            dock_theme: DockTheme::default(),
+             dock_opacity: 100,
+             dock_magnify: 100,
++            dock_start: true,
++            dock_search: true,
++            dock_calendar: true,
++            dock_date: true,
++            dock_align: DockAlign::default(),
++            dock_entries: Vec::new(),
+             dock_full_width: false,
+             dock_order: vec![DockSlot::Apps, DockSlot::Search],
+             dock_clock: true,
+@@ -3802,7 +4031,7 @@ mod tests {
+ 
+     #[test]
+     fn a_theme_word_is_read_into_the_setting_it_names() {
+-        use super::{DockGlass, DockPlace, DockSplit};
++        use super::{DockPlace, DockSplit, DockTheme};
+         assert_eq!(DockSplit::from_theme("three"), DockSplit::Three);
+         assert_eq!(DockSplit::from_theme("one"), DockSplit::One);
+         assert_eq!(
+@@ -3813,12 +4042,14 @@ mod tests {
+         assert_eq!(DockPlace::from_theme("start"), DockPlace::Start);
+         assert_eq!(DockPlace::from_theme("end"), DockPlace::End);
+         assert_eq!(DockPlace::from_theme("middle"), DockPlace::Center);
+-        assert_eq!(DockGlass::from_theme("clear"), DockGlass::Clear);
+-        assert_eq!(DockGlass::from_theme("dark"), DockGlass::Dark);
+-        assert_eq!(DockGlass::from_theme("light"), DockGlass::Light);
+-        assert_eq!(DockGlass::from_theme("none"), DockGlass::None);
+-        assert_eq!(DockGlass::from_theme("theme"), DockGlass::Theme);
+-        assert_eq!(DockGlass::from_theme("glass"), DockGlass::Theme);
++        assert_eq!(DockTheme::from_theme("clear"), DockTheme::Clear);
++        assert_eq!(DockTheme::from_theme("dark"), DockTheme::Dark);
++        assert_eq!(DockTheme::from_theme("light"), DockTheme::Light);
++        assert_eq!(DockTheme::from_theme("none"), DockTheme::None);
++        // A file written before the dock had a theme of its own said "theme" (or "glass").
++        assert_eq!(DockTheme::from_theme("theme"), DockTheme::Follow);
++        assert_eq!(DockTheme::from_theme("glass"), DockTheme::Follow);
++        assert_eq!(DockTheme::from_theme("follow"), DockTheme::Follow);
+     }
+ 
+     #[test]
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index c221d71..541a0a4 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -165,7 +165,15 @@ macro_rules! settings {
+     ) => {
+         /// The settings in `keys`: the defaults, with what the file holds on top. Also the keys
+         /// whose value can't be read.
+-        fn from_keys(keys: Map<String, Value>) -> (Settings, Vec<String>) {
++        fn from_keys(mut keys: Map<String, Value>) -> (Settings, Vec<String>) {
++            // A file written before the dock had a theme of its own said `dock_glass`, and its
++            // value means what `dock_theme` means now: the same five looks, `theme` being
++            // `follow`. Read under the new name, so a dock does not change look on an update.
++            if !keys.contains_key("dock_theme")
++                && let Some(old) = keys.remove("dock_glass")
++            {
++                keys.insert("dock_theme".to_owned(), old);
++            }
+             let mut file = File { keys, unread: Vec::new(), kept: BTreeMap::new() };
+             let mut settings = Settings::default();
+             let Settings {
+@@ -236,8 +244,9 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_order dock_clock
+-        dock_split dock_parts
++        dock_radius dock_full_width dock_theme dock_opacity dock_magnify dock_start dock_search
++        dock_calendar dock_date dock_align dock_entries dock_order dock_clock dock_split
++        dock_parts
+         start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+index 9992457..a38e687 100644
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -382,6 +382,13 @@ impl SmartAssist {
+             .map(|(_, lines)| lines.clone())
+     }
+ 
++    /// Hands the card the plan the answer carried. The panel's steps come back on a thread that
++    /// holds the assistant itself, so this is the one place the window can file them: a plan left
++    /// in the answer alone is a note promising a card that never comes.
++    pub(crate) fn set_plan(&self, plan: Plan) {
++        *self.plan.borrow_mut() = Some(plan);
++    }
++
+     /// The plan the card is showing.
+     pub(crate) fn plan(&self) -> Option<Plan> {
+         self.plan.borrow().clone()
+diff --git a/crates/app/src/tests/settings_page.rs b/crates/app/src/tests/settings_page.rs
+index 5fbb0f3..3f339a3 100644
+--- a/crates/app/src/tests/settings_page.rs
++++ b/crates/app/src/tests/settings_page.rs
+@@ -207,6 +207,10 @@ fn settings_rows_keep_their_titles_in_a_narrow_window(cx: &mut TestAppContext) {
+             crate::theme::scaled_px(6000.),
+         ));
+         for page in PAGES {
++            // Sources and licenses is not a row of the list: the About page's foot opens it.
++            if t!(page) == t!("settings.page_licenses") {
++                continue;
++            }
+             settings_category(cx, &t!(page));
+             let (measured, squeezed) = squeezed_rows(cx);
+             let at = format!("{locale} at {scale}%, {page}");
+@@ -237,8 +241,8 @@ fn the_licenses_page_carries_the_notice(cx: &mut TestAppContext) {
+         cx.debug_bounds("about-licenses").is_some(),
+         "the About page's foot opens the licenses page"
+     );
+-    settings_category(cx, &t!("settings.page_licenses"));
+-    cx.run_until_parked();
++    // Its one door: the foot's link, since the list has no row for it.
++    click_drawn_with(cx, "about-licenses", gpui::Modifiers::none());
+     for id in ["licenses-source", "licenses-legal", "licenses-notice"] {
+         assert!(
+             cx.debug_bounds(id).is_some(),
+@@ -247,9 +251,9 @@ fn the_licenses_page_carries_the_notice(cx: &mut TestAppContext) {
+     }
+ }
+ 
+-/// The About page's foot stays inside the window with Ahmed's signature beside the words, at
+-/// every width the window can be: the signature is a picture, and a picture is the one thing on
+-/// the page that a narrow window can push past its edge.
++/// The About page's foot stays inside the window at every width the window can be: it is one
++/// line of words and the way to the licence page, and a narrow window must not push its last word
++/// past the edge.
+ #[gpui::test]
+ fn the_about_foot_stays_in_a_narrow_window(cx: &mut TestAppContext) {
+     let fs = FakeFs::new();
+@@ -268,10 +272,10 @@ fn the_about_foot_stays_in_a_narrow_window(cx: &mut TestAppContext) {
+             foot.right() <= gpui::px(width),
+             "the foot is cut off in a {width} px window: {foot:?}"
+         );
+-        let signature = cx.debug_bounds("about-signature").expect("the signature");
++        let link = cx.debug_bounds("about-licenses").expect("the licence link");
+         assert!(
+-            signature.left() >= gpui::px(0.) && signature.right() <= gpui::px(width),
+-            "the signature is outside a {width} px window: {signature:?}"
++            link.left() >= gpui::px(0.) && link.right() <= gpui::px(width),
++            "the licence link is outside a {width} px window: {link:?}"
+         );
+     }
+ }
+@@ -303,7 +307,7 @@ fn the_about_page_stands_his_picture_out_of_the_card(cx: &mut TestAppContext) {
+         );
+         assert!(
+             photo.top() < hero.top(),
+-            "his hair stays inside the card in a {width}x{height} window: picture {photo:?}, card \
++            "his head stays inside the card in a {width}x{height} window: picture {photo:?}, card \
+              {hero:?}"
+         );
+         assert!(
+@@ -336,7 +340,8 @@ fn the_license_line_stays_in_a_narrow_window(cx: &mut TestAppContext) {
+     let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+     cx.dispatch_action(crate::workspace::OpenSettings);
+     cx.run_until_parked();
+-    settings_category(cx, &t!("settings.page_licenses"));
++    settings_category(cx, &t!("settings.about"));
++    click_drawn_with(cx, "about-licenses", gpui::Modifiers::none());
+     for width in [1600., 720.] {
+         cx.simulate_resize(gpui::size(gpui::px(width), gpui::px(2000.)));
+         cx.run_until_parked();
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index 05604b5..830d9be 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -867,7 +867,12 @@ impl AssistantPage {
+                         failed: false,
+                     });
+                 }
+-                if answer.plan.is_some() {
++                if let Some(plan) = answer.plan.clone() {
++                    // The card reads the plan out of the global, and so does the tick and the
++                    // apply button under it. This step came back from the thread that holds the
++                    // assistant itself, which files nothing: without this the note says a batch is
++                    // ready and the card under it never draws (0.17.32).
++                    SmartAssist::global(cx).set_plan(plan);
+                     if SmartAssist::global(cx)
+                         .settings()
+                         .effective_mode()
+diff --git a/crates/app/src/workspace/look.rs b/crates/app/src/workspace/look.rs
+index 28c8c87..0a737c1 100644
+--- a/crates/app/src/workspace/look.rs
++++ b/crates/app/src/workspace/look.rs
+@@ -107,15 +107,12 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
+         crate::settings::BackdropScope::Files => theme::BackdropScope::Files,
+         crate::settings::BackdropScope::Pages => theme::BackdropScope::Pages,
+     });
+-    // The window's glass: one setting, the explorer's window and the dock's bar, so the two are
+-    // never two different materials. The app's own paper until one is chosen.
+-    theme::set_glass(match look.dock_glass {
+-        crate::settings::DockGlass::Clear => theme::Glass::Clear,
+-        crate::settings::DockGlass::Light => theme::Glass::White,
+-        crate::settings::DockGlass::Dark => theme::Glass::Dark,
+-        // The app's paper, and the dock's own bar made of it: no glass either way.
+-        crate::settings::DockGlass::Theme | crate::settings::DockGlass::None => theme::Glass::Paper,
+-    });
++    // The window's glass is the appearance tab's, not the dock's. It used to follow the dock's
++    // choice — "one setting, both surfaces" — and the result was that touching a dock setting
++    // repainted this whole window: white, then purple, then black, the material changing under
++    // the user. A dock setting is the dock's; the window keeps the paper the appearance tab asks
++    // for.
++    theme::set_glass(theme::Glass::Paper);
+     // Material follows the setting; machines without Mica always get solid (Acrylic included).
+     //
+     // And only under a glass of the user's. Mica is not a colour of the app's: it is the desktop's
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index b906398..613016c 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -389,7 +389,7 @@ impl Browse {
+ fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mut App) {
+     let split = crate::settings::DockSplit::from_theme(&theme.dock.split);
+     let place = crate::settings::DockPlace::from_theme(&theme.dock.align);
+-    let glass = crate::settings::DockGlass::from_theme(&theme.dock.glass);
++    let glass = crate::settings::DockTheme::from_theme(&theme.dock.glass);
+     let parts = theme
+         .dock
+         .parts
+@@ -406,7 +406,7 @@ fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mu
+         s.theme_file = Some(kept);
+         s.dock_split = split;
+         s.dock_place = place;
+-        s.dock_glass = glass;
++        s.dock_theme = glass;
+         s.dock_opacity = opacity;
+         // An empty row would leave the dock with nothing to draw: the file said no id Arke knows.
+         if !order.is_empty() {
+@@ -720,14 +720,14 @@ impl Workspace {
+         match what {
+             Browse::BackgroundVideo => set(cx, |s| s.background_video = Some(path)),
+             Browse::BackgroundImage => set(cx, |s| {
+-            if !s.background_library.iter().any(|kept| kept.path == path) {
+-                s.background_library.push(crate::settings::Wallpaper {
+-                    path: path.clone(),
+-                    scope: crate::settings::BackdropScope::Both,
+-                });
+-            }
+-            s.background_image = Some(path);
+-        }),
++                if !s.background_library.iter().any(|kept| kept.path == path) {
++                    s.background_library.push(crate::settings::Wallpaper {
++                        path: path.clone(),
++                        scope: crate::settings::BackdropScope::Both,
++                    });
++                }
++                s.background_image = Some(path);
++            }),
+             Browse::OpenWithProgram => set(cx, |s| {
+                 if !s.open_with_extra.contains(&path) {
+                     s.open_with_extra.push(path);
+@@ -1498,7 +1498,12 @@ impl SettingsPanel {
+     /// Up and Down on the categories (Home and End too): selects that category and shows its
+     /// page, as Windows Settings does.
+     fn nav_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+-        let last = PAGES.len() - 1;
++        // Sources and licenses has no row in the list (the About page's foot opens it), so the
++        // keys stop on the last category the list shows.
++        let last = PAGES
++            .iter()
++            .rposition(|def| registry::listed(def.id))
++            .unwrap_or(PAGES.len() - 1);
+         let at = self.category.min(last);
+         let to = match key {
+             "up" => at.saturating_sub(1),
+@@ -1656,6 +1661,8 @@ impl SettingsPanel {
+         PAGES
+             .iter()
+             .enumerate()
++            // Sources and licenses is not a row of this list: the About page's foot is its door.
++            .filter(|(_, def)| registry::listed(def.id))
+             .flat_map(|(ix, def)| {
+                 let line = (ix + 1 >= PAGES.len() - 1).then(nav_line);
+                 let category = nav_category(ix, def, ix == selected, look, cx);
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index 5570e39..80fe1b6 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -11,11 +11,11 @@
+ //! confirmation.
+ 
+ use std::borrow::Cow;
+-use std::sync::atomic::{AtomicU8, Ordering};
++use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+ 
+ use gpui::{
+-    AnyElement, BoxShadow, ClickEvent, Context, Entity, Focusable as _, Rgba, SharedString, Window,
+-    div, point, prelude::*, px, svg,
++    AnyElement, BoxShadow, ClickEvent, ClipboardItem, Context, Entity, Focusable as _, Rgba,
++    SharedString, Window, div, point, prelude::*, px, svg,
+ };
+ use rust_i18n::t;
+ 
+@@ -30,6 +30,10 @@ use crate::theme;
+ /// counter belongs to this page, not to the settings panel or the navigation between pages.
+ static MARK_CLICKS: AtomicU8 = AtomicU8::new(0);
+ 
++/// Set for the two seconds after the licence page's button copies the download's link: the button
++/// says what it did, then says what it does. Page-local, as the counter below is.
++static COPIED: AtomicBool = AtomicBool::new(false);
++
+ /// Said on the fifth click, in the owner's own words.
+ const EGG_LINE: &str = "مفيش شركة ورا البرنامج ده. فيه واحد اسمه أحمد، ولسه بيظبط فيه دلوقتي.";
+ 
+@@ -48,16 +52,39 @@ fn at(base: f32) -> gpui::Pixels {
+     theme::scaled_px(base * PAGE)
+ }
+ 
+-/// The hero card's height at 100%: balanced, not stretched, so his name sits by the picture
+-/// instead of being pushed to the card's foot.
+-const HERO_H: f32 = 250.;
++/// How far his head stands out of the card's top edge, at 100%: the reference's own shape, the
++/// crown of his head above the paper.
++const BLEED: f32 = 40.;
++
++/// His picture's shape, from the file the project carries (528x628): its width for its height, so
++/// the picture is drawn at its own proportions whatever the card's height is and nothing in it is
++/// squeezed.
++const PORTRAIT_ASPECT: f32 = 528. / 628.;
++
++/// The hero's share of the room between the title row and the foot: the reference gives it 243 of
++/// 556, and half the room (held under [`HERO_MAX`]) keeps his picture the page's first thing on a
++/// tall window instead of stretching the three cards over empty paper.
++const HERO_SHARE: f32 = 0.5;
++
++/// The least the hero is drawn at, at 100%: the card holds the mark, the name, the tagline, the
++/// pills, the two buttons and his name and line under them.
++const HERO_MIN: f32 = 246.;
++
++/// The most the hero grows: past this his picture would take the card's whole width and the three
++/// cards under it would lose the room they need.
++const HERO_MAX: f32 = 330.;
+ 
+-/// How far his hair stands out of the card's top edge, at 100%.
+-const BLEED: f32 = 64.;
++/// What the settings panel draws above the page, at 100%: the window's bar, the search row, the
++/// page's title and the panel's top padding. Measured on the page as it stands, so the page's own
++/// block fills the window under it instead of ending two thirds down it.
++const CHROME_TOP: f32 = 128.;
+ 
+-/// His picture's width at 100%: the cut-out is 569x760, and this is that shape at the card's
+-/// height plus the part that stands out of it, so nothing in it is squeezed.
+-const PORTRAIT_W: f32 = 264.;
++/// The foot's line, at 100%: one line of 11 px text and the room round it.
++const FOOT_H: f32 = 24.;
++
++/// The smallest block the page draws itself at, for a window too short to hold the design: the
++/// page scrolls there rather than squeezing the cards into nothing.
++const BLOCK_MIN: f32 = 470.;
+ 
+ /// The page, as Ahmed drew it: one wide card holding the program and the person in it, the three
+ /// cards under it, and the notices across the foot. One column in a narrow window: the words in a
+@@ -66,47 +93,54 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
+     // Hams tells the story the first time this page is opened, and only once.
+     crate::hams::open_story_once(cx);
+     let narrow = p.window.viewport_size().width < one_column_below();
++    if narrow {
++        return div()
++            .flex()
++            .flex_col()
++            .gap(at(14.))
++            .max_w(theme::scaled_px(1120.))
++            .font_family(crate::BUNDLED_UI_FONT)
++            .child(hero(p, cx, true, at(HERO_MIN), at(210.)))
++            .child(
++                div()
++                    .debug_selector(|| "about-cards".to_owned())
++                    .w_full()
++                    .flex()
++                    .flex_col()
++                    .gap(at(14.))
++                    .child(changed_card(cx))
++                    .child(updates_card(p, cx))
++                    .child(source_card(cx)),
++            )
++            .into_any_element();
++    }
++    // The window is one screen with no scroll: the page's block is as tall as the window under the
++    // panel's own rows, the hero takes the share the reference gives it, and the three cards take
++    // the rest, so the page ends on its foot at the window's foot.
++    let block = page_block_h(p);
++    let inner = block - at(BLEED);
++    let hero_h = px((f32::from(inner) * HERO_SHARE).clamp(HERO_MIN, HERO_MAX));
++    let photo_w = px(f32::from(hero_h + at(BLEED)) * PORTRAIT_ASPECT);
+     div()
+         .flex()
+         .flex_col()
+         .gap(at(14.))
+         .max_w(theme::scaled_px(1120.))
+-        // Room over the card for his hair: the picture stands out of the card's top edge, so the
++        .h(block)
++        // Room over the card for his head: the picture stands out of the card's top edge, so the
+         // page keeps that much empty paper above it and nothing is cut at the scroll's top.
+-        .pt(at(BLEED + 4.))
++        .pt(at(BLEED))
+         .font_family(crate::BUNDLED_UI_FONT)
+-        .child(
+-            div()
+-                .flex()
+-                .items_center()
+-                .gap(at(8.))
+-                .child(hero(p, cx, narrow))
+-                // Hams explains this page from beside its first card, and tells its story again
+-                // when the button beside him asks.
+-                .child(crate::hams::badge("about.page"))
+-                .child(
+-                    div()
+-                        .id("hams-tell-again")
+-                        .px(at(10.))
+-                        .py(at(4.))
+-                        .rounded(theme::r_8())
+-                        .bg(theme::wash_strong())
+-                        .text_size(theme::fs_12())
+-                        .cursor_pointer()
+-                        .child(t!("guide.story.again").into_owned())
+-                        .on_click(cx.listener(|_, _: &gpui::ClickEvent, _, cx| {
+-                            crate::hams::tell(cx);
+-                        })),
+-                ),
+-        )
++        .child(hero(p, cx, false, hero_h, photo_w))
+         .child(
+             div()
+                 .debug_selector(|| "about-cards".to_owned())
+                 .w_full()
++                .flex_1()
++                .min_h_0()
+                 .flex()
+                 .gap(at(14.))
+-                .when(narrow, |d| d.flex_col())
+-                .when(!narrow, |d| d.items_stretch())
++                .items_stretch()
+                 .child(changed_card(cx))
+                 .child(updates_card(p, cx))
+                 .child(source_card(cx)),
+@@ -114,11 +148,29 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
+         .into_any_element()
+ }
+ 
++/// The height of the page's own block: the window less what the settings panel draws above the
++/// page, its padding under it, the gap before the foot's row and the foot itself. The reference is
