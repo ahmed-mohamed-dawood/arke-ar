@@ -1,0 +1,308 @@
++            )
++            .child(
++                Button::new("picker-close", t!("confirm.cancel").into_owned())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.cancel(cx))),
++            );
++        let nav = div()
++            .flex()
++            .items_center()
++            .gap(theme::s_4())
++            .px(theme::s_8())
++            .h(theme::h_row_side())
++            .border_b_1()
++            .border_color(theme::line())
++            .child(
++                Button::new("picker-up", t!("nav.up").into_owned())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.go_up(cx))),
++            )
++            .child(
++                div()
++                    .flex_1()
++                    .min_w_0()
++                    .truncate()
++                    .px(theme::s_8())
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_muted())
++                    .child(SharedString::from(self.path.display().to_string())),
++            )
++            .child(
++                Button::new("picker-refresh", t!("nav.refresh").into_owned()).on_click(
++                    cx.listener(|this, _: &ClickEvent, _, cx| {
++                        let path = this.path.clone();
++                        this.navigate(path, cx);
++                    }),
++                ),
++            );
++        let body = self.body(cx);
++        let mut footer = div()
++            .flex()
++            .items_center()
++            .gap(theme::s_8())
++            .px(theme::s_12())
++            .py(theme::s_8())
++            .border_t_1()
++            .border_color(theme::line());
++        footer = if self.mode == Mode::Save {
++            footer
++                .child(
++                    div()
++                        .text_size(theme::fs_12())
++                        .text_color(theme::text_muted())
++                        .child(t!("picker.file_name").to_string()),
++                )
++                .child(div().flex_1().min_w_0().child(self.name.clone()))
++        } else {
++            footer.child(
++                div()
++                    .flex_1()
++                    .min_w_0()
++                    .truncate()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_subtle())
++                    .child(self.filter_name.clone()),
++            )
++        };
++        let footer = footer
++            .child(
++                Button::new("picker-cancel", t!("confirm.cancel").into_owned())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.cancel(cx))),
++            )
++            .child(
++                Button::new("picker-confirm", self.confirm_label())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.confirm(cx))),
++            );
++        let panel = div()
++            .id("picker-panel")
++            .flex()
++            .flex_col()
++            .w(theme::width_for_text(1040.))
++            .h(theme::width_for_text(620.))
++            .rounded(theme::r_12())
++            .border_1()
++            .border_color(theme::line())
++            .bg(theme::card())
++            .shadow(theme::elev_window())
++            .track_focus(&self.focus)
++            .key_context(CONTEXT)
++            .on_key_down(cx.listener(Self::on_key))
++            .on_action(cx.listener(|this, _: &PickerCancel, _, cx| this.cancel(cx)))
++            .on_action(cx.listener(|this, _: &PickerConfirm, _, cx| this.confirm(cx)))
++            .on_action(cx.listener(|this, _: &PickerUp, _, cx| this.go_up(cx)))
++            .child(header)
++            .child(nav)
++            .child(body)
++            .child(footer);
++        div()
++            .id("picker-veil")
++            .absolute()
++            .inset_0()
++            .occlude()
++            .flex()
++            .items_center()
++            .justify_center()
++            .bg(theme::scrim())
++            .child(panel)
++            .into_any_element()
++    }
++}
++
++/// The user's own folder: where a pick starts when the caller names none.
++fn home_folder() -> PathBuf {
++    std::env::var_os("USERPROFILE")
++        .map(PathBuf::from)
++        .unwrap_or_default()
++}
++
++/// Reads `path` for the list: folders first, then files, each by name.
++fn list(path: &Path, folders_only: bool) -> Result<Vec<Row>, SharedString> {
++    let read = std::fs::read_dir(path).map_err(|err| SharedString::from(err.to_string()))?;
++    let mut rows = Vec::new();
++    for entry in read.flatten() {
++        let name = entry.file_name();
++        let Some(name) = name.to_str() else {
++            continue;
++        };
++        // The hidden ones stay out, as in the list.
++        if name.starts_with('.') {
++            continue;
++        }
++        let dir = entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false);
++        if folders_only && !dir {
++            continue;
++        }
++        let extension = Path::new(name)
++            .extension()
++            .and_then(|ext| ext.to_str())
++            .unwrap_or_default();
++        let kind = if dir {
++            FileKind::Folder
++        } else {
++            kind_for_extension(extension)
++        };
++        rows.push(Row {
++            name: SharedString::from(name.to_owned()),
++            dir,
++            kind,
++        });
++    }
++    rows.sort_by(|a, b| {
++        b.dir
++            .cmp(&a.dir)
++            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
++    });
++    Ok(rows)
++}
+diff --git a/crates/app/src/workspace.rs b/crates/app/src/workspace.rs
+index 149c960c..30340772 100644
+--- a/crates/app/src/workspace.rs
++++ b/crates/app/src/workspace.rs
+@@ -67,7 +67,7 @@ mod settings_panel;
+ mod shelf_hint;
+ mod shelf_tab;
+ mod shelf_view;
+-mod sidebar;
++pub(crate) mod sidebar;
+ mod sidebar_edge;
+ pub(crate) mod sidebar_keys;
+ mod sides;
+@@ -457,6 +457,8 @@ pub(crate) struct Workspace {
+     closed: Vec<tabs::ClosedTab>,
+     /// The sidebar's own state: trees, menu, scrolling, keyboard, peek (`sidebar.rs` keeps it).
+     sidebar: Entity<sidebar::Sidebar>,
++    /// The window's own file dialog, over everything while it is open (`picker.rs`).
++    picker: Entity<crate::picker::Picker>,
+     /// The window's small menu while open: a heading's or a bar's, a tab's, or the
+     /// back or forward history. Drawn in a window of its own, which finds it here (`popup.rs`).
+     menu: Option<sidebar::SidebarMenu>,
+@@ -749,8 +751,15 @@ impl Workspace {
+         // The sidebar's state is its own; what it asks of the window comes as events.
+         let this_ws = cx.entity().downgrade();
+         let sidebar = cx.new(|cx| sidebar::Sidebar::new(this_ws, cx));
++        // The window's own file dialog: what the Browse buttons open, in place of Windows'.
++        let picker = cx.new(|cx| crate::picker::Picker::new(Arc::clone(&services.shell), cx));
++        cx.set_global(crate::picker::PickerStore {
++            picker: picker.downgrade(),
++            inbox: picker.read(cx).inbox.clone(),
++        });
+         let sidebar_events = cx.subscribe_in(&sidebar, window, Self::on_sidebar_event);
+         let mut this = Self {
++            picker,
+             closed: Vec::new(),
+             video_backdrop: video_backdrop::VideoBackdrop::new(),
+             services,
+diff --git a/crates/app/src/workspace/render.rs b/crates/app/src/workspace/render.rs
+index cd2548ec..83ca825b 100644
+--- a/crates/app/src/workspace/render.rs
++++ b/crates/app/src/workspace/render.rs
+@@ -373,6 +373,7 @@ impl Render for Workspace {
+                     .children(self.render_updated_notice(cx)),
+             })
+             .children(self.render_recycle_ask())
++            .children(self.picker.clone())
+             .children(self.dialogs.net())
+             .children(self.dialogs.archive_password())
+             .children(self.dialogs.duplicates())
+diff --git a/crates/app/src/workspace/sidebar/actions.rs b/crates/app/src/workspace/sidebar/actions.rs
+index 41d1c434..cb844a1b 100644
+--- a/crates/app/src/workspace/sidebar/actions.rs
++++ b/crates/app/src/workspace/sidebar/actions.rs
+@@ -47,6 +47,7 @@ impl Workspace {
+             filter_name: t!("sidebar.icon_filter").into_owned(),
+             patterns: chosen::PATTERNS.to_owned(),
+             folder: before,
++            ..Default::default()
+         };
+         let shell = &self.services.shell;
+         crate::pick_file::pick_file(shell, request, window, cx, |this, picture, cx| {
+diff --git a/crates/app/src/workspace/workspace_card.rs b/crates/app/src/workspace/workspace_card.rs
+index 34f9ff65..0d1d3f59 100644
+--- a/crates/app/src/workspace/workspace_card.rs
++++ b/crates/app/src/workspace/workspace_card.rs
+@@ -849,6 +849,7 @@ impl Workspace {
+             filter_name: t!("sidebar.icon_filter").into_owned(),
+             patterns: crate::media::chosen::PATTERNS.to_owned(),
+             folder: None,
++            ..Default::default()
+         };
+         let shell = &self.services.shell;
+         crate::pick_file::pick_file(shell, request, window, cx, move |this, file, cx| {
+diff --git a/crates/platform/src/types.rs b/crates/platform/src/types.rs
+index 47cdfea5..13db0b1e 100644
+--- a/crates/platform/src/types.rs
++++ b/crates/platform/src/types.rs
+@@ -1370,6 +1370,12 @@ pub struct PickRequest {
+     pub patterns: String,
+     /// Folder to open in (that of the current choice), or the dialog's own default.
+     pub folder: Option<PathBuf>,
++    /// Save as: the name field is typed into, and the answer is the file to write.
++    #[serde(default)]
++    pub save: bool,
++    /// Save as: the name to start with (`atheer-settings.json`).
++    #[serde(default)]
++    pub suggested_name: Option<String>,
+ }
+ 
+ #[cfg(test)]
+-- 
+2.34.1
+
+From bf167308ecae590d32fd8712ba34e67106648d48 Mon Sep 17 00:00:00 2001
+From: Instinct agent <agent@instinct.local>
+Date: Mon, 28 Dec 2026 12:34:03 +0200
+Subject: [PATCH] settings: native_picker, the Browse buttons' own dialog
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The Browse buttons' picker (picker.rs) is chosen by a setting rather than
+always: on, Arke's own panel; off, Windows' IFileOpenDialog as before.
+
+The setting is all this patch adds - the field, its default (on) and its line
+in settings/read.rs. The row that shows it on the settings page comes with the
+picker's page work, so that this can land and be tested on its own.
+
+Named for the Files page (FileOps here; whatever the reworked settings call
+'الملفات'): it sits beside open_folders_in_arke, the other 'where do folders
+open' behaviour.
+---
+ crates/app/src/settings.rs      | 5 +++++
+ crates/app/src/settings/read.rs | 1 +
+ 2 files changed, 6 insertions(+)
+
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 1e02b50d..52a2f659 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1514,6 +1514,10 @@ pub(crate) struct Settings {
+     /// With `open_folders_in_arke`, Win+E and File Explorer started from the taskbar or Start
+     /// (the same verb) open Arke too. Off: File Explorer started on purpose stays File Explorer.
+     pub(crate) win_e_opens_arke: bool,
++    /// The Browse buttons (background image, Open with program, settings import, the folders a
++    /// window or tab opens on) show Arke's own picker instead of Windows' dialog. Off: Windows'
++    /// `IFileOpenDialog`, as before (`picker.rs`, `platform/src/windows/picker.rs`).
++    pub(crate) native_picker: bool,
+     /// One window: folders from other programs (#11), Win+E and Arke started again open as a tab
+     /// in the window used last instead of a window of their own. "Open in new window" still opens
+     /// one. Before 0.7 `open_external_in_tab` (see [`Settings::migrate_single_window`]).
+@@ -1908,6 +1912,7 @@ impl Default for Settings {
+             remember_folder_views: true,
+             keep_running: true,
+             open_folders_in_arke: false,
++            native_picker: true,
+             win_e_opens_arke: false,
+             single_window: true,
+             nav_scope: NavScope::AcrossTabs,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index c221d716..9b99e2d0 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -223,6 +223,7 @@ settings! {
+         motion_on motion_pack prank prank_hams
+         tags_on tag_names
+         sort_descending default_icon_size remember_folder_views keep_running open_folders_in_arke
++        native_picker
+         win_e_opens_arke single_window swipe_nav fast_recycle fast_copy confirm_recycle
+         warn_extension_change queue_same_drive verify_copies external_copy double_click_up
+         folder_sizes hide_dotfiles show_protected single_click point_to_select archives_as_folders show_checkboxes
+-- 
+2.34.1
