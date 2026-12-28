@@ -981,6 +981,9 @@ pub(crate) struct Settings {
     /// file instead of listing a folder, and they stay in the list, off the tiles. Kept apart so
     /// the sidebar never asks the disk which favorite is a file.
     pub(crate) favorite_files: Vec<PathBuf>,
+    /// The desktop widgets (`widgets.rs`): one entry per kind, with whether it is shown, the
+    /// folder it shows, its material and how it opens.
+    pub(crate) widgets: Vec<crate::widgets::WidgetCfg>,
     /// Pinned folders on the tiles (at most [`FAVORITES_MAX`]). `None` means the defaults
     /// (Desktop, Downloads, Documents, Pictures, Music, Videos).
     pub(crate) favorites: Option<Vec<PathBuf>>,
@@ -1378,6 +1381,7 @@ impl Default for Settings {
             favorites: None,
             quick_access_seen: None,
             recycle_pinned: true,
+            widgets: crate::widgets::defaults(),
             tab_layout: TabLayout::default(),
             tab_strip_place: TabStripPlace::default(),
             one_tab_per_folder: true,

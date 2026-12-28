@@ -37,6 +37,7 @@ pub(super) enum PageId {
     ContextMenu,
     Shortcuts,
     Integration,
+    Widgets,
     About,
 }
 
@@ -56,7 +57,7 @@ pub(super) struct PageDef {
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Mova rather than a setting.
-pub(super) const PAGES: [PageDef; 11] = [
+pub(super) const PAGES: [PageDef; 12] = [
     PageDef {
         id: PageId::General,
         title: "settings.page_general",
@@ -106,6 +107,11 @@ pub(super) const PAGES: [PageDef; 11] = [
         id: PageId::Integration,
         title: "settings.page_integration",
         icon: Icon::WindowStart,
+    },
+    PageDef {
+        id: PageId::Widgets,
+        title: "widgets.title",
+        icon: Icon::ViewGrid,
     },
     PageDef {
         id: PageId::About,
@@ -1531,6 +1537,9 @@ pub(super) fn draw_page(
     p: &Page<'_>,
     cx: &mut Context<SettingsPanel>,
 ) -> Vec<AnyElement> {
+    if page == PageId::Widgets {
+        return crate::widgets::page(p.s, p.window, cx);
+    }
     let mut out = Vec::new();
     for group in GROUPS.iter().filter(|g| g.page == page) {
         let mut members: Vec<&'static Row> = ROWS.iter().filter(|r| r.group == group.id).collect();

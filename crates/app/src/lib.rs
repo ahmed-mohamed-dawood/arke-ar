@@ -171,6 +171,7 @@ mod update_route;
 mod update_sig;
 mod video_host;
 mod whats_new;
+mod widgets;
 mod window_place;
 mod workspace;
 
@@ -747,6 +748,14 @@ fn app_main(mut args: Args) {
             }
         }
         if !benchmarking {
+            // The desktop widgets the settings ask for. Read again once the settings file has
+            // been read, so the first frames of a fresh start are not the defaults.
+            widgets::sync(cx);
+            cx.spawn(async move |cx| {
+                cx.background_executor().timer(Duration::from_secs(3)).await;
+                cx.update(widgets::sync);
+            })
+            .detach();
             // After the first window: gives caches back when the system is short of memory.
             low_memory::watch(cx);
             prewarm_shell_host();
