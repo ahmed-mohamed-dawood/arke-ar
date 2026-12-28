@@ -1,0 +1,1020 @@
++    }
++
++    pub(crate) fn set_case_sensitive(&mut self, on: bool, text: &str) {
++        self.case_sensitive = on;
++        self.rescan(text);
++    }
++
++    /// Sets what is looked for, and finds it again in `text`.
++    pub(crate) fn set_query(&mut self, query: &str, text: &str) {
++        self.query.clear();
++        self.query.push_str(query);
++        self.rescan(text);
++    }
++
++    /// Finds every match again, after the text changed under it.
++    pub(crate) fn rescan(&mut self, text: &str) {
++        self.matches = scan(text, &self.query, self.case_sensitive);
++        self.at = None;
++    }
++
++    /// The first match at or after `caret`, wrapping to the top: what Find Next shows.
++    pub(crate) fn next(&mut self, caret: usize) -> Option<Range<usize>> {
++        if self.matches.is_empty() {
++            return None;
++        }
++        let index = self
++            .matches
++            .iter()
++            .position(|m| m.start >= caret)
++            .unwrap_or(0);
++        self.at = Some(index);
++        self.matches.get(index).cloned()
++    }
++
++    /// The last match before `caret`, wrapping to the bottom: what Find Previous shows.
++    pub(crate) fn previous(&mut self, caret: usize) -> Option<Range<usize>> {
++        if self.matches.is_empty() {
++            return None;
++        }
++        let index = self
++            .matches
++            .iter()
++            .rposition(|m| m.end <= caret)
++            .unwrap_or(self.matches.len() - 1);
++        self.at = Some(index);
++        self.matches.get(index).cloned()
++    }
++}
++
++/// Replaces every match with `with`, and gives back the text and how many were replaced.
++pub(crate) fn replace_all(text: &str, matches: &[Range<usize>], with: &str) -> (String, usize) {
++    if matches.is_empty() {
++        return (text.to_owned(), 0);
++    }
++    let mut out = String::with_capacity(text.len());
++    let mut at = 0;
++    for m in matches {
++        // A match inside one already replaced cannot happen (matches do not overlap), but a text
++        // that changed under the list could hand one over: leave it alone rather than panic.
++        if m.start < at || m.end > text.len() {
++            continue;
++        }
++        out.push_str(&text[at..m.start]);
++        out.push_str(with);
++        at = m.end;
++    }
++    out.push_str(&text[at..]);
++    (out, matches.len())
++}
++
++/// The ranges of `text` that read as `query`.
++fn scan(text: &str, query: &str, case_sensitive: bool) -> Vec<Range<usize>> {
++    if query.is_empty() || text.is_empty() {
++        return Vec::new();
++    }
++    let needle: Vec<char> = query.chars().collect();
++    let mut found = Vec::new();
++    let mut starts = text.char_indices().map(|(i, _)| i).peekable();
++    while let Some(start) = starts.next() {
++        let Some(len) = width_at(text, start, &needle, case_sensitive) else {
++            continue;
++        };
++        found.push(start..start + len);
++        // Past this match: a match inside a match is not a second result.
++        while starts.peek().is_some_and(|next| *next < start + len) {
++            starts.next();
++        }
++    }
++    found
++}
++
++/// How many bytes of `text` from `at` the needle covers, when it matches there.
++fn width_at(text: &str, at: usize, needle: &[char], case_sensitive: bool) -> Option<usize> {
++    let mut len = 0;
++    let mut chars = text[at..].chars();
++    for &want in needle {
++        let got = chars.next()?;
++        let same = if case_sensitive {
++            got == want
++        } else {
++            fold(got) == fold(want)
++        };
++        if !same {
++            return None;
++        }
++        len += got.len_utf8();
++    }
++    Some(len)
++}
++
++/// A character as a case-insensitive search sees it: ASCII letters fold, everything else is itself.
++/// Arabic letters have one form, so they fold to themselves.
++fn fold(c: char) -> char {
++    if c.is_ascii() {
++        c.to_ascii_lowercase()
++    } else {
++        c
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// The whole word, not part of it, and in the text's order.
++    #[test]
++    fn every_match_is_found_in_order() {
++        let text = "الصفحة أربعة كيلوبايت، والصفحة نصفها فارغ";
++        let found = scan(text, "الصفحة", false);
++        assert_eq!(found.len(), 2);
++        assert_eq!(&text[found[0].clone()], "الصفحة");
++        assert_eq!(&text[found[1].clone()], "الصفحة");
++        assert!(found[0].start < found[1].start);
++    }
++
++    /// A match that runs across the Arabic and a number is still one range of bytes.
++    #[test]
++    fn a_match_across_scripts_is_one_range() {
++        let text = "الصفحة 4096 بايت";
++        let found = scan(text, "4096", false);
++        assert_eq!(found.len(), 1);
++        assert_eq!(&text[found[0].clone()], "4096");
++    }
++
++    /// Case is ignored until it is asked for.
++    #[test]
++    fn case_is_ignored_until_it_is_not() {
++        let text = "fn main() { let Main = main; }";
++        assert_eq!(scan(text, "main", false).len(), 3);
++        assert_eq!(scan(text, "main", true).len(), 2);
++    }
++
++    /// Find Next starts at the caret and wraps; Find Previous goes the other way.
++    #[test]
++    fn next_and_previous_walk_and_wrap() {
++        let text = "أ ب أ ب أ";
++        let mut find = Find::new();
++        find.set_query("أ", text);
++        assert_eq!(find.count(), 3);
++        let first = find.next(0).expect("a match");
++        assert_eq!(first.start, 0);
++        assert_eq!(find.position(), Some(1));
++        let second = find.next(first.end).expect("a match");
++        assert_eq!(second.start, 4);
++        assert_eq!(find.position(), Some(2));
++        // Past the last one, it wraps to the first.
++        let wrapped = find.next(text.len()).expect("a match");
++        assert_eq!(wrapped.start, 0);
++        // And back before the first, it wraps to the last.
++        let back = find.previous(0).expect("a match");
++        assert_eq!(back.start, 8);
++    }
++
++    /// Replacing puts the text together again, and counts what it replaced.
++    #[test]
++    fn replace_all_rebuilds_the_text() {
++        let text = "الصفحة أربعة كيلوبايت، والصفحة نصفها فارغ";
++        let found = scan(text, "الصفحة", false);
++        let (out, n) = replace_all(text, &found, "الإطار");
++        assert_eq!(n, 2);
++        assert_eq!(out, "الإطار أربعة كيلوبايت، والإطار نصفها فارغ");
++    }
++
++    /// Nothing to look for finds nothing, and does not hang on an empty text.
++    #[test]
++    fn an_empty_query_finds_nothing() {
++        assert!(scan("", "", false).is_empty());
++        assert!(scan("نص", "", false).is_empty());
++        assert!(scan("", "نص", false).is_empty());
++    }
++}
+diff --git a/crates/app/src/editor/side.rs b/crates/app/src/editor/side.rs
+new file mode 100644
+index 0000000..56e5e5e
+--- /dev/null
++++ b/crates/app/src/editor/side.rs
+@@ -0,0 +1,197 @@
++//! The list beside the text: the files of the folder the open file is in, and how much of the
++//! window it takes.
++//!
++//! One editor, three widths: put away, a rail of icons, or the list. Which one is a setting, not a
++//! different screen, so the text keeps the same code whichever is chosen.
++
++use std::path::PathBuf;
++
++use gpui::{AnyElement, div, prelude::*, px};
++
++use crate::theme;
++
++/// How much of the window the list takes.
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub(crate) enum Side {
++    /// Nothing but the text.
++    Hidden,
++    /// The list, beside the text.
++    Fixed,
++    /// A rail of icons; the list opens from it.
++    Collapsed,
++}
++
++impl Side {
++    /// The next of the three, in the order the key walks them: away, the list, the rail.
++    pub(crate) fn next(self) -> Self {
++        match self {
++            Self::Hidden => Self::Fixed,
++            Self::Fixed => Self::Collapsed,
++            Self::Collapsed => Self::Hidden,
++        }
++    }
++
++    /// Whether the list is drawn at all.
++    pub(crate) fn shows(self) -> bool {
++        !matches!(self, Self::Hidden)
++    }
++}
++
++/// One file of the folder, as the list shows it.
++pub(crate) struct Row {
++    pub(crate) name: String,
++    pub(crate) dir: bool,
++    pub(crate) path: PathBuf,
++    /// The file this window has open.
++    pub(crate) open: bool,
++}
++
++/// The list, as wide as the setting says; nothing when it is put away.
++pub(crate) fn bar(rows: &[Row], side: Side, heading: &str) -> Option<AnyElement> {
++    match side {
++        Side::Hidden => None,
++        Side::Collapsed => Some(rail().into_any_element()),
++        Side::Fixed => Some(fixed(rows, heading).into_any_element()),
++    }
++}
++
++/// The rail: one button, which the window's key also walks.
++fn rail() -> impl IntoElement {
++    div()
++        .id("side-rail")
++        .w(px(56.))
++        .h_full()
++        .flex()
++        .flex_col()
++        .items_center()
++        .pt(px(10.))
++        .bg(theme::surface())
++        .border_l(px(1.))
++        .border_color(theme::line())
++        .child(
++            div()
++                .w(px(34.))
++                .h(px(34.))
++                .rounded(px(9.))
++                .bg(theme::wash_strong()),
++        )
++}
++
++/// The list: every file of the folder, the open one marked.
++fn fixed(rows: &[Row], heading: &str) -> impl IntoElement {
++    let mut list = div().flex().flex_col().gap(px(2.)).overflow_hidden();
++    for row in rows {
++        let text = if row.open {
++            theme::text()
++        } else {
++            theme::text_muted()
++        };
++        let icon = if row.dir {
++            theme::text_subtle()
++        } else {
++            theme::line_strong()
++        };
++        list = list.child(
++            div()
++                .flex()
++                .items_center()
++                .gap(px(8.))
++                .px(px(10.))
++                .py(px(5.))
++                .rounded(px(8.))
++                .bg(if row.open {
++                    theme::wash_strong()
++                } else {
++                    theme::wash()
++                })
++                .child(
++                    div()
++                        .w(px(12.))
++                        .h(px(12.))
++                        .rounded(px(3.))
++                        .border(px(1.))
++                        .border_color(icon),
++                )
++                .child(
++                    div()
++                        .text_size(px(13.))
++                        .text_color(text)
++                        .child(row.name.clone()),
++                ),
++        );
++    }
++    div()
++        .id("side")
++        .w(px(330.))
++        .h_full()
++        .flex()
++        .flex_col()
++        .p(px(10.))
++        .bg(theme::surface())
++        .border_l(px(1.))
++        .border_color(theme::line())
++        .child(
++            div()
++                .px(px(10.))
++                .py(px(6.))
++                .text_size(px(11.))
++                .text_color(theme::text_subtle())
++                .child(heading.to_owned()),
++        )
++        .child(list)
++}
++
++/// The files of `folder`, the one at `open` marked, for the list: folders first, then by name.
++pub(crate) fn rows_of(
++    folder: &std::path::Path,
++    open: &std::path::Path,
++    list: impl Iterator<Item = (String, bool)>,
++) -> Vec<Row> {
++    let mut rows: Vec<Row> = list
++        .map(|(name, dir)| Row {
++            path: folder.join(&name),
++            open: folder.join(&name) == open,
++            dir,
++            name,
++        })
++        .collect();
++    rows.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| a.name.cmp(&b.name)));
++    rows
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::path::Path;
++
++    /// The key walks the three widths and comes back to where it started.
++    #[test]
++    fn the_key_walks_the_three_widths() {
++        assert_eq!(Side::Hidden.next(), Side::Fixed);
++        assert_eq!(Side::Fixed.next(), Side::Collapsed);
++        assert_eq!(Side::Collapsed.next(), Side::Hidden);
++        assert!(!Side::Hidden.shows());
++        assert!(Side::Fixed.shows() && Side::Collapsed.shows());
++    }
++
++    /// Folders come first, then the files by name, and the open one is marked.
++    #[test]
++    fn folders_first_then_names() {
++        let folder = Path::new(r"C:\w");
++        let rows = rows_of(
++            folder,
++            &folder.join("ب.txt"),
++            vec![
++                ("ب.txt".to_owned(), false),
++                ("مجلد".to_owned(), true),
++                ("أ.txt".to_owned(), false),
++            ]
++            .into_iter(),
++        );
++        assert!(rows[0].dir);
++        assert_eq!(rows[1].name, "أ.txt");
++        assert_eq!(rows[2].name, "ب.txt");
++        assert!(rows[2].open);
++        assert!(!rows[1].open);
++    }
++}
+diff --git a/crates/app/src/editor/window.rs b/crates/app/src/editor/window.rs
+new file mode 100644
+index 0000000..c633c03
+--- /dev/null
++++ b/crates/app/src/editor/window.rs
+@@ -0,0 +1,144 @@
++//! The editor's window: one per file, opened from the explorer and kept beside the one it came
++//! from.
++//!
++//! The window is the editor's own, not a tab of the workspace: a document's tabs are folders'
++//! (`crate::workspace::tabs`), and a document tab would reach into the slot and the saved session.
++//! The file is read as the text preview reads it, decoded the same way, and handed to the editor as
++//! the text it shows.
++
++use std::path::{Path, PathBuf};
++
++use gpui::{
++    App, Bounds, TitlebarOptions, WindowBounds, WindowHandle, WindowOptions, point, prelude::*, px,
++    size,
++};
++
++use super::{Editor, side};
++use crate::explorer::Services;
++use crate::theme;
++use rust_i18n::t;
++
++/// Most a file may be to be edited: a bigger one is shown by the preview only.
++pub(crate) const EDIT_MAX: u64 = 8 << 20;
++
++/// The size an editor window starts at, before it is moved or resized.
++const START_WIDTH: f32 = 1100.;
++const START_HEIGHT: f32 = 760.;
++const MIN_WIDTH: f32 = 480.;
++const MIN_HEIGHT: f32 = 320.;
++
++/// Opens an editor on the file at `path`, in a window of its own.
++///
++/// A file already open comes to the front instead of opening a second window on it: two windows on
++/// one file would each write the other's text away.
++pub(crate) fn open(
++    services: Services,
++    path: PathBuf,
++    cx: &mut App,
++) -> Option<WindowHandle<Editor>> {
++    if let Some(open) = window_of(&path, cx) {
++        let _ = open.update(cx, |_, window, _| window.activate_window());
++        return Some(open);
++    }
++    let text = read(&services, &path);
++    let title: gpui::SharedString = t!("editor.window_title", name = file_name(&path))
++        .to_string()
++        .into();
++    let opened = cx.open_window(
++        WindowOptions {
++            window_bounds: Some(WindowBounds::Windowed(Bounds::new(
++                point(px(150.), px(110.)),
++                size(px(START_WIDTH), px(START_HEIGHT)),
++            ))),
++            titlebar: Some(TitlebarOptions {
++                title: Some(title),
++                appears_transparent: true,
++                ..Default::default()
++            }),
++            window_decorations: Some(crate::chrome::DECORATIONS),
++            focus: true,
++            app_id: crate::app_windows::window_app_id(),
++            window_min_size: Some(size(px(MIN_WIDTH), px(MIN_HEIGHT))),
++            window_background: if theme::mica() {
++                gpui::WindowBackgroundAppearance::MicaBackdrop
++            } else {
++                gpui::WindowBackgroundAppearance::Opaque
++            },
++            ..Default::default()
++        },
++        move |window, cx| {
++            // Pinned from its taskbar button, it starts Arke too (#589).
++            if let Some(hwnd) = crate::shell::window_ref(window) {
++                crate::platform::sys::label_app_window(hwnd);
++            }
++            let editor = cx.new(|cx| Editor::new(path.clone(), text, window, cx));
++            // The list beside the text: the files of the folder the file is in.
++            let rows = list_of(&services, &path);
++            editor.update(cx, |editor, cx| editor.set_list(rows, cx));
++            editor
++        },
++    );
++    match opened {
++        Ok(handle) => Some(handle),
++        Err(err) => {
++            log::error!("cannot open the editor window: {err:#}");
++            None
++        }
++    }
++}
++
++/// The file's text, decoded as the shell decodes a text preview; empty when it cannot be read.
++///
++/// Read on the way in rather than in the background: a text file this side of the limit is a few
++/// milliseconds, and the window shows what it has instead of drawing empty and filling later.
++fn read(services: &Services, path: &Path) -> String {
++    match services.fs.read(path, EDIT_MAX) {
++        Ok(bytes) => services.shell.decode_ansi(&bytes),
++        Err(err) => {
++            log::warn!("cannot read {path:?} for the editor: {err:?}");
++            String::new()
++        }
++    }
++}
++
++/// The window already open on `path`, if one is.
++fn window_of(path: &Path, cx: &mut App) -> Option<WindowHandle<Editor>> {
++    for handle in cx.windows() {
++        let Some(editor) = handle.downcast::<Editor>() else {
++            continue;
++        };
++        let same = editor
++            .update(cx, |editor, _, _| editor.path() == path)
++            .unwrap_or(false);
++        if same {
++            return Some(editor);
++        }
++    }
++    None
++}
++
++/// The files of the folder `path` is in, for the list beside the text.
++fn list_of(services: &Services, path: &Path) -> Vec<side::Row> {
++    let Some(folder) = path.parent() else {
++        return Vec::new();
++    };
++    let Ok(entries) = services.fs.read_dir(folder) else {
++        return Vec::new();
++    };
++    let list: Vec<(String, bool)> = entries
++        .filter_map(|entry| entry.ok())
++        .map(|entry| {
++            let dir = matches!(entry.kind, arke_core::EntryKind::Dir);
++            (entry.name.to_string(), dir)
++        })
++        .collect();
++    side::rows_of(folder, path, list.into_iter())
++}
++
++/// The file's name, as the window's title shows it.
++fn file_name(path: &Path) -> String {
++    path.file_name().map_or_else(
++        || path.display().to_string(),
++        |name| name.to_string_lossy().into_owned(),
++    )
++}
+diff --git a/crates/app/src/editor/wrap.rs b/crates/app/src/editor/wrap.rs
+new file mode 100644
+index 0000000..e1c91e9
+--- /dev/null
++++ b/crates/app/src/editor/wrap.rs
+@@ -0,0 +1,117 @@
++//! Word wrap: the rows a line is drawn as, as byte ranges of the line itself.
++//!
++//! The rows are the text's own ranges, not new lines: the buffer keeps one line per line break, and
++//! a wrapped line is drawn as more than one row. That way the caret's offset never moves when
++//! wrapping is turned on or off, and a wrapped row is measured by whoever shapes the text, so the
++//! break lands where the letters stop fitting rather than at a character count.
++//!
++//! Arabic shapes differently at a break: a letter joins the one after it, so a row is cut at a
++//! space whenever one is there, and inside a word only when the word is wider than the row on its
++//! own.
++
++use std::ops::Range;
++
++/// The rows `text` is drawn as, in order, each covering part of it.
++///
++/// `width` is how wide a row may be, and `measure` how wide a run of the text is when shaped: the
++/// editor passes the same shaping it draws with, so a break is where the drawn text stops fitting.
++/// Every byte of the text is in exactly one row, so the caret always has a row to be drawn in.
++pub(crate) fn rows(text: &str, width: f32, measure: &dyn Fn(&str) -> f32) -> Vec<Range<usize>> {
++    if text.is_empty() {
++        return vec![0..0];
++    }
++    if width <= 0. {
++        return vec![0..text.len()];
++    }
++    let mut out = Vec::new();
++    let mut start = 0;
++    while start < text.len() {
++        let mut fits = start;
++        let mut last_space = None;
++        for (i, c) in text[start..].char_indices() {
++            let end = start + i + c.len_utf8();
++            if measure(&text[start..end]) > width {
++                break;
++            }
++            fits = end;
++            if c == ' ' {
++                last_space = Some(end);
++            }
++        }
++        // Not even one character fits: take it anyway, or the row would never end.
++        if fits == start {
++            let one = text[start..].chars().next().map_or(0, char::len_utf8);
++            out.push(start..start + one);
++            start += one;
++            continue;
++        }
++        // A space before the edge is the break, so a word is not cut in the middle.
++        let end = match last_space {
++            Some(space) if fits < text.len() => space,
++            _ => fits,
++        };
++        out.push(start..end);
++        start = end;
++    }
++    out
++}
++
++/// Which of the rows `offset` is drawn in, and whether it is the last row of its line.
++pub(crate) fn row_of(rows: &[Range<usize>], offset: usize) -> usize {
++    rows.iter()
++        .rposition(|row| row.start <= offset)
++        .unwrap_or(0)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Every character is one unit wide, so a break can be counted.
++    fn unit(text: &str) -> f32 {
++        text.chars().count() as f32
++    }
++
++    /// A line longer than the row is cut at its spaces, and the rows cover it exactly once.
++    #[test]
++    fn a_long_line_is_cut_at_its_spaces() {
++        let text = "الصفحة أربعة كيلوبايت والصفحة نصفها فارغ";
++        let rows = rows(text, 14., &unit);
++        assert!(rows.len() > 1);
++        assert_eq!(rows[0].start, 0);
++        assert_eq!(rows.last().expect("a last row").end, text.len());
++        for pair in rows.windows(2) {
++            assert_eq!(pair[0].end, pair[1].start, "no gap and no overlap");
++        }
++        // Cut at a space, not inside a word.
++        assert!(text[rows[0].clone()].ends_with(' '));
++    }
++
++    /// A word wider than the row on its own is broken by characters rather than left hanging.
++    #[test]
++    fn a_word_wider_than_the_row_is_broken() {
++        let text = "المساحةالكليةكافيةلكنهاغيرمتصلة";
++        let rows = rows(text, 5., &unit);
++        assert!(rows.len() > 1);
++        for row in &rows {
++            assert!(unit(&text[row.clone()]) <= 5.);
++        }
++        assert_eq!(rows.last().expect("a last row").end, text.len());
++    }
++
++    /// A short line is one row, and an empty line still has a row to draw the caret in.
++    #[test]
++    fn short_and_empty_lines_are_one_row() {
++        assert_eq!(rows("سطر", 40., &unit), vec![0..5]);
++        assert_eq!(rows("", 40., &unit), vec![0..0]);
++    }
++
++    /// The caret's row is the one its offset falls in, the last one when it is at the end.
++    #[test]
++    fn the_caret_finds_its_row() {
++        let rows = vec![0..5, 5..10];
++        assert_eq!(row_of(&rows, 0), 0);
++        assert_eq!(row_of(&rows, 5), 1);
++        assert_eq!(row_of(&rows, 10), 1);
++    }
++}
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index 4309381..0a05ffb 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -247,6 +247,8 @@ actions!(
+         OpenInSplit,
+         /// Alt+Enter: the Properties window for the selection.
+         ShowProperties,
++        /// Ctrl+E: the text file under the cursor, in the editor's own window.
++        EditText,
+         OpenLocation,
+         GoUp,
+         GoBack,
+@@ -349,6 +351,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
+         KeyBinding::new("enter", OpenSelected, list),
+         KeyBinding::new("ctrl-enter", OpenInNewTab, list),
+         KeyBinding::new("alt-enter", ShowProperties, list),
++        KeyBinding::new("ctrl-e", EditText, list),
+         KeyBinding::new("shift-enter", OpenLocation, list),
+         KeyBinding::new("backspace", GoUp, list),
+         // Grid view: move one cell left or right (no-op in details view).
+diff --git a/crates/app/src/explorer/selection.rs b/crates/app/src/explorer/selection.rs
+index 1078fa0..344f2f4 100644
+--- a/crates/app/src/explorer/selection.rs
++++ b/crates/app/src/explorer/selection.rs
+@@ -15,7 +15,7 @@ use gpui::{App, Context, KeyDownEvent, MouseDownEvent, Pixels, ScrollStrategy, W
+ use super::enter::{EnterIn, as_folder, folder_shortcut_target, is_shortcut_file, opens_here};
+ use super::{
+     AppEvent, CursorFirst, CursorLast, CursorLeft, CursorNext, CursorPrev, CursorRight, Escape,
+-    Explorer, ExplorerEvent, ExtendFirst, ExtendLast, ExtendLeft, ExtendNext, ExtendPageDown,
++    EditText, Explorer, ExplorerEvent, ExtendFirst, ExtendLast, ExtendLeft, ExtendNext, ExtendPageDown,
+     ExtendPageUp, ExtendPrev, ExtendRight, GoUp, InvertSelection, MoveLeft, MoveRight,
+     OpenInNewTab, OpenInSplit, OpenLocation, OpenSelected, SelectAll, SelectFirst, SelectLast,
+     SelectNext, SelectPageDown, SelectPageUp, SelectPrev, ShowProperties, SpacePreview, Step,
+@@ -782,6 +782,20 @@ impl Explorer {
+         self.open_properties(targets, cx);
+     }
+ 
++    /// Ctrl+E: the text file under the cursor, in a window of its own. A folder, or nothing under
++    /// the cursor, does nothing: the editor is for files.
++    pub(super) fn edit_text(&mut self, _: &EditText, _: &mut Window, cx: &mut Context<Self>) {
++        let Some(path) = self
++            .current_cursor()
++            .and_then(|ix| self.path_at(ix))
++            .map(|(path, _)| path.to_path_buf())
++            .or_else(|| self.current_path().map(std::path::Path::to_path_buf))
++        else {
++            return;
++        };
++        crate::editor::window::open(self.services.clone(), path, cx);
++    }
++
+     /// Shift+Enter (search results): goes to the item's folder and selects it.
+     pub(super) fn open_location(
+         &mut self,
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 42ac3f8..c109f6d 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -101,6 +101,7 @@ mod custom_commands;
+ #[cfg(feature = "demo-devices")]
+ mod demo_phone;
+ mod disk_turns;
++mod editor;
+ /// The dock (`--dock`): a floating bar of the taskbar's pins and the windows that are open, above
+ /// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+diff --git a/crates/app/src/tests.rs b/crates/app/src/tests.rs
+index a96eedd..0583e16 100644
+--- a/crates/app/src/tests.rs
++++ b/crates/app/src/tests.rs
+@@ -50,6 +50,7 @@ mod conflicts;
+ mod dialog_keys;
+ mod dividers;
+ mod drag_threshold;
++mod editor_arabic;
+ mod drive_check;
+ mod drive_icons;
+ mod edit_layout;
+diff --git a/crates/app/src/tests/editor_arabic.rs b/crates/app/src/tests/editor_arabic.rs
+new file mode 100644
+index 0000000..e784ddf
+--- /dev/null
++++ b/crates/app/src/tests/editor_arabic.rs
+@@ -0,0 +1,247 @@
++//! The editor in Arabic: typing through the platform's input path, the caret drawn from the
++//! right, the selection, and the letters' clusters, on the RTL layer the rest of the interface
++//! uses (#868).
++
++use std::path::PathBuf;
++
++use gpui::{Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, point, px};
++
++use crate::editor::Editor;
++
++/// The line the tests type and measure.
++const ARABIC: &str = "السلام عليكم";
++
++/// A window with an editor on a file in `C:\w`, showing `text`.
++fn open<'a>(cx: &'a mut TestAppContext, text: &str) -> (Entity<Editor>, &'a mut VisualTestContext) {
++    let path = PathBuf::from(r"C:\w\ملاحظات.txt");
++    let text = text.to_owned();
++    cx.add_window_view(move |window, cx| Editor::new(path, text, window, cx))
++}
++
++/// Draws the frames a change needs, so what was typed is on screen (and the input handler
++/// registered) before the next step.
++fn redraw(cx: &mut VisualTestContext) {
++    for _ in 0..3 {
++        cx.update(|window, _| window.refresh());
++        cx.run_until_parked();
++    }
++}
++
++/// Where the caret was drawn last: its x, its line's left edge and its line's width, all from the
++/// text area's left edge.
++fn caret_place(cx: &mut VisualTestContext, editor: &Entity<Editor>) -> (Pixels, Pixels, Pixels) {
++    cx.update(|_, cx| {
++        editor
++            .read(cx)
++            .drawn_caret()
++            .expect("the frame drew a caret")
++    })
++}
++
++/// The width of `text` shaped as one line in a window of its own.
++fn line_width(cx: &mut TestAppContext, text: &str) -> Pixels {
++    let (editor, cx) = open(cx, text);
++    redraw(cx);
++    caret_place(cx, &editor).2
++}
++
++/// Typing Arabic goes through the platform's text input, as an Arabic keyboard does, and leaves
++/// the caret at the end of what was typed: the left edge of an Arabic line.
++#[gpui::test]
++fn typing_arabic_puts_the_caret_at_the_left_end_of_the_line(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, "");
++    redraw(cx);
++    cx.simulate_input(ARABIC);
++    redraw(cx);
++    cx.update(|_, cx| {
++        let editor = editor.read(cx);
++        assert_eq!(editor.text(), ARABIC);
++        assert_eq!(editor.caret(), ARABIC.len());
++    });
++    let (x, left, width) = caret_place(cx, &editor);
++    assert!(
++        width > px(10.),
++        "the line was shaped, not left empty: {width:?}"
++    );
++    assert!(
++        x - left < px(1.5),
++        "the end of an Arabic line is its left edge: caret {x:?}, line {left:?}..{:?}",
++        left + width
++    );
++}
++
++/// Home and End run the other way round in an Arabic line: the start is on the right.
++#[gpui::test]
++fn the_caret_runs_from_the_right_in_arabic(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, ARABIC);
++    redraw(cx);
++    cx.simulate_keystrokes("home");
++    redraw(cx);
++    assert_eq!(cx.update(|_, cx| editor.read(cx).caret()), 0);
++    let (x, left, width) = caret_place(cx, &editor);
++    assert!(
++        x >= left + width - px(1.5),
++        "the start of an Arabic line is its right edge: caret {x:?}, line {left:?}..{:?}",
++        left + width
++    );
++    cx.simulate_keystrokes("end");
++    redraw(cx);
++    assert_eq!(cx.update(|_, cx| editor.read(cx).caret()), ARABIC.len());
++    let (x, left, _) = caret_place(cx, &editor);
++    assert!(
++        x <= left + px(1.5),
++        "the end of an Arabic line is its left edge: caret {x:?}, line starts {left:?}"
++    );
++}
++
++/// A click on the right half of the line lands where the text starts: the caret follows the
++/// glyphs, not the order the bytes are in.
++#[gpui::test]
++fn a_click_on_the_right_puts_the_caret_at_the_start(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, ARABIC);
++    redraw(cx);
++    let bounds = cx.debug_bounds("editor").expect("the editor was drawn");
++    let at = point(bounds.right() - px(4.), bounds.top() + px(4.));
++    cx.simulate_click(at, Modifiers::default());
++    redraw(cx);
++    assert_eq!(
++        cx.update(|_, cx| editor.read(cx).caret()),
++        0,
++        "the right end of an Arabic line is its start"
++    );
++}
++
++/// Selecting all of an Arabic line draws the selection from the right edge.
++#[gpui::test]
++fn the_selection_of_arabic_is_drawn_from_the_right(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, ARABIC);
++    redraw(cx);
++    cx.simulate_keystrokes("ctrl-a");
++    redraw(cx);
++    cx.update(|_, cx| {
++        let editor = editor.read(cx);
++        assert_eq!(editor.selected_text(), ARABIC);
++    });
++    let (_, left, width) = caret_place(cx, &editor);
++    let spans = cx.update(|_, cx| editor.read(cx).drawn_selection(0));
++    let (start, end) = spans.first().copied().expect("the selection was drawn");
++    assert!(
++        end >= left + width - px(1.5),
++        "the selection starts at the right edge: {start:?}..{end:?}, line {left:?}..{:?}",
++        left + width
++    );
++}
++
++/// A letter and its tashkeel are typed one after the other and deleted together: one Backspace
++/// takes the mark with its letter.
++#[gpui::test]
++fn a_mark_is_typed_and_deleted_with_its_letter(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, "");
++    redraw(cx);
++    cx.simulate_input("مُحَمَّد");
++    redraw(cx);
++    cx.update(|_, cx| assert_eq!(editor.read(cx).text(), "مُحَمَّد"));
++    cx.simulate_keystrokes("backspace");
++    redraw(cx);
++    cx.update(|_, cx| assert_eq!(editor.read(cx).text(), "مُحَمَّ"));
++    cx.simulate_keystrokes("backspace");
++    redraw(cx);
++    cx.update(|_, cx| assert_eq!(editor.read(cx).text(), "مُحَ"));
++}
++
++/// The lam-alef is one glyph of two letters: the caret between them is drawn inside it.
++#[gpui::test]
++fn the_caret_inside_a_ligature_sits_between_its_letters(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, "لا");
++    redraw(cx);
++    cx.simulate_keystrokes("home right");
++    redraw(cx);
++    assert_eq!(cx.update(|_, cx| editor.read(cx).caret()), 2);
++    let (x, left, width) = caret_place(cx, &editor);
++    assert!(
++        x > left && x < left + width,
++        "the caret is inside the lam-alef glyph: {x:?} in {left:?}..{:?}",
++        left + width
++    );
++}
++
++/// Each line runs in its own direction: the Arabic line starts on the right, the path line on
++/// the left, in one file.
++#[gpui::test]
++fn each_line_runs_in_its_own_direction(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, "مرحبا\nC:\\Windows\nالسلام");
++    redraw(cx);
++    cx.simulate_keystrokes("down down");
++    redraw(cx);
++    assert_eq!(
++        cx.update(|_, cx| editor.read(cx).caret()),
++        "مرحبا\nC:\\Windows\n".len()
++    );
++    let (x, left, width) = caret_place(cx, &editor);
++    assert!(
++        x >= left + width - px(1.5),
++        "the third line is Arabic and starts on the right: caret {x:?}, line {left:?}..{:?}",
++        left + width
++    );
++}
++
++/// Ctrl+S writes what was typed back to the file.
++#[gpui::test]
++fn ctrl_s_writes_the_file(cx: &mut TestAppContext) {
++    let path = std::env::temp_dir().join("arke-editor-save-test.txt");
++    std::fs::write(&path, "").expect("a file to edit");
++    let (editor, cx) = {
++        let path = path.clone();
++        cx.add_window_view(move |window, cx| Editor::new(path, "", window, cx))
++    };
++    redraw(cx);
++    cx.simulate_input(ARABIC);
++    redraw(cx);
++    cx.simulate_keystrokes("ctrl-s");
++    redraw(cx);
++    assert_eq!(
++        std::fs::read_to_string(&path).expect("the file was written"),
++        ARABIC
++    );
++    let _ = std::fs::remove_file(&path);
++}
++
++/// The caret of an Arabic line steps left, offset by offset, from the right edge to the left:
++/// the whole line, through the space between the words too.
++#[gpui::test]
++fn the_caret_steps_left_through_an_arabic_line(cx: &mut TestAppContext) {
++    let (editor, cx) = open(cx, ARABIC);
++    redraw(cx);
++    cx.simulate_keystrokes("home");
++    let mut xs = Vec::new();
++    for _ in 0..=ARABIC.chars().count() {
++        redraw(cx);
++        xs.push(caret_place(cx, &editor).0);
++        cx.simulate_keystrokes("right");
++    }
++    // The spike's numbers, for the report: what the caret is drawn at, offset by offset.
++    println!("caret x by offset of {ARABIC}: {xs:?}");
++    assert_eq!(xs.len(), ARABIC.chars().count() + 1, "one place per offset");
++    assert!(
++        xs.windows(2).all(|pair| pair[1] < pair[0]),
++        "each offset is drawn further left than the one before it: {xs:?}"
++    );
++}
++
++/// Arabic letters join where Latin ones would not: three beh take less room than three beh with
++/// spaces between them, and lam-alef is one glyph, narrower than the two letters apart.
++#[gpui::test]
++fn arabic_letters_join(cx: &mut TestAppContext) {
++    let joined = line_width(cx, "ببب");
++    let apart = line_width(cx, "ب ب ب");
++    assert!(
++        joined < apart,
++        "the letters join and take less room: {joined:?} against {apart:?}"
++    );
++    let ligature = line_width(cx, "لا");
++    let letters = line_width(cx, "ل ا");
++    assert!(
++        ligature < letters,
++        "lam-alef is one glyph: {ligature:?} against {letters:?}"
++    );
++}
+diff --git a/crates/ui/src/text_input.rs b/crates/ui/src/text_input.rs
+index 3ceaf0c..4ebec40 100644
+--- a/crates/ui/src/text_input.rs
++++ b/crates/ui/src/text_input.rs
+@@ -1846,6 +1846,16 @@ pub fn offset_in_layout(line: &LineLayout, text: &str, x: Pixels) -> usize {
+     offset_at_x(&clusters(edges(), line.width, text), x).0
+ }
+ 
++/// The spans of `line` the selected bytes `selected` of its text cover, from the line's left edge:
++/// the first, and any more where right-to-left text splits the selection (#868). An editor that
++/// paints its own selection uses this, as a text box does.
++pub fn selected_spans(
++    line: &ShapedLine,
++    selected: Range<usize>,
++) -> (Option<Range<Pixels>>, Vec<Range<Pixels>>) {
++    selection_spans(glyph_edges(line), line.width(), &selected)
++}
++
+ /// Whether glyphs given as (left edge, text offset) are drawn in text order: left to right, each
+ /// at an offset no smaller than the one on its left. Then GPUI's own mapping between offsets and
+ /// positions is right.
