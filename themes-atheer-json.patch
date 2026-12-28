@@ -1,0 +1,2106 @@
+diff --git a/themes/atheer-themes.json b/themes/atheer-themes.json
+new file mode 100644
+index 0000000..79fb5d4
+--- /dev/null
++++ b/themes/atheer-themes.json
+@@ -0,0 +1,2100 @@
++{
++  "version": 1,
++  "generated_at": "2026-12-27T00:00:00Z",
++  "blend": {
++    "rule": "a mixed theme takes colors from one theme and shape/material/icons from another; every value is copied, nothing is recomputed",
++    "sources": [
++      "colors",
++      "material",
++      "shape",
++      "explorer",
++      "dock",
++      "motion",
++      "icons"
++    ],
++    "derived": {
++      "text_muted": "mix(surface, text, 0.72)",
++      "surface_alt": "mix(surface, text, 0.07) in dark, mix(surface, text, 0.06) in light",
++      "chrome": "surface_alt",
++      "border": "rgba(text, 0.14) in dark, rgba(text, 0.12) in light",
++      "accent_text": "whichever of #ffffff and #12100f has more contrast on accent"
++    },
++    "id": "atheer-mix-<colors-id>-<shape-id>"
++  },
++  "themes": [
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-classic",
++      "name": "Atheer Dock Classic",
++      "name_ar": "دوك أثير الكلاسيكي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "برتقالي",
++        "كلاسيكي"
++      ],
++      "colors": {
++        "bg": "#0d0d0f",
++        "surface": "#1c1c1e",
++        "surface_alt": "#2a2a2c",
++        "chrome": "#2a2a2c",
++        "text": "#e6e7ea",
++        "text_muted": "#adaeb1",
++        "accent": "#fb923c",
++        "accent_text": "#12100f",
++        "border": "rgba(230,231,234,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-glass-clear",
++      "name": "Atheer Dock Clear Glass",
++      "name_ar": "دوك أثير — زجاج شفاف",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "زجاج",
++        "شفاف",
++        "هادئ"
++      ],
++      "colors": {
++        "bg": "#101216",
++        "surface": "#1a1d22",
++        "surface_alt": "#282b30",
++        "chrome": "#282b30",
++        "text": "#e9ebef",
++        "text_muted": "#afb1b6",
++        "accent": "#7cc4ff",
++        "accent_text": "#12100f",
++        "border": "rgba(233,235,239,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "acrylic",
++        "blur": 30,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-glass-white",
++      "name": "Atheer Dock White Glass",
++      "name_ar": "دوك أثير — زجاج أبيض",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "زجاج",
++        "فاتح",
++        "أبيض"
++      ],
++      "colors": {
++        "bg": "#e9eaec",
++        "surface": "#f6f7f8",
++        "surface_alt": "#e9eaeb",
++        "chrome": "#e9eaeb",
++        "text": "#1b1b1d",
++        "text_muted": "#58595a",
++        "accent": "#0a6cbf",
++        "accent_text": "#ffffff",
++        "border": "rgba(27,27,29,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "acrylic",
++        "blur": 30,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "light"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-glass-dark",
++      "name": "Atheer Dock Dark Glass",
++      "name_ar": "دوك أثير — زجاج داكن",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "زجاج",
++        "غامق",
++        "هادئ"
++      ],
++      "colors": {
++        "bg": "#0b0c0e",
++        "surface": "#16181b",
++        "surface_alt": "#242629",
++        "chrome": "#242629",
++        "text": "#e4e6ea",
++        "text_muted": "#aaacb0",
++        "accent": "#9fb4cc",
++        "accent_text": "#12100f",
++        "border": "rgba(228,230,234,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "acrylic",
++        "blur": 30,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-slate",
++      "name": "Atheer Dock Slate",
++      "name_ar": "دوك أثير — أردوازي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "أردوازي",
++        "رمادي"
++      ],
++      "colors": {
++        "bg": "#14171a",
++        "surface": "#1f242a",
++        "surface_alt": "#2d3238",
++        "chrome": "#2d3238",
++        "text": "#e2e6eb",
++        "text_muted": "#abb0b5",
++        "accent": "#8ab4f8",
++        "accent_text": "#12100f",
++        "border": "rgba(226,230,235,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-graphite",
++      "name": "Atheer Dock Graphite",
++      "name_ar": "دوك أثير — جرافيت",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "رمادي",
++        "محايد"
++      ],
++      "colors": {
++        "bg": "#111112",
++        "surface": "#1b1b1d",
++        "surface_alt": "#29292b",
++        "chrome": "#29292b",
++        "text": "#dcdcdf",
++        "text_muted": "#a6a6a9",
++        "accent": "#c9ccd2",
++        "accent_text": "#12100f",
++        "border": "rgba(220,220,223,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-midnight",
++      "name": "Atheer Dock Midnight",
++      "name_ar": "دوك أثير — منتصف الليل",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "أزرق",
++        "ليلي"
++      ],
++      "colors": {
++        "bg": "#0a1020",
++        "surface": "#131c31",
++        "surface_alt": "#212a3f",
++        "chrome": "#212a3f",
++        "text": "#e2e8f5",
++        "text_muted": "#a8afbe",
++        "accent": "#5b9dff",
++        "accent_text": "#12100f",
++        "border": "rgba(226,232,245,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-sand",
++      "name": "Atheer Dock Sand",
++      "name_ar": "دوك أثير — رملي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "فاتح",
++        "دافئ",
++        "رملي"
++      ],
++      "colors": {
++        "bg": "#e8e0d3",
++        "surface": "#f5f0e7",
++        "surface_alt": "#e8e3db",
++        "chrome": "#e8e3db",
++        "text": "#231f19",
++        "text_muted": "#5e5a53",
++        "accent": "#a8541b",
++        "accent_text": "#ffffff",
++        "border": "rgba(35,31,25,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "atheer"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-emerald",
++      "name": "Atheer Dock Emerald",
++      "name_ar": "دوك أثير — زمردي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "أخضر",
++        "هادئ"
++      ],
++      "colors": {
++        "bg": "#08150f",
++        "surface": "#0f2318",
++        "surface_alt": "#1e3126",
++        "chrome": "#1e3126",
++        "text": "#e0ece4",
++        "text_muted": "#a5b4ab",
++        "accent": "#3ddc97",
++        "accent_text": "#12100f",
++        "border": "rgba(224,236,228,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-dock-rose",
++      "name": "Atheer Dock Rose",
++      "name_ar": "دوك أثير — وردي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "dock"
++      ],
++      "tags": [
++        "فاتح",
++        "وردي",
++        "دافئ"
++      ],
++      "colors": {
++        "bg": "#efe3e5",
++        "surface": "#faf2f3",
++        "surface_alt": "#ede5e6",
++        "chrome": "#ede5e6",
++        "text": "#241a1c",
++        "text_muted": "#605658",
++        "accent": "#b3224e",
++        "accent_text": "#ffffff",
++        "border": "rgba(36,26,28,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "ico-portal"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-paper",
++      "name": "Atheer Paper",
++      "name_ar": "أثير — ورق فاتح",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "فاتح",
++        "محايد",
++        "نظيف"
++      ],
++      "colors": {
++        "bg": "#f3f3f3",
++        "surface": "#fbfbfb",
++        "surface_alt": "#eeeeee",
++        "chrome": "#eeeeee",
++        "text": "#1b1b1b",
++        "text_muted": "#5a5a5a",
++        "accent": "#c2410c",
++        "accent_text": "#ffffff",
++        "border": "rgba(27,27,27,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "light"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-warm",
++      "name": "Atheer Warm Light",
++      "name_ar": "أثير — فاتح دافئ",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "فاتح",
++        "دافئ",
++        "بيج"
++      ],
++      "colors": {
++        "bg": "#f1ece4",
++        "surface": "#faf6f0",
++        "surface_alt": "#ede9e3",
++        "chrome": "#ede9e3",
++        "text": "#1e1a15",
++        "text_muted": "#5c5852",
++        "accent": "#a8541b",
++        "accent_text": "#ffffff",
++        "border": "rgba(30,26,21,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "light"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-cool",
++      "name": "Atheer Cool Light",
++      "name_ar": "أثير — فاتح بارد",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "فاتح",
++        "بارد",
++        "أزرق"
++      ],
++      "colors": {
++        "bg": "#eceff3",
++        "surface": "#f8fafc",
++        "surface_alt": "#eaedef",
++        "chrome": "#eaedef",
++        "text": "#171a1e",
++        "text_muted": "#56595c",
++        "accent": "#1a5fb4",
++        "accent_text": "#ffffff",
++        "border": "rgba(23,26,30,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "light"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-ink",
++      "name": "Atheer Ink",
++      "name_ar": "أثير — حبر داكن",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "غامق",
++        "محايد",
++        "هادئ"
++      ],
++      "colors": {
++        "bg": "#101012",
++        "surface": "#18191b",
++        "surface_alt": "#252628",
++        "chrome": "#252628",
++        "text": "#cdd0d5",
++        "text_muted": "#9a9da1",
++        "accent": "#fb923c",
++        "accent_text": "#12100f",
++        "border": "rgba(205,208,213,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-slate",
++      "name": "Atheer Slate Dark",
++      "name_ar": "أثير — داكن أردوازي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "غامق",
++        "أردوازي",
++        "رمادي"
++      ],
++      "colors": {
++        "bg": "#121519",
++        "surface": "#1b1f25",
++        "surface_alt": "#282c32",
++        "chrome": "#282c32",
++        "text": "#d6dbe2",
++        "text_muted": "#a2a6ad",
++        "accent": "#8ab4f8",
++        "accent_text": "#12100f",
++        "border": "rgba(214,219,226,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-forest",
++      "name": "Atheer Forest",
++      "name_ar": "أثير — غابة",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "غامق",
++        "أخضر",
++        "هادئ"
++      ],
++      "colors": {
++        "bg": "#0a1410",
++        "surface": "#111f18",
++        "surface_alt": "#1e2c25",
++        "chrome": "#1e2c25",
++        "text": "#cfdcd4",
++        "text_muted": "#9aa79f",
++        "accent": "#4ade80",
++        "accent_text": "#12100f",
++        "border": "rgba(207,220,212,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-plum",
++      "name": "Atheer Plum",
++      "name_ar": "أثير — برقوقي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "غامق",
++        "بنفسجي",
++        "دافئ"
++      ],
++      "colors": {
++        "bg": "#140f18",
++        "surface": "#1d1622",
++        "surface_alt": "#2b2330",
++        "chrome": "#2b2330",
++        "text": "#e0d6e6",
++        "text_muted": "#a9a0af",
++        "accent": "#c084fc",
++        "accent_text": "#12100f",
++        "border": "rgba(224,214,230,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-pure",
++      "name": "Atheer Pure Black",
++      "name_ar": "أثير — أسود خالص",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "غامق",
++        "أسود",
++        "OLED"
++      ],
++      "colors": {
++        "bg": "#000000",
++        "surface": "#000000",
++        "surface_alt": "#0f0f10",
++        "chrome": "#0f0f10",
++        "text": "#d8dade",
++        "text_muted": "#9c9da0",
++        "accent": "#ff8a3d",
++        "accent_text": "#12100f",
++        "border": "rgba(216,218,222,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "atheer"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-sandlight",
++      "name": "Atheer Sand Light",
++      "name_ar": "أثير — رملي فاتح",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "فاتح",
++        "رملي",
++        "دافئ"
++      ],
++      "colors": {
++        "bg": "#eee7db",
++        "surface": "#f8f4ec",
++        "surface_alt": "#ebe7df",
++        "chrome": "#ebe7df",
++        "text": "#211d17",
++        "text_muted": "#5d5953",
++        "accent": "#8a4b17",
++        "accent_text": "#ffffff",
++        "border": "rgba(33,29,23,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "atheer"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-explorer-ocean",
++      "name": "Atheer Ocean",
++      "name_ar": "أثير — محيطي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer"
++      ],
++      "tags": [
++        "غامق",
++        "أزرق",
++        "هادئ"
++      ],
++      "colors": {
++        "bg": "#071018",
++        "surface": "#0e1a26",
++        "surface_alt": "#1c2834",
++        "chrome": "#1c2834",
++        "text": "#d5e2ee",
++        "text_muted": "#9daab6",
++        "accent": "#38bdf8",
++        "accent_text": "#12100f",
++        "border": "rgba(213,226,238,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "acrylic",
++        "blur": 30,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-original-dark",
++      "name": "Atheer Original Dark",
++      "name_ar": "أثير الأصلي — غامق",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "برتقالي",
++        "أصلي"
++      ],
++      "colors": {
++        "bg": "#101012",
++        "surface": "#18191b",
++        "surface_alt": "#252628",
++        "chrome": "#252628",
++        "text": "#cdd0d5",
++        "text_muted": "#9a9da1",
++        "accent": "#fb923c",
++        "accent_text": "#12100f",
++        "border": "rgba(205,208,213,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-original-light",
++      "name": "Atheer Original Light",
++      "name_ar": "أثير الأصلي — فاتح",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "فاتح",
++        "برتقالي",
++        "أصلي"
++      ],
++      "colors": {
++        "bg": "#f3f3f3",
++        "surface": "#fbfbfb",
++        "surface_alt": "#eeeeee",
++        "chrome": "#eeeeee",
++        "text": "#1b1b1b",
++        "text_muted": "#5a5a5a",
++        "accent": "#c2410c",
++        "accent_text": "#ffffff",
++        "border": "rgba(27,27,27,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "light"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-mica-blue",
++      "name": "Atheer Mica Blue",
++      "name_ar": "أثير — ميكا أزرق",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "زجاج",
++        "أزرق",
++        "غامق"
++      ],
++      "colors": {
++        "bg": "#0c1220",
++        "surface": "#151d2e",
++        "surface_alt": "#232b3c",
++        "chrome": "#232b3c",
++        "text": "#dde5f2",
++        "text_muted": "#a5adbb",
++        "accent": "#6aa8ff",
++        "accent_text": "#12100f",
++        "border": "rgba(221,229,242,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-acrylic-silver",
++      "name": "Atheer Acrylic Silver",
++      "name_ar": "أثير — أكريليك فضي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "زجاج",
++        "فضي",
++        "فاتح"
++      ],
++      "colors": {
++        "bg": "#e7e9ec",
++        "surface": "#f4f6f8",
++        "surface_alt": "#e7e9eb",
++        "chrome": "#e7e9eb",
++        "text": "#191c20",
++        "text_muted": "#56595c",
++        "accent": "#3a6ea5",
++        "accent_text": "#ffffff",
++        "border": "rgba(25,28,32,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "acrylic",
++        "blur": 30,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "light"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-sepia",
++      "name": "Atheer Sepia",
++      "name_ar": "أثير — سيبيا",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "فاتح",
++        "دافئ",
++        "قديم"
++      ],
++      "colors": {
++        "bg": "#eee3cf",
++        "surface": "#f9f1e1",
++        "surface_alt": "#ede4d5",
++        "chrome": "#ede4d5",
++        "text": "#2a2016",
++        "text_muted": "#645b4f",
++        "accent": "#94531a",
++        "accent_text": "#ffffff",
++        "border": "rgba(42,32,22,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "atheer"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-mono",
++      "name": "Atheer Mono",
++      "name_ar": "أثير — أحادي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "رمادي",
++        "محايد"
++      ],
++      "colors": {
++        "bg": "#131313",
++        "surface": "#1c1c1c",
++        "surface_alt": "#292929",
++        "chrome": "#292929",
++        "text": "#d6d6d6",
++        "text_muted": "#a2a2a2",
++        "accent": "#a8a8a8",
++        "accent_text": "#12100f",
++        "border": "rgba(214,214,214,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-contrast",
++      "name": "Atheer High Contrast",
++      "name_ar": "أثير — تباين عالي",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "تباين",
++        "وضوح"
++      ],
++      "colors": {
++        "bg": "#000000",
++        "surface": "#0a0a0a",
++        "surface_alt": "#1b1b1b",
++        "chrome": "#1b1b1b",
++        "text": "#ffffff",
++        "text_muted": "#bababa",
++        "accent": "#ffd400",
++        "accent_text": "#12100f",
++        "border": "rgba(255,255,255,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-night-owl",
++      "name": "Atheer Night Owl",
++      "name_ar": "أثير — بومة الليل",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "dark",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "غامق",
++        "أزرق",
++        "هادئ"
++      ],
++      "colors": {
++        "bg": "#0b1017",
++        "surface": "#121a24",
++        "surface_alt": "#202731",
++        "chrome": "#202731",
++        "text": "#d3dae3",
++        "text_muted": "#9da4ae",
++        "accent": "#7dd3fc",
++        "accent_text": "#12100f",
++        "border": "rgba(211,218,227,0.14)",
++        "success": "#6ccb5f",
++        "warning": "#f2c661",
++        "danger": "#f07a8c"
++      },
++      "material": {
++        "type": "mica",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "dark"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-coral-light",
++      "name": "Atheer Coral Light",
++      "name_ar": "أثير — فاتح مرجاني",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "فاتح",
++        "مرجاني",
++        "دافئ"
++      ],
++      "colors": {
++        "bg": "#f6ece8",
++        "surface": "#fdf7f4",
++        "surface_alt": "#f0eae7",
++        "chrome": "#f0eae7",
++        "text": "#221a17",
++        "text_muted": "#5f5855",
++        "accent": "#c2410c",
++        "accent_text": "#ffffff",
++        "border": "rgba(34,26,23,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "ico-portal"
++      }
++    },
++    {
++      "schema": "atheer.theme/1",
++      "id": "atheer-forest-light",
++      "name": "Atheer Forest Light",
++      "name_ar": "أثير — فاتح غابة",
++      "version": "1.0.0",
++      "author": "Atheer Studio",
++      "license": "MIT",
++      "mode": "light",
++      "targets": [
++        "explorer",
++        "dock"
++      ],
++      "tags": [
++        "فاتح",
++        "أخضر",
++        "هادئ"
++      ],
++      "colors": {
++        "bg": "#eaf0ea",
++        "surface": "#f6faf6",
++        "surface_alt": "#e9ede9",
++        "chrome": "#e9ede9",
++        "text": "#17201a",
++        "text_muted": "#555d58",
++        "accent": "#1a7f4b",
++        "accent_text": "#ffffff",
++        "border": "rgba(23,32,26,0.12)",
++        "success": "#107c10",
++        "warning": "#875000",
++        "danger": "#c4314b"
++      },
++      "material": {
++        "type": "solid",
++        "blur": 0,
++        "opacity": 1
++      },
++      "shape": {
++        "window_radius": 10,
++        "item_radius": 6,
++        "density": "normal"
++      },
++      "explorer": {
++        "layout": "list",
++        "sidebar_width": 200,
++        "row_height": 38,
++        "show_statusbar": true
++      },
++      "dock": {
++        "shape": "attached",
++        "icon_size": 46,
++        "gap": 10,
++        "labels": false,
++        "position": "bottom",
++        "glass_radius": 24,
++        "magnify": 100
++      },
++      "motion": {
++        "speed": "normal",
++        "reduce": false
++      },
++      "preview": {
++        "image": "",
++        "thumb": ""
++      },
++      "icons": {
++        "pack": "papirus",
++        "variant": "light"
++      }
++    }
++  ]
++}
