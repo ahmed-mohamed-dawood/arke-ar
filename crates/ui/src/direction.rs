@@ -45,6 +45,12 @@ pub fn from_start(x: Pixels, width: Pixels) -> Pixels {
     if is_rtl() { width - x } else { x }
 }
 
+/// Where a box of `size` sits when its start edge is `x` from the layout's start edge, in a
+/// window `width` wide: the physical left to place it at.
+pub fn box_left(x: Pixels, size: Pixels, width: Pixels) -> Pixels {
+    if is_rtl() { width - x - size } else { x }
+}
+
 /// A rotation in radians as the layout runs: right to left a horizontal icon starts the other
 /// way, so it turns the other way to point where it means to.
 pub fn rotation(radians: f32) -> f32 {
@@ -75,6 +81,22 @@ mod tests {
         follow_locale("en");
         assert!(!is_rtl());
         assert_eq!(along_x(gpui::px(8.)), gpui::px(8.));
+    }
+
+    /// A box hangs from the start edge: from the left, or from the right when right to left.
+    #[test]
+    fn a_box_hangs_from_the_start_edge() {
+        set_layout_direction(LayoutDirection::Ltr);
+        assert_eq!(
+            box_left(gpui::px(10.), gpui::px(40.), gpui::px(300.)),
+            gpui::px(10.)
+        );
+        set_layout_direction(LayoutDirection::Rtl);
+        assert_eq!(
+            box_left(gpui::px(10.), gpui::px(40.), gpui::px(300.)),
+            gpui::px(250.)
+        );
+        set_layout_direction(LayoutDirection::Ltr);
     }
 
     /// A paragraph runs where its first strong character does, and with the interface when it

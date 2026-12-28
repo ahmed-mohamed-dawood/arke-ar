@@ -344,13 +344,20 @@ impl Render for Workspace {
                 d.children(self.pin_drop_zone(cx).map(|zone| {
                     // An opaque card under the accent wash, since it covers the panes (and keeps
                     // the drop from reaching what is under it). The strip is under the title row
-                    // (or in it), right of the sidebar.
+                    // (or in it), beside the sidebar, which is the right side in a right-to-left
+                    // layout: the card hangs from the layout's start edge.
+                    let card = theme::sidebar_full_width() - theme::s_16();
+                    let start = theme::sidebar_width() + theme::s_8();
                     div()
                         .occlude()
                         .absolute()
                         .top(rows_h + theme::s_4())
-                        .left(theme::sidebar_width() + theme::s_8())
-                        .w(theme::sidebar_full_width() - theme::s_16())
+                        .left(arke_ui::direction::box_left(
+                            start,
+                            card,
+                            window.viewport_size().width,
+                        ))
+                        .w(card)
                         .rounded(theme::r_8())
                         .bg(theme::overlay())
                         .shadow(theme::elev_float())
