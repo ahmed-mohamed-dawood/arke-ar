@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Mon, 28 Dec 2026 11:20:00 +0200
+Subject: [PATCH] fix(workspace): hang the pinned-tabs card from the strip's start edge
+
+The drop card under the horizontal tab strip was placed at a physical left offset equal to
+the sidebar's width, so in a right-to-left layout it landed on the far side of the window
+instead of under the strip, where the pinned tabs are.
+
+Place it from the layout's start edge instead: arke_ui::direction::box_left gives the
+physical left for a box whose start edge sits a given distance in, and its unit test covers
+both directions. Cut on ba784189 (v0.17.31).
+---
+diff --git a/crates/app/src/workspace/render.rs b/crates/app/src/workspace/render.rs
+index cd2548ec..ad96b5b7 100644
+--- a/crates/app/src/workspace/render.rs
++++ b/crates/app/src/workspace/render.rs
+@@ -344,13 +344,20 @@ impl Render for Workspace {
+                 d.children(self.pin_drop_zone(cx).map(|zone| {
+                     // An opaque card under the accent wash, since it covers the panes (and keeps
+                     // the drop from reaching what is under it). The strip is under the title row
+-                    // (or in it), right of the sidebar.
++                    // (or in it), beside the sidebar, which is the right side in a right-to-left
++                    // layout: the card hangs from the layout's start edge.
++                    let card = theme::sidebar_full_width() - theme::s_16();
++                    let start = theme::sidebar_width() + theme::s_8();
+                     div()
+                         .occlude()
+                         .absolute()
+                         .top(rows_h + theme::s_4())
+-                        .left(theme::sidebar_width() + theme::s_8())
+-                        .w(theme::sidebar_full_width() - theme::s_16())
++                        .left(arke_ui::direction::box_left(
++                            start,
++                            card,
++                            window.viewport_size().width,
++                        ))
++                        .w(card)
+                         .rounded(theme::r_8())
+                         .bg(theme::overlay())
+                         .shadow(theme::elev_float())
+diff --git a/crates/ui/src/direction.rs b/crates/ui/src/direction.rs
+index 6accd7c9..f21ea497 100644
+--- a/crates/ui/src/direction.rs
++++ b/crates/ui/src/direction.rs
+@@ -45,6 +45,12 @@ pub fn from_start(x: Pixels, width: Pixels) -> Pixels {
+     if is_rtl() { width - x } else { x }
+ }
+ 
++/// Where a box of `size` sits when its start edge is `x` from the layout's start edge, in a
++/// window `width` wide: the physical left to place it at.
++pub fn box_left(x: Pixels, size: Pixels, width: Pixels) -> Pixels {
++    if is_rtl() { width - x - size } else { x }
++}
++
+ /// A rotation in radians as the layout runs: right to left a horizontal icon starts the other
+ /// way, so it turns the other way to point where it means to.
+ pub fn rotation(radians: f32) -> f32 {
+@@ -77,6 +83,22 @@ mod tests {
+         assert_eq!(along_x(gpui::px(8.)), gpui::px(8.));
+     }
+ 
++    /// A box hangs from the start edge: from the left, or from the right when right to left.
++    #[test]
++    fn a_box_hangs_from_the_start_edge() {
++        set_layout_direction(LayoutDirection::Ltr);
++        assert_eq!(
++            box_left(gpui::px(10.), gpui::px(40.), gpui::px(300.)),
++            gpui::px(10.)
++        );
++        set_layout_direction(LayoutDirection::Rtl);
++        assert_eq!(
++            box_left(gpui::px(10.), gpui::px(40.), gpui::px(300.)),
++            gpui::px(250.)
++        );
++        set_layout_direction(LayoutDirection::Ltr);
++    }
++
+     /// A paragraph runs where its first strong character does, and with the interface when it
+     /// has none.
+     #[test]
