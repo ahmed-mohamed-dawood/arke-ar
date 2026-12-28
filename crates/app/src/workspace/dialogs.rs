@@ -16,6 +16,7 @@ use super::events::reopen_path_after_sign_in;
 use crate::archive_password::{
     ArchivePasswordDialog, ArchivePasswordEvent, PasswordAsk, PasswordQuestion,
 };
+use crate::convert_dialog::{ConvertDialog, ConvertEvent};
 use crate::duplicates::{DuplicatesDialog, DuplicatesEvent};
 use crate::empty_folders::{EmptyFoldersDialog, EmptyFoldersEvent};
 use crate::explorer::Explorer;
@@ -65,6 +66,10 @@ pub(super) struct Dialogs {
     folder_limit: Option<Entity<FolderLimitDialog>>,
     /// The open limit dialog's events.
     folder_limit_events: Option<Subscription>,
+    /// "Convert to…": the files picked, converted beside themselves (`crate::convert_dialog`).
+    convert: Option<ConvertSlot>,
+    /// A cancelled "convert" panel fading out.
+    convert_closing: Option<Leaving<Entity<ConvertDialog>>>,
 }
 
 impl Dialogs {
@@ -103,6 +108,14 @@ impl Dialogs {
     /// The folder limit dialog to draw.
     pub(super) fn folder_limit(&self) -> Option<Entity<FolderLimitDialog>> {
         self.folder_limit.clone()
+    }
+
+    /// The "convert" panel to draw: the open one, or a cancelled one fading out.
+    pub(super) fn convert(&self) -> Option<Entity<ConvertDialog>> {
+        self.convert
+            .as_ref()
+            .map(|slot| slot.dialog.clone())
+            .or_else(|| self.convert_closing.as_ref().map(|ghost| ghost.value.clone()))
     }
 
     /// The "folder structure" dialog to draw: the open one, or a cancelled one fading out.
@@ -153,6 +166,12 @@ struct EmptyFoldersSlot {
     dialog: Entity<EmptyFoldersDialog>,
     /// Listed again when the folders that went were in it (or held it).
     pane: Entity<Explorer>,
+    _events: Subscription,
+}
+
+/// Open "convert" panel.
+struct ConvertSlot {
+    dialog: Entity<ConvertDialog>,
     _events: Subscription,
 }
 
@@ -526,6 +545,47 @@ impl Workspace {
             self,
             slot.dialog,
             |this| &mut this.dialogs.empty_folders_closing,
+            cx,
+        );
+        cx.notify();
+    }
+
+    /// Opens "Convert to…" on `files`, as the pane `view` shows them.
+    pub(crate) fn open_convert(
+        &mut self,
+        _view: Entity<Explorer>,
+        files: Vec<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let shell = Arc::clone(&self.services.shell);
+        let dialog = cx.new(|cx| ConvertDialog::new(files, shell, cx));
+        window.focus(&dialog.focus_handle(cx), cx);
+        let events = cx.subscribe_in(&dialog, window, Self::on_convert);
+        self.dialogs.convert = Some(ConvertSlot {
+            dialog,
+            _events: events,
+        });
+        cx.notify();
+    }
+
+    fn on_convert(
+        &mut self,
+        _: &Entity<ConvertDialog>,
+        _: &ConvertEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(slot) = self.dialogs.convert.take() else {
+            return;
+        };
+        self.focus_active(window, cx);
+        // The window keeps it a moment to fade out (`Dialogs::convert`); the folder's watcher
+        // lists what was made by itself.
+        Leaving::start(
+            self,
+            slot.dialog,
+            |this| &mut this.dialogs.convert_closing,
             cx,
         );
         cx.notify();

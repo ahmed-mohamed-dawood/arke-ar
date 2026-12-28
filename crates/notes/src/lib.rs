@@ -1419,7 +1419,7 @@ mod tests {
             assert_eq!(headings.len(), Area::ALL.len(), "{lang}");
         }
         assert!(Area::ALL.is_sorted(), "listed in the order of `ALL`");
-        assert!(Area::is_heading("側邊欄與首頁") && !Area::is_heading("Fixes"));
+        assert!(Area::is_heading("Sidebar and Home") && !Area::is_heading("Fixes"));
     }
 
     /// A fix release: its areas are listed openly, in the order of the areas, what is new first,
@@ -1548,8 +1548,8 @@ mod tests {
             issues: issues.to_vec(),
         };
         assert_eq!(
-            parse_line("`新增` 可以拖曳 <!-- issues: 312, 1199 -->"),
-            line(Some((Kind::New, "新增")), "可以拖曳", &[312, 1199])
+            parse_line("`جديد` يمكن سحب التبويبات <!-- issues: 312, 1199 -->"),
+            line(Some((Kind::New, "جديد")), "يمكن سحب التبويبات", &[312, 1199])
         );
         assert_eq!(
             parse_line("Pick one. (#1, #2) (#3 #4)"),
@@ -1797,10 +1797,10 @@ mod tests {
                 steps: vec![],
             }
         );
-        assert!(is_highlights_heading("重点") && !is_highlights_heading("Features"));
+        assert!(is_highlights_heading("الأبرز") && !is_highlights_heading("Features"));
     }
 
-    const STEPS: &str = "---\ndefault: minor\narea: files\nhighlight: 1\nmedia: tags\n---\n\n# Tags\nFiles can have tags\n\n## Drag a tag onto a file\nIt gets the tag.\nIt keeps it when it moves.\n\n## Search by tag\nType tag: and its name.\n\n<!-- zh-TW -->\n# 標籤\n檔案可以貼標籤\n\n## 把標籤拖到檔案上\n就貼好了。\n搬走也還在。\n\n## 用標籤搜尋\n輸入 tag: 和名稱。\n\n<!-- zh-CN -->\n# 标签\n文件可以贴标签\n\n## 把标签拖到文件上\n就贴好了。\n\n## 用标签搜索\n输入 tag: 和名称。\n";
+    const STEPS: &str = "---\ndefault: minor\narea: files\nhighlight: 1\nmedia: tags\n---\n\n# Tags\nFiles can have tags\n\n## Drag a tag onto a file\nIt gets the tag.\nIt keeps it when it moves.\n\n## Search by tag\nType tag: and its name.\n\n<!-- ar -->\n# الوسوم\nالملفات يمكن أن تحمل وسومًا\n\n## اسحب وسمًا إلى ملف\nيأخذه الوسم. ويبقى معه لو انتقل.\n\n## ابحث بالوسم\nاكتب tag: واسمه.\n";
 
     #[test]
     fn a_highlight_can_have_steps() {
@@ -1824,8 +1824,8 @@ mod tests {
         ];
         assert_eq!(c.steps("en"), en);
         assert_eq!(
-            c.steps("zh-TW")[0],
-            step("把標籤拖到檔案上", "就貼好了。搬走也還在。")
+            c.steps("ar")[0],
+            step("اسحب وسمًا إلى ملف", "يأخذه الوسم. ويبقى معه لو انتقل.")
         );
         // In the changelog they are in comments: the page shows the text alone, and they read back.
         let notes = section(&[&c], "en");
@@ -1845,7 +1845,7 @@ mod tests {
             assert_ne!(changed, STEPS, "{from}");
             ChangeText::parse(&changed).unwrap().problems().join("; ")
         };
-        assert!(problems("## 用标签搜索\n输入 tag: 和名称。\n", "").contains("every language"));
+        assert!(problems("## ابحث بالوسم\nاكتب tag: واسمه.\n", "").contains("every language"));
         assert!(problems("Type tag: and its name.", "").contains("no text"));
         assert!(problems("Search by tag", "Search | tag").contains("a | in its title"));
         assert!(problems("Type tag:", "Type --> tag:").contains("or a --"));
@@ -1873,6 +1873,13 @@ mod tests {
         let en = read("en");
         assert!(!en.is_empty());
         for lang in &LANGS[1..] {
+            // A language with no changelog of its own reads the English one (`changelog_file`),
+            // so its headings are English too.
+            let file_lang = if changelog_file(lang) == changelog_file(LANGS[0]) {
+                LANGS[0]
+            } else {
+                lang
+            };
             let other = read(lang);
             let versions = |r: &[Release]| r.iter().map(|r| r.version.clone()).collect::<Vec<_>>();
             assert_eq!(versions(&other), versions(&en), "{lang}");
@@ -1887,12 +1894,12 @@ mod tests {
                 for block in &b.blocks {
                     if let Block::Heading(h) = block {
                         assert!(
-                            highlights_heading(lang) == h
-                                || behavior_heading(lang) == h
-                                || Area::ALL.iter().any(|a| a.heading(lang) == h)
+                            highlights_heading(file_lang) == h
+                                || behavior_heading(file_lang) == h
+                                || Area::ALL.iter().any(|a| a.heading(file_lang) == h)
                                 || [Bump::Major, Bump::Minor, Bump::Patch]
                                     .iter()
-                                    .any(|k| k.heading(lang) == h),
+                                    .any(|k| k.heading(file_lang) == h),
                             "{lang} {}: heading {h}",
                             a.version
                         );

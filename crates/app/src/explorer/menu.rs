@@ -188,6 +188,8 @@ pub(crate) enum MenuCommand {
     FolderStats,
     /// Set, or take off, the folder's size limit (addition 12).
     SetFolderLimit,
+    /// The picked files into another format, beside each of them (`crate::convert_dialog`).
+    Convert,
     /// Archives: into them here, or several each in a tab, whatever their program is (#515).
     OpenAsFolder,
     OpenInNewTab,

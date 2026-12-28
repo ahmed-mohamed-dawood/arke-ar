@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! A scan of a real folder: three files, two of them the same, one that differs.
 //!
 //! The unit tests in `duplicates` run on a fake file system, which says the logic is right but not

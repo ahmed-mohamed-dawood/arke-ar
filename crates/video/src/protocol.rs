@@ -6,8 +6,9 @@
 //! ([`Command`]) and output ([`Report`]).
 //!
 //! Arke → host: `open` (path, Arke's adapter LUID and process id, the largest frame worth making),
-//! then `play`, `pause`, `seek` (seconds), `volume` (0 to 1), `mute`, and `close`. Commands after
-//! an `open` are for that video; an `open` replaces whatever was playing.
+//! then `play`, `pause`, `seek` (seconds), `volume` (0 to 1), `mute`, `frame_rate` (the most frames
+//! a second) and `close`. Commands after an `open` are for that video; an `open` replaces whatever
+//! was playing.
 //!
 //! Host → Arke, each naming the session its `open` gave: `opened` (frame size, length, whether it
 //! has sound, the handles of the frames' memory and the adapter the decoder got), `frame` (which
@@ -69,6 +70,12 @@ pub enum Command {
     Mute {
         /// See above.
         muted: bool,
+    },
+    /// Shows no more than this many frames a second, whatever rate the video has; 0 for the
+    /// video's own rate. Nothing is asked of the player: the host decides how often it looks.
+    FrameRate {
+        /// The most frames a second, 0 for no limit.
+        max_fps: u32,
     },
     /// Stops and closes the video.
     Close,

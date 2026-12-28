@@ -273,6 +273,9 @@ fn code_stays_in_its_layer() {
 
 /// The controls that stay local ("file function"), each with why it isn't a component.
 const STAYS_LOCAL: &[&str] = &[
+    // The About page's three cards: the page's own layout, drawn with `frame()` from the same
+    // file, with no control in them (the buttons inside are `primary_button`/`text_button`).
+    "workspace/settings_panel/about.rs cards",
     // The layout editor's choices of the pane bar's states: one stop of its own keyboard walk
     // each (the editor takes every key), lit by its cursor, not focusable controls.
     "workspace/edit_layout.rs chip",
@@ -799,6 +802,13 @@ fn every_file_drop_asks_the_drop_policy() {
 /// its own, the places it describes to the drop policy (`DropPlace`), and what they are. The
 /// first kind is only for drags that carry no files, which reorder something.
 const DROPS: &[(&str, usize, usize, &str)] = &[
+    (
+        "dock.rs",
+        1,
+        0,
+        "the dock's own row: an icon let go where it is dropped, which is the order it keeps \
+         (`reorder_to`)",
+    ),
     (
         "explorer/columns.rs",
         0,
@@ -1768,6 +1778,14 @@ fn shared_state_is_listed() {
 /// GPUI globals no view follows, each with why: not drawn, or drawn only when the window is
 /// refreshed anyway. Keys are `path Type`.
 const NOT_DRAWN: &[(&str, &str)] = &[
+    (
+        "dock.rs Open",
+        "the dock's window while it is open: a handle to close, never drawn from",
+    ),
+    (
+        "dock_menu.rs Open",
+        "the app list's window while it is open: a handle to close, never drawn from",
+    ),
     (
         "explorer/ahead.rs OpeningList",
         "the folder listed for a window being opened, until its pane takes it; never drawn",

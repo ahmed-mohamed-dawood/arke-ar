@@ -225,6 +225,7 @@ settings! {
         sidebar_peek sidebar_follow
         layout_tip_seen font font_weight text_size background_image background_opacity
         background_video background_video_paused background_video_pause_unfocused
+        background_video_fps
         ui_scale sidebar_width
         theme_file
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
@@ -255,7 +256,7 @@ settings! {
         tint material copy_path_style start_location sort_by folders default_view nav_scope
         language drag_default update_channel_choice group_by;
     lists:
-        background_library
+        background_library video_library
         pinned favorite_groups favorite_files search_network search_network_excluded
         search_skipped_drives search_excluded search_defaults_added_back net_places_removed
         remote_places insecure_http hidden_places place_order tags column_order

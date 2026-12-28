@@ -122,7 +122,7 @@ pub(crate) fn badge(id: &'static str) -> impl IntoElement {
         .flex()
         .items_center()
         .justify_center()
-        .text_size(px(11.))
+        .text_size(theme::fs_11())
         .text_color(theme::text())
         .cursor_pointer()
         .debug_selector(move || format!("hams-badge {id}"))

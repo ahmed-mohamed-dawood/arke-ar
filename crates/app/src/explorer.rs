@@ -84,7 +84,7 @@ mod paste_data;
 mod path_bar;
 mod path_edit;
 pub(crate) mod photos;
-mod preview;
+pub(crate) mod preview;
 mod program_marks;
 mod reads;
 mod refresh_flash;
@@ -829,6 +829,9 @@ pub(crate) enum ExplorerEvent {
     Leftovers(PathBuf),
     /// "Set a size limit": the window asks for it, and saves it on this folder (addition 12).
     FolderLimit(PathBuf),
+    /// "Convert to…": the window converts these files into another format beside each of them
+    /// (`crate::convert_dialog`).
+    Convert(Vec<PathBuf>),
     /// Moved to another folder (recorded in Recent).
     /// Arrived at a folder; `stepped` when the history recorded a step back to where it was.
     /// `kind` is how it got there (a history menu jump moves the timeline only once it lands).

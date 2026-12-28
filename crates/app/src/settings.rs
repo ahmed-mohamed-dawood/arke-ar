@@ -1660,10 +1660,17 @@ pub(crate) struct Settings {
     pub(crate) background_video_paused: bool,
     /// The video stops while the app is in the background, rather than drawing frames nobody sees.
     pub(crate) background_video_pause_unfocused: bool,
+    /// The most frames a second the background video is shown at (`video_backdrop.rs`): 30 suits
+    /// a card that is also drawing the window, 60 is smoother and heavier.
+    pub(crate) background_video_fps: u32,
     /// The pictures kept for the background, in the order the settings page lists them. The one
     /// drawn is `background_image`; each carries where it shows, so switching between them is a
     /// click rather than deleting a file and choosing another.
     pub(crate) background_library: Vec<Wallpaper>,
+    /// The videos kept for the background, in the order the settings page lists them. The one
+    /// drawn is `background_video` (`video_backdrop.rs`): switching between them is a click, as
+    /// the pictures' library is.
+    pub(crate) video_library: Vec<PathBuf>,
     /// Interface scale in percent (80..=150), on top of the Windows DPI scale.
     pub(crate) ui_scale: u32,
     /// Dragged sidebar width at 100% scale; 0 is the default width.
@@ -2113,7 +2120,9 @@ impl Default for Settings {
             background_video: None,
             background_video_paused: false,
             background_video_pause_unfocused: true,
+            background_video_fps: 30,
             background_library: Vec::new(),
+            video_library: Vec::new(),
             ui_scale: 100,
             sidebar_width: 0.,
             sidebar_split: 0.,

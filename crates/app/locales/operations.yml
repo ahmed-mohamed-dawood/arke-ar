@@ -495,6 +495,14 @@ undo.extract_changed:
 op.undo:
   en: Undo
   ar: "تراجع"
+# Turning a file into another form from the preview (#23): the undo entry of the copy it saves.
+op.turn:
+  en: Convert
+  ar: "تحويل"
+# The undo entry of a change the assistant made from a pattern it suggested.
+op.smart_assist:
+  en: "Suggested pattern"
+  ar: "نمط مقترح"
 toast.compressing:
   en: "Compressing %{name}"
   ar: "جارٍ ضغط %{name}"

@@ -369,6 +369,19 @@ pub(crate) static COMMANDS: &[Command] = &[
         global: true,
         make: Make::Action(|| Box::new(crate::explorer::FocusComputerSearch)),
     },
+    // From any program too: the window in front is kept above the others (`always_on_top.rs`). Its
+    // key is the one «فوق الكل» had while it was fixed (`global_hotkey.rs`), and Settings can
+    // change it.
+    Command {
+        id: crate::always_on_top::COMMAND_ID,
+        name: "cmd.always_on_top",
+        contexts: &[],
+        keys: &[],
+        also: &[],
+        changes_files: false,
+        global: true,
+        make: Make::Action(|| Box::new(crate::always_on_top::ToggleAlwaysOnTop)),
+    },
     command!(
         "refresh",
         EXPLORER,
@@ -634,6 +647,11 @@ pub(crate) type Overrides = BTreeMap<String, Vec<String>>;
 pub(crate) fn keys_of(command: &Command, overrides: &Overrides) -> Vec<String> {
     match overrides.get(command.id) {
         Some(keys) => keys.clone(),
+        // A command that works in every program has its key registered with the system, not bound
+        // in the key map (`global_hotkey.rs`), so its default is the one that module knows.
+        None if command.global => crate::global_hotkey::default_key(command.id)
+            .map(|key| vec![key.to_owned()])
+            .unwrap_or_default(),
         None => command.keys.iter().map(|k| (*k).to_owned()).collect(),
     }
 }
@@ -1170,10 +1188,18 @@ mod global_tests {
     }
 
     #[test]
-    fn the_global_command_has_no_key_and_needs_a_modifier() {
+    fn the_global_commands_need_a_modifier() {
         let global = find("global_search").unwrap();
-        assert!(global.global && global.keys.is_empty());
-        assert_eq!(COMMANDS.iter().filter(|c| c.global).count(), 1);
+        assert!(global.global && global.keys.is_empty(), "no key until one is set");
+        let top = find("always_on_top").unwrap();
+        assert!(top.global, "«فوق الكل» works from every program");
+        assert!(top.keys.is_empty(), "its key is the one its own module registers");
+        assert_eq!(
+            keys_of(top, &Overrides::new()),
+            ["ctrl-win-t"],
+            "the key it starts with"
+        );
+        assert_eq!(COMMANDS.iter().filter(|c| c.global).count(), 2);
         // A function key is a fine shortcut in Arke, but not for every program.
         let refresh = find("refresh").unwrap();
         assert!(assignable_to(refresh, &key("f9")));
@@ -1181,6 +1207,8 @@ mod global_tests {
         assert!(!assignable_to(global, &key("shift-delete")));
         assert!(assignable_to(global, &key("ctrl-alt-f")));
         assert!(assignable_to(global, &key("win-space")));
+        assert!(assignable_to(top, &key("ctrl-win-t")));
+        assert!(!assignable_to(top, &key("f9")), "no function key for every program");
     }
 
     /// #1688: Windows hands over the character Shift made (`>`) with Shift gone, so Alt+Shift+.

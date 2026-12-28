@@ -807,20 +807,20 @@ a.two:
     #[test]
     fn lists_missing_keys_and_merges_them_in_place() {
         let root = temp_root("merge");
-        let flat_file = missing(&root, "ja", Some("zh-TW")).unwrap();
+        let flat_file = missing(&root, "ar", Some("zh-TW")).unwrap();
         assert!(flat_file.contains("a.one\tOne\t一\n"));
         assert!(flat_file.contains("a.two\tHi %{name}⏎\t你好 %{name}\n"));
-        let translations = read_translations("a.one\t一つ\na.two\t%{name} さん⏎\n").unwrap();
-        assert_eq!(merge(&root, "ja", &translations).unwrap(), 2);
+        let translations = read_translations("a.one\tواحد\na.two\t%{name} مرحبًا⏎\n").unwrap();
+        assert_eq!(merge(&root, "ar", &translations).unwrap(), 2);
         let after = std::fs::read_to_string(root.join("crates/x/locales/x.yml")).unwrap();
-        assert!(after.contains("  zh-TW: 一\n  ja: 一つ\n\n# another"));
-        assert!(after.contains("  zh-CN: 你好 %{name}\n  ja: \"%{name} さん\\n\"\n"));
-        assert_eq!(missing(&root, "ja", None).unwrap().lines().count(), 1);
+        assert!(after.contains("  zh-TW: 一\n  ar: واحد\n\n# another"));
+        assert!(after.contains("  zh-CN: 你好 %{name}\n  ar: \"%{name} مرحبًا\\n\"\n"));
+        assert_eq!(missing(&root, "ar", None).unwrap().lines().count(), 1);
         // A second merge replaces the line instead of adding another.
-        let again = read_translations("a.one\t壱\n").unwrap();
-        merge(&root, "ja", &again).unwrap();
+        let again = read_translations("a.one\tأول\n").unwrap();
+        merge(&root, "ar", &again).unwrap();
         let after = std::fs::read_to_string(root.join("crates/x/locales/x.yml")).unwrap();
-        assert!(after.contains("  ja: 壱\n") && !after.contains("一つ"));
+        assert!(after.contains("  ar: أول\n") && !after.contains("واحد"));
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -836,16 +836,16 @@ a.one:
   # note
   zh-TW: 一
 
-  ja: 古い
+  ar: قديم
   zh-CN: 一
 ";
         std::fs::write(dir.join("x.yml"), file).unwrap();
         let translations = read_translations(
-            "a.one	新しい
+            "a.one	جديد
 ",
         )
         .unwrap();
-        merge(&root, "ja", &translations).unwrap();
+        merge(&root, "ar", &translations).unwrap();
         let after = std::fs::read_to_string(dir.join("x.yml")).unwrap();
         assert_eq!(
             after,
@@ -855,7 +855,7 @@ a.one:
   # note
   zh-TW: 一
 
-  ja: 新しい
+  ar: جديد
   zh-CN: 一
 "
         );
@@ -865,10 +865,10 @@ a.one:
     #[test]
     fn refuses_changed_placeholders_and_unknown_keys() {
         let root = temp_root("refuse");
-        let bad = read_translations("a.two\tHallo\n").unwrap();
-        assert!(merge(&root, "de", &bad).is_err());
+        let bad = read_translations("a.two\tمرحبًا\n").unwrap();
+        assert!(merge(&root, "ar", &bad).is_err());
         let unknown = read_translations("nope\tx\n").unwrap();
-        assert!(merge(&root, "de", &unknown).is_err());
+        assert!(merge(&root, "ar", &unknown).is_err());
         assert!(missing(&root, "en", None).is_err());
         std::fs::remove_dir_all(root).unwrap();
     }
@@ -881,14 +881,14 @@ a.one:
         let file = dir.path().join("crates/x/locales/x.yml");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, FILE).unwrap();
-        let all = read_translations("a.one\t\na.two\tHallo\n").unwrap();
-        let err = merge(dir.path(), "de", &all).unwrap_err().to_string();
+        let all = read_translations("a.one\t\na.two\tمرحبًا\n").unwrap();
+        let err = merge(dir.path(), "ar", &all).unwrap_err().to_string();
         assert!(err.contains("a.one: is empty"), "{err}");
         assert!(err.contains("a.two: lacks %{name}"), "{err}");
         assert!(err.contains("has 0 line breaks"), "{err}");
         assert_eq!(std::fs::read_to_string(&file).unwrap(), FILE);
-        let good = read_translations("a.one\tEins\na.two\tHallo %{name}⏎\n").unwrap();
-        assert_eq!(merge(dir.path(), "de", &good).unwrap(), 2);
+        let good = read_translations("a.one\tواحد\na.two\tمرحبًا %{name}⏎\n").unwrap();
+        assert_eq!(merge(dir.path(), "ar", &good).unwrap(), 2);
     }
 
     /// A text taken from another project's translations is counted as that until a translator
@@ -899,9 +899,9 @@ a.one:
         let file = dir.path().join("crates/x/locales/x.yml");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, FILE).unwrap();
-        let rules = listed("ja").unwrap();
-        let theirs = read_translations("a.one\t一つ\n").unwrap();
-        let merged = merge_with(dir.path(), "ja", rules, &theirs, Origin::Files).unwrap();
+        let rules = listed("ar").unwrap();
+        let theirs = read_translations("a.one\tواحد\n").unwrap();
+        let merged = merge_with(dir.path(), "ar", rules, &theirs, Origin::Files).unwrap();
         assert_eq!(merged.written, 1);
         let count_of = |lang: &str| {
             let entries = all_entries(dir.path()).unwrap();
@@ -912,9 +912,9 @@ a.one:
             translated: 0,
             missing: 1,
         };
-        assert_eq!(count_of("ja"), want);
+        assert_eq!(count_of("ar"), want);
         let sources = std::fs::read_to_string(dir.path().join(SOURCES)).unwrap();
-        assert_eq!(sources, "ja\ta.one\n");
+        assert_eq!(sources, "ar\ta.one\n");
         // zh-TW has both; nothing of it is from Files.
         let tw = Count {
             from_files: 0,
@@ -922,17 +922,17 @@ a.one:
             missing: 0,
         };
         assert_eq!(count_of("zh-TW"), tw);
-        let written = read_translations("a.one\t壱\n").unwrap();
-        merge(dir.path(), "ja", &written).unwrap();
+        let written = read_translations("a.one\tأول\n").unwrap();
+        merge(dir.path(), "ar", &written).unwrap();
         let now = Count {
             from_files: 0,
             translated: 1,
             missing: 1,
         };
-        assert_eq!(count_of("ja"), now);
-        let table = format_counts(&[("ja".to_owned(), now)]);
+        assert_eq!(count_of("ar"), now);
+        let table = format_counts(&[("ar".to_owned(), now)]);
         let row: Vec<&str> = table.lines().nth(1).unwrap().split_whitespace().collect();
-        assert_eq!(row, ["ja", "0", "1", "1"]);
+        assert_eq!(row, ["ar", "0", "1", "1"]);
     }
 
     /// What `merge` refuses is also found in a file written some other way.
@@ -944,19 +944,21 @@ a.one:
         let yml = "_version: 2
 a.one:
   en: One
-  ja: \"\"
+  ar: \"\"
   xx: Eins
 a.two:
   en: \"Hi %{name}\"
-  ja: Hallo
+  ar: مرحبًا
 ";
         std::fs::write(&file, yml).unwrap();
         let found = check_texts(dir.path()).unwrap().join("\n");
-        assert!(found.contains("ja a.one: is empty"), "{found}");
-        assert!(found.contains("ja a.two: lacks %{name}"), "{found}");
+        assert!(found.contains("ar a.one: is empty"), "{found}");
+        assert!(found.contains("ar a.two: lacks %{name}"), "{found}");
         assert!(found.contains("a.one: has a text in xx"), "{found}");
         // A language of the list that has no text at all.
-        let none = "de is in crates/lang/src/lib.rs, but has no text yet";
+        std::fs::write(&file, "_version: 2\na.one:\n  en: One\n").unwrap();
+        let found = check_texts(dir.path()).unwrap().join("\n");
+        let none = "ar is in crates/lang/src/lib.rs, but has no text yet";
         assert!(found.contains(none), "{found}");
     }
 

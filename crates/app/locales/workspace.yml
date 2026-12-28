@@ -608,6 +608,9 @@ cmd.focus_computer_search:
 cmd.global_search:
   en: Bring Atheer forward and search this PC
   ar: "إظهار أثير والبحث في هذا الكمبيوتر"
+cmd.always_on_top:
+  en: Keep the window in front above the others
+  ar: "إبقاء النافذة الأمامية فوق الكل"
 cmd.refresh:
   en: Refresh
   ar: "تحديث"

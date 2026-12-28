@@ -24,6 +24,7 @@ use crate::platform::types::OpProgress;
 #[cfg(not(target_os = "linux"))] // Ported: `linux/shell.rs`.
 pub(crate) mod shell;
 pub(crate) mod sys;
+pub(crate) mod topmost;
 
 #[cfg(not(target_os = "linux"))]
 pub(crate) use shell::SystemShell;

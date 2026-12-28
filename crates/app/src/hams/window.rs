@@ -638,11 +638,11 @@ impl Hams {
                 .gap(px(2.))
                 .child(
                     div()
-                        .text_size(px(10.))
+                        .text_size(theme::fs_11())
                         .text_color(theme::text_muted())
                         .child(t!(label).into_owned()),
                 )
-                .child(div().text_size(px(12.5)).child(body))
+                .child(div().text_size(theme::fs_12()).child(body))
         };
         Some(
             div()
@@ -663,7 +663,7 @@ impl Hams {
                 .text_color(theme::text())
                 .child(
                     div()
-                        .text_size(px(13.5))
+                        .text_size(theme::fs_13())
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .child(entry.title),
                 )
@@ -678,7 +678,7 @@ impl Hams {
                         .py(px(4.))
                         .rounded(theme::r_row())
                         .bg(theme::wash_strong())
-                        .text_size(px(12.))
+                        .text_size(theme::fs_12())
                         .cursor_pointer()
                         .child(t!("guide.ok").into_owned())
                         .on_click(cx.listener(|this, _: &gpui::ClickEvent, window, cx| {
@@ -716,13 +716,13 @@ impl Hams {
                 .text_color(theme::text())
                 .child(
                     div()
-                        .text_size(px(14.))
+                        .text_size(theme::fs_14())
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .child(t!("guide.story.title").into_owned()),
                 )
                 .child(
                     div()
-                        .text_size(px(12.5))
+                        .text_size(theme::fs_12())
                         .line_height(px(20.))
                         .child(gpui::SharedString::from(STORY[step])),
                 )
@@ -734,7 +734,7 @@ impl Hams {
                         .py(px(5.))
                         .rounded(theme::r_row())
                         .bg(theme::wash_strong())
-                        .text_size(px(12.))
+                        .text_size(theme::fs_12())
                         .cursor_pointer()
                         .child(if last {
                             t!("guide.story.done").into_owned()

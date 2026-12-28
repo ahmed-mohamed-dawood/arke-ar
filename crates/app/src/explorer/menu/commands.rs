@@ -123,6 +123,17 @@ impl Explorer {
                     cx.emit(ExplorerEvent::FolderLimit(folder));
                 }
             }
+            // The panel takes what is picked; the window opens it (`workspace/dialogs.rs`).
+            C::Convert => {
+                let files: Vec<PathBuf> = targets
+                    .iter()
+                    .filter(|(_, dir)| !dir)
+                    .map(|(path, _)| path.clone())
+                    .collect();
+                if !files.is_empty() {
+                    cx.emit(ExplorerEvent::Convert(files));
+                }
+            }
             C::DropMove | C::DropCopy => {
                 if let Some(drop) = pending_drop
                     && let Some(dest) = drop.dest

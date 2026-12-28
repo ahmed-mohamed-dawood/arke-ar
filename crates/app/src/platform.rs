@@ -49,6 +49,7 @@ pub(crate) mod hotkey;
 pub(crate) mod http;
 pub(crate) mod sys;
 pub(crate) mod takeover;
+pub(crate) mod topmost;
 pub(crate) mod tray;
 // The neutral parts, from the arke-platform crate.
 pub(crate) use arke_platform::{

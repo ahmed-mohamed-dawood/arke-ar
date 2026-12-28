@@ -5,7 +5,7 @@
 //! Atheer release tool: `cargo xtask <command>`.
 //!
 //! ```text
-//! cargo xtask change <patch|minor|major> <text> --area <area> --zh-TW <text> --zh-CN <text>
+//! cargo xtask change <patch|minor|major> <text> --area <area> --ar <text>
 //!                    [--issues <N,N>] [--behavior] [--highlight <1-4> [--media <name>]]
 //!                                                 record a change (.changeset/*.md, knope format,
 //!                                                 with the translations; see crates/notes): one
@@ -594,7 +594,7 @@ fn section(changes: &[Change], lang: &str) -> String {
 /// notes as it is ([`ChangeText::problems`]).
 fn new_changeset(args: &[String]) -> Result<String> {
     const USAGE: &str = "usage: cargo xtask change <patch|minor|major> <summary> --area <area> \
-                         --zh-TW <text> --zh-CN <text> [--issues <N,N>] [--behavior] \
+                         --ar <text> [--issues <N,N>] [--behavior] \
                          [--highlight <1-4> [--media <name>]]";
     let bump = args.first().and_then(|b| Bump::parse(b)).context(USAGE)?;
     // English words until the first --lang option; each option but --behavior takes the next
@@ -791,7 +791,7 @@ fn cmd_version() -> Result<()> {
     let missing = untranslated(&changes);
     ensure!(
         missing.is_empty(),
-        "every changeset needs its zh-TW and zh-CN text (Atheer shows the notes in the user's \
+        "every changeset needs its Arabic text (Atheer shows the notes in the user's \
          language); missing:\n  {}",
         missing.join("\n  ")
     );
@@ -835,6 +835,12 @@ fn write_version(
     .with_context(|| format!("writing {}", path.display()))?;
     // The changelogs: newest version on top.
     for lang in LANGS {
+        let changelog_path = root.join(notes::changelog_file(lang));
+        // A language with no changelog of its own reads the English one (`changelog_file`): its
+        // entry would land on the English file, a second version on top of the first.
+        if lang != LANGS[0] && notes::changelog_file(lang) == notes::changelog_file(LANGS[0]) {
+            continue;
+        }
         let entry = format!(
             "## {next} ({}-{}-{})\n\n{}\n\n",
             &date[..4],
@@ -842,7 +848,6 @@ fn write_version(
             &date[6..],
             section(changes, lang)
         );
-        let changelog_path = root.join(notes::changelog_file(lang));
         let changelog = std::fs::read_to_string(&changelog_path)
             .unwrap_or_else(|_| notes::changelog_header(lang).into());
         std::fs::write(&changelog_path, with_entry(&changelog, &entry, lang))
@@ -2026,8 +2031,8 @@ mod tests {
         dir
     }
 
-    const CARDS: &str = "---\ndefault: minor\narea: settings\nissues: [388]\nhighlight: 1\nmedia: cards\n---\n\n# Cards\nWhat's new has cards\n\n<!-- zh-TW -->\n# 卡片\n新功能頁有卡片\n\n<!-- zh-CN -->\n# 卡片\n新功能页有卡片\n";
-    const FIX: &str = "---\ndefault: patch\narea: menu\n---\n\nA fix\n\n<!-- zh-TW -->\n修好了\n\n<!-- zh-CN -->\n修好了\n";
+    const CARDS: &str = "---\ndefault: minor\narea: settings\nissues: [388]\nhighlight: 1\nmedia: cards\n---\n\n# Cards\nWhat's new has cards\n\n<!-- ar -->\n# البطاقات\nصفحة الجديد فيها بطاقات\n";
+    const FIX: &str = "---\ndefault: patch\narea: menu\n---\n\nA fix\n\n<!-- ar -->\nتم الإصلاح\n";
 
     /// The changesets waiting in this checkout can all go into the notes. Without this, one in
     /// another form would only be noticed at the release.
@@ -2069,15 +2074,13 @@ mod tests {
             "--issues",
             "312,1199",
             "--behavior",
-            "--zh-TW",
-            "釘選資料夾",
-            "--zh-CN",
-            "固定文件夹",
+            "--ar",
+            "تثبيت مجلد",
         ]))
         .unwrap();
         assert_eq!(
             written,
-            "---\ndefault: minor\narea: sidebar\nbehavior: true\nissues: [312, 1199]\n---\n\nPin a folder\n\n<!-- zh-TW -->\n釘選資料夾\n\n<!-- zh-CN -->\n固定文件夹\n"
+            "---\ndefault: minor\narea: sidebar\nbehavior: true\nissues: [312, 1199]\n---\n\nPin a folder\n\n<!-- ar -->\nتثبيت مجلد\n"
         );
         let refused = |a: &[&str]| new_changeset(&args(a)).unwrap_err().to_string();
         assert!(refused(&["patch", "A fix"]).contains("--area is required"));
@@ -2105,7 +2108,7 @@ mod tests {
     fn a_highlight_in_steps_has_a_picture_for_each() {
         let block = "# Tags\nFiles can have tags\n\n## One\nFirst.\n\n## Two\nSecond.\n";
         let tags = format!(
-            "---\ndefault: minor\narea: files\nhighlight: 1\nmedia: tags\n---\n\n{block}\n<!-- zh-TW -->\n{block}\n<!-- zh-CN -->\n{block}"
+            "---\ndefault: minor\narea: files\nhighlight: 1\nmedia: tags\n---\n\n{block}\n<!-- ar -->\n{block}"
         );
         let all = [
             ("tags-1.webp", 10),
@@ -2139,10 +2142,10 @@ mod tests {
 
     #[test]
     fn highlights_need_titles_pictures_and_room() {
-        let untitled = "---\ndefault: minor\nhighlight: 2\nmedia: big\n---\n\n# Big\nBig one\n\n<!-- zh-TW -->\n大的\n";
+        let untitled = "---\ndefault: minor\nhighlight: 2\nmedia: big\n---\n\n# Big\nBig one\n\n<!-- ar -->\nكبير\n";
         let many = |place: u8| {
             format!(
-                "---\ndefault: minor\nhighlight: {place}\n---\n\n# T\nX\n<!-- zh-TW -->\n# T\nX\n<!-- zh-CN -->\n# T\nX\n"
+                "---\ndefault: minor\nhighlight: {place}\n---\n\n# T\nX\n<!-- ar -->\n# T\nX\n"
             )
         };
         let (three, again, four) = (many(3), many(3), many(4));
@@ -2169,7 +2172,7 @@ mod tests {
             "{all}"
         );
         assert!(
-            all.contains("b.md: no card title") && all.contains("zh-TW, zh-CN"),
+            all.contains("b.md: no card title") && all.contains("ar"),
             "{all}"
         );
         assert!(all.contains("cards-dark.webp not found"), "{all}");
@@ -2220,10 +2223,9 @@ mod tests {
             en.contains("<b>Context menu</b> 1 fixed</summary>\n\n- `Fixed` A fix\n\n</details>\n\n<details><summary><b>Settings, updates and more</b> 1 new</summary>\n\n- `New` What's new has cards <!-- issues: 388 -->\n\n</details>\n\n## 0.11.2"),
             "{en}"
         );
-        assert!(
-            read("CHANGELOG.zh-TW.md")
-                .contains("### 重點\n\n- **卡片**：新功能頁有卡片 <!-- media: cards -->\n")
-        );
+        // Arabic has no changelog of its own: the English one is what the release shows, and
+        // nothing is written to a file named after a language the app doesn't have.
+        assert!(!root.join("CHANGELOG.ar.md").exists());
         // The app's pictures are this version's alone; the changesets and their folder are gone.
         let app = root.join(APP_MEDIA);
         let mut names: Vec<String> = std::fs::read_dir(&app)

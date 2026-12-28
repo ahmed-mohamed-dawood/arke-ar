@@ -292,6 +292,7 @@ impl Sidebar {
                     .items_center()
                     .gap(theme::s_2())
                     .child(self.foot_settings(Shape::Row, cx))
+                    .children(self.foot_video_pause(Shape::Row, cx))
                     .child(self.foot_assistant(Shape::Row, cx))
                     .child(self.foot_workspaces_row(cx))
                     .children(items.into_iter().map(|(item, hidden)| {
@@ -390,6 +391,50 @@ impl Sidebar {
                 }),
             );
         self.foot_keys(el, shape, "settings", Rc::new(toggle), None)
+    }
+
+    /// The background video's play and pause: beside Settings, and only while a video is the
+    /// window's background. The small icon, so it doesn't stand beside Settings as its equal, and
+    /// nothing at all when the settings name no video, rather than a button that does nothing.
+    pub(in crate::workspace) fn foot_video_pause(
+        &self,
+        shape: Shape,
+        cx: &App,
+    ) -> Option<AnyElement> {
+        let store = SettingsStore::try_global(cx)?;
+        let paused = {
+            let settings = &store.read(cx).settings;
+            settings.background_video.as_ref()?;
+            settings.background_video_paused
+        };
+        let (icon, tip) = if paused {
+            (Icon::PlayBadge, t!("preview.video_play").into_owned())
+        } else {
+            (Icon::Pause, t!("preview.video_pause").into_owned())
+        };
+        let id = match shape {
+            Shape::Row => "video-pause",
+            Shape::Rail => "rail-video-pause",
+        };
+        let button = Button {
+            id: id.into(),
+            selector: id.to_owned(),
+            label: tip.clone().into(),
+            lit: paused,
+        };
+        Some(
+            Self::foot_button(button, shape, sized(icon, theme::icon_sm(), paused))
+                .tooltip(crate::workspace::tooltip(tip))
+                .on_click(self.on_window(|_, _: &ClickEvent, _, cx| {
+                    SettingsStore::global(cx).update(cx, |store, cx| {
+                        store.update(
+                            |s| s.background_video_paused = !s.background_video_paused,
+                            cx,
+                        );
+                    });
+                }))
+                .into_any_element(),
+        )
     }
 
     /// Smart Assist: the assistant's panel, beside Settings.

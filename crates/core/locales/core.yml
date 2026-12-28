@@ -303,13 +303,13 @@ query.dm.yesterday:
   ar: "أمس"
 query.dm.thisweek:
   en: thisweek
-  ar: "هذا الأسبوع"
+  ar: "الأسبوع"
 query.dm.thismonth:
   en: thismonth
-  ar: "هذا الشهر"
+  ar: "الشهر"
 query.dm.thisyear:
   en: thisyear
-  ar: "هذه السنة"
+  ar: "السنة"
 # The word before the colon in `tag:work`. Commas separate several that are understood.
 query.tag:
   en: tag,tags
