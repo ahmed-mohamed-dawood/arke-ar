@@ -219,13 +219,25 @@ fn name_asked(said: &str) -> Option<(String, bool)> {
     const FOLDER_WORDS: [&str; 5] = ["فولدر", "فولدر", "مجلد", "folder", "directory"];
     const FILE_WORDS: [&str; 2] = ["ملف", "file"];
     const NOISE: [&str; 22] = [
-        "افتح", "فتح", "روح", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
+        "افتح", "فتح", "روح", "اتجه", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
         "اسمها", "باسم", "اسم", "اللي", "بتاع", "open", "go", "to", "folder", "file", "named",
     ];
     let folders_only = FOLDER_WORDS.iter().any(|word| said.contains(word));
     let files_only = FILE_WORDS.iter().any(|word| said.contains(word));
     if !folders_only && !files_only {
-        return None;
+        // "روح للفوتوشوب" and "اتجه للريسيه": a navigation verb and a name with the "لـ" glued to
+        // it. The name is looked for as it is — a folder, a shortcut, a program on the path — and
+        // what answers opens it.
+        const NAV: [&str; 7] = ["روح", "اروح", "أروح", "اتجه", "أتجه", "خدني", "وديني"];
+        if !NAV.iter().any(|verb| said.contains(verb)) {
+            return None;
+        }
+        let target = said
+            .split_whitespace()
+            .filter(|word| !NOISE.contains(word))
+            .find_map(|word| word.strip_prefix("لل").or_else(|| word.strip_prefix("ل")))?;
+        let target = target.trim();
+        return (!target.is_empty()).then(|| (target.to_owned(), false));
     }
     let name = said
         .split_whitespace()

@@ -106,6 +106,9 @@ pub(crate) struct AssistantPage {
     /// Whether `note` is a failure: it is drawn in the danger color with the warning mark, where
     /// a hint is drawn quietly. A gray line that says "no key" reads as small print.
     note_failed: bool,
+    /// A batch is waiting and the last message said to carry it out ("نفّذ"). The run needs the
+    /// window, and the box that took the message has none: the flag carries it to the next draw.
+    apply_pending: bool,
     /// A step is in flight: the panel says so under the chat instead of looking asleep.
     thinking: bool,
     /// When the step in flight started: the row counts from it, and offers to stop after a while.
@@ -665,6 +668,7 @@ impl AssistantPage {
             scroll: ScrollHandle::new(),
             note: None,
             note_failed: false,
+            apply_pending: false,
             thinking: false,
             started: None,
             last_step: None,
@@ -713,6 +717,24 @@ impl AssistantPage {
         // One message at a time. While a step is in flight the box takes no keys and the send
         // button is out, so this is the click that was already in the air when the lock came on.
         if self.thinking {
+            return;
+        }
+        // "نفّذ": the batch the assistant proposed runs. It is the one word the answer names, and
+        // the box he is typing in is the one control the panel always has.
+        if arke_smart_assist::local::is_apply_word(&text)
+            && SmartAssist::global(cx).plan().is_some()
+        {
+            self.lines.push(Line {
+                from_user: true,
+                text: SharedString::from(text),
+                failed: false,
+            });
+            let input = self.input.clone();
+            cx.defer(move |cx| {
+                input.update(cx, |input, cx| input.set_text("", cx));
+            });
+            self.apply_pending = true;
+            cx.notify();
             return;
         }
         let folder = self
@@ -2358,6 +2380,9 @@ impl AssistantPage {
 
 impl Render for AssistantPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if std::mem::take(&mut self.apply_pending) {
+            self.run_plan(window, cx);
+        }
         let empty = self.lines.is_empty()
             && !self.thinking
             && self.consent_ask.is_none()

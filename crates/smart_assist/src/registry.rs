@@ -139,9 +139,19 @@ pub static ROWS: &[Row] = &[
     // ---- where the pane is ----
     row(&["ارجع", "رجّع", "رجوع", "back"], Does::Back),
     row(&["فوق", "اطلع", "up one", "parent folder"], Does::Up),
-    row(&["الرئيسية", "الرئيسيه", "home"], Does::Home),
+    row(
+        &["الرئيسية", "الرئيسيه", "الريسيه", "الرييسيه", "ريسيه", "رئيسيه", "home"],
+        Does::Home,
+    ),
     // ---- opening a place ----
-    row(&["افتح", "افتحلي", "روح", "خدني", "وديني", "وريني", "open", "go to", "take me", "show me"], Does::Open),
+    row(
+        &[
+            "افتح", "افتحلي", "روح", "اروح", "أروح", "اتجه", "أتجه", "اتجهلي", "خدني", "وديني",
+            "وريني", "ريّح", "ريح", "روح على", "اتجه على", "ريّح على", "open", "go to", "take me",
+            "show me",
+        ],
+        Does::Open,
+    ),
     // ---- changes to files ----
     row(&["اعمل فولدر", "انشئ فولدر", "إنشئ فولدر", "فولدر جديد", "مجلد جديد", "new folder"], Does::NewFolder),
     row(&["امسح", "احذف", "delete", "remove from disk"], Does::Trash),
@@ -194,8 +204,8 @@ fn says(said: &str, word: &str) -> bool {
     }
     // The letters Arabic glues to the front: the conjunction and prepositions, and the present
     // tense's own letter, because "تمسح" is how an order is often written.
-    const PREFIXES: [&str; 13] = [
-        "", "و", "ف", "ب", "ل", "ك", "ال", "وال", "بال", "كال", "ت", "ن", "ي",
+    const PREFIXES: [&str; 15] = [
+        "", "و", "ف", "ب", "ل", "ك", "لل", "ال", "وال", "بال", "كال", "لل", "ت", "ن", "ي",
     ];
     let wanted = word.chars().count();
     said.split(|ch: char| !ch.is_alphanumeric() && ch != '_')

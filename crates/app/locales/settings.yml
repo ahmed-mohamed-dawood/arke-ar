@@ -2184,8 +2184,8 @@ smart.chip_shelf:
   en: Put the videos on the shelf
   ar: "جمّعلي الفيديوهات على الرف"
 smart.card_ready:
-  en: A batch is ready below. Tick what should run, then Apply.
-  ar: "في دفعة جاهزة تحت. علّم على اللي عايزه يتنفذ وبعدين اضغط تطبيق."
+  en: "A batch is ready. Type \"run\" and I will carry it out."
+  ar: "في دفعة جاهزة. اكتب «نفّذ» وأنا أنفذها."
 smart.needs_key:
   en: Add your Gemini API key in Settings › Basit first.
   ar: "ضيف مفتاح Gemini API من الإعدادات › بسيط الأول."
