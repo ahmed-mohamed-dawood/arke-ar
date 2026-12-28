@@ -619,8 +619,9 @@ impl Workspace {
     }
 
     /// Opens the assistant beside the list, in a column of the tab's own pane — the same edge
-    /// the preview pane takes — and closes it again on a second press.
-    pub(super) fn show_assistant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// the preview pane takes — and closes it again on a second press. Reachable from outside the
+    /// workspace through [`super::open_assistant`], which the companion's double click uses.
+    pub(crate) fn show_assistant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // The first time it is opened: its settings, the model cache and the kept chat are read
         // here, never at startup.
         SmartAssist::global(cx).ready();
