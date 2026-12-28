@@ -1,0 +1,871 @@
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index b9063985..f9447341 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -720,14 +720,14 @@ impl Workspace {
+         match what {
+             Browse::BackgroundVideo => set(cx, |s| s.background_video = Some(path)),
+             Browse::BackgroundImage => set(cx, |s| {
+-            if !s.background_library.iter().any(|kept| kept.path == path) {
+-                s.background_library.push(crate::settings::Wallpaper {
+-                    path: path.clone(),
+-                    scope: crate::settings::BackdropScope::Both,
+-                });
+-            }
+-            s.background_image = Some(path);
+-        }),
++                if !s.background_library.iter().any(|kept| kept.path == path) {
++                    s.background_library.push(crate::settings::Wallpaper {
++                        path: path.clone(),
++                        scope: crate::settings::BackdropScope::Both,
++                    });
++                }
++                s.background_image = Some(path);
++            }),
+             Browse::OpenWithProgram => set(cx, |s| {
+                 if !s.open_with_extra.contains(&path) {
+                     s.open_with_extra.push(path);
+@@ -1498,7 +1498,12 @@ impl SettingsPanel {
+     /// Up and Down on the categories (Home and End too): selects that category and shows its
+     /// page, as Windows Settings does.
+     fn nav_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+-        let last = PAGES.len() - 1;
++        // Sources and licenses has no row in the list (the About page's foot opens it), so the
++        // keys stop on the last category the list shows.
++        let last = PAGES
++            .iter()
++            .rposition(|def| registry::listed(def.id))
++            .unwrap_or(PAGES.len() - 1);
+         let at = self.category.min(last);
+         let to = match key {
+             "up" => at.saturating_sub(1),
+@@ -1656,6 +1661,8 @@ impl SettingsPanel {
+         PAGES
+             .iter()
+             .enumerate()
++            // Sources and licenses is not a row of this list: the About page's foot is its door.
++            .filter(|(_, def)| registry::listed(def.id))
+             .flat_map(|(ix, def)| {
+                 let line = (ix + 1 >= PAGES.len() - 1).then(nav_line);
+                 let category = nav_category(ix, def, ix == selected, look, cx);
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index 5570e39c..80fe1b60 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -11,11 +11,11 @@
+ //! confirmation.
+ 
+ use std::borrow::Cow;
+-use std::sync::atomic::{AtomicU8, Ordering};
++use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+ 
+ use gpui::{
+-    AnyElement, BoxShadow, ClickEvent, Context, Entity, Focusable as _, Rgba, SharedString, Window,
+-    div, point, prelude::*, px, svg,
++    AnyElement, BoxShadow, ClickEvent, ClipboardItem, Context, Entity, Focusable as _, Rgba,
++    SharedString, Window, div, point, prelude::*, px, svg,
+ };
+ use rust_i18n::t;
+ 
+@@ -30,6 +30,10 @@ use crate::theme;
+ /// counter belongs to this page, not to the settings panel or the navigation between pages.
+ static MARK_CLICKS: AtomicU8 = AtomicU8::new(0);
+ 
++/// Set for the two seconds after the licence page's button copies the download's link: the button
++/// says what it did, then says what it does. Page-local, as the counter below is.
++static COPIED: AtomicBool = AtomicBool::new(false);
++
+ /// Said on the fifth click, in the owner's own words.
+ const EGG_LINE: &str = "مفيش شركة ورا البرنامج ده. فيه واحد اسمه أحمد، ولسه بيظبط فيه دلوقتي.";
+ 
+@@ -48,16 +52,39 @@ fn at(base: f32) -> gpui::Pixels {
+     theme::scaled_px(base * PAGE)
+ }
+ 
+-/// The hero card's height at 100%: balanced, not stretched, so his name sits by the picture
+-/// instead of being pushed to the card's foot.
+-const HERO_H: f32 = 250.;
++/// How far his head stands out of the card's top edge, at 100%: the reference's own shape, the
++/// crown of his head above the paper.
++const BLEED: f32 = 40.;
++
++/// His picture's shape, from the file the project carries (528x628): its width for its height, so
++/// the picture is drawn at its own proportions whatever the card's height is and nothing in it is
++/// squeezed.
++const PORTRAIT_ASPECT: f32 = 528. / 628.;
++
++/// The hero's share of the room between the title row and the foot: the reference gives it 243 of
++/// 556, and half the room (held under [`HERO_MAX`]) keeps his picture the page's first thing on a
++/// tall window instead of stretching the three cards over empty paper.
++const HERO_SHARE: f32 = 0.5;
++
++/// The least the hero is drawn at, at 100%: the card holds the mark, the name, the tagline, the
++/// pills, the two buttons and his name and line under them.
++const HERO_MIN: f32 = 246.;
++
++/// The most the hero grows: past this his picture would take the card's whole width and the three
++/// cards under it would lose the room they need.
++const HERO_MAX: f32 = 330.;
+ 
+-/// How far his hair stands out of the card's top edge, at 100%.
+-const BLEED: f32 = 64.;
++/// What the settings panel draws above the page, at 100%: the window's bar, the search row, the
++/// page's title and the panel's top padding. Measured on the page as it stands, so the page's own
++/// block fills the window under it instead of ending two thirds down it.
++const CHROME_TOP: f32 = 128.;
+ 
+-/// His picture's width at 100%: the cut-out is 569x760, and this is that shape at the card's
+-/// height plus the part that stands out of it, so nothing in it is squeezed.
+-const PORTRAIT_W: f32 = 264.;
++/// The foot's line, at 100%: one line of 11 px text and the room round it.
++const FOOT_H: f32 = 24.;
++
++/// The smallest block the page draws itself at, for a window too short to hold the design: the
++/// page scrolls there rather than squeezing the cards into nothing.
++const BLOCK_MIN: f32 = 470.;
+ 
+ /// The page, as Ahmed drew it: one wide card holding the program and the person in it, the three
+ /// cards under it, and the notices across the foot. One column in a narrow window: the words in a
+@@ -66,47 +93,54 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
+     // Hams tells the story the first time this page is opened, and only once.
+     crate::hams::open_story_once(cx);
+     let narrow = p.window.viewport_size().width < one_column_below();
++    if narrow {
++        return div()
++            .flex()
++            .flex_col()
++            .gap(at(14.))
++            .max_w(theme::scaled_px(1120.))
++            .font_family(crate::BUNDLED_UI_FONT)
++            .child(hero(p, cx, true, at(HERO_MIN), at(210.)))
++            .child(
++                div()
++                    .debug_selector(|| "about-cards".to_owned())
++                    .w_full()
++                    .flex()
++                    .flex_col()
++                    .gap(at(14.))
++                    .child(changed_card(cx))
++                    .child(updates_card(p, cx))
++                    .child(source_card(cx)),
++            )
++            .into_any_element();
++    }
++    // The window is one screen with no scroll: the page's block is as tall as the window under the
++    // panel's own rows, the hero takes the share the reference gives it, and the three cards take
++    // the rest, so the page ends on its foot at the window's foot.
++    let block = page_block_h(p);
++    let inner = block - at(BLEED);
++    let hero_h = px((f32::from(inner) * HERO_SHARE).clamp(HERO_MIN, HERO_MAX));
++    let photo_w = px(f32::from(hero_h + at(BLEED)) * PORTRAIT_ASPECT);
+     div()
+         .flex()
+         .flex_col()
+         .gap(at(14.))
+         .max_w(theme::scaled_px(1120.))
+-        // Room over the card for his hair: the picture stands out of the card's top edge, so the
++        .h(block)
++        // Room over the card for his head: the picture stands out of the card's top edge, so the
+         // page keeps that much empty paper above it and nothing is cut at the scroll's top.
+-        .pt(at(BLEED + 4.))
++        .pt(at(BLEED))
+         .font_family(crate::BUNDLED_UI_FONT)
+-        .child(
+-            div()
+-                .flex()
+-                .items_center()
+-                .gap(at(8.))
+-                .child(hero(p, cx, narrow))
+-                // Hams explains this page from beside its first card, and tells its story again
+-                // when the button beside him asks.
+-                .child(crate::hams::badge("about.page"))
+-                .child(
+-                    div()
+-                        .id("hams-tell-again")
+-                        .px(at(10.))
+-                        .py(at(4.))
+-                        .rounded(theme::r_8())
+-                        .bg(theme::wash_strong())
+-                        .text_size(theme::fs_12())
+-                        .cursor_pointer()
+-                        .child(t!("guide.story.again").into_owned())
+-                        .on_click(cx.listener(|_, _: &gpui::ClickEvent, _, cx| {
+-                            crate::hams::tell(cx);
+-                        })),
+-                ),
+-        )
++        .child(hero(p, cx, false, hero_h, photo_w))
+         .child(
+             div()
+                 .debug_selector(|| "about-cards".to_owned())
+                 .w_full()
++                .flex_1()
++                .min_h_0()
+                 .flex()
+                 .gap(at(14.))
+-                .when(narrow, |d| d.flex_col())
+-                .when(!narrow, |d| d.items_stretch())
++                .items_stretch()
+                 .child(changed_card(cx))
+                 .child(updates_card(p, cx))
+                 .child(source_card(cx)),
+@@ -114,11 +148,29 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
+         .into_any_element()
+ }
+ 
++/// The height of the page's own block: the window less what the settings panel draws above the
++/// page, its padding under it, the gap before the foot's row and the foot itself. The reference is
++/// one screen with no scroll, so the page is measured against the window rather than against its
++/// content.
++fn page_block_h(p: &Page<'_>) -> gpui::Pixels {
++    let window = f32::from(p.window.viewport_size().height);
++    let above = f32::from(theme::scaled_px(CHROME_TOP));
++    let below =
++        f32::from(theme::s_32()) + f32::from(theme::s_4()) + f32::from(theme::scaled_px(FOOT_H));
++    px((window - above - below).max(BLOCK_MIN))
++}
++
+ /// The hero: the program's identity and the two things one does from here on the side the layout
+-/// starts at, and his picture standing at the side it ends at - its foot on the card's foot and its
+-/// hair out of the card's top edge - with his name and his line beside it. The layers are drawn in
+-/// that order: the card's paper, the accent's light, the words, then the picture on top.
+-fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyElement {
++/// starts at, and his picture at the side it ends at - its edges dissolved into the card and its
++/// foot on the card's foot - with his name and his line beside it. The layers are drawn in that
++/// order: the card's paper, the accent's light, the words, then the picture on top.
++fn hero(
++    p: &Page<'_>,
++    cx: &mut Context<SettingsPanel>,
++    narrow: bool,
++    hero_h: gpui::Pixels,
++    photo_w: gpui::Pixels,
++) -> AnyElement {
+     if narrow {
+         return div()
+             .debug_selector(|| "about-hero".to_owned())
+@@ -134,7 +186,7 @@ fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyEleme
+                     .border_1()
+                     .border_color(theme::line())
+                     .shadow(hero_shadow())
+-                    .child(identity(p, true)),
++                    .child(identity(p, true, photo_w)),
+             )
+             .child(
+                 div()
+@@ -148,18 +200,22 @@ fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>, narrow: bool) -> AnyEleme
+                     .border_color(theme::line())
+                     .shadow(hero_shadow())
+                     .p(at(16.))
+-                    .child(crate::brand::author_cutout(at(210.), at(250.))),
++                    .child(crate::brand::author_portrait(
++                        photo_w,
++                        px(f32::from(photo_w) / PORTRAIT_ASPECT),
++                    )),
+             )
+             .into_any_element();
+     }
+     div()
+         .debug_selector(|| "about-hero".to_owned())
+         .w_full()
+-        .h(at(HERO_H))
++        .flex_none()
++        .h(hero_h)
+         .child(hero_card())
+-        .child(hero_glow())
+-        .child(identity(p, false))
+-        .child(portrait())
++        .child(hero_glow(photo_w))
++        .child(identity(p, false, photo_w))
++        .child(portrait(hero_h, photo_w))
+         .into_any_element()
+ }
+ 
+@@ -183,7 +239,7 @@ fn hero_card() -> AnyElement {
+ ///
+ /// Its centre is the head, not the card: the glow is a shadow of a circle drawn round the head,
+ /// at the document's two strengths - the focused one, then the wide faint one around it.
+-fn hero_glow() -> AnyElement {
++fn hero_glow(photo_w: gpui::Pixels) -> AnyElement {
+     div()
+         .debug_selector(|| "about-glow".to_owned())
+         .absolute()
+@@ -191,36 +247,40 @@ fn hero_glow() -> AnyElement {
+         .rounded(theme::r_card())
+         .overflow_hidden()
+         .child(
++            // The light's centre is his head, not the card: the box it is thrown from is as wide as
++            // the picture and stands where the head is, so the card brightens round him and the
++            // paper's edge never shows as a ring.
+             div()
+                 .absolute()
+                 .left(at(24.))
+-                .top(at(-70.))
+-                .w(at(200.))
+-                .h(at(200.))
++                .top(at(-30.))
++                .w(photo_w)
++                .h(photo_w)
+                 .rounded_full()
++                // One light in both themes: the dark reference's own quiet drawing, not a second,
++                // louder one for the light theme - a wash across the card read as a stain.
+                 .shadow(vec![
+-                    glow_spread(if theme::is_dark() { 0.38 } else { 0.30 }, at(200.), at(-70.)),
+-                    glow_spread(if theme::is_dark() { 0.14 } else { 0.12 }, at(320.), at(-45.)),
+-                    glow_spread(if theme::is_dark() { 0.08 } else { 0.08 }, at(460.), at(-10.)),
++                    glow_spread(0.34, at(180.), at(-60.)),
++                    glow_spread(0.13, at(300.), at(-40.)),
++                    glow_spread(0.07, at(440.), at(-8.)),
+                 ]),
+         )
+         .into_any_element()
+ }
+ 
+-/// His picture: the project's cut-out, no frame and no paper behind it, its foot on the card's foot
+-/// and its hair out of the card's top edge by [`BLEED`].
+-fn portrait() -> AnyElement {
++/// His picture: the project's cut-out, its edges dissolved into the card, its foot on the card's
++/// foot and the crown of his head out of the card's top edge by [`BLEED`] - no frame, no paper of
++/// its own, nothing drawn over it.
++fn portrait(hero_h: gpui::Pixels, photo_w: gpui::Pixels) -> AnyElement {
++    let photo_h = hero_h + at(BLEED);
+     div()
+         .debug_selector(|| "about-photo".to_owned())
+         .absolute()
+         .bottom_0()
+         .left_0()
+-        .w(at(PORTRAIT_W))
+-        .h(at(HERO_H + BLEED))
+-        .child(crate::brand::author_cutout(
+-            at(PORTRAIT_W),
+-            at(HERO_H + BLEED),
+-        ))
++        .w(photo_w)
++        .h(photo_h)
++        .child(crate::brand::author_portrait(photo_w, photo_h))
+         .into_any_element()
+ }
+ 
+@@ -292,7 +352,7 @@ fn glow_spread(alpha: f32, blur: gpui::Pixels, spread: gpui::Pixels) -> BoxShado
+ /// The card's words, on the side the layout starts at: the mark, the name, what the program is,
+ /// the version's three pills and the two buttons at the top, and his name and his line at the foot,
+ /// beside the picture. The left padding is the picture's width, so no word runs under his shoulder.
+-fn identity(p: &Page<'_>, full: bool) -> AnyElement {
++fn identity(p: &Page<'_>, full: bool, photo_w: gpui::Pixels) -> AnyElement {
+     div()
+         .debug_selector(|| "about-identity".to_owned())
+         .when(full, |d| d.w_full())
+@@ -300,18 +360,46 @@ fn identity(p: &Page<'_>, full: bool) -> AnyElement {
+         .flex()
+         .flex_col()
+         .justify_between()
+-        .gap(at(14.))
+-        .p(at(20.))
+-        .when(!full, |d| d.pl(at(PORTRAIT_W + 12.)))
++        .gap(at(12.))
++        .p(at(18.))
++        .when(!full, |d| d.pl(photo_w + at(16.)))
+         .child(
+             div()
+                 .flex()
+                 .flex_col()
+-                .gap(at(14.))
++                .gap(at(12.))
++                // Hams explains this page from the card's own corner, and tells his story again
++                // when the button beside him asks. Drawn as the page's other controls are drawn
++                // (a line and the paper), so it reads as something to press, not as a label.
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(at(8.))
++                        .child(crate::hams::badge("about.page"))
++                        .child(
++                            div()
++                                .id("hams-tell-again")
++                                .px(at(10.))
++                                .py(at(4.))
++                                .rounded(theme::r_8())
++                                .border_1()
++                                .border_color(theme::line())
++                                .bg(theme::paper())
++                                .text_size(theme::fs_12())
++                                .text_color(theme::text())
++                                .cursor_pointer()
++                                .child(t!("guide.story.again").into_owned())
++                                // The same call the button beside the card made before it moved
++                                // inside: `identity` draws no state of its own, so it hands the
++                                // click straight to the window's `App`.
++                                .on_click(|_, _, cx| crate::hams::tell(cx)),
++                        ),
++                )
+                 .child(identity_head(p))
+                 .child(identity_buttons()),
+         )
+-        .child(author_line())
++        .child(author_block())
+         .into_any_element()
+ }
+ 
+@@ -362,7 +450,7 @@ fn identity_head(p: &Page<'_>) -> AnyElement {
+                         .gap(theme::s_8())
+                         .child(
+                             div()
+-                                .text_size(theme::fs_24())
++                                .text_size(theme::fs_30())
+                                 .font_weight(theme::FW_STRONG)
+                                 .child(readable(name)),
+                         )
+@@ -399,81 +487,87 @@ fn identity_head(p: &Page<'_>) -> AnyElement {
+ fn identity_buttons() -> AnyElement {
+     div()
+         .flex()
++        .items_center()
+         .gap(at(10.))
+         .child(
+-            div().flex_1().min_w_0().child(
+-                Button::new(
+-                    "about-check-updates",
+-                    t!("settings.about_check_updates").to_string(),
+-                )
+-                .variant(ButtonVariant::Primary)
++            Button::new(
++                "about-check-updates",
++                t!("settings.about_check_updates").to_string(),
++            )
++            .variant(ButtonVariant::Primary)
++            .size(ButtonSize::Regular)
++            .h(at(40.))
++            .px(at(18.))
++            .text_size(theme::fs_14())
++            .icon(Icon::Refresh)
++            // The same check the update card runs: the answer lands in `UpdateState`, which
++            // this page draws, so the button reports what it found.
++            .on_click(|_, _, cx| {
++                let channel = crate::settings::SettingsStore::global(cx)
++                    .read(cx)
++                    .settings
++                    .update_channel();
++                crate::update::start_check(channel, cx);
++            }),
++        )
++        .child(
++            Button::new("about-star", t!("settings.about_star_github").to_string())
+                 .size(ButtonSize::Regular)
+-                .w_full()
+-                .h(at(38.))
+-                .px(at(12.))
++                .h(at(40.))
++                .px(at(18.))
+                 .text_size(theme::fs_14())
+-                .icon(Icon::Refresh)
+-                // The same check the update card runs: the answer lands in `UpdateState`, which
+-                // this page draws, so the button reports what it found.
++                .icon(Icon::Github)
+                 .on_click(|_, _, cx| {
+-                    let channel = crate::settings::SettingsStore::global(cx)
+-                        .read(cx)
+-                        .settings
+-                        .update_channel();
+-                    crate::update::start_check(channel, cx);
++                    super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+                 }),
+-            ),
+-        )
+-        .child(
+-            div().flex_1().min_w_0().child(
+-                Button::new("about-star", t!("settings.about_star_github").to_string())
+-                    .size(ButtonSize::Regular)
+-                    .w_full()
+-                    .h(at(38.))
+-                    .px(at(12.))
+-                    .text_size(theme::fs_14())
+-                    .icon(Icon::Github)
+-                    .on_click(|_, _, cx| {
+-                        super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
+-                    }),
+-            ),
+         )
+         .into_any_element()
+ }
+ 
+-/// Who wrote it, at the foot of the card beside the picture: his name, what he does, what the
+-/// program is for and the handle he is known by. Written here only, so the page says his name once.
+-fn author_line() -> AnyElement {
++/// Who wrote it, at the foot of the card beside the picture, in the reference's two lines: his
++/// name with what he does on its own baseline beside it, then what the program is for and the
++/// handle he is known by under it. Written here only, so the page says his name once.
++fn author_block() -> AnyElement {
+     div()
+         .debug_selector(|| "about-author".to_owned())
+         .flex()
+-        .flex_wrap()
+-        .items_baseline()
+-        .gap_x(at(10.))
+-        .gap_y(at(3.))
+-        .child(
+-            div()
+-                .flex_none()
+-                .text_size(theme::fs_20())
+-                .font_weight(theme::FW_STRONG)
+-                .child(readable(t!("settings.about_author").into_owned())),
+-        )
++        .flex_col()
++        .gap(at(6.))
+         .child(
+             div()
+-                .flex_none()
+-                .text_size(theme::fs_12())
+-                .text_color(theme::text_muted())
+-                .child(readable(
+-                    t!("settings.about_author_role_short").into_owned(),
+-                )),
++                .flex()
++                .items_baseline()
++                .gap(at(10.))
++                .child(
++                    div()
++                        .flex_none()
++                        .text_size(theme::fs_24())
++                        .font_weight(theme::FW_STRONG)
++                        .child(readable(t!("settings.about_author").into_owned())),
++                )
++                .child(
++                    div()
++                        .flex_none()
++                        .text_size(theme::fs_13())
++                        .text_color(theme::text_muted())
++                        .child(readable(
++                            t!("settings.about_author_role_short").into_owned(),
++                        )),
++                ),
+         )
+-        .child(pill(t!("settings.about_author_pill").into_owned()))
+         .child(
+             div()
+-                .flex_none()
+-                .text_size(theme::fs_11())
+-                .text_color(theme::text_subtle())
+-                .child(readable(t!("settings.about_author_line").into_owned())),
++                .flex()
++                .items_center()
++                .gap(at(10.))
++                .child(
++                    div()
++                        .flex_none()
++                        .text_size(theme::fs_13())
++                        .text_color(theme::text_subtle())
++                        .child(readable(t!("settings.about_author_line").into_owned())),
++                )
++                .child(pill(t!("settings.about_author_pill").into_owned())),
+         )
+         .into_any_element()
+ }
+@@ -527,6 +621,9 @@ fn panel(children: Vec<AnyElement>) -> AnyElement {
+         .min_w_0()
+         .flex()
+         .flex_col()
++        // The three cards are drawn one height; the room a taller window gives them is spread
++        // between their lines, as the reference spreads it, rather than left in one block.
++        .justify_between()
+         .gap(at(12.))
+         .p(at(16.))
+         .rounded(theme::r_card())
+@@ -587,28 +684,37 @@ fn changed_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
+         ));
+     }));
+     panel(vec![
+-        card_head(Icon::Sparkle, t!("settings.about_changed").into_owned()),
+         div()
+             .flex()
+             .flex_col()
+-            .gap(at(8.))
+-            .child(bullet(
+-                Icon::Font,
+-                t!("settings.about_changed_1").into_owned(),
+-                t!("settings.about_changed_1_desc").into_owned(),
+-            ))
+-            .child(bullet(
+-                Icon::TabsTop,
+-                t!("settings.about_changed_2").into_owned(),
+-                t!("settings.about_changed_2_desc").into_owned(),
+-            ))
+-            .child(bullet(
+-                Icon::Bolt,
+-                t!("settings.about_changed_3").into_owned(),
+-                t!("settings.about_changed_3_desc").into_owned(),
++            .gap(at(12.))
++            .child(card_head(
++                Icon::Sparkle,
++                t!("settings.about_changed").into_owned(),
+             ))
++            .child(
++                div()
++                    .flex()
++                    .flex_col()
++                    .gap(at(8.))
++                    .child(bullet(
++                        Icon::Font,
++                        t!("settings.about_changed_1").into_owned(),
++                        t!("settings.about_changed_1_desc").into_owned(),
++                    ))
++                    .child(bullet(
++                        Icon::TabsTop,
++                        t!("settings.about_changed_2").into_owned(),
++                        t!("settings.about_changed_2_desc").into_owned(),
++                    ))
++                    .child(bullet(
++                        Icon::Bolt,
++                        t!("settings.about_changed_3").into_owned(),
++                        t!("settings.about_changed_3_desc").into_owned(),
++                    ))
++                    .into_any_element(),
++            )
+             .into_any_element(),
+-        div().flex_1().into_any_element(),
+         div()
+             .pt(theme::s_4())
+             .flex()
+@@ -670,41 +776,50 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+         p.s.update_route.trim().to_owned()
+     };
+     panel(vec![
+-        card_head(
+-            Icon::Refresh,
+-            t!("settings.about_updates_diag").into_owned(),
+-        ),
+         div()
+             .flex()
+             .flex_col()
+-            .gap(theme::s_4())
++            .gap(at(12.))
++            .child(card_head(
++                Icon::Refresh,
++                t!("settings.about_updates_diag").into_owned(),
++            ))
+             .child(
+                 div()
+                     .flex()
+-                    .items_center()
+-                    .justify_between()
+-                    .gap(theme::s_8())
++                    .flex_col()
++                    .gap(theme::s_4())
+                     .child(
+                         div()
+-                            .text_size(theme::fs_12())
+-                            .font_weight(theme::FW_STRONG)
+-                            .child(readable(t!("settings.about_release_channel").into_owned())),
++                            .flex()
++                            .items_center()
++                            .justify_between()
++                            .gap(theme::s_8())
++                            .child(
++                                div()
++                                    .text_size(theme::fs_12())
++                                    .font_weight(theme::FW_STRONG)
++                                    .child(readable(
++                                        t!("settings.about_release_channel").into_owned(),
++                                    )),
++                            )
++                            .child(pill(channel.label().into_owned())),
+                     )
+-                    .child(pill(channel.label().into_owned())),
+-            )
+-            .child(
+-                div()
+-                    .text_size(theme::fs_11())
+-                    .text_color(state_color(&state))
+-                    .child(readable(super::super::update_page::summary(&state, false))),
++                    .child(
++                        div()
++                            .text_size(theme::fs_11())
++                            .text_color(state_color(&state))
++                            .child(readable(super::super::update_page::summary(&state, false))),
++                    )
++                    .children(checked.map(|checked| {
++                        div()
++                            .text_size(theme::fs_11())
++                            .text_color(theme::text_subtle())
++                            .child(readable(checked))
++                            .into_any_element()
++                    }))
++                    .into_any_element(),
+             )
+-            .children(checked.map(|checked| {
+-                div()
+-                    .text_size(theme::fs_11())
+-                    .text_color(theme::text_subtle())
+-                    .child(readable(checked))
+-                    .into_any_element()
+-            }))
+             .into_any_element(),
+         div()
+             .flex()
+@@ -752,7 +867,6 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                 }),
+             )
+             .into_any_element(),
+-        div().flex_1().into_any_element(),
+         div()
+             .text_size(theme::fs_11())
+             .text_color(theme::text_subtle())
+@@ -894,6 +1008,7 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
+                     .into_any_element()
+             }),
+         )
++        .child(foot_dot())
+         .child(
+             div()
+                 .text_size(theme::fs_11())
+@@ -914,16 +1029,26 @@ fn about_footer(cx: &mut Context<SettingsPanel>) -> AnyElement {
+         .into_any_element()
+ }
+ 
++/// The dot the foot puts between its parts: the reference's `·`, in the quiet grey.
++fn foot_dot() -> AnyElement {
++    div()
++        .flex_none()
++        .text_size(theme::fs_11())
++        .text_color(theme::text_subtle())
++        .child("\u{00B7}")
++        .into_any_element()
++}
++
+ /// Settings \u203a Sources and licenses: what this program is under and where its source is, whose
+ /// work it stands on, and the texts themselves. It is a page of its own: the About page says what
+ /// the program is, this one says what it rests on, and the licence is one press from either.
+-pub(super) fn licenses_page(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++pub(super) fn licenses_page(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     div()
+         .flex()
+         .flex_col()
+         .gap(at(16.))
+         .max_w(theme::scaled_px(1120.))
+-        .child(program_card())
++        .child(program_card(cx))
+         .child(built_on_card())
+         .child(texts_card())
+         .into_any_element()
+@@ -931,9 +1056,17 @@ pub(super) fn licenses_page(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> Any
+ 
+ /// This program: its licence, where its source is, whose copyright it carries and the terms its
+ /// changes come under.
+-fn program_card() -> AnyElement {
++fn program_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let upstream = crate::build_info::UPSTREAM;
+     let source = crate::build_info::SOURCE_URL;
++    // The page that redraws when the button has said it copied, and again when it says what it
++    // does: the button's handler holds an `App`, which knows the page by its id.
++    let page = cx.entity().entity_id();
++    // The newest release's page, from the same repository the update check reads
++    // (`build_info::RELEASES_REPO`): empty when the build has no releases to point at, and then
++    // the button that copies the link is not drawn at all.
++    let releases = crate::build_info::RELEASES_REPO;
++    let download = format!("https://github.com/{releases}/releases/latest");
+     panel(vec![
+         card_head(Icon::Terminal, t!("settings.licenses_program").into_owned()),
+         div()
+@@ -982,6 +1115,75 @@ fn program_card() -> AnyElement {
+             .text_color(theme::text_subtle())
+             .child(readable(t!("settings.about_legal").into_owned()))
+             .into_any_element(),
++        // The two things one does with the program itself, kept here rather than on the About
++        // page: hand its link on, or open where it lives.
++        div()
++            .flex()
++            .gap(theme::s_8())
++            .when(!releases.is_empty(), |d| {
++                d.child(
++                    div().flex_1().min_w_0().child(
++                        Button::new(
++                            "licenses-copy-download",
++                            if COPIED.load(Ordering::Relaxed) {
++                                t!("settings.about_copied").to_string()
++                            } else {
++                                t!("settings.about_copy_download").to_string()
++                            },
++                        )
++                        .variant(ButtonVariant::Primary)
++                        .size(ButtonSize::Regular)
++                        .w_full()
++                        .h(at(30.))
++                        .px(at(10.))
++                        .text_size(theme::fs_12())
++                        .icon(Icon::Copy)
++                        .on_click({
++                            let link = download.clone();
++                            move |_, _, cx| {
++                                cx.write_to_clipboard(ClipboardItem::new_string(link.clone()));
++                                // The button says it copied, and says so on itself: no toast, no
++                                // sound.
++                                COPIED.store(true, Ordering::Relaxed);
++                                cx.notify(page);
++                                let (tx, rx) = flume::bounded::<()>(1);
++                                // Two seconds on a thread of its own, so the page keeps drawing.
++                                std::thread::spawn(move || {
++                                    std::thread::sleep(std::time::Duration::from_secs(2));
++                                    let _ = tx.send(());
++                                });
++                                cx.spawn(async move |cx| {
++                                    if rx.recv_async().await.is_err() {
++                                        return;
++                                    }
++                                    COPIED.store(false, Ordering::Relaxed);
++                                    cx.update(|cx| cx.notify(page));
++                                })
++                                .detach();
++                            }
++                        }),
++                    ),
++                )
++            })
++            .child(
++                div().flex_1().min_w_0().child(
++                    Button::new(
++                        "licenses-open-github",
++                        t!("settings.about_github").to_string(),
++                    )
++                    .variant(ButtonVariant::Standard)
++                    .size(ButtonSize::Regular)
++                    .w_full()
++                    .h(at(30.))
++                    .px(at(10.))
++                    .text_size(theme::fs_12())
++                    .icon(Icon::Github)
++                    .on_click(|_, _, cx| {
++                        super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
++                    }),
++                ),
++            )
++            .into_any_element(),
+     ])
+ }
+ 
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 040519c1..1b7fe693 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -62,6 +62,13 @@ pub(super) struct PageDef {
+     pub(super) icon: Icon,
+ }
+ 
++/// Whether a category is drawn as a row of the list. Sources and licenses is not: the About
++/// page's foot is its one door, so the list ends on About and the page is still one press from the
++/// page that carries the licence.
++pub(super) fn listed(id: PageId) -> bool {
++    id != PageId::Licenses
++}
++
+ /// The categories, in the order the list shows them; a line goes before the last one, which is
+ /// about Arke rather than a setting.
+ pub(super) const PAGES: [PageDef; 14] = [
+@@ -2085,7 +2092,8 @@ mod tests {
+         for (ix, page) in PAGES.iter().enumerate() {
+             assert_eq!(page.id.ix(), ix);
+         }
+-        assert_eq!(PAGES[PAGES.len() - 1].id, PageId::About);
++        let last_listed = PAGES.iter().filter(|p| listed(p.id)).next_back();
++        assert_eq!(last_listed.map(|p| p.id), Some(PageId::About));
+     }
+ 
+     /// Each row is on the page of its group, the table runs page by page and group by group in
