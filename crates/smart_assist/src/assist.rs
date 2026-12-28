@@ -388,10 +388,14 @@ impl Assist {
             return crate::local::help(self.settings.lang);
         }
         if as_question {
-            crate::local::dont_know_ask(self.settings.lang)
-        } else {
-            crate::local::dont_know_command(self.settings.lang)
+            return crate::local::dont_know_ask(self.settings.lang);
         }
+        // A sentence that asks for something and leaves out the name is a question with an answer,
+        // not a sentence that was not understood: "اعمل فولدر" is "what should it be called?".
+        if let Some(asked) = crate::registry::question(text) {
+            return asked;
+        }
+        crate::local::dont_know_command(self.settings.lang)
     }
 
     /// The place the message picks out of a card that offered more than one: "التاني", "التالت",
@@ -1871,11 +1875,11 @@ mod tests {
         };
         // Command mode: a question is not carried out, and the mode holds for the next message.
         match assist.send("أمر/ كام صورة هنا", &agreed, &room) {
-            Outcome::Error(said) => assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه."),
+            Outcome::Error(said) => assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar)),
             other => panic!("expected the plain sentence, got {other:?}"),
         }
         match assist.send("كام صورة هنا", &agreed, &room) {
-            Outcome::Error(said) => assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه."),
+            Outcome::Error(said) => assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar)),
             other => panic!("the mode did not hold: {other:?}"),
         }
         // Ask mode: the count is answered again, and an order is not carried out.
@@ -1966,7 +1970,7 @@ mod tests {
         ] {
             match assist.send(text, &agreed, &room) {
                 Outcome::Error(said) => {
-                    assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه.");
+                    assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar));
                     assert!(!said.contains("جوجل") && !said.contains("نت"));
                 }
                 other => panic!("expected the plain sentence, got {other:?}"),

@@ -132,7 +132,7 @@ pub fn count_answer_in(
     lang: crate::settings::Lang,
     here_only: bool,
 ) -> Option<String> {
-    let said = normalise(text);
+    let said = expand_shorthand(&normalise(text));
     if !asks_how_many(&said)
         || asks_for_a_change(&said)
         || asks_how(&said)
@@ -142,7 +142,14 @@ pub fn count_answer_in(
     {
         return None;
     }
-    let asked = asked_for(&said, tally)?;
+    // "ف كام" and "كام" alone ask how many things are here, with no kind named: the files.
+    let asked = asked_for(&said, tally).or_else(|| {
+        let bare = said.split_whitespace().all(|token| {
+            ["في", "فيه", "كام", "كم", "هنا", "هere", "here", "اللي", "بقى", "بقي", "النهارده"]
+                .contains(&token)
+        });
+        bare.then_some(Asked::Files)
+    })?;
     // A bound — a size, a date, "yesterday", "this month" — has to be part of the answer. A count
     // of everything when the question asked for "the ones over 2 MB" is a confident wrong answer,
     // and the model is the better silence.
@@ -536,7 +543,7 @@ pub fn list_answer(
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
 ) -> Option<String> {
-    let said = normalise(text);
+    let said = expand_shorthand(&normalise(text));
     if asks_for_a_change(&said) || names_another_folder(&said) {
         return None;
     }
@@ -639,10 +646,32 @@ pub fn list_answer(
     }
     // What the folder holds, and a summary of it: the same answer to both questions. Not for
     // "what changed" — that asks about a day, not about the contents.
+    // A sentence that names a kind of file is the name layer's question, not a summary of the
+    // folder: "ايه صورة هنا" wants the image, not how many files there are.
+    let names_a_kind = KINDS.iter().any(|(_, words)| {
+        words
+            .iter()
+            .any(|word| said.contains(word) || fuzzy_has(&said, word))
+    });
+    if names_a_kind {
+        return None;
+    }
     let changed = strict(&["اتغير", "اتغيرت", "changed", "تغير"]);
     if !changed
         && asks(&["ايه", "إيه", "what", "summary", "summarise", "summarize", "ملخص"])
-        && asks(&["اللي في", "في الفولدر", "in this folder", "contains", "summary", "summarise", "summarize", "ملخص", "الجديد"])
+        && asks(&[
+            "اللي في",
+            "في الفولدر",
+            "in this folder",
+            "contains",
+            "summary",
+            "summarise",
+            "summarize",
+            "ملخص",
+            "الجديد",
+            "هنا",
+            "here",
+        ])
     {
         let folders = tally.folders;
         let count = tally.total.saturating_sub(folders);
@@ -693,7 +722,7 @@ pub fn where_answer_in(
     lang: crate::settings::Lang,
     here_only: bool,
 ) -> Option<String> {
-    let said = normalise(text);
+    let said = expand_shorthand(&normalise(text));
     let said_text = said.clone();
     if asks_for_a_change(&said)
         || asks_how(&said)
@@ -709,9 +738,15 @@ pub fn where_answer_in(
     {
         return None;
     }
+    // A kind written with a slip ("مستتند") is still the kind: the same fuzzy read the count layer
+    // gives a file's name.
     let (kind, _) = KINDS
         .iter()
-        .find(|(_, words)| words.iter().any(|word| said.contains(word)))?;
+        .find(|(_, words)| {
+            words
+                .iter()
+                .any(|word| said.contains(word) || fuzzy_has(&said, word))
+        })?;
     if !tally.seen {
         return Some(unreadable(lang));
     }
@@ -821,7 +856,7 @@ pub fn name_answer_in(
     lang: crate::settings::Lang,
     here_only: bool,
 ) -> Option<String> {
-    let said = normalise(text);
+    let said = expand_shorthand(&normalise(text));
     let said_text = said.clone();
     if asks_for_a_change(&said)
         || asks_how(&said)
@@ -834,7 +869,8 @@ pub fn name_answer_in(
     let asking = ["اسم", "ايه اسم", "which", "name", "called"]
         .iter()
         .any(|word| said.contains(word))
-        || said.contains("اي ");
+        || said.contains("اي ")
+        || said.contains("ايه ");
     if !asking {
         return None;
     }
@@ -923,6 +959,39 @@ fn asked_for(said: &str, tally: &crate::prompt::Tally) -> Option<Asked> {
         return Some(Asked::Folders);
     }
     None
+}
+
+/// Whether a message says "carry out what is waiting": the one word that turns a batch the
+/// assistant proposed into the work it does. It names nothing that is not on the screen — the box
+/// he types in — where a button's name would be a promise the panel may not keep.
+pub fn is_apply_word(text: &str) -> bool {
+    let said = expand_shorthand(&normalise(text));
+    let words: Vec<&str> = said.split_whitespace().collect();
+    if words.is_empty() || words.len() > 2 {
+        return false;
+    }
+    const APPLY: [&str; 12] = [
+        "نفذ", "نفذها", "نفذهم", "طبق", "طبقها", "شغلها", "اعملها", "كمّل", "كمل", "run", "apply",
+        "do it",
+    ];
+    words
+        .iter()
+        .all(|word| APPLY.contains(word) || matches!(*word, "بقي" | "بقى" | "الخطه" | "الخطة" | "it" | "now"))
+        && words.iter().any(|word| APPLY.contains(word))
+}
+
+/// The sentence as people type it, with the short words spelled out: "ف اي هنا" is "في ايه هنا",
+/// and "ف كام" is "فيه كام". A layer that reads sentences typed on a phone has to take them short.
+fn expand_shorthand(said: &str) -> String {
+    said.split_whitespace()
+        .map(|token| match token {
+            "ف" => "في",
+            "اي" | "اى" => "ايه",
+            "ده" | "دا" => "ده",
+            other => other,
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Whether the sentence is a "how many" question.
@@ -1541,9 +1610,15 @@ pub fn dont_know_ask(lang: crate::settings::Lang) -> String {
 pub fn dont_know_command(lang: crate::settings::Lang) -> String {
     match lang {
         crate::settings::Lang::En => {
-            "I don't understand that order. Say \"help\" to see what I know.".to_owned()
+            "I don't understand that order. Try \"what is in this folder\", \"how many files\", \
+             \"open …\", or \"help\" for everything I know."
+                .to_owned()
         }
-        crate::settings::Lang::Ar => "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه.".to_owned(),
+        crate::settings::Lang::Ar => {
+            "مش فاهم الأمر. جرّب: «فيه إيه هنا»، «كام ملف»، «كام صورة»، «افتح …»، أو «مساعدة» \
+             لكل اللي أعرفه."
+                .to_owned()
+        }
     }
 }
 
@@ -1553,12 +1628,11 @@ pub fn asks_help(text: &str) -> bool {
     ["مساعدة", "مساعده", "help", "بتعرف تعمل ايه", "بتعرف ايه"].iter().any(|word| said.contains(word))
 }
 
-/// Everything it carries out, in the words people say it: the answer to "help".
+/// Everything it carries out, in the words people say it: the answer to "help". The list is built
+/// from the command table itself (`registry::help`), so help can never name something the reader
+/// does not accept — the two are one table, not two lists that drift.
 pub fn help(lang: crate::settings::Lang) -> String {
-    match lang {
-        crate::settings::Lang::En => "I can: open a folder or a file by its name, go to Downloads, Desktop, Documents, Pictures, Videos, Music or a drive, copy, move, rename, delete to the recycle bin, make a folder, go back or up or home, print, share, compress, extract, open with a program, the shelf (put on, take off, empty), count the files in a folder, and run the app's own commands (preview, properties, hidden files, refresh, search).".to_owned(),
-        crate::settings::Lang::Ar => "بعرف: أفتح فولدر أو ملف باسمه، أروح للتنزيلات أو سطح المكتب أو المستندات أو الصور أو الفيديوهات أو الموسيقى أو لمشغل أقراص، أنسخ، أنقل، أسمّي، أحذف لسلة المحذوفات، أعمل فولدر، أرجع أو أطلع أو أروح للرئيسية، أطبع، أشارك، أضغط، أفك الضغط، أفتح ببرنامج، الرف (ضيف/شيل/فضّي)، أحسب عدد الملفات، وأنفّذ أوامر البرنامج (معاينة، معلومات، الملفات المخفية، تحديث، بحث).".to_owned(),
-    }
+    crate::registry::help(lang)
 }
 
 pub fn dont_know(lang: crate::settings::Lang) -> String {
