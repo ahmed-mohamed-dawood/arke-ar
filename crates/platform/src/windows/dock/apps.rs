@@ -14,7 +14,7 @@
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
@@ -23,8 +23,8 @@ use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecut
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW,
     GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
-    IsWindowVisible, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow,
-    WS_EX_TOOLWINDOW,
+    IsWindowVisible, PostMessageW, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow,
+    ShowWindow, WM_CLOSE, WS_EX_TOOLWINDOW,
 };
 use windows::core::BOOL;
 
@@ -231,6 +231,17 @@ pub fn minimize(hwnd: isize) {
     let _ = unsafe { ShowWindow(hwnd_of(hwnd), SW_MINIMIZE) };
 }
 
+/// Closes a window: the same request its own close button makes (`WM_CLOSE`), so a program with
+/// something unsaved asks first and nothing is thrown away. Posted, not sent: the window's own
+/// thread answers it, and the dock is not the one to wait for that.
+pub fn close(hwnd: isize) {
+    // SAFETY: hwnd is a window of another process; posting a message to it changes nothing here,
+    // and a window that has gone by the time it arrives is not an error worth reporting.
+    unsafe {
+        let _ = PostMessageW(hwnd_of(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+    }
+}
+
 /// Starts a program: the shortcut when there is one (it carries the arguments and the working
 /// folder the user pinned), else the program itself. Returns whether Windows started it.
 ///
@@ -309,4 +320,36 @@ pub fn frameless(window: isize) -> bool {
     // SAFETY: h is a window and the call only reads its style.
     let style = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32;
     style & (WS_CAPTION.0 | WS_THICKFRAME.0) == 0
+}
+
+/// Runs `program` with `args` through the shell: `ShellExecuteExW` with the program as its file
+/// and the arguments as its parameters, the same call [`launch`] makes. For the dock's Start
+/// button and power commands, whose program is a name on the `PATH` (`explorer.exe`,
+/// `shutdown.exe`) rather than a file the dock holds. `false` when the shell refused it.
+///
+/// Call it off the UI thread: with `SEE_MASK_NOASYNC` the shell finishes the work before it
+/// returns, and while it works it runs this thread's message loop — which, on the thread that
+/// owns the dock's window, re-enters gpui in the middle of the click that asked for it.
+pub fn run(program: &str, args: &str) -> bool {
+    use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
+    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    let file: Vec<u16> = program.encode_utf16().chain(std::iter::once(0)).collect();
+    let params: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
+    let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: core::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOASYNC,
+        lpVerb: windows::core::PCWSTR(verb.as_ptr()),
+        lpFile: windows::core::PCWSTR(file.as_ptr()),
+        lpParameters: windows::core::PCWSTR(params.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    // SAFETY: `info` is filled in and its strings outlive the call.
+    let started = unsafe { ShellExecuteExW(&raw mut info) }.is_ok();
+    if com.is_ok() {
+        // SAFETY: this thread started COM above, and nothing of its own is left running.
+        unsafe { CoUninitialize() };
+    }
+    started
 }

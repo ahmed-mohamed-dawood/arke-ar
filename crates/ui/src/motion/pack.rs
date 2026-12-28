@@ -680,6 +680,69 @@ pub fn paced(
 mod tests {
     use super::*;
 
+    /// What the app can actually draw of a pack: the duration, and where the window is at the
+    /// start, the middle and the end. Scale, rotation and blur are not in it — GPUI draws none of
+    /// them, so two packs that differ only in those two are one animation to the user.
+    fn drawn(pack: &Package, event: Event) -> String {
+        let Some(animation) = pack.motion(event) else {
+            return String::from("none");
+        };
+        let at = |t: f32| {
+            let track = animation.sample(t);
+            format!(
+                "{:.1}/{:.1}/{:.2}",
+                track.translate_x, track.translate_y, track.opacity
+            )
+        };
+        format!(
+            "{}ms {} {} {}",
+            animation.duration_ms,
+            at(0.),
+            at(0.5),
+            at(1.)
+        )
+    }
+
+    /// Every pack moves a window, in its own way. The packs used to differ only in how fast a
+    /// window faded — the distance was on `move` alone, and a closing, minimising or maximising
+    /// window did the same fade in all ten — so the choice was saved and the motion was the same.
+    #[test]
+    fn each_pack_moves_a_window_its_own_way() {
+        let mut seen: std::collections::HashMap<String, &str> = std::collections::HashMap::new();
+        for pack in packs() {
+            for event in [
+                Event::Move,
+                Event::Delete,
+                Event::Copy,
+                Event::Maximize,
+                Event::Minimize,
+                Event::Close,
+            ] {
+                let Some(animation) = pack.motion(event) else {
+                    panic!("{} has no {event:?}", pack.id);
+                };
+                let track = animation.sample(0.);
+                let end = animation.sample(1.);
+                let moves = track.translate_x.abs() + track.translate_y.abs() > 0.5
+                    || end.translate_x.abs() + end.translate_y.abs() > 0.5;
+                assert!(moves, "{} {event:?} does not move", pack.id);
+            }
+            let signature = [
+                Event::Move,
+                Event::Delete,
+                Event::Copy,
+                Event::Maximize,
+                Event::Minimize,
+                Event::Close,
+            ]
+            .map(|event| drawn(pack, event))
+            .join("|");
+            if let Some(other) = seen.insert(signature, &pack.id) {
+                panic!("{} and {} draw the same motion", other, pack.id);
+            }
+        }
+    }
+
     #[test]
     fn the_catalog_this_build_carries_is_whole() {
         let catalog = catalog();

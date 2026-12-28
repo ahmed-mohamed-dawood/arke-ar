@@ -867,7 +867,12 @@ impl AssistantPage {
                         failed: false,
                     });
                 }
-                if answer.plan.is_some() {
+                if let Some(plan) = answer.plan.clone() {
+                    // The card reads the plan out of the global, and so does the tick and the
+                    // apply button under it. This step came back from the thread that holds the
+                    // assistant itself, which files nothing: without this the note says a batch is
+                    // ready and the card under it never draws (0.17.32).
+                    SmartAssist::global(cx).set_plan(plan);
                     if SmartAssist::global(cx)
                         .settings()
                         .effective_mode()

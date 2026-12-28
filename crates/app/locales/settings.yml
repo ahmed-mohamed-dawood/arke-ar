@@ -1037,12 +1037,36 @@ settings.dock_split_one:
 settings.dock_split_three:
   en: "Three"
   ar: "تلاتة"
-settings.dock_glass:
-  en: "Atheer's glass (window and dock)"
-  ar: "زجاج أثير (النافذة والدوك)"
-settings.dock_glass_desc:
-  en: "One glass for the explorer's window and the dock's bar together: the app's own paper, a clear glass, a white one or a dark one. With the app's paper nothing of the desktop shows through."
-  ar: "زجاج واحد لنافذة الإكسبلورر وشريط الدوك مع بعض: ورق أثير نفسه، زجاج شفاف، زجاج أبيض، أو زجاج داكن. مع ورق أثير مفيش حاجة من سطح المكتب بتبان."
+settings.themes:
+  en: "Themes"
+  ar: "الثيمات"
+settings.themes_desc:
+  en: "A theme is one look. The window and the dock each keep their own, so choosing one here never changes the other. Give a look to the window, to the dock, or to both."
+  ar: "الثيم شكل واحد. النافذة والدوك كل واحد بيحتفظ بثيمه، فاختيار حاجة هنا عمره ما بيغيّر التانية. دّي الشكل للنافذة، أو للدوك، أو للاتنين."
+settings.themes_dark:
+  en: "Dark"
+  ar: "داكن"
+settings.themes_light:
+  en: "Light"
+  ar: "فاتح"
+settings.themes_system:
+  en: "Follow Windows"
+  ar: "حسب ويندوز"
+settings.themes_clear:
+  en: "Clear"
+  ar: "شفاف"
+settings.themes_none:
+  en: "No glass"
+  ar: "بلا زجاج"
+settings.theme_apply_window:
+  en: "Window"
+  ar: "النافذة"
+settings.theme_apply_dock:
+  en: "Dock"
+  ar: "الدوك"
+settings.theme_apply_both:
+  en: "Both"
+  ar: "الاثنين"
 settings.dock_glass_theme:
   en: "Atheer's paper"
   ar: "ورق أثير"
@@ -1082,6 +1106,18 @@ settings.dock_full:
 settings.dock_full_desc:
   en: "The bar runs from one edge of the screen to the other: the apps in the middle, the clock and the date at the right, the rest of the row at the left. Off, it is a capsule as wide as its row."
   ar: "الشريط يمتد من حرف الشاشة لحرفها: الأيقونات في النص، والساعة والتاريخ على اليمين، وباقي الصف على الشمال. ولما يكون مقفول، يفضل كبسولة بعرض اللي جواها."
+settings.dock_row:
+  en: "The row"
+  ar: "الصف"
+settings.dock_row_desc:
+  en: "Everything the dock can hold, in the order it is drawn. Switch a slot off to hide it, and move it up or down to change the order: a slot added later is in this list too."
+  ar: "كل اللي الدوك يقدر يشيله، بالترتيب اللي بيت رسم بيه. اقفل أي عنصر يختفي، وحرّكه فوق أو تحت يغيّر ترتيبه: وأي عنصر يتضاف بعدين هيبقى في القايمة دي كمان."
+settings.dock_start:
+  en: "Start and power buttons"
+  ar: "زرار ويندوز وزرار الطاقة"
+settings.dock_start_desc:
+  en: "A button at the start of the row that opens the Start menu, and one at its end with shut down, restart and sleep. Each command needs a second click on it to run."
+  ar: "زرار في أول الصف بيفتح قائمة ابدأ، وزرار في آخره فيه إغلاق وإعادة تشغيل وسكون. كل أمر محتاج كليك تاني عليه عشان ينفّذ."
 settings.dock_clock:
   en: "Clock"
   ar: "الساعة"
