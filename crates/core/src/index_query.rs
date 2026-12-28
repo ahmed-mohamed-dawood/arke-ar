@@ -1111,10 +1111,12 @@ mod tests {
     /// terms both.
     #[test]
     fn tags_are_asked_for_by_name() {
+        // The words of the UI language (`locales/core.yml`): Arabic here, and English always.
+        rust_i18n::set_locale("ar");
         let tags = |input: &str| Query::parse(input, tw()).tags;
         assert_eq!(tags("tag:work"), [["work"]]);
-        assert_eq!(tags("標籤:工作，要修 report"), [["工作", "要修"]]);
-        assert_eq!(tags("标签：工作"), [["工作"]]);
+        assert_eq!(tags("وسم:عمل,إصلاح report"), [["عمل", "إصلاح"]]);
+        assert_eq!(tags("وسوم:عمل"), [["عمل"]]);
         assert_eq!(
             tags(r#"TAG:"to do",work type:image tag:old"#),
             [vec!["to do", "work"], vec!["old"]]
@@ -1126,10 +1128,10 @@ mod tests {
             "only the list of tags can tell"
         );
         assert!(Query::parse("tag:", tw()).is_empty(), "still being typed");
-        assert_eq!(tag_term("標籤", ["工作", "to do"]), r#"標籤:工作,"to do""#);
+        assert_eq!(tag_term("وسم", ["عمل", "to do"]), r#"وسم:عمل,"to do""#);
         assert_eq!(
-            take_conditions(r#"a 標籤:"to do" b"#, false),
-            (vec![r#"標籤:"to do""#.to_owned()], "a b".to_owned())
+            take_conditions(r#"a وسم:"to do" b"#, false),
+            (vec![r#"وسم:"to do""#.to_owned()], "a b".to_owned())
         );
         // A name with a space in it, still being typed: it stays in the box as it is.
         assert_eq!(

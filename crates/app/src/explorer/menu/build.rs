@@ -942,6 +942,24 @@ impl Explorer {
                 C::ExtractHere,
             ));
         }
+        // "Convert to…" (Filee): one kind of file at a time, so the panel's formats are the ones
+        // every file picked can be made into (`arke_core::convert`).
+        let convertible = !targets.is_empty()
+            && targets
+                .iter()
+                .all(|(path, dir)| !dir && arke_core::convert::kind_of(path).is_some());
+        if convertible {
+            let kind = targets
+                .first()
+                .and_then(|(path, _)| arke_core::convert::kind_of(path));
+            if targets
+                .iter()
+                .all(|(path, _)| arke_core::convert::kind_of(path) == kind)
+            {
+                entries.push(MenuEntry::Separator);
+                entries.push(item(t!("menu.convert_to"), None, C::Convert));
+            }
+        }
         if single && !*is_dir && is_backdrop_image(&name) {
             entries.push(MenuEntry::Separator);
             entries.push(item(

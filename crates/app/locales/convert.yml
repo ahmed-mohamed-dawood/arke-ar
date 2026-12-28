@@ -1,0 +1,84 @@
+_version: 2
+# UI text: "Convert to…" (Filee), the panel that converts a file into another format beside it.
+# The formats are named by their own letters (PNG, PDF, ...) and are not translated.
+convert.title:
+  en: Convert files
+  ar: "تحويل الملفات"
+convert.to:
+  en: Convert to
+  ar: "حوّل إلى"
+convert.intro_many:
+  en: "%{count} files"
+  ar: "%{count} ملفات"
+convert.output:
+  en: "Saved as %{name}, beside the original"
+  ar: "هيتحفظ باسم %{name}، جنب الأصل"
+convert.output_many:
+  en: "%{count} files, each beside its original"
+  ar: "%{count} ملفات، كل واحدة جنب الأصل"
+convert.page:
+  en: Page size
+  ar: "مقاس الصفحة"
+convert.page_a4:
+  en: A4
+  ar: A4
+convert.page_letter:
+  en: Letter
+  ar: Letter
+convert.page_image:
+  en: Picture size
+  ar: "بحجم الصورة"
+convert.size:
+  en: Size
+  ar: "الحجم"
+convert.size_original:
+  en: Original
+  ar: "الأصلي"
+convert.size_1920:
+  en: Up to 1920 px
+  ar: "أقصى ١٩٢٠ بكسل"
+convert.size_1280:
+  en: Up to 1280 px
+  ar: "أقصى ١٢٨٠ بكسل"
+convert.run:
+  en: Convert
+  ar: "حوّل"
+convert.close:
+  en: Close
+  ar: "إغلاق"
+convert.again:
+  en: Convert again
+  ar: "حوّل تاني"
+convert.working:
+  en: "Converting %{done} of %{total}…"
+  ar: "بيحوّل %{done} من %{total}…"
+convert.done_one:
+  en: "Done: %{name}"
+  ar: "تم: %{name}"
+convert.done_many:
+  en: "Converted %{count} files"
+  ar: "اتحوّل %{count} ملفات"
+convert.failed_many:
+  en: "%{count} of %{total} did not convert"
+  ar: "%{count} من %{total} مفيش تحويل"
+convert.failed_one:
+  en: "%{name}: %{why}"
+  ar: "%{name}: %{why}"
+convert.err_io:
+  en: the file could not be read or written
+  ar: "الملف مش مقروء أو مش عرفت أكتبه"
+convert.err_image:
+  en: the picture could not be read, or written in that format
+  ar: "الصورة مش مقروءة، أو مش بتتكتب بالصيغة دي"
+convert.err_no_text:
+  en: the PDF has no text in it (its pages are pictures)
+  ar: "الـPDF مفيهوش نص (صفحاته صور ممسوحة)"
+convert.err_latin:
+  en: the text has letters a PDF cannot carry yet
+  ar: "النص فيه حروف مش بتتكتب في PDF لسه"
+convert.err_empty:
+  en: the file is empty
+  ar: "الملف فاضي"
+convert.err_unsupported:
+  en: that format cannot be made from this file
+  ar: "الصيغة دي مش بتتعمل من الملف ده"

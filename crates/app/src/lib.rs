@@ -74,6 +74,7 @@ use arke_ui::{
     splitter, text_input, theme,
 };
 
+mod always_on_top;
 mod api;
 mod api_host;
 mod app_windows;
@@ -96,6 +97,7 @@ mod cli;
 )]
 mod cloud_places;
 mod commands;
+mod convert_dialog;
 mod crashlog;
 mod custom_commands;
 #[cfg(feature = "demo-devices")]
@@ -215,6 +217,7 @@ mod update_quiet;
 mod update_route;
 mod update_sig;
 mod video_host;
+mod viewer;
 mod whats_new;
 mod window_motion;
 mod window_place;
@@ -778,13 +781,24 @@ fn app_main(mut args: Args) {
             follow_takeover_setting(&store, &services, cx);
             follow_win_e_hook(&store, &services, cx);
         }
-        // The key that brings Arke forward from any program (#293); none is set by default.
+        // «فوق الكل»: the action the palette runs, and one of the keys that work in every program
+        // (`always_on_top.rs`).
+        always_on_top::init(cx);
+        // The keys that work in every program (#293): the search key, and «فوق الكل».
         if bench.is_none() {
             let services = services.clone();
             global_hotkey::follow(
                 &store,
                 std::rc::Rc::new(global_hotkey::SystemBackend),
-                move |cx| bring_forward_to_search(cx, &services),
+                move |command, cx| match command {
+                    global_hotkey::ALWAYS_ON_TOP_ID => {
+                        // Whichever window is in front, Arke's or another program's.
+                        if let Some(topmost) = always_on_top::toggle() {
+                            log::info!("always on top: {topmost}");
+                        }
+                    }
+                    _ => bring_forward_to_search(cx, &services),
+                },
                 cx,
             );
         }

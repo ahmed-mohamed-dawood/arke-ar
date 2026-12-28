@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! Settings › About and updates, drawn as Atheer's own page: a hero card with the author's
 //! portrait, three cards under it, and the credit line at the bottom. One screen, no scrolling.
 //!

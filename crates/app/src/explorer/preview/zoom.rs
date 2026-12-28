@@ -234,7 +234,7 @@ const PRECISE_GAIN: f32 = 3.;
 /// Zoom notches (positive = in) of a vertical wheel delta, `line` being one line of it: three lines
 /// are one notch, the Windows default for a mouse wheel. Smaller (touchpad) deltas weigh more so
 /// a pinch zooms at the pace of the fingers.
-pub(super) fn wheel_notches(delta_y: Pixels, line: Pixels) -> f32 {
+pub(crate) fn wheel_notches(delta_y: Pixels, line: Pixels) -> f32 {
     let notches = delta_y / (line * 3.);
     if notches.abs() < 1. {
         notches * PRECISE_GAIN
@@ -250,7 +250,7 @@ pub(super) fn pinch_notches(delta: f32) -> f32 {
 }
 
 /// Fit-to-window rect of the image within the image area (centered, aspect kept).
-pub(super) fn fit_rect(view: Bounds<Pixels>, width: u32, height: u32) -> Bounds<Pixels> {
+pub(crate) fn fit_rect(view: Bounds<Pixels>, width: u32, height: u32) -> Bounds<Pixels> {
     let aspect = width as f32 / height.max(1) as f32;
     let (vw, vh) = (view.size.width, view.size.height);
     let fw = vw.min(vh * aspect);
@@ -293,7 +293,7 @@ pub(super) fn shown_rect(
 }
 
 /// An image larger than the area can't be dragged past its edges; a smaller one stays centered.
-pub(super) fn clamp_pan(
+pub(crate) fn clamp_pan(
     pan: Point<Pixels>,
     content: gpui::Size<Pixels>,
     view: gpui::Size<Pixels>,

@@ -79,7 +79,7 @@ mod select;
 mod text;
 mod turn_save;
 mod video;
-mod zoom;
+pub(crate) mod zoom;
 use crate::splitter::{DragEnd, Splitter};
 use crate::theme;
 // The Length and Bitrate columns read the way the preview's details do (`explorer/reads.rs`).

@@ -377,6 +377,7 @@ impl Render for Workspace {
             .children(self.dialogs.archive_password())
             .children(self.dialogs.duplicates())
             .children(self.dialogs.empty_folders())
+            .children(self.dialogs.convert())
             .children(self.dialogs.leftovers())
             .children(self.dialogs.folder_stats())
             .children(self.dialogs.folder_limit())

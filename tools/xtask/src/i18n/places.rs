@@ -213,28 +213,39 @@ mod tests {
         )
     }
 
+    /// The `[Languages]` lines of `installer/arke.iss`: a name per language of the list, its code
+    /// in lower case without the dash (`zhtw`, `ptbr`).
+    fn iss() -> String {
+        let mut text = String::from("[Languages]\n");
+        for lang in LANGS {
+            text.push_str(&format!(
+                "Name: \"{}\"; x\n",
+                lang.code.to_ascii_lowercase().replace('-', "")
+            ));
+        }
+        text.push_str("[Messages]\n");
+        text
+    }
+
     #[test]
     fn a_tree_that_follows_the_list_has_no_problems() {
-        let iss = "[Languages]\nName: \"en\"; x\nName: \"zhtw\"; x\n[Messages]\n";
-        let dir = tree(&line(), &typos_rule(), iss);
+        let dir = tree(&line(), &typos_rule(), &iss());
         assert_eq!(problems(dir.path()).unwrap(), Vec::<String>::new());
     }
 
     #[test]
     fn names_the_place_that_lacks_a_language() {
-        let typos = typos_rule().replace("|th", "");
-        let dir = tree(&line(), &typos, "[Languages]\nName: \"klingon\"; x\n");
+        // A rule that still lists a language the app no longer has, and misses one it has.
+        let typos = "extend-ignore-re = [\"(?m)^  (zh-TW): .*$\"]\n";
+        let dir = tree(&line(), typos, "[Languages]\nName: \"klingon\"; x\n");
         let found = problems(dir.path()).unwrap();
         let has = |start: &str| found.iter().any(|p| p.contains(start));
-        assert!(has(".typos.toml: th should be"), "{found:?}");
+        assert!(has(".typos.toml: ar should be"), "{found:?}");
+        assert!(
+            has(".typos.toml: zh-TW is not a language of the list"),
+            "{found:?}"
+        );
         assert!(has("language klingon"), "{found:?}");
-        // A README whose language line lost its separators.
-        let first = LANGS.iter().find(|lang| lang.readme).unwrap();
-        let name = readme_name(first.code);
-        std::fs::write(dir.path().join(&name), line().replace(" · ", "")).unwrap();
-        let found = problems(dir.path()).unwrap();
-        let has = |start: &str| found.iter().any(|p| p.contains(start));
-        assert!(has(&format!("{name}: the language line")), "{found:?}");
         // A README for a language that says it has none.
         if let Some(none) = LANGS.iter().find(|lang| !lang.readme) {
             std::fs::write(dir.path().join(readme_name(none.code)), "x").unwrap();

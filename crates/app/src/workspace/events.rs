@@ -236,6 +236,9 @@ impl Workspace {
             ExplorerEvent::EmptyFolders(folder) => {
                 self.open_empty_folders(source.clone(), folder.clone(), window, cx);
             }
+            ExplorerEvent::Convert(files) => {
+                self.open_convert(source.clone(), files.clone(), window, cx);
+            }
             ExplorerEvent::FolderStats(folder) => {
                 self.open_folder_stats(source.clone(), folder.clone(), window, cx);
             }

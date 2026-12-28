@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! A copy of a real folder, timed, for measuring this engine on a real machine (#2750).
 //!
 //! Ignored by default: it needs a folder to copy, somewhere to copy it to, and it writes gigabytes.

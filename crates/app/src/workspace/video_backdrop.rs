@@ -21,14 +21,41 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
-use gpui::{AnyElement, Context, Window, div, px, prelude::*};
+use gpui::{AnyElement, App, Context, Window, div, px, prelude::*};
 
 use crate::explorer::Services;
 use crate::video_host::{Command, PlayState, Report, VideoSession};
 use crate::workspace::Workspace;
 
-/// The largest frame worth making: the window is never bigger than the screen.
-const MAX: (u32, u32) = (3840, 2160);
+/// The largest frame worth making when the screen can't be read: the window is never bigger than
+/// the screen it is on, and this is the largest screen Arke draws a window on.
+const MAX_SCREEN: (u32, u32) = (2560, 1440);
+
+/// The smallest frame worth making: under this a wallpaper reads as a blurred picture the moment
+/// the window is big.
+const MIN_FRAME: (u32, u32) = (640, 360);
+
+/// The largest frame worth making: the screen's own size, so a 4K wallpaper on a 1440p screen
+/// decodes at 1440p. The pixels nobody sees are paid for by the decoder, by the copy into the
+/// ring and by the video memory the card has little of (a 4K ring is about six times a 1440p
+/// one). Held between [`MIN_FRAME`] and [`MAX_SCREEN`], so a small window doesn't make a frame
+/// that reads as a blurred picture once the window is big.
+fn max_frame(window: &Window, cx: &App) -> (u32, u32) {
+    // The host makes its frames in device pixels. A display's bounds are logical ones, so they
+    // take the window's scale; the window's own drawable area is already device pixels.
+    let size = match window.display(cx) {
+        Some(display) => {
+            let scale = window.scale_factor();
+            display.visible_bounds().size.map(|side| side * scale)
+        }
+        None => window.viewport_size(),
+    };
+    let side = |value: f32, low: u32, high: u32| (value.round().max(1.) as u32).clamp(low, high);
+    (
+        side(f32::from(size.width), MIN_FRAME.0, MAX_SCREEN.0),
+        side(f32::from(size.height), MIN_FRAME.1, MAX_SCREEN.1),
+    )
+}
 
 /// Names each ring of frames this window draws, so two of them are never taken for one another.
 static NEXT_RING: AtomicU64 = AtomicU64::new(1);
@@ -53,6 +80,30 @@ fn ring(handles: Vec<u64>, width: u32, height: u32) -> crate::platform::SharedTe
     }
 }
 
+/// Why the video the settings name last failed to play, and which file it was. The settings page
+/// says it under the video's own file, so a video that can't play is not a picture that came back
+/// with no word about it. The reason itself, for a report, is in the log (`video_host.rs`).
+static FAILURE: parking_lot::Mutex<Option<(PathBuf, String)>> = parking_lot::Mutex::new(None);
+
+/// Why `path` failed to play, if it did: the line the settings page shows under its file.
+pub(crate) fn failure(path: &Path) -> Option<String> {
+    let failed = FAILURE.lock();
+    let Some((failed, reason)) = failed.as_ref() else {
+        return None;
+    };
+    (failed == path).then(|| reason.clone())
+}
+
+/// Records why `path` failed to play, for the settings page.
+fn note_failure(path: &Path, reason: String) {
+    *FAILURE.lock() = Some((path.to_path_buf(), reason));
+}
+
+/// The video opened and plays: what failed before it is no longer the truth.
+fn clear_failure() {
+    *FAILURE.lock() = None;
+}
+
 /// The window's video background.
 pub(crate) struct VideoBackdrop {
     /// The file the settings name.
@@ -63,6 +114,10 @@ pub(crate) struct VideoBackdrop {
     texture: Option<crate::platform::SharedTexture>,
     /// What the settings ask of it: play, or pause.
     wanted: bool,
+    /// The most frames a second the settings ask for, 0 until a session is told.
+    rate: u32,
+    /// How strongly it shows, 0 to 1: the same `background_opacity` the picture takes.
+    opacity: f32,
     /// The host could not play this file, so the still picture stands in for it.
     failed: bool,
 }
@@ -75,6 +130,8 @@ impl VideoBackdrop {
             session: None,
             texture: None,
             wanted: true,
+            rate: 0,
+            opacity: 1.,
             failed: false,
         }
     }
@@ -85,10 +142,13 @@ impl VideoBackdrop {
         &mut self,
         path: Option<&Path>,
         paused: bool,
+        rate: u32,
+        opacity: f32,
         services: &Services,
         window: &mut Window,
         cx: &mut Context<Workspace>,
     ) {
+        self.opacity = opacity;
         if self.path.as_deref() != path {
             self.close();
             self.path = path.map(Path::to_path_buf);
@@ -106,6 +166,14 @@ impl VideoBackdrop {
                 } else {
                     Command::Pause
                 });
+            }
+        }
+        // The frames a second the settings ask for: a card that is also drawing the window is
+        // not asked for sixty. A session that just opened is told here.
+        if rate != self.rate {
+            self.rate = rate;
+            if let Some(session) = &self.session {
+                session.send(Command::FrameRate { max_fps: rate });
             }
         }
     }
@@ -145,6 +213,7 @@ impl VideoBackdrop {
                 .top(px(top))
                 .w(px(w))
                 .h(px(h))
+                .opacity(self.opacity)
                 .child(child)
                 .into_any_element()
         };
@@ -169,6 +238,8 @@ impl VideoBackdrop {
     pub(crate) fn close(&mut self) {
         self.session = None;
         self.texture = None;
+        // A session that opens next is told the rate again.
+        self.rate = 0;
     }
 
     /// Opens `file` in a host of its own, and reads what the host says about it on a task of its
@@ -180,7 +251,7 @@ impl VideoBackdrop {
         window: &mut Window,
         cx: &mut Context<Workspace>,
     ) {
-        let Some(session) = services.shell.open_video(file, MAX) else {
+        let Some(session) = services.shell.open_video(file, max_frame(window, cx)) else {
             // No decoder here at all: the still picture stands in, silently.
             self.failed = true;
             return;
@@ -237,6 +308,7 @@ impl VideoBackdrop {
                 handles,
                 ..
             } => {
+                clear_failure();
                 if let Some(session) = &self.session {
                     session.keep_handles(&handles);
                 }
@@ -286,9 +358,23 @@ impl VideoBackdrop {
             // Where it is: nothing here reads the time.
             Report::Position { .. } => {}
             // A decoder that failed mid-file, or a system that plays no videos at all: the still
-            // picture is the background, and the log has the reason (`video_host.rs`).
-            Report::Error { .. } | Report::Unavailable { .. } => {
+            // picture is the background, the log has the reason (`video_host.rs`), and the
+            // settings page says it in words.
+            Report::Error { .. } => {
                 self.failed = true;
+                if let Some(path) = &self.path {
+                    let why = rust_i18n::t!("settings.background_video_failed");
+                    note_failure(path, why.into_owned());
+                }
+                self.close();
+                cx.notify();
+            }
+            Report::Unavailable { .. } => {
+                self.failed = true;
+                if let Some(path) = &self.path {
+                    let why = rust_i18n::t!("settings.background_video_no_decoder");
+                    note_failure(path, why.into_owned());
+                }
                 self.close();
                 cx.notify();
             }
@@ -310,17 +396,19 @@ impl Workspace {
         let hidden = crate::shell::window_ref(window)
             .map(crate::platform::sys::is_minimized)
             .unwrap_or(false);
-        let (path, paused) = {
+        let (path, paused, rate, opacity) = {
             let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
             (
                 settings.background_video.clone(),
                 settings.background_video_paused
                     || hidden
                     || (settings.background_video_pause_unfocused && !window.is_window_active()),
+                settings.background_video_fps,
+                f32::from(settings.background_opacity.clamp(5, 100)) / 100.,
             )
         };
         let services = self.services.clone();
         self.video_backdrop
-            .sync(path.as_deref(), paused, &services, window, cx);
+            .sync(path.as_deref(), paused, rate, opacity, &services, window, cx);
     }
 }

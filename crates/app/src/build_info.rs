@@ -56,15 +56,24 @@ pub(crate) const UPSTREAM: Credit = Credit {
 };
 
 /// The dock's own parts, each with the notice its licence asks to travel with every copy of what
-/// was taken. The new bar is built on OpenTaskbar (MIT): when it ships, its entry is added here
-/// and the page's line follows without the layout being touched. rustyfiles stays until then —
-/// its code is still in this build.
-pub(crate) const DOCK: &[Credit] = &[Credit {
-    what: "rustyfiles",
-    holder: "Özer Güzel (gelenmedya)",
-    license: "MIT",
-    url: "https://github.com/gelenmedya/rustyfiles",
-}];
+/// was taken. rustyfiles is the bar this build carries. OpenTaskbar's strip reservation is what
+/// the shell calls below are built from: the one choke point around `SHAppBarMessage`, the probe
+/// that keeps a hung Explorer from hanging the dock, and the edge pinning after `ABM_QUERYPOS`
+/// (`crates/platform/src/windows/dock/appbar.rs`).
+pub(crate) const DOCK: &[Credit] = &[
+    Credit {
+        what: "rustyfiles",
+        holder: "Özer Güzel (gelenmedya)",
+        license: "MIT",
+        url: "https://github.com/gelenmedya/rustyfiles",
+    },
+    Credit {
+        what: "OpenTaskbar (appbar reservation)",
+        holder: "alztrk and contributors",
+        license: "MIT",
+        url: "https://github.com/alztrk/opentaskbar",
+    },
+];
 /// Whose Arke is, in Settings › About; the same words in every language (NOTICE, section 7(b)).
 #[cfg_attr(
     not(test),

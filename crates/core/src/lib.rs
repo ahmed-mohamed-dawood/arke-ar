@@ -109,6 +109,7 @@ pub mod archive_service;
 pub mod collate;
 pub mod compare;
 pub mod content;
+pub mod convert;
 pub mod dirsize;
 pub mod droppable;
 pub mod duplicates;

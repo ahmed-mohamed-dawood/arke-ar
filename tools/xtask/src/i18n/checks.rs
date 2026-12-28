@@ -103,59 +103,72 @@ pub(super) fn warnings(en: &str, text: &str) -> Vec<String> {
 }
 
 #[cfg(test)]
-#[expect(clippy::unwrap_used, reason = "a failing test should stop right there")]
+#[allow(clippy::unwrap_used, reason = "a failing test should stop right there")]
 mod tests {
     use super::*;
 
-    fn lang(code: &str) -> Rules {
-        Rules::from(arke_lang::find(code).unwrap())
+    /// The rules of a language as `arke_lang` states them, built here rather than looked up: what
+    /// is checked is the check, not which languages the app has texts in today.
+    fn rules(keys: AccessKeys, plural: Plural) -> Rules {
+        Rules { keys, plural }
+    }
+
+    /// English and Arabic: a letter of the word, and one form for every number.
+    fn ar() -> Rules {
+        rules(AccessKeys::InWord, Plural::Single)
+    }
+
+    fn en() -> Rules {
+        rules(AccessKeys::InWord, Plural::OneOther)
     }
 
     #[test]
     fn a_text_has_the_variables_and_line_breaks_of_the_english_one() {
-        let de = lang("de");
-        assert!(problems("a.b", de, "Hi %{name}", "Hallo %{name}").is_empty());
-        let lacks = problems("a.b", de, "Hi %{name}", "Hallo");
+        let ar = ar();
+        assert!(problems("a.b", ar, "Hi %{name}", "مرحبًا %{name}").is_empty());
+        let lacks = problems("a.b", ar, "Hi %{name}", "مرحبًا");
         assert_eq!(lacks, ["lacks %{name}"]);
-        let stray = problems("a.b", de, "Hi", "Hallo %{who}");
+        let stray = problems("a.b", ar, "Hi", "مرحبًا %{who}");
         assert_eq!(stray, ["has %{who}, which the English text doesn't"]);
-        let breaks = problems("a.b", de, "One\nTwo", "Eins Zwei");
+        let breaks = problems("a.b", ar, "One\nTwo", "واحد اثنان");
         assert_eq!(breaks, ["has 0 line breaks, the English text has 1"]);
         // %USERPROFILE% has no braces and is not a variable.
-        assert!(problems("a.b", de, "Type %USERPROFILE%", "Tippe %USERPROFILE%").is_empty());
+        assert!(problems("a.b", ar, "Type %USERPROFILE%", "اكتب %USERPROFILE%").is_empty());
     }
 
     #[test]
     fn a_text_is_not_empty_unless_the_english_one_is_blank() {
-        let de = lang("de");
-        assert_eq!(problems("a.b", de, "Open", " "), ["is empty"]);
-        assert!(problems("confirm.gap", de, " ", "").is_empty());
+        let ar = ar();
+        assert_eq!(problems("a.b", ar, "Open", " "), ["is empty"]);
+        assert!(problems("confirm.gap", ar, " ", "").is_empty());
     }
 
     /// A language with one form for every number says `%{count}` in the `_one` text, where the
     /// English one says "1 file"; one with two forms may not.
     #[test]
     fn count_in_a_one_text_is_for_the_languages_without_plural_forms() {
-        let (ja, de) = (lang("ja"), lang("de"));
-        assert!(problems("x.done_one", ja, "1 file", "%{count} 個").is_empty());
-        let other = problems("x.done_other", ja, "%{count} files", "個");
+        let (one_form, two_forms) = (ar(), en());
+        assert!(problems("x.done_one", one_form, "1 file", "%{count} ملف").is_empty());
+        let other = problems("x.done_other", one_form, "%{count} files", "ملف");
         assert_eq!(other, ["lacks %{count}"]);
-        let two_forms = problems("x.done_one", de, "1 Datei", "%{count} Datei");
-        assert_eq!(two_forms.len(), 1);
+        let two = problems("x.done_one", two_forms, "1 file", "%{count} file");
+        assert_eq!(two.len(), 1);
     }
 
     #[test]
     fn an_access_key_is_one_letter_or_a_dash() {
-        let (de, ja) = (lang("de"), lang("ja"));
-        assert!(problems("access.copy", de, "C", "K").is_empty());
-        assert!(problems("access.copy", de, "C", "-").is_empty());
-        assert!(problems("access.copy", lang("ru"), "C", "К").is_empty());
-        assert_eq!(problems("access.copy", de, "C", "Ko").len(), 1);
-        assert_eq!(problems("access.copy", de, "C", "").len(), 2);
-        assert_eq!(problems("access.copy", de, "C", "(").len(), 1);
+        let (in_word, after) = (
+            rules(AccessKeys::InWord, Plural::OneOther),
+            rules(AccessKeys::AfterText, Plural::OneOther),
+        );
+        assert!(problems("access.copy", in_word, "C", "ن").is_empty());
+        assert!(problems("access.copy", in_word, "C", "-").is_empty());
+        assert_eq!(problems("access.copy", in_word, "C", "نسخ").len(), 1);
+        assert_eq!(problems("access.copy", in_word, "C", "").len(), 2);
+        assert_eq!(problems("access.copy", in_word, "C", "(").len(), 1);
         // After the text it is a Latin letter, as `(C)` is typed on any keyboard.
-        assert!(problems("access.copy", ja, "C", "C").is_empty());
-        assert_eq!(problems("access.copy", ja, "C", "コ").len(), 1);
+        assert!(problems("access.copy", after, "C", "C").is_empty());
+        assert_eq!(problems("access.copy", after, "C", "コ").len(), 1);
     }
 
     #[test]

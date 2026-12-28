@@ -13,12 +13,16 @@
 
 use std::sync::OnceLock;
 
-use windows::Win32::Foundation::{HWND, RECT};
+use windows::core::w;
+use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
+use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::Shell::{
     ABE_BOTTOM, ABE_LEFT, ABE_RIGHT, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS,
     ABN_FULLSCREENAPP, ABN_POSCHANGED, ABN_STATECHANGE, APPBARDATA, SHAppBarMessage,
 };
-use windows::Win32::UI::WindowsAndMessaging::WM_APP;
+use windows::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, GetWindowThreadProcessId, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_APP, WM_NULL,
+};
 
 use crate::dock::appbar::{self, Edge, Note};
 use crate::dock::layout::Rect;
@@ -62,6 +66,60 @@ fn rect_of(r: RECT) -> Rect {
     Rect::new(r.left, r.top, r.right, r.bottom)
 }
 
+/// How long the shell is given to answer a probe before its strip is left alone, milliseconds.
+/// `SHAppBarMessage` has no timeout of its own and blocks for the shell's own few seconds when
+/// Explorer is hung or restarting; a dock that waited that long would be a dock that froze with
+/// the desktop. The number is the one OpenTaskbar settled on (`opentaskbar-shell/src/appbar.rs`,
+/// MIT), whose reservation these calls are built from.
+const PROBE_MS: u32 = 250;
+
+/// Explorer's own taskbar window, and not a window of that class belonging to this process: the
+/// shell answers `SHAppBarMessage` on behalf of the window it finds, and a window of ours would be
+/// found in its place. `None` when the shell is not there at all (it is restarting).
+fn shell_tray() -> Option<HWND> {
+    let found = unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }.ok()?;
+    let mut pid = 0u32;
+    // SAFETY: the window came from `FindWindowW`; the call only writes the process into `pid`.
+    unsafe { GetWindowThreadProcessId(found, Some(&raw mut pid)) };
+    // SAFETY: plain call, no arguments.
+    let ours = unsafe { GetCurrentProcessId() };
+    (pid != 0 && pid != ours).then_some(found)
+}
+
+/// Whether the shell answers at all: a `WM_NULL` with a deadline, so a hung or restarting Explorer
+/// costs this thread [`PROBE_MS`] instead of the seconds the appbar call itself would block for.
+fn shell_answers() -> bool {
+    let Some(tray) = shell_tray() else {
+        return false;
+    };
+    let mut answer = 0usize;
+    // SAFETY: `tray` is a window; the call sends it nothing and writes one number into `answer`.
+    let sent = unsafe {
+        SendMessageTimeoutW(
+            tray,
+            WM_NULL,
+            WPARAM(0),
+            LPARAM(0),
+            SMTO_ABORTIFHUNG,
+            PROBE_MS,
+            Some(&raw mut answer),
+        )
+    };
+    sent.0 != 0
+}
+
+/// One `SHAppBarMessage`, with the shell asked first whether it is there to answer. `None` when it
+/// is not: the strip is then left exactly as it was, and the dock keeps drawing itself over the
+/// desktop until the shell is back and the reservation is asked for again.
+fn send(message: u32, data: &mut APPBARDATA) -> Option<usize> {
+    if !shell_answers() {
+        log::warn!("dock: appbar message {message} skipped, the shell is not answering");
+        return None;
+    }
+    // SAFETY: `data` is a live APPBARDATA with its size set and this thread's window in it.
+    Some(unsafe { SHAppBarMessage(message, data) })
+}
+
 /// Whether the shell knows this window as a bar now: the answer to the last `ABM_NEW` or
 /// `ABM_REMOVE`. UI thread.
 pub fn register(hwnd: isize) -> bool {
@@ -71,8 +129,7 @@ pub fn register(hwnd: isize) -> bool {
     let mut data = empty();
     data.hWnd = hwnd_of(hwnd);
     data.uCallbackMessage = CALLBACK;
-    // SAFETY: `data` is a live APPBARDATA with its size set and this thread's window in it.
-    (unsafe { SHAppBarMessage(ABM_NEW, &mut data) }) != 0
+    send(ABM_NEW, &mut data).is_some_and(|answer| answer != 0)
 }
 
 /// Gives the strip back and forgets the window as a bar. False when it was not one.
@@ -82,8 +139,7 @@ pub fn release(hwnd: isize) -> bool {
     }
     let mut data = empty();
     data.hWnd = hwnd_of(hwnd);
-    // SAFETY: as in [`register`]: the window is the bar being removed.
-    (unsafe { SHAppBarMessage(ABM_REMOVE, &mut data) }) != 0
+    send(ABM_REMOVE, &mut data).is_some_and(|answer| answer != 0)
 }
 
 /// Asks the shell for `rect` and answers the strip it actually gave: slid clear of the other bars
@@ -99,14 +155,13 @@ pub fn reserve(hwnd: isize, rect: Rect) -> Option<Rect> {
     data.hWnd = hwnd_of(hwnd);
     data.uEdge = edge_code(edge);
     data.rc = win_rect(rect);
-    // SAFETY: `data` carries this window, the edge and the strip asked for; the message writes the
-    // strip that is free into `rc`.
-    unsafe { SHAppBarMessage(ABM_QUERYPOS, &mut data) };
+    // `ABM_QUERYPOS` writes the strip that is free into `rc`, and the shell's answer to
+    // `ABM_SETPOS` is the strip it took. Both go through `send`, so a shell that is not answering
+    // leaves the work area alone instead of holding this thread for seconds.
+    send(ABM_QUERYPOS, &mut data)?;
     let asked = appbar::adjusted(rect_of(data.rc), edge, thickness);
     data.rc = win_rect(asked);
-    // SAFETY: the same struct, now carrying the strip to take; the shell answers with the one it
-    // took, and zero when it would not take it.
-    let taken = unsafe { SHAppBarMessage(ABM_SETPOS, &mut data) };
+    let taken = send(ABM_SETPOS, &mut data)?;
     (taken != 0).then(|| rect_of(data.rc))
 }
 

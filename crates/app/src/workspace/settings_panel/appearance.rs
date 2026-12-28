@@ -22,6 +22,7 @@ use super::rows::{
     OptionFont, Ui, card, choice, choice_with, expander, readable, row, row_over, set, sub_row,
     sub_row_with, switch, text_button,
 };
+use super::thumbs;
 use super::tiles::{Held, THEME_TILE, mode_tiles, pick, radio_group, swatch, swatch_size};
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::a11y::A11yExt as _;
@@ -626,6 +627,12 @@ pub(super) fn background(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
 pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let (s, page) = (p.s, p.panel);
     let input = &page.video_input;
+    // Why the file can't play, when it can't: the picture above stands in for it, and this says
+    // so in words instead of leaving the user to wonder (`video_backdrop.rs`).
+    let failed = s
+        .background_video
+        .as_deref()
+        .and_then(crate::workspace::video_backdrop::failure);
     let field = crate::components::field(input, p.window, cx).w_full();
     let browse = text_button(
         "background-video-browse",
@@ -659,72 +666,282 @@ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) ->
                 .text_color(theme::text_subtle())
                 .child(readable(t!("settings.background_video_hint").into_owned())),
         );
-    card(
+    let body = div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_12())
+        .child(video_kept(s, cx))
+        .child(chooser)
+        .child(video_opacity(s, page))
+        .when_some(failed, |d, reason| {
+            d.child(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::danger())
+                    .child(readable(reason)),
+            )
+        })
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(theme::s_12())
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(theme::s_2())
+                        .child(t!("settings.background_video_paused").into_owned())
+                        .child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_subtle())
+                                .child(readable(
+                                    t!("settings.background_video_paused_desc").into_owned(),
+                                )),
+                        ),
+                )
+                .child(switch("background-video-paused", s.background_video_paused, |st| {
+                    st.background_video_paused = !st.background_video_paused;
+                })),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(theme::s_12())
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(theme::s_2())
+                        .child(t!("settings.background_video_fps").into_owned())
+                        .child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_subtle())
+                                .child(readable(
+                                    t!("settings.background_video_fps_desc").into_owned(),
+                                )),
+                        ),
+                )
+                .child(switch(
+                    "background-video-60fps",
+                    s.background_video_fps >= 60,
+                    |st| {
+                        st.background_video_fps = if st.background_video_fps >= 60 {
+                            30
+                        } else {
+                            60
+                        };
+                    },
+                )),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(theme::s_12())
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(theme::s_2())
+                        .child(t!("settings.background_video_unfocused").into_owned())
+                        .child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_subtle())
+                                .child(readable(
+                                    t!("settings.background_video_unfocused_desc").into_owned(),
+                                )),
+                        ),
+                )
+                .child(switch(
+                    "background-video-unfocused",
+                    s.background_video_pause_unfocused,
+                    |st| {
+                        st.background_video_pause_unfocused =
+                            !st.background_video_pause_unfocused;
+                    },
+                )),
+        )
+        .into_any_element();
+    expander(
+        "background-video",
         Icon::PlayBadge,
         t!("settings.background_video"),
-        Some(t!("settings.background_video_desc")),
+        t!("settings.background_video_desc"),
+        video_summary(s),
+        page.expanded.contains("background-video"),
+        body,
+        cx,
+    )
+}
+
+/// The video card's line while it is closed: the video the window shows, or none.
+fn video_summary(s: &Settings) -> AnyElement {
+    let name = s
+        .background_video
+        .as_ref()
+        .and_then(|path| path.file_name())
+        .map_or_else(
+            || t!("settings.background_none").into_owned(),
+            |name| name.to_string_lossy().into_owned(),
+        );
+    div()
+        .text_size(theme::fs_12())
+        .text_color(theme::text_muted())
+        .child(readable(name))
+        .into_any_element()
+}
+
+/// The videos kept: one click makes one the window's background, as the pictures' library does.
+/// A video set before the library existed is listed first until another is added beside it.
+fn video_kept(s: &Settings, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let mut kept = s.video_library.clone();
+    if let Some(current) = &s.background_video
+        && !kept.iter().any(|path| path == current)
+    {
+        kept.insert(0, current.clone());
+    }
+    let picks = kept.into_iter().enumerate().map(|(ix, path)| {
+        let active = s.background_video.as_deref() == Some(path.as_path());
+        let name = path.file_name().map_or_else(
+            || path.display().to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        );
+        let to_pick = path.clone();
+        let to_drop = path.clone();
         div()
             .flex()
-            .flex_col()
-            .gap(theme::s_12())
-            .child(chooser)
+            .items_center()
+            .gap(theme::s_6())
+            .rounded_full()
+            .border_1()
+            .border_color(if active { theme::signal() } else { theme::line() })
+            .pl(theme::s_4())
+            .pr(theme::s_10())
+            .py(theme::s_4())
+            .child(library_thumb(&path, cx))
             .child(
                 div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(theme::s_12())
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(theme::s_2())
-                            .child(t!("settings.background_video_paused").into_owned())
-                            .child(
-                                div()
-                                    .text_size(theme::fs_12())
-                                    .text_color(theme::text_subtle())
-                                    .child(readable(
-                                        t!("settings.background_video_paused_desc").into_owned(),
-                                    )),
-                            ),
-                    )
-                    .child(switch("background-video-paused", s.background_video_paused, |st| {
-                        st.background_video_paused = !st.background_video_paused;
-                    })),
+                    .id(("background-video-pick", ix))
+                    .max_w(crate::theme::width_for_text(160.))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .cursor_pointer()
+                    .text_size(theme::fs_12())
+                    .text_color(if active {
+                        theme::text()
+                    } else {
+                        theme::text_muted()
+                    })
+                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                        let path = to_pick.clone();
+                        set(cx, move |st: &mut Settings| {
+                            st.background_video = Some(path.clone());
+                        });
+                    }))
+                    .child(readable(name)),
             )
             .child(
                 div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(theme::s_12())
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(theme::s_2())
-                            .child(t!("settings.background_video_unfocused").into_owned())
-                            .child(
-                                div()
-                                    .text_size(theme::fs_12())
-                                    .text_color(theme::text_subtle())
-                                    .child(readable(
-                                        t!("settings.background_video_unfocused_desc").into_owned(),
-                                    )),
-                            ),
-                    )
-                    .child(switch(
-                        "background-video-unfocused",
-                        s.background_video_pause_unfocused,
-                        |st| {
-                            st.background_video_pause_unfocused =
-                                !st.background_video_pause_unfocused;
-                        },
-                    )),
+                    .id(("background-video-drop", ix))
+                    .flex_none()
+                    .cursor_pointer()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_subtle())
+                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                        let path = to_drop.clone();
+                        set(cx, move |st: &mut Settings| {
+                            st.video_library.retain(|kept| kept != &path);
+                            if st.background_video.as_deref() == Some(path.as_path()) {
+                                st.background_video = st.video_library.first().cloned();
+                            }
+                        });
+                    }))
+                    .child(readable(t!("settings.background_remove").into_owned())),
             )
+            .into_any_element()
+    });
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .child(t!("settings.background_library").into_owned())
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(theme::s_8())
+                .children(picks)
+                .child(text_button(
+                    "background-video-add",
+                    t!("settings.background_add"),
+                    cx.listener(|_, _: &ClickEvent, _, cx| {
+                        cx.emit(SettingsEvent::Browse(Browse::BackgroundVideo));
+                    }),
+                )),
+        )
+        .into_any_element()
+}
+
+/// The video's darkness: the same `background_opacity` the picture's slider writes, so the two
+/// backgrounds dim alike and neither surface looks like a feature of its own.
+fn video_opacity(s: &Settings, page: &SettingsPanel) -> AnyElement {
+    let opacity = s.background_opacity.min(100);
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_8())
+        .child(t!("settings.background_opacity").into_owned())
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::s_12())
+                .child(opacity_slider(
+                    opacity,
+                    page.slider_drag("background-video-opacity"),
+                ))
+                .child(
+                    div()
+                        .w(crate::theme::width_for_text(40.))
+                        .text_color(theme::text_muted())
+                        .child(format!("{opacity}%")),
+                ),
+        )
+        .into_any_element()
+}
+
+/// A file's own picture, small, beside its name in the libraries: the photo itself or a video's
+/// first frame, made once by `thumbs`. A plain box while it is made, or when the file has none.
+fn library_thumb(path: &std::path::Path, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let side = crate::theme::scaled_px(24.);
+    thumbs::want(path, cx);
+    match thumbs::picture(path) {
+        thumbs::Picture::Ready(image) => div()
+            .size(side)
+            .flex_none()
+            .rounded(theme::r_4())
+            .overflow_hidden()
+            .child(gpui::img(image).size_full().object_fit(gpui::ObjectFit::Cover))
             .into_any_element(),
-    )
+        thumbs::Picture::None | thumbs::Picture::Pending => div()
+            .size(side)
+            .flex_none()
+            .rounded(theme::r_4())
+            .border_1()
+            .border_color(theme::line())
+            .bg(theme::wash())
+            .into_any_element(),
+    }
 }
 
 pub(super) fn font(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
@@ -1425,8 +1642,10 @@ fn background_body(
                 .rounded_full()
                 .border_1()
                 .border_color(if active { theme::signal() } else { theme::line() })
-                .px(theme::s_10())
+                .pl(theme::s_4())
+                .pr(theme::s_10())
                 .py(theme::s_4())
+                .child(library_thumb(&path, cx))
                 .child(
                     div()
                         .id(("background-pick", ix))
