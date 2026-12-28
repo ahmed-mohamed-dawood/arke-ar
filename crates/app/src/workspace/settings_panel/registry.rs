@@ -62,6 +62,13 @@ pub(super) struct PageDef {
     pub(super) icon: Icon,
 }
 
+/// Whether a category is drawn as a row of the list. Sources and licenses is not: the About
+/// page's foot is its one door, so the list ends on About and the page is still one press from the
+/// page that carries the licence.
+pub(super) fn listed(id: PageId) -> bool {
+    id != PageId::Licenses
+}
+
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Arke rather than a setting.
 pub(super) const PAGES: [PageDef; 14] = [
@@ -2085,7 +2092,8 @@ mod tests {
         for (ix, page) in PAGES.iter().enumerate() {
             assert_eq!(page.id.ix(), ix);
         }
-        assert_eq!(PAGES[PAGES.len() - 1].id, PageId::About);
+        let last_listed = PAGES.iter().filter(|p| listed(p.id)).next_back();
+        assert_eq!(last_listed.map(|p| p.id), Some(PageId::About));
     }
 
     /// Each row is on the page of its group, the table runs page by page and group by group in
