@@ -1,0 +1,1571 @@
+diff --git a/crates/app/assets/dock/themes.json b/crates/app/assets/dock/themes.json
+new file mode 100644
+index 0000000..3031ef2
+--- /dev/null
++++ b/crates/app/assets/dock/themes.json
+@@ -0,0 +1,418 @@
++[
++  {
++    "id": "graphite",
++    "name": "جرافيت",
++    "board": "#111215",
++    "panel": "#1b1c20",
++    "accent": "#e4e6ec",
++    "dark": true
++  },
++  {
++    "id": "black",
++    "name": "أسود",
++    "board": "#000000",
++    "panel": "#000000",
++    "accent": "#ffffff",
++    "dark": true
++  },
++  {
++    "id": "midnight",
++    "name": "منتصف الليل",
++    "board": "#0a1020",
++    "panel": "#131b30",
++    "accent": "#8ab4ff",
++    "dark": true
++  },
++  {
++    "id": "forest",
++    "name": "غابة",
++    "board": "#0b1410",
++    "panel": "#14211b",
++    "accent": "#7fdcab",
++    "dark": true
++  },
++  {
++    "id": "plum",
++    "name": "برقوق",
++    "board": "#150d1b",
++    "panel": "#20162a",
++    "accent": "#d6a8ff",
++    "dark": true
++  },
++  {
++    "id": "coffee",
++    "name": "قهوة",
++    "board": "#16100c",
++    "panel": "#231a14",
++    "accent": "#f2b98c",
++    "dark": true
++  },
++  {
++    "id": "cherry",
++    "name": "كرز",
++    "board": "#190c10",
++    "panel": "#27141a",
++    "accent": "#ff9fb2",
++    "dark": true
++  },
++  {
++    "id": "petrol",
++    "name": "بترول",
++    "board": "#081517",
++    "panel": "#0f2225",
++    "accent": "#6fdbe0",
++    "dark": true
++  },
++  {
++    "id": "olive",
++    "name": "زيتون",
++    "board": "#12140b",
++    "panel": "#1d2013",
++    "accent": "#cfd97a",
++    "dark": true
++  },
++  {
++    "id": "amber",
++    "name": "كهرمان",
++    "board": "#171207",
++    "panel": "#251d0e",
++    "accent": "#f6c65a",
++    "dark": true
++  },
++  {
++    "id": "steel",
++    "name": "فولاذ",
++    "board": "#10151b",
++    "panel": "#1a222b",
++    "accent": "#a9c7e6",
++    "dark": true
++  },
++  {
++    "id": "paper",
++    "name": "ورق",
++    "board": "#efeae0",
++    "panel": "#fbf8f2",
++    "accent": "#a8502c",
++    "dark": false
++  },
++  {
++    "id": "cloud",
++    "name": "سحاب",
++    "board": "#e6eaf2",
++    "panel": "#f8faff",
++    "accent": "#2a62e0",
++    "dark": false
++  },
++  {
++    "id": "mint",
++    "name": "نعناع",
++    "board": "#dcebe3",
++    "panel": "#f3faf6",
++    "accent": "#0f7550",
++    "dark": false
++  },
++  {
++    "id": "lavender",
++    "name": "لافندر",
++    "board": "#e6def3",
++    "panel": "#f8f4fe",
++    "accent": "#7246c8",
++    "dark": false
++  },
++  {
++    "id": "peach",
++    "name": "خوخ",
++    "board": "#f5e0d2",
++    "panel": "#fff6f0",
++    "accent": "#b84a20",
++    "dark": false
++  },
++  {
++    "id": "rose",
++    "name": "ورد",
++    "board": "#f5dde3",
++    "panel": "#fff4f6",
++    "accent": "#b8325a",
++    "dark": false
++  },
++  {
++    "id": "sand",
++    "name": "رمل",
++    "board": "#ece3d3",
++    "panel": "#faf5ea",
++    "accent": "#7d5a10",
++    "dark": false
++  },
++  {
++    "id": "sky",
++    "name": "سما",
++    "board": "#d9e9f5",
++    "panel": "#f2f9ff",
++    "accent": "#0b6799",
++    "dark": false
++  },
++  {
++    "id": "lemon",
++    "name": "ليمون",
++    "board": "#f2ecc4",
++    "panel": "#fffceb",
++    "accent": "#6f5b00",
++    "dark": false
++  },
++  {
++    "id": "sunset",
++    "name": "غروب",
++    "board": "#1c0e1c",
++    "panel": "#3a2010",
++    "accent": "#ffb27a",
++    "dark": true
++  },
++  {
++    "id": "aurora",
++    "name": "شفق",
++    "board": "#09161f",
++    "panel": "#0b2b33",
++    "accent": "#7fe3c4",
++    "dark": true
++  },
++  {
++    "id": "lagoon",
++    "name": "بحيرة",
++    "board": "#08142a",
++    "panel": "#10234c",
++    "accent": "#8ab4ff",
++    "dark": true
++  },
++  {
++    "id": "neon",
++    "name": "نيون",
++    "board": "#120a22",
++    "panel": "#32104a",
++    "accent": "#ff8fd0",
++    "dark": true
++  },
++  {
++    "id": "berry",
++    "name": "توت",
++    "board": "#180a14",
++    "panel": "#3a1226",
++    "accent": "#ff9fb2",
++    "dark": true
++  },
++  {
++    "id": "candy",
++    "name": "حلوى",
++    "board": "#f1e6f4",
++    "panel": "#ffe6f1",
++    "accent": "#b4307c",
++    "dark": false
++  },
++  {
++    "id": "lemonade",
++    "name": "ليموناضة",
++    "board": "#eaf0d6",
++    "panel": "#fff6cf",
++    "accent": "#7a5600",
++    "dark": false
++  },
++  {
++    "id": "slate",
++    "name": "أردواز",
++    "board": "#16181c",
++    "panel": "#212429",
++    "accent": "#9fb3c8",
++    "dark": true
++  },
++  {
++    "id": "ocean",
++    "name": "محيط",
++    "board": "#071a24",
++    "panel": "#0d2b3a",
++    "accent": "#5fc9e8",
++    "dark": true
++  },
++  {
++    "id": "emerald",
++    "name": "زمرد",
++    "board": "#0a1a14",
++    "panel": "#122b21",
++    "accent": "#4fd6a0",
++    "dark": true
++  },
++  {
++    "id": "wine",
++    "name": "نبيت",
++    "board": "#1a0a12",
++    "panel": "#2a1220",
++    "accent": "#e08aa8",
++    "dark": true
++  },
++  {
++    "id": "indigo",
++    "name": "نيلي",
++    "board": "#0d1030",
++    "panel": "#171c4a",
++    "accent": "#9aa8ff",
++    "dark": true
++  },
++  {
++    "id": "ash",
++    "name": "رماد",
++    "board": "#1a1a1a",
++    "panel": "#262626",
++    "accent": "#d0d0d0",
++    "dark": true
++  },
++  {
++    "id": "mocha",
++    "name": "موكا",
++    "board": "#181210",
++    "panel": "#261c18",
++    "accent": "#d8b49a",
++    "dark": true
++  },
++  {
++    "id": "pine",
++    "name": "صنوبر",
++    "board": "#0c1710",
++    "panel": "#15251a",
++    "accent": "#8fd6a8",
++    "dark": true
++  },
++  {
++    "id": "denim",
++    "name": "جينز",
++    "board": "#0f1826",
++    "panel": "#1a2739",
++    "accent": "#7fb0e8",
++    "dark": true
++  },
++  {
++    "id": "rust",
++    "name": "صدأ",
++    "board": "#1c100c",
++    "panel": "#2a1a14",
++    "accent": "#f0936a",
++    "dark": true
++  },
++  {
++    "id": "grape",
++    "name": "عنب",
++    "board": "#140f22",
++    "panel": "#201a35",
++    "accent": "#b79bff",
++    "dark": true
++  },
++  {
++    "id": "marine",
++    "name": "بحري",
++    "board": "#08181a",
++    "panel": "#0f272b",
++    "accent": "#66d8cf",
++    "dark": true
++  },
++  {
++    "id": "sunrise",
++    "name": "شروق",
++    "board": "#1d1208",
++    "panel": "#33200f",
++    "accent": "#ffc07a",
++    "dark": true
++  },
++  {
++    "id": "violet",
++    "name": "بنفسجي",
++    "board": "#150c1a",
++    "panel": "#22122a",
++    "accent": "#cf9bff",
++    "dark": true
++  },
++  {
++    "id": "jade",
++    "name": "يشم",
++    "board": "#0b1714",
++    "panel": "#132621",
++    "accent": "#6fd9b0",
++    "dark": true
++  },
++  {
++    "id": "cocoa",
++    "name": "كاكاو",
++    "board": "#1a1210",
++    "panel": "#281c18",
++    "accent": "#e0a98a",
++    "dark": true
++  },
++  {
++    "id": "frost",
++    "name": "صقيع",
++    "board": "#e8eef5",
++    "panel": "#f9fcff",
++    "accent": "#1f6fb2",
++    "dark": false
++  },
++  {
++    "id": "linen",
++    "name": "كتان",
++    "board": "#efe9dd",
++    "panel": "#fbf7ee",
++    "accent": "#8a6a20",
++    "dark": false
++  },
++  {
++    "id": "blush",
++    "name": "خدّ ورد",
++    "board": "#f7e2e6",
++    "panel": "#fff6f8",
++    "accent": "#b02f52",
++    "dark": false
++  },
++  {
++    "id": "moss",
++    "name": "طحلب",
++    "board": "#e4e8d8",
++    "panel": "#f6f8ec",
++    "accent": "#4a6b1f",
++    "dark": false
++  },
++  {
++    "id": "glacier",
++    "name": "مثلجة",
++    "board": "#dbe8f0",
++    "panel": "#f4fafe",
++    "accent": "#0d5a86",
++    "dark": false
++  },
++  {
++    "id": "ink",
++    "name": "حبر",
++    "board": "#0a0b0e",
++    "panel": "#14161b",
++    "accent": "#dfe3ea",
++    "dark": true
++  },
++  {
++    "id": "platinum",
++    "name": "بلاتين",
++    "board": "#1b1d21",
++    "panel": "#272a30",
++    "accent": "#c8ccd4",
++    "dark": true
++  },
++  {
++    "id": "amberlight",
++    "name": "كهرمان فاتح",
++    "board": "#f6ecd9",
++    "panel": "#fffaf0",
++    "accent": "#9a5a00",
++    "dark": false
++  },
++  {
++    "id": "nightshade",
++    "name": "عنب الليل",
++    "board": "#100b18",
++    "panel": "#1b1226",
++    "accent": "#b18cff",
++    "dark": true
++  }
++]
+\ No newline at end of file
+diff --git a/crates/app/assets/dock/widgets.json b/crates/app/assets/dock/widgets.json
+new file mode 100644
+index 0000000..33ef2bd
+--- /dev/null
++++ b/crates/app/assets/dock/widgets.json
+@@ -0,0 +1,304 @@
++[
++  {
++    "id": "clock",
++    "style": "clock",
++    "group": "time",
++    "hue": 265,
++    "glyph": "",
++    "title": "الساعة",
++    "hint": "الوقت الحالي، بنمط ١٢ أو ٢٤ ساعة",
++    "default_visible": true
++  },
++  {
++    "id": "date",
++    "style": "date",
++    "group": "time",
++    "hue": 265,
++    "glyph": "",
++    "title": "التاريخ",
++    "hint": "تاريخ اليوم بالعربي، مع اسم اليوم",
++    "default_visible": true
++  },
++  {
++    "id": "hijri",
++    "style": "tile",
++    "group": "time",
++    "hue": 265,
++    "glyph": "",
++    "title": "التاريخ الهجري",
++    "hint": "التاريخ الهجري بجانب الميلادي",
++    "default_visible": false
++  },
++  {
++    "id": "world_clock",
++    "style": "tile",
++    "group": "time",
++    "hue": 210,
++    "glyph": "",
++    "title": "ساعة عالمية",
++    "hint": "وقت مدينة تانية تختارها",
++    "default_visible": false
++  },
++  {
++    "id": "timer",
++    "style": "tile",
++    "group": "time",
++    "hue": 150,
++    "glyph": "",
++    "title": "المؤقت",
++    "hint": "عدّاد تنازلي بتنبيه",
++    "default_visible": true
++  },
++  {
++    "id": "stopwatch",
++    "style": "tile",
++    "group": "time",
++    "hue": 150,
++    "glyph": "",
++    "title": "ساعة الإيقاف",
++    "hint": "عدّاد تصاعدي",
++    "default_visible": false
++  },
++  {
++    "id": "next_event",
++    "style": "tile",
++    "group": "time",
++    "hue": 40,
++    "glyph": "",
++    "title": "الموعد القادم",
++    "hint": "أقرب موعد في تقويمك",
++    "default_visible": false
++  },
++  {
++    "id": "weather",
++    "style": "weather",
++    "group": "weather",
++    "hue": 205,
++    "glyph": "",
++    "title": "الطقس",
++    "hint": "الحرارة وحالة الجو دلوقتي",
++    "default_visible": true,
++    "needs": "http"
++  },
++  {
++    "id": "forecast",
++    "style": "list",
++    "group": "weather",
++    "hue": 205,
++    "glyph": "",
++    "title": "توقعات ٣ أيام",
++    "hint": "أعلى وأدنى حرارة لثلاثة أيام",
++    "default_visible": false,
++    "needs": "http"
++  },
++  {
++    "id": "battery",
++    "style": "ring",
++    "group": "system",
++    "hue": 120,
++    "glyph": "",
++    "title": "البطارية",
++    "hint": "نسبة الشحن وحالة الشاحن",
++    "default_visible": true
++  },
++  {
++    "id": "power_plan",
++    "style": "tile",
++    "group": "system",
++    "hue": 120,
++    "glyph": "",
++    "title": "خطة الطاقة",
++    "hint": "موفّر أو متوازن أو أداء عالٍ",
++    "default_visible": false
++  },
++  {
++    "id": "network",
++    "style": "tile",
++    "group": "system",
++    "hue": 200,
++    "glyph": "",
++    "title": "الشبكة",
++    "hint": "متصل أو لا، ونوع الاتصال",
++    "default_visible": true
++  },
++  {
++    "id": "wifi",
++    "style": "tile",
++    "group": "system",
++    "hue": 200,
++    "glyph": "",
++    "title": "الواي فاي",
++    "hint": "اسم الشبكة وقوة الإشارة",
++    "default_visible": false
++  },
++  {
++    "id": "volume",
++    "style": "bar",
++    "group": "system",
++    "hue": 265,
++    "glyph": "",
++    "title": "الصوت",
++    "hint": "مستوى الصوت وكتم",
++    "default_visible": true
++  },
++  {
++    "id": "cpu",
++    "style": "graph",
++    "group": "system",
++    "hue": 0,
++    "glyph": "",
++    "title": "المعالج",
++    "hint": "استهلاك المعالج على آخر دقيقة",
++    "default_visible": true
++  },
++  {
++    "id": "ram",
++    "style": "bar",
++    "group": "system",
++    "hue": 0,
++    "glyph": "",
++    "title": "الذاكرة",
++    "hint": "الذاكرة المستخدمة من الكل",
++    "default_visible": true
++  },
++  {
++    "id": "disk",
++    "style": "ring",
++    "group": "system",
++    "hue": 0,
++    "glyph": "",
++    "title": "القرص",
++    "hint": "المساحة الحرة على قرص النظام",
++    "default_visible": true
++  },
++  {
++    "id": "gpu",
++    "style": "tile",
++    "group": "system",
++    "hue": 0,
++    "glyph": "",
++    "title": "كرت الشاشة",
++    "hint": "اسم الكرت واستهلاكه",
++    "default_visible": false
++  },
++  {
++    "id": "uptime",
++    "style": "tile",
++    "group": "system",
++    "hue": 0,
++    "glyph": "",
++    "title": "مدة التشغيل",
++    "hint": "من آخر إعادة تشغيل",
++    "default_visible": false
++  },
++  {
++    "id": "processes",
++    "style": "tile",
++    "group": "system",
++    "hue": 0,
++    "glyph": "",
++    "title": "العمليات",
++    "hint": "عدد العمليات الشغالة",
++    "default_visible": false
++  },
++  {
++    "id": "media",
++    "style": "media",
++    "group": "media",
++    "hue": 330,
++    "glyph": "",
++    "title": "الوسائط",
++    "hint": "التراك اللي شغال والفنان والغلاف",
++    "default_visible": true
++  },
++  {
++    "id": "media_controls",
++    "style": "controls",
++    "group": "media",
++    "hue": 330,
++    "glyph": "",
++    "title": "أزرار الوسائط",
++    "hint": "تشغيل وإيقاف والتالي",
++    "default_visible": false
++  },
++  {
++    "id": "apps",
++    "style": "apps",
++    "group": "apps",
++    "hue": 0,
++    "glyph": "",
++    "title": "أيقونات التطبيقات",
++    "hint": "المثبتة والنوافذ المفتوحة",
++    "default_visible": true
++  },
++  {
++    "id": "tray",
++    "style": "tray",
++    "group": "apps",
++    "hue": 0,
++    "glyph": "",
++    "title": "أيقونات التراى",
++    "hint": "أيقونات البرامج جنب الساعة",
++    "default_visible": true
++  },
++  {
++    "id": "search",
++    "style": "search",
++    "group": "tools",
++    "hue": 0,
++    "glyph": "",
++    "title": "بحث في الدوك",
++    "hint": "مربع بحث داخل الشريط",
++    "default_visible": false
++  },
++  {
++    "id": "quick",
++    "style": "quick",
++    "group": "tools",
++    "hue": 0,
++    "glyph": "",
++    "title": "الإعدادات السريعة",
++    "hint": "شبكة وصوت وسطوع في لوحة واحدة",
++    "default_visible": false
++  },
++  {
++    "id": "clipboard",
++    "style": "tile",
++    "group": "tools",
++    "hue": 0,
++    "glyph": "",
++    "title": "الحافظة",
++    "hint": "آخر اللي اتنسخ",
++    "default_visible": false
++  },
++  {
++    "id": "show_desktop",
++    "style": "button",
++    "group": "tools",
++    "hue": 0,
++    "glyph": "",
++    "title": "إظهار سطح المكتب",
++    "hint": "شريط رفيع في آخر الدوك",
++    "default_visible": true
++  },
++  {
++    "id": "notifications",
++    "style": "tile",
++    "group": "system",
++    "hue": 0,
++    "glyph": "",
++    "title": "الإشعارات",
++    "hint": "عدد الإشعارات غير المقروءة",
++    "default_visible": false
++  },
++  {
++    "id": "power",
++    "style": "button",
++    "group": "tools",
++    "hue": 0,
++    "glyph": "",
++    "title": "الطاقة",
++    "hint": "قفل وإعادة تشغيل وخروج",
++    "default_visible": false
++  }
++]
+\ No newline at end of file
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index f4e3633..44776f3 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -932,6 +932,8 @@ impl Dock {
+         let px_needed = (self.icon_side() * self.scale * 2.0).round().max(16.0) as u32;
+         let mut icons: HashMap<String, Arc<RenderImage>> = HashMap::new();
+         for item in &items {
++            // The type's icon, kept in case nothing better comes back for this item.
++            let mut generic_icon: Option<(String, Arc<RenderImage>)> = None;
+             // The program's own file first: the sharpest and the quickest picture of it.
+             if let Some(target) = item.target.as_deref() {
+                 let key = target.display().to_string();
+@@ -943,19 +945,35 @@ impl Dock {
+                 // answers with its type's icon **and success**: that answer is dropped here, so
+                 // the row falls through to the window's picture instead of drawing a blank page
+                 // where the app's belongs.
+-                if let Some(shot) = system::icon(target, item.icon.as_ref(), px_needed)
+-                    && !system::is_generic(&shot, target, px_needed)
+-                    && let Some(picture) = picture_of(shot)
+-                {
+-                    icons.insert(key, picture);
+-                    continue;
++                // The shell answers with the program's own icon, or with its file type's icon and
++                // success. The type's icon is kept as a fallback instead of being thrown away: a
++                // pinned app that is not running has no window to ask, so dropping it left the row
++                // with a letter tile where the icon belongs.
++                if let Some(shot) = system::icon(target, item.icon.as_ref(), px_needed) {
++                    let generic = system::is_generic(&shot, target, px_needed);
++                    match picture_of(shot) {
++                        Some(picture) if !generic => {
++                            icons.insert(key, picture);
++                            continue;
++                        }
++                        Some(picture) => generic_icon = Some((key, picture)),
++                        None => log::warn!("dock: {target:?} came back as a picture GPUI cannot draw"),
++                    }
+                 }
+             }
+             // Then the shell's picture of the app behind the window. A packaged app (WhatsApp,
+             // Settings, Calendar) is hosted by `ApplicationFrameHost.exe`, whose file carries no
+             // icon of the app's: its AppUserModelID names the package, and the package has a logo.
+             let Some(window) = item.windows.first().copied() else {
+-                log::info!("dock: no icon for {:?}: no program file and no window", item.name);
++                match generic_icon {
++                    Some((key, picture)) => {
++                        icons.insert(key, picture);
++                    }
++                    None => log::info!(
++                        "dock: no icon for {:?}: no program file and no window",
++                        item.name
++                    ),
++                }
+                 continue;
+             };
+             let key = Self::icon_key(item, Some(window));
+@@ -970,10 +988,15 @@ impl Dock {
+                 Some(picture) => {
+                     icons.insert(key, picture);
+                 }
+-                None => log::info!(
+-                    "dock: no icon for {:?}: its program's file gave none and the shell has none for the window (aumid {aumid:?})",
+-                    item.name
+-                ),
++                None => match generic_icon {
++                    Some((key, picture)) => {
++                        icons.insert(key, picture);
++                    }
++                    None => log::info!(
++                        "dock: no icon for {:?}: its program's file gave none and the shell has none for the window (aumid {aumid:?})",
++                        item.name
++                    ),
++                },
+             }
+         }
+         // The apps that were in the row a moment ago: the ones that were not are the ones
+@@ -1528,14 +1551,26 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+                 .iter()
+                 .copied()
+                 .filter(|slot| *slot != crate::settings::DockSlot::Clock)
++                // A slot the user turned off in Settings draws nothing and leaves no gap: it keeps
++                // its place in the order, so turning it back on puts it where it was.
++                .filter(|slot| settings.slot_shown(*slot))
+                 .collect();
+-            if settings.dock_clock {
++            if settings.dock_clock && settings.slot_shown(crate::settings::DockSlot::Clock) {
+                 order.push(crate::settings::DockSlot::Clock);
+             }
+             order
+         },
+         split: settings.dock_split,
+-        parts: settings.dock_parts.clone(),
++        // The islands say the same thing the order does: a slot turned off is not in them either,
++        // or the island would keep the room for a cell that never comes.
++        parts: {
++            let parts = &settings.dock_parts;
++            crate::settings::DockParts {
++                start: settings.shown_slots(&parts.start),
++                center: settings.shown_slots(&parts.center),
++                end: settings.shown_slots(&parts.end),
++            }
++        },
+     }
+ }
+ 
+diff --git a/crates/app/src/dock_catalog.rs b/crates/app/src/dock_catalog.rs
+new file mode 100644
+index 0000000..5f0f297
+--- /dev/null
++++ b/crates/app/src/dock_catalog.rs
+@@ -0,0 +1,242 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's widget catalogue, kept as data: `assets/dock/widgets.json`.
++//!
++//! A widget is a row in that file, not a file of its own. The row says what it is drawn as
++//! ([`Style`]), where it belongs in the picker ([`Group`]), and what it shows when the user has
++//! never touched it ([`WidgetDef::default_visible`]). The drawing and the values come later, from
++//! `dock.rs` and the providers; adding a widget means adding a row here and a provider for its
++//! value, never a new screen.
++//!
++//! The user's own choice is [`crate::settings::Settings::dock_widgets`]: an id and a yes or no.
++//! An id it does not name takes the catalogue's default, so a widget added in a later version
++//! arrives with the default its row asks for, and a user's file from before it still loads.
++
++use std::collections::BTreeMap;
++use std::sync::LazyLock;
++
++use serde::Deserialize;
++
++/// Where a widget sits in the picker. The order here is the order the page shows.
++#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum Group {
++    Time,
++    Weather,
++    System,
++    Media,
++    Apps,
++    Tools,
++}
++
++impl Group {
++    /// The heading over the group in the picker.
++    pub(crate) fn label(self) -> &'static str {
++        match self {
++            Group::Time => "الوقت والتاريخ",
++            Group::Weather => "الطقس",
++            Group::System => "النظام",
++            Group::Media => "الوسائط",
++            Group::Apps => "التطبيقات",
++            Group::Tools => "أدوات",
++        }
++    }
++
++    /// Every group, in the order the picker lists them.
++    pub(crate) fn all() -> [Group; 6] {
++        [
++            Group::Time,
++            Group::Weather,
++            Group::System,
++            Group::Media,
++            Group::Apps,
++            Group::Tools,
++        ]
++    }
++}
++
++/// How a widget is drawn. The set is small on purpose: one style draws many widgets, so a new
++/// widget is a row and a value, and only a genuinely new shape costs a new style.
++#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum Style {
++    /// A square: a glyph, a value, and a line under it.
++    Tile,
++    /// A progress ring with the value in the middle.
++    Ring,
++    /// A horizontal bar with the value beside it.
++    Bar,
++    /// A sparkline of the last minute or so.
++    Graph,
++    /// The time, large, with the date under it.
++    Clock,
++    /// A date, with the weekday over it.
++    Date,
++    /// A temperature and a condition.
++    Weather,
++    /// The track that is playing.
++    Media,
++    /// The transport buttons.
++    Controls,
++    /// The open windows.
++    Apps,
++    /// The tray icons.
++    Tray,
++    /// A button that does one thing.
++    Button,
++    /// A short list of lines.
++    List,
++    /// The search box.
++    Search,
++    /// The quick settings button.
++    Quick,
++}
++
++/// One widget, as the catalogue file states it.
++#[derive(Deserialize, Clone, Debug)]
++pub(crate) struct WidgetDef {
++    /// The id the settings file names. Snake case, and it never changes: a rename loses the
++    /// user's choice.
++    pub(crate) id: String,
++    pub(crate) style: Style,
++    pub(crate) group: Group,
++    /// The default colour as a hue in degrees, or a negative number for the theme's own colour.
++    pub(crate) hue: f32,
++    /// A Segoe Fluent Icons codepoint, as the string it is written as in the file.
++    pub(crate) glyph: String,
++    pub(crate) title: String,
++    pub(crate) hint: String,
++    /// Shown on a copy that has never been touched.
++    pub(crate) default_visible: bool,
++    /// What the widget needs to work at all, when it needs anything: `http` for a network read.
++    /// A widget whose need is missing is left out of the picker rather than shown broken.
++    #[serde(default)]
++    pub(crate) needs: Option<String>,
++}
++
++/// The catalogue, read once from the file that ships in the binary.
++static CATALOG: LazyLock<Vec<WidgetDef>> = LazyLock::new(|| {
++    serde_json::from_str(include_str!("../assets/dock/widgets.json")).unwrap_or_else(|err| {
++        log::error!("dock catalogue: {err}");
++        Vec::new()
++    })
++});
++
++/// Every widget, in the file's order.
++pub(crate) fn all() -> &'static [WidgetDef] {
++    &CATALOG
++}
++
++/// The widget with this id, if the catalogue has one.
++pub(crate) fn by_id(id: &str) -> Option<&'static WidgetDef> {
++    CATALOG.iter().find(|def| def.id == id)
++}
++
++/// The widgets of one group, in the file's order.
++pub(crate) fn group(group: Group) -> impl Iterator<Item = &'static WidgetDef> {
++    CATALOG.iter().filter(move |def| def.group == group)
++}
++
++/// Whether a widget is shown: the user's choice if they made one, the catalogue's default if not.
++pub(crate) fn is_visible(chosen: &BTreeMap<String, bool>, id: &str) -> bool {
++    match chosen.get(id) {
++        Some(on) => *on,
++        None => by_id(id).map(|def| def.default_visible).unwrap_or(false),
++    }
++}
++
++/// The widgets that are shown, in the order the catalogue lists them.
++pub(crate) fn visible(chosen: &BTreeMap<String, bool>) -> Vec<&'static WidgetDef> {
++    CATALOG
++        .iter()
++        .filter(|def| is_visible(chosen, &def.id))
++        .collect()
++}
++
++/// How many widgets the user has turned off.
++pub(crate) fn off_count(chosen: &BTreeMap<String, bool>) -> usize {
++    CATALOG
++        .iter()
++        .filter(|def| !is_visible(chosen, &def.id))
++        .count()
++}
++
++/// Back to the catalogue's defaults: the map is emptied, so every row's own default applies.
++pub(crate) fn reset(chosen: &mut BTreeMap<String, bool>) {
++    chosen.clear();
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_catalogue_is_there_and_whole() {
++        let all = all();
++        assert!(
++            all.len() >= 30,
++            "the catalogue ships at least thirty widgets, found {}",
++            all.len()
++        );
++        for def in all {
++            assert!(!def.id.is_empty(), "a widget with no id");
++            assert!(
++                def.id
++                    .chars()
++                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
++                "{}: an id is snake case, so it survives being written in a settings file",
++                def.id
++            );
++            assert!(!def.title.is_empty(), "{}: no title", def.id);
++            assert!(!def.hint.is_empty(), "{}: no hint", def.id);
++        }
++    }
++
++    #[test]
++    fn ids_are_unique() {
++        let mut seen = std::collections::BTreeSet::new();
++        for def in all() {
++            assert!(seen.insert(def.id.as_str()), "{} is listed twice", def.id);
++        }
++    }
++
++    #[test]
++    fn every_group_has_something_in_it() {
++        for group in Group::all() {
++            assert!(
++                group(group).next().is_some(),
++                "{:?} is empty in the catalogue",
++                group
++            );
++        }
++    }
++
++    #[test]
++    fn an_untouched_widget_takes_the_catalogues_default() {
++        let chosen = BTreeMap::new();
++        for def in all() {
++            assert_eq!(is_visible(&chosen, &def.id), def.default_visible, "{}", def.id);
++        }
++        assert_eq!(visible(&chosen).len(), all().iter().filter(|d| d.default_visible).count());
++    }
++
++    #[test]
++    fn a_choice_overrides_the_default_and_reset_gives_it_back() {
++        let mut chosen = BTreeMap::new();
++        let def = all().first().expect("a catalogue");
++        chosen.insert(def.id.clone(), !def.default_visible);
++        assert_eq!(is_visible(&chosen, &def.id), !def.default_visible);
++        reset(&mut chosen);
++        assert!(chosen.is_empty());
++        assert_eq!(is_visible(&chosen, &def.id), def.default_visible);
++    }
++
++    #[test]
++    fn an_id_the_catalogue_does_not_know_is_not_shown() {
++        let chosen = BTreeMap::new();
++        assert!(!is_visible(&chosen, "no-such-widget"));
++        assert!(!is_visible(&chosen, ""));
++    }
++}
+diff --git a/crates/app/src/dock_pills.rs b/crates/app/src/dock_pills.rs
+new file mode 100644
+index 0000000..7d027e3
+--- /dev/null
++++ b/crates/app/src/dock_pills.rs
+@@ -0,0 +1,166 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! How the dock's row is cut into islands.
++//!
++//! The rule is one sentence: a run of widgets that sit next to each other share one surface, and a
++//! widget that stands on its own takes a surface of its own. So the number of islands is not a
++//! setting and not something saved — it is worked out from the row every time it is drawn.
++//!
++//! Nothing here touches a window or a widget: it takes the row as it is laid out (each slot's
++//! place and width) and gives back the surfaces to draw behind it. That is what makes it testable.
++
++/// One thing in the row, already placed: where it starts, how wide it is, and whether it stands
++/// alone. A slot that stands alone takes a surface of its own and breaks the run around it.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(crate) struct Slot {
++    pub(crate) x: f32,
++    pub(crate) width: f32,
++    pub(crate) alone: bool,
++}
++
++impl Slot {
++    pub(crate) fn new(x: f32, width: f32) -> Slot {
++        Slot {
++            x,
++            width,
++            alone: false,
++        }
++    }
++
++    /// A slot that never shares its surface: the apps row, a gap, the island.
++    pub(crate) fn alone(x: f32, width: f32) -> Slot {
++        Slot {
++            x,
++            width,
++            alone: true,
++        }
++    }
++}
++
++/// A surface to draw behind a run of slots: where it starts and how wide it is, in the row's own
++/// coordinates.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(crate) struct Pill {
++    pub(crate) start: f32,
++    pub(crate) width: f32,
++}
++
++impl Pill {
++    pub(crate) fn end(&self) -> f32 {
++        self.start + self.width
++    }
++}
++
++/// The surfaces for one zone of the row, left to right in the row's coordinates.
++///
++/// `pad` is the room the surface keeps around its first and last slot, so the surface is wider
++/// than the run by `pad` on each side. A zone with nothing in it has no surfaces.
++pub(crate) fn pills(slots: &[Slot], pad: f32) -> Vec<Pill> {
++    let mut out = Vec::new();
++    let mut open: Option<f32> = None;
++    for (at, slot) in slots.iter().enumerate() {
++        let start = *open.get_or_insert(slot.x - pad);
++        let last = slots.get(at + 1).is_none_or(|next| slot.alone || next.alone);
++        if last {
++            out.push(Pill {
++                start,
++                width: slot.x + slot.width + pad - start,
++            });
++            open = None;
++        }
++    }
++    out
++}
++
++/// The space between two neighbours in the row: tight inside a surface, roomy between two of
++/// them, so the gap itself says where one island ends and the next begins.
++pub(crate) fn gap(inside: bool, pad: f32, between: f32) -> f32 {
++    if inside {
++        1.0
++    } else {
++        pad * 2.0 + between
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn row(widths: &[f32], alone: &[usize]) -> Vec<Slot> {
++        let mut out = Vec::new();
++        let mut x = 0.0;
++        for (at, width) in widths.iter().enumerate() {
++            out.push(if alone.contains(&at) {
++                Slot::alone(x, *width)
++            } else {
++                Slot::new(x, *width)
++            });
++            x += width + 1.0;
++        }
++        out
++    }
++
++    #[test]
++    fn an_empty_row_has_no_surfaces() {
++        assert!(pills(&[], 6.0).is_empty());
++    }
++
++    #[test]
++    fn one_widget_takes_one_surface_wider_than_itself_by_the_pad() {
++        let slots = row(&[40.0], &[]);
++        let got = pills(&slots, 6.0);
++        assert_eq!(got.len(), 1);
++        assert_eq!(got[0].start, -6.0);
++        assert_eq!(got[0].width, 40.0 + 6.0 + 6.0);
++    }
++
++    #[test]
++    fn neighbours_that_do_not_stand_alone_share_one_surface() {
++        // clock, ram, battery: one island, as they are drawn next to each other.
++        let slots = row(&[60.0, 50.0, 40.0], &[]);
++        let got = pills(&slots, 6.0);
++        assert_eq!(got.len(), 1, "three neighbours are one island");
++        assert_eq!(got[0].start, -6.0);
++        assert_eq!(got[0].end(), slots[2].x + slots[2].width + 6.0);
++    }
++
++    #[test]
++    fn a_widget_that_stands_alone_breaks_the_run_on_both_sides() {
++        // clock, apps, battery: the apps row is its own surface, so this is three islands.
++        let slots = row(&[60.0, 120.0, 40.0], &[1]);
++        let got = pills(&slots, 6.0);
++        assert_eq!(got.len(), 3);
++        assert_eq!(got[1].start, slots[1].x - 6.0);
++        assert_eq!(got[1].width, 120.0 + 12.0);
++    }
++
++    #[test]
++    fn two_alone_widgets_side_by_side_stay_two_surfaces() {
++        let slots = row(&[60.0, 80.0], &[0, 1]);
++        assert_eq!(pills(&slots, 6.0).len(), 2);
++    }
++
++    #[test]
++    fn surfaces_never_overlap_and_are_in_order() {
++        let slots = row(&[30.0, 40.0, 50.0, 60.0, 70.0], &[2]);
++        let got = pills(&slots, 6.0);
++        assert_eq!(got.len(), 3);
++        for pair in got.windows(2) {
++            assert!(
++                pair[0].end() < pair[1].start,
++                "a surface ends before the next one starts"
++            );
++        }
++    }
++
++    #[test]
++    fn a_gap_is_tight_inside_a_surface_and_roomy_between_two() {
++        let inside = gap(true, 6.0, 8.0);
++        let between = gap(false, 6.0, 8.0);
++        assert_eq!(inside, 1.0);
++        assert_eq!(between, 20.0);
++        assert!(between > inside);
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 42ac3f8..3a98634 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -105,6 +105,8 @@ mod disk_turns;
+ /// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock;
++mod dock_catalog;
++mod dock_pills;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_taskbar;
+ mod drive_check;
+diff --git a/crates/app/src/media.rs b/crates/app/src/media.rs
+index fba1930..cfdcc87 100644
+--- a/crates/app/src/media.rs
++++ b/crates/app/src/media.rs
+@@ -1384,6 +1384,20 @@ fn box_shrink(src: &[u8], from: (u32, u32), to: (u32, u32)) -> Vec<u8> {
+ }
+ 
+ pub(crate) fn to_render_image(t: Thumbnail) -> Option<Arc<RenderImage>> {
++    // A picture the renderer can draw is exactly four bytes a pixel. A shell answer that carries a
++    // stride, or nothing at all, used to come back as `None` from `from_raw` with no word about it,
++    // and the caller drew a letter where the icon belonged (the dock's tiles, #dock-images). Said
++    // out loud here, once, so a shell that pads its icons is visible in the log instead of silent.
++    let wanted = (t.width as usize).checked_mul(t.height as usize)?.checked_mul(4)?;
++    if t.width == 0 || t.height == 0 || t.rgba.len() != wanted {
++        log::warn!(
++            "picture: {}x{} came back with {} bytes, not {wanted}: not drawn",
++            t.width,
++            t.height,
++            t.rgba.len()
++        );
++        return None;
++    }
+     let mut bgra = t.rgba;
+     for p in bgra.as_chunks_mut::<4>().0 {
+         p.swap(0, 2);
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 1e02b50..5be7de7 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -463,6 +463,38 @@ pub(crate) enum DockSlot {
+     Cpu,
+ }
+ 
++impl Settings {
++    /// Whether the dock draws this slot. A slot the user turned off stays in the order, with its
++    /// own settings, and draws nothing: turning it back on returns it where it was.
++    pub(crate) fn slot_shown(&self, slot: DockSlot) -> bool {
++        !self.dock_hidden.contains(&slot)
++    }
++
++    /// Turns a slot on or off. The order is left exactly as it is.
++    pub(crate) fn set_slot_shown(&mut self, slot: DockSlot, shown: bool) {
++        let hidden = self.dock_hidden.contains(&slot);
++        if shown && hidden {
++            self.dock_hidden.retain(|kept| *kept != slot);
++        } else if !shown && !hidden {
++            self.dock_hidden.push(slot);
++        }
++    }
++
++    /// One island's slots as they are drawn: the hidden ones left out, the order kept.
++    pub(crate) fn shown_slots(&self, slots: &[DockSlot]) -> Vec<DockSlot> {
++        slots
++            .iter()
++            .copied()
++            .filter(|slot| self.slot_shown(*slot))
++            .collect()
++    }
++
++    /// Every slot back on.
++    pub(crate) fn show_all_slots(&mut self) {
++        self.dock_hidden.clear();
++    }
++}
++
+ /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
+ /// theme file) — a start island, the apps, and an end island.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+@@ -488,6 +520,33 @@ pub(crate) struct DockParts {
+ }
+ 
+ impl DockSlot {
++    /// Every slot, in the order the picker lists them.
++    pub(crate) const ALL: [DockSlot; 9] = [
++        DockSlot::Apps,
++        DockSlot::Search,
++        DockSlot::Start,
++        DockSlot::Clock,
++        DockSlot::Network,
++        DockSlot::Volume,
++        DockSlot::Language,
++        DockSlot::Battery,
++        DockSlot::Cpu,
++    ];
++
++    /// The id the settings file and a theme file write for this slot.
++    pub(crate) fn id(self) -> &'static str {
++        match self {
++            DockSlot::Apps => "apps",
++            DockSlot::Search => "search",
++            DockSlot::Start => "start",
++            DockSlot::Clock => "clock",
++            DockSlot::Network => "network",
++            DockSlot::Volume => "volume",
++            DockSlot::Language => "language",
++            DockSlot::Battery => "battery",
++            DockSlot::Cpu => "cpu",
++        }
++    }
+     /// A slot from the id a theme file writes (the site's nine), or `None` for an id this Arke does
+     /// not draw — the site warns about those, and the dock leaves them out. Pure.
+     pub(crate) fn from_theme_id(id: &str) -> Option<DockSlot> {
+@@ -1780,6 +1839,11 @@ pub(crate) struct Settings {
+     pub(crate) dock_split: DockSplit,
+     /// What stands in each island of a split dock (`DockParts`).
+     pub(crate) dock_parts: DockParts,
++    /// The slots the user turned off, by id. Kept apart from `dock_order` on purpose: turning a
++    /// slot back on returns it to the place the order already gives it, with its own settings,
++    /// instead of appending it to the end of the row.
++    #[serde(default)]
++    pub(crate) dock_hidden: Vec<DockSlot>,
+     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+     /// rewritten at every start so it follows a moved exe. No registry.
+     pub(crate) start_menu: bool,
+@@ -2011,6 +2075,7 @@ impl Default for Settings {
+             dock_clock: true,
+             dock_split: DockSplit::default(),
+             dock_parts: DockParts::default(),
++            dock_hidden: Vec::new(),
+             start_menu: false,
+             start_menu_offered: false,
+             onboarding_done: false,
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index b906398..54421eb 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -49,6 +49,7 @@ mod appearance;
+ mod arrangement;
+ mod backup;
+ mod context_menu;
++mod dock_slots;
+ mod exclude_box;
+ mod files;
+ mod general;
+diff --git a/crates/app/src/workspace/settings_panel/dock_slots.rs b/crates/app/src/workspace/settings_panel/dock_slots.rs
+new file mode 100644
+index 0000000..b6913c4
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/dock_slots.rs
+@@ -0,0 +1,63 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Settings › Dock › the slots: one switch for every place the dock can draw.
++//!
++//! Turning a slot off leaves it in the order, with its own settings, and stops drawing it; turning
++//! it back on returns it to the place the order already gives it. That is why the switch writes
++//! [`Settings::dock_hidden`](crate::settings::Settings::dock_hidden) and never touches
++//! `dock_order`: the order belongs to the theme and to the arrangement, the switch belongs to the
++//! user.
++//!
++//! The words come from the widget catalogue (`assets/dock/widgets.json`), not from this file, so a
++//! slot's name and description are written once.
++
++use std::borrow::Cow;
++
++use gpui::{AnyElement, Context};
++
++use super::rows::{sub_row_with, switch};
++use super::{Page, SettingsPanel};
++use crate::settings::DockSlot;
++
++/// One slot's row: its name and description from the catalogue, and the switch.
++fn slot_row(p: &Page<'_>, _: &mut Context<SettingsPanel>, slot: DockSlot) -> AnyElement {
++    let def = crate::dock_catalog::by_id(slot.id());
++    let title = def
++        .map(|def| def.title.clone())
++        .unwrap_or_else(|| slot.id().to_owned());
++    let hint = def.map(|def| def.hint.clone()).unwrap_or_default();
++    let on = p.s.slot_shown(slot);
++    sub_row_with(
++        Cow::Owned(title),
++        Some(Cow::Owned(hint)),
++        switch(slot.id(), on, move |settings| {
++            let now = settings.slot_shown(slot);
++            settings.set_slot_shown(slot, !now);
++        }),
++    )
++}
++
++/// A row per slot, named after the slot, so the registry can list them one by one.
++macro_rules! slot_rows {
++    ($($name:ident => $slot:ident),* $(,)?) => {
++        $(
++            pub(super) fn $name(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++                slot_row(p, cx, DockSlot::$slot)
++            }
++        )*
++    };
++}
++
++slot_rows! {
++    apps => Apps,
++    search => Search,
++    start => Start,
++    clock => Clock,
++    network => Network,
++    volume => Volume,
++    language => Language,
++    battery => Battery,
++    cpu => Cpu,
++}
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index cf23ea4..63e5b29 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -155,6 +155,7 @@ pub(super) enum GroupId {
+     Tabs,
+     Windows,
+     Dock,
++    DockSlots,
+     Sidebar,
+     Copy,
+     Delete,
+@@ -318,7 +319,10 @@ pub(super) static GROUPS: &[GroupDef] = &[
+     ),
+     // The taskbar the dock stands on. Its rows are Windows only, so on a Linux desktop the group
+     // has nothing to draw and is left out.
+-    GroupDef::boxed(GroupId::Dock, PageId::Dock, Some("settings.group_dock"))
++    GroupDef::boxed(GroupId::Dock, PageId::Dock, Some("settings.group_dock")),
++    // The slots the dock draws, each with its own switch. No heading: the dock's own card above
++    // already says where the reader is.
++    GroupDef::boxed(GroupId::DockSlots, PageId::Dock, None)
+         .note("settings.group_dock_note"),
+     GroupDef::boxed(
+         GroupId::Sidebar,
+@@ -642,6 +646,69 @@ pub(super) static ROWS: &[Row] = &[
+     .words(&["taskbar", "bar", "floating", "icons", "dock"])
+     .when(|_| cfg!(windows))
+     .holds(on_off!(dock_on)),
++    Row::new(
++        (P::Dock, G::DockSlots, 10),
++        "dock-slot-apps",
++        "dock.slot.apps",
++        dock_slots::apps,
++    )
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::Dock, G::DockSlots, 20),
++        "dock-slot-search",
++        "dock.slot.search",
++        dock_slots::search,
++    )
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::Dock, G::DockSlots, 30),
++        "dock-slot-start",
++        "dock.slot.start",
++        dock_slots::start,
++    )
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::Dock, G::DockSlots, 40),
++        "dock-slot-clock",
++        "dock.slot.clock",
++        dock_slots::clock,
++    )
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::Dock, G::DockSlots, 50),
++        "dock-slot-network",
++        "dock.slot.network",
++        dock_slots::network,
++    )
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::Dock, G::DockSlots, 60),
++        "dock-slot-volume",
++        "dock.slot.volume",
++        dock_slots::volume,
++    )
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::Dock, G::DockSlots, 70),
++        "dock-slot-language",
++        "dock.slot.language",
++        dock_slots::language,
++    )
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::Dock, G::DockSlots, 80),
++        "dock-slot-battery",
++        "dock.slot.battery",
++        dock_slots::battery,
++    )
++    .when(|_| cfg!(windows)),
++    Row::new(
++        (P::Dock, G::DockSlots, 90),
++        "dock-slot-cpu",
++        "dock.slot.cpu",
++        dock_slots::cpu,
++    )
++    .when(|_| cfg!(windows)),
+     Row::new(
+         (P::General, G::Startup, 20),
+         "tray-icon",
