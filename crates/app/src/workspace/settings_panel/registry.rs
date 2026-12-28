@@ -1903,62 +1903,24 @@ pub(super) static ROWS: &[Row] = &[
     .sub(),
     // About and updates. The header is the first of the page's cards, so it stands on the page
     // like the rest of them.
+    // About: one page, drawn by the page itself (the hero, the three cards, the credit line).
     Row::new(
-        (P::About, G::AboutRows, 5),
-        "about-header",
+        (P::About, G::AboutHead, 10),
+        "about-hero",
         "settings.about",
-        about::header,
+        about::hero,
     ),
     Row::new(
-        (P::About, G::AboutRows, 10),
-        "update",
-        "update.title",
-        about::update,
-    ),
-    // What's new, the switch that opens it after an update, and the way back to the welcome
-    // page are drawn in the page's own cards now (about::header): the three rows that had them
-    // are gone with them, so nothing is said twice.
-    Row::new(
-        (P::About, G::AboutRows, 50),
-        "report",
-        "report.title",
-        about::report,
+        (P::About, G::AboutHead, 20),
+        "about-cards",
+        "settings.about",
+        about::cards,
     ),
     Row::new(
-        (P::About, G::AboutAdvanced, 10),
-        "update-route",
-        "update.route",
-        about::update_route,
-    )
-    // A package manager owns the update (and its route) when the exe lives in its folder.
-    .when(|_| crate::update::package_manager().is_none()),
-    Row::new(
-        (P::About, G::AboutAdvanced, 20),
-        "settings-file",
-        "settings.settings_file",
-        about::settings_file,
-    ),
-    Row::new(
-        (P::About, G::AboutAdvanced, 30),
-        "uninstall",
-        "uninstall.title",
-        about::uninstall,
-    ),
-    Row::new(
-        (P::About, G::AboutFoot, 10),
-        "about-foot",
-        "settings.about_copyright",
-        about::foot,
-    )
-    // A portable copy has nothing to uninstall: deleting its folder removes it (#345).
-    .when(|_| cfg!(windows) && !crate::paths::is_portable()),
-    // Sources and licenses: a page of its own, so the About page says what the program is and
-    // this one says what it rests on, the licence one press from either.
-    Row::new(
-        (P::Licenses, G::LicensesRows, 5),
-        "licenses-page",
-        "settings.page_licenses",
-        about::licenses_page,
+        (P::About, G::AboutHead, 30),
+        "about-footer",
+        "settings.about",
+        about::footer,
     ),
 ];
 
@@ -2147,8 +2109,10 @@ mod tests {
         let by_key = |key: &str| find(key).expect("the row exists");
         assert!(!by_key("status-chip").sub);
         assert_eq!(by_key("status-chip").group, by_key("show-checkboxes").group);
-        for key in ["update-route", "settings-file", "uninstall"] {
-            assert_eq!(by_key(key).group, GroupId::AboutAdvanced, "{key}");
+        // The update route, the settings file and uninstall are no longer rows of About: the page
+        // is drawn by `about.rs` itself now, so those three have nowhere to be found. The rows that
+        // still read as options of another are the ones below.
+        for key in ["status-chip"] {
             assert!(!by_key(key).sub, "{key}");
         }
     }

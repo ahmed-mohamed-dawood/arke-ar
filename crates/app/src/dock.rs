@@ -883,7 +883,18 @@ impl Dock {
                     p.height() + 2 * margin,
                 ),
             ),
-            None => place.window,
+            // No preview is up, so the window is the bar and the few pixels around it — not the
+            // room `layout::placement` keeps above it for a preview and for the icons' growth. On
+            // Windows 10 the accent blur fills the window and ignores its region, so that room was
+            // 208 px of acrylic standing over the desktop above the bar (the log's own numbers:
+            // window 1440×262 against a glass of 1440×50).
+            None => layout::Rect {
+                top: place
+                    .window
+                    .top
+                    .max(place.glass.top - layout::px(layout::EDGE_MARGIN, screen.scale)),
+                ..place.window
+            },
         };
         // Where it went and what it was measured from: the one line that says whether a dock in
         // the wrong place is the screen's rectangle or the scale (`system::screen`).
@@ -894,7 +905,7 @@ impl Dock {
         // the place the settings ask for, the height and the gap the dock drew with (the height
         // after the room above the taskbar cut it), the width the row needs against the width the
         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
-        log::info!(
+        log::debug!(
             "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} clock {} clock_text {:?} side {} slots {:?}",
             screen.work,
             screen.monitor,
@@ -2085,7 +2096,10 @@ fn dock_look(cx: &mut gpui::App) -> Look {
         start: settings.dock_shows(crate::settings::DockSlot::Start),
         search: settings.dock_shows(crate::settings::DockSlot::Search),
         calendar: settings.dock_shows(crate::settings::DockSlot::Calendar),
-        date: settings.dock_option(crate::settings::DockSlot::Clock, "date", true),
+        // The date line under the clock is what the calendar switch moves: the row draws no
+        // calendar cell of its own, so a switch that only set `Calendar.shown` turned nothing.
+        date: settings.dock_option(crate::settings::DockSlot::Clock, "date", true)
+            && settings.dock_shows(crate::settings::DockSlot::Calendar),
         align: settings.dock_align,
         across: match settings.dock_place {
             DockPlace::Center => layout::Across::Middle,
@@ -2115,7 +2129,12 @@ fn dock_look(cx: &mut gpui::App) -> Look {
                     )
                 })
                 .collect();
-            if !order.contains(&crate::settings::DockSlot::Apps) {
+            // The apps row is the one slot the order is not allowed to lose — unless the user
+            // turned it off. It used to be put back whatever the switch said, so turning the icons
+            // off changed nothing at all.
+            if settings.dock_shows(crate::settings::DockSlot::Apps)
+                && !order.contains(&crate::settings::DockSlot::Apps)
+            {
                 order.insert(0, crate::settings::DockSlot::Apps);
             }
             order
