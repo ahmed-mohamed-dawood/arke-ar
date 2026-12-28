@@ -1,0 +1,60 @@
+name: windows tests
+
+# arke-app cannot be built anywhere but Windows, so the tests it carries only run here. This is a
+# separate workflow from `ci` on purpose: it changes no existing job, and it runs on the release
+# line and on the throwaway check branches, where `ci` does not trigger.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feat/atheer-ar", "ci/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Panics only need line numbers; full debuginfo is most of the link time and the cache size.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  # rust-lld links the test binaries much faster than link.exe.
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+
+jobs:
+  test:
+    name: windows tests
+    runs-on: windows-latest
+    # The whole suite on a cold cache is about forty minutes; ninety leaves room for a slow runner
+    # without leaving a hung job holding the queue for hours.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2
+        with:
+          tool: cargo-nextest
+      # The toolchain comes from rust-toolchain.toml: rustup reads it on the first cargo call.
+      - name: the toolchain the repository pins
+        run: rustup show active-toolchain
+      # Failing tests are the answer, not a reason to stop: every test runs, then the artifact is
+      # read. `continue-on-error` keeps the log and the junit for the run that fails.
+      - name: run the tests
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # The output goes to a file as well as the log: the run's log needs admin to read, the
+          # artifact does not, and a failure that says only "exit code 1" tells nobody anything.
+          cargo nextest run --locked --workspace --profile ci 2>&1 | Tee-Object -FilePath windows-tests.log
+          exit $LASTEXITCODE
+      - name: upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
+        with:
+          name: windows-tests
+          path: |
+            windows-tests.log
+            target/nextest/ci/junit.xml
+          if-no-files-found: warn
