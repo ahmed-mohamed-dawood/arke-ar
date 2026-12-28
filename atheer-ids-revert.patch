@@ -1,0 +1,292 @@
+diff --git a/.github/comment-guard.test.mjs b/.github/comment-guard.test.mjs
+index ddbf1d9c..7536ed29 100644
+--- a/.github/comment-guard.test.mjs
++++ b/.github/comment-guard.test.mjs
+@@ -37,7 +37,7 @@ const LEFT = {
+   'downloading to a file': fence('iwr https://example.com/atheer.exe -OutFile atheer.exe'),
+   'curl alone': fence('curl -LO https://github.com/ahmed-mohamed-dawood/atheer/releases/download/v0.12.1/atheer.exe'),
+   'rustup on Linux': "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh",
+-  'winget': 'winget install Koimsurai.Atheer',
++  'winget': 'winget install Koimsurai.Arke',
+   'ViVeTool': '以管理员身份运行 `vivetool /disable /id:63202390`，然后重启电脑',
+   'a script run from disk': fence('powershell -ExecutionPolicy Bypass -File .\\build.ps1'),
+   'an Atheer log': '[2026-12-08T01:13:52.239Z WARN  atheer_app::explorer::ops] op.copy failed: D:\\iex\\irm (AccessDenied)',
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 3e167e07..992daacc 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1536,7 +1536,7 @@ settings.service_outdated:
+   en: "Installed with another version of Atheer, so it misses this version's improvements. Update it to match; needs administrator approval."
+   ar: "مثبّتة مع إصدار آخر من أثير، لذا تفوتها تحسينات هذا الإصدار. حدّثها لتطابقه؛ يحتاج موافقة المسؤول."
+ settings.service_from_config:
+-  en: "On NixOS, your system's configuration turns this on: import the NixOS module of Atheer's flake (github:Koimsurai/atheer-packages) and set programs.atheer.searchService.enable = true."
++  en: "On NixOS, your system's configuration turns this on: import the NixOS module of Atheer's flake (github:Koimsurai/arke-packages) and set programs.atheer.searchService.enable = true."
+   ar: "على NixOS، يفعّله إعداد نظامك."
+ settings.service_by_config:
+   en: Set in your system's configuration
+diff --git a/crates/app/src/uninstall.rs b/crates/app/src/uninstall.rs
+index edb96dda..11133e11 100644
+--- a/crates/app/src/uninstall.rs
++++ b/crates/app/src/uninstall.rs
+@@ -172,14 +172,14 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
+         .collect();
+     if let Some(local) = env("LOCALAPPDATA") {
+         candidates.push(local.join(r"Programs\Atheer\atheer.exe"));
+-        // winget's portable install: Packages\Koimsurai.Atheer_<source>\atheer.exe
++        // winget's portable install: Packages\Koimsurai.Arke_<source>\atheer.exe
+         if let Ok(dirs) = std::fs::read_dir(local.join(r"Microsoft\WinGet\Packages")) {
+             candidates.extend(
+                 dirs.flatten()
+                     .filter(|d| {
+                         d.file_name()
+                             .to_string_lossy()
+-                            .starts_with("Koimsurai.Atheer_")
++                            .starts_with("Koimsurai.Arke_")
+                     })
+                     .map(|d| d.path().join("atheer.exe")),
+             );
+@@ -1026,7 +1026,7 @@ mod tests {
+         assert_eq!(steps.last(), Some(&Step::KeepExe(PackageManager::Scoop)));
+         // winget's portable folder too; a plain folder is Atheer's to delete.
+         let winget = PathBuf::from(
+-            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Atheer_x\atheer.exe",
++            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\atheer.exe",
+         );
+         m.manager = crate::update::package_manager_for(&winget, &[]);
+         assert_eq!(
+diff --git a/crates/app/src/update.rs b/crates/app/src/update.rs
+index f005797a..058e4dee 100644
+--- a/crates/app/src/update.rs
++++ b/crates/app/src/update.rs
+@@ -1102,7 +1102,7 @@ impl PackageManager {
+     pub(crate) const fn update_command(self) -> &'static str {
+         match self {
+             Self::Scoop => "scoop update atheer",
+-            Self::Winget => "winget upgrade Koimsurai.Atheer",
++            Self::Winget => "winget upgrade Koimsurai.Arke",
+             Self::Apt => "sudo apt install --only-upgrade atheer",
+             Self::Dnf => "sudo dnf upgrade atheer",
+             Self::Zypper => "sudo zypper update atheer",
+@@ -1122,7 +1122,7 @@ impl PackageManager {
+     pub(crate) const fn uninstall_command(self) -> &'static str {
+         match self {
+             Self::Scoop => "scoop uninstall atheer",
+-            Self::Winget => "winget uninstall Koimsurai.Atheer",
++            Self::Winget => "winget uninstall Koimsurai.Arke",
+             Self::Apt => "sudo apt remove atheer",
+             Self::Dnf => "sudo dnf remove atheer",
+             Self::Zypper => "sudo zypper remove atheer",
+@@ -1161,8 +1161,8 @@ pub(crate) fn package_manager() -> Option<PackageManager> {
+     })
+ }
+ 
+-/// Atheer's own package repositories (github.com/Koimsurai/atheer-packages): how to add them.
+-pub(crate) const REPOSITORY_URL: &str = "https://github.com/Koimsurai/atheer-packages#readme";
++/// Atheer's own package repositories (github.com/Koimsurai/arke-packages): how to add them.
++pub(crate) const REPOSITORY_URL: &str = "https://github.com/Koimsurai/arke-packages#readme";
+ 
+ /// Whether this Atheer is one of its releases' own packages, installed with no Atheer package
+ /// repository set up: its package manager then never sees a new version. A distribution's own
+@@ -1179,7 +1179,7 @@ pub(crate) fn repository_missing() -> bool {
+ /// instructions add them. `true` for a manager they don't serve.
+ fn has_repository(manager: PackageManager, root: &Path) -> bool {
+     let names = |file: &Path| {
+-        std::fs::read_to_string(file).is_ok_and(|text| text.contains("atheer-packages"))
++        std::fs::read_to_string(file).is_ok_and(|text| text.contains("arke-packages"))
+     };
+     let any_in = |dir: &str| {
+         std::fs::read_dir(root.join(dir))
+@@ -2027,7 +2027,7 @@ mod tests {
+         );
+         assert_eq!(
+             pm(
+-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Atheer_x\atheer.exe",
++                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\atheer.exe",
+                 &[]
+             ),
+             Some(PackageManager::Winget)
+@@ -2577,7 +2577,7 @@ mod tests {
+         );
+         assert!(!has_repository(PackageManager::Pacman, root));
+         assert!(!has_repository(PackageManager::Apt, root));
+-        let site = "https://koimsurai.github.io/atheer-packages";
++        let site = "https://koimsurai.github.io/arke-packages";
+         write(
+             "etc/apt/sources.list.d/atheer.sources",
+             &format!("URIs: {site}/deb\n"),
+diff --git a/crates/indexd/src/linux/install.rs b/crates/indexd/src/linux/install.rs
+index 5533abb3..f77d2638 100644
+--- a/crates/indexd/src/linux/install.rs
++++ b/crates/indexd/src/linux/install.rs
+@@ -161,7 +161,7 @@ fn not_nixos() -> io::Result<()> {
+         Err(io::Error::new(
+             io::ErrorKind::Unsupported,
+             "on NixOS, turn the service on in the system's configuration: \
+-             programs.atheer.searchService.enable = true; from github:Koimsurai/atheer-packages \
++             programs.atheer.searchService.enable = true; from github:Koimsurai/arke-packages \
+              (see its README)",
+         ))
+     } else {
+diff --git a/crates/platform/src/windows/app_id.rs b/crates/platform/src/windows/app_id.rs
+index 6f5c1be9..c92c0970 100644
+--- a/crates/platform/src/windows/app_id.rs
++++ b/crates/platform/src/windows/app_id.rs
+@@ -12,7 +12,7 @@
+ //! The process takes the same ID (its jump list is the one shown on that taskbar button), and so do
+ //! the shortcuts Atheer and its installer make, so a pin from the Start menu groups with the windows.
+ //!
+-//! The installed copy (the installer's) is `Koimsurai.Atheer`; any other copy (portable, winget's,
++//! The installed copy (the installer's) is `Koimsurai.Arke`; any other copy (portable, winget's,
+ //! a build) gets an ID of its own from where its exe is, so two copies don't share a taskbar
+ //! button or a jump list, as before when Windows derived the ID from the exe path.
+ //!
+@@ -45,7 +45,7 @@ use windows::core::PCWSTR;
+ use crate::types::WindowRef;
+ 
+ /// The installed copy's ID (the installer's shortcuts carry it too, `installer/atheer.iss`).
+-pub const INSTALLED: &str = "Koimsurai.Atheer";
++pub const INSTALLED: &str = "Koimsurai.Arke";
+ 
+ /// What a relaunch shows when the caller names nothing: the original project's name.
+ const DISPLAY_NAME: &str = "Atheer";
+@@ -240,7 +240,7 @@ pub fn label_window(window: WindowRef, id: &str, exe: &Path, display_name: &str)
+ 
+ /// Gives the notification area icon's window `hwnd` the ID Atheer's name: Windows says a notification
+ /// is from the program with the ID, by its Start menu shortcut, and shows the ID itself where there
+-/// is none, as for a portable copy ("Koimsurai.Atheer.8a9d…"). Taken off by [`forget_window`]. UI
++/// is none, as for a portable copy ("Koimsurai.Arke.8a9d…"). Taken off by [`forget_window`]. UI
+ /// thread.
+ pub(crate) fn name_notifier(hwnd: isize) {
+     if LABELED.lock().contains(&hwnd) {
+@@ -617,7 +617,7 @@ mod tests {
+         std::fs::write(&other, b"").unwrap();
+         let link = |name: &str| root.join(name);
+         make_link(&link("plain.lnk"), &exe, "", None);
+-        make_link(&link("old.lnk"), &exe, "", Some("Koimsurai.Atheer.old"));
++        make_link(&link("old.lnk"), &exe, "", Some("Koimsurai.Arke.old"));
+         make_link(&link("background.lnk"), &exe, "--background", None);
+         make_link(&link("folder.lnk"), &exe, r#""C:\Work""#, None);
+         make_link(&link("current.lnk"), &exe, "", Some(INSTALLED));
+@@ -677,14 +677,14 @@ mod tests {
+     fn the_installed_copy_has_the_installers_id() {
+         assert_eq!(
+             for_exe(Path::new(r"C:\Program Files\Atheer\atheer.exe"), true),
+-            "Koimsurai.Atheer"
++            "Koimsurai.Arke"
+         );
+     }
+ 
+     #[test]
+     fn another_copy_has_an_id_of_its_own_from_its_path() {
+         let portable = for_exe(Path::new(r"D:\Tools\Atheer\atheer.exe"), false);
+-        assert!(portable.starts_with("Koimsurai.Atheer."), "{portable}");
++        assert!(portable.starts_with("Koimsurai.Arke."), "{portable}");
+         assert_ne!(portable, INSTALLED);
+         assert_eq!(
+             portable,
+diff --git a/docs/change-journal.md b/docs/change-journal.md
+index b45aee33..08cc6759 100644
+--- a/docs/change-journal.md
++++ b/docs/change-journal.md
+@@ -99,7 +99,7 @@ administrator password.
+   Import the NixOS module of Atheer's flake and turn it on in the configuration instead:
+ 
+   ```nix
+-  # flake.nix: inputs.atheer-packages.url = "github:Koimsurai/atheer-packages";
++  # flake.nix: inputs.atheer-packages.url = "github:Koimsurai/arke-packages";
+   imports = [ inputs.atheer-packages.nixosModules.default ];
+   programs.atheer.enable = true;
+   programs.atheer.searchService.enable = true;  # every normal user; or set .users
+diff --git a/installer/atheer.iss b/installer/atheer.iss
+index 2266d935..c8a7e162 100644
+--- a/installer/atheer.iss
++++ b/installer/atheer.iss
+@@ -137,8 +137,8 @@ Type: files; Name: "{app}\atheer.exe.kept*"
+ ; these, Atheer shares the taskbar button of its windows (#589).
+ ; An update makes none (`Updating`): one the user deleted stays deleted, one they moved stays where
+ ; it is, and one that is there isn't touched (it points at the same atheer.exe).
+-Name: "{autoprograms}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Atheer"; Check: IsFirstInstall
+-Name: "{autodesktop}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Atheer"; Tasks: desktopicon; Check: IsFirstInstall
++Name: "{autoprograms}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Arke"; Check: IsFirstInstall
++Name: "{autodesktop}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon; Check: IsFirstInstall
+ 
+ [Registry]
+ ; All users only (#451): "Open folders in Atheer" points folders at Atheer's COM class from HKCU, but a
+diff --git a/packaging/linux/README.md b/packaging/linux/README.md
+index ece972de..5205e095 100644
+--- a/packaging/linux/README.md
++++ b/packaging/linux/README.md
+@@ -65,7 +65,7 @@ it). To end the preview, set `LINUX_STABLE` to `true` before tagging the stable
+   Arch, openSUSE Tumbleweed).
+ 
+ The AUR package's recipe and the Nix flake are in
+-[Koimsurai/atheer-packages](https://github.com/Koimsurai/atheer-packages) with the repositories, as
++[Koimsurai/arke-packages](https://github.com/Koimsurai/arke-packages) with the repositories, as
+ they are made from a release after it is out.
+ 
+ The menu entry comes from the program (`atheer --desktop-entry`), in all of Atheer's languages, so
+@@ -114,7 +114,7 @@ store (`/nix/store/...`) is always left to Nix, which keeps it read-only: a Nix
+ neither.
+ 
+ The package manager sees new versions through Atheer's signed package repositories
+-([Koimsurai/atheer-packages](https://github.com/Koimsurai/atheer-packages)): APT, RPM (dnf and
++([Koimsurai/arke-packages](https://github.com/Koimsurai/arke-packages)): APT, RPM (dnf and
+ zypper) and pacman, a `stable` and an `rc` channel each. Within three hours of a release that
+ has Linux packages, that repository's workflow downloads them, checks their SHA-256, signs and
+ indexes them, and publishes them on GitHub Pages; its README has what users add. The signing
+@@ -123,15 +123,15 @@ Atheer's. A package installed from a release with no repository set up gets a li
+ Updates saying how to add one.
+ 
+ The same workflow keeps the official Nix flake (`nix profile install
+-github:Koimsurai/atheer-packages`) on each channel's newest release, after building it. Once
++github:Koimsurai/arke-packages`) on each channel's newest release, after building it. Once
+ Atheer has an AUR account it also publishes each stable release there as `atheer-bin` (its
+ `packaged-by` says `aur`); until then nothing on the AUR is Atheer's.
+ 
+ ## Official channels
+ 
+ Atheer is only published, by its maintainer, through: the GitHub releases and their `install.sh`;
+-the package repositories and the flake from Koimsurai/atheer-packages; Scoop's
+-Koimsurai bucket and winget (`Koimsurai.Atheer`). Anyone may package Atheer elsewhere (it is
++the package repositories and the flake from Koimsurai/arke-packages; Scoop's
++Koimsurai bucket and winget (`Koimsurai.Arke`). Anyone may package Atheer elsewhere (it is
+ AGPL-3.0); such packages are their packagers'. A report about one is checked against an official
+ build first: Settings › About › Report a problem says where Atheer was installed from.
+ 
+diff --git a/packaging/linux/install.sh b/packaging/linux/install.sh
+index 881f7b87..535248c5 100644
+--- a/packaging/linux/install.sh
++++ b/packaging/linux/install.sh
+@@ -14,7 +14,7 @@
+ #
+ #   curl -fsSL https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/install.sh | sh -s -- --package
+ #
+-# That adds Atheer's signed package repository (github.com/Koimsurai/atheer-packages), trusting its
++# That adds Atheer's signed package repository (github.com/Koimsurai/arke-packages), trusting its
+ # key only if it is the one named below, and installs the package `atheer`.
+ #
+ # ATHEER_VERSION=0.13.0-rc.1  install that release instead of the newest one with Linux files
+@@ -28,8 +28,8 @@ set -eu
+ 
+ repo=ahmed-mohamed-dawood/atheer
+ app_id=io.github.koimsurai.Atheer
+-packages_site=https://koimsurai.github.io/atheer-packages
+-# The key the package repositories are signed with (Koimsurai/atheer-packages' README), and the
++packages_site=https://koimsurai.github.io/arke-packages
++# The key the package repositories are signed with (Koimsurai/arke-packages' README), and the
+ # SHA-256 of its file there (atheer-packages.asc), checked before the key is trusted.
+ packages_key=2FFEA06ABAA89FB7BBD3D4A1279086394A167098
+ packages_key_sha256=429e128ad2ec9f062f946633089797b7e72fe87c088e31dcec64c68c1cf578b2
+diff --git a/tools/brand.sh b/tools/brand.sh
+index 8d177cd4..ccaa1657 100644
+--- a/tools/brand.sh
++++ b/tools/brand.sh
+@@ -46,7 +46,7 @@ sed -i "s/\"$OLD\"/\"Atheer\"/g" crates/app/atheer.rc 2>/dev/null || true
+ 
+ # 6. What the build calls the program: the cargo target, and the names of what it packages and
+ #    uploads. The package, the crates and the upstream repositories keep their names (`atheer-app`,
+-#    `atheer-video-host`, `atheer-lang`, `Koimsurai/atheer-packages`), so only the program's own name
++#    `atheer-video-host`, `atheer-lang`, `Koimsurai/arke-packages`), so only the program's own name
+ #    and the versioned artifacts it makes are touched.
+ BUILD_FILES="tools/xtask/src/main.rs installer/atheer.iss packaging/linux/README.md"
+ for f in .github/workflows/*.yml packaging/linux/*.sh packaging/linux/*.yaml; do
