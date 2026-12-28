@@ -527,6 +527,153 @@ fn empty_folder(lang: crate::settings::Lang) -> String {
     }
 }
 
+/// A question whose answer is already in the listing itself: the biggest file, the oldest, what
+/// the folder holds, when it last changed. The listing carries a name, a kind, a size and a date
+/// per entry, so these are answers this layer can give without asking anyone.
+pub fn list_answer(
+    text: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+) -> Option<String> {
+    let said = normalise(text);
+    if asks_for_a_change(&said) || names_another_folder(&said) {
+        return None;
+    }
+    let asks = |words: &[&str]| {
+        words.iter().any(|word| {
+            let word = normalise(word);
+            if word.contains(' ') {
+                // A phrase is looked for as it stands: "اللي في" is two words together.
+                said.contains(&word)
+            } else {
+                says_word(&said, &word) || fuzzy_has(&said, &word)
+            }
+        })
+    };
+    // A guard is compared as it is written, never fuzzily: a near-miss here would refuse a
+    // question the listing can answer.
+    let strict = |words: &[&str]| {
+        words.iter().any(|word| {
+            let word = normalise(word);
+            if word.contains(' ') {
+                said.contains(&word)
+            } else {
+                says_word(&said, &word)
+            }
+        })
+    };
+    // What the folder should be, whether a file matters, what one is for: the listing has none of
+    // that, and an answer made of counts is an answer to a different question.
+    if strict(&["محتاج", "محتاجه", "مهم", "رأي", "رايه", "بتاع", "need", "important", "opinion"]) {
+        return None;
+    }
+    // "what does this file contain" is about one file's insides, which the listing does not have.
+    if strict(&["this file", "الملف ده", "الملف دا"]) && strict(&["contain", "بيحتوي", "فيه ايه"]) {
+        return None;
+    }
+    let files: Vec<&crate::host::Listed> = entries.iter().filter(|entry| !entry.folder).collect();
+    if files.is_empty() {
+        return Some(empty_folder(lang));
+    }
+    // "when did it change": answered before any opinion guard, because "when" is also a word an
+    // opinion question uses.
+    if asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]) {
+        let pick = files.iter().max_by(|a, b| a.changed.cmp(&b.changed))?;
+        return Some(match lang {
+            crate::settings::Lang::Ar => {
+                format!("آخر تعديل هنا {} — {}.", pick.changed, pick.name)
+            }
+            crate::settings::Lang::En => {
+                format!("The last change here was {} — {}.", pick.changed, pick.name)
+            }
+        });
+    }
+    // "the last file I opened" is the newest one the listing has.
+    if asks(&["اخر", "آخر", "last"]) && asks(&["فتحت", "فتحته", "opened"]) {
+        let pick = files.iter().max_by(|a, b| a.changed.cmp(&b.changed))?;
+        return Some(match lang {
+            crate::settings::Lang::Ar => format!("{} — آخر تعديل {}.", pick.name, pick.changed),
+            crate::settings::Lang::En => format!("{} — last changed {}.", pick.name, pick.changed),
+        });
+    }
+    let biggest = asks(&["اكبر", "أكبر", "biggest", "largest"]);
+    let smallest = asks(&["اصغر", "أصغر", "smallest"]);
+    if biggest || smallest {
+        let pick = files
+            .iter()
+            .max_by_key(|entry| entry.size)
+            .filter(|_| biggest)
+            .or_else(|| files.iter().min_by_key(|entry| entry.size).filter(|_| smallest))?;
+        return Some(match lang {
+            crate::settings::Lang::Ar => format!("{} — {}.", pick.name, size_text(pick.size)),
+            crate::settings::Lang::En => format!("{} — {}.", pick.name, size_text(pick.size)),
+        });
+    }
+    let oldest = asks(&["اقدم", "أقدم", "oldest"]);
+    let newest = asks(&["اجدد", "أجدد", "احدث", "أحدث", "newest", "latest"]);
+    if oldest || newest {
+        let pick = files
+            .iter()
+            .min_by(|a, b| a.changed.cmp(&b.changed))
+            .filter(|_| oldest)
+            .or_else(|| files.iter().max_by(|a, b| a.changed.cmp(&b.changed)).filter(|_| newest))?;
+        return Some(match lang {
+            crate::settings::Lang::Ar => format!("{} — آخر تعديل {}.", pick.name, pick.changed),
+            crate::settings::Lang::En => format!("{} — last changed {}.", pick.name, pick.changed),
+        });
+    }
+    // "when did this change": the newest date in the listing, named with the file it belongs to.
+    if asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]) {
+        let pick = files
+            .iter()
+            .max_by(|a, b| a.changed.cmp(&b.changed))?;
+        return Some(match lang {
+            crate::settings::Lang::Ar => {
+                format!("آخر تعديل هنا {} — {}.", pick.changed, pick.name)
+            }
+            crate::settings::Lang::En => {
+                format!("The last change here was {} — {}.", pick.changed, pick.name)
+            }
+        });
+    }
+    // What the folder holds, and a summary of it: the same answer to both questions. Not for
+    // "what changed" — that asks about a day, not about the contents.
+    let changed = strict(&["اتغير", "اتغيرت", "changed", "تغير"]);
+    if !changed
+        && asks(&["ايه", "إيه", "what", "summary", "summarise", "summarize", "ملخص"])
+        && asks(&["اللي في", "في الفولدر", "in this folder", "contains", "summary", "summarise", "summarize", "ملخص", "الجديد"])
+    {
+        let folders = tally.folders;
+        let count = tally.total.saturating_sub(folders);
+        let mut names: Vec<&str> = files.iter().take(3).map(|entry| entry.name.as_str()).collect();
+        names.sort_unstable();
+        let listed = names.join("، ");
+        return Some(match lang {
+            crate::settings::Lang::Ar => {
+                format!("فيه {count} ملف و{folders} فولدر. أولهم: {listed}.")
+            }
+            crate::settings::Lang::En => {
+                format!("{count} files and {folders} folders. First: {listed}.")
+            }
+        });
+    }
+    None
+}
+
+/// A size as a person reads it.
+fn size_text(bytes: u64) -> String {
+    if bytes >= 1024 * 1024 * 1024 {
+        format!("{:.1} جيجا", bytes as f64 / (1024.0 * 1024.0 * 1024.0))
+    } else if bytes >= 1024 * 1024 {
+        format!("{:.1} ميجا", bytes as f64 / (1024.0 * 1024.0))
+    } else if bytes >= 1024 {
+        format!("{} كيلو", bytes / 1024)
+    } else {
+        format!("{bytes} بايت")
+    }
+}
+
 /// A question about where something is: the first few names of that kind, answered from the
 /// listing. Not a count, and not a reason to wake the model for a folder it already has.
 pub fn where_answer(
@@ -750,7 +897,7 @@ fn asked_for(said: &str, tally: &crate::prompt::Tally) -> Option<Asked> {
     let mut exts: Vec<&String> = tally.ext.keys().collect();
     exts.sort();
     for ext in exts {
-        if said.contains(ext.as_str()) {
+        if said.contains(ext.as_str()) || fuzzy_has(&said, ext) {
             return Some(Asked::Ext(ext.clone()));
         }
     }
@@ -771,7 +918,7 @@ fn asked_for(said: &str, tally: &crate::prompt::Tally) -> Option<Asked> {
     }
     if ["فولدر", "فولدرات", "مجلد", "مجلدات", "folder"]
         .iter()
-        .any(|word| said.contains(word))
+        .any(|word| said.contains(word) || fuzzy_has(said, word))
     {
         return Some(Asked::Folders);
     }
@@ -838,6 +985,10 @@ fn asks_how(said: &str) -> bool {
 /// their name. The listing has a name, a kind, a size and a date per entry and nothing else, so
 /// answering one of these with a count or a name is an answer to a different question.
 fn asks_outside_the_listing(said: &str) -> bool {
+    // "في المكان ده" is how people say "here": the word "مكان" in it names no other place.
+    let here_place = ["المكان ده", "المكان دا", "المكان هذا", "this place"]
+        .iter()
+        .any(|phrase| said.contains(phrase));
     [
         "مسار",
         "path",
@@ -895,7 +1046,8 @@ fn asks_outside_the_listing(said: &str) -> bool {
         "قارن",
         "anywhere",
         "find ",
-        "موجود",
+        // "موجود" is not a topic of its own: "كام صورة موجودة هنا" counts this folder. What asks
+        // about the machine carries "الجهاز" or "البارتيشن" instead.
         "هل فيه",
         "فيه ملف",
         "في ملف اسمه",
@@ -921,9 +1073,21 @@ fn asks_outside_the_listing(said: &str) -> bool {
         "النظام",
     ]
     .iter()
-    .any(|word| {
-        said.contains(normalise(word).as_str())
-            || squeeze(said).contains(squeeze(&normalise(word)).as_str())
+    .filter(|word| !(here_place && **word == "مكان"))
+    .any(|word| says_word(said, word))
+}
+
+/// Whether a sentence says a topic word as a word. A short word is compared whole — "جوده" is not
+/// inside "موجوده" — with the article Arabic glues in front taken off; a long one is looked for
+/// anywhere, because a topic of six letters and more does not turn up inside another word.
+fn says_word(said: &str, word: &str) -> bool {
+    let word = normalise(word);
+    if word.chars().count() >= 6 {
+        return said.contains(&word) || squeeze(said).contains(&squeeze(&word));
+    }
+    said.split_whitespace().any(|token| {
+        let token = token.trim_matches(|ch: char| !ch.is_alphanumeric());
+        token == word || token.strip_prefix("ال") == Some(word.as_str())
     })
 }
 
@@ -1023,6 +1187,16 @@ fn names_another_folder(said: &str) -> bool {
             None => {}
             Some(next) => {
                 let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
+                // "في الفولدر ده" and "جوه الفولدر": the word after it carries the sentence on,
+                // it does not name a second folder.
+                let carries_on = [
+                    "في", "جوه", "جوا", "على", "من", "بتاع", "اللي", "هو", "عن", "مع", "عندي",
+                    "عندك", "معايا", "كام", "كم", "عدد", "موجود", "موجوده", "متاح", "are",
+                    "is",
+                ];
+                if carries_on.contains(&next) {
+                    continue;
+                }
                 let here = [
                     "ده", "دي", "هنا", "هذا", "هذه", "this", "here", "دول", "دى", "دة",
                 ];
@@ -1085,19 +1259,34 @@ fn squeeze(word: &str) -> String {
 
 /// Whether the sentence asks for something to be done. A change is never answered as a count.
 fn asks_for_a_change(said: &str) -> bool {
+    // A sentence that opens with "كام" or "عدد" is a question about what is there, not an order:
+    // "كام صورة شوفتها في الفولدر" holds "شوف", and "شوف" on its own is an order.
+    let opens_as_a_question = said
+        .split_whitespace()
+        .next()
+        .is_some_and(|first| ["كام", "كم", "عدد", "how", "بكام"].contains(&first));
+    if opens_as_a_question {
+        return false;
+    }
     let words: Vec<&str> = said
         .split_whitespace()
         .map(|token| token.strip_prefix("ال").unwrap_or(token))
         .collect();
+    // "اللي" is "ال" + "لي", and "لي" is one of the verbs: the relative pronoun is not an order.
+    let words: Vec<&str> = words
+        .into_iter()
+        .filter(|word| !["لي", "اللي", "اللى", "الذي", "التي"].contains(word))
+        .collect();
     VERBS.iter().any(|verb| {
         let verb = squeeze(verb);
         words.iter().any(|word| squeeze(word).starts_with(&verb))
-    }) || [
-        "rename", "move", "delete", "create", "copy", "zip", "unzip", "install", "download",
-        "compress", "extract", "replace",
-    ]
-    .iter()
-    .any(|verb| said.contains(verb))
+    }) || (!asks_how_many(said)
+        && [
+            "rename", "move", "delete", "create", "copy", "zip", "unzip", "install",
+            "download", "compress", "extract", "replace",
+        ]
+        .iter()
+        .any(|verb| said.contains(verb)))
 }
 
 /// The verbs that ask for something to be done. A sentence that says one of them is an order, and
@@ -2115,3 +2304,5 @@ mod tests {
         assert!(allowed("حط الصورة في الشيلف", &plan(ActionKind::MoveFile)));
     }
 }
+
+

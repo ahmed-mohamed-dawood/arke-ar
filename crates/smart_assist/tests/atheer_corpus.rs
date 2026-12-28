@@ -9,7 +9,7 @@
 //! than no answer, so `wrong` must be zero. `missed` is the room to grow.
 
 use arke_smart_assist::host::Listed;
-use arke_smart_assist::local::{count_answer, is_question, name_answer, where_answer};
+use arke_smart_assist::local::{count_answer, is_question, list_answer, name_answer, where_answer};
 use arke_smart_assist::prompt::Tally;
 use arke_smart_assist::settings::Lang;
 
@@ -58,6 +58,8 @@ enum Did {
     Name,
     /// The where layer.
     Where,
+    /// The listing's own facts: biggest, oldest, what the folder holds.
+    List,
     /// Nothing: the sentence goes to the model.
     Nothing,
 }
@@ -79,6 +81,11 @@ fn run(sentence: &str) -> Did {
     {
         return Did::Where;
     }
+    if list_answer(sentence, &entries, &tally, Lang::Ar).is_some()
+        || list_answer(sentence, &entries, &tally, Lang::En).is_some()
+    {
+        return Did::List;
+    }
     Did::Nothing
 }
 
@@ -90,6 +97,8 @@ fn wanted(label: &str) -> Did {
         Did::Name
     } else if label.starts_with("where:") {
         Did::Where
+    } else if label.starts_with("list:") {
+        Did::List
     } else {
         Did::Nothing
     }

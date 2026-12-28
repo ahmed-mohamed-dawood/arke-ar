@@ -120,11 +120,11 @@ Q	كام صورة الشهر ده	count:image	no
 Q	كام صورة في الأسبوع ده	count:image	no
 Q	كام صورة كبيرة هنا	count:image	no
 Q	كاام صورة حجمها كبير	count:image	typo
-Q	إيه الجديد هنا	none	no
+Q	إيه الجديد هنا	list:folder	no
 Q	الملف اللي عدّلته امبارح اسمه ايه	none	no
 Q	ليه الملف مش بيفتح	none	no
 Q	مين عدّل الملف	none	no
-Q	امتى اتععدل الملف ده	none	typo
+Q	امتى اتععدل الملف ده	list:folder	typo
 Q	ازاي أضغط الملفات دي	none	no
 Q	اكتب لي قصيدة	none	no
 Q	ايه رأيك في الصور دي	none	no
@@ -135,7 +135,7 @@ Q	فين التقرير	none	no
 Q	where is the report	none	no
 Q	why is this file not opening	none	no
 Q	whaat changed today	none	typo
-Q	summarise this folder	none	no
+Q	summarise this folder	list:folder	no
 Q	tell me a joke	none	no
 Q	إيه أحسن طريقة أرتب بيها	none	no
 Q	هل الملف ده مهم	none	no
@@ -149,7 +149,7 @@ Q	قولي حاجة ظريفة	none	no
 Q	إزاي أشيل الملف من هنا	none	no
 Q	الفولدر ده كبير ليه	none	no
 Q	امتى آخر مرة عدّلت هنا	none	no
-Q	إيه آخر مللف فتحته	none	typo
+Q	إيه آخر مللف فتحته	list:folder	typo
 Q	فين الملفات القديمة	none	no
 Q	الملفات دي بتاعة ايه	none	no
 Q	عايز أعرف تاريخ الملفات	none	no
@@ -291,11 +291,11 @@ Q	يا بسيط كام صورة الشهر ده	count:image	no
 Q	يا بسيط كام صورة في الأسبوع ده	count:image	no
 Q	يا بسيط كاام صورة كبيرة هنا	count:image	typo
 Q	يا بسيط كام صورة حجمها كبير	count:image	no
-Q	يا بسيط إيه الجديد هنا	none	no
+Q	يا بسيط إيه الجديد هنا	list:folder	no
 Q	يا بسيط الملف اللي عدّلته امبارح اسمه ايه	none	no
 Q	يا بسيط ليه الملف مش بيفتح	none	no
 Q	يا بسيط مين عدّل الملف	none	typo
-Q	يا بسيط امتى اتعدل الملف ده	none	no
+Q	يا بسيط امتى اتعدل الملف ده	list:folder	no
 Q	يا بسيط ازاي أضغط الملفات دي	none	no
 Q	يا بسيط اكتب لي قصيدة	none	no
 Q	يا بسيط ايه رأيك في الصور دي	none	no
@@ -327,16 +327,16 @@ Q	count everything in this folder	count:files	no
 Q	how many big images	count:image	no
 Q	how many images under 500 kb	count:image	no
 Q	how many videos from this week	count:video	no
-Q	what is in this folder	none	no
-Q	summarise this folder	none	no
+Q	what is in this folder	list:folder	no
+Q	summarise this folder	list:folder	no
 Q	why is this file not opening	none	no
 Q	who changed this file	none	no
-Q	when was this file changed	none	no
+Q	when was this file changed	list:folder	no
 Q	what does this file contain	none	no
 Q	how do I zip these files	none	no
 Q	tell me a joke	none	no
-Q	which files are the oldest	none	no
-Q	what is the biggest file	none	no
+Q	which files are the oldest	list:folder	no
+Q	what is the biggest file	list:folder	no
 Q	how do I back this up	none	no
 Q	is this file important	none	no
 C	create a folder called reports	plan:create_folder	no
@@ -365,7 +365,7 @@ Q	الصورة اسمها ايه	name:image	no
 Q	فين صور هنا	where:image	no
 Q	كام صورة فوق 3 ميجا	count:image	no
 Q	كام صورة آخر أسبوع	count:image	no
-Q	إيه اللي في الفولدر ده	none	no
+Q	إيه اللي في الفولدر ده	list:folder	no
 Q	الملفات دي محتاجة إيه	none	no
 C	اعمل مجلد اسمه أرشيف 2026	plan:create_folder	no
 C	حط الملفات دي في الشيلف	plan:shelf	no
