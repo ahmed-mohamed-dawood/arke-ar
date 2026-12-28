@@ -1,0 +1,707 @@
+         // Three icons of 28, ten apart, twelve of padding: centres at 26, 64, 102.
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 5be0305..440c189 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -190,6 +190,25 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
+     items
+ }
+ 
++/// The row in the order the user dragged it into: the apps `saved` names come first, in that
++/// order, and the ones it does not name follow in the order they came in — a program opened since
++/// the order was written is not dropped from the row, and an app that is gone does not leave a
++/// hole. A name is the program's path, which is what the dock already keeps an icon under. Pure.
++pub fn ordered(items: Vec<Item>, saved: &[String]) -> Vec<Item> {
++    if saved.is_empty() {
++        return items;
++    }
++    let rank = |item: &Item| -> Option<usize> {
++        let path = item.target.as_ref()?.display().to_string();
++        saved.iter().position(|key| key.eq_ignore_ascii_case(&path))
++    };
++    let (mut known, rest): (Vec<Item>, Vec<Item>) =
++        items.into_iter().partition(|item| rank(item).is_some());
++    known.sort_by_key(|item| rank(item));
++    known.extend(rest);
++    known
++}
++
+ /// What an item with no pin of its own is called: its program's name without the extension.
+ ///
+ /// Both separators are split on, so a Windows path is read the same on every system the tests run
+@@ -444,6 +463,46 @@ mod tests {
+         assert!(!same_app(&key(Some("App.One"), None), &key(None, None)));
+     }
+ 
++    #[test]
++    fn the_row_keeps_the_order_it_was_dragged_into() {
++        let pins = [
++            Pinned {
++                name: "One".to_owned(),
++                target: PathBuf::from("C:\\Apps\\one.exe"),
++                shortcut: None,
++                aumid: None,
++            },
++            Pinned {
++                name: "Two".to_owned(),
++                target: PathBuf::from("C:\\Apps\\two.exe"),
++                shortcut: None,
++                aumid: None,
++            },
++            Pinned {
++                name: "Three".to_owned(),
++                target: PathBuf::from("C:\\Apps\\three.exe"),
++                shortcut: None,
++                aumid: None,
++            },
++        ];
++        let row = merge(&pins, &[]);
++        // Two dragged in front of One, and a program that is not in the order at all.
++        let saved = vec![
++            "c:\\apps\\two.exe".to_owned(),
++            "C:\\Apps\\one.exe".to_owned(),
++        ];
++        let mut row = ordered(row, &saved);
++        assert_eq!(
++            row.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(),
++            vec!["Two", "One", "Three"],
++            "the saved order first, the rest after it"
++        );
++        // A name that is no longer open leaves no hole.
++        row = ordered(row, &["C:\\Apps\\gone.exe".to_owned()]);
++        assert_eq!(row.len(), 3);
++        assert_eq!(row[0].name, "Two", "nothing to rank: the order as it came");
++    }
++
+     #[test]
+     fn a_window_with_an_id_of_its_own_joins_the_pin_with_the_same_one() {
+         // the frame host: the window's program matches no pin, but its ID does
+@@ -452,6 +511,7 @@ mod tests {
+             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+             shortcut: None,
+             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++            icon: None,
+         }];
+         let windows = [Running {
+             window: 41,
+diff --git a/crates/platform/src/dock/preview.rs b/crates/platform/src/dock/preview.rs
+index cfc5b1f..b44ff3f 100644
+--- a/crates/platform/src/dock/preview.rs
++++ b/crates/platform/src/dock/preview.rs
+@@ -68,12 +68,35 @@ pub fn is_blank(thumbnail: &Thumbnail) -> bool {
+ /// Which item of the row the pointer is over: the index into `sizes` (design pixels, in the order
+ /// the row is drawn), or `None` when it is outside the glass. The pointer counts only on the glass
+ /// itself, so the dock's window margins keep letting it through. Pure.
+-pub fn hovered(glass: Rect, sizes: &[f32], scale: f32, x: i32, y: i32) -> Option<usize> {
++pub fn hovered(
++    glass: Rect,
++    sizes: &[f32],
++    scale: f32,
++    x: i32,
++    y: i32,
++    from_right: bool,
++) -> Option<usize> {
+     if !glass.contains(x, y) {
+         return None;
+     }
+     let gap = layout::px(layout::ICON_GAP, scale);
+-    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
++    let padding = layout::px(layout::DOCK_PADDING, scale);
++    // The row is laid out from its start edge, and the start edge of an Arabic layout is the
++    // right one: measured from the left, every cell answered for its mirror image, and the cells
++    // are not all the same width (a clock and buttons stand beside the icons), so the answer was
++    // the wrong one near either end.
++    if from_right {
++        let mut right = glass.right - padding;
++        for (ix, size) in sizes.iter().enumerate() {
++            let wide = layout::px(*size, scale);
++            if x < right && x >= right - wide {
++                return Some(ix);
++            }
++            right -= wide + gap;
++        }
++        return None;
++    }
++    let mut left = glass.left + padding;
+     for (ix, size) in sizes.iter().enumerate() {
+         let wide = layout::px(*size, scale);
+         if x >= left && x < left + wide {
+@@ -95,18 +118,34 @@ pub fn popup_at(
+     size: (u32, u32),
+     gap: f32,
+     monitor: Rect,
++    from_right: bool,
+ ) -> Rect {
+     let (wide, tall) = (size.0 as i32, size.1 as i32);
+     let step = layout::px(layout::ICON_GAP, scale);
+-    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
++    let padding = layout::px(layout::DOCK_PADDING, scale);
+     let mut centre = glass.left + glass.width() / 2;
+-    for (ix, item) in sizes.iter().enumerate() {
+-        let item_wide = layout::px(*item, scale);
+-        if ix == row {
+-            centre = left + item_wide / 2;
+-            break;
++    // The same edge the row is drawn from (`hovered`): a popup measured from the left stood over
++    // the mirror image of the icon it was asked for in an Arabic layout.
++    if from_right {
++        let mut right = glass.right - padding;
++        for (ix, item) in sizes.iter().enumerate() {
++            let item_wide = layout::px(*item, scale);
++            if ix == row {
++                centre = right - item_wide / 2;
++                break;
++            }
++            right -= item_wide + step;
++        }
++    } else {
++        let mut left = glass.left + padding;
++        for (ix, item) in sizes.iter().enumerate() {
++            let item_wide = layout::px(*item, scale);
++            if ix == row {
++                centre = left + item_wide / 2;
++                break;
++            }
++            left += item_wide + step;
+         }
+-        left += item_wide + step;
+     }
+     let x = (centre - wide / 2).clamp(monitor.left, (monitor.right - wide).max(monitor.left));
+     let y = glass.top - layout::px(gap, scale) - tall;
+@@ -156,23 +195,38 @@ mod tests {
+         // three 44 px icons, 10 px apart, 12 px of padding: 12 + 44 + 10 + 44 + 10 + 44 + 12 = 176
+         let sizes = [44.0, 44.0, 44.0];
+         let first = 600 + 12;
+-        assert_eq!(hovered(glass, &sizes, 1.0, first + 1, 930), Some(0));
++        assert_eq!(hovered(glass, &sizes, 1.0, first + 1, 930, false), Some(0));
+         assert_eq!(
+-            hovered(glass, &sizes, 1.0, first + 44 + 10 + 5, 930),
++            hovered(glass, &sizes, 1.0, first + 44 + 10 + 5, 930, false),
+             Some(1)
+         );
+         assert_eq!(
+-            hovered(glass, &sizes, 1.0, first + 44 + 10 + 44 + 10 + 5, 930),
++            hovered(glass, &sizes, 1.0, first + 44 + 10 + 44 + 10 + 5, 930, false),
+             Some(2)
+         );
+         // the padding is not an item, and neither is outside the glass
+-        assert_eq!(hovered(glass, &sizes, 1.0, first - 2, 930), None);
++        assert_eq!(hovered(glass, &sizes, 1.0, first - 2, 930, false), None);
+         assert_eq!(
+-            hovered(glass, &sizes, 1.0, first + 1, 890),
++            hovered(glass, &sizes, 1.0, first + 1, 890, false),
+             None,
+             "above the glass"
+         );
+-        assert_eq!(hovered(glass, &sizes, 1.0, glass.right + 1, 930), None);
++        assert_eq!(hovered(glass, &sizes, 1.0, glass.right + 1, 930, false), None);
++    }
++
++    #[test]
++    fn the_pointer_finds_the_item_it_is_over_from_the_right_too() {
++        // A clock and two icons, so the row is not symmetric: 72 + 10 + 44 + 10 + 44 across 300,
++        // 12 of padding at both ends.
++        let glass = Rect::from_xywh(600, 900, 300, 72);
++        let sizes = [72.0, 44.0, 44.0];
++        // From the start edge of an Arabic layout: the clock is the rightmost cell, 888 to 816.
++        assert_eq!(hovered(glass, &sizes, 1.0, 880, 930, true), Some(0), "the clock");
++        assert_eq!(hovered(glass, &sizes, 1.0, 780, 930, true), Some(1), "an icon");
++        assert_eq!(hovered(glass, &sizes, 1.0, 730, 930, true), Some(2), "and the last one");
++        // Measured from the left, the same point is past the row's last cell: that is how the
++        // mirror answered for a cell the pointer was not on.
++        assert_eq!(hovered(glass, &sizes, 1.0, 880, 930, false), None, "not from the left");
+     }
+ 
+     #[test]
+@@ -180,7 +234,7 @@ mod tests {
+         let monitor = Rect::from_xywh(0, 0, 1920, 1080);
+         let glass = Rect::from_xywh(800, 1000, 300, 72);
+         let sizes = [44.0, 44.0, 44.0];
+-        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor);
++        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, false);
+         assert_eq!(popup.width(), 220);
+         assert_eq!(popup.height(), 160);
+         assert_eq!(popup.bottom, glass.top - 8, "above the glass");
+@@ -188,10 +242,25 @@ mod tests {
+         assert_eq!(popup.left + popup.width() / 2, 800 + 12 + 44 + 10 + 22);
+         // the first icon's popup would hang off the left edge, so it is pushed in
+         let left = Rect::from_xywh(4, 1000, 300, 72);
+-        let popup = popup_at(left, 0, &sizes, 1.0, (220, 160), 8.0, monitor);
++        let popup = popup_at(left, 0, &sizes, 1.0, (220, 160), 8.0, monitor, false);
+         assert_eq!(popup.left, 0, "no further left than the screen");
+     }
+ 
++    #[test]
++    fn the_popup_stands_over_its_item_from_the_right_too() {
++        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
++        let glass = Rect::from_xywh(800, 1000, 300, 72);
++        let sizes = [72.0, 44.0, 44.0];
++        // The clock is first from the right, 1088 down to 1016; the icon beside it runs 1006 to
++        // 962, so its middle is 984.
++        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, true);
++        assert_eq!(popup.left + popup.width() / 2, 984, "over the first icon");
++        assert_eq!(popup.bottom, glass.top - 8, "above the glass");
++        // The same row measured from the left puts it over another cell entirely.
++        let from_left = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, false);
++        assert_ne!(from_left.left, popup.left, "not the same cell");
++    }
++
+     #[test]
+     fn a_picture_of_one_colour_is_not_worth_showing() {
+         let black = Thumbnail {
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 2bb6d64..39971d7 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -80,6 +80,9 @@ pub fn raise(hwnd: isize) {}
+ pub fn frameless(hwnd: isize) -> bool {
+     false
+ }
++pub fn run(program: &str, args: &str) -> bool {
++    false
++}
+ pub fn window_rect(hwnd: isize) -> Option<Rect> {
+     None
+ }
+diff --git a/crates/platform/src/windows/dock.rs b/crates/platform/src/windows/dock.rs
+index 3f11199..c54f27c 100644
+--- a/crates/platform/src/windows/dock.rs
++++ b/crates/platform/src/windows/dock.rs
+@@ -23,6 +23,7 @@
+ 
+ pub mod appbar;
+ pub mod apps;
++pub mod backdrop;
+ pub mod hit;
+ pub mod island;
+ pub mod pins;
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index 6853da8..d11366b 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -14,7 +14,7 @@
+ use std::os::windows::ffi::OsStrExt;
+ use std::path::{Path, PathBuf};
+ 
+-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
++use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT, WPARAM};
+ use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
+ use windows::Win32::System::Threading::{
+     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+@@ -23,8 +23,8 @@ use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecut
+ use windows::Win32::UI::WindowsAndMessaging::{
+     BringWindowToTop, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW,
+     GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
+-    IsWindowVisible, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow,
+-    WS_EX_TOOLWINDOW,
++    IsWindowVisible, PostMessageW, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow,
++    ShowWindow, WM_CLOSE, WS_EX_TOOLWINDOW,
+ };
+ use windows::core::BOOL;
+ 
+@@ -231,6 +231,17 @@ pub fn minimize(hwnd: isize) {
+     let _ = unsafe { ShowWindow(hwnd_of(hwnd), SW_MINIMIZE) };
+ }
+ 
++/// Closes a window: the same request its own close button makes (`WM_CLOSE`), so a program with
++/// something unsaved asks first and nothing is thrown away. Posted, not sent: the window's own
++/// thread answers it, and the dock is not the one to wait for that.
++pub fn close(hwnd: isize) {
++    // SAFETY: hwnd is a window of another process; posting a message to it changes nothing here,
++    // and a window that has gone by the time it arrives is not an error worth reporting.
++    unsafe {
++        let _ = PostMessageW(hwnd_of(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
++    }
++}
++
+ /// Starts a program: the shortcut when there is one (it carries the arguments and the working
+ /// folder the user pinned), else the program itself. Returns whether Windows started it.
+ ///
+@@ -310,3 +321,35 @@ pub fn frameless(window: isize) -> bool {
+     let style = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32;
+     style & (WS_CAPTION.0 | WS_THICKFRAME.0) == 0
+ }
++
++/// Runs `program` with `args` through the shell: `ShellExecuteExW` with the program as its file
++/// and the arguments as its parameters, the same call [`launch`] makes. For the dock's Start
++/// button and power commands, whose program is a name on the `PATH` (`explorer.exe`,
++/// `shutdown.exe`) rather than a file the dock holds. `false` when the shell refused it.
++///
++/// Call it off the UI thread: with `SEE_MASK_NOASYNC` the shell finishes the work before it
++/// returns, and while it works it runs this thread's message loop — which, on the thread that
++/// owns the dock's window, re-enters gpui in the middle of the click that asked for it.
++pub fn run(program: &str, args: &str) -> bool {
++    use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
++    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
++    let file: Vec<u16> = program.encode_utf16().chain(std::iter::once(0)).collect();
++    let params: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
++    let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
++    let mut info = SHELLEXECUTEINFOW {
++        cbSize: core::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
++        fMask: SEE_MASK_NOASYNC,
++        lpVerb: windows::core::PCWSTR(verb.as_ptr()),
++        lpFile: windows::core::PCWSTR(file.as_ptr()),
++        lpParameters: windows::core::PCWSTR(params.as_ptr()),
++        nShow: SW_SHOWNORMAL.0,
++        ..Default::default()
++    };
++    // SAFETY: `info` is filled in and its strings outlive the call.
++    let started = unsafe { ShellExecuteExW(&raw mut info) }.is_ok();
++    if com.is_ok() {
++        // SAFETY: this thread started COM above, and nothing of its own is left running.
++        unsafe { CoUninitialize() };
++    }
++    started
++}
+diff --git a/crates/platform/src/windows/dock/backdrop.rs b/crates/platform/src/windows/dock/backdrop.rs
+new file mode 100644
+index 0000000..9b3d954
+--- /dev/null
++++ b/crates/platform/src/windows/dock/backdrop.rs
+@@ -0,0 +1,122 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The blur behind the dock's bar, asked for once.
++//!
++//! A dock that is a strip of glass over the desktop wants two things at the same time: to be seen
++//! through, and for what is behind it to be soft. On Windows 11 the window's own backdrop gives
++//! both (the window is made with it, `WindowBackgroundAppearance`), and this asks for nothing. On
++//! Windows 10 there is no such backdrop — the attribute arrived in build 22621 — and the route is
++//! the accent policy that every app used before Mica: `SetWindowCompositionAttribute` with the
++//! acrylic state, and the plain blur state when even that is refused.
++//!
++//! It is applied once, when the window is adopted, and never again: a window whose material
++//! changes while it is up is a window Windows rebuilds, which is what made the dock flash white,
++//! then black. The answer is logged, because whether a window with no redirection bitmap takes an
++//! accent is a question only the machine answers.
++
++use windows::Win32::Foundation::HWND;
++use windows::core::BOOL;
++use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
++use windows::core::PCSTR;
++
++/// What the bar ended up with.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Backdrop {
++    /// Windows 11's own backdrop, which the window was made with.
++    Native,
++    /// The acrylic accent: a blur with a grain to it, the Windows 10 route.
++    Acrylic,
++    /// The plain blur behind: the same idea, cheaper, and the one to keep when the acrylic makes
++    /// the bar stutter while an icon grows.
++    Blur,
++    /// Neither was taken: the bar stays transparent, exactly as it is without this.
++    None,
++}
++
++/// Asks for the bar's blur, once, on the thread that owns the window.
++pub fn apply(hwnd: isize) -> Backdrop {
++    let build = crate::windows::windows_version().map_or(0, |(_, _, build)| build);
++    if build >= 22_621 {
++        return Backdrop::Native;
++    }
++    let h = HWND(hwnd as *mut std::ffi::c_void);
++    // The acrylic first: it is the one that looks like glass. The colour is left black and all but
++    // clear — the bar's own fill is drawn by the app, and a tint here would be a second one.
++    if accent(h, ACRYLIC, (0, 0, 0, 0)) {
++        return Backdrop::Acrylic;
++    }
++    if accent(h, BLUR, (0, 0, 0, 0)) {
++        return Backdrop::Blur;
++    }
++    Backdrop::None
++}
++
++/// `ACCENT_ENABLE_ACRYLICBLURBEHIND`: the acrylic blur, Windows 10 1803 and later.
++const ACRYLIC: u32 = 4;
++/// `ACCENT_ENABLE_BLURBEHIND`: the plain blur, every Windows 10.
++const BLUR: u32 = 3;
++/// `WCA_ACCENT_POLICY`: the attribute the accent is set through.
++const ACCENT_POLICY: u32 = 0x13;
++
++/// The accent policy, as `SetWindowCompositionAttribute` reads it.
++#[repr(C)]
++struct AccentPolicy {
++    accent_state: u32,
++    accent_flags: u32,
++    gradient_color: u32,
++    animation_id: u32,
++}
++
++/// The attribute and its value, as `SetWindowCompositionAttribute` reads it.
++#[repr(C)]
++struct WindowCompositionAttributeData {
++    attribute: u32,
++    data: *mut std::ffi::c_void,
++    size: usize,
++}
++
++type SetWindowCompositionAttribute =
++    unsafe extern "system" fn(HWND, *mut WindowCompositionAttributeData) -> BOOL;
++
++/// Sets one accent state on `hwnd`, and says whether Windows took it. `None` when the call is not
++/// there at all (a Windows older than 1809).
++fn accent(hwnd: HWND, state: u32, colour: (u8, u8, u8, u8)) -> bool {
++    // SAFETY: `user32.dll` is loaded in every process with a window, and the name is a static
++    // string; the pointer is only used as the function it names, which is this signature.
++    let call = unsafe {
++        let module = GetModuleHandleA(PCSTR::from_raw(c"user32.dll".as_ptr().cast::<u8>()));
++        let Ok(module) = module else {
++            return false;
++        };
++        let name = PCSTR::from_raw(c"SetWindowCompositionAttribute".as_ptr().cast::<u8>());
++        let Some(raw) = GetProcAddress(module, name) else {
++            return false;
++        };
++        std::mem::transmute::<unsafe extern "system" fn() -> isize, SetWindowCompositionAttribute>(
++            raw,
++        )
++    };
++    let (r, g, b, a) = colour;
++    // The acrylic reads a zero alpha as "no colour at all" and draws nothing, so it is given the
++    // least it will take.
++    let alpha = if state == ACRYLIC && a == 0 { 1 } else { a };
++    let mut policy = AccentPolicy {
++        accent_state: state,
++        // The plain blur keeps its borders to itself; the acrylic asks for none.
++        accent_flags: if state == ACRYLIC { 0 } else { 2 },
++        gradient_color: u32::from(r)
++            | (u32::from(g) << 8)
++            | (u32::from(b) << 16)
++            | (u32::from(alpha) << 24),
++        animation_id: 0,
++    };
++    let mut data = WindowCompositionAttributeData {
++        attribute: ACCENT_POLICY,
++        data: (&raw mut policy).cast(),
++        size: std::mem::size_of::<AccentPolicy>(),
++    };
++    // SAFETY: the window is this thread's, and both pointers live for the call.
++    unsafe { call(hwnd, &raw mut data) }.as_bool()
++}
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index e4f63a2..dd253cd 100644
+--- a/crates/platform/src/windows/dock/island.rs
++++ b/crates/platform/src/windows/dock/island.rs
+@@ -213,6 +213,15 @@ pub fn adopt(hwnd: isize) -> bool {
+         return false;
+     }
+     let ex = ex_style(h);
++    // Said once, in the log, so a question about what this window can be asked for is answered by
++    // the machine rather than by what the API documents. A window with
++    // `WS_EX_NOREDIRECTIONBITMAP` is the case the acrylic is meant for (its pixels are
++    // DirectComposition's), so these two bits are what says which window we are actually on.
++    log::info!(
++        "dock: window styles ex={ex:#010x} no-redirection-bitmap={} layered={}",
++        ex & 0x0020_0000 != 0,
++        ex & 0x0008_0000 != 0
++    );
+     let want = island_ex_style(ex);
+     if want != ex {
+         // Windows only takes a changed TOOLWINDOW / APPWINDOW into account for the taskbar when
+@@ -250,6 +259,13 @@ pub fn adopt(hwnd: isize) -> bool {
+     );
+     dwm_u32(h, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);
+     dwm_u32(h, DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32);
++    // After the attributes above, not before: the non-client policy is one of the things a
++    // backdrop is drawn under, and the bar's blur is asked for once, here, for good.
++    let backdrop = super::backdrop::apply(hwnd);
++    log::info!(
++        "dock: backdrop {backdrop:?} (build {}, ex={ex:#010x})",
++        crate::windows::windows_version().map_or(0, |(_, _, build)| build),
++    );
+     answer_mouse_activation(h);
+     raise(hwnd);
+     true
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index 9b7396b..f487540 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -24,7 +24,7 @@ use crate::dock::layout::Rect;
+ 
+ pub use crate::dock::appbar::Note;
+ pub use super::appbar::{events as appbar_events, register, release, reserve};
+-pub use super::apps::{activate, aumid, covering, frameless, launch, minimize, running};
++pub use super::apps::{activate, aumid, close, covering, frameless, launch, minimize, run, running};
+ pub use super::hit::set_region;
+ pub use super::island::{
+     adopt, client as window_client, layout_events, place, raise, rect as window_rect, set_visible,
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index b150f2d..bd1f23d 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -554,6 +554,15 @@ impl Assist {
+                     false,
+                 )
+             })
++            .or_else(|| {
++                crate::local::list_answer_in(
++                    text,
++                    &other.entries,
++                    &other.tally,
++                    self.settings.lang,
++                    false,
++                )
++            })
+         {
+             self.chat.push_user(text);
+             return Step::Done(Answer {
+@@ -649,6 +658,16 @@ impl Assist {
+                     &listing.tally,
+                     self.settings.lang,
+                 )
++            })
++            .or_else(|| {
++                // The listing carries a name, a kind, a size and a date per entry: the biggest, the
++                // oldest, what the folder holds and when it last changed are all answered from it.
++                crate::local::list_answer(
++                    text,
++                    &listing.entries,
++                    &listing.tally,
++                    self.settings.lang,
++                )
+             }) {
+                 self.chat.push_user(text);
+                 return Step::Done(Answer {
+@@ -1434,6 +1453,36 @@ mod tests {
+ 
+     /// Settings with the model switched on: the tests that script replies are about that path.
+     /// The shipped default is off, and the tests that check the local path set it themselves.
++    /// One entry of the folder, as the explorer hands it over.
++    fn entry(name: &str, folder: bool, size: u64, changed: &str, ext: &str) -> crate::host::Listed {
++        crate::host::Listed {
++            name: name.to_owned(),
++            folder,
++            size,
++            changed: changed.to_owned(),
++            ext: ext.to_owned(),
++        }
++    }
++
++    /// The host the panel builds: this folder's entries, and nothing else.
++    fn room_of(entries: Vec<crate::host::Listed>) -> Room {
++        let mut tally = crate::prompt::Tally {
++            seen: true,
++            ..crate::prompt::Tally::default()
++        };
++        for entry in &entries {
++            tally.add(entry.folder, &entry.ext);
++        }
++        Room {
++            listing: Listing {
++                entries,
++                more: 0,
++                tally,
++                folder: Some(ctx().folder),
++            },
++        }
++    }
++
+     fn on() -> Settings {
+         Settings {
+             ai_enabled: true,
+@@ -1821,6 +1870,57 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn the_listings_questions_are_answered_on_the_path_the_panel_takes() {
++        // From his machine, 0.17.32: "الفولدر ده فيه ايه", "اكبر ملف عندي وامتى اخر حاجة اتعدلت
++        // فيه" and "اقدم ملف في الفولدر ده" all said "مش عارف", with the folder in front of him.
++        // The reader that answers them was written and tested, and the test called the reader
++        // itself: the ladder the panel goes through never asked it. This one goes through
++        // `begin`, which is the call the panel makes.
++        let room = room_of(vec![
++            entry("DeskBox", true, 0, "2026-11-02", ""),
++            entry("key", false, 4_096, "2026-10-01", ""),
++            entry("old-setup.exe", false, 51_200, "2025-03-14", "exe"),
++            entry("big.mkv", false, 700 * 1024 * 1024, "2026-12-20", "mkv"),
++        ]);
++        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
++        // The network off, so a sentence the local layer misses comes back as `Offline` and fails
++        // this test loudly instead of being answered by the scripted model.
++        assist.set_settings(Settings {
++            offline: true,
++            ..on()
++        });
++        let agreed = Ctx {
++            consented: true,
++            ..ctx()
++        };
++        let answered = |assist: &mut Assist, text: &str| match assist.send(text, &agreed, &room) {
++            Outcome::Answered(answer) => answer.text,
++            other => panic!("{text}: expected an answer from the listing, got {other:?}"),
++        };
++        let held = answered(&mut assist, "الفولدر ده فيه ايه");
++        assert!(
++            held.contains("3 ملف") && held.contains("1 فولدر"),
++            "what the folder holds is missing: {held}"
++        );
++        // "عندي" is the whole machine: the answer says which folder it is about, so a file in
++        // another folder is never read as the biggest on the PC.
++        let biggest = answered(&mut assist, "اكبر ملف عندي وامتى اخر حاجة اتعدلت فيه");
++        assert!(
++            biggest.contains("في الفولدر اللي انت فيه") && biggest.contains("big.mkv"),
++            "the last change is missing, or is not told apart from the whole machine: {biggest}"
++        );
++        let oldest = answered(&mut assist, "اقدم ملف في الفولدر ده");
++        assert!(
++            oldest.contains("old-setup.exe"),
++            "the oldest file is missing: {oldest}"
++        );
++        assert!(
++            stub.bodies().is_empty(),
++            "a question about the listing went to the model"
++        );
++    }
++
+     #[test]
+     fn a_prefix_sets_what_the_messages_are_for() {
+         use super::{Say, say_prefix};
+@@ -2115,8 +2215,11 @@ mod tests {
+             consented: true,
+             ..ctx()
+         };
++        // A question the local layer cannot answer, so it goes to the model and the body can be
++        // read: "إيه الجديد في الفولدر ده" is answered from the listing now, and a sentence that
++        // never leaves the window has no body to check.
+         assert!(matches!(
+-            assist.send("إيه الجديد في الفولدر ده؟", &agreed, &room),
++            assist.send("اشرح لي الملفات اللي في الفولدر ده", &agreed, &room),
+             Outcome::Answered(_)
+         ));
+         let body = &stub.bodies()[0];
+diff --git a/crates/smart_assist/src/local.rs b/crates/smart_assist/src/local.rs
+index 35f2168..59e3ea1 100644
+--- a/crates/smart_assist/src/local.rs
++++ b/crates/smart_assist/src/local.rs
+@@ -535,11 +535,42 @@ pub fn list_answer(
+     entries: &[crate::host::Listed],
+     tally: &crate::prompt::Tally,
+     lang: crate::settings::Lang,
++) -> Option<String> {
++    list_answer_in(text, entries, tally, lang, true)
++}
++
++/// The same answers for a folder the sentence named: a name that is not this folder is a reason to
++/// read that folder's listing, not a reason to refuse the question.
++pub fn list_answer_in(
++    text: &str,
++    entries: &[crate::host::Listed],
++    tally: &crate::prompt::Tally,
++    lang: crate::settings::Lang,
++    here_only: bool,
+ ) -> Option<String> {
+     let said = normalise(text);
+-    if asks_for_a_change(&said) || names_another_folder(&said) {
++    if asks_for_a_change(&said) || (here_only && names_another_folder(&said)) {
+         return None;
+     }
++    let answer = list_core(&said, entries, tally, lang)?;
++    // "اكبر ملف عندي" is the whole machine, and this listing is one folder in it: the answer says
++    // which folder it is about, so a file somewhere else is never read as the biggest on the PC.
++    if here_only && names_the_whole_machine(&said) {
++        return Some(match lang {
++            crate::settings::Lang::Ar => format!("في الفولدر اللي انت فيه: {answer}"),
