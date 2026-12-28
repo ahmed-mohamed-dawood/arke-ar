@@ -24,9 +24,9 @@ use std::time::Duration;
 use arke_core::file_look::Look;
 use arke_core::filetype::{FileKind, kind_for_extension};
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Global, MouseButton,
-    MouseDownEvent, Pixels, Render, SharedString, Window, WindowBackgroundAppearance, WindowBounds,
-    WindowDecorations, WindowKind, WindowOptions, div, point, prelude::*, px, size,
+    AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Global, InteractiveElement as _,
+    MouseButton, MouseDownEvent, Pixels, Render, SharedString, Window, WindowBackgroundAppearance,
+    WindowBounds, WindowDecorations, WindowKind, WindowOptions, div, point, prelude::*, px, size,
 };
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
@@ -43,7 +43,7 @@ const OPEN_MIN_W: f32 = 420.;
 const OPEN_MIN_H: f32 = 380.;
 
 /// What a widget shows.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum WidgetKind {
     /// A glass box on the desktop with the folder's first four icons in it.
@@ -667,7 +667,7 @@ impl Render for WidgetView {
 // --- Settings › Widgets ----------------------------------------------------------------
 
 /// One widget's row: what it is, whether it is on, and how it looks and opens.
-fn card(cfg: &WidgetCfg, cx: &mut Context<crate::workspace::SettingsPanel>) -> AnyElement {
+fn card(cfg: &WidgetCfg, _cx: &mut App) -> AnyElement {
     let kind = cfg.kind;
     let ready = kind.ready();
     let enabled = cfg.enabled && ready;
@@ -753,7 +753,6 @@ fn card(cfg: &WidgetCfg, cx: &mut Context<crate::workspace::SettingsPanel>) -> A
     } else {
         format!("{} \u{00b7} {}", t!(kind.desc()), t!("widgets.soon"))
     };
-    let _ = cx;
     div()
         .flex()
         .flex_col()
@@ -871,11 +870,7 @@ where
 }
 
 /// The Settings › Widgets page.
-pub(crate) fn page(
-    s: &Settings,
-    _window: &Window,
-    cx: &mut Context<crate::workspace::SettingsPanel>,
-) -> Vec<AnyElement> {
+pub(crate) fn page(s: &Settings, _window: &Window, cx: &mut App) -> Vec<AnyElement> {
     let mut out = Vec::new();
     out.push(
         div()
