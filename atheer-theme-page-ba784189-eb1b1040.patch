@@ -1,0 +1,303 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 3eed536..3a77f0b 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1037,12 +1037,36 @@ settings.dock_split_one:
+ settings.dock_split_three:
+   en: "Three"
+   ar: "تلاتة"
+-settings.dock_glass:
+-  en: "Atheer's glass (window and dock)"
+-  ar: "زجاج أثير (النافذة والدوك)"
+-settings.dock_glass_desc:
+-  en: "One glass for the explorer's window and the dock's bar together: the app's own paper, a clear glass, a white one or a dark one. With the app's paper nothing of the desktop shows through."
+-  ar: "زجاج واحد لنافذة الإكسبلورر وشريط الدوك مع بعض: ورق أثير نفسه، زجاج شفاف، زجاج أبيض، أو زجاج داكن. مع ورق أثير مفيش حاجة من سطح المكتب بتبان."
++settings.themes:
++  en: "Themes"
++  ar: "الثيمات"
++settings.themes_desc:
++  en: "A theme is one look. The window and the dock each keep their own, so choosing one here never changes the other. Give a look to the window, to the dock, or to both."
++  ar: "الثيم شكل واحد. النافذة والدوك كل واحد بيحتفظ بثيمه، فاختيار حاجة هنا عمره ما بيغيّر التانية. دّي الشكل للنافذة، أو للدوك، أو للاتنين."
++settings.themes_dark:
++  en: "Dark"
++  ar: "داكن"
++settings.themes_light:
++  en: "Light"
++  ar: "فاتح"
++settings.themes_system:
++  en: "Follow Windows"
++  ar: "حسب ويندوز"
++settings.themes_clear:
++  en: "Clear"
++  ar: "شفاف"
++settings.themes_none:
++  en: "No glass"
++  ar: "بلا زجاج"
++settings.theme_apply_window:
++  en: "Window"
++  ar: "النافذة"
++settings.theme_apply_dock:
++  en: "Dock"
++  ar: "الدوك"
++settings.theme_apply_both:
++  en: "Both"
++  ar: "الاثنين"
+ settings.dock_glass_theme:
+   en: "Atheer's paper"
+   ar: "ورق أثير"
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index b941284..2b85459 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -28,7 +28,8 @@ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::keynav::KeyStop as _;
+ use crate::settings::{
+-    Accent, DarkShade, Density, FileIcons, Material, Settings, SettingsStore, ThemeMode, Tint,
++    Accent, DarkShade, Density, DockTheme, FileIcons, Material, Settings, SettingsStore, ThemeMode,
++    Tint,
+ };
+ use crate::text_input::{InputEvent, TextInput};
+ use crate::theme;
+@@ -64,6 +65,162 @@ pub(super) fn theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
+     )
+ }
+ 
++/// One look the theme list offers: what it means for the window (its mode and its material,
++/// either of which a look may leave alone) and what it means for the dock.
++struct Look {
++    /// The three buttons' ids: the window, the dock, and both.
++    ids: [&'static str; 3],
++    name: Cow<'static, str>,
++    theme: Option<ThemeMode>,
++    material: Option<Material>,
++    dock: DockTheme,
++}
++
++/// The looks on offer, in the order they are listed: the two the app has always had, the one that
++/// follows Windows, and the two the dock can be given on its own.
++fn looks() -> [Look; 5] {
++    [
++        Look {
++            ids: ["theme-window-dark", "theme-dock-dark", "theme-both-dark"],
++            name: t!("settings.themes_dark"),
++            theme: Some(ThemeMode::Dark),
++            material: Some(Material::Mica),
++            dock: DockTheme::Dark,
++        },
++        Look {
++            ids: ["theme-window-light", "theme-dock-light", "theme-both-light"],
++            name: t!("settings.themes_light"),
++            theme: Some(ThemeMode::Light),
++            material: Some(Material::Mica),
++            dock: DockTheme::Light,
++        },
++        Look {
++            ids: ["theme-window-system", "theme-dock-system", "theme-both-system"],
++            name: t!("settings.themes_system"),
++            theme: Some(ThemeMode::System),
++            material: Some(Material::Mica),
++            dock: DockTheme::Follow,
++        },
++        Look {
++            ids: ["theme-window-clear", "theme-dock-clear", "theme-both-clear"],
++            name: t!("settings.themes_clear"),
++            theme: None,
++            material: Some(Material::Acrylic),
++            dock: DockTheme::Clear,
++        },
++        Look {
++            ids: ["theme-window-none", "theme-dock-none", "theme-both-none"],
++            name: t!("settings.themes_none"),
++            theme: None,
++            material: Some(Material::Solid),
++            dock: DockTheme::None,
++        },
++    ]
++}
++
++/// The themes: one list of looks, each offered to the window, to the dock, or to both. The two
++/// surfaces keep their own choice — `theme` and `theme_file` for the window, `dock_theme` for the
++/// dock — so a dock setting never repaints the window and a window setting never repaints the
++/// dock. These buttons are the only way one look is given to the other surface.
++pub(super) fn themes(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    let s = p.s;
++    let mut list = div().flex().flex_col().gap(theme::s_8());
++    for look in looks() {
++        let (theme, material, dock) = (look.theme, look.material, look.dock);
++        let on_window = theme.is_none_or(|mode| s.theme == mode)
++            && material.is_none_or(|kind| s.material == kind);
++        let on_dock = s.dock_theme == dock;
++        let mut tags = div().flex().items_center().gap(theme::s_8());
++        if on_window {
++            tags = tags.child(badge("theme-tag-window", t!("settings.theme_apply_window")));
++        }
++        if on_dock {
++            tags = tags.child(badge("theme-tag-dock", t!("settings.theme_apply_dock")));
++        }
++        let [window_id, dock_id, both_id] = look.ids;
++        list = list.child(
++            div()
++                .flex()
++                .items_center()
++                .justify_between()
++                .gap(theme::s_12())
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .child(
++                            div()
++                                .text_size(theme::fs_13())
++                                .text_color(theme::text())
++                                .child(look.name),
++                        )
++                        .child(tags),
++                )
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .child(text_button(
++                            window_id,
++                            t!("settings.theme_apply_window"),
++                            move |_, _, cx| {
++                                set(cx, |st| {
++                                    if let Some(mode) = theme {
++                                        st.theme = mode;
++                                    }
++                                    if let Some(kind) = material {
++                                        st.material = kind;
++                                    }
++                                });
++                            },
++                        ))
++                        .child(text_button(
++                            dock_id,
++                            t!("settings.theme_apply_dock"),
++                            move |_, _, cx| set(cx, |st| st.dock_theme = dock),
++                        ))
++                        .child(text_button(
++                            both_id,
++                            t!("settings.theme_apply_both"),
++                            move |_, _, cx| {
++                                set(cx, |st| {
++                                    if let Some(mode) = theme {
++                                        st.theme = mode;
++                                    }
++                                    if let Some(kind) = material {
++                                        st.material = kind;
++                                    }
++                                    st.dock_theme = dock;
++                                });
++                            },
++                        )),
++                ),
++        );
++    }
++    card(
++        Icon::Theme,
++        t!("settings.themes"),
++        Some(t!("settings.themes_desc")),
++        list.into_any_element(),
++    )
++}
++
++/// A small word beside a look's name: which surface is wearing it now.
++fn badge(id: &'static str, word: impl IntoElement) -> AnyElement {
++    div()
++        .id(id)
++        .px(theme::s_6())
++        .py(px(1.))
++        .rounded(px(5.))
++        .bg(theme::at_opacity(theme::text(), 10))
++        .text_size(theme::fs_11())
++        .text_color(theme::text_muted())
++        .child(word)
++        .into_any_element()
++}
++
+ /// The theme file the user imported: its name, the way to import another, and the way back to
+ /// Arke's own palette. What became of the last import (its warnings, or why the file was refused)
+ /// is the row's second line.
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 5799779..edde2e3 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -697,6 +697,15 @@ pub(super) static ROWS: &[Row] = &[
+         )),
+         None => t!("settings.theme_none"),
+     })),
++    // The themes: one list of looks, each offered to the window, to the dock, or to both. The two
++    // surfaces keep their own, and these buttons are the only way one is given to the other.
++    Row::new(
++        (P::Appearance, G::Colors, 17),
++        "themes",
++        "settings.themes",
++        appearance::themes,
++    )
++    .words(&["themes", "dock theme", "glass", "transparent", "apply to dock"]),
+     // Which dark theme Dark and System use; a setting of its own, reset on its own.
+     Row::new(
+         (P::Appearance, G::Colors, 20),
+@@ -1367,14 +1376,6 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "place", "centre", "left", "right"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
+-    Row::new(
+-        (P::Dock, G::Dock, 10),
+-        "dock-glass",
+-        "settings.dock_glass",
+-        startup::dock_theme,
+-    )
+-    .words(&["dock", "glass", "theme", "transparent"])
+-    // The glass is the window's too, so it is reachable with the dock off.
+     .when(|_p| cfg!(windows)),
+     Row::new(
+         (P::Dock, G::Dock, 12),
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index f7402e8..7056d91 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -21,7 +21,7 @@ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::keynav::KeyStop as _;
+-use crate::settings::{DockTheme, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
++use crate::settings::{DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -379,30 +379,6 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-pub(super) fn dock_theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+-    card(
+-        Icon::WindowStart,
+-        t!("settings.dock_glass"),
+-        Some(t!("settings.dock_glass_desc")),
+-        choice_with(
+-            "dock-glass",
+-            &[
+-                (DockTheme::Follow, t!("settings.dock_glass_theme")),
+-                (DockTheme::Clear, t!("settings.dock_glass_clear")),
+-                (DockTheme::Dark, t!("settings.dock_glass_dark")),
+-                (DockTheme::Light, t!("settings.dock_glass_light")),
+-                (DockTheme::None, t!("settings.dock_glass_none")),
+-            ],
+-            p.s.dock_theme,
+-            |glass: DockTheme, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_theme = glass)
+-            },
+-            None,
+-            p.ui,
+-        ),
+-    )
+-}
+-
+ /// How solid that glass is.
+ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
