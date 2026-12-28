@@ -1,0 +1,12 @@
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 5be0305..73d859f 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -452,6 +452,7 @@ mod tests {
+             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+             shortcut: None,
+             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++            icon: None,
+         }];
+         let windows = [Running {
+             window: 41,
