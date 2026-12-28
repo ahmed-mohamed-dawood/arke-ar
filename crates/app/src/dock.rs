@@ -2440,24 +2440,9 @@ impl Render for Dock {
                             .unwrap_or_default(),
                         picture: picture.clone(),
                     },
-                    |dragged: &DraggedApp, _, _, _| {
-                        let drag_ghost = div()
-                            .size(px(layout::ICON_REST))
-                            .rounded(px(12.0))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .bg(theme::paper());
-                        let drag_ghost = match dragged.picture.clone() {
-                            Some(picture) => drag_ghost.child(img(picture).size(px(layout::ICON_REST))),
-                            None => drag_ghost.child(
-                                div()
-                                    .text_size(theme::fs_11())
-                                    .text_color(theme::text())
-                                    .child(dragged.name.clone()),
-                            ),
-                        };
-                        drag_ghost
+                    |dragged: &DraggedApp, _offset, _window, cx| {
+                        let dragged = dragged.clone();
+                        cx.new(|_| DragGhost { dragged })
                     },
                 )
                 // A right click on the icon is that app's own list: what it can do is about the
@@ -2803,5 +2788,33 @@ impl Dock {
                 .child(card)
                 .into_any_element(),
         )
+    }
+}
+
+/// The picture that follows the pointer while an icon is dragged along the row: the app itself,
+/// drawn as an entity because `on_drag`'s constructor answers with one.
+#[derive(Clone)]
+struct DragGhost {
+    dragged: DraggedApp,
+}
+
+impl Render for DragGhost {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let ghost = div()
+            .size(px(layout::ICON_REST))
+            .rounded(px(12.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(theme::paper());
+        match self.dragged.picture.clone() {
+            Some(picture) => ghost.child(img(picture).size(px(layout::ICON_REST))),
+            None => ghost.child(
+                div()
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text())
+                    .child(self.dragged.name.clone()),
+            ),
+        }
     }
 }
