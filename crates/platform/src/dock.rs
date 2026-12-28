@@ -42,7 +42,6 @@ pub use crate::windows::dock::system;
 /// The same names and signatures, answering with nothing: it lets the type checker see the dock's
 /// Windows code on every system (`--features dock-typecheck`). Never part of a real build.
 #[cfg(all(not(windows), feature = "dock-typecheck"))]
-#[path = "dock/typecheck_stub.rs"]
 pub mod system;
 
 /// The taskbar while the dock is up: `crate::windows::dock::taskbar`.
@@ -51,7 +50,6 @@ pub use crate::windows::dock::taskbar;
 
 /// See [`system`]: the taskbar's half of the same stand-in.
 #[cfg(all(not(windows), feature = "dock-typecheck"))]
-#[path = "dock/typecheck_taskbar_stub.rs"]
 pub mod taskbar;
 
 pub use hit::Part;

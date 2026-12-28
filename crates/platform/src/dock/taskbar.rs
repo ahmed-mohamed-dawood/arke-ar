@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! **A stand-in for the type checker, not for the product.** See `typecheck_stub.rs`; this is the
+//! **A stand-in for the type checker, not for the product.** See `system.rs`; this is the
 //! taskbar half of the same idea.
 #![allow(dead_code)]
 

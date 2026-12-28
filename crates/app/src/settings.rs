@@ -6028,7 +6028,11 @@ mod tests {
         assert!(current.single_window);
         assert_eq!(current.menu_pin_owners["x"], "-");
         assert!(current.other.is_empty(), "the old key is still dropped");
-        assert_eq!(read(br#"{"version": 7}"#).version, 7);
+        // A file of this version keeps its number; only an older one is migrated.
+        assert_eq!(
+            read(format!(r#"{{"version": {SETTINGS_VERSION}}}"#).as_bytes()).version,
+            SETTINGS_VERSION
+        );
         assert_eq!(
             Settings::default().version,
             SETTINGS_VERSION,

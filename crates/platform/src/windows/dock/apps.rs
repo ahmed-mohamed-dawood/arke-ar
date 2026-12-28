@@ -11,7 +11,6 @@
 //! here blocks on another process: a window whose program cannot be read is still listed, with no
 //! program to compare it against.
 
-use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT, WPARAM};
@@ -251,11 +250,7 @@ pub fn close(hwnd: isize) {
 pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
     let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     let file = shortcut.unwrap_or(target);
-    let wide: Vec<u16> = file
-        .as_os_str()
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+    let wide = arke_core::wide(file);
     let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,

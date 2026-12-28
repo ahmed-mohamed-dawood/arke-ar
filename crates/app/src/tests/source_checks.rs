@@ -273,6 +273,9 @@ fn code_stays_in_its_layer() {
 
 /// The controls that stay local ("file function"), each with why it isn't a component.
 const STAYS_LOCAL: &[&str] = &[
+    // Settings › About's mark: a picture of the app's logo in the colour the person chose,
+    // not a control. It is named for the card it sits on.
+    "brand.rs about_card_mark",
     // The About page's three cards: the page's own layout, drawn with `frame()` from the same
     // file, with no control in them (the buttons inside are `primary_button`/`text_button`).
     "workspace/settings_panel/about.rs cards",
@@ -335,6 +338,7 @@ const STAYS_LOCAL: &[&str] = &[
     "explorer/op_view.rs button",
     // Shorthands for `op_view::text_button`, which draws a subtle Button.
     "explorer/op_view.rs failures_toggle",
+    "explorer/op_view.rs explain_button",
     "explorer/op_view.rs clear_button",
     "explorer/op_view.rs cancel_button",
     "explorer/op_view.rs retry_button",
@@ -383,6 +387,9 @@ const STAYS_LOCAL: &[&str] = &[
     "properties/cards.rs security_card",
     "properties/cards.rs space_card",
     "properties/cards.rs space_card_counting",
+    // The drive page's card, built from the same local `card` as the others: it reports its
+    // height for the window's two-column layout.
+    "properties/cards.rs health_card",
     // Navigation rows at the sidebar's foot (Home, Settings): a sidebar row's look, with the
     // current place's selection.
     "workspace/home_page.rs render_home_button",
@@ -395,11 +402,22 @@ const STAYS_LOCAL: &[&str] = &[
     // dropdown); `card` is a settings row, not the Card component.
     "workspace/report_page.rs report_card",
     "workspace/settings_panel/rows.rs card",
+    // The settings pages' card: a raised fill, the card corner, dividers between its rows and
+    // their icon and trailing columns lined up; `card` above is a settings row.
+    "workspace/settings_panel/rows.rs card_surface",
+    // A heading and its cards, one under the other a `card_gap` apart: the page's layout, and
+    // each card is `card_surface`.
+    "workspace/settings_panel/rows.rs group_cards",
+    // The words of a link row (a semibold title over a muted second line), not a control.
+    "workspace/settings_panel/rows.rs card_row_text",
     "workspace/settings_panel/appearance.rs font_card",
     "workspace/settings_panel/search_page.rs search_history_card",
     "workspace/update_page.rs update_card",
     // Columns as toggled chips filled with the accent: no component has that look.
     "workspace/settings_panel/sorting.rs column_toggles",
+    // A line of the form: its title, then its chips in a wrapping row; each chip is a
+    // components Button (`chip`).
+    "workspace/settings_panel/sync_jobs.rs chips_line",
     // Shorthands for `switch_with`, which draws the Switch component.
     "workspace/settings_panel/rows.rs switch",
     "workspace/settings_panel/rows.rs flyout_switch",
@@ -1733,7 +1751,67 @@ const SHARED_STATE: &[(&str, &str)] = &[
     (
         "workspace/tabghost.rs SHOWN",
         "a tab drag; GPUI refreshes the window on every move of a drag",
+    ),    (
+        "brand.rs CUTOUT",
+        "the logo with its background taken out, decoded once; never changes",
     ),
+    (
+        "op_log.rs LOG_PATH",
+        "where the operation log is, once the app has opened it; a OnceLock",
+    ),
+    (
+        "op_log.rs QUEUE",
+        "the writer thread's queue; never drawn",
+    ),
+    (
+        "op_log.rs RECENT",
+        "the operations in the log when it was opened; read once, never drawn",
+    ),
+    (
+        "prefs.rs ICON_COLOR",
+        "set through prefs::set_icon_color, which calls note_change(cx) and redraws every window",
+    ),
+    (
+        "prefs.rs PREVIEW_COLLAPSED",
+        "set through prefs::set_preview_collapsed, which calls note_change(cx) and redraws every window",
+    ),
+    (
+        "window_motion.rs PLAYING",
+        "the motion being drawn for a window; start() and stop() bracket it and GPUI's own animation in dressed() redraws the frames it covers",
+    ),
+    (
+        "window_motion.rs MAXIMIZED",
+        "whether each window was maximized when it last drew; written from the view's own hook",
+    ),
+    (
+        "window_motion.rs HOOKED",
+        "which windows have their close hook registered; a set, never drawn",
+    ),
+    (
+        "workspace/sidebar/layout.rs SAID",
+        "a once-a-run flag so the notice about a smart folder is said once; never drawn",
+    ),
+    (
+        "workspace/sidebar/tags.rs COUNTS",
+        "counts cached from TagStore, keyed on the store's revision; TagStore notifies and the cache only saves the walk",
+    ),
+    (
+        "workspace/video_backdrop.rs NEXT_RING",
+        "names each ring of frames so two are never taken for one another; a counter",
+    ),
+    (
+        "workspace/prank.rs RUNS",
+        "how many shows this run has played; a counter",
+    ),
+    (
+        "workspace/prank.rs ESCAPES",
+        "the Esc presses counted; input bookkeeping",
+    ),
+    (
+        "workspace/prank.rs LAST_ESC",
+        "when the last Esc came; input bookkeeping",
+    ),
+
 ];
 
 /// Every static in the app's code outside tests that can change at run time (interior
@@ -2018,7 +2096,23 @@ const NOT_DRAWN: &[(&str, &str)] = &[
     (
         "workspace/whats_new_page.rs StartupDone",
         "What's new was decided on at startup; never drawn",
+    ),    (
+        "shelf.rs ShelfUndo",
+        "the clear-all offer: set and removed in the shelf's own handlers (clear_shelf_all, put_back_on_shelf, clear_shelf_all_asked), each of which calls cx.notify() on the workspace that draws it",
     ),
+    (
+        "smart_assist.rs SmartAssist",
+        "the assistant's state is changed in place through its own Mutex, Cell and RefCell (change, set_explanation, say), never through cx.set_global, so a view following it could not be told; the page that writes it refreshes (say calls cx.refresh_windows())",
+    ),
+    (
+        "smart_assist.rs Said",
+        "set through smart_assist::say, which writes a RefCell and then calls cx.refresh_windows(); the write itself cannot notify, and does not need to",
+    ),
+    (
+        "workspace/shelf_view/card.rs ShelfClearAsked",
+        "a clear-all press waiting for its second: set and removed in the shelf card's own handlers, each of which calls cx.notify() on the workspace that draws it",
+    ),
+
 ];
 
 /// Every GPUI global in the app's code outside tests (`impl Global for T`) is followed by the

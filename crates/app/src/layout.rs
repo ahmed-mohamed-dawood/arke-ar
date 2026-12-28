@@ -1070,6 +1070,8 @@ mod tests {
                 Item::ThisPc,
                 Item::Favorites,
                 Item::Network,
+                Item::Smart,
+                Item::Tags,
                 Item::Tabs
             ]
         );
@@ -1132,7 +1134,9 @@ mod tests {
                 "shelf",
                 "this_pc",
                 "tabs",
-                "network"
+                "network",
+                "smart_folders",
+                "tags"
             ]
         );
         // The pane bar's two segments are one stored list, each ordered by its own keys.

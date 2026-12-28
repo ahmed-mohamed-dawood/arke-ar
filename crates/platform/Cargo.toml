@@ -179,7 +179,8 @@ features = ["Win32_System_Diagnostics_ToolHelp"]
 # helper processes' checks
 test-support = ["dep:tempfile"]
 # The dock's Windows layer, replaced by a stand-in with the same signatures, so that the dock's
-# Windows code is type-checked on every system (`dock/typecheck_stub.rs`). Never in a release.
+# Windows code is type-checked on every system (`dock/system.rs`, `dock/taskbar.rs`). Never in a
+# release.
 dock-typecheck = []
 
 [lints]

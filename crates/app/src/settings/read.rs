@@ -223,6 +223,9 @@ settings! {
         search_network_auto
         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
         sidebar_peek sidebar_follow
+        // Fields of `Settings` that the lists left out: their key stayed in `other` and was
+        // written back from there, so a file this version wrote did not read back as itself.
+        hams_guide_seen hams_motion
         layout_tip_seen font font_weight text_size background_image background_opacity
         background_video background_video_paused background_video_pause_unfocused
         background_video_fps
@@ -262,6 +265,9 @@ settings! {
         remote_places insecure_http hidden_places place_order tags column_order
         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
         home_hidden home_folded
+        // The dock's own order of its apps: a list, read as one so an app this version does not
+        // know keeps its place. It was out of every list, so the order in the file was never read.
+        dock_apps
         menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra
         smart_folders folder_limits sync_jobs;
     unset_or_lists:
@@ -270,4 +276,54 @@ settings! {
         collapsed_sections hidden_sections;
     commands:
         commands;
+}
+
+#[cfg(test)]
+mod tests {
+    /// Every field of [`Settings`] is read by one of the lists above.
+    ///
+    /// The macro takes the struct apart by hand, and its `..` lets a field no list names go on
+    /// compiling: the field keeps its default for ever, and its key is written back from `other`
+    /// instead of being read (`hams_motion`, and `dock_apps`, whose order was never read at all).
+    /// The lists name fields as bare words, so the source is the only place to check it.
+    #[test]
+    fn every_field_of_settings_is_read() {
+        let settings = include_str!("../settings.rs");
+        let start = settings
+            .find("pub(crate) struct Settings {")
+            .expect("Settings");
+        let body = &settings[start..];
+        let body = &body[..body.find("\n}\n").expect("the end of Settings")];
+        let fields: Vec<&str> = body
+            .lines()
+            .filter_map(|line| line.strip_prefix("    pub(crate) "))
+            .filter_map(|field| field.split(':').next())
+            .filter(|name| {
+                !name.is_empty()
+                    && name
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+            })
+            .collect();
+        assert!(fields.len() > 100, "found too few fields: {}", fields.len());
+
+        let source = include_str!("read.rs");
+        let lists = &source[source.find("settings! {").expect("the lists")..];
+        let lists = &lists[..lists.find("\n}\n").expect("the end of the lists")];
+        // The words, without the comments: a comment that names a field would hide it.
+        let named: std::collections::HashSet<&str> = lists
+            .lines()
+            .map(|line| line.split("//").next().unwrap_or_default())
+            .flat_map(|line| {
+                line.split(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'))
+            })
+            .collect();
+        // `other` and `kept` are not settings, and `version` is read by name beside the lists.
+        let missing: Vec<&&str> = fields
+            .iter()
+            .filter(|field| !named.contains(**field))
+            .filter(|field| !matches!(**field, "other" | "kept" | "version"))
+            .collect();
+        assert!(missing.is_empty(), "fields no list reads: {missing:?}");
+    }
 }

@@ -217,6 +217,7 @@ mod update_quiet;
 mod update_route;
 mod update_sig;
 mod video_host;
+mod viewer;
 mod whats_new;
 mod window_motion;
 mod window_place;
