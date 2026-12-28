@@ -1,0 +1,86 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Mon, 28 Dec 2026 11:23:00 +0200
+Subject: [PATCH] fix(sidebar): grab the edge the sidebar is drawn at
+
+The drag handle on the sidebar's edge was placed at a physical left offset equal to the
+sidebar's width, so in a right-to-left layout, where the sidebar is drawn on the window's
+right, the handle stayed on the left: grabbing the sidebar's own edge did nothing and the
+pointer grabbed the content area instead. The drag itself already read the pointer from the
+layout's start edge; only the handle did not.
+
+The handle now hangs from the right edge in a right-to-left layout. The test drags it in a
+right-to-left window and checks the handle is at the sidebar's edge and that dragging it
+left widens the sidebar, and that the width it ends on is saved. Cut on ba784189 (v0.17.31).
+---
+diff --git a/crates/app/src/tests/dividers.rs b/crates/app/src/tests/dividers.rs
+index 8ef9307f..f575b1b6 100644
+--- a/crates/app/src/tests/dividers.rs
++++ b/crates/app/src/tests/dividers.rs
+@@ -664,3 +664,41 @@ fn the_pane_divider_wins_over_the_right_panes_list(cx: &mut TestAppContext) {
+     release(cx, at + point(px(100.), px(0.)));
+     assert!(!right.update(cx, |v, _| v.marquee_started_for_test()));
+ }
++
++/// Right to left the sidebar is drawn on the window's right, so its edge is there: the handle sits
++/// at that edge, and dragging it left widens the sidebar.
++#[gpui::test]
++fn the_sidebar_edge_is_at_the_sidebar_right_to_left(cx: &mut TestAppContext) {
++    let (ws, cx) = sidebar_window(cx);
++    arke_ui::direction::set_layout_direction(arke_ui::direction::LayoutDirection::Rtl);
++    for _ in 0..3 {
++        cx.update(|window, _| window.refresh());
++        cx.run_until_parked();
++    }
++    let width = cx.update(|window, _| window.viewport_size().width);
++    let wide = theme::sidebar_full_width();
++    let hit = cx.debug_bounds("sidebar-edge").expect("the edge is drawn");
++    assert!(
++        (f32::from(hit.center().x) - f32::from(width - wide)).abs() <= 1.,
++        "the handle sits at the sidebar's edge on the right: {hit:?}, the sidebar {wide:?} wide in {width:?}"
++    );
++
++    let at = point(hit.center().x, px(300.));
++    press(cx, at);
++    assert!(sidebar_resizing(&ws, cx), "the press starts the drag");
++    let to = at - point(px(40.), px(0.));
++    drag_to(cx, to);
++    assert!(
++        (f32::from(theme::sidebar_full_width()) - f32::from(wide + px(40.))).abs() <= 1.,
++        "dragged left the sidebar widens: {:?}",
++        theme::sidebar_full_width()
++    );
++    release(cx, to);
++    assert!(!sidebar_resizing(&ws, cx), "the release ends the drag");
++    assert!(
++        (saved_sidebar_width(cx) - f32::from(wide + px(40.))).abs() < 1e-3,
++        "the width it ended on is saved: {}",
++        saved_sidebar_width(cx)
++    );
++    arke_ui::direction::set_layout_direction(arke_ui::direction::LayoutDirection::Ltr);
++}
+diff --git a/crates/app/src/workspace/sidebar_edge.rs b/crates/app/src/workspace/sidebar_edge.rs
+index e8035d33..85c0dcc9 100644
+--- a/crates/app/src/workspace/sidebar_edge.rs
++++ b/crates/app/src/workspace/sidebar_edge.rs
+@@ -67,12 +67,14 @@ impl Workspace {
+         } else {
+             theme::sidebar_full_width()
+         };
+-        let hit = div()
+-            .absolute()
+-            .top_0()
+-            .bottom_0()
+-            .left(at - px(4.))
+-            .w(px(8.));
++        // The edge the pointer grabs is the sidebar's own: its right edge left to right, and its
++        // left edge right to left, where the sidebar is drawn on the window's right.
++        let handle = div().absolute().top_0().bottom_0().w(px(8.));
++        let hit = if arke_ui::direction::is_rtl() {
++            handle.right(at - px(4.))
++        } else {
++            handle.left(at - px(4.))
++        };
+         let line = div().h_full().w(px(2.)).mx_auto();
+         Some(
+             Splitter::new("sidebar-edge", gpui::CursorStyle::ResizeColumn)
