@@ -1,0 +1,2635 @@
+From 5f7f321c65350800cb834c5939f447d806f95cd4 Mon Sep 17 00:00:00 2001
+From: Atheer agent <agent@atheer.local>
+Date: Mon, 28 Dec 2026 15:30:42 +0200
+Subject: [PATCH] sysmon: the dock's system data, one provider per widget
+
+Each provider answers a snapshot and a subscription, never a poll:
+
+- network: Network List Manager for connectivity, the connected network and
+  reachability, plus the WLAN API for the joined SSID and its signal. Events
+  come through the manager's connection point and the WLAN MSM notifications.
+- audio: the default output endpoint's master volume and mute, with
+  RegisterControlChangeNotify and IMMNotificationClient for a new default
+  device.
+- media: GlobalSystemMediaTransportControlsSessionManager for the track, its
+  cover, the playback state and position, and play/pause/next/previous.
+- cpu: GetSystemTimes, the busy share of two reads. Windows has no event for
+  it, so the watcher samples once a second; that is the only sampling here.
+- battery: power.rs gains the charge, the state and the estimate, and the
+  power-setting notifications (PowerSettingRegisterNotification with a
+  callback), keeping the effective-power-mode listener it already had.
+- brightness: DDC/CI over dxva2, read on demand (DDC/CI has no event) and
+  kept for two seconds between requests.
+
+A provider's watch is a thread started by the first subscription and ended by
+the last, which unregisters what it registered and closes what it opened. A
+feature this machine lacks (no battery, no Wi-Fi, no DDC/CI) is None, never a
+panic.
+---
+ Cargo.lock                                    |   7 +
+ Cargo.toml                                    |   3 +
+ crates/platform/Cargo.toml                    |  13 +
+ crates/platform/src/windows.rs                |   1 +
+ crates/platform/src/windows/power.rs          | 224 ++++++++
+ crates/platform/src/windows/sysmon/audio.rs   | 367 +++++++++++++
+ crates/platform/src/windows/sysmon/battery.rs |  91 +++
+ .../platform/src/windows/sysmon/brightness.rs | 183 +++++++
+ crates/platform/src/windows/sysmon/cpu.rs     | 163 ++++++
+ crates/platform/src/windows/sysmon/media.rs   | 518 ++++++++++++++++++
+ crates/platform/src/windows/sysmon/mod.rs     | 426 ++++++++++++++
+ crates/platform/src/windows/sysmon/network.rs | 448 +++++++++++++++
+ 12 files changed, 2444 insertions(+)
+ create mode 100644 crates/platform/src/windows/sysmon/audio.rs
+ create mode 100644 crates/platform/src/windows/sysmon/battery.rs
+ create mode 100644 crates/platform/src/windows/sysmon/brightness.rs
+ create mode 100644 crates/platform/src/windows/sysmon/cpu.rs
+ create mode 100644 crates/platform/src/windows/sysmon/media.rs
+ create mode 100644 crates/platform/src/windows/sysmon/mod.rs
+ create mode 100644 crates/platform/src/windows/sysmon/network.rs
+
+diff --git a/Cargo.lock b/Cargo.lock
+index c70dfe2..5b44f5c 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -349,6 +349,7 @@ dependencies = [
+  "arke-ui",
+  "arke-video",
+  "base64 0.22.1",
++ "basit",
+  "embed-resource",
+  "env_logger",
+  "flate2",
+@@ -478,6 +479,7 @@ dependencies = [
+  "windows 0.62.2",
+  "windows-collections 0.3.2",
+  "windows-core 0.62.2",
++ "windows-future 0.3.2",
+  "x11rb",
+  "zbus",
+  "zip",
+@@ -513,6 +515,7 @@ dependencies = [
+ name = "arke-smart-assist"
+ version = "0.17.2"
+ dependencies = [
++ "log",
+  "parking_lot",
+  "regex",
+  "serde",
+@@ -925,6 +928,10 @@ version = "1.8.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+ 
++[[package]]
++name = "basit"
++version = "0.1.0"
++
+ [[package]]
+ name = "bcrypt-pbkdf"
+ version = "0.11.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 10c81eb..9eb05d4 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -75,6 +75,9 @@ windows = "0.62"
+ windows-core = "0.62"
+ # The lists WinRT calls take (`IIterable`), which `windows` uses but doesn't pass on
+ windows-collections = "0.3"
++# The `IAsyncOperation` WinRT returns (the media session's calls), which `windows` re-exports to no
++# one: `Media_Control`'s methods name it, so the crate is named here too.
++windows-future = "0.3"
+ notify = "8"
+ flume = "0.12"
+ # Search index scan threads, kept between queries (already in the build through image and gpui)
+diff --git a/crates/platform/Cargo.toml b/crates/platform/Cargo.toml
+index 9b02371..c3b622e 100644
+--- a/crates/platform/Cargo.toml
++++ b/crates/platform/Cargo.toml
+@@ -50,6 +50,7 @@ crc32fast.workspace = true
+ [target.'cfg(windows)'.dependencies]
+ windows-collections.workspace = true
+ windows-core.workspace = true
++windows-future.workspace = true
+ # Packaged apps' manifests, for which items their context menu commands are for (#278)
+ quick-xml.workspace = true
+ zip.workspace = true
+@@ -62,6 +63,9 @@ workspace = true
+ features = [
+     # The share panel (windows/share.rs)
+     "ApplicationModel_DataTransfer",
++    # What the dock's system widgets show (windows/sysmon): the media session's WinRT events
++    "Foundation",
++    "Media_Control",
+     # PDF previews (Windows.Data.Pdf renders a page into an in-memory stream)
+     "Data_Pdf",
+     # Skip background update downloads on a metered connection (ConnectionCost)
+@@ -70,6 +74,8 @@ features = [
+     "Storage_Streams",
+     # Blank disc check (IOCTL_CDROM_READ_TOC)
+     "Win32_Devices_Cdrom",
++    # A monitor's brightness over DDC/CI (windows/sysmon/brightness.rs)
++    "Win32_Devices_Display",
+     # Ejecting drives (SetupAPI, CM_Request_Device_EjectW)
+     "Win32_Devices_DeviceAndDriverInstallation",
+     "Win32_Foundation",
+@@ -86,10 +92,17 @@ features = [
+     "Win32_Graphics_Gdi",
+     # Video in Quick Look: Media Foundation's media engine, and the host's 1 ms timer (timeBeginPeriod)
+     "Win32_Media",
++    # The output volume and its changes (windows/sysmon/audio.rs)
++    "Win32_Media_Audio",
++    "Win32_Media_Audio_Endpoints",
+     "Win32_Media_MediaFoundation",
+     # A server's share list (NetShareEnum's buffer is freed with NetApiBufferFree)
+     "Win32_NetworkManagement_NetManagement",
++    # The Wi-Fi network's name and signal, and their notifications (windows/sysmon/network.rs)
++    "Win32_NetworkManagement_WiFi",
+     "Win32_NetworkManagement_WNet",
++    # Whether the machine is on a network, and which (windows/sysmon/network.rs)
++    "Win32_Networking_NetworkListManager",
+     # Update checks over WinHTTP (system certificates and proxy)
+     "Win32_Networking_WinHttp",
+     "Win32_Networking_WinSock",
+diff --git a/crates/platform/src/windows.rs b/crates/platform/src/windows.rs
+index 5058b3f..61977d3 100644
+--- a/crates/platform/src/windows.rs
++++ b/crates/platform/src/windows.rs
+@@ -75,6 +75,7 @@ pub mod shell_drop;
+ pub mod shell_new;
+ pub mod shell_notify;
+ pub(crate) mod stuck_io;
++pub mod sysmon;
+ pub mod system_icons;
+ pub mod system_report;
+ pub mod tag_mark;
+diff --git a/crates/platform/src/windows/power.rs b/crates/platform/src/windows/power.rs
+index a5fee1b..22325b0 100644
+--- a/crates/platform/src/windows/power.rs
++++ b/crates/platform/src/windows/power.rs
+@@ -147,3 +147,227 @@ mod tests {
+         assert!(reported().is_some(), "a mode was reported");
+     }
+ }
++
++/// What the battery is doing, as the dock's battery widget shows it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum BatteryState {
++    /// On the charger, and the charge is going up.
++    Charging,
++    /// On the charger, and the charge is not going up: a full battery, or one a laptop holds
++    /// between two levels.
++    PluggedIn,
++    /// Running on the battery.
++    Discharging,
++}
++
++/// The battery now.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Battery {
++    /// Charge left, 0-100. `None` for the moment after a wake in which Windows has no reading.
++    pub percent: Option<u8>,
++    pub state: BatteryState,
++    /// Minutes of running time Windows estimates are left, when it has an estimate: on the
++    /// battery, with a driver that reports a discharge rate.
++    pub minutes_left: Option<u32>,
++}
++
++/// `BatteryFlag`: this machine has no system battery.
++const NO_BATTERY: u8 = 128;
++/// `BatteryFlag`: the battery is charging.
++const CHARGING: u8 = 8;
++/// `BatteryFlag`, `BatteryLifePercent` and `ACLineStatus`: Windows has no value.
++const UNKNOWN_VALUE: u8 = 255;
++/// `BatteryLifeTime`: Windows has no estimate.
++const NO_ESTIMATE: u32 = u32::MAX;
++
++/// The battery now; `None` on a machine without one, which is most desktops and some laptops
++/// whose driver says so. Cheap: one system call, no handle.
++pub fn battery() -> Option<Battery> {
++    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
++    let mut status = SYSTEM_POWER_STATUS::default();
++    // SAFETY: status is a correctly sized out parameter.
++    unsafe { GetSystemPowerStatus(&raw mut status) }.ok()?;
++    from_status(&status)
++}
++
++/// What Windows reported, as the snapshot. `None` when it has no battery, or can't say whether
++/// the machine is plugged in (which happens for a moment around a wake).
++fn from_status(status: &windows::Win32::System::Power::SYSTEM_POWER_STATUS) -> Option<Battery> {
++    if status.BatteryFlag == UNKNOWN_VALUE || status.BatteryFlag & NO_BATTERY != 0 {
++        return None;
++    }
++    let plugged = match status.ACLineStatus {
++        0 => false,
++        1 => true,
++        _ => return None,
++    };
++    let state = match (plugged, status.BatteryFlag & CHARGING != 0) {
++        (true, true) => BatteryState::Charging,
++        (true, false) => BatteryState::PluggedIn,
++        (false, _) => BatteryState::Discharging,
++    };
++    let percent =
++        (status.BatteryLifePercent != UNKNOWN_VALUE).then_some(status.BatteryLifePercent.min(100));
++    // An estimate while charging is Windows' guess at the fill time, not at the running time, so
++    // it is left out.
++    let minutes_left =
++        (!plugged && status.BatteryLifeTime != NO_ESTIMATE).then(|| status.BatteryLifeTime / 60);
++    Some(Battery {
++        percent,
++        state,
++        minutes_left,
++    })
++}
++
++/// The power settings a watcher hears about: the power source (plugged in or not), the charge
++/// left, and the energy saver this module already follows.
++const SETTINGS: [windows::core::GUID; 3] = [
++    windows::Win32::System::SystemServices::GUID_ACDC_POWER_SOURCE,
++    windows::Win32::System::SystemServices::GUID_BATTERY_PERCENTAGE_REMAINING,
++    windows::Win32::System::SystemServices::GUID_POWER_SAVING_STATUS,
++];
++
++/// `DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS`: what `PowerSettingRegisterNotification` takes for
++/// `DEVICE_NOTIFY_CALLBACK`, a callback instead of a window to post a message to. windows-rs has
++/// no binding for it, since it is only ever used through that one call.
++#[repr(C)]
++struct SubscribeParameters {
++    /// `PDEVICE_NOTIFY_CALLBACK_ROUTINE`.
++    callback: Option<unsafe extern "system" fn(*const c_void, u32, *const c_void) -> u32>,
++    context: *const c_void,
++}
++
++/// The registrations that wake a watcher when a power setting changes. Unregistered on drop, so a
++/// dock that stops showing the battery stops hearing about it.
++pub(crate) struct Settings {
++    handles: Vec<windows::Win32::System::Power::HPOWERNOTIFY>,
++}
++
++impl Drop for Settings {
++    fn drop(&mut self) {
++        for handle in self.handles.drain(..) {
++            use windows::Win32::System::Power::PowerSettingUnregisterNotification;
++            // SAFETY: each handle came from PowerSettingRegisterNotification and is removed once.
++            let result = unsafe { PowerSettingUnregisterNotification(handle) };
++            if result != windows::Win32::Foundation::ERROR_SUCCESS {
++                log::debug!("could not stop hearing a power setting: error {}", result.0);
++            }
++        }
++    }
++}
++
++/// Registers for the power settings, waking `changed` on each. `changed` must outlive the
++/// returned registrations, which is what the watcher thread keeps true: it drops them before the
++/// event.
++pub(crate) fn watch_settings(changed: &std::sync::Arc<crate::windows::sysmon::Event>) -> Settings {
++    use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE};
++    use windows::Win32::System::Power::{HPOWERNOTIFY, PowerSettingRegisterNotification};
++    use windows::Win32::UI::WindowsAndMessaging::DEVICE_NOTIFY_CALLBACK;
++    let parameters = SubscribeParameters {
++        callback: Some(on_setting),
++        context: std::sync::Arc::as_ptr(changed).cast(),
++    };
++    let mut settings = Settings {
++        handles: Vec::new(),
++    };
++    for setting in SETTINGS {
++        let mut handle: *mut core::ffi::c_void = std::ptr::null_mut();
++        // SAFETY: the settings structure lives for the length of the call, which is all Windows
++        // needs; the context it carries is the watcher's event, kept alive by the caller.
++        let registered = unsafe {
++            PowerSettingRegisterNotification(
++                &raw const setting,
++                DEVICE_NOTIFY_CALLBACK,
++                HANDLE(std::ptr::from_ref(&parameters).cast_mut().cast()),
++                &raw mut handle,
++            )
++        };
++        if registered != ERROR_SUCCESS {
++            log::debug!("could not hear a power setting: error {}", registered.0);
++            continue;
++        }
++        settings.handles.push(HPOWERNOTIFY(handle as isize));
++    }
++    if settings.handles.is_empty() {
++        log::debug!("no power setting notifications on this machine");
++    }
++    settings
++}
++
++/// Called by Windows on a thread of its own when a watched setting changes. Only wakes the
++/// watcher.
++///
++/// # Safety
++///
++/// `context` is the watcher's event, which stays alive until the registration is removed.
++unsafe extern "system" fn on_setting(
++    context: *const core::ffi::c_void,
++    _kind: u32,
++    _setting: *const core::ffi::c_void,
++) -> u32 {
++    if context.is_null() {
++        return 0;
++    }
++    // SAFETY: the context is the watcher's event, alive until the registration is removed.
++    let changed = unsafe { &*context.cast::<crate::windows::sysmon::Event>() };
++    changed.set();
++    0
++}
++
++#[cfg(test)]
++mod battery_tests {
++    use super::*;
++    use windows::Win32::System::Power::SYSTEM_POWER_STATUS;
++
++    fn status(line: u8, flag: u8, percent: u8, seconds: u32) -> SYSTEM_POWER_STATUS {
++        SYSTEM_POWER_STATUS {
++            ACLineStatus: line,
++            BatteryFlag: flag,
++            BatteryLifePercent: percent,
++            SystemStatusFlag: 0,
++            BatteryLifeTime: seconds,
++            BatteryFullLifeTime: u32::MAX,
++        }
++    }
++
++    /// A desktop, or a driver that says there is no battery, has no snapshot.
++    #[test]
++    fn a_machine_without_a_battery_has_none() {
++        assert_eq!(from_status(&status(1, NO_BATTERY, 100, u32::MAX)), None);
++        assert_eq!(from_status(&status(1, UNKNOWN_VALUE, 100, u32::MAX)), None);
++        // Windows can't say whether it is plugged in: nothing to show yet.
++        assert_eq!(from_status(&status(UNKNOWN_VALUE, 2, 50, 3600)), None);
++    }
++
++    /// The three states a widget draws, and the estimate only while it runs on the battery.
++    #[test]
++    fn the_state_and_the_estimate() {
++        let charging = from_status(&status(1, CHARGING, 40, u32::MAX)).expect("a battery");
++        assert_eq!(charging.state, BatteryState::Charging);
++        assert_eq!(charging.percent, Some(40));
++        assert_eq!(
++            charging.minutes_left, None,
++            "no running-time estimate while charging"
++        );
++
++        let plugged = from_status(&status(1, 2, 80, u32::MAX)).expect("a battery");
++        assert_eq!(plugged.state, BatteryState::PluggedIn);
++
++        let running = from_status(&status(0, 2, 55, 7_200)).expect("a battery");
++        assert_eq!(running.state, BatteryState::Discharging);
++        assert_eq!(running.minutes_left, Some(120));
++
++        let no_reading = from_status(&status(0, 1, UNKNOWN_VALUE, NO_ESTIMATE)).expect("a battery");
++        assert_eq!(no_reading.percent, None);
++        assert_eq!(no_reading.minutes_left, None);
++    }
++
++    /// This machine answers if it has a battery, and what it answers fits a widget.
++    #[test]
++    fn this_machine_reports_its_battery() {
++        let Some(battery) = battery() else {
++            return; // No battery here.
++        };
++        assert!(battery.percent.is_none_or(|percent| percent <= 100));
++    }
++}
+diff --git a/crates/platform/src/windows/sysmon/audio.rs b/crates/platform/src/windows/sysmon/audio.rs
+new file mode 100644
+index 0000000..75af6f4
+--- /dev/null
++++ b/crates/platform/src/windows/sysmon/audio.rs
+@@ -0,0 +1,367 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The system's output volume: how loud it is, whether it is muted, and the changes Windows makes
++//! to either.
++//!
++//! The value is the default output device's master volume (`IAudioEndpointVolume`), which is what
++//! the volume keys and the taskbar's slider move. Changes arrive two ways, both registered on the
++//! watcher's own single-threaded apartment: `RegisterControlChangeNotify` on the endpoint for the
++//! level and the mute, and `IMMNotificationClient` on the device enumerator for a new default
++//! device, after which the old endpoint is gone and the new one is opened instead.
++//!
++//! A machine with no output device (a server, a headless box) has no volume: the snapshot is
++//! `None`, and nothing panics.
++
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{Arc, OnceLock};
++
++use windows::Win32::Foundation::PROPERTYKEY;
++use windows::Win32::Media::Audio::Endpoints::{
++    IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl,
++};
++use windows::Win32::Media::Audio::{
++    AUDIO_VOLUME_NOTIFICATION_DATA, DEVICE_STATE, EDataFlow, ERole, IMMDeviceEnumerator,
++    IMMNotificationClient, IMMNotificationClient_Impl, MMDeviceEnumerator, eConsole, eRender,
++};
++use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
++use windows::core::{PCWSTR, implement};
++
++use super::{Channel, Event, Feed, Subscription, Woke, wait};
++use crate::windows::fileops::Com;
++
++/// The output volume now.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Volume {
++    /// The master level, 0-100.
++    pub level: u8,
++    /// Whether the master volume is muted. A muted device keeps its level, as Windows does.
++    pub muted: bool,
++}
++
++/// The volume now. `None` when this machine has no output device.
++pub fn volume() -> Option<Volume> {
++    let _com = Com::init().ok()?;
++    // A one-shot read: no notifications are registered for it, so nothing is left behind.
++    read(&endpoint()?)
++}
++
++/// Sets the master level, 0-100. False when there is no output device or Windows refused.
++pub fn set_level(level: u8) -> bool {
++    let Ok(_com) = Com::init() else {
++        return false;
++    };
++    let Some(endpoint) = endpoint() else {
++        return false;
++    };
++    // SAFETY: a COM call on an object made on this thread; Windows documents no event context for
++    // a change Arke makes itself.
++    unsafe { endpoint.SetMasterVolumeLevelScalar(share(level), std::ptr::null()) }.is_ok()
++}
++
++/// Mutes or unmutes the master volume. False when there is no output device or Windows refused.
++pub fn set_muted(muted: bool) -> bool {
++    let Ok(_com) = Com::init() else {
++        return false;
++    };
++    let Some(endpoint) = endpoint() else {
++        return false;
++    };
++    // SAFETY: as above.
++    unsafe { endpoint.SetMute(muted, std::ptr::null()) }.is_ok()
++}
++
++/// Starts hearing about the volume, and returns the subscription that is sent each change.
++pub fn watch() -> Option<Subscription<Volume>> {
++    CHANNEL
++        .get_or_init(|| Channel::new("volume"))
++        .subscribe(watching)
++}
++
++static CHANNEL: OnceLock<Channel<Volume>> = OnceLock::new();
++
++fn watching(feed: &Feed<Volume>, stop: Arc<Event>) {
++    let Ok(_com) = Com::init() else {
++        log::warn!("the volume watch has no COM; the widget won't follow the volume");
++        return;
++    };
++    let Some(changed) = Event::new() else {
++        return;
++    };
++    let mut device = Device::open(Arc::clone(&changed));
++    feed.publish(device.as_ref().and_then(Device::read));
++    loop {
++        match wait(&stop, Some(&changed), true) {
++            Some(Woke::Changed) => {
++                changed.reset();
++                if let Some(device) = &mut device {
++                    // A new default device leaves the endpoint we hold for a device that may be
++                    // gone: open the default one again before reading.
++                    if device.stale.swap(false, Ordering::Relaxed) || device.endpoint.is_none() {
++                        device.activate();
++                    }
++                }
++                feed.publish(device.as_ref().and_then(Device::read));
++            }
++            Some(Woke::Message) => super::pump_messages(),
++            // The last subscription has gone, or the wait itself failed.
++            Some(Woke::Stop) | None => break,
++        }
++    }
++}
++
++/// The default output device's volume control, with the notifications that keep it current. What
++/// it registered is unregistered when it is dropped.
++struct Device {
++    enumerator: IMMDeviceEnumerator,
++    endpoint: Option<IAudioEndpointVolume>,
++    /// The object Windows calls on every change of the endpoint's level or mute.
++    changes: Option<IAudioEndpointVolumeCallback>,
++    /// The object Windows calls when the default device changes.
++    devices: Option<IMMNotificationClient>,
++    /// Set by a device notification, which means the endpoint must be opened again.
++    stale: Arc<AtomicBool>,
++    /// Set by any notification: the watcher reads and publishes.
++    changed: Arc<Event>,
++}
++
++impl Device {
++    /// Opens the default output device and registers for its changes and the devices'.
++    fn open(changed: Arc<Event>) -> Option<Self> {
++        // SAFETY: COM is initialized on this thread; the class id is a constant.
++        let enumerator: IMMDeviceEnumerator =
++            unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }.ok()?;
++        let mut device = Self {
++            enumerator,
++            endpoint: None,
++            changes: None,
++            devices: None,
++            stale: Arc::new(AtomicBool::new(false)),
++            changed,
++        };
++        let client: IMMNotificationClient = devices::Changes {
++            changed: Arc::clone(&device.changed),
++            stale: Arc::clone(&device.stale),
++        }
++        .into();
++        // SAFETY: the client is kept in `devices` until it is unregistered in Drop.
++        match unsafe {
++            device
++                .enumerator
++                .RegisterEndpointNotificationCallback(&client)
++        } {
++            Ok(()) => device.devices = Some(client),
++            Err(err) => log::debug!("could not hear the audio devices: {err}"),
++        }
++        device.activate();
++        Some(device)
++    }
++
++    /// Opens the default output device's volume control, replacing the one held now.
++    fn activate(&mut self) -> bool {
++        self.close_endpoint();
++        // SAFETY: a COM call on this thread's enumerator.
++        let device = match unsafe { self.enumerator.GetDefaultAudioEndpoint(eRender, eConsole) } {
++            Ok(device) => device,
++            Err(err) => {
++                log::debug!("no output device: {err}");
++                return false;
++            }
++        };
++        // SAFETY: as above; no activation parameters.
++        let endpoint = match unsafe { device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) } {
++            Ok(endpoint) => endpoint,
++            Err(err) => {
++                log::debug!("no volume control on the output device: {err}");
++                return false;
++            }
++        };
++        let changes: IAudioEndpointVolumeCallback = volume_changes::Changes {
++            changed: Arc::clone(&self.changed),
++        }
++        .into();
++        // SAFETY: the callback is kept in `changes` until it is unregistered below or in Drop.
++        if let Err(err) = unsafe { endpoint.RegisterControlChangeNotify(&changes) } {
++            log::debug!("could not hear the volume: {err}");
++            return false;
++        }
++        self.changes = Some(changes);
++        self.endpoint = Some(endpoint);
++        true
++    }
++
++    /// The volume as the endpoint has it now.
++    fn read(&self) -> Option<Volume> {
++        read(self.endpoint.as_ref()?)
++    }
++
++    /// Unregisters the volume callback and lets go of the endpoint.
++    fn close_endpoint(&mut self) {
++        if let (Some(endpoint), Some(changes)) = (self.endpoint.take(), self.changes.take()) {
++            // SAFETY: unregisters the callback that was registered on this endpoint.
++            if let Err(err) = unsafe { endpoint.UnregisterControlChangeNotify(&changes) } {
++                log::debug!("could not stop hearing the volume: {err}");
++            }
++        }
++    }
++}
++
++impl Drop for Device {
++    fn drop(&mut self) {
++        self.close_endpoint();
++        if let Some(client) = self.devices.take() {
++            // SAFETY: unregisters the client that was registered on this enumerator.
++            if let Err(err) = unsafe {
++                self.enumerator
++                    .UnregisterEndpointNotificationCallback(&client)
++            } {
++                log::debug!("could not stop hearing the audio devices: {err}");
++            }
++        }
++    }
++}
++
++/// One endpoint's level and mute.
++fn read(endpoint: &IAudioEndpointVolume) -> Option<Volume> {
++    // SAFETY: a COM call on an endpoint made on this thread.
++    let level = unsafe { endpoint.GetMasterVolumeLevelScalar() }.ok()?;
++    // SAFETY: as above.
++    let muted = unsafe { endpoint.GetMute() }.is_ok_and(|muted| muted.as_bool());
++    Some(Volume {
++        level: percent(level),
++        muted,
++    })
++}
++
++/// The default output device's volume control, without notifications: for the setters and the
++/// one-shot read, which only need one call.
++fn endpoint() -> Option<IAudioEndpointVolume> {
++    // SAFETY: COM is initialized on this thread; the class id is a constant.
++    let enumerator: IMMDeviceEnumerator =
++        unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }.ok()?;
++    // SAFETY: a COM call on an object made on this thread.
++    let device = unsafe { enumerator.GetDefaultAudioEndpoint(eRender, eConsole) }.ok()?;
++    // SAFETY: as above.
++    unsafe { device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) }.ok()
++}
++
++/// A level Windows reports as 0.0-1.0, as the 0-100 the widget shows. Clamped, so a driver that
++/// reports past the range can't wrap around.
++fn percent(level: f32) -> u8 {
++    let hundred = (level.clamp(0.0, 1.0) * 100.0).round();
++    u8::try_from(hundred.clamp(0.0, 100.0) as i32).unwrap_or(100)
++}
++
++/// A level the widget shows, as the 0.0-1.0 Windows takes.
++fn share(level: u8) -> f32 {
++    f32::from(level.min(100)) / 100.0
++}
++
++#[expect(
++    clippy::ref_as_ptr,
++    clippy::inline_always,
++    reason = "code generated by #[implement]"
++)]
++mod volume_changes {
++    use super::*;
++
++    /// Tells the watcher that the level or the mute changed. Windows makes the call on the
++    /// watcher's own thread, inside its message loop.
++    #[implement(IAudioEndpointVolumeCallback)]
++    pub(super) struct Changes {
++        pub(super) changed: Arc<Event>,
++    }
++
++    impl IAudioEndpointVolumeCallback_Impl for Changes_Impl {
++        fn OnNotify(&self, _: *mut AUDIO_VOLUME_NOTIFICATION_DATA) -> windows::core::Result<()> {
++            self.changed.set();
++            Ok(())
++        }
++    }
++}
++
++#[expect(
++    clippy::ref_as_ptr,
++    clippy::inline_always,
++    reason = "code generated by #[implement]"
++)]
++mod devices {
++    use super::*;
++
++    /// Tells the watcher when the default output device changed, which means the volume control
++    /// it holds belongs to a device that is no longer the one to show.
++    #[implement(IMMNotificationClient)]
++    pub(super) struct Changes {
++        pub(super) changed: Arc<Event>,
++        pub(super) stale: Arc<AtomicBool>,
++    }
++
++    impl IMMNotificationClient_Impl for Changes_Impl {
++        fn OnDeviceStateChanged(&self, _: &PCWSTR, _: DEVICE_STATE) -> windows::core::Result<()> {
++            Ok(())
++        }
++        fn OnDeviceAdded(&self, _: &PCWSTR) -> windows::core::Result<()> {
++            Ok(())
++        }
++        fn OnDeviceRemoved(&self, _: &PCWSTR) -> windows::core::Result<()> {
++            Ok(())
++        }
++        fn OnDefaultDeviceChanged(
++            &self,
++            flow: EDataFlow,
++            role: ERole,
++            _: &PCWSTR,
++        ) -> windows::core::Result<()> {
++            // Only the output device the widget shows: the console role is the one the volume
++            // keys and the taskbar's slider move.
++            if flow == eRender && role == eConsole {
++                self.stale.store(true, Ordering::Relaxed);
++                self.changed.set();
++            }
++            Ok(())
++        }
++        fn OnPropertyValueChanged(&self, _: &PCWSTR, _: &PROPERTYKEY) -> windows::core::Result<()> {
++            Ok(())
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Windows' 0.0-1.0 to the widget's 0-100, clamped at both ends.
++    #[test]
++    fn levels_are_percentages() {
++        assert_eq!(percent(0.0), 0);
++        assert_eq!(percent(1.0), 100);
++        assert_eq!(percent(0.5), 50);
++        assert_eq!(percent(0.455), 46);
++        assert_eq!(percent(-0.5), 0, "a driver below the range");
++        assert_eq!(percent(1.5), 100, "a driver above it");
++        assert_eq!(share(0), 0.0);
++        assert_eq!(share(100), 1.0);
++        assert_eq!(share(250), 1.0, "a slider past its end");
++    }
++
++    /// This machine answers, and the level it gives is one a widget can show.
++    #[test]
++    fn this_machine_reports_its_volume() {
++        let Some(volume) = volume() else {
++            return; // No output device here.
++        };
++        assert!(volume.level <= 100);
++    }
++
++    /// A machine without an output device answers nothing, and the setters say they failed
++    /// rather than panicking.
++    #[test]
++    fn a_missing_device_is_not_a_panic() {
++        if volume().is_some() {
++            return;
++        }
++        assert!(!set_level(50));
++        assert!(!set_muted(true));
++    }
++}
+diff --git a/crates/platform/src/windows/sysmon/battery.rs b/crates/platform/src/windows/sysmon/battery.rs
+new file mode 100644
+index 0000000..3a9bd03
+--- /dev/null
++++ b/crates/platform/src/windows/sysmon/battery.rs
+@@ -0,0 +1,91 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The battery: the charge left, whether it is charging, and the estimate of running time left.
++//!
++//! The value comes from `windows/power.rs`, which reads `GetSystemPowerStatus`; the changes come
++//! from Windows' power-setting notifications (`PowerSettingRegisterNotification` with a callback,
++//! so no window is needed): the power source, the charge left, and the energy saver. A machine
++//! without a battery, which is most desktops, has no snapshot at all rather than a zero.
++
++use std::sync::{Arc, OnceLock};
++
++use super::{Channel, Event, Feed, Subscription, Woke, wait};
++use crate::windows::power;
++
++pub use crate::windows::power::{Battery, BatteryState};
++
++/// The battery now. `None` on a machine without one.
++pub fn state() -> Option<Battery> {
++    CHANNEL
++        .get_or_init(|| Channel::new("battery"))
++        .now(power::battery)
++}
++
++/// Starts hearing about the battery, and returns the subscription that is sent each change.
++pub fn watch() -> Option<Subscription<Battery>> {
++    CHANNEL
++        .get_or_init(|| Channel::new("battery"))
++        .subscribe(watching)
++}
++
++static CHANNEL: OnceLock<Channel<Battery>> = OnceLock::new();
++
++fn watching(feed: &Feed<Battery>, stop: Arc<Event>) {
++    let Some(changed) = Event::new() else {
++        return;
++    };
++    // The registrations go before the event they wake: a registration outliving its context would
++    // leave Windows calling into freed memory.
++    let settings = power::watch_settings(&changed);
++    feed.publish(power::battery());
++    loop {
++        match wait(&stop, Some(&changed), false) {
++            Some(Woke::Changed) => {
++                changed.reset();
++                feed.publish(power::battery());
++            }
++            // The last subscription has gone, or the wait itself failed.
++            Some(Woke::Stop) | Some(Woke::Message) | None => break,
++        }
++    }
++    drop(settings);
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// This machine answers, and the answer fits a widget: a charge in range, and an estimate only
++    /// while it runs on the battery.
++    #[test]
++    fn this_machine_reports_its_battery() {
++        let Some(battery) = state() else {
++            return; // No battery here.
++        };
++        assert!(battery.percent.is_none_or(|percent| percent <= 100));
++        if battery.state == BatteryState::Discharging {
++            assert!(battery.minutes_left.is_none_or(|minutes| minutes < 100_000));
++        } else {
++            assert_eq!(
++                battery.minutes_left, None,
++                "no running time while plugged in"
++            );
++        }
++    }
++
++    /// The watch hears the machine's own report: the first value it publishes is the one a plain
++    /// read gives.
++    #[test]
++    fn the_watch_starts_from_the_current_value() {
++        let Some(subscription) = watch() else {
++            return;
++        };
++        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
++        while subscription.latest().is_none() && std::time::Instant::now() < deadline {
++            std::thread::sleep(std::time::Duration::from_millis(20));
++        }
++        assert_eq!(subscription.latest(), state());
++    }
++}
+diff --git a/crates/platform/src/windows/sysmon/brightness.rs b/crates/platform/src/windows/sysmon/brightness.rs
+new file mode 100644
+index 0000000..523a581
+--- /dev/null
++++ b/crates/platform/src/windows/sysmon/brightness.rs
+@@ -0,0 +1,183 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The monitor's brightness, through DDC/CI: the setting the monitor's own menu calls brightness,
++//! which a desktop's monitor has and a laptop's internal panel usually does not (that one is the
++//! backlight, which Windows drives through the display driver instead).
++//!
++//! This is the one provider here without notifications: DDC/CI is a request to the monitor's
++//! controller over its I2C bus, and Windows has no event for a change made with the monitor's
++//! buttons. So the level is read when it is asked for, and remembered for a couple of seconds
++//! because each request travels that bus and Windows asks programs to space them out. `set` is
++//! what a widget's slider calls; it reads the monitor's range first, because monitors disagree on
++//! what full brightness is (100, 255, sometimes something else).
++
++use std::time::{Duration, Instant};
++
++use parking_lot::Mutex;
++
++use windows::Win32::Devices::Display::{
++    DestroyPhysicalMonitors, GetNumberOfPhysicalMonitorsFromHMONITOR,
++    GetPhysicalMonitorsFromHMONITOR, GetVCPFeatureAndVCPFeatureReply, PHYSICAL_MONITOR,
++    SetVCPFeature,
++};
++use windows::Win32::Foundation::HWND;
++use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTOPRIMARY, MonitorFromWindow};
++
++/// VCP code 0x10: brightness, as the monitor data channel defines it.
++const BRIGHTNESS: u8 = 0x10;
++
++/// How long a reading is kept: Windows asks for at least two seconds between DDC/CI requests, and
++/// a widget that draws every frame would otherwise send one per frame.
++const KEPT: Duration = Duration::from_secs(2);
++
++/// The primary monitor's brightness, 0-100. `None` when the monitor doesn't answer DDC/CI, has no
++/// brightness control, or `dxva2.dll` is missing from this Windows.
++pub fn level() -> Option<u8> {
++    if let Some((level, at)) = *LAST.lock() {
++        if at.elapsed() < KEPT {
++            return Some(level);
++        }
++    }
++    let monitors = Monitors::primary()?;
++    let level = monitors.read()?;
++    *LAST.lock() = Some((level, Instant::now()));
++    Some(level)
++}
++
++/// Sets the primary monitor's brightness, 0-100, and returns the level the monitor reports after.
++/// `None` when there is nothing to set it on or the monitor refused.
++pub fn set(level: u8) -> Option<u8> {
++    let monitors = Monitors::primary()?;
++    let applied = monitors.write(level)?;
++    *LAST.lock() = Some((applied, Instant::now()));
++    Some(applied)
++}
++
++/// The last reading, and when it was taken.
++static LAST: Mutex<Option<(u8, Instant)>> = Mutex::new(None);
++
++/// The primary monitor's physical monitors, closed when this goes.
++struct Monitors(Vec<PHYSICAL_MONITOR>);
++
++impl Monitors {
++    /// The monitors of the primary display. A display can be made of more than one (a laptop's
++    /// panel and an external screen Windows treats as one desktop), so the first that answers is
++    /// the one used.
++    fn primary() -> Option<Self> {
++        if !crate::windows::dll::system_dll("dxva2.dll") {
++            return None;
++        }
++        // SAFETY: the primary monitor of this session; no window is involved.
++        let display = unsafe { MonitorFromWindow(HWND::default(), MONITOR_DEFAULTTOPRIMARY) };
++        if display.is_invalid() {
++            return None;
++        }
++        let mut count = 0u32;
++        // SAFETY: an out parameter of the documented size.
++        if unsafe { GetNumberOfPhysicalMonitorsFromHMONITOR(display, &raw mut count) }.is_err() {
++            return None;
++        }
++        let count = usize::try_from(count).unwrap_or(0);
++        if count == 0 {
++            return None;
++        }
++        let mut monitors = vec![PHYSICAL_MONITOR::default(); count];
++        // SAFETY: room for `count` monitors, which is what the call fills in.
++        if unsafe { GetPhysicalMonitorsFromHMONITOR(display, &mut monitors) }.is_err() {
++            return None;
++        }
++        Some(Self(monitors))
++    }
++
++    /// The brightness the first monitor that answers reports, 0-100.
++    fn read(&self) -> Option<u8> {
++        for monitor in &self.0 {
++            if let Some((current, max)) = range(monitor) {
++                return Some(percent(current, max));
++            }
++        }
++        None
++    }
++
++    /// Sets the brightness on the first monitor that answers, and returns what it reports after.
++    fn write(&self, level: u8) -> Option<u8> {
++        for monitor in &self.0 {
++            let Some((_, max)) = range(monitor) else {
++                continue;
++            };
++            let value = u32::from(level.min(100)) * max / 100;
++            // SAFETY: a DDC/CI request on a monitor handle that is open.
++            if unsafe { SetVCPFeature(monitor.hPhysicalMonitor, BRIGHTNESS, value) } != 0 {
++                return Some(percent(value, max));
++            }
++        }
++        None
++    }
++}
++
++impl Drop for Monitors {
++    fn drop(&mut self) {
++        // SAFETY: the handles came from GetPhysicalMonitorsFromHMONITOR and are destroyed once.
++        if let Err(err) = unsafe { DestroyPhysicalMonitors(&self.0) } {
++            log::debug!("could not close the monitors' handles: {err}");
++        }
++    }
++}
++
++/// One monitor's brightness value and the maximum it counts to, when it answers DDC/CI.
++fn range(monitor: &PHYSICAL_MONITOR) -> Option<(u32, u32)> {
++    let mut current = 0u32;
++    let mut max = 0u32;
++    // SAFETY: a DDC/CI request on a monitor handle that is open; both out parameters are the ones
++    // the call documents.
++    let asked = unsafe {
++        GetVCPFeatureAndVCPFeatureReply(
++            monitor.hPhysicalMonitor,
++            BRIGHTNESS,
++            None,
++            &raw mut current,
++            Some(&raw mut max),
++        )
++    };
++    (asked != 0 && max > 0).then_some((current.min(max), max))
++}
++
++/// A monitor's own value as 0-100.
++fn percent(value: u32, max: u32) -> u8 {
++    if max == 0 {
++        return 0;
++    }
++    u8::try_from((u64::from(value) * 100 / u64::from(max)).min(100)).unwrap_or(100)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Monitors count their brightness differently, and the widget's share is the same either way.
++    #[test]
++    fn monitors_ranges_become_a_share() {
++        assert_eq!(percent(50, 100), 50);
++        assert_eq!(percent(128, 255), 50);
++        assert_eq!(percent(255, 255), 100);
++        assert_eq!(percent(0, 255), 0);
++        assert_eq!(percent(300, 255), 100, "a monitor past its own maximum");
++        assert_eq!(percent(5, 0), 0, "no maximum to divide by");
++    }
++
++    /// This machine answers if it can, and what it answers fits a widget.
++    #[test]
++    fn this_machine_reports_its_brightness() {
++        let Some(read) = level() else {
++            return; // No DDC/CI monitor here.
++        };
++        assert!(read <= 100);
++        assert_eq!(
++            level(),
++            Some(read),
++            "a second read within the two seconds is kept"
++        );
++    }
++}
+diff --git a/crates/platform/src/windows/sysmon/cpu.rs b/crates/platform/src/windows/sysmon/cpu.rs
+new file mode 100644
+index 0000000..fa45aa1
+--- /dev/null
++++ b/crates/platform/src/windows/sysmon/cpu.rs
+@@ -0,0 +1,163 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The processor's load, as the dock's CPU widget shows it.
++//!
++//! `GetSystemTimes` counts the time every processor has spent idle, in the kernel and in user
++//! mode, since Windows started. A share of busy time is therefore a difference between two reads,
++//! never one read on its own, and the first read in the process only sets the baseline.
++//!
++//! Windows has no notification for this: it is the one provider here that samples, on its own
++//! thread, once a second, and publishes only when the number it shows changed. A widget that wants
++//! the load without watching reads it on demand, against the last read this process made.
++
++use std::sync::{Arc, OnceLock};
++use std::time::Duration;
++
++use parking_lot::Mutex;
++use windows::Win32::Foundation::FILETIME;
++use windows::Win32::System::Threading::{
++    ALL_PROCESSOR_GROUPS, GetActiveProcessorCount, GetSystemTimes,
++};
++
++use super::{Channel, Event, Feed, Subscription};
++
++/// How often the watcher samples. A second is what the widget shows, and a longer gap would make
++/// the number jump.
++const EVERY: Duration = Duration::from_secs(1);
++
++/// The processor's load now.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Load {
++    /// The busy share of every processor together, 0-100.
++    pub percent: u8,
++    /// How many logical processors the machine has.
++    pub processors: u32,
++}
++
++/// The load now. `None` on the first call in the process, which has nothing to measure against,
++/// and when the processor's counters didn't move.
++pub fn load() -> Option<Load> {
++    CHANNEL
++        .get_or_init(|| Channel::new("processor"))
++        .now(measure)
++}
++
++/// Starts sampling the load, and returns the subscription that is sent each change.
++pub fn watch() -> Option<Subscription<Load>> {
++    CHANNEL
++        .get_or_init(|| Channel::new("processor"))
++        .subscribe(watching)
++}
++
++static CHANNEL: OnceLock<Channel<Load>> = OnceLock::new();
++
++fn watching(feed: &Feed<Load>, stop: Arc<Event>) {
++    // The first read is only the baseline: the load is a difference between two of them, so the
++    // first value a subscription gets comes one interval in.
++    let _ = measure();
++    loop {
++        if super::wait_or_timeout(&stop, EVERY) {
++            break;
++        }
++        feed.publish(measure());
++    }
++}
++
++/// The counters `GetSystemTimes` reports.
++#[derive(Clone, Copy)]
++struct Counters {
++    /// Processor time spent idle, in 100-nanosecond units.
++    idle: u64,
++    /// Processor time spent at all (idle included), in the same units.
++    total: u64,
++}
++
++/// The last read, which the next one is measured against.
++static LAST: Mutex<Option<Counters>> = Mutex::new(None);
++
++/// The load since the previous read. The baseline is replaced every time, so a caller that asks
++/// faster than the watcher's second gets the share over that shorter span.
++fn measure() -> Option<Load> {
++    let now = read_counters()?;
++    let previous = LAST.lock().replace(now)?;
++    let total = now.total.saturating_sub(previous.total);
++    let idle = now.idle.saturating_sub(previous.idle).min(total);
++    if total == 0 {
++        // The counters didn't move: a span too short to measure, not an idle processor.
++        return None;
++    }
++    let busy = total - idle;
++    let percent = u8::try_from((busy.saturating_mul(100) / total).min(100)).unwrap_or(100);
++    Some(Load {
++        percent,
++        processors: processors(),
++    })
++}
++
++fn read_counters() -> Option<Counters> {
++    let mut idle = FILETIME::default();
++    let mut kernel = FILETIME::default();
++    let mut user = FILETIME::default();
++    // SAFETY: three out parameters of the size the call documents.
++    unsafe {
++        GetSystemTimes(
++            Some(&raw mut idle),
++            Some(&raw mut kernel),
++            Some(&raw mut user),
++        )
++    }
++    .ok()?;
++    // The kernel's time includes the idle time, so adding the two would count it twice.
++    Some(Counters {
++        idle: ticks(idle),
++        total: ticks(kernel) + ticks(user),
++    })
++}
++
++/// A `FILETIME` as the 100-nanosecond count it holds, without going through the wall clock.
++fn ticks(time: FILETIME) -> u64 {
++    (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
++}
++
++/// How many logical processors this machine has, read once.
++fn processors() -> u32 {
++    static COUNT: OnceLock<u32> = OnceLock::new();
++    *COUNT.get_or_init(|| {
++        // SAFETY: no pointers; the group is the one Windows documents for "all of them".
++        unsafe { GetActiveProcessorCount(ALL_PROCESSOR_GROUPS) }
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// A `FILETIME` is two halves of one 64-bit count.
++    #[test]
++    fn a_filetime_is_its_two_halves() {
++        let time = FILETIME {
++            dwLowDateTime: 1,
++            dwHighDateTime: 1,
++        };
++        assert_eq!(ticks(time), (1 << 32) | 1);
++        assert_eq!(ticks(FILETIME::default()), 0);
++    }
++
++    /// This machine answers, and what it answers is a share a widget can draw.
++    #[test]
++    fn this_machine_reports_its_load() {
++        // Two reads with a gap between them: the first only sets the baseline.
++        let _ = measure();
++        std::thread::sleep(Duration::from_millis(120));
++        let Some(load) = measure() else {
++            return; // The counters didn't move, which a test can't tell from a machine at rest.
++        };
++        assert!(load.percent <= 100);
++        assert!(
++            load.processors >= 1,
++            "a machine runs on at least one processor"
++        );
++    }
++}
+diff --git a/crates/platform/src/windows/sysmon/media.rs b/crates/platform/src/windows/sysmon/media.rs
+new file mode 100644
+index 0000000..d03edba
+--- /dev/null
++++ b/crates/platform/src/windows/sysmon/media.rs
+@@ -0,0 +1,518 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The track Windows' media session is playing: what it is, who made it, whether it is playing,
++//! where it is, and the buttons that control it.
++//!
++//! The source is `GlobalSystemMediaTransportControlsSessionManager`, the same one the volume flyout
++//! reads: whatever player holds the system's media session (Spotify, a browser tab, Media Player)
++//! publishes its track there, and Windows tells this module when the session, its properties, its
++//! playback state or its position changed. Nothing is polled, and a machine with no player open
++//! has no session, which is `None` rather than an error.
++//!
++//! The session's events arrive on threads of Windows' own, so each one only sets an event; the
++//! watcher thread does the WinRT calls and publishes the snapshot.
++
++use std::sync::{Arc, OnceLock};
++use std::time::Duration;
++
++use windows::Foundation::TypedEventHandler;
++use windows::Media::Control::{
++    CurrentSessionChangedEventArgs, GlobalSystemMediaTransportControlsSession,
++    GlobalSystemMediaTransportControlsSessionManager,
++    GlobalSystemMediaTransportControlsSessionPlaybackStatus, MediaPropertiesChangedEventArgs,
++    PlaybackInfoChangedEventArgs, SessionsChangedEventArgs, TimelinePropertiesChangedEventArgs,
++};
++use windows::Storage::Streams::{DataReader, IRandomAccessStreamReference};
++use windows::core::RuntimeType;
++use windows_future::{AsyncOperationCompletedHandler, IAsyncOperation};
++
++use super::{Channel, Event, Feed, Subscription, Woke, wait};
++use crate::windows::fileops::Com;
++
++/// A cover larger than this is not an album cover: the widget would never show it, and holding it
++/// would be the only cost.
++const MAX_COVER: u64 = 8 * 1024 * 1024;
++
++/// How long a WinRT call may take before the widget gives up on it.
++const CALL_TIMEOUT: Duration = Duration::from_secs(10);
++
++/// The track now, as the dock's media widget shows it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Track {
++    /// The track's title, as the player names it.
++    pub title: String,
++    /// Who performs it; empty when the player names no artist.
++    pub artist: String,
++    /// The album it is from; empty when the player names none.
++    pub album: String,
++    /// The cover as the bytes of the image file the player supplied (PNG or JPEG), when it has
++    /// one.
++    pub cover: Option<Vec<u8>>,
++    /// Whether the player says it is playing (rather than paused, stopped or changing).
++    pub playing: bool,
++    /// Where the track is, and how long it is, in milliseconds. A player that reports no timeline
++    /// has both at zero.
++    pub position_ms: u64,
++    /// The track's length, in milliseconds.
++    pub length_ms: u64,
++}
++
++impl Track {
++    /// Whether there is anything to show: a session with no title is a player that has just
++    /// started and not named anything yet.
++    fn is_empty(&self) -> bool {
++        self.title.is_empty() && self.artist.is_empty() && self.album.is_empty()
++    }
++}
++
++/// The track now. `None` when no player holds the media session.
++pub fn track() -> Option<Track> {
++    // On a thread of its own: the caller may be a single-threaded apartment, which would wait
++    // forever for a completion it has to dispatch itself.
++    let (tx, rx) = flume::bounded(1);
++    std::thread::Builder::new()
++        .name("media read".into())
++        .spawn(move || {
++            let _ = tx.send(read_now());
++        })
++        .ok()?;
++    rx.recv_timeout(CALL_TIMEOUT).ok()?
++}
++
++/// One read of the current session, on a thread that is free to wait for Windows' own threads.
++fn read_now() -> Option<Track> {
++    let _com = Com::init_waiting().ok()?;
++    let manager = manager()?;
++    let session = current(&manager)?;
++    let track = read(&session, &mut Cover::default())?;
++    (!track.is_empty()).then_some(track)
++}
++
++/// Starts the player playing. False when no player holds the session or it refused.
++pub fn play() -> bool {
++    on_session(|session| {
++        let operation = session.TryPlayAsync().ok();
++        operation.is_some_and(|operation| block_on(operation).unwrap_or(false))
++    })
++}
++
++/// Pauses the player. False when no player holds the session or it refused.
++pub fn pause() -> bool {
++    on_session(|session| {
++        let operation = session.TryPauseAsync().ok();
++        operation.is_some_and(|operation| block_on(operation).unwrap_or(false))
++    })
++}
++
++/// Skips to the next track. False when no player holds the session or it refused.
++pub fn next() -> bool {
++    on_session(|session| {
++        let operation = session.TrySkipNextAsync().ok();
++        operation.is_some_and(|operation| block_on(operation).unwrap_or(false))
++    })
++}
++
++/// Goes back a track. False when no player holds the session or it refused.
++pub fn previous() -> bool {
++    on_session(|session| {
++        let operation = session.TrySkipPreviousAsync().ok();
++        operation.is_some_and(|operation| block_on(operation).unwrap_or(false))
++    })
++}
++
++/// Starts hearing about the media session, and returns the subscription that is sent each change.
++pub fn watch() -> Option<Subscription<Track>> {
++    CHANNEL
++        .get_or_init(|| Channel::new("media"))
++        .subscribe(watching)
++}
++
++static CHANNEL: OnceLock<Channel<Track>> = OnceLock::new();
++
++fn watching(feed: &Feed<Track>, stop: Arc<Event>) {
++    let Ok(_com) = Com::init_waiting() else {
++        log::warn!("the media watch has no COM; the widget won't follow the player");
++        return;
++    };
++    let Some(changed) = Event::new() else {
++        return;
++    };
++    let Some(manager) = manager() else {
++        return;
++    };
++    let listening = listen(&manager, &changed);
++    let mut watched = Watched::default();
++    feed.publish(refresh(&manager, &mut watched, &changed));
++    loop {
++        match wait(&stop, Some(&changed), false) {
++            Some(Woke::Changed) => {
++                changed.reset();
++                feed.publish(refresh(&manager, &mut watched, &changed));
++            }
++            // The last subscription has gone, or the wait itself failed.
++            Some(Woke::Stop) | Some(Woke::Message) | None => break,
++        }
++    }
++    listening.stop(&manager);
++    watched.stop();
++}
++
++/// Registers for the manager's own changes: a new session, and a new current session.
++fn listen(
++    manager: &GlobalSystemMediaTransportControlsSessionManager,
++    changed: &Arc<Event>,
++) -> Listening {
++    let mut listening = Listening::default();
++    let session_changed = Arc::clone(changed);
++    let handler = TypedEventHandler::new(
++        move |_sender: windows::core::Ref<GlobalSystemMediaTransportControlsSessionManager>,
++              _args: windows::core::Ref<SessionsChangedEventArgs>| {
++            session_changed.set();
++            Ok(())
++        },
++    );
++    match manager.SessionsChanged(&handler) {
++        Ok(token) => listening.sessions = Some(token),
++        Err(err) => log::debug!("could not hear the media sessions: {err}"),
++    }
++    let current_changed = Arc::clone(changed);
++    let handler = TypedEventHandler::new(
++        move |_sender: windows::core::Ref<GlobalSystemMediaTransportControlsSessionManager>,
++              _args: windows::core::Ref<CurrentSessionChangedEventArgs>| {
++            current_changed.set();
++            Ok(())
++        },
++    );
++    match manager.CurrentSessionChanged(&handler) {
++        Ok(token) => listening.current = Some(token),
++        Err(err) => log::debug!("could not hear the current media session: {err}"),
++    }
++    listening
++}
++
++/// The manager's two registrations, removed when it goes.
++#[derive(Default)]
++struct Listening {
++    sessions: Option<i64>,
++    current: Option<i64>,
++}
++
++impl Listening {
++    fn stop(&self, manager: &GlobalSystemMediaTransportControlsSessionManager) {
++        if let Some(token) = self.sessions {
++            if let Err(err) = manager.RemoveSessionsChanged(token) {
++                log::debug!("could not stop hearing the media sessions: {err}");
++            }
++        }
++        if let Some(token) = self.current {
++            if let Err(err) = manager.RemoveCurrentSessionChanged(token) {
++                log::debug!("could not stop hearing the current media session: {err}");
++            }
++        }
++    }
++}
++
++/// The session being shown, with its own registrations and the cover already fetched for it.
++#[derive(Default)]
++struct Watched {
++    session: Option<Current>,
++}
++
++impl Watched {
++    fn stop(&mut self) {
++        if let Some(current) = self.session.take() {
++            current.stop();
++        }
++    }
++}
++
++/// One session, its three tokens, and the cover that belongs to the track it last described.
++struct Current {
++    session: GlobalSystemMediaTransportControlsSession,
++    properties: Option<i64>,
++    playback: Option<i64>,
++    timeline: Option<i64>,
++    cover: Cover,
++}
++
++/// The cover art and the track it was fetched for: a timeline change doesn't fetch it again, and a
++/// new track does.
++#[derive(Default)]
++struct Cover {
++    described: Option<(String, String, String)>,
++    bytes: Option<Vec<u8>>,
++}
++
++impl Current {
++    fn stop(&self) {
++        if let Some(token) = self.properties {
++            if let Err(err) = self.session.RemoveMediaPropertiesChanged(token) {
++                log::debug!("could not stop hearing the track: {err}");
++            }
++        }
++        if let Some(token) = self.playback {
++            if let Err(err) = self.session.RemovePlaybackInfoChanged(token) {
++                log::debug!("could not stop hearing the playback: {err}");
++            }
++        }
++        if let Some(token) = self.timeline {
++            if let Err(err) = self.session.RemoveTimelinePropertiesChanged(token) {
++                log::debug!("could not stop hearing the position: {err}");
++            }
++        }
++    }
++}
++
++/// Reads the session and publishes what it says, moving to a new session when there is one.
++fn refresh(
++    manager: &GlobalSystemMediaTransportControlsSessionManager,
++    watched: &mut Watched,
++    changed: &Arc<Event>,
++) -> Option<Track> {
++    let session = current(manager);
++    // A different session: let go of the old one's handlers and take the new one's.
++    let same = match (&watched.session, &session) {
++        (Some(current), Some(session)) => current.session == *session,
++        (None, None) => true,
++        _ => false,
++    };
++    if !same {
++        watched.stop();
++        watched.session = session.map(|session| Current::new(session, changed));
++    }
++    let current = watched.session.as_mut()?;
++    let track = read(&current.session, &mut current.cover)?;
++    (!track.is_empty()).then_some(track)
++}
++
++impl Current {
++    /// A session with its three registrations made: the track, the playback state and the
++    /// position each wake the watcher, and each is removed when the session goes.
++    fn new(session: GlobalSystemMediaTransportControlsSession, changed: &Arc<Event>) -> Self {
++        let mut current = Self {
++            session,
++            properties: None,
++            playback: None,
++            timeline: None,
++            cover: Cover::default(),
++        };
++        let properties = Arc::clone(changed);
++        let handler = TypedEventHandler::new(
++            move |_sender: windows::core::Ref<GlobalSystemMediaTransportControlsSession>,
++                  _args: windows::core::Ref<MediaPropertiesChangedEventArgs>| {
++                properties.set();
++                Ok(())
++            },
++        );
++        match current.session.MediaPropertiesChanged(&handler) {
++            Ok(token) => current.properties = Some(token),
++            Err(err) => log::debug!("could not hear the track change: {err}"),
++        }
++        let playback = Arc::clone(changed);
++        let handler = TypedEventHandler::new(
++            move |_sender: windows::core::Ref<GlobalSystemMediaTransportControlsSession>,
++                  _args: windows::core::Ref<PlaybackInfoChangedEventArgs>| {
++                playback.set();
++                Ok(())
++            },
++        );
++        match current.session.PlaybackInfoChanged(&handler) {
++            Ok(token) => current.playback = Some(token),
++            Err(err) => log::debug!("could not hear the playback change: {err}"),
++        }
++        let timeline = Arc::clone(changed);
++        let handler = TypedEventHandler::new(
++            move |_sender: windows::core::Ref<GlobalSystemMediaTransportControlsSession>,
++                  _args: windows::core::Ref<TimelinePropertiesChangedEventArgs>| {
++                timeline.set();
++                Ok(())
++            },
++        );
++        match current.session.TimelinePropertiesChanged(&handler) {
++            Ok(token) => current.timeline = Some(token),
++            Err(err) => log::debug!("could not hear the position change: {err}"),
++        }
++        current
++    }
++}
++
++/// Reads one session's track. `current` keeps the cover across calls, so a timeline change costs
++/// no image fetch.
++fn read(session: &GlobalSystemMediaTransportControlsSession, cover: &mut Cover) -> Option<Track> {
++    let properties = block_on(session.TryGetMediaPropertiesAsync().ok()?)?;
++    let title = properties
++        .Title()
++        .map(|title| title.to_string())
++        .unwrap_or_default();
++    let artist = properties
++        .Artist()
++        .map(|artist| artist.to_string())
++        .unwrap_or_default();
++    let album = properties
++        .AlbumTitle()
++        .map(|album| album.to_string())
++        .unwrap_or_default();
++    let described = (title.clone(), artist.clone(), album.clone());
++    if cover.described.as_ref() != Some(&described) {
++        cover.bytes = properties
++            .Thumbnail()
++            .ok()
++            .and_then(|thumbnail| cover_bytes(&thumbnail));
++        cover.described = Some(described);
++    }
++    let playing = session
++        .GetPlaybackInfo()
++        .and_then(|info| info.PlaybackStatus())
++        .is_ok_and(|status| {
++            status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing
++        });
++    let (position_ms, length_ms) = session
++        .GetTimelineProperties()
++        .map(|timeline| {
++            let start = timeline
++                .StartTime()
++                .map_or(0, |time| ticks_to_ms(time.Duration));
++            let position = timeline
++                .Position()
++                .map_or(0, |time| ticks_to_ms(time.Duration));
++            let end = timeline
++                .EndTime()
++                .map_or(0, |time| ticks_to_ms(time.Duration));
++            (position.saturating_sub(start), end.saturating_sub(start))
++        })
++        .unwrap_or((0, 0));
++    Some(Track {
++        title,
++        artist,
++        album,
++        cover: cover.bytes.clone(),
++        playing,
++        position_ms,
++        length_ms,
++    })
++}
++
++/// The cover as the bytes of the image file the player supplied.
++fn cover_bytes(reference: &IRandomAccessStreamReference) -> Option<Vec<u8>> {
++    let stream = block_on(reference.OpenReadAsync().ok()?)?;
++    let size = stream.Size().ok()?;
++    if size == 0 || size > MAX_COVER {
++        return None;
++    }
++    let input = stream.GetInputStreamAt(0).ok()?;
++    let reader = DataReader::CreateDataReader(&input).ok()?;
++    let loaded = block_on(reader.LoadAsync(u32::try_from(size).ok()?).ok()?)?;
++    let mut bytes = vec![0u8; usize::try_from(loaded).ok()?];
++    reader.ReadBytes(&mut bytes).ok()?;
++    Some(bytes)
++}
++
++/// 100-nanosecond ticks, as milliseconds.
++fn ticks_to_ms(ticks: i64) -> u64 {
++    u64::try_from(ticks.max(0) / 10_000).unwrap_or(0)
++}
++
++/// The session manager, asked for once per call: it is a singleton inside Windows.
++fn manager() -> Option<GlobalSystemMediaTransportControlsSessionManager> {
++    block_on(GlobalSystemMediaTransportControlsSessionManager::RequestAsync().ok()?)
++}
++
++/// The session the widget shows: the one Windows calls current, which is the player the volume
++/// flyout's media keys go to.
++fn current(
++    manager: &GlobalSystemMediaTransportControlsSessionManager,
++) -> Option<GlobalSystemMediaTransportControlsSession> {
++    manager.GetCurrentSession().ok()
++}
++
++/// Runs `action` on the current session, on a thread of its own: the caller may be a
++/// single-threaded apartment, which would wait forever for a completion it must dispatch itself.
++fn on_session(
++    action: impl FnOnce(&GlobalSystemMediaTransportControlsSession) -> bool + Send + 'static,
++) -> bool {
++    let (tx, rx) = flume::bounded(1);
++    let started = std::thread::Builder::new()
++        .name("media key".into())
++        .spawn(move || {
++            let sent = match Com::init_waiting() {
++                Ok(_com) => manager()
++                    .and_then(|manager| current(&manager))
++                    .is_some_and(|session| action(&session)),
++                Err(err) => {
++                    log::debug!("no COM for a media key: {err}");
++                    false
++                }
++            };
++            let _ = tx.send(sent);
++        });
++    if started.is_err() {
++        return false;
++    }
++    rx.recv_timeout(CALL_TIMEOUT).unwrap_or(false)
++}
++
++/// Waits for a WinRT operation and returns what it produced. The thread must be multithreaded: the
++/// completion is delivered on a thread of Windows' own, never on this one.
++fn block_on<T: RuntimeType + 'static>(operation: IAsyncOperation<T>) -> Option<T> {
++    let (tx, rx) = flume::bounded(1);
++    let handler = AsyncOperationCompletedHandler::new(move |_operation, _status| {
++        let _ = tx.send(());
++        Ok(())
++    });
++    if let Err(err) = operation.SetCompleted(&handler) {
++        log::debug!("could not wait for a media call: {err}");
++        return None;
++    }
++    // The handler may run before SetCompleted returns, so the wait comes after it either way.
++    rx.recv_timeout(CALL_TIMEOUT).ok()?;
++    operation.GetResults().ok()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Ticks are 100 nanoseconds, and a timeline that runs backwards reads as zero rather than
++    /// wrapping to a number no widget can show.
++    #[test]
++    fn ticks_are_milliseconds() {
++        assert_eq!(ticks_to_ms(0), 0);
++        assert_eq!(ticks_to_ms(10_000), 1);
++        assert_eq!(ticks_to_ms(2_000_000), 200);
++        assert_eq!(ticks_to_ms(-5), 0);
++    }
++
++    /// A session with no title is nothing to show, but a title on its own is.
++    #[test]
++    fn an_unnamed_session_is_empty() {
++        let empty = Track {
++            title: String::new(),
++            artist: String::new(),
++            album: String::new(),
++            cover: None,
++            playing: false,
++            position_ms: 0,
++            length_ms: 0,
++        };
++        assert!(empty.is_empty());
++        let named = Track {
++            title: "Song".into(),
++            ..empty
++        };
++        assert!(!named.is_empty());
++    }
++
++    /// This machine answers, whatever is playing, and nothing panics when nothing is.
++    #[test]
++    fn this_machine_reports_its_player() {
++        let Some(track) = track() else {
++            return; // No player holding the session here.
++        };
++        assert!(!track.is_empty(), "a session with a track has a name");
++        if track.length_ms > 0 {
++            assert!(track.position_ms <= track.length_ms + 1_000, "{track:?}");
++        }
++    }
++}
+diff --git a/crates/platform/src/windows/sysmon/mod.rs b/crates/platform/src/windows/sysmon/mod.rs
+new file mode 100644
+index 0000000..f274493
+--- /dev/null
++++ b/crates/platform/src/windows/sysmon/mod.rs
+@@ -0,0 +1,426 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! What the dock's system widgets show, as snapshots: the network, the volume, the track that is
++//! playing, the processor's load, the battery and the screen's brightness.
++//!
++//! Every provider answers the same two questions and nothing else: what the value is now
++//! ([`network::state`], [`audio::volume`] and the like), and a [`Subscription`] that is sent the
++//! value each time Windows says it changed. Nothing here polls: the providers Windows can tell
++//! about (the network, the volume, the media session, the battery) register for the system's own
++//! notifications, and the two Windows has no event for (the processor's load and DDC/CI's
++//! brightness) say so where they are.
++//!
++//! A provider's watch is a thread of its own, started by the first subscription and ended by the
++//! last one. It unregisters what it registered and closes what it opened on the way out, so a
++//! dock that stops showing a widget stops paying for it. A value this machine cannot have (a
++//! desktop has no battery, a monitor without DDC/CI has no brightness) is `None`, never a panic.
++
++pub mod audio;
++pub mod battery;
++pub mod brightness;
++pub mod cpu;
++pub mod media;
++pub mod network;
++
++use std::sync::Arc;
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::time::Duration;
++
++use parking_lot::{Mutex, RwLock};
++use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
++use windows::Win32::System::Threading::{
++    CreateEventW, INFINITE, ResetEvent, SetEvent, WaitForMultipleObjects, WaitForSingleObject,
++};
++use windows::Win32::UI::WindowsAndMessaging::{
++    DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
++    TranslateMessage,
++};
++use windows::core::{Owned, PCWSTR};
++
++/// What a subscription is told: the provider's new value, or that this machine no longer has one.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Change<T> {
++    /// The value now.
++    Value(T),
++    /// The machine stopped having it (the battery was taken out, the player closed...).
++    Gone,
++}
++
++/// The latest value of one provider, and the subscriptions it is sent to.
++pub(crate) struct Feed<T> {
++    latest: RwLock<Option<T>>,
++    /// The subscriptions' ends; one whose subscription has gone is dropped on the next change.
++    watchers: Mutex<Vec<flume::Sender<Change<T>>>>,
++}
++
++impl<T> Feed<T> {
++    const fn new() -> Self {
++        Self {
++            latest: RwLock::new(None),
++            watchers: Mutex::new(Vec::new()),
++        }
++    }
++
++    fn latest(&self) -> Option<T>
++    where
++        T: Clone,
++    {
++        self.latest.read().clone()
++    }
++}
++
++impl<T: Clone + PartialEq> Feed<T> {
++    /// Keeps `value` as the latest and sends it to every subscription, when it is not what they
++    /// were last sent. True when it changed.
++    fn publish(&self, value: Option<T>) -> bool {
++        {
++            let mut latest = self.latest.write();
++            if *latest == value {
++                return false;
++            }
++            *latest = value.clone();
++        }
++        let change = value.map_or(Change::Gone, Change::Value);
++        let mut watchers = self.watchers.lock();
++        watchers.retain(|watcher| watcher.send(change.clone()).is_ok());
++        true
++    }
++}
++
++/// A manual-reset event: a watcher thread sleeps on it, and a callback Windows makes on another
++/// thread sets it.
++pub(crate) struct Event(Owned<HANDLE>);
++
++// SAFETY: an event handle may be set, reset, waited on and closed from any thread.
++unsafe impl Send for Event {}
++// SAFETY: as above; none of those needs exclusive access.
++unsafe impl Sync for Event {}
++
++impl Event {
++    /// A new event, not set.
++    pub(crate) fn new() -> Option<Arc<Self>> {
++        // SAFETY: an unnamed manual-reset event, not set; no attributes and no name.
++        let event = unsafe { CreateEventW(None, true, false, PCWSTR::null()) }.ok()?;
++        // SAFETY: CreateEventW returned a handle only this owns; closed when the last share goes.
++        Some(Arc::new(Self(unsafe { Owned::new(event) })))
++    }
++
++    pub(crate) fn handle(&self) -> HANDLE {
++        *self.0
++    }
++
++    /// Wakes whoever waits on it. Logged, never returned: a watch that can't be woken ends with
++    /// the process.
++    pub(crate) fn set(&self) {
++        // SAFETY: the handle is open as long as this exists.
++        if let Err(err) = unsafe { SetEvent(*self.0) } {
++            log::debug!("could not set a watcher's event: {err}");
++        }
++    }
++
++    pub(crate) fn reset(&self) {
++        // SAFETY: as above.
++        if let Err(err) = unsafe { ResetEvent(*self.0) } {
++            log::debug!("could not reset a watcher's event: {err}");
++        }
++    }
++}
++
++/// Why a watcher thread woke.
++pub(crate) enum Woke {
++    /// The last subscription has gone: unregister and end.
++    Stop,
++    /// A source said something changed: read again and publish.
++    Changed,
++    /// A message for this thread: dispatch it, which is how a single-threaded apartment gets its
++    /// connection point callbacks.
++    Message,
++}
++
++/// Waits until the stop event, the change event, or (when `pump`) a message arrives. `None` when
++/// the wait itself failed, which ends the watch as well.
++pub(crate) fn wait(stop: &Event, changed: Option<&Event>, pump: bool) -> Option<Woke> {
++    let mut handles = vec![stop.handle()];
++    if let Some(changed) = changed {
++        handles.push(changed.handle());
++    }
++    // SAFETY: every handle is an event that the caller keeps open for the whole wait.
++    let woke = if pump {
++        unsafe { MsgWaitForMultipleObjects(Some(&handles), false, INFINITE, QS_ALLINPUT) }
++    } else {
++        unsafe { WaitForMultipleObjects(&handles, false, INFINITE) }
++    };
++    match woke.0.wrapping_sub(WAIT_OBJECT_0.0) {
++        0 => Some(Woke::Stop),
++        1 if changed.is_some() => Some(Woke::Changed),
++        index if pump && usize::try_from(index).is_ok_and(|index| index == handles.len()) => {
++            Some(Woke::Message)
++        }
++        _ => None,
++    }
++}
++
++/// Waits up to `timeout` for the stop event. True when the watch should end: the last
++/// subscription has gone, or the wait itself failed.
++pub(crate) fn wait_or_timeout(stop: &Event, timeout: Duration) -> bool {
++    let millis = u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX);
++    // SAFETY: the event is open for as long as the caller holds it.
++    let woke = unsafe { WaitForSingleObject(stop.handle(), millis) };
++    woke != WAIT_TIMEOUT
++}
++
++/// Handles every message waiting for this thread. A single-threaded apartment's connection point
++/// callbacks arrive as messages, so a thread that only waits would never see them.
++pub(crate) fn pump_messages() {
++    let mut message = MSG::default();
++    // SAFETY: this thread's own queue; `message` is a valid out parameter, and each message taken
++    // is dispatched to the window it was sent to.
++    while unsafe { PeekMessageW(&raw mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
++        // SAFETY: `message` holds a message that was just taken from the queue.
++        let _ = unsafe { TranslateMessage(&raw const message) };
++        // SAFETY: as above.
++        unsafe { DispatchMessageW(&raw const message) };
++    }
++}
++
++/// One provider: its latest value, its subscriptions, and the thread that hears Windows.
++pub(crate) struct Channel<T> {
++    inner: Arc<Inner<T>>,
++}
++
++struct Inner<T> {
++    name: &'static str,
++    feed: Feed<T>,
++    watch: Mutex<Option<Watch>>,
++    subscriptions: AtomicUsize,
++}
++
++impl<T: Clone + PartialEq + Send + Sync + 'static> Channel<T> {
++    pub(crate) fn new(name: &'static str) -> Self {
++        Self {
++            inner: Arc::new(Inner {
++                name,
++                feed: Feed::new(),
++                watch: Mutex::new(None),
++                subscriptions: AtomicUsize::new(0),
++            }),
++        }
++    }
++
++    /// The value now: what the watcher last saw, or a fresh read when nothing is watching or
++    /// nothing has been read yet.
++    pub(crate) fn now(&self, read: impl FnOnce() -> Option<T>) -> Option<T> {
++        let watched = self.inner.watch.lock().is_some();
++        let latest = self.inner.feed.latest();
++        if watched {
++            if let Some(value) = latest {
++                return Some(value);
++            }
++        }
++        read()
++    }
++
++    /// Starts the watch when it isn't running, and returns a subscription that is sent every
++    /// change. `run` is the provider's own work on the watcher's thread; it publishes the first
++    /// value itself, so a subscriber that just asked has one before the first change.
++    pub(crate) fn subscribe(
++        &self,
++        run: impl FnOnce(&Feed<T>, Arc<Event>) + Send + 'static,
++    ) -> Option<Subscription<T>> {
++        {
++            let mut watch = self.inner.watch.lock();
++            if watch.is_none() {
++                let inner = Arc::clone(&self.inner);
++                *watch = Some(Watch::spawn(self.inner.name, move |stop| {
++                    run(&inner.feed, stop);
++                })?);
++            }
++        }
++        self.inner.subscriptions.fetch_add(1, Ordering::Relaxed);
++        let (tx, rx) = flume::unbounded();
++        self.inner.feed.watchers.lock().push(tx);
++        Some(Subscription {
++            rx,
++            inner: Arc::clone(&self.inner),
++        })
++    }
++}
++
++/// One subscription: the value now, and the changes as Windows reports them.
++pub struct Subscription<T> {
++    rx: flume::Receiver<Change<T>>,
++    inner: Arc<Inner<T>>,
++}
++
++impl<T: Clone> Subscription<T> {
++    /// The value now, without waiting.
++    pub fn latest(&self) -> Option<T> {
++        self.inner.feed.latest()
++    }
++
++    /// The next change, waiting for it as long as Windows takes. `None` when the watch has ended.
++    pub fn recv(&self) -> Option<Change<T>> {
++        self.rx.recv().ok()
++    }
++
++    /// The next change, if one has already arrived.
++    pub fn try_recv(&self) -> Option<Change<T>> {
++        self.rx.try_recv().ok()
++    }
++
++    /// The next change within `timeout`.
++    pub fn recv_timeout(&self, timeout: Duration) -> Option<Change<T>> {
++        self.rx.recv_timeout(timeout).ok()
++    }
++}
++
++impl<T> Drop for Subscription<T> {
++    fn drop(&mut self) {
++        if self.inner.subscriptions.fetch_sub(1, Ordering::AcqRel) == 1 {
++            // The last one: the watcher ends, and takes its registrations with it.
++            let watch = self.inner.watch.lock().take();
++            drop(watch);
++        }
++    }
++}
++
++/// A provider's watcher thread: told to stop, and waited for, when it is dropped.
++struct Watch {
++    stop: Arc<Event>,
++    thread: Option<std::thread::JoinHandle<()>>,
++}
++
++impl Watch {
++    fn spawn(name: &str, run: impl FnOnce(Arc<Event>) + Send + 'static) -> Option<Self> {
++        let stop = Event::new()?;
++        let for_thread = Arc::clone(&stop);
++        let thread = std::thread::Builder::new()
++            .name(name.into())
++            .spawn(move || run(for_thread))
++            .ok()?;
++        Some(Self {
++            stop,
++            thread: Some(thread),
++        })
++    }
++}
++
++/// How long a watcher is given to finish what it was doing before the thread that ended it moves
++/// on. A watcher leaves its wait at once, but a system call it is in the middle of is not worth
++/// freezing the caller for: a media call has ten seconds to answer.
++const SHUTDOWN_GRACE: Duration = Duration::from_millis(200);
++
++impl Drop for Watch {
++    fn drop(&mut self) {
++        self.stop.set();
++        let Some(thread) = self.thread.take() else {
++            return;
++        };
++        let deadline = std::time::Instant::now() + SHUTDOWN_GRACE;
++        while !thread.is_finished() && std::time::Instant::now() < deadline {
++            std::thread::sleep(Duration::from_millis(1));
++        }
++        if thread.is_finished() {
++            if thread.join().is_err() {
++                log::debug!("a watcher thread panicked");
++            }
++        } else {
++            // Left to finish on its own: it still holds the registrations it made, which it
++            // removes when its last call answers.
++            log::debug!("a watcher is still finishing its last call");
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::sync::atomic::{AtomicBool, AtomicUsize};
++
++    /// A provider's thread that publishes what a test tells it to.
++    #[test]
++    fn a_subscription_is_sent_each_change_once() {
++        static CHANNEL: std::sync::OnceLock<Channel<u8>> = std::sync::OnceLock::new();
++        let channel = CHANNEL.get_or_init(|| Channel::new("test changes"));
++        let subscription = channel
++            .subscribe(|feed, _stop| {
++                feed.publish(Some(1));
++            })
++            .expect("a subscription");
++        // The watcher's first read reaches the subscriber.
++        assert_eq!(
++            subscription.recv_timeout(Duration::from_secs(5)),
++            Some(Change::Value(1))
++        );
++        assert_eq!(subscription.latest(), Some(1));
++        assert!(channel.now(|| Some(9)).is_some(), "the watched value");
++    }
++
++    /// The same value twice is told once, and a value that goes away is told as gone.
++    #[test]
++    fn only_changes_are_told() {
++        let feed: Feed<u8> = Feed::new();
++        let (tx, rx) = flume::unbounded();
++        feed.watchers.lock().push(tx);
++        assert!(feed.publish(Some(2)));
++        assert!(!feed.publish(Some(2)));
++        assert!(feed.publish(None));
++        assert_eq!(rx.try_recv(), Ok(Change::Value(2)));
++        assert_eq!(rx.try_recv(), Ok(Change::Gone));
++        assert!(rx.try_recv().is_err());
++        assert_eq!(feed.latest(), None);
++    }
++
++    /// The last subscription dropping ends the watcher thread, and its own work runs once.
++    #[test]
++    fn the_last_subscription_ends_the_watch() {
++        static CHANNEL: std::sync::OnceLock<Channel<u8>> = std::sync::OnceLock::new();
++        static STARTED: AtomicUsize = AtomicUsize::new(0);
++        static ENDED: AtomicBool = AtomicBool::new(false);
++        let channel = CHANNEL.get_or_init(|| Channel::new("test end"));
++        let first = channel
++            .subscribe(|_feed, stop| {
++                STARTED.fetch_add(1, Ordering::Relaxed);
++                // Ends when the last subscription goes, the way a provider's own loop does.
++                loop {
++                    if matches!(wait(&stop, None, false), Some(Woke::Stop) | None) {
++                        break;
++                    }
++                }
++                ENDED.store(true, Ordering::Relaxed);
++            })
++            .expect("a subscription");
++        let second = channel
++            .subscribe(|_feed, _stop| {})
++            .expect("a subscription");
++        assert_eq!(
++            STARTED.load(Ordering::Relaxed),
++            1,
++            "one watch for two subscribers"
++        );
++        drop(first);
++        assert!(
++            !ENDED.load(Ordering::Relaxed),
++            "the second one still wants it"
++        );
++        drop(second);
++        let deadline = std::time::Instant::now() + Duration::from_secs(5);
++        while !ENDED.load(Ordering::Relaxed) && std::time::Instant::now() < deadline {
++            std::thread::sleep(Duration::from_millis(5));
++        }
++        assert!(
++            ENDED.load(Ordering::Relaxed),
++            "the last one ended the watch"
++        );
++    }
++
++    /// A subscription that is asked after the watch ended reads the value afresh.
++    #[test]
++    fn reading_without_a_watch_asks_the_system() {
++        let channel: Channel<u8> = Channel::new("test read");
++        assert_eq!(channel.now(|| Some(7)), Some(7));
++        assert_eq!(channel.now(|| None), None);
++    }
++}
+diff --git a/crates/platform/src/windows/sysmon/network.rs b/crates/platform/src/windows/sysmon/network.rs
+new file mode 100644
+index 0000000..d667e55
+--- /dev/null
++++ b/crates/platform/src/windows/sysmon/network.rs
+@@ -0,0 +1,448 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The network the machine is on: whether it is connected, the name the dock's widget shows, what
++//! kind of connection it is, and the Wi-Fi signal.
++//!
++//! Two sources, each with the system's own notifications:
++//!
++//! - Network List Manager says whether anything is connected and whether it reaches the internet,
++//!   and names the connected network. Its changes come through a connection point, which a
++//!   single-threaded apartment delivers as messages.
++//! - The WLAN API says which Wi-Fi network is joined and how strong its signal is, and its MSM
++//!   notifications arrive when the signal changes.
++//!
++//! Both callbacks only set one event; the watcher thread reads the system and publishes, so no
++//! callback does COM work on a thread that isn't the watcher's.
++
++use std::sync::{Arc, OnceLock};
++
++use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE};
++use windows::Win32::NetworkManagement::WiFi::{
++    DOT11_SSID, L2_NOTIFICATION_DATA, WLAN_CONNECTION_ATTRIBUTES, WLAN_INTERFACE_INFO_LIST,
++    WLAN_NOTIFICATION_SOURCE_MSM, WLAN_NOTIFICATION_SOURCE_NONE, WlanCloseHandle,
++    WlanEnumInterfaces, WlanFreeMemory, WlanOpenHandle, WlanQueryInterface,
++    WlanRegisterNotification, wlan_interface_state_connected, wlan_intf_opcode_current_connection,
++};
++use windows::Win32::Networking::NetworkListManager::{
++    INetworkListManager, INetworkListManagerEvents, INetworkListManagerEvents_Impl,
++    NLM_CONNECTIVITY, NLM_ENUM_NETWORK_CONNECTED, NetworkListManager,
++};
++use windows::Win32::System::Com::{
++    CLSCTX_ALL, CoCreateInstance, IConnectionPoint, IConnectionPointContainer,
++};
++use windows::core::{GUID, Interface as _};
++
++use super::{Channel, Event, Feed, Subscription, Woke, wait};
++use crate::windows::fileops::Com;
++
++/// The network now, as the dock's network widget shows it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Network {
++    /// Whether Windows says a network is up.
++    pub connected: bool,
++    /// Whether that network reaches the internet, as Windows' own reachability test says.
++    pub internet: bool,
++    /// The name to show: the Wi-Fi network's SSID, or the name Windows has for the network.
++    pub name: Option<String>,
++    /// What the machine is connected through.
++    pub kind: Kind,
++    /// The Wi-Fi signal in percent (0-100), when the connection is Wi-Fi.
++    pub signal: Option<u8>,
++}
++
++/// What the machine is connected through.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Kind {
++    /// Nothing is connected.
++    None,
++    /// A Wi-Fi network, which the WLAN service reports as joined.
++    Wifi,
++    /// Anything else Windows reports as connected: a cable, a mobile modem, a tunnel.
++    Wired,
++}
++
++/// The network now. A machine with COM or the network service missing has `None`.
++pub fn state() -> Option<Network> {
++    let _com = Com::init().ok()?;
++    read()
++}
++
++/// Starts hearing about the network, and returns the subscription that is sent each change.
++pub fn watch() -> Option<Subscription<Network>> {
++    CHANNEL
++        .get_or_init(|| Channel::new("network"))
++        .subscribe(watching)
++}
++
++static CHANNEL: OnceLock<Channel<Network>> = OnceLock::new();
++
++fn watching(feed: &Feed<Network>, stop: Arc<Event>) {
++    let Ok(_com) = Com::init() else {
++        log::warn!("the network watch has no COM; the widget won't follow the network");
++        return;
++    };
++    let Some(changed) = Event::new() else {
++        return;
++    };
++    // Registered before the first read, so a change during it is heard too.
++    let (point, sink, cookie) = listen(&changed);
++    let wlan = Wlan::open();
++    let registered = match &wlan {
++        Some(wlan) => wlan.listen(&changed),
++        None => false,
++    };
++    feed.publish(read());
++    loop {
++        match wait(&stop, Some(&changed), true) {
++            Some(Woke::Changed) => {
++                changed.reset();
++                feed.publish(read());
++            }
++            Some(Woke::Message) => super::pump_messages(),
++            // The last subscription has gone, or the wait itself failed.
++            Some(Woke::Stop) | None => break,
++        }
++    }
++    // Everything registered on the way in is removed on the way out, the WLAN callback first:
++    // its context is the event that goes when this returns.
++    if registered {
++        if let Some(wlan) = &wlan {
++            wlan.stop_listening();
++        }
++    }
++    if let (Some(point), Some(cookie)) = (point, cookie) {
++        // SAFETY: the point was advised with `cookie` on this thread and the sink is still alive.
++        if let Err(err) = unsafe { point.Unadvise(cookie) } {
++            log::debug!("could not stop hearing the network: {err}");
++        }
++    }
++    drop(sink);
++    drop(wlan);
++}
++
++/// Registers for the network's changes: the connection point's cookie, the sink that must outlive
++/// it, and the point itself to unadvise on.
++fn listen(
++    changed: &Arc<Event>,
++) -> (
++    Option<IConnectionPoint>,
++    Option<INetworkListManagerEvents>,
++    Option<u32>,
++) {
++    let Some(manager) = manager() else {
++        return (None, None, None);
++    };
++    let Ok(container) = manager.cast::<IConnectionPointContainer>() else {
++        return (None, None, None);
++    };
++    // SAFETY: a COM call on an object made on this thread, for a constant interface id.
++    let point = match unsafe { container.FindConnectionPoint(&INetworkListManagerEvents::IID) } {
++        Ok(point) => point,
++        Err(err) => {
++            log::debug!("no network events on this Windows: {err}");
++            return (None, None, None);
++        }
++    };
++    let sink: INetworkListManagerEvents = events::Sink {
++        changed: Arc::clone(changed),
++    }
++    .into();
++    // SAFETY: the sink is kept alive until the watch ends, where the point is unadvised.
++    match unsafe { point.Advise(&sink) } {
++        Ok(cookie) => (Some(point), Some(sink), Some(cookie)),
++        Err(err) => {
++            log::debug!("could not hear the network: {err}");
++            (None, None, None)
++        }
++    }
++}
++
++/// The network as the system has it now. One COM call each for connectivity and for the network's
++/// name, and one WLAN query when Wi-Fi is on.
++fn read() -> Option<Network> {
++    let manager = manager()?;
++    // SAFETY: COM is initialized on this thread by the caller, and the manager is a COM object
++    // made on it.
++    let connected = unsafe { manager.IsConnected() }.is_ok_and(|up| up.as_bool());
++    // SAFETY: as above.
++    let internet =
++        unsafe { manager.IsConnectedToInternet() }.is_ok_and(|reaches| reaches.as_bool());
++    if !connected {
++        return Some(Network {
++            connected: false,
++            internet: false,
++            name: None,
++            kind: Kind::None,
++            signal: None,
++        });
++    }
++    if let Some((name, signal)) = Wlan::open().and_then(|wlan| wlan.joined()) {
++        return Some(Network {
++            connected: true,
++            internet,
++            name: Some(name),
++            kind: Kind::Wifi,
++            signal: Some(signal),
++        });
++    }
++    Some(Network {
++        connected: true,
++        internet,
++        name: connected_name(&manager),
++        kind: Kind::Wired,
++        signal: None,
++    })
++}
++
++fn manager() -> Option<INetworkListManager> {
++    // SAFETY: COM is initialized on this thread by the caller; the class id is a constant.
++    unsafe { CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL) }
++        .inspect_err(|err| log::debug!("no network list manager: {err}"))
++        .ok()
++}
++
++/// The name Windows has for the first connected network.
++fn connected_name(manager: &INetworkListManager) -> Option<String> {
++    // SAFETY: a COM call on an object made on this thread.
++    let networks = unsafe { manager.GetNetworks(NLM_ENUM_NETWORK_CONNECTED) }.ok()?;
++    let mut first: [Option<windows::Win32::Networking::NetworkListManager::INetwork>; 1] = [None];
++    // SAFETY: room for one entry, which is what is asked for.
++    unsafe { networks.Next(&mut first, None) }.ok()?;
++    let network = first[0].as_ref()?;
++    // SAFETY: a COM call on an object made on this thread.
++    let name = unsafe { network.GetName() }.ok()?.to_string();
++    (!name.is_empty()).then_some(name)
++}
++
++/// A WLAN client: one handle, closed when it goes.
++struct Wlan(HANDLE);
++
++impl Wlan {
++    /// Opens a client handle, version 2 (Windows Vista and later). `None` where `wlanapi.dll` is
++    /// missing, the WLAN service is off, or Wi-Fi hardware isn't there.
++    fn open() -> Option<Self> {
++        if !crate::windows::dll::system_dll("wlanapi.dll") {
++            return None;
++        }
++        let mut negotiated = 0u32;
++        let mut handle = HANDLE::default();
++        // SAFETY: out parameters of the sizes the call documents.
++        let opened = unsafe { WlanOpenHandle(2, None, &raw mut negotiated, &raw mut handle) };
++        (opened == ERROR_SUCCESS.0 && !handle.is_invalid()).then_some(Self(handle))
++    }
++
++    /// The joined Wi-Fi network's name and signal, if this machine is joined to one.
++    fn joined(&self) -> Option<(String, u8)> {
++        let mut list: *mut WLAN_INTERFACE_INFO_LIST = std::ptr::null_mut();
++        // SAFETY: an open client handle; `list` receives a block that is freed below.
++        let listed = unsafe { WlanEnumInterfaces(self.0, None, &raw mut list) };
++        if listed != ERROR_SUCCESS.0 || list.is_null() {
++            return None;
++        }
++        // SAFETY: Windows returned a header followed by `dwNumberOfItems` entries; the ids are
++        // copied out and the block freed before it can be read again.
++        let interfaces = unsafe {
++            let count = usize::try_from((*list).dwNumberOfItems).unwrap_or(0);
++            let entries = std::slice::from_raw_parts((*list).InterfaceInfo.as_ptr(), count);
++            let ids: Vec<GUID> = entries.iter().map(|entry| entry.InterfaceGuid).collect();
++            WlanFreeMemory(list.cast());
++            ids
++        };
++        interfaces.iter().find_map(|id| self.connection(id))
++    }
++
++    /// One interface's current connection, when it is joined to a network.
++    fn connection(&self, interface: &GUID) -> Option<(String, u8)> {
++        let mut size = 0u32;
++        let mut data: *mut core::ffi::c_void = std::ptr::null_mut();
++        // SAFETY: an open client handle; `data` receives a block that is freed below.
++        let queried = unsafe {
++            WlanQueryInterface(
++                self.0,
++                interface,
++                wlan_intf_opcode_current_connection,
++                None,
++                &raw mut size,
++                &raw mut data,
++                None,
++            )
++        };
++        if queried != ERROR_SUCCESS.0 || data.is_null() {
++            return None;
++        }
++        // SAFETY: for this opcode the block is a WLAN_CONNECTION_ATTRIBUTES; it is read here and
++        // freed before it can be read again.
++        unsafe {
++            let attributes = &*data.cast::<WLAN_CONNECTION_ATTRIBUTES>();
++            let joined = attributes.isState == wlan_interface_state_connected;
++            let association = &attributes.wlanAssociationAttributes;
++            let name = ssid_name(&association.dot11Ssid);
++            let signal = u8::try_from(association.wlanSignalQuality.min(100)).unwrap_or(0);
++            WlanFreeMemory(data);
++            (joined && !name.is_empty()).then_some((name, signal))
++        }
++    }
++
++    /// Asks the WLAN service to set `changed` on every MSM notification (the signal, above all).
++    fn listen(&self, changed: &Arc<Event>) -> bool {
++        let context = Arc::as_ptr(changed).cast::<core::ffi::c_void>();
++        // SAFETY: the context is the event, which the watch keeps alive until it calls
++        // `stop_listening`; Windows calls the callback on a thread of its own.
++        let registered = unsafe {
++            WlanRegisterNotification(
++                self.0,
++                WLAN_NOTIFICATION_SOURCE_MSM,
++                true,
++                Some(on_wlan),
++                Some(context),
++                None,
++                None,
++            )
++        };
++        if registered != ERROR_SUCCESS.0 {
++            log::debug!("no WLAN notifications on this machine: error {registered}");
++        }
++        registered == ERROR_SUCCESS.0
++    }
++
++    fn stop_listening(&self) {
++        // SAFETY: removes the callback registered above, and returns once none is running.
++        let removed = unsafe {
++            WlanRegisterNotification(
++                self.0,
++                WLAN_NOTIFICATION_SOURCE_NONE,
++                true,
++                None,
++                None,
++                None,
++                None,
++            )
++        };
++        if removed != ERROR_SUCCESS.0 {
++            log::debug!("could not stop the WLAN notifications: error {removed}");
++        }
++    }
++}
++
++impl Drop for Wlan {
++    fn drop(&mut self) {
++        // SAFETY: the handle came from WlanOpenHandle and is closed once.
++        let closed = unsafe { WlanCloseHandle(self.0, None) };
++        if closed != ERROR_SUCCESS.0 {
++            log::debug!("could not close the WLAN client: error {closed}");
++        }
++    }
++}
++
++/// The WLAN service's callback: it runs on a thread of its own, so it only wakes the watcher.
++///
++/// # Safety
++///
++/// `context` is the watcher's event, which the watch keeps alive until it has removed this
++/// registration.
++unsafe extern "system" fn on_wlan(
++    _data: *mut L2_NOTIFICATION_DATA,
++    context: *mut core::ffi::c_void,
++) {
++    if context.is_null() {
++        return;
++    }
++    // SAFETY: the context is the watcher's event, alive until the registration is removed.
++    let changed = unsafe { &*context.cast::<Event>() };
++    changed.set();
++}
++
++/// The SSID as text: the bytes the network sends, read as UTF-8 and kept readable when they are
++/// not (Windows treats an SSID as bytes, and Arabic or emoji SSIDs are not rare).
++fn ssid_name(ssid: &DOT11_SSID) -> String {
++    let length = usize::try_from(ssid.uSSIDLength)
++        .unwrap_or(0)
++        .min(ssid.ucSSID.len());
++    String::from_utf8_lossy(&ssid.ucSSID[..length]).into_owned()
++}
++
++#[expect(
++    clippy::ref_as_ptr,
++    clippy::inline_always,
++    reason = "code generated by #[implement]"
++)]
++mod events {
++    use super::*;
++    use windows::core::implement;
++
++    /// Tells the watcher that the connectivity changed. Windows makes the call on the watcher's
++    /// own thread, inside its message loop.
++    #[implement(INetworkListManagerEvents)]
++    pub(super) struct Sink {
++        pub(super) changed: Arc<Event>,
++    }
++
++    impl INetworkListManagerEvents_Impl for Sink_Impl {
++        fn ConnectivityChanged(&self, _: NLM_CONNECTIVITY) -> windows::core::Result<()> {
++            self.changed.set();
++            Ok(())
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// An SSID is bytes: the ones that are text read as text, the length is what counts, and a
++    /// buffer longer than its length is not read past it.
++    #[test]
++    fn an_ssid_is_read_up_to_its_length() {
++        let mut ssid = DOT11_SSID {
++            uSSIDLength: 6,
++            ucSSID: [0; 32],
++        };
++        ssid.ucSSID[..6].copy_from_slice(b"Home 1");
++        ssid.ucSSID[6] = b'x';
++        assert_eq!(ssid_name(&ssid), "Home 1");
++
++        let mut arabic = DOT11_SSID {
++            uSSIDLength: 0,
++            ucSSID: [0; 32],
++        };
++        let bytes = "شبكة".as_bytes();
++        arabic.uSSIDLength = u32::try_from(bytes.len()).unwrap_or(0);
++        arabic.ucSSID[..bytes.len()].copy_from_slice(bytes);
++        assert_eq!(ssid_name(&arabic), "شبكة");
++
++        let empty = DOT11_SSID {
++            uSSIDLength: 0,
++            ucSSID: [0; 32],
++        };
++        assert_eq!(ssid_name(&empty), "");
++    }
++
++    /// A length longer than the buffer Windows gives is clamped instead of read past.
++    #[test]
++    fn a_length_past_the_buffer_is_clamped() {
++        let ssid = DOT11_SSID {
++            uSSIDLength: 99,
++            ucSSID: [b'a'; 32],
++        };
++        assert_eq!(ssid_name(&ssid), "a".repeat(32));
++    }
++
++    /// This machine answers, whatever it is connected to, and the answer agrees with itself.
++    #[test]
++    fn this_machine_reports_its_network() {
++        let Some(network) = state() else {
++            return; // No COM or no network service here; the widget shows nothing.
++        };
++        assert_eq!(network.kind == Kind::None, !network.connected);
++        if !network.connected {
++            assert!(!network.internet);
++            assert_eq!(network.signal, None);
++            assert_eq!(network.name, None);
++        }
++        if network.kind == Kind::Wifi {
++            assert!(network.signal.is_some_and(|signal| signal <= 100));
++        }
++    }
++}
+-- 
+2.34.1
