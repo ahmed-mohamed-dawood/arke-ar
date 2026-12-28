@@ -1,0 +1,670 @@
++                    // close does not leave the machine awake.
++                    _ => ("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0"),
++                };
++                crate::explorer::spawn_thread("dock-power", move || {
++                    if !system::run(program, args) {
++                        log::warn!("dock: {program} {args} was refused");
++                    }
++                });
++            }
++            _ => {}
++        }
++    }
++
++    fn row_cell(
++        &mut self,
++        slot: crate::settings::DockSlot,
++        side: f32,
++        height: gpui::Pixels,
++        cx: &mut Context<Self>,
++    ) -> Option<AnyElement> {
++        use crate::settings::DockSlot;
++        if slot == DockSlot::Clock {
++            return item_cell(slot, &self.clock, side, height);
++        }
++        let width = item_width(slot)?;
++        let cell = div()
++            .id(("dock-slot", slot as usize))
++            .flex_none()
++            .w(px(width))
++            .h(px(side))
++            .flex()
++            .items_center()
++            .justify_center()
++            .on_click(
++                cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
++                    this.pressed(slot, cx)
++                }),
++            );
++        Some(match slot {
++            DockSlot::Start => cell.child(start_glyph()).into_any_element(),
++            DockSlot::Power => cell.child(power_glyph()).into_any_element(),
++            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => {
++                // A command that has been clicked once says so on its own cell, and only a second
++                // click on it runs it: the machine is never shut down by one click that missed.
++                let armed = self
++                    .armed
++                    .is_some_and(|(held, at)| held == slot && at.elapsed() < ARMED_FOR);
++                let label = match slot {
++                    DockSlot::Shutdown => t!("dock.shutdown"),
++                    DockSlot::Restart => t!("dock.restart"),
++                    _ => t!("dock.sleep"),
++                };
++                let label = if armed {
++                    t!("dock.confirm").to_string()
++                } else {
++                    label.to_string()
++                };
++                let mut word = div()
++                    .px(px(8.0))
++                    .py(px(4.0))
++                    .rounded(px(8.0))
++                    .text_size(theme::fs_11())
++                    .text_color(theme::text())
++                    .child(label);
++                if armed {
++                    word = word.bg(theme::tray());
++                }
++                cell.child(word).into_any_element()
++            }
++            _ => return None,
++        })
++    }
++
+     /// Which item of the row each position holds, in the order the row is drawn: `None` for a
+     /// slot that is not an app (the clock), which has no preview of its own.
+     fn row_items(&self) -> Vec<Option<usize>> {
+         use crate::settings::DockSlot;
+-        let mut map = Vec::with_capacity(self.items.len() + self.look.order.len());
++        let slots = self.row_slots();
++        let mut map = Vec::with_capacity(self.items.len() + slots.len());
+         let mut item = 0;
+-        for slot in &self.look.order {
++        for slot in &slots {
+             match slot {
+                 DockSlot::Apps => {
+                     for _ in &self.items {
+@@ -1255,6 +1580,11 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+             }
+             return WATCH_OVER;
+         }
++        // A power command that was clicked once and not again goes back to its own word.
++        if self.armed.is_some_and(|(_, at)| at.elapsed() >= ARMED_FOR) {
++            self.armed = None;
++            self.relayout(cx);
++        }
+         // The dock is topmost, and so is the taskbar: a window that came after it stood over the
+         // dock until something moved it. Put back in front, without a move or an activation.
+         let now = std::time::Instant::now();
+@@ -1279,9 +1609,10 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+         for ix in 0..self.items.len() {
+             let over = self.hover_since.is_some_and(|(held, _)| held == ix);
+             if let Some(key) = self.key_at(ix) {
+-                let (_, one) = self
+-                    .swell
+-                    .scale(&gpui::SharedString::from(key), over && self.hovering && grows);
++                let (_, one) = self.swell.scale(
++                    &gpui::SharedString::from(key),
++                    over && self.hovering && grows,
++                );
+                 moving |= one;
+             }
+         }
+@@ -1343,27 +1674,27 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+             loop {
+                 let over = this
+                     .update(cx, |dock, cx| {
+-                    dock.avoid(cx);
+-                    // The settings are the row's shape: a look that no longer matches the one the
+-                    // bars were built from is measured again here, whatever the observer saw or
+-                    // missed. A switch flipped while this window was idle — «fill the screen» off
+-                    // and on again — left the bars at the old width and the dock a small strip at
+-                    // the screen's corner until something else happened to re-fit it.
+-                    if dock_look(cx) != dock.look {
+-                        dock.relayout(cx);
+-                    }
+-                    // A placement the loop was handed but has not applied yet is applied here as
+-                    // well as in the deferred turn: a `defer` from a settings change does not
+-                    // always reach the loop (a slider moved in another window, the dock's own
+-                    // window idle), and a glass the window never took is a dock that does not
+-                    // move, does not grow and does not close the gap under it.
+-                    dock.apply_place(cx);
+-                    dock.hover(cx);
+-                    dock.tick_clock(cx);
+-                    dock.tick_palette(cx);
+-                    // What the row's motion needs next, and how long the loop may sleep until
+-                    // then: a frame while something is growing, the usual tick when it is at rest.
+-                    dock.step(cx)
++                        dock.avoid(cx);
++                        // The settings are the row's shape: a look that no longer matches the one the
++                        // bars were built from is measured again here, whatever the observer saw or
++                        // missed. A switch flipped while this window was idle — «fill the screen» off
++                        // and on again — left the bars at the old width and the dock a small strip at
++                        // the screen's corner until something else happened to re-fit it.
++                        if dock_look(cx) != dock.look {
++                            dock.relayout(cx);
++                        }
++                        // A placement the loop was handed but has not applied yet is applied here as
++                        // well as in the deferred turn: a `defer` from a settings change does not
++                        // always reach the loop (a slider moved in another window, the dock's own
++                        // window idle), and a glass the window never took is a dock that does not
++                        // move, does not grow and does not close the gap under it.
++                        dock.apply_place(cx);
++                        dock.hover(cx);
++                        dock.tick_clock(cx);
++                        dock.tick_palette(cx);
++                        // What the row's motion needs next, and how long the loop may sleep until
++                        // then: a frame while something is growing, the usual tick when it is at rest.
++                        dock.step(cx)
+                     })
+                     .unwrap_or(WATCH_OVER);
+                 cx.background_executor().timer(over).await;
+@@ -1485,8 +1816,17 @@ struct Look {
+     /// How much an icon grows under the pointer, as a share of the app's spring: 1 is the growth
+     /// the rest of Arke uses, 0 none.
+     magnify: f32,
++    /// Whether the row carries the Start button at its start and the power button at its end.
++    start: bool,
++    /// Whether it carries the search button, and the calendar button.
++    search: bool,
++    calendar: bool,
++    /// Whether the clock shows the date beside the time.
++    date: bool,
++    /// Where the icons stand inside a bar that fills the screen.
++    align: crate::settings::DockAlign,
+     across: layout::Across,
+-    glass: crate::settings::DockGlass,
++    glass: crate::settings::DockTheme,
+     opacity: u8,
+     /// The bar fills the screen instead of being as wide as its row.
+     full_width: bool,
+@@ -1497,6 +1837,7 @@ struct Look {
+ 
+ /// One bar of the dock: the slots it holds and the glass it draws them on. A dock is one bar, or
+ /// three when its theme splits it (`DockSplit::Three`).
++#[derive(Clone)]
+ struct Bar {
+     slots: Vec<crate::settings::DockSlot>,
+     glass: layout::Rect,
+@@ -1512,25 +1853,41 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+         gap: f32::from(settings.dock_gap),
+         radius: f32::from(settings.dock_radius),
+         magnify: f32::from(settings.dock_magnify) / 100.0,
++        start: settings.dock_shows(crate::settings::DockSlot::Start),
++        search: settings.dock_shows(crate::settings::DockSlot::Search),
++        calendar: settings.dock_shows(crate::settings::DockSlot::Calendar),
++        date: settings.dock_option(crate::settings::DockSlot::Clock, "date", true),
++        align: settings.dock_align,
+         across: match settings.dock_place {
+             DockPlace::Center => layout::Across::Middle,
+             DockPlace::Start => layout::Across::Start,
+             DockPlace::End => layout::Across::End,
+         },
+-        glass: settings.dock_glass,
++        glass: settings.dock_theme,
+         opacity: settings.dock_opacity,
+         full_width: settings.dock_full_width,
+-        // The clock is its own switch and stands at the end of the row: an order a theme or an
+-        // older file rewrote cannot take it away, and turning it off cannot leave a gap.
++        // The row is the settings' own list (`Settings::dock_row`): the slots it holds, in its
++        // order, with the ones it hides left out. The buttons that stand at the two ends are
++        // placed by `row_slots`, so they are not part of this order.
+         order: {
+             let mut order: Vec<crate::settings::DockSlot> = settings
+-                .dock_order
+-                .iter()
+-                .copied()
+-                .filter(|slot| *slot != crate::settings::DockSlot::Clock)
++                .dock_row()
++                .into_iter()
++                .filter(|entry| entry.shown)
++                .map(|entry| entry.slot)
++                .filter(|slot| {
++                    !matches!(
++                        slot,
++                        crate::settings::DockSlot::Start
++                            | crate::settings::DockSlot::Power
++                            | crate::settings::DockSlot::Shutdown
++                            | crate::settings::DockSlot::Restart
++                            | crate::settings::DockSlot::Sleep
++                    )
++                })
+                 .collect();
+-            if settings.dock_clock {
+-                order.push(crate::settings::DockSlot::Clock);
++            if !order.contains(&crate::settings::DockSlot::Apps) {
++                order.insert(0, crate::settings::DockSlot::Apps);
+             }
+             order
+         },
+@@ -1561,6 +1918,8 @@ fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
+     match slot {
+         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
+         DockSlot::Search => Some(layout::SEARCH_WIDTH),
++        DockSlot::Start | DockSlot::Power => Some(BUTTON_SIDE),
++        DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => Some(COMMAND_WIDTH),
+         _ => None,
+     }
+ }
+@@ -1636,25 +1995,44 @@ fn search_glyph() -> AnyElement {
+         .into_any_element()
+ }
+ 
+-/// Opens Arke's own search box for the whole computer: the window comes to the front, its search
+-/// is set to "this PC" and focused, and the dock stays where it is. The same call the global
+-/// hotkey makes, so the button and the key do one thing.
+-fn open_search(cx: &mut App) {
+-    // Resident mode leaves the dock up with every Arke window closed: the services set at start
+-    // (`set_services`) are what opens the first one, so the search has a box to fill.
+-    if crate::app_windows::last_window(cx).is_none()
+-        && let Some(services) = SERVICES.with(|slot| slot.borrow().clone())
+-    {
+-        let now = std::time::Instant::now();
+-        crate::app_windows::open_in_front(cx, &services, None, None, now, now);
+-    }
+-    if let Some(host) = crate::app_windows::last_window(cx) {
+-        let _ = host.update(cx, |workspace, window, cx| {
+-            crate::app_windows::bring_to_front(window, None);
+-            workspace.focus_computer_search(window, cx);
+-        });
+-    }
+-    cx.activate(true);
++/// The Start button's picture: four squares, drawn here rather than typed: the app draws its own
++/// icons, and a font's idea of one is a glyph that changes with the font.
++fn start_glyph() -> AnyElement {
++    let square = || div().size(px(6.0)).rounded(px(1.5)).bg(theme::text());
++    div()
++        .flex()
++        .flex_col()
++        .gap(px(2.0))
++        .child(div().flex().gap(px(2.0)).child(square()).child(square()))
++        .child(div().flex().gap(px(2.0)).child(square()).child(square()))
++        .into_any_element()
++}
++
++/// The power button's picture: a ring with the line of a power symbol standing over it.
++fn power_glyph() -> AnyElement {
++    div()
++        .size(px(16.0))
++        .relative()
++        .child(
++            div()
++                .absolute()
++                .left(px(7.0))
++                .top(px(0.0))
++                .w(px(2.0))
++                .h(px(9.0))
++                .bg(theme::text()),
++        )
++        .child(
++            div()
++                .absolute()
++                .left(px(1.0))
++                .top(px(4.0))
++                .size(px(14.0))
++                .rounded(px(7.0))
++                .border_2()
++                .border_color(theme::text()),
++        )
++        .into_any_element()
+ }
+ 
+ /// The clock's two lines, in the machine's own time.
+@@ -1666,23 +2044,19 @@ fn clock_now() -> (String, String) {
+ }
+ 
+ /// What the dock's bar is painted with: the theme's overlay as it always was, a glass of the
+-/// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
++/// user's choosing, or nothing at all (`DockTheme`, and `theme::dock_glass` for the colours).
+ fn glass_fill(look: &Look) -> gpui::Rgba {
+-    use crate::settings::DockGlass;
+-    match look.glass {
+-        // The bar is the app's paper, the one the file list and the pages stand on, so the
+-        // theme's colour and the background tint reach it as they reach everything else. It used
+-        // to be `theme::overlay()` — the colour of menus and tooltips, which carries none of the
+-        // tint — and the bar read as a lighter strip of its own. The percent still thins it.
+-        DockGlass::Theme => theme::at_opacity(theme::paper(), look.opacity),
+-        // The same three glasses the explorer's window is made of, from the same numbers: one
+-        // setting, both surfaces, so the bar is never a different material from the window.
+-        DockGlass::Clear => theme::glass_fill(theme::Glass::Clear, look.opacity),
+-        DockGlass::Dark => theme::glass_fill(theme::Glass::Dark, look.opacity),
+-        DockGlass::Light => theme::glass_fill(theme::Glass::White, look.opacity),
+-        // Nothing: the same glass at no opacity, so no colour of its own is made up here.
+-        DockGlass::None => theme::dock_glass(true, 0),
+-    }
++    use crate::settings::DockTheme;
++    // The bar's own glass, from its own setting: the app window's glass is the appearance tab's
++    // and is not read here, so a dock setting cannot repaint the window (`look.rs`).
++    let kind = match look.glass {
++        DockTheme::Follow => 0,
++        DockTheme::Clear => 1,
++        DockTheme::Dark => 2,
++        DockTheme::Light => 3,
++        DockTheme::None => 4,
++    };
++    theme::dock_bar(kind, look.opacity)
+ }
+ 
+ /// The app's background picture, drawn inside the bar: the same picture, at the same opacity and
+@@ -1691,10 +2065,17 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
+ /// glass of its own (the picture belongs to the theme's paper, not to a glass the user chose) or
+ /// when there is no picture.
+ fn backdrop_layer(look: &Look) -> Option<AnyElement> {
++    // Only the paper bar takes the app's picture: over a glass of the user's the picture is a
++    // slab of its own and the desktop behind the bar is never seen, which is the thing the glass
++    // setting was asked for.
++    if look.glass != crate::settings::DockTheme::Theme {
++        return None;
++    }
++
+     // Behind a glass of the user's the picture would sit on top of the glass rather than under
+     // it (the window draws it under everything, the bar's copy is a child of the fill), so a
+     // glass carries none of it: what shows through the bar is what shows through the window.
+-    if look.glass != crate::settings::DockGlass::Theme || theme::glass_on() {
++    if look.glass != crate::settings::DockTheme::Theme || theme::glass_on() {
+         return None;
+     }
+     let (path, opacity) = theme::backdrop()?;
+@@ -1705,7 +2086,11 @@ fn backdrop_layer(look: &Look) -> Option<AnyElement> {
+             .left_0()
+             .size_full()
+             .opacity(opacity)
+-            .child(gpui::img(path).size_full().object_fit(gpui::ObjectFit::Cover))
++            .child(
++                gpui::img(path)
++                    .size_full()
++                    .object_fit(gpui::ObjectFit::Cover),
++            )
+             .into_any_element(),
+     )
+ }
+@@ -1722,6 +2107,11 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
+ 
+ impl Render for Dock {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        // The window stays transparent and is never toggled: Windows recreates the native window
++        // when a window's transparency changes, and a dock that asks for it again on every frame
++        // of a slider is a window being destroyed and made while the user drags — the app went
++        // white, then purple, then black under the pointer. The bar's own fill carries the glass
++        // (one fill per pixel, `glass_fill`), and nothing here asks the system for a material.
+         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
+         // made in. See `fit_view`.
+         self.fit_view(window, cx);
+@@ -1732,15 +2122,14 @@ impl Render for Dock {
+         let side = self.icon_side();
+         for ix in 0..self.items.len() {
+             let key = self.key_at(ix);
+-            let picture = key
+-                .as_ref()
+-                .and_then(|key| self.icons.get(key).cloned());
++            let picture = key.as_ref().and_then(|key| self.icons.get(key).cloned());
+             // What this app is drawn at now: its whole side, or less while it arrives in the row
+             // (`entrance`), and larger while the pointer is on it (`Swell`, the spring the
+             // sidebar's icons grow with).
+             let entered = self.entrance(ix);
+-            let over =
+-                self.hovering && self.grows() && self.hover_since.is_some_and(|(held, _)| held == ix);
++            let over = self.hovering
++                && self.grows()
++                && self.hover_since.is_some_and(|(held, _)| held == ix);
+             let grown = key.as_ref().map_or(1.0, |key| {
+                 let spring = self
+                     .swell
+@@ -1767,6 +2156,13 @@ impl Render for Dock {
+                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
+                         this.clicked(ix, cx)
+                     }),
++                )
++                // A middle click opens another copy of the program, as the taskbar's does.
++                .on_mouse_down(
++                    MouseButton::Middle,
++                    cx.listener(move |this: &mut Dock, _: &MouseDownEvent, _window, cx| {
++                        this.middle(ix, cx);
++                    }),
+                 );
+             cell = match picture {
+                 Some(picture) => cell.child(img(picture).size(px(icon))),
+@@ -1800,7 +2196,10 @@ impl Render for Dock {
+         }
+         // One glass per bar: the row the theme put in it, in its own order, on its own island.
+         let mut layers: Vec<AnyElement> = Vec::with_capacity(self.bars.len() + 1);
+-        for bar in &self.bars {
++        // The bars are copied out: a cell that takes a click needs the dock itself, and a bar
++        // borrowed from `self` while a listener asks for `&mut self` cannot both be held.
++        let bars = self.bars.clone();
++        for bar in &bars {
+             let [left, y, measured, h] = self.box_in_window(bar.glass);
+             // The width the row is about to ask for, from the slots themselves: a row that grew
+             // after the geometry was measured still stands whole, centred on the same middle.
+@@ -1832,8 +2231,8 @@ impl Render for Dock {
+                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
+                     other => {
+                         // The search button is the row's one cell that answers a click: the dock
+-                        // never takes the keyboard, so it hands the search to Arke's own window
+-                        // (`open_search`), exactly as the global hotkey does.
++                        // never takes the keyboard, so it hands the search to a list of its own
++                        // (`dock_search`), which rises over the bar and closes with Escape.
+                         let cell = if *other == crate::settings::DockSlot::Search {
+                             // `.id` first: `on_click` is a stateful element's.
+                             Some(
+@@ -1847,12 +2246,14 @@ impl Render for Dock {
+                                     .justify_center()
+                                     .child(search_glyph())
+                                     .on_click(cx.listener(
+-                                        |_: &mut Dock, _: &ClickEvent, _window, cx| open_search(cx),
++                                        |_: &mut Dock, _: &ClickEvent, _window, cx| {
++                                            crate::dock_search::open(cx)
++                                        },
+                                     ))
+                                     .into_any_element(),
+                             )
+                         } else {
+-                            item_cell(*other, &self.clock, side, px(h))
++                            self.row_cell(*other, side, px(h), cx)
+                         };
+                         if let Some(cell) = cell {
+                             if self.look.full_width && *other == crate::settings::DockSlot::Clock {
+@@ -1931,11 +2332,22 @@ impl Render for Dock {
+                     .justify_center()
+                     .gap(px(layout::ICON_GAP))
+                     .px(px(layout::DOCK_PADDING))
++                    // A right click on the bar itself is the dock's own menu: the one thing there
++                    // is to choose for the dock alone is its theme, and it is chosen here, where
++                    // the change is seen.
++                    .on_mouse_down(
++                        gpui::MouseButton::Right,
++                        cx.listener(|_, _, _, cx| crate::dock_theme_picker::open(cx)),
++                    )
+                     .children(backdrop_layer(&self.look))
+                     .child(body)
+                     .into_any_element(),
+             );
+         }
++        // The decoration layer: over every bar, under the preview. Nothing is drawn in it yet.
++        if let Some(decoration) = self.decoration_layer() {
++            layers.push(decoration);
++        }
+         if let Some(preview) = self.preview_layer() {
+             layers.push(preview);
+         }
+@@ -1944,6 +2356,17 @@ impl Render for Dock {
+ }
+ 
+ impl Dock {
++    /// The dock's decoration layer: where a seasonal decoration is drawn — a Christmas tree in
++    /// December, lanterns in Ramadan, the Eid decoration — over the glass and under the preview.
++    ///
++    /// Nothing is drawn here today. The layer is the place for it: it is laid over every bar of a
++    /// split dock, it moves and swells with the dock, and it is inside the window's region, so a
++    /// decoration drawn here is clipped and hit-tested like the rest of the dock and needs no
++    /// window, no region and no second view of its own.
++    fn decoration_layer(&self) -> Option<AnyElement> {
++        None
++    }
++
+     /// The preview's own layer: the window's picture over the line under it, coming in with a
+     /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
+     fn preview_layer(&self) -> Option<AnyElement> {
+@@ -2014,17 +2437,3 @@ impl Dock {
+         )
+     }
+ }
+-
+-
+-/// The services a window is opened with, for the dock's own buttons: the dock is a window of its
+-/// own and holds none of them. Set once at start, on the UI thread (`lib.rs`).
+-thread_local! {
+-    static SERVICES: std::cell::RefCell<Option<crate::explorer::Services>> =
+-        const { std::cell::RefCell::new(None) };
+-}
+-
+-/// Keeps the services the dock opens a window with (`lib.rs`, once the app is up). A button of the
+-/// dock that has to bring an Arke window up — the search — has no window of its own to ask.
+-pub(crate) fn set_services(services: crate::explorer::Services) {
+-    SERVICES.with(|slot| *slot.borrow_mut() = Some(services));
+-}
+diff --git a/crates/app/src/dock_search.rs b/crates/app/src/dock_search.rs
+new file mode 100644
+index 0000000..7ce08dd
+--- /dev/null
++++ b/crates/app/src/dock_search.rs
+@@ -0,0 +1,277 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's own search: the lens opens this list, which rises from the dock's bar and closes
++//! again with Escape. Arke's search window is not opened, no tab is made and nothing of the
++//! workspace is touched, so a click on the lens costs the user nothing they were doing.
++//!
++//! The list is typed into, so this window does take the keyboard — the dock's own window never
++//! does. Rows come from the same "this PC" index Arke's search box uses
++//! ([`GlobalSearch::search`]), so the two find the same items; when that index is off the lens
++//! falls back to Arke's search box, where it is turned on.
++
++use std::path::PathBuf;
++
++use arke_core::index::IndexHit;
++use arke_core::index_query::BestBy;
++use arke_ui::text_input::{InputEvent, TextInput};
++use arke_ui::theme;
++use gpui::{
++    App, AppContext, Bounds, Context, IntoElement, ParentElement, Point, Render, Styled, Task,
++    Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, prelude::*,
++    px, size,
++};
++
++use crate::global_search::GlobalSearch;
++
++/// The rows the list shows at once.
++const ROWS: usize = 8;
++/// The list's width, the height of one row, and of the box the query is typed in.
++const WIDTH: f32 = 460.0;
++const ROW: f32 = 34.0;
++const FIELD: f32 = 40.0;
++/// Said at the bottom of an empty list while the "this PC" index is off, and the switch that
++/// turns it on beside it. The list never hands the user to another window to fix this.
++const OFF_NOTE: &str = "شغّل فهرس الجهاز عشان تلاقي أي حاجة";
++const OFF_SWITCH: &str = "شغّله";
++
++/// The room around the list's own edges, and between the bar and the list.
++const PAD: f32 = 8.0;
++const GAP: f32 = 10.0;
++
++/// The one list that is open, if any: a second click on the lens closes the first.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<DockSearch>>);
++
++impl gpui::Global for Open {}
++
++/// Whether the list is up. UI thread.
++#[must_use]
++pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
++}
++
++/// Closes the list, if it is open: a second click on the lens, or the dock going away.
++pub(crate) fn close(cx: &mut App) {
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Opens the list over the dock's bar, or closes it when it is already up. The list opens even
++/// with the "this PC" index off: an empty list says why it is empty and offers the switch, and no
++/// dead end here hands the user to Arke's own window.
++pub(crate) fn open(cx: &mut App) {
++    if is_open(cx) {
++        close(cx);
++        return;
++    }
++    let Some(bar) = crate::dock::bar_bounds(cx) else {
++        return;
++    };
++    let height = PAD * 2.0 + FIELD + 4.0 + ROWS as f32 * ROW + (ROWS as f32 - 1.0) * 2.0;
++    let bounds = Bounds::new(
++        Point::new(
++            bar.origin.x + bar.size.width / 2.0 - px(WIDTH / 2.0),
++            bar.origin.y - px(height + GAP),
++        ),
++        size(px(WIDTH), px(height)),
++    );
++    let options = WindowOptions {
++        window_bounds: Some(WindowBounds::Windowed(bounds)),
++        titlebar: None,
++        // Typed into: this one takes the keyboard, unlike the dock's own window.
++        focus: true,
++        kind: WindowKind::PopUp,
++        is_movable: false,
++        is_resizable: false,
++        is_minimizable: false,
++        window_background: WindowBackgroundAppearance::Transparent,
++        ..Default::default()
++    };
++    match cx.open_window(options, |window, cx| {
++        cx.new(|cx| DockSearch::new(window, cx))
++    }) {
++        Ok(handle) => cx.set_global(Open(Some(handle))),
++        Err(err) => log::error!("the dock's search could not be opened: {err:#}"),
++    }
++}
++
++pub(crate) struct DockSearch {
++    input: Entity<TextInput>,
++    /// The names that matched, as the index ranked them.
++    hits: Vec<IndexHit>,
++    /// The row Enter opens: the one under the pointer, or the first.
++    chosen: usize,
++    /// The query in flight; dropping it stops a query the next key made pointless.
++    asked: Option<Task<()>>,
++    /// The index is off: the list says so, and offers the switch, instead of looking broken.
++    off: bool,
++}
++
++impl DockSearch {
++    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
++        let input = cx.new(|cx| TextInput::new("Search this PC", cx));
++        let focus = input.read(cx).focus_handle(cx);
++        cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
++            InputEvent::Changed => this.ask(cx),
++            InputEvent::Confirm => this.open_chosen(cx),
++            InputEvent::Cancel => window.remove_window(),
++        })
++        .detach();
++        window.focus(&focus, cx);
++        Self {
++            input,
++            hits: Vec::new(),
++            chosen: 0,
++            asked: None,
++            off: GlobalSearch::global(cx).is_none(),
++        }
++    }
++
++    /// Asks the index for the box's text. The answer lands on this view when it is ready, and a
++    /// newer question replaces an older one.
++    fn ask(&mut self, cx: &mut Context<Self>) {
++        let query = self.input.read(cx).query_text();
++        self.chosen = 0;
++        if query.trim().is_empty() {
