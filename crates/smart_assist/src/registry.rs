@@ -139,9 +139,19 @@ pub static ROWS: &[Row] = &[
     // ---- where the pane is ----
     row(&["ارجع", "رجّع", "رجوع", "back"], Does::Back),
     row(&["فوق", "اطلع", "up one", "parent folder"], Does::Up),
-    row(&["الرئيسية", "الرئيسيه", "home"], Does::Home),
+    row(
+        &["الرئيسية", "الرئيسيه", "الريسيه", "الرييسيه", "ريسيه", "رئيسيه", "home"],
+        Does::Home,
+    ),
     // ---- opening a place ----
-    row(&["افتح", "افتحلي", "روح", "خدني", "وديني", "وريني", "open", "go to", "take me", "show me"], Does::Open),
+    row(
+        &[
+            "افتح", "افتحلي", "روح", "اروح", "أروح", "اتجه", "أتجه", "اتجهلي", "خدني", "وديني",
+            "وريني", "ريّح", "ريح", "روح على", "اتجه على", "ريّح على", "open", "go to", "take me",
+            "show me",
+        ],
+        Does::Open,
+    ),
     // ---- changes to files ----
     row(&["اعمل فولدر", "انشئ فولدر", "إنشئ فولدر", "فولدر جديد", "مجلد جديد", "new folder"], Does::NewFolder),
     row(&["امسح", "احذف", "delete", "remove from disk"], Does::Trash),
@@ -150,6 +160,71 @@ pub static ROWS: &[Row] = &[
     row(&["انقل", "move"], Does::Move),
     row(&["انسخ", "كوبي", "copy"], Does::Copy),
 ];
+
+/// What one row lets a person do, in one phrase. The `match` is exhaustive over [`Does`], so a new
+/// command cannot be added without a phrase for it: the list people read and the list the reader
+/// walks are the same list, and help can never advertise something the reader rejects.
+pub fn phrase(does: Does, lang: crate::settings::Lang) -> &'static str {
+    let ar = matches!(lang, crate::settings::Lang::Ar);
+    match does {
+        Does::Open => if ar { "أفتح فولدر أو ملف أو برنامج بالاسم، وأروح للمكان اللي تقوله" } else { "open a folder, a file or a program by name, and go where you say" },
+        Does::Up => if ar { "أطلع للفولدر اللي فوق" } else { "go up one folder" },
+        Does::Back => if ar { "أرجع للفولدر اللي قبله" } else { "go back" },
+        Does::Home => if ar { "أروح للرئيسية" } else { "go home" },
+        Does::Copy => if ar { "أنسخ" } else { "copy" },
+        Does::Move => if ar { "أنقل" } else { "move" },
+        Does::Trash => if ar { "أحذف لسلة المحذوفات" } else { "delete to the recycle bin" },
+        Does::NewFolder => if ar { "أعمل فولدر جديد" } else { "make a new folder" },
+        Does::Rename => if ar { "أسمّي أو أغيّر الاسم" } else { "rename" },
+        Does::RenameNumbered => if ar { "أرقّم الأسماء بالتسلسل" } else { "number the names in a series" },
+        Does::ShelfAdd => if ar { "أحط على الرف" } else { "put on the shelf" },
+        Does::ShelfOff => if ar { "أشيل من الرف" } else { "take off the shelf" },
+        Does::ShelfClear => if ar { "أفضّي الرف" } else { "empty the shelf" },
+        Does::Shell(_) => if ar { "أطبع، أشارك، أضغط، أفك الضغط، أو أفتح ببرنامج" } else { "print, share, compress, extract or open with a program" },
+        Does::Arke(_) => if ar { "أنفّذ أوامر البرنامج: بحث، المخفي، معاينة، معلومات، تحديث" } else { "run the app's own commands: search, hidden files, preview, properties, refresh" },
+    }
+}
+
+/// The sentences people read when they ask what it can do, built from the same table the reader
+/// walks — one line per command that is actually in it.
+pub fn help_lines(lang: crate::settings::Lang) -> Vec<String> {
+    let mut seen: Vec<&'static str> = Vec::new();
+    let mut out: Vec<String> = Vec::new();
+    for row in ROWS {
+        let phrase = phrase(row.does, lang);
+        if seen.contains(&phrase) {
+            continue;
+        }
+        seen.push(phrase);
+        // The words that reach it, as the table spells them: help shows the ones that work.
+        let words: Vec<&str> = row.words.iter().take(2).copied().collect();
+        out.push(format!("{} — {}", words.join(" / "), phrase));
+    }
+    out
+}
+
+/// The whole list as one sentence, for the answer to "help".
+pub fn help(lang: crate::settings::Lang) -> String {
+    let lines = help_lines(lang);
+    match lang {
+        crate::settings::Lang::Ar => format!("بعرف: {}.", lines.join("؛ ")),
+        crate::settings::Lang::En => format!("I can: {}.", lines.join("; ")),
+    }
+}
+
+/// The one question a sentence needs answered before it can be carried out, when it asks for
+/// something and leaves out the one piece that cannot be worked out: a folder with no name.
+pub fn question(text: &str) -> Option<String> {
+    let said = normalise(text);
+    if negated(&said) {
+        return None;
+    }
+    let row = named(&said)?;
+    if row.does == Does::NewFolder && folder_named(text).is_none() {
+        return Some("اسم الفولدر إيه؟".to_owned());
+    }
+    None
+}
 
 /// The words a sentence uses that say nothing about which command it is: they are skipped when the
 /// reader looks for the name a sentence gives something.
@@ -194,8 +269,8 @@ fn says(said: &str, word: &str) -> bool {
     }
     // The letters Arabic glues to the front: the conjunction and prepositions, and the present
     // tense's own letter, because "تمسح" is how an order is often written.
-    const PREFIXES: [&str; 13] = [
-        "", "و", "ف", "ب", "ل", "ك", "ال", "وال", "بال", "كال", "ت", "ن", "ي",
+    const PREFIXES: [&str; 15] = [
+        "", "و", "ف", "ب", "ل", "ك", "لل", "ال", "وال", "بال", "كال", "لل", "ت", "ن", "ي",
     ];
     let wanted = word.chars().count();
     said.split(|ch: char| !ch.is_alphanumeric() && ch != '_')
@@ -232,7 +307,9 @@ pub fn named(said: &str) -> Option<&'static Row> {
             break;
         }
     }
-    let head: String = rest.split_whitespace().take(2).collect::<Vec<_>>().join(" ");
+    // The words a row is said in can be three ("شيل من الرف") or four: the head has to hold them,
+    // or a row that is in the table can never be reached — a capability that only looks like one.
+    let head: String = rest.split_whitespace().take(4).collect::<Vec<_>>().join(" ");
     ROWS.iter()
         .find(|row| row.words.iter().any(|word| says(&head, word)))
 }
@@ -789,6 +866,68 @@ mod tests {
                 matches!(row.does, Does::Arke("prank_stop")),
                 "{said} did not close"
             );
+        }
+    }
+
+    /// Help is built from the table, so every line names a word that reaches a row: the two can
+    /// never drift, because there is only one of them.
+    #[test]
+    fn help_names_only_commands_the_reader_accepts() {
+        for lang in [crate::settings::Lang::Ar, crate::settings::Lang::En] {
+            let lines = help_lines(lang);
+            assert!(!lines.is_empty());
+            for line in lines {
+                let word = line
+                    .split(" — ")
+                    .next()
+                    .unwrap_or_default()
+                    .split(" / ")
+                    .next()
+                    .unwrap_or_default();
+                assert!(
+                    named(&normalise(word)).is_some(),
+                    "help names a command the reader does not know: {line}"
+                );
+            }
+        }
+    }
+
+    /// Every row answers to its own first word: a row nobody can reach is a capability that only
+    /// looks like one.
+    #[test]
+    fn every_row_is_reached_by_its_own_words() {
+        for row in ROWS {
+            let first = row.words[0];
+            let found = named(&normalise(first)).expect(first);
+            assert_eq!(found.does, row.does, "{first}");
+        }
+    }
+
+    /// A folder asked for with no name is one question, not "not understood".
+    #[test]
+    fn a_folder_with_no_name_asks_its_name() {
+        assert_eq!(
+            question("اعمل فولدر").as_deref(),
+            Some("اسم الفولدر إيه؟")
+        );
+        assert!(question("اعمل فولدر اسمه مشاريع").is_none());
+        assert!(question("افتح التنزيلات").is_none());
+    }
+
+    /// The sentences from his screenshots reach the command they mean.
+    #[test]
+    fn the_sentences_from_the_panel_reach_their_command() {
+        for (said, want) in [
+            ("اعمل فولدر", Does::NewFolder),
+            ("اعمل فولدر جديد", Does::NewFolder),
+            ("انشئ فولدر", Does::NewFolder),
+            ("افتح الرئيسيه", Does::Home),
+            ("روح للريسيه", Does::Home),
+            ("افتح فوتوشوب", Does::Open),
+            ("اتجه للفوتوشوب", Does::Open),
+        ] {
+            let found = named(&normalise(said)).expect(said);
+            assert_eq!(found.does, want, "{said}");
         }
     }
 }
