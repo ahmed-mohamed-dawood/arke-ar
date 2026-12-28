@@ -976,3 +976,14 @@ impl Focusable for Workspace {
             .unwrap_or_else(|| self.active_view().read(cx).focus_handle(cx))
     }
 }
+
+/// Opens the assistant beside the list, the way the sidebar's own button does, for the callers
+/// that are not the workspace itself: the companion's double click is one of them.
+pub(crate) fn open_assistant(cx: &mut App) {
+    let Some(window) = crate::app_windows::last_window(cx) else {
+        return;
+    };
+    let _ = window.update(cx, |workspace, window, cx| {
+        workspace.show_assistant(window, cx);
+    });
+}
