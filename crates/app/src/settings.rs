@@ -447,8 +447,18 @@ pub(crate) enum DockSlot {
     Apps,
     /// The search button.
     Search,
-    /// Arke's own start button.
+    /// The calendar button: opens the calendar.
+    Calendar,
+    /// Arke's own start button: opens Windows' Start menu.
     Start,
+    /// The power button: opens the three commands below it in the row.
+    Power,
+    /// Shut the machine down.
+    Shutdown,
+    /// Restart it.
+    Restart,
+    /// Put it to sleep.
+    Sleep,
     /// The time and the date.
     Clock,
     /// Whether the machine is online.
@@ -461,6 +471,168 @@ pub(crate) enum DockSlot {
     Battery,
     /// How busy the processor is.
     Cpu,
+    /// The shelf: what was dropped on the dock, standing still while the row moves.
+    Shelf,
+    /// The Recycle Bin.
+    RecycleBin,
+    /// Show desktop.
+    Desktop,
+}
+
+impl DockSlot {
+    /// Every slot the row can hold, in the order a new settings file lists them. A slot added here
+    /// is in the settings page at once: the row is a list of entries (`DockEntry`), and nothing
+    /// has to be added for a new one beyond its own drawing.
+    pub(crate) const fn all() -> &'static [DockSlot] {
+        &[
+            DockSlot::Apps,
+            DockSlot::Start,
+            DockSlot::Search,
+            DockSlot::Calendar,
+            DockSlot::Clock,
+            DockSlot::Power,
+            DockSlot::Network,
+            DockSlot::Volume,
+            DockSlot::Language,
+            DockSlot::Battery,
+            DockSlot::Cpu,
+            DockSlot::Shelf,
+            DockSlot::RecycleBin,
+            DockSlot::Desktop,
+        ]
+    }
+
+    /// The name the settings page shows for it.
+    pub(crate) const fn label(self) -> &'static str {
+        match self {
+            DockSlot::Apps => "dock.slot_apps",
+            DockSlot::Start => "dock.start",
+            DockSlot::Search => "dock.slot_search",
+            DockSlot::Calendar => "dock.slot_calendar",
+            DockSlot::Clock => "settings.dock_clock",
+            DockSlot::Power => "dock.power",
+            DockSlot::Network => "dock.slot_network",
+            DockSlot::Volume => "dock.slot_volume",
+            DockSlot::Language => "dock.slot_language",
+            DockSlot::Battery => "dock.slot_battery",
+            DockSlot::Cpu => "dock.slot_cpu",
+            DockSlot::Shelf => "dock.slot_shelf",
+            DockSlot::RecycleBin => "dock.slot_recycle",
+            DockSlot::Desktop => "dock.slot_desktop",
+            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => "dock.power",
+        }
+    }
+}
+
+/// One entry of the dock's row: which slot it is, whether the row shows it, and that slot's own
+/// options. The row is a list of these, so a slot added later needs no switch of its own: it is
+/// one entry here, and the settings page shows it with the rest — hidden or shown, moved up or
+/// down, and with its own options under it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct DockEntry {
+    /// The slot.
+    pub(crate) slot: DockSlot,
+    /// Whether the row shows it.
+    #[serde(default = "on_by_default")]
+    pub(crate) shown: bool,
+    /// The slot's own options, by name: the clock's `date`, the network's `label`. A slot reads the
+    /// ones it knows and ignores the rest, so an option added later costs nothing.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub(crate) options: std::collections::BTreeMap<String, bool>,
+}
+
+/// A switch that is on unless the file says otherwise.
+const fn on_by_default() -> bool {
+    true
+}
+
+impl DockEntry {
+    /// The entry of a slot, shown, with no options of its own.
+    pub(crate) fn shown(slot: DockSlot) -> DockEntry {
+        DockEntry {
+            slot,
+            shown: true,
+            options: std::collections::BTreeMap::new(),
+        }
+    }
+
+    /// One of the slot's options, `fallback` when it was never set.
+    pub(crate) fn option(&self, name: &str, fallback: bool) -> bool {
+        self.options.get(name).copied().unwrap_or(fallback)
+    }
+}
+
+impl Settings {
+    /// The dock's row as it stands: the entries the file holds, and for a file written before the
+    /// row was a list, the row those settings describe. Read on the UI thread, cheap.
+    ///
+    /// The migration is the one place an older file is understood: `dock_order` gives the order,
+    /// and the switches that came with it (`dock_clock`, `dock_start`, `dock_search`,
+    /// `dock_calendar`, `dock_date`) give what is shown. Every slot the row can hold is an entry,
+    /// so a slot added later is in the list with its default and nothing else has to change.
+    pub(crate) fn dock_row(&self) -> Vec<DockEntry> {
+        if !self.dock_entries.is_empty() {
+            return self.dock_entries.clone();
+        }
+        let mut row: Vec<DockEntry> = Vec::with_capacity(DockSlot::all().len());
+        // The order the file asked for first: the slots it names, with what each one's switch
+        // said. `Apps` is always there, and the clock is not part of the order (it is
+        // `dock_clock`), which is how the row was built before it was a list.
+        for slot in &self.dock_order {
+            let mut entry = DockEntry::shown(*slot);
+            entry.shown = match slot {
+                DockSlot::Start => self.dock_start,
+                DockSlot::Search => self.dock_search,
+                DockSlot::Calendar => self.dock_calendar,
+                DockSlot::Power => self.dock_start,
+                DockSlot::Clock => self.dock_clock,
+                _ => true,
+            };
+            if *slot == DockSlot::Clock {
+                entry.options.insert("date".to_owned(), self.dock_date);
+            }
+            if !row.iter().any(|held| held.slot == *slot) {
+                row.push(entry);
+            }
+        }
+        // Then the rest, in the order a new file lists them: what the old file did not name is
+        // off unless it is one of the two the dock always had.
+        for slot in DockSlot::all() {
+            if row.iter().any(|held| held.slot == *slot) {
+                continue;
+            }
+            let shown = match slot {
+                DockSlot::Apps | DockSlot::Clock => true,
+                DockSlot::Start | DockSlot::Power => self.dock_start,
+                DockSlot::Search => self.dock_search,
+                DockSlot::Calendar => self.dock_calendar,
+                _ => false,
+            };
+            let mut entry = DockEntry::shown(*slot);
+            entry.shown = shown;
+            if *slot == DockSlot::Clock {
+                entry.options.insert("date".to_owned(), self.dock_date);
+            }
+            row.push(entry);
+        }
+        row
+    }
+
+    /// Whether the row shows `slot`, from [`Self::dock_row`].
+    pub(crate) fn dock_shows(&self, slot: DockSlot) -> bool {
+        self.dock_row()
+            .into_iter()
+            .find(|entry| entry.slot == slot)
+            .is_some_and(|entry| entry.shown)
+    }
+
+    /// One of a slot's options, from [`Self::dock_row`].
+    pub(crate) fn dock_option(&self, slot: DockSlot, name: &str, fallback: bool) -> bool {
+        self.dock_row()
+            .into_iter()
+            .find(|entry| entry.slot == slot)
+            .map_or(fallback, |entry| entry.option(name, fallback))
+    }
 }
 
 /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
@@ -473,6 +645,20 @@ pub(crate) enum DockSplit {
     One,
     /// Three islands: `start`, the apps, `end`.
     Three,
+}
+
+/// Where the icons stand inside a bar that fills the screen: against its start, in its middle, or
+/// against its end. A capsule is as wide as its row, so the three are the same there.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum DockAlign {
+    /// Against the bar's start.
+    Start,
+    /// In the bar's middle, as the taskbar's icons are.
+    #[default]
+    Center,
+    /// Against the bar's end.
+    End,
 }
 
 /// What stands in each island of a split dock (the theme file's `dock.parts`). The default is the
@@ -494,13 +680,21 @@ impl DockSlot {
         Some(match id {
             "apps" => DockSlot::Apps,
             "search" => DockSlot::Search,
+            "calendar" => DockSlot::Calendar,
             "start" => DockSlot::Start,
+            "power" => DockSlot::Power,
+            "shutdown" => DockSlot::Shutdown,
+            "restart" => DockSlot::Restart,
+            "sleep" => DockSlot::Sleep,
             "clock" => DockSlot::Clock,
             "network" => DockSlot::Network,
             "volume" => DockSlot::Volume,
             "language" => DockSlot::Language,
             "battery" => DockSlot::Battery,
             "cpu" => DockSlot::Cpu,
+            "shelf" => DockSlot::Shelf,
+            "recycle_bin" => DockSlot::RecycleBin,
+            "desktop" => DockSlot::Desktop,
             _ => return None,
         })
     }
@@ -510,13 +704,21 @@ impl DockSlot {
         match self {
             DockSlot::Apps => "apps",
             DockSlot::Search => "search",
+            DockSlot::Calendar => "calendar",
             DockSlot::Start => "start",
+            DockSlot::Power => "power",
+            DockSlot::Shutdown => "shutdown",
+            DockSlot::Restart => "restart",
+            DockSlot::Sleep => "sleep",
             DockSlot::Clock => "clock",
             DockSlot::Network => "network",
             DockSlot::Volume => "volume",
             DockSlot::Language => "language",
             DockSlot::Battery => "battery",
             DockSlot::Cpu => "cpu",
+            DockSlot::Shelf => "shelf",
+            DockSlot::RecycleBin => "recycle_bin",
+            DockSlot::Desktop => "desktop",
         }
     }
 }
@@ -544,15 +746,16 @@ impl DockPlace {
     }
 }
 
-impl DockGlass {
-    /// The theme's `glass`: the app's own overlay, a clear glass, a dark one, a light one, or none. Pure.
-    pub(crate) fn from_theme(word: &str) -> DockGlass {
+impl DockTheme {
+    /// The theme's `glass`: the app's own theme, a clear one, a dark one, a light one, or none.
+    /// `theme` and `glass` are what a file has always written for the first, so both read as it. Pure.
+    pub(crate) fn from_theme(word: &str) -> DockTheme {
         match word {
-            "clear" => DockGlass::Clear,
-            "dark" => DockGlass::Dark,
-            "light" => DockGlass::Light,
-            "none" => DockGlass::None,
-            _ => DockGlass::Theme,
+            "clear" => DockTheme::Clear,
+            "dark" => DockTheme::Dark,
+            "light" => DockTheme::Light,
+            "none" => DockTheme::None,
+            _ => DockTheme::Follow,
         }
     }
 }
@@ -585,15 +788,16 @@ impl Default for DockParts {
     }
 }
 
-/// What the window is made of — the explorer's window and the dock's bar together, one setting for
-/// both: the app's own paper (as it always has been), a clear glass, a white one, a dark one, or no
-/// glass at all on the dock's bar (only the icons).
+/// The dock's own theme: what its bar is made of, chosen for the dock alone. One theme concept,
+/// two surfaces — the window's theme is `theme` and `theme_file`, and this is the dock's, so a
+/// setting here never repaints the window and a setting there never repaints the dock.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum DockGlass {
-    /// The app's paper, as the window has always been drawn: nothing of the desktop shows through.
+pub(crate) enum DockTheme {
+    /// The app's own theme, as the bar has always followed it: its colour, and nothing of the
+    /// desktop showing through.
     #[default]
-    Theme,
+    Follow,
     /// A glass with little colour of its own: what is behind the window shows almost as it is.
     Clear,
     /// A dark glass whatever the app's theme is.
@@ -1758,13 +1962,32 @@ pub(crate) struct Settings {
     /// The glass's corner radius, design pixels: `DEFAULT_RADIUS` (24) unless the user changed it.
     /// `0` is a square bar.
     pub(crate) dock_radius: u16,
-    /// What the bar is made of (`DockGlass`).
-    pub(crate) dock_glass: DockGlass,
+    /// The dock's own theme (`DockTheme`): what its bar is made of. A file that still says
+    /// `dock_glass` is read as this, with the same value (`settings/read.rs`).
+    pub(crate) dock_theme: DockTheme,
     /// How solid that glass is, percent: 100 as made, 0 gone.
     pub(crate) dock_opacity: u8,
     /// How much an icon grows under the pointer, percent of the app's own spring (`motion::Swell`,
     /// 25%): 100 as it is everywhere else in Arke, 0 no growth at all, 150 half again as much.
     pub(crate) dock_magnify: u16,
+    /// Whether the row carries the Start button at its start and the power button at its end. On
+    /// by default: a dock without them leaves no way to open the Start menu or to shut the
+    /// machine down from it.
+    pub(crate) dock_start: bool,
+    /// Whether the row carries the search button. On by default, as the taskbar's is.
+    pub(crate) dock_search: bool,
+    /// Whether the row carries the calendar button, which opens the calendar.
+    pub(crate) dock_calendar: bool,
+    /// Whether the clock shows the date beside the time. Off leaves the time alone: the date was
+    /// under it, which made the row taller than it needed to be and the date hard to read.
+    pub(crate) dock_date: bool,
+    /// Where the icons stand inside a bar that fills the screen (`DockAlign`): at its start, its
+    /// middle, or its end. A capsule is as wide as its row, so this says nothing there.
+    pub(crate) dock_align: DockAlign,
+    /// The row itself, as a list of entries: what it holds, in what order, and which of it is
+    /// shown (`DockEntry`). Empty in a file written before the row was a list; [`Self::dock_row`]
+    /// builds it from the settings that came before and the file is written back with it.
+    pub(crate) dock_entries: Vec<DockEntry>,
     /// The bar fills the screen's width instead of being as wide as its row: the apps in the
     /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
     /// default, which is the capsule the dock has always been.
@@ -2003,9 +2226,15 @@ impl Default for Settings {
             dock_gap: 4,
             dock_width: 0,
             dock_radius: 24,
-            dock_glass: DockGlass::default(),
+            dock_theme: DockTheme::default(),
             dock_opacity: 100,
             dock_magnify: 100,
+            dock_start: true,
+            dock_search: true,
+            dock_calendar: true,
+            dock_date: true,
+            dock_align: DockAlign::default(),
+            dock_entries: Vec::new(),
             dock_full_width: false,
             dock_order: vec![DockSlot::Apps, DockSlot::Search],
             dock_clock: true,
@@ -3802,7 +4031,7 @@ mod tests {
 
     #[test]
     fn a_theme_word_is_read_into_the_setting_it_names() {
-        use super::{DockGlass, DockPlace, DockSplit};
+        use super::{DockPlace, DockSplit, DockTheme};
         assert_eq!(DockSplit::from_theme("three"), DockSplit::Three);
         assert_eq!(DockSplit::from_theme("one"), DockSplit::One);
         assert_eq!(
@@ -3813,12 +4042,14 @@ mod tests {
         assert_eq!(DockPlace::from_theme("start"), DockPlace::Start);
         assert_eq!(DockPlace::from_theme("end"), DockPlace::End);
         assert_eq!(DockPlace::from_theme("middle"), DockPlace::Center);
-        assert_eq!(DockGlass::from_theme("clear"), DockGlass::Clear);
-        assert_eq!(DockGlass::from_theme("dark"), DockGlass::Dark);
-        assert_eq!(DockGlass::from_theme("light"), DockGlass::Light);
-        assert_eq!(DockGlass::from_theme("none"), DockGlass::None);
-        assert_eq!(DockGlass::from_theme("theme"), DockGlass::Theme);
-        assert_eq!(DockGlass::from_theme("glass"), DockGlass::Theme);
+        assert_eq!(DockTheme::from_theme("clear"), DockTheme::Clear);
+        assert_eq!(DockTheme::from_theme("dark"), DockTheme::Dark);
+        assert_eq!(DockTheme::from_theme("light"), DockTheme::Light);
+        assert_eq!(DockTheme::from_theme("none"), DockTheme::None);
+        // A file written before the dock had a theme of its own said "theme" (or "glass").
+        assert_eq!(DockTheme::from_theme("theme"), DockTheme::Follow);
+        assert_eq!(DockTheme::from_theme("glass"), DockTheme::Follow);
+        assert_eq!(DockTheme::from_theme("follow"), DockTheme::Follow);
     }
 
     #[test]
