@@ -1,0 +1,58 @@
+diff --git a/crates/app/src/workspace/video_backdrop.rs b/crates/app/src/workspace/video_backdrop.rs
+index 05be3bc6..286e4bda 100644
+--- a/crates/app/src/workspace/video_backdrop.rs
++++ b/crates/app/src/workspace/video_backdrop.rs
+@@ -21,14 +21,41 @@ use std::path::{Path, PathBuf};
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::Arc;
+ 
+-use gpui::{AnyElement, Context, Window, div, px, prelude::*};
++use gpui::{AnyElement, App, Context, Window, div, px, prelude::*};
+ 
+ use crate::explorer::Services;
+ use crate::video_host::{Command, PlayState, Report, VideoSession};
+ use crate::workspace::Workspace;
+ 
+-/// The largest frame worth making: the window is never bigger than the screen.
+-const MAX: (u32, u32) = (3840, 2160);
++/// The largest frame worth making when the screen can't be read: the window is never bigger than
++/// the screen it is on, and this is the largest screen Arke draws a window on.
++const MAX_SCREEN: (u32, u32) = (2560, 1440);
++
++/// The smallest frame worth making: under this a wallpaper reads as a blurred picture the moment
++/// the window is big.
++const MIN_FRAME: (u32, u32) = (640, 360);
++
++/// The largest frame worth making: the screen's own size, so a 4K wallpaper on a 1440p screen
++/// decodes at 1440p. The pixels nobody sees are paid for by the decoder, by the copy into the
++/// ring and by the video memory the card has little of (a 4K ring is about six times a 1440p
++/// one). Held between [`MIN_FRAME`] and [`MAX_SCREEN`], so a small window doesn't make a frame
++/// that reads as a blurred picture once the window is big.
++fn max_frame(window: &Window, cx: &App) -> (u32, u32) {
++    // The host makes its frames in device pixels. A display's bounds are logical ones, so they
++    // take the window's scale; the window's own drawable area is already device pixels.
++    let size = match window.display(cx) {
++        Some(display) => {
++            let scale = window.scale_factor();
++            display.visible_bounds().size.map(|side| side * scale)
++        }
++        None => window.viewport_size(),
++    };
++    let side = |value: f32, low: u32, high: u32| (value.round().max(1.) as u32).clamp(low, high);
++    (
++        side(f32::from(size.width), MIN_FRAME.0, MAX_SCREEN.0),
++        side(f32::from(size.height), MIN_FRAME.1, MAX_SCREEN.1),
++    )
++}
+ 
+ /// Names each ring of frames this window draws, so two of them are never taken for one another.
+ static NEXT_RING: AtomicU64 = AtomicU64::new(1);
+@@ -180,7 +207,7 @@ impl VideoBackdrop {
+         window: &mut Window,
+         cx: &mut Context<Workspace>,
+     ) {
+-        let Some(session) = services.shell.open_video(file, MAX) else {
++        let Some(session) = services.shell.open_video(file, max_frame(window, cx)) else {
+             // No decoder here at all: the still picture stands in, silently.
+             self.failed = true;
+             return;
