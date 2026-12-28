@@ -1,0 +1,24 @@
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index 8a0c211..d2e227e 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -2028,7 +2028,9 @@ pub fn at_opacity(colour: Rgba, percent: u8) -> Rgba {
+ /// what is behind the window is seen through it.
+ pub fn dock_bar(kind: u8, percent: u8) -> Rgba {
+     let share = f32::from(percent.min(100)) / 100.;
+-    let (colour, alpha) = match kind {
++    // Not `alpha`: the function of that name is called below, and a local of the same name would
++    // be the thing that got called.
++    let (colour, strength) = match kind {
+         // The app's paper, thinned: the bar keeps the theme's colour and lets the desktop show.
+         0 => (paper(), 0.62),
+         // Little colour of its own, over a blurred desktop.
+@@ -2038,7 +2040,7 @@ pub fn dock_bar(kind: u8, percent: u8) -> Rgba {
+         // Nothing: no fill at all, the icons alone over whatever is behind them.
+         _ => return alpha(hex(0x000000), 0.0),
+     };
+-    alpha(colour, alpha * share)
++    alpha(colour, strength * share)
+ }
+ 
+ /// A glass's fill at `percent` of its opacity: the window's paper and the dock's bar are painted
