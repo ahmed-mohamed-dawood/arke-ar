@@ -469,6 +469,12 @@ pub(super) fn background(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
 pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let (s, page) = (p.s, p.panel);
     let input = &page.video_input;
+    // Why the file can't play, when it can't: the picture above stands in for it, and this says
+    // so in words instead of leaving the user to wonder (`video_backdrop.rs`).
+    let failed = s
+        .background_video
+        .as_deref()
+        .and_then(crate::workspace::video_backdrop::failure);
     let field = crate::components::field(input, p.window, cx).w_full();
     let browse = text_button(
         "background-video-browse",
@@ -511,6 +517,14 @@ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) ->
             .flex_col()
             .gap(theme::s_12())
             .child(chooser)
+            .when_some(failed, |d, reason| {
+                d.child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::danger())
+                        .child(readable(reason)),
+                )
+            })
             .child(
                 div()
                     .flex()
@@ -535,6 +549,39 @@ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) ->
                     .child(switch("background-video-paused", s.background_video_paused, |st| {
                         st.background_video_paused = !st.background_video_paused;
                     })),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(theme::s_12())
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(theme::s_2())
+                            .child(t!("settings.background_video_fps").into_owned())
+                            .child(
+                                div()
+                                    .text_size(theme::fs_12())
+                                    .text_color(theme::text_subtle())
+                                    .child(readable(
+                                        t!("settings.background_video_fps_desc").into_owned(),
+                                    )),
+                            ),
+                    )
+                    .child(switch(
+                        "background-video-60fps",
+                        s.background_video_fps >= 60,
+                        |st| {
+                            st.background_video_fps = if st.background_video_fps >= 60 {
+                                30
+                            } else {
+                                60
+                            };
+                        },
+                    )),
             )
             .child(
                 div()

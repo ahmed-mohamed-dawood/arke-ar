@@ -1004,6 +1004,7 @@ impl Sidebar {
                 .into_any_element()
         }));
         foot.push(self.foot_settings(Shape::Rail, cx));
+        foot.extend(self.foot_video_pause(Shape::Rail, cx));
         foot.push(self.foot_assistant(Shape::Rail, cx));
         foot
     }
