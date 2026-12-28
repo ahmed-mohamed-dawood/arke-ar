@@ -1,0 +1,109 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 318242e..5dc9745 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1040,6 +1040,75 @@ settings.dock_split_three:
+ settings.themes:
+   en: "Themes"
+   ar: "الثيمات"
++settings.about_name:
++  en: "Atheer"
++  ar: "أثير"
++settings.about_check:
++  en: "Check for updates"
++  ar: "تحقق من التحديثات"
++settings.about_star:
++  en: "Star Atheer on GitHub"
++  ar: "ضع نجمة لـ أثير على GitHub"
++settings.about_role:
++  en: "Builder & maintainer"
++  ar: "مطوّر ومشرف مشروع أثير"
++settings.about_author_meta:
++  en: "rzzx08 · Lead Developer"
++  ar: "rzzx08 · Lead Developer"
++settings.about_credit:
++  en: "Ahmed Dawood · Copyright © 2026 Koimsurai & Ahmed Dawood · AGPL-3.0 · no warranty"
++  ar: "أحمد داوود · © 2026 أحمد داوود · حقوق النسخة الأصلية © Koimsurai · AGPL-3.0 دون أي ضمان"
++settings.about_c1:
++  en: "Complete Arabic RTL interface"
++  ar: "واجهة عربية RTL كاملة"
++settings.about_c1s:
++  en: "Careful right-to-left experience"
++  ar: "تجربة من اليمين للشمال متقنة"
++settings.about_c2:
++  en: "Fast tabs and smart Arabic search"
++  ar: "تبويبات سريعة وبحث عربي ذكي"
++settings.about_c2s:
++  en: "A responsive tab system and quick search"
++  ar: "نظام تبويبات سريع الاستجابة وبحث فوري"
++settings.about_c3:
++  en: "Performance and shortcut fixes"
++  ar: "أداء وإصلاحات الاختصارات"
++settings.about_c3s:
++  en: "Substantial fixes and faster paths"
++  ar: "إصلاحات جوهرية ومسارات أسرع"
++settings.about_see_all:
++  en: "See everything Atheer can do"
++  ar: "عرض جميع مميزات أثير"
++settings.about_updates:
++  en: "Updates & Diagnostics"
++  ar: "التحديثات والتشخيص"
++settings.about_channel:
++  en: "Release channel"
++  ar: "فئة الإصدار"
++settings.about_last_check:
++  en: "Up to date · Checked today"
++  ar: "محدّث · فحصنا النهاردة"
++settings.about_auto:
++  en: "Show what's new after updating"
++  ar: "أظهر الجديد بعد التحديث"
++settings.about_auto_desc:
++  en: "Opens the highlights once after an update"
++  ar: "يفتح ملخص المميزات مرة واحدة بعد التحديث"
++settings.about_reopen:
++  en: "Reopen Welcome page"
++  ar: "إعادة فتح صفحة الترحيب"
++settings.about_route:
++  en: "Download route: Default (GitHub directly)"
++  ar: "مسار التنزيل: الافتراضي (GitHub مباشرة)"
++settings.about_source:
++  en: "Source & Attribution"
++  ar: "المصدر والحقوق"
++settings.about_source_code:
++  en: "Source code"
++  ar: "الشيفرة المصدرية"
++settings.about_licenses:
++  en: "Licenses"
++  ar: "التراخيص"
+ settings.themes_desc:
+   en: "A theme is one look. The window and the dock each keep their own, so choosing one here never changes the other. Give a look to the window, to the dock, or to both."
+   ar: "الثيم شكل واحد. النافذة والدوك كل واحد بيحتفظ بثيمه، فاختيار حاجة هنا عمره ما بيغيّر التانية. دّي الشكل للنافذة، أو للدوك، أو للاتنين."
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 75ce39d..9053693 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -991,6 +991,11 @@ impl SettingsPanel {
+             input
+         });
+         subscriptions.push(cx.subscribe_in(&accent_input, window, Self::on_accent_input));
++        // The update check answers on another thread and keeps its answer in a global: the page
++        // shows it the moment it changes, rather than when something else happens to repaint.
++        subscriptions.push(
++            cx.observe_global::<crate::update::UpdateState>(|_, cx| cx.notify()),
++        );
+         let image_input = cx.new(|cx| {
+             let mut input =
+                 TextInput::new(t!("settings.background_path").to_string(), cx).key_stop();
+diff --git a/crates/app/src/workspace/update_page.rs b/crates/app/src/workspace/update_page.rs
+index 6defa66..04671ab 100644
+--- a/crates/app/src/workspace/update_page.rs
++++ b/crates/app/src/workspace/update_page.rs
+@@ -110,7 +110,7 @@ struct Facts {
+ }
+ 
+ /// Whether the update shown in `state` needs administrator approval (#2165).
+-fn needs_admin(state: &UpdateState, cx: &App) -> bool {
++pub(super) fn needs_admin(state: &UpdateState, cx: &App) -> bool {
+     match state {
+         UpdateState::Ready(_, file) | UpdateState::Canceled(_, file, _) => {
+             update::needs_admin(file, cx)
