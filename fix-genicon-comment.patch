@@ -1,0 +1,34 @@
+diff --git a/tools/genicon/src/main.rs b/tools/genicon/src/main.rs
+index ae1124f..c8079cd 100644
+--- a/tools/genicon/src/main.rs
++++ b/tools/genicon/src/main.rs
+@@ -6,17 +6,20 @@
+ //!
+ //!   cargo run -p genicon
+ //!
+-//! Reads `crates/app/assets/brand/arke.svg` (large sizes, detailed) and `arke-small.svg` (40 px
+-//! and below: solid, no gradients or shadows, aligned to a 32 px grid so the taskbar and
+-//! notification area stay crisp), and writes
+-//! - `crates/app/assets/brand/arke.ico`: the exe icon (taskbar, title bar, Explorer), multi-size
+-//! - `crates/app/assets/brand/arke-32.png`: the sidebar mark (16 px at 2x, small design)
+-//! - `crates/app/assets/brand/arke-96.png`: the About page mark (48 px at 2x)
++//! Expects the two source drawings next to the generated files:
++//! `crates/app/assets/brand/arke.svg` (large sizes, detailed) and `arke-small.svg` (40 px and
++//! below: solid, no gradients or shadows, aligned to a 32 px grid so the taskbar and notification
++//! area stay crisp). Neither file is in the repository: the sources live outside it and only the
++//! generated files are committed, so this tool will not run from a fresh clone until they are put
++//! back. The committed outputs below are the authority.
++//!
++//! It writes
++//! - `crates/app/assets/brand/atheer.ico`: the exe icon (taskbar, title bar, Explorer), multi-size
++//! - `crates/app/assets/brand/atheer-32.png`: the sidebar mark (16 px at 2x, small design)
++//! - `crates/app/assets/brand/atheer-96.png`: the About page mark (48 px at 2x)
+ //! - `installer/wizard-*.bmp`: the installer's images (`installer/arke.iss`) at 100%-200% scaling,
+ //!   32-bit with transparency so the wizard's light and dark backgrounds show through
+-//! - `packaging/linux/icons/arke-<size>.png`: the Linux tarball's and packages' icons
+-//!
+-//! The outputs are committed; rerun only after changing the SVGs.
++//! - `packaging/linux/icons/atheer-<size>.png`: the Linux tarball's and packages' icons
+ 
+ #![expect(
+     clippy::print_stdout,
