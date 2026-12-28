@@ -1,0 +1,1651 @@
+-/// one that is running and says what the other would need, rather than offering a choice that
+-/// would do nothing when picked.
+-pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++/// Which dock: Atheer's own bar, or the Windows taskbar on its own. It is the same switch as the
++/// dock's own (`Settings::dock_on`) — picked here in the words of what the choice means, and the
++/// dock opens or closes the moment it is picked (`follow_settings`), not on the next start.
++pub(super) fn dock_kind(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+         t!("settings.dock_kind"),
+         Some(t!("settings.dock_kind_desc")),
+-        div()
+-            .flex()
+-            .items_center()
+-            .gap(crate::theme::s_8())
+-            .child(
+-                div()
+-                    .text_size(crate::theme::fs_12())
+-                    .text_color(crate::theme::text())
+-                    .child(t!("settings.dock_kind_atheer")),
+-            )
+-            .into_any_element(),
++        choice_with(
++            "dock-kind",
++            &[
++                (true, t!("settings.dock_kind_atheer")),
++                (false, t!("settings.dock_kind_taskbar")),
++            ],
++            p.s.dock_on,
++            |on: bool, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_on = on),
++            None,
++            p.ui,
++        ),
+     )
+ }
+ 
+diff --git a/crates/app/src/workspace/settings_panel/thumbs.rs b/crates/app/src/workspace/settings_panel/thumbs.rs
+new file mode 100755
+index 0000000..9915846
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/thumbs.rs
+@@ -0,0 +1,98 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The little pictures the background libraries show beside their names: the photo itself, or a
++//! video's first frame. Each is made once, on a background thread, and kept for the rest of the
++//! run: opening the list again decodes nothing. A file that is gone or can't be read has none,
++//! and the list draws a plain box in its place rather than an empty hole.
++
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
++
++use gpui::{Context, RenderImage};
++
++use crate::workspace::settings_panel::SettingsPanel;
++
++/// The longest side a library's picture is made at: twice the box it is drawn in, for the screens
++/// that scale it up.
++const PX: u32 = 96;
++
++/// What is known of one file's picture.
++pub(super) enum Picture {
++    /// Made, and ready to draw.
++    Ready(Arc<RenderImage>),
++    /// Made, and the file has none: missing, unreadable, or a format nothing here decodes.
++    None,
++    /// Not made yet: [`want`] has a thread on it.
++    Pending,
++}
++
++/// Every picture made this run, and the files that had none. A `Vec` of pairs, not a map: it
++/// holds a handful of entries and is read on every draw of the list.
++static MADE: parking_lot::Mutex<Vec<(PathBuf, Option<Arc<RenderImage>>)>> =
++    parking_lot::Mutex::new(Vec::new());
++
++/// The files a thread is already making one for, so a redraw doesn't ask twice.
++static WANTED: parking_lot::Mutex<Vec<PathBuf>> = parking_lot::Mutex::new(Vec::new());
++
++/// What is known of `path`'s picture, without making it.
++pub(super) fn picture(path: &Path) -> Picture {
++    let made = MADE.lock();
++    match made.iter().find(|(kept, _)| kept == path) {
++        Some((_, Some(image))) => Picture::Ready(image.clone()),
++        Some((_, None)) => Picture::None,
++        None => Picture::Pending,
++    }
++}
++
++/// Has `path`'s picture made on a background thread, once, and redraws the list when it is in.
++pub(super) fn want(path: &Path, cx: &mut Context<SettingsPanel>) {
++    if !matches!(picture(path), Picture::Pending) {
++        return;
++    }
++    {
++        let mut wanted = WANTED.lock();
++        if wanted.iter().any(|kept| kept == path) {
++            return;
++        }
++        wanted.push(path.to_path_buf());
++    }
++    let file = path.to_path_buf();
++    cx.spawn(async move |this, cx| {
++        let made = cx
++            .background_executor()
++            .spawn({
++                let file = file.clone();
++                async move { make(&file) }
++            })
++            .await;
++        MADE.lock().push((file, made));
++        let _ = this.update(cx, |_, cx| cx.notify());
++    })
++    .detach();
++}
++
++/// The picture itself: a video's first frame, or a photo decoded to [`PX`]. Background thread.
++fn make(path: &Path) -> Option<Arc<RenderImage>> {
++    let thumb = if is_video(path) {
++        crate::thumb_host::video_thumbnail(path, PX).ok().flatten()?
++    } else {
++        let bytes = std::fs::read(path).ok()?;
++        arke_core::thumbs::decode_thumbnail(&bytes, PX).ok()?
++    };
++    crate::media::to_render_image(thumb)
++}
++
++/// Whether `path` is a video, by its extension: what the background libraries hold is the file
++/// the user picked, and the video decoder reads these.
++fn is_video(path: &Path) -> bool {
++    let extension = path
++        .extension()
++        .and_then(|ext| ext.to_str())
++        .map(str::to_ascii_lowercase);
++    matches!(
++        extension.as_deref(),
++        Some("mp4" | "webm" | "mkv" | "mov" | "m4v" | "avi" | "wmv")
++    )
++}
+diff --git a/crates/app/src/workspace/sidebar/foot.rs b/crates/app/src/workspace/sidebar/foot.rs
+index b638add..e2afefd 100644
+--- a/crates/app/src/workspace/sidebar/foot.rs
++++ b/crates/app/src/workspace/sidebar/foot.rs
+@@ -292,6 +292,7 @@ impl Sidebar {
+                     .items_center()
+                     .gap(theme::s_2())
+                     .child(self.foot_settings(Shape::Row, cx))
++                    .children(self.foot_video_pause(Shape::Row, cx))
+                     .child(self.foot_assistant(Shape::Row, cx))
+                     .child(self.foot_workspaces_row(cx))
+                     .children(items.into_iter().map(|(item, hidden)| {
+@@ -392,6 +393,50 @@ impl Sidebar {
+         self.foot_keys(el, shape, "settings", Rc::new(toggle), None)
+     }
+ 
++    /// The background video's play and pause: beside Settings, and only while a video is the
++    /// window's background. The small icon, so it doesn't stand beside Settings as its equal, and
++    /// nothing at all when the settings name no video, rather than a button that does nothing.
++    pub(in crate::workspace) fn foot_video_pause(
++        &self,
++        shape: Shape,
++        cx: &App,
++    ) -> Option<AnyElement> {
++        let store = SettingsStore::try_global(cx)?;
++        let paused = {
++            let settings = &store.read(cx).settings;
++            settings.background_video.as_ref()?;
++            settings.background_video_paused
++        };
++        let (icon, tip) = if paused {
++            (Icon::PlayBadge, t!("preview.video_play").into_owned())
++        } else {
++            (Icon::Pause, t!("preview.video_pause").into_owned())
++        };
++        let id = match shape {
++            Shape::Row => "video-pause",
++            Shape::Rail => "rail-video-pause",
++        };
++        let button = Button {
++            id: id.into(),
++            selector: id.to_owned(),
++            label: tip.clone().into(),
++            lit: paused,
++        };
++        Some(
++            Self::foot_button(button, shape, sized(icon, theme::icon_sm(), paused))
++                .tooltip(crate::workspace::tooltip(tip))
++                .on_click(self.on_window(|_, _: &ClickEvent, _, cx| {
++                    SettingsStore::global(cx).update(cx, |store, cx| {
++                        store.update(
++                            |s| s.background_video_paused = !s.background_video_paused,
++                            cx,
++                        );
++                    });
++                }))
++                .into_any_element(),
++        )
++    }
++
+     /// Smart Assist: the assistant's panel, beside Settings.
+     pub(in crate::workspace) fn foot_assistant(&self, shape: Shape, _cx: &App) -> AnyElement {
+         let open = self.props.assistant_open;
+diff --git a/crates/app/src/workspace/video_backdrop.rs b/crates/app/src/workspace/video_backdrop.rs
+index 05be3bc..b2aa680 100644
+--- a/crates/app/src/workspace/video_backdrop.rs
++++ b/crates/app/src/workspace/video_backdrop.rs
+@@ -21,14 +21,41 @@ use std::path::{Path, PathBuf};
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::Arc;
+ 
+-use gpui::{AnyElement, Context, Window, div, px, prelude::*};
++use gpui::{AnyElement, App, Context, Window, div, px, prelude::*};
+ 
+ use crate::explorer::Services;
+ use crate::video_host::{Command, PlayState, Report, VideoSession};
+ use crate::workspace::Workspace;
+ 
+-/// The largest frame worth making: the window is never bigger than the screen.
+-const MAX: (u32, u32) = (3840, 2160);
++/// The largest frame worth making when the screen can't be read: the window is never bigger than
++/// the screen it is on, and this is the largest screen Arke draws a window on.
++const MAX_SCREEN: (u32, u32) = (2560, 1440);
++
++/// The smallest frame worth making: under this a wallpaper reads as a blurred picture the moment
++/// the window is big.
++const MIN_FRAME: (u32, u32) = (640, 360);
++
++/// The largest frame worth making: the screen's own size, so a 4K wallpaper on a 1440p screen
++/// decodes at 1440p. The pixels nobody sees are paid for by the decoder, by the copy into the
++/// ring and by the video memory the card has little of (a 4K ring is about six times a 1440p
++/// one). Held between [`MIN_FRAME`] and [`MAX_SCREEN`], so a small window doesn't make a frame
++/// that reads as a blurred picture once the window is big.
++fn max_frame(window: &Window, cx: &App) -> (u32, u32) {
++    // The host makes its frames in device pixels. A display's bounds are logical ones, so they
++    // take the window's scale; the window's own drawable area is already device pixels.
++    let size = match window.display(cx) {
++        Some(display) => {
++            let scale = window.scale_factor();
++            display.visible_bounds().size.map(|side| side * scale)
++        }
++        None => window.viewport_size(),
++    };
++    let side = |value: f32, low: u32, high: u32| (value.round().max(1.) as u32).clamp(low, high);
++    (
++        side(f32::from(size.width), MIN_FRAME.0, MAX_SCREEN.0),
++        side(f32::from(size.height), MIN_FRAME.1, MAX_SCREEN.1),
++    )
++}
+ 
+ /// Names each ring of frames this window draws, so two of them are never taken for one another.
+ static NEXT_RING: AtomicU64 = AtomicU64::new(1);
+@@ -53,6 +80,30 @@ fn ring(handles: Vec<u64>, width: u32, height: u32) -> crate::platform::SharedTe
+     }
+ }
+ 
++/// Why the video the settings name last failed to play, and which file it was. The settings page
++/// says it under the video's own file, so a video that can't play is not a picture that came back
++/// with no word about it. The reason itself, for a report, is in the log (`video_host.rs`).
++static FAILURE: parking_lot::Mutex<Option<(PathBuf, String)>> = parking_lot::Mutex::new(None);
++
++/// Why `path` failed to play, if it did: the line the settings page shows under its file.
++pub(crate) fn failure(path: &Path) -> Option<String> {
++    let failed = FAILURE.lock();
++    let Some((failed, reason)) = failed.as_ref() else {
++        return None;
++    };
++    (failed == path).then(|| reason.clone())
++}
++
++/// Records why `path` failed to play, for the settings page.
++fn note_failure(path: &Path, reason: String) {
++    *FAILURE.lock() = Some((path.to_path_buf(), reason));
++}
++
++/// The video opened and plays: what failed before it is no longer the truth.
++fn clear_failure() {
++    *FAILURE.lock() = None;
++}
++
+ /// The window's video background.
+ pub(crate) struct VideoBackdrop {
+     /// The file the settings name.
+@@ -63,6 +114,10 @@ pub(crate) struct VideoBackdrop {
+     texture: Option<crate::platform::SharedTexture>,
+     /// What the settings ask of it: play, or pause.
+     wanted: bool,
++    /// The most frames a second the settings ask for, 0 until a session is told.
++    rate: u32,
++    /// How strongly it shows, 0 to 1: the same `background_opacity` the picture takes.
++    opacity: f32,
+     /// The host could not play this file, so the still picture stands in for it.
+     failed: bool,
+ }
+@@ -75,6 +130,8 @@ impl VideoBackdrop {
+             session: None,
+             texture: None,
+             wanted: true,
++            rate: 0,
++            opacity: 1.,
+             failed: false,
+         }
+     }
+@@ -85,10 +142,13 @@ impl VideoBackdrop {
+         &mut self,
+         path: Option<&Path>,
+         paused: bool,
++        rate: u32,
++        opacity: f32,
+         services: &Services,
+         window: &mut Window,
+         cx: &mut Context<Workspace>,
+     ) {
++        self.opacity = opacity;
+         if self.path.as_deref() != path {
+             self.close();
+             self.path = path.map(Path::to_path_buf);
+@@ -108,6 +168,14 @@ impl VideoBackdrop {
+                 });
+             }
+         }
++        // The frames a second the settings ask for: a card that is also drawing the window is
++        // not asked for sixty. A session that just opened is told here.
++        if rate != self.rate {
++            self.rate = rate;
++            if let Some(session) = &self.session {
++                session.send(Command::FrameRate { max_fps: rate });
++            }
++        }
+     }
+ 
+     /// Whether a video is up: the window draws it in the picture's place.
+@@ -145,6 +213,7 @@ impl VideoBackdrop {
+                 .top(px(top))
+                 .w(px(w))
+                 .h(px(h))
++                .opacity(self.opacity)
+                 .child(child)
+                 .into_any_element()
+         };
+@@ -169,6 +238,8 @@ impl VideoBackdrop {
+     pub(crate) fn close(&mut self) {
+         self.session = None;
+         self.texture = None;
++        // A session that opens next is told the rate again.
++        self.rate = 0;
+     }
+ 
+     /// Opens `file` in a host of its own, and reads what the host says about it on a task of its
+@@ -180,7 +251,7 @@ impl VideoBackdrop {
+         window: &mut Window,
+         cx: &mut Context<Workspace>,
+     ) {
+-        let Some(session) = services.shell.open_video(file, MAX) else {
++        let Some(session) = services.shell.open_video(file, max_frame(window, cx)) else {
+             // No decoder here at all: the still picture stands in, silently.
+             self.failed = true;
+             return;
+@@ -237,6 +308,7 @@ impl VideoBackdrop {
+                 handles,
+                 ..
+             } => {
++                clear_failure();
+                 if let Some(session) = &self.session {
+                     session.keep_handles(&handles);
+                 }
+@@ -286,9 +358,23 @@ impl VideoBackdrop {
+             // Where it is: nothing here reads the time.
+             Report::Position { .. } => {}
+             // A decoder that failed mid-file, or a system that plays no videos at all: the still
+-            // picture is the background, and the log has the reason (`video_host.rs`).
+-            Report::Error { .. } | Report::Unavailable { .. } => {
++            // picture is the background, the log has the reason (`video_host.rs`), and the
++            // settings page says it in words.
++            Report::Error { .. } => {
++                self.failed = true;
++                if let Some(path) = &self.path {
++                    let why = rust_i18n::t!("settings.background_video_failed");
++                    note_failure(path, why.into_owned());
++                }
++                self.close();
++                cx.notify();
++            }
++            Report::Unavailable { .. } => {
+                 self.failed = true;
++                if let Some(path) = &self.path {
++                    let why = rust_i18n::t!("settings.background_video_no_decoder");
++                    note_failure(path, why.into_owned());
++                }
+                 self.close();
+                 cx.notify();
+             }
+@@ -310,17 +396,19 @@ impl Workspace {
+         let hidden = crate::shell::window_ref(window)
+             .map(crate::platform::sys::is_minimized)
+             .unwrap_or(false);
+-        let (path, paused) = {
++        let (path, paused, rate, opacity) = {
+             let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
+             (
+                 settings.background_video.clone(),
+                 settings.background_video_paused
+                     || hidden
+                     || (settings.background_video_pause_unfocused && !window.is_window_active()),
++                settings.background_video_fps,
++                f32::from(settings.background_opacity.clamp(5, 100)) / 100.,
+             )
+         };
+         let services = self.services.clone();
+         self.video_backdrop
+-            .sync(path.as_deref(), paused, &services, window, cx);
++            .sync(path.as_deref(), paused, rate, opacity, &services, window, cx);
+     }
+ }
+diff --git a/crates/core/locales/core.yml b/crates/core/locales/core.yml
+index df5e15a..7ed9560 100644
+--- a/crates/core/locales/core.yml
++++ b/crates/core/locales/core.yml
+@@ -303,13 +303,13 @@ query.dm.yesterday:
+   ar: "أمس"
+ query.dm.thisweek:
+   en: thisweek
+-  ar: "هذا الأسبوع"
++  ar: "الأسبوع"
+ query.dm.thismonth:
+   en: thismonth
+-  ar: "هذا الشهر"
++  ar: "الشهر"
+ query.dm.thisyear:
+   en: thisyear
+-  ar: "هذه السنة"
++  ar: "السنة"
+ # The word before the colon in `tag:work`. Commas separate several that are understood.
+ query.tag:
+   en: tag,tags
+diff --git a/crates/core/src/collate.rs b/crates/core/src/collate.rs
+index e453dba..cf25477 100644
+--- a/crates/core/src/collate.rs
++++ b/crates/core/src/collate.rs
+@@ -232,11 +232,11 @@ mod tests {
+                 "الإعدادات",
+                 "البريد",
+                 "الحاسبة",
+-                "الطرفية",
+                 "الصور",
++                "الطرفية",
+                 "المتصفح",
+-                "الملفات",
+                 "الملاحظات",
++                "الملفات",
+             ]
+         );
+         let mut groups: Vec<char> = Vec::new();
+@@ -246,7 +246,7 @@ mod tests {
+                 groups.push(letter);
+             }
+         }
+-        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ط', 'ص', 'م']);
++        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ص', 'ط', 'م']);
+         // Anything that is not a letter is one group, and it stands first.
+         assert_eq!(group_letter("7-Zip"), '#');
+         assert_eq!(group_letter(""), '#');
+diff --git a/crates/core/src/convert.rs b/crates/core/src/convert.rs
+new file mode 100644
+index 0000000..1877060
+--- /dev/null
++++ b/crates/core/src/convert.rs
+@@ -0,0 +1,783 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Converting a file to another format: an image to another image or to a PDF, a PDF to its text,
++//! text to a PDF (Filee, the light one).
++//!
++//! Everything here takes bytes and gives bytes back: the app reads the file, writes what comes
++//! out beside it, and runs this on a background thread (`crate::convert_dialog` in the app).
++//!
++//! Only what the build already carries is used: `image` decodes and encodes the pictures,
++//! `lopdf` writes the PDFs, and [`crate::pdf_text`] reads a PDF's text back. That sets what is
++//! possible, and what isn't:
++//!
++//! - A PDF is never drawn back into a picture: that needs a rasteriser (pdfium, MuPDF), which the
++//!   build doesn't have.
++//! - A PDF made here sets its text in a standard font (Helvetica, WinAnsi), so only the characters
++//!   that font carries go in. A text with Arabic, Hebrew or CJK letters is refused
++//!   ([`Error::NotRepresentable`]) instead of being written as blanks or as loose, unjoined
++//!   letters: a PDF with the right pages and wrong words is worse than no PDF.
++//! - A JPEG picture goes into a PDF as it is, its own compression kept (no second round of lossy
++//!   encoding); every other picture is deflated, losslessly.
++//! - A text file's encoding is detected the way the preview detects it ([`arke_formats::text`]),
++//!   and the system's code page decodes the rest.
++
++use std::path::{Path, PathBuf};
++
++use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
++use thiserror::Error;
++
++/// What a file is, for converting.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Kind {
++    /// A picture `image` decodes: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO.
++    Image,
++    /// A PDF.
++    Pdf,
++    /// Text the reader shows as text.
++    Text,
++}
++
++/// A format a file can be converted to.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Target {
++    /// PNG, lossless, transparency kept.
++    Png,
++    /// JPEG, lossy, no transparency.
++    Jpeg,
++    /// WebP.
++    Webp,
++    /// BMP, no transparency.
++    Bmp,
++    /// TIFF.
++    Tiff,
++    /// GIF.
++    Gif,
++    /// A PDF: a page per picture, or the text set on pages.
++    Pdf,
++    /// The text of a PDF, or of a text file, as UTF-8 with CRLF line ends.
++    Txt,
++}
++
++impl Target {
++    /// The extension the converted file is given.
++    pub const fn extension(self) -> &'static str {
++        match self {
++            Self::Png => "png",
++            Self::Jpeg => "jpg",
++            Self::Webp => "webp",
++            Self::Bmp => "bmp",
++            Self::Tiff => "tiff",
++            Self::Gif => "gif",
++            Self::Pdf => "pdf",
++            Self::Txt => "txt",
++        }
++    }
++}
++
++/// What the pictures are, by extension: everything `image` is built with.
++const IMAGE_EXTENSIONS: &[&str] = &[
++    "png", "jpg", "jpeg", "jfif", "webp", "bmp", "gif", "tif", "tiff", "ico",
++];
++
++/// What counts as text: what the reader opens as text rather than as a format of its own.
++const TEXT_EXTENSIONS: &[&str] = &[
++    "txt", "text", "md", "markdown", "log", "csv", "tsv", "json", "xml", "html", "htm", "css",
++    "js", "ts", "ini", "cfg", "conf", "toml", "yml", "yaml", "srt", "vtt",
++];
++
++/// The formats a picture can be converted to, in the order the panel lists them.
++const IMAGE_TARGETS: &[Target] = &[
++    Target::Png,
++    Target::Jpeg,
++    Target::Webp,
++    Target::Bmp,
++    Target::Tiff,
++    Target::Gif,
++    Target::Pdf,
++];
++
++/// The formats a PDF can be converted to.
++const PDF_TARGETS: &[Target] = &[Target::Txt];
++
++/// The formats a text file can be converted to.
++const TEXT_TARGETS: &[Target] = &[Target::Pdf];
++
++/// What `path` is, for converting; `None` for a file that isn't one of the three kinds.
++pub fn kind_of(path: &Path) -> Option<Kind> {
++    let extension = path.extension()?.to_str()?.to_ascii_lowercase();
++    let extension = extension.as_str();
++    if IMAGE_EXTENSIONS.contains(&extension) {
++        Some(Kind::Image)
++    } else if extension == "pdf" {
++        Some(Kind::Pdf)
++    } else if TEXT_EXTENSIONS.contains(&extension) {
++        Some(Kind::Text)
++    } else {
++        None
++    }
++}
++
++/// The kind all of `paths` are, or `None` when they aren't all one kind of convertible file. The
++/// panel offers the formats that can be made from every one of them, so a mixed selection has
++/// nothing to offer and no row for it.
++pub fn shared_kind(paths: &[PathBuf]) -> Option<Kind> {
++    let first = kind_of(paths.first()?)?;
++    paths
++        .iter()
++        .all(|path| kind_of(path) == Some(first))
++        .then_some(first)
++}
++
++/// The formats `kind` can be converted to, in the order the panel lists them.
++pub fn targets(kind: Kind) -> &'static [Target] {
++    match kind {
++        Kind::Image => IMAGE_TARGETS,
++        Kind::Pdf => PDF_TARGETS,
++        Kind::Text => TEXT_TARGETS,
++    }
++}
++
++/// The page a PDF made here is set on.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum PageSize {
++    /// A4, 595 × 842 points.
++    #[default]
++    A4,
++    /// US Letter, 612 × 792 points.
++    Letter,
++    /// The picture's own size, at 72 pixels to the inch: a page with no margin, for a picture.
++    Image,
++}
++
++/// What a conversion is asked for.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct Options {
++    /// The page of a PDF made here.
++    pub page: PageSize,
++    /// Pictures are shrunk to fit this many pixels on their longer side; `None` keeps their size.
++    pub max_side: Option<u32>,
++}
++
++/// Why a conversion didn't happen.
++#[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
++pub enum Error {
++    /// The file could not be read, or what was converted could not be written.
++    #[error("the file could not be read or written")]
++    Io,
++    /// The bytes are not a picture `image` decodes, or the target can't hold the one it is.
++    #[error("the picture could not be read, or written in that format")]
++    Image,
++    /// The PDF holds no text: its pages are pictures, or they are empty.
++    #[error("the PDF has no text in it")]
++    NoText,
++    /// The text has characters the standard PDF font doesn't carry (Arabic, CJK, ...).
++    #[error("the text has characters a PDF cannot carry yet")]
++    NotRepresentable,
++    /// There was nothing to convert.
++    #[error("there was nothing to convert")]
++    Empty,
++    /// The target isn't one this kind of file can be made into.
++    #[error("that format cannot be made from this file")]
++    Unsupported,
++}
++
++/// Converts `bytes`, a file of `kind`, into `target`. `legacy` decodes the system code page, as
++/// the preview's reader does ([`arke_formats::text::decode_text`]).
++pub fn convert(
++    bytes: &[u8],
++    kind: Kind,
++    target: Target,
++    options: &Options,
++    legacy: &dyn Fn(&[u8]) -> String,
++) -> Result<Vec<u8>, Error> {
++    if bytes.is_empty() {
++        return Err(Error::Empty);
++    }
++    match (kind, target) {
++        (Kind::Image, Target::Pdf) => pdf_from_images(&[bytes], options),
++        (Kind::Image, _) => image_to_image(bytes, target, options.max_side),
++        (Kind::Pdf, Target::Txt) => text_of_pdf(bytes),
++        (Kind::Text, Target::Pdf) => {
++            let text = arke_formats::text::decode_text(bytes, legacy)
++                .map(|(text, _)| text)
++                .ok_or(Error::Io)?;
++            pdf_from_text(&text, options.page)
++        }
++        _ => Err(Error::Unsupported),
++    }
++}
++
++/// One PDF with a page per picture, in the order given: what a batch of pictures becomes.
++pub fn pdf_from_images(images: &[&[u8]], options: &Options) -> Result<Vec<u8>, Error> {
++    if images.is_empty() {
++        return Err(Error::Empty);
++    }
++    let mut doc = Document::with_version("1.5");
++    let pages_id = doc.new_object_id();
++    let mut kids: Vec<Object> = Vec::new();
++    for bytes in images {
++        let (width, height, image_id) = add_picture(&mut doc, bytes, options.max_side)?;
++        let (page_w, page_h) = page_of(options.page, width, height);
++        let margin = if options.page == PageSize::Image {
++            0.0
++        } else {
++            PAGE_MARGIN
++        };
++        let (draw_w, draw_h) = fit(width, height, page_w - 2.0 * margin, page_h - 2.0 * margin);
++        let x = (page_w - draw_w) / 2.0;
++        let y = (page_h - draw_h) / 2.0;
++        let content = format!(
++            "q\n{} 0 0 {} {} {} cm\n/Im0 Do\nQ\n",
++            number(draw_w),
++            number(draw_h),
++            number(x),
++            number(y)
++        );
++        let content_id = doc.add_object(Stream::new(Dictionary::new(), content.into_bytes()));
++        let page = doc.add_object(dictionary! {
++            "Type" => "Page",
++            "Parent" => pages_id,
++            "MediaBox" => vec![
++                Object::Integer(0),
++                Object::Integer(0),
++                Object::Real(page_w),
++                Object::Real(page_h),
++            ],
++            "Resources" => dictionary! { "XObject" => dictionary! { "Im0" => image_id } },
++            "Contents" => content_id,
++        });
++        kids.push(page.into());
++    }
++    let count = i64::try_from(kids.len()).unwrap_or(i64::MAX);
++    let _ = doc.objects.insert(
++        pages_id,
++        Object::Dictionary(dictionary! {
++            "Type" => "Pages",
++            "Kids" => kids,
++            "Count" => count,
++        }),
++    );
++    let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
++    doc.trailer.set("Root", catalog);
++    let mut out = Vec::new();
++    doc.save_to(&mut out).map_err(|_why| Error::Io)?;
++    Ok(out)
++}
++
++/// Margin of a PDF page, in points, around what is drawn on it.
++const PAGE_MARGIN: f32 = 36.0;
++
++/// Text set on a page: its size and the space between two lines, in points.
++const TEXT_SIZE: f32 = 11.0;
++/// See [`TEXT_SIZE`].
++const TEXT_LEADING: f32 = 15.0;
++/// Margin of a page of text, in points.
++const TEXT_MARGIN: f32 = 56.0;
++/// Characters a line of text holds before it is cut: Helvetica's letters average half their size
++/// wide, so this is what fits between the margins at [`TEXT_SIZE`] on A4.
++const LINE_CHARS: usize = 84;
++
++/// `text` set on pages: A4 or Letter, Helvetica at [`TEXT_SIZE`], the lines cut at [`LINE_CHARS`].
++fn pdf_from_text(text: &str, page: PageSize) -> Result<Vec<u8>, Error> {
++    let (page_w, page_h) = match page {
++        PageSize::Letter => (612.0, 792.0),
++        // A text has no size of its own: "the picture's own size" is A4's here.
++        PageSize::A4 | PageSize::Image => (595.0, 842.0),
++    };
++    let mut pages: Vec<String> = Vec::new();
++    let mut stream = String::new();
++    let mut y = page_h - TEXT_MARGIN;
++    stream.push_str(&format!(
++        "BT\n/F1 {} Tf\n{} TL\n{} {} Td\n",
++        number(TEXT_SIZE),
++        number(TEXT_LEADING),
++        number(TEXT_MARGIN),
++        number(y)
++    ));
++    for line in text.split('\n') {
++        let line = line.strip_suffix('\r').unwrap_or(line);
++        for piece in wrap(line, LINE_CHARS) {
++            if y < TEXT_MARGIN + TEXT_LEADING {
++                stream.push_str("ET\n");
++                pages.push(std::mem::take(&mut stream));
++                y = page_h - TEXT_MARGIN;
++                stream.push_str(&format!(
++                    "BT\n/F1 {} Tf\n{} TL\n{} {} Td\n",
++                    number(TEXT_SIZE),
++                    number(TEXT_LEADING),
++                    number(TEXT_MARGIN),
++                    number(y)
++                ));
++            }
++            stream.push_str(&hex_string(&piece)?);
++            stream.push_str(" Tj\nT*\n");
++            y -= TEXT_LEADING;
++        }
++    }
++    stream.push_str("ET\n");
++    pages.push(stream);
++    let mut doc = Document::with_version("1.5");
++    let font = doc.add_object(dictionary! {
++        "Type" => "Font",
++        "Subtype" => "Type1",
++        "BaseFont" => "Helvetica",
++        "Encoding" => "WinAnsiEncoding",
++    });
++    let pages_id = doc.new_object_id();
++    let mut kids: Vec<Object> = Vec::new();
++    for stream in pages {
++        let content = doc.add_object(Stream::new(Dictionary::new(), stream.into_bytes()));
++        let page = doc.add_object(dictionary! {
++            "Type" => "Page",
++            "Parent" => pages_id,
++            "MediaBox" => vec![
++                Object::Integer(0),
++                Object::Integer(0),
++                Object::Real(page_w),
++                Object::Real(page_h),
++            ],
++            "Resources" => dictionary! { "Font" => dictionary! { "F1" => font } },
++            "Contents" => content,
++        });
++        kids.push(page.into());
++    }
++    let count = i64::try_from(kids.len()).unwrap_or(i64::MAX);
++    let _ = doc.objects.insert(
++        pages_id,
++        Object::Dictionary(dictionary! {
++            "Type" => "Pages",
++            "Kids" => kids,
++            "Count" => count,
++        }),
++    );
++    let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
++    doc.trailer.set("Root", catalog);
++    let mut out = Vec::new();
++    doc.save_to(&mut out).map_err(|_why| Error::Io)?;
++    Ok(out)
++}
++
++/// `line` cut into pieces of at most `width` characters, at a space where there is one, so a long
++/// line stays on the page. An empty line is one empty piece, which keeps its height.
++fn wrap(line: &str, width: usize) -> Vec<String> {
++    let chars: Vec<char> = line.chars().collect();
++    let mut pieces = Vec::new();
++    let mut at = 0;
++    while at < chars.len() {
++        let end = (at + width).min(chars.len());
++        let mut cut = end;
++        if end < chars.len()
++            && let Some(space) = chars[at..end].iter().rposition(|c| *c == ' ')
++        {
++            cut = at + space;
++        }
++        // A single word longer than the line is cut where it ends; the space the break took is
++        // dropped, as a line never starts with one.
++        if cut == at {
++            cut = end;
++        }
++        pieces.push(chars[at..cut].iter().collect::<String>());
++        at = cut;
++        while at < chars.len() && chars[at] == ' ' {
++            at += 1;
++        }
++    }
++    if pieces.is_empty() {
++        pieces.push(String::new());
++    }
++    pieces
++}
++
++/// `text` as the hex string a PDF sets: its WinAnsi bytes, `Error::NotRepresentable` for a
++/// character the encoding doesn't carry. Hex, so nothing in the text has to be escaped.
++fn hex_string(text: &str) -> Result<String, Error> {
++    let mut out = String::with_capacity(text.len() * 2 + 2);
++    out.push('<');
++    for c in text.chars() {
++        let byte = winansi(c).ok_or(Error::NotRepresentable)?;
++        out.push_str(&format!("{byte:02X}"));
++    }
++    out.push('>');
++    Ok(out)
++}
++
++/// The byte `c` has in WinAnsi, the encoding a PDF's standard font is read with; `None` for a
++/// character it doesn't carry, which is every script but the Latin one.
++fn winansi(c: char) -> Option<u8> {
++    match c {
++        '\t' => Some(b' '),
++        ' '..='~' => Some(c as u8),
++        // The marks a text file usually has, which WinAnsi keeps in 0x80–0x9F.
++        '\u{20AC}' => Some(0x80),
++        '\u{201A}' => Some(0x82),
++        '\u{0192}' => Some(0x83),
++        '\u{201E}' => Some(0x84),
++        '\u{2026}' => Some(0x85),
++        '\u{2020}' => Some(0x86),
++        '\u{2021}' => Some(0x87),
++        '\u{02C6}' => Some(0x88),
++        '\u{2030}' => Some(0x89),
++        '\u{0160}' => Some(0x8A),
++        '\u{2039}' => Some(0x8B),
++        '\u{0152}' => Some(0x8C),
++        '\u{017D}' => Some(0x8E),
++        '\u{2018}' => Some(0x91),
++        '\u{2019}' => Some(0x92),
++        '\u{201C}' => Some(0x93),
++        '\u{201D}' => Some(0x94),
++        '\u{2022}' => Some(0x95),
++        '\u{2013}' => Some(0x96),
++        '\u{2014}' => Some(0x97),
++        '\u{02DC}' => Some(0x98),
++        '\u{2122}' => Some(0x99),
++        '\u{0161}' => Some(0x9A),
++        '\u{203A}' => Some(0x9B),
++        '\u{0153}' => Some(0x9C),
++        '\u{017E}' => Some(0x9E),
++        '\u{0178}' => Some(0x9F),
++        // Latin-1's own letters and symbols (é, ñ, £, °, ...).
++        '\u{A0}'..='\u{FF}' => Some(c as u8),
++        _ => None,
++    }
++}
++
++/// A number as a PDF's content stream writes it.
++fn number(value: f32) -> String {
++    format!("{value:.2}")
++}
++
++/// The text of `bytes`, a PDF, a line at a time; `Error::NoText` when it holds none.
++fn text_of_pdf(bytes: &[u8]) -> Result<Vec<u8>, Error> {
++    let mut lines: Vec<String> = Vec::new();
++    crate::pdf_text::search_text(bytes, &mut || false, &mut |line| {
++        lines.push(line.to_owned());
++        None::<()>
++    });
++    if lines.is_empty() {
++        return Err(Error::NoText);
++    }
++    Ok(lines.join("\r\n").into_bytes())
++}
++
++/// `bytes`, a picture, written in `target`; `Error::Image` when it can't be read or written.
++fn image_to_image(bytes: &[u8], target: Target, max_side: Option<u32>) -> Result<Vec<u8>, Error> {
++    let mut picture = image::load_from_memory(bytes).map_err(|_why| Error::Image)?;
++    if let Some(max) = max_side {
++        let (width, height) = (picture.width(), picture.height());
++        if width > max || height > max {
++            picture = picture.resize(max, max, image::imageops::FilterType::Lanczos3);
++        }
++    }
++    let format = match target {
++        Target::Png => image::ImageFormat::Png,
++        Target::Jpeg => image::ImageFormat::Jpeg,
++        Target::Webp => image::ImageFormat::WebP,
++        Target::Bmp => image::ImageFormat::Bmp,
++        Target::Tiff => image::ImageFormat::Tiff,
++        Target::Gif => image::ImageFormat::Gif,
++        _ => return Err(Error::Unsupported),
++    };
++    // Neither of these carries transparency: it goes, rather than the write failing.
++    if matches!(target, Target::Jpeg | Target::Bmp) && picture.color().has_alpha() {
++        picture = image::DynamicImage::ImageRgb8(picture.to_rgb8());
++    }
++    let mut out = Vec::new();
++    picture
++        .write_to(&mut std::io::Cursor::new(&mut out), format)
++        .map_err(|_why| Error::Image)?;
++    Ok(out)
++}
++
++/// Puts a picture in `doc` as an image XObject: its width, its height and its id.
++///
++/// A JPEG goes in as it is, its own compression kept. Everything else is decoded (shrunk first
++/// when `max_side` asks for it) and deflated.
++fn add_picture(
++    doc: &mut Document,
++    bytes: &[u8],
++    max_side: Option<u32>,
++) -> Result<(u32, u32, ObjectId), Error> {
++    if max_side.is_none()
++        && let Some((width, height, components)) = jpeg_header(bytes)
++    {
++        let mut dict = dictionary! {
++            "Type" => "XObject",
++            "Subtype" => "Image",
++            "Width" => i64::from(width),
++            "Height" => i64::from(height),
++            "ColorSpace" => color_space(components),
++            "BitsPerComponent" => Object::Integer(8),
++            "Filter" => "DCTDecode",
++        };
++        // A CMYK JPEG keeps its four inks, which PDF reads the other way round by default.
++        if components == 4 {
++            let _ = dict.set(
++                "Decode",
++                Object::Array(vec![
++                    Object::Integer(1),
++                    Object::Integer(0),
++                    Object::Integer(1),
++                    Object::Integer(0),
++                    Object::Integer(1),
++                    Object::Integer(0),
++                    Object::Integer(1),
++                    Object::Integer(0),
++                ]),
++            );
++        }
++        let id = doc.add_object(Stream::new(dict, bytes.to_vec()));
++        return Ok((width, height, id));
++    }
++    let mut picture = image::load_from_memory(bytes).map_err(|_why| Error::Image)?;
++    if let Some(max) = max_side {
++        let (width, height) = (picture.width(), picture.height());
++        if width > max || height > max {
++            picture = picture.resize(max, max, image::imageops::FilterType::Lanczos3);
++        }
++    }
++    let (width, height) = (picture.width(), picture.height());
++    let (data, space) = match picture.color() {
++        image::ColorType::L8 | image::ColorType::La8 | image::ColorType::L16
++        | image::ColorType::La16 => (picture.to_luma8().into_raw(), "DeviceGray"),
++        _ => (picture.to_rgb8().into_raw(), "DeviceRGB"),
++    };
++    let id = doc.add_object(Stream::new(
++        dictionary! {
++            "Type" => "XObject",
++            "Subtype" => "Image",
++            "Width" => i64::from(width),
++            "Height" => i64::from(height),
++            "ColorSpace" => space,
++            "BitsPerComponent" => Object::Integer(8),
++            "Filter" => "FlateDecode",
++        },
++        deflate(&data)?,
++    ));
++    Ok((width, height, id))
++}
++
++/// The inks a JPEG with `components` colour components is in.
++const fn color_space(components: u8) -> &'static str {
++    match components {
++        1 => "DeviceGray",
++        4 => "DeviceCMYK",
++        _ => "DeviceRGB",
++    }
++}
++
++/// `data`, zlib-deflated: what a PDF's `FlateDecode` reads back.
++fn deflate(data: &[u8]) -> Result<Vec<u8>, Error> {
++    use std::io::Write as _;
++    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
++    encoder.write_all(data).map_err(|_why| Error::Io)?;
++    encoder.finish().map_err(|_why| Error::Io)
++}
++
++/// `(width, height, colour components)` of a JPEG's frame header, or `None` for bytes that aren't
++/// one (or are cut before their frame header). Only the markers are walked: the picture is not
++/// decoded, so this is cheap for a big photo.
++fn jpeg_header(bytes: &[u8]) -> Option<(u32, u32, u8)> {
++    if bytes.len() < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8 {
++        return None;
++    }
++    let mut at = 2;
++    while at + 9 < bytes.len() {
++        if bytes[at] != 0xFF {
++            at += 1;
++            continue;
++        }
++        let marker = bytes[at + 1];
++        // Standalone markers: no length follows.
++        if marker == 0xD8 || marker == 0x01 || (0xD0..=0xD7).contains(&marker) {
++            at += 2;
++            continue;
++        }
++        // The scan's data comes next; the frame header is before it, or there isn't one.
++        if marker == 0xD9 || marker == 0xDA {
++            return None;
++        }
++        let length = usize::from(u16::from_be_bytes([bytes[at + 2], bytes[at + 3]]));
++        // SOF0–SOF3, SOF5–SOF7, SOF9–SOF11, SOF13–SOF15: a frame header, in whichever coding.
++        if matches!(marker, 0xC0..=0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF) {
++            let height = u32::from(u16::from_be_bytes([bytes[at + 5], bytes[at + 6]]));
++            let width = u32::from(u16::from_be_bytes([bytes[at + 7], bytes[at + 8]]));
++            let components = bytes[at + 9];
++            return Some((width, height, components));
++        }
++        if length < 2 {
++            return None;
++        }
++        at += 2 + length;
++    }
++    None
++}
++
++/// The page a picture is drawn on: `(width, height)` in points.
++fn page_of(page: PageSize, width: u32, height: u32) -> (f32, f32) {
++    match page {
++        PageSize::Letter => (612.0, 792.0),
++        PageSize::Image => (width as f32, height as f32),
++        PageSize::A4 => (595.0, 842.0),
++    }
++}
++
++/// `(width, height)` of a picture scaled to fit inside `max_width` × `max_height`, never up.
++fn fit(width: u32, height: u32, max_width: f32, max_height: f32) -> (f32, f32) {
++    let (width, height) = (width as f32, height as f32);
++    if width <= 0.0 || height <= 0.0 {
++        return (0.0, 0.0);
++    }
++    let scale = (max_width / width).min(max_height / height).min(1.0);
++    (width * scale, height * scale)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// A small PNG, `width` × `height`, red with a see-through corner.
++    fn png(width: u32, height: u32) -> Vec<u8> {
++        let mut picture = image::RgbaImage::new(width, height);
++        for (x, _, pixel) in picture.enumerate_pixels_mut() {
++            *pixel = if x < width / 2 {
++                image::Rgba([200, 40, 40, 255])
++            } else {
++                image::Rgba([40, 40, 200, 0])
++            };
++        }
++        let mut out = Vec::new();
++        image::DynamicImage::ImageRgba8(picture)
++            .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
++            .expect("png");
++        out
++    }
++
++    fn no_legacy(bytes: &[u8]) -> String {
++        String::from_utf8_lossy(bytes).into_owned()
++    }
++
++    #[test]
++    fn a_file_is_what_its_extension_says() {
++        assert_eq!(kind_of(Path::new("a/b/photo.JPG")), Some(Kind::Image));
++        assert_eq!(kind_of(Path::new("scan.tiff")), Some(Kind::Image));
++        assert_eq!(kind_of(Path::new("notes.pdf")), Some(Kind::Pdf));
++        assert_eq!(kind_of(Path::new("notes.txt")), Some(Kind::Text));
++        assert_eq!(kind_of(Path::new("app.exe")), None);
++        assert_eq!(kind_of(Path::new("no-extension")), None);
++    }
++
++    #[test]
++    fn a_selection_is_one_kind_or_nothing() {
++        let pictures = vec![PathBuf::from("a.png"), PathBuf::from("b.jpg")];
++        assert_eq!(shared_kind(&pictures), Some(Kind::Image));
++        let mixed = vec![PathBuf::from("a.png"), PathBuf::from("b.pdf")];
++        assert_eq!(shared_kind(&mixed), None);
++        let odd = vec![PathBuf::from("a.png"), PathBuf::from("b.exe")];
++        assert_eq!(shared_kind(&odd), None);
++        assert_eq!(shared_kind(&[]), None);
++    }
++
++    #[test]
++    fn text_becomes_a_pdf_that_reads_back_the_same() {
++        let text = "Atheer\nconverts text\nand keeps every line";
++        let pdf = pdf_from_text(text, PageSize::A4).expect("a pdf");
++        assert!(pdf.starts_with(b"%PDF"));
++        let back = text_of_pdf(&pdf).expect("its text");
++        let back = String::from_utf8(back).expect("utf-8");
++        assert_eq!(back, text.replace('\n', "\r\n"));
++    }
++
++    #[test]
++    fn a_long_line_is_cut_to_fit_the_page() {
++        let line = "word ".repeat(80);
++        let pdf = pdf_from_text(&line, PageSize::A4).expect("a pdf");
++        let back = text_of_pdf(&pdf).expect("its text");
++        let back = String::from_utf8(back).expect("utf-8");
++        let lines: Vec<&str> = back.split("\r\n").collect();
++        assert!(lines.len() > 1, "one page-wide line stayed whole");
++        assert!(lines.iter().all(|line| line.chars().count() <= LINE_CHARS));
++        assert_eq!(lines.join(" ").trim(), line.trim());
++    }
++
++    #[test]
++    fn arabic_text_is_refused_rather_than_written_wrong() {
++        let err = pdf_from_text("مرحبا", PageSize::A4).expect_err("arabic");
++        assert_eq!(err, Error::NotRepresentable);
++        // The Latin-1 letters a text file usually has do go in.
++        assert!(pdf_from_text("café — “quoted”", PageSize::A4).is_ok());
++    }
++
++    #[test]
++    fn a_pdfs_text_comes_out_a_line_at_a_time() {
++        let pages: Vec<&[&str]> = vec![&["first line", "second line"]];
++        let pdf = crate::pdf_text::fixtures::pdf(&pages, false);
++        let text = text_of_pdf(&pdf).expect("its text");
++        assert_eq!(
++            String::from_utf8(text).expect("utf-8"),
++            "first line\r\nsecond line"
++        );
++    }
++
++    #[test]
++    fn a_pdf_of_pictures_is_refused() {
++        // A PDF with no text at all: what a scan is.
++        let pages: Vec<&[&str]> = vec![&[""]];
++        let pdf = crate::pdf_text::fixtures::pdf(&pages, false);
++        assert_eq!(text_of_pdf(&pdf), Err(Error::NoText));
++    }
++
++    #[test]
++    fn a_picture_becomes_another_picture() {
++        let source = png(8, 4);
++        for target in [Target::Jpeg, Target::Bmp, Target::Tiff, Target::Gif] {
++            let out = image_to_image(&source, target, None).expect("converted");
++            let back = image::load_from_memory(&out).expect("a picture");
++            assert_eq!((back.width(), back.height()), (8, 4), "{target:?}");
++        }
++        // PNG keeps the transparency the others have to drop.
++        let out = image_to_image(&source, Target::Png, None).expect("converted");
++        let back = image::load_from_memory(&out).expect("a picture");
++        assert!(back.color().has_alpha());
++    }
++
++    #[test]
++    fn a_picture_can_be_shrunk_on_the_way() {
++        let source = png(40, 20);
++        let out = image_to_image(&source, Target::Png, Some(10)).expect("converted");
++        let back = image::load_from_memory(&out).expect("a picture");
++        assert_eq!((back.width(), back.height()), (10, 5));
++    }
++
++    #[test]
++    fn pictures_become_one_pdf_with_a_page_each() {
++        let (one, two) = (png(20, 10), png(10, 20));
++        let pdf = pdf_from_images(&[&one, &two], &Options::default()).expect("a pdf");
++        assert!(pdf.starts_with(b"%PDF"));
++        let doc = Document::load_mem(&pdf).expect("a PDF lopdf reads back");
++        assert_eq!(doc.get_pages().len(), 2);
++    }
++
++    #[test]
++    fn a_jpeg_goes_into_the_pdf_as_it_is() {
++        let jpeg = image_to_image(&png(16, 16), Target::Jpeg, None).expect("a jpeg");
++        let pdf = pdf_from_images(&[&jpeg], &Options::default()).expect("a pdf");
++        let text = String::from_utf8_lossy(&pdf).into_owned();
++        assert!(text.contains("/DCTDecode"), "the JPEG was decoded again");
++        assert!(text.contains("/Width 16"));
++    }
++
++    #[test]
++    fn the_wrong_kind_for_the_format_is_refused() {
++        let options = Options::default();
++        assert_eq!(
++            convert(b"x", Kind::Text, Target::Png, &options, &no_legacy),
++            Err(Error::Unsupported)
++        );
++        assert_eq!(
++            convert(b"", Kind::Text, Target::Pdf, &options, &no_legacy),
++            Err(Error::Empty)
++        );
++    }
++}
+diff --git a/crates/core/src/index_query.rs b/crates/core/src/index_query.rs
+index 7bd042d..f110027 100644
+--- a/crates/core/src/index_query.rs
++++ b/crates/core/src/index_query.rs
+@@ -1111,10 +1111,12 @@ mod tests {
+     /// terms both.
+     #[test]
+     fn tags_are_asked_for_by_name() {
++        // The words of the UI language (`locales/core.yml`): Arabic here, and English always.
++        rust_i18n::set_locale("ar");
+         let tags = |input: &str| Query::parse(input, tw()).tags;
+         assert_eq!(tags("tag:work"), [["work"]]);
+-        assert_eq!(tags("標籤:工作，要修 report"), [["工作", "要修"]]);
+-        assert_eq!(tags("标签：工作"), [["工作"]]);
++        assert_eq!(tags("وسم:عمل,إصلاح report"), [["عمل", "إصلاح"]]);
++        assert_eq!(tags("وسوم:عمل"), [["عمل"]]);
+         assert_eq!(
+             tags(r#"TAG:"to do",work type:image tag:old"#),
+             [vec!["to do", "work"], vec!["old"]]
+@@ -1126,10 +1128,10 @@ mod tests {
+             "only the list of tags can tell"
+         );
+         assert!(Query::parse("tag:", tw()).is_empty(), "still being typed");
+-        assert_eq!(tag_term("標籤", ["工作", "to do"]), r#"標籤:工作,"to do""#);
++        assert_eq!(tag_term("وسم", ["عمل", "to do"]), r#"وسم:عمل,"to do""#);
+         assert_eq!(
+-            take_conditions(r#"a 標籤:"to do" b"#, false),
+-            (vec![r#"標籤:"to do""#.to_owned()], "a b".to_owned())
++            take_conditions(r#"a وسم:"to do" b"#, false),
++            (vec![r#"وسم:"to do""#.to_owned()], "a b".to_owned())
+         );
+         // A name with a space in it, still being typed: it stays in the box as it is.
+         assert_eq!(
+@@ -1230,9 +1232,9 @@ mod tests {
+         // Date keywords are also accepted in the UI language; the Arabic words are the point.
+         rust_i18n::set_locale("ar");
+         let dm = |v: &str| Query::parse(&format!("dm:{v}"), tw()).modified;
+-        assert_eq!(dm("هذا الأسبوع"), dm("thisweek"), "UI-language word");
+-        assert_eq!(dm("هذا الشهر"), dm("thismonth"), "UI-language word");
+-        assert_eq!(dm("هذه السنة"), dm("thisyear"), "UI-language word");
++        assert_eq!(dm("الأسبوع"), dm("thisweek"), "UI-language word");
++        assert_eq!(dm("الشهر"), dm("thismonth"), "UI-language word");
++        assert_eq!(dm("السنة"), dm("thisyear"), "UI-language word");
+         assert_eq!(dm("أمس"), Some((local(2026, 11, 7), local(2026, 11, 8))));
+         // 2026-11-08 is a Sunday: this week is 11-02 (Mon) to 11-09.
+         assert_eq!(
+diff --git a/crates/core/src/lib.rs b/crates/core/src/lib.rs
+index 07624d5..4416ce2 100644
+--- a/crates/core/src/lib.rs
++++ b/crates/core/src/lib.rs
+@@ -109,6 +109,7 @@ pub mod archive_service;
+ pub mod collate;
+ pub mod compare;
+ pub mod content;
++pub mod convert;
+ pub mod dirsize;
+ pub mod droppable;
+ pub mod duplicates;
+diff --git a/crates/core/tests/duplicates_real.rs b/crates/core/tests/duplicates_real.rs
+index ce0295f..65700fe 100644
+--- a/crates/core/tests/duplicates_real.rs
++++ b/crates/core/tests/duplicates_real.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! A scan of a real folder: three files, two of them the same, one that differs.
+ //!
+ //! The unit tests in `duplicates` run on a fake file system, which says the logic is right but not
+diff --git a/crates/notes/src/lib.rs b/crates/notes/src/lib.rs
+index 5ffe4c2..7c61ee4 100644
+--- a/crates/notes/src/lib.rs
++++ b/crates/notes/src/lib.rs
+@@ -1419,7 +1419,7 @@ mod tests {
+             assert_eq!(headings.len(), Area::ALL.len(), "{lang}");
+         }
+         assert!(Area::ALL.is_sorted(), "listed in the order of `ALL`");
+-        assert!(Area::is_heading("側邊欄與首頁") && !Area::is_heading("Fixes"));
++        assert!(Area::is_heading("Sidebar and Home") && !Area::is_heading("Fixes"));
+     }
+ 
+     /// A fix release: its areas are listed openly, in the order of the areas, what is new first,
+@@ -1548,8 +1548,8 @@ mod tests {
+             issues: issues.to_vec(),
+         };
+         assert_eq!(
+-            parse_line("`新增` 可以拖曳 <!-- issues: 312, 1199 -->"),
+-            line(Some((Kind::New, "新增")), "可以拖曳", &[312, 1199])
++            parse_line("`جديد` يمكن سحب التبويبات <!-- issues: 312, 1199 -->"),
++            line(Some((Kind::New, "جديد")), "يمكن سحب التبويبات", &[312, 1199])
+         );
+         assert_eq!(
+             parse_line("Pick one. (#1, #2) (#3 #4)"),
+@@ -1797,10 +1797,10 @@ mod tests {
+                 steps: vec![],
+             }
+         );
+-        assert!(is_highlights_heading("重点") && !is_highlights_heading("Features"));
++        assert!(is_highlights_heading("الأبرز") && !is_highlights_heading("Features"));
+     }
+ 
+-    const STEPS: &str = "---\ndefault: minor\narea: files\nhighlight: 1\nmedia: tags\n---\n\n# Tags\nFiles can have tags\n\n## Drag a tag onto a file\nIt gets the tag.\nIt keeps it when it moves.\n\n## Search by tag\nType tag: and its name.\n\n<!-- zh-TW -->\n# 標籤\n檔案可以貼標籤\n\n## 把標籤拖到檔案上\n就貼好了。\n搬走也還在。\n\n## 用標籤搜尋\n輸入 tag: 和名稱。\n\n<!-- zh-CN -->\n# 标签\n文件可以贴标签\n\n## 把标签拖到文件上\n就贴好了。\n\n## 用标签搜索\n输入 tag: 和名称。\n";
++    const STEPS: &str = "---\ndefault: minor\narea: files\nhighlight: 1\nmedia: tags\n---\n\n# Tags\nFiles can have tags\n\n## Drag a tag onto a file\nIt gets the tag.\nIt keeps it when it moves.\n\n## Search by tag\nType tag: and its name.\n\n<!-- ar -->\n# الوسوم\nالملفات يمكن أن تحمل وسومًا\n\n## اسحب وسمًا إلى ملف\nيأخذه الوسم. ويبقى معه لو انتقل.\n\n## ابحث بالوسم\nاكتب tag: واسمه.\n";
+ 
+     #[test]
+     fn a_highlight_can_have_steps() {
+@@ -1824,8 +1824,8 @@ mod tests {
+         ];
+         assert_eq!(c.steps("en"), en);
+         assert_eq!(
+-            c.steps("zh-TW")[0],
+-            step("把標籤拖到檔案上", "就貼好了。搬走也還在。")
++            c.steps("ar")[0],
++            step("اسحب وسمًا إلى ملف", "يأخذه الوسم. ويبقى معه لو انتقل.")
+         );
+         // In the changelog they are in comments: the page shows the text alone, and they read back.
+         let notes = section(&[&c], "en");
+@@ -1845,7 +1845,7 @@ mod tests {
+             assert_ne!(changed, STEPS, "{from}");
+             ChangeText::parse(&changed).unwrap().problems().join("; ")
+         };
+-        assert!(problems("## 用标签搜索\n输入 tag: 和名称。\n", "").contains("every language"));
++        assert!(problems("## ابحث بالوسم\nاكتب tag: واسمه.\n", "").contains("every language"));
+         assert!(problems("Type tag: and its name.", "").contains("no text"));
+         assert!(problems("Search by tag", "Search | tag").contains("a | in its title"));
+         assert!(problems("Type tag:", "Type --> tag:").contains("or a --"));
+@@ -1873,6 +1873,13 @@ mod tests {
+         let en = read("en");
+         assert!(!en.is_empty());
+         for lang in &LANGS[1..] {
++            // A language with no changelog of its own reads the English one (`changelog_file`),
++            // so its headings are English too.
++            let file_lang = if changelog_file(lang) == changelog_file(LANGS[0]) {
++                LANGS[0]
++            } else {
++                lang
++            };
+             let other = read(lang);
+             let versions = |r: &[Release]| r.iter().map(|r| r.version.clone()).collect::<Vec<_>>();
+             assert_eq!(versions(&other), versions(&en), "{lang}");
+@@ -1887,12 +1894,12 @@ mod tests {
+                 for block in &b.blocks {
+                     if let Block::Heading(h) = block {
+                         assert!(
+-                            highlights_heading(lang) == h
+-                                || behavior_heading(lang) == h
+-                                || Area::ALL.iter().any(|a| a.heading(lang) == h)
++                            highlights_heading(file_lang) == h
++                                || behavior_heading(file_lang) == h
++                                || Area::ALL.iter().any(|a| a.heading(file_lang) == h)
+                                 || [Bump::Major, Bump::Minor, Bump::Patch]
+                                     .iter()
+-                                    .any(|k| k.heading(lang) == h),
++                                    .any(|k| k.heading(file_lang) == h),
+                             "{lang} {}: heading {h}",
+                             a.version
+                         );
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 39971d7..4796ccd 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! **A stand-in for the type checker, not for the product.** The dock's real system layer is
+ //! `crate::windows::dock::system`, which only exists on Windows; this file has the same names and
+ //! the same signatures and answers with nothing.
+diff --git a/crates/platform/src/dock/typecheck_taskbar_stub.rs b/crates/platform/src/dock/typecheck_taskbar_stub.rs
+index 0234c0d..45cbc26 100644
+--- a/crates/platform/src/dock/typecheck_taskbar_stub.rs
++++ b/crates/platform/src/dock/typecheck_taskbar_stub.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! **A stand-in for the type checker, not for the product.** See `typecheck_stub.rs`; this is the
+ //! taskbar half of the same idea.
+ #![allow(dead_code)]
+diff --git a/crates/platform/src/locale.rs b/crates/platform/src/locale.rs
+index 0b68cf1..aa4d2f9 100644
+--- a/crates/platform/src/locale.rs
++++ b/crates/platform/src/locale.rs
+@@ -46,52 +46,34 @@ mod tests {
+     #[test]
+     fn display_language_without_a_translation_is_none() {
+         assert_eq!(display_locale_for("en-US"), Some("en"));
+-        assert_eq!(display_locale_for("zh-TW"), Some("zh-TW"));
+-        assert_eq!(display_locale_for("fr-FR"), Some("fr"));
+-        assert_eq!(display_locale_for("vi-VN"), Some("vi"));
+-        assert_eq!(display_locale_for("it-IT"), Some("it"));
+-        assert_eq!(display_locale_for("it-CH"), Some("it"));
+-        assert_eq!(display_locale_for("pl-PL"), Some("pl"));
+-        assert_eq!(display_locale_for("uk-UA"), Some("uk"));
++        assert_eq!(display_locale_for("en"), Some("en"));
++        assert_eq!(display_locale_for("ar-EG"), Some("ar"));
++        assert_eq!(display_locale_for("ar"), Some("ar"));
++        assert_eq!(display_locale_for("AR-sa"), Some("ar"));
++        // A language Arke has no texts in: the Chinese ones it dropped included.
++        assert_eq!(display_locale_for("zh-TW"), None);
++        assert_eq!(display_locale_for("fr-FR"), None);
+         assert_eq!(display_locale_for("nl-NL"), None);
+     }
+ 
+-    /// A CJK UI language lays text out in its own locale, unless the system's is already of that
+-    /// language and script; other UI languages keep the system's.
++    /// No language of the list lays its text out in a locale of its own: the CJK rule (the Han
++    /// characters drawn in the UI language's shapes) waits for a CJK language to come back, and
++    /// every system locale keeps its own until then.
+     #[test]
+     fn maps_ui_languages_to_text_locales() {
+-        for system in ["en-US", "zh-CN", "ja-JP", "ko-KR", "de-DE", ""] {
+-            assert_eq!(text_locale("zh-TW", system), Some("zh-TW"), "{system}");
+-        }
+-        for system in ["en-US", "zh-TW", "zh-HK", "ja-JP", "ko-KR", "zh", ""] {
+-            assert_eq!(text_locale("zh-CN", system), Some("zh-CN"), "{system}");
+-        }
+-        for system in ["en-US", "zh-TW", "zh-CN", "ko-KR", "jav"] {
+-            assert_eq!(text_locale("ja", system), Some("ja-JP"), "{system}");
+-        }
+-        for system in ["en-US", "zh-TW", "zh-CN", "ja-JP", "kok-IN"] {
+-            assert_eq!(text_locale("ko", system), Some("ko-KR"), "{system}");
+-        }
+-        // The system's own region stays (Hong Kong, Macao, Singapore glyph conventions).
+-        for (ui, system) in [
+-            ("zh-TW", "zh-TW"),
+-            ("zh-TW", "zh-HK"),
+-            ("zh-TW", "zh-MO"),
+-            ("zh-TW", "zh-Hant-TW"),
+-            ("zh-CN", "zh-CN"),
+-            ("zh-CN", "zh-SG"),
+-            ("zh-CN", "zh-Hans-HK"),
+-            ("ja", "ja-JP"),
+-            ("ja", "JA"),
+-            ("ko", "ko-KR"),
+-        ] {
+-            assert_eq!(text_locale(ui, system), None, "{ui} on {system}");
+-        }
+-        for ui in ["en", "de", "es", "pt-BR", "ru", "fr", "th", ""] {
+-            for system in ["en-US", "zh-TW", "zh-CN", "ja-JP", "ko-KR"] {
+-                assert_eq!(text_locale(ui, system), None, "{ui} on {system}");
++        for lang in arke_lang::LANGS {
++            for system in ["en-US", "ar-EG", "zh-TW", "zh-CN", "ja-JP", "ko-KR", ""] {
++                assert_eq!(
++                    text_locale(lang.code, system),
++                    None,
++                    "{} on {system}",
++                    lang.code
++                );
+             }
+         }
++        // A locale that isn't a language of the list has none either.
++        assert_eq!(text_locale("zh-TW", "en-US"), None);
++        assert_eq!(text_locale("ja", "en-US"), None);
+     }
+ 
+     /// Every entry of the list works through the three functions: its code is its own locale,
+@@ -112,54 +94,14 @@ mod tests {
+ 
+     #[test]
+     fn maps_system_locales_to_ui_languages() {
+-        for tw in [
+-            "zh-TW",
+-            "zh-HK",
+-            "zh-MO",
+-            "zh-Hant",
+-            "zh-Hant-TW",
+-            "zh-Hant-CN",
+-        ] {
+-            assert_eq!(locale_for(tw), "zh-TW", "{tw}");
+-        }
+-        for cn in [
+-            "zh-CN",
+-            "zh-SG",
+-            "zh-Hans",
+-            "zh-Hans-CN",
+-            "zh-Hans-HK",
+-            "zh",
+-            "ZH-cn",
+-        ] {
+-            assert_eq!(locale_for(cn), "zh-CN", "{cn}");
+-        }
+-        for (system, ui) in [
+-            ("ja-JP", "ja"),
+-            ("de-DE", "de"),
+-            ("de-AT", "de"),
+-            ("es-ES", "es"),
+-            ("es-MX", "es"),
+-            ("pt-BR", "pt-BR"),
+-            ("pt-PT", "pt-BR"),
+-            ("DE", "de"),
+-            ("ru-RU", "ru"),
+-            ("ru", "ru"),
+-            ("ru-UA", "ru"),
+-            ("fr-FR", "fr"),
+-            ("fr-CA", "fr"),
+-            ("fr-BE", "fr"),
+-            ("fr-CH", "fr"),
+-            ("FR", "fr"),
+-            ("ko-KR", "ko"),
+-            ("ko", "ko"),
+-            ("th-TH", "th"),
+-            ("th", "th"),
+-            ("TH", "th"),
+-        ] {
+-            assert_eq!(locale_for(system), ui, "{system}");
++        for ar in ["ar", "ar-EG", "ar-SA", "ar-AE", "AR-eg", "ar_EG"] {
++            assert_eq!(locale_for(ar), "ar", "{ar}");
+         }
++        // Every other locale is a language Arke has no texts in: English, as the systems'
++        // `system_locale` has it.
+         for en in [
+-            "en-US", "", "zhx", "dex", "jav", "frx", "rus", "kok-IN", "thx",
++            "en", "en-US", "en-GB", "EN-us", "en_us", "", "zh-TW", "zh-CN", "ja-JP", "de-DE",
++            "fr-FR", "pt-BR", "ru-RU", "ko-KR", "th-TH", "zhx", "dex", "jav", "rus", "kok-IN",
+         ] {
+             assert_eq!(locale_for(en), "en", "{en}");
+         }
+diff --git a/crates/platform/src/queue.rs b/crates/platform/src/queue.rs
+index fd183b0..cfc9e67 100644
+--- a/crates/platform/src/queue.rs
++++ b/crates/platform/src/queue.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! The operation queue: one line every file operation waits in (#52, #54).
+ //!
+ //! The engine's jobs (copies, moves, deletes, and whatever else is long enough to be worth a card)
+diff --git a/crates/platform/src/queue/claim.rs b/crates/platform/src/queue/claim.rs
+index 0f423ec..5122607 100644
+--- a/crates/platform/src/queue/claim.rs
++++ b/crates/platform/src/queue/claim.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! What a job holds while it runs, and what that makes wait.
+ //!
+ //! A job touches physical drives and items. Two jobs are in each other's way when one's items are
+diff --git a/crates/platform/src/queue/txn.rs b/crates/platform/src/queue/txn.rs
+index 6389296..028daf0 100644
+--- a/crates/platform/src/queue/txn.rs
++++ b/crates/platform/src/queue/txn.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! Transactional file operations (#53): the stages a copy or a move goes through, and the two
+ //! rules that keep a failure from costing data.
+ //!
+diff --git a/crates/platform/src/windows.rs b/crates/platform/src/windows.rs
+index 5058b3f..2f34919 100644
+--- a/crates/platform/src/windows.rs
++++ b/crates/platform/src/windows.rs
+@@ -82,6 +82,7 @@ pub mod takeover;
+ pub mod taskbar_progress;
+ pub mod text;
+ pub mod to_explorer;
++pub mod topmost;
+ pub mod tray;
+ pub mod video;
+ pub mod viewsite;
+diff --git a/crates/platform/src/windows/copy_speed.rs b/crates/platform/src/windows/copy_speed.rs
+index 7360ef4..379f8cb 100644
+--- a/crates/platform/src/windows/copy_speed.rs
++++ b/crates/platform/src/windows/copy_speed.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! A copy of a real folder, timed, for measuring this engine on a real machine (#2750).
+ //!
+ //! Ignored by default: it needs a folder to copy, somewhere to copy it to, and it writes gigabytes.
+diff --git a/crates/platform/src/windows/dock/appbar.rs b/crates/platform/src/windows/dock/appbar.rs
+index ea1a089..78a1c00 100644
+--- a/crates/platform/src/windows/dock/appbar.rs
++++ b/crates/platform/src/windows/dock/appbar.rs
+@@ -13,12 +13,16 @@
+ 
+ use std::sync::OnceLock;
+ 
+-use windows::Win32::Foundation::{HWND, RECT};
++use windows::core::w;
++use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
++use windows::Win32::System::Threading::GetCurrentProcessId;
+ use windows::Win32::UI::Shell::{
+     ABE_BOTTOM, ABE_LEFT, ABE_RIGHT, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS,
+     ABN_FULLSCREENAPP, ABN_POSCHANGED, ABN_STATECHANGE, APPBARDATA, SHAppBarMessage,
+ };
+-use windows::Win32::UI::WindowsAndMessaging::WM_APP;
++use windows::Win32::UI::WindowsAndMessaging::{
++    FindWindowW, GetWindowThreadProcessId, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_APP, WM_NULL,
