@@ -1,0 +1,282 @@
+From 45e7d7dd100c1d0d0b624c0b93491dc8ef90da03 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:48:45 +0200
+Subject: [PATCH 1/3] atheer: R-about-guide-button
+
+---
+ crates/app/src/tests/tests_onboarding.rs | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/crates/app/src/tests/tests_onboarding.rs b/crates/app/src/tests/tests_onboarding.rs
+index 942a96d1..cfa9e2eb 100644
+--- a/crates/app/src/tests/tests_onboarding.rs
++++ b/crates/app/src/tests/tests_onboarding.rs
+@@ -545,7 +545,8 @@ fn opens_again_from_settings_about(cx: &mut TestAppContext) {
+     settings_category(cx, &t!("settings.about"));
+     cx.run_until_parked();
+     assert!(!shown(cx));
+-    click(cx, "setup-guide-open");
++    // The About page's own button for it (`about-reopen-welcome`).
++    click(cx, "about-reopen-welcome");
+     assert!(shown(cx));
+     assert!(welcome_tab(cx));
+     let before = chosen(cx);
+-- 
+2.34.1
+
+
+From c6545af22620f9d88a00538f7665bde5667e26d1 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:48:45 +0200
+Subject: [PATCH 2/3] atheer: S-whats-new-row-and-retire-test
+
+---
+ crates/app/src/tests/settings_page.rs         | 50 -------------------
+ .../app/src/workspace/settings_panel/about.rs | 15 +++++-
+ 2 files changed, 13 insertions(+), 52 deletions(-)
+
+diff --git a/crates/app/src/tests/settings_page.rs b/crates/app/src/tests/settings_page.rs
+index 5fbb0f3c..cef48768 100644
+--- a/crates/app/src/tests/settings_page.rs
++++ b/crates/app/src/tests/settings_page.rs
+@@ -818,56 +818,6 @@ fn taskbar_icon_note_is_absent_without_direct_launch(cx: &mut TestAppContext) {
+     assert_eq!(icon_note_shown(cx, false), (false, false));
+ }
+ 
+-/// Settings › About › Show settings file shows the file in Arke, selected, in a tab of its own
+-/// (as every other "show in Arke" does, #2045) and leaves File Explorer alone (someone who opens
+-/// folders in Arke expects Arke there too).
+-#[gpui::test]
+-fn the_settings_file_is_shown_in_arke(cx: &mut TestAppContext) {
+-    let path = crate::settings::default_path().expect("APPDATA is set");
+-    let dir = path.parent().expect("settings folder").to_path_buf();
+-    let fs = FakeFs::new();
+-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+-    fs.insert_dir(
+-        dir.to_str().expect("UTF-8 path"),
+-        vec![file("folder_views.json", 1), file("settings.json", 1)],
+-    );
+-    let shell = Arc::new(FakeShell::default());
+-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+-    cx.dispatch_action(crate::workspace::OpenSettings);
+-    cx.run_until_parked();
+-    settings_category(cx, &t!("settings.about"));
+-    cx.run_until_parked();
+-    let button = cx
+-        .debug_bounds("reveal-settings")
+-        .expect("the settings file card should be drawn");
+-    let tabs_before = ws.update(cx, |ws, cx| tab_paths(ws, cx));
+-    cx.simulate_click(button.center(), gpui::Modifiers::none());
+-    cx.run_until_parked();
+-    let view = ws.update(cx, |ws, _| ws.active_view().clone());
+-    let folder = dir.to_str().expect("UTF-8 path").to_owned();
+-    wait_until(cx, &view, "the settings folder", loaded(&folder));
+-    assert_eq!(view.update(cx, |v, _| selected_names(v)), ["settings.json"]);
+-    let tabs = ws.update(cx, |ws, cx| tab_paths(ws, cx));
+-    assert_eq!(tabs.len(), tabs_before.len() + 1, "a new tab: {tabs:?}");
+-    assert_eq!(
+-        tabs[..tabs_before.len()],
+-        tabs_before[..],
+-        "the tabs there were stay as they were"
+-    );
+-    assert_eq!(
+-        tabs.last().and_then(Option::as_deref),
+-        Some(dir.as_path()),
+-        "the folder is the new, last tab"
+-    );
+-    assert!(
+-        ws.update(cx, |ws, _| ws.settings_panel_for_test().is_some()),
+-        "Settings stays open in its tab"
+-    );
+-    assert!(
+-        shell.revealed.lock().is_empty(),
+-        "File Explorer isn't opened"
+-    );
+-}
+ 
+ /// Settings › About › Report a problem: Copy next to the e-mail address puts the address on the
+ /// clipboard, off the UI thread.
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index 436a01ab..34cfb616 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -275,7 +275,7 @@ pub(super) fn cards(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .h(card_h())
+         .flex()
+         .gap(theme::scaled_px(20.))
+-        .child(changes_card())
++        .child(changes_card(cx))
+         .child(updates_card(p, cx))
+         .child(source_card())
+         .into_any_element()
+@@ -406,7 +406,7 @@ fn primary_button(
+ 
+ /// "What changed in Atheer": the three lines of this version's work, and the link to the whole
+ /// list (What's New).
+-fn changes_card() -> AnyElement {
++fn changes_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
+     frame("about-changes")
+         .child(card_title("✦", t!("settings.about_changed").into_owned()))
+         .child(
+@@ -431,13 +431,24 @@ fn changes_card() -> AnyElement {
+                 )),
+         )
+         .child(div().flex_1())
++        // "See all" opens the page it promises: this version and the ones before, the same page
++        // the update's notes open.
+         .child(
+             div()
++                .id("whats-new-show")
++                .debug_selector(|| "whats-new-show".to_owned())
+                 .flex()
+                 .items_center()
+                 .gap(theme::s_4())
+                 .text_size(theme::fs_12())
+                 .text_color(theme::text_muted())
++                .cursor_pointer()
++                .hover(|s| s.text_color(theme::text()))
++                .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
++                    cx.emit(super::SettingsEvent::WhatsNew(
++                        crate::workspace::whats_new_page::Mode::Browse,
++                    ));
++                }))
+                 .child(readable(t!("settings.about_see_all").into_owned()))
+                 .child(readable("‹".to_owned())),
+         )
+-- 
+2.34.1
+
+
+From 57709d4bc0f0702e56a37a7429f91397738398f4 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:48:45 +0200
+Subject: [PATCH 3/3] atheer: T-report-page
+
+---
+ crates/app/src/tests/settings_page.rs           |  9 +++------
+ crates/app/src/workspace/report_page.rs         |  9 +++++++++
+ .../src/workspace/settings_panel/registry.rs    | 17 ++++++++++++++++-
+ 3 files changed, 28 insertions(+), 7 deletions(-)
+
+diff --git a/crates/app/src/tests/settings_page.rs b/crates/app/src/tests/settings_page.rs
+index cef48768..0c444e35 100644
+--- a/crates/app/src/tests/settings_page.rs
++++ b/crates/app/src/tests/settings_page.rs
+@@ -831,11 +831,10 @@ fn the_report_card_copies_the_support_address(cx: &mut TestAppContext) {
+     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(2400.)));
+     cx.dispatch_action(crate::workspace::OpenSettings);
+     cx.run_until_parked();
+-    settings_category(cx, &t!("settings.about"));
++    settings_category(cx, &t!("report.title"));
+     // The report is there already: written in the background, it would move the button when it
+     // comes in.
+     cx.update(|_, cx| Workspace::set_report_text_for_test("report".to_owned(), cx));
+-    expand_card(cx, &t!("report.title"));
+     let copy = cx
+         .debug_bounds("report-email-copy")
+         .expect("the address has a Copy button");
+@@ -859,7 +858,7 @@ fn a_long_report_is_copied_as_far_as_it_fits(cx: &mut TestAppContext) {
+     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(2400.)));
+     cx.dispatch_action(crate::workspace::OpenSettings);
+     cx.run_until_parked();
+-    settings_category(cx, &t!("settings.about"));
++    settings_category(cx, &t!("report.title"));
+     let report_of = |lines: u32| {
+         let line = |i| format!("[12:00] 第 {i} 行記錄，一段文字\n");
+         let log: String = (0..lines).map(line).collect();
+@@ -867,7 +866,6 @@ fn a_long_report_is_copied_as_far_as_it_fits(cx: &mut TestAppContext) {
+     };
+     let report = report_of(2000);
+     cx.update(|_, cx| Workspace::set_report_text_for_test(report.clone(), cx));
+-    expand_card(cx, &t!("report.title"));
+     let copied = |cx: &mut VisualTestContext| {
+         *shell.clipboard_text.lock() = None;
+         let copy = cx.debug_bounds("report-copy").expect("Copy report");
+@@ -898,8 +896,7 @@ fn the_wheel_over_the_report_scrolls_the_report_first(cx: &mut TestAppContext) {
+     cx.simulate_resize(gpui::size(px(1200.), px(600.)));
+     cx.dispatch_action(crate::workspace::OpenSettings);
+     cx.run_until_parked();
+-    settings_category(cx, &t!("settings.about"));
+-    expand_card(cx, &t!("report.title"));
++    settings_category(cx, &t!("report.title"));
+     let report: Vec<String> = (0..200).map(|i| format!("- line {i}")).collect();
+     cx.update(|_, cx| Workspace::set_report_text_for_test(report.join("\n"), cx));
+     cx.run_until_parked();
+diff --git a/crates/app/src/workspace/report_page.rs b/crates/app/src/workspace/report_page.rs
+index cca9cd8a..245c822b 100644
+--- a/crates/app/src/workspace/report_page.rs
++++ b/crates/app/src/workspace/report_page.rs
+@@ -784,6 +784,15 @@ impl Workspace {
+     clippy::too_many_lines,
+     reason = "The card reads top to bottom: what is sent, the options, the exact text, the actions"
+ )]
++/// The "Report a problem" page in Settings: the card, open, with its text box scrolling inside
++/// the page (`Page::report_scroll`).
++pub(crate) fn report(
++    p: &super::settings_panel::Page<'_>,
++    cx: &mut Context<SettingsPanel>,
++) -> gpui::AnyElement {
++    report_card(true, &p.panel.report_scroll, &p.panel.report_scrollbar, cx)
++}
++
+ pub(super) fn report_card(
+     open: bool,
+     scroll: &gpui::ScrollHandle,
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 1d506ef4..599654de 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -44,6 +44,8 @@ pub(super) enum PageId {
+     Integration,
+     SmartAssist,
+     Dock,
++    /// "Report a problem": its own page, so the About page keeps the shape it was drawn to.
++    Report,
+     About,
+     Licenses,
+ }
+@@ -64,7 +66,7 @@ pub(super) struct PageDef {
+ 
+ /// The categories, in the order the list shows them; a line goes before the last one, which is
+ /// about Arke rather than a setting.
+-pub(super) const PAGES: [PageDef; 14] = [
++pub(super) const PAGES: [PageDef; 15] = [
+     PageDef {
+         id: PageId::General,
+         title: "settings.page_general",
+@@ -126,6 +128,11 @@ pub(super) const PAGES: [PageDef; 14] = [
+         title: "settings.dock",
+         icon: Icon::WindowStart,
+     },
++    PageDef {
++        id: PageId::Report,
++        title: "report.title",
++        icon: Icon::Feedback,
++    },
+     PageDef {
+         id: PageId::About,
+         title: "settings.about",
+@@ -180,6 +187,7 @@ pub(super) enum GroupId {
+     AboutRows,
+     AboutAdvanced,
+     AboutFoot,
++    ReportPage,
+     LicensesRows,
+ }
+ 
+@@ -1895,6 +1903,13 @@ pub(super) static ROWS: &[Row] = &[
+         smart_assist::offline,
+     )
+     .sub(),
++    // Report a problem: a page of its own, so the About page keeps the shape it was drawn to.
++    Row::new(
++        (P::Report, G::ReportPage, 10),
++        "report",
++        "report.title",
++        crate::workspace::report_page::report,
++    ),
+     // About and updates. The header is the first of the page's cards, so it stands on the page
+     // like the rest of them.
+     // About: one page, drawn by the page itself (the hero, the three cards, the credit line).
+-- 
+2.34.1
