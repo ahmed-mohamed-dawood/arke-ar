@@ -1,0 +1,33 @@
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 7056d91..92b2b40 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -379,6 +379,28 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
++/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
++/// one that is running and says what the other would need, rather than offering a choice that
++/// would do nothing when picked.
++pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_kind"),
++        Some(t!("settings.dock_kind_desc")),
++        div()
++            .flex()
++            .items_center()
++            .gap(crate::theme::s_8())
++            .child(
++                div()
++                    .text_size(crate::theme::fs_12())
++                    .text_color(crate::theme::text())
++                    .child(t!("settings.dock_kind_atheer")),
++            )
++            .into_any_element(),
++    )
++}
++
+ /// How solid that glass is.
+ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
