@@ -1091,27 +1091,21 @@ impl DarkStyle {
 struct DarkShade {
     /// Base of the translucent paper under Mica.
     mica_paper: u32,
-    /// How much of the frame color lies over Mica (untinted).
-    frame_over_mica: f32,
     /// Neutral selection strength.
     selection: f32,
 }
 
 const BLACK_SHADE: DarkShade = DarkShade {
     mica_paper: 0x001e_1f22,
-    // Half, so the near-black ground still reads through the material.
-    frame_over_mica: 0.5,
     selection: 0.11,
 };
 const GRAY_SHADE: DarkShade = DarkShade {
     mica_paper: 0x003a_3a3a,
-    frame_over_mica: 0.35,
     selection: 0.13,
 };
 const PURE_SHADE: DarkShade = DarkShade {
     // Never over a material ([`mica`]).
     mica_paper: 0x0000_0000,
-    frame_over_mica: 1.,
     selection: 0.15,
 };
 
@@ -1127,7 +1121,7 @@ static FRAME_PAPER: AtomicBool = AtomicBool::new(false);
 static WHITE_PAPER: AtomicBool = AtomicBool::new(false);
 
 /// The glass the window is made of, when the user picks one for the explorer and the dock
-/// together (`settings::DockGlass`, one setting for both). The app's own paper until then.
+/// together (`settings::DockTheme`, the dock's own). The app's own paper until then.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Glass {
     /// The app's own paper, as it always has been: the window is opaque and nothing of the
@@ -1411,7 +1405,6 @@ pub fn acrylic() -> bool {
 /// more of their own color for text to stay legible over it. The frame (sidebar and top bar) shows
 /// more of what is behind; the paper under the list keeps more of its color, since most of the
 /// text is there. Each is the lowest that keeps muted text at 4.5:1 over a mid-gray backdrop.
-const ACRYLIC_FRAME_COVER: f32 = 0.2;
 const ACRYLIC_PAPER_COVER: f32 = 0.42;
 
 /// The opacity of a layer over Acrylic, for one whose opacity over Mica is `mica`, covering
@@ -1457,11 +1450,6 @@ const WHITE: u32 = 0x00ff_ffff;
 /// through it far too much: on a mid-grey one the tertiary text fell to 4.4:1 and on a dark one to
 /// 3.9:1 (the palette's own targets are on [`LIGHT`]).
 const PAPER_OVER_MICA: [f32; 2] = [0.82, 0.45];
-/// Opacity of the frame over Mica in the light theme (dark: [`DarkShade`]).
-const FRAME_OVER_MICA_LIGHT: f32 = 0.35;
-/// Opacity of a tinted frame over Mica, in either theme: lighter, the material washes out the
-/// color.
-const TINTED_FRAME_OVER_MICA: f32 = 0.78;
 
 /// Tints the frame with the hue of `color` (`None` is neutral gray). Pure black isn't tinted.
 /// Returns whether it changed.
@@ -1826,20 +1814,12 @@ pub fn frame() -> Rgba {
     if !mica() {
         return base;
     }
-    // Use a heavier layer when tinted, otherwise the material washes out the color.
-    alpha(
-        base,
-        over_material(
-            if tinted() {
-                TINTED_FRAME_OVER_MICA
-            } else if is_dark() {
-                dark_shade().frame_over_mica
-            } else {
-                FRAME_OVER_MICA_LIGHT
-            },
-            ACRYLIC_FRAME_COVER,
-        ),
-    )
+    // The frame keeps its own colour and takes the paper's opacity. One curve for the whole
+    // window: the sidebar, the top bar and the list beside them let the material through by the
+    // same amount, so the window reads as one surface. Two curves — the frame thinner than the
+    // paper — made the sidebar a different darkness from the centre it stands next to, a seam
+    // down the middle of the window.
+    alpha(base, paper().a)
 }
 
 /// The frame's color without Mica's transparency, for what is drawn over the content (the
@@ -1954,6 +1934,11 @@ pub fn preview_sheet<E: gpui::Styled>(element: E) -> E {
 
 /// The fill of a card (a group of settings, a panel) on the paper.
 pub fn card() -> Rgba {
+    // A card on a glass is a group inside it: the same material one step lighter, which is what
+    // gives a panel its depth. A colour of its own would be a second material laid on the first.
+    if glass_on() {
+        return glass_well();
+    }
     if is_dark() {
         alpha(hex(0xffffff), 0.045)
     } else {
@@ -1991,12 +1976,42 @@ pub fn card_raised() -> Rgba {
     }
 }
 
+/// The line along the top of a glass surface: one pixel of white, about a fifth of it. This is
+/// what makes a translucent fill read as glass instead of tinted plastic — the light catches the
+/// lip and the surface behind it stops being a flat colour.
+pub fn glass_edge() -> Rgba {
+    alpha(hex(0xffffff), if is_dark() { 0.20 } else { 0.55 })
+}
+
+/// The line under a glass surface: the glass's own shade, so the top edge reads as a lip with
+/// something behind it rather than as a frame drawn round the shape.
+pub fn glass_edge_low() -> Rgba {
+    alpha(hex(0x000000), if is_dark() { 0.35 } else { 0.10 })
+}
+
+/// A group inside a glass — a card on a popup, a section of a panel: the glass's own fill one
+/// step lighter. Two layers of the same material is what gives a panel its depth; a second colour
+/// would be a second material.
+pub fn glass_well() -> Rgba {
+    alpha(hex(0xffffff), if is_dark() { 0.07 } else { 0.45 })
+}
+
+/// The corner a glass surface is drawn with: a popup, a panel, a card that carries the material.
+/// Large on purpose — a small corner is what makes a translucent surface read as a rectangle with
+/// the corners taken off rather than as a piece of glass.
+pub fn r_glass() -> Pixels {
+    scaled_px(22.0)
+}
+
 /// How much of the background picture shows through a card over it. Enough that the picture is
 /// read behind the rows, little enough that the text on them keeps its contrast.
 const CARD_OVER_PICTURE: f32 = 0.78;
 /// The fill of what rests in the sidebar in a frame of its own (a favorite tile, a group of
 /// favorites), its edge [`line`]: about halfway from the frame to [`here_fill`].
 pub fn tray() -> Rgba {
+    if glass_on() {
+        return glass_well();
+    }
     alpha(hex(0xffffff), if is_dark() { 0.025 } else { 0.4 })
 }
 /// The dock's glass when the user picks one of its own rather than the app's overlay: a dark one
@@ -2016,6 +2031,31 @@ pub fn dock_glass(dark: bool, percent: u8) -> Rgba {
 /// until the setting thins it. 100 is the colour as it is, 0 is gone. Pure.
 pub fn at_opacity(colour: Rgba, percent: u8) -> Rgba {
     alpha(colour, colour.a * f32::from(percent.min(100)) / 100.0)
+}
+
+/// The dock's own bar, at `percent` of its own opacity. `kind` is the dock's glass as its settings
+/// number it: `0` the app's paper, `1` clear, `2` dark, `3` light, `4` none.
+///
+/// Made here rather than from the window's glass, because the two are not one surface any more:
+/// the bar used to be painted the app's paper whole, which is a slab of the theme's colour and not
+/// a glass at all — nothing of the desktop behind it showed, and the only thing the opacity slider
+/// changed was how much of that slab there was. These are the bar's own numbers, thin enough that
+/// what is behind the window is seen through it.
+pub fn dock_bar(kind: u8, percent: u8) -> Rgba {
+    let share = f32::from(percent.min(100)) / 100.;
+    // Not `alpha`: the function of that name is called below, and a local of the same name would
+    // be the thing that got called.
+    let (colour, strength) = match kind {
+        // The app's paper, thinned: the bar keeps the theme's colour and lets the desktop show.
+        0 => (paper(), 0.62),
+        // Little colour of its own, over a blurred desktop.
+        1 => (hex(0xf2f2f4), 0.30),
+        2 => (hex(0x1c1c1e), 0.55),
+        3 => (hex(0xf2f2f4), 0.55),
+        // Nothing: no fill at all, the icons alone over whatever is behind them.
+        _ => return alpha(hex(0x000000), 0.0),
+    };
+    alpha(colour, strength * share)
 }
 
 /// A glass's fill at `percent` of its opacity: the window's paper and the dock's bar are painted
@@ -2170,6 +2210,12 @@ pub(crate) fn placeholder() -> Hsla {
 
 /// Hairlines: dividers and borders.
 pub fn line() -> Rgba {
+    // On a glass the edge of a surface is the glass's own shade, not a line of ink: one colour
+    // that reads as a drawn frame is what makes a translucent surface look like plastic with a
+    // border, and it is the same edge everywhere the material shows.
+    if glass_on() {
+        return glass_edge_low();
+    }
     alpha(p().ink, p().a_line)
 }
 /// The line between two rows of a card that has no border of its own ([`card_raised`]): the rows
@@ -3313,42 +3359,22 @@ mod tests {
         }
     }
 
-    /// Acrylic's frame and paper are heavier than Mica's, and muted text on them keeps 4.5:1
-    /// over a busy backdrop: mid gray, what light and dark windows behind average to once
-    /// blurred, before the system's own tint (which only helps).
+    /// Acrylic's layers are heavier than Mica's, and muted text on them keeps 4.5:1 over a busy
+    /// backdrop: mid gray, what light and dark windows behind average to once blurred, before the
+    /// system's own tint (which only helps). The frame and the paper are one layer with one
+    /// opacity (`frame`), so the frame is checked at the paper's.
     #[test]
     fn acrylic_layers_keep_text_legible() {
         let backdrop = hex(0x0080_8080);
         let [paper_light, paper_dark] = PAPER_OVER_MICA;
         let themes = [
-            (
-                &LIGHT,
-                FRAME_OVER_MICA_LIGHT,
-                hex(MICA_PAPER_LIGHT),
-                paper_light,
-            ),
-            (
-                &DARK,
-                BLACK_SHADE.frame_over_mica,
-                hex(BLACK_SHADE.mica_paper),
-                paper_dark,
-            ),
-            (
-                &GRAY,
-                GRAY_SHADE.frame_over_mica,
-                hex(GRAY_SHADE.mica_paper),
-                paper_dark,
-            ),
+            (&LIGHT, hex(MICA_PAPER_LIGHT), paper_light),
+            (&DARK, hex(BLACK_SHADE.mica_paper), paper_dark),
+            (&GRAY, hex(GRAY_SHADE.mica_paper), paper_dark),
         ];
-        for (palette, frame_over, paper, paper_over) in themes {
+        for (palette, paper, paper_over) in themes {
             let layers = [
-                ("frame", palette.ground, frame_over, ACRYLIC_FRAME_COVER),
-                (
-                    "tinted frame",
-                    palette.ground,
-                    TINTED_FRAME_OVER_MICA,
-                    ACRYLIC_FRAME_COVER,
-                ),
+                ("frame", palette.ground, paper_over, ACRYLIC_PAPER_COVER),
                 ("paper", paper, paper_over, ACRYLIC_PAPER_COVER),
             ];
             for (name, base, over, cover) in layers {

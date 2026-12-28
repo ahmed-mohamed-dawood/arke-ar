@@ -536,10 +536,41 @@ pub fn list_answer(
     tally: &crate::prompt::Tally,
     lang: crate::settings::Lang,
 ) -> Option<String> {
+    list_answer_in(text, entries, tally, lang, true)
+}
+
+/// The same answers for a folder the sentence named: a name that is not this folder is a reason to
+/// read that folder's listing, not a reason to refuse the question.
+pub fn list_answer_in(
+    text: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+    here_only: bool,
+) -> Option<String> {
     let said = normalise(text);
-    if asks_for_a_change(&said) || names_another_folder(&said) {
+    if asks_for_a_change(&said) || (here_only && names_another_folder(&said)) {
         return None;
     }
+    let answer = list_core(&said, entries, tally, lang)?;
+    // "اكبر ملف عندي" is the whole machine, and this listing is one folder in it: the answer says
+    // which folder it is about, so a file somewhere else is never read as the biggest on the PC.
+    if here_only && names_the_whole_machine(&said) {
+        return Some(match lang {
+            crate::settings::Lang::Ar => format!("في الفولدر اللي انت فيه: {answer}"),
+            crate::settings::Lang::En => format!("In this folder: {answer}"),
+        });
+    }
+    Some(answer)
+}
+
+/// The answers themselves, from a sentence already normalised.
+fn list_core(
+    said: &str,
+    entries: &[crate::host::Listed],
+    tally: &crate::prompt::Tally,
+    lang: crate::settings::Lang,
+) -> Option<String> {
     let asks = |words: &[&str]| {
         words.iter().any(|word| {
             let word = normalise(word);
@@ -547,7 +578,7 @@ pub fn list_answer(
                 // A phrase is looked for as it stands: "اللي في" is two words together.
                 said.contains(&word)
             } else {
-                says_word(&said, &word) || fuzzy_has(&said, &word)
+                says_word(said, &word) || fuzzy_has(said, &word)
             }
         })
     };
@@ -559,7 +590,7 @@ pub fn list_answer(
             if word.contains(' ') {
                 said.contains(&word)
             } else {
-                says_word(&said, &word)
+                says_word(said, &word)
             }
         })
     };
@@ -572,13 +603,47 @@ pub fn list_answer(
     if strict(&["this file", "الملف ده", "الملف دا"]) && strict(&["contain", "بيحتوي", "فيه ايه"]) {
         return None;
     }
+    // What the sentence asks of the listing, in the order the answers are read: the first one it
+    // names is the one it gets. Nothing is answered until one is named — an empty folder is a
+    // true sentence about every question, and saying it to one the listing has no answer for is a
+    // confident wrong answer.
+    let changed = asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]);
+    let opened = asks(&["اخر", "آخر", "last"]) && asks(&["فتحت", "فتحته", "opened"]);
+    let biggest = asks(&["اكبر", "أكبر", "biggest", "largest"]);
+    let smallest = asks(&["اصغر", "أصغر", "smallest"]);
+    let oldest = asks(&["اقدم", "أقدم", "oldest"]);
+    let newest = asks(&["اجدد", "أجدد", "احدث", "أحدث", "newest", "latest"]);
+    // What the folder holds, and a summary of it: the same answer to both questions. Not for
+    // "what changed" — that asks about a day, not about the contents.
+    let holds = !strict(&["اتغير", "اتغيرت", "changed", "تغير"])
+        && asks(&["ايه", "إيه", "what", "summary", "summarise", "summarize", "ملخص"])
+        && asks(&[
+            "اللي في",
+            "في الفولدر",
+            "فيه ايه",
+            "فيه إيه",
+            "فيها ايه",
+            "فيها إية",
+            "جواه ايه",
+            "جواه إيه",
+            "in this folder",
+            "contains",
+            "what's in",
+            "what is in",
+            "summary",
+            "summarise",
+            "summarize",
+            "ملخص",
+            "الجديد",
+        ]);
+    if !(changed || opened || biggest || smallest || oldest || newest || holds) {
+        return None;
+    }
     let files: Vec<&crate::host::Listed> = entries.iter().filter(|entry| !entry.folder).collect();
     if files.is_empty() {
         return Some(empty_folder(lang));
     }
-    // "when did it change": answered before any opinion guard, because "when" is also a word an
-    // opinion question uses.
-    if asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]) {
+    if changed {
         let pick = files.iter().max_by(|a, b| a.changed.cmp(&b.changed))?;
         return Some(match lang {
             crate::settings::Lang::Ar => {
@@ -590,15 +655,13 @@ pub fn list_answer(
         });
     }
     // "the last file I opened" is the newest one the listing has.
-    if asks(&["اخر", "آخر", "last"]) && asks(&["فتحت", "فتحته", "opened"]) {
+    if opened {
         let pick = files.iter().max_by(|a, b| a.changed.cmp(&b.changed))?;
         return Some(match lang {
             crate::settings::Lang::Ar => format!("{} — آخر تعديل {}.", pick.name, pick.changed),
             crate::settings::Lang::En => format!("{} — last changed {}.", pick.name, pick.changed),
         });
     }
-    let biggest = asks(&["اكبر", "أكبر", "biggest", "largest"]);
-    let smallest = asks(&["اصغر", "أصغر", "smallest"]);
     if biggest || smallest {
         let pick = files
             .iter()
@@ -610,8 +673,6 @@ pub fn list_answer(
             crate::settings::Lang::En => format!("{} — {}.", pick.name, size_text(pick.size)),
         });
     }
-    let oldest = asks(&["اقدم", "أقدم", "oldest"]);
-    let newest = asks(&["اجدد", "أجدد", "احدث", "أحدث", "newest", "latest"]);
     if oldest || newest {
         let pick = files
             .iter()
@@ -623,42 +684,19 @@ pub fn list_answer(
             crate::settings::Lang::En => format!("{} — last changed {}.", pick.name, pick.changed),
         });
     }
-    // "when did this change": the newest date in the listing, named with the file it belongs to.
-    if asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]) {
-        let pick = files
-            .iter()
-            .max_by(|a, b| a.changed.cmp(&b.changed))?;
-        return Some(match lang {
-            crate::settings::Lang::Ar => {
-                format!("آخر تعديل هنا {} — {}.", pick.changed, pick.name)
-            }
-            crate::settings::Lang::En => {
-                format!("The last change here was {} — {}.", pick.changed, pick.name)
-            }
-        });
-    }
-    // What the folder holds, and a summary of it: the same answer to both questions. Not for
-    // "what changed" — that asks about a day, not about the contents.
-    let changed = strict(&["اتغير", "اتغيرت", "changed", "تغير"]);
-    if !changed
-        && asks(&["ايه", "إيه", "what", "summary", "summarise", "summarize", "ملخص"])
-        && asks(&["اللي في", "في الفولدر", "in this folder", "contains", "summary", "summarise", "summarize", "ملخص", "الجديد"])
-    {
-        let folders = tally.folders;
-        let count = tally.total.saturating_sub(folders);
-        let mut names: Vec<&str> = files.iter().take(3).map(|entry| entry.name.as_str()).collect();
-        names.sort_unstable();
-        let listed = names.join("، ");
-        return Some(match lang {
-            crate::settings::Lang::Ar => {
-                format!("فيه {count} ملف و{folders} فولدر. أولهم: {listed}.")
-            }
-            crate::settings::Lang::En => {
-                format!("{count} files and {folders} folders. First: {listed}.")
-            }
-        });
-    }
-    None
+    let folders = tally.folders;
+    let count = tally.total.saturating_sub(folders);
+    let mut names: Vec<&str> = files.iter().take(3).map(|entry| entry.name.as_str()).collect();
+    names.sort_unstable();
+    let listed = names.join("، ");
+    Some(match lang {
+        crate::settings::Lang::Ar => {
+            format!("فيه {count} ملف و{folders} فولدر. أولهم: {listed}.")
+        }
+        crate::settings::Lang::En => {
+            format!("{count} files and {folders} folders. First: {listed}.")
+        }
+    })
 }
 
 /// A size as a person reads it.
@@ -1223,6 +1261,21 @@ fn names_another_folder(said: &str) -> bool {
         }
     }
     false
+}
+
+/// Whether the sentence asks about the whole machine rather than this folder: "اكبر ملف عندي".
+/// The listing in hand is one folder, and its answer says so.
+fn names_the_whole_machine(said: &str) -> bool {
+    let words: Vec<&str> = said.split_whitespace().collect();
+    words.iter().any(|word| {
+        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+        let bare = bare.strip_prefix("ال").unwrap_or(bare);
+        ["جهاز", "كمبيوتر", "لاب", "device", "pc", "computer", "laptop"].contains(&bare)
+    }) || said.contains("عندي")
+        || said.contains("عندى")
+        || said.contains("on my")
+        || said.contains("كل حاجة")
+        || said.contains("كل حاجه")
 }
 
 /// Whether the sentence asks who, when, why or what the assistant thinks. None of that is in the

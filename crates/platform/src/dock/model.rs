@@ -190,6 +190,25 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
     items
 }
 
+/// The row in the order the user dragged it into: the apps `saved` names come first, in that
+/// order, and the ones it does not name follow in the order they came in — a program opened since
+/// the order was written is not dropped from the row, and an app that is gone does not leave a
+/// hole. A name is the program's path, which is what the dock already keeps an icon under. Pure.
+pub fn ordered(items: Vec<Item>, saved: &[String]) -> Vec<Item> {
+    if saved.is_empty() {
+        return items;
+    }
+    let rank = |item: &Item| -> Option<usize> {
+        let path = item.target.as_ref()?.display().to_string();
+        saved.iter().position(|key| key.eq_ignore_ascii_case(&path))
+    };
+    let (mut known, rest): (Vec<Item>, Vec<Item>) =
+        items.into_iter().partition(|item| rank(item).is_some());
+    known.sort_by_key(|item| rank(item));
+    known.extend(rest);
+    known
+}
+
 /// What an item with no pin of its own is called: its program's name without the extension.
 ///
 /// Both separators are split on, so a Windows path is read the same on every system the tests run
@@ -445,6 +464,46 @@ mod tests {
     }
 
     #[test]
+    fn the_row_keeps_the_order_it_was_dragged_into() {
+        let pins = [
+            Pinned {
+                name: "One".to_owned(),
+                target: PathBuf::from("C:\\Apps\\one.exe"),
+                shortcut: None,
+                aumid: None,
+            },
+            Pinned {
+                name: "Two".to_owned(),
+                target: PathBuf::from("C:\\Apps\\two.exe"),
+                shortcut: None,
+                aumid: None,
+            },
+            Pinned {
+                name: "Three".to_owned(),
+                target: PathBuf::from("C:\\Apps\\three.exe"),
+                shortcut: None,
+                aumid: None,
+            },
+        ];
+        let row = merge(&pins, &[]);
+        // Two dragged in front of One, and a program that is not in the order at all.
+        let saved = vec![
+            "c:\\apps\\two.exe".to_owned(),
+            "C:\\Apps\\one.exe".to_owned(),
+        ];
+        let mut row = ordered(row, &saved);
+        assert_eq!(
+            row.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(),
+            vec!["Two", "One", "Three"],
+            "the saved order first, the rest after it"
+        );
+        // A name that is no longer open leaves no hole.
+        row = ordered(row, &["C:\\Apps\\gone.exe".to_owned()]);
+        assert_eq!(row.len(), 3);
+        assert_eq!(row[0].name, "Two", "nothing to rank: the order as it came");
+    }
+
+    #[test]
     fn a_window_with_an_id_of_its_own_joins_the_pin_with_the_same_one() {
         // the frame host: the window's program matches no pin, but its ID does
         let pins = [Pinned {
@@ -452,6 +511,7 @@ mod tests {
             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
             shortcut: None,
             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
+            icon: None,
         }];
         let windows = [Running {
             window: 41,

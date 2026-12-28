@@ -80,6 +80,9 @@ pub fn raise(hwnd: isize) {}
 pub fn frameless(hwnd: isize) -> bool {
     false
 }
+pub fn run(program: &str, args: &str) -> bool {
+    false
+}
 pub fn window_rect(hwnd: isize) -> Option<Rect> {
     None
 }
