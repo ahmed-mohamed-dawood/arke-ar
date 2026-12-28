@@ -11,7 +11,9 @@
 
 mod art;
 mod guide;
+mod mood;
 mod window;
 
+pub(crate) use art::{Cycle, Palette, Pose, looping, still};
 pub(crate) use guide::badge;
 pub(crate) use window::{explain, open, open_story_once, remember_story, story_seen, tell};

@@ -28,8 +28,9 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use super::art::{self, Look, Palette};
+use super::art::{self, Cycle, Palette, Pose};
 use super::guide::{self, Anchor};
+use super::mood::{Act, Mood};
 use crate::motion;
 use crate::theme;
 
@@ -50,6 +51,15 @@ const BUBBLE_GAP: f32 = 10.;
 const EDGE: f32 = 16.;
 /// The corner of his own square, in design pixels.
 const ROUND: f32 = 10.;
+
+/// What he is drawn as: one drawing, or a loop that turns from its own clock.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Motion {
+    /// A single drawing, held until the next one.
+    Still(Pose),
+    /// A loop, and when it started.
+    Loop(Cycle, Instant),
+}
 
 /// What he is doing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,7 +105,11 @@ pub(crate) fn open(cx: &mut App) {
     match cx.open_window(options, |window, cx| cx.new(|cx| Hams::new(window, cx))) {
         Ok(handle) => {
             cx.default_global::<Open>().0 = Some(handle);
-            let _ = handle.update(cx, |hams, window, cx| hams.fit(window, cx));
+            let _ = handle.update(cx, |hams, window, cx| {
+                hams.fit(window, cx);
+                hams.watch(cx);
+                hams.act(cx);
+            });
         }
         Err(err) => log::error!("hams: the window could not be opened: {err:#}"),
     }
@@ -217,6 +231,13 @@ pub(crate) struct Hams {
     wanted: Option<Rect>,
     /// Whether the palette of the hidden mode is the one drawn.
     hidden: bool,
+    /// The drawing he shows, or the loop he is turning.
+    motion: Motion,
+    /// What he is doing with himself, and since when.
+    mood: Mood,
+    changed: Instant,
+    /// When something last happened: the drift off is measured from here.
+    quiet: Instant,
 }
 
 impl Hams {
@@ -236,6 +257,10 @@ impl Hams {
             place: Rect::default(),
             wanted: None,
             hidden: false,
+            motion: Motion::Still(Pose::Idle),
+            mood: Mood::Awake,
+            changed: Instant::now(),
+            quiet: Instant::now(),
         };
         hams.fit(window, cx);
         hams
@@ -264,6 +289,7 @@ impl Hams {
 
     /// Sends him to `anchor` and opens its bubble.
     fn fly_to(&mut self, anchor: Anchor, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet = Instant::now();
         let from = self.now();
         let to = anchor.seat();
         self.anchor = Some(anchor);
@@ -301,11 +327,111 @@ impl Hams {
 
     /// Opens the story, from its first step.
     fn tell_story(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet = Instant::now();
         self.step = 0;
         self.phase = Phase::Telling;
         self.anchor = None;
         self.fit(window, cx);
         cx.notify();
+    }
+
+    /// Holds one drawing until another is asked for. This is also how a loop is stopped: there is
+    /// no timer to cancel, the next drawing simply is not a loop.
+    pub(crate) fn show(&mut self, pose: Pose, cx: &mut Context<Self>) {
+        self.motion = Motion::Still(pose);
+        cx.notify();
+    }
+
+    /// Turns a loop. The drawing changes two to seven times a second, so the ticker runs at the
+    /// loop's own step, not at the frame rate: between two drawings nothing asks for a frame.
+    pub(crate) fn play(&mut self, cycle: Cycle, cx: &mut Context<Self>) {
+        self.motion = Motion::Loop(cycle, Instant::now());
+        cx.notify();
+        let step = cycle.period() / u32::from(cycle.drawings());
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(step).await;
+                let turning = this
+                    .update(cx, |hams, cx| {
+                        if matches!(hams.motion, Motion::Loop(turning, _) if turning == cycle) {
+                            cx.notify();
+                            true
+                        } else {
+                            false
+                        }
+                    })
+                    .unwrap_or(false);
+                if !turning {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// Starts the clock that lets him drift off. It sleeps until the moment the mood could move
+    /// on, and no longer: standing still for three minutes is three minutes of no wakeups.
+    fn watch(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| loop {
+            let Ok(wait) = this.update(cx, |hams, _| hams.wait()) else {
+                break;
+            };
+            cx.background_executor().timer(wait).await;
+            if this.update(cx, |hams, cx| hams.tick(cx)).is_err() {
+                break;
+            }
+        })
+        .detach();
+    }
+
+    /// How long until the drift could move him on.
+    fn wait(&self) -> Duration {
+        let now = Instant::now();
+        self.mood.next(
+            now.saturating_duration_since(self.quiet),
+            now.saturating_duration_since(self.changed),
+        )
+    }
+
+    /// One tick: the quiet time decides how far he has drifted, and how long a mood has been held
+    /// decides when a reaction is over.
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        let quiet = now.saturating_duration_since(self.quiet);
+        let held = now.saturating_duration_since(self.changed);
+        let next = self.mood.after(quiet, held);
+        if next != self.mood {
+            self.mood = next;
+            self.changed = now;
+            self.act(cx);
+        }
+    }
+
+    /// Shows what the mood asks for, unless that is what he is showing already: a mood that has
+    /// not changed costs nothing.
+    fn act(&mut self, cx: &mut Context<Self>) {
+        let moving = self.travels(cx);
+        match (self.mood.act(moving), self.motion) {
+            (Act::Still(pose), Motion::Still(showing)) if pose == showing => {}
+            (Act::Loop(cycle), Motion::Loop(showing, _)) if cycle == showing => {}
+            (Act::Still(pose), _) => self.show(pose, cx),
+            (Act::Loop(cycle), _) => self.play(cycle, cx),
+        }
+    }
+
+    /// A click on him: he answers it, and the drift starts again from here. A reaction ends on
+    /// its own, so it asks for one wake at the moment it ends and nothing after that.
+    fn poke(&mut self, cx: &mut Context<Self>) {
+        self.quiet = Instant::now();
+        self.mood = self.mood.poked();
+        self.changed = self.quiet;
+        self.act(cx);
+        let wait = self.mood.next(Duration::ZERO, Duration::ZERO);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(wait).await;
+            let _ = this.update(cx, |hams, cx| hams.tick(cx));
+        })
+        .detach();
     }
 
     /// Closes the bubble and sends him back to where he stands.
@@ -627,14 +753,16 @@ impl Hams {
 
 impl Render for Hams {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let look = match self.phase {
-            Phase::Flying => Look::Right,
-            Phase::Explaining => Look::Up,
-            Phase::Telling => Look::Happy,
-            Phase::Standing if self.hidden => Look::Sly,
-            Phase::Standing => Look::Idle,
-        };
+        // A flight and a bubble are drawn as their own pose; at rest he is whatever was asked for
+        // last, which is the standing loop unless something else took it.
         let palette = Palette::of(self.hidden);
+        // The flight's pose is the way it is going, and it is drawn inside the animation: an
+        // element is not cloned frame after frame, it is made again from a drawing that is kept.
+        let flight_pose = if self.to.x >= self.from.x {
+            Pose::FlyR
+        } else {
+            Pose::FlyL
+        };
         let corner = self.local();
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
         let drawn = if self.phase == Phase::Flying {
@@ -656,21 +784,44 @@ impl Render for Hams {
                         let y = f32::from(from.y) + (f32::from(to.y) - f32::from(from.y)) * t;
                         el.left(px((x - place.left as f32) / side))
                             .top(px((y - place.top as f32) / side))
-                            .child(art::picture(look, palette, px(SIDE)))
+                            .child(art::still(flight_pose, palette, px(SIDE)))
                     },
                 )
                 .into_any_element()
         } else {
+            let showing = match (self.phase, self.motion) {
+                (Phase::Explaining, _) => art::still(Pose::LookUp, palette, px(SIDE)),
+                (Phase::Telling, _) => art::still(Pose::Happy, palette, px(SIDE)),
+                (_, Motion::Loop(cycle, since)) => {
+                    art::looping(cycle, since.elapsed(), palette, px(SIDE))
+                }
+                (_, Motion::Still(pose)) if self.hidden => {
+                    art::still(if pose == Pose::Idle { Pose::Sly } else { pose }, palette, px(SIDE))
+                }
+                (_, Motion::Still(pose)) => art::still(pose, palette, px(SIDE)),
+            };
             div()
                 .absolute()
                 .left(corner.x)
                 .top(corner.y)
-                .child(art::picture(look, palette, px(SIDE)))
+                .child(showing)
                 .into_any_element()
         };
         div()
             .relative()
             .size_full()
+            .on_click(cx.listener(|this, event: &gpui::ClickEvent, _window, cx| {
+                // A left click is an answer; the right click that closes a bubble is not one.
+                if !event.standard_click() {
+                    return;
+                }
+                // The first click answers him, the second one asks for بسيط.
+                if event.click_count() >= 2 {
+                    crate::workspace::open_assistant(cx);
+                    return;
+                }
+                this.poke(cx);
+            }))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|this, _: &gpui::MouseDownEvent, window, cx| {
