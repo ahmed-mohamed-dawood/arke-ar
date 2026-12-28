@@ -1,0 +1,113 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 263f12e..fbec1e4 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -1112,10 +1112,14 @@ impl Dock {
+         for slot in slots {
+             match slot {
+                 crate::settings::DockSlot::Apps => {
+-                    // An app that is arriving takes the room it has grown to, so the glass and
+-                    // the whole row widen with it instead of jumping to its side at once.
++                    // The row is measured at the width its icons settle at, never at the width they
++                    // are drawn at while they arrive. The entrance is the icon's own — it grows and
++                    // fades in — and measuring the row by it made every arrival widen the bar and
++                    // slide every icon beside it: the whole row moved, which is what read as two
++                    // icons animating at once. `entrance` still draws the icon; it no longer
++                    // decides the layout.
+                     let side = self.icon_side();
+-                    sizes.extend((0..self.items.len()).map(|ix| side * self.entrance(ix)));
++                    sizes.extend((0..self.items.len()).map(|_| side));
+                 }
+                 other => {
+                     if let Some(width) = item_width(*other) {
+@@ -2593,48 +2597,58 @@ impl Render for Dock {
+             // Equal weight on the two sides is what keeps the apps in the screen's middle
+             // whatever stands beside them.
+             let body = if self.look.full_width {
+-                div()
++                // The zones are written in the order that puts the buttons at the left edge and the
++                // clock at the right one in a left-to-right layout. A right-to-left one mirrors the
++                // row, so the same children are written the other way round there: the clock stays
++                // at the right edge in both, which is where the user looks for it — not beside the
++                // start button, where the mirror put it.
++                let rtl = arke_ui::direction::is_rtl();
++                let zone = |children: Vec<AnyElement>, flex: bool, end: bool| {
++                    let mut zone = div()
++                        .flex()
++                        .items_center()
++                        .gap(px(layout::ICON_GAP))
++                        .children(children);
++                    zone = if flex { zone.flex_1().min_w_0() } else { zone.flex_none() };
++                    if end { zone.justify_end() } else { zone }
++                };
++                let (buttons, apps, clock) = (left_zone, row, right_zone);
++                let mut body = div()
+                     .flex()
+                     .flex_row()
+                     .items_center()
+                     .w_full()
+                     .h_full()
+-                    .gap(px(layout::ICON_GAP))
+-                    .child(
+-                        div()
+-                            .flex_1()
+-                            .min_w_0()
+-                            .flex()
+-                            .items_center()
+-                            .gap(px(layout::ICON_GAP))
+-                            .children(left_zone),
+-                    )
+-                    .child(
+-                        div()
+-                            .flex_none()
+-                            .flex()
+-                            .items_center()
+-                            .gap(px(layout::ICON_GAP))
+-                            .children(row),
+-                    )
+-                    .child(
+-                        div()
+-                            .flex_1()
+-                            .min_w_0()
+-                            .flex()
+-                            .items_center()
+-                            .justify_end()
+-                            .gap(px(layout::ICON_GAP))
+-                            .children(right_zone),
+-                    )
++                    .gap(px(layout::ICON_GAP));
++                if rtl {
++                    body = body
++                        .child(zone(clock, true, false))
++                        .child(zone(apps, false, false))
++                        .child(zone(buttons, true, true));
++                } else {
++                    body = body
++                        .child(zone(buttons, true, false))
++                        .child(zone(apps, false, false))
++                        .child(zone(clock, true, true));
++                }
++                body
+             } else {
+-                div()
++                // The capsule is the same row as the full-width bar, so it keeps the same ends:
++                // the buttons at the left and the clock at the right in a left-to-right layout,
++                // mirrored in a right-to-left one, exactly as the zones above are.
++                let rtl = arke_ui::direction::is_rtl();
++                let mut body = div()
+                     .flex()
+                     .flex_row()
+                     .items_center()
+                     .justify_center()
+-                    .gap(px(layout::ICON_GAP))
+-                    .children(row)
++                    .gap(px(layout::ICON_GAP));
++                if rtl {
++                    body = body.children(right_zone).children(row).children(left_zone);
++                } else {
++                    body = body.children(left_zone).children(row).children(right_zone);
++                }
++                body
+             };
+             layers.push(
+                 div()
