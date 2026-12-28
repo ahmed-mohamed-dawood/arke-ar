@@ -1,0 +1,1658 @@
+diff --git a/crates/app/locales/convert.yml b/crates/app/locales/convert.yml
+new file mode 100644
+index 0000000..949cd4d
+--- /dev/null
++++ b/crates/app/locales/convert.yml
+@@ -0,0 +1,84 @@
++_version: 2
++# UI text: "Convert to…" (Filee), the panel that converts a file into another format beside it.
++# The formats are named by their own letters (PNG, PDF, ...) and are not translated.
++convert.title:
++  en: Convert files
++  ar: "تحويل الملفات"
++convert.to:
++  en: Convert to
++  ar: "حوّل إلى"
++convert.intro_many:
++  en: "%{count} files"
++  ar: "%{count} ملفات"
++convert.output:
++  en: "Saved as %{name}, beside the original"
++  ar: "هيتحفظ باسم %{name}، جنب الأصل"
++convert.output_many:
++  en: "%{count} files, each beside its original"
++  ar: "%{count} ملفات، كل واحدة جنب الأصل"
++convert.page:
++  en: Page size
++  ar: "مقاس الصفحة"
++convert.page_a4:
++  en: A4
++  ar: A4
++convert.page_letter:
++  en: Letter
++  ar: Letter
++convert.page_image:
++  en: Picture size
++  ar: "بحجم الصورة"
++convert.size:
++  en: Size
++  ar: "الحجم"
++convert.size_original:
++  en: Original
++  ar: "الأصلي"
++convert.size_1920:
++  en: Up to 1920 px
++  ar: "أقصى ١٩٢٠ بكسل"
++convert.size_1280:
++  en: Up to 1280 px
++  ar: "أقصى ١٢٨٠ بكسل"
++convert.run:
++  en: Convert
++  ar: "حوّل"
++convert.close:
++  en: Close
++  ar: "إغلاق"
++convert.again:
++  en: Convert again
++  ar: "حوّل تاني"
++convert.working:
++  en: "Converting %{done} of %{total}…"
++  ar: "بيحوّل %{done} من %{total}…"
++convert.done_one:
++  en: "Done: %{name}"
++  ar: "تم: %{name}"
++convert.done_many:
++  en: "Converted %{count} files"
++  ar: "اتحوّل %{count} ملفات"
++convert.failed_many:
++  en: "%{count} of %{total} did not convert"
++  ar: "%{count} من %{total} مفيش تحويل"
++convert.failed_one:
++  en: "%{name}: %{why}"
++  ar: "%{name}: %{why}"
++convert.err_io:
++  en: the file could not be read or written
++  ar: "الملف مش مقروء أو مش عرفت أكتبه"
++convert.err_image:
++  en: the picture could not be read, or written in that format
++  ar: "الصورة مش مقروءة، أو مش بتتكتب بالصيغة دي"
++convert.err_no_text:
++  en: the PDF has no text in it (its pages are pictures)
++  ar: "الـPDF مفيهوش نص (صفحاته صور ممسوحة)"
++convert.err_latin:
++  en: the text has letters a PDF cannot carry yet
++  ar: "النص فيه حروف مش بتتكتب في PDF لسه"
++convert.err_empty:
++  en: the file is empty
++  ar: "الملف فاضي"
++convert.err_unsupported:
++  en: that format cannot be made from this file
++  ar: "الصيغة دي مش بتتعمل من الملف ده"
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index d26c837..af50fa9 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -1008,6 +1008,9 @@ access.restore_all:
+ access.empty_bin:
+   en: "E"
+   ar: "غ"
++menu.convert_to:
++  en: "Convert to…"
++  ar: "تحويل إلى…"
+ menu.find_duplicates:
+   en: "Find duplicate files"
+   ar: "ابحث عن ملفات مكررة"
+diff --git a/crates/app/locales/operations.yml b/crates/app/locales/operations.yml
+index 9cdab53..55a3900 100644
+--- a/crates/app/locales/operations.yml
++++ b/crates/app/locales/operations.yml
+@@ -495,6 +495,14 @@ undo.extract_changed:
+ op.undo:
+   en: Undo
+   ar: "تراجع"
++# Turning a file into another form from the preview (#23): the undo entry of the copy it saves.
++op.turn:
++  en: Convert
++  ar: "تحويل"
++# The undo entry of a change the assistant made from a pattern it suggested.
++op.smart_assist:
++  en: "Suggested pattern"
++  ar: "نمط مقترح"
+ toast.compressing:
+   en: "Compressing %{name}"
+   ar: "جارٍ ضغط %{name}"
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 146bdc9..c03f4c8 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -305,6 +305,12 @@ settings.background_video_path:
+ settings.background_video_hint:
+   en: "Browse, or paste a path and press Enter. If it can't play, the picture above shows in its place."
+   ar: "اختار ملف، أو الصق المسار واضغط Enter. لو مش قادر يشتغل، الصورة اللي فوق بتحل مكانه."
++settings.background_video_failed:
++  en: "This video can't be played, so the picture above shows in its place."
++  ar: "الفيديو ده مش بيتشغّل، فالصورة اللي فوق هي اللي بتظهر مكانه."
++settings.background_video_no_decoder:
++  en: "This system has no video decoder Arke can use, so the picture above shows in its place."
++  ar: "الجهاز ده مفيهوش ديكودر فيديو أثير يقدر يستخدمه، فالصورة اللي فوق هي اللي بتظهر مكانه."
+ settings.background_video_pick_title:
+   en: "Choose a background video"
+   ar: "اختيار فيديو خلفية"
+@@ -320,6 +326,12 @@ settings.background_video_paused_desc:
+ settings.background_video_unfocused:
+   en: "Stop while Atheer is in the background"
+   ar: "يتوقف لما أثير يبقى في الخلفية"
++settings.background_video_fps:
++  en: "60 frames a second"
++  ar: "٦٠ فريم في الثانية"
++settings.background_video_fps_desc:
++  en: "Off shows 30 a second, which leaves the graphics card room for the window. On is smoother and heavier."
++  ar: "مقفول = ٣٠ فريم في الثانية، وده بيسيب للكارت مساحة للنافذة. مفتوح = أنعم وأتقل."
+ settings.background_video_unfocused_desc:
+   en: "Frames nobody sees cost the processor and the battery. On by default."
+   ar: "فريمات محدش شايفها بتاكل معالج وبطارية. مفعّل افتراضيًا."
+@@ -1319,8 +1331,8 @@ settings.quarantine_days:
+   en: "Days before it goes for good"
+   ar: "المدة قبل الحذف النهائي (أيام)"
+ settings.quarantine_help:
+-  en: "A permanent delete (Shift+Delete) moves the items to a hidden bin on their drive instead of removing them, and they go for good after this many days. They can be brought back from the bin until then."
+-  ar: "الحذف النهائي (Shift+Delete) بينقل العناصر لسلة مخفية على نفس الدرايف بدل ما يشيلها، وبتتشال نهائي بعد المدة دي. تقدر ترجّعها من السلة لحد ما الوقت ده يخلص."
++  en: "A permanent delete moves the items to a hidden bin on their drive instead of removing them, and they go for good after this many days. They can be brought back from the bin until then."
++  ar: "الحذف النهائي بينقل العناصر لسلة مخفية على نفس الدرايف بدل ما يشيلها، وبتتشال نهائي بعد المدة دي. تقدر ترجّعها من السلة لحد ما الوقت ده يخلص."
+ settings.drag_default:
+   en: "Dragging files with no key held"
+   ar: "سحب الملفات دون ضغط أي مفتاح"
+diff --git a/crates/app/locales/workspace.yml b/crates/app/locales/workspace.yml
+index e3b2c25..6b393c9 100644
+--- a/crates/app/locales/workspace.yml
++++ b/crates/app/locales/workspace.yml
+@@ -608,6 +608,9 @@ cmd.focus_computer_search:
+ cmd.global_search:
+   en: Bring Atheer forward and search this PC
+   ar: "إظهار أثير والبحث في هذا الكمبيوتر"
++cmd.always_on_top:
++  en: Keep the window in front above the others
++  ar: "إبقاء النافذة الأمامية فوق الكل"
+ cmd.refresh:
+   en: Refresh
+   ar: "تحديث"
+diff --git a/crates/app/src/always_on_top.rs b/crates/app/src/always_on_top.rs
+new file mode 100644
+index 0000000..4f6bbee
+--- /dev/null
++++ b/crates/app/src/always_on_top.rs
+@@ -0,0 +1,40 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! «فوق الكل»: the window the user is working in, kept above every other window.
++//!
++//! One action, [`ToggleAlwaysOnTop`], and one command like the others (`commands.rs`): it has a
++//! row in Settings › Keyboard shortcuts, its key can be changed or cleared there, and it is in the
++//! command palette. Its key is a global one (`global_hotkey.rs`), so it works from every program
++//! and pins whichever window is in front, not Arke's.
++//!
++//! The system part is arke-platform's (`windows/topmost.rs`): Windows' own "always on top" bit on
++//! the window, set and cleared.
++
++use gpui::{App, actions};
++
++use crate::platform::topmost;
++
++/// The command, as stored in the settings and named in the palette (`cmd.always_on_top` in the
++/// locales).
++pub(crate) const COMMAND_ID: &str = "always_on_top";
++
++actions!(always_on_top, [ToggleAlwaysOnTop]);
++
++/// Registers the action, once per process, on the UI thread.
++pub(crate) fn init(cx: &mut App) {
++    // The window it changes may be any program's, so the handler is the app's rather than a
++    // view's: it runs whichever of Arke's windows has the focus, and when the palette runs it.
++    let _ = cx.on_action(|_: &ToggleAlwaysOnTop, _: &mut App| match toggle() {
++        Some(true) => log::info!("always on top: the window in front is above the others"),
++        Some(false) => log::info!("always on top: the window in front is back among them"),
++        None => log::debug!("always on top: no window in front to change"),
++    });
++}
++
++/// Puts the window in front above the others, or back among them when it is above them already.
++/// `None` when there is no window in front to change.
++pub(crate) fn toggle() -> Option<bool> {
++    topmost::toggle()
++}
+diff --git a/crates/app/src/build_info.rs b/crates/app/src/build_info.rs
+index fe67ac2..da918c1 100644
+--- a/crates/app/src/build_info.rs
++++ b/crates/app/src/build_info.rs
+@@ -56,15 +56,24 @@ pub(crate) const UPSTREAM: Credit = Credit {
+ };
+ 
+ /// The dock's own parts, each with the notice its licence asks to travel with every copy of what
+-/// was taken. The new bar is built on OpenTaskbar (MIT): when it ships, its entry is added here
+-/// and the page's line follows without the layout being touched. rustyfiles stays until then —
+-/// its code is still in this build.
+-pub(crate) const DOCK: &[Credit] = &[Credit {
+-    what: "rustyfiles",
+-    holder: "Özer Güzel (gelenmedya)",
+-    license: "MIT",
+-    url: "https://github.com/gelenmedya/rustyfiles",
+-}];
++/// was taken. rustyfiles is the bar this build carries. OpenTaskbar's strip reservation is what
++/// the shell calls below are built from: the one choke point around `SHAppBarMessage`, the probe
++/// that keeps a hung Explorer from hanging the dock, and the edge pinning after `ABM_QUERYPOS`
++/// (`crates/platform/src/windows/dock/appbar.rs`).
++pub(crate) const DOCK: &[Credit] = &[
++    Credit {
++        what: "rustyfiles",
++        holder: "Özer Güzel (gelenmedya)",
++        license: "MIT",
++        url: "https://github.com/gelenmedya/rustyfiles",
++    },
++    Credit {
++        what: "OpenTaskbar (appbar reservation)",
++        holder: "alztrk and contributors",
++        license: "MIT",
++        url: "https://github.com/alztrk/opentaskbar",
++    },
++];
+ /// Whose Arke is, in Settings › About; the same words in every language (NOTICE, section 7(b)).
+ #[cfg_attr(
+     not(test),
+diff --git a/crates/app/src/commands.rs b/crates/app/src/commands.rs
+index 8f26b00..e56e60c 100644
+--- a/crates/app/src/commands.rs
++++ b/crates/app/src/commands.rs
+@@ -369,6 +369,19 @@ pub(crate) static COMMANDS: &[Command] = &[
+         global: true,
+         make: Make::Action(|| Box::new(crate::explorer::FocusComputerSearch)),
+     },
++    // From any program too: the window in front is kept above the others (`always_on_top.rs`). Its
++    // key is the one «فوق الكل» had while it was fixed (`global_hotkey.rs`), and Settings can
++    // change it.
++    Command {
++        id: crate::always_on_top::COMMAND_ID,
++        name: "cmd.always_on_top",
++        contexts: &[],
++        keys: &[],
++        also: &[],
++        changes_files: false,
++        global: true,
++        make: Make::Action(|| Box::new(crate::always_on_top::ToggleAlwaysOnTop)),
++    },
+     command!(
+         "refresh",
+         EXPLORER,
+@@ -634,6 +647,11 @@ pub(crate) type Overrides = BTreeMap<String, Vec<String>>;
+ pub(crate) fn keys_of(command: &Command, overrides: &Overrides) -> Vec<String> {
+     match overrides.get(command.id) {
+         Some(keys) => keys.clone(),
++        // A command that works in every program has its key registered with the system, not bound
++        // in the key map (`global_hotkey.rs`), so its default is the one that module knows.
++        None if command.global => crate::global_hotkey::default_key(command.id)
++            .map(|key| vec![key.to_owned()])
++            .unwrap_or_default(),
+         None => command.keys.iter().map(|k| (*k).to_owned()).collect(),
+     }
+ }
+@@ -1170,10 +1188,18 @@ mod global_tests {
+     }
+ 
+     #[test]
+-    fn the_global_command_has_no_key_and_needs_a_modifier() {
++    fn the_global_commands_need_a_modifier() {
+         let global = find("global_search").unwrap();
+-        assert!(global.global && global.keys.is_empty());
+-        assert_eq!(COMMANDS.iter().filter(|c| c.global).count(), 1);
++        assert!(global.global && global.keys.is_empty(), "no key until one is set");
++        let top = find("always_on_top").unwrap();
++        assert!(top.global, "«فوق الكل» works from every program");
++        assert!(top.keys.is_empty(), "its key is the one its own module registers");
++        assert_eq!(
++            keys_of(top, &Overrides::new()),
++            ["ctrl-win-t"],
++            "the key it starts with"
++        );
++        assert_eq!(COMMANDS.iter().filter(|c| c.global).count(), 2);
+         // A function key is a fine shortcut in Arke, but not for every program.
+         let refresh = find("refresh").unwrap();
+         assert!(assignable_to(refresh, &key("f9")));
+@@ -1181,6 +1207,8 @@ mod global_tests {
+         assert!(!assignable_to(global, &key("shift-delete")));
+         assert!(assignable_to(global, &key("ctrl-alt-f")));
+         assert!(assignable_to(global, &key("win-space")));
++        assert!(assignable_to(top, &key("ctrl-win-t")));
++        assert!(!assignable_to(top, &key("f9")), "no function key for every program");
+     }
+ 
+     /// #1688: Windows hands over the character Shift made (`>`) with Shift gone, so Alt+Shift+.
+diff --git a/crates/app/src/convert_dialog.rs b/crates/app/src/convert_dialog.rs
+new file mode 100644
+index 0000000..d58d042
+--- /dev/null
++++ b/crates/app/src/convert_dialog.rs
+@@ -0,0 +1,640 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! "Convert to…" (Filee, the light one): the panel that converts what is picked into another
++//! format beside it.
++//!
++//! What can be made from what is [`arke_core::convert`]'s; this is the panel, the names the
++//! converted files land under, and the thread the work runs on so the window stays live. The
++//! formats offered are the ones every file picked can be made into, so a mixed selection offers
++//! nothing and the menu doesn't open it (`shared_kind`).
++//!
++//! A picture becomes another picture or one PDF (a page each, in the order picked); a PDF becomes
++//! its text; text becomes a PDF. A PDF is never drawn back into a picture, and a text with Arabic
++//! letters isn't written into a PDF yet: both are said in the panel rather than done wrong
++//! (`arke_core::convert` says why).
++//!
++//! The work runs one file at a time on a thread of its own, and the panel counts them; Cancel
++//! stops it between two files. A converted file is written beside the original, under its own
++//! name with the new extension, and ` (2)`, ` (3)`… while that name is taken (never over the
++//! original itself).
++
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
++use std::sync::atomic::{AtomicBool, Ordering};
++
++use arke_core::convert::{self, Kind, Options, PageSize, Target};
++use gpui::{
++    AnyElement, App, ClickEvent, Context, Div, EventEmitter, FocusHandle, Focusable, KeyBinding,
++    SharedString, Window, actions, div, prelude::*,
++};
++use rust_i18n::t;
++
++use crate::components::{Button, ButtonVariant, Dialog, DialogButtons, DialogWidth};
++use crate::shell::Shell;
++use crate::theme;
++
++actions!(convert_dialog, [ConvertCancel]);
++
++const CONTEXT: &str = "ConvertDialog";
++
++pub(crate) fn bind_keys(cx: &mut App) {
++    cx.bind_keys([KeyBinding::new("escape", ConvertCancel, Some(CONTEXT))]);
++}
++
++/// What the panel tells the window when it closes.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum ConvertEvent {
++    /// Closed: the files that were made are in the folder the pane shows.
++    Closed,
++}
++
++/// Where the conversion has got to.
++enum State {
++    /// Nothing has been converted yet: the formats and the options are being picked.
++    Choosing,
++    /// Converting, `done` of `total` files.
++    Working { done: usize, total: usize },
++    /// Done: what was made, and what refused and why.
++    Finished {
++        made: Vec<PathBuf>,
++        failed: Vec<(PathBuf, convert::Error)>,
++    },
++}
++
++/// A step of the work, from its thread to the panel.
++#[derive(Clone)]
++struct Progress {
++    done: usize,
++    made: Vec<PathBuf>,
++    failed: Vec<(PathBuf, convert::Error)>,
++    /// The last one: nothing more comes.
++    finished: bool,
++}
++
++pub(crate) struct ConvertDialog {
++    /// What is being converted, in the order it was picked.
++    files: Vec<PathBuf>,
++    /// What all of them are.
++    kind: Kind,
++    target: Target,
++    page: PageSize,
++    /// Pictures are shrunk to this many pixels on their longer side.
++    max_side: Option<u32>,
++    /// The names the converted files will land under, beside each of them.
++    names: Vec<PathBuf>,
++    state: State,
++    /// Stops the thread between two files.
++    cancel: Arc<AtomicBool>,
++    /// Decodes the system code page of a text file, as the reader does.
++    shell: Arc<dyn Shell>,
++    focus: FocusHandle,
++    /// Cancelled, and fading out until the window drops it.
++    leaving: bool,
++}
++
++impl EventEmitter<ConvertEvent> for ConvertDialog {}
++
++impl Focusable for ConvertDialog {
++    fn focus_handle(&self, _: &App) -> FocusHandle {
++        self.focus.clone()
++    }
++}
++
++impl ConvertDialog {
++    pub(crate) fn new(files: Vec<PathBuf>, shell: Arc<dyn Shell>, cx: &mut Context<Self>) -> Self {
++        let kind = convert::shared_kind(&files).unwrap_or(Kind::Image);
++        let target = convert::targets(kind)
++            .first()
++            .copied()
++            .unwrap_or(Target::Png);
++        let mut this = Self {
++            files,
++            kind,
++            target,
++            page: PageSize::default(),
++            max_side: None,
++            names: Vec::new(),
++            state: State::Choosing,
++            cancel: Arc::new(AtomicBool::new(false)),
++            shell,
++            focus: cx.focus_handle(),
++            leaving: false,
++        };
++        this.rename();
++        this
++    }
++
++    /// The names the converted files will land under. Two files of one name in one folder get one
++    /// name each, and nothing is ever written over the file it came from.
++    fn rename(&mut self) {
++        let mut taken: Vec<PathBuf> = Vec::new();
++        self.names = if self.kind == Kind::Image && self.target == Target::Pdf && self.files.len() > 1
++        {
++            // One PDF for the batch, named after the first of them and how many went in.
++            let Some(first) = self.files.first() else {
++                return;
++            };
++            let stem = format!("{}-{}", stem_of(first), self.files.len());
++            vec![free_name(first, &stem, Target::Pdf.extension(), &mut taken)]
++        } else {
++            self.files
++                .iter()
++                .map(|file| {
++                    free_name(file, &stem_of(file), self.target.extension(), &mut taken)
++                })
++                .collect()
++        };
++    }
++
++    /// The formats to pick from, and what each one is called.
++    fn format_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
++        let mut buttons: Vec<AnyElement> = Vec::new();
++        for target in convert::targets(self.kind) {
++            let target = *target;
++            let on = target == self.target;
++            let button = Button::new(
++                SharedString::from(format!("convert-to-{}", target.extension())),
++                format_label(target),
++            )
++            .variant(if on {
++                ButtonVariant::Primary
++            } else {
++                ButtonVariant::Soft
++            })
++            .on_click(
++                cx.listener(move |this, _: &ClickEvent, _, cx| this.choose_target(target, cx)),
++            );
++            buttons.push(div().flex_none().child(button).into_any_element());
++        }
++        vec![
++            div()
++                .flex()
++                .flex_wrap()
++                .gap(theme::s_4())
++                .children(buttons)
++                .into_any_element(),
++        ]
++    }
++
++    /// The page size of a PDF, and how big a picture goes in.
++    fn option_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
++        let mut rows = Vec::new();
++        if self.target == Target::Pdf {
++            let pages: &[(PageSize, &'static str)] = if self.kind == Kind::Image {
++                &[
++                    (PageSize::A4, "convert.page_a4"),
++                    (PageSize::Letter, "convert.page_letter"),
++                    (PageSize::Image, "convert.page_image"),
++                ]
++            } else {
++                &[
++                    (PageSize::A4, "convert.page_a4"),
++                    (PageSize::Letter, "convert.page_letter"),
++                ]
++            };
++            let mut buttons: Vec<AnyElement> = Vec::new();
++            for (page, key) in pages {
++                let page = *page;
++                let on = page == self.page;
++                let button = Button::new(
++                    SharedString::from(format!("convert-page-{}", page_key(page))),
++                    t!(*key).into_owned(),
++                )
++                .variant(if on {
++                    ButtonVariant::Primary
++                } else {
++                    ButtonVariant::Soft
++                })
++                .on_click(
++                    cx.listener(move |this, _: &ClickEvent, _, cx| this.choose_page(page, cx)),
++                );
++                buttons.push(div().flex_none().child(button).into_any_element());
++            }
++            rows.push(self.option_row("convert-pages", t!("convert.page").into_owned(), buttons));
++        }
++        if self.kind == Kind::Image {
++            let sides: [(Option<u32>, &'static str); 3] = [
++                (None, "convert.size_original"),
++                (Some(1920), "convert.size_1920"),
++                (Some(1280), "convert.size_1280"),
++            ];
++            let mut buttons: Vec<AnyElement> = Vec::new();
++            for (side, key) in sides {
++                let on = side == self.max_side;
++                let button = Button::new(
++                    SharedString::from(format!("convert-size-{}", side.unwrap_or(0))),
++                    t!(key).into_owned(),
++                )
++                .variant(if on {
++                    ButtonVariant::Primary
++                } else {
++                    ButtonVariant::Soft
++                })
++                .on_click(
++                    cx.listener(move |this, _: &ClickEvent, _, cx| this.choose_side(side, cx)),
++                );
++                buttons.push(div().flex_none().child(button).into_any_element());
++            }
++            rows.push(self.option_row("convert-sizes", t!("convert.size").into_owned(), buttons));
++        }
++        rows
++    }
++
++    /// A named row of choices.
++    fn option_row(&self, id: &'static str, heading: String, buttons: Vec<AnyElement>) -> AnyElement {
++        div()
++            .id(id)
++            .flex()
++            .flex_col()
++            .gap(theme::s_2())
++            .child(
++                div()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_muted())
++                    .child(heading),
++            )
++            .child(div().flex().flex_wrap().gap(theme::s_4()).children(buttons))
++            .into_any_element()
++    }
++
++    fn choose_target(&mut self, target: Target, cx: &mut Context<Self>) {
++        if self.target == target {
++            return;
++        }
++        self.target = target;
++        self.rename();
++        cx.notify();
++    }
++
++    fn choose_page(&mut self, page: PageSize, cx: &mut Context<Self>) {
++        if self.page == page {
++            return;
++        }
++        self.page = page;
++        cx.notify();
++    }
++
++    fn choose_side(&mut self, side: Option<u32>, cx: &mut Context<Self>) {
++        if self.max_side == side {
++            return;
++        }
++        self.max_side = side;
++        cx.notify();
++    }
++
++    /// Converts the files, one after another on a thread of their own.
++    fn start(&mut self, cx: &mut Context<Self>) {
++        let files = self.files.clone();
++        let names = self.names.clone();
++        let (kind, target) = (self.kind, self.target);
++        let options = Options {
++            page: self.page,
++            max_side: self.max_side,
++        };
++        // A batch of pictures becomes one PDF, so it is one file to make.
++        let merged = kind == Kind::Image && target == Target::Pdf && files.len() > 1;
++        let total = if merged { 1 } else { files.len() };
++        let shell = Arc::clone(&self.shell);
++        let cancel = Arc::new(AtomicBool::new(false));
++        self.cancel = Arc::clone(&cancel);
++        self.state = State::Working { done: 0, total };
++        let (tx, rx) = flume::unbounded();
++        arke_platform::spawn_thread("filee-convert", move || {
++            let mut made: Vec<PathBuf> = Vec::new();
++            let mut failed: Vec<(PathBuf, convert::Error)> = Vec::new();
++            if merged {
++                let result = names.first().map_or(Err(convert::Error::Io), |to| {
++                    merge(&files, to, &options)
++                });
++                match result {
++                    Ok(()) => made.extend(names.first().cloned()),
++                    Err(err) => failed.extend(files.first().cloned().map(|file| (file, err))),
++                }
++                let _ = tx.send(Progress {
++                    done: 1,
++                    made,
++                    failed,
++                    finished: true,
++                });
++                return;
++            }
++            for (at, file) in files.iter().enumerate() {
++                if cancel.load(Ordering::Relaxed) {
++                    break;
++                }
++                let to = names.get(at);
++                let result = to.map_or(Err(convert::Error::Io), |to| {
++                    one(file, to, kind, target, &options, shell.as_ref())
++                });
++                match (result, to) {
++                    (Ok(()), Some(to)) => made.push(to.clone()),
++                    (Err(err), _) => failed.push((file.clone(), err)),
++                    (Ok(()), None) => {}
++                }
++                let _ = tx.send(Progress {
++                    done: at + 1,
++                    made: made.clone(),
++                    failed: failed.clone(),
++                    finished: false,
++                });
++            }
++            // The end, whether every file was converted or Cancel stopped it between two.
++            let _ = tx.send(Progress {
++                done: files.len(),
++                made,
++                failed,
++                finished: true,
++            });
++        });
++        cx.spawn(async move |this, cx| {
++            while let Ok(progress) = rx.recv_async().await {
++                let last = progress.finished;
++                let _ = this.update(cx, |this, cx| {
++                    this.state = if last {
++                        State::Finished {
++                            made: progress.made,
++                            failed: progress.failed,
++                        }
++                    } else {
++                        State::Working {
++                            done: progress.done,
++                            total,
++                        }
++                    };
++                    cx.notify();
++                });
++                if last {
++                    break;
++                }
++            }
++        })
++        .detach();
++        cx.notify();
++    }
++
++    fn cancel(&mut self, cx: &mut Context<Self>) {
++        if self.leaving {
++            return;
++        }
++        // The thread stops at the file it is on; what it has made so far stays.
++        self.cancel.store(true, Ordering::Relaxed);
++        // The window keeps it a moment to fade out (`Workspace::on_convert`).
++        self.leaving = true;
++        cx.emit(ConvertEvent::Closed);
++    }
++
++    /// What the panel says it is about to convert.
++    fn intro(&self) -> String {
++        match self.files.as_slice() {
++            [one] => file_name(one),
++            files => t!(
++                "convert.intro_many",
++                count = arke_core::format::format_count(files.len())
++            )
++            .into_owned(),
++        }
++    }
++
++    /// Where the converted files go, as the panel says it.
++    fn output(&self) -> String {
++        match self.names.as_slice() {
++            [one] => t!("convert.output", name = file_name(one)).into_owned(),
++            names => t!(
++                "convert.output_many",
++                count = arke_core::format::format_count(names.len())
++            )
++            .into_owned(),
++        }
++    }
++}
++
++impl Render for ConvertDialog {
++    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let finished = matches!(self.state, State::Finished { .. });
++        let working = matches!(self.state, State::Working { .. });
++        let mut panel = Dialog::new("convert", t!("convert.title").into_owned())
++            .width(DialogWidth::Form)
++            .leaving(self.leaving.then(|| "convert-leave".into()))
++            .key_context(CONTEXT)
++            .focus_scope(&self.focus)
++            .on_action(cx.listener(|this, _: &ConvertCancel, _, cx| this.cancel(cx)))
++            .on_dismiss(cx.listener(|this, _: &gpui::MouseDownEvent, _, cx| this.cancel(cx)))
++            .child(
++                div()
++                    .text_color(theme::text_muted())
++                    .child(self.intro()),
++            );
++        if !finished {
++            panel = panel.child(
++                div()
++                    .flex()
++                    .flex_col()
++                    .gap(theme::s_8())
++                    .child(
++                        div()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text_muted())
++                            .child(t!("convert.to").into_owned()),
++                    )
++                    .children(self.format_rows(cx))
++                    .children(self.option_rows(cx))
++                    .child(
++                        div()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text_muted())
++                            .child(self.output()),
++                    ),
++            );
++        }
++        panel = panel.children(self.progress_lines());
++        let buttons = if finished {
++            DialogButtons::new(
++                Button::new("convert-close", t!("convert.close").into_owned())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.cancel(cx))),
++                Button::new("convert-again", t!("convert.again").into_owned())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.again(cx))),
++            )
++        } else {
++            DialogButtons::new(
++                Button::new("convert-cancel", t!("confirm.cancel").into_owned())
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.cancel(cx))),
++                Button::new("convert-run", t!("convert.run").into_owned())
++                    .disabled(working)
++                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.start(cx))),
++            )
++        };
++        panel.buttons(buttons)
++    }
++}
++
++impl ConvertDialog {
++    /// Back to picking a format, with the same files: a second conversion of the same batch.
++    fn again(&mut self, cx: &mut Context<Self>) {
++        self.state = State::Choosing;
++        self.rename();
++        cx.notify();
++    }
++
++    /// What the panel says about the work: how far it has got, or what came of it.
++    fn progress_lines(&self) -> Vec<Div> {
++        let mut lines = Vec::new();
++        match &self.state {
++            State::Choosing => {}
++            State::Working { done, total } => {
++                lines.push(
++                    div()
++                        .text_color(theme::text_muted())
++                        .child(
++                            t!(
++                                "convert.working",
++                                done = arke_core::format::format_count(*done),
++                                total = arke_core::format::format_count(*total)
++                            )
++                            .into_owned(),
++                        ),
++                );
++            }
++            State::Finished { made, failed } => {
++                if failed.is_empty() {
++                    lines.push(div().child(match made.as_slice() {
++                        [one] => t!("convert.done_one", name = file_name(one)).into_owned(),
++                        _ => t!(
++                            "convert.done_many",
++                            count = arke_core::format::format_count(made.len())
++                        )
++                        .into_owned(),
++                    }));
++                } else {
++                    lines.push(div().child(
++                        t!(
++                            "convert.failed_many",
++                            count = arke_core::format::format_count(failed.len()),
++                            total = arke_core::format::format_count(made.len() + failed.len())
++                        )
++                        .into_owned(),
++                    ));
++                    // The first few, with why: the rest are in the folder, unchanged.
++                    for (file, err) in failed.iter().take(4) {
++                        lines.push(
++                            div()
++                                .text_size(theme::fs_12())
++                                .text_color(theme::text_muted())
++                                .child(
++                                    t!(
++                                        "convert.failed_one",
++                                        name = file_name(file),
++                                        why = error_text(*err)
++                                    )
++                                    .into_owned(),
++                                ),
++                        );
++                    }
++                }
++            }
++        }
++        lines
++    }
++}
++
++/// What a conversion that refused says, in the reader's language.
++fn error_text(err: convert::Error) -> String {
++    let key = match err {
++        convert::Error::Io => "convert.err_io",
++        convert::Error::Image => "convert.err_image",
++        convert::Error::NoText => "convert.err_no_text",
++        convert::Error::NotRepresentable => "convert.err_latin",
++        convert::Error::Empty => "convert.err_empty",
++        convert::Error::Unsupported => "convert.err_unsupported",
++    };
++    t!(key).into_owned()
++}
++
++/// The formats as the panel names them: their usual letters, in every language.
++fn format_label(target: Target) -> &'static str {
++    match target {
++        Target::Png => "PNG",
++        Target::Jpeg => "JPEG",
++        Target::Webp => "WebP",
++        Target::Bmp => "BMP",
++        Target::Tiff => "TIFF",
++        Target::Gif => "GIF",
++        Target::Pdf => "PDF",
++        Target::Txt => "TXT",
++    }
++}
++
++/// The id a page size's button gets.
++const fn page_key(page: PageSize) -> &'static str {
++    match page {
++        PageSize::A4 => "a4",
++        PageSize::Letter => "letter",
++        PageSize::Image => "image",
++    }
++}
++
++/// `path`'s name, for the panel's sentences.
++fn file_name(path: &Path) -> String {
++    path.file_name().map_or_else(
++        || path.display().to_string(),
++        |name| name.to_string_lossy().into_owned(),
++    )
++}
++
++/// `path`'s name without its extension: what the converted file is named after.
++fn stem_of(path: &Path) -> String {
++    path.file_stem().map_or_else(
++        || "converted".to_owned(),
++        |stem| stem.to_string_lossy().into_owned(),
++    )
++}
++
++/// `stem.ext` beside `source`, or `stem (2).ext` and on while that name is taken: `taken` are the
++/// names this batch has already given out, so two files of one name get one name each.
++fn free_name(source: &Path, stem: &str, extension: &str, taken: &mut Vec<PathBuf>) -> PathBuf {
++    let folder = source.parent().unwrap_or_else(|| Path::new("."));
++    let mut nth = 1;
++    loop {
++        let name = if nth == 1 {
++            format!("{stem}.{extension}")
++        } else {
++            format!("{stem} ({nth}).{extension}")
++        };
++        let candidate = folder.join(name);
++        if candidate != source && !candidate.exists() && !taken.contains(&candidate) {
++            taken.push(candidate.clone());
++            return candidate;
++        }
++        nth += 1;
++        if nth > 999 {
++            return folder.join(format!("{stem} ({nth}).{extension}"));
++        }
++    }
++}
++
++/// Reads each picture and writes one PDF beside the first of them.
++fn merge(files: &[PathBuf], to: &Path, options: &Options) -> Result<(), convert::Error> {
++    let mut pictures: Vec<Vec<u8>> = Vec::with_capacity(files.len());
++    for file in files {
++        pictures.push(std::fs::read(file).map_err(|_why| convert::Error::Io)?);
++    }
++    let borrowed: Vec<&[u8]> = pictures.iter().map(Vec::as_slice).collect();
++    let pdf = convert::pdf_from_images(&borrowed, options)?;
++    std::fs::write(to, pdf).map_err(|_why| convert::Error::Io)
++}
++
++/// Reads one file, converts it, and writes the result beside it.
++fn one(
++    file: &Path,
++    to: &Path,
++    kind: Kind,
++    target: Target,
++    options: &Options,
++    shell: &dyn Shell,
++) -> Result<(), convert::Error> {
++    let bytes = std::fs::read(file).map_err(|_why| convert::Error::Io)?;
++    let legacy = |bytes: &[u8]| shell.decode_ansi(bytes);
++    let converted = convert::convert(&bytes, kind, target, options, &legacy)?;
++    std::fs::write(to, converted).map_err(|_why| convert::Error::Io)
++}
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index 4309381..b915934 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -84,7 +84,7 @@ mod paste_data;
+ mod path_bar;
+ mod path_edit;
+ pub(crate) mod photos;
+-mod preview;
++pub(crate) mod preview;
+ mod program_marks;
+ mod reads;
+ mod refresh_flash;
+@@ -829,6 +829,9 @@ pub(crate) enum ExplorerEvent {
+     Leftovers(PathBuf),
+     /// "Set a size limit": the window asks for it, and saves it on this folder (addition 12).
+     FolderLimit(PathBuf),
++    /// "Convert to…": the window converts these files into another format beside each of them
++    /// (`crate::convert_dialog`).
++    Convert(Vec<PathBuf>),
+     /// Moved to another folder (recorded in Recent).
+     /// Arrived at a folder; `stepped` when the history recorded a step back to where it was.
+     /// `kind` is how it got there (a history menu jump moves the timeline only once it lands).
+diff --git a/crates/app/src/explorer/menu.rs b/crates/app/src/explorer/menu.rs
+index b1fb545..e4cc8bb 100644
+--- a/crates/app/src/explorer/menu.rs
++++ b/crates/app/src/explorer/menu.rs
+@@ -188,6 +188,8 @@ pub(crate) enum MenuCommand {
+     FolderStats,
+     /// Set, or take off, the folder's size limit (addition 12).
+     SetFolderLimit,
++    /// The picked files into another format, beside each of them (`crate::convert_dialog`).
++    Convert,
+     /// Archives: into them here, or several each in a tab, whatever their program is (#515).
+     OpenAsFolder,
+     OpenInNewTab,
+diff --git a/crates/app/src/explorer/menu/build.rs b/crates/app/src/explorer/menu/build.rs
+index f36d9ff..619dda7 100644
+--- a/crates/app/src/explorer/menu/build.rs
++++ b/crates/app/src/explorer/menu/build.rs
+@@ -942,6 +942,24 @@ impl Explorer {
+                 C::ExtractHere,
+             ));
+         }
++        // "Convert to…" (Filee): one kind of file at a time, so the panel's formats are the ones
++        // every file picked can be made into (`arke_core::convert`).
++        let convertible = !targets.is_empty()
++            && targets
++                .iter()
++                .all(|(path, dir)| !dir && arke_core::convert::kind_of(path).is_some());
++        if convertible {
++            let kind = targets
++                .first()
++                .and_then(|(path, _)| arke_core::convert::kind_of(path));
++            if targets
++                .iter()
++                .all(|(path, _)| arke_core::convert::kind_of(path) == kind)
++            {
++                entries.push(MenuEntry::Separator);
++                entries.push(item(t!("menu.convert_to"), None, C::Convert));
++            }
++        }
+         if single && !*is_dir && is_backdrop_image(&name) {
+             entries.push(MenuEntry::Separator);
+             entries.push(item(
+diff --git a/crates/app/src/explorer/menu/commands.rs b/crates/app/src/explorer/menu/commands.rs
+index 5063997..54c6b03 100644
+--- a/crates/app/src/explorer/menu/commands.rs
++++ b/crates/app/src/explorer/menu/commands.rs
+@@ -123,6 +123,17 @@ impl Explorer {
+                     cx.emit(ExplorerEvent::FolderLimit(folder));
+                 }
+             }
++            // The panel takes what is picked; the window opens it (`workspace/dialogs.rs`).
++            C::Convert => {
++                let files: Vec<PathBuf> = targets
++                    .iter()
++                    .filter(|(_, dir)| !dir)
++                    .map(|(path, _)| path.clone())
++                    .collect();
++                if !files.is_empty() {
++                    cx.emit(ExplorerEvent::Convert(files));
++                }
++            }
+             C::DropMove | C::DropCopy => {
+                 if let Some(drop) = pending_drop
+                     && let Some(dest) = drop.dest
+diff --git a/crates/app/src/explorer/preview.rs b/crates/app/src/explorer/preview.rs
+index e3ae967..aa47cb1 100644
+--- a/crates/app/src/explorer/preview.rs
++++ b/crates/app/src/explorer/preview.rs
+@@ -79,7 +79,7 @@ mod select;
+ mod text;
+ mod turn_save;
+ mod video;
+-mod zoom;
++pub(crate) mod zoom;
+ use crate::splitter::{DragEnd, Splitter};
+ use crate::theme;
+ // The Length and Bitrate columns read the way the preview's details do (`explorer/reads.rs`).
+diff --git a/crates/app/src/explorer/preview/zoom.rs b/crates/app/src/explorer/preview/zoom.rs
+index 7ef9a66..b859be3 100644
+--- a/crates/app/src/explorer/preview/zoom.rs
++++ b/crates/app/src/explorer/preview/zoom.rs
+@@ -234,7 +234,7 @@ const PRECISE_GAIN: f32 = 3.;
+ /// Zoom notches (positive = in) of a vertical wheel delta, `line` being one line of it: three lines
+ /// are one notch, the Windows default for a mouse wheel. Smaller (touchpad) deltas weigh more so
+ /// a pinch zooms at the pace of the fingers.
+-pub(super) fn wheel_notches(delta_y: Pixels, line: Pixels) -> f32 {
++pub(crate) fn wheel_notches(delta_y: Pixels, line: Pixels) -> f32 {
+     let notches = delta_y / (line * 3.);
+     if notches.abs() < 1. {
+         notches * PRECISE_GAIN
+@@ -250,7 +250,7 @@ pub(super) fn pinch_notches(delta: f32) -> f32 {
+ }
+ 
+ /// Fit-to-window rect of the image within the image area (centered, aspect kept).
+-pub(super) fn fit_rect(view: Bounds<Pixels>, width: u32, height: u32) -> Bounds<Pixels> {
++pub(crate) fn fit_rect(view: Bounds<Pixels>, width: u32, height: u32) -> Bounds<Pixels> {
+     let aspect = width as f32 / height.max(1) as f32;
+     let (vw, vh) = (view.size.width, view.size.height);
+     let fw = vw.min(vh * aspect);
+@@ -293,7 +293,7 @@ pub(super) fn shown_rect(
+ }
+ 
+ /// An image larger than the area can't be dragged past its edges; a smaller one stays centered.
+-pub(super) fn clamp_pan(
++pub(crate) fn clamp_pan(
+     pan: Point<Pixels>,
+     content: gpui::Size<Pixels>,
+     view: gpui::Size<Pixels>,
+diff --git a/crates/app/src/explorer/selection.rs b/crates/app/src/explorer/selection.rs
+index 1078fa0..cd3423f 100644
+--- a/crates/app/src/explorer/selection.rs
++++ b/crates/app/src/explorer/selection.rs
+@@ -829,6 +829,28 @@ impl Explorer {
+         }
+     }
+ 
++    /// The pictures of the folder shown, in the order the list has them: what Next and Previous
++    /// step through in the viewer (`crate::viewer`). `path` on its own when the folder shown isn't
++    /// its folder (a picture opened from Home, from a favorite in the sidebar, or from a search in
++    /// another folder): there is nothing of that folder's to step through here.
++    pub(crate) fn pictures_in_order(&self, path: &Path) -> Vec<PathBuf> {
++        let (Some(model), Some(view)) = (self.model.as_ref(), self.view()) else {
++            return vec![path.to_path_buf()];
++        };
++        if arke_core::path::parent(path).as_deref() != Some(model.path.as_path()) {
++            return vec![path.to_path_buf()];
++        }
++        let pictures: Vec<PathBuf> = view
++            .iter()
++            .filter(|entry| !entry.is_dir_like() && crate::viewer::is_picture_name(&entry.name))
++            .map(|entry| model.path.join(&*entry.name))
++            .collect();
++        if pictures.is_empty() {
++            return vec![path.to_path_buf()];
++        }
++        pictures
++    }
++
+     /// Opens with the default app, in this view's sort order (Photos steps through the folder in
+     /// it). ShellExecuteExW loads third-party shell extensions, so it runs on a dedicated STA
+     /// thread. Shortcuts (`.lnk`) to folders open in Arke instead of Explorer, and so do archives
+@@ -852,6 +874,14 @@ impl Explorer {
+         }
+         // Opened files rank first among same-name results in "This PC" search.
+         crate::search_history::SearchHistory::record(&path, false, cx);
++        // A picture opens in Atheer's own viewer, in an Atheer window, instead of in the program
++        // Windows has for the type. The folder's pictures come with it, so Next and Previous walk
++        // them in the order the list shows.
++        if crate::viewer::is_picture(&path) {
++            let order = self.pictures_in_order(&path);
++            crate::viewer::open(path, order, &self.services, cx);
++            return;
++        }
+         let shell = Arc::clone(&self.services.shell);
+         let tx = self.events_tx.clone();
+         let archive = as_folder(&path);
+@@ -933,6 +963,14 @@ impl Explorer {
+         for path in &files {
+             crate::search_history::SearchHistory::record(path, false, cx);
+         }
++        // Pictures all: Atheer's own viewer, the first of them shown, as one picture opens.
++        if files.iter().all(|path| crate::viewer::is_picture(path))
++            && let Some(first) = files.first().cloned()
++        {
++            let order = self.pictures_in_order(&first);
++            crate::viewer::open(first, order, &self.services, cx);
++            return;
++        }
+         let shell = Arc::clone(&self.services.shell);
+         let tx = self.events_tx.clone();
+         let sort = self.sort;
+diff --git a/crates/app/src/global_hotkey.rs b/crates/app/src/global_hotkey.rs
+index 9765bb1..29a2d3e 100644
+--- a/crates/app/src/global_hotkey.rs
++++ b/crates/app/src/global_hotkey.rs
+@@ -2,36 +2,57 @@
+ // SPDX-License-Identifier: AGPL-3.0-only
+ // Additional terms under section 7 of the license: see NOTICE.
+ 
+-//! The one key that works in every program (#293): Settings › Keyboard shortcuts › "Bring Arke
+-//! forward and search this PC". No key is bound by default; once the user records one, it is
+-//! registered with the system, and pressing it brings Arke forward with the cursor in "Search
+-//! this PC" (or opens a window for it when Arke runs in the background with none).
++//! The keys that work in every program (#293): Settings › Keyboard shortcuts › "Bring Arke forward
++//! and search this PC", and «فوق الكل». Each one is registered with the system once the user has a
++//! key for it, and pressing it runs that command wherever the focus is.
+ //!
+-//! The key is stored like every shortcut (`Settings::shortcuts`, command
+-//! [`COMMAND_ID`]); `commands.rs` doesn't bind it in the key map, since it isn't for Arke's own
+-//! windows. This module keeps the registration in step with the setting, and remembers why a key
+-//! could not be registered for the settings row to say so.
++//! The keys are stored like every shortcut (`Settings::shortcuts`, by the command's id);
++//! `commands.rs` doesn't bind them in the key map, since they aren't for Arke's own windows. This
++//! module keeps the registrations in step with the setting, and remembers why a key could not be
++//! registered for the settings row to say so.
+ //!
+-//! The system part (`platform/hotkey.rs`) sleeps until the key is pressed, so an unset or idle
+-//! hotkey costs nothing.
++//! The system part (`platform/hotkey.rs`) sleeps until the key is pressed, so an idle hotkey costs
++//! nothing.
+ 
+ use std::any::Any;
+ use std::rc::Rc;
+ 
+-use gpui::{App, Entity, Global};
++use gpui::{App, Entity};
+ 
+ use crate::platform::hotkey::{Chord, HotkeyError};
+ use crate::settings::SettingsStore;
+ 
+-/// The command whose key this is (`commands.rs`).
++/// The command that brings Arke forward and searches (#293).
+ pub(crate) const COMMAND_ID: &str = "global_search";
+ 
+-/// The key it is registered with until the user records one of their own: Ctrl+Shift+Space, the
+-/// shape of the system's own search key (Win+S). Ctrl+Space is left alone — it is the input
+-/// method's in most setups — and the file list's Shift+Space preview is a key of Arke's windows,
+-/// not a global one, so the two never meet. A key another program holds fails to register, and the
+-/// settings row says so instead of taking it.
+-const DEFAULT_KEY: &str = "ctrl-shift-space";
++/// The command that keeps the window in front above the others (`always_on_top.rs`).
++pub(crate) const ALWAYS_ON_TOP_ID: &str = "always_on_top";
++
++/// A command whose key works in every program, and the key it starts with.
++struct Global {
++    /// The command in `commands.rs`.
++    id: &'static str,
++    /// The key it is registered with until the user records one of their own.
++    default: &'static str,
++}
++
++/// The commands that work in every program.
++///
++/// The search key is Ctrl+Shift+Space, the shape of the system's own search key (Win+S). Ctrl+Space
++/// is left alone — it is the input method's in most setups — and the file list's Shift+Space
++/// preview is a key of Arke's windows, not a global one, so the two never meet. «فوق الكل» starts
++/// on Ctrl+Win+T, the key it had while it was fixed. A key another program holds fails to
++/// register, and the settings row says so instead of taking it.
++const GLOBALS: &[Global] = &[
++    Global {
++        id: COMMAND_ID,
++        default: "ctrl-shift-space",
++    },
++    Global {
++        id: ALWAYS_ON_TOP_ID,
++        default: "ctrl-win-t",
++    },
++];
+ 
+ /// What registers a key with the system: [`SystemBackend`], or a fake in tests. The value it
+ /// returns gives the key back when dropped.
+@@ -62,118 +83,180 @@ impl Backend for SystemBackend {
+     }
+ }
+ 
+-/// The key registered now (its stored spelling) and why a key that was asked for isn't. Changed
+-/// through `cx.global_mut`, which tells the settings page that draws it.
++/// One command's key: the spelling it was registered with, the registration that holds it, and why
++/// the key that was asked for isn't the one registered.
+ #[derive(Default)]
+-pub(crate) struct State {
++struct Key {
+     chord: Option<String>,
+     registration: Option<Box<dyn Any>>,
+     failed: Option<(String, HotkeyError)>,
+ }
+ 
+-impl Global for State {}
++/// The keys registered now, by command, and why a key that was asked for isn't. Changed through
++/// `cx.global_mut`, which tells the settings page that draws them.
++#[derive(Default)]
++pub(crate) struct State {
++    keys: Vec<(&'static str, Key)>,
++}
++
++impl State {
++    /// `id`'s key, made empty the first time it is asked about.
++    fn of(&mut self, id: &'static str) -> &mut Key {
++        if let Some(at) = self.keys.iter().position(|(have, _)| *have == id) {
++            return &mut self.keys[at].1;
++        }
++        self.keys.push((id, Key::default()));
++        &mut self.keys.last_mut().expect("just pushed").1
++    }
++
++    fn get(&self, id: &str) -> Option<&Key> {
++        self.keys
++            .iter()
++            .find(|(have, _)| *have == id)
++            .map(|(_, key)| key)
++    }
++}
++
++impl gpui::Global for State {}
++
++/// The key `command` starts with, for the settings row to show and for `commands::keys_of`: a
++/// global command keeps no key of its own, since the key map never binds it.
++pub(crate) fn default_key(command: &str) -> Option<&'static str> {
++    GLOBALS
++        .iter()
++        .find(|global| global.id == command)
++        .map(|global| global.default)
++}
+ 
+-/// Why `chord` (a stored spelling) is not registered, when it was asked for and failed.
+-pub(crate) fn failure(chord: &str, cx: &App) -> Option<HotkeyError> {
++/// Why `chord` (a stored spelling) is not registered for `command`, when it was asked for and
++/// failed.
++pub(crate) fn failure(command: &str, chord: &str, cx: &App) -> Option<HotkeyError> {
+     let state = cx.try_global::<State>()?;
+     state
++        .get(command)?
+         .failed
+         .as_ref()
+         .filter(|(failed, _)| failed == chord)
+         .map(|(_, err)| err.clone())
+ }
+ 
+-/// Keeps the registration in step with the shortcut setting. Each press runs `on_press`. Once
+-/// per process, UI thread.
++/// Keeps the registrations in step with the shortcut setting. Each press runs `on_press` with the
++/// command whose key it was. Once per process, UI thread.
+ pub(crate) fn follow(
+     store: &Entity<SettingsStore>,
+     backend: Rc<dyn Backend>,
+-    on_press: impl Fn(&mut App) + 'static,
++    on_press: impl Fn(&'static str, &mut App) + 'static,
+     cx: &mut App,
+ ) {
+-    let (tx, rx) = flume::bounded::<()>(4);
+-    cx.spawn(async move |cx| {
+-        while rx.recv_async().await.is_ok() {
+-            cx.update(&on_press);
+-        }
+-    })
+-    .detach();
++    let on_press = Rc::new(on_press);
++    let mut presses = Vec::with_capacity(GLOBALS.len());
++    for command in GLOBALS {
++        let (tx, rx) = flume::bounded::<()>(4);
++        presses.push((command.id, tx));
++        let on_press = Rc::clone(&on_press);
++        let id = command.id;
++        cx.spawn(async move |cx| {
++            while rx.recv_async().await.is_ok() {
++                cx.update(|cx| on_press(id, cx));
++            }
++        })
++        .detach();
++    }
+     cx.set_global(State::default());
+-    // Gives the key back before Arke quits, rather than leaving it to the process's end.
++    // Gives the keys back before Arke quits, rather than leaving them to the process's end.
+     cx.on_app_quit(|cx| {
+         if cx.has_global::<State>() {
+-            cx.global_mut::<State>().registration = None;
++            for (_, key) in &mut cx.global_mut::<State>().keys {
++                key.registration = None;
++            }
+         }
+         async {}
+     })
+     .detach();
+     let follow_setting = move |store: &Entity<SettingsStore>, cx: &mut App| {
+-        sync(store, &*backend, &tx, cx);
++        sync(store, &*backend, &presses, cx);
+     };
+     follow_setting(store, cx);
+     cx.observe(store, move |store, cx| follow_setting(&store, cx))
+         .detach();
+ }
+ 
+-/// Registers, replaces or gives back the key to match the setting.
++/// Registers, replaces or gives back each command's key to match the setting.
+ fn sync(
+     store: &Entity<SettingsStore>,
+     backend: &dyn Backend,
+-    presses: &flume::Sender<()>,
++    presses: &[(&'static str, flume::Sender<()>)],
+     cx: &mut App,
+ ) {
+-    let wanted = store
+-        .read(cx)
+-        .settings
+-        .shortcuts
+-        .get(COMMAND_ID)
+-        .and_then(|keys| keys.first())
+-        .and_then(|key| crate::commands::canonical(key))
+-        .or_else(|| crate::commands::canonical(DEFAULT_KEY));
+-    let state = cx.global_mut::<State>();
+-    if state.chord == wanted {
+-        return;
+-    }
+-    // The old key goes first: the new one may be a change of its modifiers only.
+-    state.registration = None;
+-    state.failed = None;
+-    state.chord.clone_from(&wanted);
+-    let Some(wanted) = wanted else {
+-        return;
++    // The key each command should have now: the user's, or the default; none when the user took
++    // every key away, which is what the "×" of the last one means.
++    let wanted: Vec<Option<String>> = {
++        let settings = &store.read(cx).settings;
++        GLOBALS
++            .iter()
++            .map(|command| {
++                let keys = crate::commands::find(command.id)
++                    .map(|found| crate::commands::keys_of(found, &settings.shortcuts))
++                    .unwrap_or_default();
++                keys.first().and_then(|key| crate::commands::canonical(key))
++            })
++            .collect()
+     };
+-    let result = Chord::parse(&wanted)
+-        .filter(Chord::has_command_modifier)
+-        .ok_or(HotkeyError::Unsupported)
+-        .and_then(|chord| backend.register(&chord, presses.clone()));
+-    let state = cx.global_mut::<State>();
+-    match result {
+-        Ok(registration) => {
+-            log::info!("global hotkey: {wanted} registered");
+-            state.registration = Some(registration);
++    for (command, wanted) in GLOBALS.iter().zip(wanted) {
++        if cx.global_mut::<State>().of(command.id).chord == wanted {
++            continue;
+         }
+-        Err(err) => {
+-            log::warn!("global hotkey: {wanted} not registered: {err}");
+-            state.failed = Some((wanted, err));
++        // The old key goes first: the new one may be a change of its modifiers only.
++        {
++            let key = cx.global_mut::<State>().of(command.id);
++            key.registration = None;
++            key.failed = None;
++            key.chord.clone_from(&wanted);
++        }
++        let Some(wanted) = wanted else {
++            continue;
++        };
++        let Some((_, presses)) = presses.iter().find(|(id, _)| *id == command.id) else {
++            continue;
++        };
++        let result = Chord::parse(&wanted)
++            .filter(Chord::has_command_modifier)
++            .ok_or(HotkeyError::Unsupported)
++            .and_then(|chord| backend.register(&chord, presses.clone()));
++        let key = cx.global_mut::<State>().of(command.id);
++        match result {
++            Ok(registration) => {
++                log::info!("global hotkey: {wanted} registered for {}", command.id);
++                key.registration = Some(registration);
++            }
++            Err(err) => {
++                log::warn!(
++                    "global hotkey: {wanted} for {} not registered: {err}",
++                    command.id
++                );
++                key.failed = Some((wanted, err));
++            }
+         }
+     }
+-    // `global_mut` tells the settings page, which says why when the key isn't registered
++    // `global_mut` tells the settings page, which says why when a key isn't registered
+     // (`redraw::Stores::HOTKEY`).
+ }
+ 
+ #[cfg(test)]
+ mod tests {
+     use std::cell::RefCell;
++    use std::collections::HashMap;
+ 
+     use gpui::TestAppContext;
+ 
+     use super::*;
+ 
+-    /// What the fake system was asked for, and the channels to send presses on.
++    /// What the fake system was asked for, and the channel to send a press on for each key.
+     #[derive(Default)]
+     struct Fake {
+         taken: RefCell<Vec<String>>,
+         live: Rc<RefCell<Vec<String>>>,
+-        presses: RefCell<Option<flume::Sender<()>>>,
++        presses: RefCell<HashMap<String, flume::Sender<()>>>,
+     }
+ 
+     /// Dropping it gives the fake key back.
+@@ -199,7 +282,7 @@ mod tests {
+                 return Err(HotkeyError::Taken);
+             }
+             self.live.borrow_mut().push(key.clone());
+-            *self.presses.borrow_mut() = Some(presses);
++            self.presses.borrow_mut().insert(key.clone(), presses);
+             Ok(Box::new(Held {
+                 live: Rc::clone(&self.live),
+                 key,
+@@ -207,17 +290,17 @@ mod tests {
+         }
+     }
+ 
+-    fn set_key(key: Option<&str>, cx: &mut TestAppContext) {
++    fn set_key(command: &str, key: Option<&str>, cx: &mut TestAppContext) {
++        let command = command.to_owned();
+         cx.update(|cx| {
+             SettingsStore::global(cx).update(cx, |store, cx| {
+                 store.update(
+                     |s| match key {
+                         Some(key) => {
+-                            s.shortcuts
+-                                .insert(COMMAND_ID.to_owned(), vec![key.to_owned()]);
++                            s.shortcuts.insert(command, vec![key.to_owned()]);
+                         }
+                         None => {
+-                            s.shortcuts.remove(COMMAND_ID);
++                            s.shortcuts.remove(&command);
+                         }
+                     },
+                     cx,
+@@ -227,16 +310,33 @@ mod tests {
+         cx.run_until_parked();
+     }
+ 
+-    fn start(cx: &mut TestAppContext) -> (Rc<Fake>, Rc<std::cell::Cell<u32>>) {
++    /// Every key of `command` taken away, the way the settings page's "×" does it.
++    fn clear_key(command: &str, cx: &mut TestAppContext) {
++        let command = command.to_owned();
++        cx.update(|cx| {
++            SettingsStore::global(cx).update(cx, |store, cx| {
++                store.update(
++                    |s| {
++                        s.shortcuts.insert(command, Vec::new());
++                    },
++                    cx,
++                );
++            });
++        });
++        cx.run_until_parked();
++    }
++
++    /// The fake system, and the commands whose keys were pressed.
++    fn start(cx: &mut TestAppContext) -> (Rc<Fake>, Rc<RefCell<Vec<&'static str>>>) {
+         let fake = Rc::new(Fake::default());
+-        let pressed = Rc::new(std::cell::Cell::new(0));
++        let pressed = Rc::new(RefCell::new(Vec::new()));
+         cx.update(|cx| {
+             let store = SettingsStore::init(None, cx);
+             let counted = Rc::clone(&pressed);
+             follow(
+                 &store,
+                 Rc::new(Rc::clone(&fake)),
+-                move |_| counted.set(counted.get() + 1),
++                move |command, _| counted.borrow_mut().push(command),
+                 cx,
+             );
+         });
+@@ -244,55 +344,81 @@ mod tests {
+     }
+ 
+     #[gpui::test]
+-    fn no_key_is_registered_until_one_is_set(cx: &mut TestAppContext) {
++    fn each_command_is_registered_with_its_default(cx: &mut TestAppContext) {
+         let (fake, _) = start(cx);
+-        assert!(fake.live.borrow().is_empty(), "nothing by default");
+-        set_key(Some("ctrl-alt-f"), cx);
+-        assert_eq!(*fake.live.borrow(), ["1f"]);
+-        // Another key replaces it, clearing gives it back.
+-        set_key(Some("ctrl-alt-g"), cx);
+-        assert_eq!(*fake.live.borrow(), ["1g"]);
+-        set_key(None, cx);
+-        assert!(fake.live.borrow().is_empty());
++        assert_eq!(
++            *fake.live.borrow(),
++            ["1space", "1t"],
++            "the search key, then «فوق الكل»"
++        );
+     }
+ 
+     #[gpui::test]
+-    fn a_press_runs_the_handler(cx: &mut TestAppContext) {
++    fn another_key_replaces_one_command_s_default(cx: &mut TestAppContext) {
++        let (fake, _) = start(cx);
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-f"), cx);
++        assert_eq!(*fake.live.borrow(), ["1space", "1f"]);
++        // Another key replaces it, and clearing gives the default back, as the search key does.
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-g"), cx);
++        assert_eq!(*fake.live.borrow(), ["1space", "1g"]);
++        // Clearing takes the key away rather than putting the default back.
++        clear_key(ALWAYS_ON_TOP_ID, cx);
++        assert_eq!(*fake.live.borrow(), ["1space"]);
++    }
++
++    #[gpui::test]
++    fn a_press_runs_the_command_whose_key_it_was(cx: &mut TestAppContext) {
+         let (fake, pressed) = start(cx);
+-        set_key(Some("ctrl-alt-f"), cx);
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-f"), cx);
+         let sender = fake
+             .presses
+             .borrow()
+-            .clone()
++            .get("1f")
++            .cloned()
+             .expect("the key is registered");
+         sender.send(()).unwrap();
+         cx.run_until_parked();
+-        assert_eq!(pressed.get(), 1);
++        assert_eq!(*pressed.borrow(), [ALWAYS_ON_TOP_ID]);
+     }
+ 
+     #[gpui::test]
+     fn a_key_another_program_has_is_reported_and_not_kept(cx: &mut TestAppContext) {
+         let (fake, _) = start(cx);
+         fake.taken.borrow_mut().push("1f".to_owned());
+-        set_key(Some("ctrl-alt-f"), cx);
+-        assert!(fake.live.borrow().is_empty());
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-f"), cx);
++        assert!(!fake.live.borrow().contains(&"1f".to_owned()));
+         cx.update(|cx| {
+-            assert_eq!(failure("ctrl-alt-f", cx), Some(HotkeyError::Taken));
+-            assert_eq!(failure("ctrl-alt-g", cx), None, "only the key that failed");
++            assert_eq!(
++                failure(ALWAYS_ON_TOP_ID, "ctrl-alt-f", cx),
++                Some(HotkeyError::Taken)
++            );
++            assert_eq!(
++                failure(ALWAYS_ON_TOP_ID, "ctrl-alt-g", cx),
++                None,
++                "only the key that failed"
++            );
++            assert_eq!(
++                failure(COMMAND_ID, "ctrl-alt-f", cx),
++                None,
++                "another command's key is not this one's failure"
++            );
+         });
+         // A key that works clears the message.
+-        set_key(Some("ctrl-alt-g"), cx);
+-        cx.update(|cx| assert_eq!(failure("ctrl-alt-f", cx), None));
+-        assert_eq!(*fake.live.borrow(), ["1g"]);
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-g"), cx);
++        cx.update(|cx| assert_eq!(failure(ALWAYS_ON_TOP_ID, "ctrl-alt-f", cx), None));
++        assert!(fake.live.borrow().contains(&"1g".to_owned()));
+     }
+ 
+     #[gpui::test]
+     fn a_key_without_control_alt_or_win_is_refused(cx: &mut TestAppContext) {
+         let (fake, _) = start(cx);
+-        set_key(Some("shift-f"), cx);
+-        assert!(fake.live.borrow().is_empty());
++        set_key(ALWAYS_ON_TOP_ID, Some("shift-f"), cx);
++        assert!(!fake.live.borrow().contains(&"1f".to_owned()));
+         cx.update(|cx| {
+-            assert_eq!(failure("shift-f", cx), Some(HotkeyError::Unsupported));
++            assert_eq!(
++                failure(ALWAYS_ON_TOP_ID, "shift-f", cx),
++                Some(HotkeyError::Unsupported)
++            );
+         });
+     }
+ }
+diff --git a/crates/app/src/hams/guide.rs b/crates/app/src/hams/guide.rs
