@@ -1,0 +1,648 @@
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index 846acc2..95fecb9 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -21,6 +21,39 @@ dock.restart:
+ dock.sleep:
+   en: Sleep
+   ar: "سكون"
++dock.slot_apps:
++  en: Apps
++  ar: "الأيقونات"
++dock.slot_search:
++  en: Search
++  ar: "البحث"
++dock.slot_calendar:
++  en: Calendar
++  ar: "التقويم"
++dock.slot_network:
++  en: Network
++  ar: "الشبكة"
++dock.slot_volume:
++  en: Volume
++  ar: "الصوت"
++dock.slot_language:
++  en: Language
++  ar: "اللغة"
++dock.slot_battery:
++  en: Battery
++  ar: "البطارية"
++dock.slot_cpu:
++  en: Processor
++  ar: "المعالج"
++dock.slot_shelf:
++  en: Shelf
++  ar: "الرف"
++dock.slot_recycle:
++  en: Recycle Bin
++  ar: "سلة المحذوفات"
++dock.slot_desktop:
++  en: Show desktop
++  ar: "سطح المكتب"
+ dock.confirm:
+   en: Click again
+   ar: "اضغط تاني"
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index bde4c08..3eed536 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1082,6 +1082,12 @@ settings.dock_full:
+ settings.dock_full_desc:
+   en: "The bar runs from one edge of the screen to the other: the apps in the middle, the clock and the date at the right, the rest of the row at the left. Off, it is a capsule as wide as its row."
+   ar: "الشريط يمتد من حرف الشاشة لحرفها: الأيقونات في النص، والساعة والتاريخ على اليمين، وباقي الصف على الشمال. ولما يكون مقفول، يفضل كبسولة بعرض اللي جواها."
++settings.dock_row:
++  en: "The row"
++  ar: "الصف"
++settings.dock_row_desc:
++  en: "Everything the dock can hold, in the order it is drawn. Switch a slot off to hide it, and move it up or down to change the order: a slot added later is in this list too."
++  ar: "كل اللي الدوك يقدر يشيله، بالترتيب اللي بيت رسم بيه. اقفل أي عنصر يختفي، وحرّكه فوق أو تحت يغيّر ترتيبه: وأي عنصر يتضاف بعدين هيبقى في القايمة دي كمان."
+ settings.dock_start:
+   en: "Start and power buttons"
+   ar: "زرار ويندوز وزرار الطاقة"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 756175d..a115205 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -357,6 +357,10 @@ impl Dock {
+                 radius: layout::DEFAULT_RADIUS,
+                 magnify: 1.0,
+                 start: true,
++                search: true,
++                calendar: true,
++                date: true,
++                align: crate::settings::DockAlign::Center,
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+                 opacity: 100,
+@@ -1266,22 +1270,37 @@ impl Dock {
+     /// menu, and one without a power button no way to shut the machine down from it.
+     fn row_slots(&self) -> Vec<crate::settings::DockSlot> {
+         use crate::settings::DockSlot;
+-        let mut slots: Vec<DockSlot> = Vec::with_capacity(self.look.order.len() + 5);
+-        if self.look.start && !self.look.order.contains(&DockSlot::Start) {
++        let mut slots: Vec<DockSlot> = Vec::with_capacity(self.look.order.len() + 7);
++        // The buttons that stand at the two ends are placed here, not by the order: the Start
++        // button first, the search button beside it, and at the end the calendar button and then
++        // the power button (or the three commands it opens into).
++        if self.look.start {
+             slots.push(DockSlot::Start);
+         }
++        if self.look.search && !self.look.order.contains(&DockSlot::Search) {
++            slots.push(DockSlot::Search);
++        }
+         for slot in &self.look.order {
+-            if *slot == DockSlot::Power && self.power_open {
+-                // The three commands stand where the button was, so the row grows from it.
+-                slots.push(DockSlot::Shutdown);
+-                slots.push(DockSlot::Restart);
+-                slots.push(DockSlot::Sleep);
+-                continue;
++            match slot {
++                DockSlot::Start
++                | DockSlot::Power
++                | DockSlot::Shutdown
++                | DockSlot::Restart
++                | DockSlot::Sleep
++                | DockSlot::Calendar => {}
++                DockSlot::Search if !self.look.search => {}
++                other => slots.push(*other),
+             }
+-            slots.push(*slot);
+         }
+-        if self.look.start && !self.look.order.contains(&DockSlot::Power) {
+-            slots.push(DockSlot::Power);
++        if self.look.calendar {
++            slots.push(DockSlot::Calendar);
++        }
++        if self.look.start {
++            if self.power_open {
++                slots.extend([DockSlot::Shutdown, DockSlot::Restart, DockSlot::Sleep]);
++            } else {
++                slots.push(DockSlot::Power);
++            }
+         }
+         slots
+     }
+@@ -1782,6 +1801,13 @@ struct Look {
+     magnify: f32,
+     /// Whether the row carries the Start button at its start and the power button at its end.
+     start: bool,
++    /// Whether it carries the search button, and the calendar button.
++    search: bool,
++    calendar: bool,
++    /// Whether the clock shows the date beside the time.
++    date: bool,
++    /// Where the icons stand inside a bar that fills the screen.
++    align: crate::settings::DockAlign,
+     across: layout::Across,
+     glass: crate::settings::DockGlass,
+     opacity: u8,
+@@ -1810,7 +1836,11 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+         gap: f32::from(settings.dock_gap),
+         radius: f32::from(settings.dock_radius),
+         magnify: f32::from(settings.dock_magnify) / 100.0,
+-        start: settings.dock_start,
++        start: settings.dock_shows(crate::settings::DockSlot::Start),
++        search: settings.dock_shows(crate::settings::DockSlot::Search),
++        calendar: settings.dock_shows(crate::settings::DockSlot::Calendar),
++        date: settings.dock_option(crate::settings::DockSlot::Clock, "date", true),
++        align: settings.dock_align,
+         across: match settings.dock_place {
+             DockPlace::Center => layout::Across::Middle,
+             DockPlace::Start => layout::Across::Start,
+@@ -1819,17 +1849,28 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+         glass: settings.dock_glass,
+         opacity: settings.dock_opacity,
+         full_width: settings.dock_full_width,
+-        // The clock is its own switch and stands at the end of the row: an order a theme or an
+-        // older file rewrote cannot take it away, and turning it off cannot leave a gap.
++        // The row is the settings' own list (`Settings::dock_row`): the slots it holds, in its
++        // order, with the ones it hides left out. The buttons that stand at the two ends are
++        // placed by `row_slots`, so they are not part of this order.
+         order: {
+             let mut order: Vec<crate::settings::DockSlot> = settings
+-                .dock_order
+-                .iter()
+-                .copied()
+-                .filter(|slot| *slot != crate::settings::DockSlot::Clock)
++                .dock_row()
++                .into_iter()
++                .filter(|entry| entry.shown)
++                .map(|entry| entry.slot)
++                .filter(|slot| {
++                    !matches!(
++                        slot,
++                        crate::settings::DockSlot::Start
++                            | crate::settings::DockSlot::Power
++                            | crate::settings::DockSlot::Shutdown
++                            | crate::settings::DockSlot::Restart
++                            | crate::settings::DockSlot::Sleep
++                    )
++                })
+                 .collect();
+-            if settings.dock_clock {
+-                order.push(crate::settings::DockSlot::Clock);
++            if !order.contains(&crate::settings::DockSlot::Apps) {
++                order.insert(0, crate::settings::DockSlot::Apps);
+             }
+             order
+         },
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 01e4192..3f646fb 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -447,6 +447,8 @@ pub(crate) enum DockSlot {
+     Apps,
+     /// The search button.
+     Search,
++    /// The calendar button: opens the calendar.
++    Calendar,
+     /// Arke's own start button: opens Windows' Start menu.
+     Start,
+     /// The power button: opens the three commands below it in the row.
+@@ -469,6 +471,168 @@ pub(crate) enum DockSlot {
+     Battery,
+     /// How busy the processor is.
+     Cpu,
++    /// The shelf: what was dropped on the dock, standing still while the row moves.
++    Shelf,
++    /// The Recycle Bin.
++    RecycleBin,
++    /// Show desktop.
++    Desktop,
++}
++
++impl DockSlot {
++    /// Every slot the row can hold, in the order a new settings file lists them. A slot added here
++    /// is in the settings page at once: the row is a list of entries (`DockEntry`), and nothing
++    /// has to be added for a new one beyond its own drawing.
++    pub(crate) const fn all() -> &'static [DockSlot] {
++        &[
++            DockSlot::Apps,
++            DockSlot::Start,
++            DockSlot::Search,
++            DockSlot::Calendar,
++            DockSlot::Clock,
++            DockSlot::Power,
++            DockSlot::Network,
++            DockSlot::Volume,
++            DockSlot::Language,
++            DockSlot::Battery,
++            DockSlot::Cpu,
++            DockSlot::Shelf,
++            DockSlot::RecycleBin,
++            DockSlot::Desktop,
++        ]
++    }
++
++    /// The name the settings page shows for it.
++    pub(crate) const fn label(self) -> &'static str {
++        match self {
++            DockSlot::Apps => "dock.slot_apps",
++            DockSlot::Start => "dock.start",
++            DockSlot::Search => "dock.slot_search",
++            DockSlot::Calendar => "dock.slot_calendar",
++            DockSlot::Clock => "settings.dock_clock",
++            DockSlot::Power => "dock.power",
++            DockSlot::Network => "dock.slot_network",
++            DockSlot::Volume => "dock.slot_volume",
++            DockSlot::Language => "dock.slot_language",
++            DockSlot::Battery => "dock.slot_battery",
++            DockSlot::Cpu => "dock.slot_cpu",
++            DockSlot::Shelf => "dock.slot_shelf",
++            DockSlot::RecycleBin => "dock.slot_recycle",
++            DockSlot::Desktop => "dock.slot_desktop",
++            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => "dock.power",
++        }
++    }
++}
++
++/// One entry of the dock's row: which slot it is, whether the row shows it, and that slot's own
++/// options. The row is a list of these, so a slot added later needs no switch of its own: it is
++/// one entry here, and the settings page shows it with the rest — hidden or shown, moved up or
++/// down, and with its own options under it.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++pub(crate) struct DockEntry {
++    /// The slot.
++    pub(crate) slot: DockSlot,
++    /// Whether the row shows it.
++    #[serde(default = "on_by_default")]
++    pub(crate) shown: bool,
++    /// The slot's own options, by name: the clock's `date`, the network's `label`. A slot reads the
++    /// ones it knows and ignores the rest, so an option added later costs nothing.
++    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
++    pub(crate) options: std::collections::BTreeMap<String, bool>,
++}
++
++/// A switch that is on unless the file says otherwise.
++const fn on_by_default() -> bool {
++    true
++}
++
++impl DockEntry {
++    /// The entry of a slot, shown, with no options of its own.
++    pub(crate) fn shown(slot: DockSlot) -> DockEntry {
++        DockEntry {
++            slot,
++            shown: true,
++            options: std::collections::BTreeMap::new(),
++        }
++    }
++
++    /// One of the slot's options, `fallback` when it was never set.
++    pub(crate) fn option(&self, name: &str, fallback: bool) -> bool {
++        self.options.get(name).copied().unwrap_or(fallback)
++    }
++}
++
++impl Settings {
++    /// The dock's row as it stands: the entries the file holds, and for a file written before the
++    /// row was a list, the row those settings describe. Read on the UI thread, cheap.
++    ///
++    /// The migration is the one place an older file is understood: `dock_order` gives the order,
++    /// and the switches that came with it (`dock_clock`, `dock_start`, `dock_search`,
++    /// `dock_calendar`, `dock_date`) give what is shown. Every slot the row can hold is an entry,
++    /// so a slot added later is in the list with its default and nothing else has to change.
++    pub(crate) fn dock_row(&self) -> Vec<DockEntry> {
++        if !self.dock_entries.is_empty() {
++            return self.dock_entries.clone();
++        }
++        let mut row: Vec<DockEntry> = Vec::with_capacity(DockSlot::all().len());
++        // The order the file asked for first: the slots it names, with what each one's switch
++        // said. `Apps` is always there, and the clock is not part of the order (it is
++        // `dock_clock`), which is how the row was built before it was a list.
++        for slot in &self.dock_order {
++            let mut entry = DockEntry::shown(*slot);
++            entry.shown = match slot {
++                DockSlot::Start => self.dock_start,
++                DockSlot::Search => self.dock_search,
++                DockSlot::Calendar => self.dock_calendar,
++                DockSlot::Power => self.dock_start,
++                DockSlot::Clock => self.dock_clock,
++                _ => true,
++            };
++            if *slot == DockSlot::Clock {
++                entry.options.insert("date".to_owned(), self.dock_date);
++            }
++            if !row.iter().any(|held| held.slot == *slot) {
++                row.push(entry);
++            }
++        }
++        // Then the rest, in the order a new file lists them: what the old file did not name is
++        // off unless it is one of the two the dock always had.
++        for slot in DockSlot::all() {
++            if row.iter().any(|held| held.slot == *slot) {
++                continue;
++            }
++            let shown = match slot {
++                DockSlot::Apps | DockSlot::Clock => true,
++                DockSlot::Start | DockSlot::Power => self.dock_start,
++                DockSlot::Search => self.dock_search,
++                DockSlot::Calendar => self.dock_calendar,
++                _ => false,
++            };
++            let mut entry = DockEntry::shown(*slot);
++            entry.shown = shown;
++            if *slot == DockSlot::Clock {
++                entry.options.insert("date".to_owned(), self.dock_date);
++            }
++            row.push(entry);
++        }
++        row
++    }
++
++    /// Whether the row shows `slot`, from [`Self::dock_row`].
++    pub(crate) fn dock_shows(&self, slot: DockSlot) -> bool {
++        self.dock_row()
++            .into_iter()
++            .find(|entry| entry.slot == slot)
++            .is_some_and(|entry| entry.shown)
++    }
++
++    /// One of a slot's options, from [`Self::dock_row`].
++    pub(crate) fn dock_option(&self, slot: DockSlot, name: &str, fallback: bool) -> bool {
++        self.dock_row()
++            .into_iter()
++            .find(|entry| entry.slot == slot)
++            .map_or(fallback, |entry| entry.option(name, fallback))
++    }
+ }
+ 
+ /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
+@@ -483,6 +647,20 @@ pub(crate) enum DockSplit {
+     Three,
+ }
+ 
++/// Where the icons stand inside a bar that fills the screen: against its start, in its middle, or
++/// against its end. A capsule is as wide as its row, so the three are the same there.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum DockAlign {
++    /// Against the bar's start.
++    Start,
++    /// In the bar's middle, as the taskbar's icons are.
++    #[default]
++    Center,
++    /// Against the bar's end.
++    End,
++}
++
+ /// What stands in each island of a split dock (the theme file's `dock.parts`). The default is the
+ /// site's own: start and search at the start, the apps in the middle, the clock at the end.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+@@ -502,6 +680,7 @@ impl DockSlot {
+         Some(match id {
+             "apps" => DockSlot::Apps,
+             "search" => DockSlot::Search,
++            "calendar" => DockSlot::Calendar,
+             "start" => DockSlot::Start,
+             "power" => DockSlot::Power,
+             "shutdown" => DockSlot::Shutdown,
+@@ -513,6 +692,9 @@ impl DockSlot {
+             "language" => DockSlot::Language,
+             "battery" => DockSlot::Battery,
+             "cpu" => DockSlot::Cpu,
++            "shelf" => DockSlot::Shelf,
++            "recycle_bin" => DockSlot::RecycleBin,
++            "desktop" => DockSlot::Desktop,
+             _ => return None,
+         })
+     }
+@@ -522,6 +704,7 @@ impl DockSlot {
+         match self {
+             DockSlot::Apps => "apps",
+             DockSlot::Search => "search",
++            DockSlot::Calendar => "calendar",
+             DockSlot::Start => "start",
+             DockSlot::Power => "power",
+             DockSlot::Shutdown => "shutdown",
+@@ -533,6 +716,9 @@ impl DockSlot {
+             DockSlot::Language => "language",
+             DockSlot::Battery => "battery",
+             DockSlot::Cpu => "cpu",
++            DockSlot::Shelf => "shelf",
++            DockSlot::RecycleBin => "recycle_bin",
++            DockSlot::Desktop => "desktop",
+         }
+     }
+ }
+@@ -1785,6 +1971,20 @@ pub(crate) struct Settings {
+     /// by default: a dock without them leaves no way to open the Start menu or to shut the
+     /// machine down from it.
+     pub(crate) dock_start: bool,
++    /// Whether the row carries the search button. On by default, as the taskbar's is.
++    pub(crate) dock_search: bool,
++    /// Whether the row carries the calendar button, which opens the calendar.
++    pub(crate) dock_calendar: bool,
++    /// Whether the clock shows the date beside the time. Off leaves the time alone: the date was
++    /// under it, which made the row taller than it needed to be and the date hard to read.
++    pub(crate) dock_date: bool,
++    /// Where the icons stand inside a bar that fills the screen (`DockAlign`): at its start, its
++    /// middle, or its end. A capsule is as wide as its row, so this says nothing there.
++    pub(crate) dock_align: DockAlign,
++    /// The row itself, as a list of entries: what it holds, in what order, and which of it is
++    /// shown (`DockEntry`). Empty in a file written before the row was a list; [`Self::dock_row`]
++    /// builds it from the settings that came before and the file is written back with it.
++    pub(crate) dock_entries: Vec<DockEntry>,
+     /// The bar fills the screen's width instead of being as wide as its row: the apps in the
+     /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
+     /// default, which is the capsule the dock has always been.
+@@ -2027,6 +2227,11 @@ impl Default for Settings {
+             dock_opacity: 100,
+             dock_magnify: 100,
+             dock_start: true,
++            dock_search: true,
++            dock_calendar: true,
++            dock_date: true,
++            dock_align: DockAlign::default(),
++            dock_entries: Vec::new(),
+             dock_full_width: false,
+             dock_order: vec![DockSlot::Apps, DockSlot::Search],
+             dock_clock: true,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index d5e7b82..7a9142a 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -236,8 +236,9 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_start dock_order
+-        dock_clock dock_split dock_parts
++        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_start dock_search
++        dock_calendar dock_date dock_align dock_entries dock_order dock_clock dock_split
++        dock_parts
+         start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 3d4e3c2..473ec12 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -823,9 +823,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["animation", "motion", "effects", "reduce motion"])
+     .holds(on_off!(motion_on)),
+-    Row::new((P::Appearance, G::Motion, 30), "prank", "settings.prank", appearance::prank)
+-        .words(&["prank", "show", "demo", "hacker", "fun"])
+-        .holds(on_off!(prank)),
++    Row::new(
++        (P::Appearance, G::Motion, 30),
++        "prank",
++        "settings.prank",
++        appearance::prank,
++    )
++    .words(&["prank", "show", "demo", "hacker", "fun"])
++    .holds(on_off!(prank)),
+     Row::new(
+         (P::Appearance, G::Motion, 40),
+         "prank-hams",
+@@ -1411,6 +1416,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "full", "width", "screen", "bar"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 4),
++        "dock-row",
++        "settings.dock_row",
++        startup::dock_row,
++    )
++    .words(&["dock", "row", "order", "slots", "hide", "show", "move"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
+     Row::new(
+         (P::Dock, G::Dock, 16),
+         "dock-start",
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 496a676..1d98009 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -11,7 +11,7 @@
+ use std::borrow::Cow;
+ use std::path::Path;
+ 
+-use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*};
++use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*, px};
+ use rust_i18n::t;
+ 
+ use super::rows::{
+@@ -19,8 +19,8 @@ use super::rows::{
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::a11y::A11yExt as _;
+-use crate::keynav::KeyStop as _;
+ use crate::assets::Icon;
++use crate::keynav::KeyStop as _;
+ use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+@@ -252,6 +252,99 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
++/// The ids of the two buttons that move a line of the row, by the line's place: the list is at
++/// most as long as the slots the dock has, so a table of them is enough and every id is fixed.
++const MOVE_IDS: [(&str, &str); 16] = [
++    ("dock-up-0", "dock-down-0"),
++    ("dock-up-1", "dock-down-1"),
++    ("dock-up-2", "dock-down-2"),
++    ("dock-up-3", "dock-down-3"),
++    ("dock-up-4", "dock-down-4"),
++    ("dock-up-5", "dock-down-5"),
++    ("dock-up-6", "dock-down-6"),
++    ("dock-up-7", "dock-down-7"),
++    ("dock-up-8", "dock-down-8"),
++    ("dock-up-9", "dock-down-9"),
++    ("dock-up-10", "dock-down-10"),
++    ("dock-up-11", "dock-down-11"),
++    ("dock-up-12", "dock-down-12"),
++    ("dock-up-13", "dock-down-13"),
++    ("dock-up-14", "dock-down-14"),
++    ("dock-up-15", "dock-down-15"),
++];
++
++/// The dock's row, line by line: every slot the row can hold, whether it is shown, and the two
++/// buttons that move it. The row is a list of entries in the settings (`DockEntry`), so a slot
++/// added to the dock is here at once — hidden or shown, moved up or down — with nothing of its own
++/// to add.
++pub(super) fn dock_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let row = p.s.dock_row();
++    let mut lines: Vec<AnyElement> = Vec::with_capacity(row.len());
++    for (ix, entry) in row.iter().enumerate() {
++        let slot = entry.slot;
++        let shown = entry.shown;
++        let (up, down) = MOVE_IDS[ix.min(MOVE_IDS.len() - 1)];
++        let name = t!(slot.label()).to_string();
++        lines.push(
++            div()
++                .flex()
++                .flex_row()
++                .items_center()
++                .gap(px(8.0))
++                .child(div().flex_1().min_w_0().child(name))
++                .child(switch(slot.theme_id(), shown, move |st: &mut Settings| {
++                    let mut row = st.dock_row();
++                    if let Some(entry) = row.iter_mut().find(|entry| entry.slot == slot) {
++                        entry.shown = !entry.shown;
++                    }
++                    st.dock_entries = row;
++                }))
++                .child(text_button(
++                    up,
++                    "\u{2191}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, -1);
++                    }),
++                ))
++                .child(text_button(
++                    down,
++                    "\u{2193}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, 1);
++                    }),
++                ))
++                .into_any_element(),
++        );
++    }
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_row"),
++        Some(t!("settings.dock_row_desc")),
++        div()
++            .flex()
++            .flex_col()
++            .gap(px(6.0))
++            .children(lines)
++            .into_any_element(),
++    )
++}
++
++/// Moves a line of the dock's row up (`delta` -1) or down (`+1`): the row is written back as a
++/// list, so the order is the user's from then on.
++fn move_dock_entry(cx: &mut Context<SettingsPanel>, ix: usize, delta: i32) {
++    set(cx, &move |st: &mut Settings| {
++        let mut row = st.dock_row();
++        if row.is_empty() {
++            return;
++        }
++        let to = (ix as i32 + delta).clamp(0, row.len() as i32 - 1) as usize;
++        if to != ix {
++            row.swap(ix, to);
++        }
++        st.dock_entries = row;
++    });
++}
++
+ /// The Start button at the start of the row and the power button at its end.
+ pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+@@ -324,7 +417,9 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+             format!("{}%", p.s.dock_opacity),
+             p.panel.slider_drag("dock-opacity"),
+             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
++                set(cx, &move |st: &mut Settings| {
++                    st.dock_opacity = opacity as u8
++                })
+             }),
+         ),
+     )
