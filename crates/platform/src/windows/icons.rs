@@ -1047,3 +1047,91 @@ mod tests {
         }
     }
 }
+
+/// The icon Windows draws for a file of type `ext` that has none of its own:
+/// `SHGetFileInfoW(SHGFI_USEFILEATTRIBUTES)` on a name that does not exist, so nothing is read
+/// and the answer is the type's icon alone. [`is_generic`] compares against it.
+pub fn type_icon(ext: &str, px: u32) -> Option<Thumbnail> {
+    use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+    use windows::Win32::UI::Shell::{
+        SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW,
+    };
+    let name = wide(format!("arke-type.{ext}"));
+    let mut info = SHFILEINFOW::default();
+    let flags = SHGFI_ICON | SHGFI_LARGEICON | SHGFI_USEFILEATTRIBUTES;
+    // SAFETY: name is NUL-terminated and outlives the call; info is a valid out struct of the
+    // size it says, and the icon it carries is made for this caller.
+    let answer = unsafe {
+        SHGetFileInfoW(
+            PCWSTR(name.as_ptr()),
+            // FILE_ATTRIBUTE_NORMAL: with USEFILEATTRIBUTES the name is never looked at.
+            FILE_FLAGS_AND_ATTRIBUTES(0x80),
+            Some(&raw mut info),
+            core::mem::size_of::<SHFILEINFOW>() as u32,
+            flags,
+        )
+    };
+    if answer == 0 || info.hIcon.is_invalid() {
+        return None;
+    }
+    // SAFETY: SHGetFileInfoW made this icon for the caller; destroyed on drop.
+    let icon = unsafe { Owned::new(info.hIcon) };
+    let mut picture = icon_thumbnail(*icon)?;
+    // The shell hands back its own size; the caller asked for `px`, and the comparison with it is
+    // by pixels, so both sides are brought to the same one.
+    if picture.width != px && picture.width > 0 {
+        picture = resize_square(&picture, px);
+    }
+    Some(picture)
+}
+
+/// Whether `picture` is the type's icon rather than the file's own: `SHDefExtractIconW` answers
+/// with the type's icon **and success** for a file that carries none, which the dock kept and drew
+/// as a blank page in the row where the program's picture belongs. Compared by pixels, after both
+/// sides are brought to the same side. Pure.
+pub fn is_generic(picture: &Thumbnail, ext: &str, px: u32) -> bool {
+    if ext.is_empty() {
+        return false;
+    }
+    let Some(generic) = type_icon(ext, px) else {
+        return false;
+    };
+    let picture = resize_square(picture, px);
+    let generic = resize_square(&generic, px);
+    picture.width == generic.width
+        && picture.height == generic.height
+        && picture.rgba == generic.rgba
+}
+
+/// `picture` scaled to `side` x `side` by dropping or repeating pixels, which is all a comparison
+/// needs: both sides go through it, so two icons that came from the same resource stay equal.
+fn resize_square(picture: &Thumbnail, side: u32) -> Thumbnail {
+    if picture.width == side && picture.height == side {
+        return picture.clone();
+    }
+    let side = side.max(1);
+    let mut rgba = vec![0u8; (side as usize) * (side as usize) * 4];
+    if picture.width == 0 || picture.height == 0 {
+        return Thumbnail {
+            width: side,
+            height: side,
+            rgba,
+        };
+    }
+    for y in 0..side {
+        let sy = (u64::from(y) * u64::from(picture.height) / u64::from(side)) as u32;
+        for x in 0..side {
+            let sx = (u64::from(x) * u64::from(picture.width) / u64::from(side)) as u32;
+            let from = ((sy as usize) * (picture.width as usize) + sx as usize) * 4;
+            let to = ((y as usize) * (side as usize) + x as usize) * 4;
+            if from + 4 <= picture.rgba.len() && to + 4 <= rgba.len() {
+                rgba[to..to + 4].copy_from_slice(&picture.rgba[from..from + 4]);
+            }
+        }
+    }
+    Thumbnail {
+        width: side,
+        height: side,
+        rgba,
+    }
+}
