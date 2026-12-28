@@ -1,0 +1,1590 @@
+-                        Button::new("smart-allow-always", t!("smart.allow_always").to_string())
+-                            .variant(ButtonVariant::Subtle)
+-                            .size(ButtonSize::Small)
+-                            .on_click(allow_always),
+-                    ),
+-            )
+-            .into_any_element()
+-    }
+-
+-    /// A step that stopped, said in the chat's own voice: a warning mark and the danger color
++    }    /// A step that stopped, said in the chat's own voice: a warning mark and the danger color
+     /// for what failed, the quiet gray for what is only news.
+     fn note_row(&self, note: SharedString) -> AnyElement {
+         let failed = self.note_failed;
+@@ -2343,14 +1744,6 @@ impl AssistantPage {
+                                 )),
+                             ),
+                     )
+-                    .child(
+-                        Button::new("smart-pattern", t!("smart.suggest_pattern").to_string())
+-                            .size(ButtonSize::Small)
+-                            .disabled(busy || (picked < 2 && self.pattern.is_none()))
+-                            .on_click(cx.listener(|this, _: &ClickEvent, _window, cx| {
+-                                this.suggest_pattern(cx);
+-                            })),
+-                    ),
+             )
+             .child(
+                 div()
+@@ -2370,10 +1763,7 @@ impl AssistantPage {
+ 
+ impl Render for AssistantPage {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+-        let empty = self.lines.is_empty()
+-            && !self.thinking
+-            && self.consent_ask.is_none()
+-            && self.pattern.is_none();
++        let empty = self.lines.is_empty() && !self.thinking;
+         let mut body: Vec<AnyElement> = Vec::new();
+         if empty {
+             body.push(self.empty_state(cx));
+@@ -2388,10 +1778,6 @@ impl Render for AssistantPage {
+             }
+         }
+         let card = self.plan_card(cx);
+-        let pattern = self.pattern_card(cx);
+-        let consent = self.consent_ask.map(|files| self.consent_card(files, cx));
+-        let wait = self.wait_left;
+-        let cancel = cx.entity().downgrade();
+         let note = self.note.clone().map(|note| self.note_row(note));
+         // The mode the conversation is in, in one short line above the box.
+         let mode_line = SmartAssist::global(cx).say_label().map(|label| {
+@@ -2423,32 +1809,6 @@ impl Render for AssistantPage {
+                 }))
+                 .into_any_element()
+         });
+-        let offline_way = self.offline_refused.clone().map(|text| {
+-            Button::new("smart-offline-off", t!("smart.offline_off").to_string())
+-                .variant(ButtonVariant::Primary)
+-                .size(ButtonSize::Small)
+-                .on_click(cx.listener(move |this, _: &ClickEvent, _window, cx| {
+-                    SmartAssist::global(cx).change(|st| st.offline = false);
+-                    this.offline_refused = None;
+-                    this.note = None;
+-                    this.note_failed = false;
+-                    this.send_text(text.clone(), cx);
+-                }))
+-                .into_any_element()
+-        });
+-        let key_way = self.needs_key.then(|| {
+-            let workspace = self.workspace.clone();
+-            Button::new("smart-key-note", t!("smart.key_block_open").to_string())
+-                .variant(ButtonVariant::Primary)
+-                .size(ButtonSize::Small)
+-                .on_click(move |_, window, cx| {
+-                    let workspace = workspace.clone();
+-                    let _ = workspace.update(cx, |workspace, cx| {
+-                        workspace.open_settings_smart_assist(window, cx);
+-                    });
+-                })
+-                .into_any_element()
+-        });
+         // The box comes back with the answer, and takes the focus again unless something else
+         // has it by then: the panel should not need a click before the next question.
+         if !self.thinking && self.refocus {
+@@ -2486,74 +1846,15 @@ impl Render for AssistantPage {
+                     .overflow_y_scroll()
+                     .track_scroll(&scroll)
+                     .children(body)
+-                    .children(pattern)
+                     .children(card)
+-                    .children(consent)
+-                    .children(wait.map(|wait| {
+-                        div()
+-                            .flex()
+-                            .items_center()
+-                            .gap(theme::s_6())
+-                            .child(
+-                                svg()
+-                                    .path(Icon::Clock.path())
+-                                    .size(theme::icon_sm())
+-                                    .text_color(theme::text_subtle()),
+-                            )
+-                            .child(
+-                                div()
+-                                    .flex_1()
+-                                    .min_w_0()
+-                                    .text_size(theme::fs_12())
+-                                    .text_color(theme::text_subtle())
+-                                    .child(SharedString::from(
+-                                        t!("smart.wait", seconds = wait.as_secs()).into_owned(),
+-                                    )),
+-                            )
+-                            .child(
+-                                Button::new("smart-cancel", t!("smart.cancel").to_string())
+-                                    .variant(ButtonVariant::Subtle)
+-                                    .size(ButtonSize::Small)
+-                                    .on_click(move |_, _, cx| {
+-                                        SmartAssist::global(cx).cancel_wait();
+-                                        if let Some(page) = cancel.upgrade() {
+-                                            let _ = page.update(cx, |_, cx| cx.notify());
+-                                        }
+-                                    }),
+-                            )
+-                            .into_any_element()
+-                    }))
+                     .children(retry)
+                     .children(note)
+-                    .children(mode_line)
+-                    .children(key_way)
+-                    .children(offline_way),
++                    .children(mode_line),
+             )
+             .child(composer)
+     }
+ }
+ 
+-/// The note under the chat for a step that stopped.
+-fn note_for(outcome: Outcome) -> SharedString {
+-    match outcome {
+-        Outcome::NeedsKey => SharedString::from(t!("smart.needs_key").into_owned()),
+-        Outcome::NeedsConsent { files } => {
+-            SharedString::from(t!("smart.needs_consent", files = files).into_owned())
+-        }
+-        Outcome::Wait(wait) => {
+-            if wait.as_secs() >= 60 {
+-                let minutes = wait.as_secs().div_ceil(60);
+-                SharedString::from(t!("smart.wait_minutes", minutes = minutes).into_owned())
+-            } else {
+-                SharedString::from(t!("smart.wait", seconds = wait.as_secs()).into_owned())
+-            }
+-        }
+-        Outcome::Error(err) => SharedString::from(err),
+-        Outcome::Offline => SharedString::from(t!("smart.offline_line").into_owned()),
+-        Outcome::Answered(answer) => SharedString::from(answer.text),
+-    }
+-}
+-
+ impl Focusable for AssistantPage {
+     fn focus_handle(&self, _: &App) -> FocusHandle {
+         self.focus.clone()
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 75ce39d..dc35cd5 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -205,8 +205,6 @@ pub(crate) struct SettingsPanel {
+     import_input: Entity<TextInput>,
+     /// Path input for adding an "Open with" app.
+     app_input: Entity<TextInput>,
+-    /// Smart Assist's key box: masked, and saved into the Windows vault on Enter.
+-    pub(super) assist_key: Entity<TextInput>,
+     /// The keyboard on the rows of the "Open with" programs (#836).
+     menu_rows: super::menuprefs::RowKeys,
+     /// Context menu › Custom commands: the form, and the keyboard on the rows.
+@@ -1023,12 +1021,6 @@ impl SettingsPanel {
+         let app_input =
+             cx.new(|cx| TextInput::new(t!("openwith.placeholder").to_string(), cx).key_stop());
+         subscriptions.push(cx.subscribe_in(&app_input, window, Self::on_app_input));
+-        let assist_key = cx.new(|cx| {
+-            let mut input = TextInput::new(t!("smart.key_placeholder").to_string(), cx).key_stop();
+-            input.set_masked(true, cx);
+-            input
+-        });
+-        subscriptions.push(cx.subscribe_in(&assist_key, window, Self::on_assist_key));
+         let route_input = cx.new(|cx| {
+             let mut input =
+                 TextInput::new(t!("update.route_placeholder").to_string(), cx).key_stop();
+@@ -1148,7 +1140,6 @@ impl SettingsPanel {
+             exclude_box: exclude_box::ExcludeBox::new(window, cx),
+             import_input,
+             app_input,
+-            assist_key,
+             menu_rows: super::menuprefs::RowKeys::default(),
+             own_commands: own_commands::OwnCommands::new(cx),
+             syncs: sync_jobs::Draft::new(),
+@@ -1230,39 +1221,6 @@ impl SettingsPanel {
+         .detach();
+     }
+ 
+-    /// Opens or closes the expanding card `id`.
+-    /// Enter in Smart Assist's key box saves the key into the vault and empties the box: the key
+-    /// is never kept in the box, in a settings file or in a log line.
+-    fn on_assist_key(
+-        &mut self,
+-        input: &Entity<TextInput>,
+-        event: &crate::text_input::InputEvent,
+-        _window: &mut Window,
+-        cx: &mut Context<Self>,
+-    ) {
+-        if !matches!(event, crate::text_input::InputEvent::Confirm) {
+-            return;
+-        }
+-        let key = input.read(cx).text().to_owned();
+-        if key.trim().is_empty() {
+-            return;
+-        }
+-        match crate::smart_assist::SmartAssist::global(cx).save_key(&key) {
+-            Ok(()) => {
+-                input.update(cx, |input, cx| input.set_text(String::new(), cx));
+-                // Said on the page: a key that goes in silently reads as a key that didn't.
+-                crate::smart_assist::SmartAssist::say(cx, t!("smart.key_saved_now").into_owned());
+-            }
+-            Err(err) => {
+-                log::warn!("smart assist: {err}");
+-                crate::smart_assist::SmartAssist::say(
+-                    cx,
+-                    t!("smart.key_failed", error = err).into_owned(),
+-                );
+-            }
+-        }
+-    }
+-
+     pub(super) fn toggle_card(&mut self, id: &'static str, cx: &mut Context<Self>) {
+         if !self.expanded.remove(id) {
+             self.expanded.insert(id);
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 3ad2f83..1db3171 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1821,20 +1821,14 @@ pub(super) static ROWS: &[Row] = &[
+         files::external_copy,
+     )
+     .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
+-    // Smart Assist: the card that says whether there is a key, then the key itself, the mode and
+-    // what may leave the machine. Everything the rows change lives in `arke_smart_assist::Settings`.
++    // Smart Assist: what it is, the mode it works in, and the command it may not run. Everything
++    // the rows change lives in `arke_smart_assist::Settings`.
+     Row::new(
+         (P::SmartAssist, G::SmartTop, 5),
+         "smart-header",
+         "smart.title",
+         smart_assist::header,
+     ),
+-    Row::new(
+-        (P::SmartAssist, G::SmartTop, 10),
+-        "smart-key",
+-        "smart.key",
+-        smart_assist::key_row,
+-    ),
+     Row::new(
+         (P::SmartAssist, G::SmartMode, 10),
+         "smart-mode",
+@@ -1855,52 +1849,6 @@ pub(super) static ROWS: &[Row] = &[
+         smart_assist::trash_off,
+     )
+     .sub(),
+-    Row::new(
+-        (P::SmartAssist, G::SmartPrivacy, 10),
+-        "smart-attach",
+-        "smart.attach",
+-        smart_assist::privacy,
+-    ),
+-    Row::new(
+-        (P::SmartAssist, G::SmartPrivacy, 20),
+-        "smart-quick-look",
+-        "smart.quick_look",
+-        smart_assist::quick_look,
+-    )
+-    .sub(),
+-    Row::new(
+-        (P::SmartAssist, G::SmartChat, 10),
+-        "smart-history",
+-        "smart.history",
+-        smart_assist::history,
+-    ),
+-    Row::new(
+-        (P::SmartAssist, G::SmartAdvanced, 10),
+-        "smart-model",
+-        "smart.model",
+-        smart_assist::model,
+-    ),
+-    Row::new(
+-        (P::SmartAssist, G::SmartAdvanced, 20),
+-        "smart-rpm",
+-        "smart.rpm",
+-        smart_assist::rpm,
+-    )
+-    .sub(),
+-    Row::new(
+-        (P::SmartAssist, G::SmartAdvanced, 21),
+-        "smart-timeout",
+-        "smart.timeout",
+-        smart_assist::timeout,
+-    )
+-    .sub(),
+-    Row::new(
+-        (P::SmartAssist, G::SmartAdvanced, 22),
+-        "smart-offline",
+-        "smart.offline",
+-        smart_assist::offline,
+-    )
+-    .sub(),
+     // About and updates. The header is the first of the page's cards, so it stands on the page
+     // like the rest of them.
+     Row::new(
+diff --git a/crates/app/src/workspace/settings_panel/smart_assist.rs b/crates/app/src/workspace/settings_panel/smart_assist.rs
+index b32982a..08cba82 100644
+--- a/crates/app/src/workspace/settings_panel/smart_assist.rs
++++ b/crates/app/src/workspace/settings_panel/smart_assist.rs
+@@ -12,7 +12,7 @@
+ 
+ use std::borrow::Cow;
+ 
+-use gpui::{AnyElement, ClickEvent, Context, SharedString, Window};
++use gpui::{AnyElement, Context, SharedString};
+ use rust_i18n::t;
+ 
+ use super::rows::{self, readable};
+@@ -21,7 +21,7 @@ use crate::assets::Icon;
+ use crate::smart_assist::SmartAssist;
+ use crate::theme;
+ use arke_smart_assist::plan::ActionKind;
+-use arke_smart_assist::settings::{AttachMode, HistoryMode, ModelChoice, PermissionMode};
++use arke_smart_assist::settings::PermissionMode;
+ 
+ /// A translated string as the row's title wants it.
+ fn title(cow: Cow<'_, str>) -> SharedString {
+@@ -33,119 +33,22 @@ fn label(cow: Cow<'_, str>) -> Cow<'static, str> {
+     Cow::Owned(cow.into_owned())
+ }
+ 
+-/// The page's first card: what the assistant is, whether it has a key, and what the last test
+-/// said. The answer has to be on the page: a button that only writes to the log looks dead.
++/// The page's first card: what the assistant is, in one line.
+ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     // The page is the first thing that asks for the assistant: it is built here, not at startup.
+     SmartAssist::global(cx).ready();
+-    let ready = SmartAssist::global(cx).has_key();
+     let line = match SmartAssist::said(cx) {
+         Some(said) => said,
+-        None => if ready {
+-            t!("smart.key_saved")
+-        } else {
+-            t!("smart.key_missing")
+-        }
+-        .into_owned(),
++        None => t!("smart.local_line").into_owned(),
+     };
+     rows::card_surface(vec![rows::row(
+         Icon::Bolt,
+         title(t!("smart.title")),
+         Some(readable(line)),
+-        rows::text_button(
+-            "smart-test",
+-            t!("smart.test"),
+-            move |_: &ClickEvent, _: &mut Window, cx| {
+-                // The call goes to Google: off the window's thread, and the answer comes back to the
+-                // page as its line, so the button never looks dead.
+-                let handle = SmartAssist::global(cx).handle();
+-                cx.spawn(async move |cx| {
+-                    let asked = cx
+-                        .background_executor()
+-                        .spawn(async move { crate::smart_assist::test_connection_on(&handle) })
+-                        .await;
+-                    let text = match asked {
+-                        Ok(chain) => match chain.first() {
+-                            Some(model) => t!("smart.test_ok", model = model.clone()).into_owned(),
+-                            None => t!("smart.test_no_model").into_owned(),
+-                        },
+-                        Err(err) => t!("smart.test_failed", error = err).into_owned(),
+-                    };
+-                    log::info!("smart assist: {text}");
+-                    cx.update(|cx| SmartAssist::say(cx, text));
+-                })
+-                .detach();
+-            },
+-        ),
++        gpui::div().into_any_element(),
+     )])
+ }
+ 
+-/// The key: the masked box, and the button that forgets it.
+-pub(super) fn key_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let ready = SmartAssist::global(cx).has_key();
+-    let field = p.panel.assist_key.clone();
+-    let save_field = field.clone();
+-    let save = rows::text_button(
+-        "smart-save",
+-        t!("smart.save_key"),
+-        move |_: &ClickEvent, _: &mut Window, cx| {
+-            let key = save_field.read(cx).text().trim().to_owned();
+-            let text = if key.is_empty() {
+-                t!("smart.key_empty").into_owned()
+-            } else {
+-                match SmartAssist::global(cx).save_key(&key) {
+-                    Ok(()) => {
+-                        // Out of the box at once: the vault has it now, not the window.
+-                        save_field.update(cx, |input, cx| input.set_text(String::new(), cx));
+-                        t!("smart.key_saved_now").into_owned()
+-                    }
+-                    Err(err) => {
+-                        log::warn!("smart assist: {err}");
+-                        t!("smart.key_failed", error = err).into_owned()
+-                    }
+-                }
+-            };
+-            SmartAssist::say(cx, text);
+-        },
+-    );
+-    let forget_field = field.clone();
+-    let forget = rows::text_button(
+-        "smart-forget",
+-        t!("smart.delete_key"),
+-        move |_: &ClickEvent, _: &mut Window, cx| {
+-            let text = match SmartAssist::global(cx).delete_key() {
+-                Ok(()) => {
+-                    // The box says nothing too: a key still in it reads as a key still saved.
+-                    forget_field.update(cx, |input, cx| input.set_text(String::new(), cx));
+-                    t!("smart.key_forgotten").into_owned()
+-                }
+-                Err(err) => {
+-                    log::warn!("smart assist: {err}");
+-                    t!("smart.key_failed", error = err).into_owned()
+-                }
+-            };
+-            SmartAssist::say(cx, text);
+-        },
+-    );
+-    rows::row(
+-        Icon::Bolt,
+-        title(t!("smart.key")),
+-        Some(readable(
+-            if ready {
+-                t!("smart.key_saved")
+-            } else {
+-                t!("smart.key_missing")
+-            }
+-            .into_owned(),
+-        )),
+-        rows::two_controls(
+-            rows::command_field((&field, false)),
+-            theme::s_8(),
+-            rows::two_controls(save, theme::s_8(), forget),
+-        ),
+-    )
+-}
+-
+ /// The four modes. Quick Apply is offered only once its advanced switch is on.
+ pub(super) fn mode(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let settings = SmartAssist::global(cx).settings();
+@@ -217,181 +120,7 @@ pub(super) fn trash_off(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEle
+         },
+     )
+ }
+-
+-/// Whether the folder's names go out on their own, and whether Quick Look may send contents.
+-pub(super) fn privacy(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let settings = SmartAssist::global(cx).settings();
+-    rows::row(
+-        Icon::Search,
+-        title(t!("smart.attach")),
+-        Some(readable(t!("smart.attach_note").into_owned())),
+-        rows::choice_with(
+-            "smart-attach",
+-            &[
+-                (AttachMode::Ask, label(t!("smart.attach_ask"))),
+-                (AttachMode::Auto, label(t!("smart.attach_auto"))),
+-            ],
+-            settings.attach,
+-            |value, cx| SmartAssist::global(cx).change(|st| st.attach = value),
+-            None,
+-            p.ui,
+-        ),
+-    )
+-}
+-
+-pub(super) fn quick_look(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let on = SmartAssist::global(cx).settings().quick_look_read;
+-    on_off_row(
+-        p,
+-        "smart-quick-look",
+-        t!("smart.quick_look"),
+-        t!("smart.quick_look_note"),
+-        on,
+-        |st, value| st.quick_look_read = value,
+-    )
+-}
+-
+-/// The chat's life.
+-pub(super) fn history(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let settings = SmartAssist::global(cx).settings();
+-    rows::row(
+-        Icon::Bolt,
+-        title(t!("smart.history")),
+-        Some(readable(t!("smart.history_note").into_owned())),
+-        rows::choice_with(
+-            "smart-history",
+-            &[
+-                (HistoryMode::MemoryOnly, label(t!("smart.history_memory"))),
+-                (HistoryMode::Keep, label(t!("smart.history_keep"))),
+-            ],
+-            settings.history,
+-            |value, cx| SmartAssist::global(cx).change(|st| st.history = value),
+-            None,
+-            p.ui,
+-        ),
+-    )
+-}
+-
+-/// Automatic, or one of the models the key's own list offered.
+-///
+-/// The pick has to be one of the names the chain actually holds: a name typed by hand was set to
+-/// the empty string and then put back to Auto by `clamp`, so the row offered a choice that could
+-/// not be kept. Here the options are the chain's own order, and what the user picks is what is
+-/// written to the file.
+-pub(super) fn model(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let chosen = SmartAssist::global(cx).settings().model.clone();
+-    // The names the chain would try, best first. Empty until a listing has been read, and then
+-    // the row offers Auto alone rather than a list that isn't there.
+-    let mut names = SmartAssist::global(cx).models();
+-    // A model saved by hand stays on the row even when the list doesn't name it: the pick in
+-    // force has to be visible, or the row would say Auto while another model is being asked.
+-    if let ModelChoice::Manual(name) = &chosen
+-        && !names.iter().any(|known| known == name)
+-    {
+-        names.insert(0, name.clone());
+-    }
+-    // The spec's small status line: which model answers, once a list has been fetched. Before
+-    // that the note is the one it always was.
+-    let note = match SmartAssist::global(cx).active_model() {
+-        Some(model) => Cow::Owned(format!(
+-            "{} · {}",
+-            t!("smart.model_note"),
+-            t!("smart.active_model", model = model)
+-        )),
+-        None => t!("smart.model_note"),
+-    };
+-    let mut options: Vec<(usize, Cow<'static, str>)> = Vec::with_capacity(names.len() + 1);
+-    options.push((0, label(t!("smart.model_auto"))));
+-    for (at, name) in names.iter().enumerate() {
+-        options.push((at + 1, Cow::Owned(name.clone())));
+-    }
+-    let current = match &chosen {
+-        ModelChoice::Auto => 0,
+-        ModelChoice::Manual(name) => names
+-            .iter()
+-            .position(|known| known == name)
+-            .map_or(0, |at| at + 1),
+-    };
+-    rows::row(
+-        Icon::Bolt,
+-        title(t!("smart.model")),
+-        Some(readable(note.into_owned())),
+-        rows::choice_with(
+-            "smart-model",
+-            &options,
+-            current,
+-            move |value, cx| {
+-                let choice = match value {
+-                    0 => ModelChoice::Auto,
+-                    at => ModelChoice::Manual(names[at - 1].clone()),
+-                };
+-                SmartAssist::global(cx).change(move |st| st.model = choice.clone());
+-            },
+-            None,
+-            p.ui,
+-        ),
+-    )
+-}
+-
+-/// The "no internet" switch: the assistant keeps to this PC.
+-pub(super) fn offline(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    // The atomic, not the window's last copy: this row is what turns every message away while
+-    // it is on, so it must draw and set what the assistant will really do.
+-    let on = SmartAssist::global(cx).offline();
+-    on_off_row(
+-        p,
+-        "smart-offline",
+-        t!("smart.offline"),
+-        t!("smart.offline_note"),
+-        on,
+-        |st, value| st.offline = value,
+-    )
+-}
+-
+-/// How long one message waits for an answer. Written down, not hidden: a slow line and a dead
+-/// one look the same, and the user is the one who knows which they have.
+-pub(super) fn timeout(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let seconds = SmartAssist::global(cx).settings().timeout_s;
+-    rows::row(
+-        Icon::Bolt,
+-        title(t!("smart.timeout")),
+-        Some(readable(t!("smart.timeout_note").into_owned())),
+-        rows::text_button(
+-            "smart-timeout",
+-            format!("{seconds}"),
+-            move |_: &ClickEvent, _: &mut Window, cx| {
+-                let next = match seconds {
+-                    0..=29 => 45,
+-                    30..=44 => 60,
+-                    45..=59 => 90,
+-                    60..=89 => 120,
+-                    _ => 30,
+-                };
+-                SmartAssist::global(cx).change(move |st| st.timeout_s = next);
+-            },
+-        ),
+-    )
+-}
+-
+-/// The minute's budget.
+-pub(super) fn rpm(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+-    let rpm = SmartAssist::global(cx).settings().rpm;
+-    rows::row(
+-        Icon::Bolt,
+-        title(t!("smart.rpm")),
+-        Some(readable(t!("smart.rpm_note").into_owned())),
+-        rows::text_button(
+-            "smart-rpm",
+-            format!("{rpm}"),
+-            move |_: &ClickEvent, _: &mut Window, cx| {
+-                let next = if rpm >= 30 { 5 } else { rpm + 5 };
+-                SmartAssist::global(cx).change(move |st| st.rpm = next);
+-            },
+-        ),
+-    )
+-}
+-
+-/// A row whose control is off/on, drawn as the page's two choices: `rows::switch` hands its
++/// The chat's life./// Automatic, or one of the models the key's own list offered./// The "no internet" switch: the assistant keeps to this PC./// How long one message waits for an answer. Written down, not hidden: a slow line and a dead/// The minute's budget./// A row whose control is off/on, drawn as the page's two choices: `rows::switch` hands its
+ /// closure only the built-in `Settings`, and this one changes the assistant's.
+ fn on_off_row(
+     p: &Page<'_>,
+diff --git a/crates/smart_assist/Cargo.toml b/crates/smart_assist/Cargo.toml
+index 281d169..7b239bc 100644
+--- a/crates/smart_assist/Cargo.toml
++++ b/crates/smart_assist/Cargo.toml
+@@ -28,9 +28,6 @@ serde.workspace = true
+ serde_json.workspace = true
+ # The sentence parser "بسيط" reads: the plan builder here turns its command into the card's rows
+ basit = { path = "../basit" }
+-# The samples a Batch Rename pattern is checked against before the user sees it
+-regex.workspace = true
+-parking_lot.workspace = true
+ 
+ [lints]
+ workspace = true
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index c23909a..ea6b422 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -2,34 +2,19 @@
+ // SPDX-License-Identifier: AGPL-3.0-only
+ // Additional terms under section 7 of the license: see NOTICE.
+ 
+-//! The assistant itself: one message in, one answer out, with the gate, the limiter and the model
+-//! chain in between.
++//! The assistant itself: one message in, one answer out.
+ //!
+-//! Nothing here is built at startup. Constructing [`Assist`] reads no file and opens no socket;
+-//! the first network use is [`Assist::test_connection`] or the first [`Assist::send`], which is the
+-//! spec's lazy init.
++//! There is no model, no key and no network here: a message is answered from the folder in front
++//! of the user, from the crate's tables, or it says plainly that it could not.
+ 
+ use std::path::PathBuf;
+ use std::sync::Arc;
+-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
+-use serde_json::{Value, json};
+ 
+-use crate::chat::Conversation;
+-use crate::error_explain::{self, Explanation};
+-use crate::gemini::{self, ApiError, Turn};
+-use crate::host::{Filter, Found, Host};
+-use crate::http::{NoTransport, Transport};
+-use crate::models::ModelCache;
+-use crate::plan::{self, Action, ActionKind, Plan, PlanItem};
+-use crate::prompt::{Entry, system_prompt};
+-use crate::rate_limit::{Limiter, Slot};
+-use crate::regex_samples::{self, Suggestion};
+-use crate::safety::{Gate, Scope, untrusted};
+-use crate::secret::{ApiKey, KeyStore, MemoryStore};
+-use crate::settings::{AttachMode, PermissionMode, Settings};
+-use crate::tools::ToolName;
+-use crate::{MAX_TOOL_ROUNDS, cache};
++use crate::host::{Found, Host};
++use crate::plan::{Action, ActionKind, Plan, PlanItem};
++use crate::settings::{PermissionMode, Settings};
++use crate::cache;
+ 
+ /// What the assistant is looking at, when the user sends a message.
+ #[derive(Clone, Debug, Default)]
+@@ -62,23 +47,10 @@ pub struct Answer {
+ /// The result of one message.
+ #[derive(Clone, Debug)]
+ pub enum Outcome {
+-    /// The model answered; `text` is what to show, and a plan may come with it.
++    /// The assistant answered; `text` is what to show, and a plan may come with it.
+     Answered(Answer),
+-    /// No key saved yet: the panel shows the settings link.
+-    NeedsKey,
+-    /// The folder has names in it and the user hasn't agreed to send them.
+-    NeedsConsent {
+-        /// How many files the folder holds, which is what the question is about.
+-        files: usize,
+-    },
+-    /// Too soon: a request is in the air, the minute's budget is spent, or the server asked for a
+-    /// pause. The panel shows a countdown.
+-    Wait(Duration),
+     /// Something went wrong, in words the user can act on.
+     Error(String),
+-    /// The "no internet" switch is on and this PC could not work the message out on its own: the
+-    /// panel says so instead of waiting for a model that will not be asked.
+-    Offline,
+ }
+ 
+ /// One step of a message: an answer, or something the caller must do first.
+@@ -91,21 +63,10 @@ pub enum Outcome {
+ pub enum Step {
+     /// The message is answered.
+     Done(Answer),
+-    /// The caller runs this and feeds the result back.
+-    Ask(ToolAsk),
+     /// It stopped: no key, no consent, a wait, or an error.
+     Failed(Outcome),
+ }
+ 
+-/// What the app is asked to do between two steps.
+-#[derive(Clone, Debug)]
+-pub enum ToolAsk {
+-    /// Run `search_files`' filter over the local index and answer
+-    /// `{"found": n, "files": [{"p": …, "s": …, "d": …}]}`.
+-    Search(Filter),
+-    /// Put these paths on the shelf and answer `{"staged": n}`.
+-    Stage(Vec<PathBuf>),
+-}
+ 
+ /// The assistant.
+ /// What the next messages are for. The user sets it with a prefix at the start of a message
+@@ -182,34 +143,14 @@ pub fn say_prefix(text: &str) -> (Option<Say>, String) {
+ 
+ pub struct Assist {
+     settings: Settings,
+-    store: Box<dyn KeyStore>,
+-    transport: Arc<dyn Transport>,
+-    /// The model list and the one that answered last.
+-    pub cache: ModelCache,
+-    limiter: Limiter,
+-    chat: Conversation,
+-    /// The model that answered last, for the status line.
+-    active: Option<String>,
+     /// What the messages are for, once the user has said. `None` keeps the old reading: a
+     /// question is answered, an order is carried out.
+     say: Option<Say>,
+-    /// Where the cache is written; `None` keeps it in memory (tests, a portable run).
++    /// Where the settings are written; `None` keeps them in memory (tests, a portable run).
+     dir: Option<PathBuf>,
+-    /// The gate for the message in flight, kept between steps.
+-    gate: Option<Gate>,
+-    /// What the message has answered so far.
+-    answer: Answer,
+-    /// The calls the model asked for that are still to run.
+-    queue: std::collections::VecDeque<gemini::Call>,
+-    /// The call waiting for the app's answer, and what it asked for.
+-    pending: Option<(String, ToolAsk)>,
+-    /// How many times the model has been asked in this message.
+-    rounds: usize,
+-    /// Set by the window's cancel button. The call already in flight cannot be interrupted (the
+-    /// HTTP stack is inside a blocking read), but nothing is started after it: no retry, no next
+-    /// model, no next round.
+-    cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
+-    /// The local reader, when one is wired in: asked before any model, every time.
++    /// The words of the message before this one, for a follow-up that names nothing.
++    last_user: Option<String>,
++    /// The local reader, when one is wired in: asked before anything else, every time.
+     local: Option<Arc<dyn crate::local::LocalReader>>,
+     /// The places the last card offered, when it offered more than one: "افتح التاني" picks one of
+     /// them, and a card the user ignored is forgotten by the next plan that offers its own.
+@@ -217,58 +158,26 @@ pub struct Assist {
+ }
+ 
+ impl Assist {
+-    /// A bare assistant: settings, a session-only key store and no transport. The app replaces the
+-    /// last two with its own.
+-    pub fn new(settings: Settings) -> Self {
+-        Self::with_parts(
+-            settings,
+-            Box::new(MemoryStore::new()),
+-            Arc::new(NoTransport),
+-        )
+-    }
+-
+-    /// The assistant with the parts it really uses: where the key lives, and how calls leave.
+-    pub fn with_parts(
+-        mut settings: Settings,
+-        store: Box<dyn KeyStore>,
+-        transport: Arc<dyn Transport>,
+-    ) -> Self {
++    /// A bare assistant: the settings, and nothing else to set up. There is no key and no
++    /// transport to give it, because there is nothing that leaves this machine.
++    pub fn new(mut settings: Settings) -> Self {
+         settings.clamp();
+-        let limiter = Limiter::new(settings.rpm);
+         Self {
+             settings,
+-            store,
+-            transport,
+-            cache: ModelCache::default(),
+-            limiter,
+-            chat: Conversation::new(),
+-            active: None,
+             say: None,
+             dir: None,
+-            gate: None,
+-            answer: Answer::default(),
+-            queue: std::collections::VecDeque::new(),
+-            pending: None,
+-            rounds: 0,
+-            cancel: None,
++            last_user: None,
+             local: None,
+             choices: Vec::new(),
+         }
+     }
+ 
+-    /// The folder the two small files live in, and the cache read from it. Called once, by the
+-    /// app, when the panel is first opened — never at startup.
++    /// The folder the settings file lives in. Called once, by the app, when the panel is first
++    /// opened — never at startup.
+     pub fn attach_dir(&mut self, dir: PathBuf) {
+-        self.cache = cache::load_cache(&dir);
+         self.dir = Some(dir);
+     }
+ 
+-    /// The models the chain would try, in its order: the settings page's picker, and the
+-    /// cached list when it has one. Empty until a listing has been fetched or read from disk.
+-    pub fn models(&self) -> Vec<String> {
+-        self.cache.chain()
+-    }
+-
+     /// What the messages are for, once the user has said: a mode holds until another one is set.
+     pub fn say(&self) -> Option<Say> {
+         self.say
+@@ -279,10 +188,9 @@ impl Assist {
+         &self.settings
+     }
+ 
+-    /// Changes the settings; the limiter follows the new budget at once.
++    /// Changes the settings, and writes them where the app pointed.
+     pub fn set_settings(&mut self, mut settings: Settings) {
+         settings.clamp();
+-        self.limiter.set_rpm(settings.rpm);
+         self.settings = settings;
+         if let Some(dir) = &self.dir {
+             // A settings file that can't be written is not a reason to lose the change the
+@@ -291,97 +199,15 @@ impl Assist {
+         }
+     }
+ 
+-    /// The model that answered last, for the "Active: …" line.
+-    pub fn active_model(&self) -> Option<&str> {
+-        self.active.as_deref()
+-    }
+-
+-    /// Whether a key is saved.
+-    pub fn has_key(&self) -> bool {
+-        matches!(self.store.load(), Ok(Some(_)))
+-    }
+-
+-    /// Saves a pasted key into the vault. It is never written anywhere else.
+-    pub fn save_key(&mut self, raw: &str) -> Result<(), String> {
+-        let key = ApiKey::new(raw).map_err(|err| err.text(self.settings.lang))?;
+-        self.store
+-            .save(&key)
+-            .map_err(|err| err.text(self.settings.lang))
+-    }
+-
+-    /// Forgets the saved key. Nothing else about the assistant changes.
+-    pub fn delete_key(&mut self) -> Result<(), String> {
+-        self.store
+-            .delete()
+-            .map_err(|err| err.text(self.settings.lang))
+-    }
+-
+-    /// The settings page's "test the connection and find the model": one `GET /v1beta/models`,
+-    /// then the chain is cached for a day.
+-    pub fn test_connection(&mut self) -> Result<Vec<String>, ApiError> {
+-        let key = self.store.load().ok().flatten().ok_or(ApiError::Auth)?;
+-        let models = gemini::list_models(&*self.transport, &key)?;
+-        self.cache = ModelCache {
+-            fetched_at: unix_now(),
+-            models,
+-            chosen: self.cache.chosen.clone(),
+-        };
+-        if let Some(dir) = &self.dir {
+-            let _ = cache::save_cache(dir, &self.cache);
+-        }
+-        let chain = self.chain();
+-        if chain.is_empty() {
+-            // Models came back but none of them can chat: the count and the first name are what
+-            // makes this actionable instead of "no result".
+-            return Err(ApiError::Shape(format!(
+-                "{} models came back and none of them can chat; the first was \"{}\"",
+-                self.cache.models.len(),
+-                self.cache
+-                    .models
+-                    .first()
+-                    .map_or("", |model| model.name.as_str())
+-            )));
+-        }
+-        self.active = chain.first().cloned();
+-        Ok(chain)
+-    }
+-
+-    /// The chain of models to try: the manual pick first when there is one, else the cache's
+-    /// order.
+-    fn chain(&self) -> Vec<String> {
+-        let mut chain = self.cache.chain();
+-        if let Some(manual) = self.settings.model.manual() {
+-            chain.retain(|name| name != manual);
+-            chain.insert(0, manual.to_owned());
+-        }
+-        chain
+-    }
+-
+-    /// Wires the local reader in: from then on it is asked before any model.
++    /// Wires the local reader in: from then on it is what answers, every time.
+     pub fn set_local(&mut self, reader: Arc<dyn crate::local::LocalReader>) {
+         self.local = Some(reader);
+     }
+ 
+-    /// The window's cancel button: the flag it sets is read between attempts, never inside the
+-    /// one that is already on the wire.
+-    pub fn set_cancel(&mut self, flag: Arc<std::sync::atomic::AtomicBool>) {
+-        self.cancel = Some(flag);
+-    }
+-
+     /// The last thing the user said, in their own words: what a teaching order with no question
+     /// in it is an answer to.
+     fn last_user_text(&self) -> Option<String> {
+-        self.chat
+-            .messages
+-            .iter()
+-            .rev()
+-            .find(|message| message.from_user)
+-            .and_then(|message| {
+-                message.pieces.iter().rev().find_map(|piece| match piece {
+-                    crate::chat::Piece::Text { text } => Some(text.clone()),
+-                    _ => None,
+-                })
+-            })
++        self.last_user.clone()
+     }
+ 
+     /// What the assistant says when nothing carried the message out: the list of what it can do
+@@ -467,40 +293,14 @@ impl Assist {
+ 
+     /// Sleeps through the window the server named, in small steps so the stop button is heard.
+     /// `false` when the user stopped it.
+-    fn hold(&self, wait: Duration) -> bool {
+-        let wait = if cfg!(test) { Duration::ZERO } else { wait };
+-        let began = Instant::now();
+-        while began.elapsed() < wait {
+-            if self.stopped() {
+-                return false;
+-            }
+-            let left = wait.saturating_sub(began.elapsed());
+-            std::thread::sleep(Duration::from_millis(200).min(left));
+-        }
+-        !self.stopped()
+-    }
+-
+     /// Whether the user stopped this message.
+-    fn stopped(&self) -> bool {
+-        self.cancel
+-            .as_ref()
+-            .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed))
+-    }
+-
+     /// One message.
+     /// One message, start to finish, with a host that answers at once: the tests' way, and the
+     /// way a caller with no background work of its own uses.
+     pub fn send(&mut self, text: &str, ctx: &Ctx, host: &dyn Host) -> Outcome {
+-        let mut step = self.begin(text, ctx, host);
+-        loop {
+-            match step {
+-                Step::Done(answer) => return Outcome::Answered(answer),
+-                Step::Failed(outcome) => return outcome,
+-                Step::Ask(ask) => {
+-                    let result = self.answer_with(ask, host);
+-                    step = self.feed(result, host);
+-                }
+-            }
++        match self.begin(text, ctx, host) {
++            Step::Done(answer) => Outcome::Answered(answer),
++            Step::Failed(outcome) => outcome,
+         }
+     }
+ 
+@@ -568,7 +368,7 @@ impl Assist {
+                 )
+             })
+         {
+-            self.chat.push_user(text);
++            self.last_user = Some(text.to_owned());
+             return Step::Done(Answer {
+                 text: said,
+                 ..Answer::default()
+@@ -584,7 +384,7 @@ impl Assist {
+             && let Some(plan) = self.pick_choice(text)
+         {
+             self.choices = plan.choices.clone();
+-            self.chat.push_user(text);
++            self.last_user = Some(text.to_owned());
+             return Step::Done(Answer {
+                 text: String::new(),
+                 plan: Some(plan),
+@@ -597,7 +397,7 @@ impl Assist {
+             && let Some(plan) = local.read(text, &ctx.folder, host, &listing, &ctx.selected)
+             && crate::local::allowed(text, &plan)
+         {
+-            self.chat.push_user(text);
++            self.last_user = Some(text.to_owned());
+             return Step::Done(Answer {
+                 text: String::new(),
+                 plan: Some(plan),
+@@ -623,14 +423,14 @@ impl Assist {
+             // What it has been taught, or knows from its own files, comes before anything read
+             // from this folder: a fact is a fact wherever the user is standing.
+             if let Some(said) = crate::kb::answer(text, self.last_user_text().as_deref()) {
+-                self.chat.push_user(text);
++                self.last_user = Some(text.to_owned());
+                 return Step::Done(Answer {
+                     text: said,
+                     ..Answer::default()
+                 });
+             }
+             let said = crate::local::chat_answer(text, &facts, self.settings.lang);
+-            self.chat.push_user(text);
++            self.last_user = Some(text.to_owned());
+             return Step::Done(Answer {
+                 text: said,
+                 ..Answer::default()
+@@ -673,7 +473,7 @@ impl Assist {
+                     self.settings.lang,
+                 )
+             }) {
+-                self.chat.push_user(text);
++                self.last_user = Some(text.to_owned());
+                 return Step::Done(Answer {
+                     text: said,
+                     ..Answer::default()
+@@ -689,616 +489,28 @@ impl Assist {
+         // A mode that says "only orders" or "only questions" does not fall through to anything
+         // else: what the layer it named could not do is the answer, in one plain sentence.
+         if orders_only || asks_only {
+-            self.chat.push_user(text);
++            self.last_user = Some(text.to_owned());
+             // The mode named the layer: in "orders only" an unanswered message is an order the
+             // assistant did not understand, and in "questions only" it is a question it cannot
+             // answer, whatever the sentence looked like.
+             return Step::Failed(Outcome::Error(self.nothing_done(text, asks_only)));
+         }
+-        // No model is asked anything. What the local layer and the local plans could not carry out
+-        // says so in one plain sentence, and the turn ends there: the code that talks to the model
+-        // is still in the tree, behind a switch that is off.
+-        if !self.settings.ai_enabled {
+-            self.chat.push_user(text);
+-            // A question that got no answer says "I don't know"; an order that was not carried
+-            // out says which one it did not understand, and where the list is. Neither says why,
+-            // and neither guesses.
+-            return Step::Failed(Outcome::Error(
+-                self.nothing_done(text, asks_only || crate::local::is_question(text)),
+-            ));
+-        }
+-        let key = match self.store.load() {
+-            Ok(Some(key)) => key,
+-            Ok(None) => return Step::Failed(Outcome::NeedsKey),
+-            Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
+-        };
+-        // The whole machine, not one folder: the assistant starts at a drive and the user asked
+-        // for every path. The gate's own refusals still stand.
+-        let gate = Gate::new(Scope::device(), &self.settings.ignore_extra);
+-        if self.settings.offline {
+-            self.chat.push_user(text);
+-            return Step::Failed(Outcome::Offline);
+-        }
+-        self.chat.push_user(text);
+-
+-        // The folder's own names, when the mode can use them and the user agreed.
+-        if mode != PermissionMode::ChatOnly {
+-            // The folder itself no longer travels with the question: the model asks for it with
+-            // `list_current_folder`, and pays for it only when the answer needs it. The consent
+-            // stays where it was, because the tool's answer carries the same names the listing
+-            // would have.
+-            if self.settings.attach == AttachMode::Ask && !ctx.consented && listing.tally.total > 0
+-            {
+-                self.chat.messages.pop();
+-                return Step::Failed(Outcome::NeedsConsent {
+-                    files: listing.tally.total,
+-                });
+-            }
+-        }
+-
+-        self.gate = Some(gate);
+-        self.answer = Answer::default();
+-        self.queue.clear();
+-        self.pending = None;
+-        self.rounds = 0;
+-        self.drive(&key, host)
+-    }
+-
+-    /// The app's answer to a [`ToolAsk`]: the message goes on from there.
+-    pub fn feed(&mut self, result: Value, host: &dyn Host) -> Step {
+-        let Some((name, _ask)) = self.pending.take() else {
+-            let said = self
+-                .settings
+-                .lang
+-                .pick("مفيش حاجة مستنية رد", "there was nothing to answer");
+-            return Step::Failed(Outcome::Error(said.to_owned()));
+-        };
+-        self.chat.push_result(&name, result);
+-        let key = match self.store.load() {
+-            Ok(Some(key)) => key,
+-            Ok(None) => return Step::Failed(Outcome::NeedsKey),
+-            Err(err) => return Step::Failed(Outcome::Error(err.to_string())),
+-        };
+-        self.drive(&key, host)
+-    }
+-
+-    /// The loop: run the calls the model asked for, ask again with their answers, and stop when
+-    /// it answers in words, asks for something the app must do, or runs out of rounds.
+-    fn drive(&mut self, key: &ApiKey, host: &dyn Host) -> Step {
+-        let mode = self.settings.effective_mode();
+-        let tools = self.settings.tools();
+-        let system = system_prompt(mode);
+-        loop {
+-            if let Some(call) = self.queue.pop_front() {
+-                if let Some(ask) = self.ask_for(&call) {
+-                    self.pending = Some((call.name.clone(), ask.clone()));
+-                    return Step::Ask(ask);
+-                }
+-                let (result, note) = self.run_call(&call, host);
+-                self.chat.push_result(&call.name, result);
+-                if let Some(note) = note {
+-                    self.answer.text = note;
+-                }
+-                continue;
+-            }
+-            if self.rounds >= MAX_TOOL_ROUNDS {
+-                break;
+-            }
+-            self.rounds += 1;
+-            let request = gemini::build_request(&system, tools, self.chat.contents());
+-            let turn = match self.turn(key, &request) {
+-                Ok(turn) => turn,
+-                Err(err) => return Step::Failed(outcome_for(err, self.settings.lang)),
+-            };
+-            self.chat.push_model(&turn);
+-            if !turn.text.trim().is_empty() {
+-                // The turn is kept as it is; the answer's text is a copy of it.
+-                self.answer.text.clone_from(&turn.text);
+-            }
+-            if turn.calls.is_empty() {
+-                break;
+-            }
+-            self.queue.extend(turn.calls);
+-        }
+-        // The tool round has done its work: the big JSON in it is replaced by one line, so the
+-        // next message doesn't carry a listing the model has already read.
+-        let note = match (
+-            &self.answer.plan,
+-            self.answer.staged,
+-            self.answer.found.len(),
+-        ) {
+-            (Some(plan), _, _) => format!("[Proposed {} changes]", plan.items.len()),
+-            (None, staged, _) if staged > 0 => format!("[Put {staged} files on the shelf]"),
+-            (None, 0, found) if found > 0 => format!("[Found {found} files]"),
+-            _ => "[Answered with a tool]".to_owned(),
+-        };
+-        if self
+-            .chat
+-            .messages
+-            .iter()
+-            .any(|message| message.note.is_none())
+-        {
+-            self.chat.prune(note);
+-        }
+-        self.keep_history();
+-        Step::Done(self.answer.clone())
+-    }
+-
+-    /// Whether this call is one the app must run, and which.
+-    fn ask_for(&self, call: &gemini::Call) -> Option<ToolAsk> {
+-        match ToolName::parse(&call.name) {
+-            Some(ToolName::SearchFiles) => {
+-                let filter = Filter::from_args(&call.args);
+-                Some(ToolAsk::Search(filter))
+-            }
+-            Some(ToolName::StageToShelf) => {
+-                let gate = self.gate.as_ref()?;
+-                let paths: Vec<PathBuf> = call
+-                    .args
+-                    .get("paths")
+-                    .and_then(|paths| paths.as_array())
+-                    .map_or_else(Vec::new, |paths| {
+-                        paths
+-                            .iter()
+-                            .filter_map(|path| path.as_str())
+-                            .filter_map(|path| gate.check(std::path::Path::new(path)).ok())
+-                            .collect()
+-                    });
+-                Some(ToolAsk::Stage(paths))
+-            }
+-            _ => None,
+-        }
+-    }
+-
+-    /// The answer to an ask, for a host that answers at once.
+-    fn answer_with(&mut self, ask: ToolAsk, host: &dyn Host) -> Value {
+-        match ask {
+-            ToolAsk::Search(filter) => {
+-                if let Some(folder) = &filter.folder
+-                    && let Some(gate) = &self.gate
+-                    && let Err(why) = gate.check(folder)
+-                {
+-                    return json!({ "refused": why.to_string() });
+-                }
+-                let found = host.search(&filter);
+-                let files: Vec<Value> = found
+-                    .iter()
+-                    .map(|file| {
+-                        json!({
+-                            "p": untrusted(&file.path.to_string_lossy()),
+-                            "s": file.size,
+-                            "d": file.changed,
+-                        })
+-                    })
+-                    .collect();
+-                let count = found.len();
+-                self.answer.found = found;
+-                json!({ "found": count, "files": files })
+-            }
+-            ToolAsk::Stage(paths) => {
+-                let staged = host.stage(&paths);
+-                self.answer.staged = staged;
+-                json!({ "staged": staged })
+-            }
+-        }
+-    }
+-
+-    /// Sends a request, stepping down the chain on a 404, a spent quota or a refused tool, and
+-    /// trying again when Google is merely busy.
+-    fn turn(&mut self, key: &ApiKey, request: &Value) -> Result<Turn, ApiError> {
+-        let chain = self.chain_for(key);
+-        if chain.is_empty() {
+-            return Err(ApiError::Shape("no model to talk to".to_owned()));
+-        }
+-        let mut last = ApiError::NotFound;
+-        // One message gets this long in total: with the retries and the model chain, an
+-        // unbounded wait is what made the panel sit there for two minutes.
+-        let began = Instant::now();
+-        let deadline = began + Duration::from_secs(u64::from(self.settings.timeout_s));
+-        // Stepping on to another model is worth the wait, but not an unbounded one: the whole
+-        // chain gets twice the wait of one call, which is the window the panel allows a step
+-        // before it stops believing the answer is still coming.
+-        let mut hard =
+-            began + Duration::from_secs(u64::from(self.settings.timeout_s).saturating_mul(2));
+-        // One hold per message: a window that is spent twice in one turn is a limit the user has
+-        // to know about, not something to keep sleeping through.
+-        let mut held = false;
+-        for model in chain.iter().take(4) {
+-            if self.stopped() {
+-                return Err(ApiError::Cancelled);
+-            }
+-            if Instant::now() >= hard {
+-                break;
+-            }
+-            match self.limiter.try_acquire(Instant::now()) {
+-                Slot::Go => {}
+-                // A pause is not a failure: it is the same quota answer, with the time the
+-                // server itself asked for. A window we are still inside is waited out like the
+-                // one Google names, once; only a second pause in one message is shown as a
+-                // countdown for the user to decide.
+-                Slot::Busy => return Err(ApiError::Busy),
+-                Slot::Wait(wait) if !held && wait <= HOLD_CAP => {
+-                    held = true;
+-                    self.limiter.cooldown(Instant::now(), wait);
+-                    if !self.hold(wait) {
+-                        return Err(ApiError::Cancelled);
+-                    }
+-                    hard = Instant::now()
+-                        + Duration::from_secs(u64::from(self.settings.timeout_s).saturating_mul(2));
+-                    self.limiter.cancel_cooldown();
+-                    match self.limiter.try_acquire(Instant::now()) {
+-                        Slot::Go => {}
+-                        Slot::Busy => return Err(ApiError::Busy),
+-                        Slot::Wait(left) => {
+-                            return Err(ApiError::Quota {
+-                                wait: Some(left),
+-                                daily: false,
+-                            });
+-                        }
+-                    }
+-                }
+-                Slot::Wait(wait) => {
+-                    return Err(ApiError::Quota {
+-                        wait: Some(wait),
+-                        daily: false,
+-                    });
+-                }
+-            }
+-            let mut result = self.ask(key, model, request);
+-            self.limiter.release();
+-            // A 503, a 429 or a timeout is Google having a moment, not an answer: try the same
+-            // model again, 1s and 3s and 7s apart, and only then say anything.
+-            for wait in backoff() {
+-                let Err(err) = &result else { break };
+-                if !err.retryable() || Instant::now() + *wait >= deadline {
+-                    break;
+-                }
+-                std::thread::sleep(*wait);
+-                if self.stopped() {
+-                    return Err(ApiError::Cancelled);
+-                }
+-                // No slot to retry with: whatever the limiter said is what the user hears.
+-                if !matches!(self.limiter.try_acquire(Instant::now()), Slot::Go) {
+-                    break;
+-                }
+-                result = self.ask(key, model, request);
+-                self.limiter.release();
+-            }
+-            // A spent minute is not a failure: the server said how long the window is, so the
+-            // turn waits it out and asks the same model again, rather than handing back an error
+-            // the user can only answer by pressing send once more.
+-            if let Err(ApiError::Quota {
+-                wait: Some(wait),
+-                daily: false,
+-            }) = &result
+-                && !held
+-                && *wait <= HOLD_CAP
+-            {
+-                held = true;
+-                let wait = *wait;
+-                self.limiter.cooldown(Instant::now(), wait);
+-                if !self.hold(wait) {
+-                    return Err(ApiError::Cancelled);
+-                }
+-                // The pause was not the answer's fault: the window for the answer starts again.
+-                hard = Instant::now()
+-                    + Duration::from_secs(u64::from(self.settings.timeout_s).saturating_mul(2));
+-                self.limiter.cancel_cooldown();
+-                match self.limiter.try_acquire(Instant::now()) {
+-                    Slot::Go => {
+-                        result = self.ask(key, model, request);
+-                        self.limiter.release();
+-                    }
+-                    Slot::Busy => return Err(ApiError::Busy),
+-                    Slot::Wait(left) => {
+-                        return Err(ApiError::Quota {
+-                            wait: Some(left),
+-                            daily: false,
+-                        });
+-                    }
+-                }
+-            }
+-            match result {
+-                Ok(turn) => {
+-                    self.active = Some(model.clone());
+-                    self.cache.remember(model);
+-                    if let Some(dir) = &self.dir {
+-                        let _ = cache::save_cache(dir, &self.cache);
+-                    }
+-                    return Ok(turn);
+-                }
+-                Err(err) if err.worth_another_model() => {
+-                    // Which model said no, and why: the chain hides three different faults behind
+-                    // one sentence, and the log is where they stay different.
+-                    log::warn!("smart assist: model {model} failed: {err}");
+-                    if let ApiError::Quota {
+-                        wait: Some(wait),
+-                        daily: false,
+-                    } = &err
+-                    {
+-                        self.limiter.cooldown(Instant::now(), *wait);
+-                    }
+-                    last = err;
+-                }
+-                Err(err) => return Err(err),
+-            }
+-        }
+-        Err(last)
+-    }
+-
+-    /// One call, streamed: the answer arrives as it is written, so the wait for it is not one
+-    /// long silence that a receive window can read as a dead line. A stream that cannot start at
+-    /// all falls back to the plain call, which is what every version before this one used; a
+-    /// refusal Google itself sent (a missing model, a spent quota) is answered the same way by
+-    /// both, so it is passed on rather than asked for twice.
+-    fn ask(&self, key: &ApiKey, model: &str, request: &Value) -> Result<Turn, ApiError> {
+-        // One wait for both ways of asking. A stream that ran out its window is not followed by
+-        // a plain call with a fresh window of its own: together they were twice the wait the
+-        // panel allows a step, so the panel gave up first and threw away an answer still coming.
+-        let began = Instant::now();
+-        let budget = Duration::from_secs(u64::from(self.settings.timeout_s));
+-        match gemini::generate_stream(&*self.transport, key, model, request, &mut |_| {}) {
+-            Err(err @ (ApiError::Transport(_) | ApiError::Slow(_) | ApiError::Broken(_))) => {
+-                if began.elapsed() >= budget {
+-                    return Err(err);
+-                }
+-                gemini::generate(&*self.transport, key, model, request)
+-            }
+-            other => other,
+-        }
+-    }
+-
+-    /// The chain, fetching the list first when the cache is a day old or empty.
+-    fn chain_for(&mut self, key: &ApiKey) -> Vec<String> {
+-        if !self.cache.is_fresh(unix_now()) {
+-            // The list is a convenience, not the key's proof: a turn still runs on the names
+-            // Google points at the current model, and a key that is actually refused says so on
+-            // the call itself.
+-            if let Ok(models) = gemini::list_models(&*self.transport, key) {
+-                self.cache = ModelCache {
+-                    fetched_at: unix_now(),
+-                    models,
+-                    chosen: self.cache.chosen.clone(),
+-                };
+-                if let Some(dir) = &self.dir {
+-                    let _ = cache::save_cache(dir, &self.cache);
+-                }
+-            }
+-        }
+-        let chain = self.chain();
+-        if chain.is_empty() {
+-            gemini::fallback_chain()
+-        } else {
+-            chain
+-        }
+-    }
+-
+-    /// Runs one call locally. The answer is what the model reads next round; a note is something
+-    /// the user must see even when the model's own reply is thin.
+-    fn run_call(&mut self, call: &gemini::Call, host: &dyn Host) -> (Value, Option<String>) {
+-        let Some(gate) = self.gate.clone() else {
+-            return (json!({ "error": "no folder" }), None);
+-        };
+-        let tool = ToolName::parse(&call.name);
+-        match tool {
+-            Some(ToolName::ListCurrentFolder) => {
+-                let listing = host.listing();
+-                let entries: Vec<Entry<'_>> = listing
+-                    .entries
+-                    .iter()
+-                    .map(|item| Entry {
+-                        name: &item.name,
+-                        folder: item.folder,
+-                        size: item.size,
+-                        changed: &item.changed,
+-                        ext: &item.ext,
+-                    })
+-                    .collect();
+-                let shown = entries.len();
+-                (
+-                    crate::prompt::listing_value(&entries, &listing.tally, listing.more, shown),
+-                    None,
+-                )
+-            }
+-            Some(ToolName::SearchFiles) => {
+-                let filter = Filter::from_args(&call.args);
+-                if let Some(folder) = &filter.folder
+-                    && let Err(why) = gate.check(folder)
+-                {
+-                    return (json!({ "refused": why.to_string() }), Some(why.to_string()));
+-                }
+-                let found = host.search(&filter);
+-                let files: Vec<Value> = found
+-                    .iter()
+-                    .map(|file| {
+-                        json!({
+-                            "p": untrusted(&file.path.to_string_lossy()),
+-                            "s": file.size,
+-                            "d": file.changed,
+-                        })
+-                    })
+-                    .collect();
+-                let count = found.len();
+-                self.answer.found = found;
+-                (json!({ "found": count, "files": files }), None)
+-            }
+-            Some(ToolName::ProposeChanges) => {
+-                let settings = self.settings.clone();
+-                match plan::from_args(
+-                    &call.args,
+-                    &gate,
+-                    |kind| settings.allows_action(kind),
+-                    |path| host.exists(path),
+-                    settings.lang,
+-                ) {
+-                    Ok(plan) => {
+-                        let count = plan.items.len();
+-                        self.answer.plan = Some(plan);
+-                        (json!({ "proposed": count }), None)
+-                    }
+-                    Err(err) => {
+-                        let text = err.to_string();
+-                        (json!({ "refused": text }), Some(text))
+-                    }
+-                }
+-            }
+-            Some(ToolName::StageToShelf) => {
+-                let paths: Vec<PathBuf> = call
+-                    .args
+-                    .get("paths")
+-                    .and_then(|paths| paths.as_array())
+-                    .map_or_default(|paths| {
+-                        paths
+-                            .iter()
+-                            .filter_map(|path| path.as_str())
+-                            .filter_map(|path| gate.check(std::path::Path::new(path)).ok())
+-                            .collect()
+-                    });
+-                let staged = host.stage(&paths);
+-                self.answer.staged = staged;
+-                (json!({ "staged": staged }), None)
+-            }
+-            None => (json!({ "error": "unknown tool" }), None),
+-        }
++        // Nothing here asks a model anything: what the folder's own layer and the local plans
++        // could not carry out says so in one plain sentence, and the turn ends there.
++        self.last_user = Some(text.to_owned());
++        Step::Failed(Outcome::Error(
++            self.nothing_done(text, asks_only || crate::local::is_question(text)),
++        ))
+     }
+ 
+-    /// Writes the chat when the user asked for it to be kept: the newest fifty messages, inside
+-    /// the size the spec gives. In memory only (the default) nothing is written at all.
+-    fn keep_history(&self) {
+-        if self.settings.history != crate::settings::HistoryMode::Keep {
+-            return;
+-        }
+-        if let Some(dir) = &self.dir {
+-            let _ = cache::save_chat(dir, &self.chat);
+-        }
+-    }
+-
+-    /// Reads the kept chat back, when there is one and the user keeps it.
+-    pub fn restore_history(&mut self) {
+-        if self.settings.history != crate::settings::HistoryMode::Keep {
+-            return;
+-        }
+-        if let Some(dir) = &self.dir {
+-            self.chat = cache::load_chat(dir);
+-        }
+-    }
+-
+-    /// "Suggest a pattern from these samples", for Batch Rename. The samples go out; the folder
+-    /// does not.
+-    pub fn suggest_regex(&mut self, samples: &[String]) -> Result<Suggestion, String> {
+-        let key = self.key()?;
+-        let prompt = regex_samples::prompt(samples);
+-        let request = gemini::build_request(
+-            "You write regular expressions for the Rust regex crate. Reply with JSON only.",
+-            &[],
+-            json!([{ "role": "user", "parts": [{ "text": prompt }] }]),
+-        );
+-        let lang = self.settings.lang;
+-        let turn = self.turn(&key, &request).map_err(|err| err.text(lang))?;
+-        let suggestion = regex_samples::parse(&turn.text).ok_or_else(|| {
+-            lang.pick("الرد مكانش نمط", "the reply wasn't a pattern")
+-                .to_owned()
+-        })?;
+-        regex_samples::check(&suggestion.pattern, samples)?;
+-        Ok(suggestion)
+-    }
+-
+-    /// "Explain this error", for the operations queue.
+-    pub fn explain_error(&mut self, error: &str) -> Result<Explanation, String> {
