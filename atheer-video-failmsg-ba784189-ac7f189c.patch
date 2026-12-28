@@ -1,0 +1,118 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index e585bc00..f1c3a015 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -305,6 +305,12 @@ settings.background_video_path:
+ settings.background_video_hint:
+   en: "Browse, or paste a path and press Enter. If it can't play, the picture above shows in its place."
+   ar: "اختار ملف، أو الصق المسار واضغط Enter. لو مش قادر يشتغل، الصورة اللي فوق بتحل مكانه."
++settings.background_video_failed:
++  en: "This video can't be played, so the picture above shows in its place."
++  ar: "الفيديو ده مش بيتشغّل، فالصورة اللي فوق هي اللي بتظهر مكانه."
++settings.background_video_no_decoder:
++  en: "This system has no video decoder Arke can use, so the picture above shows in its place."
++  ar: "الجهاز ده مفيهوش ديكودر فيديو أثير يقدر يستخدمه، فالصورة اللي فوق هي اللي بتظهر مكانه."
+ settings.background_video_pick_title:
+   en: "Choose a background video"
+   ar: "اختيار فيديو خلفية"
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index b9412844..9c547ead 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -469,6 +469,12 @@ pub(super) fn background(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
+ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let (s, page) = (p.s, p.panel);
+     let input = &page.video_input;
++    // Why the file can't play, when it can't: the picture above stands in for it, and this says
++    // so in words instead of leaving the user to wonder (`video_backdrop.rs`).
++    let failed = s
++        .background_video
++        .as_deref()
++        .and_then(crate::workspace::video_backdrop::failure);
+     let field = crate::components::field(input, p.window, cx).w_full();
+     let browse = text_button(
+         "background-video-browse",
+@@ -511,6 +517,14 @@ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) ->
+             .flex_col()
+             .gap(theme::s_12())
+             .child(chooser)
++            .when_some(failed, |d, reason| {
++                d.child(
++                    div()
++                        .text_size(theme::fs_12())
++                        .text_color(theme::danger())
++                        .child(readable(reason)),
++                )
++            })
+             .child(
+                 div()
+                     .flex()
+diff --git a/crates/app/src/workspace/video_backdrop.rs b/crates/app/src/workspace/video_backdrop.rs
+index 05be3bc6..da56dff0 100644
+--- a/crates/app/src/workspace/video_backdrop.rs
++++ b/crates/app/src/workspace/video_backdrop.rs
+@@ -53,6 +53,30 @@ fn ring(handles: Vec<u64>, width: u32, height: u32) -> crate::platform::SharedTe
+     }
+ }
+ 
++/// Why the video the settings name last failed to play, and which file it was. The settings page
++/// says it under the video's own file, so a video that can't play is not a picture that came back
++/// with no word about it. The reason itself, for a report, is in the log (`video_host.rs`).
++static FAILURE: parking_lot::Mutex<Option<(PathBuf, String)>> = parking_lot::Mutex::new(None);
++
++/// Why `path` failed to play, if it did: the line the settings page shows under its file.
++pub(crate) fn failure(path: &Path) -> Option<String> {
++    let failed = FAILURE.lock();
++    let Some((failed, reason)) = failed.as_ref() else {
++        return None;
++    };
++    (failed == path).then(|| reason.clone())
++}
++
++/// Records why `path` failed to play, for the settings page.
++fn note_failure(path: &Path, reason: String) {
++    *FAILURE.lock() = Some((path.to_path_buf(), reason));
++}
++
++/// The video opened and plays: what failed before it is no longer the truth.
++fn clear_failure() {
++    *FAILURE.lock() = None;
++}
++
+ /// The window's video background.
+ pub(crate) struct VideoBackdrop {
+     /// The file the settings name.
+@@ -237,6 +261,7 @@ impl VideoBackdrop {
+                 handles,
+                 ..
+             } => {
++                clear_failure();
+                 if let Some(session) = &self.session {
+                     session.keep_handles(&handles);
+                 }
+@@ -286,9 +311,23 @@ impl VideoBackdrop {
+             // Where it is: nothing here reads the time.
+             Report::Position { .. } => {}
+             // A decoder that failed mid-file, or a system that plays no videos at all: the still
+-            // picture is the background, and the log has the reason (`video_host.rs`).
+-            Report::Error { .. } | Report::Unavailable { .. } => {
++            // picture is the background, the log has the reason (`video_host.rs`), and the
++            // settings page says it in words.
++            Report::Error { .. } => {
+                 self.failed = true;
++                if let Some(path) = &self.path {
++                    let why = rust_i18n::t!("settings.background_video_failed");
++                    note_failure(path, why.into_owned());
++                }
++                self.close();
++                cx.notify();
++            }
++            Report::Unavailable { .. } => {
++                self.failed = true;
++                if let Some(path) = &self.path {
++                    let why = rust_i18n::t!("settings.background_video_no_decoder");
++                    note_failure(path, why.into_owned());
++                }
+                 self.close();
+                 cx.notify();
+             }
