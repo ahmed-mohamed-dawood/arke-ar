@@ -938,7 +938,15 @@ impl Dock {
                 if self.icons.contains_key(&key) {
                     continue;
                 }
-                if let Some(picture) = system::icon(target, px_needed).and_then(picture_of) {
+                // The shortcut's own picture first (the one the taskbar draws for the pin), then
+                // the shell's, then the program's own resource. A file with no icon of its own
+                // answers with its type's icon **and success**: that answer is dropped here, so
+                // the row falls through to the window's picture instead of drawing a blank page
+                // where the app's belongs.
+                if let Some(shot) = system::icon(target, item.icon.as_ref(), px_needed)
+                    && !system::is_generic(&shot, target, px_needed)
+                    && let Some(picture) = picture_of(shot)
+                {
                     icons.insert(key, picture);
                     continue;
                 }

@@ -1331,6 +1331,14 @@ pub(super) static ROWS: &[Row] = &[
     .holds(on_off!(single_window)),
     // The dock: the taskbar it stands on top of.
     Row::new(
+        (P::Dock, G::Dock, 3),
+        "dock-kind",
+        "settings.dock_kind",
+        startup::dock_kind,
+    )
+    .words(&["dock", "opentaskbar", "which", "choice", "alternative"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
         (P::Dock, G::Dock, 6),
         "dock-width",
         "settings.dock_width",
