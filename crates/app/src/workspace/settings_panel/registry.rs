@@ -155,6 +155,7 @@ pub(super) enum GroupId {
     Tabs,
     Windows,
     Dock,
+    DockSlots,
     Sidebar,
     Copy,
     Delete,
@@ -318,7 +319,10 @@ pub(super) static GROUPS: &[GroupDef] = &[
     ),
     // The taskbar the dock stands on. Its rows are Windows only, so on a Linux desktop the group
     // has nothing to draw and is left out.
-    GroupDef::boxed(GroupId::Dock, PageId::Dock, Some("settings.group_dock"))
+    GroupDef::boxed(GroupId::Dock, PageId::Dock, Some("settings.group_dock")),
+    // The slots the dock draws, each with its own switch. No heading: the dock's own card above
+    // already says where the reader is.
+    GroupDef::boxed(GroupId::DockSlots, PageId::Dock, None)
         .note("settings.group_dock_note"),
     GroupDef::boxed(
         GroupId::Sidebar,
@@ -642,6 +646,69 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["taskbar", "bar", "floating", "icons", "dock"])
     .when(|_| cfg!(windows))
     .holds(on_off!(dock_on)),
+    Row::new(
+        (P::Dock, G::DockSlots, 10),
+        "dock-slot-apps",
+        "dock.slot.apps",
+        dock_slots::apps,
+    )
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::Dock, G::DockSlots, 20),
+        "dock-slot-search",
+        "dock.slot.search",
+        dock_slots::search,
+    )
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::Dock, G::DockSlots, 30),
+        "dock-slot-start",
+        "dock.slot.start",
+        dock_slots::start,
+    )
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::Dock, G::DockSlots, 40),
+        "dock-slot-clock",
+        "dock.slot.clock",
+        dock_slots::clock,
+    )
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::Dock, G::DockSlots, 50),
+        "dock-slot-network",
+        "dock.slot.network",
+        dock_slots::network,
+    )
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::Dock, G::DockSlots, 60),
+        "dock-slot-volume",
+        "dock.slot.volume",
+        dock_slots::volume,
+    )
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::Dock, G::DockSlots, 70),
+        "dock-slot-language",
+        "dock.slot.language",
+        dock_slots::language,
+    )
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::Dock, G::DockSlots, 80),
+        "dock-slot-battery",
+        "dock.slot.battery",
+        dock_slots::battery,
+    )
+    .when(|_| cfg!(windows)),
+    Row::new(
+        (P::Dock, G::DockSlots, 90),
+        "dock-slot-cpu",
+        "dock.slot.cpu",
+        dock_slots::cpu,
+    )
+    .when(|_| cfg!(windows)),
     Row::new(
         (P::General, G::Startup, 20),
         "tray-icon",

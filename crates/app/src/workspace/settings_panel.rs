@@ -49,6 +49,7 @@ mod appearance;
 mod arrangement;
 mod backup;
 mod context_menu;
+mod dock_slots;
 mod exclude_box;
 mod files;
 mod general;
