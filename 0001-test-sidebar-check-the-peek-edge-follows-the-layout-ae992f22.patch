@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Mon, 28 Dec 2026 11:22:00 +0200
+Subject: [PATCH] test(sidebar): check the peek edge follows the layout
+
+The strip that opens the collapsed sidebar is measured from the window's start edge now,
+so it is the right edge in a right-to-left layout, but nothing pins that down: the only
+test in rail.rs is about how many buttons fit.
+
+This checks at_peek_edge in both directions: a point just inside the strip opens it at the
+window's start edge, the other edge and a point past the strip do not, whichever way the
+layout runs. Cut on ba784189 (v0.17.31).
+---
+diff --git a/crates/app/src/workspace/rail.rs b/crates/app/src/workspace/rail.rs
+index 16a1cd96..9df17f39 100644
+--- a/crates/app/src/workspace/rail.rs
++++ b/crates/app/src/workspace/rail.rs
+@@ -1653,8 +1653,47 @@ pub(super) fn update_dot(cx: &App) -> Option<AnyElement> {
+ 
+ #[cfg(test)]
+ mod tests {
++    use arke_ui::direction::{LayoutDirection, set_layout_direction};
++
+     use super::*;
+ 
++    /// The strip that opens the collapsed sidebar sits at the window's start edge: the left one,
++    /// or the right one when the layout runs right to left.
++    #[test]
++    fn the_peek_edge_follows_the_layout() {
++        let edge = theme::scaled_px(PEEK_EDGE);
++        let width = px(1200.);
++        let just_in = edge / 2.;
++        let well_in = edge * 4.;
++        set_layout_direction(LayoutDirection::Ltr);
++        assert!(
++            Workspace::at_peek_edge(just_in, width),
++            "the left edge opens it, left to right"
++        );
++        assert!(
++            !Workspace::at_peek_edge(width - just_in, width),
++            "the right edge does not"
++        );
++        assert!(
++            !Workspace::at_peek_edge(well_in, width),
++            "nor does anything past the strip"
++        );
++        set_layout_direction(LayoutDirection::Rtl);
++        assert!(
++            Workspace::at_peek_edge(width - just_in, width),
++            "the right edge opens it, right to left"
++        );
++        assert!(
++            !Workspace::at_peek_edge(just_in, width),
++            "the left edge does not"
++        );
++        assert!(
++            !Workspace::at_peek_edge(width - well_in, width),
++            "nor does anything past the strip"
++        );
++        set_layout_direction(LayoutDirection::Ltr);
++    }
++
+     #[test]
+     fn short_columns_keep_fewer_buttons() {
+         let room = |n: f32| (px(BUTTON) + theme::s_2()) * n;
