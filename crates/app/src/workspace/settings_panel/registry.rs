@@ -823,9 +823,14 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["animation", "motion", "effects", "reduce motion"])
     .holds(on_off!(motion_on)),
-    Row::new((P::Appearance, G::Motion, 30), "prank", "settings.prank", appearance::prank)
-        .words(&["prank", "show", "demo", "hacker", "fun"])
-        .holds(on_off!(prank)),
+    Row::new(
+        (P::Appearance, G::Motion, 30),
+        "prank",
+        "settings.prank",
+        appearance::prank,
+    )
+    .words(&["prank", "show", "demo", "hacker", "fun"])
+    .holds(on_off!(prank)),
     Row::new(
         (P::Appearance, G::Motion, 40),
         "prank-hams",
@@ -1418,6 +1423,22 @@ pub(super) static ROWS: &[Row] = &[
         startup::dock_full,
     )
     .words(&["dock", "full", "width", "screen", "bar"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 4),
+        "dock-row",
+        "settings.dock_row",
+        startup::dock_row,
+    )
+    .words(&["dock", "row", "order", "slots", "hide", "show", "move"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 16),
+        "dock-start",
+        "settings.dock_start",
+        startup::dock_start,
+    )
+    .words(&["dock", "start", "windows", "power", "shutdown"])
     .when(|p| cfg!(windows) && p.s.dock_on),
     Row::new(
         (P::Dock, G::Dock, 20),

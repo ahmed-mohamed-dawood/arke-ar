@@ -1082,6 +1082,18 @@ settings.dock_full:
 settings.dock_full_desc:
   en: "The bar runs from one edge of the screen to the other: the apps in the middle, the clock and the date at the right, the rest of the row at the left. Off, it is a capsule as wide as its row."
   ar: "الشريط يمتد من حرف الشاشة لحرفها: الأيقونات في النص، والساعة والتاريخ على اليمين، وباقي الصف على الشمال. ولما يكون مقفول، يفضل كبسولة بعرض اللي جواها."
+settings.dock_row:
+  en: "The row"
+  ar: "الصف"
+settings.dock_row_desc:
+  en: "Everything the dock can hold, in the order it is drawn. Switch a slot off to hide it, and move it up or down to change the order: a slot added later is in this list too."
+  ar: "كل اللي الدوك يقدر يشيله، بالترتيب اللي بيت رسم بيه. اقفل أي عنصر يختفي، وحرّكه فوق أو تحت يغيّر ترتيبه: وأي عنصر يتضاف بعدين هيبقى في القايمة دي كمان."
+settings.dock_start:
+  en: "Start and power buttons"
+  ar: "زرار ويندوز وزرار الطاقة"
+settings.dock_start_desc:
+  en: "A button at the start of the row that opens the Start menu, and one at its end with shut down, restart and sleep. Each command needs a second click on it to run."
+  ar: "زرار في أول الصف بيفتح قائمة ابدأ، وزرار في آخره فيه إغلاق وإعادة تشغيل وسكون. كل أمر محتاج كليك تاني عليه عشان ينفّذ."
 settings.dock_clock:
   en: "Clock"
   ar: "الساعة"

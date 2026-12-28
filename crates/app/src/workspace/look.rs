@@ -107,15 +107,12 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         crate::settings::BackdropScope::Files => theme::BackdropScope::Files,
         crate::settings::BackdropScope::Pages => theme::BackdropScope::Pages,
     });
-    // The window's glass: one setting, the explorer's window and the dock's bar, so the two are
-    // never two different materials. The app's own paper until one is chosen.
-    theme::set_glass(match look.dock_glass {
-        crate::settings::DockGlass::Clear => theme::Glass::Clear,
-        crate::settings::DockGlass::Light => theme::Glass::White,
-        crate::settings::DockGlass::Dark => theme::Glass::Dark,
-        // The app's paper, and the dock's own bar made of it: no glass either way.
-        crate::settings::DockGlass::Theme | crate::settings::DockGlass::None => theme::Glass::Paper,
-    });
+    // The window's glass is the appearance tab's, not the dock's. It used to follow the dock's
+    // choice — "one setting, both surfaces" — and the result was that touching a dock setting
+    // repainted this whole window: white, then purple, then black, the material changing under
+    // the user. A dock setting is the dock's; the window keeps the paper the appearance tab asks
+    // for.
+    theme::set_glass(theme::Glass::Paper);
     // Material follows the setting; machines without Mica always get solid (Acrylic included).
     //
     // And only under a glass of the user's. Mica is not a colour of the app's: it is the desktop's
