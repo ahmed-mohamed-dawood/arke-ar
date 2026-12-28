@@ -1,0 +1,989 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 318242ef..6d17c406 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -305,6 +305,12 @@ settings.background_video_path:
+ settings.background_video_hint:
+   en: "Browse, or paste a path and press Enter. If it can't play, the picture above shows in its place."
+   ar: "اختار ملف، أو الصق المسار واضغط Enter. لو مش قادر يشتغل، الصورة اللي فوق بتحل مكانه."
++settings.background_video_failed:
++  en: "This video can't be played, so the picture above shows in its place."
++  ar: "الفيديو ده مش بيتشغّل، فالصورة اللي فوق هي اللي بتظهر مكانه."
++settings.background_video_no_decoder:
++  en: "This system has no video decoder Arke can use, so the picture above shows in its place."
++  ar: "الجهاز ده مفيهوش ديكودر فيديو أثير يقدر يستخدمه، فالصورة اللي فوق هي اللي بتظهر مكانه."
+ settings.background_video_pick_title:
+   en: "Choose a background video"
+   ar: "اختيار فيديو خلفية"
+@@ -320,6 +326,12 @@ settings.background_video_paused_desc:
+ settings.background_video_unfocused:
+   en: "Stop while Atheer is in the background"
+   ar: "يتوقف لما أثير يبقى في الخلفية"
++settings.background_video_fps:
++  en: "60 frames a second"
++  ar: "٦٠ فريم في الثانية"
++settings.background_video_fps_desc:
++  en: "Off shows 30 a second, which leaves the graphics card room for the window. On is smoother and heavier."
++  ar: "مقفول = ٣٠ فريم في الثانية، وده بيسيب للكارت مساحة للنافذة. مفتوح = أنعم وأتقل."
+ settings.background_video_unfocused_desc:
+   en: "Frames nobody sees cost the processor and the battery. On by default."
+   ar: "فريمات محدش شايفها بتاكل معالج وبطارية. مفعّل افتراضيًا."
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 25981221..f0ab5d35 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1660,10 +1660,17 @@ pub(crate) struct Settings {
+     pub(crate) background_video_paused: bool,
+     /// The video stops while the app is in the background, rather than drawing frames nobody sees.
+     pub(crate) background_video_pause_unfocused: bool,
++    /// The most frames a second the background video is shown at (`video_backdrop.rs`): 30 suits
++    /// a card that is also drawing the window, 60 is smoother and heavier.
++    pub(crate) background_video_fps: u32,
+     /// The pictures kept for the background, in the order the settings page lists them. The one
+     /// drawn is `background_image`; each carries where it shows, so switching between them is a
+     /// click rather than deleting a file and choosing another.
+     pub(crate) background_library: Vec<Wallpaper>,
++    /// The videos kept for the background, in the order the settings page lists them. The one
++    /// drawn is `background_video` (`video_backdrop.rs`): switching between them is a click, as
++    /// the pictures' library is.
++    pub(crate) video_library: Vec<PathBuf>,
+     /// Interface scale in percent (80..=150), on top of the Windows DPI scale.
+     pub(crate) ui_scale: u32,
+     /// Dragged sidebar width at 100% scale; 0 is the default width.
+@@ -2113,7 +2120,9 @@ impl Default for Settings {
+             background_video: None,
+             background_video_paused: false,
+             background_video_pause_unfocused: true,
++            background_video_fps: 30,
+             background_library: Vec::new(),
++            video_library: Vec::new(),
+             ui_scale: 100,
+             sidebar_width: 0.,
+             sidebar_split: 0.,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 541a0a49..f60c45d5 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -225,6 +225,7 @@ settings! {
+         sidebar_peek sidebar_follow
+         layout_tip_seen font font_weight text_size background_image background_opacity
+         background_video background_video_paused background_video_pause_unfocused
++        background_video_fps
+         ui_scale sidebar_width
+         theme_file
+         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
+@@ -255,7 +256,7 @@ settings! {
+         tint material copy_path_style start_location sort_by folders default_view nav_scope
+         language drag_default update_channel_choice group_by;
+     lists:
+-        background_library
++        background_library video_library
+         pinned favorite_groups favorite_files search_network search_network_excluded
+         search_skipped_drives search_excluded search_defaults_added_back net_places_removed
+         remote_places insecure_http hidden_places place_order tags column_order
+diff --git a/crates/app/src/workspace/rail.rs b/crates/app/src/workspace/rail.rs
+index 16a1cd96..fa76b647 100644
+--- a/crates/app/src/workspace/rail.rs
++++ b/crates/app/src/workspace/rail.rs
+@@ -1004,6 +1004,7 @@ impl Sidebar {
+                 .into_any_element()
+         }));
+         foot.push(self.foot_settings(Shape::Rail, cx));
++        foot.extend(self.foot_video_pause(Shape::Rail, cx));
+         foot.push(self.foot_assistant(Shape::Rail, cx));
+         foot
+     }
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 75ce39d5..b148e96d 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -64,6 +64,7 @@ mod sorting;
+ mod startup;
+ mod sync_jobs;
+ mod tabs_sidebar;
++mod thumbs;
+ mod tiles;
+ 
+ use registry::{PAGES, PageDef};
+@@ -718,7 +719,12 @@ impl Workspace {
+ 
+     fn picked(&self, what: Browse, path: PathBuf, cx: &mut Context<Self>) {
+         match what {
+-            Browse::BackgroundVideo => set(cx, |s| s.background_video = Some(path)),
++            Browse::BackgroundVideo => set(cx, |s| {
++                if !s.video_library.iter().any(|kept| kept == &path) {
++                    s.video_library.push(path.clone());
++                }
++                s.background_video = Some(path);
++            }),
+             Browse::BackgroundImage => set(cx, |s| {
+             if !s.background_library.iter().any(|kept| kept.path == path) {
+                 s.background_library.push(crate::settings::Wallpaper {
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index 2b854592..bae3e06c 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -22,6 +22,7 @@ use super::rows::{
+     OptionFont, Ui, card, choice, choice_with, expander, readable, row, row_over, set, sub_row,
+     sub_row_with, switch, text_button,
+ };
++use super::thumbs;
+ use super::tiles::{Held, THEME_TILE, mode_tiles, pick, radio_group, swatch, swatch_size};
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::a11y::A11yExt as _;
+@@ -626,6 +627,12 @@ pub(super) fn background(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
+ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let (s, page) = (p.s, p.panel);
+     let input = &page.video_input;
++    // Why the file can't play, when it can't: the picture above stands in for it, and this says
++    // so in words instead of leaving the user to wonder (`video_backdrop.rs`).
++    let failed = s
++        .background_video
++        .as_deref()
++        .and_then(crate::workspace::video_backdrop::failure);
+     let field = crate::components::field(input, p.window, cx).w_full();
+     let browse = text_button(
+         "background-video-browse",
+@@ -659,72 +666,282 @@ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) ->
+                 .text_color(theme::text_subtle())
+                 .child(readable(t!("settings.background_video_hint").into_owned())),
+         );
+-    card(
++    let body = div()
++        .flex()
++        .flex_col()
++        .gap(theme::s_12())
++        .child(video_kept(s, cx))
++        .child(chooser)
++        .child(video_opacity(s, page))
++        .when_some(failed, |d, reason| {
++            d.child(
++                div()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::danger())
++                    .child(readable(reason)),
++            )
++        })
++        .child(
++            div()
++                .flex()
++                .items_center()
++                .justify_between()
++                .gap(theme::s_12())
++                .child(
++                    div()
++                        .flex()
++                        .flex_col()
++                        .gap(theme::s_2())
++                        .child(t!("settings.background_video_paused").into_owned())
++                        .child(
++                            div()
++                                .text_size(theme::fs_12())
++                                .text_color(theme::text_subtle())
++                                .child(readable(
++                                    t!("settings.background_video_paused_desc").into_owned(),
++                                )),
++                        ),
++                )
++                .child(switch("background-video-paused", s.background_video_paused, |st| {
++                    st.background_video_paused = !st.background_video_paused;
++                })),
++        )
++        .child(
++            div()
++                .flex()
++                .items_center()
++                .justify_between()
++                .gap(theme::s_12())
++                .child(
++                    div()
++                        .flex()
++                        .flex_col()
++                        .gap(theme::s_2())
++                        .child(t!("settings.background_video_fps").into_owned())
++                        .child(
++                            div()
++                                .text_size(theme::fs_12())
++                                .text_color(theme::text_subtle())
++                                .child(readable(
++                                    t!("settings.background_video_fps_desc").into_owned(),
++                                )),
++                        ),
++                )
++                .child(switch(
++                    "background-video-60fps",
++                    s.background_video_fps >= 60,
++                    |st| {
++                        st.background_video_fps = if st.background_video_fps >= 60 {
++                            30
++                        } else {
++                            60
++                        };
++                    },
++                )),
++        )
++        .child(
++            div()
++                .flex()
++                .items_center()
++                .justify_between()
++                .gap(theme::s_12())
++                .child(
++                    div()
++                        .flex()
++                        .flex_col()
++                        .gap(theme::s_2())
++                        .child(t!("settings.background_video_unfocused").into_owned())
++                        .child(
++                            div()
++                                .text_size(theme::fs_12())
++                                .text_color(theme::text_subtle())
++                                .child(readable(
++                                    t!("settings.background_video_unfocused_desc").into_owned(),
++                                )),
++                        ),
++                )
++                .child(switch(
++                    "background-video-unfocused",
++                    s.background_video_pause_unfocused,
++                    |st| {
++                        st.background_video_pause_unfocused =
++                            !st.background_video_pause_unfocused;
++                    },
++                )),
++        )
++        .into_any_element();
++    expander(
++        "background-video",
+         Icon::PlayBadge,
+         t!("settings.background_video"),
+-        Some(t!("settings.background_video_desc")),
++        t!("settings.background_video_desc"),
++        video_summary(s),
++        page.expanded.contains("background-video"),
++        body,
++        cx,
++    )
++}
++
++/// The video card's line while it is closed: the video the window shows, or none.
++fn video_summary(s: &Settings) -> AnyElement {
++    let name = s
++        .background_video
++        .as_ref()
++        .and_then(|path| path.file_name())
++        .map_or_else(
++            || t!("settings.background_none").into_owned(),
++            |name| name.to_string_lossy().into_owned(),
++        );
++    div()
++        .text_size(theme::fs_12())
++        .text_color(theme::text_muted())
++        .child(readable(name))
++        .into_any_element()
++}
++
++/// The videos kept: one click makes one the window's background, as the pictures' library does.
++/// A video set before the library existed is listed first until another is added beside it.
++fn video_kept(s: &Settings, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let mut kept = s.video_library.clone();
++    if let Some(current) = &s.background_video
++        && !kept.iter().any(|path| path == current)
++    {
++        kept.insert(0, current.clone());
++    }
++    let picks = kept.into_iter().enumerate().map(|(ix, path)| {
++        let active = s.background_video.as_deref() == Some(path.as_path());
++        let name = path.file_name().map_or_else(
++            || path.display().to_string(),
++            |name| name.to_string_lossy().into_owned(),
++        );
++        let to_pick = path.clone();
++        let to_drop = path.clone();
+         div()
+             .flex()
+-            .flex_col()
+-            .gap(theme::s_12())
+-            .child(chooser)
++            .items_center()
++            .gap(theme::s_6())
++            .rounded_full()
++            .border_1()
++            .border_color(if active { theme::signal() } else { theme::line() })
++            .pl(theme::s_4())
++            .pr(theme::s_10())
++            .py(theme::s_4())
++            .child(library_thumb(&path, cx))
+             .child(
+                 div()
+-                    .flex()
+-                    .items_center()
+-                    .justify_between()
+-                    .gap(theme::s_12())
+-                    .child(
+-                        div()
+-                            .flex()
+-                            .flex_col()
+-                            .gap(theme::s_2())
+-                            .child(t!("settings.background_video_paused").into_owned())
+-                            .child(
+-                                div()
+-                                    .text_size(theme::fs_12())
+-                                    .text_color(theme::text_subtle())
+-                                    .child(readable(
+-                                        t!("settings.background_video_paused_desc").into_owned(),
+-                                    )),
+-                            ),
+-                    )
+-                    .child(switch("background-video-paused", s.background_video_paused, |st| {
+-                        st.background_video_paused = !st.background_video_paused;
+-                    })),
++                    .id(("background-video-pick", ix))
++                    .max_w(crate::theme::width_for_text(160.))
++                    .overflow_hidden()
++                    .whitespace_nowrap()
++                    .text_ellipsis()
++                    .cursor_pointer()
++                    .text_size(theme::fs_12())
++                    .text_color(if active {
++                        theme::text()
++                    } else {
++                        theme::text_muted()
++                    })
++                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
++                        let path = to_pick.clone();
++                        set(cx, move |st: &mut Settings| {
++                            st.background_video = Some(path.clone());
++                        });
++                    }))
++                    .child(readable(name)),
+             )
+             .child(
+                 div()
+-                    .flex()
+-                    .items_center()
+-                    .justify_between()
+-                    .gap(theme::s_12())
+-                    .child(
+-                        div()
+-                            .flex()
+-                            .flex_col()
+-                            .gap(theme::s_2())
+-                            .child(t!("settings.background_video_unfocused").into_owned())
+-                            .child(
+-                                div()
+-                                    .text_size(theme::fs_12())
+-                                    .text_color(theme::text_subtle())
+-                                    .child(readable(
+-                                        t!("settings.background_video_unfocused_desc").into_owned(),
+-                                    )),
+-                            ),
+-                    )
+-                    .child(switch(
+-                        "background-video-unfocused",
+-                        s.background_video_pause_unfocused,
+-                        |st| {
+-                            st.background_video_pause_unfocused =
+-                                !st.background_video_pause_unfocused;
+-                        },
+-                    )),
++                    .id(("background-video-drop", ix))
++                    .flex_none()
++                    .cursor_pointer()
++                    .text_size(theme::fs_12())
++                    .text_color(theme::text_subtle())
++                    .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
++                        let path = to_drop.clone();
++                        set(cx, move |st: &mut Settings| {
++                            st.video_library.retain(|kept| kept != &path);
++                            if st.background_video.as_deref() == Some(path.as_path()) {
++                                st.background_video = st.video_library.first().cloned();
++                            }
++                        });
++                    }))
++                    .child(readable(t!("settings.background_remove").into_owned())),
+             )
++            .into_any_element()
++    });
++    div()
++        .flex()
++        .flex_col()
++        .gap(theme::s_8())
++        .child(t!("settings.background_library").into_owned())
++        .child(
++            div()
++                .flex()
++                .flex_wrap()
++                .items_center()
++                .gap(theme::s_8())
++                .children(picks)
++                .child(text_button(
++                    "background-video-add",
++                    t!("settings.background_add"),
++                    cx.listener(|_, _: &ClickEvent, _, cx| {
++                        cx.emit(SettingsEvent::Browse(Browse::BackgroundVideo));
++                    }),
++                )),
++        )
++        .into_any_element()
++}
++
++/// The video's darkness: the same `background_opacity` the picture's slider writes, so the two
++/// backgrounds dim alike and neither surface looks like a feature of its own.
++fn video_opacity(s: &Settings, page: &SettingsPanel) -> AnyElement {
++    let opacity = s.background_opacity.min(100);
++    div()
++        .flex()
++        .flex_col()
++        .gap(theme::s_8())
++        .child(t!("settings.background_opacity").into_owned())
++        .child(
++            div()
++                .flex()
++                .items_center()
++                .gap(theme::s_12())
++                .child(opacity_slider(
++                    opacity,
++                    page.slider_drag("background-video-opacity"),
++                ))
++                .child(
++                    div()
++                        .w(crate::theme::width_for_text(40.))
++                        .text_color(theme::text_muted())
++                        .child(format!("{opacity}%")),
++                ),
++        )
++        .into_any_element()
++}
++
++/// A file's own picture, small, beside its name in the libraries: the photo itself or a video's
++/// first frame, made once by `thumbs`. A plain box while it is made, or when the file has none.
++fn library_thumb(path: &std::path::Path, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let side = crate::theme::scaled_px(24.);
++    thumbs::want(path, cx);
++    match thumbs::picture(path) {
++        thumbs::Picture::Ready(image) => div()
++            .size(side)
++            .flex_none()
++            .rounded(theme::r_4())
++            .overflow_hidden()
++            .child(gpui::img(image).size_full().object_fit(gpui::ObjectFit::Cover))
+             .into_any_element(),
+-    )
++        thumbs::Picture::None | thumbs::Picture::Pending => div()
++            .size(side)
++            .flex_none()
++            .rounded(theme::r_4())
++            .border_1()
++            .border_color(theme::line())
++            .bg(theme::wash())
++            .into_any_element(),
++    }
+ }
+ 
+ pub(super) fn font(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+@@ -1425,8 +1642,10 @@ fn background_body(
+                 .rounded_full()
+                 .border_1()
+                 .border_color(if active { theme::signal() } else { theme::line() })
+-                .px(theme::s_10())
++                .pl(theme::s_4())
++                .pr(theme::s_10())
+                 .py(theme::s_4())
++                .child(library_thumb(&path, cx))
+                 .child(
+                     div()
+                         .id(("background-pick", ix))
+diff --git a/crates/app/src/workspace/settings_panel/thumbs.rs b/crates/app/src/workspace/settings_panel/thumbs.rs
+new file mode 100755
+index 00000000..99158463
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/thumbs.rs
+@@ -0,0 +1,98 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The little pictures the background libraries show beside their names: the photo itself, or a
++//! video's first frame. Each is made once, on a background thread, and kept for the rest of the
++//! run: opening the list again decodes nothing. A file that is gone or can't be read has none,
++//! and the list draws a plain box in its place rather than an empty hole.
++
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
++
++use gpui::{Context, RenderImage};
++
++use crate::workspace::settings_panel::SettingsPanel;
++
++/// The longest side a library's picture is made at: twice the box it is drawn in, for the screens
++/// that scale it up.
++const PX: u32 = 96;
++
++/// What is known of one file's picture.
++pub(super) enum Picture {
++    /// Made, and ready to draw.
++    Ready(Arc<RenderImage>),
++    /// Made, and the file has none: missing, unreadable, or a format nothing here decodes.
++    None,
++    /// Not made yet: [`want`] has a thread on it.
++    Pending,
++}
++
++/// Every picture made this run, and the files that had none. A `Vec` of pairs, not a map: it
++/// holds a handful of entries and is read on every draw of the list.
++static MADE: parking_lot::Mutex<Vec<(PathBuf, Option<Arc<RenderImage>>)>> =
++    parking_lot::Mutex::new(Vec::new());
++
++/// The files a thread is already making one for, so a redraw doesn't ask twice.
++static WANTED: parking_lot::Mutex<Vec<PathBuf>> = parking_lot::Mutex::new(Vec::new());
++
++/// What is known of `path`'s picture, without making it.
++pub(super) fn picture(path: &Path) -> Picture {
++    let made = MADE.lock();
++    match made.iter().find(|(kept, _)| kept == path) {
++        Some((_, Some(image))) => Picture::Ready(image.clone()),
++        Some((_, None)) => Picture::None,
++        None => Picture::Pending,
++    }
++}
++
++/// Has `path`'s picture made on a background thread, once, and redraws the list when it is in.
++pub(super) fn want(path: &Path, cx: &mut Context<SettingsPanel>) {
++    if !matches!(picture(path), Picture::Pending) {
++        return;
++    }
++    {
++        let mut wanted = WANTED.lock();
++        if wanted.iter().any(|kept| kept == path) {
++            return;
++        }
++        wanted.push(path.to_path_buf());
++    }
++    let file = path.to_path_buf();
++    cx.spawn(async move |this, cx| {
++        let made = cx
++            .background_executor()
++            .spawn({
++                let file = file.clone();
++                async move { make(&file) }
++            })
++            .await;
++        MADE.lock().push((file, made));
++        let _ = this.update(cx, |_, cx| cx.notify());
++    })
++    .detach();
++}
++
++/// The picture itself: a video's first frame, or a photo decoded to [`PX`]. Background thread.
++fn make(path: &Path) -> Option<Arc<RenderImage>> {
++    let thumb = if is_video(path) {
++        crate::thumb_host::video_thumbnail(path, PX).ok().flatten()?
++    } else {
++        let bytes = std::fs::read(path).ok()?;
++        arke_core::thumbs::decode_thumbnail(&bytes, PX).ok()?
++    };
++    crate::media::to_render_image(thumb)
++}
++
++/// Whether `path` is a video, by its extension: what the background libraries hold is the file
++/// the user picked, and the video decoder reads these.
++fn is_video(path: &Path) -> bool {
++    let extension = path
++        .extension()
++        .and_then(|ext| ext.to_str())
++        .map(str::to_ascii_lowercase);
++    matches!(
++        extension.as_deref(),
++        Some("mp4" | "webm" | "mkv" | "mov" | "m4v" | "avi" | "wmv")
++    )
++}
+diff --git a/crates/app/src/workspace/sidebar/foot.rs b/crates/app/src/workspace/sidebar/foot.rs
+index b638add4..e2afefd7 100644
+--- a/crates/app/src/workspace/sidebar/foot.rs
++++ b/crates/app/src/workspace/sidebar/foot.rs
+@@ -292,6 +292,7 @@ impl Sidebar {
+                     .items_center()
+                     .gap(theme::s_2())
+                     .child(self.foot_settings(Shape::Row, cx))
++                    .children(self.foot_video_pause(Shape::Row, cx))
+                     .child(self.foot_assistant(Shape::Row, cx))
+                     .child(self.foot_workspaces_row(cx))
+                     .children(items.into_iter().map(|(item, hidden)| {
+@@ -392,6 +393,50 @@ impl Sidebar {
+         self.foot_keys(el, shape, "settings", Rc::new(toggle), None)
+     }
+ 
++    /// The background video's play and pause: beside Settings, and only while a video is the
++    /// window's background. The small icon, so it doesn't stand beside Settings as its equal, and
++    /// nothing at all when the settings name no video, rather than a button that does nothing.
++    pub(in crate::workspace) fn foot_video_pause(
++        &self,
++        shape: Shape,
++        cx: &App,
++    ) -> Option<AnyElement> {
++        let store = SettingsStore::try_global(cx)?;
++        let paused = {
++            let settings = &store.read(cx).settings;
++            settings.background_video.as_ref()?;
++            settings.background_video_paused
++        };
++        let (icon, tip) = if paused {
++            (Icon::PlayBadge, t!("preview.video_play").into_owned())
++        } else {
++            (Icon::Pause, t!("preview.video_pause").into_owned())
++        };
++        let id = match shape {
++            Shape::Row => "video-pause",
++            Shape::Rail => "rail-video-pause",
++        };
++        let button = Button {
++            id: id.into(),
++            selector: id.to_owned(),
++            label: tip.clone().into(),
++            lit: paused,
++        };
++        Some(
++            Self::foot_button(button, shape, sized(icon, theme::icon_sm(), paused))
++                .tooltip(crate::workspace::tooltip(tip))
++                .on_click(self.on_window(|_, _: &ClickEvent, _, cx| {
++                    SettingsStore::global(cx).update(cx, |store, cx| {
++                        store.update(
++                            |s| s.background_video_paused = !s.background_video_paused,
++                            cx,
++                        );
++                    });
++                }))
++                .into_any_element(),
++        )
++    }
++
+     /// Smart Assist: the assistant's panel, beside Settings.
+     pub(in crate::workspace) fn foot_assistant(&self, shape: Shape, _cx: &App) -> AnyElement {
+         let open = self.props.assistant_open;
+diff --git a/crates/app/src/workspace/video_backdrop.rs b/crates/app/src/workspace/video_backdrop.rs
+index 05be3bc6..b2aa680f 100644
+--- a/crates/app/src/workspace/video_backdrop.rs
++++ b/crates/app/src/workspace/video_backdrop.rs
+@@ -21,14 +21,41 @@ use std::path::{Path, PathBuf};
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::Arc;
+ 
+-use gpui::{AnyElement, Context, Window, div, px, prelude::*};
++use gpui::{AnyElement, App, Context, Window, div, px, prelude::*};
+ 
+ use crate::explorer::Services;
+ use crate::video_host::{Command, PlayState, Report, VideoSession};
+ use crate::workspace::Workspace;
+ 
+-/// The largest frame worth making: the window is never bigger than the screen.
+-const MAX: (u32, u32) = (3840, 2160);
++/// The largest frame worth making when the screen can't be read: the window is never bigger than
++/// the screen it is on, and this is the largest screen Arke draws a window on.
++const MAX_SCREEN: (u32, u32) = (2560, 1440);
++
++/// The smallest frame worth making: under this a wallpaper reads as a blurred picture the moment
++/// the window is big.
++const MIN_FRAME: (u32, u32) = (640, 360);
++
++/// The largest frame worth making: the screen's own size, so a 4K wallpaper on a 1440p screen
++/// decodes at 1440p. The pixels nobody sees are paid for by the decoder, by the copy into the
++/// ring and by the video memory the card has little of (a 4K ring is about six times a 1440p
++/// one). Held between [`MIN_FRAME`] and [`MAX_SCREEN`], so a small window doesn't make a frame
++/// that reads as a blurred picture once the window is big.
++fn max_frame(window: &Window, cx: &App) -> (u32, u32) {
++    // The host makes its frames in device pixels. A display's bounds are logical ones, so they
++    // take the window's scale; the window's own drawable area is already device pixels.
++    let size = match window.display(cx) {
++        Some(display) => {
++            let scale = window.scale_factor();
++            display.visible_bounds().size.map(|side| side * scale)
++        }
++        None => window.viewport_size(),
++    };
++    let side = |value: f32, low: u32, high: u32| (value.round().max(1.) as u32).clamp(low, high);
++    (
++        side(f32::from(size.width), MIN_FRAME.0, MAX_SCREEN.0),
++        side(f32::from(size.height), MIN_FRAME.1, MAX_SCREEN.1),
++    )
++}
+ 
+ /// Names each ring of frames this window draws, so two of them are never taken for one another.
+ static NEXT_RING: AtomicU64 = AtomicU64::new(1);
+@@ -53,6 +80,30 @@ fn ring(handles: Vec<u64>, width: u32, height: u32) -> crate::platform::SharedTe
+     }
+ }
+ 
++/// Why the video the settings name last failed to play, and which file it was. The settings page
++/// says it under the video's own file, so a video that can't play is not a picture that came back
++/// with no word about it. The reason itself, for a report, is in the log (`video_host.rs`).
++static FAILURE: parking_lot::Mutex<Option<(PathBuf, String)>> = parking_lot::Mutex::new(None);
++
++/// Why `path` failed to play, if it did: the line the settings page shows under its file.
++pub(crate) fn failure(path: &Path) -> Option<String> {
++    let failed = FAILURE.lock();
++    let Some((failed, reason)) = failed.as_ref() else {
++        return None;
++    };
++    (failed == path).then(|| reason.clone())
++}
++
++/// Records why `path` failed to play, for the settings page.
++fn note_failure(path: &Path, reason: String) {
++    *FAILURE.lock() = Some((path.to_path_buf(), reason));
++}
++
++/// The video opened and plays: what failed before it is no longer the truth.
++fn clear_failure() {
++    *FAILURE.lock() = None;
++}
++
+ /// The window's video background.
+ pub(crate) struct VideoBackdrop {
+     /// The file the settings name.
+@@ -63,6 +114,10 @@ pub(crate) struct VideoBackdrop {
+     texture: Option<crate::platform::SharedTexture>,
+     /// What the settings ask of it: play, or pause.
+     wanted: bool,
++    /// The most frames a second the settings ask for, 0 until a session is told.
++    rate: u32,
++    /// How strongly it shows, 0 to 1: the same `background_opacity` the picture takes.
++    opacity: f32,
+     /// The host could not play this file, so the still picture stands in for it.
+     failed: bool,
+ }
+@@ -75,6 +130,8 @@ impl VideoBackdrop {
+             session: None,
+             texture: None,
+             wanted: true,
++            rate: 0,
++            opacity: 1.,
+             failed: false,
+         }
+     }
+@@ -85,10 +142,13 @@ impl VideoBackdrop {
+         &mut self,
+         path: Option<&Path>,
+         paused: bool,
++        rate: u32,
++        opacity: f32,
+         services: &Services,
+         window: &mut Window,
+         cx: &mut Context<Workspace>,
+     ) {
++        self.opacity = opacity;
+         if self.path.as_deref() != path {
+             self.close();
+             self.path = path.map(Path::to_path_buf);
+@@ -108,6 +168,14 @@ impl VideoBackdrop {
+                 });
+             }
+         }
++        // The frames a second the settings ask for: a card that is also drawing the window is
++        // not asked for sixty. A session that just opened is told here.
++        if rate != self.rate {
++            self.rate = rate;
++            if let Some(session) = &self.session {
++                session.send(Command::FrameRate { max_fps: rate });
++            }
++        }
+     }
+ 
+     /// Whether a video is up: the window draws it in the picture's place.
+@@ -145,6 +213,7 @@ impl VideoBackdrop {
+                 .top(px(top))
+                 .w(px(w))
+                 .h(px(h))
++                .opacity(self.opacity)
+                 .child(child)
+                 .into_any_element()
+         };
+@@ -169,6 +238,8 @@ impl VideoBackdrop {
+     pub(crate) fn close(&mut self) {
+         self.session = None;
+         self.texture = None;
++        // A session that opens next is told the rate again.
++        self.rate = 0;
+     }
+ 
+     /// Opens `file` in a host of its own, and reads what the host says about it on a task of its
+@@ -180,7 +251,7 @@ impl VideoBackdrop {
+         window: &mut Window,
+         cx: &mut Context<Workspace>,
+     ) {
+-        let Some(session) = services.shell.open_video(file, MAX) else {
++        let Some(session) = services.shell.open_video(file, max_frame(window, cx)) else {
+             // No decoder here at all: the still picture stands in, silently.
+             self.failed = true;
+             return;
+@@ -237,6 +308,7 @@ impl VideoBackdrop {
+                 handles,
+                 ..
+             } => {
++                clear_failure();
+                 if let Some(session) = &self.session {
+                     session.keep_handles(&handles);
+                 }
+@@ -286,9 +358,23 @@ impl VideoBackdrop {
+             // Where it is: nothing here reads the time.
+             Report::Position { .. } => {}
+             // A decoder that failed mid-file, or a system that plays no videos at all: the still
+-            // picture is the background, and the log has the reason (`video_host.rs`).
+-            Report::Error { .. } | Report::Unavailable { .. } => {
++            // picture is the background, the log has the reason (`video_host.rs`), and the
++            // settings page says it in words.
++            Report::Error { .. } => {
++                self.failed = true;
++                if let Some(path) = &self.path {
++                    let why = rust_i18n::t!("settings.background_video_failed");
++                    note_failure(path, why.into_owned());
++                }
++                self.close();
++                cx.notify();
++            }
++            Report::Unavailable { .. } => {
+                 self.failed = true;
++                if let Some(path) = &self.path {
++                    let why = rust_i18n::t!("settings.background_video_no_decoder");
++                    note_failure(path, why.into_owned());
++                }
+                 self.close();
+                 cx.notify();
+             }
+@@ -310,17 +396,19 @@ impl Workspace {
+         let hidden = crate::shell::window_ref(window)
+             .map(crate::platform::sys::is_minimized)
+             .unwrap_or(false);
+-        let (path, paused) = {
++        let (path, paused, rate, opacity) = {
+             let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
+             (
+                 settings.background_video.clone(),
+                 settings.background_video_paused
+                     || hidden
+                     || (settings.background_video_pause_unfocused && !window.is_window_active()),
++                settings.background_video_fps,
++                f32::from(settings.background_opacity.clamp(5, 100)) / 100.,
+             )
+         };
+         let services = self.services.clone();
+         self.video_backdrop
+-            .sync(path.as_deref(), paused, &services, window, cx);
++            .sync(path.as_deref(), paused, rate, opacity, &services, window, cx);
+     }
+ }
+diff --git a/crates/video/src/host.rs b/crates/video/src/host.rs
+index e4c9d6b4..90a0af1b 100644
+--- a/crates/video/src/host.rs
++++ b/crates/video/src/host.rs
+@@ -147,16 +147,24 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
+     let mut open: Option<(u64, P)> = None;
+     let mut busy_until = Instant::now();
+     let mut reported = Instant::now();
++    // The most frames a second this video is shown at, 0 for its own rate (`FrameRate`), and
++    // when the last frame went: a capped video is looked at no more often than that.
++    let mut max_fps = 0u32;
++    let mut shown = Instant::now();
+     loop {
+         let wait = match &open {
+-            Some((_, player)) if player.playing() || Instant::now() < busy_until => TICK,
++            Some((_, player)) if player.playing() || Instant::now() < busy_until => {
++                // A tick that can't show a frame is a wake-up for nothing.
++                frame_gap(max_fps)
++                    .map_or(TICK, |gap| gap.saturating_sub(shown.elapsed()).max(TICK))
++            }
+             Some(_) => PAUSED_TICK,
+             None => idle,
+         };
+         match rx.recv_timeout(wait) {
+             Ok(command) => {
+                 busy_until = Instant::now() + BUSY;
+-                if !carry_out(command, &mut open, &mut send) {
++                if !carry_out(command, &mut open, &mut max_fps, &mut send) {
+                     break;
+                 }
+             }
+@@ -201,12 +209,14 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
+             };
+             ok &= send(&report);
+         }
+-        if let Some((index, position)) = player.tick() {
++        let due = frame_gap(max_fps).is_none_or(|gap| shown.elapsed() >= gap);
++        if due && let Some((index, position)) = player.tick() {
+             ok &= send(&Report::Frame {
+                 session,
+                 index,
+                 position,
+             });
++            shown = Instant::now();
+             reported = Instant::now();
+         } else if player.playing() && reported.elapsed() >= HEARTBEAT {
+             ok &= send(&Report::Position {
+@@ -222,10 +232,17 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
+     }
+ }
+ 
++/// The shortest time between two frames of a video shown at no more than `max_fps` frames a
++/// second; `None` when it plays at its own rate.
++fn frame_gap(max_fps: u32) -> Option<Duration> {
++    (max_fps > 0).then(|| Duration::from_secs(1) / max_fps)
++}
++
+ /// Carries out one command; false when Arke can't be told anything any more.
+ fn carry_out<P: Player>(
+     command: Command,
+     open: &mut Option<(u64, P)>,
++    max_fps: &mut u32,
+     send: &mut impl FnMut(&Report) -> bool,
+ ) -> bool {
+     match command {
+@@ -263,6 +280,11 @@ fn carry_out<P: Player>(
+                 Err(OpenError::Unavailable(text)) => send(&Report::Unavailable { session, text }),
+             }
+         }
++        // Nothing to tell the player: the host decides how often it looks for a frame.
++        Command::FrameRate { max_fps: fps } => {
++            *max_fps = fps;
++            true
++        }
+         Command::Close => match open.take() {
+             Some((session, player)) => {
+                 drop(player);
+@@ -278,7 +300,7 @@ fn carry_out<P: Player>(
+                     Command::Seek { seconds } => player.seek(seconds),
+                     Command::Volume { level } => player.set_volume(level),
+                     Command::Mute { muted } => player.set_muted(muted),
+-                    Command::Open { .. } | Command::Close => {}
++                    Command::Open { .. } | Command::Close | Command::FrameRate { .. } => {}
+                 }
+             }
+             true
+diff --git a/crates/video/src/protocol.rs b/crates/video/src/protocol.rs
+index ddfabfc9..269325dd 100644
+--- a/crates/video/src/protocol.rs
++++ b/crates/video/src/protocol.rs
+@@ -6,8 +6,9 @@
+ //! ([`Command`]) and output ([`Report`]).
+ //!
+ //! Arke → host: `open` (path, Arke's adapter LUID and process id, the largest frame worth making),
+-//! then `play`, `pause`, `seek` (seconds), `volume` (0 to 1), `mute`, and `close`. Commands after
+-//! an `open` are for that video; an `open` replaces whatever was playing.
++//! then `play`, `pause`, `seek` (seconds), `volume` (0 to 1), `mute`, `frame_rate` (the most frames
++//! a second) and `close`. Commands after an `open` are for that video; an `open` replaces whatever
++//! was playing.
+ //!
+ //! Host → Arke, each naming the session its `open` gave: `opened` (frame size, length, whether it
+ //! has sound, the handles of the frames' memory and the adapter the decoder got), `frame` (which
+@@ -70,6 +71,12 @@ pub enum Command {
+         /// See above.
+         muted: bool,
+     },
++    /// Shows no more than this many frames a second, whatever rate the video has; 0 for the
++    /// video's own rate. Nothing is asked of the player: the host decides how often it looks.
++    FrameRate {
++        /// The most frames a second, 0 for no limit.
++        max_fps: u32,
++    },
+     /// Stops and closes the video.
+     Close,
+ }
