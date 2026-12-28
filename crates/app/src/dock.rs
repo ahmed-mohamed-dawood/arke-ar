@@ -31,9 +31,9 @@ use arke_platform::dock::preview;
 use arke_platform::dock::stay;
 use arke_platform::dock::system;
 use gpui::{
-    AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render,
-    RenderImage, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
-    img, prelude::*, px, size,
+    AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, MouseButton,
+    MouseDownEvent, Point, Render, RenderImage, Window, WindowBackgroundAppearance, WindowBounds,
+    WindowKind, WindowOptions, div, img, prelude::*, px, size,
 };
 
 use crate::theme;
@@ -208,6 +208,48 @@ pub(crate) fn set_open(open: bool, cx: &mut App) {
     let _ = handle.update(cx, |_, window, _| window.remove_window());
 }
 
+/// How often the dock checks that it is still there.
+const DOG_EVERY: Duration = Duration::from_secs(2);
+
+/// Keeps the dock alive, and never leaves a machine with no bar at all.
+///
+/// Every [`DOG_EVERY`] it asks whether a dock the settings ask for is open, and opens it again
+/// when it is not: a window that was closed by something else, a start that came before the
+/// settings had loaded, a shell that took the window away. A dock that cannot be opened at all
+/// gives the Windows taskbar back ([`crate::dock_taskbar::put_back`]) — the worst case is then the
+/// bar the machine started with, which is what the user can still work in, not a screen with
+/// neither.
+///
+/// What it cannot see is a dock whose window is open but whose thread has stopped answering: that
+/// one is Windows' own "not responding", and the answer to it is a second process watching this
+/// one, which is not this.
+pub(crate) fn watch_dog(cx: &mut App) {
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(DOG_EVERY).await;
+            let wanted = cx.update(|cx| {
+                crate::settings::SettingsStore::global(cx)
+                    .read(cx)
+                    .settings
+                    .dock_on
+            });
+            if !wanted {
+                continue;
+            }
+            if cx.update(|cx| is_open(cx)) {
+                continue;
+            }
+            log::warn!("dock: it is not open and the settings ask for it; opening it again");
+            cx.update(|cx| set_open(true, cx));
+            if !cx.update(|cx| is_open(cx)) {
+                log::error!("dock: it could not be opened again; the Windows taskbar goes back");
+                cx.update(|cx| crate::dock_taskbar::put_back());
+            }
+        }
+    })
+    .detach();
+}
+
 /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
 /// for. UI thread.
 #[must_use]
@@ -249,7 +291,8 @@ impl Dock {
         // The window pictures: asked for on this thread, drawn on another, read on the loop. A
         // window that never answers costs the dock a preview, not its thread.
         let (ask, asks) = std::sync::mpsc::channel::<(isize, u32, u32)>();
-        let (answers, back) = std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
+        let (answers, back) =
+            std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
         std::thread::Builder::new()
             .name("dock-shot".to_owned())
             .spawn(move || {
@@ -365,7 +408,9 @@ impl Dock {
     /// over the glass's top edge, and the glass is where the window's region ends: the icon would
     /// be cut along it.
     fn drawn_height(&self) -> f32 {
-        let (grow, _) = self.swell.scale(&self.bar_key, self.hovering && self.grows());
+        let (grow, _) = self
+            .swell
+            .scale(&self.bar_key, self.hovering && self.grows());
         // The swell follows the growth the user asked for: a dock set not to grow does not swell
         // either, and one set to grow more gets the room for it.
         self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL * self.look.magnify)
@@ -440,6 +485,24 @@ impl Dock {
         cx.notify();
     }
 
+    /// A middle click on an app: another copy of it. The taskbar opens one for a program that
+    /// takes one, and so does this; a program that keeps a single copy brings its window forward
+    /// instead, which is what the program itself does with a second start.
+    fn middle(&mut self, ix: usize, _cx: &mut Context<Self>) {
+        let Some(item) = self.items.get(ix) else {
+            return;
+        };
+        let Some(target) = item.target.clone() else {
+            return;
+        };
+        let shortcut = item.shortcut.clone();
+        // Off the UI thread, for `clicked`'s reason: the shell pumps this thread's messages while
+        // it works.
+        crate::explorer::spawn_thread("dock-launch", move || {
+            let _ = system::launch(&target, shortcut.as_deref());
+        });
+    }
+
     /// Puts the window and its region where the row says: the glass is as wide as the items in it
     /// (or the width the user chose), so a program opened or closed moves and resizes both, and
     /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
@@ -453,8 +516,12 @@ impl Dock {
         // ends with the glass, so everything past its edges was not drawn at all, and the row read
         // as four or five icons in a capsule with the rest cut off.
         let needed = layout::middle_width(&sizes, 0);
+        // The width the user set is the width, not the narrowest the glass goes: a value under the
+        // row used to be raised to the row's own width and the slider then did nothing at all until
+        // it passed it. What does not fit shrinks the icons (`icon_side`), and past the smallest an
+        // icon is drawn the row is what the glass cuts.
         let width = if self.look.width > 0.0 {
-            self.look.width.max(needed)
+            self.look.width
         } else {
             needed
         };
@@ -474,17 +541,14 @@ impl Dock {
         let floor = (screen.work.bottom + self.strip).min(screen.monitor.bottom);
         // The work area to stand on: the shell's own, ending at that line. Without the strip given
         // back, every layout would find the work area shorter than the last one and climb.
-        let work = layout::Rect::new(
-            screen.work.left,
-            screen.work.top,
-            screen.work.right,
-            floor,
-        );
+        let work = layout::Rect::new(screen.work.left, screen.work.top, screen.work.right, floor);
         // The height the room can hold: one the settings ask for that would reach past that line
         // is cut to fit, so a small screen gets a shorter dock rather than one under the taskbar.
         // The setting itself is left alone.
         let room = (floor - screen.work.top) as f32 / screen.scale.max(0.01);
-        let height = self.drawn_height().min((room - self.look.gap).max(MIN_HEIGHT));
+        let height = self
+            .drawn_height()
+            .min((room - self.look.gap).max(MIN_HEIGHT));
         // The strip is kept for the dock so other windows end above it. The shell is asked only
         // when the strip is a different one from the strip it is already keeping.
         if !self.fullscreen && self.strip != thickness {
@@ -624,9 +688,7 @@ impl Dock {
             place.glass,
             place.window,
             self.items.len(),
-            self.look
-                .order
-                .contains(&crate::settings::DockSlot::Clock),
+            self.look.order.contains(&crate::settings::DockSlot::Clock),
             self.clock,
             self.icon_side(),
             self.look.order
@@ -673,7 +735,10 @@ impl Dock {
             px(self.drawn.window.width() as f32 / scale),
             px(self.drawn.window.height() as f32 / scale),
         );
-        if f32::from(want.width) < 1.0 || f32::from(want.height) < 1.0 || window.bounds().size == want {
+        if f32::from(want.width) < 1.0
+            || f32::from(want.height) < 1.0
+            || window.bounds().size == want
+        {
             return;
         }
         window.defer(cx, move |window, _| window.resize(want));
@@ -947,7 +1012,10 @@ impl Dock {
             // Settings, Calendar) is hosted by `ApplicationFrameHost.exe`, whose file carries no
             // icon of the app's: its AppUserModelID names the package, and the package has a logo.
             let Some(window) = item.windows.first().copied() else {
-                log::info!("dock: no icon for {:?}: no program file and no window", item.name);
+                log::info!(
+                    "dock: no icon for {:?}: no program file and no window",
+                    item.name
+                );
                 continue;
             };
             let key = Self::icon_key(item, Some(window));
@@ -999,15 +1067,15 @@ impl Dock {
     }
 
     /// The name an app's icon is kept under: the program's path when it has one, else its first
-/// window. A packaged app has no program of its own to name — the host it runs under is not it.
-fn icon_key(item: &Item, window: Option<isize>) -> String {
-    item.target.as_deref().map_or_else(
-        || format!("window:{}", window.unwrap_or_default()),
-        |target| target.display().to_string(),
-    )
-}
+    /// window. A packaged app has no program of its own to name — the host it runs under is not it.
+    fn icon_key(item: &Item, window: Option<isize>) -> String {
+        item.target.as_deref().map_or_else(
+            || format!("window:{}", window.unwrap_or_default()),
+            |target| target.display().to_string(),
+        )
+    }
 
-/// What the shell said about the bars: the strip is asked for again, or the dock steps out of
+    /// What the shell said about the bars: the strip is asked for again, or the dock steps out of
     /// a full-screen application's way and comes back when it goes.
     fn shell_note(&mut self, note: system::Note, cx: &mut Context<Self>) {
         match note {
@@ -1271,9 +1339,10 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
         for ix in 0..self.items.len() {
             let over = self.hover_since.is_some_and(|(held, _)| held == ix);
             if let Some(key) = self.key_at(ix) {
-                let (_, one) = self
-                    .swell
-                    .scale(&gpui::SharedString::from(key), over && self.hovering && grows);
+                let (_, one) = self.swell.scale(
+                    &gpui::SharedString::from(key),
+                    over && self.hovering && grows,
+                );
                 moving |= one;
             }
         }
@@ -1335,27 +1404,27 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
             loop {
                 let over = this
                     .update(cx, |dock, cx| {
-                    dock.avoid(cx);
-                    // The settings are the row's shape: a look that no longer matches the one the
-                    // bars were built from is measured again here, whatever the observer saw or
-                    // missed. A switch flipped while this window was idle — «fill the screen» off
-                    // and on again — left the bars at the old width and the dock a small strip at
-                    // the screen's corner until something else happened to re-fit it.
-                    if dock_look(cx) != dock.look {
-                        dock.relayout(cx);
-                    }
-                    // A placement the loop was handed but has not applied yet is applied here as
-                    // well as in the deferred turn: a `defer` from a settings change does not
-                    // always reach the loop (a slider moved in another window, the dock's own
-                    // window idle), and a glass the window never took is a dock that does not
-                    // move, does not grow and does not close the gap under it.
-                    dock.apply_place(cx);
-                    dock.hover(cx);
-                    dock.tick_clock(cx);
-                    dock.tick_palette(cx);
-                    // What the row's motion needs next, and how long the loop may sleep until
-                    // then: a frame while something is growing, the usual tick when it is at rest.
-                    dock.step(cx)
+                        dock.avoid(cx);
+                        // The settings are the row's shape: a look that no longer matches the one the
+                        // bars were built from is measured again here, whatever the observer saw or
+                        // missed. A switch flipped while this window was idle — «fill the screen» off
+                        // and on again — left the bars at the old width and the dock a small strip at
+                        // the screen's corner until something else happened to re-fit it.
+                        if dock_look(cx) != dock.look {
+                            dock.relayout(cx);
+                        }
+                        // A placement the loop was handed but has not applied yet is applied here as
+                        // well as in the deferred turn: a `defer` from a settings change does not
+                        // always reach the loop (a slider moved in another window, the dock's own
+                        // window idle), and a glass the window never took is a dock that does not
+                        // move, does not grow and does not close the gap under it.
+                        dock.apply_place(cx);
+                        dock.hover(cx);
+                        dock.tick_clock(cx);
+                        dock.tick_palette(cx);
+                        // What the row's motion needs next, and how long the loop may sleep until
+                        // then: a frame while something is growing, the usual tick when it is at rest.
+                        dock.step(cx)
                     })
                     .unwrap_or(WATCH_OVER);
                 cx.background_executor().timer(over).await;
@@ -1661,20 +1730,16 @@ fn clock_now() -> (String, String) {
 /// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
 fn glass_fill(look: &Look) -> gpui::Rgba {
     use crate::settings::DockGlass;
-    match look.glass {
-        // The bar is the app's paper, the one the file list and the pages stand on, so the
-        // theme's colour and the background tint reach it as they reach everything else. It used
-        // to be `theme::overlay()` — the colour of menus and tooltips, which carries none of the
-        // tint — and the bar read as a lighter strip of its own. The percent still thins it.
-        DockGlass::Theme => theme::at_opacity(theme::paper(), look.opacity),
-        // The same three glasses the explorer's window is made of, from the same numbers: one
-        // setting, both surfaces, so the bar is never a different material from the window.
-        DockGlass::Clear => theme::glass_fill(theme::Glass::Clear, look.opacity),
-        DockGlass::Dark => theme::glass_fill(theme::Glass::Dark, look.opacity),
-        DockGlass::Light => theme::glass_fill(theme::Glass::White, look.opacity),
-        // Nothing: the same glass at no opacity, so no colour of its own is made up here.
-        DockGlass::None => theme::dock_glass(true, 0),
-    }
+    // The bar's own glass, from its own setting: the app window's glass is the appearance tab's
+    // and is not read here, so a dock setting cannot repaint the window (`look.rs`).
+    let kind = match look.glass {
+        DockGlass::Theme => 0,
+        DockGlass::Clear => 1,
+        DockGlass::Dark => 2,
+        DockGlass::Light => 3,
+        DockGlass::None => 4,
+    };
+    theme::dock_bar(kind, look.opacity)
 }
 
 /// The app's background picture, drawn inside the bar: the same picture, at the same opacity and
@@ -1683,6 +1748,13 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
 /// glass of its own (the picture belongs to the theme's paper, not to a glass the user chose) or
 /// when there is no picture.
 fn backdrop_layer(look: &Look) -> Option<AnyElement> {
+    // Only the paper bar takes the app's picture: over a glass of the user's the picture is a
+    // slab of its own and the desktop behind the bar is never seen, which is the thing the glass
+    // setting was asked for.
+    if look.glass != crate::settings::DockGlass::Theme {
+        return None;
+    }
+
     // Behind a glass of the user's the picture would sit on top of the glass rather than under
     // it (the window draws it under everything, the bar's copy is a child of the fill), so a
     // glass carries none of it: what shows through the bar is what shows through the window.
@@ -1697,7 +1769,11 @@ fn backdrop_layer(look: &Look) -> Option<AnyElement> {
             .left_0()
             .size_full()
             .opacity(opacity)
-            .child(gpui::img(path).size_full().object_fit(gpui::ObjectFit::Cover))
+            .child(
+                gpui::img(path)
+                    .size_full()
+                    .object_fit(gpui::ObjectFit::Cover),
+            )
             .into_any_element(),
     )
 }
@@ -1714,6 +1790,18 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
 
 impl Render for Dock {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The blur behind the bar is the window's: an acrylic backdrop for a glass of the user's,
+        // plain transparency for the paper bar and for no glass. A machine that refuses the
+        // backdrop keeps plain transparency, which is still the desktop seen through the bar — no
+        // colour is painted in its place.
+        window.set_background_appearance(match self.look.glass {
+            crate::settings::DockGlass::Clear
+            | crate::settings::DockGlass::Dark
+            | crate::settings::DockGlass::Light => {
+                gpui::WindowBackgroundAppearance::AcrylicBackdrop
+            }
+            _ => gpui::WindowBackgroundAppearance::Transparent,
+        });
         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
         // made in. See `fit_view`.
         self.fit_view(window, cx);
@@ -1724,15 +1812,14 @@ impl Render for Dock {
         let side = self.icon_side();
         for ix in 0..self.items.len() {
             let key = self.key_at(ix);
-            let picture = key
-                .as_ref()
-                .and_then(|key| self.icons.get(key).cloned());
+            let picture = key.as_ref().and_then(|key| self.icons.get(key).cloned());
             // What this app is drawn at now: its whole side, or less while it arrives in the row
             // (`entrance`), and larger while the pointer is on it (`Swell`, the spring the
             // sidebar's icons grow with).
             let entered = self.entrance(ix);
-            let over =
-                self.hovering && self.grows() && self.hover_since.is_some_and(|(held, _)| held == ix);
+            let over = self.hovering
+                && self.grows()
+                && self.hover_since.is_some_and(|(held, _)| held == ix);
             let grown = key.as_ref().map_or(1.0, |key| {
                 let spring = self
                     .swell
@@ -1758,6 +1845,13 @@ impl Render for Dock {
                 .on_click(
                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
                         this.clicked(ix, cx)
+                    }),
+                )
+                // A middle click opens another copy of the program, as the taskbar's does.
+                .on_mouse_down(
+                    MouseButton::Middle,
+                    cx.listener(move |this: &mut Dock, _: &MouseDownEvent, _window, cx| {
+                        this.middle(ix, cx);
                     }),
                 );
             cell = match picture {
@@ -1928,6 +2022,10 @@ impl Render for Dock {
                     .into_any_element(),
             );
         }
+        // The decoration layer: over every bar, under the preview. Nothing is drawn in it yet.
+        if let Some(decoration) = self.decoration_layer() {
+            layers.push(decoration);
+        }
         if let Some(preview) = self.preview_layer() {
             layers.push(preview);
         }
@@ -1936,6 +2034,17 @@ impl Render for Dock {
 }
 
 impl Dock {
+    /// The dock's decoration layer: where a seasonal decoration is drawn — a Christmas tree in
+    /// December, lanterns in Ramadan, the Eid decoration — over the glass and under the preview.
+    ///
+    /// Nothing is drawn here today. The layer is the place for it: it is laid over every bar of a
+    /// split dock, it moves and swells with the dock, and it is inside the window's region, so a
+    /// decoration drawn here is clipped and hit-tested like the rest of the dock and needs no
+    /// window, no region and no second view of its own.
+    fn decoration_layer(&self) -> Option<AnyElement> {
+        None
+    }
+
     /// The preview's own layer: the window's picture over the line under it, coming in with a
     /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
     fn preview_layer(&self) -> Option<AnyElement> {
@@ -2006,7 +2115,6 @@ impl Dock {
         )
     }
 }
-
 
 /// The services a window is opened with, for the dock's own buttons: the dock is a window of its
 /// own and holds none of them. Set once at start, on the UI thread (`lib.rs`).
