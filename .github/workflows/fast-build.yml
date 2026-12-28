@@ -1,0 +1,37 @@
+name: fast build
+
+# A quick, unsigned exe for trying a change on the release tree: no tag, no release, no signing.
+# The release path is `Atheer build`, and this file does not touch it, its profile or its cache.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/fastbuild'
+
+permissions:
+  contents: read
+
+jobs:
+  fast-build:
+    name: release-fast exe (unsigned)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: feat/atheer-ar
+          fetch-depth: 0
+          persist-credentials: false
+      # Its own key: a release-fast target dir must never evict the release cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: atheer-fast
+      - name: Check locale files
+        run: cargo xtask i18n check
+      - name: Build Atheer fast
+        run: cargo build --locked --profile release-fast --package arke-app --bin atheer
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atheer-fast
+          path: target/release-fast/atheer.exe
+          if-no-files-found: error
+          retention-days: 7
