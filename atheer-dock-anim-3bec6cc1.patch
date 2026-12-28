@@ -1,0 +1,31 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 263f12e..246af8d 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -1319,7 +1319,10 @@ impl Dock {
+     /// window. A packaged app has no program of its own to name — the host it runs under is not it.
+     fn icon_key(item: &Item, window: Option<isize>) -> String {
+         item.target.as_deref().map_or_else(
+-            || format!("window:{}", window.unwrap_or_default()),
++            // The name is part of the key: an item with no program file and no window of its own
++            // used to key as `window:0`, and every such item shared one spring. Two icons then
++            // grew together, one under the pointer and one somewhere else in the row.
++            || format!("window:{}:{}", window.unwrap_or_default(), item.name),
+             |target| target.display().to_string(),
+         )
+     }
+@@ -1557,6 +1560,14 @@ impl Dock {
+                 slots.push(DockSlot::Power);
+             }
+         }
++        // Only the slots that are drawn: `row_cell` asks `item_width` for a cell's width and gives
++        // up when it has none, so a slot without a width is a place in the row that draws nothing.
++        // It still counted in `row_slots` while it counted for nothing in `sizes_of`, and the two
++        // lists have to be the same length: the pointer is matched against `sizes` and the cells are
++        // built from `row_slots`, so every such slot shifted the highlight one cell over and left
++        // the gap that split the bar. This can only drop a slot that draws nothing — a slot with a
++        // width is kept, and a slot without one has no cell to lose.
++        slots.retain(|slot| *slot == DockSlot::Apps || item_width(*slot).is_some());
+         slots
+     }
+ 
