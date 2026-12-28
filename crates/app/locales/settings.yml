@@ -320,6 +320,12 @@ settings.background_video_paused_desc:
 settings.background_video_unfocused:
   en: "Stop while Atheer is in the background"
   ar: "يتوقف لما أثير يبقى في الخلفية"
+settings.background_video_fps:
+  en: "60 frames a second"
+  ar: "٦٠ فريم في الثانية"
+settings.background_video_fps_desc:
+  en: "Off shows 30 a second, which leaves the graphics card room for the window. On is smoother and heavier."
+  ar: "مقفول = ٣٠ فريم في الثانية، وده بيسيب للكارت مساحة للنافذة. مفتوح = أنعم وأتقل."
 settings.background_video_unfocused_desc:
   en: "Frames nobody sees cost the processor and the battery. On by default."
   ar: "فريمات محدش شايفها بتاكل معالج وبطارية. مفعّل افتراضيًا."

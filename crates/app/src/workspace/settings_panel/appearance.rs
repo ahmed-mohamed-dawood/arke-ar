@@ -547,6 +547,39 @@ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) ->
                             .flex()
                             .flex_col()
                             .gap(theme::s_2())
+                            .child(t!("settings.background_video_fps").into_owned())
+                            .child(
+                                div()
+                                    .text_size(theme::fs_12())
+                                    .text_color(theme::text_subtle())
+                                    .child(readable(
+                                        t!("settings.background_video_fps_desc").into_owned(),
+                                    )),
+                            ),
+                    )
+                    .child(switch(
+                        "background-video-60fps",
+                        s.background_video_fps >= 60,
+                        |st| {
+                            st.background_video_fps = if st.background_video_fps >= 60 {
+                                30
+                            } else {
+                                60
+                            };
+                        },
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(theme::s_12())
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(theme::s_2())
                             .child(t!("settings.background_video_unfocused").into_owned())
                             .child(
                                 div()

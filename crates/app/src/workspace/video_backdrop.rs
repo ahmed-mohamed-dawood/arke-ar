@@ -90,6 +90,8 @@ pub(crate) struct VideoBackdrop {
     texture: Option<crate::platform::SharedTexture>,
     /// What the settings ask of it: play, or pause.
     wanted: bool,
+    /// The most frames a second the settings ask for, 0 until a session is told.
+    rate: u32,
     /// The host could not play this file, so the still picture stands in for it.
     failed: bool,
 }
@@ -102,6 +104,7 @@ impl VideoBackdrop {
             session: None,
             texture: None,
             wanted: true,
+            rate: 0,
             failed: false,
         }
     }
@@ -112,6 +115,7 @@ impl VideoBackdrop {
         &mut self,
         path: Option<&Path>,
         paused: bool,
+        rate: u32,
         services: &Services,
         window: &mut Window,
         cx: &mut Context<Workspace>,
@@ -133,6 +137,14 @@ impl VideoBackdrop {
                 } else {
                     Command::Pause
                 });
+            }
+        }
+        // The frames a second the settings ask for: a card that is also drawing the window is
+        // not asked for sixty. A session that just opened is told here.
+        if rate != self.rate {
+            self.rate = rate;
+            if let Some(session) = &self.session {
+                session.send(Command::FrameRate { max_fps: rate });
             }
         }
     }
@@ -196,6 +208,8 @@ impl VideoBackdrop {
     pub(crate) fn close(&mut self) {
         self.session = None;
         self.texture = None;
+        // A session that opens next is told the rate again.
+        self.rate = 0;
     }
 
     /// Opens `file` in a host of its own, and reads what the host says about it on a task of its
@@ -337,17 +351,18 @@ impl Workspace {
         let hidden = crate::shell::window_ref(window)
             .map(crate::platform::sys::is_minimized)
             .unwrap_or(false);
-        let (path, paused) = {
+        let (path, paused, rate) = {
             let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
             (
                 settings.background_video.clone(),
                 settings.background_video_paused
                     || hidden
                     || (settings.background_video_pause_unfocused && !window.is_window_active()),
+                settings.background_video_fps,
             )
         };
         let services = self.services.clone();
         self.video_backdrop
-            .sync(path.as_deref(), paused, &services, window, cx);
+            .sync(path.as_deref(), paused, rate, &services, window, cx);
     }
 }

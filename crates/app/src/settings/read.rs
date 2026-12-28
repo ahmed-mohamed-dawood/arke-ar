@@ -217,6 +217,7 @@ settings! {
         sidebar_peek sidebar_follow
         layout_tip_seen font font_weight text_size background_image background_opacity
         background_video background_video_paused background_video_pause_unfocused
+        background_video_fps
         ui_scale sidebar_width
         theme_file
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
