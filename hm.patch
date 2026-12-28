@@ -1,0 +1,345 @@
+diff --git a/crates/app/src/hams/mod.rs b/crates/app/src/hams/mod.rs
+index e94aa81..9ec9fe5 100644
+--- a/crates/app/src/hams/mod.rs
++++ b/crates/app/src/hams/mod.rs
+@@ -11,6 +11,7 @@
+ 
+ mod art;
+ mod guide;
++mod mood;
+ mod window;
+ 
+ pub(crate) use art::{Cycle, Palette, Pose, looping, still};
+diff --git a/crates/app/src/hams/mood.rs b/crates/app/src/hams/mood.rs
+new file mode 100644
+index 0000000..0d62a5b
+--- /dev/null
++++ b/crates/app/src/hams/mood.rs
+@@ -0,0 +1,176 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! What Hams is doing when nothing is asked of him: the clock decides, and a click interrupts.
++//!
++//! The drawings say what he can look like; this says which one he shows. It is a plain state
++//! machine with no window in it, so the timings can be read (and tested) without starting one.
++//!
++//! Nothing here asks for a frame: the window ticks, the mood answers with one drawing or one loop,
++//! and a mood that has not changed is not drawn again.
++
++use std::time::Duration;
++
++use super::art::{Cycle, Pose};
++
++/// How long nothing has to happen before he starts to drift, then doze, then sleep, then snore.
++const BORED_AFTER: Duration = Duration::from_secs(3 * 60);
++const DOZE_AFTER: Duration = Duration::from_secs(5 * 60);
++const ASLEEP_AFTER: Duration = Duration::from_secs(7 * 60);
++const SNORE_AFTER: Duration = Duration::from_secs(15 * 60);
++/// The shortest the clock is allowed to sleep: a mood that is already due cannot spin it.
++const LEAST: Duration = Duration::from_secs(1);
++/// How long a click's reaction lasts before he stands again.
++pub(crate) const REACTION: Duration = Duration::from_millis(900);
++/// How long waking up lasts: the eyes open, then he stands.
++pub(crate) const WAKING: Duration = Duration::from_millis(700);
++
++/// What he is doing with himself.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Mood {
++    /// Standing and breathing.
++    Awake,
++    /// Nothing has happened for a few minutes.
++    Bored,
++    /// Nearly asleep.
++    Dozing,
++    /// Asleep, breathing slowly.
++    Asleep,
++    /// Asleep long enough to snore.
++    Snoring,
++    /// Woken by a click, still blinking.
++    Waking,
++    /// Pleased by a click.
++    Pleased,
++    /// Woken rudely, and not over it yet.
++    Grumpy,
++}
++
++/// What he shows: one drawing, or a loop that turns from its own clock.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Act {
++    Still(Pose),
++    Loop(Cycle),
++}
++
++impl Mood {
++    /// The mood that follows this one, given how long nothing has happened and how long the
++    /// current mood has been held. A reaction always ends; the drift only moves one way.
++    pub(crate) fn after(self, quiet: Duration, held: Duration) -> Self {
++        match self {
++            Self::Waking if held >= WAKING => Self::Awake,
++            Self::Pleased | Self::Grumpy if held >= REACTION => Self::Awake,
++            Self::Waking | Self::Pleased | Self::Grumpy => self,
++            _ if quiet >= SNORE_AFTER => Self::Snoring,
++            _ if quiet >= ASLEEP_AFTER => Self::Asleep,
++            _ if quiet >= DOZE_AFTER => Self::Dozing,
++            _ if quiet >= BORED_AFTER => Self::Bored,
++            _ => Self::Awake,
++        }
++    }
++
++    /// How long until this mood could change on its own: the nearest threshold ahead, and no
++    /// less than [`LEAST`]. The window sleeps exactly this long, so a mood that cannot change for
++    /// three minutes costs nothing for three minutes.
++    pub(crate) fn next(self, quiet: Duration, held: Duration) -> Duration {
++        let left = match self {
++            Self::Waking => WAKING.saturating_sub(held),
++            Self::Pleased | Self::Grumpy => REACTION.saturating_sub(held),
++            _ => [BORED_AFTER, DOZE_AFTER, ASLEEP_AFTER, SNORE_AFTER]
++                .into_iter()
++                .map(|limit| limit.saturating_sub(quiet))
++                .min()
++                .unwrap_or(BORED_AFTER),
++        };
++        left.max(LEAST)
++    }
++
++    /// The mood a click leaves him in: pleased if he was up, woken if he was drifting, and not
++    /// pleased at all if the click woke him out of a sleep.
++    pub(crate) fn poked(self) -> Self {
++        match self {
++            Self::Asleep | Self::Snoring => Self::Grumpy,
++            Self::Bored | Self::Dozing | Self::Waking => Self::Waking,
++            Self::Awake | Self::Pleased | Self::Grumpy => Self::Pleased,
++        }
++    }
++
++    /// What he shows in this mood. `moving` is the app's motion setting: with motion turned off a
++    /// loop is not turned, and the mood shows the drawing it would have started from.
++    pub(crate) fn act(self, moving: bool) -> Act {
++        match self {
++            Self::Awake if moving => Act::Loop(Cycle::Breathe),
++            Self::Awake => Act::Still(Pose::Idle),
++            Self::Bored => Act::Still(Pose::Bored),
++            Self::Dozing => Act::Still(Pose::Doze),
++            Self::Asleep if moving => Act::Loop(Cycle::Sleep),
++            Self::Asleep => Act::Still(Pose::Sleep),
++            Self::Snoring => Act::Still(Pose::Snore),
++            Self::Waking => Act::Still(Pose::Wake),
++            Self::Pleased => Act::Still(Pose::Happy),
++            Self::Grumpy => Act::Still(Pose::Annoyed),
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn quiet(secs: u64) -> Duration {
++        Duration::from_secs(secs)
++    }
++
++    #[test]
++    fn a_quiet_minute_keeps_him_awake() {
++        assert_eq!(Mood::Awake.after(quiet(60), quiet(60)), Mood::Awake);
++    }
++
++    #[test]
++    fn the_drift_goes_bored_then_doze_then_sleep_then_snore() {
++        assert_eq!(Mood::Awake.after(quiet(3 * 60), quiet(0)), Mood::Bored);
++        assert_eq!(Mood::Bored.after(quiet(5 * 60), quiet(0)), Mood::Dozing);
++        assert_eq!(Mood::Dozing.after(quiet(7 * 60), quiet(0)), Mood::Asleep);
++        assert_eq!(Mood::Asleep.after(quiet(15 * 60), quiet(0)), Mood::Snoring);
++        assert_eq!(Mood::Snoring.after(quiet(60 * 60), quiet(0)), Mood::Snoring);
++    }
++
++    #[test]
++    fn a_click_on_a_waking_ghost_pleases_him() {
++        assert_eq!(Mood::Awake.poked(), Mood::Pleased);
++        assert_eq!(Mood::Bored.poked(), Mood::Waking);
++        assert_eq!(Mood::Asleep.poked(), Mood::Grumpy);
++    }
++
++    #[test]
++    fn a_reaction_ends_and_he_stands_again() {
++        assert_eq!(Mood::Pleased.after(quiet(0), REACTION), Mood::Awake);
++        assert_eq!(Mood::Grumpy.after(quiet(0), REACTION), Mood::Awake);
++        assert_eq!(Mood::Waking.after(quiet(0), WAKING), Mood::Awake);
++        assert_eq!(Mood::Pleased.after(quiet(0), quiet(0)), Mood::Pleased);
++    }
++
++    #[test]
++    fn a_reaction_holds_against_a_long_quiet() {
++        assert_eq!(Mood::Pleased.after(quiet(60 * 60), quiet(0)), Mood::Pleased);
++    }
++
++    #[test]
++    fn the_clock_sleeps_until_the_next_threshold() {
++        assert_eq!(Mood::Awake.next(quiet(0), quiet(0)), BORED_AFTER);
++        assert_eq!(Mood::Awake.next(quiet(3 * 60 - 30), quiet(0)), quiet(30));
++        assert_eq!(Mood::Pleased.next(quiet(0), quiet(0)), REACTION);
++        assert_eq!(Mood::Pleased.next(quiet(0), quiet(800)), quiet(100));
++        // a mood that is already due cannot spin the clock
++        assert_eq!(Mood::Bored.next(quiet(60 * 60), quiet(0)), LEAST);
++    }
++
++    #[test]
++    fn without_motion_a_loop_is_one_drawing() {
++        assert_eq!(Mood::Awake.act(true), Act::Loop(Cycle::Breathe));
++        assert_eq!(Mood::Awake.act(false), Act::Still(Pose::Idle));
++        assert_eq!(Mood::Asleep.act(true), Act::Loop(Cycle::Sleep));
++        assert_eq!(Mood::Asleep.act(false), Act::Still(Pose::Sleep));
++    }
++}
+diff --git a/crates/app/src/hams/window.rs b/crates/app/src/hams/window.rs
+index 10ff3d3..319cc46 100644
+--- a/crates/app/src/hams/window.rs
++++ b/crates/app/src/hams/window.rs
+@@ -30,6 +30,7 @@ use rust_i18n::t;
+ 
+ use super::art::{self, Cycle, Palette, Pose};
+ use super::guide::{self, Anchor};
++use super::mood::{Act, Mood};
+ use crate::motion;
+ use crate::theme;
+ 
+@@ -104,7 +105,11 @@ pub(crate) fn open(cx: &mut App) {
+     match cx.open_window(options, |window, cx| cx.new(|cx| Hams::new(window, cx))) {
+         Ok(handle) => {
+             cx.default_global::<Open>().0 = Some(handle);
+-            let _ = handle.update(cx, |hams, window, cx| hams.fit(window, cx));
++            let _ = handle.update(cx, |hams, window, cx| {
++                hams.fit(window, cx);
++                hams.watch(cx);
++                hams.act(cx);
++            });
+         }
+         Err(err) => log::error!("hams: the window could not be opened: {err:#}"),
+     }
+@@ -228,6 +233,11 @@ pub(crate) struct Hams {
+     hidden: bool,
+     /// The drawing he shows, or the loop he is turning.
+     motion: Motion,
++    /// What he is doing with himself, and since when.
++    mood: Mood,
++    changed: Instant,
++    /// When something last happened: the drift off is measured from here.
++    quiet: Instant,
+ }
+ 
+ impl Hams {
+@@ -248,6 +258,9 @@ impl Hams {
+             wanted: None,
+             hidden: false,
+             motion: Motion::Still(Pose::Idle),
++            mood: Mood::Awake,
++            changed: Instant::now(),
++            quiet: Instant::now(),
+         };
+         hams.fit(window, cx);
+         hams
+@@ -276,6 +289,7 @@ impl Hams {
+ 
+     /// Sends him to `anchor` and opens its bubble.
+     fn fly_to(&mut self, anchor: Anchor, window: &mut Window, cx: &mut Context<Self>) {
++        self.quiet = Instant::now();
+         let from = self.now();
+         let to = anchor.seat();
+         self.anchor = Some(anchor);
+@@ -313,6 +327,7 @@ impl Hams {
+ 
+     /// Opens the story, from its first step.
+     fn tell_story(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        self.quiet = Instant::now();
+         self.step = 0;
+         self.phase = Phase::Telling;
+         self.anchor = None;
+@@ -354,6 +369,71 @@ impl Hams {
+         .detach();
+     }
+ 
++    /// Starts the clock that lets him drift off. It sleeps until the moment the mood could move
++    /// on, and no longer: standing still for three minutes is three minutes of no wakeups.
++    fn watch(&mut self, cx: &mut Context<Self>) {
++        cx.spawn(async move |this, cx| loop {
++            let Ok(wait) = this.update(cx, |hams, _| hams.wait()) else {
++                break;
++            };
++            cx.background_executor().timer(wait).await;
++            if this.update(cx, |hams, cx| hams.tick(cx)).is_err() {
++                break;
++            }
++        })
++        .detach();
++    }
++
++    /// How long until the drift could move him on.
++    fn wait(&self) -> Duration {
++        let now = Instant::now();
++        self.mood.next(
++            now.saturating_duration_since(self.quiet),
++            now.saturating_duration_since(self.changed),
++        )
++    }
++
++    /// One tick: the quiet time decides how far he has drifted, and how long a mood has been held
++    /// decides when a reaction is over.
++    fn tick(&mut self, cx: &mut Context<Self>) {
++        let now = Instant::now();
++        let quiet = now.saturating_duration_since(self.quiet);
++        let held = now.saturating_duration_since(self.changed);
++        let next = self.mood.after(quiet, held);
++        if next != self.mood {
++            self.mood = next;
++            self.changed = now;
++            self.act(cx);
++        }
++    }
++
++    /// Shows what the mood asks for, unless that is what he is showing already: a mood that has
++    /// not changed costs nothing.
++    fn act(&mut self, cx: &mut Context<Self>) {
++        let moving = self.travels(cx);
++        match (self.mood.act(moving), self.motion) {
++            (Act::Still(pose), Motion::Still(showing)) if pose == showing => {}
++            (Act::Loop(cycle), Motion::Loop(showing, _)) if cycle == showing => {}
++            (Act::Still(pose), _) => self.show(pose, cx),
++            (Act::Loop(cycle), _) => self.play(cycle, cx),
++        }
++    }
++
++    /// A click on him: he answers it, and the drift starts again from here. A reaction ends on
++    /// its own, so it asks for one wake at the moment it ends and nothing after that.
++    fn poke(&mut self, cx: &mut Context<Self>) {
++        self.quiet = Instant::now();
++        self.mood = self.mood.poked();
++        self.changed = self.quiet;
++        self.act(cx);
++        let wait = self.mood.next(Duration::ZERO, Duration::ZERO);
++        cx.spawn(async move |this, cx| {
++            cx.background_executor().timer(wait).await;
++            let _ = this.update(cx, |hams, cx| hams.tick(cx));
++        })
++        .detach();
++    }
++
+     /// Closes the bubble and sends him back to where he stands.
+     fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+         if self.anchor.is_none() && self.phase == Phase::Standing {
+@@ -728,8 +808,15 @@ impl Render for Hams {
+                 .into_any_element()
+         };
+         div()
++            .id("hams")
+             .relative()
+             .size_full()
++            .on_click(cx.listener(|this, event: &gpui::ClickEvent, _window, cx| {
++                // A left click is an answer; the right click that closes a bubble is not one.
++                if event.standard_click() {
++                    this.poke(cx);
++                }
++            }))
+             .on_mouse_down(
+                 MouseButton::Right,
+                 cx.listener(|this, _: &gpui::MouseDownEvent, window, cx| {
