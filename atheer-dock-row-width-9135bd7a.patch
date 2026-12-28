@@ -1,0 +1,22 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 263f12e..c9c1f15 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -1112,10 +1112,14 @@ impl Dock {
+         for slot in slots {
+             match slot {
+                 crate::settings::DockSlot::Apps => {
+-                    // An app that is arriving takes the room it has grown to, so the glass and
+-                    // the whole row widen with it instead of jumping to its side at once.
++                    // The row is measured at the width its icons settle at, never at the width they
++                    // are drawn at while they arrive. The entrance is the icon's own — it grows and
++                    // fades in — and measuring the row by it made every arrival widen the bar and
++                    // slide every icon beside it: the whole row moved, which is what read as two
++                    // icons animating at once. `entrance` still draws the icon; it no longer
++                    // decides the layout.
+                     let side = self.icon_side();
+-                    sizes.extend((0..self.items.len()).map(|ix| side * self.entrance(ix)));
++                    sizes.extend((0..self.items.len()).map(|_| side));
+                 }
+                 other => {
+                     if let Some(width) = item_width(*other) {
