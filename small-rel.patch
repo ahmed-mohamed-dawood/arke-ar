@@ -1,0 +1,447 @@
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+index 9992457..a38e687 100644
+--- a/crates/app/src/smart_assist.rs
++++ b/crates/app/src/smart_assist.rs
+@@ -382,6 +382,13 @@ impl SmartAssist {
+             .map(|(_, lines)| lines.clone())
+     }
+ 
++    /// Hands the card the plan the answer carried. The panel's steps come back on a thread that
++    /// holds the assistant itself, so this is the one place the window can file them: a plan left
++    /// in the answer alone is a note promising a card that never comes.
++    pub(crate) fn set_plan(&self, plan: Plan) {
++        *self.plan.borrow_mut() = Some(plan);
++    }
++
+     /// The plan the card is showing.
+     pub(crate) fn plan(&self) -> Option<Plan> {
+         self.plan.borrow().clone()
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index 05604b5..830d9be 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -867,7 +867,12 @@ impl AssistantPage {
+                         failed: false,
+                     });
+                 }
+-                if answer.plan.is_some() {
++                if let Some(plan) = answer.plan.clone() {
++                    // The card reads the plan out of the global, and so does the tick and the
++                    // apply button under it. This step came back from the thread that holds the
++                    // assistant itself, which files nothing: without this the note says a batch is
++                    // ready and the card under it never draws (0.17.32).
++                    SmartAssist::global(cx).set_plan(plan);
+                     if SmartAssist::global(cx)
+                         .settings()
+                         .effective_mode()
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 58e2e25..a7eab6d 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -298,6 +298,28 @@ pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
++/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
++/// one that is running and says what the other would need, rather than offering a choice that
++/// would do nothing when picked.
++pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_kind"),
++        Some(t!("settings.dock_kind_desc")),
++        div()
++            .flex()
++            .items_center()
++            .gap(crate::theme::s_8())
++            .child(
++                div()
++                    .text_size(crate::theme::fs_12())
++                    .text_color(crate::theme::text())
++                    .child(t!("settings.dock_kind_atheer")),
++            )
++            .into_any_element(),
++    )
++}
++
+ /// How solid that glass is.
+ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 5be0305..73d859f 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -452,6 +452,7 @@ mod tests {
+             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+             shortcut: None,
+             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++            icon: None,
+         }];
+         let windows = [Running {
+             window: 41,
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index b150f2d..bd1f23d 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -554,6 +554,15 @@ impl Assist {
+                     false,
+                 )
+             })
++            .or_else(|| {
++                crate::local::list_answer_in(
++                    text,
++                    &other.entries,
++                    &other.tally,
++                    self.settings.lang,
++                    false,
++                )
++            })
+         {
+             self.chat.push_user(text);
+             return Step::Done(Answer {
+@@ -649,6 +658,16 @@ impl Assist {
+                     &listing.tally,
+                     self.settings.lang,
+                 )
++            })
++            .or_else(|| {
++                // The listing carries a name, a kind, a size and a date per entry: the biggest, the
++                // oldest, what the folder holds and when it last changed are all answered from it.
++                crate::local::list_answer(
++                    text,
++                    &listing.entries,
++                    &listing.tally,
++                    self.settings.lang,
++                )
+             }) {
+                 self.chat.push_user(text);
+                 return Step::Done(Answer {
+@@ -1434,6 +1453,36 @@ mod tests {
+ 
+     /// Settings with the model switched on: the tests that script replies are about that path.
+     /// The shipped default is off, and the tests that check the local path set it themselves.
++    /// One entry of the folder, as the explorer hands it over.
++    fn entry(name: &str, folder: bool, size: u64, changed: &str, ext: &str) -> crate::host::Listed {
++        crate::host::Listed {
++            name: name.to_owned(),
++            folder,
++            size,
++            changed: changed.to_owned(),
++            ext: ext.to_owned(),
++        }
++    }
++
++    /// The host the panel builds: this folder's entries, and nothing else.
++    fn room_of(entries: Vec<crate::host::Listed>) -> Room {
++        let mut tally = crate::prompt::Tally {
++            seen: true,
++            ..crate::prompt::Tally::default()
++        };
++        for entry in &entries {
++            tally.add(entry.folder, &entry.ext);
++        }
++        Room {
++            listing: Listing {
++                entries,
++                more: 0,
++                tally,
++                folder: Some(ctx().folder),
++            },
++        }
++    }
++
+     fn on() -> Settings {
+         Settings {
+             ai_enabled: true,
+@@ -1821,6 +1870,57 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn the_listings_questions_are_answered_on_the_path_the_panel_takes() {
++        // From his machine, 0.17.32: "الفولدر ده فيه ايه", "اكبر ملف عندي وامتى اخر حاجة اتعدلت
++        // فيه" and "اقدم ملف في الفولدر ده" all said "مش عارف", with the folder in front of him.
++        // The reader that answers them was written and tested, and the test called the reader
++        // itself: the ladder the panel goes through never asked it. This one goes through
++        // `begin`, which is the call the panel makes.
++        let room = room_of(vec![
++            entry("DeskBox", true, 0, "2026-11-02", ""),
++            entry("key", false, 4_096, "2026-10-01", ""),
++            entry("old-setup.exe", false, 51_200, "2025-03-14", "exe"),
++            entry("big.mkv", false, 700 * 1024 * 1024, "2026-12-20", "mkv"),
++        ]);
++        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
++        // The network off, so a sentence the local layer misses comes back as `Offline` and fails
++        // this test loudly instead of being answered by the scripted model.
++        assist.set_settings(Settings {
++            offline: true,
++            ..on()
++        });
++        let agreed = Ctx {
++            consented: true,
++            ..ctx()
++        };
++        let answered = |assist: &mut Assist, text: &str| match assist.send(text, &agreed, &room) {
++            Outcome::Answered(answer) => answer.text,
++            other => panic!("{text}: expected an answer from the listing, got {other:?}"),
++        };
++        let held = answered(&mut assist, "الفولدر ده فيه ايه");
++        assert!(
++            held.contains("3 ملف") && held.contains("1 فولدر"),
++            "what the folder holds is missing: {held}"
++        );
++        // "عندي" is the whole machine: the answer says which folder it is about, so a file in
++        // another folder is never read as the biggest on the PC.
++        let biggest = answered(&mut assist, "اكبر ملف عندي وامتى اخر حاجة اتعدلت فيه");
++        assert!(
++            biggest.contains("في الفولدر اللي انت فيه") && biggest.contains("big.mkv"),
++            "the last change is missing, or is not told apart from the whole machine: {biggest}"
++        );
++        let oldest = answered(&mut assist, "اقدم ملف في الفولدر ده");
++        assert!(
++            oldest.contains("old-setup.exe"),
++            "the oldest file is missing: {oldest}"
++        );
++        assert!(
++            stub.bodies().is_empty(),
++            "a question about the listing went to the model"
++        );
++    }
++
+     #[test]
+     fn a_prefix_sets_what_the_messages_are_for() {
+         use super::{Say, say_prefix};
+@@ -2115,8 +2215,11 @@ mod tests {
+             consented: true,
+             ..ctx()
+         };
++        // A question the local layer cannot answer, so it goes to the model and the body can be
++        // read: "إيه الجديد في الفولدر ده" is answered from the listing now, and a sentence that
++        // never leaves the window has no body to check.
+         assert!(matches!(
+-            assist.send("إيه الجديد في الفولدر ده؟", &agreed, &room),
++            assist.send("اشرح لي الملفات اللي في الفولدر ده", &agreed, &room),
+             Outcome::Answered(_)
+         ));
+         let body = &stub.bodies()[0];
+diff --git a/crates/smart_assist/src/local.rs b/crates/smart_assist/src/local.rs
+index 35f2168..59e3ea1 100644
+--- a/crates/smart_assist/src/local.rs
++++ b/crates/smart_assist/src/local.rs
+@@ -535,11 +535,42 @@ pub fn list_answer(
+     entries: &[crate::host::Listed],
+     tally: &crate::prompt::Tally,
+     lang: crate::settings::Lang,
++) -> Option<String> {
++    list_answer_in(text, entries, tally, lang, true)
++}
++
++/// The same answers for a folder the sentence named: a name that is not this folder is a reason to
++/// read that folder's listing, not a reason to refuse the question.
++pub fn list_answer_in(
++    text: &str,
++    entries: &[crate::host::Listed],
++    tally: &crate::prompt::Tally,
++    lang: crate::settings::Lang,
++    here_only: bool,
+ ) -> Option<String> {
+     let said = normalise(text);
+-    if asks_for_a_change(&said) || names_another_folder(&said) {
++    if asks_for_a_change(&said) || (here_only && names_another_folder(&said)) {
+         return None;
+     }
++    let answer = list_core(&said, entries, tally, lang)?;
++    // "اكبر ملف عندي" is the whole machine, and this listing is one folder in it: the answer says
++    // which folder it is about, so a file somewhere else is never read as the biggest on the PC.
++    if here_only && names_the_whole_machine(&said) {
++        return Some(match lang {
++            crate::settings::Lang::Ar => format!("في الفولدر اللي انت فيه: {answer}"),
++            crate::settings::Lang::En => format!("In this folder: {answer}"),
++        });
++    }
++    Some(answer)
++}
++
++/// The answers themselves, from a sentence already normalised.
++fn list_core(
++    said: &str,
++    entries: &[crate::host::Listed],
++    tally: &crate::prompt::Tally,
++    lang: crate::settings::Lang,
++) -> Option<String> {
+     let asks = |words: &[&str]| {
+         words.iter().any(|word| {
+             let word = normalise(word);
+@@ -547,7 +578,7 @@ pub fn list_answer(
+                 // A phrase is looked for as it stands: "اللي في" is two words together.
+                 said.contains(&word)
+             } else {
+-                says_word(&said, &word) || fuzzy_has(&said, &word)
++                says_word(said, &word) || fuzzy_has(said, &word)
+             }
+         })
+     };
+@@ -559,7 +590,7 @@ pub fn list_answer(
+             if word.contains(' ') {
+                 said.contains(&word)
+             } else {
+-                says_word(&said, &word)
++                says_word(said, &word)
+             }
+         })
+     };
+@@ -572,13 +603,47 @@ pub fn list_answer(
+     if strict(&["this file", "الملف ده", "الملف دا"]) && strict(&["contain", "بيحتوي", "فيه ايه"]) {
+         return None;
+     }
++    // What the sentence asks of the listing, in the order the answers are read: the first one it
++    // names is the one it gets. Nothing is answered until one is named — an empty folder is a
++    // true sentence about every question, and saying it to one the listing has no answer for is a
++    // confident wrong answer.
++    let changed = asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]);
++    let opened = asks(&["اخر", "آخر", "last"]) && asks(&["فتحت", "فتحته", "opened"]);
++    let biggest = asks(&["اكبر", "أكبر", "biggest", "largest"]);
++    let smallest = asks(&["اصغر", "أصغر", "smallest"]);
++    let oldest = asks(&["اقدم", "أقدم", "oldest"]);
++    let newest = asks(&["اجدد", "أجدد", "احدث", "أحدث", "newest", "latest"]);
++    // What the folder holds, and a summary of it: the same answer to both questions. Not for
++    // "what changed" — that asks about a day, not about the contents.
++    let holds = !strict(&["اتغير", "اتغيرت", "changed", "تغير"])
++        && asks(&["ايه", "إيه", "what", "summary", "summarise", "summarize", "ملخص"])
++        && asks(&[
++            "اللي في",
++            "في الفولدر",
++            "فيه ايه",
++            "فيه إيه",
++            "فيها ايه",
++            "فيها إية",
++            "جواه ايه",
++            "جواه إيه",
++            "in this folder",
++            "contains",
++            "what's in",
++            "what is in",
++            "summary",
++            "summarise",
++            "summarize",
++            "ملخص",
++            "الجديد",
++        ]);
++    if !(changed || opened || biggest || smallest || oldest || newest || holds) {
++        return None;
++    }
+     let files: Vec<&crate::host::Listed> = entries.iter().filter(|entry| !entry.folder).collect();
+     if files.is_empty() {
+         return Some(empty_folder(lang));
+     }
+-    // "when did it change": answered before any opinion guard, because "when" is also a word an
+-    // opinion question uses.
+-    if asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]) {
++    if changed {
+         let pick = files.iter().max_by(|a, b| a.changed.cmp(&b.changed))?;
+         return Some(match lang {
+             crate::settings::Lang::Ar => {
+@@ -590,15 +655,13 @@ pub fn list_answer(
+         });
+     }
+     // "the last file I opened" is the newest one the listing has.
+-    if asks(&["اخر", "آخر", "last"]) && asks(&["فتحت", "فتحته", "opened"]) {
++    if opened {
+         let pick = files.iter().max_by(|a, b| a.changed.cmp(&b.changed))?;
+         return Some(match lang {
+             crate::settings::Lang::Ar => format!("{} — آخر تعديل {}.", pick.name, pick.changed),
+             crate::settings::Lang::En => format!("{} — last changed {}.", pick.name, pick.changed),
+         });
+     }
+-    let biggest = asks(&["اكبر", "أكبر", "biggest", "largest"]);
+-    let smallest = asks(&["اصغر", "أصغر", "smallest"]);
+     if biggest || smallest {
+         let pick = files
+             .iter()
+@@ -610,8 +673,6 @@ pub fn list_answer(
+             crate::settings::Lang::En => format!("{} — {}.", pick.name, size_text(pick.size)),
+         });
+     }
+-    let oldest = asks(&["اقدم", "أقدم", "oldest"]);
+-    let newest = asks(&["اجدد", "أجدد", "احدث", "أحدث", "newest", "latest"]);
+     if oldest || newest {
+         let pick = files
+             .iter()
+@@ -623,42 +684,19 @@ pub fn list_answer(
+             crate::settings::Lang::En => format!("{} — last changed {}.", pick.name, pick.changed),
+         });
+     }
+-    // "when did this change": the newest date in the listing, named with the file it belongs to.
+-    if asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]) {
+-        let pick = files
+-            .iter()
+-            .max_by(|a, b| a.changed.cmp(&b.changed))?;
+-        return Some(match lang {
+-            crate::settings::Lang::Ar => {
+-                format!("آخر تعديل هنا {} — {}.", pick.changed, pick.name)
+-            }
+-            crate::settings::Lang::En => {
+-                format!("The last change here was {} — {}.", pick.changed, pick.name)
+-            }
+-        });
+-    }
+-    // What the folder holds, and a summary of it: the same answer to both questions. Not for
+-    // "what changed" — that asks about a day, not about the contents.
+-    let changed = strict(&["اتغير", "اتغيرت", "changed", "تغير"]);
+-    if !changed
+-        && asks(&["ايه", "إيه", "what", "summary", "summarise", "summarize", "ملخص"])
+-        && asks(&["اللي في", "في الفولدر", "in this folder", "contains", "summary", "summarise", "summarize", "ملخص", "الجديد"])
+-    {
+-        let folders = tally.folders;
+-        let count = tally.total.saturating_sub(folders);
+-        let mut names: Vec<&str> = files.iter().take(3).map(|entry| entry.name.as_str()).collect();
+-        names.sort_unstable();
+-        let listed = names.join("، ");
+-        return Some(match lang {
+-            crate::settings::Lang::Ar => {
+-                format!("فيه {count} ملف و{folders} فولدر. أولهم: {listed}.")
+-            }
+-            crate::settings::Lang::En => {
+-                format!("{count} files and {folders} folders. First: {listed}.")
+-            }
+-        });
+-    }
+-    None
++    let folders = tally.folders;
++    let count = tally.total.saturating_sub(folders);
++    let mut names: Vec<&str> = files.iter().take(3).map(|entry| entry.name.as_str()).collect();
++    names.sort_unstable();
++    let listed = names.join("، ");
++    Some(match lang {
++        crate::settings::Lang::Ar => {
++            format!("فيه {count} ملف و{folders} فولدر. أولهم: {listed}.")
++        }
++        crate::settings::Lang::En => {
++            format!("{count} files and {folders} folders. First: {listed}.")
++        }
++    })
+ }
+ 
+ /// A size as a person reads it.
+@@ -1225,6 +1263,21 @@ fn names_another_folder(said: &str) -> bool {
+     false
+ }
+ 
++/// Whether the sentence asks about the whole machine rather than this folder: "اكبر ملف عندي".
++/// The listing in hand is one folder, and its answer says so.
++fn names_the_whole_machine(said: &str) -> bool {
++    let words: Vec<&str> = said.split_whitespace().collect();
++    words.iter().any(|word| {
++        let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
++        let bare = bare.strip_prefix("ال").unwrap_or(bare);
++        ["جهاز", "كمبيوتر", "لاب", "device", "pc", "computer", "laptop"].contains(&bare)
++    }) || said.contains("عندي")
++        || said.contains("عندى")
++        || said.contains("on my")
++        || said.contains("كل حاجة")
++        || said.contains("كل حاجه")
++}
++
+ /// Whether the sentence asks who, when, why or what the assistant thinks. None of that is in the
+ /// folder listing, so counting or naming an entry would be an answer to a different question.
+ fn asks_who_or_opinion(said: &str) -> bool {
