@@ -339,6 +339,32 @@ def dock_tour(win, tag, lang):
     step("dock", one)
 
 
+def minimize_console():
+    """Out of the way: the console this run prints into covers the desktop the widgets live on."""
+    try:
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            user32.ShowWindow(hwnd, 6)  # SW_MINIMIZE
+            time.sleep(1)
+    except Exception:
+        log("could not minimize the console:\n" + traceback.format_exc())
+
+
+def app_windows(pid):
+    """Every visible top-level window of the app, with its size: the widgets are small ones."""
+    found = []
+    try:
+        for w in Desktop(backend="win32").windows(process=pid, visible_only=True):
+            try:
+                r = w.rectangle()
+                found.append((w.window_text(), r.width(), r.height()))
+            except Exception:
+                continue
+    except Exception:
+        log("could not list the app's windows:\n" + traceback.format_exc())
+    return found
+
+
 def seed_desktop():
     """A few files on the desktop, so the widgets have something to show."""
     desk = Path.home() / "Desktop"
@@ -378,6 +404,9 @@ def widgets_tour(exe, tag, theme, lang, profile):
         proc = launch(exe, None, theme, lang, profile, extra=["--background"])
         try:
             time.sleep(18)
+            minimize_console()
+            for text, width, height in app_windows(proc.pid):
+                log(f"app window {text!r} {width}x{height}")
             user32.SetCursorPos(4, 4)
             time.sleep(2)
             shot(f"{tag}-09-widgets")
