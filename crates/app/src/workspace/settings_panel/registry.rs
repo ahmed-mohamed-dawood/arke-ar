@@ -1872,6 +1872,14 @@ pub(super) static ROWS: &[Row] = &[
         smart_assist::offline,
     )
     .sub(),
+    // Hams in the dock, beside the other motion settings: the same character, in the row.
+    Row::new(
+        (P::Appearance, G::Motion, 45),
+        "hams-dock",
+        "settings.hams_dock",
+        appearance::hams_dock,
+    )
+    .sub(),
     // About and updates. The header is the first of the page's cards, so it stands on the page
     // like the rest of them.
     Row::new(

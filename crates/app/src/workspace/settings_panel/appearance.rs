@@ -317,6 +317,19 @@ pub(super) fn motion_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
         .into_any_element()
 }
 
+/// Hams in the dock: the small character in the row instead of the one that floats over the
+/// screen.
+pub(super) fn hams_dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Bolt,
+        t!("settings.hams_dock"),
+        Some(t!("settings.hams_dock_desc")),
+        switch("hams-dock", p.s.hams_dock_only, |st| {
+            st.hams_dock_only = !st.hams_dock_only;
+        }),
+    )
+}
+
 /// The app's own switch for its animations, above the pack: off, nothing moves.
 pub(super) fn motion_on(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
