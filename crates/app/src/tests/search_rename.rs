@@ -36,7 +36,7 @@ fn search(
     cx.simulate_input("plan");
     wait_until(cx, &view, "results", |v| final_hits(v).len() == 3);
     view.update(cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Name, cx);
+        v.click_search_header(atheer_core::SearchColumn::Name, cx);
     });
     cx.run_until_parked();
     assert_eq!(hits(&view, cx), [ONE, THREE, TWO]);
@@ -48,7 +48,7 @@ const THREE: &str = r"b\plan three.txt";
 const TWO: &str = "plan two.txt";
 
 fn on_disk(fs: &Arc<FakeFs>, path: &'static str) -> bool {
-    use arke_core::Fs as _;
+    use atheer_core::Fs as _;
     // Not on the UI thread.
     let fs = Arc::clone(fs);
     std::thread::spawn(move || fs.stat(Path::new(path)).is_ok())
@@ -117,9 +117,9 @@ fn a_renamed_hit_stays_where_it_is(cx: &mut TestAppContext) {
     view.update(cx, |v, cx| {
         let mut again = v.search.results.clone().unwrap();
         let old = |rel: &str| {
-            Arc::new(arke_core::SearchHit {
+            Arc::new(atheer_core::SearchHit {
                 rel: rel.into(),
-                entry: file(arke_core::tree::leaf(rel), 1),
+                entry: file(atheer_core::tree::leaf(rel), 1),
                 snippet: None,
             })
         };

@@ -109,13 +109,13 @@ fn a_folder_shortcut_to_itself_is_listed(cx: &mut TestAppContext) {
         assert!(v.history.can_go_back());
         assert_eq!(
             v.history.back_target(),
-            Some(&arke_core::Location::Folder(r"C:\o".into())),
+            Some(&atheer_core::Location::Folder(r"C:\o".into())),
             "one step in the history"
         );
     });
 }
 
-/// Map network drive: Arke's dialog collects folder, letter and credentials and connects in the
+/// Map network drive: Atheer's dialog collects folder, letter and credentials and connects in the
 /// background. Failures show in the dialog for editing; it closes only on success. The password
 /// never appears in debug output.
 #[gpui::test]
@@ -444,7 +444,7 @@ fn a_typed_share_is_mounted_and_opened_in_its_folder(cx: &mut TestAppContext) {
     wait_until(cx, &view, "the share's folder", loaded(films));
     let asked = shell.net_connects.lock().clone();
     assert_eq!(asked.len(), 1);
-    let parts = asked[0].share.to_str().and_then(arke_core::net::smb_parts);
+    let parts = asked[0].share.to_str().and_then(atheer_core::net::smb_parts);
     assert_eq!(
         parts.map(|(server, share, _)| (server, share)),
         Some(("nas".into(), "media".into()))
@@ -452,7 +452,7 @@ fn a_typed_share_is_mounted_and_opened_in_its_folder(cx: &mut TestAppContext) {
 
     // Mounted now: opened at once, in any case, without asking again.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(start), arke_core::NavKind::New, cx);
+        v.navigate(PathBuf::from(start), atheer_core::NavKind::New, cx);
     });
     wait_until(cx, &view, "back", loaded(start));
     cx.dispatch_action(FocusPathBar);
@@ -515,7 +515,7 @@ fn remote_shell_passes_local_calls_through_and_keeps_servers_out() {
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "UNC paths")]
 fn server_lists_its_shares_and_up_returns_to_it(cx: &mut TestAppContext) {
-    use arke_core::net::{STYPE_DISKTREE, Share};
+    use atheer_core::net::{STYPE_DISKTREE, Share};
     let fs = FakeFs::new();
     fs.insert_many(r"\\nas\team", 2);
     let shell = Arc::new(FakeShell::default());
@@ -562,7 +562,7 @@ fn server_lists_its_shares_and_up_returns_to_it(cx: &mut TestAppContext) {
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "UNC paths")]
 fn a_server_typed_in_the_address_bar_lists_its_shares(cx: &mut TestAppContext) {
-    use arke_core::net::{STYPE_DISKTREE, Share};
+    use atheer_core::net::{STYPE_DISKTREE, Share};
     let fs = FakeFs::new();
     fs.insert_many(r"C:\t", 1);
     let shell = Arc::new(FakeShell::default());

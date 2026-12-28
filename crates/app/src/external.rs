@@ -20,7 +20,7 @@
 //!   is left there; list files a day old are removed on a later hand-off.
 //! - `{dest}` (copy): the destination folder.
 //! - `{op}` (copy): `Copy` or `Move`. Moves go to the program only when the template has `{op}`,
-//!   since it couldn't tell them from copies otherwise; without it Arke moves by itself.
+//!   since it couldn't tell them from copies otherwise; without it Atheer moves by itself.
 //! - `{sid}` (all): the current user's SID as text, for programs that name things after it.
 //! - `{{` and `}}`: a literal `{` or `}`.
 //!
@@ -39,7 +39,7 @@
 //! refused). The program is started directly with this command line (`CreateProcess`), never
 //! through `cmd` or another shell, so `&`, `|`, `%` and `^` in names mean nothing. Windows Terminal
 //! takes a `;` for the end of a command, so for it one in a path is escaped
-//! (`arke_platform::terminal`).
+//! (`atheer_platform::terminal`).
 //!
 //! # Named pipe form (preview only)
 //!
@@ -50,7 +50,7 @@
 //! pipe:\\.\pipe\<name> <message> [|| <command line>]
 //! ```
 //!
-//! Arke writes the message as one UTF-8 line (ended with CR LF) to the pipe and closes it. The pipe
+//! Atheer writes the message as one UTF-8 line (ended with CR LF) to the pipe and closes it. The pipe
 //! name comes first, up to the first space, and must be a local pipe (`\\.\pipe\...`); the message
 //! is the rest. `{sid}` may be in the name and the message, `{file}` in the message, as the item's
 //! path exactly as it is, not quoted (a path that isn't valid Unicode can't be sent). Connecting
@@ -59,7 +59,7 @@
 //! `||` with a space on both sides ends the pipe form and starts the fallback, a command line as
 //! above, used when the pipe isn't there (the program isn't running), so that it gets started.
 //! Paths can't contain `|`, so nothing in a path can be taken for it. Without a fallback, a missing
-//! pipe is an error like a command that doesn't start, and Arke shows its own Quick Look.
+//! pipe is an error like a command that doesn't start, and Atheer shows its own Quick Look.
 //!
 //! A second setting, the message on selection change (empty: off), is written to the same pipe
 //! while the preview is believed open and the selection moves to another item: a line with the
@@ -71,14 +71,14 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_platform::terminal::argument;
+use atheer_platform::terminal::argument;
 
 use crate::shell::{FileOp, Shell, ShellError};
 
 /// List files older than this are left over from earlier hand-offs and removed.
 const LIST_MAX_AGE: std::time::Duration = std::time::Duration::from_hours(24);
-/// Arke's list files in the temp folder: its own, and those of the TeraCopy hand-off before 0.10.
-const LIST_PREFIXES: [&str; 2] = ["arke-list-", "arke-teracopy-"];
+/// Atheer's list files in the temp folder: its own, and those of the TeraCopy hand-off before 0.10.
+const LIST_PREFIXES: [&str; 2] = ["atheer-list-", "atheer-teracopy-"];
 
 /// What a command is for, which decides the placeholders it may use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -777,7 +777,7 @@ fn list_bytes(sources: &[PathBuf]) -> Vec<u8> {
     bytes
 }
 
-/// Writes the list file in the temp folder, removing Arke's list files from earlier hand-offs.
+/// Writes the list file in the temp folder, removing Atheer's list files from earlier hand-offs.
 fn write_list(sources: &[PathBuf]) -> io::Result<PathBuf> {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let dir = std::env::temp_dir();
@@ -793,7 +793,7 @@ fn write_list(sources: &[PathBuf]) -> io::Result<PathBuf> {
     Ok(path)
 }
 
-/// Whether `name` is one of Arke's list files.
+/// Whether `name` is one of Atheer's list files.
 fn is_list_name(name: &OsStr) -> bool {
     let name = name.to_string_lossy();
     LIST_PREFIXES.iter().any(|prefix| name.starts_with(prefix))
@@ -802,8 +802,8 @@ fn is_list_name(name: &OsStr) -> bool {
             .is_some_and(|e| e.eq_ignore_ascii_case("txt"))
 }
 
-/// Removes Arke's own list files that are a day old (only `arke-list-*.txt` and the older
-/// `arke-teracopy-*.txt`).
+/// Removes Atheer's own list files that are a day old (only `atheer-list-*.txt` and the older
+/// `atheer-teracopy-*.txt`).
 fn remove_old_lists(dir: &Path) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -1151,9 +1151,9 @@ mod tests {
             String::from_utf8(bytes[3..].to_vec()).unwrap(),
             "C:\\相片\\a.jpg\r\nD:\\b\r\n"
         );
-        assert!(is_list_name(OsStr::new("arke-list-12-0.txt")));
-        assert!(is_list_name(OsStr::new("arke-teracopy-12-0.TXT")));
-        assert!(!is_list_name(OsStr::new("arke-list-12-0.log")));
+        assert!(is_list_name(OsStr::new("atheer-list-12-0.txt")));
+        assert!(is_list_name(OsStr::new("atheer-teracopy-12-0.TXT")));
+        assert!(!is_list_name(OsStr::new("atheer-list-12-0.log")));
         assert!(!is_list_name(OsStr::new("notes.txt")));
     }
 

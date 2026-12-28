@@ -10,8 +10,8 @@
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-use arke_core::tags::TagColor;
-use arke_core::thumbs::Thumbnail;
+use atheer_core::tags::TagColor;
+use atheer_core::thumbs::Thumbnail;
 use base64::Engine as _;
 use gpui::{AnyElement, Pixels, RenderImage, SvgRenderer, div, img, prelude::*, svg};
 use rust_i18n::t;
@@ -127,9 +127,9 @@ impl Picture {
                 let png = base64::engine::general_purpose::STANDARD
                     .decode(&self.png)
                     .ok()?;
-                let image = arke_core::thumbs::load_image(&png, image::ImageFormat::Png).ok()?;
+                let image = atheer_core::thumbs::load_image(&png, image::ImageFormat::Png).ok()?;
                 let rgba = image.into_rgba8();
-                // A hand-made file could hold anything; what Arke keeps is never larger.
+                // A hand-made file could hold anything; what Atheer keeps is never larger.
                 if rgba.width().max(rgba.height()) > PICTURE_PX {
                     return None;
                 }
@@ -147,7 +147,7 @@ impl Picture {
 /// picture brought down to size. `None` for one that gives none. Reads the disk: background
 /// thread.
 pub(crate) fn from_file(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     shell: &dyn Shell,
     svg: &SvgRenderer,
     path: &Path,
@@ -155,7 +155,7 @@ pub(crate) fn from_file(
     // Twice the size kept: a photo is cut to its short side.
     let found = crate::media::chosen::look(fs, shell, svg, path, PICTURE_PX * 2).or_else(|| {
         let ext = path.extension()?.to_string_lossy().to_lowercase();
-        arke_core::filetype::has_own_icon(&ext)
+        atheer_core::filetype::has_own_icon(&ext)
             .then(|| shell.file_icon(path, PICTURE_PX))
             .flatten()
     })?;
@@ -169,7 +169,7 @@ pub(crate) fn may_give_icon(path: &Path) -> bool {
         return false;
     };
     let ext = ext.to_string_lossy().to_lowercase();
-    arke_core::filetype::has_own_icon(&ext)
+    atheer_core::filetype::has_own_icon(&ext)
         || crate::media::chosen::PATTERNS
             .split(';')
             .any(|pattern| pattern.strip_prefix("*.") == Some(&*ext))

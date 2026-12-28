@@ -715,7 +715,7 @@ fn over_slot(
         (e.event.position.y, bounds.center().y)
     };
     // Right to left, a row runs from the right: moving right passes an item the other way.
-    let passed = if item.region().across() && arke_ui::direction::is_rtl() {
+    let passed = if item.region().across() && atheer_ui::direction::is_rtl() {
         if to > from {
             pointer <= middle
         } else {
@@ -2109,7 +2109,7 @@ impl Workspace {
             let across = self.edit.as_ref().is_some_and(
                 |e| matches!(e.cursor, Some(Stop::Piece(item)) if item.region().across()),
             );
-            let rtl = across && arke_ui::direction::is_rtl();
+            let rtl = across && atheer_ui::direction::is_rtl();
             let to = match key {
                 "left" if rtl => Some(KeyMove::Later),
                 "right" if rtl => Some(KeyMove::Earlier),

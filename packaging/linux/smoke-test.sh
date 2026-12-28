@@ -94,7 +94,7 @@ case "$family" in
         ;;
 esac
 check_version atheer
-check_video_host /usr/bin/arke-video-host
+check_video_host /usr/bin/atheer-video-host
 # Through /usr/sbin where that is a link to /usr/bin (Arch, Fedora).
 [ "$(readlink -f "$(command -v atheer)")" = "$(readlink -f /usr/bin/atheer)" ] ||
     fail "atheer is $(command -v atheer), not /usr/bin/atheer"
@@ -125,7 +125,7 @@ if command -v setpriv >/dev/null 2>&1 && [ "$(id -u)" = 0 ]; then
     chown 65534:65534 "$home"
     as_user() { setpriv --reuid=65534 --regid=65534 --clear-groups env "$@"; }
 fi
-user_env="HOME=$home PATH=/usr/local/bin:/usr/bin:/bin ARKE_BUNDLE_PATH=$dist/$name.tar.gz"
+user_env="HOME=$home PATH=/usr/local/bin:/usr/bin:/bin ATHEER_BUNDLE_PATH=$dist/$name.tar.gz"
 # shellcheck disable=SC2086 # the words of user_env are separate on purpose
 as_user $user_env sh "$here/install.sh"
 # Again: an update or repair over the copy that is there.
@@ -134,7 +134,7 @@ as_user $user_env sh "$here/install.sh"
 # shellcheck disable=SC2086
 check_version as_user $user_env "$home/.local/bin/atheer"
 [ -x "$home/.local/atheer.app/bin/atheer" ] || fail "no ~/.local/atheer.app/bin/atheer"
-check_video_host "$home/.local/atheer.app/bin/arke-video-host"
+check_video_host "$home/.local/atheer.app/bin/atheer-video-host"
 [ ! -e "$home/.local/atheer.app/share/atheer/packaged-by" ] || fail "the tarball says it is a package"
 entry="$home/.local/share/applications/$app_id.desktop"
 grep -q "^Exec=$home/.local/atheer.app/bin/atheer %U\$" "$entry" ||
@@ -156,6 +156,6 @@ case "$family" in
     archlinux) pacman -R --noconfirm atheer ;;
 esac
 [ ! -e /usr/bin/atheer ] || fail "/usr/bin/atheer is still there"
-[ ! -e /usr/bin/arke-video-host ] || fail "/usr/bin/arke-video-host is still there"
+[ ! -e /usr/bin/atheer-video-host ] || fail "/usr/bin/atheer-video-host is still there"
 [ ! -e /usr/share/atheer/packaged-by ] || fail "/usr/share/atheer/packaged-by is still there"
 step "passed"

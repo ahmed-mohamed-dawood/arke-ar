@@ -7,7 +7,7 @@
 //! the two folders, when it runs, and whether it mirrors.
 //!
 //! The list is the settings' own (`Settings::sync_jobs`); what each job last did is the runner's
-//! (`crate::scheduled_sync::state_of`), so the line under a job says what Arke did on its own and
+//! (`crate::scheduled_sync::state_of`), so the line under a job says what Atheer did on its own and
 //! when. Nothing is stored until "Add": the folders picked and the time chosen stay in the form
 //! until then.
 
@@ -24,7 +24,7 @@ use crate::components::{Button, ButtonVariant};
 use crate::scheduled_sync::{self, JobState, Problem, SyncJob};
 use crate::settings::SettingsStore;
 use crate::theme;
-use arke_core::scheduled_sync::Repeat;
+use atheer_core::scheduled_sync::Repeat;
 
 /// The hours the form offers, and the minutes.
 const HOURS: u8 = 24;
@@ -69,7 +69,7 @@ impl Draft {
         let (Some(source), Some(target)) = (&self.source, &self.target) else {
             return false;
         };
-        self.repeat.is_valid() && arke_core::scheduled_sync::fits(source, target)
+        self.repeat.is_valid() && atheer_core::scheduled_sync::fits(source, target)
     }
 }
 

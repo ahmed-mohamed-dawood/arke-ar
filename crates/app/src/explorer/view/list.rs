@@ -13,11 +13,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Instant, SystemTime};
 
-use arke_core::archive_path::in_archive;
-use arke_core::filetype::{FileKind, file_kind, maybe_transport_stream};
-use arke_core::format::format_size;
-use arke_core::path::NameError;
-use arke_core::{Entry, NavKind, SearchHit};
+use atheer_core::archive_path::in_archive;
+use atheer_core::filetype::{FileKind, file_kind, maybe_transport_stream};
+use atheer_core::format::format_size;
+use atheer_core::path::NameError;
+use atheer_core::{Entry, NavKind, SearchHit};
 use gpui::{
     AnyElement, App, ClickEvent, Context, Div, Entity, FocusHandle, KeyBinding, MouseButton,
     MouseDownEvent, Overflow, Pixels, RenderImage, SharedString, Window, div, prelude::*, px, svg,
@@ -151,7 +151,7 @@ impl Explorer {
         if matches!(self.error_action, Some(ErrorAction::BrokenDrive(_))) {
             out.push(retry.clone());
         }
-        if arke_core::path::parent(&failed.path).is_some() {
+        if atheer_core::path::parent(&failed.path).is_some() {
             out.push(up.clone());
         }
         out.push(edit.clone());
@@ -287,7 +287,7 @@ impl Explorer {
             Col::Location => hit.map_or_default(|(_, location)| location.to_owned()),
             Col::Modified => date(entry.modified),
             Col::Created => date(entry.created),
-            Col::Type => arke_core::format::type_label(entry),
+            Col::Type => atheer_core::format::type_label(entry),
             Col::Extension => shown_extension(entry).to_string(),
             Col::Attributes => entry.attributes_shown().to_owned(),
             Col::LinkTarget => self
@@ -740,7 +740,7 @@ impl Explorer {
 
     /// What the shortcuts and symbolic links among the `wanted` items of `entries` show for what
     /// they lead to, by item: a shortcut its target's thumbnail instead of its icon (#1660), a link
-    /// to a file its target's thumbnail or icon (#1854), `None` for one that shows Arke's icon for
+    /// to a file its target's thumbnail or icon (#1854), `None` for one that shows Atheer's icon for
     /// its target's type. Each wanted is an item and the size of its thumbnail, if it shows one; for
     /// folders whose files may be read. The media cache reads each once, in the background, and has
     /// nothing until then. Only the wanted items' kinds and extensions are looked at.
@@ -804,7 +804,7 @@ impl Explorer {
             .collect()
     }
 
-    /// The default app's icon each of the items `items` of `entries` wears on Arke's own type icon
+    /// The default app's icon each of the items `items` of `entries` wears on Atheer's own type icon
     /// (#280), once loaded: only for items drawn with that icon (`images`, the pictures of the
     /// same items, has none for them), `icon` wide.
     /// One badge per type and size is asked of the media cache, from Windows' associations alone,
@@ -849,7 +849,7 @@ impl Explorer {
     }
 
     /// Which of the items `items` of `dir`'s listing are known folders (Desktop, Downloads...),
-    /// drawn with Arke's icon for them (#915): the current user's, by path wherever they are
+    /// drawn with Atheer's icon for them (#915): the current user's, by path wherever they are
     /// ([`KnownHere`]), and others (another profile's, an old install's) by what their
     /// `desktop.ini` says, which the media cache read when it looked for their custom icon.
     /// Reads nothing itself; empty when none is known.
@@ -1360,7 +1360,7 @@ impl Explorer {
         )
     }
 
-    /// A blank disc: nothing to list, and Arke doesn't burn (#470). File Explorer does.
+    /// A blank disc: nothing to list, and Atheer doesn't burn (#470). File Explorer does.
     fn blank_disc_page(cx: &mut Context<Self>) -> AnyElement {
         Self::empty_state_with(
             kind_icon(FileKind::Folder, theme::icon_empty()),
@@ -1392,7 +1392,7 @@ impl Explorer {
         if let Some(ErrorAction::GetAccess { asking, .. }) = &self.error_action {
             return self.render_access_page(&name, *asking, cx);
         }
-        let has_parent = arke_core::path::parent(&failed.path).is_some();
+        let has_parent = atheer_core::path::parent(&failed.path).is_some();
         let login = matches!(self.error_action, Some(ErrorAction::Login(_)));
         let unlock = matches!(self.error_action, Some(ErrorAction::Unlock(_)));
         let first = outline_button(
@@ -1445,7 +1445,7 @@ impl Explorer {
                     .overflow_hidden()
                     .whitespace_nowrap()
                     .text_ellipsis_start()
-                    .child(arke_core::path::shown_text(&failed.path)),
+                    .child(atheer_core::path::shown_text(&failed.path)),
             )
             // The tab came back with a search, which waits for the folder (#1174).
             .children(self.search.kept.as_ref().map(|kept| {

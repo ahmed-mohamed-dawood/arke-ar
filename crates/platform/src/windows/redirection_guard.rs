@@ -6,11 +6,11 @@
 //!
 //! Inno Setup 6.7.0 and later turn this mitigation on for Setup. 6.7.0 to 6.7.3 pass it on to the
 //! programs its [Run] section starts, and 6.7.4 still does when Setup didn't have to ask for
-//! approval, as in Arke's per-user install. A process with it can't follow junctions and symbolic
+//! approval, as in Atheer's per-user install. A process with it can't follow junctions and symbolic
 //! links a standard user made, such as Scoop's `current` folder (os error 448,
 //! ERROR_UNTRUSTED_MOUNT_POINT), and every program it starts (a terminal, an editor) inherits it.
 //!
-//! So an Arke started that way, after an install or an update, starts again through the desktop
+//! So an Atheer started that way, after an install or an update, starts again through the desktop
 //! shell, whose processes don't have it, with the same arguments, and exits. The copy it starts
 //! carries [`RELAUNCHED_ARG`] first, so it never does that again; when anything is in the way it
 //! logs why and starts as usual. When that copy still has the mitigation, it is on for every
@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 /// would take in one added after it. `parse_args` drops it.
 pub const RELAUNCHED_ARG: &str = "--relaunched";
 
-/// What a starting Arke does about RedirectionGuard.
+/// What a starting Atheer does about RedirectionGuard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Action {
     /// Not on: start as usual.
@@ -153,7 +153,7 @@ pub(crate) fn relaunched() -> bool {
         .is_some_and(|arg| arg == RELAUNCHED_ARG)
 }
 
-/// Checks this process for RedirectionGuard and, when it's on, starts Arke again without it.
+/// Checks this process for RedirectionGuard and, when it's on, starts Atheer again without it.
 /// `true`: the new copy is starting, this one exits now. Without the mitigation (almost always)
 /// this is a single system call; with it, `by_policy` reads the `redirection_guard_by_policy`
 /// setting from the settings file.
@@ -185,7 +185,7 @@ pub fn restart_unguarded(by_policy: impl FnOnce() -> bool) -> bool {
             log::warn!(
                 "RedirectionGuard is on (started by an installer?) and there is no desktop shell \
                  to start again from: junctions and symbolic links a standard user made can't be \
-                 opened (os error 448) until Arke is started from the Start menu"
+                 opened (os error 448) until Atheer is started from the Start menu"
             );
             false
         }
@@ -198,7 +198,7 @@ pub fn restart_unguarded(by_policy: impl FnOnce() -> bool) -> bool {
                 log::warn!(
                     "RedirectionGuard is on and starting again through the desktop shell failed \
                      ({err}): junctions and symbolic links a standard user made can't be opened \
-                     (os error 448) until Arke is started from the Start menu"
+                     (os error 448) until Atheer is started from the Start menu"
                 );
                 false
             }
@@ -206,11 +206,11 @@ pub fn restart_unguarded(by_policy: impl FnOnce() -> bool) -> bool {
     }
 }
 
-/// Marks an Arke the installer starts (`installer/arke.iss`); an update's `--after-update 0` says
+/// Marks an Atheer the installer starts (`installer/atheer.iss`); an update's `--after-update 0` says
 /// the same.
 pub const FROM_SETUP_ARG: &str = "--from-setup";
 
-/// An Arke the installer started (`from_setup`) starts again through the desktop shell, like
+/// An Atheer the installer started (`from_setup`) starts again through the desktop shell, like
 /// RedirectionGuard's restart: as Setup's child it stays in what Setup leaves to the programs it
 /// starts, and the programs it opens then went with it (Firefox opened from it closed itself
 /// seconds later, a program started by a batch file ended with it, #414). Started from the Start
@@ -417,19 +417,19 @@ mod tests {
     fn relaunch_keeps_the_arguments_as_they_came() {
         // What Setup's [Run] entries pass.
         assert_eq!(
-            parameters(r#""C:\Users\me\AppData\Local\Programs\Arke\atheer.exe" --after-update 0"#),
+            parameters(r#""C:\Users\me\AppData\Local\Programs\Atheer\atheer.exe" --after-update 0"#),
             "--relaunched --after-update 0"
         );
         assert_eq!(
-            parameters(r#""C:\Program Files\Arke\atheer.exe" --background"#),
+            parameters(r#""C:\Program Files\Atheer\atheer.exe" --background"#),
             "--relaunched --background"
         );
         assert_eq!(
-            parameters(r#""C:\Program Files\Arke\atheer.exe""#),
+            parameters(r#""C:\Program Files\Atheer\atheer.exe""#),
             "--relaunched"
         );
         assert_eq!(
-            parameters(r#""C:\Program Files\Arke\atheer.exe"   "#),
+            parameters(r#""C:\Program Files\Atheer\atheer.exe"   "#),
             "--relaunched"
         );
         // Unquoted program name, tabs, quoting inside the arguments.
@@ -440,11 +440,11 @@ mod tests {
         assert_eq!(parameters("atheer.exe"), "--relaunched");
         // A drive root as the shell passes it stays exactly as it came (`parse_args` reads it).
         assert_eq!(
-            parameters(r#""C:\Arke\atheer.exe" "C:\""#),
+            parameters(r#""C:\Atheer\atheer.exe" "C:\""#),
             r#"--relaunched "C:\""#
         );
         // A program name whose quote never closes is all name.
-        assert_eq!(parameters(r#""C:\Arke\atheer.exe --quit"#), "--relaunched");
+        assert_eq!(parameters(r#""C:\Atheer\atheer.exe --quit"#), "--relaunched");
         assert_eq!(parameters(""), "--relaunched");
     }
 }

@@ -13,7 +13,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use arke_core::tags::{TagColor, TagId, row_key};
+use atheer_core::tags::{TagColor, TagId, row_key};
 use gpui::{Context, Task};
 
 use super::Explorer;
@@ -92,7 +92,7 @@ impl Explorer {
         }) {
             return;
         }
-        let Some(folder) = self.current_path().map(arke_core::path::key) else {
+        let Some(folder) = self.current_path().map(atheer_core::path::key) else {
             return;
         };
         let tagged = items.lit_below(&folder, lit);

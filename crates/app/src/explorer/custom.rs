@@ -37,7 +37,7 @@ impl Explorer {
     /// Whether programs can open `targets`, or the folder shown when there are none.
     fn reaches_programs(&self, targets: &[(PathBuf, bool)]) -> bool {
         let reached = |path: &Path| {
-            !arke_core::site::off_disk(path) && !arke_core::archive_path::in_archive(path)
+            !atheer_core::site::off_disk(path) && !atheer_core::archive_path::in_archive(path)
         };
         if targets.is_empty() {
             self.current_path().is_some_and(reached)

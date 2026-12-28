@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Names of files in the menu items other programs add, as in `Add to "report.zip"`: cut out of
-//! them, so an item is the same one for every file, and so what Arke keeps of a menu on disk
+//! them, so an item is the same one for every file, and so what Atheer keeps of a menu on disk
 //! holds no name of a file or folder the user has.
 
 use std::path::Path;

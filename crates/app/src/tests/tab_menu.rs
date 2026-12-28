@@ -298,7 +298,7 @@ fn the_name_is_saved_and_loaded(cx: &mut TestAppContext) {
         shell: Arc::new(FakeShell::default()),
         remotes: crate::remote_shell::test_remotes(),
     };
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {

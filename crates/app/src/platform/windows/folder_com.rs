@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke's folder-open COM class (#340): the folder verbs' `DelegateExecute` once it was checked to
-//! work (`arke_core::folder_handler::ARKE_CLSID`).
+//! Atheer's folder-open COM class (#340): the folder verbs' `DelegateExecute` once it was checked to
+//! work (`atheer_core::folder_handler::ATHEER_CLSID`).
 //!
 //! With an empty `DelegateExecute` the shell starts `"atheer.exe" "%1"` from the calling program's
 //! process. Programs that block their own child processes (an "Open file location" command in
-//! some office suites) then fail. With Arke's class id the shell asks COM for the class instead:
-//! the resident Arke has registered it ([`serve`]), so the call reaches it over RPC and no process
-//! is started; with no Arke running, COM starts `atheer.exe -Embedding`, which becomes the resident
-//! Arke.
+//! some office suites) then fail. With Atheer's class id the shell asks COM for the class instead:
+//! the resident Atheer has registered it ([`serve`]), so the call reaches it over RPC and no process
+//! is started; with no Atheer running, COM starts `atheer.exe -Embedding`, which becomes the resident
+//! Atheer.
 //!
 //! `Execute` runs on an MTA thread of COM's and only queues the folders; a worker thread routes
-//! them the way `lib.rs` routes a folder argument and hands them to the resident Arke through
-//! its pipe, so the caller never waits for Arke's UI.
+//! them the way `lib.rs` routes a folder argument and hands them to the resident Atheer through
+//! its pipe, so the caller never waits for Atheer's UI.
 //!
 //! Whether COM accepts the class is checked before the verbs rely on it ([`works`]). On some
 //! per-machine installs (the exe under Program Files, a per-user `HKCU` class) DCOM was seen to
@@ -47,15 +47,15 @@ use windows::Win32::UI::Shell::{
 };
 use windows::core::{BOOL, GUID, IUnknown, Interface, PCWSTR, Ref, implement};
 
-use arke_core::takeover::{Repeat, Route, Target};
+use atheer_core::takeover::{Repeat, Route, Target};
 
 use crate::instance::{self, OpenRequest, Page, Request, SendOutcome};
 use crate::platform::windows::to_explorer::ItemId;
 
-/// `atheer.exe --com-check`: asks COM for Arke's class and exits 0 when it got it ([`works`]).
+/// `atheer.exe --com-check`: asks COM for Atheer's class and exits 0 when it got it ([`works`]).
 pub(crate) const CHECK_ARG: &str = "--com-check";
 
-/// The class id; the same as `arke_core::folder_handler::ARKE_CLSID`.
+/// The class id; the same as `atheer_core::folder_handler::ATHEER_CLSID`.
 const CLSID: GUID = GUID::from_u128(0x8F3B_6C21_4E7A_4D2B_9C5E_A1D0_4F7E_3340);
 
 /// How long [`works`] waits for the check: a working class answers in milliseconds; a refused one
@@ -65,7 +65,7 @@ const CHECK_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a forwarding server ([`forward_until_idle`]) stays after its last call.
 const IDLE_EXIT: Duration = Duration::from_secs(10);
 
-/// How long a folder waits for the resident Arke's pipe (COM started Arke a moment ago).
+/// How long a folder waits for the resident Atheer's pipe (COM started Atheer a moment ago).
 const PIPE_WAIT: Duration = Duration::from_secs(15);
 
 /// When COM last created or called an object here, in ms since [`START`].
@@ -131,7 +131,7 @@ impl IInitializeCommand_Impl for FolderOpen_Impl {
         if !verb.is_null() {
             // SAFETY: a NUL-terminated string that lives for the call.
             let verb = unsafe { verb.to_string() }.unwrap_or_default();
-            let new_window = verb.eq_ignore_ascii_case(arke_core::folder_handler::NEW_WINDOW_VERB);
+            let new_window = verb.eq_ignore_ascii_case(atheer_core::folder_handler::NEW_WINDOW_VERB);
             self.new_window.store(new_window, Ordering::Relaxed);
             self.called_as.lock().verb = verb;
         }
@@ -316,8 +316,8 @@ pub(crate) fn serve() -> flume::Receiver<bool> {
     done
 }
 
-/// COM started this Arke (`-Embedding`) though another one is resident (it had not registered the
-/// class yet, or an older Arke is running): passes each call on to it, then returns once nothing
+/// COM started this Atheer (`-Embedding`) though another one is resident (it had not registered the
+/// class yet, or an older Atheer is running): passes each call on to it, then returns once nothing
 /// called for a while.
 pub(crate) fn forward_until_idle() {
     if !serve().recv().unwrap_or(false) {
@@ -328,14 +328,14 @@ pub(crate) fn forward_until_idle() {
         std::thread::sleep(Duration::from_millis(500));
         let last = Duration::from_millis(LAST_CALL_MS.load(Ordering::Relaxed));
         if START.elapsed().saturating_sub(last) >= IDLE_EXIT {
-            log::info!("folder COM: idle, the forwarding Arke exits");
+            log::info!("folder COM: idle, the forwarding Atheer exits");
             return;
         }
     }
 }
 
 /// Hands the folder `id` to File Explorer (by its name `target` if that can't be), unless it keeps
-/// coming back to Arke through the folder verb (`open_request::hand_back`, #913): then it is left
+/// coming back to Atheer through the folder verb (`open_request::hand_back`, #913): then it is left
 /// alone, and that is logged once.
 fn hand_to_explorer(target: &str, id: Option<ItemId>) {
     match crate::open_request::hand_back(target) {
@@ -354,7 +354,7 @@ fn hand_to_explorer(target: &str, id: Option<ItemId>) {
 }
 
 /// Routes one folder from `Execute` like a folder argument (`lib.rs`) and hands it to the
-/// resident Arke.
+/// resident Atheer.
 fn open(
     Asked {
         name,
@@ -363,7 +363,7 @@ fn open(
     }: Asked,
 ) {
     let name = name.as_str();
-    let (path, page) = match arke_core::takeover::route_argument(name) {
+    let (path, page) = match atheer_core::takeover::route_argument(name) {
         // A virtual folder without a name.
         _ if name.is_empty() => {
             hand_to_explorer(name, id);
@@ -373,14 +373,14 @@ fn open(
             hand_to_explorer(&target, id);
             return;
         }
-        Route::Arke(Target::Home) if !crate::settings::home_opens_arke() => {
+        Route::Atheer(Target::Home) if !crate::settings::home_opens_atheer() => {
             hand_to_explorer(name, id);
             return;
         }
-        Route::Arke(Target::Home) => (None, None),
-        Route::Arke(Target::RecycleBin) => (None, Some(Page::RecycleBin)),
-        // A drive Arke handed to File Explorer (a blank disc it burns, #470) stays there.
-        Route::Arke(Target::Folder(path))
+        Route::Atheer(Target::Home) => (None, None),
+        Route::Atheer(Target::RecycleBin) => (None, Some(Page::RecycleBin)),
+        // A drive Atheer handed to File Explorer (a blank disc it burns, #470) stays there.
+        Route::Atheer(Target::Folder(path))
             if crate::platform::windows::takeover::handed_to_explorer(&path) =>
         {
             log::info!("folder COM: {name} is on a drive handed to Explorer, opening it there");
@@ -389,7 +389,7 @@ fn open(
             crate::platform::windows::open_in_explorer(name);
             return;
         }
-        Route::Arke(Target::Folder(path)) => (Some(path), None),
+        Route::Atheer(Target::Folder(path)) => (Some(path), None),
     };
     // "Show in folder" looks the folder's window up next: the stand-in collects what it selects.
     // Nobody selects anything after "Open in new window".
@@ -425,7 +425,7 @@ fn open(
     }
 }
 
-/// Whether the shell would reach Arke through COM: runs `atheer.exe --com-check` and waits for it
+/// Whether the shell would reach Atheer through COM: runs `atheer.exe --com-check` and waits for it
 /// for a few seconds at most. Blocking; call from a background thread.
 pub(crate) fn works() -> bool {
     use std::os::windows::process::CommandExt as _;
@@ -504,10 +504,10 @@ mod tests {
     #[test]
     fn the_class_id_is_the_one_the_folder_verbs_name() {
         assert!(
-            clsid_text().eq_ignore_ascii_case(arke_core::folder_handler::ARKE_CLSID),
+            clsid_text().eq_ignore_ascii_case(atheer_core::folder_handler::ATHEER_CLSID),
             "{} vs {}",
             clsid_text(),
-            arke_core::folder_handler::ARKE_CLSID
+            atheer_core::folder_handler::ATHEER_CLSID
         );
     }
 

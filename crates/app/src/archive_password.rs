@@ -6,7 +6,7 @@
 //! that is in one is opened, copied out or looked at (#515).
 //!
 //! The password lives only in this dialog's input and the extraction it starts, or for an archive
-//! that is open as a folder in memory ([`arke_core::archive_service`]): never logged, never saved,
+//! that is open as a folder in memory ([`atheer_core::archive_service`]): never logged, never saved,
 //! not copyable. A wrong one brings the dialog back at once (the password is checked before
 //! anything is extracted) with that said and the input empty, without the opening motion, so it
 //! reads as the same dialog staying open.

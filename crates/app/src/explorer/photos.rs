@@ -30,8 +30,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use crate::motion::Slide;
-use arke_core::Entry;
-use arke_core::filetype::{FileKind, can_read_photo_header, file_kind, maybe_transport_stream};
+use atheer_core::Entry;
+use atheer_core::filetype::{FileKind, can_read_photo_header, file_kind, maybe_transport_stream};
 use gpui::{Bounds, Context, Pixels, ScrollStrategy, SharedString, Window, point, px};
 
 use super::{Explorer, IconSize, Step, ViewMode, ViewPhotos};
@@ -706,7 +706,7 @@ impl Explorer {
 
     /// What is known of `entry`'s picture; for one just renamed in place, what its old name's
     /// header said until the new name's is read, so it keeps its shape and day meanwhile.
-    fn photo_meta(&self, entry: &Entry) -> Option<arke_core::photo_meta::PhotoMeta> {
+    fn photo_meta(&self, entry: &Entry) -> Option<atheer_core::photo_meta::PhotoMeta> {
         self.photos.headers.get(entry).or_else(|| {
             let renamed = self.photos.renamed.borrow();
             renamed
@@ -863,7 +863,7 @@ impl Explorer {
         laid.wall.in_box(
             at(area.left(), area.top()),
             at(area.right(), area.bottom()),
-            arke_ui::direction::is_rtl(),
+            atheer_ui::direction::is_rtl(),
         )
     }
 

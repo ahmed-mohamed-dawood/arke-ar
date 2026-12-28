@@ -27,7 +27,7 @@ pub(crate) struct Ask {
     pub(super) question: BinQuestion,
     /// The first few items that don't fit, with what they are, for their icons (`None`: gone or
     /// unreadable). Empty for a delete of one item, which the question names itself.
-    pub(super) named: Vec<(PathBuf, Option<arke_core::Entry>)>,
+    pub(super) named: Vec<(PathBuf, Option<atheer_core::Entry>)>,
     /// The job's progress: its Cancel in the operation center closes the dialog too.
     progress: Arc<OpProgress>,
     reply: flume::Sender<BinAnswer>,
@@ -61,7 +61,7 @@ pub(super) fn listen(
     op: &FileOp,
     progress: &Arc<OpProgress>,
     asks: &flume::Sender<AppEvent>,
-    fs: &Arc<dyn arke_core::Fs>,
+    fs: &Arc<dyn atheer_core::Fs>,
 ) -> Listening {
     let listening = Listening {
         progress: Arc::clone(progress),

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The window's title bar and frame, which Arke draws itself.
+//! The window's title bar and frame, which Atheer draws itself.
 //!
 //! On Windows the system still runs them: an element marked as a [`WindowControlArea`] answers
 //! the system's hit test, so a press there drags the window, a double click maximizes it and the
@@ -38,7 +38,7 @@ pub trait ChromeExt: InteractiveElement + Sized {
 
 impl<E: InteractiveElement> ChromeExt for E {}
 
-/// The window decorations to ask for when opening a window: Arke draws its own title bar.
+/// The window decorations to ask for when opening a window: Atheer draws its own title bar.
 /// Windows ignores the request (its frame keeps only the border and the snap layouts).
 pub const DECORATIONS: gpui::WindowDecorations = gpui::WindowDecorations::Client;
 

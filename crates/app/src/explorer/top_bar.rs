@@ -52,14 +52,14 @@ use crate::chrome::ChromeExt as _;
 use crate::theme;
 use crate::workspace::TooltipBelowExt as _;
 
-/// Set while this Arke runs as administrator beside a desktop that doesn't (#955). It never
-/// becomes the resident Arke, so every folder another program opens as administrator gets a window
+/// Set while this Atheer runs as administrator beside a desktop that doesn't (#955). It never
+/// becomes the resident Atheer, so every folder another program opens as administrator gets a window
 /// of its own: [`admin_mark`] says so.
 pub(crate) struct AdminAlone;
 
 impl gpui::Global for AdminAlone {}
 
-/// Windows' shield in the title row, which says on hover that Arke runs as administrator and what
+/// Windows' shield in the title row, which says on hover that Atheer runs as administrator and what
 /// that means.
 fn admin_mark() -> AnyElement {
     let text = t!("title.admin");

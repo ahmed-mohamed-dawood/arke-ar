@@ -1,4 +1,4 @@
-# Starts a built Arke (target\debug\atheer.exe) as the dock only (`--dock --no-resident`), waits for
+# Starts a built Atheer (target\debug\atheer.exe) as the dock only (`--dock --no-resident`), waits for
 # its window, and takes the screenshot the dock is judged by: the whole screen, so the dock and the
 # TASKBAR are in one picture, plus a crop around the dock itself. Logs where the dock's window is,
 # whether the taskbar is still there and visible, and the window's extended style, so a run says
@@ -94,13 +94,13 @@ public static class D {
 # A profile of its own, so nothing of a real one is read or written. The dock reads the taskbar's
 # pins, which live outside the profile (they are the user's), so the row may be empty on a runner
 # where nothing is pinned: the glass and the picture are still what this checks.
-$profileDir = Join-Path $env:RUNNER_TEMP 'arke-dock-profile'
-New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
-$settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
+$profileDir = Join-Path $env:RUNNER_TEMP 'atheer-dock-profile'
+New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\Local" | Out-Null
+$settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_atheer = $false
   welcome_seen = $true; theme = $Theme; dock_taskbar_custom = $true; dock_hide_taskbar = $false }
-[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
+[IO.File]::WriteAllText("$profileDir\Roaming\Atheer\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
-$env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
+$env:ATHEER_NO_FOLDER_HANDLER = '1'; $env:ATHEER_UNINSTALL_SANDBOX = '1'
 
 $taskbar = [D]::Taskbar()
 if ($taskbar -eq [IntPtr]::Zero) { Log 'FAIL: no taskbar on this runner, nothing to float above'; exit 1 }
@@ -147,7 +147,7 @@ $autoHide = ($barState -band 1) -ne 0
 $offScreen = (-not [D]::Visible($taskbar)) -or ([Math]::Abs($barAway.t - $bar.t) -gt 2) -or ([Math]::Abs($barAway.b - $bar.b) -gt 2)
 Log ("while the dock runs: taskbar state 0x{0:X}, rect {1},{2}-{3},{4}, visible {5}" -f $barState, $barAway.l, $barAway.t, $barAway.r, $barAway.b, [D]::Visible($taskbar))
 Log ("the shell's answer to ABM_GETSTATE: " + [D]::BarAnswer())
-$marker = Join-Path $profileDir 'Roaming\Arke\dock-taskbar.state'
+$marker = Join-Path $profileDir 'Roaming\Atheer\dock-taskbar.state'
 if (Test-Path $marker) { Log ("the dock wrote its marker: " + ((Get-Content $marker) -join '; ')) } else { Log 'no marker: the dock never got as far as moving the taskbar' }
 if (-not ($autoHide -or $offScreen)) { $fail += 'the taskbar did not get out of the dock''s way' }
 if (-not $toolwindow) { $fail += 'the dock window is not a tool window (it would get a taskbar button)' }

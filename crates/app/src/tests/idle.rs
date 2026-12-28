@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! GPUI tests for idle cost: a window with nothing changing asks for no redraws, the progress ring
-//! redraws on its own ~30 fps timer instead of every display frame, and with no window left Arke
+//! redraws on its own ~30 fps timer instead of every display frame, and with no window left Atheer
 //! frees its caches (`resident.rs`).
 
 use std::cell::Cell;
@@ -151,7 +151,7 @@ fn the_progress_ring_redraws_at_about_30_fps_and_stops_when_done(cx: &mut TestAp
     );
 }
 
-/// With no window left, Arke frees its decoded and in-memory thumbnails and goes to background
+/// With no window left, Atheer frees its decoded and in-memory thumbnails and goes to background
 /// priority; a new window brings normal priority back.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -249,7 +249,7 @@ fn low_memory_drops_every_registered_cache(cx: &mut TestAppContext) {
         counting_cache(cx)
     });
 
-    arke_platform::memory::signal_low_memory();
+    atheer_platform::memory::signal_low_memory();
     cx.run_until_parked();
 
     // At least once: the system itself may have signalled in the meantime.
@@ -277,7 +277,7 @@ fn off_screen_picture(media: &Entity<crate::media::MediaStore>, cx: &mut VisualT
         Some(96),
     )
     .expect("a thumbnail");
-    let thumb = arke_core::thumbs::Thumbnail {
+    let thumb = atheer_core::thumbs::Thumbnail {
         width: 8,
         height: 8,
         rgba: vec![200; 8 * 8 * 4],
@@ -357,7 +357,7 @@ fn gpu_release(cx: &mut VisualTestContext) -> (usize, bool) {
 }
 
 /// With nothing running, the renderer is told the GPU isn't needed as the last window closes
-/// (#966), and again when a request that woke Arke opened no window.
+/// (#966), and again when a request that woke Atheer opened no window.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn the_gpu_goes_with_the_last_window(cx: &mut TestAppContext) {

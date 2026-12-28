@@ -259,7 +259,7 @@ enum Kind {
     Results,
 }
 
-/// A surface of Arke's window.
+/// A surface of Atheer's window.
 struct Surface {
     name: &'static str,
     kind: Kind,
@@ -432,7 +432,7 @@ const SURFACES: &[Surface] = &[
         sources: &["dialog-role:workspace/workspace_card.rs"],
     },
     Surface {
-        name: "remove Arke",
+        name: "remove Atheer",
         kind: Kind::Dialog,
         open: |_, cx| {
             cx.dispatch_action(crate::workspace::OpenSettings);
@@ -1428,7 +1428,7 @@ keyboard_reach_tests! {
     new_workspace_by_keyboard => "a new workspace",
     workspace_icon_by_keyboard => "a workspace's icon",
     #[cfg_attr(not(windows), ignore = "the uninstaller is Windows only")]
-    remove_arke_by_keyboard => "remove Arke",
+    remove_atheer_by_keyboard => "remove Atheer",
     reset_settings_by_keyboard => "reset settings",
     command_palette_by_keyboard => "command palette",
     highlights_by_keyboard => "highlights",

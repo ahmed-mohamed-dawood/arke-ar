@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! GPUI tests: compressing and extracting into a folder only administrators may change. The card
-//! asks before anything is done; after Continue it is made in a folder of Arke's own and moved.
+//! asks before anything is done; after Continue it is made in a folder of Atheer's own and moved.
 //!
 //! Archives are read and written on a real disk (a folder under %TEMP%); the fake shell says that
 //! folder is locked, and does the move of what runs as administrator for real.
@@ -32,7 +32,7 @@ impl Test {
         &mut VisualTestContext,
     ) {
         let guard = tempfile::Builder::new()
-            .prefix("arke-archive-admin-")
+            .prefix("atheer-archive-admin-")
             .tempdir()
             .unwrap();
         let dir = guard.path().join("Report");
@@ -73,7 +73,7 @@ impl Test {
         self.shell.elevated.lock().clone()
     }
 
-    /// The folder of Arke's own that what ran as administrator was made in.
+    /// The folder of Atheer's own that what ran as administrator was made in.
     fn made_in(&self) -> PathBuf {
         match &self.elevated().last().expect("ran").op {
             FileOp::Move { sources, dest } => {
@@ -165,7 +165,7 @@ fn compressing_into_a_locked_folder_asks_first(cx: &mut TestAppContext) {
         assert_eq!(v.error, None);
         assert!(v.selection.contains("a.zip"));
     });
-    assert!(!test.made_in().exists(), "Arke's own folder is gone");
+    assert!(!test.made_in().exists(), "Atheer's own folder is gone");
 }
 
 /// Only files are refused at the top of the system drive: a new folder there takes everybody's.
@@ -216,7 +216,7 @@ fn a_protected_archive_asks_for_permission_then_the_password(cx: &mut TestAppCon
     assert!(matches!(state, JobState::Done { .. }), "{state:?}");
     assert!(ask.is_none());
     let content = std::fs::read_to_string(test.dir.join("secret").join("a.txt")).unwrap();
-    assert!(content.starts_with("Arke reads this back unchanged."));
+    assert!(content.starts_with("Atheer reads this back unchanged."));
     view.update(cx, |v, _| assert!(v.selection.contains("secret")));
 }
 

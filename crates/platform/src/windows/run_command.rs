@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The user's own commands (Settings › Context menu): a program or a script, started with the
-//! arguments Arke made and in the folder shown.
+//! arguments Atheer made and in the folder shown.
 //!
 //! Windows starts it as it would from File Explorer, so a program that asks for administrator
 //! rights, a shortcut, a name from "App Paths" and a script with a program of its own (`.py`,
@@ -58,7 +58,7 @@ impl Start {
 /// started; [`std::io::ErrorKind::ArgumentListTooLong`] when that line is too long to. Background
 /// thread.
 pub fn run(program: &Path, args: &OsStr, dir: &Path) -> Result<(), PlatformError> {
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!atheer_core::fs::is_ui_thread());
     let path = std::env::var_os("PATH").unwrap_or_default();
     let endings = std::env::var("PATHEXT").unwrap_or_else(|_| ENDINGS.to_owned());
     let found = on_path(program, &path, &endings);
@@ -242,7 +242,7 @@ mod tests {
         assert_eq!(start.file, "chrome");
         assert!(!start.in_dir);
 
-        let folder = std::env::temp_dir().join(format!("arke-run-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("atheer-run-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("tool.cmd"), "").unwrap();
         let path = std::env::join_paths([Path::new("."), folder.as_path()]).unwrap();

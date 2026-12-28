@@ -10,7 +10,7 @@
 //!   the background or on a timer. Nothing is written or changed.
 //! - Antivirus products come from the security center's public list (`IWSCProductList`, the one
 //!   Windows Security shows): name and whether it is on. No product's own settings or exclusions
-//!   are read, and nothing Arke does depends on which product it is.
+//!   are read, and nothing Atheer does depends on which product it is.
 //! - Filter drivers are the services under `HKLM\SYSTEM\CurrentControlSet\Services` whose load
 //!   order group is "FSFilter Anti-Virus" or whose altitude is in that group's range
 //!   (320000-329999): only their service names.
@@ -20,7 +20,7 @@
 
 use std::path::Path;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
     BusTypeFileBackedVirtual, CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_READ_ATTRIBUTES,

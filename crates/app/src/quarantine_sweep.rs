@@ -5,8 +5,8 @@
 //! Emptying the quarantine bin (#35): what was deleted for good and has been in the bin longer
 //! than the setting keeps it is removed for real.
 //!
-//! A little after Arke starts, so it doesn't compete with the window and the first listing, and
-//! then once a day while Arke keeps running (it can stay in the notification area for days). Each
+//! A little after Atheer starts, so it doesn't compete with the window and the first listing, and
+//! then once a day while Atheer keeps running (it can stay in the notification area for days). Each
 //! drive is swept on its own: one that was unplugged, or a folder that went while the sweep was
 //! looking at it, is logged and left; a bin that couldn't be emptied today is emptied tomorrow,
 //! and a sweep that stopped at the first trouble would leave every other drive's bin filling up.
@@ -14,19 +14,19 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use arke_core::quarantine;
+use atheer_core::quarantine;
 
-/// How long after Arke starts the first sweep runs.
+/// How long after Atheer starts the first sweep runs.
 const FIRST: Duration = Duration::from_secs(90);
 
 /// How often after that. A day: the setting is counted in days, and the bin is not in a hurry.
 const EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// Starts the sweep, on a thread of its own: `days` is the setting as it was when Arke started,
+/// Starts the sweep, on a thread of its own: `days` is the setting as it was when Atheer started,
 /// and a change to it takes effect at the next start, which is soon enough for something counted
 /// in days.
 pub(crate) fn watch(days: u32) {
-    arke_platform::spawn_thread("quarantine-sweep", move || {
+    atheer_platform::spawn_thread("quarantine-sweep", move || {
         std::thread::sleep(FIRST);
         loop {
             let removed = sweep(days);
@@ -95,7 +95,7 @@ mod tests {
     /// the same as one that went.
     #[test]
     fn an_item_is_removed_whole() {
-        let root = std::env::temp_dir().join(format!("arke-sweep-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("atheer-sweep-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let batch = root.join("20261225-160000");
         std::fs::create_dir_all(batch.join("inside")).expect("a folder to remove");

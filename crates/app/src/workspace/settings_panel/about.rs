@@ -65,7 +65,7 @@ fn card_r() -> gpui::Pixels {
 /// portrait on the card's left edge with the name written over its lower half.
 pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let channel = build_info::built_channel().unwrap_or(Channel::Stable);
-    let rtl = arke_ui::direction::is_rtl();
+    let rtl = atheer_ui::direction::is_rtl();
 
     // The Atheer half: the identity, what the program is, and the two things a reader does here.
     let identity = div()

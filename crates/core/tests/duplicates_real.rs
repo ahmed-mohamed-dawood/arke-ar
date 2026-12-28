@@ -6,12 +6,12 @@
 
 use std::sync::atomic::AtomicBool;
 
-use arke_core::duplicates::{Progress, scan};
-use arke_core::fs::RealFs;
+use atheer_core::duplicates::{Progress, scan};
+use atheer_core::fs::RealFs;
 
 #[test]
 fn two_of_three_files_are_the_same() {
-    let root = std::env::temp_dir().join(format!("arke-duplicates-real-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("atheer-duplicates-real-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("the test folder is made");
 

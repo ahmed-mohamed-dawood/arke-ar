@@ -3,8 +3,8 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The dock's window: where it goes on the screen, what it shows, and what a click on an icon
-//! does. The geometry is `arke_platform::dock::layout`, the hit area is `arke_platform::dock::hit`
-//! and the window's style is `arke_platform::dock::system` (all ported from rustyfiles, MIT, see
+//! does. The geometry is `atheer_platform::dock::layout`, the hit area is `atheer_platform::dock::hit`
+//! and the window's style is `atheer_platform::dock::system` (all ported from rustyfiles, MIT, see
 //! `THIRD_PARTY_NOTICES.md`); this is the GPUI view on top of them.
 //!
 //! The window is a pop-up with no frame and a transparent background: GPUI makes it a tool window
@@ -23,14 +23,14 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use arke_platform::dock::appbar;
-use arke_platform::dock::hit;
-use arke_platform::dock::layout::{self, Placement};
-use arke_platform::dock::model::{self, Click, Item, Pinned};
-use arke_platform::dock::preview;
-use arke_platform::dock::stay;
-use arke_platform::dock::system;
-use arke_platform::dock::taskbar;
+use atheer_platform::dock::appbar;
+use atheer_platform::dock::hit;
+use atheer_platform::dock::layout::{self, Placement};
+use atheer_platform::dock::model::{self, Click, Item, Pinned};
+use atheer_platform::dock::preview;
+use atheer_platform::dock::stay;
+use atheer_platform::dock::system;
+use atheer_platform::dock::taskbar;
 use gpui::{
     AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, MouseButton,
     MouseDownEvent, Point, Render, RenderImage, Window, WindowBackgroundAppearance, WindowBounds,
@@ -81,7 +81,7 @@ const RUNNING_WIDTH: f32 = 12.0;
 const RUNNING_HEIGHT: f32 = 3.0;
 const RUNNING_GAP: f32 = 5.0;
 /// How long an app takes to grow into the row after it arrives: the app's own base transition
-/// (`motion`'s 180 ms, which a crate outside `arke-ui` cannot name), so a new icon comes in with
+/// (`motion`'s 180 ms, which a crate outside `atheer-ui` cannot name), so a new icon comes in with
 /// the same beat as every other surface.
 const ARRIVE: Duration = Duration::from_millis(180);
 /// How long a power command stays armed: a second click after this starts over rather than
@@ -175,7 +175,7 @@ pub(crate) struct Dock {
     pending: Option<(bool, std::time::Instant)>,
     /// The icons that grow under the pointer, and the bar that swells with them: the same spring
     /// the sidebar's icons grow with ([`crate::motion::Swell`]), so the dock moves the way the rest of
-    /// Arke does rather than jumping from one size to the other.
+    /// Atheer does rather than jumping from one size to the other.
     swell: crate::motion::Swell,
     /// The key the bar's own swell is kept under in [`Self::swell`].
     bar_key: gpui::SharedString,
@@ -206,7 +206,7 @@ pub(crate) struct Dock {
     /// the dock stopped drawing, and a window that stopped answering is one Windows greys out. The
     /// picture is therefore asked for here and read when it comes (`step`).
     shots: Option<std::sync::mpsc::Sender<(isize, u32, u32)>>,
-    shots_back: Option<std::sync::mpsc::Receiver<(isize, Option<arke_core::thumbs::Thumbnail>)>>,
+    shots_back: Option<std::sync::mpsc::Receiver<(isize, Option<atheer_core::thumbs::Thumbnail>)>>,
 }
 
 /// An icon being dragged along the row: which one, and what it looks like, so the picture under the
@@ -250,7 +250,7 @@ pub(crate) fn set_open(open: bool, cx: &mut App) {
         return;
     };
     // The window goes; this copy stays, as it does with any window closed (the dock is one of
-    // Arke's windows, not a program of its own).
+    // Atheer's windows, not a program of its own).
     let _ = handle.update(cx, |_, window, _| window.remove_window());
 }
 
@@ -339,7 +339,7 @@ pub(crate) fn menu_at(
                 menu_size,
                 crate::dock_menu::gap(),
                 screen.monitor,
-                arke_ui::direction::is_rtl(),
+                atheer_ui::direction::is_rtl(),
             );
             // The window is placed in the screen's own pixels, not the dock window's: the list is
             // a window of its own, and where it stands is where it stands on the desktop.
@@ -456,7 +456,7 @@ impl Dock {
         // window that never answers costs the dock a preview, not its thread.
         let (ask, asks) = std::sync::mpsc::channel::<(isize, u32, u32)>();
         let (answers, back) =
-            std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
+            std::sync::mpsc::channel::<(isize, Option<atheer_core::thumbs::Thumbnail>)>();
         std::thread::Builder::new()
             .name("dock-shot".to_owned())
             .spawn(move || {
@@ -852,7 +852,7 @@ impl Dock {
                 showing.size,
                 PREVIEW_GAP,
                 screen.monitor,
-                arke_ui::direction::is_rtl(),
+                atheer_ui::direction::is_rtl(),
             )
         });
         // The window is the bar and its own margin, whatever is showing: on Windows 10 the blur
@@ -1364,7 +1364,7 @@ impl Dock {
         let padding = layout::DOCK_PADDING;
         // The row is drawn from its start edge, and the start edge of an Arabic layout is the
         // right one: the pointer is measured from the same edge the cells are laid out from.
-        let from_start = if arke_ui::direction::is_rtl() {
+        let from_start = if atheer_ui::direction::is_rtl() {
             (glass.right - window.left) as f32 / scale - f32::from(at.x) - padding
         } else {
             f32::from(at.x) - (glass.left - window.left) as f32 / scale - padding
@@ -1461,7 +1461,7 @@ impl Dock {
         self.pointer = if self.hovering {
             let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
             let padding = layout::DOCK_PADDING;
-            Some(if arke_ui::direction::is_rtl() {
+            Some(if atheer_ui::direction::is_rtl() {
                 ((area.right - x) as f32 / scale - padding).max(0.0)
             } else {
                 ((x - area.left) as f32 / scale - padding).max(0.0)
@@ -1476,7 +1476,7 @@ impl Dock {
         // and buttons beside the icons: near either end the mirror landed on the wrong cell, the
         // wrong icon grew, and where it landed on a cell that is not an app no preview came up at
         // all. Arabic had three quarters of the dock broken from this one line.
-        let rtl = arke_ui::direction::is_rtl();
+        let rtl = atheer_ui::direction::is_rtl();
         let over = preview::hovered(area, &sizes, self.scale, x, y, rtl).and_then(|row| {
             if self.look.full_width {
                 // The middle holds the apps alone, in their own order.
@@ -2049,7 +2049,7 @@ struct Look {
     /// The glass's corner radius, design px.
     radius: f32,
     /// How much an icon grows under the pointer, as a share of the app's spring: 1 is the growth
-    /// the rest of Arke uses, 0 none.
+    /// the rest of Atheer uses, 0 none.
     magnify: f32,
     /// Whether the row carries the Start button at its start and the power button at its end.
     start: bool,
@@ -2280,7 +2280,7 @@ fn power_glyph() -> AnyElement {
 
 /// The clock's two lines, in the machine's own time.
 fn clock_now() -> (String, String) {
-    arke_core::time::clock_text(
+    atheer_core::time::clock_text(
         std::time::SystemTime::now(),
         crate::platform::sys::clock().utc_offset,
     )
@@ -2343,8 +2343,8 @@ fn backdrop_layer(look: &Look, radius: f32) -> Option<AnyElement> {
 }
 
 /// A picture GPUI can draw from what the platform layer read.
-fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
-    // The same conversion every other picture in Arke goes through: the bytes an icon or a shot
+fn picture_of(thumbnail: atheer_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
+    // The same conversion every other picture in Atheer goes through: the bytes an icon or a shot
     // comes back as are BGRA, and the renderer reads the frame's buffer as BGRA, so a picture
     // built here straight from `thumbnail.rgba` had red and blue swapped (Discord's #5865F2 came
     // out #F26558). `media::to_render_image` swaps the two channels on the way in; going through
@@ -2601,7 +2601,7 @@ impl Render for Dock {
                 // row, so the same children are written the other way round there: the clock stays
                 // at the right edge in both, which is where the user looks for it — not beside the
                 // start button, where the mirror put it.
-                let rtl = arke_ui::direction::is_rtl();
+                let rtl = atheer_ui::direction::is_rtl();
                 let zone = |children: Vec<AnyElement>, flex: bool, end: bool| {
                     let mut zone = div()
                         .flex()
@@ -2635,7 +2635,7 @@ impl Render for Dock {
                 // The capsule is the same row as the full-width bar, so it keeps the same ends:
                 // the buttons at the left and the clock at the right in a left-to-right layout,
                 // mirrored in a right-to-left one, exactly as the zones above are.
-                let rtl = arke_ui::direction::is_rtl();
+                let rtl = atheer_ui::direction::is_rtl();
                 let mut body = div()
                     .flex()
                     .flex_row()

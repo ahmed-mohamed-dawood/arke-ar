@@ -19,7 +19,7 @@ use std::io::Read;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_core::remote::RemoteUrl;
+use atheer_core::remote::RemoteUrl;
 
 use super::{Remotes, TransferSink};
 use crate::error::{RemoteError, RemoteResult};
@@ -254,7 +254,7 @@ impl Remotes {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         loop {
             let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let name = format!("arke-move-{}-{n}.tmp", std::process::id());
+            let name = format!("atheer-move-{}-{n}.tmp", std::process::id());
             if !self.on_device(device, &child_path(a, &name))?
                 && !self.on_device(device, &child_path(b, &name))?
             {

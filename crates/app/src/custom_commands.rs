@@ -7,7 +7,7 @@
 //! palette and can be given a shortcut (`explorer/custom.rs` runs them); Settings › Context menu
 //! adds, edits and removes them.
 //!
-//! What a command runs is a program outside Arke, in the folder its items are in. Arke starts it
+//! What a command runs is a program outside Atheer, in the folder its items are in. Atheer starts it
 //! and is done: it doesn't wait, read what it writes or run it by itself. The integration API
 //! neither lists nor runs them, and settings brought in from a file say which commands they have
 //! before any is added.
@@ -17,7 +17,7 @@ use std::hash::{Hash as _, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-use arke_core::thumbs::Thumbnail;
+use atheer_core::thumbs::Thumbnail;
 use gpui::Action;
 use parking_lot::Mutex;
 use rust_i18n::t;
@@ -178,7 +178,7 @@ pub(crate) fn read(entry: &Value, commands: &mut Vec<CustomCommand>) -> bool {
     true
 }
 
-/// `text` for as long as Arke runs: the menus, the layout and the key map hold keys as
+/// `text` for as long as Atheer runs: the menus, the layout and the key map hold keys as
 /// `&'static str`. Each text is kept once.
 pub(crate) fn intern(text: &str) -> &'static str {
     static KEPT: LazyLock<Mutex<HashMap<String, &'static str>>> = LazyLock::new(Mutex::default);

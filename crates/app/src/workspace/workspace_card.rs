@@ -10,7 +10,7 @@
 
 use std::rc::Rc;
 
-use arke_core::tags::TagColor;
+use atheer_core::tags::TagColor;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable,
     KeyBinding, KeyDownEvent, MouseDownEvent, Pixels, SharedString, Subscription, Window, actions,

@@ -8,10 +8,10 @@
 //! was put in it. The rule the numbers are held to: an answer that is not the answer is worse
 //! than no answer, so `wrong` must be zero. `missed` is the room to grow.
 
-use arke_smart_assist::host::Listed;
-use arke_smart_assist::local::{count_answer, is_question, list_answer, name_answer, where_answer};
-use arke_smart_assist::prompt::Tally;
-use arke_smart_assist::settings::Lang;
+use atheer_smart_assist::host::Listed;
+use atheer_smart_assist::local::{count_answer, is_question, list_answer, name_answer, where_answer};
+use atheer_smart_assist::prompt::Tally;
+use atheer_smart_assist::settings::Lang;
 
 const CORPUS: &str = include_str!("atheer-corpus.tsv");
 

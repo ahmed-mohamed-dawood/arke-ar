@@ -16,8 +16,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::filetype::FileKind;
-use arke_core::{Entry, EntryKind, Selection};
+use atheer_core::filetype::FileKind;
+use atheer_core::{Entry, EntryKind, Selection};
 use gpui::{
     AnyElement, ClickEvent, Context, Entity, ListSizingBehavior, MouseButton, MouseDownEvent,
     Pixels, ScrollStrategy, SharedString, Stateful, Subscription, UniformListScrollHandle, Window,
@@ -169,7 +169,7 @@ impl ShelfPanel {
             picked => tn!(
                 "shelf.picked",
                 picked,
-                total = arke_core::format::format_count(total)
+                total = atheer_core::format::format_count(total)
             ),
         }
         .into_owned()
@@ -179,11 +179,11 @@ impl ShelfPanel {
 /// An item's folder, by its last parts: `Pictures › 2026-12`. A folder with a name of its own
 /// (`name_of`: Downloads, a mapped drive) is where the parts start.
 fn folder_line(path: &Path, name_of: impl Fn(&Path) -> Option<String>) -> String {
-    let Some(folder) = arke_core::path::folder_of(path) else {
+    let Some(folder) = atheer_core::path::folder_of(path) else {
         return String::new();
     };
     let mut parts = Vec::new();
-    for (label, at) in arke_core::path::breadcrumbs(&folder).into_iter().rev() {
+    for (label, at) in atheer_core::path::breadcrumbs(&folder).into_iter().rev() {
         if let Some(name) = name_of(&at) {
             parts.push(name);
             break;
@@ -623,10 +623,10 @@ impl Sidebar {
             folder_line(&item.path, |at| view?.place_name(at))
         };
         let tip = if item.missing {
-            let at = arke_core::path::shown(&item.path);
+            let at = atheer_core::path::shown(&item.path);
             t!("shelf.missing", path = at.display()).into_owned()
         } else {
-            arke_core::path::shown_text(&item.path)
+            atheer_core::path::shown_text(&item.path)
         };
         let icon = match media {
             // A folder that is gone has nothing to read.
@@ -987,7 +987,7 @@ impl Workspace {
             .cloned();
         match found {
             Some(item) if item.missing => {
-                let at = arke_core::path::shown(path);
+                let at = atheer_core::path::shown(path);
                 self.say(t!("shelf.missing", path = at.display()).into_owned(), cx);
             }
             Some(item) if item.is_dir => {

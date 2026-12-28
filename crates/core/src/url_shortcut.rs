@@ -4,7 +4,7 @@
 
 //! Internet shortcuts (`.url` files): the icon one names. Windows reads `IconFile` and `IconIndex`
 //! from the `[InternetShortcut]` section for the icon of the shortcut (Steam's game shortcuts
-//! point at an `.ico` it keeps), so Arke does the same. Pure: no file is read here.
+//! point at an `.ico` it keeps), so Atheer does the same. Pure: no file is read here.
 
 /// The icon a `.url` file names: the file as written (environment variables not expanded, a
 /// relative name relative to the shortcut's folder) and the index in it (negative: a resource id).
@@ -20,7 +20,7 @@ pub struct UrlIcon {
 /// mark), UTF-16 (which Windows sometimes writes) or in the ANSI code page, which `legacy` decodes.
 /// `None` for no icon, or for data that isn't text.
 pub fn icon_of(bytes: &[u8], legacy: &dyn Fn(&[u8]) -> String) -> Option<UrlIcon> {
-    let (text, _) = arke_formats::text::decode_text(bytes, legacy)?;
+    let (text, _) = atheer_formats::text::decode_text(bytes, legacy)?;
     icon_in(&text)
 }
 

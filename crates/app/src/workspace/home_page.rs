@@ -169,12 +169,12 @@ impl Workspace {
     /// folder is already loading; select what it was asked to select, or show Home / the Recycle Bin.
     pub(crate) fn show_taken_over(
         &mut self,
-        target: arke_core::takeover::Target,
+        target: atheer_core::takeover::Target,
         select: Vec<std::sync::Arc<str>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use arke_core::takeover::Target;
+        use atheer_core::takeover::Target;
         match target {
             // With nothing to select the folder may be in already (`Self::list_in_first_frame`);
             // with something it is still on its way.
@@ -311,7 +311,7 @@ impl Workspace {
         view.update(cx, |e, cx| {
             let there = e.display_path();
             if !there.is_some_and(|p| crate::explorer::same_folder(p, &folder)) {
-                e.navigate(folder, arke_core::NavKind::New, cx);
+                e.navigate(folder, atheer_core::NavKind::New, cx);
             }
         });
         self.focus_active(window, cx);
@@ -341,7 +341,7 @@ impl Workspace {
         }
         self.show_home(new_tab, window, cx);
         let view = self.active_view().clone();
-        if view.update(cx, |e, _| e.enter_page(arke_core::NavPage::Home, start)) {
+        if view.update(cx, |e, _| e.enter_page(atheer_core::NavPage::Home, start)) {
             self.note_navigation(view.entity_id(), cx);
         }
     }
@@ -530,7 +530,7 @@ impl Workspace {
         match event {
             HomeEvent::OpenFolder(path) => {
                 let path = path.clone();
-                view.update(cx, |e, cx| e.navigate(path, arke_core::NavKind::New, cx));
+                view.update(cx, |e, cx| e.navigate(path, atheer_core::NavKind::New, cx));
             }
             HomeEvent::OpenRecycle => self.open_recycle(false, window, cx),
             HomeEvent::OpenInNewTab { .. }
@@ -541,11 +541,11 @@ impl Workspace {
             | HomeEvent::OpenSettings
             | HomeEvent::Search { .. } => {}
             HomeEvent::Reveal(path) => {
-                let Some((parent, name)) = arke_core::path::folder_and_name(path) else {
+                let Some((parent, name)) = atheer_core::path::folder_and_name(path) else {
                     return;
                 };
                 view.update(cx, |e, cx| {
-                    e.navigate_selecting(parent, arke_core::NavKind::New, Some(name.into()), cx);
+                    e.navigate_selecting(parent, atheer_core::NavKind::New, Some(name.into()), cx);
                 });
             }
         }
@@ -564,7 +564,7 @@ impl Workspace {
             self.run_home_event(&HomeEvent::OpenFolder(path.to_path_buf()), window, cx);
         } else {
             let path = path.to_path_buf();
-            source.update(cx, |e, cx| e.navigate(path, arke_core::NavKind::New, cx));
+            source.update(cx, |e, cx| e.navigate(path, atheer_core::NavKind::New, cx));
         }
     }
 
@@ -580,7 +580,7 @@ impl Workspace {
     ) -> bool {
         let (folder, select) = match event {
             HomeEvent::OpenFolder(path) => (path.clone(), Vec::new()),
-            HomeEvent::Reveal(path) => match arke_core::path::folder_and_name(path) {
+            HomeEvent::Reveal(path) => match atheer_core::path::folder_and_name(path) {
                 Some((parent, name)) => (parent, vec![std::sync::Arc::from(name)]),
                 None => return false,
             },
@@ -627,7 +627,7 @@ impl Workspace {
         self.pages.homes.clear();
         for pane in self.tabs.iter().flat_map(|t| &t.panes) {
             pane.view
-                .update(cx, |e, _| e.forget_page(arke_core::NavPage::Home));
+                .update(cx, |e, _| e.forget_page(atheer_core::NavPage::Home));
         }
     }
 

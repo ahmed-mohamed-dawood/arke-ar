@@ -3,10 +3,10 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The copy of an item's tags kept with the item itself, and the number the file system knows it
-//! by: what tells its tags again once it was moved by another program, or Arke's own list of
+//! by: what tells its tags again once it was moved by another program, or Atheer's own list of
 //! them is lost.
 //!
-//! - The tags are in a stream of their own beside the file's data, `arke.tags`, on file systems
+//! - The tags are in a stream of their own beside the file's data, `atheer.tags`, on file systems
 //!   that have such streams (NTFS, ReFS, most file servers). The data isn't touched and the date
 //!   it was modified stays.
 //! - Not in a folder a sync client looks after: the client would send every tagged file again.
@@ -22,7 +22,7 @@ use std::os::windows::fs::{MetadataExt as _, OpenOptionsExt as _};
 use std::os::windows::io::AsRawHandle as _;
 use std::path::{Path, PathBuf};
 
-use arke_core::tags::{FileId, Mark, mark_text, merged, read_mark_text};
+use atheer_core::tags::{FileId, Mark, mark_text, merged, read_mark_text};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
     ExtendedFileIdType, FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
@@ -40,7 +40,7 @@ use crate::tag_mark::Whereabouts;
 use crate::windows::cloud::in_sync_root;
 
 /// The stream the tags are in.
-const STREAM: &str = ":arke.tags";
+const STREAM: &str = ":atheer.tags";
 /// Longest text read from it: more than any number of tags takes, less than what another program
 /// could put under the same name.
 const LONGEST: u64 = 64 * 1024;
@@ -48,7 +48,7 @@ const LONGEST: u64 = 64 * 1024;
 const LEAVE: i64 = -1;
 
 fn stream_of(path: &Path) -> PathBuf {
-    let mut stream = arke_core::path::verbatim(path).into_os_string();
+    let mut stream = atheer_core::path::verbatim(path).into_os_string();
     stream.push(STREAM);
     stream.into()
 }
@@ -60,7 +60,7 @@ fn open_item(path: &Path, access: u32, share: u32) -> io::Result<File> {
         .access_mode(access)
         .share_mode(share)
         .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
-        .open(arke_core::path::verbatim(path))
+        .open(atheer_core::path::verbatim(path))
 }
 
 const SHARE_ALL: u32 = FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0 | FILE_SHARE_DELETE.0;
@@ -133,7 +133,7 @@ pub fn read(path: &Path) -> Vec<Mark> {
 
 /// Keeps the `now` tags with the item at `path`, beside those there that aren't `ours`. The date
 /// it was modified stays. An error where nothing can be kept with it, which is no failure of the
-/// tagging: Arke's list has them.
+/// tagging: Atheer's list has them.
 pub fn write(path: &Path, now: &[Mark], ours: &dyn Fn(&str) -> bool) -> io::Result<()> {
     if path.parent().is_none_or(in_sync_root) {
         return Err(io::ErrorKind::Unsupported.into());
@@ -286,7 +286,7 @@ fn path_of(item: HANDLE) -> Option<PathBuf> {
         }
         if len < buf.len() {
             let path = PathBuf::from(String::from_utf16(&buf[..len]).ok()?);
-            return Some(arke_core::path::unverbatim(&path));
+            return Some(atheer_core::path::unverbatim(&path));
         }
         buf.resize(len + 1, 0);
     }
@@ -295,7 +295,7 @@ fn path_of(item: HANDLE) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::tags::TagColor;
+    use atheer_core::tags::TagColor;
 
     fn mark(name: &str) -> Mark {
         Mark {

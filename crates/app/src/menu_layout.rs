@@ -45,7 +45,7 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
-/// Arke's own entries: each is a row of the menus (or a few rows that go together). No menu as
+/// Atheer's own entries: each is a row of the menus (or a few rows that go together). No menu as
 /// built has rows of one in two places, which a layout couldn't draw: `extract` is "Extract to"
 /// and "Extract here" (`archive` is "Compress"), `panes` copying and moving to the other pane,
 /// `target` a link's target and a file's location. Every other row is an entry of its own, so
@@ -1088,7 +1088,7 @@ pub(crate) fn among(rows: &[Option<Place>], end: Option<Place>, added: &[Place])
     }
 }
 
-/// The layout that draws the menus as the order `order` of Arke 0.13 and earlier (`menu_order`)
+/// The layout that draws the menus as the order `order` of Atheer 0.13 and earlier (`menu_order`)
 /// did: the same order, the icon row as it was, and lines where Settings' preview of a folder's
 /// menu had them; nothing for the built-in order. Entries a folder's menu doesn't have join the
 /// group of the entry before them.

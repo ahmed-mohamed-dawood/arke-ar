@@ -10,7 +10,7 @@ use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND, POINT};
 use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
@@ -151,7 +151,7 @@ impl MessageWindow {
             CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 w!("STATIC"),
-                w!("arke-clipboard"),
+                w!("atheer-clipboard"),
                 WINDOW_STYLE(0),
                 0,
                 0,
@@ -326,17 +326,17 @@ pub fn set_clipboard_files(files: &ClipboardFiles) -> Result<u32, PlatformError>
     Ok(unsafe { GetClipboardSequenceNumber() })
 }
 
-/// Before Arke exits: renders the clipboard formats no program has asked for yet, so the files
-/// stay pasteable in full after Arke is gone. Does nothing if Arke put no files on the clipboard.
-/// (Remote items, virtual files that can't be read without Arke, are the app's to take off.)
+/// Before Atheer exits: renders the clipboard formats no program has asked for yet, so the files
+/// stay pasteable in full after Atheer is gone. Does nothing if Atheer put no files on the clipboard.
+/// (Remote items, virtual files that can't be read without Atheer, are the app's to take off.)
 pub fn render_clipboard_on_quit() {
     lazy_clipboard::render_all_now();
 }
 
-/// Once Arke's last window closed and it waits in the background: makes the clipboard formats no
+/// Once Atheer's last window closed and it waits in the background: makes the clipboard formats no
 /// program has asked for yet and puts them there, on the clipboard's own thread, without waiting.
 /// Programs reading the clipboard meanwhile (a paste, a Remote Desktop connection passing a copy
-/// on) then never wait for Arke (#1888). Does nothing if Arke put no files on the clipboard.
+/// on) then never wait for Atheer (#1888). Does nothing if Atheer put no files on the clipboard.
 pub fn render_clipboard_in_background() {
     lazy_clipboard::render_all_soon();
 }
@@ -360,7 +360,7 @@ pub fn set_clipboard_text(text: &str) -> Result<(), PlatformError> {
 pub fn clipboard_files() -> Result<Option<(ClipboardFiles, u32)>, PlatformError> {
     // SAFETY: only queries the sequence number; the clipboard isn't opened.
     let seq = unsafe { GetClipboardSequenceNumber() };
-    // Files Arke put there itself are known without opening it, which another program may hold
+    // Files Atheer put there itself are known without opening it, which another program may hold
     // for a long while ([`lazy_clipboard::own_files`]).
     if let Some(files) = lazy_clipboard::own_files() {
         return Ok(Some((files, seq)));
@@ -541,7 +541,7 @@ mod shell_clipboard_tests {
     /// Shell IDList Array, and the cut marker.
     #[test]
     fn shell_data_object_has_files_ids_and_the_cut_flag() {
-        let tmp_dir = crate::windows::long_tempdir("arke-clip-");
+        let tmp_dir = crate::windows::long_tempdir("atheer-clip-");
         let dir = tmp_dir.path().to_path_buf();
         let a = dir.join("a.txt");
         // Non-ASCII on purpose: paths must survive the data object intact.

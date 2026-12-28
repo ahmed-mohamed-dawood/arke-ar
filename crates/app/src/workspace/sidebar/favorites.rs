@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::tags::TagId;
+use atheer_core::tags::TagId;
 use gpui::{
     AnimationExt, AnyElement, App, ClickEvent, Context, DragMoveEvent, Entity, FocusHandle,
     Focusable as _, MouseButton, MouseDownEvent, Pixels, SharedString, Subscription, Window, div,
@@ -710,7 +710,7 @@ fn favorite_default(settings: &crate::settings::Settings, places: &[Place], path
     }
     let name = display_name(path);
     if settings.is_favorite_file(path) {
-        arke_core::filetype::without_shortcut_extension(&name).to_owned()
+        atheer_core::filetype::without_shortcut_extension(&name).to_owned()
     } else {
         name
     }
@@ -863,7 +863,7 @@ impl Workspace {
 
     // --- Renaming favorites (#259) ---
 
-    /// Starts renaming a favorite in its tile or row. The name is Arke's own and shows only for
+    /// Starts renaming a favorite in its tile or row. The name is Atheer's own and shows only for
     /// the favorite; the folder keeps its name everywhere else.
     pub(super) fn start_favorite_rename(
         &mut self,

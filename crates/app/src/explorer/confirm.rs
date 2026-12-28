@@ -296,7 +296,7 @@ pub(crate) enum ConfirmAction {
 pub(crate) struct AdminDialog {
     op: FileOp,
     /// The item's kind, for its icon.
-    kind: arke_core::filetype::FileKind,
+    kind: atheer_core::filetype::FileKind,
     wait: AdminWait,
 }
 
@@ -419,7 +419,7 @@ impl Explorer {
             ),
             many => t!(
                 "recycle.confirm_purge_many",
-                count = arke_core::format::format_count(many.len())
+                count = atheer_core::format::format_count(many.len())
             ),
         }
         .into_owned();
@@ -476,7 +476,7 @@ impl Explorer {
         });
         let body = t!(
             "recycle.confirm_quarantine",
-            count = arke_core::format::format_count(count),
+            count = atheer_core::format::format_count(count),
             days = days,
             folder = folder.display().to_string()
         )
@@ -508,10 +508,10 @@ impl Explorer {
     /// one moment goes in one moment.
     fn quarantine_bin(paths: &[PathBuf]) -> Option<PathBuf> {
         let at = std::time::SystemTime::now();
-        let stamp = arke_core::quarantine::stamp(at);
+        let stamp = atheer_core::quarantine::stamp(at);
         let mut folder: Option<PathBuf> = None;
         for path in paths {
-            let bin = arke_core::quarantine::folder_of(path)?;
+            let bin = atheer_core::quarantine::folder_of(path)?;
             match &folder {
                 None => folder = Some(bin),
                 Some(known) if *known == bin => {}
@@ -639,7 +639,7 @@ impl Explorer {
         let name = path
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let host = arke_remote::redirect::shown_server(&server);
+        let host = atheer_remote::redirect::shown_server(&server);
         self.ask(
             t!("redirect.title").into_owned(),
             t!("redirect.body", name = name, host = host).into_owned(),
@@ -682,7 +682,7 @@ impl Explorer {
             [one] => t!("confirm.lossy_one", name = one.as_str()),
             many => t!(
                 "confirm.lossy_many",
-                count = arke_core::format::format_count(many.len()),
+                count = atheer_core::format::format_count(many.len()),
                 names = some_names(many)
             ),
         }
@@ -795,8 +795,8 @@ impl Explorer {
 
     /// The kind of the item the dialog asks about, for its icon: as listed here, or else by its
     /// name.
-    fn admin_item_kind(&self, op: &FileOp) -> arke_core::filetype::FileKind {
-        use arke_core::filetype::{FileKind, file_kind, kind_for_extension};
+    fn admin_item_kind(&self, op: &FileOp) -> atheer_core::filetype::FileKind {
+        use atheer_core::filetype::{FileKind, file_kind, kind_for_extension};
         let (path, name) = match op {
             FileOp::NewFolder { .. } => return FileKind::Folder,
             FileOp::NewFile { parent, name } => (parent.join(name), name.clone()),
@@ -1147,7 +1147,7 @@ impl Explorer {
 /// fainter, the folder it is in; then, while the system's prompt is up, a line saying so.
 pub(crate) fn admin_item(
     op: &FileOp,
-    kind: arke_core::filetype::FileKind,
+    kind: atheer_core::filetype::FileKind,
     waiting: bool,
 ) -> gpui::AnyElement {
     let name = super::elevate::first_name(op);
@@ -1239,7 +1239,7 @@ fn bin_items(ask: &bin_ask::Ask) -> gpui::Div {
             let size = entry
                 .as_ref()
                 .filter(|entry| !entry.is_dir_like())
-                .map(|entry| arke_core::format::format_size(entry.size));
+                .map(|entry| atheer_core::format::format_size(entry.size));
             gpui::div()
                 .debug_selector(move || format!("confirm-bin-item-{ix}"))
                 .flex()
@@ -1275,7 +1275,7 @@ fn bin_items(ask: &bin_ask::Ask) -> gpui::Div {
                     .child(
                         t!(
                             "preview.more_items",
-                            count = arke_core::format::format_count(more)
+                            count = atheer_core::format::format_count(more)
                         )
                         .into_owned(),
                     ),
@@ -1287,7 +1287,7 @@ fn bin_items(ask: &bin_ask::Ask) -> gpui::Div {
 /// button that deletes says: how many of how many don't fit and where the others go, or that none
 /// does. One item alone is named, as when it is kept back later ([`no_bin_text`]).
 fn bin_question(question: &BinQuestion) -> (String, String, String) {
-    use arke_core::format::format_count;
+    use atheer_core::format::format_count;
     if question.fitting() > 0 {
         return (
             t!("confirm.bin_some_title").into_owned(),
@@ -1317,7 +1317,7 @@ fn bin_lost(question: &BinQuestion) -> String {
     tn!(
         "confirm.bin_some",
         question.over.len(),
-        total = arke_core::format::format_count(question.total)
+        total = atheer_core::format::format_count(question.total)
     )
     .into_owned()
 }
@@ -1340,7 +1340,7 @@ pub(crate) fn extension_changed(old: &str, new: &str) -> bool {
 /// What the question about deleting `purge` permanently instead says: why, and that `recycled`
 /// other items go to the Recycle Bin, if there are any.
 fn no_bin_text(why: NoBinWhy, purge: &[PathBuf], recycled: usize) -> String {
-    let count = arke_core::format::format_count(purge.len());
+    let count = atheer_core::format::format_count(purge.len());
     let mut body = match (why, purge) {
         (NoBinWhy::NoBin, [one]) => t!("confirm.no_bin_one", name = item_name(one)),
         (NoBinWhy::NoBin, _) => t!("confirm.no_bin_many", count = count),

@@ -6,7 +6,7 @@
 //!
 //! The AI logic lives here and nothing else does. No GPUI, no window, no widget: a request comes
 //! in as text and what leaves is either an answer, a search result, a proposed plan of changes, or
-//! a refusal. `arke-app` owns the screens and the local work; this crate owns the rules.
+//! a refusal. `atheer-app` owns the screens and the local work; this crate owns the rules.
 //!
 //! What the crate guarantees, and what the tests in it are for:
 //!

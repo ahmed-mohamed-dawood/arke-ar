@@ -731,7 +731,7 @@ const REBUILD_BUDGET_MIN: usize = 2 << 30;
 /// drive doesn't grow eightfold between two builds. 0 (no limit) where memory can't be read.
 pub fn build_budget(replaced: usize) -> usize {
     // For trying the limit out: the budget in MB.
-    if let Some(mb) = std::env::var("ARKE_INDEX_BUDGET_MB")
+    if let Some(mb) = std::env::var("ATHEER_INDEX_BUDGET_MB")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
     {

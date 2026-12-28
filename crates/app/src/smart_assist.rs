@@ -5,7 +5,7 @@
 //! Smart Assist in the app: the state the screens share, the transport it sends through, the host
 //! it reads the disk through, and the hop from a ticked plan into Atheer's own operations queue.
 //!
-//! The rules are all in `arke-smart-assist`; this module is the thin binding the spec asks for:
+//! The rules are all in `atheer-smart-assist`; this module is the thin binding the spec asks for:
 //! it holds one [`Assist`] for the window, loads it the first time something asks for it (never at
 //! startup), and hands the crate what only the app knows — the folder the user is looking at, the
 //! index's search, the shelf, and the queue that runs a batch with one Undo.
@@ -18,17 +18,17 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use gpui::{App, Global};
 use serde_json::Value;
 
-use arke_smart_assist::assist::{Assist, Ctx, Outcome, Step};
-use arke_smart_assist::error_explain::Explanation;
-use arke_smart_assist::host::Host;
-use arke_smart_assist::http::{Reply, Transport, TransportError, TransportKind};
-use arke_smart_assist::plan::{ActionKind, Plan, PlanItem};
-use arke_smart_assist::secret::KeyStore;
-use arke_smart_assist::settings::{Lang, Settings};
+use atheer_smart_assist::assist::{Assist, Ctx, Outcome, Step};
+use atheer_smart_assist::error_explain::Explanation;
+use atheer_smart_assist::host::Host;
+use atheer_smart_assist::http::{Reply, Transport, TransportError, TransportKind};
+use atheer_smart_assist::plan::{ActionKind, Plan, PlanItem};
+use atheer_smart_assist::secret::KeyStore;
+use atheer_smart_assist::settings::{Lang, Settings};
 
 use crate::platform::http::HttpError;
 
-use arke_platform::types::{FileOp, PutBack, Undo};
+use atheer_platform::types::{FileOp, PutBack, Undo};
 
 /// The one assistant a window has.
 pub(crate) struct SmartAssist {
@@ -99,7 +99,7 @@ impl SmartAssist {
 
     /// Puts the assistant in the app's globals, once per app, with the folder its two files live
     /// in. Nothing is read here: the settings, the cache and the kept chat wait for
-    /// [`Self::ready`], so opening Arke never touches the disk for this feature.
+    /// [`Self::ready`], so opening Atheer never touches the disk for this feature.
     pub(crate) fn init(cx: &mut App, dir: Option<PathBuf>) {
         if !cx.has_global::<Self>() {
             let assist = Self::new();
@@ -136,9 +136,9 @@ impl SmartAssist {
             return;
         };
         // The real parts, not `Assist::new`'s session-only ones: the key goes to Windows'
-        // Credential Manager and the calls go through Arke's own HTTPS.
+        // Credential Manager and the calls go through Atheer's own HTTPS.
         let mut assist = Assist::with_parts(
-            spoken(arke_smart_assist::cache::load_settings(&dir)),
+            spoken(atheer_smart_assist::cache::load_settings(&dir)),
             key_store(),
             Arc::new(AppTransport {
                 offline: Arc::clone(&self.offline),
@@ -416,9 +416,9 @@ impl SmartAssist {
         if let Some(plan) = self.plan.borrow_mut().as_mut() {
             plan.resolve(
                 if number {
-                    arke_smart_assist::plan::OnClash::Number
+                    atheer_smart_assist::plan::OnClash::Number
                 } else {
-                    arke_smart_assist::plan::OnClash::Skip
+                    atheer_smart_assist::plan::OnClash::Skip
                 },
                 |path| host.exists(path),
             );
@@ -488,7 +488,7 @@ pub(crate) fn suggest_pattern_on(
         return Err("the assistant isn't ready yet".to_owned());
     };
     let suggestion = assist.suggest_regex(samples)?;
-    let renumbered = arke_smart_assist::regex_samples::renumber(&suggestion, names)?;
+    let renumbered = atheer_smart_assist::regex_samples::renumber(&suggestion, names)?;
     Ok((suggestion.pattern, suggestion.note, renumbered))
 }
 
@@ -500,7 +500,7 @@ pub(crate) fn batch_ops(
     mut plan: Plan,
     exists: impl Fn(&std::path::Path) -> bool,
 ) -> Vec<FileOp> {
-    plan.resolve(arke_smart_assist::plan::OnClash::Skip, &exists);
+    plan.resolve(atheer_smart_assist::plan::OnClash::Skip, &exists);
     let mut steps = Vec::new();
     let mut put_back = Vec::new();
     let mut created = Vec::new();
@@ -708,7 +708,7 @@ fn header_lines(headers: &[(&str, &str)]) -> Vec<String> {
 }
 
 /// Where the key is kept: Windows' Credential Manager (DPAPI-sealed, per user), or the session's
-/// own store where there is no vault — there the key lasts as long as Arke runs.
+/// own store where there is no vault — there the key lasts as long as Atheer runs.
 /// The crate writes its own sentences (a refused key, a spent quota, a name Google doesn't have):
 /// it is told which language the app is showing so those arrive in it.
 fn spoken(mut settings: Settings) -> Settings {
@@ -723,17 +723,17 @@ fn spoken(mut settings: Settings) -> Settings {
 fn key_store() -> Box<dyn KeyStore> {
     #[cfg(windows)]
     {
-        Box::new(arke_smart_assist::secret::WindowsVault::new())
+        Box::new(atheer_smart_assist::secret::WindowsVault::new())
     }
     #[cfg(not(windows))]
     {
-        Box::new(arke_smart_assist::secret::MemoryStore::new())
+        Box::new(atheer_smart_assist::secret::MemoryStore::new())
     }
 }
 
 /// The app's HTTPS, as the crate wants it.
 ///
-/// Arke's own HTTPS: a GET for the model list, a POST for a turn, both through
+/// Atheer's own HTTPS: a GET for the model list, a POST for a turn, both through
 /// `platform::http` so Windows' certificate store and proxy settings apply.
 pub(crate) struct AppTransport {
     /// The "no internet" switch: nothing leaves this PC while it is on.

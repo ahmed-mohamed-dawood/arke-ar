@@ -2,41 +2,41 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke's COM class in the machine-wide registry, for programs running as administrator (#451,
+//! Atheer's COM class in the machine-wide registry, for programs running as administrator (#451,
 //! #629).
 //!
 //! COM doesn't read per-user classes (`HKCU\Software\Classes`) for a caller running as
 //! administrator, so such a program (Task Manager's "Open file location", an editor started as
-//! administrator) got "Class not registered" from the folder verbs, which name Arke's class. The
+//! administrator) got "Class not registered" from the folder verbs, which name Atheer's class. The
 //! class under `HKLM\Software\Classes` reaches those callers too; its AppID's `RunAs` "Interactive
 //! User" makes COM start `atheer.exe` as the signed-in user, never as administrator.
 //!
-//! The installer writes these values for an all-users install (`installer/arke.iss`), and they
-//! are its own. For any other copy Arke writes the same values itself, from a short run of its
+//! The installer writes these values for an all-users install (`installer/atheer.iss`), and they
+//! are its own. For any other copy Atheer writes the same values itself, from a short run of its
 //! exe with administrator approval, and marks them as its own ([`MARK_VALUE`]): turning the setting
-//! off then removes only what Arke wrote, never the installer's.
+//! off then removes only what Atheer wrote, never the installer's.
 //!
 //! Keys here are relative to `HKEY_LOCAL_MACHINE`, through the same [`Registry`] trait as the
 //! per-user registration. On their own the values open nothing: only the folder verbs of an
-//! account with "Open folders in Arke" on name the class.
+//! account with "Open folders in Atheer" on name the class.
 
 use std::path::Path;
 
-use super::{ARKE_CLSID, CLASSES, Error, RegValue, Registry, check_allowed, command_exe, same_exe};
+use super::{ATHEER_CLSID, CLASSES, Error, RegValue, Registry, check_allowed, command_exe, same_exe};
 
 /// The AppID's `RunAs`: COM starts the server as the user signed in at the console.
 pub const RUN_AS: &str = "Interactive User";
-/// The value under the class's key that marks the registration as Arke's own (not the
+/// The value under the class's key that marks the registration as Atheer's own (not the
 /// installer's).
 pub const MARK_VALUE: &str = "RegisteredBy";
 /// [`MARK_VALUE`]'s text.
-pub const MARK: &str = "Open folders in Arke";
+pub const MARK: &str = "Open folders in Atheer";
 /// The class's name, as the installer writes it.
-const NAME: &str = "Arke";
+const NAME: &str = "Atheer";
 
 /// `Software\Classes\CLSID\{class}`.
 fn class_key() -> String {
-    format!(r"{CLASSES}\CLSID\{ARKE_CLSID}")
+    format!(r"{CLASSES}\CLSID\{ATHEER_CLSID}")
 }
 
 /// `Software\Classes\CLSID\{class}\LocalServer32`.
@@ -46,38 +46,38 @@ fn server_key() -> String {
 
 /// `Software\Classes\AppID\{class}`: the AppID has the class's id.
 fn app_id_key() -> String {
-    format!(r"{CLASSES}\AppID\{ARKE_CLSID}")
+    format!(r"{CLASSES}\AppID\{ATHEER_CLSID}")
 }
 
-/// What the machine-wide registration is, seen from one exe ([`read`]). `ours`: Arke wrote it
+/// What the machine-wide registration is, seen from one exe ([`read`]). `ours`: Atheer wrote it
 /// (marked with [`MARK_VALUE`]); otherwise the installer did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Machine {
     /// Nothing COM could use safely: no server, or a server without the `RunAs` that keeps it
     /// from starting as administrator.
     Missing {
-        /// Arke wrote what is there.
+        /// Atheer wrote what is there.
         ours: bool,
     },
     /// Complete, for this exe.
     This {
-        /// Arke wrote it.
+        /// Atheer wrote it.
         ours: bool,
     },
     /// For another exe that is there: another copy's, or the installer's for all users.
     Other {
-        /// Arke wrote it (for another copy).
+        /// Atheer wrote it (for another copy).
         ours: bool,
     },
-    /// For an exe that is gone (or a server value Arke can't read).
+    /// For an exe that is gone (or a server value Atheer can't read).
     Gone {
-        /// Arke wrote it.
+        /// Atheer wrote it.
         ours: bool,
     },
 }
 
 impl Machine {
-    /// Whether Arke wrote it.
+    /// Whether Atheer wrote it.
     #[must_use]
     pub const fn ours(self) -> bool {
         match self {
@@ -88,10 +88,10 @@ impl Machine {
         }
     }
 
-    /// Whether programs running as administrator miss this Arke and [`register`] would change
-    /// that: nothing usable is there, the exe it names is gone, or it is Arke's registration for
+    /// Whether programs running as administrator miss this Atheer and [`register`] would change
+    /// that: nothing usable is there, the exe it names is gone, or it is Atheer's registration for
     /// another copy. Never the installer's for an exe that is there: that is the installer's to
-    /// keep, and the resident Arke answers its callers either way.
+    /// keep, and the resident Atheer answers its callers either way.
     #[must_use]
     pub const fn wants_register(self) -> bool {
         matches!(
@@ -100,7 +100,7 @@ impl Machine {
         )
     }
 
-    /// Whether turning the setting off removes it ([`unregister`]): Arke wrote it, and not for
+    /// Whether turning the setting off removes it ([`unregister`]): Atheer wrote it, and not for
     /// another copy that is still there.
     #[must_use]
     pub const fn wants_unregister(self) -> bool {
@@ -119,10 +119,10 @@ pub fn read(reg: &dyn Registry, exe: &Path, exists: &dyn Fn(&Path) -> bool) -> M
     };
     let runs_as_user = text(&app_id_key(), "RunAs")
         .is_some_and(|run_as| run_as.eq_ignore_ascii_case(RUN_AS))
-        && text(&class, "AppID").is_some_and(|id| id.eq_ignore_ascii_case(ARKE_CLSID));
+        && text(&class, "AppID").is_some_and(|id| id.eq_ignore_ascii_case(ATHEER_CLSID));
     match command_exe(&server, "") {
         None if ours => Machine::Gone { ours },
-        // Not a value Arke or the installer writes: somebody else's, left alone.
+        // Not a value Atheer or the installer writes: somebody else's, left alone.
         None => Machine::Other { ours },
         Some(path) if same_exe(&path, exe) => {
             if runs_as_user {
@@ -158,7 +158,7 @@ pub enum Ensured {
     Unchanged,
 }
 
-/// Registers Arke's class machine-wide for `exe` when [`Machine::wants_register`] says so.
+/// Registers Atheer's class machine-wide for `exe` when [`Machine::wants_register`] says so.
 /// Needs administrator rights (the elevated helper runs it).
 ///
 /// # Errors
@@ -175,7 +175,7 @@ pub fn ensure(
     Ok(Ensured::Registered)
 }
 
-/// Writes the class for `exe`, marked as Arke's own. `RunAs` goes in first and the server last,
+/// Writes the class for `exe`, marked as Atheer's own. `RunAs` goes in first and the server last,
 /// so COM never finds a server it would start as the caller (as administrator).
 ///
 /// # Errors
@@ -187,7 +187,7 @@ pub fn register(reg: &dyn Registry, exe: &Path) -> Result<(), Error> {
         check_allowed(key)?;
     }
     reg.write(&app_id, "RunAs", &RegValue::sz(RUN_AS))?;
-    reg.write(&class, "AppID", &RegValue::sz(ARKE_CLSID))?;
+    reg.write(&class, "AppID", &RegValue::sz(ATHEER_CLSID))?;
     reg.write(&class, MARK_VALUE, &RegValue::sz(MARK))?;
     reg.write(&class, "", &RegValue::sz(NAME))?;
     reg.write(&server, "", &RegValue::sz(&command))
@@ -228,7 +228,7 @@ mod tests {
     use super::super::MemoryRegistry;
     use super::*;
 
-    const EXE: &str = r"C:\Users\me\Tools\Arke\atheer.exe";
+    const EXE: &str = r"C:\Users\me\Tools\Atheer\atheer.exe";
     const SERVER: &str =
         r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
     const CLASS: &str = r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
@@ -238,7 +238,7 @@ mod tests {
         Path::new(EXE)
     }
 
-    /// A registry with the parent keys every Windows has, so a snapshot shows only what Arke
+    /// A registry with the parent keys every Windows has, so a snapshot shows only what Atheer
     /// adds or leaves.
     fn machine() -> MemoryRegistry {
         let reg = MemoryRegistry::default();
@@ -247,10 +247,10 @@ mod tests {
         reg
     }
 
-    /// What `installer/arke.iss` writes for an all-users install at `exe`.
+    /// What `installer/atheer.iss` writes for an all-users install at `exe`.
     fn installer(reg: &MemoryRegistry, exe: &str) {
-        reg.put(CLASS, "", "Arke");
-        reg.put(CLASS, "AppID", ARKE_CLSID);
+        reg.put(CLASS, "", "Atheer");
+        reg.put(CLASS, "AppID", ATHEER_CLSID);
         reg.put(SERVER, "", &format!("\"{exe}\""));
         reg.put(APP_ID, "RunAs", RUN_AS);
     }
@@ -277,7 +277,7 @@ mod tests {
         assert_eq!(read(&reg, exe(), THERE), Machine::This { ours: true });
         assert_eq!(reg.text(SERVER, "").unwrap(), format!("\"{EXE}\""));
         assert_eq!(reg.text(APP_ID, "RunAs").as_deref(), Some(RUN_AS));
-        assert_eq!(reg.text(CLASS, "AppID").as_deref(), Some(ARKE_CLSID));
+        assert_eq!(reg.text(CLASS, "AppID").as_deref(), Some(ATHEER_CLSID));
         // Done once: nothing more to write.
         let writes = reg.writes();
         assert_eq!(ensure(&reg, exe(), THERE).unwrap(), Ensured::Unchanged);
@@ -298,7 +298,7 @@ mod tests {
         let reg = machine();
         installer(&reg, EXE);
         assert_eq!(read(&reg, exe(), THERE), Machine::This { ours: false });
-        let installed = r"C:\Program Files\Arke\atheer.exe";
+        let installed = r"C:\Program Files\Atheer\atheer.exe";
         installer(&reg, installed);
         let before = reg.snapshot();
         let state = read(&reg, exe(), THERE);
@@ -308,13 +308,13 @@ mod tests {
         assert!(!unregister(&reg, exe(), THERE).unwrap());
         assert_eq!(reg.snapshot(), before);
 
-        // Its exe is gone (deleted without the uninstaller): this Arke may take it over.
+        // Its exe is gone (deleted without the uninstaller): this Atheer may take it over.
         assert_eq!(read(&reg, exe(), NOT_THERE), Machine::Gone { ours: false });
         assert_eq!(ensure(&reg, exe(), NOT_THERE).unwrap(), Ensured::Registered);
         assert_eq!(read(&reg, exe(), THERE), Machine::This { ours: true });
     }
 
-    /// Arke's registration for another copy: this copy may point it at itself, but turning the
+    /// Atheer's registration for another copy: this copy may point it at itself, but turning the
     /// setting off here doesn't remove the other copy's. One for an exe that is gone goes.
     #[test]
     fn the_registration_of_another_copy_is_pointed_here_but_not_removed() {
@@ -333,7 +333,7 @@ mod tests {
         assert_eq!(read(&reg, exe(), THERE), Machine::Missing { ours: false });
     }
 
-    /// A server without `RunAs` would start Arke as administrator: it counts as missing, and
+    /// A server without `RunAs` would start Atheer as administrator: it counts as missing, and
     /// registering completes it.
     #[test]
     fn a_server_without_run_as_is_not_enough() {
@@ -352,7 +352,7 @@ mod tests {
         let reg = machine();
         for bad in [
             r"atheer.exe",
-            r"C:\Tools\arke.bat",
+            r"C:\Tools\atheer.bat",
             r#"C:\Tools\ar"ke.exe"#,
             r"\\?\",
             "",
@@ -404,7 +404,7 @@ mod tests {
     }
 
     /// No moment, registering or unregistering, has a server without `RunAs`: COM would start
-    /// Arke as the administrator calling it.
+    /// Atheer as the administrator calling it.
     #[test]
     fn never_a_server_without_run_as() {
         let rec = Recording::default();

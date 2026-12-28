@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The highlights of a feature release, in What's new's tab: shown once after an update to a
-//! version whose highlights have steps (`arke_notes::Step`), and again from their pictures on the
+//! version whose highlights have steps (`atheer_notes::Step`), and again from their pictures on the
 //! list (`whats_new_page.rs`, which owns the tab and opens and closes this). Each highlight is a
 //! page: its name and what it is for, its steps on the left, and on the right the picture or the
 //! clip of the step chosen, over soft lights of its own (`full_page.rs` has what it shares with the
@@ -45,7 +45,7 @@ impl Item {
     /// `None` for a highlight without steps, or whose pictures this build doesn't have.
     fn of(highlight: &Highlight) -> Option<Self> {
         let media = highlight.media.clone()?;
-        let names = arke_notes::pictures(&media, highlight.steps.len());
+        let names = atheer_notes::pictures(&media, highlight.steps.len());
         let steps: Vec<ItemStep> = highlight
             .steps
             .iter()
@@ -398,7 +398,7 @@ impl HighlightsPage {
             )
     }
 
-    /// "New in Arke 0.15".
+    /// "New in Atheer 0.15".
     pub(super) fn heading(&self) -> String {
         t!("whats_new.in_version", version = self.version).into_owned()
     }

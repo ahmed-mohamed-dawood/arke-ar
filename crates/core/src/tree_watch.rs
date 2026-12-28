@@ -17,7 +17,7 @@
 //!   ([`Budget`]): each watch holds about a kilobyte of kernel memory that can't be swapped out,
 //!   and the user's other programs (editors, sync clients) need watches from the same allowance.
 //!   When that share or the system's limit runs out, the watch says [`WatchEvent::Partial`] once
-//!   and goes on with the folders it has. The background service has no such limit (`arke-indexd`
+//!   and goes on with the folders it has. The background service has no such limit (`atheer-indexd`
 //!   reads fanotify for whole file systems).
 //! - A folder created or moved in is watched too, and what is already in it is reported: it may
 //!   have filled before its watch was added. A folder moved away loses its watches (moved within
@@ -60,7 +60,7 @@ const REPORT_MAX: usize = 50_000;
 /// How long [`Armed::close`] waits for the watch's thread to let go of its folders.
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
 
-/// Arke's share of the user's inotify watches, for all its tree watches together.
+/// Atheer's share of the user's inotify watches, for all its tree watches together.
 pub(crate) struct Budget {
     used: AtomicUsize,
     max: usize,

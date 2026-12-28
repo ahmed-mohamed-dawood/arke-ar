@@ -19,9 +19,9 @@ use std::sync::LazyLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use arke_core::loader::Loader;
-use arke_core::once::Seen;
-use arke_core::thumb_cache::ThumbKey;
+use atheer_core::loader::Loader;
+use atheer_core::once::Seen;
+use atheer_core::thumb_cache::ThumbKey;
 use parking_lot::Mutex;
 
 use super::{MediaEvent, MediaKey, thumb_cache};
@@ -84,7 +84,7 @@ pub(super) fn loader(services: &Services, tx: &flume::Sender<MediaEvent>) -> Loa
             whole
         });
         let answer = match asked {
-            // It was in Arke's own cache.
+            // It was in Atheer's own cache.
             None => CloudThumb::from(cached),
             Some(Ok(answer)) => answer,
             Some(Err(_)) => {

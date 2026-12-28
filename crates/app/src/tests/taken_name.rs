@@ -24,13 +24,13 @@ fn leaf(path: &Path) -> String {
 
 /// Whether something else than `path` has the name `name` in its folder. Background thread.
 pub(super) fn has_another(fs: &FakeFs, path: &Path, name: &str) -> bool {
-    use arke_core::Fs as _;
+    use atheer_core::Fs as _;
     !leaf(path).eq_ignore_ascii_case(name) && fs.stat(&path.with_file_name(name)).is_ok()
 }
 
 /// Moves one item, over a file of the same name if there is one. Background thread.
 fn shift(fs: &FakeFs, from: &Path, to: &Path) {
-    use arke_core::Fs as _;
+    use atheer_core::Fs as _;
     let entry = fs.stat(from).unwrap();
     let (left, reached) = (from.parent().unwrap(), to.parent().unwrap());
     if entry.is_dir_like() {
@@ -46,7 +46,7 @@ fn shift(fs: &FakeFs, from: &Path, to: &Path) {
 /// Does the settled move `op` as the platform layer does: each item goes where it lands, then the
 /// folders it emptied go, each only if nothing is left in it. Background thread.
 pub(super) fn run_settled(fs: &FakeFs, op: &SettledOp) -> Option<Undo> {
-    use arke_core::Fs as _;
+    use atheer_core::Fs as _;
     let mut moved = Vec::new();
     for item in &op.items {
         let to = item.target().unwrap();
@@ -68,7 +68,7 @@ pub(super) fn run_settled(fs: &FakeFs, op: &SettledOp) -> Option<Undo> {
 
 /// Puts moved items back, in folders made again where they are gone. Background thread.
 pub(super) fn put_back(fs: &FakeFs, undo: &Undo) {
-    use arke_core::Fs as _;
+    use atheer_core::Fs as _;
     let Undo::PutBack(items) = undo else {
         return;
     };
@@ -215,7 +215,7 @@ fn no_error(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
 
 // ───────────────────────── Files ─────────────────────────
 
-/// A file given another file's name: Arke asks about the first free number, hidden items counted,
+/// A file given another file's name: Atheer asks about the first free number, hidden items counted,
 /// and the file gets it and is selected.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

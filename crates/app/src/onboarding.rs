@@ -4,8 +4,8 @@
 
 //! The welcome page's presets ("Where are you coming from?") and the folder handling choice.
 //!
-//! A preset is a list of existing Arke settings set to the defaults of another file manager, so
-//! someone moving from it finds Arke working the way they are used to. It sets exactly the fields
+//! A preset is a list of existing Atheer settings set to the defaults of another file manager, so
+//! someone moving from it finds Atheer working the way they are used to. It sets exactly the fields
 //! of Settings that the same options in Settings set: nothing here is a setting of its own.
 //! Where each value comes from is in `docs/onboarding-presets.md`; only values the program's
 //! documentation, its source code or its well-known out-of-the-box behavior back are mapped, and
@@ -133,7 +133,7 @@ const OPUS: &[Item] = &[
 ];
 
 /// macOS Finder: icons, folders mixed with files, extensions and dot files hidden, sizes in
-/// base 1000, no folder sizes, new windows and tabs on Recents (Arke's Home page).
+/// base 1000, no folder sizes, new windows and tabs on Recents (Atheer's Home page).
 const FINDER: &[Item] = &[
     Item::SingleClick(false),
     Item::Folders(FolderOrder::Mixed),
@@ -244,15 +244,15 @@ pub(crate) const KEEP_TITLE: &str = if cfg!(windows) {
     "onboarding.takeover_off_linux"
 };
 
-/// How Arke takes over from File Explorer (the page's third step). The same three switches as
-/// Settings › Integration, with the same rules: taking over needs Arke to keep running in the
-/// background, and Win+E only means something while Arke opens folders.
+/// How Atheer takes over from File Explorer (the page's third step). The same three switches as
+/// Settings › Integration, with the same rules: taking over needs Atheer to keep running in the
+/// background, and Win+E only means something while Atheer opens folders.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Takeover {
     /// File Explorer keeps opening folders; nothing is registered.
     #[default]
     Off,
-    /// "Open folders in Arke": folders other programs open come to Arke.
+    /// "Open folders in Atheer": folders other programs open come to Atheer.
     Folders,
     /// Also Win+E and the File Explorer icon.
     FoldersAndWinE,
@@ -270,14 +270,14 @@ impl Takeover {
 
     /// What the settings have now.
     pub(crate) const fn of(s: &Settings) -> Self {
-        match (s.open_folders_in_arke, s.win_e_opens_arke) {
+        match (s.open_folders_in_atheer, s.win_e_opens_atheer) {
             (false, _) => Self::Off,
             (true, false) => Self::Folders,
             (true, true) => Self::FoldersAndWinE,
         }
     }
 
-    /// Whether Arke has to keep running in the background for it.
+    /// Whether Atheer has to keep running in the background for it.
     pub(crate) const fn needs_background(self) -> bool {
         !matches!(self, Self::Off)
     }
@@ -294,7 +294,7 @@ pub(crate) struct Connect {
 }
 
 impl Connect {
-    /// The current settings. Nothing outside Arke is proposed: the Start menu shortcut, like
+    /// The current settings. Nothing outside Atheer is proposed: the Start menu shortcut, like
     /// opening folders and starting with Windows, stays as it is until it is ticked.
     pub(crate) const fn from_settings(s: &Settings, offer_start_menu: bool) -> Self {
         Self {
@@ -309,7 +309,7 @@ impl Connect {
         }
     }
 
-    /// Whether Arke will keep running in the background: as ticked, and always while it takes
+    /// Whether Atheer will keep running in the background: as ticked, and always while it takes
     /// over from File Explorer.
     pub(crate) const fn background(&self) -> bool {
         self.keep_running || self.takeover.needs_background()
@@ -318,8 +318,8 @@ impl Connect {
     /// Writes it to the settings, as the switches in Settings › Integration would.
     pub(crate) const fn apply(&self, s: &mut Settings) {
         s.keep_running = self.background();
-        s.open_folders_in_arke = self.takeover.needs_background();
-        s.win_e_opens_arke = matches!(self.takeover, Takeover::FoldersAndWinE);
+        s.open_folders_in_atheer = self.takeover.needs_background();
+        s.win_e_opens_atheer = matches!(self.takeover, Takeover::FoldersAndWinE);
         if let Some(start_menu) = self.start_menu {
             s.start_menu = start_menu;
             s.start_menu_offered = true;
@@ -470,21 +470,21 @@ mod tests {
         assert_eq!(
             c.start_menu,
             Some(false),
-            "nothing outside Arke is proposed"
+            "nothing outside Atheer is proposed"
         );
         assert!(!c.autostart);
         c.keep_running = false;
         c.takeover = Takeover::FoldersAndWinE;
         c.start_menu = Some(true);
         c.apply(&mut s);
-        assert!(s.open_folders_in_arke && s.win_e_opens_arke && s.keep_running);
+        assert!(s.open_folders_in_atheer && s.win_e_opens_atheer && s.keep_running);
         assert!(s.start_menu && s.start_menu_offered);
         assert_eq!(Takeover::of(&s), Takeover::FoldersAndWinE);
 
         c.takeover = Takeover::Off;
         c.start_menu = Some(false);
         c.apply(&mut s);
-        assert!(!s.open_folders_in_arke && !s.win_e_opens_arke && !s.keep_running);
+        assert!(!s.open_folders_in_atheer && !s.win_e_opens_atheer && !s.keep_running);
         assert!(!s.start_menu && s.start_menu_offered);
         assert_eq!(Connect::from_settings(&s, true).start_menu, Some(false));
         assert_eq!(Connect::from_settings(&s, false).start_menu, None);

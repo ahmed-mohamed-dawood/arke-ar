@@ -28,7 +28,7 @@ const DEFAULT_NAMES: [(KnownFolder, &str); 6] = [
 /// One known folder where it is now.
 #[derive(PartialEq, Eq)]
 struct Item {
-    /// Its path key ([`arke_core::path::key`]).
+    /// Its path key ([`atheer_core::path::key`]).
     key: String,
     /// The key of the folder it is in.
     parent: String,
@@ -73,16 +73,16 @@ impl KnownMap {
             else {
                 continue;
             };
-            let key = arke_core::path::key(&place.path);
+            let key = atheer_core::path::key(&place.path);
             if let Some(profile) = profile {
-                let home = arke_core::path::key(&profile.join(default));
+                let home = atheer_core::path::key(&profile.join(default));
                 if home != key {
                     map.vacated.push(home);
                 }
             }
             map.items.push(Item {
                 key,
-                parent: arke_core::path::key(parent),
+                parent: atheer_core::path::key(parent),
                 file_name: Arc::from(file_name.to_string_lossy().as_ref()),
                 kind,
                 label: Arc::from(place.label.as_str()),
@@ -103,7 +103,7 @@ impl KnownMap {
         if !self.items.iter().any(|i| candidate(&i)) {
             return None;
         }
-        let key = arke_core::path::key(path);
+        let key = atheer_core::path::key(path);
         self.items.iter().find(|i| i.key == key)
     }
 
@@ -124,7 +124,7 @@ impl KnownMap {
         if self.items.is_empty() {
             return Vec::new();
         }
-        let key = arke_core::path::key(dir);
+        let key = atheer_core::path::key(dir);
         self.items
             .iter()
             .filter(|i| i.parent == key && *i.file_name != *i.label)
@@ -140,7 +140,7 @@ impl KnownMap {
     /// Whether `path` is where a known folder was by default, and is not any more: an ordinary
     /// folder now, whatever its `desktop.ini` says.
     pub(crate) fn is_vacated(&self, path: &Path) -> bool {
-        !self.vacated.is_empty() && self.vacated.contains(&arke_core::path::key(path))
+        !self.vacated.is_empty() && self.vacated.contains(&atheer_core::path::key(path))
     }
 }
 

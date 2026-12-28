@@ -13,7 +13,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::Entry;
+use atheer_core::Entry;
 use gpui::{
     AnyElement, App, Context, FontWeight, Pixels, Size, Window, canvas, div, point, prelude::*, px,
     size,

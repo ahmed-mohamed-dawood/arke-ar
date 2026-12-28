@@ -387,7 +387,7 @@ error.open_blocked:
   en: "%{error} (antivirus or company policy may be blocking it)"
   ar: "%{error} (قد يمنعه برنامج الحماية أو سياسة الشركة)"
 # A file whose type Windows opens with Atheer itself (#913): opening it would only start Atheer again.
-error.opens_with_arke:
+error.opens_with_atheer:
   en: "Windows opens this type of file with Atheer. Choose another app under Open with"
   ar: "يفتح Windows هذا النوع من الملفات بأثير. اختر تطبيقًا آخر من «فتح باستخدام»"
 error.no_app:
@@ -1167,7 +1167,7 @@ elevate.polkit_message:
   en: "Atheer needs administrator permission to change files that only an administrator may change"
   ar: "يحتاج أثير إلى إذن المسؤول لتغيير ملفات لا يغيّرها إلا المسؤول"
 
-# ─── Duplicate files (duplicates.rs, arke_core::duplicates)
+# ─── Duplicate files (duplicates.rs, atheer_core::duplicates)
 duplicates.title:
   en: "Duplicate files"
   ar: "الملفات المكررة"
@@ -1241,7 +1241,7 @@ duplicates.close:
   en: "Close"
   ar: "إغلاق"
 
-# ─── Empty folders (empty_folders.rs, arke_core::empty_folders)
+# ─── Empty folders (empty_folders.rs, atheer_core::empty_folders)
 empty_folders.title:
   en: "Empty folders"
   ar: "المجلدات الفارغة"
@@ -1306,7 +1306,7 @@ empty_folders.close:
   en: "Close"
   ar: "إغلاق"
 
-# ─── Dead shortcuts and unfinished downloads (leftovers.rs, arke_core::leftovers)
+# ─── Dead shortcuts and unfinished downloads (leftovers.rs, atheer_core::leftovers)
 leftovers.title:
   en: "Dead shortcuts and unfinished downloads"
   ar: "مختصرات ميتة وتنزيلات ناقصة"
@@ -1383,7 +1383,7 @@ leftovers.unfinished:
   en: "Download that never finished, %{size}"
   ar: "تنزيل لم يكتمل، %{size}"
 
-# ─── Folder structure (folder_stats.rs, arke_core::folder_stats)
+# ─── Folder structure (folder_stats.rs, atheer_core::folder_stats)
 folder_stats.title:
   en: "Folder structure"
   ar: "بنية المجلد"
@@ -1442,7 +1442,7 @@ error.turn_off_disk:
   en: "A picture on a server or in the cloud can't be turned and saved beside itself"
   ar: "الصورة اللي على سيرفر أو في السحابة مش ممكن تتلف وتتحفظ جنب نفسها"
 error.turn_no_encoder:
-  en: "Arke can show this picture turned, but can't write it back in its format"
+  en: "Atheer can show this picture turned, but can't write it back in its format"
   ar: "أرك يقدر يعرض الصورة ملفوفة، بس مش يقدر يكتبها تاني بصيغتها"
 error.turn_too_big:
   en: "This picture is too big to turn and save"

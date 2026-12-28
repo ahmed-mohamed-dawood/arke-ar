@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use arke_core::EntryKind;
-use arke_core::takeover::Target;
+use atheer_core::EntryKind;
+use atheer_core::takeover::Target;
 use gpui::{App, Context, Window};
 use rust_i18n::t;
 
@@ -159,23 +159,23 @@ impl Properties {
         });
     }
 
-    /// Shows `path` in Arke: its folder in the window used last, with the item selected.
+    /// Shows `path` in Atheer: its folder in the window used last, with the item selected.
     pub(crate) fn reveal(path: &Path, cx: &mut Context<Self>) {
-        let (folder, select) = arke_core::path::folder_and_name(path).map_or_else(
+        let (folder, select) = atheer_core::path::folder_and_name(path).map_or_else(
             || (path.to_path_buf(), Vec::new()),
             |(folder, name)| (folder, vec![Arc::from(name)]),
         );
-        cx.defer(move |cx| show_in_arke(folder, select, false, cx));
+        cx.defer(move |cx| show_in_atheer(folder, select, false, cx));
     }
 
-    /// "Open": a file with its program, a folder or drive in Arke.
+    /// "Open": a file with its program, a folder or drive in Atheer.
     pub(crate) fn open_item(&self, cx: &mut Context<Self>) {
         let Some(row) = self.single() else {
             return;
         };
         let path = row.path.clone();
         if row.entry.is_dir_like() {
-            cx.defer(move |cx| show_in_arke(path, Vec::new(), false, cx));
+            cx.defer(move |cx| show_in_atheer(path, Vec::new(), false, cx));
             return;
         }
         let shell = Arc::clone(&self.services.shell);
@@ -190,7 +190,7 @@ impl Properties {
     pub(crate) fn open_in_new_tab(&self, cx: &mut Context<Self>) {
         if let Some(row) = self.single() {
             let path = row.path.clone();
-            cx.defer(move |cx| show_in_arke(path, Vec::new(), true, cx));
+            cx.defer(move |cx| show_in_atheer(path, Vec::new(), true, cx));
         }
     }
 
@@ -199,7 +199,7 @@ impl Properties {
         let text = self
             .targets
             .iter()
-            .map(|(p, _)| format!("\"{}\"", arke_core::path::shown_text(p)))
+            .map(|(p, _)| format!("\"{}\"", atheer_core::path::shown_text(p)))
             .collect::<Vec<_>>()
             .join("\r\n");
         self.copy_text(text);
@@ -344,9 +344,9 @@ impl Properties {
     }
 }
 
-/// Brings Arke's window used last to the front on `folder`, with `select` selected; `new_tab`
+/// Brings Atheer's window used last to the front on `folder`, with `select` selected; `new_tab`
 /// opens it in a tab of its own.
-fn show_in_arke(folder: PathBuf, select: Vec<Arc<str>>, new_tab: bool, cx: &mut App) {
+fn show_in_atheer(folder: PathBuf, select: Vec<Arc<str>>, new_tab: bool, cx: &mut App) {
     let last = cx
         .try_global::<crate::workspace::LastActiveWindow>()
         .and_then(|l| l.0)
@@ -371,7 +371,7 @@ fn show_in_arke(folder: PathBuf, select: Vec<Arc<str>>, new_tab: bool, cx: &mut 
 }
 
 /// Every file and folder below `root`, links not followed. Background thread.
-fn descendants(fs: &dyn arke_core::Fs, root: &Path) -> Vec<PathBuf> {
+fn descendants(fs: &dyn atheer_core::Fs, root: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
@@ -400,8 +400,8 @@ fn descendants(fs: &dyn arke_core::Fs, root: &Path) -> Vec<PathBuf> {
 /// user didn't allow it, not because an administrator is needed.
 #[cfg(windows)]
 fn ask_elevated(root: &std::path::Path) -> HealthState {
-    use arke_platform::drive_health::HealthError;
-    use arke_platform::windows::drive_health::{ElevationError, relaunch_elevated};
+    use atheer_platform::drive_health::HealthError;
+    use atheer_platform::windows::drive_health::{ElevationError, relaunch_elevated};
     let answer = crate::elevated_check::answer_path(root);
     let _ = std::fs::remove_file(&answer);
     let args = [
@@ -435,5 +435,5 @@ fn ask_elevated(root: &std::path::Path) -> HealthState {
 /// Nothing to ask on a system without that prompt: the drive stays as it answered.
 #[cfg(not(windows))]
 fn ask_elevated(_root: &std::path::Path) -> HealthState {
-    HealthState::Unavailable(arke_platform::drive_health::HealthError::NeedsElevation)
+    HealthState::Unavailable(atheer_platform::drive_health::HealthError::NeedsElevation)
 }

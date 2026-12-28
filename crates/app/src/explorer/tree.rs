@@ -9,7 +9,7 @@
 //! - Each expanded folder has its own [`DirService`]: listed off the UI thread with the tab's sort
 //!   and hidden-items setting, then watched like the folder shown, so the tree stays current.
 //!   F5 relists every expanded folder.
-//! - The list stays one flat, virtualized list ([`arke_core::tree::flatten`], cached until the
+//! - The list stays one flat, virtualized list ([`atheer_core::tree::flatten`], cached until the
 //!   folder or an expanded listing changes). Nested rows are named by their path relative to the
 //!   folder shown, so selection, rename, drag-and-drop, the context menu and the preview, which
 //!   all join the folder shown with a row's name, work on them unchanged.
@@ -25,8 +25,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::tree::{self as core_tree, Expansion, TreeRow};
-use arke_core::{
+use atheer_core::tree::{self as core_tree, Expansion, TreeRow};
+use atheer_core::{
     DeltaOutcome, DirModel, DirService, Entry, Gen, IoEvent, ListOptions, Selection, service,
 };
 use gpui::{
@@ -248,7 +248,7 @@ impl Explorer {
                             theme::text_subtle()
                         })
                         .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                            arke_ui::direction::rotation(if row.expanded {
+                            atheer_ui::direction::rotation(if row.expanded {
                                 std::f32::consts::FRAC_PI_2
                             } else {
                                 0.
@@ -359,7 +359,7 @@ impl Explorer {
             return;
         };
         // Off the disk in one spelling, as `navigate` does (`Path::join` adds a backslash).
-        let path = arke_core::site::canonical(dir.join(&*entry.name));
+        let path = atheer_core::site::canonical(dir.join(&*entry.name));
         let id = self.tree.next_id;
         self.tree.next_id += 1;
         let tx = self.events_tx.clone();

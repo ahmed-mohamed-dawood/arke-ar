@@ -7,7 +7,7 @@
 //! drawing. The bar's theme list is a different list (`dock_theme_picker`), opened by a right click
 //! on the bar itself.
 
-use arke_ui::theme;
+use atheer_ui::theme;
 use gpui::{
     App, AppContext, Context, IntoElement, ParentElement, Render, Styled, Window,
     WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, prelude::*, px,

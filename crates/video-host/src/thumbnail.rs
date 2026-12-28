@@ -3,8 +3,8 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! `--thumbnail <file> <out.png> <size>`: a frame a tenth of the way into a video, no larger than
-//! `size` on its longer side, written as a PNG, as a desktop thumbnailer would (Arke runs it like
-//! one where the desktop has none for videos: `arke_platform`'s `linux/thumbnailer.rs`).
+//! `size` on its longer side, written as a PNG, as a desktop thumbnailer would (Atheer runs it like
+//! one where the desktop has none for videos: `atheer_platform`'s `linux/thumbnailer.rs`).
 
 use std::path::Path;
 use std::process::ExitCode;

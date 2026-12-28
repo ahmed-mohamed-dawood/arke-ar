@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Recycle Bin (Arke's own page, opened from the sidebar in place of the pane).
+//! Recycle Bin (Atheer's own page, opened from the sidebar in place of the pane).
 //!
 //! Lists the recycle bins of all drives: name, original location, deletion date, size. Restore or
 //! permanently delete the selection, restore all, or empty. Permanent delete always asks first
-//! (Arke's own dialog) and then runs as Arke's own operation, with no Windows dialogs: progress and
+//! (Atheer's own dialog) and then runs as Atheer's own operation, with no Windows dialogs: progress and
 //! Cancel in a toast, listed in the operation center, items that fail named in an error toast while
 //! the rest go. Name conflicts on restore are left to Windows. Listing, restore and delete run in
 //! the background.
@@ -52,12 +52,12 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use arke_core::filetype::{FileKind, kind_for_extension};
-use arke_core::filter::FieldMatch;
-use arke_core::format::{format_count, format_size};
-use arke_core::fs::{Fs, WatchEvent};
-use arke_core::sort::{MAX_SORT_KEYS, NameKey, SortColumn};
-use arke_core::{Entry, EntryKind};
+use atheer_core::filetype::{FileKind, kind_for_extension};
+use atheer_core::filter::FieldMatch;
+use atheer_core::format::{format_count, format_size};
+use atheer_core::fs::{Fs, WatchEvent};
+use atheer_core::sort::{MAX_SORT_KEYS, NameKey, SortColumn};
+use atheer_core::{Entry, EntryKind};
 
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -455,7 +455,7 @@ pub(crate) struct RecycleBin {
 type BinWatch = (PathBuf, Box<dyn Send>);
 
 /// What follows the bins' folders for changes the page didn't make (File Explorer, another
-/// program, another Arke window): a watch on each drive's bin folder, a count of the changes the
+/// program, another Atheer window): a watch on each drive's bin folder, a count of the changes the
 /// watches heard, and the way to wake the page (or what draws the bin's icon, `held.rs`).
 #[derive(Clone)]
 struct Outside {
@@ -558,7 +558,7 @@ impl gpui::Global for Running {}
 
 /// The items cut on the page (#739), for as long as the clipboard is the one they were cut to
 /// (`seq`). The clipboard holds only their names, as text, so another program has nothing to
-/// paste wrongly (the `$R` files it could take have other names); a folder of Arke that pastes
+/// paste wrongly (the `$R` files it could take have other names); a folder of Atheer that pastes
 /// while the clipboard is still this one moves them out of the bin into it
 /// (`Explorer::paste_files`).
 #[derive(Clone)]
@@ -886,10 +886,10 @@ impl RecycleBin {
         }
     }
 
-    /// The bins' folders changed without the page (File Explorer, another program, another Arke
+    /// The bins' folders changed without the page (File Explorer, another program, another Atheer
     /// window put items in or took them out): lists the bin again, unless a listing is running,
     /// which looks again when it ends if it began before the change ([`Self::listed`]). A change
-    /// the last listing began after (Arke's own delete lists the bin itself, and the watch
+    /// the last listing began after (Atheer's own delete lists the bin itself, and the watch
     /// hears it later) is not listed for again.
     fn outside_changed(&mut self, cx: &mut Context<Self>) {
         let heard = self
@@ -1691,7 +1691,7 @@ impl RecycleBin {
     }
 
     /// Ctrl+X, or Cut in the menu: the selection waits to be pasted into a folder, which restores
-    /// it there (#739). The clipboard gets the names as text, so only Arke's folders paste them.
+    /// it there (#739). The clipboard gets the names as text, so only Atheer's folders paste them.
     fn cut_chosen(&mut self, cx: &mut Context<Self>) {
         self.menu = None;
         let items = self.chosen();
@@ -1811,7 +1811,7 @@ impl RecycleBin {
 
     /// Enter: the question asked, or else the item's menu (Restore, its original location,
     /// Delete permanently), so Enter on a deleted item does something a screen reader user can
-    /// follow (#795). File Explorer shows the item's properties; Arke has no such page for a
+    /// follow (#795). File Explorer shows the item's properties; Atheer has no such page for a
     /// deleted item, and its menu holds everything that can be done with one.
     fn confirm(&mut self, cx: &mut Context<Self>) {
         if let Some(ask) = self.ask.take() {
@@ -1830,7 +1830,7 @@ impl RecycleBin {
     }
 
     /// Restore or permanently delete in the background, then reload and report the count in the
-    /// command bar. A permanent delete is Arke's own (no Windows dialogs): it is listed in the
+    /// command bar. A permanent delete is Atheer's own (no Windows dialogs): it is listed in the
     /// operation center and shows a progress toast with Cancel; failures stay in an error toast.
     ///
     /// A restore with a folder (`to`) moves the items there instead of back where they were
@@ -1992,7 +1992,7 @@ fn purge_tally(origins: &[PathBuf], failed: &[ItemFailure]) -> (usize, usize) {
         .filter(|origin| {
             failed
                 .iter()
-                .any(|f| arke_core::path::is_within(&f.path, origin))
+                .any(|f| atheer_core::path::is_within(&f.path, origin))
         })
         .count();
     (origins.len() - held, held)
@@ -2571,7 +2571,7 @@ impl RecycleBin {
                 .flex_none()
                 .text_color(theme::text_muted())
                 .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                    arke_ui::direction::rotation(if self.sort.1 {
+                    atheer_ui::direction::rotation(if self.sort.1 {
                         -std::f32::consts::FRAC_PI_2
                     } else {
                         std::f32::consts::FRAC_PI_2
@@ -2956,7 +2956,7 @@ impl RecycleBin {
         let edge = f32::from(image);
         let icon_px = crate::media::icon_source_px(f32::from(icon), self.scale);
         let own_px = crate::media::icon_source_px(edge, self.scale);
-        let thumb_px = thumbnails.then(|| arke_core::thumbs::source_size(edge, self.scale.max(1.)));
+        let thumb_px = thumbnails.then(|| atheer_core::thumbs::source_size(edge, self.scale.max(1.)));
         let keys: Vec<Option<MediaKey>> = range
             .clone()
             .map(|row| {
@@ -3384,7 +3384,7 @@ mod tests {
                 names
                     .iter()
                     .fold(PathBuf::from(r"C:\o"), |path, name| path.join(name)),
-                arke_core::failure::FailReason::StillBusy,
+                atheer_core::failure::FailReason::StillBusy,
                 String::new(),
             )
         };

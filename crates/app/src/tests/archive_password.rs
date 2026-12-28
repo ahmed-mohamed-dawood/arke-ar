@@ -14,7 +14,7 @@ use super::*;
 /// The guard deletes the folder when dropped.
 fn sandbox_with_secret(tag: &str) -> (PathBuf, tempfile::TempDir) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("arke-archive-password-{tag}-"))
+        .prefix(&format!("atheer-archive-password-{tag}-"))
         .tempdir()
         .unwrap();
     let sandbox = guard.path().to_path_buf();
@@ -147,7 +147,7 @@ fn a_protected_zip_asks_for_its_password(cx: &mut TestAppContext) {
     });
     assert!(dialog(&ws, cx).is_none());
     let text = std::fs::read_to_string(sandbox.join("secret").join("a.txt")).unwrap();
-    assert!(text.starts_with("Arke reads this back unchanged."));
+    assert!(text.starts_with("Atheer reads this back unchanged."));
     let jobs = finished_jobs(cx);
     assert_eq!(jobs.len(), 1, "{jobs:?}");
     assert!(jobs[0].1, "{jobs:?}");
@@ -168,10 +168,10 @@ fn cancelling_the_password_extracts_nothing(cx: &mut TestAppContext) {
     assert!(finished_jobs(cx).is_empty());
 }
 
-/// #341: compressed in a way Arke can't read (WavPack here), the error offers the app Windows has
+/// #341: compressed in a way Atheer can't read (WavPack here), the error offers the app Windows has
 /// for the archive, and the new folder made for it isn't left behind.
 #[gpui::test]
-fn an_archive_arke_cant_read_offers_the_default_app(cx: &mut TestAppContext) {
+fn an_archive_atheer_cant_read_offers_the_default_app(cx: &mut TestAppContext) {
     use std::io::Write as _;
     let tmp_dir = tempfile::tempdir().unwrap();
     let sandbox = tmp_dir.path().to_path_buf();

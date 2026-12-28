@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke's own Properties window (Alt+Enter, "Properties" in the menus).
+//! Atheer's own Properties window (Alt+Enter, "Properties" in the menus).
 //!
 //! One scrolling page in a window of its own (several can be open), built like the main window:
 //! the same material and title bar, cards like the settings page. From the top: what the item is
@@ -23,10 +23,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use arke_core::Entry;
-use arke_core::dirsize::{Category, Space};
-use arke_core::exif::PhotoInfo;
-use arke_core::path::shown_name as leaf;
+use atheer_core::Entry;
+use atheer_core::dirsize::{Category, Space};
+use atheer_core::exif::PhotoInfo;
+use atheer_core::path::shown_name as leaf;
 use gpui::{
     App, Context, Entity, FocusHandle, Focusable, KeyBinding, RenderImage, Subscription, Window,
     actions, prelude::*,
@@ -170,10 +170,10 @@ pub(crate) enum HealthState {
     /// Being asked now.
     Reading,
     /// What the drive said.
-    Read(arke_platform::drive_health::Health),
+    Read(atheer_platform::drive_health::Health),
     /// Why it couldn't be asked: an administrator is needed, the drive doesn't answer, or the call
     /// failed. Each is said in its own words, never drawn as a healthy drive.
-    Unavailable(arke_platform::drive_health::HealthError),
+    Unavailable(atheer_platform::drive_health::HealthError),
 }
 
 /// A checksum, asked for with a click.
@@ -218,7 +218,7 @@ pub(crate) struct Properties {
     services: Services,
     /// The search index, which answers a folder's space at once when it follows its drive live
     /// (`IndexService::usage_below`); otherwise the folder is walked.
-    index: Option<Arc<arke_core::index_service::IndexSet>>,
+    index: Option<Arc<atheer_core::index_service::IndexSet>>,
     /// How long reading each drive's file table took before (`Settings::mft_list`).
     table_times: std::collections::BTreeMap<String, crate::settings::TableTime>,
     focus: FocusHandle,
@@ -240,7 +240,7 @@ pub(crate) struct Properties {
     /// ends the way the one before it did still shows that it did something.
     health_checked: Option<std::time::Instant>,
     /// The folder size limits, as the settings had them when the page opened (addition 12).
-    limits: Vec<arke_core::folder_limits::Limit>,
+    limits: Vec<atheer_core::folder_limits::Limit>,
     hash_cancel: Arc<AtomicBool>,
     /// The checksum row's control (Calculate, Cancel, Copy): one handle, so the keyboard stays
     /// on the row as they replace each other (#795).
@@ -385,7 +385,7 @@ impl Properties {
                 .settings
                 .folder_limits
                 .iter()
-                .map(|(folder, bytes)| arke_core::folder_limits::Limit {
+                .map(|(folder, bytes)| atheer_core::folder_limits::Limit {
                     folder: std::path::PathBuf::from(folder),
                     bytes: *bytes,
                 })
@@ -438,7 +438,7 @@ impl Properties {
         let cancel = Arc::clone(&self.cancel);
         if targets
             .iter()
-            .any(|(path, _)| arke_core::archive_path::in_archive(path))
+            .any(|(path, _)| atheer_core::archive_path::in_archive(path))
         {
             spawn_thread("properties-load", move || {
                 let (loaded, space) = archived::read_archived(&services, &targets);
@@ -625,7 +625,7 @@ struct InfoRow {
     id: &'static str,
     label: String,
     value: String,
-    /// Clicking the value shows this in Arke.
+    /// Clicking the value shows this in Atheer.
     link: Option<PathBuf>,
     /// A "Stop" link follows while it is still being counted.
     stoppable: bool,

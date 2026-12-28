@@ -495,7 +495,7 @@ fn home_that_is_off_opens_nowhere(cx: &mut TestAppContext) {
     // Up from a drive's root stays there.
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\"), arke_core::NavKind::New, cx);
+        v.navigate(PathBuf::from(r"C:\"), atheer_core::NavKind::New, cx);
     });
     wait_until(cx, &view, "the drive", loaded(r"C:\"));
     cx.dispatch_action(crate::explorer::GoUp);
@@ -513,7 +513,7 @@ fn home_that_is_off_opens_nowhere(cx: &mut TestAppContext) {
     assert_eq!(shown_page(cx), None);
 }
 
-/// Home's cards drag with the sidebar tiles' reorder (`arke_ui::reorder`): the card taken leaves
+/// Home's cards drag with the sidebar tiles' reorder (`atheer_ui::reorder`): the card taken leaves
 /// its cell empty, the card it passes slides over into its new cell, and let go, it glides from
 /// under the pointer into its own.
 #[gpui::test]
@@ -682,8 +682,8 @@ fn the_collapsed_sidebar_shows_a_favorites_custom_icon(cx: &mut TestAppContext) 
 
 /// Ejecting a USB drive from its card on Home: when the drive is in use the notice says so on
 /// Home itself, which covers the folder's list where notices otherwise show. It offers Retry, by
-/// Arke again, and "Eject with Windows", by the shell's own eject, which asks Windows whether to
-/// force it: Arke never does.
+/// Atheer again, and "Eject with Windows", by the shell's own eject, which asks Windows whether to
+/// force it: Atheer never does.
 #[gpui::test]
 fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -745,7 +745,7 @@ fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
     press(cx, "toast-notice-action-1");
     wait_for(cx, &|_| !shell.windows_ejects.lock().is_empty());
     assert_eq!(*shell.windows_ejects.lock(), [PathBuf::from(r"E:\")]);
-    assert_eq!(shell.ejects.lock().len(), 2, "Arke didn't try again itself");
+    assert_eq!(shell.ejects.lock().len(), 2, "Atheer didn't try again itself");
 }
 
 /// Where the shell has no eject of its own to hand a drive in use over to (Linux: udisks only

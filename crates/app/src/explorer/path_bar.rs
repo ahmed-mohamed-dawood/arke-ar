@@ -32,11 +32,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_core::NavKind;
-use arke_core::archive_path::ArchivePath;
-use arke_core::entry::Entry;
-use arke_core::filetype::FileKind;
-use arke_core::path::{folder_of, shown_name, shown_text};
+use atheer_core::NavKind;
+use atheer_core::archive_path::ArchivePath;
+use atheer_core::entry::Entry;
+use atheer_core::filetype::FileKind;
+use atheer_core::path::{folder_of, shown_name, shown_text};
 use gpui::{
     AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, Entity, FocusHandle,
     KeyBinding, MouseDownEvent, Pixels, SharedString, Window, actions, anchored, canvas, deferred,
@@ -128,7 +128,7 @@ enum Menu {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Go {
     Folder(PathBuf),
-    /// Arke's Home page (the workspace opens it).
+    /// Atheer's Home page (the workspace opens it).
     Home,
     /// Not a place: forgets the recent locations.
     ClearHistory,
@@ -145,7 +145,7 @@ fn recent_locations(recent: &[PathBuf]) -> Vec<PathBuf> {
         if shown.len() == RECENT_SHOWN {
             break;
         }
-        if !shown.iter().any(|p| arke_core::path::same(p, path)) {
+        if !shown.iter().any(|p| atheer_core::path::same(p, path)) {
             shown.push(path.clone());
         }
     }
@@ -411,14 +411,14 @@ fn next_request() -> u64 {
 /// Everything in `dir`, or a server's shares for `\\nas` (no folder there to list). Blocks; call
 /// from a background thread.
 pub(super) fn list_blocking(
-    fs: &dyn arke_core::Fs,
-    probe: Option<&dyn arke_core::net::NetProbe>,
+    fs: &dyn atheer_core::Fs,
+    probe: Option<&dyn atheer_core::net::NetProbe>,
     dir: &Path,
 ) -> std::io::Result<Vec<Entry>> {
-    if let Some((probe, server)) = probe.zip(arke_core::net::share_server(dir)) {
+    if let Some((probe, server)) = probe.zip(atheer_core::net::share_server(dir)) {
         return probe
             .shares(server)
-            .map(|shares| arke_core::net::share_entries(&shares));
+            .map(|shares| atheer_core::net::share_entries(&shares));
     }
     if let Some(Err(err)) = probe.and_then(|probe| probe.reconnect(dir)) {
         return Err(err);
@@ -439,9 +439,9 @@ fn split_input(base: &Path, text: &str) -> Option<(PathBuf, String)> {
     }
     match text.rfind('\\') {
         Some(i) => {
-            let dir = arke_core::path::resolve_input(base, &text[..=i])?;
+            let dir = atheer_core::path::resolve_input(base, &text[..=i])?;
             // Only the start of an address so far (`https://`, `mtp://`): it names nothing to list.
-            if arke_core::remote::names_no_target(&text[..=i]) {
+            if atheer_core::remote::names_no_target(&text[..=i]) {
                 return None;
             }
             Some((dir, text[i + 1..].to_owned()))
@@ -507,7 +507,7 @@ impl Explorer {
                 .into_iter()
                 .filter(Entry::is_dir_like)
                 .collect();
-            folders.sort_by(arke_core::sort::name_cmp);
+            folders.sort_by(atheer_core::sort::name_cmp);
             let _ = tx.send(AppEvent::PathFolders {
                 request,
                 dir,
@@ -604,7 +604,7 @@ impl Explorer {
             return None;
         }
         self.display_path()
-            .map_or_default(arke_core::path::breadcrumbs)
+            .map_or_default(atheer_core::path::breadcrumbs)
             .into_iter()
             .next()
             .map(|(_, path)| path)
@@ -661,8 +661,8 @@ impl Explorer {
                 Some(
                     t!(
                         "home.space",
-                        free = arke_core::format::format_size(free),
-                        total = arke_core::format::format_size(total)
+                        free = atheer_core::format::format_size(free),
+                        total = atheer_core::format::format_size(total)
                     )
                     .into_owned(),
                 )
@@ -687,7 +687,7 @@ impl Explorer {
             .filter(|s| !crate::place_names::listed_among(&self.places, s))
             .cloned()
             .collect();
-        shares.sort_by_cached_key(|s| arke_core::sort::NameKey::new(&s.to_string_lossy()));
+        shares.sort_by_cached_key(|s| atheer_core::sort::NameKey::new(&s.to_string_lossy()));
         let mut group = true;
         for share in shares {
             let name = crate::place_names::shown_name(&self.display.place_names, &share)
@@ -840,7 +840,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         let bar = self.path_bar.bounds.get();
-        let at = if arke_ui::direction::is_rtl() {
+        let at = if atheer_ui::direction::is_rtl() {
             bar.left() + theme::s_16()
         } else {
             bar.right() - theme::s_16()
@@ -999,7 +999,7 @@ impl Explorer {
     fn display_crumbs(&self) -> Vec<(String, PathBuf)> {
         let mut crumbs = self
             .display_path()
-            .map_or_default(arke_core::path::breadcrumbs);
+            .map_or_default(atheer_core::path::breadcrumbs);
         for (label, path) in &mut crumbs {
             if let Some(name) = self.place_name(path) {
                 *label = name;
@@ -1416,7 +1416,7 @@ impl Explorer {
             .icon_color(theme::text_subtle())
             .selected(open)
             .expanded(open)
-            .turn(arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2))
+            .turn(atheer_ui::direction::rotation(std::f32::consts::FRAC_PI_2))
             .into_div()
             .debug_selector(|| "path-recent".to_owned())
             .aria_keyshortcuts("Alt+Down")
@@ -1622,7 +1622,7 @@ impl Explorer {
                     &target,
                 ))
             });
-        let anchor_x = if arke_ui::direction::is_rtl() {
+        let anchor_x = if atheer_ui::direction::is_rtl() {
             popup.control.right()
         } else {
             popup.control.left()
@@ -1784,7 +1784,7 @@ impl Explorer {
         deferred(
             anchored()
                 .position(point(
-                    if arke_ui::direction::is_rtl() {
+                    if atheer_ui::direction::is_rtl() {
                         bar.right()
                     } else {
                         bar.left()
@@ -2133,7 +2133,7 @@ fn chevron(
         .icon_color(theme::text_subtle())
         .selected(open)
         .expanded(open)
-        .turn(arke_ui::direction::rotation(if open {
+        .turn(atheer_ui::direction::rotation(if open {
             std::f32::consts::FRAC_PI_2
         } else {
             0.
@@ -2355,7 +2355,7 @@ mod tests {
 
     #[test]
     fn hidden_rules_follow_the_list() {
-        use arke_core::entry::EntryKind;
+        use atheer_core::entry::EntryKind;
         // Hidden, and Hidden + System (protected), as Windows reports them.
         let hidden = Entry::new("ProgramData", EntryKind::Dir, 0, None, 0x2);
         let protected = Entry::new("System Volume Information", EntryKind::Dir, 0, None, 0x6);
@@ -2391,7 +2391,7 @@ mod tests {
             Some(r"D:\…\2026\Quarterly\Final")
         );
         assert_eq!(
-            elide_path("/home/user/projects/arke/crates/app", 20).as_deref(),
+            elide_path("/home/user/projects/atheer/crates/app", 20).as_deref(),
             Some("/home/…/crates/app")
         );
         // A network share keeps its server name.

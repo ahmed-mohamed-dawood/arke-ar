@@ -4,7 +4,7 @@
 
 //! PDF pages for the preview pane, rendered by poppler's command line tools when they are
 //! installed (`pdfinfo` and `pdftoppm`, in poppler-utils): each in a process of its own, ended
-//! past a time limit, so a damaged file can't stall or crash Arke. Without them there are no pages
+//! past a time limit, so a damaged file can't stall or crash Atheer. Without them there are no pages
 //! and the pane shows what it shows for a PDF it can't read.
 //!
 //! And PDFs' thumbnails: the desktop's thumbnailer's (`thumbnailer.rs`, shared with the file
@@ -14,7 +14,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use arke_core::thumbs::Thumbnail;
+use atheer_core::thumbs::Thumbnail;
 
 use super::thumbnailer::{self, Outcome, Ran, Scratch, TIMEOUT};
 use crate::error::PlatformError;
@@ -170,7 +170,7 @@ pub fn render_page(path: &Path, page: u32, max: (u32, u32)) -> Result<PdfRender,
         Ran::Exited { .. } | Ran::TimedOut => return Err(unreadable()),
     }
     let png = std::fs::read(root.with_extension("png"))?;
-    let decoded = arke_core::thumbs::load_image(&png, image::ImageFormat::Png)
+    let decoded = atheer_core::thumbs::load_image(&png, image::ImageFormat::Png)
         .map_err(|e| PlatformError::Io(std::io::Error::other(e)))?
         .into_rgba8();
     Ok(PdfRender {

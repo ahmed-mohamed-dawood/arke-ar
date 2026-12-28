@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The system's context menu, read and invoked in this process. Arke itself never loads shell
+//! The system's context menu, read and invoked in this process. Atheer itself never loads shell
 //! extensions: `shell_host.rs` calls these in its helper process (`atheer.exe --shell-host`), and in
-//! Arke's own only when no helper can be started. Sessions, items and handlers are the menu's own
+//! Atheer's own only when no helper can be started. Sessions, items and handlers are the menu's own
 //! numbers, which only the process that read the menu understands.
 
 #[cfg(windows)]

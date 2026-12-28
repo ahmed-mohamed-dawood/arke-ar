@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The real registry behind `arke_core::folder_handler::Registry`: the per-user one
+//! The real registry behind `atheer_core::folder_handler::Registry`: the per-user one
 //! ([`UserRegistry`]) and the machine-wide one ([`MachineRegistry`]).
 //!
 //! Every call is refused for keys outside `Software\Classes` (the registration logic checks too;
-//! this is the second lock). Nothing here writes unless the user turned on "Open folders in Arke"
-//! or ran `arke --restore-explorer`; the machine-wide registry is only written by the short
-//! elevated run of Arke that registers its COM class for programs running as administrator
-//! (`arke_core::folder_handler::machine`), and only read otherwise.
+//! this is the second lock). Nothing here writes unless the user turned on "Open folders in Atheer"
+//! or ran `atheer --restore-explorer`; the machine-wide registry is only written by the short
+//! elevated run of Atheer that registers its COM class for programs running as administrator
+//! (`atheer_core::folder_handler::machine`), and only read otherwise.
 
-use arke_core::folder_handler::{CLASSES, Error, RegValue, Registry};
-use arke_core::wide;
+use atheer_core::folder_handler::{CLASSES, Error, RegValue, Registry};
+use atheer_core::wide;
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS};
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_OPEN_CREATE_OPTIONS,

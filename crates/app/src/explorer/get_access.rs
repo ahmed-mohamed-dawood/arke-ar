@@ -11,10 +11,10 @@
 //! - A listing that failed on this computer (not a drive's root, which asks about BitLocker
 //!   instead) is asked about in the background ([`Explorer::ask_folder_access`], only on that
 //!   error path): whether the folder's permissions refuse the user, and whether it is one of
-//!   Windows' own (`arke_platform::windows::folder_access`).
+//!   Windows' own (`atheer_platform::windows::folder_access`).
 //! - Refused, and not Windows' own: the page that says the folder couldn't be opened (or the
 //!   error toast, when it was opened from another folder) offers "Get access permanently…" with
-//!   the UAC shield. It runs an elevated copy of Arke that changes the permissions
+//!   the UAC shield. It runs an elevated copy of Atheer that changes the permissions
 //!   (`platform/windows/folder_continue.rs`); once done, the folder opens. A "no" at the prompt
 //!   changes nothing, and the button stays.
 //! - Windows' own (which File Explorer's Continue can't open either): the message says whose the
@@ -23,7 +23,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::NavKind;
+use atheer_core::NavKind;
 use gpui::Context;
 use rust_i18n::t;
 
@@ -34,7 +34,7 @@ impl Explorer {
     /// Asks in the background how the folder at `path`, which just failed to list, stands; the
     /// answer comes back as [`AppEvent::FolderAccess`]. Nothing for servers, phones and archives.
     pub(super) fn ask_folder_access(&self, path: PathBuf) {
-        if arke_core::site::off_disk(&path) {
+        if atheer_core::site::off_disk(&path) {
             return;
         }
         let shell = Arc::clone(&self.services.shell);

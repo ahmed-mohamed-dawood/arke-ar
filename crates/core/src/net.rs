@@ -34,8 +34,8 @@ pub enum Reach {
 }
 
 /// Servers the probe found down while Windows listed them all the same: a firewall or a proxy
-/// that refuses Arke's own connections but not Windows' SMB client (#1161). They aren't probed
-/// again until Arke restarts; their listings decide, as for any other folder.
+/// that refuses Atheer's own connections but not Windows' SMB client (#1161). They aren't probed
+/// again until Atheer restarts; their listings decide, as for any other folder.
 static MISJUDGED: parking_lot::Mutex<Vec<String>> = parking_lot::Mutex::new(Vec::new());
 
 /// Notes that the probe found `server` down while Windows reached it (see [`probe_trusted`]).
@@ -774,7 +774,7 @@ mod tests {
         // `.invalid` is reserved to never resolve.
         assert_eq!(
             tcp_reach(
-                "arke-test.invalid",
+                "atheer-test.invalid",
                 Duration::from_secs(5),
                 Duration::from_millis(500)
             ),

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Deleting to the Recycle Bin with Arke's progress.
+//! Deleting to the Recycle Bin with Atheer's progress.
 //!
 //! The items are told apart before any of them moves ([`Limits::sort`]), and each part goes its
 //! own way, in this order, so that whoever says no still has everything (#1132):
@@ -18,7 +18,7 @@
 //!
 //! A sync client may let nothing out of its folder, and the bin is outside it: the engine then
 //! fails with "access to the cloud file is denied" (a phone's folder, #2143). Those items are
-//! reported as having no Recycle Bin ([`without_bin`]), so Arke asks about deleting them for good
+//! reported as having no Recycle Bin ([`without_bin`]), so Atheer asks about deleting them for good
 //! as it does on such a drive; nothing here deletes them.
 
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 
-use arke_core::failure::FailReason;
+use atheer_core::failure::FailReason;
 
 use super::engine::{EngineUndo, perform_recorded};
 use super::perform::{and_then, put_back, with_fast, with_too_big};
@@ -108,10 +108,10 @@ fn without_bin(
     for mut failure in failed {
         let item = refused(&failure)
             .then(|| {
-                let path = arke_core::path::unverbatim(&failure.path);
+                let path = atheer_core::path::unverbatim(&failure.path);
                 paths
                     .iter()
-                    .find(|item| arke_core::path::is_within(&path, item))
+                    .find(|item| atheer_core::path::is_within(&path, item))
             })
             .flatten();
         let Some(item) = item else {
@@ -167,7 +167,7 @@ fn recycle_many(
     // Only from here on, not while the user thinks about it.
     let fits = sorted.fits.iter().map(|item| item.path.as_path());
     let going = sorted.windows.iter().map(PathBuf::as_path).chain(fits);
-    let _watches = arke_core::watches::hold(going);
+    let _watches = atheer_core::watches::hold(going);
     let (result, undo) = recycle_sorted(sorted, batch, progress, engine);
     (with_too_big(result, kept), undo)
 }
@@ -185,7 +185,7 @@ fn recycle_one(
     if stop() {
         return (Ok(OpOutcome::Cancelled), None);
     }
-    let watches = arke_core::watches::hold([path]);
+    let watches = atheer_core::watches::hold([path]);
     let began = Instant::now();
     let outcome = batch.as_mut().map(|batch| batch.recycle(path, None));
     if let Some(batch) = batch {
@@ -260,7 +260,7 @@ fn recycle_sorted(
                 fast.extend(put_back(&path, &now));
                 continue;
             }
-            // The bin's settings changed since: reported, so Arke asks after all.
+            // The bin's settings changed since: reported, so Atheer asks after all.
             Some(Outcome::TooBig) => {
                 too_big.push(path);
                 continue;
@@ -336,7 +336,7 @@ fn said_no(items: &[PathBuf], result: &Result<OpOutcome, PlatformError>) -> bool
     match result {
         Ok(OpOutcome::Done) => false,
         Err(PlatformError::Items { failed }) => {
-            use arke_core::path::{is_within, unverbatim, verbatim};
+            use atheer_core::path::{is_within, unverbatim, verbatim};
             let explained = |item: &Path| {
                 failed
                     .iter()
@@ -360,7 +360,7 @@ mod tests {
 
     /// A temp folder of `count` files of 100 bytes, deleted with the guard.
     fn files(count: usize) -> (tempfile::TempDir, Vec<PathBuf>) {
-        let dir = crate::windows::long_tempdir("arke-test-recycle-");
+        let dir = crate::windows::long_tempdir("atheer-test-recycle-");
         let paths = (0..count)
             .map(|i| {
                 let path = dir.path().join(format!("f{i:02}.bin"));

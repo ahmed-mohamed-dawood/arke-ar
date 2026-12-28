@@ -8,7 +8,7 @@
 //! - **Synchronized browsing** (Ctrl+Shift+S): going into a subfolder or up in the active pane
 //!   repeats the same relative move in the other pane, when that folder exists there.
 //! - **Compare folders** (Ctrl+Shift+D): marks items that only one side has or that differ in size
-//!   or modified time (`arke_core::compare`, run off the UI thread). Stops when either pane goes
+//!   or modified time (`atheer_core::compare`, run off the UI thread). Stops when either pane goes
 //!   to another folder; refreshes when a listing changes.
 //! - **Saved workspaces**: the open tabs, with their splits, folders and the folders expanded in
 //!   their lists, saved under a name (`saved_workspaces.rs`). Opening one replaces the open tabs,
@@ -19,8 +19,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::NavKind;
-use arke_core::path::{PathMove, apply_move, path_move};
+use atheer_core::NavKind;
+use atheer_core::path::{PathMove, apply_move, path_move};
 use gpui::{App, ClickEvent, Context, Entity, Subscription, Task, Window, prelude::*};
 use rust_i18n::t;
 
@@ -52,17 +52,17 @@ pub(super) struct Saved {
     /// The last session brought `shown` back, without the folders expanded in its lists: they
     /// come from the saved workspace once it is read, and until then it isn't written over.
     expand: bool,
-    /// The workspace to go to once the saved ones are read ("Open first when Arke starts").
+    /// The workspace to go to once the saved ones are read ("Open first when Atheer starts").
     first: Option<First>,
     /// The tabs of the workspaces this window left, for where Back and Forward went in each. In
     /// memory only: what must not be lost is in the workspace.
     away: Vec<Away>,
 }
 
-/// The workspace opened first when Arke starts.
+/// The workspace opened first when Atheer starts.
 struct First {
     name: String,
-    /// The window has the tabs of the last session, not one Arke opened to start with.
+    /// The window has the tabs of the last session, not one Atheer opened to start with.
     replaces_session: bool,
     /// The pinned tabs of the last session, which the window doesn't have.
     pinned: Option<Session>,
@@ -81,7 +81,7 @@ enum Left {
     Kept(Option<String>),
     /// Nothing keeps them: they close, and Ctrl+Shift+T brings them back.
     Closed,
-    /// Arke opened them itself on its way to the workspace it opens first.
+    /// Atheer opened them itself on its way to the workspace it opens first.
     Start,
 }
 
@@ -222,7 +222,7 @@ impl Workspace {
         let Some(pane) = tab.panes.get_mut(pane_ix) else {
             return;
         };
-        // The mark of "Open folders in Arke" (#285) holds only while this side stays on its folder.
+        // The mark of "Open folders in Atheer" (#285) holds only while this side stays on its folder.
         if pane
             .early
             .as_ref()
@@ -353,7 +353,7 @@ impl Workspace {
         let marked = [views[0].downgrade(), views[1].downgrade()];
         let work = cx
             .background_executor()
-            .spawn(async move { arke_core::compare::compare(&left, &right) });
+            .spawn(async move { atheer_core::compare::compare(&left, &right) });
         let task = cx.spawn(async move |this, cx| {
             let result = work.await;
             let _ = this.update(cx, |this, cx| {
@@ -417,7 +417,7 @@ impl Workspace {
             Some(title) if count > 1 => t!(
                 "workspaces.name_more",
                 name = title,
-                count = arke_core::format::format_count(count - 1)
+                count = atheer_core::format::format_count(count - 1)
             )
             .into_owned(),
             Some(title) => title,
@@ -464,7 +464,7 @@ impl Workspace {
             let left = self.leave_tabs(cx);
             self.switch_tabs(left, &kept, window, cx);
             // They leave one file for the other, the last session's, which is written first: one
-            // of the two has them whatever stops Arke in between.
+            // of the two has them whatever stops Atheer in between.
             self.save_session_if_changed(window, cx);
             let session = SettingsStore::global(cx).read(cx).state.clone();
             WorkspaceStore::global(cx).update(cx, |store, _| {
@@ -635,7 +635,7 @@ impl Workspace {
         }
     }
 
-    /// Arke starts with this window: it goes to the workspace chosen to open first (#1759), once
+    /// Atheer starts with this window: it goes to the workspace chosen to open first (#1759), once
     /// the saved ones are read. `session` are the windows of the last session coming back, this
     /// one among them; one of them may show the workspace already. Returns the `pinned` tabs of
     /// the last session when they are to be opened as usual.
@@ -829,7 +829,7 @@ impl Workspace {
         }
     }
 
-    /// The workspace `name` opens first when Arke starts, or no longer (#1759).
+    /// The workspace `name` opens first when Atheer starts, or no longer (#1759).
     pub(super) fn set_start_workspace(name: Option<String>, cx: &mut App) {
         SettingsStore::global(cx).update(cx, |store, cx| {
             store.update(|st| st.start_workspace = name, cx);
@@ -864,7 +864,7 @@ impl Workspace {
     }
 }
 
-/// Whether the workspace `name` is the one opened first when Arke starts.
+/// Whether the workspace `name` is the one opened first when Atheer starts.
 pub(super) fn is_start_workspace(name: &str, cx: &App) -> bool {
     SettingsStore::try_global(cx).is_some_and(|store| {
         (store.read(cx).settings.start_workspace.as_deref()).is_some_and(|s| same_name(s, name))
@@ -916,7 +916,7 @@ fn come_forward(window: gpui::WindowHandle<Workspace>, cx: &mut App) {
 /// `base` followed by `names`, each matched case-insensitively against the folders actually
 /// there (so the path keeps the other side's own spelling). `None` if one is missing.
 fn find_subfolder(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     base: &Path,
     names: &[std::ffi::OsString],
 ) -> Option<PathBuf> {

@@ -5,9 +5,9 @@
 //! The cards (General, Times, Attributes, where the space goes) and the rows and controls
 //! they are built from.
 
-use arke_core::dirsize::Category;
-use arke_core::filetype::FileKind;
-use arke_core::format::format_size;
+use atheer_core::dirsize::Category;
+use atheer_core::filetype::FileKind;
+use atheer_core::format::format_size;
 use gpui::{
     AnyElement, App, ClickEvent, Context, SharedString, Window, div, prelude::*, px, relative, svg,
 };
@@ -228,7 +228,7 @@ fn link(
 }
 
 /// A check box row of the Attributes card: a Tab stop of the window, toggled by Space (and by
-/// Enter, as every check box in Arke), read as a check box with its state, mixed included (#795).
+/// Enter, as every check box in Atheer), read as a check box with its state, mixed included (#795).
 fn check_row(
     id: &'static str,
     label: String,
@@ -872,14 +872,14 @@ impl Properties {
             HealthState::Reading => (t!("props.health_reading").into_owned(), Vec::new()),
             HealthState::Unavailable(err) => {
                 let why = match err {
-                    arke_platform::drive_health::HealthError::NeedsElevation => {
+                    atheer_platform::drive_health::HealthError::NeedsElevation => {
                         t!("props.health_needs_admin").into_owned()
                     }
-                    arke_platform::drive_health::HealthError::NotSupported => {
+                    atheer_platform::drive_health::HealthError::NotSupported => {
                         t!("props.health_unsupported").into_owned()
                     }
-                    arke_platform::drive_health::HealthError::Failed(why) => {
-                        use arke_platform::drive_health::{Failure, failure, failure_code};
+                    atheer_platform::drive_health::HealthError::Failed(why) => {
+                        use atheer_platform::drive_health::{Failure, failure, failure_code};
                         match failure_code(why).map(failure) {
                             Some(Failure::NotReady) => {
                                 t!("props.health_failed_not_ready").into_owned()
@@ -895,7 +895,7 @@ impl Properties {
                             _ => t!("props.health_failed", why = why).into_owned(),
                         }
                     }
-                    arke_platform::drive_health::HealthError::Declined => {
+                    atheer_platform::drive_health::HealthError::Declined => {
                         t!("props.health_declined").into_owned()
                     }
                 };
@@ -903,10 +903,10 @@ impl Properties {
             }
             HealthState::Read(health) => {
                 let verdict = match health.verdict() {
-                    arke_platform::drive_health::Verdict::Good => t!("props.health_good"),
-                    arke_platform::drive_health::Verdict::Warning => t!("props.health_warning"),
-                    arke_platform::drive_health::Verdict::Failing => t!("props.health_failing"),
-                    arke_platform::drive_health::Verdict::Unknown => t!("props.health_unknown"),
+                    atheer_platform::drive_health::Verdict::Good => t!("props.health_good"),
+                    atheer_platform::drive_health::Verdict::Warning => t!("props.health_warning"),
+                    atheer_platform::drive_health::Verdict::Failing => t!("props.health_failing"),
+                    atheer_platform::drive_health::Verdict::Unknown => t!("props.health_unknown"),
                 };
                 let mut fields: Vec<(String, String)> = Vec::new();
                 if let Some(ata) = health.ata.as_ref() {

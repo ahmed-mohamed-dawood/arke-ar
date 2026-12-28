@@ -53,7 +53,7 @@ impl Restoring {
             .collect();
         let mut places = HashSet::new();
         let free = items.iter().all(|(_, place)| {
-            places.insert(arke_core::path::key(place))
+            places.insert(atheer_core::path::key(place))
                 && is_gone(place)
                 && place.parent().is_some_and(Path::exists)
         });

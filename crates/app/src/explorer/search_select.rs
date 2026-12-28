@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::{Entry, NavKind, SearchHit, SearchResults, Selection};
+use atheer_core::{Entry, NavKind, SearchHit, SearchResults, Selection};
 use gpui::{Bounds, Context, Modifiers, Pixels, ScrollStrategy, point, px};
 
 use super::Explorer;

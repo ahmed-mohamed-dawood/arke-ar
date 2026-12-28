@@ -2,34 +2,34 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke's identity on the taskbar: its AppUserModelID, and what a pinned window starts (#589).
+//! Atheer's identity on the taskbar: its AppUserModelID, and what a pinned window starts (#589).
 //!
 //! Without one, Windows groups and pins a window by the process it belongs to and pins that
-//! process's command line. Windows opened later by the resident Arke belong to `atheer.exe
-//! --background`, so a pin made from one of them started Arke in the background: no window, and
-//! nothing seemed to happen. Each window now names Arke's ID and the relaunch command, a plain
+//! process's command line. Windows opened later by the resident Atheer belong to `atheer.exe
+//! --background`, so a pin made from one of them started Atheer in the background: no window, and
+//! nothing seemed to happen. Each window now names Atheer's ID and the relaunch command, a plain
 //! `atheer.exe`; Windows only uses a window's relaunch command when the window has an ID of its own.
 //! The process takes the same ID (its jump list is the one shown on that taskbar button), and so do
-//! the shortcuts Arke and its installer make, so a pin from the Start menu groups with the windows.
+//! the shortcuts Atheer and its installer make, so a pin from the Start menu groups with the windows.
 //!
-//! The installed copy (the installer's) is `Koimsurai.Arke`; any other copy (portable, winget's,
+//! The installed copy (the installer's) is `Koimsurai.Atheer`; any other copy (portable, winget's,
 //! a build) gets an ID of its own from where its exe is, so two copies don't share a taskbar
 //! button or a jump list, as before when Windows derived the ID from the exe path.
 //!
 //! A window's properties must be taken off before it is gone, or Windows keeps them: that is done
 //! as it is destroyed ([`forget_window`]).
 //!
-//! Pins made before Arke had its ID are shortcuts without one: Windows would show them as a
-//! button apart from Arke's windows. Once per ID, Arke gives its ID to the user's pinned shortcuts
+//! Pins made before Atheer had its ID are shortcuts without one: Windows would show them as a
+//! button apart from Atheer's windows. Once per ID, Atheer gives its ID to the user's pinned shortcuts
 //! that start this very exe ([`update_shortcuts`]), as Chromium does when its ID changes: the
 //! taskbar's own pins and the shortcuts Windows made for pins of programs that had none, plus
-//! Arke's Start menu shortcut. A pin of a window that took `--background` along loses it there,
+//! Atheer's Start menu shortcut. A pin of a window that took `--background` along loses it there,
 //! so it opens a window again. Shortcuts of anything else are never opened for writing, and no
 //! pin is made or removed.
 
 use std::path::{Path, PathBuf};
 
-use arke_core::wide;
+use atheer_core::wide;
 use parking_lot::Mutex;
 use windows::Win32::Foundation::{E_OUTOFMEMORY, HWND, PROPERTYKEY};
 use windows::Win32::Storage::EnhancedStorage::{
@@ -44,13 +44,13 @@ use windows::core::PCWSTR;
 
 use crate::types::WindowRef;
 
-/// The installed copy's ID (the installer's shortcuts carry it too, `installer/arke.iss`).
-pub const INSTALLED: &str = "Koimsurai.Arke";
+/// The installed copy's ID (the installer's shortcuts carry it too, `installer/atheer.iss`).
+pub const INSTALLED: &str = "Koimsurai.Atheer";
 
 /// What a relaunch shows when the caller names nothing: the original project's name.
-const DISPLAY_NAME: &str = "Arke";
+const DISPLAY_NAME: &str = "Atheer";
 
-/// The window properties Arke sets, the ID first.
+/// The window properties Atheer sets, the ID first.
 const KEYS: [PROPERTYKEY; 4] = [
     PKEY_AppUserModel_ID,
     PKEY_AppUserModel_RelaunchCommand,
@@ -66,7 +66,7 @@ const KEY_NAMES: [&str; 4] = [
     "RelaunchIconResource",
 ];
 
-/// Arke's windows with properties set ([`label_window`]), by HWND.
+/// Atheer's windows with properties set ([`label_window`]), by HWND.
 static LABELED: Mutex<Vec<isize>> = Mutex::new(Vec::new());
 
 /// The ID of the copy at `exe`: [`INSTALLED`] for the installer's copy (`installed`), else one of
@@ -78,7 +78,7 @@ pub fn for_exe(exe: &Path, installed: bool) -> String {
     let path = exe.to_string_lossy().to_lowercase();
     format!(
         "{INSTALLED}.{:016x}",
-        arke_core::hash::fnv1a(path.as_bytes())
+        atheer_core::hash::fnv1a(path.as_bytes())
     )
 }
 
@@ -106,7 +106,7 @@ pub fn set_for_process(id: &str) {
 }
 
 /// The steps of the taskbar identity already logged in this run, with their outcome.
-static STEPS_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
+static STEPS_LOGGED: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
 /// What [`note_step`] says about a step: the case (the step with its outcome, so each outcome is
 /// logged once) and the line.
@@ -196,7 +196,7 @@ fn store_of(hwnd: isize) -> windows::core::Result<IPropertyStore> {
     store
 }
 
-/// Gives `window`, one of Arke's live windows, the ID `id` and the relaunch command of the exe at
+/// Gives `window`, one of Atheer's live windows, the ID `id` and the relaunch command of the exe at
 /// `exe`: pinned, it starts a plain `atheer.exe` with its icon. UI thread.
 pub fn label_window(window: WindowRef, id: &str, exe: &Path, display_name: &str) {
     let hwnd = window.raw();
@@ -238,9 +238,9 @@ pub fn label_window(window: WindowRef, id: &str, exe: &Path, display_name: &str)
     }
 }
 
-/// Gives the notification area icon's window `hwnd` the ID Arke's name: Windows says a notification
+/// Gives the notification area icon's window `hwnd` the ID Atheer's name: Windows says a notification
 /// is from the program with the ID, by its Start menu shortcut, and shows the ID itself where there
-/// is none, as for a portable copy ("Koimsurai.Arke.8a9d…"). Taken off by [`forget_window`]. UI
+/// is none, as for a portable copy ("Koimsurai.Atheer.8a9d…"). Taken off by [`forget_window`]. UI
 /// thread.
 pub(crate) fn name_notifier(hwnd: isize) {
     if LABELED.lock().contains(&hwnd) {
@@ -255,7 +255,7 @@ pub(crate) fn name_notifier(hwnd: isize) {
     });
     match result {
         Ok(()) => LABELED.lock().push(hwnd),
-        Err(err) => log::info!("notifications go by Arke's AppUserModelID: {err}"),
+        Err(err) => log::info!("notifications go by Atheer's AppUserModelID: {err}"),
     }
 }
 
@@ -335,7 +335,7 @@ fn is_lnk(path: &Path) -> bool {
 /// spelled (case, `/`, `\\?\`). An empty target (a shortcut to something that isn't a file) never
 /// is.
 pub fn starts_exe(target: &Path, exe: &Path) -> bool {
-    !target.as_os_str().is_empty() && arke_core::path::same(target, exe)
+    !target.as_os_str().is_empty() && atheer_core::path::same(target, exe)
 }
 
 /// What [`update_shortcuts`] did.
@@ -343,14 +343,14 @@ pub fn starts_exe(target: &Path, exe: &Path) -> bool {
 pub struct ShortcutsUpdated {
     /// The shortcuts that now carry the ID.
     pub updated: Vec<PathBuf>,
-    /// Arke's shortcuts that couldn't be read or written (read-only, say); each is logged.
+    /// Atheer's shortcuts that couldn't be read or written (read-only, say); each is logged.
     pub failed: usize,
 }
 
 /// Gives each of `shortcuts` that starts the exe `exe` the ID `id`, when it doesn't carry it yet,
-/// and saves it. Arguments that `process_flags` says are only the flags of one of Arke's own
+/// and saves it. Arguments that `process_flags` says are only the flags of one of Atheer's own
 /// processes (`--background`: what a pin of a window took along before the ID) go too, as such a
-/// pin started Arke with no window. Any other shortcut is only read. Background thread;
+/// pin started Atheer with no window. Any other shortcut is only read. Background thread;
 /// initializes COM.
 pub fn update_shortcuts(
     shortcuts: &[PathBuf],
@@ -391,13 +391,13 @@ fn update_shortcut(
     let link: IShellLinkW = unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER) }?;
     let file: IPersistFile = link.cast()?;
     let path_w = wide(path.as_os_str());
-    // Read only: the file is written below only if it is Arke's.
+    // Read only: the file is written below only if it is Atheer's.
     // SAFETY: a COM call on the link; path_w is NUL-terminated and outlives it.
     unsafe { file.Load(PCWSTR(path_w.as_ptr()), STGM_READ) }?;
     if !target_of(&link).is_some_and(|target| starts_exe(&target, exe)) {
         return Ok(false);
     }
-    // Arke's: loaded again to write, since a shortcut loaded to read keeps its properties
+    // Atheer's: loaded again to write, since a shortcut loaded to read keeps its properties
     // read-only (setting the ID failed with STG_E_ACCESSDENIED).
     // SAFETY: as above.
     unsafe { file.Load(PCWSTR(path_w.as_ptr()), STGM_READWRITE) }?;
@@ -474,7 +474,7 @@ mod tests {
         let (case, line) = step_line("window RelaunchCommand", &Ok(()));
         assert_eq!(case, "window RelaunchCommand ok");
         assert_eq!(line, "taskbar: window RelaunchCommand set");
-        let seen = arke_core::once::Seen::new();
+        let seen = atheer_core::once::Seen::new();
         assert!(seen.first(&case));
         assert!(!seen.first(&case));
     }
@@ -498,19 +498,19 @@ mod tests {
 
     #[test]
     fn only_this_exe_counts() {
-        let exe = Path::new(r"C:\Program Files\Arke\atheer.exe");
+        let exe = Path::new(r"C:\Program Files\Atheer\atheer.exe");
         for same in [
-            r"C:\Program Files\Arke\atheer.exe",
-            r"c:\program files\arke\ARKE.EXE",
-            r"C:/Program Files/Arke/atheer.exe",
-            r"\\?\C:\Program Files\Arke\atheer.exe",
+            r"C:\Program Files\Atheer\atheer.exe",
+            r"c:\program files\atheer\ATHEER.EXE",
+            r"C:/Program Files/Atheer/atheer.exe",
+            r"\\?\C:\Program Files\Atheer\atheer.exe",
         ] {
             assert!(starts_exe(Path::new(same), exe), "{same}");
         }
         for other in [
-            r"C:\Program Files\Arke\unins000.exe",
-            r"D:\Tools\Arke\atheer.exe",
-            r"C:\Program Files\Arke\atheer.exe.bak",
+            r"C:\Program Files\Atheer\unins000.exe",
+            r"D:\Tools\Atheer\atheer.exe",
+            r"C:\Program Files\Atheer\atheer.exe.bak",
             r"C:\Windows\explorer.exe",
             "",
         ] {
@@ -521,7 +521,7 @@ mod tests {
     /// A folder under %TEMP% for one test; only it is ever touched.
     fn scratch(tag: &str) -> tempfile::TempDir {
         tempfile::Builder::new()
-            .prefix(&format!("arke-test-pins-{tag}-"))
+            .prefix(&format!("atheer-test-pins-{tag}-"))
             .tempdir()
             .unwrap()
     }
@@ -534,7 +534,7 @@ mod tests {
         std::fs::create_dir_all(taskbar.join("sub")).unwrap();
         std::fs::create_dir_all(implicit.join("abc").join("deeper").join("too deep")).unwrap();
         for file in [
-            taskbar.join("Arke.lnk"),
+            taskbar.join("Atheer.lnk"),
             taskbar.join("notes.txt"),
             taskbar.join("sub").join("Nested.lnk"),
             implicit.join("abc").join("Program.LNK"),
@@ -547,7 +547,7 @@ mod tests {
         ] {
             std::fs::write(&file, b"").unwrap();
         }
-        assert_eq!(shortcuts_in(&taskbar, false), [taskbar.join("Arke.lnk")]);
+        assert_eq!(shortcuts_in(&taskbar, false), [taskbar.join("Atheer.lnk")]);
         assert_eq!(
             shortcuts_in(&implicit, true),
             [
@@ -610,14 +610,14 @@ mod tests {
         let _com = crate::windows::fileops::Com::init().unwrap();
         let dir = scratch("update");
         // In long form, as a shortcut gives its target: %TEMP% can be an 8.3 path (`RUNNER~1`).
-        let root = arke_core::path::unverbatim(&std::fs::canonicalize(dir.path()).unwrap());
-        let exe = root.join("arke.txt");
+        let root = atheer_core::path::unverbatim(&std::fs::canonicalize(dir.path()).unwrap());
+        let exe = root.join("atheer.txt");
         let other = root.join("other.txt");
         std::fs::write(&exe, b"").unwrap();
         std::fs::write(&other, b"").unwrap();
         let link = |name: &str| root.join(name);
         make_link(&link("plain.lnk"), &exe, "", None);
-        make_link(&link("old.lnk"), &exe, "", Some("Koimsurai.Arke.old"));
+        make_link(&link("old.lnk"), &exe, "", Some("Koimsurai.Atheer.old"));
         make_link(&link("background.lnk"), &exe, "--background", None);
         make_link(&link("folder.lnk"), &exe, r#""C:\Work""#, None);
         make_link(&link("current.lnk"), &exe, "", Some(INSTALLED));
@@ -651,7 +651,7 @@ mod tests {
         assert_eq!(
             read_link(&link("background.lnk")),
             (INSTALLED.to_owned(), String::new()),
-            "a pin that started Arke with no window starts a plain one"
+            "a pin that started Atheer with no window starts a plain one"
         );
         assert_eq!(
             read_link(&link("folder.lnk")),
@@ -676,19 +676,19 @@ mod tests {
     #[test]
     fn the_installed_copy_has_the_installers_id() {
         assert_eq!(
-            for_exe(Path::new(r"C:\Program Files\Arke\atheer.exe"), true),
-            "Koimsurai.Arke"
+            for_exe(Path::new(r"C:\Program Files\Atheer\atheer.exe"), true),
+            "Koimsurai.Atheer"
         );
     }
 
     #[test]
     fn another_copy_has_an_id_of_its_own_from_its_path() {
-        let portable = for_exe(Path::new(r"D:\Tools\Arke\atheer.exe"), false);
-        assert!(portable.starts_with("Koimsurai.Arke."), "{portable}");
+        let portable = for_exe(Path::new(r"D:\Tools\Atheer\atheer.exe"), false);
+        assert!(portable.starts_with("Koimsurai.Atheer."), "{portable}");
         assert_ne!(portable, INSTALLED);
         assert_eq!(
             portable,
-            for_exe(Path::new(r"d:\tools\ARKE\Atheer.exe"), false),
+            for_exe(Path::new(r"d:\tools\ATHEER\Atheer.exe"), false),
             "the same exe however it is spelled"
         );
         assert_ne!(
@@ -714,15 +714,15 @@ mod tests {
 
     #[test]
     fn a_pin_starts_the_exe_alone() {
-        let exe = Path::new(r"C:\Program Files\Arke\atheer.exe");
+        let exe = Path::new(r"C:\Program Files\Atheer\atheer.exe");
         assert_eq!(
             relaunch_command(exe),
-            r#""C:\Program Files\Arke\atheer.exe""#
+            r#""C:\Program Files\Atheer\atheer.exe""#
         );
         assert!(
             !relaunch_command(exe).contains("--"),
             "never the resident process's flags"
         );
-        assert_eq!(icon_resource(exe), r"C:\Program Files\Arke\atheer.exe,0");
+        assert_eq!(icon_resource(exe), r"C:\Program Files\Atheer\atheer.exe,0");
     }
 }

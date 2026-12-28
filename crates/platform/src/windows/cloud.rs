@@ -17,7 +17,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use arke_core::entry::CloudSync;
+use atheer_core::entry::CloudSync;
 use windows::Win32::Foundation::ERROR_MORE_DATA;
 use windows::Win32::Storage::CloudFilters::{
     CF_IN_SYNC_STATE_NOT_IN_SYNC, CF_PLACEHOLDER_BASIC_INFO, CF_PLACEHOLDER_INFO_BASIC,
@@ -105,7 +105,7 @@ fn not_in_sync(path: &Path, buffer: &mut [u64]) -> Option<bool> {
     if !available() {
         return None;
     }
-    let wide = HSTRING::from(arke_core::path::verbatim(path).as_os_str());
+    let wide = HSTRING::from(atheer_core::path::verbatim(path).as_os_str());
     // SAFETY: plain CreateFileW with a NUL-terminated path.
     let handle = unsafe {
         CreateFileW(

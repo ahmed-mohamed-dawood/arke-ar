@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Searching by tag: `tag:work,later` in the search box (`arke_core::index_query`).
+//! Searching by tag: `tag:work,later` in the search box (`atheer_core::index_query`).
 //!
 //! What has the tags is known from the app-wide list ([`TagStore`]), so nothing is walked and no
 //! index is asked, whatever the scope: the items the list has are looked at where they are, in the
@@ -18,12 +18,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use arke_core::content::{ContentMatcher, worth_reading};
-use arke_core::filter::{NameHits, filter_by_query};
-use arke_core::index_query::Query;
-use arke_core::search::MAX_HITS;
-use arke_core::tags::{TagId, TagItems, named, row_key};
-use arke_core::{Entry, Fs, Gen, SearchHit, SearchResults};
+use atheer_core::content::{ContentMatcher, worth_reading};
+use atheer_core::filter::{NameHits, filter_by_query};
+use atheer_core::index_query::Query;
+use atheer_core::search::MAX_HITS;
+use atheer_core::tags::{TagId, TagItems, named, row_key};
+use atheer_core::{Entry, Fs, Gen, SearchHit, SearchResults};
 use gpui::{App, Context, ScrollStrategy, Task, Window};
 
 use super::super::scope::Scope;
@@ -89,7 +89,7 @@ pub(in crate::explorer) fn find(
     })
 }
 
-/// Items from a list kept in Arke (the tags', the shelf's), to look at where they are.
+/// Items from a list kept in Atheer (the tags', the shelf's), to look at where they are.
 pub(in crate::explorer) struct Listed {
     pub(in crate::explorer) paths: Vec<PathBuf>,
     /// Below this folder; empty for anywhere.
@@ -132,7 +132,7 @@ impl Looking {
             .listed
             .paths
             .iter()
-            .partition(|path| arke_core::fs::is_network_path(path));
+            .partition(|path| atheer_core::fs::is_network_path(path));
         let reader = self.query.content_needle().and_then(ContentMatcher::new);
         let mut found: Vec<(&Path, Entry, Option<Arc<str>>)> = Vec::new();
         let mut silent: HashSet<Option<&std::ffi::OsStr>> = HashSet::new();
@@ -257,7 +257,7 @@ impl Explorer {
         let folder = self
             .model
             .as_ref()
-            .map_or_default(|model| arke_core::path::key(&model.path));
+            .map_or_default(|model| atheer_core::path::key(&model.path));
         let wanted = wanted(&terms, cx);
         let names = Self::tagged_items(cx, |items| items.names_having(&wanted, &folder));
         let keys = names
@@ -270,13 +270,13 @@ impl Explorer {
 
     /// The state of the list of tags the box's query depends on; `None` when it asks for no tag.
     pub(in crate::explorer) fn tags_revision(&self, cx: &App) -> Option<u64> {
-        if !arke_core::index_query::has_tag_term(&self.query) {
+        if !atheer_core::index_query::has_tag_term(&self.query) {
             return None;
         }
         Some(Self::tagged_items(cx, TagItems::revision).unwrap_or_default())
     }
 
-    /// Whether what the search lists comes from a list Arke keeps (the tags', the shelf's): no
+    /// Whether what the search lists comes from a list Atheer keeps (the tags', the shelf's): no
     /// folder is walked and no index asked.
     pub(in crate::explorer) const fn searches_tags(&self) -> bool {
         self.search.tagged.is_some()
@@ -315,7 +315,7 @@ impl Explorer {
         let Some(root) = root else {
             return true;
         };
-        let folder = (!self.search.global).then(|| arke_core::path::key(&root));
+        let folder = (!self.search.global).then(|| atheer_core::path::key(&root));
         let wanted = wanted(&terms, cx);
         let (revision, paths) = Self::tagged_items(cx, |items| {
             (items.revision(), items.having(&wanted, folder.as_deref()))
@@ -342,9 +342,9 @@ impl Explorer {
         let having: HashSet<String> = having
             .unwrap_or_default()
             .iter()
-            .map(|path| arke_core::path::key(path))
+            .map(|path| atheer_core::path::key(path))
             .collect();
-        paths.retain(|path| having.contains(&arke_core::path::key(path)));
+        paths.retain(|path| having.contains(&atheer_core::path::key(path)));
     }
 
     /// Looks at the `listed` items in the background and shows those `query` leaves as they come
@@ -403,7 +403,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (terms, rest) = arke_core::index_query::take_conditions(&query, false);
+        let (terms, rest) = atheer_core::index_query::take_conditions(&query, false);
         self.filter_terms = terms;
         self.filter_input
             .update(cx, |input, cx| input.replace_text(rest, cx));

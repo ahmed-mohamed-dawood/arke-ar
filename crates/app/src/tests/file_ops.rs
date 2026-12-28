@@ -641,7 +641,7 @@ fn a_confirmation_blocks_the_list_behind_it(cx: &mut TestAppContext) {
     });
 }
 
-/// Items on a drive without a Recycle Bin are never deleted silently: Arke asks like a
+/// Items on a drive without a Recycle Bin are never deleted silently: Atheer asks like a
 /// permanent delete and says why. (Items on other drives still go to the Recycle Bin; see
 /// `split_by_recycle_bin` in `explorer/ops.rs`.)
 #[gpui::test]
@@ -1051,7 +1051,7 @@ fn extract_zip_from_context_menu(cx: &mut TestAppContext) {
 
 /// Extracting into the folder itself asks about the names taken there, as a copy does (#1818):
 /// what is free comes out, and only the files whose names are taken are asked about and moved in
-/// as the dialog was answered, from a folder of Arke's own that goes afterwards.
+/// as the dialog was answered, from a folder of Atheer's own that goes afterwards.
 #[gpui::test]
 fn extract_here_asks_about_names_taken(cx: &mut TestAppContext) {
     use std::io::Write as _;
@@ -1068,14 +1068,14 @@ fn extract_here_asks_about_names_taken(cx: &mut TestAppContext) {
         zip.finish().unwrap();
     }
     std::fs::write(sandbox.join("readme.txt"), "user").unwrap();
-    // Another computer's Arke may be at work in the same folder on the network.
+    // Another computer's Atheer may be at work in the same folder on the network.
     let other_computers =
-        sandbox.join(format!(".arke-extract-00000000000000aa-{}-0", u32::MAX - 3));
+        sandbox.join(format!(".atheer-extract-00000000000000aa-{}-0", u32::MAX - 3));
     std::fs::create_dir(&other_computers).unwrap();
     std::fs::write(other_computers.join("readme.txt"), "half").unwrap();
     let shell = Arc::new(FakeShell::default());
     let services = Services {
-        fs: Arc::new(arke_core::RealFs),
+        fs: Arc::new(atheer_core::RealFs),
         shell: Arc::clone(&shell) as Arc<dyn Shell>,
         remotes: crate::remote_shell::test_remotes(),
     };
@@ -1117,7 +1117,7 @@ fn extract_here_asks_about_names_taken(cx: &mut TestAppContext) {
     let left: Vec<PathBuf> = std::fs::read_dir(&sandbox)
         .unwrap()
         .map(|e| e.unwrap().path())
-        .filter(|path| path.to_string_lossy().contains(".arke-extract"))
+        .filter(|path| path.to_string_lossy().contains(".atheer-extract"))
         .collect();
     assert_eq!(left, std::slice::from_ref(&other_computers));
     assert!(other_computers.join("readme.txt").exists());
@@ -1430,7 +1430,7 @@ fn redoing_20000_items_is_worked_out_at_once() {
     assert!(took < Duration::from_secs(1), "took {took:?}");
 }
 
-/// A WSL folder sends no change notifications (#804): Arke's own delete, rename and new folder
+/// A WSL folder sends no change notifications (#804): Atheer's own delete, rename and new folder
 /// still show at once, because the list is read again when the operation finishes.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "UNC paths")]

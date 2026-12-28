@@ -2,17 +2,17 @@
 # /usr, with no scripts of their own (the distributions' triggers and hooks refresh the menu and
 # icon caches). bundle.sh runs nFPM with this file and sets:
 #
-#   ARKE_VERSION     0.13.0, 0.13.0-rc.1 (packaged as 0.13.0~rc.1, which sorts before 0.13.0)
-#   ARKE_NFPM_ARCH   amd64 or arm64
-#   ARKE_APP_DIR     the atheer.app folder going into the tarball
-#   ARKE_PACKAGING   this folder
+#   ATHEER_VERSION     0.13.0, 0.13.0-rc.1 (packaged as 0.13.0~rc.1, which sorts before 0.13.0)
+#   ATHEER_NFPM_ARCH   amd64 or arm64
+#   ATHEER_APP_DIR     the atheer.app folder going into the tarball
+#   ATHEER_PACKAGING   this folder
 #
 # /usr/share/atheer/packaged-by tells Atheer a package manager installed it, so it never replaces the
 # program itself and points at the package manager instead (update.rs, `package_manager`).
 name: atheer
-arch: ${ARKE_NFPM_ARCH}
+arch: ${ATHEER_NFPM_ARCH}
 platform: linux
-version: ${ARKE_VERSION}
+version: ${ATHEER_VERSION}
 version_schema: semver
 release: "1"
 section: utils
@@ -23,107 +23,107 @@ description: |-
   GPU-rendered and written in Rust, with tabs, a preview pane and fast search;
   disks, networks and big folders never hold up the window.
 vendor: Koimsurai
-homepage: https://github.com/Koimsurai/Atheer
+homepage: https://github.com/ahmed-mohamed-dawood/atheer
 license: AGPL-3.0-only
 
 contents:
-  - src: ${ARKE_APP_DIR}/bin/atheer
+  - src: ${ATHEER_APP_DIR}/bin/atheer
     dst: /usr/bin/atheer
     expand: true
     file_info:
       mode: 0755
   # Quick Look's video player (crates/video-host): links GStreamer, which the packages only
   # recommend; Atheer runs without it and shows videos' poster frames.
-  - src: ${ARKE_APP_DIR}/bin/arke-video-host
-    dst: /usr/bin/arke-video-host
+  - src: ${ATHEER_APP_DIR}/bin/atheer-video-host
+    dst: /usr/bin/atheer-video-host
     expand: true
     file_info:
       mode: 0755
-  - src: ${ARKE_APP_DIR}/share/applications/io.github.koimsurai.Atheer.desktop
+  - src: ${ATHEER_APP_DIR}/share/applications/io.github.koimsurai.Atheer.desktop
     dst: /usr/share/applications/io.github.koimsurai.Atheer.desktop
     expand: true
     file_info:
       mode: 0644
   # What GNOME Software and KDE Discover show for Atheer (AppStream).
-  - src: ${ARKE_APP_DIR}/share/metainfo/io.github.koimsurai.Atheer.metainfo.xml
+  - src: ${ATHEER_APP_DIR}/share/metainfo/io.github.koimsurai.Atheer.metainfo.xml
     dst: /usr/share/metainfo/io.github.koimsurai.Atheer.metainfo.xml
     expand: true
     file_info:
       mode: 0644
   # "Continue as administrator": the prompt's words and `auth_admin_keep` for /usr/bin/atheer
   # --admin-helper (crates/app/src/platform/linux/admin.rs).
-  - src: ${ARKE_APP_DIR}/share/polkit-1/actions/io.github.koimsurai.Atheer.policy
+  - src: ${ATHEER_APP_DIR}/share/polkit-1/actions/io.github.koimsurai.Atheer.policy
     dst: /usr/share/polkit-1/actions/io.github.koimsurai.Atheer.policy
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/48x48/apps/io.github.koimsurai.Atheer.png
+  - src: ${ATHEER_APP_DIR}/share/icons/hicolor/48x48/apps/io.github.koimsurai.Atheer.png
     dst: /usr/share/icons/hicolor/48x48/apps/io.github.koimsurai.Atheer.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/128x128/apps/io.github.koimsurai.Atheer.png
+  - src: ${ATHEER_APP_DIR}/share/icons/hicolor/128x128/apps/io.github.koimsurai.Atheer.png
     dst: /usr/share/icons/hicolor/128x128/apps/io.github.koimsurai.Atheer.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/256x256/apps/io.github.koimsurai.Atheer.png
+  - src: ${ATHEER_APP_DIR}/share/icons/hicolor/256x256/apps/io.github.koimsurai.Atheer.png
     dst: /usr/share/icons/hicolor/256x256/apps/io.github.koimsurai.Atheer.png
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/icons/hicolor/scalable/apps/io.github.koimsurai.Atheer.svg
+  - src: ${ATHEER_APP_DIR}/share/icons/hicolor/scalable/apps/io.github.koimsurai.Atheer.svg
     dst: /usr/share/icons/hicolor/scalable/apps/io.github.koimsurai.Atheer.svg
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/atheer/THIRD_PARTY_LICENSES.md
+  - src: ${ATHEER_APP_DIR}/share/doc/atheer/THIRD_PARTY_LICENSES.md
     dst: /usr/share/doc/atheer/THIRD_PARTY_LICENSES.md
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/atheer/THIRD_PARTY_NOTICES.md
+  - src: ${ATHEER_APP_DIR}/share/doc/atheer/THIRD_PARTY_NOTICES.md
     dst: /usr/share/doc/atheer/THIRD_PARTY_NOTICES.md
     expand: true
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/atheer/NOTICE
+  - src: ${ATHEER_APP_DIR}/share/doc/atheer/NOTICE
     dst: /usr/share/doc/atheer/NOTICE
     expand: true
     file_info:
       mode: 0644
   # Debian keeps the license as `copyright`; Arch under /usr/share/licenses.
-  - src: ${ARKE_APP_DIR}/share/doc/atheer/LICENSE
+  - src: ${ATHEER_APP_DIR}/share/doc/atheer/LICENSE
     dst: /usr/share/doc/atheer/copyright
     expand: true
     packager: deb
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/atheer/LICENSE
+  - src: ${ATHEER_APP_DIR}/share/doc/atheer/LICENSE
     dst: /usr/share/doc/atheer/LICENSE
     expand: true
     packager: rpm
     file_info:
       mode: 0644
-  - src: ${ARKE_APP_DIR}/share/doc/atheer/LICENSE
+  - src: ${ATHEER_APP_DIR}/share/doc/atheer/LICENSE
     dst: /usr/share/licenses/atheer/LICENSE
     expand: true
     packager: archlinux
     file_info:
       mode: 0644
-  - src: ${ARKE_PACKAGING}/packaged-by/deb
+  - src: ${ATHEER_PACKAGING}/packaged-by/deb
     dst: /usr/share/atheer/packaged-by
     expand: true
     packager: deb
     file_info:
       mode: 0644
-  - src: ${ARKE_PACKAGING}/packaged-by/rpm
+  - src: ${ATHEER_PACKAGING}/packaged-by/rpm
     dst: /usr/share/atheer/packaged-by
     expand: true
     packager: rpm
     file_info:
       mode: 0644
-  - src: ${ARKE_PACKAGING}/packaged-by/archlinux
+  - src: ${ATHEER_PACKAGING}/packaged-by/archlinux
     dst: /usr/share/atheer/packaged-by
     expand: true
     packager: archlinux
@@ -133,7 +133,7 @@ contents:
 # What the program links to (xcb, xkbcommon, xkbcommon-x11; `objdump -p`, NEEDED) and loads when
 # it runs (the Wayland client library and Vulkan; EGL only when Vulkan is missing). The .rpm
 # names the libraries themselves, which Fedora, AlmaLinux and openSUSE all provide.
-# GStreamer is only recommended: arke-video-host links it (its base plugins hold the player,
+# GStreamer is only recommended: atheer-video-host links it (its base plugins hold the player,
 # good and libav the usual demuxers and decoders), and without it Quick Look shows videos' poster
 # frames. Fedora's own libav plugin leaves H.264 out; RPM Fusion's has it.
 overrides:

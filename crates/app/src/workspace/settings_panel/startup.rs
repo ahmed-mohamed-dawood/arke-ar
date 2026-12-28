@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The rows about how Arke starts and runs: starting with Windows, the tray and staying in the
+//! The rows about how Atheer starts and runs: starting with Windows, the tray and staying in the
 //! background (General), where a new window opens, the single window, and the dock with the
 //! taskbar it stands on (Tabs and windows), and opening folders in place of File Explorer, Win+E
 //! and the Start menu (Integration). A portable copy writes nothing outside its folder, so what
@@ -379,7 +379,7 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
-/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
+/// Which dock: Atheer's own, or OpenTaskbar's. Only Atheer's is in this build, so the row names the
 /// one that is running and says what the other would need, rather than offering a choice that
 /// would do nothing when picked.
 pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
@@ -486,7 +486,7 @@ pub(super) fn keep_running(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Any
         // Said before it happens, while it would (#34).
         Some(if alone {
             t!("settings.keep_running_alone")
-        } else if p.s.folders_open_in_arke() {
+        } else if p.s.folders_open_in_atheer() {
             t!("settings.keep_running_takeover")
         } else {
             t!("settings.keep_running_desc")
@@ -578,7 +578,7 @@ pub(super) fn folder_row(
 ) -> AnyElement {
     sub_row_with(
         t!("settings.folder_to_open"),
-        folder.map(|f| Cow::Owned(arke_core::path::shown_text(f))),
+        folder.map(|f| Cow::Owned(atheer_core::path::shown_text(f))),
         text_button(
             id,
             t!("settings.browse"),
@@ -639,18 +639,18 @@ pub(super) fn dock_taskbar_hidden(p: &Page<'_>, _: &mut Context<SettingsPanel>) 
     )
 }
 
-/// "Open folders in Arke". While it is on but programs running as administrator still open File
-/// Explorer (the approval to register Arke for them was declined, or the setting was on before
-/// Arke asked), a line under it says so, with "Fix" to ask again (#451, #629).
+/// "Open folders in Atheer". While it is on but programs running as administrator still open File
+/// Explorer (the approval to register Atheer for them was declined, or the setting was on before
+/// Atheer asked), a line under it says so, with "Fix" to ask again (#451, #629).
 pub(super) fn takeover(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    // Off, with its choice kept, while Arke doesn't stay in the background (#2233): it can't
+    // Off, with its choice kept, while Atheer doesn't stay in the background (#2233): it can't
     // answer then, so nothing is registered, and the lines below have nothing to say. Turned on
-    // there it keeps Arke running too, and says so first (#2542).
-    // A portable copy never opens folders in Arke, whatever its settings file says (one copied
+    // there it keeps Atheer running too, and says so first (#2542).
+    // A portable copy never opens folders in Atheer, whatever its settings file says (one copied
     // from a copy that wasn't portable may say on): shown off, so the dimmed switch never looks
     // on with no way to turn it off.
     let portable = crate::paths::is_portable();
-    let active = p.s.folders_open_in_arke() && !portable;
+    let active = p.s.folders_open_in_atheer() && !portable;
     let row = card(
         Icon::Folder,
         t!("settings.takeover"),
@@ -660,7 +660,7 @@ pub(super) fn takeover(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElem
             t!("settings.also_keeps_running")
         }),
         switch("takeover", active, |st| {
-            st.open_folders(!st.folders_open_in_arke());
+            st.open_folders(!st.folders_open_in_atheer());
         }),
     );
     unless_portable(icon_line(
@@ -715,7 +715,7 @@ fn admin_line(row: AnyElement, on: bool, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// Win+E too: a line of "Open folders in Arke", which it turns on.
+/// Win+E too: a line of "Open folders in Atheer", which it turns on.
 pub(super) fn win_e(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     unless_portable(sub_row_with(
         t!("settings.win_e"),
@@ -724,15 +724,15 @@ pub(super) fn win_e(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement 
         } else {
             t!("settings.also_keeps_running")
         }),
-        // Off while Arke doesn't open folders, whatever was chosen before: it does nothing then
-        // (#34). The choice is kept for when folders open in Arke again.
+        // Off while Atheer doesn't open folders, whatever was chosen before: it does nothing then
+        // (#34). The choice is kept for when folders open in Atheer again.
         switch(
             "win-e",
-            p.s.win_e_opens_arke_now() && !crate::paths::is_portable(),
+            p.s.win_e_opens_atheer_now() && !crate::paths::is_portable(),
             |st| {
-                let on = !st.win_e_opens_arke_now();
-                st.win_e_opens_arke = on;
-                // Only means something while Arke opens folders.
+                let on = !st.win_e_opens_atheer_now();
+                st.win_e_opens_atheer = on;
+                // Only means something while Atheer opens folders.
                 if on {
                     st.open_folders(true);
                 }

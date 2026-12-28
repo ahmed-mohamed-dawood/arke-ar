@@ -1,6 +1,6 @@
 ﻿; Atheer's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
 ;
-;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\atheer-0.4.0.exe /O..\dist installer\arke.iss
+;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\atheer-0.4.0.exe /O..\dist installer\atheer.iss
 ;
 ; `cargo xtask build` runs this when Inno Setup is installed. It installs for the current user by
 ; default (%LOCALAPPDATA%\Programs\Atheer, no administrator approval); the first dialog also offers
@@ -67,9 +67,9 @@ AppName=Atheer
 AppVersion={#AppVersion}
 AppVerName=Atheer {#AppVersion}
 AppPublisher=Atheer contributors
-AppPublisherURL=https://github.com/Koimsurai/Atheer
-AppSupportURL=https://github.com/Koimsurai/Atheer/issues
-AppUpdatesURL=https://github.com/Koimsurai/Atheer/releases
+AppPublisherURL=https://github.com/ahmed-mohamed-dawood/atheer
+AppSupportURL=https://github.com/ahmed-mohamed-dawood/atheer/issues
+AppUpdatesURL=https://github.com/ahmed-mohamed-dawood/atheer/releases
 VersionInfoVersion={#Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)}
 VersionInfoProductName=Atheer
 VersionInfoDescription=Atheer setup

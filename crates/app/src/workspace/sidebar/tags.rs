@@ -8,7 +8,7 @@
 //! all, heading and all, as the smart folders' does, so a window that never made one looks as it
 //! always did.
 
-use arke_core::tags::TagId;
+use atheer_core::tags::TagId;
 use gpui::{
     AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, SharedString, Window, div,
     prelude::*, svg,
@@ -48,7 +48,7 @@ impl Sidebar {
 
     /// One tag: its icon in its color, its name, and how many items have it. A click searches for
     /// it here, and files let go on the row get it.
-    fn render_tag_row(&self, at: usize, tag: &arke_core::tags::Tag, count: usize) -> AnyElement {
+    fn render_tag_row(&self, at: usize, tag: &atheer_core::tags::Tag, count: usize) -> AnyElement {
         let label: SharedString = tag.name.clone().into();
         let id = SharedString::from(format!("tag-{at}"));
         let tip = format!("{}  ·  {}", tag.name, t!("tag.holds", count = count));
@@ -154,7 +154,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let text = arke_core::index_query::tag_term(&t!("tag.word"), [name.as_str()]);
+        let text = atheer_core::index_query::tag_term(&t!("tag.word"), [name.as_str()]);
         let search = crate::settings::SessionSearch {
             text,
             scope: crate::explorer::scope::Scope::default(),
@@ -188,7 +188,7 @@ fn counts_of(cx: &gpui::App) -> Vec<(u32, usize)> {
 
 /// One pass over the tagged items: how many have each tag. Items that are gone count for nothing,
 /// as they do everywhere else.
-fn count_from(items: &arke_core::tags::TagItems) -> Vec<(u32, usize)> {
+fn count_from(items: &atheer_core::tags::TagItems) -> Vec<(u32, usize)> {
     let mut counts: Vec<(u32, usize)> = Vec::new();
     for (_, item) in items.iter() {
         if item.gone {
@@ -205,7 +205,7 @@ fn count_from(items: &arke_core::tags::TagItems) -> Vec<(u32, usize)> {
 }
 
 /// A tag's right-click menu: opening it, naming it, its colors, and deleting it.
-pub(super) fn tag_menu(tag: &arke_core::tags::Tag) -> Vec<(SharedString, SidebarAction)> {
+pub(super) fn tag_menu(tag: &atheer_core::tags::Tag) -> Vec<(SharedString, SidebarAction)> {
     let mut menu: Vec<(SharedString, SidebarAction)> = vec![
         (
             t!("sidebar.open_in_new_tab").to_string().into(),
@@ -218,7 +218,7 @@ pub(super) fn tag_menu(tag: &arke_core::tags::Tag) -> Vec<(SharedString, Sidebar
             SidebarAction::RenameTag(tag.id),
         ),
     ];
-    for color in arke_core::tags::TagColor::SET {
+    for color in atheer_core::tags::TagColor::SET {
         menu.push((
             crate::explorer::tagging::color_name(color).into(),
             SidebarAction::SetTagColor { id: tag.id, color },

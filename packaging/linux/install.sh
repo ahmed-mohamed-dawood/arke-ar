@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs Atheer for the current user, without root:
 #
-#   curl -fsSL https://github.com/Koimsurai/Atheer/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/install.sh | sh
 #
 # - the program in ~/.local/atheer.app, started by ~/.local/bin/atheer
 # - Atheer in the application menu: its entry and icons under ~/.local/share
@@ -12,21 +12,21 @@
 # Or, with --package, for the whole system through its package manager (apt, dnf, zypper or
 # pacman, with sudo), which then keeps Atheer up to date:
 #
-#   curl -fsSL https://github.com/Koimsurai/Atheer/releases/latest/download/install.sh | sh -s -- --package
+#   curl -fsSL https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/install.sh | sh -s -- --package
 #
 # That adds Atheer's signed package repository (github.com/Koimsurai/atheer-packages), trusting its
 # key only if it is the one named below, and installs the package `atheer`.
 #
-# ARKE_VERSION=0.13.0-rc.1  install that release instead of the newest one with Linux files
-# ARKE_CHANNEL=stable|rc    with --package: the repository's channel (stable once it has Atheer for
+# ATHEER_VERSION=0.13.0-rc.1  install that release instead of the newest one with Linux files
+# ATHEER_CHANNEL=stable|rc    with --package: the repository's channel (stable once it has Atheer for
 #                           Linux, else rc)
-# ARKE_BUNDLE_PATH=<file>   install this tarball (atheer-<version>-linux-<arch>.tar.gz) instead of
+# ATHEER_BUNDLE_PATH=<file>   install this tarball (atheer-<version>-linux-<arch>.tar.gz) instead of
 #                           downloading one
 #
 # Modelled on Zed's script/install.sh.
 set -eu
 
-repo=Koimsurai/Atheer
+repo=ahmed-mohamed-dawood/atheer
 app_id=io.github.koimsurai.Atheer
 packages_site=https://koimsurai.github.io/atheer-packages
 # The key the package repositories are signed with (Koimsurai/atheer-packages' README), and the
@@ -70,8 +70,8 @@ main() {
     work=$(mktemp -d "$local_dir/.atheer-install.XXXXXX")
     trap 'rm -rf "$work"' EXIT INT TERM
 
-    if [ -n "${ARKE_BUNDLE_PATH:-}" ]; then
-        tarball=$ARKE_BUNDLE_PATH
+    if [ -n "${ATHEER_BUNDLE_PATH:-}" ]; then
+        tarball=$ATHEER_BUNDLE_PATH
         [ -f "$tarball" ] || fail "$tarball not found"
     else
         tarball="$work/atheer.tar.gz"
@@ -118,8 +118,8 @@ fail() {
 
 # Downloads the tarball for this machine and checks it against its published SHA-256.
 download_release() {
-    if [ -n "${ARKE_VERSION:-}" ]; then
-        version=${ARKE_VERSION#v}
+    if [ -n "${ATHEER_VERSION:-}" ]; then
+        version=${ATHEER_VERSION#v}
     else
         version=$(newest_linux_release) || fail "found no release with Linux files for $arch"
     fi
@@ -232,7 +232,7 @@ install_package() {
 
     # Which channels have Atheer, before anything on the system changes.
     fetch "$packages_site/state.txt" "$work/state.txt"
-    channel=${ARKE_CHANNEL:-}
+    channel=${ATHEER_CHANNEL:-}
     case "$channel" in
         "")
             if grep -q '^stable v' "$work/state.txt"; then
@@ -243,11 +243,11 @@ install_package() {
             fi
             ;;
         stable | rc) ;;
-        *) fail "ARKE_CHANNEL is stable or rc, not $channel" ;;
+        *) fail "ATHEER_CHANNEL is stable or rc, not $channel" ;;
     esac
     if ! grep -q "^$channel v" "$work/state.txt"; then
         if [ "$channel" = stable ]; then
-            fail "the stable channel has no Atheer for Linux yet (it is in preview): use ARKE_CHANNEL=rc"
+            fail "the stable channel has no Atheer for Linux yet (it is in preview): use ATHEER_CHANNEL=rc"
         fi
         fail "the package repositories have no Atheer for Linux yet"
     fi

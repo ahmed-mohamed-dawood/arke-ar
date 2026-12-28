@@ -3,20 +3,20 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! What other programs ask of this window: folders opened here, with the marks "Open folders in
-//! Arke" leaves on them (#285), the integration API (`api.rs`), and searches from the command
+//! Atheer" leaves on them (#285), the integration API (`api.rs`), and searches from the command
 //! line or the global hotkey.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::NavKind;
+use atheer_core::NavKind;
 use gpui::{App, Context, Window};
 
 use super::{Pane, Workspace};
 use crate::explorer::Explorer;
 use crate::shell::WindowRef;
 
-/// Orders the marks "Open folders in Arke" leaves on the tabs it opens early (#285), across windows:
+/// Orders the marks "Open folders in Atheer" leaves on the tabs it opens early (#285), across windows:
 /// a late File Explorer window uses the newest. A count, not a clock.
 static EARLY_MARKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -26,19 +26,19 @@ fn next_early_mark() -> u64 {
 }
 
 impl Workspace {
-    /// A folder or the Recycle Bin another program asked Arke to show, in this window (#11). With
+    /// A folder or the Recycle Bin another program asked Atheer to show, in this window (#11). With
     /// one tab per folder, a tab already showing the folder is reused (repeated "Show in folder"
     /// from a browser's downloads shouldn't pile up tabs); otherwise a new tab opens at the end,
     /// as for any other way of opening a folder in a tab ([`Self::open_folder_tab`], #1891).
     /// `select` is selected there.
     pub(crate) fn open_external(
         &mut self,
-        target: arke_core::takeover::Target,
+        target: atheer_core::takeover::Target,
         select: Vec<std::sync::Arc<str>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use arke_core::takeover::Target;
+        use atheer_core::takeover::Target;
         match target {
             Target::Folder(path) => {
                 let before = self.tabs.len();
@@ -57,13 +57,13 @@ impl Workspace {
         }
     }
 
-    /// "Open folders in Arke" just showed `target` here after ending File Explorer's launcher
+    /// "Open folders in Atheer" just showed `target` here after ending File Explorer's launcher
     /// (#285; [`Self::open_external`] or [`Self::show_taken_over`]): marks the side of the active
     /// tab showing it, or the Recycle Bin page. The mark lives with that tab: it goes when the tab
     /// closes or moves elsewhere, or the page closes, or a late window used it. Marked again, it
     /// becomes the newest.
-    pub(crate) fn mark_early(&mut self, target: &arke_core::takeover::Target, cx: &App) {
-        use arke_core::takeover::Target;
+    pub(crate) fn mark_early(&mut self, target: &atheer_core::takeover::Target, cx: &App) {
+        use atheer_core::takeover::Target;
         let mark = next_early_mark();
         match target {
             Target::Folder(path) => {
@@ -95,8 +95,8 @@ impl Workspace {
     /// The newest mark here ([`Self::mark_early`]) a File Explorer window on `target` would use,
     /// to compare windows: the newest of all of them wins (`merge_into_early_tab` in
     /// `open_request.rs`).
-    pub(crate) fn early_mark(&self, target: &arke_core::takeover::Target, cx: &App) -> Option<u64> {
-        use arke_core::takeover::Target;
+    pub(crate) fn early_mark(&self, target: &atheer_core::takeover::Target, cx: &App) -> Option<u64> {
+        use atheer_core::takeover::Target;
         match target {
             Target::Folder(path) => self.early_pane(path, cx).map(|(_, _, mark)| mark),
             Target::RecycleBin => self
@@ -109,19 +109,19 @@ impl Workspace {
         }
     }
 
-    /// A File Explorer window on `target` came although "Open folders in Arke" ended its launcher
+    /// A File Explorer window on `target` came although "Open folders in Atheer" ended its launcher
     /// (#285: the launcher had handed it over already), or some other program opened it then: if a
     /// tab marked by [`Self::mark_early`] still shows it, the newest such tab comes forward with
     /// `select` selected there, and nothing else opens. The mark is used up: one launch merges at
     /// most once. False when no tab here holds such a mark.
     pub(crate) fn merge_early(
         &mut self,
-        target: &arke_core::takeover::Target,
+        target: &atheer_core::takeover::Target,
         select: Vec<Arc<str>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        use arke_core::takeover::Target;
+        use atheer_core::takeover::Target;
         match target {
             Target::Folder(path) => {
                 let Some((tab, pane, _)) = self.early_pane(path, cx) else {

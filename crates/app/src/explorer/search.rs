@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::{SearchHit, SearchResults, SearchService, SearchSort};
+use atheer_core::{SearchHit, SearchResults, SearchService, SearchSort};
 use gpui::{Context, ScrollStrategy, UniformListScrollHandle};
 
 use super::search_select::Fresh;
@@ -118,7 +118,7 @@ impl Explorer {
 
     /// What this pane holds, for the problem report's memory line: the items its folder lists,
     /// and what its subfolder search keeps. Counts kept as they change, so this walks nothing.
-    pub(crate) fn memory_held(&self) -> (usize, &arke_core::search::Footprint) {
+    pub(crate) fn memory_held(&self) -> (usize, &atheer_core::search::Footprint) {
         let listed = self.model.as_ref().map_or(0, |m| m.entries.len());
         (listed, self.search.service.footprint())
     }
@@ -205,9 +205,9 @@ impl Explorer {
     /// when those settings are on) is not in the first level either. While another listing is
     /// on its way (a setting just changed what it holds) there is none, and the index or the
     /// walk gives the first level as before.
-    fn root_listing(&self, root: &Path) -> Option<arke_core::RootListing> {
+    fn root_listing(&self, root: &Path) -> Option<atheer_core::RootListing> {
         if self.pending.is_some()
-            || self.display.hidden_rules != arke_core::entry::hidden_rules_version()
+            || self.display.hidden_rules != atheer_core::entry::hidden_rules_version()
         {
             return None;
         }
@@ -255,7 +255,7 @@ impl Explorer {
         if !results
             .hits
             .iter()
-            .any(|hit| arke_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)))
+            .any(|hit| atheer_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)))
         {
             return results;
         }
@@ -263,7 +263,7 @@ impl Explorer {
         let mut kept = Vec::with_capacity(results.hits.len());
         let mut similar = 0;
         for (ix, hit) in results.hits.iter().enumerate() {
-            if arke_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)) {
+            if atheer_core::quarantine::is_quarantine(std::path::Path::new(&*hit.rel)) {
                 continue;
             }
             if ix >= exact {
@@ -281,10 +281,10 @@ impl Explorer {
     /// PC" found more than it lists, see [`Self::pc_sorted`]), and the cursor stays on its hit.
     pub(crate) fn click_search_header(
         &mut self,
-        column: arke_core::SearchColumn,
+        column: atheer_core::SearchColumn,
         cx: &mut Context<Self>,
     ) {
-        self.search.sort = arke_core::SearchSort::after_click(self.search.sort, column);
+        self.search.sort = atheer_core::SearchSort::after_click(self.search.sort, column);
         let Some(results) = self.search.results.as_mut() else {
             cx.notify();
             return;
@@ -321,12 +321,12 @@ impl Explorer {
     }
 
     /// Whether the hit (below `root`) was deleted or moved away.
-    pub(super) fn hit_gone(&self, root: &Path, hit: &arke_core::SearchHit) -> bool {
+    pub(super) fn hit_gone(&self, root: &Path, hit: &atheer_core::SearchHit) -> bool {
         let path = root.join(&*hit.rel);
         self.search
             .gone
             .iter()
-            .any(|g| arke_core::path::is_within(&path, g))
+            .any(|g| atheer_core::path::is_within(&path, g))
     }
 
     /// `results` without hits that were deleted or moved away (see `Search::gone`).
@@ -334,7 +334,7 @@ impl Explorer {
         if self.search.gone.is_empty() {
             return results;
         }
-        let gone = |hit: &arke_core::SearchHit| self.hit_gone(&results.root, hit);
+        let gone = |hit: &atheer_core::SearchHit| self.hit_gone(&results.root, hit);
         if results.hits.iter().any(|hit| gone(hit)) {
             // The similar ones stay last and counted apart.
             let split = results.hits.len().saturating_sub(results.similar);

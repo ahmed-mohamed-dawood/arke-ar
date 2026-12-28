@@ -22,8 +22,8 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use arke_core::filetype::FileKind;
-use arke_core::tags::{TagColor, TagId};
+use atheer_core::filetype::FileKind;
+use atheer_core::tags::{TagColor, TagId};
 use gpui::{
     AnyElement, App, Bounds, Context, Div, Entity, Pixels, Point, ScrollHandle, SharedString,
     Subscription, Window, div, prelude::*,
@@ -116,14 +116,14 @@ pub(super) enum SidebarAction {
         pane: gpui::EntityId,
         back: bool,
         steps: usize,
-        loc: arke_core::Location,
+        loc: atheer_core::Location,
     },
     /// The top row of a back or forward menu when the button goes to another tab first: one
     /// step across tabs, to pane `to` (showing `loc`).
     TimelineStep {
         back: bool,
         to: gpui::EntityId,
-        loc: arke_core::Location,
+        loc: atheer_core::Location,
     },
     CloseTab(usize),
     DuplicateTab(usize),
@@ -176,7 +176,7 @@ pub(super) enum SidebarAction {
         on: bool,
     },
     UpdateWorkspace(String),
-    /// "Open first when Arke starts", checked the same way.
+    /// "Open first when Atheer starts", checked the same way.
     WorkspaceFirst {
         name: String,
         on: bool,
@@ -199,7 +199,7 @@ pub(super) enum SidebarAction {
     DisconnectDrive(PathBuf),
     /// Eject a removable drive.
     EjectDrive(PathBuf),
-    /// Rename a mapped drive or network place in place (the name is Arke's own).
+    /// Rename a mapped drive or network place in place (the name is Atheer's own).
     RenamePlace(PathBuf),
     /// Give a favorite a name of its own, shown on its tile or row (#259).
     RenameFavorite(PathBuf),
@@ -986,13 +986,13 @@ pub(super) fn display_name(path: &Path) -> String {
 }
 
 /// Name of a history entry: its folder's name, or the page's title.
-pub(super) fn location_name(loc: &arke_core::Location) -> String {
+pub(super) fn location_name(loc: &atheer_core::Location) -> String {
     match loc {
-        arke_core::Location::Folder(path) => display_name(path),
-        arke_core::Location::Page(arke_core::NavPage::Home) => {
+        atheer_core::Location::Folder(path) => display_name(path),
+        atheer_core::Location::Page(atheer_core::NavPage::Home) => {
             rust_i18n::t!("home.title").into_owned()
         }
-        arke_core::Location::Page(arke_core::NavPage::RecycleBin) => {
+        atheer_core::Location::Page(atheer_core::NavPage::RecycleBin) => {
             rust_i18n::t!("recycle.title").into_owned()
         }
     }
@@ -1025,7 +1025,7 @@ pub(crate) fn root_icon(path: &Path, places: &[Place]) -> Option<Icon> {
     if let Some(place) = listed {
         return Some(place_icon(place.kind));
     }
-    if let Some(url) = arke_core::remote::RemoteUrl::from_path(path) {
+    if let Some(url) = atheer_core::remote::RemoteUrl::from_path(path) {
         // A phone that was just unplugged is still one.
         let icon = if url.scheme.is_mtp() {
             Icon::Phone
@@ -1034,11 +1034,11 @@ pub(crate) fn root_icon(path: &Path, places: &[Place]) -> Option<Icon> {
         };
         return url.is_root().then_some(icon);
     }
-    let share = arke_core::net::is_share_root(path);
-    if arke_core::net::is_wsl(path) {
+    let share = atheer_core::net::is_share_root(path);
+    if atheer_core::net::is_wsl(path) {
         return share.then_some(Icon::Terminal);
     }
-    if share || arke_core::net::bare_server(path).is_some() {
+    if share || atheer_core::net::bare_server(path).is_some() {
         return Some(Icon::NetDrive);
     }
     // A drive that isn't listed, such as a stick that was just taken out.
@@ -1095,7 +1095,7 @@ pub(super) const fn known_icon(kf: KnownFolder) -> Icon {
     }
 }
 
-/// Lets sidebar items take dropped files, from Arke or from Windows Explorer, as the drop policy
+/// Lets sidebar items take dropped files, from Atheer or from Windows Explorer, as the drop policy
 /// says for `place`, with its countdown's bar.
 trait FileDropTarget: Sized {
     fn with_file_drop(self, place: DropPlace, cx: &App) -> Self;
@@ -1166,7 +1166,7 @@ impl Workspace {
                     .view
                     .read(cx)
                     .display_path()
-                    .map(arke_core::path::shown_text),
+                    .map(atheer_core::path::shown_text),
             })
             .collect();
         (!lines.is_empty()).then(|| {
@@ -1424,7 +1424,7 @@ pub(crate) fn reload_places_everywhere(cx: &mut App) {
     crate::explorer::reload_places_of(targets);
 }
 
-/// A remote folder changed outside Arke's own operations (a program moved cut items out of it,
+/// A remote folder changed outside Atheer's own operations (a program moved cut items out of it,
 /// #529): the panes showing it, in every window, relist.
 pub(crate) fn reload_remote_everywhere(folder: &Path, cx: &mut App) {
     for window in cx.windows() {

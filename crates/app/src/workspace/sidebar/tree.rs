@@ -13,8 +13,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use arke_core::archive_path::{holding_file, in_archive};
-use arke_core::filetype::FileKind;
+use atheer_core::archive_path::{holding_file, in_archive};
+use atheer_core::filetype::FileKind;
 use gpui::{
     AnimationExt, AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels,
     SharedString, div, prelude::*, relative, svg,
@@ -91,12 +91,12 @@ type TreeChildren = Option<Rc<[PathBuf]>>;
 /// The subfolders of a folder as listed, and those of them with no subfolder of their own.
 type Subfolders = (Vec<PathBuf>, Vec<PathBuf>);
 
-/// Why a mapped drive couldn't be connected, and what helps ([`arke_core::net::describe`]).
-type Refused = (String, arke_core::net::FailKind);
+/// Why a mapped drive couldn't be connected, and what helps ([`atheer_core::net::describe`]).
+type Refused = (String, atheer_core::net::FailKind);
 
 /// What the file list hides, read from the settings: the hidden attribute and dot names unless
 /// "Show hidden items" is on, and protected system items unless they are shown. The tree lists
-/// by the same function ([`arke_core::Entry::concealed_with`]), so it follows the setting (#1570).
+/// by the same function ([`atheer_core::Entry::concealed_with`]), so it follows the setting (#1570).
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Hiding {
     show_hidden: bool,
@@ -113,7 +113,7 @@ impl Hiding {
         }
     }
 
-    fn conceals(self, entry: &arke_core::Entry) -> bool {
+    fn conceals(self, entry: &atheer_core::Entry) -> bool {
         entry.concealed_with(self.show_hidden, self.dot_hidden, self.show_protected)
     }
 }
@@ -273,7 +273,7 @@ impl Tree {
             Some(if rest.as_os_str().is_empty() {
                 to.to_path_buf()
             } else {
-                arke_core::site::canonical(to.join(rest))
+                atheer_core::site::canonical(to.join(rest))
             })
         };
         for paths in [&mut self.open, &mut self.fav_open, &mut self.leaf] {
@@ -342,7 +342,7 @@ impl Tree {
         {
             let name = child_name(&path);
             let at =
-                list.partition_point(|d| arke_core::sort::text_cmp(&child_name(d), &name).is_le());
+                list.partition_point(|d| atheer_core::sort::text_cmp(&child_name(d), &name).is_le());
             // Past the last one listed of a folder with too many, it isn't listed either.
             if at < TREE_MAX_CHILDREN {
                 let mut next: Vec<PathBuf> = list.to_vec();
@@ -651,8 +651,8 @@ impl Sidebar {
                     d.tooltip(move |_, cx| {
                         let text = t!(
                             "home.space",
-                            free = arke_core::format::format_size(free),
-                            total = arke_core::format::format_size(total)
+                            free = atheer_core::format::format_size(free),
+                            total = atheer_core::format::format_size(total)
                         );
                         cx.new(|_| Tooltip(text.into_owned().into())).into()
                     })
@@ -856,7 +856,7 @@ impl Sidebar {
         let turn = move |t: f32| {
             // Right to left the chevron starts pointing left, so it turns the other way to point
             // down when expanded.
-            let quarter = if arke_ui::direction::is_rtl() {
+            let quarter = if atheer_ui::direction::is_rtl() {
                 -std::f32::consts::FRAC_PI_2
             } else {
                 std::f32::consts::FRAC_PI_2
@@ -1024,7 +1024,7 @@ impl Sidebar {
                 .filter(|s| !crate::place_names::listed_among(places, s))
                 .cloned()
                 .collect();
-            shares.sort_by_cached_key(|s| arke_core::sort::NameKey::new(&s.to_string_lossy()));
+            shares.sort_by_cached_key(|s| atheer_core::sort::NameKey::new(&s.to_string_lossy()));
             let shares: Vec<(PathBuf, String)> = shares
                 .into_iter()
                 .map(|share| {
@@ -1096,7 +1096,7 @@ impl Sidebar {
         let space = space.map(|(free, total)| {
             let used = 1. - free as f32 / total as f32;
             DriveSpace {
-                free: arke_core::format::format_size(free),
+                free: atheer_core::format::format_size(free),
                 used: used.clamp(0., 1.),
                 bytes: (free, total),
             }
@@ -1152,7 +1152,7 @@ fn marked_in_tree(here: &Path) -> Cow<'_, Path> {
 }
 
 /// Whether `dir` has at least one subfolder the file list would show. Stops at the first one.
-fn has_subfolder(fs: &dyn arke_core::Fs, dir: &Path, hiding: Hiding) -> bool {
+fn has_subfolder(fs: &dyn atheer_core::Fs, dir: &Path, hiding: Hiding) -> bool {
     fs.read_dir(dir).is_ok_and(|iter| {
         iter.filter_map(Result::ok)
             .any(|e| e.is_dir_like() && !hiding.conceals(&e))
@@ -1174,34 +1174,34 @@ fn child_name(path: &Path) -> String {
 /// `probe` says what it shares (#938). A mapped drive that isn't connected is connected first, as
 /// when it is opened (#1972); an error is why that failed. Runs on a background thread.
 fn list_subfolders(
-    fs: &dyn arke_core::Fs,
-    probe: Option<&dyn arke_core::net::NetProbe>,
+    fs: &dyn atheer_core::Fs,
+    probe: Option<&dyn atheer_core::net::NetProbe>,
     dir: &Path,
     local: bool,
     hiding: Hiding,
 ) -> Result<Subfolders, Refused> {
     if let Some(Err(err)) = probe.and_then(|probe| probe.reconnect(dir)) {
-        return Err(arke_core::net::describe(&err, true));
+        return Err(atheer_core::net::describe(&err, true));
     }
-    let entries: Vec<arke_core::Entry> =
-        if let Some((probe, server)) = probe.zip(arke_core::net::share_server(dir)) {
+    let entries: Vec<atheer_core::Entry> =
+        if let Some((probe, server)) = probe.zip(atheer_core::net::share_server(dir)) {
             probe
                 .shares(server)
-                .map_or_default(|shares| arke_core::net::share_entries(&shares))
+                .map_or_default(|shares| atheer_core::net::share_entries(&shares))
         } else {
             fs.read_dir(dir)
                 .map_or_default(|iter| iter.filter_map(Result::ok).collect())
         };
-    let mut folders: Vec<arke_core::Entry> = entries
+    let mut folders: Vec<atheer_core::Entry> = entries
         .into_iter()
         .filter(|e| e.is_dir_like() && !hiding.conceals(e))
         .collect();
     // The file list's order (#2479), and only then cut: a disk or a share may list in any order.
-    folders.sort_by(arke_core::sort::name_cmp);
+    folders.sort_by(atheer_core::sort::name_cmp);
     folders.truncate(TREE_MAX_CHILDREN);
     let dirs: Vec<PathBuf> = folders
         .iter()
-        .map(|e| arke_core::site::canonical(dir.join(&*e.name)))
+        .map(|e| atheer_core::site::canonical(dir.join(&*e.name)))
         .collect();
     // Subfolders without nested folders get no chevron.
     let leaves = if local {
@@ -1280,7 +1280,7 @@ fn follow_chain(places: &[Place], here: &Path) -> Vec<PathBuf> {
 
 /// Sidebar label of a saved remote location: the folder and its server, or just the server.
 fn remote_label(url: &Path) -> String {
-    let Some(url) = arke_core::remote::RemoteUrl::from_path(url) else {
+    let Some(url) = atheer_core::remote::RemoteUrl::from_path(url) else {
         return url.display().to_string();
     };
     match url.name() {
@@ -1321,7 +1321,7 @@ pub(in crate::workspace) fn place_default_name(
         .then(|| remote_label(path))
 }
 
-/// Button next to the Network header: opens Arke's "Add network location" dialog.
+/// Button next to the Network header: opens Atheer's "Add network location" dialog.
 fn map_drive_button(cx: &mut Context<Sidebar>) -> impl IntoElement + use<> {
     IconButton::new(
         "map-network-drive",
@@ -1483,7 +1483,7 @@ impl Workspace {
             .collect();
         let new: Vec<PathBuf> = new
             .iter()
-            .map(|n| arke_core::site::canonical(dir.join(&**n)))
+            .map(|n| atheer_core::site::canonical(dir.join(&**n)))
             .collect();
         self.tree_folders_changed(&gone, &new, cx);
     }
@@ -1513,7 +1513,7 @@ impl Workspace {
                 // isn't connected any more closes.
                 let root = dir.ancestors().last().unwrap_or(&dir);
                 if !asked && shell.is_drive_unconnected(root) {
-                    let _ = tx.send(Err((String::new(), arke_core::net::FailKind::Offline)));
+                    let _ = tx.send(Err((String::new(), atheer_core::net::FailKind::Offline)));
                     return;
                 }
                 let local = shell.is_local_disk(&dir);
@@ -1878,14 +1878,14 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "UNC paths")]
     fn a_server_opens_to_its_shares() {
-        use arke_core::net::{NetProbe, Share};
+        use atheer_core::net::{NetProbe, Share};
         struct Nas;
         impl NetProbe for Nas {
             fn unc(&self, _: &Path) -> Option<PathBuf> {
                 None
             }
-            fn reach(&self, _: &str) -> arke_core::net::Reach {
-                arke_core::net::Reach::Up
+            fn reach(&self, _: &str) -> atheer_core::net::Reach {
+                atheer_core::net::Reach::Up
             }
             fn shares(&self, server: &str) -> std::io::Result<Vec<Share>> {
                 assert_eq!(server, "nas");
@@ -1901,7 +1901,7 @@ mod tests {
                 ])
             }
         }
-        let fs = arke_core::fake::FakeFs::new();
+        let fs = atheer_core::fake::FakeFs::new();
         let list = |dir: &str| {
             list_subfolders(
                 fs.as_ref(),
@@ -1927,16 +1927,16 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "Windows drive letters")]
     fn a_drive_that_isnt_connected_is_connected_before_it_is_listed() {
-        use arke_core::net::{FailKind, NetProbe};
-        use arke_core::{Entry, EntryKind};
+        use atheer_core::net::{FailKind, NetProbe};
+        use atheer_core::{Entry, EntryKind};
         /// Connects a drive, or fails to with this Windows error code.
         struct Mapped(Option<i32>);
         impl NetProbe for Mapped {
             fn unc(&self, _: &Path) -> Option<PathBuf> {
                 None
             }
-            fn reach(&self, _: &str) -> arke_core::net::Reach {
-                arke_core::net::Reach::Up
+            fn reach(&self, _: &str) -> atheer_core::net::Reach {
+                atheer_core::net::Reach::Up
             }
             fn reconnect(&self, _: &Path) -> Option<std::io::Result<()>> {
                 Some(match self.0 {
@@ -1947,7 +1947,7 @@ mod tests {
         }
         const BAD_NETPATH: i32 = 53;
         let z = Path::new(r"Z:\");
-        let fs = arke_core::fake::FakeFs::new();
+        let fs = atheer_core::fake::FakeFs::new();
         fs.insert_dir(z, vec![Entry::new("films", EntryKind::Dir, 0, None, 0)]);
         let list = |failing: Option<i32>| {
             list_subfolders(
@@ -2005,8 +2005,8 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn the_tree_lists_the_folders_the_file_list_shows() {
-        use arke_core::{Entry, EntryKind};
-        let fs = arke_core::fake::FakeFs::new();
+        use atheer_core::{Entry, EntryKind};
+        let fs = atheer_core::fake::FakeFs::new();
         let folder =
             |name: &str, attributes: u32| Entry::new(name, EntryKind::Dir, 0, None, attributes);
         fs.insert_dir(
@@ -2041,8 +2041,8 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "Windows' sort keys")]
     fn the_tree_sorts_as_the_file_list_does() {
-        use arke_core::{Entry, EntryKind};
-        let fs = arke_core::fake::FakeFs::new();
+        use atheer_core::{Entry, EntryKind};
+        let fs = atheer_core::fake::FakeFs::new();
         let folder = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0);
         let w = Path::new(r"C:\w");
         fs.insert_dir(w, ["zoo", "École", "b10", "b2"].map(folder).to_vec());
@@ -2062,8 +2062,8 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "Windows drive letters")]
     fn a_folder_with_too_many_subfolders_shows_the_first_by_name() {
-        use arke_core::{Entry, EntryKind};
-        let fs = arke_core::fake::FakeFs::new();
+        use atheer_core::{Entry, EntryKind};
+        let fs = atheer_core::fake::FakeFs::new();
         let name = |n: usize| format!("f{n:04}");
         let folders = (0..TREE_MAX_CHILDREN + 20)
             .rev()

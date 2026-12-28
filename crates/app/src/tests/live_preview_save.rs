@@ -3,13 +3,13 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Live: a previewed file saved the way editors do it, on the real file system with the real
-//! watcher (#434). Only this test's own `arke-test-presave-*` temp folder is touched.
+//! watcher (#434). Only this test's own `atheer-test-presave-*` temp folder is touched.
 //!
-//! Run with `cargo test -p arke-app --bin arke live_preview_save -- --ignored --nocapture --test-threads 1`.
+//! Run with `cargo test -p atheer-app --bin atheer live_preview_save -- --ignored --nocapture --test-threads 1`.
 
 use std::fs;
 
-use arke_core::fs::RealFs;
+use atheer_core::fs::RealFs;
 use gpui::px;
 
 use super::*;
@@ -22,7 +22,7 @@ struct Folder(
 
 impl Folder {
     fn new(tag: &str) -> Self {
-        let guard = crate::platform::sys::long_tempdir(&format!("arke-test-presave-{tag}-"));
+        let guard = crate::platform::sys::long_tempdir(&format!("atheer-test-presave-{tag}-"));
         Self(guard.path().to_path_buf(), guard)
     }
 }

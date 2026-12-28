@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! "Open folders in Arke": what the system's file manager would have shown, handed to Arke
+//! "Open folders in Atheer": what the system's file manager would have shown, handed to Atheer
 //! (Windows: `windows/takeover.rs` and the app's folder handler).
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use arke_core::takeover::Target;
+use atheer_core::takeover::Target;
 
-/// A folder to show in Arke.
+/// A folder to show in Atheer.
 pub struct OpenRequest {
     /// The folder, the Recycle Bin or Home.
     pub target: Target,
@@ -23,16 +23,16 @@ pub struct OpenRequest {
     /// (the launcher had handed it over already) shows in that tab while it still shows it.
     pub early: bool,
     /// On the network from the early path, or on a drive only File Explorer sees: nobody looked
-    /// whether the folder is there. Arke checks
+    /// whether the folder is there. Atheer checks
     /// it off the UI thread first, answers `false` when it is not a folder it can list (File
     /// Explorer then gets it back), and opens nothing once `reply` is no longer awaited (no answer
     /// in time: File Explorer has it already).
     pub unchecked: bool,
-    /// Answered `true` once Arke has a window for it; Explorer's window is closed only then.
+    /// Answered `true` once Atheer has a window for it; Explorer's window is closed only then.
     pub reply: flume::Sender<bool>,
     /// Set once the watcher stopped waiting for the answer and showed File Explorer's window
-    /// again: File Explorer shows the folder, so Arke opens nothing, or it would show twice and
-    /// File Explorer's window would stay once Arke's closes (#1336). Never set on the early path,
-    /// whose launcher was ended: Arke is the only one left to show its folder, however late.
+    /// again: File Explorer shows the folder, so Atheer opens nothing, or it would show twice and
+    /// File Explorer's window would stay once Atheer's closes (#1336). Never set on the early path,
+    /// whose launcher was ended: Atheer is the only one left to show its folder, however late.
     pub explorer_kept: Arc<AtomicBool>,
 }

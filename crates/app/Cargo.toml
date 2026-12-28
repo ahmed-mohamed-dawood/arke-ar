@@ -1,16 +1,16 @@
 [package]
-name = "arke-app"
-description = "Arke: a fast file explorer for Windows (GPUI app and Windows integration)"
+name = "atheer-app"
+description = "Atheer: a fast file explorer for Windows (GPUI app and Windows integration)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# The app is a library (`arke_app`) so tests and benchmarks can use it; `atheer.exe` is a thin
+# The app is a library (`atheer_app`) so tests and benchmarks can use it; `atheer.exe` is a thin
 # main around it. Doc comments here are prose, not examples: no doctests.
 [lib]
-name = "arke_app"
+name = "atheer_app"
 path = "src/lib.rs"
 doctest = false
 
@@ -20,16 +20,16 @@ path = "src/main.rs"
 
 [dependencies]
 basit = { path = "../basit" }
-arke-core.workspace = true
-arke-lang.workspace = true
-arke-notes.workspace = true
-arke-platform.workspace = true
-arke-remote.workspace = true
-arke-ui.workspace = true
+atheer-core.workspace = true
+atheer-lang.workspace = true
+atheer-notes.workspace = true
+atheer-platform.workspace = true
+atheer-remote.workspace = true
+atheer-ui.workspace = true
 # The video host's protocol and loop; on Linux its frames' shared memory (#37)
-arke-video.workspace = true
+atheer-video.workspace = true
 # Smart Assist: the assistant's own crate, with no GPUI in it (`smart_assist.rs`)
-arke-smart-assist.workspace = true
+atheer-smart-assist.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 flume.workspace = true
@@ -52,19 +52,19 @@ thiserror.workspace = true
 # The interface texts (`texts.rs`): unpacked, and looked up as rust-i18n does, which brings it
 flate2.workspace = true
 foldhash = "0.2"
-# The program out of a Linux release tarball (`update.rs`); arke-core has it already
+# The program out of a Linux release tarball (`update.rs`); atheer-core has it already
 tar.workspace = true
 
 # GPUI's Linux platform: without a window system it runs headless and opens no window.
 [target.'cfg(target_os = "linux")'.dependencies]
 gpui_platform = { workspace = true, features = ["wayland", "x11"] }
-# The whole-computer search service (`arke --indexd`), as on Windows.
-arke-indexd.workspace = true
+# The whole-computer search service (`atheer --indexd`), as on Windows.
+atheer-indexd.workspace = true
 
-# Arke is Windows-only for now; on other targets build.rs stops with a clear message instead of
+# Atheer is Windows-only for now; on other targets build.rs stops with a clear message instead of
 # these failing to build (#57).
 [target.'cfg(windows)'.dependencies]
-arke-indexd.workspace = true
+atheer-indexd.workspace = true
 gpui_windows.workspace = true
 windows-core.workspace = true
 
@@ -92,7 +92,7 @@ features = [
     "Win32_System_Memory",
     "Win32_System_Ole",
     "Win32_System_Pipes",
-    # The uninstaller finds Arke's other processes (EnumProcesses)
+    # The uninstaller finds Atheer's other processes (EnumProcesses)
     "Win32_System_ProcessStatus",
     # The HKEY field in SHELLEXECUTEINFOW, and the folder handler registration (folder_handler.rs)
     "Win32_System_Registry",
@@ -109,10 +109,10 @@ features = [
 
 [features]
 # A made-up phone for screenshots and recordings (`demo_phone.rs`); never in a release build.
-demo-devices = ["arke-remote/test-support"]
-# Type-check the dock's Windows-only code on any system (`cargo check -p arke-app --features
+demo-devices = ["atheer-remote/test-support"]
+# Type-check the dock's Windows-only code on any system (`cargo check -p atheer-app --features
 # dock-typecheck`): it compiles a stand-in for the Windows layer instead of the real one.
-dock-typecheck = ["arke-platform/dock-typecheck"]
+dock-typecheck = ["atheer-platform/dock-typecheck"]
 
 [build-dependencies]
 embed-resource = "3"
@@ -129,10 +129,10 @@ accesskit = "0.24"
 minisign.workspace = true
 zip.workspace = true
 gpui = { workspace = true, features = ["test-support"] }
-arke-core = { workspace = true, features = ["test-support"] }
-arke-platform = { workspace = true, features = ["test-support"] }
-arke-remote = { workspace = true, features = ["test-support"] }
-arke-ui = { workspace = true, features = ["test-support"] }
+atheer-core = { workspace = true, features = ["test-support"] }
+atheer-platform = { workspace = true, features = ["test-support"] }
+atheer-remote = { workspace = true, features = ["test-support"] }
+atheer-ui = { workspace = true, features = ["test-support"] }
 # Property tests for layout decisions: fold rules checked over generated widths
 proptest = "1.12"
 

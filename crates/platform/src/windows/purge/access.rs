@@ -69,7 +69,7 @@ mod tests {
     /// The user may delete and list what they make; something that isn't there is no refusal.
     #[test]
     fn the_users_own_items_are_not_refused() {
-        let dir = std::env::temp_dir().join(format!("arke-access-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("atheer-access-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("mine.txt");
         std::fs::write(&file, "x").unwrap();

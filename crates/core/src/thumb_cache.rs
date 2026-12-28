@@ -19,7 +19,7 @@
 //!   when the files are over their cap the oldest segment is deleted, after the thumbnails in it
 //!   that were used since it filled up are appended again (least recently used go first, as a
 //!   clock).
-//! - One Arke at a time uses the folder (a lock file); another one keeps thumbnails in memory.
+//! - One Atheer at a time uses the folder (a lock file); another one keeps thumbnails in memory.
 //! - The one-file-per-thumbnail folders of earlier versions are deleted, not read: reading them
 //!   would cost what this saves, and the thumbnails come back as folders are seen.
 //! - Windows' own thumbnail cache isn't used: a hit there costs about as much as decoding a small
@@ -251,7 +251,7 @@ struct Pack {
     next_seq: u32,
     /// Changes since the index was last saved.
     unsaved: usize,
-    /// Held while this Arke uses the folder ([`LOCK_NAME`]).
+    /// Held while this Atheer uses the folder ([`LOCK_NAME`]).
     _lock: File,
 }
 
@@ -460,7 +460,7 @@ struct Disk {
     cap: u64,
     /// Bytes a segment grows to before the next one starts.
     segment_max: u64,
-    /// `None` until opened ([`Disk::ready`]), and when the folder can't be used (another Arke has
+    /// `None` until opened ([`Disk::ready`]), and when the folder can't be used (another Atheer has
     /// it, or it can't be made).
     pack: RwLock<Option<Pack>>,
     opened: OnceLock<()>,
@@ -518,7 +518,7 @@ impl Disk {
             .open(self.dir.join(LOCK_NAME))
             .ok()?;
         if lock.try_lock().is_err() {
-            log::info!("thumbnail cache in use by another Arke: thumbnails stay in memory");
+            log::info!("thumbnail cache in use by another Atheer: thumbnails stay in memory");
             return None;
         }
         self.drop_old_layout();
@@ -772,7 +772,7 @@ impl Disk {
         })
     }
 
-    /// Folders an earlier version's clear moved aside but didn't finish deleting (Arke quit
+    /// Folders an earlier version's clear moved aside but didn't finish deleting (Atheer quit
     /// meanwhile).
     fn remove_leftovers(&self) {
         let (Some(parent), Some(name)) = (self.dir.parent(), self.dir.file_name()) else {
@@ -1165,7 +1165,7 @@ mod tests {
     impl TempDir {
         fn new(tag: &str) -> Self {
             let guard = tempfile::Builder::new()
-                .prefix(&format!("arke-thumbcache-{tag}-"))
+                .prefix(&format!("atheer-thumbcache-{tag}-"))
                 .tempdir()
                 .unwrap();
             Self(guard.path().to_path_buf(), guard)
@@ -1449,9 +1449,9 @@ mod tests {
         assert!(disk.read(&keys[1]).is_none());
     }
 
-    /// One Arke at a time: a second one keeps thumbnails in memory and leaves the files alone.
+    /// One Atheer at a time: a second one keeps thumbnails in memory and leaves the files alone.
     #[test]
-    fn a_second_arke_leaves_the_folder_alone() {
+    fn a_second_atheer_leaves_the_folder_alone() {
         let tmp = TempDir::new("lock");
         let first = ThumbCache::new(1 << 20, Some((tmp.0.clone(), 1 << 20)));
         let k = key("a.jpg", 192);
@@ -1558,7 +1558,7 @@ mod tests {
         assert_eq!(ThumbCache::new(1, None).clear().ok(), Some(()));
     }
 
-    /// What an earlier version's clear left when Arke quit before its background delete ended.
+    /// What an earlier version's clear left when Atheer quit before its background delete ended.
     #[test]
     fn a_clear_cut_short_by_an_earlier_version_is_finished() {
         let tmp = TempDir::new("leftover");
@@ -1575,11 +1575,11 @@ mod tests {
     }
 
     /// Disk speed of the cache through its public calls only, so the same test runs on every
-    /// branch and runs compare (`cargo test --release -p arke-core -- --ignored --nocapture
+    /// branch and runs compare (`cargo test --release -p atheer-core -- --ignored --nocapture
     /// thumb_cache_disk_speed`): 5,000 thumbnails of a photo written, then a fresh cache (a new
     /// start) counts its files and reads them all back. With the memory layer off, what differs
     /// between branches is the disk: encoding and decoding alone are timed too, to subtract. The
-    /// folder is made under `%TEMP%` (`ARKE_THUMB_BENCH_DIR` for another disk) and removed.
+    /// folder is made under `%TEMP%` (`ATHEER_THUMB_BENCH_DIR` for another disk) and removed.
     #[test]
     #[ignore = "benchmark; run manually"]
     #[expect(
@@ -1589,9 +1589,9 @@ mod tests {
     fn thumb_cache_disk_speed() {
         const COUNT: usize = 5000;
         let base =
-            std::env::var_os("ARKE_THUMB_BENCH_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
+            std::env::var_os("ATHEER_THUMB_BENCH_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
         let guard = tempfile::Builder::new()
-            .prefix("arke-thumb-bench-")
+            .prefix("atheer-thumb-bench-")
             .tempdir_in(&base)
             .unwrap();
         let dir = guard.path().join("thumbs");

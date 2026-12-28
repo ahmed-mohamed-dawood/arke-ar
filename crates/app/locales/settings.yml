@@ -212,7 +212,7 @@ material.acrylic:
 material.solid:
   en: Solid
   ar: "صلبة"
-accent.arke:
+accent.atheer:
   en: Atheer orange
   ar: "برتقالي أثير"
 accent.blue:
@@ -653,7 +653,7 @@ backup.missing:
 backup.not_json:
   en: this isn't a JSON file
   ar: "هذا ليس ملف JSON"
-backup.not_arke:
+backup.not_atheer:
   en: this isn't an Atheer settings backup
   ar: "هذه ليست نسخة احتياطية لإعدادات أثير"
 backup.broken:
@@ -1167,7 +1167,7 @@ settings.dock_magnify:
   en: "Grow under the pointer"
   ar: "تكبير الأيقونة تحت المؤشر"
 settings.dock_magnify_desc:
-  en: "How much an icon grows while the pointer is on it, as a share of the app's own motion (25%): 100% as everywhere else in Arke, 0% no growth."
+  en: "How much an icon grows while the pointer is on it, as a share of the app's own motion (25%): 100% as everywhere else in Atheer, 0% no growth."
   ar: "قد إيه الأيقونة بتكبر والمؤشر عليها، نسبة لحركة البرنامج نفسها (٢٥٪): ١٠٠٪ زي باقي أثير، ٠٪ من غير تكبير خالص."
 settings.dock_full:
   en: "Fill the screen"
@@ -1536,7 +1536,7 @@ settings.service_outdated:
   en: "Installed with another version of Atheer, so it misses this version's improvements. Update it to match; needs administrator approval."
   ar: "مثبّتة مع إصدار آخر من أثير، لذا تفوتها تحسينات هذا الإصدار. حدّثها لتطابقه؛ يحتاج موافقة المسؤول."
 settings.service_from_config:
-  en: "On NixOS, your system's configuration turns this on: import the NixOS module of Atheer's flake (github:Koimsurai/arke-packages) and set programs.arke.searchService.enable = true."
+  en: "On NixOS, your system's configuration turns this on: import the NixOS module of Atheer's flake (github:Koimsurai/atheer-packages) and set programs.atheer.searchService.enable = true."
   ar: "على NixOS، يفعّله إعداد نظامك."
 settings.service_by_config:
   en: Set in your system's configuration
@@ -1687,7 +1687,7 @@ settings.copy_path_slash:
 settings.start_menu:
   en: "Show Atheer in the Start menu"
   ar: "إظهار أثير في قائمة ابدأ"
-# ─── Uninstall (Settings > About, arke --uninstall)
+# ─── Uninstall (Settings > About, atheer --uninstall)
 uninstall.title:
   en: "Remove Atheer from this PC"
   ar: "إزالة أثير من هذا الكمبيوتر"
@@ -2114,7 +2114,7 @@ settings.index_hot_exclude_checked:
 settings.unsaved_note:
   en: "The settings file can't be read right now, so changes to the settings aren't being saved."
   ar: ملف الإعدادات مش مقروء دلوقتي، فالتغييرات في الإعدادات مش بتتحفظ.
-settings.search_default_arke:
+settings.search_default_atheer:
   en: Atheer's own files
   ar: "ملفات أثير الخاصة"
 
@@ -2527,7 +2527,7 @@ settings.group_sync:
   en: "Scheduled sync"
   ar: "المزامنة المجدولة"
 settings.group_sync_note:
-  en: "Folders copied into one another at a time you set, while Arke runs. Nothing is taken from the folder you copy from."
+  en: "Folders copied into one another at a time you set, while Atheer runs. Nothing is taken from the folder you copy from."
   ar: "مجلدات بتتنسخ في بعض في وقت تحدده، وأثير شغال. مفيش حاجة بتتشال من المجلد اللي بتنسخ منه."
 settings.sync_title:
   en: "Syncs"
@@ -2536,7 +2536,7 @@ settings.sync_add:
   en: "Add a sync"
   ar: "أضف مزامنة"
 settings.sync_add_desc:
-  en: "Pick two folders and a time; Arke copies them from then on."
+  en: "Pick two folders and a time; Atheer copies them from then on."
   ar: "اختار مجلدين ووقت، وأثير بينسخهم من بعد كده."
 settings.sync_add_button:
   en: "Add"

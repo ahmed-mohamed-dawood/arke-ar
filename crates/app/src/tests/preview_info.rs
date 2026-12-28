@@ -98,8 +98,8 @@ fn narrow_preview_pane_shows_every_detail_in_full(cx: &mut TestAppContext) {
             t!("col.location"),
         ]
     );
-    assert_eq!(rows[0].1, arke_core::format::type_label(&entry));
-    assert_eq!(rows[1].1, arke_core::format::format_size(1536));
+    assert_eq!(rows[0].1, atheer_core::format::type_label(&entry));
+    assert_eq!(rows[1].1, atheer_core::format::format_size(1536));
     assert_eq!(rows[2].1, "2026-01-01 00:00");
     assert_eq!(rows[4].1, r"C:\p");
 
@@ -370,11 +370,11 @@ fn a_video_previews_a_frame(cx: &mut TestAppContext) {
     assert_eq!(shown, ["1920 × 1080"], "{rows:?}");
 }
 
-/// Files of types Arke doesn't know (#1037, #365): the picture a program registered for the type
+/// Files of types Atheer doesn't know (#1037, #365): the picture a program registered for the type
 /// makes comes first, without a size it isn't the file's; else a text shows as text, and anything
 /// that isn't one shows nothing, also when only its end isn't.
 #[gpui::test]
-fn types_arke_does_not_know_preview_what_they_hold(cx: &mut TestAppContext) {
+fn types_atheer_does_not_know_preview_what_they_hold(cx: &mut TestAppContext) {
     crate::type_facts::THUMBNAILS.start(|ext| ext == "cdr9", || {});
     let dir = r"C:\unknown";
     let words = "; keys\r\n".repeat(200);
@@ -432,7 +432,7 @@ fn types_arke_does_not_know_preview_what_they_hold(cx: &mut TestAppContext) {
     }
 }
 
-/// A HEIC picture, which Arke can't decode, previews the picture Windows' provider for it makes
+/// A HEIC picture, which Atheer can't decode, previews the picture Windows' provider for it makes
 /// (#1392), and shows no dimensions (the picture's size isn't the file's).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -550,21 +550,21 @@ fn a_jpeg_xl_picture_previews_with_its_own_size(cx: &mut TestAppContext) {
     assert_eq!(info_value(cx, &t!("preview.dimensions")), None);
 }
 
-/// A picture over the size Arke decodes (a PNG of 8192 × 4572 can be), or one it can't decode,
+/// A picture over the size Atheer decodes (a PNG of 8192 × 4572 can be), or one it can't decode,
 /// previews what Windows makes of it, as its thumbnail is, and shows the file's own size from its
 /// header. A cloud placeholder is never opened for it.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
-fn a_picture_arke_cant_decode_previews_what_windows_makes(cx: &mut TestAppContext) {
+fn a_picture_atheer_cant_decode_previews_what_windows_makes(cx: &mut TestAppContext) {
     const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
     let dir = r"C:\pics2321";
-    let over = arke_core::filetype::MAX_THUMBNAIL_SOURCE + 1;
+    let over = atheer_core::filetype::MAX_THUMBNAIL_SOURCE + 1;
     let fs = FakeFs::new();
     fs.set_content(
         format!(r"{dir}\a-over.png"),
         super::thumbnails::png_claiming(8192, 4572),
     );
-    // Within the size limit, but its pixels are more than Arke decodes.
+    // Within the size limit, but its pixels are more than Atheer decodes.
     fs.set_content(
         format!(r"{dir}\b-claims.png"),
         super::thumbnails::png_claiming(40_000, 40_000),
@@ -894,17 +894,17 @@ fn a_previewed_folder_lists_its_total_size(cx: &mut TestAppContext) {
     wait_info(cx, &size, &t!("props.calculating"));
     // Another item is selected: its own size shows, and the walk for the folder is dropped.
     cx.simulate_keystrokes("down");
-    wait_info(cx, &size, &arke_core::format::format_size(7));
+    wait_info(cx, &size, &atheer_core::format::format_size(7));
     fs.release(&sub);
     cx.run_until_parked();
     assert_eq!(
         info_value(cx, &size).as_deref(),
-        Some(arke_core::format::format_size(7).as_str()),
+        Some(atheer_core::format::format_size(7).as_str()),
         "the folder's late result doesn't land on the file"
     );
     // Back on the folder: worked out meanwhile (the walks under way, the list's started before
     // its sizes were turned off and the pane's, went on once released and kept the total they
     // finished), so it shows without asking.
     cx.simulate_keystrokes("up");
-    wait_info(cx, &size, &arke_core::format::format_size(1005));
+    wait_info(cx, &size, &atheer_core::format::format_size(1005));
 }

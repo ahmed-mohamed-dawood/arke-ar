@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Hashes whose values are kept on disk, so they must not change between runs, Rust versions or
-//! Arke versions (std's hashers promise none of that).
+//! Atheer versions (std's hashers promise none of that).
 
 /// Where FNV-1a starts, for hashing in pieces with [`fnv1a_more`].
 pub const FNV1A_START: u64 = 0xcbf2_9ce4_8422_2325;

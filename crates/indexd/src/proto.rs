@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Protocol between Arke and `arke-indexd`.
+//! Protocol between Atheer and `atheer-indexd`.
 //!
 //! A byte stream (Windows: a byte-mode named pipe; Linux: a Unix socket); each message is
 //! prefixed with a 4-byte little-endian length. Paths are sent as the system has them: UTF-16 on
 //! Windows, bytes on Linux, since names needn't be valid Unicode on either. The first message is
 //! always [`Request::Hello`]: each side says the newest version it speaks and, from version 2 on,
 //! what it can do ([`CAPS`]). Both then use the older of the two versions and what both can do
-//! ([`answer`], [`agreed`]), so an Arke and a service of different releases keep talking without
+//! ([`answer`], [`agreed`]), so an Atheer and a service of different releases keep talking without
 //! either being updated. A service of version 1 can't read a Hello with capabilities and hangs up
-//! without an answer: Arke then opens again with the Hello of version 1 ([`hello`]).
+//! without an answer: Atheer then opens again with the Hello of version 1 ([`hello`]).
 //!
 //! Later requests ([`Request::List`]) get new tags without a version bump: an older service
-//! doesn't understand them and disconnects, and Arke falls back to its old path.
+//! doesn't understand them and disconnects, and Atheer falls back to its old path.
 
 use std::ffi::OsString;
 use std::io::{self, Read, Write};
@@ -24,7 +24,7 @@ use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::PathBuf;
 
-use arke_core::journal::{Change, Cursor, Listed};
+use atheer_core::journal::{Change, Cursor, Listed};
 
 /// Newest protocol version this side speaks, said in [`Request::Hello`] / [`Reply::Hello`].
 /// 1: the first; 2: the Hello carries capabilities ([`CAPS`]).
@@ -32,7 +32,7 @@ pub const VERSION: u32 = 2;
 /// Oldest version still spoken: a peer of it is talked to in it.
 pub const MIN_VERSION: u32 = 1;
 /// Capability: changes may carry the folder's old path when it was renamed or moved
-/// (a [`Change`]'s `renamed_from`), so Arke moves what it has instead of listing the folder
+/// (a [`Change`]'s `renamed_from`), so Atheer moves what it has instead of listing the folder
 /// again.
 pub const CAP_RENAMES: u64 = 1;
 /// Everything this build can read and send. A service sends only what it makes (see
@@ -119,17 +119,17 @@ pub fn agreed(sent: &Request, reply: &Reply) -> Option<Agreed> {
 }
 /// Pipe the installed service listens on.
 #[cfg(windows)]
-pub const PIPE_NAME: &str = r"\\.\pipe\arke-indexd";
+pub const PIPE_NAME: &str = r"\\.\pipe\atheer-indexd";
 /// Windows service name (SCM).
 #[cfg(windows)]
 pub const SERVICE_NAME: &str = "ArkeIndex";
 /// Socket the installed service listens on (systemd's `RuntimeDirectory`).
 #[cfg(target_os = "linux")]
-pub const SOCKET_PATH: &str = "/run/arke-indexd/socket";
+pub const SOCKET_PATH: &str = "/run/atheer-indexd/socket";
 /// Maximum message length.
 pub const MAX_FRAME: usize = 16 * 1024 * 1024;
 
-/// Message from Arke to the service.
+/// Message from Atheer to the service.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Request {
     /// First message on every connection.
@@ -157,14 +157,14 @@ pub enum Request {
     List {
         /// Volume root to list.
         root: PathBuf,
-        /// Read the MFT at very low I/O priority (Arke already has an older index to show, so
+        /// Read the MFT at very low I/O priority (Atheer already has an older index to show, so
         /// the rescan can yield to whatever the user is doing). Sent as a trailing byte only
         /// when set, so a plain request is the same bytes an older service expects.
         background: bool,
     },
 }
 
-/// Message from the service to Arke.
+/// Message from the service to Atheer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reply {
     /// Answer to [`Request::Hello`] ([`answer`]).
@@ -594,7 +594,7 @@ mod tests {
             Reply::Ping,
             Reply::Listing(vec![
                 Listed {
-                    parent: arke_core::journal::LISTED_ROOT,
+                    parent: atheer_core::journal::LISTED_ROOT,
                     name: "季報告.pdf".into(),
                     attributes: 0x20,
                     size: u64::MAX,
@@ -666,17 +666,17 @@ mod tests {
         assert!(!agreed(&sent, &reply).unwrap().renames());
     }
 
-    /// An Arke of version 1 talking to this service: the reply is the bytes it expects, and the
+    /// An Atheer of version 1 talking to this service: the reply is the bytes it expects, and the
     /// service goes on in version 1 with nothing more.
     #[test]
-    fn an_older_arke_gets_the_answer_it_knows() {
+    fn an_older_atheer_gets_the_answer_it_knows() {
         let old = Request::decode(&V1_HELLO).unwrap();
         let (reply, theirs) = answer(&old, CAPS);
         assert_eq!(reply.encode(), V1_HELLO, "what version 1 reads as a match");
         assert_eq!(theirs, Some(Agreed::LEGACY));
     }
 
-    /// This Arke talking to a service of version 1: it hangs up on the newer Hello without an
+    /// This Atheer talking to a service of version 1: it hangs up on the newer Hello without an
     /// answer, and the Hello of version 1 it falls back on is the one it knows.
     #[test]
     fn an_older_service_is_talked_to_in_its_version() {
@@ -692,7 +692,7 @@ mod tests {
         assert_eq!(agreed(&legacy, &reply), Some(Agreed::LEGACY));
     }
 
-    /// A later Arke (a newer version, capabilities this one doesn't know) gets this version and
+    /// A later Atheer (a newer version, capabilities this one doesn't know) gets this version and
     /// only what this one can do; an answer newer than asked, or older than any, is refused.
     #[test]
     fn a_newer_peer_is_talked_to_in_this_version() {

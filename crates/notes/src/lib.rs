@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! arke-notes: release notes in English, Traditional and Simplified Chinese, the changeset format
-//! and the `CHANGELOG*.md` files. Shared by xtask (which writes them) and Arke's What's new page
+//! atheer-notes: release notes in English, Traditional and Simplified Chinese, the changeset format
+//! and the `CHANGELOG*.md` files. Shared by xtask (which writes them) and Atheer's What's new page
 //! (`crates/app/src/whats_new.rs`, which reads them), so both agree on the format.
 //!
 //! A changeset is English first, then a block per translation:
@@ -48,7 +48,7 @@
 use std::fmt::Write as _;
 
 /// Languages of the notes. English is the source and the fallback. Not the interface's languages
-/// (`arke_lang::LANGS`): a language added there needs no release notes of its own, and a test of
+/// (`atheer_lang::LANGS`): a language added there needs no release notes of its own, and a test of
 /// `cargo xtask i18n` checks that each of these is one of those.
 pub const LANGS: [&str; 2] = ["en", "ar"];
 
@@ -103,7 +103,7 @@ impl Bump {
     }
 }
 
-/// The part of Arke a change is about: the notes list the changes by it, in this order.
+/// The part of Atheer a change is about: the notes list the changes by it, in this order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Area {
     /// The sidebar (favorites, workspaces, drives, the shelf) and Home.
@@ -112,7 +112,7 @@ pub enum Area {
     Tabs,
     /// The context menu.
     Menu,
-    /// The file list's views, icons, tags and how Arke looks.
+    /// The file list's views, icons, tags and how Atheer looks.
     Views,
     /// The preview pane and Quick Look.
     Preview,
@@ -238,7 +238,7 @@ fn in_lang(lang: &str, en: &'static str, tw: &'static str, cn: &'static str) -> 
 /// lines of an area are listed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
-    /// Something Arke couldn't do before.
+    /// Something Atheer couldn't do before.
     New,
     /// Something that didn't work right before.
     Fixed,
@@ -381,7 +381,7 @@ pub struct ChangeText {
     pub highlight: Option<u8>,
     /// The name of its picture (`.changeset/media/<name>.webp`, `<name>-dark.webp`), if any.
     pub media: Option<String>,
-    /// Front matter lines that say nothing Arke knows.
+    /// Front matter lines that say nothing Atheer knows.
     unread: Vec<String>,
     /// `(language, text)`, English first.
     texts: Vec<(String, String)>,
@@ -727,7 +727,7 @@ pub fn behavior_heading(lang: &str) -> &'static str {
 }
 
 /// The heading over a feature release's folded areas in `lang`, and the line under it. For the
-/// web page: Arke's own page lists the areas without them.
+/// web page: Atheer's own page lists the areas without them.
 fn areas_heading(lang: &str) -> (&'static str, &'static str) {
     (
         in_lang(
@@ -746,7 +746,7 @@ fn areas_heading(lang: &str) -> (&'static str, &'static str) {
 }
 
 /// Whether `heading` is the highlights' heading, in any language (the GitHub release is English
-/// whatever language Arke shows).
+/// whatever language Atheer shows).
 pub fn is_highlights_heading(heading: &str) -> bool {
     LANGS
         .iter()
@@ -927,7 +927,7 @@ pub fn parse_changelog(md: &str) -> Vec<Release> {
 }
 
 /// `md` (notes or a whole changelog) without what [`section`] writes for the web page: a folded
-/// area becomes a heading, and the line that says how to look through them goes. Arke reads its
+/// area becomes a heading, and the line that says how to look through them goes. Atheer reads its
 /// notes this way, and gets them this way for an update: versions up to 0.14 know headings and
 /// list items only.
 pub fn unfolded(md: &str) -> String {
@@ -1388,7 +1388,7 @@ mod tests {
     fn one_sentence_is_told_from_two() {
         for one in [
             "Drop files on a .py or .js script",
-            "Arke 0.15 is out.",
+            "Atheer 0.15 is out.",
             "Wrapped\nover two lines",
             "修好了。",
             "會先問「要取代嗎？」再繼續",
@@ -1603,8 +1603,8 @@ mod tests {
     #[test]
     fn markup_is_dropped_for_display() {
         assert_eq!(
-            plain("**Never freezes.** Run `arke --uninstall`"),
-            "Never freezes. Run arke --uninstall"
+            plain("**Never freezes.** Run `atheer --uninstall`"),
+            "Never freezes. Run atheer --uninstall"
         );
         assert_eq!(
             plain("[atheer.exe](https://example.com/x) · [b](u)"),

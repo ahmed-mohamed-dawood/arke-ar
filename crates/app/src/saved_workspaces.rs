@@ -10,7 +10,7 @@
 //! or stay as it was saved until it is updated. Tabs in no workspace are kept too when a window
 //! leaves them for one ([`Workspaces::unsaved`]).
 //!
-//! Stored in its own file, `%APPDATA%\Arke\workspaces.json`, next to `settings.json` (like
+//! Stored in its own file, `%APPDATA%\Atheer\workspaces.json`, next to `settings.json` (like
 //! `folder_views.json`): the entries are this computer's paths, so they stay out of settings
 //! export and import, and a damaged file only loses the saved workspaces. The file is read and
 //! written on background threads only (`json_store.rs`): soon after a change the user made, and
@@ -19,7 +19,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use arke_core::tags::TagColor;
+use atheer_core::tags::TagColor;
 use gpui::{AnyElement, App, AppContext, Context, Entity, Global, Pixels, Subscription};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -144,7 +144,7 @@ fn same_folders(a: &SessionTab, b: &SessionTab) -> bool {
         && a.panes
             .iter()
             .zip(&b.panes)
-            .all(|(a, b)| arke_core::path::same(a, b))
+            .all(|(a, b)| atheer_core::path::same(a, b))
 }
 
 /// Why a name can't be used. Display is the localized message shown under the name field.
@@ -248,7 +248,7 @@ impl Workspaces {
         }
     }
 
-    /// The tabs pinned when Arke still kept them open in every workspace go into each one, so no
+    /// The tabs pinned when Atheer still kept them open in every workspace go into each one, so no
     /// workspace is without them now that they belong to one. Once, on reading an older file.
     fn add_pinned(&mut self, pinned: &[SessionTab]) {
         for saved in &mut self.list {
@@ -421,7 +421,7 @@ impl Workspaces {
 
     /// A name for a new workspace that isn't taken: `base`, then `base (2)`, `base (3)`, ...
     pub(crate) fn free_name(&self, base: &str) -> String {
-        arke_core::path::unique_name(base, |n| self.get(n).is_some())
+        atheer_core::path::unique_name(base, |n| self.get(n).is_some())
     }
 }
 
@@ -442,7 +442,7 @@ pub(crate) struct Read {
     without_pinned: bool,
 }
 
-/// `%APPDATA%\Arke\workspaces.json`, next to the settings (string work only).
+/// `%APPDATA%\Atheer\workspaces.json`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("workspaces.json")
 }

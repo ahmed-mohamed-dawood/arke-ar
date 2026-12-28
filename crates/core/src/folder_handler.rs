@@ -2,25 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! "Open folders in Arke" at the shell level: registers Arke as the folder handler for the current
+//! "Open folders in Atheer" at the shell level: registers Atheer as the folder handler for the current
 //! Windows account, and undoes it exactly.
 //!
 //! The per-user way the Files app uses (`HKCU` only, nothing outside `Software\Classes`):
 //! - `Folder\shell\open\command` and `Folder\shell\explore\command` run `"<atheer.exe>" "%1"`, with
-//!   `DelegateExecute` set to Arke's COM class once it was checked to work ([`VerbMode::Com`]), or
+//!   `DelegateExecute` set to Atheer's COM class once it was checked to work ([`VerbMode::Com`]), or
 //!   empty so the shell runs the command line instead of its stock handler ([`VerbMode::Command`]).
 //!   Every way the shell opens a folder, including `SHOpenFolderAndSelectItems` ("Show in folder" of
 //!   browsers and editors), goes through these verbs, so no File Explorer window is created.
 //!   The COM class can be registered on its own first ([`register_com_class`]), so the verbs go
 //!   straight to COM mode without ever holding an empty `DelegateExecute` on the way (#540).
 //! - `Folder\shell\opennewwindow\command`, File Explorer's own "Open in new window", the same way
-//!   but with `--new-window`: a window of Arke's of its own, whatever "single window" says. Without
-//!   it File Explorer opened its window first, which Arke then took over (#1528). Under `Directory`
+//!   but with `--new-window`: a window of Atheer's of its own, whatever "single window" says. Without
+//!   it File Explorer opened its window first, which Atheer then took over (#1528). Under `Directory`
 //!   and `Drive` the shell lists the verb but runs `Folder`'s.
 //! - The same verb of the places Win+E and the taskbar's icon open ([`HOME_CLSIDS`]), as Windows
 //!   has it under `Folder`: a folder's own class comes before `Folder`, so they stay File Explorer's
-//!   and never reach Arke. Without these values Win+E went to Arke and back (19045: some 20 ms more,
-//!   and Arke started for it when it wasn't running). They stay after Arke while somebody else has
+//!   and never reach Atheer. Without these values Win+E went to Atheer and back (19045: some 20 ms more,
+//!   and Atheer started for it when it wasn't running). They stay after Atheer while somebody else has
 //!   a value in the verb's key ([`keep_home_verbs`]).
 //! - Win+E: `CLSID\{52205fd8-...}\shell\opennewwindow\command` with an empty `DelegateExecute`
 //!   runs `"<atheer.exe>" --home`. Only on request ([`apply_scoped`]): File Explorer started from the
@@ -31,8 +31,8 @@
 //!
 //! Everything goes through the [`Registry`] trait (the app implements it with the Win32 registry
 //! API; tests use [`MemoryRegistry`]) and the [`BackupStore`] trait (the previous values are saved
-//! to `%APPDATA%\Arke\folder-handler-backup.json` before the first write). Turning it off puts
-//! every value back exactly as it was and deletes only the keys Arke created. All operations are
+//! to `%APPDATA%\Atheer\folder-handler-backup.json` before the first write). Turning it off puts
+//! every value back exactly as it was and deletes only the keys Atheer created. All operations are
 //! idempotent and safe to repeat after a partial run.
 
 pub mod machine;
@@ -43,9 +43,9 @@ use std::path::{Path, PathBuf};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
-/// Where every key Arke touches lives, relative to `HKEY_CURRENT_USER`.
+/// Where every key Atheer touches lives, relative to `HKEY_CURRENT_USER`.
 pub const CLASSES: &str = r"Software\Classes";
-/// File name of the backup, inside Arke's settings folder.
+/// File name of the backup, inside Atheer's settings folder.
 pub const BACKUP_FILE: &str = "folder-handler-backup.json";
 /// `REG_SZ`.
 pub const REG_SZ: u32 = 1;
@@ -54,12 +54,12 @@ const REG_DWORD: u32 = 4;
 
 /// The Win+E handler's class id.
 const WIN_E_CLSID: &str = "{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
-/// Arke's own folder-open COM class: the folder verbs' `DelegateExecute` when it works (#340).
-/// The shell then calls the running Arke over COM, or COM starts `atheer.exe -Embedding`, instead of
+/// Atheer's own folder-open COM class: the folder verbs' `DelegateExecute` when it works (#340).
+/// The shell then calls the running Atheer over COM, or COM starts `atheer.exe -Embedding`, instead of
 /// the caller starting `atheer.exe "%1"` itself, which some programs can't (they block every
 /// program they would start).
-pub const ARKE_CLSID: &str = "{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
-/// The verb of File Explorer's "Open in new window" (#1528). The shell tells Arke's COM class
+pub const ATHEER_CLSID: &str = "{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
+/// The verb of File Explorer's "Open in new window" (#1528). The shell tells Atheer's COM class
 /// which verb it was made for by this name.
 pub const NEW_WINDOW_VERB: &str = "opennewwindow";
 /// What follows the exe in the command of a verb that opens a folder.
@@ -91,10 +91,10 @@ fn home_key(clsid: &str) -> String {
     classes_key(&format!(r"CLSID\{clsid}\shell\{NEW_WINDOW_VERB}"))
 }
 
-/// How the folder verbs reach Arke: what their `DelegateExecute` says.
+/// How the folder verbs reach Atheer: what their `DelegateExecute` says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VerbMode {
-    /// Arke's class id ([`ARKE_CLSID`]): the shell calls Arke over COM. Only once it was checked
+    /// Atheer's class id ([`ATHEER_CLSID`]): the shell calls Atheer over COM. Only once it was checked
     /// to work.
     Com,
     /// Empty: the shell runs the command line instead of its stock handler.
@@ -230,22 +230,22 @@ pub trait BackupStore: Send + Sync {
     fn remove(&self) -> Result<(), Error>;
 }
 
-/// How to recognise a value Arke wrote (as opposed to one somebody else set).
+/// How to recognise a value Atheer wrote (as opposed to one somebody else set).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Pattern {
-    /// Exactly this text, or a `REG_DWORD` of this number. (An Arke before 0.14 only knows the
+    /// Exactly this text, or a `REG_DWORD` of this number. (An Atheer before 0.14 only knows the
     /// text, and leaves the number behind when it undoes the registration.)
     Literal(String),
     /// `"<some atheer.exe>"` followed by this suffix.
     Command(String),
-    /// A folder verb's `DelegateExecute` as Arke writes it: empty (the shell runs the command) or
-    /// Arke's class id (the shell calls Arke over COM). Both are Arke's, so switching between them
+    /// A folder verb's `DelegateExecute` as Atheer writes it: empty (the shell runs the command) or
+    /// Atheer's class id (the shell calls Atheer over COM). Both are Atheer's, so switching between them
     /// never takes the other for the value that was there before.
     Delegate,
 }
 
 impl Pattern {
-    /// Whether `value` is something Arke wrote.
+    /// Whether `value` is something Atheer wrote.
     #[must_use]
     pub fn matches(&self, value: &RegValue) -> bool {
         let Some(text) = value.as_sz() else {
@@ -256,8 +256,8 @@ impl Pattern {
             Self::Literal(expected) => text == *expected,
             Self::Command(suffix) => command_exe(&text, suffix)
                 .and_then(|exe| exe.file_name().map(|n| n.to_string_lossy().into_owned()))
-                .is_some_and(|name| is_arke_exe(&name)),
-            Self::Delegate => text.is_empty() || text.eq_ignore_ascii_case(ARKE_CLSID),
+                .is_some_and(|name| is_atheer_exe(&name)),
+            Self::Delegate => text.is_empty() || text.eq_ignore_ascii_case(ATHEER_CLSID),
         }
     }
 }
@@ -268,7 +268,7 @@ impl Pattern {
 /// leaving it behind as "another program's" is what turning a setting off must not do, nor may an
 /// update save it as the value to put back.
 #[must_use]
-pub fn is_arke_exe(name: &str) -> bool {
+pub fn is_atheer_exe(name: &str) -> bool {
     let path = Path::new(name);
     let exe = path
         .extension()
@@ -276,8 +276,8 @@ pub fn is_arke_exe(name: &str) -> bool {
     let stem = path
         .file_stem()
         .map_or_default(|s| s.to_string_lossy().to_ascii_lowercase());
-    // `atheer-indexd` and `arke-indexd` are the search service, a program of their own.
-    let ours = ["atheer", "arke", "mova"].iter().any(|ours| {
+    // `atheer-indexd` and `atheer-indexd` are the search service, a program of their own.
+    let ours = ["atheer", "atheer", "mova"].iter().any(|ours| {
         stem == *ours
             || (stem.starts_with(ours)
                 && stem[ours.len()..].starts_with('-')
@@ -293,7 +293,7 @@ fn command_exe(text: &str, suffix: &str) -> Option<PathBuf> {
     (tail == suffix).then(|| PathBuf::from(exe))
 }
 
-/// The exe a registered command points at, if `text` is a command Arke wrote.
+/// The exe a registered command points at, if `text` is a command Atheer wrote.
 #[must_use]
 pub fn registered_exe(text: &str) -> Option<PathBuf> {
     [OPEN_ARGS, NEW_WINDOW_ARGS, " --home"]
@@ -301,14 +301,14 @@ pub fn registered_exe(text: &str) -> Option<PathBuf> {
         .find_map(|suffix| command_exe(text, suffix))
 }
 
-/// One value Arke manages.
+/// One value Atheer manages.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Spec {
     key: String,
     value: &'static str,
     data: String,
     pattern: Pattern,
-    /// Windows' own value, under another key: one that is there already isn't Arke's.
+    /// Windows' own value, under another key: one that is there already isn't Atheer's.
     stock: bool,
 }
 
@@ -326,11 +326,11 @@ fn classes_key(rest: &str) -> String {
     format!(r"{CLASSES}\{rest}")
 }
 
-/// Every value Arke writes for the exe at `exe`; the Win+E class only with `win_e`. `mode` says
-/// how the folder verbs reach Arke; the COM class's registration is written either way, so
+/// Every value Atheer writes for the exe at `exe`; the Win+E class only with `win_e`. `mode` says
+/// how the folder verbs reach Atheer; the COM class's registration is written either way, so
 /// whether COM works can be checked before the verbs rely on it. The values are written in this
 /// order: in COM mode each verb's `DelegateExecute` comes before its command, so no moment has
-/// Arke's command under the verb without Arke's class id next to it (#540).
+/// Atheer's command under the verb without Atheer's class id next to it (#540).
 fn specs(exe: &Path, win_e: bool, mode: VerbMode) -> Vec<Spec> {
     // Before the `Folder` verb that they keep Win+E from.
     let mut out: Vec<Spec> = HOME_CLSIDS.iter().flat_map(|id| home_specs(id)).collect();
@@ -343,13 +343,13 @@ fn specs(exe: &Path, win_e: bool, mode: VerbMode) -> Vec<Spec> {
             pattern: Pattern::Command(args.into()),
             stock: false,
         };
-        // Empty: the shell runs the default value instead of the stock handler. Arke's class id:
-        // the shell calls Arke over COM; the command stays for callers that ignore it.
+        // Empty: the shell runs the default value instead of the stock handler. Atheer's class id:
+        // the shell calls Atheer over COM; the command stays for callers that ignore it.
         let delegate = Spec {
             key,
             value: "DelegateExecute",
             data: match mode {
-                VerbMode::Com => ARKE_CLSID.to_owned(),
+                VerbMode::Com => ATHEER_CLSID.to_owned(),
                 VerbMode::Command => String::new(),
             },
             pattern: Pattern::Delegate,
@@ -387,7 +387,7 @@ fn home_specs(clsid: &str) -> Vec<Spec> {
     ]
 }
 
-/// The registration of Arke's COM class. COM appends `-Embedding` when it starts this.
+/// The registration of Atheer's COM class. COM appends `-Embedding` when it starts this.
 fn com_class_spec(exe: &Path) -> Spec {
     Spec {
         key: com_class_key(),
@@ -398,14 +398,14 @@ fn com_class_spec(exe: &Path) -> Spec {
     }
 }
 
-/// The key of Arke's COM class registration.
+/// The key of Atheer's COM class registration.
 fn com_class_key() -> String {
-    classes_key(&format!(r"CLSID\{ARKE_CLSID}\LocalServer32"))
+    classes_key(&format!(r"CLSID\{ATHEER_CLSID}\LocalServer32"))
 }
 
 /// Sorts backup entries into the order they are put back in, whatever order the backup lists
 /// them in (each build writes it in its own order): every verb's command before its
-/// `DelegateExecute`, so no moment has Arke's command without the `DelegateExecute` that goes
+/// `DelegateExecute`, so no moment has Atheer's command without the `DelegateExecute` that goes
 /// with it, and the COM class last, after every verb that may name it (#540). The sort is stable,
 /// so entries of the same kind keep their order.
 fn in_put_back_order(entries: &mut [BackupEntry]) {
@@ -469,14 +469,14 @@ fn check_allowed(key: &str) -> Result<(), Error> {
     }
 }
 
-/// What was there before Arke wrote a value.
+/// What was there before Atheer wrote a value.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackupEntry {
     /// Key, relative to `HKEY_CURRENT_USER`.
     pub key: String,
     /// Value name (`""` is the default value).
     pub value: String,
-    /// How to recognise what Arke wrote.
+    /// How to recognise what Atheer wrote.
     pub ours: Pattern,
     /// The value that was there; `None` when there was none.
     pub prior: Option<RegValue>,
@@ -487,9 +487,9 @@ pub struct BackupEntry {
 pub struct Backup {
     /// Format version.
     pub version: u32,
-    /// Values Arke manages and what they were.
+    /// Values Atheer manages and what they were.
     pub entries: Vec<BackupEntry>,
-    /// Keys that did not exist before and were created by Arke.
+    /// Keys that did not exist before and were created by Atheer.
     pub created_keys: Vec<String>,
 }
 
@@ -498,9 +498,9 @@ pub struct Backup {
 pub struct Applied {
     /// Values written.
     pub written: usize,
-    /// Of those, commands that pointed to another (moved or deleted) Arke exe.
+    /// Of those, commands that pointed to another (moved or deleted) Atheer exe.
     pub repaired: usize,
-    /// Win+E values put back because Win+E no longer opens Arke.
+    /// Win+E values put back because Win+E no longer opens Atheer.
     pub dropped: usize,
 }
 
@@ -509,16 +509,16 @@ pub struct Applied {
 pub struct Restored {
     /// Values put back or removed.
     pub values: usize,
-    /// Values left alone because somebody else changed them after Arke.
+    /// Values left alone because somebody else changed them after Atheer.
     pub left_alone: usize,
     /// Verbs of [`HOME_CLSIDS`] that kept Windows' own command, as somebody else's value keeps
     /// their key ([`keep_home_verbs`]).
     pub kept: usize,
-    /// There was a backup (otherwise Arke's own values were removed without one).
+    /// There was a backup (otherwise Atheer's own values were removed without one).
     pub had_backup: bool,
 }
 
-/// Registers Arke (at `exe`) as the folder handler. Safe to call again: only what differs is
+/// Registers Atheer (at `exe`) as the folder handler. Safe to call again: only what differs is
 /// written, which also repairs a moved exe.
 ///
 /// # Errors
@@ -529,7 +529,7 @@ pub fn apply(reg: &dyn Registry, store: &dyn BackupStore, exe: &Path) -> Result<
 }
 
 /// [`apply`], with Win+E (and File Explorer started from the taskbar or Start, which runs the same
-/// verb) opening Arke only when `win_e` is set. Without it, Win+E values Arke wrote earlier are put
+/// verb) opening Atheer only when `win_e` is set. Without it, Win+E values Atheer wrote earlier are put
 /// back as they were, so File Explorer started on purpose is File Explorer again.
 ///
 /// # Errors
@@ -543,8 +543,8 @@ pub fn apply_scoped(
     apply_mode(reg, store, exe, win_e, VerbMode::Command)
 }
 
-/// [`apply_scoped`], with the folder verbs reaching Arke as `mode` says ([`VerbMode::Com`] only
-/// once it was checked to work, see [`ARKE_CLSID`]). The class's registration is written either
+/// [`apply_scoped`], with the folder verbs reaching Atheer as `mode` says ([`VerbMode::Com`] only
+/// once it was checked to work, see [`ATHEER_CLSID`]). The class's registration is written either
 /// way. Each value is written straight to what `mode` wants, so going to COM mode after
 /// [`register_com_class`] never passes through an empty `DelegateExecute`.
 ///
@@ -564,8 +564,8 @@ pub fn apply_mode(
     Ok(applied)
 }
 
-/// Registers only Arke's COM class (for the exe at `exe`), with its backup entry, and leaves the
-/// folder verbs alone: what has to be in place before checking whether COM reaches Arke. Turning
+/// Registers only Atheer's COM class (for the exe at `exe`), with its backup entry, and leaves the
+/// folder verbs alone: what has to be in place before checking whether COM reaches Atheer. Turning
 /// the setting off removes it with the rest.
 ///
 /// # Errors
@@ -578,22 +578,22 @@ pub fn register_com_class(
     apply_specs(reg, store, &[com_class_spec(exe)])
 }
 
-/// What the per-user registration of Arke's COM class starts, as [`com_server`] finds it.
+/// What the per-user registration of Atheer's COM class starts, as [`com_server`] finds it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ComServer {
     /// This exe.
     This,
-    /// Another copy of Arke that is still there (the copy that registered last).
+    /// Another copy of Atheer that is still there (the copy that registered last).
     Other(PathBuf),
     /// Nothing is registered.
     Missing,
     /// An exe that is gone: moved, renamed or deleted.
     Gone(PathBuf),
-    /// A value Arke doesn't write (another form or type), which COM may not start.
+    /// A value Atheer doesn't write (another form or type), which COM may not start.
     Broken,
 }
 
-/// What the per-user registration of Arke's COM class starts, compared with `exe` (#750, #793).
+/// What the per-user registration of Atheer's COM class starts, compared with `exe` (#750, #793).
 /// One registry read; `exists` is only asked about an exe other than `exe`.
 ///
 /// # Errors
@@ -619,7 +619,7 @@ pub fn com_server(
     })
 }
 
-/// Deletes the per-user registration of Arke's COM class and writes it again for `exe`, with
+/// Deletes the per-user registration of Atheer's COM class and writes it again for `exe`, with
 /// its backup entry. Deleting the key, not only writing the value, is what makes COM read it
 /// again: once COM failed to start an exe that was gone, it keeps answering "Class not
 /// registered" for the class, even after the value names an exe that is there, until the key
@@ -657,7 +657,7 @@ fn apply_specs(
     let mut dirty = false;
     for spec in specs {
         let current = reg.read(&spec.key, spec.value)?;
-        // Another program's that already says the same: not Arke's to remove later.
+        // Another program's that already says the same: not Atheer's to remove later.
         if spec.stock
             && current.as_ref() == Some(&spec.data())
             && !backup
@@ -667,7 +667,7 @@ fn apply_specs(
         {
             continue;
         }
-        // What to put back later: whatever is there that Arke didn't write.
+        // What to put back later: whatever is there that Atheer didn't write.
         let foreign = current.filter(|v| !spec.pattern.matches(v));
         let known = backup
             .entries
@@ -709,7 +709,7 @@ fn apply_specs(
         if current.as_ref() == Some(&desired) {
             continue;
         }
-        // Another Arke's command (the exe moved): repaired rather than taken over.
+        // Another Atheer's command (the exe moved): repaired rather than taken over.
         if matches!(spec.pattern, Pattern::Command(_))
             && current.as_ref().is_some_and(|v| spec.pattern.matches(v))
         {
@@ -721,7 +721,7 @@ fn apply_specs(
     Ok(applied)
 }
 
-/// Puts back the Win+E values Arke wrote and forgets them in the backup; the folder verbs stay.
+/// Puts back the Win+E values Atheer wrote and forgets them in the backup; the folder verbs stay.
 fn drop_win_e(reg: &dyn Registry, store: &dyn BackupStore) -> Result<usize, Error> {
     let Some(mut backup) = store.load()? else {
         return Ok(0);
@@ -762,18 +762,18 @@ enum PutBack {
     Changed,
     /// Already as it was.
     Same,
-    /// Somebody else changed it after Arke: left alone.
+    /// Somebody else changed it after Atheer: left alone.
     LeftAlone,
 }
 
-/// Puts one value back as it was before Arke, unless somebody else changed it since.
+/// Puts one value back as it was before Atheer, unless somebody else changed it since.
 fn put_back(reg: &dyn Registry, entry: &BackupEntry) -> Result<PutBack, Error> {
     let current = reg.read(&entry.key, &entry.value)?;
     if !current.as_ref().is_none_or(|v| entry.ours.matches(v)) {
         return Ok(PutBack::LeftAlone);
     }
-    // A backup from an older build may hold another Arke's command as the value before Arke:
-    // that is Arke's too, so it goes away instead of coming back.
+    // A backup from an older build may hold another Atheer's command as the value before Atheer:
+    // that is Atheer's too, so it goes away instead of coming back.
     let prior = entry.prior.as_ref().filter(|p| !entry.ours.matches(p));
     match (prior, current) {
         (Some(prior), current) if current.as_ref() != Some(prior) => {
@@ -789,7 +789,7 @@ fn put_back(reg: &dyn Registry, entry: &BackupEntry) -> Result<PutBack, Error> {
 }
 
 /// Puts everything back as it was before [`apply`] and removes the backup. Values somebody else
-/// changed after Arke are left alone. Without a backup, only Arke's own values are removed. Also
+/// changed after Atheer are left alone. Without a backup, only Atheer's own values are removed. Also
 /// mends a home verb that was left without a command ([`keep_home_verbs`]).
 ///
 /// # Errors
@@ -835,7 +835,7 @@ pub fn restore(reg: &dyn Registry, store: &dyn BackupStore) -> Result<Restored, 
 /// has under `Folder` ([`home_specs`]); returns how many.
 ///
 /// A program that hides menu entries writes a value of its own (`ProgrammaticAccessOnly`) in the
-/// verb's key, which so outlives Arke's values. Windows has no such verb there itself, so without
+/// verb's key, which so outlives Atheer's values. Windows has no such verb there itself, so without
 /// a command Win+E and the taskbar's icon opened an error instead of File Explorer (#2539; on
 /// 19045, Windows 11 opens it all the same). The value stays, whoever wrote it, and so does a verb
 /// that runs something. The same left under `Folder` or the Win+E class does no harm: Windows' own
@@ -868,10 +868,10 @@ fn keep_home_verbs(reg: &dyn Registry) -> Result<usize, Error> {
     Ok(kept)
 }
 
-/// The keys of a value Arke manages that may go once empty: from the value's key up to, but not
+/// The keys of a value Atheer manages that may go once empty: from the value's key up to, but not
 /// including, `Folder` or the class id's parent `CLSID`. Needed because an empty key under
 /// `HKCU\Software\Classes` hides the one Windows ships (an empty Win+E `command` key leaves
-/// Win+E doing nothing), and a backup from an older build may not list the keys Arke created.
+/// Win+E doing nothing), and a backup from an older build may not list the keys Atheer created.
 fn managed_chain(key: &str) -> Vec<String> {
     chain(key)
         .into_iter()
@@ -891,13 +891,13 @@ fn delete_empty(reg: &dyn Registry, mut keys: Vec<String>) -> Result<(), Error> 
     Ok(())
 }
 
-/// Whether any folder verb or Win+E is registered to start `exe`. Removing one copy of Arke hands
+/// Whether any folder verb or Win+E is registered to start `exe`. Removing one copy of Atheer hands
 /// folders back only when they are this copy's: another copy keeps what it registered.
 pub fn handled_by(reg: &dyn Registry, exe: &Path) -> bool {
     command_exes(reg).any(|path| same_exe(&path, exe))
 }
 
-/// The exes the folder verbs' and Win+E's commands start, where Arke wrote them.
+/// The exes the folder verbs' and Win+E's commands start, where Atheer wrote them.
 fn command_exes(reg: &dyn Registry) -> impl Iterator<Item = PathBuf> + '_ {
     FOLDER_VERBS
         .iter()
@@ -909,12 +909,12 @@ fn command_exes(reg: &dyn Registry) -> impl Iterator<Item = PathBuf> + '_ {
         .filter_map(|command| registered_exe(&command))
 }
 
-/// What a copy of Arke that never registers (a portable one) finds of a registration another run
-/// left, which nothing would ever undo: an Arke exe named by a folder verb, Win+E or Arke's COM
+/// What a copy of Atheer that never registers (a portable one) finds of a registration another run
+/// left, which nothing would ever undo: an Atheer exe named by a folder verb, Win+E or Atheer's COM
 /// class that is gone (moved or deleted: then no folder opens at all), or that is `exe` itself
 /// (registered before it became portable, and it doesn't answer as the folder handler now).
-/// Another copy of Arke that is still there keeps its registration, and another program's values
-/// are never Arke's. `exists` is asked about each exe named. Only reads.
+/// Another copy of Atheer that is still there keeps its registration, and another program's values
+/// are never Atheer's. `exists` is asked about each exe named. Only reads.
 pub fn leftover(reg: &dyn Registry, exe: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
     let server = reg
         .read(&com_class_key(), "")
@@ -926,24 +926,24 @@ pub fn leftover(reg: &dyn Registry, exe: &Path, exists: &dyn Fn(&Path) -> bool) 
         .chain(server)
         .filter(|path| {
             path.file_name()
-                .is_some_and(|name| is_arke_exe(&name.to_string_lossy()))
+                .is_some_and(|name| is_atheer_exe(&name.to_string_lossy()))
         })
         .find(|path| same_exe(path, exe) || !exists(path))
 }
 
-/// Whether the folder verbs call Arke over COM now (`DelegateExecute` is Arke's class id).
+/// Whether the folder verbs call Atheer over COM now (`DelegateExecute` is Atheer's class id).
 pub fn uses_com(reg: &dyn Registry) -> bool {
     let key = verb_key(FOLDER_VERBS[0].0);
     reg.read(&key, "DelegateExecute")
         .ok()
         .flatten()
         .and_then(|v| v.as_sz())
-        .is_some_and(|id| id.eq_ignore_ascii_case(ARKE_CLSID))
+        .is_some_and(|id| id.eq_ignore_ascii_case(ATHEER_CLSID))
 }
 
 /// The same exe: the same path without case, or the same file through a link. Scoop registers
-/// `apps\arke\current\atheer.exe` (a junction) but runs a manifest's uninstall script from the
-/// version folder (`apps\arke\0.8.0\atheer.exe`), so "Remove Arke" didn't see the registration as
+/// `apps\atheer\current\atheer.exe` (a junction) but runs a manifest's uninstall script from the
+/// version folder (`apps\atheer\0.8.0\atheer.exe`), so "Remove Atheer" didn't see the registration as
 /// its own and left folders pointing at the deleted exe.
 fn same_exe(a: &Path, b: &Path) -> bool {
     let text = |p: &Path| p.as_os_str().to_string_lossy().to_lowercase();
@@ -954,8 +954,8 @@ fn same_exe(a: &Path, b: &Path) -> bool {
         )
 }
 
-/// Who handles each command Arke can register, one line each, for problem reports: Win+E and the
-/// folder verbs, whether the command is this exe's, another Arke's or another program's, and whether
+/// Who handles each command Atheer can register, one line each, for problem reports: Win+E and the
+/// folder verbs, whether the command is this exe's, another Atheer's or another program's, and whether
 /// `DelegateExecute` is empty (otherwise the shell's own handler wins over the command). Only reads.
 /// Gives exe file names, never paths.
 pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
@@ -976,7 +976,7 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
                 command.as_deref().and_then(registered_exe),
             ) {
                 (None, _) => "not set (File Explorer)".to_string(),
-                (_, Some(path)) if path == exe => "this Arke".to_string(),
+                (_, Some(path)) if path == exe => "this Atheer".to_string(),
                 (_, Some(path)) => format!(
                     "another exe ({})",
                     path.file_name()
@@ -987,8 +987,8 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
             let delegate = match read(&key, "DelegateExecute").as_deref() {
                 None => "no DelegateExecute",
                 Some("") => "DelegateExecute empty",
-                Some(id) if id.eq_ignore_ascii_case(ARKE_CLSID) => {
-                    "DelegateExecute Arke's COM class"
+                Some(id) if id.eq_ignore_ascii_case(ATHEER_CLSID) => {
+                    "DelegateExecute Atheer's COM class"
                 }
                 Some(_) => "DelegateExecute set (the shell's own handler runs)",
             };
@@ -996,13 +996,13 @@ pub fn describe(reg: &dyn Registry, exe: &Path) -> Vec<String> {
         })
         .chain(std::iter::once({
             let server = read(
-                &classes_key(&format!(r"CLSID\{ARKE_CLSID}\LocalServer32")),
+                &classes_key(&format!(r"CLSID\{ATHEER_CLSID}\LocalServer32")),
                 "",
             );
             let who = match server.as_deref().and_then(|text| command_exe(text, "")) {
                 None if server.is_none() => "not registered".to_string(),
                 None => "another program".to_string(),
-                Some(path) if path == exe => "this Arke".to_string(),
+                Some(path) if path == exe => "this Atheer".to_string(),
                 Some(path) => format!(
                     "another exe ({})",
                     path.file_name()
@@ -1063,8 +1063,8 @@ pub fn describe_open_commands(
             let delegate_text = match delegate.as_deref() {
                 None => "no DelegateExecute",
                 Some("") => "DelegateExecute empty",
-                Some(id) if id.eq_ignore_ascii_case(ARKE_CLSID) => {
-                    "DelegateExecute Arke's COM class"
+                Some(id) if id.eq_ignore_ascii_case(ATHEER_CLSID) => {
+                    "DelegateExecute Atheer's COM class"
                 }
                 Some(_) => "DelegateExecute set",
             };
@@ -1100,7 +1100,7 @@ pub fn describe_open_commands(
         Some(who) => format!(
             "- Opening a folder with \"Open\" fails with 0x800401F5 (application not found): {who}, which is missing"
         ),
-        None => "- No Directory or Drive open command names a missing exe (a failure through Arke's COM class is \"class not registered\" or \"server execution failed\", not 0x800401F5)".to_owned(),
+        None => "- No Directory or Drive open command names a missing exe (a failure through Atheer's COM class is \"class not registered\" or \"server execution failed\", not 0x800401F5)".to_owned(),
     });
     lines
 }
@@ -1288,7 +1288,7 @@ impl BackupStore for FileBackup {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Apps\Arke\atheer.exe";
+    const EXE: &str = r"C:\Apps\Atheer\atheer.exe";
     const OPEN_CMD: &str = r"Software\Classes\Folder\shell\open\command";
     const EXPLORE_CMD: &str = r"Software\Classes\Folder\shell\explore\command";
     const NEW_WINDOW_CMD: &str = r"Software\Classes\Folder\shell\opennewwindow\command";
@@ -1326,18 +1326,18 @@ mod tests {
         );
         reg.put(EXPLORE_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(NEW_WINDOW_CMD, "", &format!(r#""{EXE}" --new-window "%1""#));
-        reg.put(NEW_WINDOW_CMD, "DelegateExecute", ARKE_CLSID);
+        reg.put(NEW_WINDOW_CMD, "DelegateExecute", ATHEER_CLSID);
         reg.put(WIN_E_CMD, "", r#""C:\Files\Files.App.Launcher.exe""#);
         reg.put(WIN_E_CMD, "DelegateExecute", "");
         reg.put(COM_SERVER, "", &format!(r#""{EXE}""#));
         assert_eq!(
             describe(&reg, exe()),
             [
-                "- folder open: this Arke, DelegateExecute empty",
+                "- folder open: this Atheer, DelegateExecute empty",
                 "- folder explore: another exe (atheer-0.2.0.exe), DelegateExecute set (the shell's own handler runs)",
-                "- folder opennewwindow: this Arke, DelegateExecute Arke's COM class",
+                "- folder opennewwindow: this Atheer, DelegateExecute Atheer's COM class",
                 "- Win+E: another program, DelegateExecute empty",
-                "- COM class: this Arke",
+                "- COM class: this Atheer",
             ]
         );
     }
@@ -1373,13 +1373,13 @@ mod tests {
         assert!(lines.iter().all(|l| !l.contains("private")), "no path");
 
         // With a `DelegateExecute` the command line isn't run, so it isn't the cause.
-        user.put(DIR_OPEN, "DelegateExecute", ARKE_CLSID);
+        user.put(DIR_OPEN, "DelegateExecute", ATHEER_CLSID);
         let lines = describe_open_commands(&user, &machine, &there);
         assert!(lines[4].contains("No Directory or Drive open command"));
     }
 
     /// What the COM class starts is told with one read (for the startup log): this exe, another
-    /// copy that is still there, nothing, an exe that is gone, or a value Arke doesn't write
+    /// copy that is still there, nothing, an exe that is gone, or a value Atheer doesn't write
     /// (#750, #793). Whether a file exists is only asked about another exe.
     #[test]
     fn tells_what_the_com_registration_starts() {
@@ -1452,13 +1452,13 @@ mod tests {
         assert!(reg.snapshot().is_empty(), "{:?}", reg.snapshot());
     }
 
-    /// A portable copy finds what another run left: an Arke exe that is gone, or itself; never
+    /// A portable copy finds what another run left: an Atheer exe that is gone, or itself; never
     /// another copy that is still there, nor another program.
     #[test]
     fn finds_a_registration_left_for_an_exe_that_is_gone() {
-        let portable = Path::new(r"D:\Arke\atheer.exe");
+        let portable = Path::new(r"D:\Atheer\atheer.exe");
         let gone = Path::new(r"C:\Users\me\Desktop\atheer.exe");
-        let installed = Path::new(r"C:\Program Files\Arke\atheer.exe");
+        let installed = Path::new(r"C:\Program Files\Atheer\atheer.exe");
         let exists = |path: &Path| path != gone;
         let reg = MemoryRegistry::default();
         assert_eq!(
@@ -1505,7 +1505,7 @@ mod tests {
     fn knows_whose_folder_handler_it_is() {
         let reg = MemoryRegistry::default();
         assert!(!handled_by(&reg, exe()));
-        // Another copy of Arke registered itself.
+        // Another copy of Atheer registered itself.
         reg.put(OPEN_CMD, "", r#""C:\Users\me\Tools\atheer.exe" "%1""#);
         assert!(!handled_by(&reg, exe()));
         // Win+E alone is enough, and case doesn't matter.
@@ -1514,7 +1514,7 @@ mod tests {
     }
 
     /// Scoop registers through its `current` junction and runs the uninstall from the version
-    /// folder: the same exe, so "Remove Arke" hands folders back to File Explorer.
+    /// folder: the same exe, so "Remove Atheer" hands folders back to File Explorer.
     #[test]
     fn a_registration_through_a_junction_is_this_exe() {
         let tmp_dir = tempfile::tempdir().unwrap();
@@ -1568,7 +1568,7 @@ mod tests {
         // Windows' own, flag and all.
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\atheer.exe" --new-window "%1""#)
+            Some(r#""C:\Apps\Atheer\atheer.exe" --new-window "%1""#)
         );
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "DelegateExecute").as_deref(),
@@ -1586,7 +1586,7 @@ mod tests {
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\atheer.exe" --home"#)
+            Some(r#""C:\Apps\Atheer\atheer.exe" --home"#)
         );
         assert_eq!(reg.text(WIN_E_CMD, "DelegateExecute").as_deref(), Some(""));
         for (key, _, _) in reg.snapshot() {
@@ -1605,7 +1605,7 @@ mod tests {
     fn win_e_is_left_to_file_explorer_unless_asked_for() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        // Someone had their own Win+E command before Arke.
+        // Someone had their own Win+E command before Atheer.
         reg.put(WIN_E_CMD, "", r#""D:\Other\fm.exe""#);
         let applied = apply_scoped(&reg, &backup, exe(), false).unwrap();
         assert_eq!(
@@ -1622,7 +1622,7 @@ mod tests {
         apply_scoped(&reg, &backup, exe(), true).unwrap();
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\atheer.exe" --home"#)
+            Some(r#""C:\Apps\Atheer\atheer.exe" --home"#)
         );
         let off = apply_scoped(&reg, &backup, exe(), false).unwrap();
         assert_eq!(off.written, 0);
@@ -1634,7 +1634,7 @@ mod tests {
         assert_eq!(reg.text(WIN_E_CMD, "DelegateExecute"), None);
         assert_eq!(reg.text(OPEN_CMD, "").unwrap(), cmd(EXE));
 
-        // Turning "Open folders in Arke" off afterwards still puts everything back.
+        // Turning "Open folders in Atheer" off afterwards still puts everything back.
         restore(&reg, &backup).unwrap();
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
@@ -1644,7 +1644,7 @@ mod tests {
     }
 
     #[test]
-    fn win_e_keys_arke_created_are_removed_when_it_is_turned_off() {
+    fn win_e_keys_atheer_created_are_removed_when_it_is_turned_off() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
@@ -1661,7 +1661,7 @@ mod tests {
     }
 
     #[test]
-    fn release_file_names_count_as_arke() {
+    fn release_file_names_count_as_atheer() {
         for name in [
             "atheer.exe",
             "Atheer.exe",
@@ -1669,15 +1669,15 @@ mod tests {
             "atheer-0.1.1-arm64.exe",
             "atheer-0.2.0-nightly.20261112.exe",
         ] {
-            assert!(is_arke_exe(name), "{name}");
+            assert!(is_atheer_exe(name), "{name}");
         }
         for name in [
             "fm.exe",
-            "arke-indexd.exe",
+            "atheer-indexd.exe",
             "arkeology.exe",
             "atheer-0.1.1.txt",
         ] {
-            assert!(!is_arke_exe(name), "{name}");
+            assert!(!is_atheer_exe(name), "{name}");
         }
     }
 
@@ -1693,10 +1693,10 @@ mod tests {
     }
 
     #[test]
-    fn an_older_arke_saved_as_the_previous_value_is_not_put_back() {
+    fn an_older_atheer_saved_as_the_previous_value_is_not_put_back() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        // What an older build left: its own command recorded as the value before Arke.
+        // What an older build left: its own command recorded as the value before Atheer.
         let old = r#""D:\dist\atheer-0.2.0-nightly.20261112.exe" "%1""#;
         backup
             .save(&Backup {
@@ -1715,7 +1715,7 @@ mod tests {
         assert_eq!(
             reg.text(OPEN_CMD, ""),
             None,
-            "neither Arke's command is left"
+            "neither Atheer's command is left"
         );
     }
 
@@ -1723,10 +1723,10 @@ mod tests {
     fn keys_left_empty_are_removed_even_without_a_record_of_creating_them() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        // An older build created the keys; the backup it left only knows another Arke's values.
-        let old_home = r#""D:\dist\arke-test.exe" --home"#;
+        // An older build created the keys; the backup it left only knows another Atheer's values.
+        let old_home = r#""D:\dist\atheer-test.exe" --home"#;
         reg.put(WIN_E_CMD, "", old_home);
-        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\arke-test.exe"));
+        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\atheer-test.exe"));
         reg.put(OPEN_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(
             r"Software\Classes\Folder\shell\open",
@@ -1747,7 +1747,7 @@ mod tests {
         assert_eq!(
             reg.text(OPEN_CMD, "DelegateExecute").as_deref(),
             Some(STOCK_DELEGATE),
-            "the value from before Arke is back"
+            "the value from before Atheer is back"
         );
         assert_eq!(
             reg.text(r"Software\Classes\Folder\shell\open", "MultiSelectModel")
@@ -1772,7 +1772,7 @@ mod tests {
 
     const THIS_PC_CMD: &str = r"Software\Classes\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\opennewwindow\command";
 
-    /// Another program's value in the key of a home verb, from before Arke or after, keeps the
+    /// Another program's value in the key of a home verb, from before Atheer or after, keeps the
     /// key there: the verb keeps Windows' own command, so Win+E opens File Explorer (#2539).
     #[test]
     fn a_home_verb_somebody_else_has_a_value_in_still_opens_file_explorer() {
@@ -1814,8 +1814,8 @@ mod tests {
         }
     }
 
-    /// One an earlier Arke left without a command is mended without a backup to go by, as
-    /// `arke --restore-explorer` runs.
+    /// One an earlier Atheer left without a command is mended without a backup to go by, as
+    /// `atheer --restore-explorer` runs.
     #[test]
     fn a_home_verb_left_without_a_command_is_mended() {
         let reg = MemoryRegistry::default();
@@ -1829,7 +1829,7 @@ mod tests {
         );
     }
 
-    /// A home verb that runs another program's command, from before Arke or after, is that
+    /// A home verb that runs another program's command, from before Atheer or after, is that
     /// program's, whichever way it runs it.
     #[test]
     fn another_programs_home_verb_is_left_as_it_was() {
@@ -1908,9 +1908,9 @@ mod tests {
         );
     }
 
-    /// With the setting on since before Arke took "Open in new window" (#1528), it is added at the
+    /// With the setting on since before Atheer took "Open in new window" (#1528), it is added at the
     /// next start, backed up like the rest: another program's values come back when it goes off,
-    /// one that says the same as Arke's included.
+    /// one that says the same as Atheer's included.
     #[test]
     fn open_in_new_window_joins_a_registration_that_lacks_it() {
         const OTHER: &str = r#""D:\Other\fm.exe" "%1""#;
@@ -1931,7 +1931,7 @@ mod tests {
         assert_eq!((applied.written, applied.repaired), (12, 0));
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "").as_deref(),
-            Some(r#""C:\Apps\Arke\atheer.exe" --new-window "%1""#)
+            Some(r#""C:\Apps\Atheer\atheer.exe" --new-window "%1""#)
         );
         restore(&reg, &backup).unwrap();
         assert_eq!(reg.snapshot(), before);
@@ -1960,7 +1960,7 @@ mod tests {
             reg.text(WIN_E_CMD, "").as_deref(),
             Some(r#""E:\Portable\atheer.exe" --home"#)
         );
-        // The repair did not turn Arke's old command into the "original".
+        // The repair did not turn Atheer's old command into the "original".
         restore(&reg, &backup).unwrap();
         assert!(reg.snapshot().is_empty(), "{:?}", reg.snapshot());
     }
@@ -1983,8 +1983,8 @@ mod tests {
         assert_eq!(reg.snapshot(), before);
     }
 
-    /// COM mode points the folder verbs at Arke's class; switching modes either way never takes
-    /// Arke's own empty value or class id for what was there before, and turning off removes the
+    /// COM mode points the folder verbs at Atheer's class; switching modes either way never takes
+    /// Atheer's own empty value or class id for what was there before, and turning off removes the
     /// class with the rest (#340).
     #[test]
     fn com_mode_delegates_to_arkes_class_and_restores_cleanly() {
@@ -2000,13 +2000,13 @@ mod tests {
         assert_eq!(applied.written, 3, "only the three DelegateExecute values");
         assert_eq!(
             reg.text(NEW_WINDOW_CMD, "DelegateExecute").as_deref(),
-            Some(ARKE_CLSID)
+            Some(ATHEER_CLSID)
         );
         assert_eq!(applied.repaired, 0);
         for key in [OPEN_CMD, EXPLORE_CMD] {
             assert_eq!(
                 reg.text(key, "DelegateExecute").as_deref(),
-                Some(ARKE_CLSID)
+                Some(ATHEER_CLSID)
             );
             assert_eq!(reg.text(key, "").unwrap(), cmd(EXE));
         }
@@ -2025,7 +2025,7 @@ mod tests {
     }
 
     /// The COM class goes in on its own, backed up, without touching the folder verbs; COM mode
-    /// then writes the verbs straight to Arke's class id, and turning off restores it all (#540).
+    /// then writes the verbs straight to Atheer's class id, and turning off restores it all (#540).
     #[test]
     fn the_com_class_is_registered_before_the_folder_verbs() {
         let reg = MemoryRegistry::default();
@@ -2058,7 +2058,7 @@ mod tests {
         for key in [OPEN_CMD, EXPLORE_CMD, NEW_WINDOW_CMD] {
             assert_eq!(
                 reg.text(key, "DelegateExecute").as_deref(),
-                Some(ARKE_CLSID)
+                Some(ATHEER_CLSID)
             );
         }
         restore(&reg, &backup).unwrap();
@@ -2117,9 +2117,9 @@ mod tests {
         let lines = describe(&reg, exe());
         assert_eq!(
             lines[0],
-            "- folder open: this Arke, DelegateExecute Arke's COM class"
+            "- folder open: this Atheer, DelegateExecute Atheer's COM class"
         );
-        assert_eq!(lines[4], "- COM class: this Arke");
+        assert_eq!(lines[4], "- COM class: this Atheer");
         reg.put(COM_SERVER, "", r#""D:\Old\atheer.exe""#);
         assert_eq!(
             describe(&reg, exe())[4],
@@ -2192,9 +2192,9 @@ mod tests {
     }
 
     #[test]
-    fn patterns_recognise_only_arke_commands() {
+    fn patterns_recognise_only_atheer_commands() {
         let cmd_pattern = Pattern::Command(r#" "%1""#.into());
-        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Arke.EXE"))));
+        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Atheer.EXE"))));
         assert!(!cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x\other.exe"))));
         assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\atheer.exe" --home"#)));
         assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\atheer.exe %1")));

@@ -172,7 +172,7 @@ fn right_aligned(bounds: Bounds<Pixels>, mut fit: Bounds<Pixels>) -> Bounds<Pixe
 
 /// A WebP, no longer than `side` (a clip's first frame), in the BGRA order GPUI draws.
 fn decode(bytes: &[u8], side: u32) -> Option<Arc<RenderImage>> {
-    let small = arke_core::thumbs::decode_thumbnail(bytes, side).ok()?;
+    let small = atheer_core::thumbs::decode_thumbnail(bytes, side).ok()?;
     let mut pixels = image::RgbaImage::from_raw(small.width, small.height, small.rgba)?;
     for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);

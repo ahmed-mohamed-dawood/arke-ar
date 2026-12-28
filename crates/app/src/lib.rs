@@ -2,54 +2,54 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke: a file explorer for Windows that never hangs.
+//! Atheer: a file explorer for Windows that never hangs.
 //!
 //! Usage:
-//!   arke [path]
-//!   arke --new-window [path]    a window of its own even when Settings › "Single window" is on
-//!   arke <path> --bench startup|scroll|scroll-grid [--bench-out file]
-//!   arke --bench index [--bench-out file]   build the search index headless, report time and
+//!   atheer [path]
+//!   atheer --new-window [path]    a window of its own even when Settings › "Single window" is on
+//!   atheer <path> --bench startup|scroll|scroll-grid [--bench-out file]
+//!   atheer --bench index [--bench-out file]   build the search index headless, report time and
 //!                                           memory (see `bench_index.rs`)
-//!   arke [folder] --bench list [--bench-out file]   list and sort 100,000 items headless
+//!   atheer [folder] --bench list [--bench-out file]   list and sort 100,000 items headless
 //!                                           (see `bench_list.rs`)
-//!   arke --check-listing <folder> [--out file]   (Windows) compare how Arke lists every folder
+//!   atheer --check-listing <folder> [--out file]   (Windows) compare how Atheer lists every folder
 //!                                           below it with how std does (see `check_listing.rs`)
-//!   arke --no-resident [path]   don't use or become the resident process
-//!   arke --dock [--no-resident] (Windows) the dock instead of a window: a floating bar of the
+//!   atheer --no-resident [path]   don't use or become the resident process
+//!   atheer --dock [--no-resident] (Windows) the dock instead of a window: a floating bar of the
 //!                               taskbar's pins and the windows that are open, above the taskbar.
 //!                               It does not hide the taskbar and takes no screen space from the
 //!                               windows (see `dock.rs`).
-//!   arke --quit                 quit the resident process
-//!   arke --api <json>           an integration API request; prints the JSON reply (see `api.rs`
+//!   atheer --quit                 quit the resident process
+//!   atheer --api <json>           an integration API request; prints the JSON reply (see `api.rs`
 //!                               and `docs/integration.md`)
-//!   arke --home                 what Win+E runs while "Open folders in Arke" is on: opens a window
-//!                               like starting Arke (Settings › "New windows open to")
-//!   arke --search <text>        a new window searching the whole computer for <text>
-//!   arke --restore-explorer     undo the folder handler registration and turn the setting off
-//!   arke --uninstall [--keep-settings] [--quiet] [--dry-run]
-//!                               remove Arke from this PC (see `uninstall.rs`)
-//!   arke --shell-host           (internal) hidden context menu process, see `shell_host.rs`
-//!   arke --thumb-host           (internal) hidden video thumbnail process, see `thumb_host.rs`
-//!   arke --video-host           (internal) hidden process playing Quick Look's videos, see `video_host.rs`
-//!   arke --phone-host           (internal) hidden process reaching phones and other portable
+//!   atheer --home                 what Win+E runs while "Open folders in Atheer" is on: opens a window
+//!                               like starting Atheer (Settings › "New windows open to")
+//!   atheer --search <text>        a new window searching the whole computer for <text>
+//!   atheer --restore-explorer     undo the folder handler registration and turn the setting off
+//!   atheer --uninstall [--keep-settings] [--quiet] [--dry-run]
+//!                               remove Atheer from this PC (see `uninstall.rs`)
+//!   atheer --shell-host           (internal) hidden context menu process, see `shell_host.rs`
+//!   atheer --thumb-host           (internal) hidden video thumbnail process, see `thumb_host.rs`
+//!   atheer --video-host           (internal) hidden process playing Quick Look's videos, see `video_host.rs`
+//!   atheer --phone-host           (internal) hidden process reaching phones and other portable
 //!                               devices, see `phone_host.rs`
-//!   arke --overlay-host         (internal) hidden process asking a program for its marks on files,
+//!   atheer --overlay-host         (internal) hidden process asking a program for its marks on files,
 //!                               see `platform/windows/overlay_host.rs`
-//!   arke --pick-file            (internal) one file dialog for Settings, see `platform/src/windows/picker.rs`
-//!   arke --admin-helper         (internal, Linux, started by pkexec as root) runs one operation as
+//!   atheer --pick-file            (internal) one file dialog for Settings, see `platform/src/windows/picker.rs`
+//!   atheer --admin-helper         (internal, Linux, started by pkexec as root) runs one operation as
 //!                               administrator, see `platform/linux/admin.rs`
-//!   arke --polkit-policy        (Linux) prints the polkit action the packages install for it
-//!   arke -Embedding             (internal) COM starts Arke for the folder verbs, see
+//!   atheer --polkit-policy        (Linux) prints the polkit action the packages install for it
+//!   atheer -Embedding             (internal) COM starts Atheer for the folder verbs, see
 //!                               `platform/windows/folder_com.rs`
-//!   arke --com-check            (internal) whether COM reaches that class
-//!   arke --register-elevated "<exe>" / --unregister-elevated "<exe>"
+//!   atheer --com-check            (internal) whether COM reaches that class
+//!   atheer --register-elevated "<exe>" / --unregister-elevated "<exe>"
 //!                               (internal, run as administrator) that class for programs running
 //!                               as administrator, see `platform/windows/machine_class.rs`
 //!
-//! With `ARKE_OLD_LISTING=1` in the environment folders are listed the way they were before 0.14
-//! (`arke_core::fs::old_listing`), for a PC where the new way goes wrong.
+//! With `ATHEER_OLD_LISTING=1` in the environment folders are listed the way they were before 0.14
+//! (`atheer_core::fs::old_listing`), for a PC where the new way goes wrong.
 //!
-//! By default the first Arke stays in the background after its last window closes, so later
+//! By default the first Atheer stays in the background after its last window closes, so later
 //! launches only open a window without reinitializing the GPU. See `instance.rs`.
 
 // Tests may unwrap and panic.
@@ -68,8 +68,8 @@
 #[macro_use]
 mod plural;
 
-// The design system and widgets live in arke-ui; they keep their paths here (`crate::theme`).
-use arke_ui::{
+// The design system and widgets live in atheer-ui; they keep their paths here (`crate::theme`).
+use atheer_ui::{
     a11y, chrome, components, file_art, keynav, motion, popup, reorder, scrollbar, slider,
     splitter, text_input, theme,
 };
@@ -170,7 +170,7 @@ mod palette;
 mod phone_host;
 mod quarantine_sweep;
 mod scheduled_sync;
-// Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
+// Where Atheer keeps its files; part of the platform layer (`platform/src/paths.rs`)
 use platform::paths;
 mod pick_file;
 mod place_names;
@@ -236,7 +236,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::RealFs;
+use atheer_core::RealFs;
 use gpui::{App, QuitMode};
 use gpui_platform::application;
 
@@ -263,14 +263,14 @@ use crate::platform::SystemShell;
 use crate::resident_service::{HandOff, hand_off, quit_with_last_window, start_resident_service};
 use crate::tray::install_tray;
 use crate::window_place::use_mica;
-use arke_core::takeover::Target;
+use atheer_core::takeover::Target;
 
-/// Single binary: `arke --indexd <command>` is the background service (arke-indexd) and opens no
+/// Single binary: `atheer --indexd <command>` is the background service (atheer-indexd) and opens no
 /// window.
 #[cfg(any(windows, target_os = "linux"))]
 pub(crate) const INDEXD_ARG: &str = "--indexd";
 
-/// Runs Arke with this process's command line: what `atheer.exe` does (its `main` only calls
+/// Runs Atheer with this process's command line: what `atheer.exe` does (its `main` only calls
 /// this). Returns the process's exit code.
 pub fn run() -> std::process::ExitCode {
     text_input::set_edit_labels(edit_label);
@@ -286,9 +286,9 @@ pub fn run() -> std::process::ExitCode {
     }
     #[cfg(any(windows, target_os = "linux"))]
     if args.get(1).map(String::as_str) == Some(INDEXD_ARG) {
-        return arke_indexd::cli::run(args[2..].to_vec(), Some(INDEXD_ARG));
+        return atheer_indexd::cli::run(args[2..].to_vec(), Some(INDEXD_ARG));
     }
-    // Before app_main: no log file (it would hold %LOCALAPPDATA%\Arke open), residency or window.
+    // Before app_main: no log file (it would hold %LOCALAPPDATA%\Atheer open), residency or window.
     // The copy Windows raised for a drive's health (#42): it reads, writes the reading and
     // exits, before any log, settings or window.
     if let Some(code) = elevated_check::run(&args) {
@@ -297,14 +297,14 @@ pub fn run() -> std::process::ExitCode {
     #[cfg(windows)]
     if args.get(1).map(String::as_str) == Some(uninstall::ARG) {
         rust_i18n::set_locale(&platform::sys::ui_locale());
-        arke_ui::direction::follow_locale(&platform::sys::ui_locale());
+        atheer_ui::direction::follow_locale(&platform::sys::ui_locale());
         return uninstall::run_cli(&args[2..]);
     }
     #[cfg(windows)]
     if args.get(1).map(String::as_str) == Some(check_listing::ARG) {
         return check_listing::run(std::env::args_os().skip(2));
     }
-    // `atheer.exe --api <json>`: asks the running Arke, prints its reply and exits (`api.rs`).
+    // `atheer.exe --api <json>`: asks the running Atheer, prints its reply and exits (`api.rs`).
     // `--api -` reads the request from stdin: Windows PowerShell 5.1 drops the quotes inside an
     // argument it passes to a program, so piping the JSON is the way that works everywhere.
     if args.get(1).map(String::as_str) == Some(api::ARG) {
@@ -324,49 +324,49 @@ pub fn run() -> std::process::ExitCode {
         return run_api_cli(json.trim());
     }
     // The platform's own one-shot helpers (on Windows a Browse button's file dialog, and whether
-    // the shell reaches Arke's folder-open COM class).
+    // the shell reaches Atheer's folder-open COM class).
     if let Some(code) = platform::sys::run_helper(&args) {
         return code;
     }
     let mut args = parse_args();
-    // As the folder handler the shell hands over every folder, virtual ones included: what Arke
+    // As the folder handler the shell hands over every folder, virtual ones included: what Atheer
     // can't show goes to Explorer right away, before anything is initialized.
     if let Some(target) = args.path.as_deref().and_then(Path::to_str) {
         // A Linux desktop hands its file manager GIO's URIs too (`trash:///`, `sftp://`).
         #[cfg(target_os = "linux")]
-        let route = arke_core::takeover::route_desktop_uri(target)
-            .unwrap_or_else(|| arke_core::takeover::route_argument(target));
+        let route = atheer_core::takeover::route_desktop_uri(target)
+            .unwrap_or_else(|| atheer_core::takeover::route_argument(target));
         #[cfg(not(target_os = "linux"))]
-        let route = arke_core::takeover::route_argument(target);
+        let route = atheer_core::takeover::route_argument(target);
         match route {
-            arke_core::takeover::Route::Explorer(target) => {
+            atheer_core::takeover::Route::Explorer(target) => {
                 hand_to_explorer(&target);
                 return std::process::ExitCode::SUCCESS;
             }
             // Home, This PC and Quick access are where File Explorer starts from Start or the
             // taskbar: File Explorer started on purpose stays File Explorer unless Win+E is meant to
-            // open Arke too.
-            arke_core::takeover::Route::Arke(Target::Home) if !settings::home_opens_arke() => {
+            // open Atheer too.
+            atheer_core::takeover::Route::Atheer(Target::Home) if !settings::home_opens_atheer() => {
                 hand_to_explorer(target);
                 return std::process::ExitCode::SUCCESS;
             }
-            // Win+E, Start or the taskbar meant "open the file explorer": start like Arke itself
+            // Win+E, Start or the taskbar meant "open the file explorer": start like Atheer itself
             // does, where Settings › "New windows open to" says (last tabs included) (#73).
-            arke_core::takeover::Route::Arke(Target::Home) => {
+            atheer_core::takeover::Route::Atheer(Target::Home) => {
                 args.path = None;
             }
-            arke_core::takeover::Route::Arke(Target::RecycleBin) => {
+            atheer_core::takeover::Route::Atheer(Target::RecycleBin) => {
                 args.path = None;
                 args.page = Some(Page::RecycleBin);
             }
-            // A server's URI from the desktop, in Arke's own spelling (`route_desktop_uri`), or a
+            // A server's URI from the desktop, in Atheer's own spelling (`route_desktop_uri`), or a
             // place in an archive.
-            arke_core::takeover::Route::Arke(Target::Folder(folder))
-                if arke_core::site::off_disk(&folder) =>
+            atheer_core::takeover::Route::Atheer(Target::Folder(folder))
+                if atheer_core::site::off_disk(&folder) =>
             {
                 args.path = Some(folder);
             }
-            arke_core::takeover::Route::Arke(Target::Folder(_)) => {}
+            atheer_core::takeover::Route::Atheer(Target::Folder(_)) => {}
         }
     }
     // Nothing else starts: no log file, tray, window or resident process.
@@ -394,15 +394,15 @@ pub fn run() -> std::process::ExitCode {
     std::process::ExitCode::SUCCESS
 }
 
-/// The folder handler's `atheer.exe` hands what Arke doesn't show to File Explorer, unless it keeps
+/// The folder handler's `atheer.exe` hands what Atheer doesn't show to File Explorer, unless it keeps
 /// coming back ([`open_request::hand_back`], #913): then nothing more is started, and that is
 /// logged once.
 fn hand_to_explorer(target: &str) {
     match open_request::hand_back(target) {
-        arke_core::takeover::Repeat::Go => {
+        atheer_core::takeover::Repeat::Go => {
             platform::sys::open_in_explorer(target);
         }
-        arke_core::takeover::Repeat::Stop { first } => {
+        atheer_core::takeover::Repeat::Stop { first } => {
             if first {
                 crashlog::init();
                 log::warn!("folder handler: {}", open_request::stopped_text(target));
@@ -450,7 +450,7 @@ fn app_main(mut args: Args) {
     {
         return;
     }
-    // Shift+click on Arke's taskbar button starts another copy with nothing to open: the Arke
+    // Shift+click on Atheer's taskbar button starts another copy with nothing to open: the Atheer
     // running opens a new window for it, as File Explorer does, not a tab (#1833). Read first,
     // while the key may still be held.
     let shift_started = args.path.is_none()
@@ -467,34 +467,34 @@ fn app_main(mut args: Args) {
     let launched_unix_ms = unix_ms_now();
     crashlog::init();
     op_log::open();
-    // Before any window or the jump list: they go by Arke's AppUserModelID, and a window pinned to
-    // the taskbar starts a plain Arke, not this process's command line (#589).
+    // Before any window or the jump list: they go by Atheer's AppUserModelID, and a window pinned to
+    // the taskbar starts a plain Atheer, not this process's command line (#589).
     platform::sys::take_taskbar_identity();
     platform::sys::refresh_ui_settings();
     rust_i18n::set_locale(&platform::sys::ui_locale());
-    arke_ui::direction::follow_locale(&platform::sys::ui_locale());
+    atheer_ui::direction::follow_locale(&platform::sys::ui_locale());
     theme::set_mica_available(use_mica());
     // On Linux this reads the package's marker file once; the settings page asks while it draws.
     let _ = update::package_manager();
     // From here any filesystem call on this thread trips a debug assertion.
-    arke_core::fs::mark_ui_thread();
-    arke_core::archive::set_free_space(platform::sys::free_space);
+    atheer_core::fs::mark_ui_thread();
+    atheer_core::archive::set_free_space(platform::sys::free_space);
     #[cfg(windows)]
-    arke_core::fs::set_windows_share_check(platform::sys::is_windows_share);
+    atheer_core::fs::set_windows_share_check(platform::sys::is_windows_share);
 
     // Relative paths resolve against the launching process's cwd, so make them absolute before
     // handing off. std::path::absolute is string handling only (GetFullPathNameW) and never touches
     // the filesystem. A server's URL or a place in an archive is no path for it: it would be made
     // a folder of the cwd.
     if let Some(path) = &args.path
-        && !arke_core::site::off_disk(path)
+        && !atheer_core::site::off_disk(path)
         && let Ok(abs) = std::path::absolute(path)
     {
         args.path = Some(abs);
     }
     args.path = args.path.take().map(open_request::into_archive);
 
-    // `arke --quit` (the installer before it replaces the exe): returns once the resident Arke is
+    // `atheer --quit` (the installer before it replaces the exe): returns once the resident Atheer is
     // gone, so its files are free.
     if args.quit {
         // Only this copy: the installer and uninstaller of one copy must not close another.
@@ -502,10 +502,10 @@ fn app_main(mut args: Args) {
             return;
         };
         match instance::quit_resident_of(&exe, Duration::from_secs(10)) {
-            instance::Quit::Gone => log::info!("--quit: resident Arke gone"),
-            instance::Quit::StillRunning => log::info!("--quit: resident Arke still running"),
+            instance::Quit::Gone => log::info!("--quit: resident Atheer gone"),
+            instance::Quit::StillRunning => log::info!("--quit: resident Atheer still running"),
             instance::Quit::OtherCopy(other) => log::info!(
-                "--quit: the resident Arke is another copy ({}), left running",
+                "--quit: the resident Atheer is another copy ({}), left running",
                 other.display()
             ),
         }
@@ -515,7 +515,7 @@ fn app_main(mut args: Args) {
     // resident one, which others would wait for while the message is up.
     #[cfg(windows)]
     if platform::sys::too_old_for_windows() {
-        log::error!("this Windows is too old for Arke's windows");
+        log::error!("this Windows is too old for Atheer's windows");
         if !args.background && !args.embedding {
             uninstall::message_box(&rust_i18n::t!("start.too_old"), false, true);
         }
@@ -538,7 +538,7 @@ fn app_main(mut args: Args) {
         return;
     }
     // Started as administrator while the shell isn't (a program running elevated opened a folder,
-    // #451): hand over to the resident Arke as usual, but never become it. With none running, start
+    // #451): hand over to the resident Atheer as usual, but never become it. With none running, start
     // again as the user through the desktop shell before anything else
     // (`platform/src/windows/elevation.rs`). Not when COM started this copy, for the same reason as
     // above (and COM doesn't start it elevated: its class is per user).
@@ -592,10 +592,10 @@ fn app_main(mut args: Args) {
                 }
                 return;
             }
-            // The resident Arke went away or doesn't answer: the copy started as the user deals
+            // The resident Atheer went away or doesn't answer: the copy started as the user deals
             // with it; failing that, a window here without residency.
             outcome if elevated => {
-                // Closes the pipe first, so the new copy can become the resident Arke.
+                // Closes the pipe first, so the new copy can become the resident Atheer.
                 drop(outcome);
                 if !relaunch_tried && platform::sys::start_unelevated(admin) {
                     crashlog::flush(Duration::from_millis(200));
@@ -610,7 +610,7 @@ fn app_main(mut args: Args) {
         None
     };
     if args.quit {
-        log::info!("no resident Arke running");
+        log::info!("no resident Atheer running");
         return;
     }
 
@@ -635,7 +635,7 @@ fn app_main(mut args: Args) {
         .as_deref()
         .filter(|_| !background && bench.is_none())
         .and_then(explorer::ahead::ColdStart::begin);
-    // The folder verbs may call the resident Arke over COM (#340).
+    // The folder verbs may call the resident Atheer over COM (#340).
     if resident && bench.is_none() && platform::takeover::registration_allowed() {
         let _ = platform::takeover::serve();
     }
@@ -647,13 +647,13 @@ fn app_main(mut args: Args) {
             "standalone mode"
         }
     );
-    if arke_core::fs::old_listing() {
-        log::info!("ARKE_OLD_LISTING is set: folders are listed as before 0.14");
+    if atheer_core::fs::old_listing() {
+        log::info!("ATHEER_OLD_LISTING is set: folders are listed as before 0.14");
     }
     // Logs where the UI thread is held up for more than half a second (`ui_stall.rs`).
     ui_stall::start();
 
-    // gpui on Windows quits when the last window closes; Arke decides itself: it may stay in the
+    // gpui on Windows quits when the last window closes; Atheer decides itself: it may stay in the
     // background, and finishes file operations first (`finish_first.rs`).
     let app = application()
         .with_assets(Assets)
@@ -747,7 +747,7 @@ fn app_main(mut args: Args) {
         let remotes = remote_shell::start(&store, cx);
         let system: Arc<dyn shell::Shell> = Arc::new(SystemShell);
         let archives = remote_shell::start_archives(Arc::clone(&system), &remotes, cx);
-        let files = arke_remote::RoutingFs::new(Arc::new(RealFs), Arc::clone(&remotes));
+        let files = atheer_remote::RoutingFs::new(Arc::new(RealFs), Arc::clone(&remotes));
         let shell = remote_shell::RemoteShell::new(system, Arc::clone(&remotes));
         let listed = Arc::clone(&archives);
         let services = Services {
@@ -778,7 +778,7 @@ fn app_main(mut args: Args) {
             follow_takeover_setting(&store, &services, cx);
             follow_win_e_hook(&store, &services, cx);
         }
-        // The key that brings Arke forward from any program (#293); none is set by default.
+        // The key that brings Atheer forward from any program (#293); none is set by default.
         if bench.is_none() {
             let services = services.clone();
             global_hotkey::follow(
@@ -789,7 +789,7 @@ fn app_main(mut args: Args) {
             );
         }
         // The shell registration follows the setting in every process that is running, resident
-        // or not; only the resident Arke decides whether the folder verbs call it.
+        // or not; only the resident Atheer decides whether the folder verbs call it.
         if bench.is_none() {
             platform::takeover::follow_registration(&store, resident, cx);
         }
@@ -810,10 +810,10 @@ fn app_main(mut args: Args) {
             );
         }
         // Auto-update: delete the old binary left from last time; check a bit after startup so it
-        // doesn't compete, then every hour while Arke keeps running (it can stay in the
+        // doesn't compete, then every hour while Atheer keeps running (it can stay in the
         // notification area for days). `auto_check` skips a tick that comes too soon after a check.
         // A download that is waiting (from before Windows restarted) waits again; with
-        // automatic updates on it goes in when Arke quits (`update_quiet.rs`).
+        // automatic updates on it goes in when Atheer quits (`update_quiet.rs`).
         if bench.is_none() {
             let (pending_tx, pending_rx) = flume::bounded(1);
             explorer::spawn_thread("update-cleanup", move || {
@@ -825,7 +825,7 @@ fn app_main(mut args: Args) {
             });
             update_quiet::mark_resident(resident, background);
             cx.on_app_quit(|cx| {
-                // Before the update goes in, which uses up why Arke quits.
+                // Before the update goes in, which uses up why Atheer quits.
                 platform::takeover::give_back_on_quit(update_quiet::quit_reason(), cx);
                 update_quiet::on_quit(cx);
                 platform::sys::before_quit();
@@ -908,7 +908,7 @@ fn app_main(mut args: Args) {
                 .quarantine_days;
             quarantine_sweep::watch(keeps);
             // The scheduled folder syncs (`scheduled_sync.rs`): each runs at its own time while
-            // Arke runs, and one whose time went while it was closed is caught up at this start.
+            // Atheer runs, and one whose time went while it was closed is caught up at this start.
             let syncs = settings::SettingsStore::global(cx)
                 .read(cx)
                 .settings

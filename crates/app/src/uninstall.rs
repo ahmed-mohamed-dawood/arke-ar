@@ -2,37 +2,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Removing Arke from this PC: Settings > About > "Remove Arke from this PC", or
-//! `arke --uninstall [--keep-settings] [--quiet] [--dry-run]` for package managers and scripts.
+//! Removing Atheer from this PC: Settings > About > "Remove Atheer from this PC", or
+//! `atheer --uninstall [--keep-settings] [--quiet] [--dry-run]` for package managers and scripts.
 //!
 //! Steps, each reported; a failed step doesn't stop the rest:
 //! 1. Quit the resident process (it holds the log and index files open).
 //! 2. Remove the search service, if installed (administrator approval, `--indexd uninstall`).
 //! 3. Hand folders back to File Explorer (`platform/windows/folder_handler.rs`); a kept settings
-//!    file gets "Open folders in Arke" turned off.
+//!    file gets "Open folders in Atheer" turned off.
 //! 4. Delete the Start menu and "Start with Windows" shortcuts.
-//! 5. Delete saved SFTP/WebDAV passwords (Credential Manager, `Arke:<host>`).
+//! 5. Delete saved SFTP/WebDAV passwords (Credential Manager, `Atheer:<host>`).
 //! 6. Clear the taskbar jump list.
-//! 7. Delete `%LOCALAPPDATA%\Arke` (index, log, downloaded updates) and, unless settings are
-//!    kept, `%APPDATA%\Arke` (settings, workspaces, trusted host keys).
+//! 7. Delete `%LOCALAPPDATA%\Atheer` (index, log, downloaded updates) and, unless settings are
+//!    kept, `%APPDATA%\Atheer` (settings, workspaces, trusted host keys).
 //! 8. Delete the exe once this process has exited (a hidden `cmd` that retries until the file is
 //!    free), unless Scoop or winget installed it: then the package manager owns it. A copy the
 //!    installer put in place is left to its uninstaller, which runs this with `--quiet` first and
 //!    then removes the files, the Start menu shortcut and the entry in Settings > Apps; "Remove
-//!    Arke from this PC" starts that uninstaller instead.
+//!    Atheer from this PC" starts that uninstaller instead.
 //!
-//! - Another copy of Arke for this user (see [`other_copies`]) shares the search service, the folder
+//! - Another copy of Atheer for this user (see [`other_copies`]) shares the search service, the folder
 //!   handler, saved passwords, the jump list and both data folders. While one is left, only this
 //!   copy's exe (and what points at it: the folder handler, the "Start with Windows" shortcut)
 //!   goes, and only a resident process running this exe is asked to quit.
-//! - Only Arke's own folders are deleted: a folder must be exactly `<base>\Arke` under the
+//! - Only Atheer's own folders are deleted: a folder must be exactly `<base>\Atheer` under the
 //!   expected base and never a drive root or a profile folder, otherwise it is refused.
-//! - The app doesn't remove itself in-process: it starts `arke --uninstall --wait-pid <pid>` and
+//! - The app doesn't remove itself in-process: it starts `atheer --uninstall --wait-pid <pid>` and
 //!   quits, so nothing of its own is open while the files go. That process shows the summary.
 //! - Without `--quiet`, the command line asks first in a message box (a GUI program can't read
 //!   the terminal reliably) and shows the summary the same way; `--quiet` asks nothing and only
 //!   prints. The administrator prompt for the search service can't be skipped.
-//! - `ARKE_UNINSTALL_SANDBOX` (automated checks with a temporary profile) leaves out the steps that
+//! - `ATHEER_UNINSTALL_SANDBOX` (automated checks with a temporary profile) leaves out the steps that
 //!   reach beyond the profile folders: the search service, saved passwords and the jump list.
 
 use std::path::{Path, PathBuf};
@@ -50,7 +50,7 @@ const DRY_RUN: &str = "--dry-run";
 /// Internal: the app that started the uninstall; waited for before anything is removed.
 const WAIT_PID: &str = "--wait-pid";
 /// Test-only: leave out steps that reach beyond the (temporary) profile folders.
-const SANDBOX_ENV: &str = "ARKE_UNINSTALL_SANDBOX";
+const SANDBOX_ENV: &str = "ATHEER_UNINSTALL_SANDBOX";
 
 /// Command line options of `--uninstall`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -88,13 +88,13 @@ pub(crate) struct Machine {
     pub(crate) local_appdata: Option<PathBuf>,
     /// The package manager that owns the exe.
     pub(crate) manager: Option<PackageManager>,
-    /// The installer put the exe here (`installer/arke.iss`); its uninstaller removes it.
+    /// The installer put the exe here (`installer/atheer.iss`); its uninstaller removes it.
     pub(crate) setup: bool,
     /// The search service is installed.
     pub(crate) service: bool,
-    /// Only touch the profile folders and the exe (see `ARKE_UNINSTALL_SANDBOX`).
+    /// Only touch the profile folders and the exe (see `ATHEER_UNINSTALL_SANDBOX`).
     pub(crate) sandbox: bool,
-    /// Other copies of Arke this user keeps ([`other_copies`]).
+    /// Other copies of Atheer this user keeps ([`other_copies`]).
     pub(crate) others: Vec<PathBuf>,
     /// What every copy shares but that points at this exe, so it goes with it.
     pub(crate) ours: Ours,
@@ -153,10 +153,10 @@ impl Machine {
     }
 }
 
-/// The installer's entry in Settings > Apps (`AppId` in `installer/arke.iss`).
+/// The installer's entry in Settings > Apps (`AppId` in `installer/atheer.iss`).
 const SETUP_UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{3593FF9D-559F-4CAF-98F5-21A310C846D4}_is1";
 
-/// Other copies of Arke this user has: installed by the installer (for this user or for all
+/// Other copies of Atheer this user has: installed by the installer (for this user or for all
 /// users), by winget or by Scoop, in the usual per-user folder, or running now in this session
 /// (a portable copy). They share the search service, the folder handler, saved passwords, the
 /// jump list and the data folders with this one. Only reads.
@@ -171,15 +171,15 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         .map(|dir| PathBuf::from(dir).join("atheer.exe"))
         .collect();
     if let Some(local) = env("LOCALAPPDATA") {
-        candidates.push(local.join(r"Programs\Arke\atheer.exe"));
-        // winget's portable install: Packages\Koimsurai.Arke_<source>\atheer.exe
+        candidates.push(local.join(r"Programs\Atheer\atheer.exe"));
+        // winget's portable install: Packages\Koimsurai.Atheer_<source>\atheer.exe
         if let Ok(dirs) = std::fs::read_dir(local.join(r"Microsoft\WinGet\Packages")) {
             candidates.extend(
                 dirs.flatten()
                     .filter(|d| {
                         d.file_name()
                             .to_string_lossy()
-                            .starts_with("Koimsurai.Arke_")
+                            .starts_with("Koimsurai.Atheer_")
                     })
                     .map(|d| d.path().join("atheer.exe")),
             );
@@ -195,7 +195,7 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         scoop_roots
             .into_iter()
             .flatten()
-            .map(|root| root.join(r"apps\arke\current\atheer.exe")),
+            .map(|root| root.join(r"apps\atheer\current\atheer.exe")),
     );
     candidates.extend(running_copies());
     distinct_others(exe, candidates)
@@ -213,8 +213,8 @@ fn distinct_others(exe: &Path, candidates: impl IntoIterator<Item = PathBuf>) ->
     out
 }
 
-/// The exes of Arke processes in this session (`arke*.exe`, not the search service, which runs
-/// in session 0 as `arke-indexd.exe`).
+/// The exes of Atheer processes in this session (`atheer*.exe`, not the search service, which runs
+/// in session 0 as `atheer-indexd.exe`).
 fn running_copies() -> Vec<PathBuf> {
     use windows::Win32::System::ProcessStatus::EnumProcesses;
     use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
@@ -244,7 +244,7 @@ fn running_copies() -> Vec<PathBuf> {
             let stem = path
                 .file_stem()
                 .map_or_default(|n| n.to_string_lossy().to_lowercase());
-            is_exe && stem.starts_with("arke") && stem != "arke-indexd"
+            is_exe && stem.starts_with("atheer") && stem != "atheer-indexd"
         })
         .collect()
 }
@@ -269,19 +269,19 @@ pub(crate) enum Step {
     DeleteShortcut(Shortcut, PathBuf),
     ForgetPasswords,
     ClearJumpList,
-    /// `%LOCALAPPDATA%\Arke`: rebuilt by Arke, nothing of the user's.
+    /// `%LOCALAPPDATA%\Atheer`: rebuilt by Atheer, nothing of the user's.
     DeleteData(PathBuf),
-    /// `%APPDATA%\Arke`: settings, workspaces, trusted host keys.
+    /// `%APPDATA%\Atheer`: settings, workspaces, trusted host keys.
     DeleteSettings(PathBuf),
     KeepSettings(PathBuf),
-    /// `%APPDATA%\Arke` kept although it was to be deleted: handing folders back failed, and the
+    /// `%APPDATA%\Atheer` kept although it was to be deleted: handing folders back failed, and the
     /// backup of what to put back is in it. Running the removal again can then finish (#360).
     KeepForRetry(PathBuf),
     DeleteExe(PathBuf),
     KeepExe(PackageManager),
     /// The installer's uninstaller removes the files and the Start menu shortcut.
     LeaveToSetup,
-    /// Another copy of Arke stays, with everything it shares with this one.
+    /// Another copy of Atheer stays, with everything it shares with this one.
     KeepShared(PathBuf),
 }
 
@@ -290,7 +290,7 @@ pub(crate) fn plan(m: &Machine, keep_settings: bool) -> Vec<Step> {
     if let Some(other) = m.others.first() {
         return plan_with_other_copy(m, other);
     }
-    let arke = |base: &PathBuf| base.join("Arke");
+    let atheer = |base: &PathBuf| base.join("Atheer");
     let mut steps = vec![Step::QuitArke];
     if m.service {
         steps.push(Step::RemoveService);
@@ -300,7 +300,7 @@ pub(crate) fn plan(m: &Machine, keep_settings: bool) -> Vec<Step> {
             .appdata
             .as_ref()
             .filter(|_| keep_settings)
-            .map(|a| arke(a).join("settings.json")),
+            .map(|a| atheer(a).join("settings.json")),
     });
     if let Some(appdata) = &m.appdata {
         // The installer's own Start menu shortcut goes with its uninstaller.
@@ -320,13 +320,13 @@ pub(crate) fn plan(m: &Machine, keep_settings: bool) -> Vec<Step> {
         steps.push(Step::ClearJumpList);
     }
     if let Some(local) = &m.local_appdata {
-        steps.push(Step::DeleteData(arke(local)));
+        steps.push(Step::DeleteData(atheer(local)));
     }
     if let Some(appdata) = &m.appdata {
         steps.push(if keep_settings {
-            Step::KeepSettings(arke(appdata))
+            Step::KeepSettings(atheer(appdata))
         } else {
-            Step::DeleteSettings(arke(appdata))
+            Step::DeleteSettings(atheer(appdata))
         });
     }
     steps.push(match m.manager {
@@ -337,7 +337,7 @@ pub(crate) fn plan(m: &Machine, keep_settings: bool) -> Vec<Step> {
     steps
 }
 
-/// [`plan`] while `other` (another copy of Arke) stays: only this copy and what points at it go.
+/// [`plan`] while `other` (another copy of Atheer) stays: only this copy and what points at it go.
 fn plan_with_other_copy(m: &Machine, other: &Path) -> Vec<Step> {
     let mut steps = vec![Step::QuitArke, Step::KeepShared(other.to_path_buf())];
     if m.ours.folder_handler {
@@ -347,7 +347,7 @@ fn plan_with_other_copy(m: &Machine, other: &Path) -> Vec<Step> {
             settings: m
                 .appdata
                 .as_ref()
-                .map(|a| a.join("Arke").join("settings.json")),
+                .map(|a| a.join("Atheer").join("settings.json")),
         });
     }
     if let Some(appdata) = &m.appdata {
@@ -376,19 +376,19 @@ fn plan_with_other_copy(m: &Machine, other: &Path) -> Vec<Step> {
 /// Why a path was not deleted.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub(crate) enum Refused {
-    /// Not Arke's own folder (or file), so it is never deleted.
+    /// Not Atheer's own folder (or file), so it is never deleted.
     #[error("{}", t!("uninstall.refused", path = .0.display().to_string()))]
     NotArke(PathBuf),
 }
 
-/// Checks that `folder` is Arke's own: `<base>\Arke`, where `base` is an absolute folder below a
+/// Checks that `folder` is Atheer's own: `<base>\Atheer`, where `base` is an absolute folder below a
 /// drive root and not the folder holding user profiles (`C:\Users`).
 pub(crate) fn check_folder(folder: &Path) -> Result<(), Refused> {
     let refuse = || Refused::NotArke(folder.to_path_buf());
-    let named_arke = folder
+    let named_atheer = folder
         .file_name()
         .and_then(|n| n.to_str())
-        .is_some_and(|n| n.eq_ignore_ascii_case("Arke"));
+        .is_some_and(|n| n.eq_ignore_ascii_case("Atheer"));
     let base = folder.parent().ok_or_else(refuse)?;
     let base_is_root = base.parent().is_none();
     let base_holds_profiles = base
@@ -396,8 +396,8 @@ pub(crate) fn check_folder(folder: &Path) -> Result<(), Refused> {
         .and_then(|n| n.to_str())
         .is_some_and(|n| n.eq_ignore_ascii_case("Users"));
     let is_profile = std::env::var_os("USERPROFILE")
-        .is_some_and(|p| arke_core::path::same(Path::new(&p), folder));
-    if !folder.is_absolute() || !named_arke || base_is_root || base_holds_profiles || is_profile {
+        .is_some_and(|p| atheer_core::path::same(Path::new(&p), folder));
+    if !folder.is_absolute() || !named_atheer || base_is_root || base_holds_profiles || is_profile {
         return Err(refuse());
     }
     Ok(())
@@ -456,7 +456,7 @@ pub(crate) enum Outcome {
 }
 
 /// Ends every other process running `exe` (this one excepted) and returns how many: what is
-/// left once the resident Arke has quit is context menu helpers finishing a command.
+/// left once the resident Atheer has quit is context menu helpers finishing a command.
 fn stop_other_copies(exe: &Path) -> usize {
     use windows::Win32::System::ProcessStatus::EnumProcesses;
     use windows::Win32::System::Threading::{
@@ -561,11 +561,11 @@ fn run_step(step: &Step, exe: &Path) -> Outcome {
         Step::QuitArke => {
             use crate::instance::Quit;
             let quit = crate::instance::quit_resident_of(exe, Duration::from_secs(15));
-            // A context menu helper that just ran a command stays a while after Arke quits
-            // (`shell_host.rs`) and keeps the exe busy; Arke is going, so it goes too.
+            // A context menu helper that just ran a command stays a while after Atheer quits
+            // (`shell_host.rs`) and keeps the exe busy; Atheer is going, so it goes too.
             let stopped = stop_other_copies(exe);
             if stopped > 0 {
-                log::info!("uninstall: stopped {stopped} leftover Arke processes");
+                log::info!("uninstall: stopped {stopped} leftover Atheer processes");
             }
             match quit {
                 Quit::Gone => Outcome::Done(None),
@@ -605,7 +605,7 @@ fn run_step(step: &Step, exe: &Path) -> Outcome {
             crate::platform::windows::remove_shortcut(path)
                 .map_or_else(|e| io_error(&e), |()| Outcome::Done(None))
         }
-        Step::ForgetPasswords => match arke_remote::creds::forget_all() {
+        Step::ForgetPasswords => match atheer_remote::creds::forget_all() {
             Ok(0) => Outcome::Skipped(t!("uninstall.none").into_owned()),
             Ok(n) => Outcome::Done(Some(tn!("uninstall.passwords_removed", n).into_owned())),
             Err(err) => Outcome::Failed(err.to_string()),
@@ -629,7 +629,7 @@ fn run_step(step: &Step, exe: &Path) -> Outcome {
     }
 }
 
-/// Deletes one of Arke's folders after [`check_folder`].
+/// Deletes one of Atheer's folders after [`check_folder`].
 fn delete_folder(folder: &Path) -> Outcome {
     if let Err(refused) = check_folder(folder) {
         return Outcome::Failed(refused.to_string());
@@ -698,8 +698,8 @@ pub(crate) fn message_box(text: &str, ask: bool, warning: bool) -> bool {
         MB_YESNO, MessageBoxW,
     };
     use windows::core::PCWSTR;
-    let text = arke_core::wide(text);
-    let title = arke_core::wide("Arke");
+    let text = atheer_core::wide(text);
+    let title = atheer_core::wide("Atheer");
     let mut style = MB_SETFOREGROUND;
     style |= if ask { MB_YESNO | MB_DEFBUTTON2 } else { MB_OK };
     style |= if ask || warning {
@@ -712,7 +712,7 @@ pub(crate) fn message_box(text: &str, ask: bool, warning: bool) -> bool {
     answer == IDYES || answer == IDOK
 }
 
-/// `arke --uninstall ...`: runs everything and returns the exit code (1 if a step failed).
+/// `atheer --uninstall ...`: runs everything and returns the exit code (1 if a step failed).
 pub(crate) fn run_cli(args: &[String]) -> std::process::ExitCode {
     use crate::bench_index::console;
     let options = Options::parse(args);
@@ -722,8 +722,8 @@ pub(crate) fn run_cli(args: &[String]) -> std::process::ExitCode {
         wait_for_exit(pid);
     }
     // Asks the service manager only; nothing is changed.
-    let Some(machine) = Machine::detect(arke_indexd::client::installed()) else {
-        console::stderr("arke: cannot find its own exe\n");
+    let Some(machine) = Machine::detect(atheer_indexd::client::installed()) else {
+        console::stderr("atheer: cannot find its own exe\n");
         return std::process::ExitCode::FAILURE;
     };
     let steps = plan(&machine, options.keep_settings);
@@ -776,22 +776,22 @@ pub(crate) fn run_cli(args: &[String]) -> std::process::ExitCode {
     }
 }
 
-/// From the app: starts `arke --uninstall --wait-pid <this> [--keep-settings]`, which finishes
+/// From the app: starts `atheer --uninstall --wait-pid <this> [--keep-settings]`, which finishes
 /// after the app has quit. The caller quits right after this returns `Ok`.
 pub(crate) fn start_from_app(keep_settings: bool) -> std::io::Result<()> {
     use std::os::windows::process::CommandExt as _;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    // A test pressing "Remove Arke" (the keyboard reach tests press every button) would start
+    // A test pressing "Remove Atheer" (the keyboard reach tests press every button) would start
     // the test binary as the uninstaller and quit the app under the test: it gets the error
     // instead, which the dialog shows.
     if cfg!(test) {
-        return Err(std::io::Error::other("tests never remove Arke"));
+        return Err(std::io::Error::other("tests never remove Atheer"));
     }
     let exe = crate::paths::own_exe()?;
     if crate::update::installed_by_setup()
         && let Some(dir) = exe.parent()
     {
-        // The installer's uninstaller: it runs `--uninstall --quiet` for Arke's own changes, then
+        // The installer's uninstaller: it runs `--uninstall --quiet` for Atheer's own changes, then
         // removes the files and the entry in Settings > Apps. The user already confirmed here.
         return std::process::Command::new(dir.join(crate::update::SETUP_UNINSTALLER))
             .arg("/SILENT")
@@ -810,7 +810,7 @@ pub(crate) fn start_from_app(keep_settings: bool) -> std::io::Result<()> {
         .arg(WAIT_PID)
         .arg(std::process::id().to_string())
         // The summary in the language the app shows now (the settings may be gone by then).
-        .env("ARKE_LANG", &*rust_i18n::locale())
+        .env("ATHEER_LANG", &*rust_i18n::locale())
         .current_dir(std::env::temp_dir())
         .creation_flags(CREATE_NO_WINDOW);
     if keep_settings {
@@ -872,19 +872,19 @@ mod tests {
                 Step::DeleteShortcut(
                     Shortcut::StartMenu,
                     PathBuf::from(
-                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Arke.lnk"
+                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Atheer.lnk"
                     )
                 ),
                 Step::DeleteShortcut(
                     Shortcut::Startup,
                     PathBuf::from(
-                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Arke.lnk"
+                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Atheer.lnk"
                     )
                 ),
                 Step::ForgetPasswords,
                 Step::ClearJumpList,
-                Step::DeleteData(PathBuf::from(r"C:\Users\me\AppData\Local\Arke")),
-                Step::DeleteSettings(PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke")),
+                Step::DeleteData(PathBuf::from(r"C:\Users\me\AppData\Local\Atheer")),
+                Step::DeleteSettings(PathBuf::from(r"C:\Users\me\AppData\Roaming\Atheer")),
                 Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\atheer.exe")),
             ]
         );
@@ -895,7 +895,7 @@ mod tests {
     #[test]
     fn another_copy_keeps_what_is_shared() {
         let root = Path::new(r"C:\Users\me\AppData");
-        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Arke\atheer.exe");
+        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Atheer\atheer.exe");
         let mut m = machine(root);
         m.service = true;
         m.others = vec![other.clone()];
@@ -908,19 +908,19 @@ mod tests {
                     Step::KeepShared(other.clone()),
                     Step::RestoreFolderHandler {
                         settings: Some(PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Arke\settings.json"
+                            r"C:\Users\me\AppData\Roaming\Atheer\settings.json"
                         )),
                     },
                     Step::DeleteShortcut(
                         Shortcut::StartMenu,
                         PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Arke.lnk"
+                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Atheer.lnk"
                         )
                     ),
                     Step::DeleteShortcut(
                         Shortcut::Startup,
                         PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Arke.lnk"
+                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Atheer.lnk"
                         )
                     ),
                     Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\atheer.exe")),
@@ -961,17 +961,17 @@ mod tests {
 
     #[test]
     fn matches_its_own_exe_only() {
-        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\Arke\atheer.exe");
+        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\Atheer\atheer.exe");
         assert!(crate::instance::same_file(
-            Path::new(r"c:\users\ME\appdata\local\programs\arke\ARKE.EXE"),
+            Path::new(r"c:\users\ME\appdata\local\programs\atheer\ATHEER.EXE"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"D:\Arke\atheer.exe"),
+            Path::new(r"D:\Atheer\atheer.exe"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"C:\Users\me\AppData\Local\Programs\Arke\atheer.exe.old"),
+            Path::new(r"C:\Users\me\AppData\Local\Programs\Atheer\atheer.exe.old"),
             exe
         ));
     }
@@ -980,7 +980,7 @@ mod tests {
     fn leaves_an_installed_copy_to_its_uninstaller() {
         let root = Path::new(r"C:\Users\me\AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Arke\atheer.exe");
+        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Atheer\atheer.exe");
         m.setup = true;
         let steps = plan(&m, false);
         assert_eq!(steps.last(), Some(&Step::LeaveToSetup));
@@ -990,7 +990,7 @@ mod tests {
                 .any(|s| matches!(s, Step::DeleteShortcut(Shortcut::StartMenu, _))),
             "the installer's shortcut goes with its uninstaller"
         );
-        assert!(steps.contains(&Step::DeleteSettings(root.join("Roaming").join("Arke"))));
+        assert!(steps.contains(&Step::DeleteSettings(root.join("Roaming").join("Atheer"))));
         assert!(
             steps
                 .iter()
@@ -1002,7 +1002,7 @@ mod tests {
     fn keeps_settings_and_package_managed_exes() {
         let root = Path::new(r"C:\Users\me\AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\arke\current\atheer.exe");
+        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\atheer\current\atheer.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         let steps = plan(&m, true);
         assert!(
@@ -1011,11 +1011,11 @@ mod tests {
         );
         assert!(steps.contains(&Step::RestoreFolderHandler {
             settings: Some(PathBuf::from(
-                r"C:\Users\me\AppData\Roaming\Arke\settings.json"
+                r"C:\Users\me\AppData\Roaming\Atheer\settings.json"
             ))
         }));
         assert!(steps.contains(&Step::KeepSettings(PathBuf::from(
-            r"C:\Users\me\AppData\Roaming\Arke"
+            r"C:\Users\me\AppData\Roaming\Atheer"
         ))));
         assert!(
             !steps.iter().any(|s| matches!(s, Step::DeleteSettings(_))),
@@ -1024,16 +1024,16 @@ mod tests {
         // Passwords go even when settings stay.
         assert!(steps.contains(&Step::ForgetPasswords));
         assert_eq!(steps.last(), Some(&Step::KeepExe(PackageManager::Scoop)));
-        // winget's portable folder too; a plain folder is Arke's to delete.
+        // winget's portable folder too; a plain folder is Atheer's to delete.
         let winget = PathBuf::from(
-            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\atheer.exe",
+            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Atheer_x\atheer.exe",
         );
         m.manager = crate::update::package_manager_for(&winget, &[]);
         assert_eq!(
             plan(&m, false).last(),
             Some(&Step::KeepExe(PackageManager::Winget))
         );
-        m.exe = PathBuf::from(r"D:\Apps\Arke\atheer.exe");
+        m.exe = PathBuf::from(r"D:\Apps\Atheer\atheer.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         assert_eq!(
             plan(&m, false).last(),
@@ -1043,7 +1043,7 @@ mod tests {
 
     #[test]
     fn sandbox_and_missing_folders_leave_steps_out() {
-        let mut m = machine(Path::new(r"C:\Temp\arke-test"));
+        let mut m = machine(Path::new(r"C:\Temp\atheer-test"));
         m.sandbox = true;
         m.appdata = None;
         let steps = plan(&m, false);
@@ -1055,22 +1055,22 @@ mod tests {
                 .any(|s| matches!(s, Step::DeleteShortcut(..) | Step::DeleteSettings(_)))
         );
         assert!(steps.contains(&Step::DeleteData(PathBuf::from(
-            r"C:\Temp\arke-test\Local\Arke"
+            r"C:\Temp\atheer-test\Local\Atheer"
         ))));
     }
 
     #[test]
     fn refuses_folders_that_are_not_arkes_own() {
-        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Roaming\Arke")).is_ok());
-        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Local\arke")).is_ok());
+        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Roaming\Atheer")).is_ok());
+        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Local\atheer")).is_ok());
         for bad in [
-            r"C:\Arke",
+            r"C:\Atheer",
             r"C:\",
             r"C:\Users\me\AppData\Roaming",
-            r"C:\Users\Arke",
-            r"Arke",
-            r"AppData\Arke",
-            r"C:\Users\me\AppData\Roaming\Arke\..",
+            r"C:\Users\Atheer",
+            r"Atheer",
+            r"AppData\Atheer",
+            r"C:\Users\me\AppData\Roaming\Atheer\..",
             r"C:\Users\me\AppData\Roaming\Arkey",
         ] {
             assert!(check_folder(Path::new(bad)).is_err(), "{bad}");
@@ -1078,23 +1078,23 @@ mod tests {
     }
 
     #[test]
-    fn deletes_only_the_arke_folder_in_a_temp_profile() {
+    fn deletes_only_the_atheer_folder_in_a_temp_profile() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let root = tmp_dir.path().to_path_buf();
         let roaming = root.join("Roaming");
-        let arke = roaming.join("Arke");
-        std::fs::create_dir_all(arke.join("sub")).unwrap();
-        std::fs::write(arke.join("settings.json"), b"{}").unwrap();
-        std::fs::write(arke.join("sub").join("x.json"), b"{}").unwrap();
+        let atheer = roaming.join("Atheer");
+        std::fs::create_dir_all(atheer.join("sub")).unwrap();
+        std::fs::write(atheer.join("settings.json"), b"{}").unwrap();
+        std::fs::write(atheer.join("sub").join("x.json"), b"{}").unwrap();
         let neighbour = roaming.join("Other");
         std::fs::create_dir_all(&neighbour).unwrap();
         std::fs::write(neighbour.join("keep.txt"), b"mine").unwrap();
 
-        assert_eq!(delete_folder(&arke), Outcome::Done(None));
-        assert!(!arke.exists());
+        assert_eq!(delete_folder(&atheer), Outcome::Done(None));
+        assert!(!atheer.exists());
         assert!(neighbour.join("keep.txt").exists(), "neighbours stay");
         assert!(roaming.exists(), "the parent stays");
-        assert!(matches!(delete_folder(&arke), Outcome::Skipped(_)));
+        assert!(matches!(delete_folder(&atheer), Outcome::Skipped(_)));
         assert!(matches!(delete_folder(&neighbour), Outcome::Failed(_)));
         assert!(neighbour.exists());
     }
@@ -1108,7 +1108,7 @@ mod tests {
         assert!(command.contains(r#""C:\Program Files (x86)\My Tools & Co\atheer.exe.old""#));
         assert!(command.contains("for /l %i in (1,1,60)"));
         assert!(check_exe(Path::new(r"C:\x\100%\atheer.exe")).is_err());
-        assert!(check_exe(Path::new(r"C:\x\arke.dll")).is_err());
+        assert!(check_exe(Path::new(r"C:\x\atheer.dll")).is_err());
         assert!(check_exe(Path::new(r"atheer.exe")).is_err());
     }
 
@@ -1138,7 +1138,7 @@ mod tests {
     /// as planned, and nothing else changes.
     #[test]
     fn the_settings_stay_when_folders_were_not_handed_back() {
-        let settings = PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke");
+        let settings = PathBuf::from(r"C:\Users\me\AppData\Roaming\Atheer");
         assert_eq!(
             after_restore(Step::DeleteSettings(settings.clone()), true),
             Step::KeepForRetry(settings.clone())
@@ -1147,12 +1147,12 @@ mod tests {
             after_restore(Step::DeleteSettings(settings.clone()), false),
             Step::DeleteSettings(settings.clone())
         );
-        let data = PathBuf::from(r"C:\Users\me\AppData\Local\Arke");
+        let data = PathBuf::from(r"C:\Users\me\AppData\Local\Atheer");
         assert_eq!(
             after_restore(Step::DeleteData(data.clone()), true),
             Step::DeleteData(data)
         );
-        assert!(label(&Step::KeepForRetry(settings.clone())).contains(r"Roaming\Arke"));
+        assert!(label(&Step::KeepForRetry(settings.clone())).contains(r"Roaming\Atheer"));
         assert!(matches!(
             run_step(&Step::KeepForRetry(settings), Path::new(r"C:\x\atheer.exe")),
             Outcome::Skipped(_)

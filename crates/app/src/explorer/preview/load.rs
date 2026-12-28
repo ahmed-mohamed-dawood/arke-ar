@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::archive::{ArchiveListing, archive_kind};
-use arke_core::archive_path::in_archive;
-use arke_core::filetype::{FileKind, file_kind, known_kind, preview_kind, sniffed_kind};
-use arke_core::format::format_size;
-use arke_core::site::off_disk;
-use arke_core::text::decode_text;
-use arke_core::{Entry, Fs};
+use atheer_core::archive::{ArchiveListing, archive_kind};
+use atheer_core::archive_path::in_archive;
+use atheer_core::filetype::{FileKind, file_kind, known_kind, preview_kind, sniffed_kind};
+use atheer_core::format::format_size;
+use atheer_core::site::off_disk;
+use atheer_core::text::decode_text;
+use atheer_core::{Entry, Fs};
 use gpui::{Context, Pixels, point, px};
 use rust_i18n::t;
 
@@ -199,7 +199,7 @@ pub(super) fn load_folder(
     fs: &dyn Fs,
     path: &Path,
     show_hidden: bool,
-    sort: arke_core::SortSpec,
+    sort: atheer_core::SortSpec,
 ) -> PreviewData {
     let Ok(iter) = fs.read_dir(path) else {
         return PreviewData::Nothing;
@@ -216,7 +216,7 @@ pub(super) fn load_folder(
 
 /// An archive listing, or why it can't be read (shown instead of a blank preview).
 pub(super) fn archive_preview(
-    listing: Result<ArchiveListing, arke_core::archive::ArchiveError>,
+    listing: Result<ArchiveListing, atheer_core::archive::ArchiveError>,
 ) -> PreviewData {
     match listing {
         Ok(listing) => PreviewData::Archive(listing.into_tree_order()),
@@ -380,7 +380,7 @@ pub(super) fn load_gzip(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Ent
     let Ok(reader) = fs.open(path) else {
         return PreviewData::Nothing;
     };
-    let Ok(info) = arke_core::gzip::inspect(reader, TEXT_HEAD) else {
+    let Ok(info) = atheer_core::gzip::inspect(reader, TEXT_HEAD) else {
         return PreviewData::Nothing;
     };
     // `gzip` run on a pipe stores no name: the file's own name without `.gz` is the best guess.
@@ -401,8 +401,8 @@ pub(super) fn load_gzip(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Ent
             let marks = Path::new(&name)
                 .extension()
                 .and_then(|e| e.to_str())
-                .and_then(arke_core::highlight::lang_for)
-                .map_or_default(|lang| arke_core::highlight::highlight(&text, lang));
+                .and_then(atheer_core::highlight::lang_for)
+                .map_or_default(|lang| atheer_core::highlight::highlight(&text, lang));
             (split_lines(&text, &marks), encoding)
         })
     };
@@ -426,7 +426,7 @@ pub(super) fn gzip_summary(inner: &GzipInner) -> String {
 /// A Markdown file's preview: images show their description, or a localized placeholder (#547).
 pub(super) fn markdown_preview(text: &str) -> PreviewData {
     let placeholder = t!("preview.md_image");
-    PreviewData::Markdown(arke_core::markdown::parse_with(
+    PreviewData::Markdown(atheer_core::markdown::parse_with(
         &markdown_lines(text),
         &placeholder,
     ))
@@ -444,7 +444,7 @@ const MD_IMAGE_SIDE: u32 = 1000;
 /// leading out of it) is left out and shows its description. On a server and in an archive
 /// nothing is read. Background thread.
 ///
-/// [`local_image_path`]: arke_core::markdown::local_image_path
+/// [`local_image_path`]: atheer_core::markdown::local_image_path
 pub(super) fn load_markdown_images(
     fs: &dyn Fs,
     dir: &Path,
@@ -458,7 +458,7 @@ pub(super) fn load_markdown_images(
         .iter()
         .take(MD_IMAGES_MAX)
         .filter_map(|src| {
-            let path = dir.join(arke_core::markdown::local_image_path(src)?);
+            let path = dir.join(atheer_core::markdown::local_image_path(src)?);
             // Resolving links: what a link under the folder points at must be under it too. A
             // path that doesn't resolve isn't on the disk, and reading it fails (or, for the
             // test file system, is what the test wants read).
@@ -468,9 +468,9 @@ pub(super) fn load_markdown_images(
                 return None;
             }
             let bytes = fs
-                .read(&path, arke_core::filetype::MAX_THUMBNAIL_SOURCE)
+                .read(&path, atheer_core::filetype::MAX_THUMBNAIL_SOURCE)
                 .ok()?;
-            let photo = arke_core::thumbs::decode_photo(&bytes, MD_IMAGE_SIDE).ok()?;
+            let photo = atheer_core::thumbs::decode_photo(&bytes, MD_IMAGE_SIDE).ok()?;
             let (width, height) = (photo.image.width, photo.image.height);
             let image = crate::media::to_render_image(photo.image)?;
             Some((
@@ -488,8 +488,8 @@ pub(super) fn load_markdown_images(
 /// A picture that stands for the file (a video's frame, cover art, a design file's thumbnail),
 /// shown like an image; its size is the picture's.
 pub(super) fn picture_data(
-    picture: arke_core::thumbs::Thumbnail,
-    turn: Option<arke_core::picture_turn::Turn>,
+    picture: atheer_core::thumbs::Thumbnail,
+    turn: Option<atheer_core::picture_turn::Turn>,
 ) -> PreviewData {
     // The picture the way the reader turned it (#22).
     let picture = match turn {
@@ -509,13 +509,13 @@ pub(super) fn picture_data(
 
 /// A decoded photo with its own size and capture info.
 fn photo_data(
-    photo: arke_core::thumbs::Photo,
-    turn: Option<arke_core::picture_turn::Turn>,
+    photo: atheer_core::thumbs::Photo,
+    turn: Option<atheer_core::picture_turn::Turn>,
 ) -> PreviewData {
     // The picture the way the reader turned it (#22); its own size turns with it.
     let quarter = matches!(
         turn,
-        Some(arke_core::picture_turn::Turn::Right | arke_core::picture_turn::Turn::Left)
+        Some(atheer_core::picture_turn::Turn::Right | atheer_core::picture_turn::Turn::Left)
     );
     let (width, height) = if quarter {
         (photo.height, photo.width)
@@ -535,13 +535,13 @@ fn photo_data(
 }
 
 /// Cases [`shell_picture`] logged as having no size to give in this run.
-static NO_SIZE_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
+static NO_SIZE_LOGGED: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
-/// A picture Arke has no decoder for (HEIC, AVIF, JPEG XL), or can't decode (too big, or damaged
+/// A picture Atheer has no decoder for (HEIC, AVIF, JPEG XL), or can't decode (too big, or damaged
 /// as far as it is concerned): the picture Windows' provider for it makes (#1392, #1657), at the
 /// preview's size, in the thumbnail host. With no provider there is none and the preview is
 /// empty. That picture's size isn't the file's ([`shows_pixel_size`]), but the file's own is read
-/// from its header where Arke reads that (JPEG XL's, #1661, and a picture it decodes elsewhere)
+/// from its header where Atheer reads that (JPEG XL's, #1661, and a picture it decodes elsewhere)
 /// and given instead, so the details and the zoom are the file's. A JPEG XL file whose header
 /// can't be read has no size to give, and no preview; another picture then keeps the size of
 /// the one Windows made.
@@ -550,17 +550,17 @@ fn shell_picture(
     shell: &dyn Shell,
     path: &Path,
     entry: &Entry,
-    turn: Option<arke_core::picture_turn::Turn>,
+    turn: Option<atheer_core::picture_turn::Turn>,
 ) -> PreviewData {
     let Some(picture) = shell.video_thumbnail(path, IMAGE_SIDE).ok().flatten() else {
         return PreviewData::Nothing;
     };
-    let jxl = arke_core::filetype::is_jxl_extension(entry.extension());
-    if !jxl && !arke_core::filetype::can_read_photo_header(entry) {
+    let jxl = atheer_core::filetype::is_jxl_extension(entry.extension());
+    if !jxl && !atheer_core::filetype::can_read_photo_header(entry) {
         return picture_data(picture, turn);
     }
     let cache = crate::media::thumb_cache();
-    let meta = arke_core::photo_meta::load(cache, fs, path, entry.modified, entry.size);
+    let meta = atheer_core::photo_meta::load(cache, fs, path, entry.modified, entry.size);
     if meta.aspect().is_none() {
         return if jxl {
             // Windows made a picture but there is no size to give it: say so once, so the log
@@ -593,16 +593,16 @@ fn unseen_size(
     fs: &dyn Fs,
     path: &Path,
     entry: &Entry,
-) -> Option<arke_core::media_info::MediaDetails> {
-    if !arke_core::filetype::is_jxl_extension(entry.extension())
-        || !arke_core::filetype::can_read_photo_header(entry)
+) -> Option<atheer_core::media_info::MediaDetails> {
+    if !atheer_core::filetype::is_jxl_extension(entry.extension())
+        || !atheer_core::filetype::can_read_photo_header(entry)
     {
         return None;
     }
     let cache = crate::media::thumb_cache();
-    let meta = arke_core::photo_meta::load(cache, fs, path, entry.modified, entry.size);
+    let meta = atheer_core::photo_meta::load(cache, fs, path, entry.modified, entry.size);
     meta.aspect()?;
-    Some(arke_core::media_info::MediaDetails {
+    Some(atheer_core::media_info::MediaDetails {
         width: Some(meta.width),
         height: Some(meta.height),
         ..Default::default()
@@ -617,19 +617,19 @@ pub(super) fn shows_pixel_size(path: &Path, entry: &Entry) -> bool {
     let ext = entry.extension();
     let kind = known_kind(path, entry);
     !matches!(kind, FileKind::Video | FileKind::Audio | FileKind::Font)
-        // A type Arke doesn't know shows the picture its program makes, unless it holds one.
-        && (kind == FileKind::Image || !arke_core::filetype::is_unknown_type(entry))
+        // A type Atheer doesn't know shows the picture its program makes, unless it holds one.
+        && (kind == FileKind::Image || !atheer_core::filetype::is_unknown_type(entry))
         && ext != "svg"
-        && (!arke_core::filetype::is_shell_image_extension(ext)
-            || arke_core::filetype::is_jxl_extension(ext))
-        && arke_core::filetype::design_file(ext).is_none()
+        && (!atheer_core::filetype::is_shell_image_extension(ext)
+            || atheer_core::filetype::is_jxl_extension(ext))
+        && atheer_core::filetype::design_file(ext).is_none()
 }
 
 /// Media details already read, per file as listed (path, modified, size): moving back to a video
 /// shows them at once. `None` values are files with none.
 type MediaDetailsCache = std::collections::HashMap<
     (PathBuf, Option<std::time::SystemTime>, u64),
-    Option<arke_core::media_info::MediaDetails>,
+    Option<atheer_core::media_info::MediaDetails>,
 >;
 static MEDIA_DETAILS: std::sync::LazyLock<parking_lot::Mutex<MediaDetailsCache>> =
     std::sync::LazyLock::new(parking_lot::Mutex::default);
@@ -644,7 +644,7 @@ pub(in crate::explorer) fn media_details_of(
     shell: &dyn Shell,
     path: &Path,
     entry: &Entry,
-) -> Option<arke_core::media_info::MediaDetails> {
+) -> Option<atheer_core::media_info::MediaDetails> {
     // After [`load`] on the same thread, so a `.ts` recording is known.
     if !matches!(known_kind(path, entry), FileKind::Video | FileKind::Audio)
         || entry.is_cloud_placeholder()
@@ -675,12 +675,12 @@ fn load_archive(
     shell: &dyn Shell,
     path: &Path,
     entry: &Entry,
-    archive: arke_core::archive::ArchiveKind,
+    archive: atheer_core::archive::ArchiveKind,
 ) -> PreviewData {
     let decode = |bytes: &[u8]| shell.decode_ansi(bytes);
     let remote = off_disk(path);
     let by_path = |archive| {
-        archive_preview(arke_core::archive::list_path(
+        archive_preview(atheer_core::archive::list_path(
             archive,
             path,
             ARCHIVE_ITEMS,
@@ -704,8 +704,8 @@ fn load_archive(
     // stream being opened anyway, so no other request is made.
     let mut reader = std::io::BufReader::with_capacity(8 << 10, reader);
     let head = std::io::BufRead::fill_buf(&mut reader).unwrap_or_default();
-    let head = &head[..head.len().min(arke_core::archive::HEAD_LEN)];
-    let archive = arke_core::archive::kind_by_head(head).unwrap_or(archive);
+    let head = &head[..head.len().min(atheer_core::archive::HEAD_LEN)];
+    let archive = atheer_core::archive::kind_by_head(head).unwrap_or(archive);
     if archive.needs_path() {
         return if remote {
             PreviewData::Nothing
@@ -713,11 +713,11 @@ fn load_archive(
             by_path(archive)
         };
     }
-    let listing = arke_core::archive::list(archive, reader, ARCHIVE_ITEMS, &decode);
+    let listing = atheer_core::archive::list(archive, reader, ARCHIVE_ITEMS, &decode);
     // A zip that spans disks isn't readable from this one file: read it from the disk.
     archive_preview(match listing {
-        Err(arke_core::archive::ArchiveError::NotZip { .. }) if !remote => {
-            arke_core::archive::list_path(archive, path, ARCHIVE_ITEMS, &decode)
+        Err(atheer_core::archive::ArchiveError::NotZip { .. }) if !remote => {
+            atheer_core::archive::list_path(archive, path, ARCHIVE_ITEMS, &decode)
         }
         listing => listing,
     })
@@ -739,16 +739,16 @@ enum Refused {
 /// Whether the preview of a file in an archive is made from a copy on the disk: by Windows, or
 /// by reading here and there in the file. Everything else is read out of the archive as it is.
 fn wants_file(kind: FileKind, entry: &Entry) -> bool {
-    if arke_core::office::office_kind(&entry.name).is_some() {
+    if atheer_core::office::office_kind(&entry.name).is_some() {
         return false;
     }
     if let Some(archive) = archive_kind(&entry.name) {
         return archive.needs_path() || entry.name.ends_with(".001");
     }
     entry.extension() == "gz"
-        || arke_core::filetype::design_file(entry.extension()).is_some()
-        || arke_core::filetype::can_raw_thumbnail(entry)
-        || arke_core::filetype::can_shell_image_thumbnail(entry)
+        || atheer_core::filetype::design_file(entry.extension()).is_some()
+        || atheer_core::filetype::can_raw_thumbnail(entry)
+        || atheer_core::filetype::can_shell_image_thumbnail(entry)
         || matches!(kind, FileKind::Pdf | FileKind::Video | FileKind::Audio)
 }
 
@@ -787,22 +787,22 @@ pub(super) fn load(
     path: &Path,
     entry: &Entry,
     show_hidden: bool,
-    sort: arke_core::SortSpec,
+    sort: atheer_core::SortSpec,
     pdf_target: (u32, u32),
     // The encoding a text file is to be read as, when the reader picked one (#23), and how a
     // picture is turned, when the reader turned it (#22).
-    text_encoding: Option<arke_core::text::TextEncoding>,
-    picture_turn: Option<arke_core::picture_turn::Turn>,
+    text_encoding: Option<atheer_core::text::TextEncoding>,
+    picture_turn: Option<atheer_core::picture_turn::Turn>,
     svg: &gpui::SvgRenderer,
 ) -> PreviewData {
     // A `.ts` recording is a video (D703), told by its first bytes; so is what a file of a type
-    // Arke doesn't know holds (#1037).
+    // Atheer doesn't know holds (#1037).
     let kind = preview_kind(fs, path, entry);
     let size = entry.size;
     if entry.is_dir_like() {
         return load_folder(fs, path, show_hidden, sort);
     }
-    if let Some(office) = arke_core::office::office_kind(&entry.name) {
+    if let Some(office) = atheer_core::office::office_kind(&entry.name) {
         return load_office(fs, path, size, office, 0);
     }
     if let Some(archive) = archive_kind(&entry.name) {
@@ -814,21 +814,21 @@ pub(super) fn load(
     }
     // A design file: the thumbnail it carries (#365), as in the icons view. Not on a server,
     // where opening the file could fetch all of it.
-    if let Some(design) = arke_core::filetype::design_file(entry.extension())
-        .filter(|_| arke_core::filetype::can_design_thumbnail(entry))
+    if let Some(design) = atheer_core::filetype::design_file(entry.extension())
+        .filter(|_| atheer_core::filetype::can_design_thumbnail(entry))
         .filter(|_| !off_disk(path))
     {
         // None of its own: the picture the type's provider makes (the program that made the file
         // registers one), as the icons view asks it.
-        return arke_core::thumbs::design_thumbnail(fs, path, design, IMAGE_SIDE).map_or_else(
+        return atheer_core::thumbs::design_thumbnail(fs, path, design, IMAGE_SIDE).map_or_else(
             || windows_picture(fs, shell, path, entry, picture_turn),
             |picture| picture_data(picture, picture_turn),
         );
     }
     // A camera raw file: the preview it carries (#333), as in the icons view, with the raw
     // file's size and capture info. Not on a server, where opening it could fetch all of it.
-    if arke_core::filetype::can_raw_thumbnail(entry) && !off_disk(path) {
-        return arke_core::thumbs::raw_photo(fs, path, IMAGE_SIDE)
+    if atheer_core::filetype::can_raw_thumbnail(entry) && !off_disk(path) {
+        return atheer_core::thumbs::raw_photo(fs, path, IMAGE_SIDE)
             .map_or(PreviewData::Nothing, |photo| {
                 photo_data(photo, picture_turn)
             });
@@ -838,25 +838,25 @@ pub(super) fn load(
     }
     match kind {
         FileKind::Image if entry.extension() == "svg" => load_svg(fs, svg, path, size),
-        FileKind::Image if arke_core::filetype::can_shell_image_thumbnail(entry) => {
+        FileKind::Image if atheer_core::filetype::can_shell_image_thumbnail(entry) => {
             shell_picture(fs, shell, path, entry, picture_turn)
         }
-        // Too big for Arke to decode itself: Windows' picture, as the thumbnail is (#824). Not on a
+        // Too big for Atheer to decode itself: Windows' picture, as the thumbnail is (#824). Not on a
         // server, where making it could fetch all of the file.
         FileKind::Image
-            if arke_core::filetype::can_oversized_thumbnail(entry) && !off_disk(path) =>
+            if atheer_core::filetype::can_oversized_thumbnail(entry) && !off_disk(path) =>
         {
             shell_picture(fs, shell, path, entry, picture_turn)
         }
-        FileKind::Image if size <= arke_core::filetype::MAX_THUMBNAIL_SOURCE => {
-            let Ok(bytes) = fs.read(path, arke_core::filetype::MAX_THUMBNAIL_SOURCE) else {
+        FileKind::Image if size <= atheer_core::filetype::MAX_THUMBNAIL_SOURCE => {
+            let Ok(bytes) = fs.read(path, atheer_core::filetype::MAX_THUMBNAIL_SOURCE) else {
                 return PreviewData::Nothing;
             };
-            match arke_core::thumbs::decode_photo(&bytes, IMAGE_SIDE) {
+            match atheer_core::thumbs::decode_photo(&bytes, IMAGE_SIDE) {
                 Ok(photo) => photo_data(photo, picture_turn),
                 Err(error) => {
                     note_undecoded(path, size, &error);
-                    // The thumbnail asks Windows for a picture Arke can't decode (#751, #824);
+                    // The thumbnail asks Windows for a picture Atheer can't decode (#751, #824);
                     // so does the preview.
                     windows_picture(fs, shell, path, entry, picture_turn)
                 }
@@ -879,7 +879,7 @@ pub(super) fn load(
 }
 
 /// The picture the program that made the file makes for Windows, where one is registered for its
-/// type (#365), as in the icons view: for what Arke doesn't show by itself, or only as text. A
+/// type (#365), as in the icons view: for what Atheer doesn't show by itself, or only as text. A
 /// font has Windows' own.
 fn handler_picture(
     fs: &dyn Fs,
@@ -887,12 +887,12 @@ fn handler_picture(
     path: &Path,
     entry: &Entry,
     kind: FileKind,
-    turn: Option<arke_core::picture_turn::Turn>,
+    turn: Option<atheer_core::picture_turn::Turn>,
 ) -> Option<PreviewData> {
     let asks = matches!(
         kind,
         FileKind::Other | FileKind::Font | FileKind::Text | FileKind::Code
-    ) && arke_core::filetype::can_handler_thumbnail(entry)
+    ) && atheer_core::filetype::can_handler_thumbnail(entry)
         && crate::type_facts::THUMBNAILS.look_up(entry.extension());
     asks.then(|| windows_picture(fs, shell, path, entry, turn))
         .filter(|picture| !matches!(picture, PreviewData::Nothing))
@@ -904,7 +904,7 @@ fn load_text(
     shell: &dyn Shell,
     path: &Path,
     entry: &Entry,
-    chosen: Option<arke_core::text::TextEncoding>,
+    chosen: Option<atheer_core::text::TextEncoding>,
 ) -> PreviewData {
     let Ok(bytes) = fs.read_head(path, TEXT_HEAD) else {
         return PreviewData::Nothing;
@@ -916,7 +916,7 @@ fn load_text(
     // log, a choice is not.
     let decoded = match chosen {
         Some(encoding) => Some((
-            arke_core::text::decode_as(&bytes, encoding, &decode),
+            atheer_core::text::decode_as(&bytes, encoding, &decode),
             encoding,
         )),
         None => decode_text(&bytes, &decode),
@@ -928,14 +928,14 @@ fn load_text(
             decoded.as_ref().map(|(_, encoding)| *encoding),
         );
     }
-    // Of a type Arke doesn't know, all that was read has to look like text: a few unlucky bytes of
+    // Of a type Atheer doesn't know, all that was read has to look like text: a few unlucky bytes of
     // something else would show as gibberish.
     let decoded = decoded.filter(|(text, _)| {
         chosen.is_some()
-            || !arke_core::filetype::is_unknown_type(entry)
+            || !atheer_core::filetype::is_unknown_type(entry)
             || text
                 .chars()
-                .all(|c| arke_core::filetype::is_text_unit(c.into()))
+                .all(|c| atheer_core::filetype::is_text_unit(c.into()))
     });
     let Some((text, encoding)) = decoded else {
         return PreviewData::Nothing;
@@ -946,19 +946,19 @@ fn load_text(
     let lang = path
         .extension()
         .and_then(|e| e.to_str())
-        .and_then(arke_core::highlight::lang_for);
-    let marks = lang.map_or_default(|lang| arke_core::highlight::highlight(&text, lang));
+        .and_then(atheer_core::highlight::lang_for);
+    let marks = lang.map_or_default(|lang| atheer_core::highlight::highlight(&text, lang));
     // A local file may go on past its head: the rest is read as it is scrolled to. A file on a
     // server or a network share is read only this far, as before: indexing would read all of it
     // over the network.
     let more =
-        bytes.len() as u64 >= TEXT_HEAD && !off_disk(path) && !arke_core::fs::is_network_path(path);
+        bytes.len() as u64 >= TEXT_HEAD && !off_disk(path) && !atheer_core::fs::is_network_path(path);
     PreviewData::Text(TextHead {
         lines: split_lines(&text, &marks),
         encoding,
         source: more.then(|| TextSource {
             path: path.to_path_buf(),
-            first: arke_core::text::bom_len(&bytes) as u64,
+            first: atheer_core::text::bom_len(&bytes) as u64,
             encoding,
             lang,
         }),
@@ -966,11 +966,11 @@ fn load_text(
 }
 
 /// Files [`note_undecoded`] already logged in this run.
-static UNDECODED_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
+static UNDECODED_LOGGED: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
 /// Logs why an ordinary picture could not be decoded for the preview, once per file: the preview
 /// is made again as the selection comes back to it.
-fn note_undecoded(path: &Path, size: u64, error: &arke_core::thumbs::DecodeError) {
+fn note_undecoded(path: &Path, size: u64, error: &atheer_core::thumbs::DecodeError) {
     if UNDECODED_LOGGED.first(&format!("{} {size}", path.display())) {
         log::info!(
             "preview: {} ({size} bytes) not decoded: {error}",
@@ -980,7 +980,7 @@ fn note_undecoded(path: &Path, size: u64, error: &arke_core::thumbs::DecodeError
     }
 }
 
-/// The picture Windows makes ([`shell_picture`]) of a file Arke has none of itself, for a file on
+/// The picture Windows makes ([`shell_picture`]) of a file Atheer has none of itself, for a file on
 /// this disk (not a server, and not a cloud placeholder, which making it would download) of a
 /// size Windows is asked about for a thumbnail. Nothing for any other, or without a provider.
 fn windows_picture(
@@ -988,12 +988,12 @@ fn windows_picture(
     shell: &dyn Shell,
     path: &Path,
     entry: &Entry,
-    turn: Option<arke_core::picture_turn::Turn>,
+    turn: Option<atheer_core::picture_turn::Turn>,
 ) -> PreviewData {
     let may_try = !off_disk(path)
         && !entry.is_cloud_placeholder()
         && entry.size > 0
-        && entry.size <= arke_core::filetype::MAX_OVERSIZED_SOURCE;
+        && entry.size <= atheer_core::filetype::MAX_OVERSIZED_SOURCE;
     if may_try {
         shell_picture(fs, shell, path, entry, turn)
     } else {
@@ -1002,7 +1002,7 @@ fn windows_picture(
 }
 
 /// Cases of [`note_decoding`] already logged in this run.
-static DECODINGS_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
+static DECODINGS_LOGGED: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
 /// The case and the log line for how a text preview was decoded, when it is worth a line: the
 /// encoding isn't UTF-8 (which way it was found, or that the system's decoder was the fallback),
@@ -1010,9 +1010,9 @@ static DECODINGS_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
 fn decoding_note(
     path: &Path,
     bytes: &[u8],
-    found: Option<arke_core::text::TextEncoding>,
+    found: Option<atheer_core::text::TextEncoding>,
 ) -> Option<(String, String)> {
-    use arke_core::text::{TextEncoding, decode_route};
+    use atheer_core::text::{TextEncoding, decode_route};
     match found {
         Some(TextEncoding::Utf8) => None,
         Some(encoding) => {
@@ -1034,7 +1034,7 @@ fn decoding_note(
 
 /// Logs how a text or Markdown preview was decoded ([`decoding_note`]), once per run for each
 /// case: previews come as fast as the selection moves.
-fn note_decoding(path: &Path, bytes: &[u8], found: Option<arke_core::text::TextEncoding>) {
+fn note_decoding(path: &Path, bytes: &[u8], found: Option<atheer_core::text::TextEncoding>) {
     if let Some((case, line)) = decoding_note(path, bytes, found)
         && DECODINGS_LOGGED.first(&case)
     {
@@ -1273,7 +1273,7 @@ impl PreviewPane {
                         let _ = tx.send(AppEvent::PreviewImages { generation, images });
                     }
                 }
-                if arke_core::filetype::can_read_version(&target)
+                if atheer_core::filetype::can_read_version(&target)
                     && let Some(program) = shell.program_version(&file)
                 {
                     let _ = tx.send(AppEvent::PreviewProgram {
@@ -1561,7 +1561,7 @@ impl PreviewPane {
     pub(in crate::explorer) fn handle_preview_media(
         &mut self,
         generation: u64,
-        details: arke_core::media_info::MediaDetails,
+        details: atheer_core::media_info::MediaDetails,
         cx: &mut Context<Self>,
     ) {
         if generation != self.previewer.generation {
@@ -1595,7 +1595,7 @@ impl PreviewPane {
 
     /// The details of the video or audio file previewed, once read; the size of a picture that
     /// couldn't be shown ([`unseen_size`]).
-    pub(crate) fn media_shown(&self) -> Option<&arke_core::media_info::MediaDetails> {
+    pub(crate) fn media_shown(&self) -> Option<&atheer_core::media_info::MediaDetails> {
         self.previewer
             .media
             .as_ref()
@@ -1777,8 +1777,8 @@ mod pdf_tests {
     #[test]
     fn cache_keeps_the_most_recent_pages() {
         let mut cache = PdfCache;
-        let entry = Entry::new("a.pdf", arke_core::EntryKind::File, 10, None, 0);
-        let image = crate::media::to_render_image(arke_core::thumbs::Thumbnail {
+        let entry = Entry::new("a.pdf", atheer_core::EntryKind::File, 10, None, 0);
+        let image = crate::media::to_render_image(atheer_core::thumbs::Thumbnail {
             width: 1,
             height: 1,
             rgba: vec![255; 4],
@@ -1812,7 +1812,7 @@ mod pdf_tests {
     #[test]
     fn cache_holds_at_most_its_bytes() {
         let page = |side: u32| PdfPage {
-            image: crate::media::to_render_image(arke_core::thumbs::Thumbnail {
+            image: crate::media::to_render_image(atheer_core::thumbs::Thumbnail {
                 width: 1,
                 height: 1,
                 rgba: vec![255; 4],
@@ -1822,7 +1822,7 @@ mod pdf_tests {
             height: side,
             pages: 40,
         };
-        let entry = Entry::new("big.pdf", arke_core::EntryKind::File, 10, None, 0);
+        let entry = Entry::new("big.pdf", atheer_core::EntryKind::File, 10, None, 0);
         let key = |n| PdfKey::new(Path::new(r"C:big.pdf"), &entry, n, (100, 100));
         // About 30 MB each: three fit in 96 MB, a fourth pushes the oldest out.
         let (mut one, mut two) = (PdfCache, PdfCache);
@@ -1865,7 +1865,7 @@ mod svg_guard_tests {
 
     #[test]
     fn only_odd_decodings_are_noted() {
-        use arke_core::text::TextEncoding;
+        use atheer_core::text::TextEncoding;
         let path = std::path::Path::new(r"C:\a\b.txt");
         assert!(super::decoding_note(path, b"abc", Some(TextEncoding::Utf8)).is_none());
         let (case, line) =

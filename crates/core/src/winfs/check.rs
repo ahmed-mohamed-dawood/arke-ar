@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Lists folders as Arke does, by handle (`by_handle.rs`), and with `FindFirstFileExW` as std asks
-//! it, and compares what they say: `arke --check-listing`. For trying the first on drives and
+//! Lists folders as Atheer does, by handle (`by_handle.rs`), and with `FindFirstFileExW` as std asks
+//! it, and compares what they say: `atheer --check-listing`. For trying the first on drives and
 //! file systems nobody at hand has.
 //!
 //! It only reads folders. No file is opened, links and junctions are not followed, and an
@@ -38,7 +38,7 @@ pub struct Report {
     /// Items in them.
     pub items: u64,
     /// How many of them couldn't be read by handle, so `FindFirstFileExW` was asked instead, as
-    /// Arke does. That listing is compared all the same.
+    /// Atheer does. That listing is compared all the same.
     pub fell_back: u64,
     /// Folders not compared, by why.
     pub skipped: BTreeMap<String, u64>,
@@ -171,7 +171,7 @@ fn check_folder(dir: &Path) -> Checked {
 /// A listing, or why there is none.
 type Way = Result<Listing, String>;
 
-/// Lists `dir` as Arke does ([`super::read_dir`]), whatever `ARKE_OLD_LISTING` says, and whether
+/// Lists `dir` as Atheer does ([`super::read_dir`]), whatever `ATHEER_OLD_LISTING` says, and whether
 /// it fell back from reading by handle.
 fn new_way(dir: &Path, pattern: &[u16]) -> (Way, bool) {
     if let Some(listed) = by_handle::open(dir, pattern) {
@@ -181,8 +181,8 @@ fn new_way(dir: &Path, pattern: &[u16]) -> (Way, bool) {
     (listed, true)
 }
 
-/// Lists `dir` with std: `FindFirstFileExW` too, and none of Arke's own code for it, so it also
-/// tells on what both of Arke's ways would get wrong alike.
+/// Lists `dir` with std: `FindFirstFileExW` too, and none of Atheer's own code for it, so it also
+/// tells on what both of Atheer's ways would get wrong alike.
 fn old_way(dir: &Path) -> Way {
     way(std::fs::read_dir(dir).map(|items| {
         items.filter_map(|item| match item {

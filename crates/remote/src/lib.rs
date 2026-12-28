@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! arke-remote: remote locations (SFTP, WebDAV, FTP, and phones over Windows Portable Devices)
-//! behind Arke's [`arke_core::Fs`] trait.
+//! atheer-remote: remote locations (SFTP, WebDAV, FTP, and phones over Windows Portable Devices)
+//! behind Atheer's [`atheer_core::Fs`] trait.
 //!
-//! A remote folder is a path holding its URL (see [`arke_core::remote`]). [`RoutingFs`] sends
+//! A remote folder is a path holding its URL (see [`atheer_core::remote`]). [`RoutingFs`] sends
 //! those to [`Remotes`], which keeps the connections; file operations (copy in and out,
 //! rename, delete) are methods on [`Remotes`]. Everything blocks and must run on background
 //! threads; every network step has a timeout.

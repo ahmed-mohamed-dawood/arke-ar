@@ -6,7 +6,7 @@
 //! fanotify group, and what keeps that right as disks come and go and the service stops and
 //! starts.
 //!
-//! - A disk is followed from the first time Arke asks for its position, and from then on at every
+//! - A disk is followed from the first time Atheer asks for its position, and from then on at every
 //!   start while it is mounted (`volumes` in the state folder lists them).
 //! - A disk that goes away (unmounted) is no longer followed and its journal is dropped: what
 //!   happens to it elsewhere is in no journal, so it gets a new one when it's back.
@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use arke_core::journal::{Change, Cursor};
+use atheer_core::journal::{Change, Cursor};
 use parking_lot::{Condvar, Mutex, RwLock};
 
 use super::changelog::Changelog;
@@ -32,7 +32,7 @@ use super::fan::{self, Fan, Resolver};
 use super::mounts::{self, Mount, Mounts};
 
 /// How long the reader gathers changes before adding them to the journal: one write of many
-/// files becomes one batch for Arke.
+/// files becomes one batch for Atheer.
 const GATHER: Duration = Duration::from_millis(200);
 /// The most changes gathered before they're added anyway.
 const GATHER_MAX: usize = 8192;
@@ -237,7 +237,7 @@ impl Service {
             None if mount.fs_type == "btrfs" => self.mount_top(mount, &fan)?,
             None => {
                 // A bind mount of a folder: what's outside it can't be opened through it, and
-                // isn't where Arke looks anyway.
+                // isn't where Atheer looks anyway.
                 fan.mark_file_system(&mount.point)?;
                 (mount.clone(), None)
             }

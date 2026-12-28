@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! arke-ui: Arke's design system and the GPUI widgets built on it. The theme's tokens and colors,
+//! atheer-ui: Atheer's design system and the GPUI widgets built on it. The theme's tokens and colors,
 //! the icons, motion, scrollbars, splitters, sliders, popups, the text input, the shared controls
 //! (`components`), the window's title bar and frame (`chrome`) and the accessibility and keyboard
 //! helpers.

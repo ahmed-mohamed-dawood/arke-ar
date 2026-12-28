@@ -92,7 +92,7 @@ media_loaded: {}",
     }
 
     /// One line for a window whose start is timed, as it draws its first full listing: where the
-    /// time since it was asked for went, to measure a change by (`RUST_LOG=arke::open=debug`).
+    /// time since it was asked for went, to measure a change by (`RUST_LOG=atheer::open=debug`).
     /// Each time but the listing's own three counts from the start.
     fn log_opening(&self) {
         let (StartClock::Cold(start) | StartClock::Request(start)) = self.metrics.clock else {
@@ -102,7 +102,7 @@ media_loaded: {}",
         let at = |t: Option<Instant>| t.map_or(-1., |t| ms(t.saturating_duration_since(start)));
         let timing = self.last_timing.unwrap_or_default();
         log::debug!(
-            target: "arke::open",
+            target: "atheer::open",
             "opening: window {:.1} ms, first frame {:.1}, listing in {:.1} (took {:.1}: enumerate \
              {:.1}, sort {:.1}), drawn {:.1} in frame {}; {} items",
             at(self.metrics.made),
@@ -119,7 +119,7 @@ media_loaded: {}",
 
     fn bench_header(&self) -> String {
         let ms = |d: Option<Duration>| d.map_or(-1.0, |d| d.as_secs_f64() * 1e3);
-        // Wall clock (Unix ms) so external scripts can compare Arke and other file managers on the
+        // Wall clock (Unix ms) so external scripts can compare Atheer and other file managers on the
         // same scale.
         let now_unix = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -132,7 +132,7 @@ media_loaded: {}",
         };
         let timing = self.last_timing.unwrap_or_default();
         format!(
-            "== arke bench {}\npath: {}\nentries: {}\nfirst_frame_ms: {:.1}\nfirst_listing_ms: {:.1}\nlist_enumerate_ms: {:.1}\nlist_sort_ms: {:.1}\nlist_total_ms: {:.1}\nfirst_frame_unix_ms: {:.1}\nfirst_listing_unix_ms: {:.1}",
+            "== atheer bench {}\npath: {}\nentries: {}\nfirst_frame_ms: {:.1}\nfirst_listing_ms: {:.1}\nlist_enumerate_ms: {:.1}\nlist_sort_ms: {:.1}\nlist_total_ms: {:.1}\nfirst_frame_unix_ms: {:.1}\nfirst_listing_unix_ms: {:.1}",
             crate::build_info::VERSION,
             self.current_path()
                 .map_or_default(|p| p.display().to_string()),

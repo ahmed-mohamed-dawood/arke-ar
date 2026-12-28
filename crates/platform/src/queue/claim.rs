@@ -40,7 +40,7 @@ pub enum Conflict {
 }
 
 impl Claim {
-    /// A claim on `drives` and `items` (path keys, see [`arke_core::path::key`]).
+    /// A claim on `drives` and `items` (path keys, see [`atheer_core::path::key`]).
     pub fn new(drives: Vec<String>, items: Vec<String>, load: Load) -> Self {
         Self {
             drives,
@@ -57,7 +57,7 @@ impl Claim {
     ) -> Self {
         let mut items: Vec<String> = Vec::new();
         for path in paths {
-            let key = arke_core::path::key(path);
+            let key = atheer_core::path::key(path);
             if !items.contains(&key) {
                 items.push(key);
             }

@@ -20,10 +20,10 @@ use crate::settings::SettingsStore;
 const MARKER: &str = "dock-taskbar.state";
 
 fn marker() -> Option<std::path::PathBuf> {
-    arke_platform::paths::roaming_file(MARKER)
+    atheer_platform::paths::roaming_file(MARKER)
 }
 
-fn write_marker(state: arke_platform::dock::taskbar::State) -> bool {
+fn write_marker(state: atheer_platform::dock::taskbar::State) -> bool {
     let Some(path) = marker() else {
         return false;
     };
@@ -55,14 +55,14 @@ fn write_marker(state: arke_platform::dock::taskbar::State) -> bool {
     }
 }
 
-fn read_marker() -> Option<arke_platform::dock::taskbar::State> {
+fn read_marker() -> Option<atheer_platform::dock::taskbar::State> {
     let text = std::fs::read_to_string(marker()?).ok()?;
     let bit = |key: &str| {
         text.lines()
             .find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
             .is_some_and(|value| value.trim() == "1")
     };
-    Some(arke_platform::dock::taskbar::State {
+    Some(atheer_platform::dock::taskbar::State {
         autohide: bit("autohide"),
         always_on_top: bit("always_on_top"),
         hidden: bit("hidden"),
@@ -82,7 +82,7 @@ pub(crate) fn restore_leftover() {
         return;
     };
     log::info!("dock: a previous run left the taskbar changed; putting it back");
-    arke_platform::dock::taskbar::restore(state);
+    atheer_platform::dock::taskbar::restore(state);
     clear_marker();
 }
 
@@ -99,7 +99,7 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
     if read_marker().is_some() {
         return;
     }
-    let Some(before) = arke_platform::dock::taskbar::state() else {
+    let Some(before) = atheer_platform::dock::taskbar::state() else {
         log::warn!("dock: there is no taskbar to move");
         return;
     };
@@ -112,11 +112,11 @@ pub(crate) fn put_aside(cx: &mut gpui::App) {
     if settings.dock_hide_taskbar {
         // Auto-hide first: if the hide below is the last thing that happens, the taskbar is still
         // a taskbar the user can reach.
-        let _ = arke_platform::dock::taskbar::set_autohide(true, before.always_on_top);
-        let _ = arke_platform::dock::taskbar::set_hidden(true);
+        let _ = atheer_platform::dock::taskbar::set_autohide(true, before.always_on_top);
+        let _ = atheer_platform::dock::taskbar::set_hidden(true);
         log::info!("dock: the taskbar is hidden while the dock runs");
     } else {
-        let _ = arke_platform::dock::taskbar::set_autohide(true, before.always_on_top);
+        let _ = atheer_platform::dock::taskbar::set_autohide(true, before.always_on_top);
         log::info!("dock: the taskbar hides itself while the dock runs");
     }
 }
@@ -126,7 +126,7 @@ pub(crate) fn put_back() {
     let Some(before) = read_marker() else {
         return;
     };
-    arke_platform::dock::taskbar::restore(before);
+    atheer_platform::dock::taskbar::restore(before);
     clear_marker();
     log::info!("dock: the taskbar is back as it was");
 }

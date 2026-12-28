@@ -6,18 +6,18 @@
 //!
 //! - File operations go through `IFileOperation`, Explorer's copy engine, which handles
 //!   progress, confirmations and the Recycle Bin. Each operation initializes an STA on the
-//!   caller's background thread. Name conflicts of copies and moves are Arke's: it settles them
+//!   caller's background thread. Name conflicts of copies and moves are Atheer's: it settles them
 //!   with the user first ([`SettledOp`]), the engine asks about none, and the progress sink
 //!   refuses any target taken by something nobody chose to replace ([`guard`]).
 //! - The clipboard uses CF_HDROP + "Preferred DropEffect", the format Explorer reads and
-//!   writes, so copy/paste works between Arke and Explorer in both directions.
+//!   writes, so copy/paste works between Atheer and Explorer in both directions.
 //!
 //! Everything here can block (dialogs, clipboard held by another app, network paths), so
 //! call only from background threads.
 
 use std::path::{Path, PathBuf};
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{ERROR_CANCELLED, RPC_E_CHANGED_MODE};
 use windows::Win32::System::Com::{
     COINIT, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, COINIT_MULTITHREADED, CoInitializeEx,
@@ -205,7 +205,7 @@ impl TopItems {
         let keys = paths
             .iter()
             .filter_map(|path| {
-                let plain = arke_core::path::unverbatim(path);
+                let plain = atheer_core::path::unverbatim(path);
                 Some(recycled_key(plain.parent()?, plain.file_name()?))
             })
             .chain(shorts.iter().map(|(short, _)| short.clone()))
@@ -218,7 +218,7 @@ impl TopItems {
 
     /// Whether `path` is one of the items, seen finished for the first time.
     fn first_finish(&self, path: &Path) -> bool {
-        let plain = arke_core::path::unverbatim(path);
+        let plain = atheer_core::path::unverbatim(path);
         let (Some(folder), Some(name)) = (plain.parent(), plain.file_name()) else {
             return false;
         };
@@ -267,7 +267,7 @@ fn failures(failed: Vec<(Option<PathBuf>, String, HRESULT)>) -> Vec<ItemFailure>
         .map(|(path, name, hr)| {
             ItemFailure::new(
                 path.unwrap_or_else(|| PathBuf::from(name)),
-                arke_core::failure::from_hresult(hr.0),
+                atheer_core::failure::from_hresult(hr.0),
                 message(&windows::core::Error::from(hr)),
             )
             .with_code(hr.0.cast_unsigned())
@@ -294,7 +294,7 @@ pub(crate) fn explain_calls() -> usize {
 /// by a program (a running .exe, a file mapped into memory) is reported as in use: closing that
 /// program is what fixes it. Background thread.
 pub(crate) fn explain(failed: &mut [ItemFailure]) {
-    use arke_core::failure::FailReason;
+    use atheer_core::failure::FailReason;
     #[cfg(test)]
     EXPLAINED.with(|calls| calls.set(calls.get() + 1));
     for failure in failed
@@ -310,7 +310,7 @@ pub(crate) fn explain(failed: &mut [ItemFailure]) {
 }
 
 thread_local! {
-    /// Hide Windows' progress window for the operation on this thread; Arke draws its own.
+    /// Hide Windows' progress window for the operation on this thread; Atheer draws its own.
     static HIDE_PROGRESS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// Windows may have to ask whether to delete items for good that don't fit the Recycle Bin
     /// ([`fast_recycle::Limits::take`] couldn't tell). It can only ask in its own progress window:
@@ -322,10 +322,10 @@ thread_local! {
 /// What the progress sink checks before each item it is about to write ([`guard`]).
 struct Guard {
     /// The files the user chose to replace, as they saw them, by
-    /// [`arke_core::path::key`]: looked up once per item, so thousands of them cost no
+    /// [`atheer_core::path::key`]: looked up once per item, so thousands of them cost no
     /// more per item than one (#642).
     replaced: std::collections::HashMap<String, Seen>,
-    /// Targets found free so far ([`arke_core::path::key`]). The operation makes them,
+    /// Targets found free so far ([`atheer_core::path::key`]). The operation makes them,
     /// so nothing but what it puts there can be inside one yet: items going into one need no
     /// look (one per file in a folder tree copied whole, a network round trip on a share).
     made: std::cell::RefCell<std::collections::HashSet<String>>,
@@ -336,7 +336,7 @@ impl Guard {
         Self {
             replaced: replaced
                 .into_iter()
-                .map(|seen| (arke_core::path::key(&seen.path), seen))
+                .map(|seen| (atheer_core::path::key(&seen.path), seen))
                 .collect(),
             made: std::cell::RefCell::default(),
         }
@@ -345,7 +345,7 @@ impl Guard {
     /// The file the user chose to replace at `target`, if any. Past `MAX_PATH` the engine
     /// reports folders by their 8.3 names (#645), which are read back to the long ones.
     fn replaced_at(&self, target: &Path) -> Option<&Seen> {
-        use arke_core::path::key as path_key;
+        use atheer_core::path::key as path_key;
         if self.replaced.is_empty() {
             return None;
         }
@@ -373,7 +373,7 @@ impl Guard {
         folder: Option<&Path>,
         name: Option<&str>,
     ) -> bool {
-        use arke_core::path::key as path_key;
+        use atheer_core::path::key as path_key;
         let Some(folder) = folder else {
             return false;
         };
@@ -389,7 +389,7 @@ impl Guard {
     /// Notes a target found free (`free` from [`guard`]).
     fn note_free(&self, free: Option<PathBuf>) {
         if let Some(target) = free {
-            self.made.borrow_mut().insert(arke_core::path::key(&target));
+            self.made.borrow_mut().insert(atheer_core::path::key(&target));
         }
     }
 }
@@ -413,9 +413,9 @@ fn guard(
         return Err(source.map_or_default(Path::to_path_buf));
     };
     let target = folder.join(name);
-    // Arke itself may not be allowed to look (a folder only administrators can read): then it
+    // Atheer itself may not be allowed to look (a folder only administrators can read): then it
     // can't be told free either.
-    let found = match std::fs::symlink_metadata(arke_core::path::verbatim(&target)) {
+    let found = match std::fs::symlink_metadata(atheer_core::path::verbatim(&target)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(_) => Some(Found::UNKNOWN),
         Ok(meta) => Some(Found {
@@ -462,7 +462,7 @@ mod mta_worker_tests {
     /// moved file arrives.
     #[test]
     fn a_move_from_a_multithreaded_thread_runs_on_its_own_sta_thread() {
-        let tmp = crate::windows::long_tempdir("arke-mta-");
+        let tmp = crate::windows::long_tempdir("atheer-mta-");
         let from = tmp.path().join("from");
         let to = tmp.path().join("to");
         std::fs::create_dir_all(&from).unwrap();

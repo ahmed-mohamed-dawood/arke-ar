@@ -242,7 +242,7 @@ fn a_program_that_hangs_leaves_the_others_marks(cx: &mut TestAppContext) {
     assert_eq!(broken.count(), 1, "asked nothing while it is left alone");
 }
 
-/// What Arke reads from Git itself isn't asked of a program that marks it too, which is asked
+/// What Atheer reads from Git itself isn't asked of a program that marks it too, which is asked
 /// elsewhere.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

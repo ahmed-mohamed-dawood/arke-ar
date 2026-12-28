@@ -335,235 +335,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "arke-app"
-version = "0.17.2"
-dependencies = [
- "accesskit",
- "arke-core",
- "arke-indexd",
- "arke-lang",
- "arke-notes",
- "arke-platform",
- "arke-remote",
- "arke-smart-assist",
- "arke-ui",
- "arke-video",
- "base64 0.22.1",
- "embed-resource",
- "env_logger",
- "flate2",
- "flume",
- "foldhash",
- "gpui-pre",
- "gpui-pre-platform",
- "gpui-pre-windows",
- "image",
- "log",
- "minisign",
- "minisign-verify",
- "parking_lot",
- "percent-encoding",
- "proptest",
- "raw-window-handle",
- "rust-i18n",
- "rust-i18n-support",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "tar",
- "tempfile",
- "thiserror 2.0.21",
- "unicode-segmentation",
- "windows 0.62.2",
- "windows-core 0.62.2",
- "zip",
-]
-
-[[package]]
-name = "arke-core"
-version = "0.0.0"
-dependencies = [
- "aho-corasick",
- "arke-formats",
- "crc32fast",
- "flate2",
- "flume",
- "hashbrown 0.16.1",
- "ignore",
- "image",
- "jiff",
- "jpeg-decoder",
- "libc",
- "log",
- "lopdf",
- "memchr",
- "memmap2",
- "notify",
- "nucleo",
- "parking_lot",
- "percent-encoding",
- "rayon-core",
- "rust-i18n",
- "ruzstd",
- "serde",
- "serde_json",
- "sevenz-rust2",
- "sha1",
- "sha2 0.11.1",
- "tar",
- "tempfile",
- "thiserror 2.0.21",
- "windows 0.62.2",
- "zip",
-]
-
-[[package]]
-name = "arke-formats"
-version = "0.0.0"
-dependencies = [
- "jiff",
- "log",
- "pulldown-cmark",
- "quick-xml 0.42.0",
- "thiserror 2.0.21",
- "zip",
-]
-
-[[package]]
-name = "arke-indexd"
-version = "0.17.2"
-dependencies = [
- "arke-core",
- "env_logger",
- "flume",
- "libc",
- "log",
- "parking_lot",
- "tempfile",
- "thiserror 2.0.21",
- "windows 0.62.2",
-]
-
-[[package]]
-name = "arke-lang"
-version = "0.0.0"
-
-[[package]]
-name = "arke-notes"
-version = "0.0.0"
-
-[[package]]
-name = "arke-platform"
-version = "0.0.0"
-dependencies = [
- "arke-core",
- "arke-lang",
- "arke-remote",
- "crc32fast",
- "encoding_rs",
- "flume",
- "image",
- "ksni",
- "libc",
- "log",
- "md5",
- "parking_lot",
- "quick-xml 0.42.0",
- "resvg 0.46.0",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "ureq",
- "windows 0.62.2",
- "windows-collections 0.3.2",
- "windows-core 0.62.2",
- "x11rb",
- "zbus",
- "zip",
-]
-
-[[package]]
-name = "arke-remote"
-version = "0.0.0"
-dependencies = [
- "arke-core",
- "base64 0.22.1",
- "encoding_rs",
- "flume",
- "jiff",
- "log",
- "num-bigint 0.5.1",
- "parking_lot",
- "percent-encoding",
- "ring",
- "roxmltree 0.21.2",
- "russh",
- "russh-sftp",
- "rust-i18n",
- "sha2 0.11.1",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "windows 0.62.2",
- "windows-core 0.62.2",
-]
-
-[[package]]
-name = "arke-smart-assist"
-version = "0.17.2"
-dependencies = [
- "parking_lot",
- "regex",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "arke-ui"
-version = "0.0.0"
-dependencies = [
- "arke-core",
- "gpui-pre",
- "gpui-pre-windows",
- "log",
- "parking_lot",
- "raw-window-handle",
- "serde",
- "serde_json",
- "unicode-segmentation",
- "windows 0.62.2",
- "x11rb",
-]
-
-[[package]]
-name = "arke-video"
-version = "0.0.0"
-dependencies = [
- "flume",
- "libc",
- "log",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "arke-video-host"
-version = "0.0.0"
-dependencies = [
- "arke-video",
- "gstreamer",
- "gstreamer-app",
- "gstreamer-pbutils",
- "gstreamer-video",
- "image",
- "log",
- "parking_lot",
- "serde_json",
-]
-
-[[package]]
 name = "arraydeque"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -777,6 +548,237 @@ dependencies = [
 ]
 
 [[package]]
+name = "atheer-app"
+version = "0.17.2"
+dependencies = [
+ "accesskit",
+ "atheer-core",
+ "atheer-indexd",
+ "atheer-lang",
+ "atheer-notes",
+ "atheer-platform",
+ "atheer-remote",
+ "atheer-smart-assist",
+ "atheer-ui",
+ "atheer-video",
+ "base64 0.22.1",
+ "basit",
+ "embed-resource",
+ "env_logger",
+ "flate2",
+ "flume",
+ "foldhash",
+ "gpui-pre",
+ "gpui-pre-platform",
+ "gpui-pre-windows",
+ "image",
+ "log",
+ "minisign",
+ "minisign-verify",
+ "parking_lot",
+ "percent-encoding",
+ "proptest",
+ "raw-window-handle",
+ "rust-i18n",
+ "rust-i18n-support",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-segmentation",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "zip",
+]
+
+[[package]]
+name = "atheer-core"
+version = "0.0.0"
+dependencies = [
+ "aho-corasick",
+ "atheer-formats",
+ "crc32fast",
+ "flate2",
+ "flume",
+ "hashbrown 0.16.1",
+ "ignore",
+ "image",
+ "jiff",
+ "jpeg-decoder",
+ "libc",
+ "log",
+ "lopdf",
+ "memchr",
+ "memmap2",
+ "notify",
+ "nucleo",
+ "parking_lot",
+ "percent-encoding",
+ "rayon-core",
+ "rust-i18n",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "sevenz-rust2",
+ "sha1",
+ "sha2 0.11.1",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.21",
+ "windows 0.62.2",
+ "zip",
+]
+
+[[package]]
+name = "atheer-formats"
+version = "0.0.0"
+dependencies = [
+ "jiff",
+ "log",
+ "pulldown-cmark",
+ "quick-xml 0.42.0",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
+name = "atheer-indexd"
+version = "0.17.2"
+dependencies = [
+ "atheer-core",
+ "env_logger",
+ "flume",
+ "libc",
+ "log",
+ "parking_lot",
+ "tempfile",
+ "thiserror 2.0.21",
+ "windows 0.62.2",
+]
+
+[[package]]
+name = "atheer-lang"
+version = "0.0.0"
+
+[[package]]
+name = "atheer-notes"
+version = "0.0.0"
+
+[[package]]
+name = "atheer-platform"
+version = "0.0.0"
+dependencies = [
+ "atheer-core",
+ "atheer-lang",
+ "atheer-remote",
+ "crc32fast",
+ "encoding_rs",
+ "flume",
+ "image",
+ "ksni",
+ "libc",
+ "log",
+ "md5",
+ "parking_lot",
+ "quick-xml 0.42.0",
+ "resvg 0.46.0",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ureq",
+ "windows 0.62.2",
+ "windows-collections 0.3.2",
+ "windows-core 0.62.2",
+ "x11rb",
+ "zbus",
+ "zip",
+]
+
+[[package]]
+name = "atheer-remote"
+version = "0.0.0"
+dependencies = [
+ "atheer-core",
+ "base64 0.22.1",
+ "encoding_rs",
+ "flume",
+ "jiff",
+ "log",
+ "num-bigint 0.5.1",
+ "parking_lot",
+ "percent-encoding",
+ "ring",
+ "roxmltree 0.21.2",
+ "russh",
+ "russh-sftp",
+ "rust-i18n",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+]
+
+[[package]]
+name = "atheer-smart-assist"
+version = "0.17.2"
+dependencies = [
+ "log",
+ "parking_lot",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "atheer-ui"
+version = "0.0.0"
+dependencies = [
+ "atheer-core",
+ "gpui-pre",
+ "gpui-pre-windows",
+ "log",
+ "parking_lot",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "unicode-segmentation",
+ "windows 0.62.2",
+ "x11rb",
+]
+
+[[package]]
+name = "atheer-video"
+version = "0.0.0"
+dependencies = [
+ "flume",
+ "libc",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "atheer-video-host"
+version = "0.0.0"
+dependencies = [
+ "atheer-video",
+ "gstreamer",
+ "gstreamer-app",
+ "gstreamer-pbutils",
+ "gstreamer-video",
+ "image",
+ "log",
+ "parking_lot",
+ "serde_json",
+]
+
+[[package]]
 name = "atomic"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -924,6 +926,10 @@ name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+
+[[package]]
+name = "basit"
+version = "0.1.0"
 
 [[package]]
 name = "bcrypt-pbkdf"
@@ -9664,8 +9670,8 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "anyhow",
- "arke-lang",
- "arke-notes",
+ "atheer-lang",
+ "atheer-notes",
  "base64 0.22.1",
  "minisign",
  "serde-saphyr",

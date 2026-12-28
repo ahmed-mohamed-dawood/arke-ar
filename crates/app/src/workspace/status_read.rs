@@ -48,7 +48,7 @@ impl StatusSaid {
 }
 
 impl Workspace {
-    /// "Open folders in Arke" from the palette or a key (#2491): the icon's menu shows a check, so
+    /// "Open folders in Atheer" from the palette or a key (#2491): the icon's menu shows a check, so
     /// here a notice says which it is now. A portable copy never opens folders, and says why.
     pub(super) fn toggle_takeover(
         &mut self,

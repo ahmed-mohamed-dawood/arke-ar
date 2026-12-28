@@ -4,8 +4,8 @@
 
 //! Paths past `MAX_PATH` (#645).
 //!
-//! The file system takes any path as a `\\?\` path ([`arke_core::path::verbatim`]), but the shell
-//! doesn't. Measured in a process that isn't long-path aware, as Arke isn't:
+//! The file system takes any path as a `\\?\` path ([`atheer_core::path::verbatim`]), but the shell
+//! doesn't. Measured in a process that isn't long-path aware, as Atheer isn't:
 //!
 //! - On a drive the shell parses a long path by looking up the 8.3 short names itself, and then
 //!   reports items by those (`C:\…\AAAAAA~1\ABCDEF~1.ZIP`): an undo that took them as recorded
@@ -26,7 +26,7 @@ use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 
-use arke_core::path::{over_max_path, unverbatim, verbatim};
+use atheer_core::path::{over_max_path, unverbatim, verbatim};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Storage::FileSystem::{GetShortPathNameW, MOVE_FILE_FLAGS, MoveFileExW};
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
@@ -38,7 +38,7 @@ use windows::core::HSTRING;
 use crate::windows::shell_notify::Change;
 
 /// Whether the Windows copy engine can't take `path` (a `\\?\` form or not) at all: it is past
-/// `MAX_PATH`. The one place that decides it: what the engine fails on for it is copied by Arke
+/// `MAX_PATH`. The one place that decides it: what the engine fails on for it is copied by Atheer
 /// itself, after the engine ran (`fileops/perform.rs`, `fast_copy::copy_too_long`, #1905).
 pub fn engine_cannot_take(path: &Path) -> bool {
     over_max_path(&unverbatim(path))
@@ -203,7 +203,7 @@ mod tests {
     /// #1905: the engine can't take a source or a copy past `MAX_PATH`, written either way.
     #[test]
     fn the_engine_cant_take_paths_past_the_limit() {
-        let name = "n".repeat(arke_core::path::NAME_MAX);
+        let name = "n".repeat(atheer_core::path::NAME_MAX);
         let long = PathBuf::from(format!(r"C:\src\{name}"));
         assert!(engine_cannot_take(&long));
         assert!(engine_cannot_take(&verbatim(&long)));
@@ -219,10 +219,10 @@ mod tests {
 
     impl Deep {
         fn new(tag: &str) -> Self {
-            let root = crate::windows::long_tempdir(&format!("arke-longpath-{tag}-"));
+            let root = crate::windows::long_tempdir(&format!("atheer-longpath-{tag}-"));
             let deep = root
                 .path()
-                .join("a".repeat(arke_core::path::NAME_MAX))
+                .join("a".repeat(atheer_core::path::NAME_MAX))
                 .join("b".repeat(100));
             fs::create_dir_all(verbatim(&deep)).unwrap();
             Self { _root: root, deep }
@@ -304,19 +304,19 @@ mod tests {
         fs::write(verbatim(&file), "other").unwrap();
         let taken = rename(&renamed, &file).unwrap_err();
         assert_eq!(
-            arke_core::failure::from_hresult(taken.code().0),
-            arke_core::failure::FailReason::NameTaken
+            atheer_core::failure::from_hresult(taken.code().0),
+            atheer_core::failure::FailReason::NameTaken
         );
         assert_eq!(fs::read_to_string(verbatim(&file)).unwrap(), "other");
 
-        let folder = deep.deep.join("c".repeat(arke_core::path::NAME_MAX));
+        let folder = deep.deep.join("c".repeat(atheer_core::path::NAME_MAX));
         create(&folder, true).unwrap();
         assert!(fs::metadata(verbatim(&folder)).unwrap().is_dir());
         let empty = folder.join("new.txt");
         create(&empty, false).unwrap();
         assert_eq!(fs::metadata(verbatim(&empty)).unwrap().len(), 0);
         assert!(create(&empty, false).is_err(), "never replaced");
-        let too_long = deep.deep.join("d".repeat(arke_core::path::NAME_MAX + 1));
+        let too_long = deep.deep.join("d".repeat(atheer_core::path::NAME_MAX + 1));
         assert!(create(&too_long, true).is_err());
         assert!(fs::symlink_metadata(verbatim(&too_long)).is_err());
     }

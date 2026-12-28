@@ -36,7 +36,7 @@ use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use arke_core::{SortColumn, SortSpec};
+use atheer_core::{SortColumn, SortSpec};
 use gpui::{
     AnimationExt as _, AnyElement, App, AvailableSpace, Bounds, ClickEvent, Context, Div,
     ElementId, FontWeight, MouseButton, MouseDownEvent, Pixels, ScrollHandle, Stateful, Task,
@@ -757,7 +757,7 @@ impl Explorer {
                 theme::text_subtle()
             })
             .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                arke_ui::direction::rotation(turn),
+                atheer_ui::direction::rotation(turn),
             )));
         let button = div()
             .id("sort-options")

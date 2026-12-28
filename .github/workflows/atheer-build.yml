@@ -48,7 +48,7 @@ jobs:
       # cfg(windows) that names a module which is not there passes every Linux check and then
       # costs the whole build. A check is minutes; the build it saves is half an hour.
       - name: Check the app compiles for Windows
-        run: cargo check --locked --package arke-app --target x86_64-pc-windows-msvc
+        run: cargo check --locked --package atheer-app --target x86_64-pc-windows-msvc
       - name: Select next stable version
         id: version
         shell: pwsh
@@ -82,10 +82,10 @@ jobs:
           Write-Host "Selected stable version: $version"
       - name: Build Atheer x64
         env:
-          ARKE_CHANNEL: stable
-          ARKE_RELEASES_REPO: ahmed-mohamed-dawood/arke-ar
-          ARKE_VERSION: ${{ steps.version.outputs.version }}
-        run: cargo build --locked --release --package arke-app --bin atheer
+          ATHEER_CHANNEL: stable
+          ATHEER_RELEASES_REPO: ahmed-mohamed-dawood/atheer
+          ATHEER_VERSION: ${{ steps.version.outputs.version }}
+        run: cargo build --locked --release --package atheer-app --bin atheer
       - name: Check executable and embedded version
         shell: pwsh
         env:
@@ -98,7 +98,7 @@ jobs:
           $reported = (& $exe --version | Out-String).Trim()
           if ($LASTEXITCODE -ne 0) { throw 'atheer.exe --version failed.' }
           Write-Host "Executable reports: $reported"
-          $expected = '^arke ' + [regex]::Escape($env:EXPECTED_VERSION) + '(?:\s|$)'
+          $expected = '^atheer ' + [regex]::Escape($env:EXPECTED_VERSION) + '(?:\s|$)'
           if ($reported -notmatch $expected) { throw 'The executable does not report the selected release version.' }
       - name: Install Minisign 2.0.1
         shell: pwsh
@@ -242,7 +242,7 @@ jobs:
         with:
           shared-key: window-shots
       - name: Build Atheer for screenshots
-        run: cargo build -p arke-app
+        run: cargo build -p atheer-app
       - name: Capture dark Arabic window shots
         shell: powershell
         run: ./tools/window-shots.ps1 -Theme dark -Lang ar -Shots features

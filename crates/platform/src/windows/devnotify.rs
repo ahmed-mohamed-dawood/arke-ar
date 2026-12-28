@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Lets drives be ejected, locked or dismounted from outside Arke (the taskbar's "Safely Remove
-//! Hardware", another app, VeraCrypt, chkdsk) while Arke has folders on them open.
+//! Lets drives be ejected, locked or dismounted from outside Atheer (the taskbar's "Safely Remove
+//! Hardware", another app, VeraCrypt, chkdsk) while Atheer has folders on them open.
 //!
-//! Arke's directory watchers keep a handle on their folder, and Windows refuses to remove or lock
+//! Atheer's directory watchers keep a handle on their folder, and Windows refuses to remove or lock
 //! a volume with open handles. A hidden window on its own thread holds a query-only handle to the
 //! root of every local drive and registers it for device notifications. Before a removal
 //! (`DBT_DEVICEQUERYREMOVE`) or a lock (`GUID_IO_VOLUME_LOCK`) goes ahead, Windows asks that
 //! window first: it closes its own handle and every watcher on the drive
-//! (`arke_core::watches::release_volume`, which waits until the handles are gone) before
-//! answering, and tells the UI to move tabs on that drive to the home folder like Arke's own
+//! (`atheer_core::watches::release_volume`, which waits until the handles are gone) before
+//! answering, and tells the UI to move tabs on that drive to the home folder like Atheer's own
 //! eject does. If the removal or lock is cancelled, everything is reopened and rescanned. Some
 //! drives send none of this, or only that they are dismounted: the app looks for those itself
 //! (`crates/app/src/drive_check.rs`, #1782).
@@ -30,14 +30,14 @@
 //! Network drives come and go with the broadcast about their letter, like any other, and the shell
 //! tells of them as well (`SHCNE_DRIVEADD`, `SHCNE_DRIVEREMOVED`). Neither says that Windows forgot
 //! a drive that wasn't connected, or remembers one from now on, so the registry key it keeps them
-//! in is watched too (#1972); and Arke itself tells when it reconnected one ([`tell_changed`]).
+//! in is watched too (#1972); and Atheer itself tells when it reconnected one ([`tell_changed`]).
 //!
 //! The same window hears when a phone or other portable device is plugged in or pulled out
 //! (`GUID_DEVINTERFACE_WPD`), so This PC lists it (#292).
 //!
 //! And it hears the broadcast that the system's or the user's environment variables changed
 //! (`WM_SETTINGCHANGE`, "Environment"), which `env_sync.rs` answers on a thread of its own, so
-//! what Arke starts gets the new values (#1568).
+//! what Atheer starts gets the new values (#1568).
 
 use crate::DriveEvent;
 use std::cell::RefCell;
@@ -46,7 +46,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
@@ -316,7 +316,7 @@ impl Watcher {
                 Step::Release => {
                     // Closes our own handle (the registration stays, for the notices to come).
                     volume.handle = None;
-                    let closed = arke_core::watches::release_volume(&root(letter));
+                    let closed = atheer_core::watches::release_volume(&root(letter));
                     log::info!("{letter}: closed {closed} watchers");
                 }
                 Step::LeaveTabs => {
@@ -325,7 +325,7 @@ impl Watcher {
                 Step::Rearm => {
                     // Unregisters; `open` below registers the new handle.
                     volume.notify = None;
-                    let opened = arke_core::watches::rearm_volume(&root(letter));
+                    let opened = atheer_core::watches::rearm_volume(&root(letter));
                     log::info!("{letter}: reopened {opened} watchers");
                 }
                 Step::Forget => {}
@@ -368,7 +368,7 @@ impl Watcher {
     fn forget(&mut self, letter: char) {
         // Dropping the volume unregisters it and closes its handle.
         self.volumes.remove(&letter);
-        arke_core::watches::forget_volume(&root(letter));
+        atheer_core::watches::forget_volume(&root(letter));
     }
 }
 
@@ -574,7 +574,7 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
     }
     if msg == WM_DEVICECHANGE {
         on_device_change(wparam, lparam);
-        // TRUE: never deny a removal (BROADCAST_QUERY_DENY); Arke only gets out of the way.
+        // TRUE: never deny a removal (BROADCAST_QUERY_DENY); Atheer only gets out of the way.
         return LRESULT(1);
     }
     if msg == WM_SHELL_NOTICE {
@@ -588,7 +588,7 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
 /// Where [`tell_changed`] sends: the channel [`start`] returned the other end of.
 static TELL: OnceLock<flume::Sender<DriveEvent>> = OnceLock::new();
 
-/// Tells the app that the drives changed, for what Arke itself did to one. Does nothing before
+/// Tells the app that the drives changed, for what Atheer itself did to one. Does nothing before
 /// [`start`]. From any thread.
 pub(crate) fn tell_changed() {
     if let Some(events) = TELL.get() {
@@ -617,7 +617,7 @@ fn watch_remembered_drives() -> Option<super::reg_watch::RegistryWatch> {
 /// Starts the device notification thread. Drive events arrive on the returned channel.
 pub fn start() -> flume::Receiver<DriveEvent> {
     let (tx, rx) = flume::unbounded();
-    // Started once; a second channel would hear the window but not Arke's own doings.
+    // Started once; a second channel would hear the window but not Atheer's own doings.
     let _ = TELL.set(tx.clone());
     crate::spawn_thread("device-notify", move || {
         if let Err(err) = run(tx) {
@@ -648,7 +648,7 @@ fn run(events: flume::Sender<DriveEvent>) -> windows::core::Result<()> {
         CreateWindowExW(
             WS_EX_TOOLWINDOW,
             class,
-            w!("Arke device notifications"),
+            w!("Atheer device notifications"),
             WS_POPUP,
             0,
             0,

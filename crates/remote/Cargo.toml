@@ -1,13 +1,13 @@
 [package]
-name = "arke-remote"
-description = "Remote locations for Arke: SFTP, WebDAV, FTP and phones (WPD) behind the Fs trait"
+name = "atheer-remote"
+description = "Remote locations for Atheer: SFTP, WebDAV, FTP and phones (WPD) behind the Fs trait"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [dependencies]
-arke-core.workspace = true
+atheer-core.workspace = true
 log.workspace = true
 parking_lot.workspace = true
 thiserror.workspace = true

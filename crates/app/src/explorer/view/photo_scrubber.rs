@@ -120,7 +120,7 @@ fn paint(
     }
     let zone = Bounds::new(
         point(
-            if arke_ui::direction::is_rtl() {
+            if atheer_ui::direction::is_rtl() {
                 track.left()
             } else {
                 track.right() - zone_w()
@@ -160,7 +160,7 @@ fn paint(
     let year_h = theme::height_for_text(20., 1., 12.);
     let bubble_h = f32::from(bubble);
     let here = at(top);
-    let right = if arke_ui::direction::is_rtl() {
+    let right = if atheer_ui::direction::is_rtl() {
         track.left() + edge()
     } else {
         track.right() - edge()
@@ -244,7 +244,7 @@ fn pill(text: SharedString, pill: Pill, window: &mut Window, cx: &mut App) {
         theme::s_8()
     };
     let width = line.width + pad * 2.;
-    let origin_x = if arke_ui::direction::is_rtl() {
+    let origin_x = if atheer_ui::direction::is_rtl() {
         pill.right
     } else {
         pill.right - width

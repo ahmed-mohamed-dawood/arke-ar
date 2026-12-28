@@ -7,7 +7,7 @@
 //! - Its items show in a card ([`card`]) that stays open while the folders change: above the
 //!   sidebar's bottom row ([`Sidebar::render_shelf_panel`]), and under the Shelf's row in the
 //!   sidebar's list ([`Sidebar::render_shelf`]).
-//! - The row takes files dropped on it (from Arke or Windows), a click shows or hides the card,
+//! - The row takes files dropped on it (from Atheer or Windows), a click shows or hides the card,
 //!   and its menu has "Copy here", "Move here", "Clear shelf" and "Hide" (#323).
 //! - "Copy here" / "Move here" act on the active tab's folder, with the items selected on the card
 //!   or, when none is, with all of them.
@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::filetype::{FileKind, kind_for_extension};
+use atheer_core::filetype::{FileKind, kind_for_extension};
 use gpui::{
     AnimationExt, AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, SharedString,
     Stateful, Window, div, prelude::*, svg,
@@ -65,12 +65,12 @@ fn item_kind(item: &ShelfItem) -> FileKind {
 }
 
 fn file_name(path: &Path) -> String {
-    arke_core::path::shown_name(path)
+    atheer_core::path::shown_name(path)
 }
 
 /// The folder an item is in, by name (a drive root keeps its full name, `D:\`).
 fn folder_name(path: &Path) -> String {
-    arke_core::path::folder_of(path).map_or_default(|folder| file_name(&folder))
+    atheer_core::path::folder_of(path).map_or_default(|folder| file_name(&folder))
 }
 
 impl Workspace {
@@ -184,11 +184,11 @@ impl Workspace {
 
     /// Goes to an item's folder in the active tab and selects it.
     fn reveal_from_shelf(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((parent, name)) = arke_core::path::folder_and_name(path) else {
+        let Some((parent, name)) = atheer_core::path::folder_and_name(path) else {
             return;
         };
         self.active_view().update(cx, |e, cx| {
-            e.navigate_selecting(parent, arke_core::NavKind::New, Some(name.into()), cx);
+            e.navigate_selecting(parent, atheer_core::NavKind::New, Some(name.into()), cx);
         });
         self.focus_active(window, cx);
     }
@@ -359,7 +359,7 @@ impl Sidebar {
         let turning = cue.live_at(std::time::Instant::now()).then(|| cue.serial());
         let turn = move |t: f32| {
             // Right to left the chevron starts pointing left, so it turns the other way.
-            let quarter = if arke_ui::direction::is_rtl() {
+            let quarter = if atheer_ui::direction::is_rtl() {
                 -std::f32::consts::FRAC_PI_2
             } else {
                 std::f32::consts::FRAC_PI_2
@@ -445,7 +445,7 @@ impl Sidebar {
                         .flex_none()
                         .text_size(theme::fs_12())
                         .text_color(theme::text_subtle())
-                        .child(arke_core::format::format_count(held)),
+                        .child(atheer_core::format::format_count(held)),
                 )
             })
             // Explains itself until it's in use.

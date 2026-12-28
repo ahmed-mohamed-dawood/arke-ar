@@ -7,7 +7,7 @@
 //! Drive letter -> disk device (matched by `IOCTL_STORAGE_GET_DEVICE_NUMBER` against the
 //! devices SetupAPI lists) -> its parent (the USB mass storage device) ->
 //! `CM_Request_Device_EjectW`. If a program still has files open, Windows vetoes and names
-//! it; Arke reports that and never forces the eject.
+//! it; Atheer reports that and never forces the eject.
 //!
 //! Optical drives (`DRIVE_CDROM`) with a disc are different, as in File Explorer: Eject opens the
 //! tray (lock, dismount, allow removal, eject the media), it doesn't remove the device. Asking
@@ -27,7 +27,7 @@
 use crate::error::EjectError;
 use std::path::Path;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
     CM_Get_Parent, CM_Request_Device_EjectW, CR_SUCCESS, DIGCF_DEVICEINTERFACE, DIGCF_PRESENT,
     PNP_VETO_TYPE, PNP_VetoTypeUnknown, SP_DEVICE_INTERFACE_DATA,
@@ -525,7 +525,7 @@ fn wait_gone(
 
 /// Runs the shell's canonical `eject` verb on drive root `root`, as File Explorer's context menu
 /// does: it releases a mounted image for a standard user, who can't open its volume. Loads the
-/// drive's context menu extensions, so run it in the menu host, not in Arke. Runs on a thread of
+/// drive's context menu extensions, so run it in the menu host, not in Atheer. Runs on a thread of
 /// its own that keeps pumping messages afterwards, as `drop_on_folder` does.
 pub fn eject_with_shell_verb(root: std::path::PathBuf) -> Result<(), PlatformError> {
     run_shell_verb(root, "eject".to_owned())
@@ -573,7 +573,7 @@ fn on_verb_thread<T: Send + 'static>(
 }
 
 /// The canonical verbs of a drive's commands that browse it: a default among them is left to
-/// Arke, which opens the drive itself.
+/// Atheer, which opens the drive itself.
 const BROWSE_VERBS: [&str; 5] = ["open", "explore", "opennewwindow", "opennewtab", "find"];
 
 fn invoke_default_unless_open(root: &Path) -> Result<bool, PlatformError> {

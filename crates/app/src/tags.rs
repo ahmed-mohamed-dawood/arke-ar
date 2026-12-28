@@ -6,12 +6,12 @@
 //! step with what happens to the items.
 //!
 //! - The tags themselves (names, colors, their order) are a setting, so a backup has them; what
-//!   is tagged with them is this PC's, and is kept in `%APPDATA%\Arke\tags.jsonl` next to it
-//!   ([`arke_core::tags`]), read and written on background threads only (`journal.rs`). What is
+//!   is tagged with them is this PC's, and is kept in `%APPDATA%\Atheer\tags.jsonl` next to it
+//!   ([`atheer_core::tags`]), read and written on background threads only (`journal.rs`). What is
 //!   changed before it was read waits for that, and quitting waits for what isn't written yet.
 //! - A copy of an item's tags is kept with the item itself ([`Shell::keep_tags`]), for when it is
 //!   moved by another program or the list is lost.
-//! - What Arke moves, renames, copies or deletes takes its tags along: each operation tells what
+//! - What Atheer moves, renames, copies or deletes takes its tags along: each operation tells what
 //!   it did ([`Follower`]), however it was started. What other programs do is found out
 //!   (`outside.rs`).
 
@@ -23,8 +23,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use arke_core::Fs;
-use arke_core::tags::{
+use atheer_core::Fs;
+use atheer_core::tags::{
     Before, CaughtUp, FileId, Line, Mark, Tag, TagColor, TagId, TagItems, clean_name, lines_text,
     named, next_color, same_name,
 };
@@ -345,7 +345,7 @@ pub(crate) struct TagStore {
     journal: Option<Journal>,
     keeper: Option<flume::Sender<Keep>>,
     follower: flume::Sender<Went>,
-    /// What wasn't followed yet, for when Arke quits.
+    /// What wasn't followed yet, for when Atheer quits.
     went: flume::Receiver<Went>,
     numbers: flume::Sender<Vec<(PathBuf, FileId)>>,
     /// As [`Self::went`], of the items' numbers.
@@ -353,7 +353,7 @@ pub(crate) struct TagStore {
     sticking: Option<Sticking>,
     /// Waits for the settings to be read.
     settings: Option<Subscription>,
-    /// Writes what isn't written yet when Arke quits.
+    /// Writes what isn't written yet when Atheer quits.
     _quit: Option<Subscription>,
 }
 
@@ -364,7 +364,7 @@ struct GlobalTags(Entity<TagStore>);
 
 impl Global for GlobalTags {}
 
-/// `%APPDATA%\Arke\tags.jsonl`, next to the settings (string work only).
+/// `%APPDATA%\Atheer\tags.jsonl`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("tags.jsonl")
 }
@@ -645,7 +645,7 @@ impl TagStore {
         let items: Vec<Kept> = items
             .into_iter()
             .map(|(path, file)| {
-                let has = self.items.of(&arke_core::path::key(&path));
+                let has = self.items.of(&atheer_core::path::key(&path));
                 let now = marks_of(has, &tags);
                 Kept { path, file, now }
             })
@@ -936,7 +936,7 @@ impl TagStore {
 /// Whether the item at `path` can be tagged: on the disk (not in an archive, on a server or a
 /// phone), and no drive.
 pub(crate) fn can_tag(path: &Path) -> bool {
-    !arke_core::site::off_disk(path) && path.parent().is_some()
+    !atheer_core::site::off_disk(path) && path.parent().is_some()
 }
 
 /// Takes in the tags the item at `path` says it has, if nothing is known of it.

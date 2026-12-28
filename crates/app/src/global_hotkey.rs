@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The one key that works in every program (#293): Settings › Keyboard shortcuts › "Bring Arke
+//! The one key that works in every program (#293): Settings › Keyboard shortcuts › "Bring Atheer
 //! forward and search this PC". No key is bound by default; once the user records one, it is
-//! registered with the system, and pressing it brings Arke forward with the cursor in "Search
-//! this PC" (or opens a window for it when Arke runs in the background with none).
+//! registered with the system, and pressing it brings Atheer forward with the cursor in "Search
+//! this PC" (or opens a window for it when Atheer runs in the background with none).
 //!
 //! The key is stored like every shortcut (`Settings::shortcuts`, command
-//! [`COMMAND_ID`]); `commands.rs` doesn't bind it in the key map, since it isn't for Arke's own
+//! [`COMMAND_ID`]); `commands.rs` doesn't bind it in the key map, since it isn't for Atheer's own
 //! windows. This module keeps the registration in step with the setting, and remembers why a key
 //! could not be registered for the settings row to say so.
 //!
@@ -28,7 +28,7 @@ pub(crate) const COMMAND_ID: &str = "global_search";
 
 /// The key it is registered with until the user records one of their own: Ctrl+Shift+Space, the
 /// shape of the system's own search key (Win+S). Ctrl+Space is left alone — it is the input
-/// method's in most setups — and the file list's Shift+Space preview is a key of Arke's windows,
+/// method's in most setups — and the file list's Shift+Space preview is a key of Atheer's windows,
 /// not a global one, so the two never meet. A key another program holds fails to register, and the
 /// settings row says so instead of taking it.
 const DEFAULT_KEY: &str = "ctrl-shift-space";
@@ -99,7 +99,7 @@ pub(crate) fn follow(
     })
     .detach();
     cx.set_global(State::default());
-    // Gives the key back before Arke quits, rather than leaving it to the process's end.
+    // Gives the key back before Atheer quits, rather than leaving it to the process's end.
     cx.on_app_quit(|cx| {
         if cx.has_global::<State>() {
             cx.global_mut::<State>().registration = None;

@@ -107,7 +107,7 @@ fn pin_folders_favorites_and_expand_the_tree(cx: &mut TestAppContext) {
 }
 
 /// A share opened again moves to the front of Home's network cards (the one used last first),
-/// and opening shares writes nothing: neither the settings file nor, until Arke is left, the
+/// and opening shares writes nothing: neither the settings file nor, until Atheer is left, the
 /// session's (0.14.2).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "UNC paths")]
@@ -163,7 +163,7 @@ fn a_share_opened_again_comes_first_on_home_without_a_write(cx: &mut TestAppCont
     );
     std::thread::sleep(Duration::from_millis(50));
     assert!(!settings.exists(), "no setting changed");
-    assert!(!session.exists(), "written when Arke is left, not before");
+    assert!(!session.exists(), "written when Atheer is left, not before");
 }
 
 /// Home lists only the ten most recent files, newest first, even if the shell returns more.
@@ -209,7 +209,7 @@ fn home_lists_the_ten_most_recent_files(cx: &mut TestAppContext) {
     assert_eq!(listed[9], "file9.txt");
 }
 
-/// Coming back to Arke reads Windows' recent files again only when they changed (the Recent
+/// Coming back to Atheer reads Windows' recent files again only when they changed (the Recent
 /// folder is watched), not at every activation; Quick Access's pins likewise (0.14.2).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -225,7 +225,7 @@ fn activation_reads_the_recent_items_only_when_they_changed(cx: &mut TestAppCont
             std::thread::sleep(Duration::from_millis(5));
         }
     }
-    /// Another program in front, then Arke again; what that started on threads is done.
+    /// Another program in front, then Atheer again; what that started on threads is done.
     fn come_back(cx: &mut VisualTestContext) {
         cx.deactivate_window();
         cx.update(|window, _| window.activate_window());
@@ -322,7 +322,7 @@ fn home_names_recent_files_as_the_list_does(cx: &mut TestAppContext) {
     assert_eq!(rows(cx), ["report.final", ".env", "site"]);
 }
 
-/// #330: a drive plugged in while Arke runs shows in the sidebar of every window right away,
+/// #330: a drive plugged in while Atheer runs shows in the sidebar of every window right away,
 /// not only after a restart, and goes away when pulled out.
 #[gpui::test]
 fn a_drive_plugged_in_shows_in_the_sidebar(cx: &mut TestAppContext) {
@@ -392,8 +392,8 @@ fn home_tells_how_full_a_network_drive_is(cx: &mut TestAppContext) {
     };
     let told = t!(
         "home.space",
-        free = arke_core::format::format_size(free),
-        total = arke_core::format::format_size(total)
+        free = atheer_core::format::format_size(free),
+        total = atheer_core::format::format_size(total)
     )
     .into_owned();
     assert!(cards[0].contains(&told), "{cards:?}, {told}");
@@ -539,7 +539,7 @@ fn the_sidebar_tree_follows_show_hidden_items(cx: &mut TestAppContext) {
         r"C:\p\b",
         vec![
             dir("x"),
-            arke_core::Entry::new("h", arke_core::EntryKind::Dir, 0, None, 0x2),
+            atheer_core::Entry::new("h", atheer_core::EntryKind::Dir, 0, None, 0x2),
         ],
     );
     let (ws, cx) = setup_workspace(cx, fs, r"C:\p");
@@ -637,10 +637,10 @@ fn a_folder_that_fails_to_open_from_home_leaves_home(cx: &mut TestAppContext) {
         "Home is still here"
     );
     view.update(cx, |v, _| {
-        assert_eq!(v.page(), Some(arke_core::NavPage::Home));
+        assert_eq!(v.page(), Some(atheer_core::NavPage::Home));
         assert_eq!(
             v.history_menu(true),
-            [arke_core::Location::Folder(PathBuf::from(r"C:\w"))]
+            [atheer_core::Location::Folder(PathBuf::from(r"C:\w"))]
         );
     });
 }
@@ -704,7 +704,7 @@ fn a_disc_that_names_a_program_runs_it_from_home(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(cx.debug_bounds("home-path-row").is_some(), "Home stays");
 
-    // An optical drive whose disc names nothing (its default is to open it) opens in Arke.
+    // An optical drive whose disc names nothing (its default is to open it) opens in Atheer.
     shell.optical_drives.lock().push(PathBuf::from(r"F:\"));
     press(cx, "Songs (F:)");
     wait_until(cx, &view, "the disc opens", loaded(r"F:\"));

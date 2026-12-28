@@ -359,7 +359,7 @@ impl Sidebar {
                         .flex_none()
                         .text_size(theme::fs_12())
                         .text_color(theme::text_subtle())
-                        .child(arke_core::format::format_count(count)),
+                        .child(atheer_core::format::format_count(count)),
                 )
             })
             .child(heading_chevron(&format!("fav-group-{ix}"), folded, cue))

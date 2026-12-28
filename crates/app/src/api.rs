@@ -3,11 +3,11 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The integration API: one JSON interface for launchers and scripts (ALTRun, Listary, AutoHotkey,
-//! PowerShell) to read what Arke shows and ask it to open a folder or run a command. The format is
-//! documented in `docs/integration.md`; Arke has no code for any single tool.
+//! PowerShell) to read what Atheer shows and ask it to open a folder or run a command. The format is
+//! documented in `docs/integration.md`; Atheer has no code for any single tool.
 //!
 //! Two channels carry the same JSON:
-//! - A message sent to one of Arke's windows (Windows: `WM_COPYDATA` to an `ArkeWindow`, see
+//! - A message sent to one of Atheer's windows (Windows: `WM_COPYDATA` to an `ArkeWindow`, see
 //!   `platform::sys::serve_window_requests`). It is answered inside the window procedure, where
 //!   GPUI may be in the middle of anything.
 //! - `atheer.exe --api <json>`, through the single instance pipe (`instance.rs`), answered on the
@@ -26,9 +26,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use arke_core::archive_path::in_archive;
-use arke_core::index_query::{Clock, Kind, NameMatch, Query};
-use arke_core::site::{Site, off_disk, site_of};
+use atheer_core::archive_path::in_archive;
+use atheer_core::index_query::{Clock, Kind, NameMatch, Query};
+use atheer_core::site::{Site, off_disk, site_of};
 use parking_lot::Mutex;
 use serde_json::{Map, Value, json};
 
@@ -128,7 +128,7 @@ pub(crate) enum Request {
         /// Where the caret goes, in UTF-16 units; `None` for the end
         caret: Option<usize>,
     },
-    /// Tests only, and only with `ARKE_TEST_COMMANDS` set: every window draws again from nothing
+    /// Tests only, and only with `ATHEER_TEST_COMMANDS` set: every window draws again from nothing
     /// (`fresh_redraw.rs`). Not in `docs/integration.md`.
     FreshRedraw,
 }
@@ -137,7 +137,7 @@ pub(crate) enum Request {
 /// is below it, as its Subfolders search does.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Search {
-    /// Arke's own search syntax (`report ext:pdf`)
+    /// Atheer's own search syntax (`report ext:pdf`)
     pub(crate) query: String,
     /// Most hits to return, 1 to [`MAX_SEARCH_LIMIT`]
     pub(crate) limit: usize,
@@ -171,7 +171,7 @@ const DEFAULT_SEARCH_LIMIT: usize = 50;
 /// The most hits one `search` returns; a larger `limit` is cut to this.
 const MAX_SEARCH_LIMIT: usize = 1_000;
 /// How long a `search` may take before it is answered as `unavailable`. Shorter than the
-/// command line's wait for Arke's reply ([`crate::instance::CLIENT_TIMEOUT`]).
+/// command line's wait for Atheer's reply ([`crate::instance::CLIENT_TIMEOUT`]).
 const SEARCH_TIMEOUT: Duration = Duration::from_millis(2_000);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -188,7 +188,7 @@ pub(crate) enum ErrorCode {
     NotFound,
     /// `rename_text` with no rename box open
     NotRenaming,
-    /// `atheer.exe --api`: Arke is running but didn't answer in time, or isn't running for a
+    /// `atheer.exe --api`: Atheer is running but didn't answer in time, or isn't running for a
     /// request that needs it (`search`); `search`: the computer index is off or not built yet
     Unavailable,
 }
@@ -399,7 +399,7 @@ fn parse_open(object: &Map<String, Value>) -> Result<Request, ApiError> {
     })
 }
 
-/// A request as JSON again, to pass on to the resident Arke.
+/// A request as JSON again, to pass on to the resident Atheer.
 pub(crate) fn encode_request(request: &Request) -> String {
     let value = match request {
         Request::State { selection: true } => json!({ "v": VERSION, "cmd": "state" }),
@@ -436,7 +436,7 @@ pub(crate) fn encode_request(request: &Request) -> String {
 }
 
 /// A request from the command line with its relative path made absolute: it means the folder the
-/// command runs in, not the resident Arke's.
+/// command runs in, not the resident Atheer's.
 pub(crate) fn absolute(mut request: Request) -> Request {
     if let Request::Open { path, .. }
     | Request::Search(Search {
@@ -798,7 +798,7 @@ fn rename_text(
         .and_then(|pane| pane.rename.as_ref())
         .ok_or_else(|| ApiError::new(ErrorCode::NotRenaming, "no item is being renamed"))?;
     // What the box takes when typed into: a name with the extension it leaves out.
-    let room = arke_core::path::NAME_MAX.saturating_sub(rename.extension.len());
+    let room = atheer_core::path::NAME_MAX.saturating_sub(rename.extension.len());
     if text.encode_utf16().count() > room {
         return Err(bad(format!("\"text\" is longer than {room} characters")));
     }
@@ -847,9 +847,9 @@ impl Env for Live {
     fn search(&self, search: &Search) -> Result<Found, ApiError> {
         let (query, limit) = (search.text(), search.limit);
         if let Some(folder) = &search.folder {
-            let index: arke_core::search::TreeSource = Arc::new(crate::global_search::indexed_tree);
+            let index: atheer_core::search::TreeSource = Arc::new(crate::global_search::indexed_tree);
             return Ok(search_below(
-                Arc::new(arke_core::fs::RealFs),
+                Arc::new(atheer_core::fs::RealFs),
                 Some(index),
                 folder,
                 &query,
@@ -890,18 +890,18 @@ impl Env for Live {
 /// The Subfolders search of `folder`: from the index where it covers the folder, from the disk
 /// where it doesn't. What was found when [`SEARCH_TIMEOUT`] is up is the answer, with more to come.
 fn search_below(
-    fs: Arc<dyn arke_core::fs::Fs>,
-    index: Option<arke_core::search::TreeSource>,
+    fs: Arc<dyn atheer_core::fs::Fs>,
+    index: Option<atheer_core::search::TreeSource>,
     folder: &Path,
     query: &str,
     limit: usize,
 ) -> Found {
     let (tx, rx) = flume::unbounded();
-    let sink: arke_core::search::SearchSink = Arc::new(move |results| {
+    let sink: atheer_core::search::SearchSink = Arc::new(move |results| {
         let _ = tx.send(results);
     });
     // Dropped at the end, which stops what still runs.
-    let service = arke_core::search::SearchService::with_index(fs, sink, index);
+    let service = atheer_core::search::SearchService::with_index(fs, sink, index);
     let query = Query {
         names: NameMatch::Exact,
         ..Query::parse(query, crate::platform::sys::clock())
@@ -944,7 +944,7 @@ fn search_below(
     }
 }
 
-/// No Arke is running (`atheer.exe --api` answering by itself): no windows.
+/// No Atheer is running (`atheer.exe --api` answering by itself): no windows.
 pub(crate) struct NotRunning;
 
 impl Env for NotRunning {
@@ -957,7 +957,7 @@ impl Env for NotRunning {
     }
 
     fn search(&self, _: &Search) -> Result<Found, ApiError> {
-        // The computer index lives in a running Arke (and `atheer.exe --api` never reads it).
+        // The computer index lives in a running Atheer (and `atheer.exe --api` never reads it).
         Err(ApiError::new(
             ErrorCode::Unavailable,
             "Atheer is not running",
@@ -988,7 +988,7 @@ pub(crate) fn probe(path: &Path) -> Probe {
         .name("api-probe".into())
         .spawn(move || {
             // `C:\docs\pack.zip\`: the archive as a folder, where `C:\docs\pack.zip` is the file.
-            let as_folder = arke_core::path::ends_with_separator(&owned);
+            let as_folder = atheer_core::path::ends_with_separator(&owned);
             let place = || crate::explorer::enter::place_through(&owned).map(Probe::Archive);
             let found = match std::fs::metadata(&owned) {
                 Ok(meta) if meta.is_dir() => Probe::Folder,
@@ -1508,7 +1508,7 @@ mod tests {
         let json = r#"{"v":1,"cmd":"state"}"#;
         assert_eq!(command_line_request(json, "ignored"), json);
         // Windows PowerShell 5.1: the quotes are gone from the argument, not from the line.
-        let raw = r#""C:\Program Files\Arke\atheer.exe" --api {"v":1,"cmd":"state"}"#;
+        let raw = r#""C:\Program Files\Atheer\atheer.exe" --api {"v":1,"cmd":"state"}"#;
         assert_eq!(command_line_request("{v:1,cmd:state}", raw), json);
         // ... and with a space in it, the whole request is wrapped in one more pair.
         let open = r#"{"v":1,"cmd":"open","path":"S:\\Studio\\Client work","new_tab":true}"#;
@@ -1820,7 +1820,7 @@ mod tests {
     }
 
     #[test]
-    fn no_arke_running_has_no_windows() {
+    fn no_atheer_running_has_no_windows() {
         let answer = answer(br#"{"v":1,"cmd":"state"}"#, Target::LastUsed, &NotRunning);
         assert_eq!(
             serde_json::from_slice::<Value>(&answer.reply).unwrap(),
@@ -2073,7 +2073,7 @@ mod tests {
         assert_eq!(found.folder, Some(PathBuf::from(r"D:\Work")));
         assert_eq!(found.kind, Some(Kind::File));
         // An open quote in the query doesn't take the filter along.
-        let parsed = Query::parse(&found.text(), arke_core::index_query::Clock::default());
+        let parsed = Query::parse(&found.text(), atheer_core::index_query::Clock::default());
         assert_eq!(parsed.kind, Some(Kind::File));
         for wrong in [
             r#""path":"""#,
@@ -2114,9 +2114,9 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn a_folder_is_searched_with_all_that_is_below_it() {
-        let file = |name: &str| arke_core::Entry::new(name, arke_core::EntryKind::File, 7, None, 0);
-        let dir = |name: &str| arke_core::Entry::new(name, arke_core::EntryKind::Dir, 0, None, 0);
-        let fs = arke_core::fake::FakeFs::new();
+        let file = |name: &str| atheer_core::Entry::new(name, atheer_core::EntryKind::File, 7, None, 0);
+        let dir = |name: &str| atheer_core::Entry::new(name, atheer_core::EntryKind::Dir, 0, None, 0);
+        let fs = atheer_core::fake::FakeFs::new();
         fs.insert_dir(
             r"D:\Work",
             vec![dir("reports"), file("report.txt"), file("b.txt")],
@@ -2313,7 +2313,7 @@ mod tests {
             assert_eq!(value["error"]["code"], "unavailable");
             assert_eq!(value["error"]["message"], why);
         }
-        // `atheer.exe --api` with no Arke running: there is no index to ask.
+        // `atheer.exe --api` with no Atheer running: there is no index to ask.
         let answer = answer(
             br#"{"v":1,"cmd":"search","query":"x"}"#,
             Target::LastUsed,
@@ -2328,7 +2328,7 @@ mod tests {
     fn existing_and_missing_paths_probe() {
         let here = std::env::current_dir().unwrap();
         assert_eq!(probe(&here), Probe::Folder);
-        assert_eq!(probe(&here.join("arke-api-no-such-thing")), Probe::Missing);
+        assert_eq!(probe(&here.join("atheer-api-no-such-thing")), Probe::Missing);
         assert_eq!(probe(Path::new("sftp://host/x")), Probe::Unknown);
     }
 
@@ -2341,7 +2341,7 @@ mod tests {
         std::fs::write(&file, b"PK").unwrap();
         assert_eq!(probe(&file), Probe::File);
         let place = |inner| {
-            let place = arke_core::archive_path::ArchivePath::new(&file, inner);
+            let place = atheer_core::archive_path::ArchivePath::new(&file, inner);
             Probe::Archive(place.unwrap().to_path())
         };
         assert_eq!(probe(&file.join("in").join("b")), place("in/b"));

@@ -1,4 +1,4 @@
-# Starts a built Arke (target\debug\atheer.exe) with a throwaway profile and checks what UI Automation
+# Starts a built Atheer (target\debug\atheer.exe) with a throwaway profile and checks what UI Automation
 # sees of it, the way a screen reader or the keyboard does: controls without names, buttons that
 # cannot be invoked, focusable elements that are not in the tree, and a Tab walk that must move
 # focus and come back round (no keyboard trap). Used by uia-scan.yml.
@@ -95,16 +95,16 @@ if ($CheckDesktop) {
   exit 0
 }
 
-# ---- 2. Start Arke on a throwaway profile ----
-$profileDir = Join-Path $env:RUNNER_TEMP "arke-profile-$Page"
+# ---- 2. Start Atheer on a throwaway profile ----
+$profileDir = Join-Path $env:RUNNER_TEMP "atheer-profile-$Page"
 Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
-$settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_arke = $false
+New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\Local" | Out-Null
+$settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_atheer = $false
   welcome_seen = $true; theme = 'light'; start_location = 'home_page'
   window = @{ x = 60; y = 60; width = 1100; height = 700; maximized = $false } }
-[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", ($settings | ConvertTo-Json -Depth 4))
+[IO.File]::WriteAllText("$profileDir\Roaming\Atheer\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
-$env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'; $env:ARKE_NO_TRAY = '1'
+$env:ATHEER_NO_FOLDER_HANDLER = '1'; $env:ATHEER_UNINSTALL_SANDBOX = '1'; $env:ATHEER_NO_TRAY = '1'
 
 # A folder with a few files and subfolders, for the folder page. Home starts without a path.
 $fixture = Join-Path $env:RUNNER_TEMP 'uia-fixture'
@@ -119,8 +119,8 @@ for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 500; $window = [W]::WindowOf([uint32]$proc.Id)
 }
 if ($window -eq [IntPtr]::Zero) {
-  Write-Host '::error title=Arke window::Arke started, but no window appeared within 60 s.'
-  Sum "## UI Automation scan ($Page): Arke showed no window within 60 s`n"
+  Write-Host '::error title=Atheer window::Atheer started, but no window appeared within 60 s.'
+  Sum "## UI Automation scan ($Page): Atheer showed no window within 60 s`n"
   Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
   exit 1
 }
@@ -200,7 +200,7 @@ function Focus-Now {
 function Label($f) { if (-not $f) { '(none)' } else { "$($f.Type) '$($f.Name)' [$($f.Class)]" } }
 
 [W]::Front($window); Start-Sleep -Seconds 1
-if ([W]::GetForegroundWindow() -ne $window) { Say 'warning: Arke is not the foreground window; Tab may go elsewhere' }
+if ([W]::GetForegroundWindow() -ne $window) { Say 'warning: Atheer is not the foreground window; Tab may go elsewhere' }
 $start = Focus-Now
 Say "start focus: $(Label $start)"
 $seq = New-Object Collections.Generic.List[object]
@@ -223,7 +223,7 @@ for ($n = 1; $n -le $Tabs; $n++) {
     $walkFail.Add("Tab ${n}: UI Automation reports no focused element")
     $stuck++; $maxStuck = [Math]::Max($maxStuck, $stuck); continue
   }
-  if ($f.Pid -ne $arkePid) { $walkFail.Add("Tab ${n}: focus left Arke (process $($f.Pid): $(Label $f))"); break }
+  if ($f.Pid -ne $arkePid) { $walkFail.Add("Tab ${n}: focus left Atheer (process $($f.Pid): $(Label $f))"); break }
   if (-not $known.ContainsKey($f.Key)) {
     # Some elements only exist while focus is on them (the address bar's edit box, the search
     # options): read the tree again now. Found there is fine; still missing is a real finding.
@@ -247,7 +247,7 @@ if (-not $cycle -and $walkFail.Count -eq 0) { $walkFail.Add("focus never came ba
 
 # ---- 5. Report ----
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
+Copy-Item "$profileDir\Local\Atheer\atheer.log" $out -ErrorAction SilentlyContinue
 
 $grouped = @($findings | Group-Object Rule, Type, Name, Class | ForEach-Object {
   $f = $_.Group[0]

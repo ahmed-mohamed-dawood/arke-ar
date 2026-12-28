@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The languages Arke has texts in, in one list ([`LANGS`]).
+//! The languages Atheer has texts in, in one list ([`LANGS`]).
 //!
 //! What the app, the platform layer, the tests and `cargo xtask i18n` each used to repeat about a
 //! language is a field of its entry here: what it is called in its own words, which system locales
@@ -12,10 +12,10 @@
 //!
 //! Some things stay lists of their own, each checked by a test that names it (`cargo xtask i18n
 //! check` and the tests of `tools/xtask/src/i18n.rs`): the changelogs' three languages
-//! (`arke_notes::LANGS`), the Inno Setup languages (`installer/arke.iss`), the language links of
+//! (`atheer_notes::LANGS`), the Inno Setup languages (`installer/atheer.iss`), the language links of
 //! the READMEs, and the `.typos.toml` rule that skips the locale files' lines.
 
-/// The locale of the texts Arke falls back to: the source of every translation.
+/// The locale of the texts Atheer falls back to: the source of every translation.
 pub const FALLBACK: &str = "en";
 
 /// Where a language's menus put the access keys: the letter that picks a row.
@@ -50,7 +50,7 @@ pub struct TextLocale {
     pub bare_counts: bool,
 }
 
-/// One language of Arke.
+/// One language of Atheer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lang {
     /// The locale code of its texts in `locales/*.yml` (`pt-BR`).
@@ -137,7 +137,7 @@ pub fn is_language(lower: &str, code: &str) -> bool {
 }
 
 /// The language a system locale name (`zh-HK`, `de-AT`, `pt_PT`) stands for; `None` for one
-/// Arke has no texts in (it would read as English).
+/// Atheer has no texts in (it would read as English).
 pub fn for_system(system: &str) -> Option<&'static Lang> {
     // POSIX names (`zh_TW`) and Windows' (`zh-TW`) are the same locale.
     let lower = system.to_ascii_lowercase().replace('_', "-");
@@ -155,7 +155,7 @@ pub fn for_system(system: &str) -> Option<&'static Lang> {
 }
 
 /// The language whose locale `locale` names, as the code or as a system locale (`ja-JP`): what
-/// `ARKE_LANG` and the locale the UI runs in may hold.
+/// `ATHEER_LANG` and the locale the UI runs in may hold.
 pub fn for_locale(locale: &str) -> Option<&'static Lang> {
     find(locale).or_else(|| for_system(locale))
 }

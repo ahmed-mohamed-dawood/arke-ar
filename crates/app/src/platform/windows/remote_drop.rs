@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_remote::RemoteError;
+use atheer_remote::RemoteError;
 use windows::Win32::Foundation::{E_ABORT, E_FAIL, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, MSG, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE,
@@ -126,7 +126,7 @@ impl Copies {
 
 impl Drop for Copies {
     fn drop(&mut self) {
-        // Kept for the program that has them; a later start of Arke deletes them
+        // Kept for the program that has them; a later start of Atheer deletes them
         // (`remote_shell::prune_cache`).
         if self.state.get() == State::Made {
             return;
@@ -157,7 +157,7 @@ impl Paths {
 }
 
 /// Waits for `rx` with this thread's messages handled, as the drag loop around it does. `None`:
-/// the sender is gone, or Arke is quitting.
+/// the sender is gone, or Atheer is quitting.
 fn wait_handling_messages<T>(rx: &flume::Receiver<T>) -> Option<T> {
     /// How long before looking at `rx` again when no message comes.
     const TICK_MS: u32 = 30;

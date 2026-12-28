@@ -83,7 +83,7 @@ fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>, Option<(PathBu
     let link: IShellLinkW =
         unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER) }.ok()?;
     let file: IPersistFile = link.cast().ok()?;
-    let path_w = arke_core::wide(shortcut.as_os_str());
+    let path_w = atheer_core::wide(shortcut.as_os_str());
     // SAFETY: a COM call on the link; path_w is NUL-terminated and outlives it.
     unsafe { file.Load(PCWSTR(path_w.as_ptr()), STGM_READ) }.ok()?;
     let mut buf = vec![0u16; 32_768];

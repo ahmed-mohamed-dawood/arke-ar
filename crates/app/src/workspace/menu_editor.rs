@@ -1911,7 +1911,7 @@ fn group_keys(
 
 /// The pin of the row moving `owner`, another program's item: in "More options" (`level`) always
 /// there, as what the list is for, elsewhere on the row the pointer (`group`) or the keyboard
-/// (`held`) is on, as in the menu. `None` for Arke's own entries.
+/// (`held`) is on, as in the menu. `None` for Atheer's own entries.
 fn row_pin(
     owner: &MenuOwner,
     (level, held): (Level, bool),
@@ -2563,13 +2563,13 @@ fn tray_heading(count: usize) -> gpui::Div {
                 div()
                     .flex_none()
                     .map(theme::type_caption)
-                    .child(arke_core::format::format_count(count)),
+                    .child(atheer_core::format::format_count(count)),
             )
         })
 }
 
 /// The row of the box for `key`, one of `Settings::menu_hidden`, as it is dragged back: one of
-/// Arke's entries, or another program's item by the last part of its name, with the icon it last
+/// Atheer's entries, or another program's item by the last part of its name, with the icon it last
 /// had. `None` for one this version doesn't know.
 fn hidden_row(s: &Settings, key: &str) -> Option<DraggedRow> {
     if let Some(name) = menu_layout::item_of(key) {
@@ -3194,7 +3194,7 @@ mod tests {
         assert!(s.menu_layout.is_empty(), "the order as built");
     }
 
-    /// Another program's item is turned off as Arke's rows are, in every kind of menu, and comes
+    /// Another program's item is turned off as Atheer's rows are, in every kind of menu, and comes
     /// back where Windows has it, not pinned; one pinned comes back where it was put.
     #[test]
     fn another_programs_item_goes_into_the_box_and_back() {

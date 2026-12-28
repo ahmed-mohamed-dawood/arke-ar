@@ -32,7 +32,7 @@ impl Day {
             Ok(d) => i64::try_from(d.as_secs()).ok()?,
             Err(e) => -i64::try_from(e.duration().as_secs()).ok()?,
         };
-        let (y, m, d) = arke_core::time::civil_from_days((secs + offset).div_euclid(86_400));
+        let (y, m, d) = atheer_core::time::civil_from_days((secs + offset).div_euclid(86_400));
         Some(Self {
             year: u16::try_from(y).ok()?,
             month: u8::try_from(m).ok()?,
@@ -312,7 +312,7 @@ mod tests {
         // 2026-12-06 23:30 UTC is the 7th at UTC+8.
         let t = SystemTime::UNIX_EPOCH
             + std::time::Duration::from_secs(
-                u64::try_from(arke_core::time::days_from_civil(2026, 12, 6)).unwrap() * 86_400
+                u64::try_from(atheer_core::time::days_from_civil(2026, 12, 6)).unwrap() * 86_400
                     + 23 * 3600
                     + 1800,
             );

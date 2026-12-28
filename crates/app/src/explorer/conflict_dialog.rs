@@ -28,7 +28,7 @@ use std::collections::{HashMap, VecDeque};
 use std::ops::Range;
 use std::rc::Rc;
 
-use arke_core::format::{format_count, format_size};
+use atheer_core::format::{format_count, format_size};
 use gpui::{
     App, ClickEvent, Context, FocusHandle, KeyBinding, KeyDownEvent, KeyUpEvent, ScrollStrategy,
     SharedString, UniformListScrollHandle, Window, actions, anchored, deferred, div, point,
@@ -184,7 +184,7 @@ impl Asks {
 fn question(ask: &Ask) -> (String, String) {
     let scan = &ask.scan;
     let dest = match &scan.op {
-        FileOp::Copy { dest, .. } | FileOp::Move { dest, .. } => arke_core::path::shown_name(dest),
+        FileOp::Copy { dest, .. } | FileOp::Move { dest, .. } => atheer_core::path::shown_name(dest),
         _ => String::new(),
     };
     let mut body = match scan.conflicts.as_slice() {

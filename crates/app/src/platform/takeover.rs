@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! "Open folders in Arke": Arke stands in for the system's file manager, so folders other
-//! programs open (and their "Show in folder") show in Arke.
+//! "Open folders in Atheer": Atheer stands in for the system's file manager, so folders other
+//! programs open (and their "Show in folder") show in Atheer.
 //!
 //! What shared code needs of it: [`OpenRequest`], a folder the system's file manager would have
 //! shown, and the entry points main.rs starts, follows the setting with and stops. On Windows
@@ -12,7 +12,7 @@
 //! windows (`takeover.rs`), a Win+E hook (`e_hook.rs`) and a stand-in shell window that collects
 //! what a "Show in folder" caller selects (`openinfolder.rs`).
 
-pub(crate) use arke_platform::takeover::OpenRequest;
+pub(crate) use atheer_platform::takeover::OpenRequest;
 
 // The watcher for the system file manager's new windows; requests arrive on its channel.
 #[cfg(not(windows))]
@@ -40,7 +40,7 @@ impl gpui::Global for DirectLaunchForTest {}
 
 // The system's "open the file manager" key, where it skips the registration (Windows: Win+E
 // with File Explorer's direct launch): a hook that takes it, whether it is needed and what that
-// was read from (for the log), and whether the key is to open Arke at all (so the platform logs
+// was read from (for the log), and whether the key is to open Atheer at all (so the platform logs
 // a miss even with no hook running).
 #[cfg(not(windows))]
 pub(crate) use super::port::takeover::{
@@ -52,9 +52,9 @@ pub(crate) use super::windows::e_hook::{
     direct_launch_details as key_skips_handler_details, set_wanted as set_key_wanted,
 };
 
-// The system calling the resident Arke to open folders (Windows: the folder verbs' COM class):
-// answering while resident, passing calls on when started for them while another Arke is
-// resident, and the argument the system starts Arke with for that.
+// The system calling the resident Atheer to open folders (Windows: the folder verbs' COM class):
+// answering while resident, passing calls on when started for them while another Atheer is
+// resident, and the argument the system starts Atheer with for that.
 #[cfg(not(windows))]
 pub(crate) use super::port::takeover::{forward_until_idle, is_server_start_arg, serve};
 #[cfg(windows)]
@@ -62,8 +62,8 @@ pub(crate) use super::windows::folder_com::{
     forward_until_idle, is_embedding_arg as is_server_start_arg, serve,
 };
 
-// "Show in folder" while Arke is the folder handler: what the caller selects, collected for the
-// running Arke.
+// "Show in folder" while Atheer is the folder handler: what the caller selects, collected for the
+// running Atheer.
 #[cfg(not(windows))]
 pub(crate) use super::port::takeover::{ShowInFolder, catch_show_in_folder};
 #[cfg(windows)]
@@ -71,7 +71,7 @@ pub(crate) use super::windows::openinfolder::{
     Linger as ShowInFolder, start as catch_show_in_folder,
 };
 
-// Programs running as administrator, which the per-user registration doesn't reach (Windows: Arke's
+// Programs running as administrator, which the per-user registration doesn't reach (Windows: Atheer's
 // COM class registered machine-wide with administrator approval, #451): what Settings shows about
 // it, and asking for approval again.
 #[cfg(not(windows))]
@@ -93,7 +93,7 @@ pub(crate) fn observe_admin_programs<V: 'static>(cx: &mut gpui::Context<V>) -> g
     cx.observe_global::<super::windows::machine_class::State>(|_, cx| cx.notify())
 }
 
-// The registration that makes Arke the file manager: whether this process may touch it, keeping
+// The registration that makes Atheer the file manager: whether this process may touch it, keeping
 // it in step with the setting, `--restore-explorer`, and what it is now (for a bug report).
 #[cfg(not(windows))]
 pub(crate) use super::port::takeover::{
@@ -104,7 +104,7 @@ pub(crate) use super::windows::folder_handler::{
     describe as describe_registration, follow_registration, give_back_for_missing,
     give_back_on_quit, restore_cli, shell_allowed as registration_allowed,
 };
-/// Arke is quitting: elsewhere the registration names no program by its path, so nothing is
+/// Atheer is quitting: elsewhere the registration names no program by its path, so nothing is
 /// given back.
 #[cfg(not(windows))]
 pub(crate) const fn give_back_on_quit(

@@ -10,7 +10,7 @@
 //! The columns share one store and one reader because a video has a size, a length and a bitrate
 //! in the same details: a file is read once however many of the columns are showing it. A
 //! picture's size comes from its header (the photo wall's reader and cache,
-//! [`arke_core::photo_meta`]); a video's size, length and bitrate, and an audio file's length and
+//! [`atheer_core::photo_meta`]); a video's size, length and bitrate, and an audio file's length and
 //! bitrate, from the system's media details the preview shows too (`explorer/preview/load.rs`).
 //! Nothing is decoded.
 //!
@@ -27,8 +27,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 
-use arke_core::filetype::{FileKind, can_read_media_length, can_read_photo_header, file_kind};
-use arke_core::{Entry, Fs, Gen, SortColumn};
+use atheer_core::filetype::{FileKind, can_read_media_length, can_read_photo_header, file_kind};
+use atheer_core::{Entry, Fs, Gen, SortColumn};
 use gpui::Context;
 
 use super::{AppEvent, Explorer, ViewMode, spawn_thread};
@@ -85,9 +85,9 @@ impl Seen {
         let (width, height) = self.size;
         let size = (width > 0 && height > 0)
             .then(|| super::dimensions::dimensions_text(self.size).to_string());
-        let length = (self.millis > 0).then(|| arke_core::media_info::format_duration(self.millis));
+        let length = (self.millis > 0).then(|| atheer_core::media_info::format_duration(self.millis));
         let bitrate =
-            (self.bitrate > 0).then(|| arke_core::media_info::format_bitrate(self.bitrate));
+            (self.bitrate > 0).then(|| atheer_core::media_info::format_bitrate(self.bitrate));
         size.into_iter().chain(length).chain(bitrate).collect()
     }
 }
@@ -350,7 +350,7 @@ impl Explorer {
 pub(super) fn read_one(fs: &dyn Fs, shell: &dyn Shell, path: &Path, entry: &Entry) -> Seen {
     if can_read_photo_header(entry) {
         let cache = crate::media::thumb_cache();
-        let meta = arke_core::photo_meta::load(cache, fs, path, entry.modified, entry.size);
+        let meta = atheer_core::photo_meta::load(cache, fs, path, entry.modified, entry.size);
         return Seen {
             size: (meta.width, meta.height),
             millis: 0,

@@ -6,7 +6,7 @@
 //! the advanced knobs.
 //!
 //! Every row is a row of the page's table (`registry.rs`); what the rows change lives in
-//! `arke_smart_assist::Settings`, held by the window's `SmartAssist` global. A row changes it
+//! `atheer_smart_assist::Settings`, held by the window's `SmartAssist` global. A row changes it
 //! through the `App` its control hands it (`rows::choice_with`, `rows::text_button`), never by
 //! capturing the page's context: those closures must outlive the draw.
 
@@ -20,8 +20,8 @@ use super::{Page, SettingsPanel};
 use crate::assets::Icon;
 use crate::smart_assist::SmartAssist;
 use crate::theme;
-use arke_smart_assist::plan::ActionKind;
-use arke_smart_assist::settings::{AttachMode, HistoryMode, ModelChoice, PermissionMode};
+use atheer_smart_assist::plan::ActionKind;
+use atheer_smart_assist::settings::{AttachMode, HistoryMode, ModelChoice, PermissionMode};
 
 /// A translated string as the row's title wants it.
 fn title(cow: Cow<'_, str>) -> SharedString {
@@ -399,7 +399,7 @@ fn on_off_row(
     title_text: Cow<'_, str>,
     note: Cow<'_, str>,
     on: bool,
-    set: impl Fn(&mut arke_smart_assist::Settings, bool) + Clone + 'static,
+    set: impl Fn(&mut atheer_smart_assist::Settings, bool) + Clone + 'static,
 ) -> AnyElement {
     let options: Vec<(bool, Cow<'static, str>)> = vec![
         (false, label(t!("smart.off"))),

@@ -3,20 +3,20 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The dock's own search: the lens opens this list, which rises from the dock's bar and closes
-//! again with Escape. Arke's search window is not opened, no tab is made and nothing of the
+//! again with Escape. Atheer's search window is not opened, no tab is made and nothing of the
 //! workspace is touched, so a click on the lens costs the user nothing they were doing.
 //!
 //! The list is typed into, so this window does take the keyboard — the dock's own window never
-//! does. Rows come from the same "this PC" index Arke's search box uses
+//! does. Rows come from the same "this PC" index Atheer's search box uses
 //! ([`GlobalSearch::search`]), so the two find the same items; when that index is off the lens
-//! falls back to Arke's search box, where it is turned on.
+//! falls back to Atheer's search box, where it is turned on.
 
 use std::path::PathBuf;
 
-use arke_core::index::IndexHit;
-use arke_core::index_query::BestBy;
-use arke_ui::text_input::{InputEvent, TextInput};
-use arke_ui::theme;
+use atheer_core::index::IndexHit;
+use atheer_core::index_query::BestBy;
+use atheer_ui::text_input::{InputEvent, TextInput};
+use atheer_ui::theme;
 use gpui::{
     App, AppContext, Bounds, Context, Entity, Focusable, IntoElement, ParentElement, Point, Render,
     Styled, Task, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
@@ -62,7 +62,7 @@ pub(crate) fn close(cx: &mut App) {
 
 /// Opens the list over the dock's bar, or closes it when it is already up. The list opens even
 /// with the "this PC" index off: an empty list says why it is empty and offers the switch, and no
-/// dead end here hands the user to Arke's own window.
+/// dead end here hands the user to Atheer's own window.
 pub(crate) fn open(cx: &mut App) {
     if is_open(cx) {
         close(cx);
@@ -169,7 +169,7 @@ impl DockSearch {
             return;
         };
         let target: PathBuf = hit.path.clone();
-        let _ = arke_platform::dock::system::launch(&target, None);
+        let _ = atheer_platform::dock::system::launch(&target, None);
         close(cx);
     }
 

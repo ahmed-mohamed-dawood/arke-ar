@@ -46,18 +46,18 @@ pub(crate) struct Args {
     /// Search the whole computer for this text in the window that opens (`--search <text>`)
     pub(crate) search: Option<String>,
     /// Started by COM for the folder verbs (`-Embedding`, `platform/windows/folder_com.rs`): like
-    /// `--background`, and when another Arke is resident, pass the calls on to it
+    /// `--background`, and when another Atheer is resident, pass the calls on to it
     pub(crate) embedding: bool,
     /// Started by the installer (`--from-setup`, or an update's `--after-update 0`): starts again
     /// through the desktop shell (#414)
     pub(crate) from_setup: bool,
 }
 
-/// `arke --version`: prints the version (and commit) and exits, starting nothing else. What the
+/// `atheer --version`: prints the version (and commit) and exits, starting nothing else. What the
 /// packaging tests run to see that the program starts on a system.
 pub(crate) const VERSION_ARG: &str = "--version";
 
-/// What [`VERSION_ARG`] does: `arke 0.12.2 (1a2b3c4d)`.
+/// What [`VERSION_ARG`] does: `atheer 0.12.2 (1a2b3c4d)`.
 pub(crate) fn print_version() -> std::process::ExitCode {
     // A GUI program has no console of its own: write to the one it was started from.
     crate::bench_index::console::attach();
@@ -70,9 +70,9 @@ pub(crate) fn print_version() -> std::process::ExitCode {
 
 fn version_line(version: &str, commit: &str) -> String {
     if commit.is_empty() {
-        format!("arke {version}\n")
+        format!("atheer {version}\n")
     } else {
-        format!("arke {version} ({commit})\n")
+        format!("atheer {version} ({commit})\n")
     }
 }
 
@@ -125,7 +125,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
             Some("--background") => args.background = true,
             Some("--dock") => args.dock = true,
             // Win+E's registration (platform/windows/folder_handler.rs). It used to open Home; now
-            // Win+E starts like Arke itself, last tabs included (#73). The name stays: it is in the
+            // Win+E starts like Atheer itself, last tabs included (#73). The name stays: it is in the
             // registry.
             Some("--home") => {}
             Some("--restore-explorer") => args.restore_explorer = true,
@@ -183,14 +183,14 @@ pub(crate) fn path_arg(arg: &std::ffi::OsStr) -> PathBuf {
 
 /// A folder argument: other systems pass arguments whole, with no quoting rules to undo, and its
 /// bytes stay as they are. On Linux a launcher may pass a `file://` URI (a desktop entry's `%U`,
-/// as when Arke opens folders): its path.
+/// as when Atheer opens folders): its path.
 #[cfg(not(windows))]
 fn path_arg(arg: &std::ffi::OsStr) -> PathBuf {
     // The desktop entry's `%U` hands over `file://` URIs.
     #[cfg(target_os = "linux")]
     if let Some(path) = arg
         .to_str()
-        .and_then(arke_platform::linux::uri::path_of_uri)
+        .and_then(atheer_platform::linux::uri::path_of_uri)
     {
         return path;
     }
@@ -207,7 +207,7 @@ impl Args {
     }
 }
 
-/// The text input's edit menu in the words of Arke's own menus (`menu.*`).
+/// The text input's edit menu in the words of Atheer's own menus (`menu.*`).
 pub(crate) fn edit_label(command: text_input::EditCommand) -> gpui::SharedString {
     use rust_i18n::t;
     use text_input::EditCommand;
@@ -277,8 +277,8 @@ mod arg_tests {
         assert!(args.new_window);
     }
 
-    /// #414: an Arke the installer started knows it, from `--from-setup` or an update's pid 0; one
-    /// the old Arke started after updating itself (its pid) doesn't.
+    /// #414: an Atheer the installer started knows it, from `--from-setup` or an update's pid 0; one
+    /// the old Atheer started after updating itself (its pid) doesn't.
     #[test]
     fn a_start_by_the_installer_is_told() {
         use crate::platform::sys::FROM_SETUP_ARG;
@@ -299,9 +299,9 @@ mod arg_tests {
     fn the_version_line_names_the_commit_when_known() {
         assert_eq!(
             version_line("0.12.2", "1a2b3c4d"),
-            "arke 0.12.2 (1a2b3c4d)\n"
+            "atheer 0.12.2 (1a2b3c4d)\n"
         );
-        assert_eq!(version_line("0.13.0-rc.1", ""), "arke 0.13.0-rc.1\n");
+        assert_eq!(version_line("0.13.0-rc.1", ""), "atheer 0.13.0-rc.1\n");
     }
 
     #[test]

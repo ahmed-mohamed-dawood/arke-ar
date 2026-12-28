@@ -170,7 +170,7 @@ pub fn learned_path() -> Option<PathBuf> {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-    Some(base.join("Arke").join("basit-learned.tsv"))
+    Some(base.join("Atheer").join("basit-learned.tsv"))
 }
 
 /// The words that carry no subject: they are in every other sentence, so they never decide which
@@ -286,7 +286,7 @@ mod tests {
     fn sandbox() {
         static ONCE: std::sync::Once = std::sync::Once::new();
         ONCE.call_once(|| {
-            let dir = std::env::temp_dir().join(format!("arke-kb-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("atheer-kb-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).expect("a temp folder");
             learn_into(dir.join("learned.tsv"));

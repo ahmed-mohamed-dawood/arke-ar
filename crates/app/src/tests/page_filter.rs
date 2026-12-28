@@ -36,8 +36,8 @@ fn focused_box(cx: &mut VisualTestContext) -> String {
 fn one_selected() -> String {
     t!(
         "recycle.selected",
-        count = arke_core::format::format_count(1),
-        size = arke_core::format::format_size(1)
+        count = atheer_core::format::format_count(1),
+        size = atheer_core::format::format_size(1)
     )
     .into_owned()
 }
@@ -299,7 +299,7 @@ fn search_results_name_the_search_in_the_tab_and_path_bar(cx: &mut TestAppContex
     assert_eq!(titles(cx), std::slice::from_ref(&in_t));
     assert_eq!(
         ws.update(cx, |ws, cx| ws.window_title(cx)),
-        format!("{in_t} - Arke")
+        format!("{in_t} - Atheer")
     );
     assert!(tagged(cx), "the path bar ends in the search's tag");
 
@@ -388,9 +388,9 @@ impl FilterPage for FakePage {
 }
 
 impl FilterItems for FakePage {
-    const FIELDS: &'static [arke_core::filter::FieldMatch] = &[
-        arke_core::filter::FieldMatch::Fuzzy,
-        arke_core::filter::FieldMatch::Words,
+    const FIELDS: &'static [atheer_core::filter::FieldMatch] = &[
+        atheer_core::filter::FieldMatch::Fuzzy,
+        atheer_core::filter::FieldMatch::Words,
     ];
 
     fn item_filter(&mut self) -> &mut ItemFilter {

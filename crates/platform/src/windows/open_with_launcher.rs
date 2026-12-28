@@ -9,7 +9,7 @@
 //! The documented `SHOpenWithDialog` offers neither on Windows 10: whatever its flags, it only opens
 //! the file once, and with `OAIF_FORCE_REGISTRATION` it says to go to Settings › Apps › Default apps
 //! (build 19045, every combination of its flags tried). A file's own `openas` verb does offer
-//! "Always", but invoking it loads the file type's context menu extensions into Arke, where nothing
+//! "Always", but invoking it loads the file type's context menu extensions into Atheer, where nothing
 //! third-party goes. File Explorer asks the COM server of `OpenWith.exe`, which is what is done here.
 //! On Windows 11 `SHOpenWithDialog` says the same about Settings by now (#1865, build 28000), where
 //! this shows "Select a default app for .txt files"; opening a file once has its verb there.
@@ -17,11 +17,11 @@
 //! The interface isn't documented. A Windows that changed it would give it another id, and then
 //! [`Launcher::start`] fails with nothing shown and the caller falls back to `SHOpenWithDialog`.
 //! Without a window of the caller's in front, Windows 11 shows nothing.
-//! The window is `OpenWith.exe`'s, so nothing else loads into Arke.
+//! The window is `OpenWith.exe`'s, so nothing else loads into Atheer.
 
 use std::path::Path;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{ERROR_CANCELLED, HWND};
 use windows::Win32::System::Com::{
     CLSCTX_LOCAL_SERVER, CoAllowSetForegroundWindow, CoCreateInstance,
@@ -82,12 +82,12 @@ impl Launcher {
     pub fn show(&self, path: &Path, owner: Option<HWND>, ask: Ask) -> windows::core::Result<()> {
         // Past `MAX_PATH`, by a form short enough (#645).
         let file = wide(long_path::shell_form(path).as_os_str());
-        // Ignored: without it the window may open behind Arke's.
+        // Ignored: without it the window may open behind Atheer's.
         let _ = self.0.cast::<IUnknown>().and_then(|launcher| {
             // SAFETY: the launcher is a valid interface; nothing is reserved.
             unsafe { CoAllowSetForegroundWindow(&launcher, None) }
         });
-        // SAFETY: `file` is NUL-terminated and outlives the call; owner is Arke's own window or
+        // SAFETY: `file` is NUL-terminated and outlives the call; owner is Atheer's own window or
         // none.
         let shown = unsafe {
             self.0.launch(

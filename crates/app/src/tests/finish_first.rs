@@ -27,7 +27,7 @@ fn copying(cx: &mut TestAppContext, taken: bool) -> (Arc<FakeShell>, flume::Send
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\src"));
     let services = Services {
-        fs: fs as Arc<dyn arke_core::fs::Fs>,
+        fs: fs as Arc<dyn atheer_core::fs::Fs>,
         shell: Arc::clone(&shell) as Arc<dyn Shell>,
         remotes: crate::remote_shell::test_remotes(),
     };
@@ -78,7 +78,7 @@ fn waits(cx: &mut TestAppContext) {
     assert!(!update_quiet::quit_noted(), "the copy still runs");
 }
 
-/// Closing the last window lets the copy finish, then Arke quits.
+/// Closing the last window lets the copy finish, then Atheer quits.
 #[gpui::test]
 fn closing_the_last_window_finishes_the_copy_first(cx: &mut TestAppContext) {
     let (shell, go) = copying(cx, false);
@@ -118,7 +118,7 @@ fn the_installer_waits_for_the_copy(cx: &mut TestAppContext) {
     until(cx, "quits", |_| update_quiet::quit_noted());
 }
 
-/// A copy that fails with no window open opens one to say so, and Arke stays until it closes.
+/// A copy that fails with no window open opens one to say so, and Atheer stays until it closes.
 #[gpui::test]
 fn a_failure_without_a_window_opens_one(cx: &mut TestAppContext) {
     let (shell, go) = copying(cx, false);

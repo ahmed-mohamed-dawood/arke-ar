@@ -7,7 +7,7 @@
 //! Atheer already has a transport on every platform (ureq with the system's certificates on
 //! Linux, WinHTTP on Windows), and adding a second one for one feature would put a TLS stack and
 //! its certificates into the exe twice. So the crate asks for a [`Transport`] instead of owning
-//! one: `arke-app` hands over the platform's, and the tests hand over a stub that answers from a
+//! one: `atheer-app` hands over the platform's, and the tests hand over a stub that answers from a
 //! script.
 
 use std::fmt;

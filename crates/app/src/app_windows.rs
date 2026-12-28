@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Opening Arke's windows: on a folder, where "New windows open to" says, or the last
+//! Opening Atheer's windows: on a folder, where "New windows open to" says, or the last
 //! session's windows.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::takeover::Target;
+use atheer_core::takeover::Target;
 use gpui::{App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions};
 use rust_i18n::t;
 
@@ -134,7 +134,7 @@ async fn next_turn() {
     .await;
 }
 
-/// The Arke window used last, else the newest; `None` when no window is open.
+/// The Atheer window used last, else the newest; `None` when no window is open.
 pub(crate) fn last_window(cx: &App) -> Option<gpui::WindowHandle<Workspace>> {
     let windows: Vec<_> = cx
         .windows()
@@ -144,7 +144,7 @@ pub(crate) fn last_window(cx: &App) -> Option<gpui::WindowHandle<Workspace>> {
     pick_tab_host(&windows, last_active(cx), |_| true)
 }
 
-/// The Arke window a request from outside reuses (a folder from another program, Win+E, Arke
+/// The Atheer window a request from outside reuses (a folder from another program, Win+E, Atheer
 /// started again, the "Search this PC" key): the one used last, else the newest, of those on the
 /// virtual desktop in use. `None` when none is there: the request opens a window on this desktop,
 /// as File Explorer does, instead of switching to another desktop (#664).
@@ -178,7 +178,7 @@ pub(crate) fn last_window_here(cx: &mut App) -> Option<gpui::WindowHandle<Worksp
     })
 }
 
-/// The window used last, as far as Arke knows (it may be closed since).
+/// The window used last, as far as Atheer knows (it may be closed since).
 fn last_active(cx: &App) -> Option<gpui::WindowHandle<Workspace>> {
     cx.try_global::<workspace::LastActiveWindow>()
         .and_then(|l| l.0)
@@ -195,7 +195,7 @@ fn pick_tab_host<H: Copy + PartialEq>(
         .or_else(|| windows.iter().rev().copied().find(|&w| here(w)))
 }
 
-/// Brings Arke's window to the front, even when another program owns the foreground (a window
+/// Brings Atheer's window to the front, even when another program owns the foreground (a window
 /// opened for a File Explorer window that was just replaced, or by a folder the shell handed over).
 pub(crate) fn bring_to_front(window: &gpui::Window, explorer_thread: Option<u32>) {
     // Linux: GPUI raises its own windows, with the activation token the request came with
@@ -531,7 +531,7 @@ enum AskedFolder {
     Selecting,
 }
 
-/// What Arke's windows go by for the desktop (Wayland's `app_id`, X11's `WM_CLASS`): the id of its
+/// What Atheer's windows go by for the desktop (Wayland's `app_id`, X11's `WM_CLASS`): the id of its
 /// desktop entry on Linux, so the dock shows the entry's icon and name; `None` elsewhere.
 #[cfg_attr(
     target_os = "linux",
@@ -540,7 +540,7 @@ enum AskedFolder {
 pub(crate) fn window_app_id() -> Option<String> {
     #[cfg(target_os = "linux")]
     {
-        Some(arke_platform::linux::desktop_entry::APP_ID.to_owned())
+        Some(atheer_platform::linux::desktop_entry::APP_ID.to_owned())
     }
     #[cfg(not(target_os = "linux"))]
     {

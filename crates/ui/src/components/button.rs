@@ -44,7 +44,7 @@ pub enum ButtonVariant {
     /// Filled in the danger color: the OK of a dialog that deletes or removes.
     Danger,
     /// Outlined in the danger color: opens something destructive without shouting next to the
-    /// other cards ("Remove Arke from this PC").
+    /// other cards ("Remove Atheer from this PC").
     DangerOutline,
 }
 

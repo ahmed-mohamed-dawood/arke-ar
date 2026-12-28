@@ -5,7 +5,7 @@
 //! GPUI tests for the cards of the Properties window: where the space goes, the checksum, unblock,
 //! the quick actions, the picture at the top, and the window's size and place.
 
-use arke_core::dirsize::Category;
+use atheer_core::dirsize::Category;
 use gpui::{px, size};
 
 use super::properties_window::{
@@ -465,9 +465,9 @@ fn a_drive_has_only_open_and_copy(cx: &mut TestAppContext) {
     }
 }
 
-/// Open, Open in new tab and Show in folder go to a window of Arke.
+/// Open, Open in new tab and Show in folder go to a window of Atheer.
 #[gpui::test]
-fn quick_actions_show_things_in_arke(cx: &mut TestAppContext) {
+fn quick_actions_show_things_in_atheer(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     for dir in [r"C:\a", r"C:\b", r"C:\c"] {
         fs.insert_many(dir, 1);

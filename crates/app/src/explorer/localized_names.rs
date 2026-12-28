@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::Entry;
+use atheer_core::Entry;
 use gpui::{Context, SharedString};
 
 use super::Explorer;
@@ -20,7 +20,7 @@ use super::Explorer;
 #[derive(Default)]
 pub(crate) struct LocalizedNames {
     /// The listing they were read for (folder and generation): a refresh reads them again.
-    at: Option<(PathBuf, arke_core::Gen)>,
+    at: Option<(PathBuf, atheer_core::Gen)>,
     /// Folder name to the name shown for it.
     names: HashMap<Arc<str>, Arc<str>>,
     /// The `desktop.ini` names read so far for folders by their place, the listed folder's own
@@ -35,7 +35,7 @@ pub(crate) struct LocalizedNames {
 /// A folder named by its `desktop.ini`.
 struct Named {
     leaf: Arc<str>,
-    /// Its path key ([`arke_core::path::key`]).
+    /// Its path key ([`atheer_core::path::key`]).
     key: String,
     shown: Arc<str>,
 }
@@ -44,7 +44,7 @@ impl LocalizedNames {
     /// What reading the `desktop.ini` of the folder `path` gave (`None`: no name of its own, so any
     /// earlier one is dropped). Whether the names changed.
     fn remember(&mut self, path: &Path, shown: Option<Arc<str>>) -> bool {
-        let key = arke_core::path::key(path);
+        let key = atheer_core::path::key(path);
         let at = self.folders.iter().position(|n| n.key == key);
         match (at, shown) {
             (Some(i), Some(shown)) => {
@@ -85,7 +85,7 @@ impl LocalizedNames {
         if !self.folders.iter().any(|n| candidate(&n)) {
             return None;
         }
-        let key = arke_core::path::key(path);
+        let key = atheer_core::path::key(path);
         self.folders
             .iter()
             .find(|n| n.key == key)
@@ -117,7 +117,7 @@ impl Explorer {
             self.localized.names.clear();
         }
         self.localized.at = Some(at.clone());
-        if arke_core::site::off_disk(&at.0) {
+        if atheer_core::site::off_disk(&at.0) {
             self.localized.names.clear();
             return;
         }
@@ -233,7 +233,7 @@ impl Explorer {
         let generation = model.generation;
         self.apply_folder_delta(
             generation,
-            arke_core::Delta {
+            atheer_core::Delta {
                 upserts,
                 removed: Vec::new(),
             },
@@ -243,7 +243,7 @@ impl Explorer {
     }
 
     /// A change to the listing keeps the localized names of the folders it brings in again.
-    pub(super) fn keep_localized_names(&self, delta: &mut arke_core::Delta) {
+    pub(super) fn keep_localized_names(&self, delta: &mut atheer_core::Delta) {
         if self.localized.names.is_empty()
             || self.localized.at.as_ref().map(|(p, _)| p) != self.model.as_ref().map(|m| &m.path)
         {

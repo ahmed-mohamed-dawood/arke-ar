@@ -332,7 +332,7 @@ impl Workspace {
     }
 
     /// The start of the title row while the sidebar's column isn't drawn (`theme::sidebar_gone`,
-    /// every section hidden with the tabs on top): the Arke mark and Settings, which its top row
+    /// every section hidden with the tabs on top): the Atheer mark and Settings, which its top row
     /// and its foot had.
     pub(super) fn window_lead(cx: &mut Context<Self>) -> AnyElement {
         Self::window_lead_of(cx.entity().downgrade(), cx)
@@ -398,7 +398,7 @@ impl Workspace {
         let right = part.is_right();
         let two = part.two;
         crate::components::IconButton::new("all-tabs", Icon::ChevronRight, t!("tabs.all"))
-            .turn(arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2))
+            .turn(atheer_ui::direction::rotation(std::f32::consts::FRAC_PI_2))
             .into_div()
             .tooltip_below(t!("tabs.all").into_owned())
             .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {

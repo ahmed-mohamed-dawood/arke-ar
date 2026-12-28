@@ -1314,7 +1314,7 @@ props.health_no_answer:
   en: "the check Windows started didn't answer in time"
   ar: "الفحص اللي ويندوز شغّله مردّش في الوقت"
 props.health_needs_admin:
-  en: "Needs administrator rights: run Arke as administrator to read it"
+  en: "Needs administrator rights: run Atheer as administrator to read it"
   ar: "محتاج صلاحية أدمن: شغّل أثير كمسؤول عشان يقراه"
 props.health_unsupported:
   en: "This drive doesn't report its health"

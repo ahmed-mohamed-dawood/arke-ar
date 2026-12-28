@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The welcome page's pictures of Arke: a window with a sample folder, drawn in the theme, the
+//! The welcome page's pictures of Atheer: a window with a sample folder, drawn in the theme, the
 //! language and the icons in use, the way the settings (and the preset picked) would show it. Also
 //! what surrounds it where the page asks who opens folders: a browser's finished download and the
 //! system's own file manager.
 
 use std::time::{Duration, SystemTime};
 
-use arke_core::filetype::FileKind;
-use arke_core::{Entry, EntryKind};
+use atheer_core::filetype::FileKind;
+use atheer_core::{Entry, EntryKind};
 use gpui::{Div, Pixels, Rgba, Size, div, prelude::*, px, svg};
 use rust_i18n::t;
 
@@ -107,7 +107,7 @@ const TABS: [&str; 3] = ["Contracts", "Video Edits", FOLDER];
 const FAVORITES: [&str; 3] = ["Client Website", "Video Edits", "Wedding"];
 const PATH: [&str; 4] = ["C:", "Work", "Client Website", FOLDER];
 
-/// The window drawn: as large as Arke's own at first, in pixels at 100%.
+/// The window drawn: as large as Atheer's own at first, in pixels at 100%.
 const WINDOW: Size<f32> = Size {
     width: 1164.,
     height: 752.,
@@ -116,7 +116,7 @@ const SIDEBAR_W: f32 = 248.;
 const BAR_H: f32 = 44.;
 const ROW_H: f32 = 32.;
 
-/// The sample folder's items as Arke lists them.
+/// The sample folder's items as Atheer lists them.
 pub(super) fn sample(now: SystemTime) -> Vec<Entry> {
     FILES
         .iter()
@@ -177,8 +177,8 @@ impl Zoom {
     }
 }
 
-/// The page's picture, `size` large, of Arke as `shape` says.
-pub(super) fn arke(shape: Shape, items: &[Entry], size: Size<Pixels>) -> Div {
+/// The page's picture, `size` large, of Atheer as `shape` says.
+pub(super) fn atheer(shape: Shape, items: &[Entry], size: Size<Pixels>) -> Div {
     let stage = Stage::new(size);
     canvas(size).child(
         window(shape, items, stage.scale * 744. / WINDOW.width)
@@ -241,7 +241,7 @@ fn frame(k: f32) -> Div {
         .shadow(theme::elev_window())
 }
 
-/// Arke's window with the sample folder, `k` times its size.
+/// Atheer's window with the sample folder, `k` times its size.
 fn window(shape: Shape, items: &[Entry], k: f32) -> Div {
     let z = Zoom(k);
     let on_top = shape.tabs == TabLayout::Horizontal;
@@ -565,7 +565,7 @@ fn columns(shape: Shape) -> Vec<Column> {
     ];
     if shape.type_column {
         columns.push((t!("col.type").into_owned(), Some(165.), |_, entry| {
-            arke_core::format::type_label(entry)
+            atheer_core::format::type_label(entry)
         }));
     }
     if shape.extension_column {
@@ -597,7 +597,7 @@ fn columns(shape: Shape) -> Vec<Column> {
         if entry.kind == EntryKind::Dir {
             String::new()
         } else {
-            arke_core::format::format_size_base(entry.size, shape.decimal_sizes)
+            atheer_core::format::format_size_base(entry.size, shape.decimal_sizes)
         }
     }));
     columns

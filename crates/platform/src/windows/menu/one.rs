@@ -51,7 +51,7 @@ use super::{Pidls, clean_label, fill_single, menu_directory, parse_pidls, read_l
 use crate::error::PlatformError;
 use crate::menu_handler::{HandlerKind, MenuHandler};
 use crate::types::{ShellMenu, ShellMenuEntry};
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{E_FAIL, POINTL};
 use windows::Win32::Storage::FileSystem::{
     FILE_FLAGS_AND_ATTRIBUTES, GetDriveTypeW, GetLogicalDrives,
@@ -367,7 +367,7 @@ fn item(
     label: &str,
     enabled: bool,
     checked: bool,
-    icon: Option<arke_core::thumbs::Thumbnail>,
+    icon: Option<atheer_core::thumbs::Thumbnail>,
 ) -> ShellMenuEntry {
     let (label, access) = read_label(label);
     ShellMenuEntry::Item {
@@ -414,7 +414,7 @@ fn indirect(text: &str) -> String {
 }
 
 /// `path,index` (a negative index is a resource id), `"path"`, `%Var%` expanded; the small icon.
-fn icon_of(spec: &str) -> Option<arke_core::thumbs::Thumbnail> {
+fn icon_of(spec: &str) -> Option<atheer_core::thumbs::Thumbnail> {
     let (path, index) = split_icon_spec(spec)?;
     let path = expand_env(&path);
     let text = wide(&path);
@@ -440,7 +440,7 @@ fn icon_of(spec: &str) -> Option<arke_core::thumbs::Thumbnail> {
 }
 
 /// `icon`'s pixels; the icon is destroyed.
-fn icon_pixels_of(icon: HICON) -> Option<arke_core::thumbs::Thumbnail> {
+fn icon_pixels_of(icon: HICON) -> Option<atheer_core::thumbs::Thumbnail> {
     // SAFETY: the caller hands the icon over; Owned destroys it once, after its bitmaps.
     let icon = unsafe { Owned::new(icon) };
     let mut parts = ICONINFO::default();
@@ -563,7 +563,7 @@ static SEND_TO_LABEL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 /// The targets as last listed, with their icons: kept while the folder is unchanged (adding,
 /// removing or renaming a target changes its time), so a menu doesn't read them again.
-type Targets = Vec<(String, PathBuf, Option<arke_core::thumbs::Thumbnail>)>;
+type Targets = Vec<(String, PathBuf, Option<atheer_core::thumbs::Thumbnail>)>;
 static SEND_TO_TARGETS: parking_lot::Mutex<Option<(PathBuf, std::time::SystemTime, Targets)>> =
     parking_lot::Mutex::new(None);
 
@@ -792,7 +792,7 @@ fn removable_drives() -> Vec<(String, PathBuf)> {
 }
 
 /// A target's small icon, as the shell draws it.
-fn file_icon(path: &Path) -> Option<arke_core::thumbs::Thumbnail> {
+fn file_icon(path: &Path) -> Option<atheer_core::thumbs::Thumbnail> {
     let text = wide(path.as_os_str());
     let mut info = SHFILEINFOW::default();
     // SAFETY: info is sized for the call; the icon it returns is destroyed by icon_pixels_of.
@@ -945,7 +945,7 @@ mod tests {
     )]
     fn this_machines_send_to_reads_quickly() {
         let _com = crate::windows::fileops::Com::init().unwrap();
-        let tmp_dir = crate::windows::long_tempdir("arke-sendto-real-");
+        let tmp_dir = crate::windows::long_tempdir("atheer-sendto-real-");
         let file = tmp_dir.path().join("sendto.txt");
         std::fs::write(&file, "x").unwrap();
         let handler = MenuHandler::send_to();
@@ -1035,7 +1035,7 @@ mod tests {
 
     #[test]
     fn send_to_lists_its_folder_as_explorer_names_it() {
-        let tmp_dir = crate::windows::long_tempdir("arke-sendto-");
+        let tmp_dir = crate::windows::long_tempdir("atheer-sendto-");
         let dir = tmp_dir.path().to_path_buf();
         let _com = crate::windows::fileops::Com::init().unwrap();
         let send_to = send_to_folder_with_shortcut(&dir);
@@ -1089,7 +1089,7 @@ mod tests {
     #[test]
     #[ignore = "starts cmd.exe through the shell; run by hand"]
     fn a_file_sent_to_a_shortcut_reaches_its_program() {
-        let tmp_dir = crate::windows::long_tempdir("arke-sendto-run-");
+        let tmp_dir = crate::windows::long_tempdir("atheer-sendto-run-");
         let dir = tmp_dir.path().to_path_buf();
         let _com = crate::windows::fileops::Com::init().unwrap();
         let send_to = send_to_folder_with_shortcut(&dir);
@@ -1114,7 +1114,7 @@ mod tests {
     /// files away from where they were; File Explorer's Send To copies.
     #[test]
     fn a_file_sent_to_a_folder_on_its_drive_is_copied() {
-        let tmp_dir = crate::windows::long_tempdir("arke-sendto-copy-");
+        let tmp_dir = crate::windows::long_tempdir("atheer-sendto-copy-");
         let dir = tmp_dir.path();
         // SAFETY: first OLE call on this test's thread, which ends with the test.
         unsafe { windows::Win32::System::Ole::OleInitialize(None) }.unwrap();
@@ -1170,7 +1170,7 @@ mod tests {
 
         impl IExplorerCommand_Impl for Command_Impl {
             fn GetTitle(&self, _: Ref<IShellItemArray>) -> windows::core::Result<PWSTR> {
-                let text = arke_core::wide(self.title);
+                let text = atheer_core::wide(self.title);
                 // SAFETY: NUL-terminated; the copy is the caller's to free.
                 unsafe { SHStrDupW(PCWSTR(text.as_ptr())) }
             }
@@ -1282,7 +1282,7 @@ mod tests {
         use std::cell::RefCell;
         use std::rc::Rc;
         let _com = crate::windows::fileops::Com::init().unwrap();
-        let tmp_dir = crate::windows::long_tempdir("arke-explorer-command-");
+        let tmp_dir = crate::windows::long_tempdir("atheer-explorer-command-");
         let file = tmp_dir.path().join("one.txt");
         std::fs::write(&file, "x").unwrap();
         let items = sent(&file);
@@ -1352,7 +1352,7 @@ mod tests {
             expand_env(r"%SystemRoot%\system32\x.dll"),
             format!(r"{root}\system32\x.dll")
         );
-        assert_eq!(expand_env("%NO_SUCH_VAR_ARKE%"), "%NO_SUCH_VAR_ARKE%");
+        assert_eq!(expand_env("%NO_SUCH_VAR_ATHEER%"), "%NO_SUCH_VAR_ATHEER%");
         assert_eq!(expand_env("100%"), "100%");
     }
 }

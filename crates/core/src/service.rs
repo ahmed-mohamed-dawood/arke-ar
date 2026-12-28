@@ -15,7 +15,7 @@
 //! - Recently listed network folders are remembered and shown first (`cached`) on revisit,
 //!   then replaced by fresh contents, so they stay visible if the server goes away.
 //! - SMB watching sometimes misses events, but we don't poll (it keeps NAS disks awake and
-//!   generates traffic). [`DirService::recheck`] (Arke regains focus) relists once, diffs
+//!   generates traffic). [`DirService::recheck`] (Atheer regains focus) relists once, diffs
 //!   against the last listing and sends only the differences.
 //!
 //! Watching sleeps until something happens: a change, a recheck request, or the folder being
@@ -106,7 +106,7 @@ pub enum IoEvent {
     InArchive {
         /// Request this answers.
         generation: Gen,
-        /// The place, as Arke writes it ([`crate::archive_path`]).
+        /// The place, as Atheer writes it ([`crate::archive_path`]).
         place: PathBuf,
     },
     /// The folder is a Windows folder shortcut (`desktop.ini` + `target.lnk`). The UI resolves
@@ -263,7 +263,7 @@ impl DirService {
     }
 
     /// If the current folder is on the network, relists it and sends differences (call when
-    /// Arke regains focus). Returns without touching the network; listing runs in the background.
+    /// Atheer regains focus). Returns without touching the network; listing runs in the background.
     pub fn recheck(&self) {
         if let Some(tx) = self.recheck.lock().as_ref() {
             let _ = tx.try_send(());
@@ -1227,7 +1227,7 @@ mod tests {
         assert_eq!(complete_listing_of(&events, &share), None);
     }
 
-    /// A probe that finds the server down at once (a firewall refusing Arke's own connections)
+    /// A probe that finds the server down at once (a firewall refusing Atheer's own connections)
     /// doesn't beat a listing Windows is still connecting for: the folder opens, no "can't
     /// connect" (#1161). And once the probe was wrong about a server, it isn't asked about it
     /// again: a slower listing there isn't cut short either.
@@ -1364,7 +1364,7 @@ mod tests {
         fs.release_all();
     }
 
-    /// No watch events for network folders and no polling: recheck (Arke regains focus) relists
+    /// No watch events for network folders and no polling: recheck (Atheer regains focus) relists
     /// and sends both additions and removals.
     #[test]
     fn network_folders_are_rechecked_on_request() {

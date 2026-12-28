@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Naming a pinned tab in place, on the strip or in the vertical list. The name is Arke's own: it
+//! Naming a pinned tab in place, on the strip or in the vertical list. The name is Atheer's own: it
 //! is shown instead of the folder's name, saved with the pin (`SessionTab::name`) and gone when the
 //! tab is unpinned. Typing nothing, or the folder's own name, brings the folder's name back.
 

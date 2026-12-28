@@ -4,7 +4,7 @@
 
 //! The weights an installed font comes in.
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Graphics::DirectWrite::{
     DWRITE_FACTORY_TYPE_SHARED, DWRITE_FONT_SIMULATIONS_NONE, DWRITE_FONT_STYLE_NORMAL,
     DWriteCreateFactory, IDWriteFactory, IDWriteFont, IDWriteLocalizedStrings,

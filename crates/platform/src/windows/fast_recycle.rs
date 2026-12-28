@@ -28,8 +28,8 @@
 //!   in place works), and then goes to the engine too.
 //!
 //! Everything else goes to the Windows engine. An item bigger than its drive's bin may hold at
-//! all is the exception: Windows would delete it permanently (asking behind Arke's window, or not
-//! at all without confirmations), so the caller keeps it and Arke asks instead. So are items that
+//! all is the exception: Windows would delete it permanently (asking behind Atheer's window, or not
+//! at all without confirmations), so the caller keeps it and Atheer asks instead. So are items that
 //! fit one by one but not together. A delete of several items is told apart before any of them
 //! moves ([`Limits::sort`]), so that a no leaves all of them (#1132); the sizes read for that are
 //! the ones the move then uses. One item alone needs no sorting: the fast path has its size before
@@ -75,7 +75,7 @@ const COUNT_PATIENCE: std::time::Duration = if cfg!(any(test, feature = "test-su
 /// The setting, mirrored for the file operation threads.
 static ENABLED: AtomicBool = AtomicBool::new(false);
 
-/// Follows the "fast recycle" setting: whether deletes to the Recycle Bin take Arke's own path.
+/// Follows the "fast recycle" setting: whether deletes to the Recycle Bin take Atheer's own path.
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::Relaxed);
 }
@@ -206,7 +206,7 @@ const PROBE_RECORDS: usize = 8;
 
 /// Puts `path` in its drive's Recycle Bin directly. Returns where it went (the `$R` item), or
 /// `None` when this path isn't eligible or anything failed before it moved, so the Windows
-/// engine should handle it. One item as a batch of its own (Arke deletes through [`Batch`]).
+/// engine should handle it. One item as a batch of its own (Atheer deletes through [`Batch`]).
 #[cfg(test)]
 pub(crate) fn recycle(path: &Path) -> Option<PathBuf> {
     let mut batch = Batch::default();
@@ -251,7 +251,7 @@ impl Outcome {
 /// (they all change the same bin folder).
 #[derive(Default)]
 pub(crate) struct Batch {
-    /// This user's SID, if Group Policy leaves the bin to Arke; looked up when first needed.
+    /// This user's SID, if Group Policy leaves the bin to Atheer; looked up when first needed.
     user: std::cell::OnceCell<Option<String>>,
     /// Per drive root; `None` for a drive whose bin stays with the engine.
     drives: std::collections::HashMap<PathBuf, Option<Drive>>,
@@ -393,7 +393,7 @@ impl Batch {
             declined(|| format!("{}: policy or user", path.display()));
             return Outcome::UNMEASURED;
         };
-        // Windows was seen not counting an item moved to a bin: the engine, until Arke restarts.
+        // Windows was seen not counting an item moved to a bin: the engine, until Atheer restarts.
         if !counted().allowed() {
             declined(|| format!("{}: Windows was seen not counting", path.display()));
             return Outcome::UNMEASURED;
@@ -429,7 +429,7 @@ impl Batch {
                 declined(|| format!("{}: bin full, can't free {need}", path.display()));
                 return measured;
             }
-            // Windows would delete it permanently: Arke asks instead.
+            // Windows would delete it permanently: Atheer asks instead.
             Room::TooBig => return Outcome::TooBig,
         }
         let Some(placed) = place(path, &drive.bin, size, &mut drive.writing, &mut self.steps)
@@ -466,8 +466,8 @@ impl Batch {
                     declined(|| format!("{}: count unchanged in an empty bin", path.display()));
                 }
                 let back = move_no_replace(
-                    &arke_core::path::verbatim(&placed.item),
-                    &arke_core::path::verbatim(path),
+                    &atheer_core::path::verbatim(&placed.item),
+                    &atheer_core::path::verbatim(path),
                 );
                 if back.is_ok() {
                     let _ = fs::remove_file(&placed.info);
@@ -807,7 +807,7 @@ fn place(
         writing.push(name.to_owned());
     }
     let deleted = now_filetime();
-    let record = encode(VERSION, size, deleted, &arke_core::path::unverbatim(path));
+    let record = encode(VERSION, size, deleted, &atheer_core::path::unverbatim(path));
     // The whole record must be in place before anything moves: after it is closed (when
     // antivirus may still take it away) it is still there at full length. Only its metadata
     // is read: reading it back opened it again right after it was written, which real-time
@@ -843,8 +843,8 @@ fn place(
         return None;
     };
     let moved = move_no_replace(
-        &arke_core::path::verbatim(path),
-        &arke_core::path::verbatim(&item),
+        &atheer_core::path::verbatim(path),
+        &atheer_core::path::verbatim(&item),
     );
     steps.lap(Step::Rename, started);
     if let Err(err) = moved {
@@ -885,8 +885,8 @@ fn room(used: u64, mine: u64, size: u64, max_mb: u32) -> Room {
     // This batch alone is over the maximum: making room would mean deleting its own first items,
     // which is never done. Windows asks once about a selection bigger than the bin ("These items
     // are too big to recycle") and then deletes all of it for good (seen on Windows 11, #1132).
-    // Arke recycles what fits: only the items past the maximum count as too big, like a single
-    // item that doesn't fit, and Arke asks before deleting those for good.
+    // Atheer recycles what fits: only the items past the maximum count as too big, like a single
+    // item that doesn't fit, and Atheer asks before deleting those for good.
     if mine.saturating_add(size) > max {
         return Room::TooBig;
     }
@@ -1055,7 +1055,7 @@ impl Layout {
     }
 }
 
-/// Verdicts per bin folder for this run of Arke.
+/// Verdicts per bin folder for this run of Atheer.
 static LAYOUTS: LazyLock<parking_lot::Mutex<std::collections::HashMap<PathBuf, bool>>> =
     LazyLock::new(Default::default);
 
@@ -1104,7 +1104,7 @@ fn probe_bin(bin: &Path, read: impl Fn(&Path) -> Option<Vec<u8>>) -> Layout {
 /// manages (the engine's then, see [`kept_back`]), or once `stop` says so.
 fn tree_size(dir: &Path, stop: &dyn Fn() -> bool) -> Option<u64> {
     let mut total = 0u64;
-    let mut pending = vec![arke_core::path::verbatim(dir)];
+    let mut pending = vec![atheer_core::path::verbatim(dir)];
     while let Some(dir) = pending.pop() {
         if stop() {
             return None;
@@ -1177,7 +1177,7 @@ fn weigh(path: &Path, meta: &fs::Metadata, room: u64, stop: &dyn Fn() -> bool) -
     };
     let mut pending = Vec::new();
     if weight.add(meta) {
-        pending.push(arke_core::path::verbatim(path));
+        pending.push(atheer_core::path::verbatim(path));
     }
     while let Some(dir) = pending.pop() {
         if stop() {
@@ -1238,7 +1238,7 @@ pub(crate) struct Item {
 /// The items of a delete, told apart before any of them moves ([`Limits::sort`]).
 #[derive(Debug, Default)]
 pub(crate) struct Sorted {
-    /// Don't fit their drive's bin, alone or with the items before them: Arke asks.
+    /// Don't fit their drive's bin, alone or with the items before them: Atheer asks.
     pub(crate) over: Vec<PathBuf>,
     /// Windows takes these in one go and asks if it must: the rest of every drive with an item
     /// that can't be weighed. Together, since what Windows may let through there isn't known, and
@@ -1253,7 +1253,7 @@ pub(crate) struct Sorted {
 /// The engine adds up everything it is given for a drive. When that is more than the bin may
 /// hold, it deletes **all** of it for good after a single question, even items that would fit
 /// one by one (#1132); what the bin held before doesn't matter, as older items make room. So
-/// only as much as fits is handed over, and Arke asks about the rest.
+/// only as much as fits is handed over, and Atheer asks about the rest.
 ///
 /// Registry and volume information are read once per drive; then a file costs its metadata and a
 /// folder the listings up to the limit.
@@ -1721,7 +1721,7 @@ pub(crate) fn head(bytes: &[u8]) -> Option<Head> {
 
 /// The `$I` bytes for an item of `size` bytes deleted at `deleted` (FILETIME) from `path`.
 pub(crate) fn encode(version: i64, size: u64, deleted: i64, path: &Path) -> Vec<u8> {
-    let path = arke_core::wide(path);
+    let path = atheer_core::wide(path);
     let mut out = Vec::with_capacity(28 + path.len() * 2);
     out.extend_from_slice(&version.to_le_bytes());
     out.extend_from_slice(&size.to_le_bytes());
@@ -1766,9 +1766,9 @@ fn decode(bytes: &[u8]) -> Option<Record> {
 ///
 /// On a version not seen before, the first item moved to a bin is checked: Windows' item count
 /// for that drive (`SHQueryRecycleBinW`, which lists the whole bin, so it is slow on a big one)
-/// must go up. The version is then noted in `%LOCALAPPDATA%\Arke\bin-usage\counted.txt` and never
+/// must go up. The version is then noted in `%LOCALAPPDATA%\Atheer\bin-usage\counted.txt` and never
 /// checked again. If Windows didn't count it, the item is put back and every later one goes to
-/// the engine until Arke restarts; that isn't noted, since it may have been a one-off (the bin
+/// the engine until Atheer restarts; that isn't noted, since it may have been a one-off (the bin
 /// emptied at the same moment). A bin that was empty proves nothing that way (the shell may not
 /// have noticed its first item yet): the item is put back and the rest of that delete goes to
 /// the engine, but the fast path stays on and the next delete checks again.
@@ -1821,7 +1821,7 @@ impl Counted {
         self.check() == Check::Confirmed
     }
 
-    /// The fast path may be used: Windows wasn't seen failing to count an item since Arke started.
+    /// The fast path may be used: Windows wasn't seen failing to count an item since Atheer started.
     fn allowed(&self) -> bool {
         self.check() != Check::Failed
     }
@@ -1888,7 +1888,7 @@ fn counted() -> &'static Counted {
     &COUNTED
 }
 
-/// Starts summing the system drive's bin in the background a little after Arke starts, so the
+/// Starts summing the system drive's bin in the background a little after Atheer starts, so the
 /// first delete there doesn't wait for it. Other drives start on their first delete (their disks
 /// may be asleep). Nothing happens with the fast Recycle Bin off.
 pub fn warm_up() {
@@ -1951,7 +1951,7 @@ pub mod test_support {
         /// the bin.
         pub fn new(tag: &str) -> Self {
             purge_leftovers(tag);
-            let guard = crate::windows::long_tempdir(&format!("arke-test-fastbin-{tag}-"));
+            let guard = crate::windows::long_tempdir(&format!("atheer-test-fastbin-{tag}-"));
             let primed = prime_bin();
             Self(guard.path().to_path_buf(), primed, guard)
         }
@@ -1973,7 +1973,7 @@ pub mod test_support {
     /// it never shows among what a test finds from its sandbox.
     fn prime_bin() -> Vec<crate::types::RecycledItem> {
         let dir = crate::windows::long_temp_dir()
-            .join(format!("arke-test-fastbin-prime-{}", std::process::id()));
+            .join(format!("atheer-test-fastbin-prime-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         if fs::create_dir_all(&dir).is_err() {
             return Vec::new();
@@ -2204,14 +2204,14 @@ pub mod test_support {
     /// Bin items an earlier, interrupted run of the test `tag` left: their origin is one of its
     /// sandboxes (which may be gone by now). Long paths come back from the bin with `\\?\`.
     pub(crate) fn purge_leftovers(tag: &str) {
-        let prefix = format!("arke-test-fastbin-{tag}-");
+        let prefix = format!("atheer-test-fastbin-{tag}-");
         let Ok(items) = crate::windows::recycle::list() else {
             return;
         };
         let stale: Vec<crate::types::RecycledItem> = items
             .into_iter()
             .filter(|item| {
-                let from = arke_core::path::unverbatim(&item.from);
+                let from = atheer_core::path::unverbatim(&item.from);
                 from.starts_with(crate::windows::long_temp_dir())
                     && from
                         .components()
@@ -2252,7 +2252,7 @@ mod tests {
     /// above it is one. While it is held, neither can be renamed away, and files still go in.
     #[test]
     fn a_held_folder_is_no_link_and_stays_put() {
-        let tmp = crate::windows::long_tempdir("arke-test-hold-");
+        let tmp = crate::windows::long_tempdir("atheer-test-hold-");
         let root = tmp.path();
         let bin = root.join(r"bin\me");
         fs::create_dir_all(&bin).unwrap();
@@ -2398,7 +2398,7 @@ mod tests {
         failing.fail();
         assert!(
             !failing.allowed() && !failing.confirmed(),
-            "off until Arke restarts"
+            "off until Atheer restarts"
         );
         assert!(
             Counted::new(Some(file), "10.0.22631".into()).allowed(),
@@ -2484,7 +2484,7 @@ mod tests {
 
     impl Scratch {
         fn new(tag: &str) -> Self {
-            let guard = crate::windows::long_tempdir(&format!("arke-test-binlimit-{tag}-"));
+            let guard = crate::windows::long_tempdir(&format!("atheer-test-binlimit-{tag}-"));
             Self(guard.path().to_path_buf(), guard)
         }
     }
@@ -2804,15 +2804,15 @@ mod tests {
         );
     }
 
-    /// Against this PC's own OneDrive (`ARKE_LIVE_ONEDRIVE_FILE`, an online-only file in it):
+    /// Against this PC's own OneDrive (`ATHEER_LIVE_ONEDRIVE_FILE`, an online-only file in it):
     /// fast recycle leaves it where it is, still online-only, for the engine (#1213).
     #[test]
-    #[ignore = "needs a signed-in OneDrive and ARKE_LIVE_ONEDRIVE_FILE"]
+    #[ignore = "needs a signed-in OneDrive and ATHEER_LIVE_ONEDRIVE_FILE"]
     fn a_real_online_only_file_is_left_to_the_engine() {
         use std::os::windows::fs::MetadataExt as _;
         const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
         // CI runs this module's ignored tests too, with no OneDrive.
-        let Some(file) = std::env::var_os("ARKE_LIVE_ONEDRIVE_FILE").map(PathBuf::from) else {
+        let Some(file) = std::env::var_os("ATHEER_LIVE_ONEDRIVE_FILE").map(PathBuf::from) else {
             return;
         };
         let online_only =
@@ -2978,7 +2978,7 @@ mod tests {
         assert!(recycled_from(&sb.0).is_empty(), "no record left behind");
     }
 
-    /// Recycles `path` through the Windows engine (silent), like Arke does without the fast path.
+    /// Recycles `path` through the Windows engine (silent), like Atheer does without the fast path.
     fn engine(paths: Vec<PathBuf>) -> Result<OpOutcome, String> {
         crate::windows::fileops::perform(
             &FileOp::Delete {
@@ -3255,7 +3255,7 @@ mod tests {
     fn long_paths_follow_the_engine() {
         let sb = Sandbox::new("long");
         let deep = |dir: &Path| -> PathBuf {
-            let mut path = arke_core::path::verbatim(dir);
+            let mut path = atheer_core::path::verbatim(dir);
             for _ in 0..6 {
                 path.push("a".repeat(45));
             }
@@ -3264,10 +3264,10 @@ mod tests {
             path
         };
         let (engine_item, fast_item) = twin(&sb, deep);
-        assert!(arke_core::path::unverbatim(&fast_item).as_os_str().len() > 260);
-        let engine_result = engine(vec![arke_core::path::unverbatim(&engine_item)]);
+        assert!(atheer_core::path::unverbatim(&fast_item).as_os_str().len() > 260);
+        let engine_result = engine(vec![atheer_core::path::unverbatim(&engine_item)]);
         let engine_moved = !engine_item.exists();
-        let fast_now = recycle(&arke_core::path::unverbatim(&fast_item));
+        let fast_now = recycle(&atheer_core::path::unverbatim(&fast_item));
         eprintln!("engine: {engine_result:?}, moved {engine_moved}; fast: {fast_now:?}");
         assert_eq!(
             fast_now.is_some(),
@@ -3277,7 +3277,7 @@ mod tests {
         if let Some(now) = fast_now {
             let back = Undo::PutBack(vec![PutBack {
                 now: now.to_string_lossy().into_owned(),
-                parent: arke_core::path::unverbatim(fast_item.parent().unwrap()),
+                parent: atheer_core::path::unverbatim(fast_item.parent().unwrap()),
                 name: "a".repeat(45),
             }]);
             assert_eq!(
@@ -3362,7 +3362,7 @@ mod tests {
     }
 
     /// Timing against the engine on the same kind of folder. Run with
-    /// `cargo test -p arke-app --bin arke fast_recycle_timing -- --ignored --nocapture`.
+    /// `cargo test -p atheer-app --bin atheer fast_recycle_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP% and uses the Recycle Bin"]
     #[expect(
@@ -3386,18 +3386,18 @@ mod tests {
         purge(&recycled_from(&sb.0));
     }
 
-    /// `count` small files named `arke-test-<tag>-NNNNN.txt` directly in the sandbox.
+    /// `count` small files named `atheer-test-<tag>-NNNNN.txt` directly in the sandbox.
     fn loose_files(sb: &Sandbox, tag: &str, count: usize) -> Vec<PathBuf> {
         (0..count)
             .map(|i| {
-                let path = sb.0.join(format!("arke-test-{tag}-{i:05}.txt"));
+                let path = sb.0.join(format!("atheer-test-{tag}-{i:05}.txt"));
                 fs::write(&path, b"x").unwrap();
                 path
             })
             .collect()
     }
 
-    /// Deletes `paths` to the bin the way Arke's own progress does it.
+    /// Deletes `paths` to the bin the way Atheer's own progress does it.
     fn delete_tracked(
         paths: Vec<PathBuf>,
         progress: &std::sync::Arc<crate::types::OpProgress>,
@@ -3452,7 +3452,7 @@ mod tests {
     }
 
     /// Timing for 20,000 loose files in one delete. Run with
-    /// `cargo test -p arke-app --bin arke loose_files_timing -- --ignored --nocapture`.
+    /// `cargo test -p atheer-app --bin atheer loose_files_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "benchmark: writes 20,000 files to %TEMP% and uses the Recycle Bin"]
     #[expect(
@@ -3482,7 +3482,7 @@ mod tests {
     /// What a delete costs where everything fits the bin: one file, 1,000 files, a folder of 20,000
     /// files on its own and with a file beside it (#1132: several items are sized before any of
     /// them moves). Run alone, with fast recycle on and off, before and after a change:
-    /// `cargo nextest run -p arke-platform --run-ignored only --no-capture
+    /// `cargo nextest run -p atheer-platform --run-ignored only --no-capture
     /// -E "test(everything_fits_timing)"`.
     #[test]
     #[ignore = "benchmark: writes files to %TEMP% and uses the Recycle Bin"]
@@ -3541,11 +3541,11 @@ mod tests {
         }
         // The engine visits every file itself, which is what fast recycle is there to avoid.
         timed("a folder of 20,000 files", 3, true, &|sb| {
-            vec![tree(sb, "arke-test-many")]
+            vec![tree(sb, "atheer-test-many")]
         });
         timed("that folder and a file", 3, true, &|sb| {
             let mut paths = loose_files(sb, "fits", 1);
-            paths.push(tree(sb, "arke-test-many"));
+            paths.push(tree(sb, "atheer-test-many"));
             paths
         });
     }

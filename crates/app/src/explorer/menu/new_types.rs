@@ -5,10 +5,10 @@
 //! "New" in a folder's menu (#735): Folder, Shortcut, then the file types programs register for
 //! it, as in File Explorer.
 //!
-//! Like Files, Arke reads those registrations itself (`ShellNew` and packaged apps' manifests,
-//! `arke_platform::shell_new`) and lists them in its own "New"; Windows' "New" under "More options"
+//! Like Files, Atheer reads those registrations itself (`ShellNew` and packaged apps' manifests,
+//! `atheer_platform::shell_new`) and lists them in its own "New"; Windows' "New" under "More options"
 //! goes
-//! (`windows_menu::without_duplicates`). Arke still makes the file and starts renaming it, as
+//! (`windows_menu::without_duplicates`). Atheer still makes the file and starts renaming it, as
 //! "New text document" always did; a type's template, bytes or command are given to it once it is
 //! there (`Shell::fill_new_file`). "Shortcut" makes the file and starts Windows' shortcut wizard
 //! on it, as File Explorer does.
@@ -61,7 +61,7 @@ impl Default for NewList {
 /// What was read, as it comes back from the background: the types and each one's icon.
 pub(crate) struct NewRead {
     found: NewTypes,
-    icons: Vec<Option<arke_core::thumbs::Thumbnail>>,
+    icons: Vec<Option<atheer_core::thumbs::Thumbnail>>,
 }
 
 /// The list every pane's menus show, and when it was read.
@@ -75,8 +75,8 @@ struct Known {
 impl Global for Known {}
 
 /// The rows of a folder's "New": Folder (F), Shortcut (S), then the types by name. The text
-/// document is Arke's own command (its name, its key T); without a registration for it (or before
-/// the first read) it is Arke's own row.
+/// document is Atheer's own command (its name, its key T); without a registration for it (or before
+/// the first read) it is Atheer's own row.
 pub(super) fn new_rows(list: &NewList) -> Vec<MenuEntry> {
     use MenuCommand as C;
     let mut rows = vec![item(

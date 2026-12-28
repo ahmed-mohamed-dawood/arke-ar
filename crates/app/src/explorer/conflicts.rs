@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Name conflicts of a copy or move, settled in Arke before anything runs, the way File Explorer
+//! Name conflicts of a copy or move, settled in Atheer before anything runs, the way File Explorer
 //! settles them, so Windows' "Replace or Skip Files" dialog never appears.
 //!
 //! - [`scan`] reads, on the job's background thread, what is in the destination: an item that
@@ -28,10 +28,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
-use arke_core::fs::Fs;
-use arke_core::path::{is_within, key as path_key};
-use arke_core::site::off_disk;
-use arke_core::{Entry, EntryKind};
+use atheer_core::fs::Fs;
+use atheer_core::path::{is_within, key as path_key};
+use atheer_core::site::off_disk;
+use atheer_core::{Entry, EntryKind};
 
 use super::AppEvent;
 use crate::shell::{FileOp, Landing, OpOutcome, OpProgress, Placed, Seen, SettledOp};
@@ -147,7 +147,7 @@ pub(crate) struct Scan {
     pub(crate) conflicts: Vec<Conflict>,
     /// Some folder merges into a folder of the same name.
     pub(crate) merges: bool,
-    /// The names in each folder items land in (by [`arke_core::path::key`]), lowercased: what is
+    /// The names in each folder items land in (by [`atheer_core::path::key`]), lowercased: what is
     /// there and what the operation puts there under the items' own names.
     taken: HashMap<String, HashSet<String>>,
 }
@@ -698,7 +698,7 @@ pub(super) fn ask_user<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::fake::FakeFs;
+    use atheer_core::fake::FakeFs;
 
     fn file(name: &str, size: u64, at: u64) -> Entry {
         let modified = SystemTime::UNIX_EPOCH + Duration::from_secs(at);

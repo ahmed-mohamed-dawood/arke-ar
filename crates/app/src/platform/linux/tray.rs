@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The notification area icon on Linux (`arke_platform::linux::tray`): a StatusNotifierItem with
+//! The notification area icon on Linux (`atheer_platform::linux::tray`): a StatusNotifierItem with
 //! its menu, for the desktops that show them. `platform/tray.rs` has what shared code needs of it.
 
-use arke_platform::linux::tray as icon;
+use atheer_platform::linux::tray as icon;
 use rust_i18n::t;
 
 use crate::platform::tray::TrayCommand;
 
 pub(crate) use icon::{available, remove, set_takeover, set_update, set_visible};
 
-/// The icon as a PNG, for a desktop that has none of Arke's in its icon theme (a portable
+/// The icon as a PNG, for a desktop that has none of Atheer's in its icon theme (a portable
 /// copy, an install not yet run through the icon cache).
 const ICON: &[u8] = include_bytes!("../../../assets/brand/atheer-96.png");
 

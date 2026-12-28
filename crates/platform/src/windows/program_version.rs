@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Storage::FileSystem::{
     FILE_VER_GET_LOCALISED, GetFileVersionInfoExW, GetFileVersionInfoSizeExW, VerQueryValueW,
 };

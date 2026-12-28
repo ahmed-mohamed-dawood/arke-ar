@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! A folder that is slow to open says why, when its place knows ([`arke_core::fs::Fs::held_up`]):
+//! A folder that is slow to open says why, when its place knows ([`atheer_core::fs::Fs::held_up`]):
 //! a phone whose driver is reading everything on it again says so in the status row, instead of
 //! only "Loading" for minutes and then an error. The tab can be left meanwhile, and leaving it
-//! gives up on the folder ([`arke_core::fs::Fs::give_up`]), so what only looked at it can be
-//! withdrawn; nothing else in Arke waits for it.
+//! gives up on the folder ([`atheer_core::fs::Fs::give_up`]), so what only looked at it can be
+//! withdrawn; nothing else in Atheer waits for it.
 //!
 //! Every place goes through here: one that learns to tell why it waits (a network share, say)
 //! only answers `held_up`. Nothing is asked until a listing has had no answer for [`ASK_AFTER`],
@@ -17,8 +17,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use arke_core::Gen;
-use arke_core::fs::HeldUp;
+use atheer_core::Gen;
+use atheer_core::fs::HeldUp;
 use gpui::{Context, Task};
 use rust_i18n::t;
 

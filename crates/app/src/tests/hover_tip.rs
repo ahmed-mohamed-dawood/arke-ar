@@ -5,7 +5,7 @@
 //! The tip below the pointer that rests on an item (#865): what it says, when it comes and goes,
 //! and that it is the only one.
 
-use arke_core::format::format_size;
+use atheer_core::format::format_size;
 use gpui::{
     Bounds, Modifiers, MouseButton, Pixels, Point, ScrollDelta, ScrollEvent, point, px, size,
 };

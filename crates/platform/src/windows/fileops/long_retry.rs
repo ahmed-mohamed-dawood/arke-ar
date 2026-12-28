@@ -25,8 +25,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use arke_core::failure::FailReason;
-use arke_core::path::{key, key_within, unverbatim, verbatim};
+use atheer_core::failure::FailReason;
+use atheer_core::path::{key, key_within, unverbatim, verbatim};
 use windows::Win32::Foundation::ERROR_NOT_SAME_DEVICE;
 use windows::Win32::Storage::FileSystem::{FILE_SHARE_READ, FILE_SHARE_WRITE};
 
@@ -45,7 +45,7 @@ const SCAN_MAX: usize = 200_000;
 
 /// Whether the engine failed on `failure` for a path it can't take: its reason (every code the
 /// engine and Windows give for a path too long map to [`FailReason::PathTooLong`], in
-/// `arke_core::failure`), or a path past `MAX_PATH` whatever it says (a long path that "isn't
+/// `atheer_core::failure`), or a path past `MAX_PATH` whatever it says (a long path that "isn't
 /// found" is one the engine couldn't parse).
 fn too_long(failure: &ItemFailure) -> bool {
     failure.reason == FailReason::PathTooLong || long_path::engine_cannot_take(&failure.path)
@@ -180,7 +180,7 @@ fn missing_in(
 
 /// Part of a destination's path that makes it another drive in tests, where nothing is a rename.
 #[cfg(test)]
-const ANOTHER_DRIVE: &str = "arke-another-drive";
+const ANOTHER_DRIVE: &str = "atheer-another-drive";
 
 fn rename(from: &Path, to: &Path) -> windows::core::Result<Change> {
     #[cfg(test)]
@@ -217,7 +217,7 @@ fn rename_parts(
                 across.extend(parts.by_ref());
             }
             Err(e) => {
-                let reason = arke_core::failure::from_hresult(e.code().0);
+                let reason = atheer_core::failure::from_hresult(e.code().0);
                 failed.push(
                     ItemFailure::new(from, reason, super::message(&e))
                         .with_code(e.code().0.cast_unsigned()),
@@ -385,7 +385,7 @@ fn remove_copied(
     let whole = there.is_file()
         && there.len() == meta.len()
         && (same_time
-            || (arke_core::verify::compare(from, to, &progress.cancel, &mut |_| {}).is_empty()
+            || (atheer_core::verify::compare(from, to, &progress.cancel, &mut |_| {}).is_empty()
                 && !cancelled(progress)));
     if !whole {
         return Err(keep(FailReason::NameTaken));
@@ -730,7 +730,7 @@ mod tests {
         let of = |hr: u32, path: &str| {
             ItemFailure::new(
                 PathBuf::from(path),
-                arke_core::failure::from_hresult(hr.cast_signed()),
+                atheer_core::failure::from_hresult(hr.cast_signed()),
                 String::new(),
             )
         };
@@ -751,7 +751,7 @@ mod tests {
     #[test]
     fn a_short_name_finds_its_item() {
         let tmp = tempfile::Builder::new()
-            .prefix("arke-test-longretry-")
+            .prefix("atheer-test-longretry-")
             .tempdir()
             .unwrap();
         let (one, two) = (tmp.path().join("one"), tmp.path().join("two"));
@@ -779,7 +779,7 @@ mod tests {
 
     impl Place {
         fn new(dst: &str) -> Self {
-            let guard = crate::windows::long_tempdir("arke-test-longretry-");
+            let guard = crate::windows::long_tempdir("atheer-test-longretry-");
             // As the fast paths report it, with every link resolved.
             let root = unverbatim(&fs::canonicalize(guard.path()).unwrap());
             let (src, dst) = (root.join("src"), root.join(dst));
@@ -881,7 +881,7 @@ mod tests {
         permissions.set_readonly(true);
         fs::set_permissions(&read_only, permissions).unwrap();
         let copy = verbatim(&at.dst.join(&inner).join("video.mp4"));
-        assert!(arke_core::path::over_max_path(&copy));
+        assert!(atheer_core::path::over_max_path(&copy));
 
         let op = at.op(&["tree"], true);
         let (result, undo) = finish(

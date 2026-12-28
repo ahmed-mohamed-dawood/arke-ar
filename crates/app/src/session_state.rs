@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! How Arke was last used, apart from the settings: the folders visited lately, every open
+//! How Atheer was last used, apart from the settings: the folders visited lately, every open
 //! window's tabs and place, and where the Properties window was. Kept in `session.json` beside
 //! `settings.json` (in neither a settings export nor a backup: it holds this computer's paths).
 //!
 //! It changes with every folder opened and every window moved or switched to, so it is never
-//! written as it changes, only when Arke may not be used for a while or may end: no Arke window is
-//! in front any more, a window closes, the last one goes (background mode), Arke quits (also when
+//! written as it changes, only when Atheer may not be used for a while or may end: no Atheer window is
+//! in front any more, a window closes, the last one goes (background mode), Atheer quits (also when
 //! Windows ends the session), the system goes to sleep, or a panic is about to end the process
 //! ([`save_soon`], [`SessionKeeper::save_blocking`], [`SessionKeeper::save_after_panic`]). Each
 //! time it is written only if it differs from what the file holds. What a hard crash or a power cut
@@ -60,7 +60,7 @@ pub(crate) fn in_old_settings(bytes: &[u8]) -> bool {
 /// How many times a drag is told of the shelf ([`SessionState::shelf_hints`]).
 pub(crate) const SHELF_HINTS_MAX: u8 = 3;
 
-/// What is kept of how Arke was last used.
+/// What is kept of how Atheer was last used.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub(crate) struct SessionState {
     /// Folders visited, newest first (the path bar's list, Ctrl+T, the palette, the jump list).
@@ -70,7 +70,7 @@ pub(crate) struct SessionState {
     /// search's auto mode indexes. The ones the user took out of the list are a setting
     /// (`Settings::net_places_removed`).
     pub(crate) net_places: Vec<PathBuf>,
-    /// Every window open when Arke last quit, the one used last first, for "New windows open to:
+    /// Every window open when Atheer last quit, the one used last first, for "New windows open to:
     /// Last tabs" (`session.rs`).
     pub(crate) session_windows: Vec<SessionWindow>,
     /// Where the last window was, and its size.
@@ -162,7 +162,7 @@ impl SessionState {
             found = true;
             // Versions before 0.11.1 also remembered WSL paths as network shares.
             self.net_places
-                .retain(|p| arke_core::net::server_of(p).is_some());
+                .retain(|p| atheer_core::net::server_of(p).is_some());
         }
         found |= take(&mut keys, "window", &mut self.window);
         found |= take(&mut keys, "properties_window", &mut self.properties_window);
@@ -211,19 +211,19 @@ impl SessionState {
     /// servers: WSL distros and localhost already have their own place under This PC. Returns
     /// whether that changed the list.
     pub(crate) fn remember_share(&mut self, path: &Path, on: bool, removed: &[PathBuf]) -> bool {
-        if !on || arke_core::net::server_of(path).is_none() {
+        if !on || atheer_core::net::server_of(path).is_none() {
             return false;
         }
-        let Some(share) = arke_core::net::share_root(path) else {
+        let Some(share) = atheer_core::net::share_root(path) else {
             return false;
         };
         if self.net_places.first() == Some(&share)
-            || removed.iter().any(|p| arke_core::path::same(p, &share))
+            || removed.iter().any(|p| atheer_core::path::same(p, &share))
         {
             return false;
         }
         self.net_places
-            .retain(|p| !arke_core::path::same(p, &share));
+            .retain(|p| !atheer_core::path::same(p, &share));
         self.net_places.insert(0, share);
         self.net_places.truncate(NET_PLACES_MAX);
         true
@@ -233,7 +233,7 @@ impl SessionState {
     /// `Settings::forget_share`). Returns whether it was in it.
     pub(crate) fn forget_share(&mut self, share: &Path) -> bool {
         let before = self.net_places.len();
-        self.net_places.retain(|p| !arke_core::path::same(p, share));
+        self.net_places.retain(|p| !atheer_core::path::same(p, share));
         self.net_places.len() != before
     }
 
@@ -244,8 +244,8 @@ impl SessionState {
         let before = self.net_places.len();
         let mut seen = std::collections::HashSet::new();
         self.net_places.retain(|p| {
-            let key = arke_core::path::key(p);
-            !removed.iter().any(|r| arke_core::path::key(r) == key) && seen.insert(key)
+            let key = atheer_core::path::key(p);
+            !removed.iter().any(|r| atheer_core::path::key(r) == key) && seen.insert(key)
         });
         self.net_places.len() != before
     }
@@ -336,7 +336,7 @@ pub(crate) struct Loaded {
 /// file's contents (`settings`, when it could be read) still hold of it in place of its own (see
 /// [`SessionState::take_from_old_settings`]). That is written to `session.json` at once, so the
 /// settings file can be written without it: the folders and tabs are in one file or the other at
-/// every moment, whatever stops Arke in between.
+/// every moment, whatever stops Atheer in between.
 pub(crate) fn read_at_start(path: &Path, settings: Option<&[u8]>) -> Loaded {
     from_contents(path, json_store::bytes(path), settings)
 }
@@ -591,7 +591,7 @@ impl Shared {
     }
 }
 
-/// Arke may not be used for a while, or may end without warning (no Arke window in front any
+/// Atheer may not be used for a while, or may end without warning (no Atheer window in front any
 /// more, a window closed, the system going to sleep): what changed of the last session and of
 /// everything else with a file of its own (`json_store.rs`: the workspaces that keep up with their
 /// windows, the search history and the rest) goes into their files, in the background, and the

@@ -5,9 +5,9 @@
 //! Settings > General > Settings data > Backup: export settings to `.json` for another machine, or
 //! import a backup.
 //!
-//! - Exports go to Downloads under a unique name and can be revealed in Arke afterwards.
+//! - Exports go to Downloads under a unique name and can be revealed in Atheer afterwards.
 //! - Import with Browse (the Windows "Open" dialog, run in its own process so its shell
-//!   extensions never load into Arke, see `platform/src/windows/picker.rs`), by pasting a path and pressing
+//!   extensions never load into Atheer, see `platform/src/windows/picker.rs`), by pasting a path and pressing
 //!   Enter, or via the `.json` context menu entry. The previous settings are kept so the import
 //!   can be undone.
 //! - No save dialog: exports go to Downloads under a unique name.
@@ -38,7 +38,7 @@ use crate::workspace::Workspace;
 pub(super) enum BackupNote {
     Exported(PathBuf),
     /// Imported file name, the settings from before the import, for undo, and what the file would
-    /// have Arke run that isn't here: only shown until the user adds it.
+    /// have Atheer run that isn't here: only shown until the user adds it.
     Imported {
         name: String,
         before: Box<Settings>,
@@ -81,7 +81,7 @@ impl Workspace {
                     None => t!("backup.file_stem").into_owned(),
                 };
                 let name =
-                    arke_core::path::unique_file_name(&stem, "json", |n| folder.join(n).exists());
+                    atheer_core::path::unique_file_name(&stem, "json", |n| folder.join(n).exists());
                 let path = folder.join(name);
                 std::fs::write(&path, bytes).map_err(|source| BackupError::Write {
                     path: path.clone(),
@@ -116,7 +116,7 @@ impl Workspace {
         }
     }
 
-    /// Context menu "Import Arke settings" on a `.json`: opens Settings > General and imports it.
+    /// Context menu "Import Atheer settings" on a `.json`: opens Settings > General and imports it.
     pub(in crate::workspace) fn import_settings_from_menu(
         &mut self,
         path: PathBuf,
@@ -136,7 +136,7 @@ impl Workspace {
     }
 }
 
-/// Imports from `path` on a background thread after checking it is an Arke settings file.
+/// Imports from `path` on a background thread after checking it is an Atheer settings file.
 /// On success applies it and keeps the previous settings; `panel` notes how it went.
 pub(super) fn import_settings(
     path: PathBuf,
@@ -312,7 +312,7 @@ pub(super) fn backup_body(
         .into_any_element()
 }
 
-/// What an imported file would have Arke run, each with its name and all of its command line: the
+/// What an imported file would have Atheer run, each with its name and all of its command line: the
 /// custom commands under their own names, the others under their settings'.
 fn program_rows(programs: &Programs) -> Vec<(String, String)> {
     let mut rows: Vec<(String, String)> = (programs.commands.iter())
@@ -340,7 +340,7 @@ fn program_rows(programs: &Programs) -> Vec<(String, String)> {
     rows
 }
 
-/// What an imported file would have Arke run, and "Add these commands".
+/// What an imported file would have Atheer run, and "Add these commands".
 fn offered_programs(programs: &Programs, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let title = t!("owncmd.import_title").into_owned();
     div()

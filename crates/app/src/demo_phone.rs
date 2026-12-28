@@ -3,24 +3,24 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! A made-up phone for screenshots and recordings, in builds with the `demo-devices` feature only
-//! (never a release): `ARKE_DEMO_PHONE=Name=C:\folder` shows a device called Name whose storages
+//! (never a release): `ATHEER_DEMO_PHONE=Name=C:\folder` shows a device called Name whose storages
 //! are the folder's subfolders, read into memory at start. What is written to it stays in memory.
 //! Without the variable, Windows' own devices are used as always.
 
 use std::path::Path;
 use std::sync::Arc;
 
-use arke_remote::mtp::Portable;
-use arke_remote::testing_mtp::{FakeDevices, Node};
+use atheer_remote::mtp::Portable;
+use atheer_remote::testing_mtp::{FakeDevices, Node};
 
-/// The devices Arke sees: the made-up phone when `ARKE_DEMO_PHONE` names one, else `system`.
+/// The devices Atheer sees: the made-up phone when `ATHEER_DEMO_PHONE` names one, else `system`.
 pub(crate) fn portable(system: Arc<dyn Portable>) -> Arc<dyn Portable> {
-    let Some(spec) = std::env::var_os("ARKE_DEMO_PHONE") else {
+    let Some(spec) = std::env::var_os("ATHEER_DEMO_PHONE") else {
         return system;
     };
     let spec = spec.to_string_lossy().into_owned();
     let Some((name, dir)) = spec.split_once('=') else {
-        log::warn!("demo phone: ARKE_DEMO_PHONE is Name=folder, not {spec}");
+        log::warn!("demo phone: ATHEER_DEMO_PHONE is Name=folder, not {spec}");
         return system;
     };
     let devices = FakeDevices::default();

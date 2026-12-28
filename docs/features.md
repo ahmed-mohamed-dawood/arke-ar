@@ -1,10 +1,10 @@
 # Features
 
-What Arke does, in more detail than the [README](../README.md). What changed when is in the
+What Atheer does, in more detail than the [README](../README.md). What changed when is in the
 [changelog](../CHANGELOG.md), every shortcut in the [keyboard guide](keyboard.md).
 
 *Experimental* features are covered by automated tests and local test servers but not yet widely
-used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
+used. Feedback in [issues](https://github.com/ahmed-mohamed-dawood/atheer/issues) is welcome.
 
 ## Browse
 
@@ -23,9 +23,9 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   right-click menu collapses or expands them all.
 - Shortcuts (`.lnk`, `.url`) are shown by their name alone, even with file extensions shown, as in
   File Explorer.
-- File icons of Arke's own that tell about 40 kinds of file apart by shape; source code, PDF and
+- File icons of Atheer's own that tell about 40 kinds of file apart by shape; source code, PDF and
   scripts say what they are even in a list, and zip, rar and 7z differ in color. In the icons view
-  they carry the icon of the app that opens the file in a corner. Types Arke has no icon for get
+  they carry the icon of the app that opens the file in a corner. Types Atheer has no icon for get
   Windows' icon, or their extension on a page when Windows has none. "File icons" in Settings ›
   Appearance draws files, folders and drives with Windows' own icons instead.
 - The Photos view (Ctrl+Shift+9) lays pictures out in close columns at their own shapes, none
@@ -50,7 +50,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   lists the columns to group by instead of the sort's.
 - The Recycle Bin says how many of its items it couldn't read, when there are any.
 - The Recycle Bin shows Details or icons at any size, with thumbnails of what was deleted, and
-  remembers which. An open Recycle Bin follows deletes and restores made anywhere (Arke, File
+  remembers which. An open Recycle Bin follows deletes and restores made anywhere (Atheer, File
   Explorer, other programs) on every drive, and Refresh lists it again.
 - Dates follow Windows' regional format, and the Size column can show every size in KB, like
   File Explorer.
@@ -60,8 +60,8 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   left, for the way back. Tabs that are in no workspace are kept too, under an icon of their own,
   without a question. A workspace remembers its tabs as you work; turned off in its menu, it opens
   each time as it was saved (as the ones saved before 0.15 do) until "Update with current tabs". The
-  menu also opens one in a new window, has Arke start with it, renames or deletes it, and picks its
-  icon: the first letter of its name, a dot or one of Arke's, in one of the tag colors or your own,
+  menu also opens one in a new window, has Atheer start with it, renames or deletes it, and picks its
+  icon: the first letter of its name, a dot or one of Atheer's, in one of the tag colors or your own,
   or any picture, icon file, program or shortcut, which can be let go right on it. What is picked
   stays with a click elsewhere, not with Cancel or Esc. A click on the one you are in lists them
   all.
@@ -131,17 +131,17 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   Shelf and comes back with the session. A drag that rests is told of the Shelf, three times at
   most. From the keyboard too: "Show shelf", "Shelf: copy items here", "Shelf: move items here" and
   "Clear shelf" are in the command palette and can be given keys.
-- One window by default: folders from other apps, Win+E and starting Arke again add a tab to the
+- One window by default: folders from other apps, Win+E and starting Atheer again add a tab to the
   window you used last. Turn off "Single window" in Settings for a window each. Only a window on the
   virtual desktop you are on is used: with none there, a new window opens on it. Shift+click on
-  Arke's taskbar button opens a new window, as it does for File Explorer. With "Open folders in
-  Arke" on, File Explorer's "Open in new window" gives a tab too, because Windows asks the same way
-  for a plain open on some PCs; Arke's own "Open in new window" still opens a window.
+  Atheer's taskbar button opens a new window, as it does for File Explorer. With "Open folders in
+  Atheer" on, File Explorer's "Open in new window" gives a tab too, because Windows asks the same way
+  for a plain open on some PCs; Atheer's own "Open in new window" still opens a window.
 - New windows can open on a folder you choose, and so can new tabs, each on its own (Settings › Tabs
   and windows). The "+" buttons do what that setting says, as Ctrl+T does, and their tooltip names
   the shortcut that does the same ("New tab: go to folder" while they open the Go to folder box),
   by the name it has in Settings › Shortcuts.
-- With "New windows open to: Last tabs", the windows open when you quit Arke (or Windows shuts
+- With "New windows open to: Last tabs", the windows open when you quit Atheer (or Windows shuts
   down) come back with their tabs, in their order on the taskbar and stacked as they were. A window
   you close while others stay open isn't kept.
 - Opening folders and moving windows write nothing to the disk: the tabs, window places, recent
@@ -212,7 +212,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 - HEIC, AVIF and JPEG XL pictures show what Windows makes of them, as File Explorer does (it needs
   the codec for the format installed). A JPEG XL file's size is read from the file itself, for the
   Dimensions column and the preview's details.
-- A file of a type Arke doesn't know shows the picture its program makes for Windows, if one is
+- A file of a type Atheer doesn't know shows the picture its program makes for Windows, if one is
   installed (CorelDRAW, CAD, fonts...), or its content when that is text (`.ahk`, `.csproj`,
   `.vbs`...).
 - Text in a preview can be selected and copied. In Quick Look the Select all key takes all of the
@@ -257,7 +257,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   that rather than that nothing matches.
 - Results can be renamed in place, several at once too. A renamed one stays listed until you search
   for something else, also when its new name no longer matches.
-- Files and folders you open often come first in whole-computer results. What Arke remembers (what
+- Files and folders you open often come first in whole-computer results. What Atheer remembers (what
   you open, the folders you visit, the commands you run) has a switch each in Settings, and Home's
   recent files can be hidden.
 
@@ -273,12 +273,12 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   Pointing at a tag lights what has it, fades the rest, says on each folder how many are inside, and
   marks the places along the scrollbar; a click keeps it so while you go from folder to folder, and
   "List all" finds them.
-- Tags go along with what Arke renames, moves, copies, deletes and brings back. They are also kept
+- Tags go along with what Atheer renames, moves, copies, deletes and brings back. They are also kept
   with the file itself on NTFS drives and Linux file systems that can, without changing its date, so
-  a file moved by another program is found again. Files that came with tags while Arke was closed,
+  a file moved by another program is found again. Files that came with tags while Atheer was closed,
   copied from another drive or PC, show them when you open their folder: only what changed since is
   looked at, in the background, on drives of this PC. Not in files of sync folders or online-only
-  files: there they are kept in Arke's own list alone.
+  files: there they are kept in Atheer's own list alone.
 - Not in archives or on phones. Turn the feature off by right-clicking the status row or the list's
   icon, or in Settings › Browsing: nothing is lost.
 
@@ -292,13 +292,13 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   much faster than one by one; to and from Windows network shares too, four at a time, asking the
   network to compress files that aren't compressed already (text, code, disk images). Folders with
   paths longer than 260 characters, which the Windows engine can't copy or move, are copied and
-  moved by Arke itself to any drive. Hidden Windows attributes a NAS doesn't keep are left behind, as in File Explorer,
+  moved by Atheer itself to any drive. Hidden Windows attributes a NAS doesn't keep are left behind, as in File Explorer,
   instead of stopping the copy.
 - Big folders go to the Recycle Bin at once on local drives, since Windows doesn't check every file
-  first. Restore works as usual, and anything Arke can't vouch for (network drives, OneDrive, files
+  first. Restore works as usual, and anything Atheer can't vouch for (network drives, OneDrive, files
   in use, policies) is left to Windows. It can be turned off in Settings. Loose files take a few
   milliseconds each, still two to six times faster than Windows.
-- When some of what you delete doesn't fit the Recycle Bin, Arke asks before anything moves: delete
+- When some of what you delete doesn't fit the Recycle Bin, Atheer asks before anything moves: delete
   all of it, only what fits, or nothing. Where a sync folder (a phone's, for one) lets nothing go to
   the Recycle Bin, it asks whether to delete permanently.
 - Ctrl+drag in the same folder makes a copy beside the files ("name - Copy"), as in File Explorer.
@@ -339,29 +339,29 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   answer oddly about an item that is not there are read by the standard replies). An address typed with its password
   (`ftp://user:password@host`) signs in with it for the session, as File Explorer does, without
   the password showing anywhere. Mapped drives and network places can get names of their own,
-  kept in Arke only.
+  kept in Atheer only.
 - A shared folder can be added as a network location without a drive letter (choose None in "Add
   network location"): it is kept as one of Windows' own network locations, listed under Network as
   "share on server", signed in with Windows' stored credentials, and still there after a restart.
 - Network shares and mapped drives get thumbnails too (Settings › Browsing, "Thumbnails on network
   locations"; never SFTP, WebDAV, FTP or phones). They are read through a lane of their own: one
   file at a time from a server, the rest queued, never every thread that reads pictures, only what
-  is on screen (a big picture's read stops once it scrolls away), not while Arke copies from or to
-  that server, and nothing at all for a thumbnail Arke already keeps. Files of any size get one:
+  is on screen (a big picture's read stops once it scrolls away), not while Atheer copies from or to
+  that server, and nothing at all for a thumbnail Atheer already keeps. Files of any size get one:
   camera raw and design files are read only where their preview is, and videos, Office documents
   and PDFs are asked of Windows. Program and shortcut icons are not read from a share.
 - Files on a server or a phone can be dragged to other programs. Those that read the contents (File
-  Explorer, browsers, VS Code) get them straight from there; for the others Arke downloads the files
+  Explorer, browsers, VS Code) get them straight from there; for the others Atheer downloads the files
   (up to 4 GB) as you let go, with progress and Cancel.
 - OneDrive and other cloud folders with sync status. Previews never download online-only files.
 - In a Git or Subversion working copy, a mark after the name of what is as committed (a green check),
   was changed, added, isn't under version control yet or has a conflict, in every view; a folder has
   the mark of what is in it, and so has a submodule. Ignored items have none, nor has what can't be
-  told for sure. A project has its mark in the folder it is in, too. Arke reads the records itself,
+  told for sure. A project has its mark in the folder it is in, too. Atheer reads the records itself,
   so neither program has to be installed.
 - What other programs mark files with in File Explorer (Google Drive's sync state, the lock of a
   program that encrypts files) stands there too. Each program is asked in a process of its own: a
-  slow one delays only its own marks, and one that hangs is left out until Arke is started again.
+  slow one delays only its own marks, and one that hangs is left out until Atheer is started again.
   Both kinds can be turned off in Settings › Browsing.
 - Phones, e-book readers, cameras and other devices connected by USB show under This PC: browse
   them, open files, copy and move to and from them, and rename, delete (for good, after asking) and
@@ -369,7 +369,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   that is read-only, a locked card) isn't offered, and a copy that doesn't fit is refused before it
   starts. A file cut off partway is removed from the device, or named when it can't be. When
   Windows stops to read a whole device again (minutes on a full phone), the status bar says so
-  instead of failing after a minute; the tab can go elsewhere meanwhile, and quitting Arke never
+  instead of failing after a minute; the tab can go elsewhere meanwhile, and quitting Atheer never
   leaves the device stuck until it is plugged in again.
 - Drives are drawn as what they are: a disk in the computer, one on a cable, a stick, a disc drive
   with or without a disc (which goes by the disc's name), a mapped drive. Servers show what they
@@ -394,16 +394,16 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   double click goes in unless another program is the default for the type (Settings › Browsing has
   it always go in); "Open as a folder" in the menu always does. `atheer.exe pack.zip`, a path
   through an archive, and an archive another program opens as a folder (with "Open folders in
-  Arke" on) lead into it too. A zip shows compressed size and ratio as columns, and what needs a
+  Atheer" on) lead into it too. A zip shows compressed size and ratio as columns, and what needs a
   password has a lock. Properties shows what the archive
   says of an item, and "Extract" in the toolbar and the background menu extracts all of it.
 - Out of an archive, files open, copy, drag to folders and other programs, compress and preview
   like any others. Programs get a copy, so changes aren't saved back. A password is asked for once,
-  when something is taken out or the archive hides its names, and kept until Arke quits.
+  when something is taken out or the archive hides its names, and kept until Atheer quits.
 - A zip can be changed like a folder: paste into it, drop files in it or on its icon (in a list or
   among the sidebar's favorites), cut or move items out (dragged into another program they are
   always copied, as from a server; cut and paste moves them there), rename, delete (for good, after asking), make folders and files, and undo all but a
-  deletion or a replaced file, as long as nothing else changed the zip. Arke writes the new zip
+  deletion or a replaced file, as long as nothing else changed the zip. Atheer writes the new zip
   beside the old one, reads it back and only then puts it in its place, so a full disk, a cancel or
   a crash leaves the old one whole; what isn't touched is copied as it is, without compressing it
   again. What goes into a zip with a password gets the same password. Other formats, split or
@@ -421,10 +421,10 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 
 ## Windows
 
-- Arke's windows are made without the system menu style, so tools that extend the window frame
-  into the client area can't draw Windows' own caption buttons over Arke's. The system menu itself
+- Atheer's windows are made without the system menu style, so tools that extend the window frame
+  into the client area can't draw Windows' own caption buttons over Atheer's. The system menu itself
   (Restore, Move, Size, Minimize, Maximize, Close) still opens with Alt+Space, a right click on the
-  title bar and Shift+right-click on the taskbar button; Arke shows it.
+  title bar and Shift+right-click on the taskbar button; Atheer shows it.
 - A double-click on the empty title bar maximizes or restores the window, also when a program such
   as a mouse or macro tool sends it.
 - A context menu of its own, with the full Windows menu under "More options" or, if you like, in the
@@ -437,7 +437,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   leaves the other in the menu. While a menu is open the keyboard is its own, as in
   Windows: shortcuts such as F2, Delete or Ctrl+V do nothing until it closes.
   A picture opened in Photos or Windows Photo Viewer, with a double-click or from "Open with", steps
-  through its folder in Arke's sort order, as from File Explorer.
+  through its folder in Atheer's sort order, as from File Explorer.
   "Copy path" writes paths in quotes, as they are, or with forward slashes, as you choose. "Add to
   Start menu", where the Windows menu has "Pin to Start", puts the item in the Start menu's list of
   apps.
@@ -445,7 +445,7 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   empty space's, several items', in an archive, on a server or phone, a search result's, the
   sidebar's) as a right click shows it: drag its rows into one order shared by all of them, Cut,
   Copy, Rename and Delete out of the icon row or back, pinned commands of other programs among
-  Arke's own, add or remove separators, and drag what you don't use into Hidden items. Any item with
+  Atheer's own, add or remove separators, and drag what you don't use into Hidden items. Any item with
   an icon and no submenu can go into the icon row too, pinned commands of other programs included.
   With anything but Cut, Copy, Rename and Delete there the row shows icons only, in every language,
   each with its name while the pointer rests on it or the keyboard is on it; without, the names are
@@ -473,28 +473,28 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   shows with one selected), `{dir}` the folder they are in and `{list}` a text file with one path a
   line; each path is quoted for you. On empty space the item is the folder itself. `.exe`, `.bat`,
   `.cmd` and `.ps1` files work, programs on the PATH by name, and variables such as
-  `%LOCALAPPDATA%`. Arke starts the program in that folder and is done with it. Nothing runs a
+  `%LOCALAPPDATA%`. Atheer starts the program in that folder and is done with it. Nothing runs a
   command by itself, and importing settings lists the commands in the file and adds them only when
   you say so.
-- Optionally (experimental) open folders in Arke instead of File Explorer (folders opened from other
+- Optionally (experimental) open folders in Atheer instead of File Explorer (folders opened from other
   apps included), also "Show in folder" from browsers and "Open file location" from other apps.
   Turning it on also turns on "Keep running after closing windows", which it needs. File
   Explorer you start yourself (Win+E, the taskbar, Start) stays File Explorer unless you also turn on
-  "Win+E and the File Explorer icon open Arke too". On a PC where Windows opens File Explorer
-  directly from its taskbar icon, Settings says so under the option: pin Arke to the taskbar
+  "Win+E and the File Explorer icon open Atheer too". On a PC where Windows opens File Explorer
+  directly from its taskbar icon, Settings says so under the option: pin Atheer to the taskbar
   instead (#1281). A copy you didn't install hands folders back to File Explorer whenever it quits,
-  so moving or deleting it never leaves folders that don't open, and renaming or moving Arke's exe
-  on its drive while it runs is followed. See [what it changes](system-changes.md#open-folders-in-arke).
-- Launchers and scripts (Listary, ALTRun, AutoHotkey, PowerShell) can read Arke's windows, tabs and
+  so moving or deleting it never leaves folders that don't open, and renaming or moving Atheer's exe
+  on its drive while it runs is followed. See [what it changes](system-changes.md#open-folders-in-atheer).
+- Launchers and scripts (Listary, ALTRun, AutoHotkey, PowerShell) can read Atheer's windows, tabs and
   selection, search the whole computer or one folder, open folders and fill in the name being
   typed while renaming, through one JSON interface ([integration](integration.md)).
-- Updates download quietly in the background and install the next time Arke restarts, never while
+- Updates download quietly in the background and install the next time Atheer restarts, never while
   files are being copied and never over a metered connection. One that can't be installed leaves the
-  version you have in place, also when a security program takes the new version away. When Arke's
+  version you have in place, also when a security program takes the new version away. When Atheer's
   folder can only be changed with administrator approval, the update waits until you press "Update",
   and Settings > About says how to have it install by itself.
 - The first start opens a welcome page in a tab: pick what you are used to (File Explorer, Total
-  Commander, Directory Opus, Finder) and how Arke looks, with a preview that follows, choose what
+  Commander, Directory Opus, Finder) and how Atheer looks, with a preview that follows, choose what
   opens your folders, and see the most used features as short clips. It can be left at any step and
   opened again from Settings > About.
 - After an update with new features, their highlights open once in a tab, step by step with short
@@ -502,13 +502,13 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
   everything else that changed.
 - Quiet when idle: nothing on screen changing means nothing redrawn, minimized included. Folder sizes,
   indexing and the search service run at low priority in Windows' efficiency mode, and with only the
-  tray icon left Arke frees its caches and, once no copy runs and you are away (locked, screen off
+  tray icon left Atheer frees its caches and, once no copy runs and you are away (locked, screen off
   or asleep), lets go of the graphics card, taking it back as you return. When Windows runs short
-  of memory, Arke drops the caches of what is not on screen (what a visible window shows stays)
+  of memory, Atheer drops the caches of what is not on screen (what a visible window shows stays)
   and minimized windows give back their graphics memory until you restore them. A folder's size
   is worked out again only after something
   inside it changed, and on a hard disk folder sizes and thumbnails read one at a time.
-- File operations show their progress on Arke's taskbar button, yellow while one waits for your
+- File operations show their progress on Atheer's taskbar button, yellow while one waits for your
   answer. One that took more than 10 seconds ends with a Windows notification while you are in
   another program.
 - Taskbar jump list, safe USB eject, system tray, settings backup. x64 and ARM64 builds, both tested
@@ -517,21 +517,21 @@ used. Feedback in [issues](https://github.com/Koimsurai/Arke/issues) is welcome.
 ## Languages
 
 English, 繁體中文, 简体中文, Deutsch, Español, Português (Brasil), 日本語, Русский, Français, 한국어,
-ไทย, Tiếng Việt, Italiano, Polski, Українська, Slovenčina and Čeština. Arke follows the Windows display language until you
+ไทย, Tiếng Việt, Italiano, Polski, Українська, Slovenčina and Čeština. Atheer follows the Windows display language until you
 pick one in Settings › General. Dates and numbers follow Windows' regional format.
 
 ## Linux (preview)
 
-Arke also runs on Linux, as a preview that comes with the release candidates for now: X11 and
+Atheer also runs on Linux, as a preview that comes with the release candidates for now: X11 and
 Wayland, x86_64 and ARM64. `install.sh` installs it in your home folder without root and keeps it up
 to date; `.deb`, `.rpm` and Arch packages install it for the whole system and leave updates to the
 package manager ([packages and distributions](../packaging/linux/README.md)). Not everything on this
 page is there yet: what works so far is tracked in
-[#65](https://github.com/Koimsurai/Arke/issues/65).
+[#65](https://github.com/ahmed-mohamed-dawood/atheer/issues/65).
 
 ## Accessibility
 
-Arke works with Windows screen readers through UI Automation, the interface Narrator and NVDA use;
+Atheer works with Windows screen readers through UI Automation, the interface Narrator and NVDA use;
 JAWS should work too. It has been checked with NVDA and with UI Automation tools. Feedback from people
 who use a screen reader every day is very welcome, other screen readers included.
 
@@ -541,5 +541,5 @@ areas. Text on the Welcome page and the lines under Settings' row titles are rea
 "Read status line" in the command palette (no key by default, assignable in Settings › Keyboard
 shortcuts) reads the status line out, also where NVDA+End can't find the window's status bar.
 Some dialogs haven't been checked yet. If something can't be reached or isn't announced, please
-[open an issue](https://github.com/Koimsurai/Arke/issues) and mention your screen reader and its
+[open an issue](https://github.com/ahmed-mohamed-dawood/atheer/issues) and mention your screen reader and its
 version.

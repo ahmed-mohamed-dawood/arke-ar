@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use arke_core::tags::TagColor;
+use atheer_core::tags::TagColor;
 use gpui::{
     AnimationExt, AnyElement, AnyWindowHandle, App, ClickEvent, Context, ElementId, HighlightStyle,
     InteractiveElement, IntoElement, MouseDownEvent, ParentElement, Pixels, SharedString,
@@ -1176,7 +1176,7 @@ pub(crate) fn submenu_chevron(left: bool) -> impl IntoElement {
         .text_color(theme::text_subtle())
         // Right to left the chevron starts pointing left: it turns the other way to point at the
         // side the submenu actually opened on.
-        .when(left != arke_ui::direction::is_rtl(), |svg| {
+        .when(left != atheer_ui::direction::is_rtl(), |svg| {
             svg.with_transformation(gpui::Transformation::rotate(gpui::radians(
                 std::f32::consts::PI,
             )))

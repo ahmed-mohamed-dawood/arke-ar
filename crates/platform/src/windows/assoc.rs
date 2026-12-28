@@ -5,7 +5,7 @@
 //! What Windows' file associations say about a type or a class (`AssocQueryStringW`). Reads the
 //! registry; nothing is written.
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::UI::Shell::{ASSOCF, ASSOCSTR, AssocQueryStringW};
 use windows::core::{PCWSTR, PWSTR};
 

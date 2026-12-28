@@ -12,11 +12,11 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::Entry;
-use arke_core::file_look::Look;
-use arke_core::filetype::{FileKind, file_kind};
-use arke_core::format::format_size_column;
-use arke_core::path::NameError;
+use atheer_core::Entry;
+use atheer_core::file_look::Look;
+use atheer_core::filetype::{FileKind, file_kind};
+use atheer_core::format::format_size_column;
+use atheer_core::path::NameError;
 use gpui::{
     AnyElement, App, Div, Entity, MouseButton, ObjectFit, Pixels, RenderImage, SharedString,
     Window, anchored, deferred, div, img, prelude::*, px, svg,
@@ -41,12 +41,12 @@ fn rename_balloon_w() -> gpui::Pixels {
 /// without the extension unless `show_ext`. Shortcuts never show theirs, as in File Explorer
 /// (#889).
 pub(crate) fn shown_name(entry: &Entry, show_ext: bool) -> SharedString {
-    let name = match arke_core::tree::leaf(&entry.name) {
+    let name = match atheer_core::tree::leaf(&entry.name) {
         // A drive a search of the whole PC found, named by its path.
         "" => &*entry.name,
         leaf => leaf,
     };
-    let show_ext = show_ext && !arke_core::filetype::never_shows_extension(entry);
+    let show_ext = show_ext && !atheer_core::filetype::never_shows_extension(entry);
     if show_ext || entry.is_dir_like() {
         return SharedString::from(name.to_owned());
     }
@@ -61,7 +61,7 @@ pub(crate) fn shown_file_name(path: &Path, show_ext: bool) -> SharedString {
     let name = path
         .file_name()
         .map_or_default(|n| n.to_string_lossy().into_owned());
-    let file = Entry::new(name, arke_core::EntryKind::File, 0, None, 0);
+    let file = Entry::new(name, atheer_core::EntryKind::File, 0, None, 0);
     shown_name(&file, show_ext)
 }
 
@@ -410,9 +410,9 @@ impl KnownHere {
             if known_glyph(kind).is_none() {
                 continue;
             }
-            let here: &str = dir_key.get_or_insert_with(|| arke_core::path::key(dir));
+            let here: &str = dir_key.get_or_insert_with(|| atheer_core::path::key(dir));
             // No folder: the hits of a search of the whole PC, named by their whole path.
-            if here.is_empty() || (key != here && arke_core::path::key_within(key, here)) {
+            if here.is_empty() || (key != here && atheer_core::path::key_within(key, here)) {
                 found.push((key.to_owned(), kind));
             }
         }
@@ -436,7 +436,7 @@ impl KnownHere {
         if self.places.is_empty() || !entry.is_dir_like() {
             return None;
         }
-        let key = arke_core::path::key(&self.dir.join(&*entry.name));
+        let key = atheer_core::path::key(&self.dir.join(&*entry.name));
         self.places
             .iter()
             .find(|(place, _)| *place == key)
@@ -458,7 +458,7 @@ pub(super) const fn known_glyph(kind: KnownFolder) -> Option<Icon> {
     }
 }
 
-/// A known folder's icon in the list (#915), as File Explorer draws them: Arke's own folder
+/// A known folder's icon in the list (#915), as File Explorer draws them: Atheer's own folder
 /// ([`kind_icon`]'s layers, small or large) with the folder's glyph on its front flap, in the
 /// color the sidebar gives that place. Never Windows' icon for it. `None` for a known folder that
 /// keeps the plain folder.
@@ -542,7 +542,7 @@ pub(super) fn video_badge(
     )
 }
 
-/// The default app's badge on Arke's own type icons (#280): its side as a share of the icon's,
+/// The default app's badge on Atheer's own type icons (#280): its side as a share of the icon's,
 /// the corner the icons' letters keep clear of.
 const APP_BADGE_SHARE: f32 = 0.42;
 /// Icons drawn smaller than this (at 100% interface scale) get no badge: in a list it would hide
@@ -596,7 +596,7 @@ pub(crate) fn with_app_badge(
 
 /// Whether `dir` is a server whose items are its shares, drawn with the network share's icon.
 pub(crate) fn lists_shares(dir: Option<&Path>) -> bool {
-    dir.and_then(arke_core::net::share_server).is_some()
+    dir.and_then(atheer_core::net::share_server).is_some()
 }
 
 /// Whether a picture `width` by `height` pixels is a system icon, which is asked for at the
@@ -700,7 +700,7 @@ pub(crate) fn kind_icon(kind: FileKind, size: Pixels) -> AnyElement {
     own_kind_icon(kind, size)
 }
 
-/// Arke's own icon of `kind`.
+/// Atheer's own icon of `kind`.
 fn own_kind_icon(kind: FileKind, size: Pixels) -> AnyElement {
     let layer = |icon: Icon, color: gpui::Rgba| {
         svg()
@@ -747,8 +747,8 @@ pub(crate) fn typed_icon(kind: FileKind, ext: &str, size: Pixels) -> AnyElement 
     )
 }
 
-/// Arke's own icon where [`typed_icon`] would draw the one in use, to choose between the two.
-pub(crate) fn arke_icon(kind: FileKind, ext: &str, size: Pixels) -> AnyElement {
+/// Atheer's own icon where [`typed_icon`] would draw the one in use, to choose between the two.
+pub(crate) fn atheer_icon(kind: FileKind, ext: &str, size: Pixels) -> AnyElement {
     if kind == FileKind::Folder {
         own_kind_icon(kind, size)
     } else {
@@ -763,7 +763,7 @@ pub(crate) fn system_icon(kind: FileKind, ext: &'static str, size: Pixels) -> An
     } else {
         SystemIcon::Type(ext.to_owned())
     };
-    system_look::sample(of, size, move || arke_icon(kind, ext, size))
+    system_look::sample(of, size, move || atheer_icon(kind, ext, size))
 }
 
 /// [`typed_icon`] for an item of a listing.
@@ -776,7 +776,7 @@ pub(crate) fn path_icon(path: &Path, size: Pixels) -> AnyElement {
     let ext = path
         .extension()
         .map_or_default(|e| e.to_string_lossy().to_lowercase());
-    typed_icon(arke_core::filetype::kind_for_extension(&ext), &ext, size)
+    typed_icon(atheer_core::filetype::kind_for_extension(&ext), &ext, size)
 }
 
 /// Folder icons at or below this size count as small (list, Ctrl+T, menus)
@@ -805,13 +805,13 @@ pub(crate) fn location_box(width: Pixels) -> gpui::Div {
 
 /// Where a search hit is, as its Location column shows it. `base` is the folder searched when
 /// that isn't the one shown ("Search in this folder").
-pub(in crate::explorer) fn hit_location(base: Option<&Path>, hit: &arke_core::SearchHit) -> String {
+pub(in crate::explorer) fn hit_location(base: Option<&Path>, hit: &atheer_core::SearchHit) -> String {
     let parent = Path::new(&*hit.rel)
         .parent()
         .filter(|p| !p.as_os_str().is_empty());
     match (base, parent) {
-        (Some(base), Some(parent)) => arke_core::path::shown_text(&base.join(parent)),
-        (Some(base), None) => arke_core::path::shown_text(base),
+        (Some(base), Some(parent)) => atheer_core::path::shown_text(&base.join(parent)),
+        (Some(base), None) => atheer_core::path::shown_text(base),
         (None, Some(parent)) => parent.display().to_string(),
         (None, None) => t!("list.here").into_owned(),
     }
@@ -871,7 +871,7 @@ pub(crate) fn date_cell(text: SharedString, width: Pixels) -> gpui::Div {
 mod whole_pc_hit_tests {
     use std::path::{Path, PathBuf};
 
-    use arke_core::{Entry, EntryKind};
+    use atheer_core::{Entry, EntryKind};
 
     use super::{KnownHere, shown_name};
     use crate::shell::{KnownFolder, Place, PlaceKind};

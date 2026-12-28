@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Every cache Arke can throw away and rebuild, dropped from one place.
+//! Every cache Atheer can throw away and rebuild, dropped from one place.
 //!
 //! [`drop_all`] runs when the last window closes (`resident::enter`) and when the system is short
-//! of memory (`low_memory`). It empties the caches of `arke_core::droppable` (anything that needs
+//! of memory (`low_memory`). It empties the caches of `atheer_core::droppable` (anything that needs
 //! only the cache) and the ones registered here, which need the UI: decoded images are also held
 //! in the windows' GPU memory, and GPUI's own caches belong to the `App`. Then it hands the heap's
 //! free pages back to the system, since freeing the caches only helps the process's private
@@ -96,7 +96,7 @@ pub(crate) fn names(cx: &App) -> Vec<&'static str> {
 /// the process held before and after, for working out whether the trim is worth its time.
 pub(crate) fn drop_all(cx: &mut App, reason: Reason) {
     let before = crate::platform::sys::memory_use();
-    let mut dropped = arke_core::droppable::drop_all();
+    let mut dropped = atheer_core::droppable::drop_all();
     let ours: Vec<(&'static str, Dropper)> = cx
         .default_global::<Registered>()
         .0
@@ -108,9 +108,9 @@ pub(crate) fn drop_all(cx: &mut App, reason: Reason) {
         dropped.push(name);
     }
     cx.defer(move |_| {
-        arke_platform::spawn_thread("heap-release", move || {
+        atheer_platform::spawn_thread("heap-release", move || {
             let freed = crate::platform::sys::memory_use();
-            arke_platform::memory::release_heap_pages();
+            atheer_platform::memory::release_heap_pages();
             let trimmed = crate::platform::sys::memory_use();
             log::info!(
                 "dropped caches ({}): working set {} -> {} -> {} MB, commit {} -> {} -> {} MB \

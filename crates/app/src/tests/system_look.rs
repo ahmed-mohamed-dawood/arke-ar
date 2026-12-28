@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! GPUI tests: the system's own icons in place of Arke's (#500, `system_look.rs`).
+//! GPUI tests: the system's own icons in place of Atheer's (#500, `system_look.rs`).
 
 use super::*;
 use crate::explorer::ViewMode;
@@ -47,7 +47,7 @@ fn of_type(ext: &str) -> SystemIcon {
 }
 
 /// Files, folders, known folders and drives have the system's icons, each kind asked for once
-/// whatever number of items has it; what the system has none for keeps Arke's.
+/// whatever number of items has it; what the system has none for keeps Atheer's.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn everything_has_the_systems_icons(cx: &mut TestAppContext) {
@@ -75,7 +75,7 @@ fn everything_has_the_systems_icons(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", |v| loaded(DIR)(v) && v.places.len() > 1);
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     draw(cx);
-    assert!(shell.system_icons.lock().is_empty(), "Arke's own icons");
+    assert!(shell.system_icons.lock().is_empty(), "Atheer's own icons");
 
     use_icons(cx, FileIcons::System);
     let icons = [
@@ -86,7 +86,7 @@ fn everything_has_the_systems_icons(cx: &mut TestAppContext) {
         SystemIcon::Drive(PathBuf::from(r"D:\")),
     ];
     wait_drawn(cx, &icons);
-    assert!(!drawn_with(cx, &of_type("none")), "it has none: Arke's");
+    assert!(!drawn_with(cx, &of_type("none")), "it has none: Atheer's");
     let asked = |of: &SystemIcon| {
         shell
             .system_icons
@@ -106,7 +106,7 @@ fn everything_has_the_systems_icons(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("app-badge").is_none());
     assert!(shell.app_icons.lock().is_empty());
 
-    use_icons(cx, FileIcons::Arke);
+    use_icons(cx, FileIcons::Atheer);
     draw(cx);
     for of in &icons {
         assert!(!drawn_with(cx, of), "{of:?}");

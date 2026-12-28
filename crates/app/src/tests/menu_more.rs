@@ -99,7 +99,7 @@ fn a_pin_puts_an_item_into_the_menu_and_back(cx: &mut TestAppContext) {
 }
 
 /// Dragged out, an item is pinned where it is let go; let go on "More options" or in its list, a
-/// pinned one is unpinned. Arke's own entries aren't taken there.
+/// pinned one is unpinned. Atheer's own entries aren't taken there.
 #[gpui::test]
 fn items_are_dragged_out_of_more_options_and_back(cx: &mut TestAppContext) {
     let cx = page(cx);

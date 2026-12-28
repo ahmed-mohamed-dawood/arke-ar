@@ -274,7 +274,7 @@ fn check_lang(lang: &str) -> Result<()> {
     ensure!(
         !lang.is_empty()
             && lang.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-            && lang != arke_lang::FALLBACK,
+            && lang != atheer_lang::FALLBACK,
         "`{lang}` is not a language to add (use a code like vi or pt-BR)"
     );
     Ok(())
@@ -283,7 +283,7 @@ fn check_lang(lang: &str) -> Result<()> {
 /// How the texts of `lang`, a language of `crates/lang`, are written.
 fn listed(lang: &str) -> Result<Rules> {
     check_lang(lang)?;
-    arke_lang::find(lang).map(Rules::from).ok_or_else(|| {
+    atheer_lang::find(lang).map(Rules::from).ok_or_else(|| {
         anyhow!(
             "`{lang}` is not in crates/lang/src/lib.rs yet: `cargo xtask i18n add {lang} ...` \
              adds it"
@@ -306,7 +306,7 @@ fn english_texts(root: &Path) -> Result<Vec<(String, String)>> {
     let mut texts = Vec::new();
     for entry in all_entries(root)? {
         let en = entry
-            .text(arke_lang::FALLBACK)
+            .text(atheer_lang::FALLBACK)
             .ok_or_else(|| anyhow!("{} has no English text", entry.key))?
             .to_owned();
         texts.push((entry.key, en));
@@ -378,7 +378,7 @@ fn count(entries: &[Entry], sources: &BTreeSet<(String, String)>, lang: &str) ->
     let mut count = Count::default();
     for entry in entries
         .iter()
-        .filter(|e| e.text(arke_lang::FALLBACK).is_some())
+        .filter(|e| e.text(atheer_lang::FALLBACK).is_some())
     {
         if entry.text(lang).is_none() {
             count.missing += 1;
@@ -408,8 +408,8 @@ fn format_counts(rows: &[(String, Count)]) -> String {
 fn report(root: &Path) -> Result<String> {
     let entries = all_entries(root)?;
     let sources = read_sources(root)?;
-    let rows: Vec<(String, Count)> = arke_lang::codes()
-        .filter(|code| *code != arke_lang::FALLBACK)
+    let rows: Vec<(String, Count)> = atheer_lang::codes()
+        .filter(|code| *code != atheer_lang::FALLBACK)
         .map(|code| (code.to_owned(), count(&entries, &sources, code)))
         .collect();
     Ok(format_counts(&rows))
@@ -460,12 +460,12 @@ fn check_texts(root: &Path) -> Result<Vec<String>> {
     let entries = all_entries(root)?;
     let mut has_text = BTreeSet::new();
     for entry in &entries {
-        let Some(en) = entry.text(arke_lang::FALLBACK) else {
+        let Some(en) = entry.text(atheer_lang::FALLBACK) else {
             found.push(format!("{} has no English text", entry.key));
             continue;
         };
-        for (lang, text) in entry.langs.iter().filter(|(l, _)| l != arke_lang::FALLBACK) {
-            let Some(known) = arke_lang::find(lang) else {
+        for (lang, text) in entry.langs.iter().filter(|(l, _)| l != atheer_lang::FALLBACK) {
+            let Some(known) = atheer_lang::find(lang) else {
                 found.push(format!(
                     "{}: has a text in {lang}, which is not in crates/lang/src/lib.rs",
                     entry.key
@@ -481,7 +481,7 @@ fn check_texts(root: &Path) -> Result<Vec<String>> {
             }
         }
     }
-    for code in arke_lang::codes().filter(|code| *code != arke_lang::FALLBACK) {
+    for code in atheer_lang::codes().filter(|code| *code != atheer_lang::FALLBACK) {
         if !has_text.iter().any(|(lang, _)| *lang == code) {
             found.push(format!(
                 "{code} is in crates/lang/src/lib.rs, but has no text yet"
@@ -670,7 +670,7 @@ pub(crate) fn run(root: &Path, args: &[String]) -> Result<()> {
             // What this can't see: whether a menu row's letter is in its words, and whether two
             // rows of a menu share one. That is the menus' table, in the app.
             println!(
-                "also run the app's tests of the access keys: cargo nextest run -p arke-app \
+                "also run the app's tests of the access keys: cargo nextest run -p atheer-app \
                  access_tests"
             );
             ensure!(found.is_empty(), "{} problems", found.len());
@@ -741,7 +741,7 @@ a.two:
 ";
 
     fn temp_root(name: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("arke-xtask-i18n-{name}"));
+        let root = std::env::temp_dir().join(format!("atheer-xtask-i18n-{name}"));
         let dir = root.join("crates/x/locales");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("x.yml"), FILE).unwrap();
@@ -827,7 +827,7 @@ a.two:
     /// A comment between a key's language lines doesn't make a replacement hit the wrong line.
     #[test]
     fn replaces_the_right_line_when_a_comment_sits_between_languages() {
-        let root = std::env::temp_dir().join("arke-xtask-i18n-gap");
+        let root = std::env::temp_dir().join("atheer-xtask-i18n-gap");
         let dir = root.join("crates/x/locales");
         std::fs::create_dir_all(&dir).unwrap();
         let file = "_version: 2
@@ -979,16 +979,16 @@ a.two:
         );
         // The report has a row for every language of the list but English, under its header.
         let table = report(root).unwrap();
-        assert_eq!(table.lines().count(), arke_lang::LANGS.len());
+        assert_eq!(table.lines().count(), atheer_lang::LANGS.len());
     }
 
     /// The changelogs have their own three languages: a UI language doesn't need release notes
     /// in it. Each of them is a language of the list.
     #[test]
     fn the_changelogs_languages_are_languages_of_the_list() {
-        assert_eq!(arke_notes::LANGS, ["en", "ar"]);
-        for code in arke_notes::LANGS {
-            assert!(arke_lang::find(code).is_some(), "{code}");
+        assert_eq!(atheer_notes::LANGS, ["en", "ar"]);
+        for code in atheer_notes::LANGS {
+            assert!(atheer_lang::find(code).is_some(), "{code}");
         }
     }
 }

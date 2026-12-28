@@ -3,8 +3,8 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Going into archives (#515). An archive that is opened, by whichever way a file opens, becomes a
-//! folder in Arke when the system has its own file manager for the type or nothing at all
-//! (`Shell::opens_as_folder`), or Arke itself; a program the user chose for the type gets the file
+//! folder in Atheer when the system has its own file manager for the type or nothing at all
+//! (`Shell::opens_as_folder`), or Atheer itself; a program the user chose for the type gets the file
 //! instead, unless Settings has them all go in (#2069). "Open as a folder" in the menus goes in either way, and so does a path that leads
 //! through the archive.
 //!
@@ -14,9 +14,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::NavKind;
-use arke_core::archive::Unchangeable;
-use arke_core::archive_path::{ArchivePath, in_archive};
+use atheer_core::NavKind;
+use atheer_core::archive::Unchangeable;
+use atheer_core::archive_path::{ArchivePath, in_archive};
 use gpui::Context;
 
 use super::search_select::MAX_LOCATION_TABS;
@@ -32,17 +32,17 @@ pub(crate) enum EnterIn {
     Split,
 }
 
-/// The archive at `path` as a folder, when its name says it is one Arke reads. `None` for any
+/// The archive at `path` as a folder, when its name says it is one Atheer reads. `None` for any
 /// other, and for one on a server or a phone, which can't be looked into.
 pub(crate) fn as_folder(path: &Path) -> Option<PathBuf> {
-    arke_core::archive::archive_kind(path.file_name()?.to_str()?)?;
+    atheer_core::archive::archive_kind(path.file_name()?.to_str()?)?;
     ArchivePath::new(path, "").map(|place| place.to_path())
 }
 
 /// Whether `typed`, which means `target`, is the path of an archive on the disk with a separator
 /// behind it. By the name alone: a folder may be called like one.
 pub(super) fn typed_as_folder(typed: &str, target: &Path) -> bool {
-    arke_core::path::unquote(typed).ends_with(std::path::is_separator)
+    atheer_core::path::unquote(typed).ends_with(std::path::is_separator)
         && !in_archive(target)
         && as_folder(target).is_some()
 }
@@ -58,14 +58,14 @@ pub(crate) fn into_zip(path: &Path) -> Option<PathBuf> {
     as_folder(path).filter(|folder| super::facts::fixed_by_path(folder).is_none())
 }
 
-/// The place in an archive that the path `path` from outside Arke means: an archive file on the
+/// The place in an archive that the path `path` from outside Atheer means: an archive file on the
 /// disk, or a path through one (`C:\docs\pack.zip\photos`). `None` for any other. Reads the disk,
 /// only for names an archive could have: not for the UI thread.
 pub(crate) fn place_through(path: &Path) -> Option<PathBuf> {
-    if arke_core::site::off_disk(path) {
+    if atheer_core::site::off_disk(path) {
         return None;
     }
-    ArchivePath::find(&arke_core::RealFs, path).map(|place| place.to_path())
+    ArchivePath::find(&atheer_core::RealFs, path).map(|place| place.to_path())
 }
 
 /// Whether `path` is a `.lnk` shortcut file, by its name.
@@ -90,12 +90,12 @@ pub(super) fn folder_shortcut_target(shell: &dyn Shell, path: &Path) -> Option<P
 pub(crate) fn opens_here(shell: &dyn Shell, path: &Path) -> bool {
     crate::prefs::archives_as_folders()
         || shell.opens_as_folder(path)
-        || shell.opens_with_arke(path)
+        || shell.opens_with_atheer(path)
 }
 
 impl Explorer {
     /// Ctrl+Enter, a middle click, "Open in new tab" and the like on files: the archives among
-    /// them that Arke goes into, and the shortcuts to a folder (#875, resolved as opening one
+    /// them that Atheer goes into, and the shortcuts to a folder (#875, resolved as opening one
     /// does), open where `how` says; nothing happens for the rest.
     pub(super) fn open_archives_in(&self, paths: &[PathBuf], how: EnterIn) {
         let candidates: Vec<PathBuf> = paths
@@ -180,7 +180,7 @@ impl Explorer {
     /// Too late when something else is being opened by now.
     pub(super) fn archive_opens(
         &mut self,
-        generation: arke_core::Gen,
+        generation: atheer_core::Gen,
         path: PathBuf,
         folder: Option<PathBuf>,
         cx: &mut Context<Self>,

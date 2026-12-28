@@ -8,11 +8,11 @@
 //! (`SHParseDisplayName`), and flush it so all formats were rendered at once. With thousands of
 //! files that takes seconds. Now `CF_HDROP` and `Preferred DropEffect` are put on the clipboard
 //! at once (cheap: one buffer of paths), and `Shell IDList Array` is promised and rendered only
-//! when a program asks for it (`WM_RENDERFORMAT`), so a paste into Explorer, Arke or an editor,
+//! when a program asks for it (`WM_RENDERFORMAT`), so a paste into Explorer, Atheer or an editor,
 //! which read `CF_HDROP`, never pays for it.
 //!
 //! The clipboard owner is a hidden window on a thread of its own that keeps pumping messages for
-//! the life of the process, because Windows sends the render requests to it. Before Arke exits,
+//! the life of the process, because Windows sends the render requests to it. Before Atheer exits,
 //! [`render_all_now`] renders what was not asked for yet, so the formats outlive the process.
 //! For paths on a network share, where parsing can take seconds, the ID list is made ahead of time,
 //! right after the files are on the clipboard, so another program's paste doesn't wait for it. Never
@@ -24,7 +24,7 @@
 //! render. So the thread stays out of EcoQoS, which the process is in while it waits in the
 //! background; it answers such messages between the paths while it makes an ID list
 //! ([`answer_sent_messages`]); and it never holds the clipboard open while it makes one. Once
-//! Arke's last window closes, what was promised is made and put there ([`render_all_soon`]), so
+//! Atheer's last window closes, what was promised is made and put there ([`render_all_soon`]), so
 //! the clipboard no longer depends on a process in the background.
 
 use std::cell::{Cell, RefCell};
@@ -175,7 +175,7 @@ pub(super) fn drop_effect_bytes(cut: bool) -> Vec<u8> {
 
 /// `FileNameW`: one NUL-terminated wide path.
 pub(super) fn file_name_bytes(path: &std::path::Path) -> Vec<u8> {
-    arke_core::wide(path.as_os_str())
+    atheer_core::wide(path.as_os_str())
         .iter()
         .flat_map(|u| u.to_le_bytes())
         .collect()
@@ -333,7 +333,7 @@ fn ids_by_whole_paths(paths: &[PathBuf], go_on: &dyn Fn() -> bool) -> Option<Vec
         if !go_on() {
             return None;
         }
-        let name = arke_core::wide(path.as_os_str());
+        let name = atheer_core::wide(path.as_os_str());
         let mut pidl = std::ptr::null_mut();
         // SAFETY: name is NUL-terminated; pidl is an out variable, owned by Pidls on success.
         unsafe { SHParseDisplayName(PCWSTR(name.as_ptr()), None, &raw mut pidl, 0, None) }.ok()?;
@@ -410,7 +410,7 @@ static OWNER: OnceLock<Option<Owner>> = OnceLock::new();
 /// The files the owner window put on the clipboard, until another program replaces them.
 static GIVEN: Mutex<Option<ClipboardFiles>> = Mutex::new(None);
 
-/// The files Arke put on the clipboard, while its owner window still owns it: what Arke's own paste
+/// The files Atheer put on the clipboard, while its owner window still owns it: what Atheer's own paste
 /// takes without opening the clipboard. A program that asks for a promised format holds the
 /// clipboard open until it is rendered (the ID list of 20,000 files took 35 s on a PC with
 /// real-time antivirus), and a paste that tried to open it meanwhile failed as busy. `None` once
@@ -452,7 +452,7 @@ fn current() -> Option<Rc<RefCell<Payload>>> {
 
 /// The owner thread: COM, the window, and messages until the process ends.
 fn owner_main(ready: &flume::Sender<Option<Owner>>) {
-    // Other programs wait for its answers, also while Arke waits in the background (#1888). It
+    // Other programs wait for its answers, also while Atheer waits in the background (#1888). It
     // sleeps until they ask, so this costs nothing meanwhile.
     crate::windows::opt_out_of_ecoqos("clipboard owner");
     let Ok(_com) = Com::init() else {
@@ -501,7 +501,7 @@ fn create_window() -> Option<HWND> {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("ArkeClipboardOwner"),
-            w!("arke-clipboard"),
+            w!("atheer-clipboard"),
             WINDOW_STYLE(0),
             0,
             0,
@@ -719,7 +719,7 @@ fn on_render_format(cf: u32) {
 }
 
 /// Renders the promised formats nobody asked for and puts them on the clipboard, while this window
-/// still owns it (`WM_RENDERALLFORMATS`, before exit, or once Arke waits in the background).
+/// still owns it (`WM_RENDERALLFORMATS`, before exit, or once Atheer waits in the background).
 ///
 /// They are made first, with the clipboard closed: the ID list of thousands of files takes
 /// seconds, and every other program that opens the clipboard meanwhile would fail or wait (#1888).
@@ -800,8 +800,8 @@ pub fn on_owner<T: Send + 'static>(
     })
 }
 
-/// Before Arke exits: renders what no program asked for yet, so every format outlives the process.
-/// Waits at most a few seconds; does nothing if Arke never put files on the clipboard.
+/// Before Atheer exits: renders what no program asked for yet, so every format outlives the process.
+/// Waits at most a few seconds; does nothing if Atheer never put files on the clipboard.
 pub(super) fn render_all_now() {
     let Some(Some(owner)) = OWNER.get() else {
         return;
@@ -812,9 +812,9 @@ pub(super) fn render_all_now() {
     }
 }
 
-/// Once Arke's last window closed: renders what no program asked for yet, on the owner thread,
-/// without waiting for it. Then a program reading the clipboard while Arke waits in the background
-/// gets every format from the clipboard itself (#1888). Does nothing if Arke never put files on
+/// Once Atheer's last window closed: renders what no program asked for yet, on the owner thread,
+/// without waiting for it. Then a program reading the clipboard while Atheer waits in the background
+/// gets every format from the clipboard itself (#1888). Does nothing if Atheer never put files on
 /// the clipboard; any thread.
 pub(super) fn render_all_soon() {
     let Some(Some(owner)) = OWNER.get() else {
@@ -940,7 +940,7 @@ mod tests {
             "local files wait to be asked for"
         );
         assert_eq!(calls.get(), 0);
-        // #1888: once Arke waits in the background, they are made too.
+        // #1888: once Atheer waits in the background, they are made too.
         assert!(make_ids_ahead(true, &|| true));
         assert_eq!(calls.get(), 1);
         assert!(matches!(payload.borrow().ids, Ids::Made(Some(_))));
@@ -1082,7 +1082,7 @@ mod tests {
     #[test]
     fn the_real_ids_hold_the_folder_and_each_item() {
         let dir =
-            crate::windows::long_temp_dir().join(format!("arke-lazy-ids-{}", std::process::id()));
+            crate::windows::long_temp_dir().join(format!("atheer-lazy-ids-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let a = dir.join("a.txt");
         let b = dir.join("b 報告.txt");
@@ -1127,7 +1127,7 @@ mod tests {
     /// another way, through the user's folder say).
     #[test]
     fn ids_by_name_in_the_folder_are_those_of_the_whole_paths() {
-        let tmp = crate::windows::long_tempdir("arke-lazy-ids-");
+        let tmp = crate::windows::long_tempdir("atheer-lazy-ids-");
         let names = ["a.txt", "b 報告.txt", "sub"];
         let paths: Vec<PathBuf> = names.iter().map(|n| tmp.path().join(n)).collect();
         std::fs::write(&paths[0], "a").unwrap();
@@ -1147,7 +1147,7 @@ mod tests {
         assert_eq!(ids_in_folder(tmp.path(), &missing, &|| true), None);
     }
 
-    /// Arke's own paste reads the files it put on the clipboard without opening it: a program
+    /// Atheer's own paste reads the files it put on the clipboard without opening it: a program
     /// asking for the promised ID list holds the clipboard open until it is rendered, and with
     /// 20,000 files a paste meanwhile failed as busy (12-18). Once something else is put there,
     /// the clipboard is read again.

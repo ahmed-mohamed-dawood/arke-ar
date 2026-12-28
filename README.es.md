@@ -1,13 +1,13 @@
-<p align="center"><img src="crates/app/assets/brand/arke.svg" width="96" alt="Logotipo de Arke"></p>
+<p align="center"><img src="crates/app/assets/brand/atheer.svg" width="96" alt="Logotipo de Atheer"></p>
 
-<h1 align="center">Arke</h1>
+<h1 align="center">Atheer</h1>
 
 <p align="center"><b>Un explorador de archivos para Windows que nunca se congela.</b><br>
 Renderizado por GPU, escrito en Rust, un único exe pequeño.</p>
 
 <p align="center">
-  <a href="https://github.com/Koimsurai/Arke/releases"><img src="https://img.shields.io/github/v/release/Koimsurai/Arke?label=version&color=c2410c" alt="Última versión"></a>
-  <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="Estrellas en GitHub"></a>
+  <a href="https://github.com/ahmed-mohamed-dawood/atheer/releases"><img src="https://img.shields.io/github/v/release/ahmed-mohamed-dawood/atheer?label=version&color=c2410c" alt="Última versión"></a>
+  <a href="https://github.com/ahmed-mohamed-dawood/atheer/stargazers"><img src="https://img.shields.io/github/stars/ahmed-mohamed-dawood/atheer?style=flat&label=stars&color=c2410c" alt="Estrellas en GitHub"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 y 11">
   <a href="#versión-preliminar-para-linux"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux (beta)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
@@ -15,14 +15,14 @@ Renderizado por GPU, escrito en Rust, un único exe pequeño.</p>
 
 <p align="center">
   <a href="https://trendshift.io/repositories/358399"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/358399/daily?language=Rust&theme=dark"><img src="https://trendshift.io/api/badge/trendshift/repositories/358399/daily?language=Rust" width="250" height="55" alt="Trendshift: n.º 1 del día entre los repositorios de Rust"></picture></a>
-  <a href="https://upstar.dev/r/Koimsurai/Arke"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/Koimsurai/Arke/award/windows-dark.svg"><img src="https://upstar.dev/badge/Koimsurai/Arke/award/windows.svg" width="250" height="55" alt="Upstar, Windows: n.º 1 en ascenso de la semana"></picture></a>
+  <a href="https://upstar.dev/r/ahmed-mohamed-dawood/atheer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/ahmed-mohamed-dawood/atheer/award/windows-dark.svg"><img src="https://upstar.dev/badge/ahmed-mohamed-dawood/atheer/award/windows.svg" width="250" height="55" alt="Upstar, Windows: n.º 1 en ascenso de la semana"></picture></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <b>Español</b> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
-  <img src=".github/assets/hero.webp" alt="Arke mostrando una carpeta con el panel de vista previa y su menú contextual">
+  <img src=".github/assets/hero.webp" alt="Atheer mostrando una carpeta con el panel de vista previa y su menú contextual">
 </picture>
 
 <div align="center">
@@ -31,17 +31,17 @@ Renderizado por GPU, escrito en Rust, un único exe pequeño.</p>
 
 | | x64 | ARM64 |
 | --- | --- | --- |
-| **Instalador** | [arke-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-setup.exe) | [arke-arm64-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64-setup.exe) |
-| **Portable** | [arke.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke.exe) | [arke-arm64.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64.exe) |
+| **Instalador** | [atheer-setup.exe](https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/atheer-setup.exe) | [atheer-arm64-setup.exe](https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/atheer-arm64-setup.exe) |
+| **Portable** | [atheer.exe](https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/atheer.exe) | [atheer-arm64.exe](https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/atheer-arm64.exe) |
 
 ¿No sabe cuál elegir? La mayoría de los PC son x64. Se necesita Windows 10 versión 1809, Windows Server 2019 o posterior.
 
-[Todas las versiones](https://github.com/Koimsurai/Arke/releases) · [Scoop](#instalación) · [Versión preliminar para Linux](#versión-preliminar-para-linux)
+[Todas las versiones](https://github.com/ahmed-mohamed-dawood/atheer/releases) · [Scoop](#instalación) · [Versión preliminar para Linux](#versión-preliminar-para-linux)
 
 </div>
 
 > [!IMPORTANT]
-> Arke solo se publica aquí, en [GitHub Releases](https://github.com/Koimsurai/Arke/releases), y en el [bucket de Scoop](https://github.com/Koimsurai/scoop-bucket), con una réplica en [SourceForge](https://sourceforge.net/projects/arke/). Los demás sitios de descarga no son míos y sus archivos no coinciden con las versiones oficiales; `arke-explorer.com` y `github.com/arke-file-explorer` [distribuyen malware](https://github.com/Koimsurai/Arke/issues/1034). Cada versión incluye sumas SHA-256 para comprobarlo, y Arke nunca pide permisos de administrador al abrirse por primera vez.
+> Atheer solo se publica aquí, en [GitHub Releases](https://github.com/ahmed-mohamed-dawood/atheer/releases), y en el [bucket de Scoop](https://github.com/ahmed-mohamed-dawood/atheer), con una réplica en [SourceForge](https://sourceforge.net/projects/arke/). Los demás sitios de descarga no son míos y sus archivos no coinciden con las versiones oficiales; `arke-explorer.com` y `github.com/arke-file-explorer` [distribuyen malware](https://github.com/ahmed-mohamed-dawood/atheer/issues/1034). Cada versión incluye sumas SHA-256 para comprobarlo, y Atheer nunca pide permisos de administrador al abrirse por primera vez.
 
 <table align="center">
   <tr>
@@ -52,22 +52,22 @@ Renderizado por GPU, escrito en Rust, un único exe pequeño.</p>
   </tr>
 </table>
 
-## Por qué Arke
+## Por qué Atheer
 
 - **Sigue respondiendo.** El listado, la ordenación, las miniaturas, la búsqueda y las operaciones
   con archivos se ejecutan fuera del hilo de la interfaz. Un recurso de red sin conexión o una
   carpeta con 100 000 archivos no le impiden desplazarse, escribir ni cambiar de pestaña.
 - **También es rápido con los archivos.** Las copias manejan varios archivos a la vez, y una carpeta
   entera va a la Papelera de reciclaje de una sola vez, sin importar cuántos archivos tenga.
-- **Lo encuentra todo, al instante.** Arke mantiene un índice de nombres de archivo de sus unidades
+- **Lo encuentra todo, al instante.** Atheer mantiene un índice de nombres de archivo de sus unidades
   locales, al día en cuanto lo abre.
 - **Está pensado para muchas carpetas a la vez.** Pestañas en una barra lateral vertical, espacios de
   trabajo y dos paneles que navegan sincronizados o comparan su contenido.
 - **Es seguro para su sistema.** Nada cambia en Windows a menos que usted lo pida ([qué puede
   cambiar y cómo se deshace](docs/system-changes.md), en inglés). Las extensiones de shell de otros
-  programas se ejecutan en un proceso aparte, así que una con errores no puede derribar a Arke.
+  programas se ejecutan en un proceso aparte, así que una con errores no puede derribar a Atheer.
 
-Si Arke le resulta útil, una ⭐ en GitHub ayuda a que otras personas lo encuentren.
+Si Atheer le resulta útil, una ⭐ en GitHub ayuda a que otras personas lo encuentren.
 
 ## Características
 
@@ -81,7 +81,7 @@ Si Arke le resulta útil, una ⭐ en GitHub ayuda a que otras personas lo encuen
     <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/quick-look-dark.webp"><img src=".github/assets/quick-look.webp" alt="La vista rápida mostrando un archivo Markdown"></picture><br><b>Vista rápida</b><br>Con la barra espaciadora se ve una vista previa de imágenes, archivos raw de cámara, PDF, Office, Markdown, código, archivos comprimidos, vídeos y audio.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="El menú contextual de Arke"></picture><br><b>Un menú contextual rápido</b><br>El propio de Arke, con el menú completo de Windows a un clic.</td>
+    <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/context-menu-dark.webp"><img src=".github/assets/context-menu.webp" alt="El menú contextual de Atheer"></picture><br><b>Un menú contextual rápido</b><br>El propio de Atheer, con el menú completo de Windows a un clic.</td>
     <td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/themes-dark.webp"><img src=".github/assets/themes.webp" alt="Configuración del tema y del color de énfasis, claro y oscuro"></picture><br><b>Sus colores</b><br>Temas claro, oscuro y gris oscuro, colores de énfasis y un tinte o una imagen de fondo.</td>
   </tr>
 </table>
@@ -104,18 +104,18 @@ Si Arke le resulta útil, una ⭐ en GitHub ayuda a que otras personas lo encuen
 
 ## Rendimiento
 
-<p align="center"><img src=".github/assets/responsive.gif" alt="Arke en una carpeta de 100 000 archivos: se desplaza, invierte el orden y abre la búsqueda mientras la lista, y luego informa de un servidor sin conexión mientras la navegación continúa (tiempo real)"></p>
+<p align="center"><img src=".github/assets/responsive.gif" alt="Atheer en una carpeta de 100 000 archivos: se desplaza, invierte el orden y abre la búsqueda mientras la lista, y luego informa de un servidor sin conexión mientras la navegación continúa (tiempo real)"></p>
 
 Lado a lado, en el mismo PC y con los mismos archivos, cronometrado desde que se pulsa la tecla (los
 cronómetros muestran segundos reales):
 
-<p align="center"><img src=".github/assets/copy-compare.gif" alt="Copia de una carpeta de 20 011 archivos (154 MB) a otra carpeta: Arke en 22,2 s, el Explorador de archivos en 208,1 s (velocidad 8×; los cronómetros muestran segundos reales)"><br><sub>Copiar 20 011 archivos (154 MB) a otra carpeta · velocidad 8×</sub></p>
+<p align="center"><img src=".github/assets/copy-compare.gif" alt="Copia de una carpeta de 20 011 archivos (154 MB) a otra carpeta: Atheer en 22,2 s, el Explorador de archivos en 208,1 s (velocidad 8×; los cronómetros muestran segundos reales)"><br><sub>Copiar 20 011 archivos (154 MB) a otra carpeta · velocidad 8×</sub></p>
 
-<p align="center"><img src=".github/assets/delete-compare.gif" alt="Envío de una carpeta de 20 011 archivos a la Papelera de reciclaje: Arke en 0,2 s, el Explorador de archivos en 22,0 s (velocidad 2×; los cronómetros muestran segundos reales)"><br><sub>Enviar esa carpeta a la Papelera de reciclaje · velocidad 2×</sub></p>
+<p align="center"><img src=".github/assets/delete-compare.gif" alt="Envío de una carpeta de 20 011 archivos a la Papelera de reciclaje: Atheer en 0,2 s, el Explorador de archivos en 22,0 s (velocidad 2×; los cronómetros muestran segundos reales)"><br><sub>Enviar esa carpeta a la Papelera de reciclaje · velocidad 2×</sub></p>
 
-<p align="center"><img src=".github/assets/search-compare.gif" alt="Búsqueda de mintty.exe en todo C:, fuera de las carpetas que indexa la Búsqueda de Windows: Arke lo encuentra en 3,4 s, el Explorador de archivos no da resultado tras 90 s (velocidad 6×; los cronómetros muestran segundos reales)"><br><sub>Encontrar un archivo en cualquier parte de C: · velocidad 6×</sub></p>
+<p align="center"><img src=".github/assets/search-compare.gif" alt="Búsqueda de mintty.exe en todo C:, fuera de las carpetas que indexa la Búsqueda de Windows: Atheer lo encuentra en 3,4 s, el Explorador de archivos no da resultado tras 90 s (velocidad 6×; los cronómetros muestran segundos reales)"><br><sub>Encontrar un archivo en cualquier parte de C: · velocidad 6×</sub></p>
 
-| | Arke 0.14 | Para comparar |
+| | Atheer 0.14 | Para comparar |
 | --- | --- | --- |
 | Copiar 20 011 archivos (154 MB) a otra carpeta | 22,2 s | Explorador de archivos: 208,1 s |
 | Enviar una carpeta de 20 011 archivos a la Papelera de reciclaje | 0,2 s | Explorador de archivos: 22,0 s |
@@ -132,51 +132,51 @@ Todo en un mismo PC con antivirus gestionado por la empresa, que ralentiza todos
 Microsoft Defender las diferencias son menores: [cifras de otro PC](docs/benchmarks.md#with-microsoft-defender-alone) (en inglés).<br>
 \* Fuera de las carpetas que indexa la Búsqueda de Windows; dentro de ellas, el Explorador de
 archivos es mucho más rápido.<br>
-† La ventana de Arke tardó de 2 a 4 s en aparecer en cada inicio mientras el antivirus la revisaba.
-Desde que aparece la ventana hasta la lista completa: Arke 0,3 s, File Pilot 2,7 s, Explorador de
+† La ventana de Atheer tardó de 2 a 4 s en aparecer en cada inicio mientras el antivirus la revisaba.
+Desde que aparece la ventana hasta la lista completa: Atheer 0,3 s, File Pilot 2,7 s, Explorador de
 archivos 5,3 s.<br>
-‡ Un recurso compartido de Windows en un portátil por Wi-Fi (unos 20 MB/s). Arke copia varios archivos
+‡ Un recurso compartido de Windows en un portátil por Wi-Fi (unos 20 MB/s). Atheer copia varios archivos
 a la vez y pide compresión SMB, que ayuda sobre todo con el texto; los archivos ya comprimidos
 ganan menos.<br>
 [Cómo se midió](docs/benchmarks.md) (en inglés)
 
 ## Instalación
 
-Ambas descargas son el mismo Arke, con las mismas funciones y actualizaciones:
+Ambas descargas son el mismo Atheer, con las mismas funciones y actualizaciones:
 
-- **Instalador**: agrega Arke al menú Inicio y a Configuración › Aplicaciones, para su cuenta sin
+- **Instalador**: agrega Atheer al menú Inicio y a Configuración › Aplicaciones, para su cuenta sin
   aprobación de administrador o para todos los usuarios.
 - **Portable**: un único exe que funciona desde cualquier carpeta. Configuración › Acerca de y
-  actualizaciones › **Quitar Arke de este equipo** lo elimina.
+  actualizaciones › **Quitar Atheer de este equipo** lo elimina.
 
 Con [Scoop](https://scoop.sh), que además lo mantiene actualizado:
 
 ```bash
-scoop bucket add arke https://github.com/Koimsurai/scoop-bucket
-scoop install arke/arke
+scoop bucket add atheer https://github.com/ahmed-mohamed-dawood/atheer
+scoop install atheer/atheer
 ```
 
-Arke consulta GitHub en busca de una versión nueva aproximadamente una vez por hora e instala solo
+Atheer consulta GitHub en busca de una versión nueva aproximadamente una vez por hora e instala solo
 archivos firmados con su propia clave. Los exe no tienen firma de código para Windows, así que
 SmartScreen puede pedir confirmación la primera vez.
 
 ### Versión preliminar para Linux
 
-Arke también funciona en Linux, por ahora como versión preliminar que sale con las versiones candidatas
+Atheer también funciona en Linux, por ahora como versión preliminar que sale con las versiones candidatas
 (RC): X11 y Wayland, x86_64 y ARM64. Este comando lo instala en su carpeta personal, sin root:
 
 ```bash
-curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/install.sh | sh
 ```
 
-[Paquetes, distribuciones y lo que ya funciona](https://github.com/Koimsurai/Arke/issues/65) (en inglés)
+[Paquetes, distribuciones y lo que ya funciona](https://github.com/ahmed-mohamed-dawood/atheer/issues/65) (en inglés)
 
 ## Preguntas frecuentes
 
 <details>
 <summary><b>¿Me afecta la AGPL si solo lo uso, en casa o en el trabajo?</b></summary>
 
-No. La licencia solo añade obligaciones cuando distribuye un Arke modificado (o lo ofrece a través de
+No. La licencia solo añade obligaciones cuando distribuye un Atheer modificado (o lo ofrece a través de
 una red); usarlo, incluso dentro de una empresa, no conlleva ninguna.
 
 </details>
@@ -185,9 +185,9 @@ una red); usarlo, incluso dentro de una empresa, no conlleva ninguna.
 <summary><b>¿Qué cambia en mi sistema y cómo lo elimino?</b></summary>
 
 Nada, a menos que usted lo pida. El instalador, el servicio de búsqueda opcional y el ajuste opcional
-«Abrir carpetas en Arke» escriben en el registro, y cada uno se deshace al quitarlo o desactivarlo.
-[What Arke changes on your system](docs/system-changes.md) (en inglés) enumera cada clave y cada
-archivo. Configuración › Acerca de y actualizaciones › **Quitar Arke de este equipo** lo elimina todo.
+«Abrir carpetas en Atheer» escriben en el registro, y cada uno se deshace al quitarlo o desactivarlo.
+[What Atheer changes on your system](docs/system-changes.md) (en inglés) enumera cada clave y cada
+archivo. Configuración › Acerca de y actualizaciones › **Quitar Atheer de este equipo** lo elimina todo.
 
 </details>
 
@@ -196,12 +196,12 @@ archivo. Configuración › Acerca de y actualizaciones › **Quitar Arke de est
 
 Los exe no tienen firma de código, y un exe nuevo sin firmar no tiene reputación en SmartScreen. Cada
 versión incluye sumas de comprobación SHA-256 y un análisis de VirusTotal,
-`gh attestation verify arke-<version>.exe -R Koimsurai/Arke` confirma que un exe fue compilado por el
+`gh attestation verify atheer-<version>.exe -R ahmed-mohamed-dawood/atheer` confirma que un exe fue compilado por el
 flujo de trabajo de publicación de este repositorio, y también puede compilarlo usted mismo desde el
 código fuente.
 
 Algunos antivirus bloquean cada versión nueva hasta que la permite. Si detiene la versión nueva tras
-una actualización, Arke restituye la versión que tenía y se lo indica; permita `arke.exe` y actualice
+una actualización, Atheer restituye la versión que tenía y se lo indica; permita `atheer.exe` y actualice
 de nuevo.
 
 </details>
@@ -210,46 +210,46 @@ de nuevo.
 <summary><b>¿Habrá una versión para Linux o macOS?</b></summary>
 
 Para Linux hay una [versión preliminar](#versión-preliminar-para-linux). La de macOS vendrá después: una
-primera investigación muestra que Arke puede funcionar allí, pero todavía no hay fecha
-([estado actual](https://github.com/Koimsurai/Arke/discussions/1314)).
+primera investigación muestra que Atheer puede funcionar allí, pero todavía no hay fecha
+([estado actual](https://github.com/ahmed-mohamed-dawood/atheer/discussions/1314)).
 
 </details>
 
-## Lo que Arke no hará
+## Lo que Atheer no hará
 
 Estas peticiones se repiten y la respuesta ya está decidida; [los motivos y qué usar en su
-lugar](docs/what-arke-wont-do.md) (en inglés).
+lugar](docs/what-atheer-wont-do.md) (en inglés).
 
-- **Complementos que se ejecuten dentro de Arke.** Otros programas trabajan con él mediante la
+- **Complementos que se ejecuten dentro de Atheer.** Otros programas trabajan con él mediante la
   [API de integración](docs/integration.md) (en inglés).
 - **Meter código en otros programas de forma predeterminada.** Reemplazar sus cuadros de diálogo Abrir y
-  Guardar lo exigiría; [estado actual](https://github.com/Koimsurai/Arke/discussions/1288).
+  Guardar lo exigiría; [estado actual](https://github.com/ahmed-mohamed-dawood/atheer/discussions/1288).
 - **Ejecutarse como administrador por su cuenta.** Solo la operación que lo necesita lo pide.
 - **Soporte especial para un solo programa.**
-- **El menú contextual propio de Windows** en lugar del de Arke. Los elementos de otros programas también
-  están en el menú de Arke, todos en el primer nivel si lo prefiere.
+- **El menú contextual propio de Windows** en lugar del de Atheer. Los elementos de otros programas también
+  están en el menú de Atheer, todos en el primer nivel si lo prefiere.
 - **Acceso a la red que usted no pidió**, ni telemetría.
-- **Un navegador web** dentro de Arke.
-- **Un ajuste para cada preferencia**, ni **nada que haga Arke más lento**.
+- **Un navegador web** dentro de Atheer.
+- **Un ajuste para cada preferencia**, ni **nada que haga Atheer más lento**.
 - **Pull requests**, hasta más o menos la versión 1.0.
 
 ## Comentarios
 
 **Configuración › Acerca de y actualizaciones › Informar de un problema** rellena una incidencia con
 sus versiones, los ajustes principales y las últimas líneas del registro, sin los nombres de su
-cuenta, equipo, servidor ni archivos. También indica cómo está instalado Arke (con los nombres de
+cuenta, equipo, servidor ni archivos. También indica cómo está instalado Atheer (con los nombres de
 carpeta ocultos) y su uso de memoria, los antivirus que muestra Seguridad de Windows y si están
 activos, los filtros antivirus del sistema de archivos y, de cada unidad, el tipo, el sistema de
 archivos, si es Dev Drive, el bloqueo de BitLocker y el espacio libre (etiquetas ocultas). Verá el
-texto exacto antes de enviar nada. Si Arke no inicia, el registro está en
-`%LOCALAPPDATA%\Arke\arke.log` (en Linux, `~/.local/state/arke/arke.log`). Las ideas y las correcciones de redacción también son bienvenidas
-como [incidencias](https://github.com/Koimsurai/Arke/issues).
+texto exacto antes de enviar nada. Si Atheer no inicia, el registro está en
+`%LOCALAPPDATA%\Atheer\atheer.log` (en Linux, `~/.local/state/atheer/atheer.log`). Las ideas y las correcciones de redacción también son bienvenidas
+como [incidencias](https://github.com/ahmed-mohamed-dawood/atheer/issues).
 
-## Apoyar a Arke
+## Apoyar a Atheer
 
-Arke es gratuito y de código abierto, no tiene versión de pago y todas las funciones son para todos. Si
+Atheer es gratuito y de código abierto, no tiene versión de pago y todas las funciones son para todos. Si
 quieres dar las gracias, puedes hacerlo en [Ko-fi](https://ko-fi.com/koimsurai) o en
-[爱发电 (Afdian)](https://afdian.com/a/koimsurai), que acepta WeChat Pay y Alipay. El dinero se destina solo a las herramientas de IA con las que se desarrolla Arke y a equipos
+[爱发电 (Afdian)](https://afdian.com/a/koimsurai), que acepta WeChat Pay y Alipay. El dinero se destina solo a las herramientas de IA con las que se desarrolla Atheer y a equipos
 para probarlo. No desbloquea nada, y no aportar está perfectamente bien.
 
 ## Compilar desde el código fuente
@@ -257,7 +257,7 @@ para probarlo. No desbloquea nada, y no aportar está perfectamente bien.
 Necesita Windows 10 u 11, las herramientas de compilación de MSVC y rustup.
 
 ```bash
-cargo arke                     # run
+cargo atheer                     # run
 cargo nextest run --workspace  # tests
 ```
 
@@ -275,45 +275,45 @@ mano antes de firmarla.
 
 ## Privacidad
 
-Arke no recopila ni envía ningún dato sobre usted ni sobre sus archivos. Solo se conecta a internet
+Atheer no recopila ni envía ningún dato sobre usted ni sobre sus archivos. Solo se conecta a internet
 para consultar GitHub en busca de una versión nueva (se puede desactivar), para descargarla y para
 acceder a las ubicaciones de red que usted mismo abre
 ([detalles](docs/system-changes.md#network-access), en inglés).
 
 ## Agradecimientos
 
-Arke está construido sobre [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui), el
+Atheer está construido sobre [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui), el
 framework de interfaz del editor Zed. La sintaxis de búsqueda sigue a
 [Everything](https://www.voidtools.com/), el aspecto debe mucho a la aplicación
 [Files](https://files.community/), y la barra lateral de pestañas es un guiño al navegador Arc.
 Gracias a la comunidad de [LINUX DO](https://linux.do).
 
-Arke fue la aplicación recomendada en [Windows Weekly 1013](https://twit.tv/shows/windows-weekly/episodes/1013)
+Atheer fue la aplicación recomendada en [Windows Weekly 1013](https://twit.tv/shows/windows-weekly/episodes/1013)
 y han hablado de él [Thurrott](https://www.thurrott.com/windows/windows-11/344630/tip-get-this-free-rust-based-file-explorer-replacement),
 [Neowin](https://www.neowin.net/news/all-new-windows-11-file-explorer-shows-insane-speed-feats-vs-official-microsoft-app/),
 [Wccftech](https://wccftech.com/this-free-rust-based-windows-11-file-explorer-alternative-sends-20000-files-to-the-recycle-bin-in-just-0-2-seconds-over-200x-faster-than-microsofts-own/),
 [Mado no Mori](https://forest.watch.impress.co.jp/docs/review/2163895.html) (en japonés),
 [WinFuture](https://winfuture.de/news,163197.html) (en alemán),
-[IT-Connect](https://www.it-connect.fr/arke-alternative-explorateur-fichiers-windows/) (en francés) y el
+[IT-Connect](https://www.it-connect.fr/atheer-alternative-explorateur-fichiers-windows/) (en francés) y el
 [boletín tecnológico n.º 420 de Ruan Yifeng](https://www.ruanyifeng.com/blog/2026/11/weekly-issue-420.html)
 (en chino). Figura en [awesome-rust](https://github.com/rust-unofficial/awesome-rust),
 [awesome-gpui](https://github.com/zed-industries/awesome-gpui) y en
-[AlternativeTo](https://alternativeto.net/software/arke/about/).
+[AlternativeTo](https://alternativeto.net/software/atheer/about/).
 
 ## El nombre
 
-En la mitología griega, Arke es la hermana gemela de Iris, diosa del arcoíris y mensajera de los dioses.
+En la mitología griega, Atheer es la hermana gemela de Iris, diosa del arcoíris y mensajera de los dioses.
 Al principio quería llamarlo Iris: rápida, hermosa y siempre llevando cosas de un lugar a otro. Pero a
-Iris ya la conoce todo el mundo. Arke también tenía alas relucientes, hasta que se puso del lado de los
+Iris ya la conoce todo el mundo. Atheer también tenía alas relucientes, hasta que se puso del lado de los
 titanes y Zeus se las quitó. Hay quien dice que es el segundo arcoíris, más tenue, junto al de su
 hermana; búsquela la próxima vez que vea uno doble. El nombre es también un guiño al navegador Arc.
 
 ## Evolución de las estrellas
 
-<a href="https://www.star-history.com/#Koimsurai/Arke&Date">
+<a href="https://www.star-history.com/#ahmed-mohamed-dawood/atheer&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Koimsurai/Arke&type=Date&theme=dark">
-    <img src="https://api.star-history.com/svg?repos=Koimsurai/Arke&type=Date" alt="Estrellas de Arke en GitHub a lo largo del tiempo">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ahmed-mohamed-dawood/atheer&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=ahmed-mohamed-dawood/atheer&type=Date" alt="Estrellas de Atheer en GitHub a lo largo del tiempo">
   </picture>
 </a>
 
@@ -322,7 +322,7 @@ hermana; búsquela la próxima vez que vea uno doble. El nombre es también un g
 [AGPL-3.0](LICENSE). Los avisos de terceros están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md),
 y los textos de licencia de las dependencias en [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-Puede hacer un fork de Arke y modificarlo. Si publica una versión modificada, conserve el aviso de
+Puede hacer un fork de Atheer y modificarlo. Si publica una versión modificada, conserve el aviso de
 copyright, indique que está modificada y dele un nombre y un logotipo propios: consulte
 [NOTICE](NOTICE) y [TRADEMARK.md](TRADEMARK.md).
 

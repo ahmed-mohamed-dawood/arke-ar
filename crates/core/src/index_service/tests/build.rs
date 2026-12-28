@@ -445,13 +445,13 @@ fn a_rebuild_past_its_memory_budget_keeps_the_index() {
     fs.add_file(me, "new.txt", 1);
     // SAFETY: nextest runs each test in a process of its own, and this one reads the variable
     // only on the rebuild it starts next.
-    unsafe { std::env::set_var("ARKE_INDEX_BUDGET_MB", "1") };
+    unsafe { std::env::set_var("ATHEER_INDEX_BUDGET_MB", "1") };
     svc.rebuild();
     wait("let go and scheduled again", || {
         !svc.shared.building.load(Ordering::Acquire) && svc.shared.scheduled.lock().is_some()
     });
     // SAFETY: as above.
-    unsafe { std::env::remove_var("ARKE_INDEX_BUDGET_MB") };
+    unsafe { std::env::remove_var("ATHEER_INDEX_BUDGET_MB") };
     assert_eq!(svc.last_rebuild(), Some(Rebuild::Requested));
     assert_eq!(
         svc.shared.index.read().as_ref().map(|i| i.len()),

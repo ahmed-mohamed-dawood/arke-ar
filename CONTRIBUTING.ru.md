@@ -2,14 +2,14 @@
 
 <p align="center"><a href="CONTRIBUTING.md">English</a> · <a href="CONTRIBUTING.zh-CN.md">简体中文</a> · <a href="CONTRIBUTING.zh-TW.md">繁體中文</a> · <a href="CONTRIBUTING.ja.md">日本語</a> · <a href="CONTRIBUTING.de.md">Deutsch</a> · <a href="CONTRIBUTING.es.md">Español</a> · <a href="CONTRIBUTING.pt-BR.md">Português (Brasil)</a> · <b>Русский</b> · <a href="CONTRIBUTING.fr.md">Français</a> · <a href="CONTRIBUTING.ko.md">한국어</a></p>
 
-Сообщения об ошибках, идеи и отзывы очень приветствуются в виде [issue](https://github.com/Koimsurai/Arke/issues), а вопросы
-об использовании — в [Discussions](https://github.com/Koimsurai/Arke/discussions). Если кто-то уже просил то же самое, поставьте 👍
+Сообщения об ошибках, идеи и отзывы очень приветствуются в виде [issue](https://github.com/ahmed-mohamed-dawood/atheer/issues), а вопросы
+об использовании — в [Discussions](https://github.com/ahmed-mohamed-dawood/atheer/discussions). Если кто-то уже просил то же самое, поставьте 👍
 этому issue, а не открывайте новый: закреплённый список
-[самых востребованных функций](https://github.com/Koimsurai/Arke/issues/1716) считается по ним.
+[самых востребованных функций](https://github.com/ahmed-mohamed-dawood/atheer/issues/1716) считается по ним.
 
 ## Pull request
 
-Сейчас я не принимаю pull request, они закрываются автоматически. Arke делает один человек, и я хочу отвечать за каждую строку:
+Сейчас я не принимаю pull request, они закрываются автоматически. Atheer делает один человек, и я хочу отвечать за каждую строку:
 понимать её, проверять на своём компьютере и держать везде один уровень. Как следует проверить чужой код дольше, чем написать его
 самому, и трудно понять, разбирается ли автор в коде, который присылает. Я планирую открыть их ближе к версии 1.0.
 
@@ -19,8 +19,8 @@
 
 ## Переводы
 
-Языки Arke переведены с помощью ИИ и проверены вручную, поэтому исправления от тех, кто говорит на языке, — самая полезная помощь.
-Используйте [форму перевода](https://github.com/Koimsurai/Arke/issues/new?template=translation.yml): какой язык, где в Arke, что
+Языки Atheer переведены с помощью ИИ и проверены вручную, поэтому исправления от тех, кто говорит на языке, — самая полезная помощь.
+Используйте [форму перевода](https://github.com/ahmed-mohamed-dawood/atheer/issues/new?template=translation.yml): какой язык, где в Atheer, что
 написано сейчас и как должно быть. Несколько мелких правок одного языка можно отправить одним issue.
 
 Переводы из форков и патчей не принимаются по той же причине, что и pull request: каждый текст должен оставаться в тех же файлах и
@@ -29,5 +29,5 @@
 
 ## Разработка и выпуск
 
-Как собрать Arke, правила для кода и порядок выпуска описаны только на английском:
+Как собрать Atheer, правила для кода и порядок выпуска описаны только на английском:
 [CONTRIBUTING.md](CONTRIBUTING.md#development).

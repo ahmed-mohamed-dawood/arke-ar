@@ -16,7 +16,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-use arke_core::mounts::{Mount as CoreMount, Mounts, SYSTEM_FOLDERS};
+use atheer_core::mounts::{Mount as CoreMount, Mounts, SYSTEM_FOLDERS};
 
 use super::mounts::{self, Mount};
 use crate::types::VolumeInfo;
@@ -362,7 +362,7 @@ mod tests {
     use std::os::unix::fs::symlink;
     use std::path::{Path, PathBuf};
 
-    use arke_core::mounts::Mounts;
+    use atheer_core::mounts::Mounts;
 
     use super::{
         DiskKind, fixed_roots_of, kind_in, major_minor, network_roots_of, unlisted_fixed_roots_of,

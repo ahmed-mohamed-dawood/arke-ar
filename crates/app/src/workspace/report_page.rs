@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Settings > About > Report a problem: collects version, Windows build, how Arke is installed, its
+//! Settings > About > Report a problem: collects version, Windows build, how Atheer is installed, its
 //! memory, main settings, the security software, the drives and recent log lines into text that
 //! can be copied, saved, or used to open a prefilled GitHub issue.
 //!
 //! - What describes the PC (install, memory, security software, drives) is read only while the
 //!   report is prepared, see `diagnostics`.
 //! - Opening an issue needs a GitHub account; without one, copy or save and send it another way.
-//! - Personal details are taken out first (`arke_core::scrub`): the profile folder becomes
+//! - Personal details are taken out first (`atheer_core::scrub`): the profile folder becomes
 //!   `%USERPROFILE%`, the account and computer names `<user>` and `<pc>`, servers `<server>`, and
 //!   by default the names of files and folders `***`. The card shows the exact text that is copied
 //!   or saved; saving it as a file is the way to edit it before sending. Of one too long to paste
@@ -92,23 +92,23 @@ fn draft(cx: &App) -> ReportDraft {
 }
 
 /// Who the report must not name: from the environment.
-fn identity() -> arke_core::scrub::Identity {
-    arke_core::scrub::Identity::from_env()
+fn identity() -> atheer_core::scrub::Identity {
+    atheer_core::scrub::Identity::from_env()
 }
 
 /// The window the report is about, as it is known on the UI thread when the report is prepared:
-/// the report's own thread can't ask GPUI. With it, what Arke holds then (for the memory lines).
+/// the report's own thread can't ask GPUI. With it, what Atheer holds then (for the memory lines).
 #[derive(Clone, Copy, Debug, Default)]
 struct WindowFacts {
     /// How GPUI draws it.
     shown: Option<diagnostics::ShownWindow>,
     /// The system's handle of it, for what the system says about it.
     native: Option<crate::shell::WindowRef>,
-    /// What Arke holds in all its windows.
+    /// What Atheer holds in all its windows.
     held: diagnostics::Held,
 }
 
-/// What Arke holds now in all its windows: the panes and what they list, their subfolder searches,
+/// What Atheer holds now in all its windows: the panes and what they list, their subfolder searches,
 /// the decoded and compressed thumbnails. Counts each keeps as it goes, read here: walks no folder
 /// or list. UI thread.
 fn memory_held(cx: &App) -> diagnostics::Held {
@@ -159,7 +159,7 @@ fn window_facts(cx: &mut App) -> WindowFacts {
 
 /// The report as sent: composed, then scrubbed. Runs on a background thread.
 fn prepare(s: &Settings, with_log: bool, mask_names: bool, window: WindowFacts) -> String {
-    arke_core::scrub::scrub(
+    atheer_core::scrub::scrub(
         &compose(s, with_log, true, mask_names, window),
         &identity(),
         mask_names,
@@ -190,7 +190,7 @@ fn environment() -> String {
         "Windows"
     };
     format!(
-        "- Arke: {}\n- {label}: {}\n- Installed from: {}\n- Locale: {}\n",
+        "- Atheer: {}\n- {label}: {}\n- Installed from: {}\n- Locale: {}\n",
         build_info::describe(),
         system_version(),
         installed_from(crate::update::package_manager()),
@@ -199,9 +199,9 @@ fn environment() -> String {
 }
 
 /// Where this copy came from, so a report about a package made elsewhere can be told apart: the
-/// package manager that owns it, or Arke's own download, which updates itself.
+/// package manager that owns it, or Atheer's own download, which updates itself.
 fn installed_from(manager: Option<crate::update::PackageManager>) -> &'static str {
-    manager.map_or("Arke's download (updates itself)", |manager| manager.name())
+    manager.map_or("Atheer's download (updates itself)", |manager| manager.name())
 }
 
 /// The system's version for the report and the issue form's version field: Windows' build, or on
@@ -210,7 +210,7 @@ fn installed_from(manager: Option<crate::update::PackageManager>) -> &'static st
 fn system_version() -> String {
     #[cfg(target_os = "linux")]
     {
-        arke_platform::linux::os_release::describe()
+        atheer_platform::linux::os_release::describe()
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -266,12 +266,12 @@ fn settings_summary(s: &Settings) -> String {
     )
 }
 
-/// "Open folders in Arke" and Win+E: the settings, and who the registry says handles folders and
+/// "Open folders in Atheer" and Win+E: the settings, and who the registry says handles folders and
 /// Win+E now (read only). `with_registry` is false on the UI thread (the issue URL).
 fn shell_integration(s: &Settings, with_registry: bool) -> String {
     let mut out = format!(
-        "- open folders in Arke {}, Win+E too {}, single window {}\n",
-        s.open_folders_in_arke, s.win_e_opens_arke, s.single_window
+        "- open folders in Atheer {}, Win+E too {}, single window {}\n",
+        s.open_folders_in_atheer, s.win_e_opens_atheer, s.single_window
     );
     if with_registry {
         for line in crate::platform::takeover::describe_registration() {
@@ -536,7 +536,7 @@ const AFTER_ERROR: usize = 6;
 /// Which of the log's `lines` the new-issue address keeps (flags, in the lines' order) when `room`
 /// bytes of it are left. First what helps: the lines around the latest error, then the crashes,
 /// errors and warnings, the newest of each first; a quarter of the room is kept back for the
-/// newest lines, which show what Arke was doing last. A line is kept whole or not at all, so no
+/// newest lines, which show what Atheer was doing last. A line is kept whole or not at all, so no
 /// character or escape is cut, and a mark is reserved for every place lines may be missing.
 fn pick_for_url(lines: &[&str], room: usize) -> Vec<bool> {
     // What a line adds to the address: its escaped text and the escaped line break.
@@ -717,7 +717,7 @@ impl Workspace {
         .detach();
     }
 
-    /// Saves a timestamped report `.txt` to Downloads and selects it in the file list (in Arke,
+    /// Saves a timestamped report `.txt` to Downloads and selects it in the file list (in Atheer,
     /// not File Explorer).
     fn save_report(&mut self, cx: &mut Context<Self>) {
         let settings = SettingsStore::global(cx).read(cx).settings.clone();
@@ -763,7 +763,7 @@ impl Workspace {
                         let dir = dir.to_path_buf();
                         let _ = this.update(cx, |ws, cx| {
                             ws.active_view().clone().update(cx, |v, cx| {
-                                v.navigate_selecting(dir, arke_core::NavKind::New, Some(name), cx);
+                                v.navigate_selecting(dir, atheer_core::NavKind::New, Some(name), cx);
                             });
                         });
                     }
@@ -1013,10 +1013,10 @@ mod tests {
     use rust_i18n::t;
 
     #[test]
-    fn a_report_names_where_arke_was_installed_from() {
+    fn a_report_names_where_atheer_was_installed_from() {
         assert_eq!(installed_from(Some(PackageManager::Aur)), "AUR");
         assert_eq!(installed_from(Some(PackageManager::Apt)), "APT");
-        assert_eq!(installed_from(None), "Arke's download (updates itself)");
+        assert_eq!(installed_from(None), "Atheer's download (updates itself)");
     }
 
     #[test]
@@ -1040,18 +1040,18 @@ mod tests {
         );
         assert!(
             report.contains("\n- Installed from: "),
-            "where Arke came from"
+            "where Atheer came from"
         );
-        let url = issue_url("me/arke-releases", &report);
+        let url = issue_url("me/atheer-releases", &report);
         assert!(
             url.starts_with(
-                "https://github.com/me/arke-releases/issues/new?template=bug_report.yml&version="
+                "https://github.com/me/atheer-releases/issues/new?template=bug_report.yml&version="
             ),
             "the bug form, with no title: {url}"
         );
         assert_eq!(
-            super::idea_url("me/arke-releases"),
-            "https://github.com/me/arke-releases/issues/new?template=feature_request.yml",
+            super::idea_url("me/atheer-releases"),
+            "https://github.com/me/atheer-releases/issues/new?template=feature_request.yml",
             "an idea carries no report"
         );
         assert!(url.contains(&format!("&version={}", encode(crate::build_info::VERSION))));
@@ -1080,21 +1080,21 @@ mod tests {
     #[test]
     fn a_very_long_log_still_fits_the_url() {
         let lines: Vec<String> = (0..3000)
-            .map(|i| format!("[2026-11-16T00:00:00Z INFO  arke] line number {i} with some words"))
+            .map(|i| format!("[2026-11-16T00:00:00Z INFO  atheer] line number {i} with some words"))
             .collect();
         let report = format!(
-            "## Environment\n\n- Arke: x\n\n## {}\n\n```\n{}\n```\n",
+            "## Environment\n\n- Atheer: x\n\n## {}\n\n```\n{}\n```\n",
             t!("report.log"),
             lines.join("\n")
         );
-        let url = issue_url("me/arke", &report);
+        let url = issue_url("me/atheer", &report);
         assert!(url.len() <= MAX_URL, "{}", url.len());
         assert!(url.contains(&encode("line number 2999 ")));
     }
 
     fn report_of(log: &[String]) -> String {
         format!(
-            "## Environment\n\n- Arke: x\n\n## {}\n\n```\n{}\n```\n",
+            "## Environment\n\n- Atheer: x\n\n## {}\n\n```\n{}\n```\n",
             t!("report.log"),
             log.join("\n")
         )
@@ -1105,7 +1105,7 @@ mod tests {
     #[test]
     fn a_copied_report_fits_a_github_issue() {
         let mut lines: Vec<String> = (0..3000)
-            .map(|i| format!(r"[2026-12-15T00:00:00Z INFO  arke] 第 {i} 行 C:\使用者\文件\報告"))
+            .map(|i| format!(r"[2026-12-15T00:00:00Z INFO  atheer] 第 {i} 行 C:\使用者\文件\報告"))
             .collect();
         lines[40] = "[crash] exception 0xC0000005 at 0x1 in module atheer.exe+0x1".into();
         lines[41] = "[crash] called from atheer.exe+0x2".into();
@@ -1120,7 +1120,7 @@ mod tests {
         );
         let log = format!("```\n…\n{}\n{}\n…\n[2026", lines[40], lines[41]);
         assert!(copied.contains(&log), "{}", &copied[..400]);
-        assert!(copied.starts_with("## Environment\n\n- Arke: x\n\n"));
+        assert!(copied.starts_with("## Environment\n\n- Atheer: x\n\n"));
         assert!(copied.ends_with(&format!("{}\n```\n", lines[2999])));
         let whole = copied.lines().filter(|l| l.starts_with("[2026"));
         assert!(
@@ -1178,7 +1178,7 @@ mod tests {
     /// for that, the saved file dragged in. In every language the page has.
     #[test]
     fn the_page_and_the_form_say_how_to_bring_in_the_whole_report() {
-        for locale in arke_lang::codes() {
+        for locale in atheer_lang::codes() {
             let text = t!("report.paste_hint", locale = locale);
             assert!(text != "report.paste_hint", "{locale}: not translated");
             assert!(text.contains("+V"), "{locale}: {text}");
@@ -1198,13 +1198,13 @@ mod tests {
     #[test]
     fn the_url_keeps_errors_and_what_surrounds_the_latest_one() {
         let mut lines: Vec<String> = (0..3000)
-            .map(|i| format!("[2026-12-15T00:00:00.000+08:00 INFO  arke] line number {i} 中"))
+            .map(|i| format!("[2026-12-15T00:00:00.000+08:00 INFO  atheer] line number {i} 中"))
             .collect();
-        lines[10] = "[2026-12-15T00:00:00.000+08:00 WARN  arke] early warning".into();
+        lines[10] = "[2026-12-15T00:00:00.000+08:00 WARN  atheer] early warning".into();
         lines[40] = "[crash] exception 0xC0000005 at 0x1 in module x.dll+0x1 (thread main)".into();
-        lines[1500] = "[2026-12-15T00:00:00.000+08:00 ERROR arke] the latest error".into();
+        lines[1500] = "[2026-12-15T00:00:00.000+08:00 ERROR atheer] the latest error".into();
         let report = report_of(&lines);
-        let url = issue_url("me/arke", &report);
+        let url = issue_url("me/atheer", &report);
         assert!(url.len() <= MAX_URL, "{}", url.len());
         let at = |text: &str| url.find(&encode(text));
         let (warn, crash, error) = (
@@ -1238,14 +1238,14 @@ mod tests {
     #[test]
     fn a_long_log_keeps_its_newest_lines() {
         let lines: Vec<String> = (0..400)
-            .map(|i| format!("[2026-11-16T00:00:00Z INFO  arke] line number {i} with some words"))
+            .map(|i| format!("[2026-11-16T00:00:00Z INFO  atheer] line number {i} with some words"))
             .collect();
         let report = format!(
-            "## Environment\n\n- Arke: x\n\n## {}\n\n```\n{}\n```\n",
+            "## Environment\n\n- Atheer: x\n\n## {}\n\n```\n{}\n```\n",
             t!("report.log"),
             lines.join("\n")
         );
-        let url = issue_url("me/arke", &report);
+        let url = issue_url("me/atheer", &report);
         assert!(url.len() <= MAX_URL, "{}", url.len());
         assert!(
             url.contains(&encode("line number 399 ")),

@@ -6,7 +6,7 @@
 //!
 //! A maximized window's top and right edges are the screen's, and Windows gives the pixels above
 //! the caption buttons, and the top-right corner, to those buttons (Fitts's law: a flick into the
-//! corner closes the window). Arke's buttons sit inset in its own title bar, so those pixels used
+//! corner closes the window). Atheer's buttons sit inset in its own title bar, so those pixels used
 //! to fall through to the bar. Each button therefore adds an invisible hit area that runs up to
 //! the top edge (and for Close, out to the right edge), registered as the same window control, so
 //! the system hit test (`WM_NCHITTEST`) answers `HTCLOSE` there.
@@ -47,7 +47,7 @@ pub(crate) fn edge_hit_bounds(
         return None;
     }
     // Right to left the buttons are on the left, so the extra area runs the other way.
-    let (left, right) = if arke_ui::direction::is_rtl() {
+    let (left, right) = if atheer_ui::direction::is_rtl() {
         let left = if !last {
             button.left() - gap
         } else if button.left() <= edge_reach() {
@@ -213,7 +213,7 @@ mod tests {
     /// after it, as it takes the top-right one left to right.
     #[test]
     fn the_maximized_corner_pixel_closes_right_to_left_too() {
-        use arke_ui::direction::{LayoutDirection, set_layout_direction};
+        use atheer_ui::direction::{LayoutDirection, set_layout_direction};
         set_layout_direction(LayoutDirection::Rtl);
         let top = (h_bar() - h_ctl()) / 2.;
         let close_left = s_8();

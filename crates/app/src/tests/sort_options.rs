@@ -168,7 +168,7 @@ fn the_sort_flyout_works_in_icons_view(cx: &mut TestAppContext) {
         "the Size header is shown"
     );
     assert_eq!(
-        view.update(cx, |v, _| v.sort.key_of(arke_core::SortColumn::Size)),
+        view.update(cx, |v, _| v.sort.key_of(atheer_core::SortColumn::Size)),
         Some((0, false)),
         "the Size header shows the sort"
     );
@@ -808,7 +808,7 @@ fn the_sort_flyout_lines_up(cx: &mut TestAppContext) {
     cx.simulate_resize(gpui::size(px(1800.), px(1600.)));
     click(cx, "sort-options");
     assert!(is_open(&view, cx));
-    let runs = arke_lang::codes()
+    let runs = atheer_lang::codes()
         .map(|locale| (locale, 100))
         .chain([("en", 80), ("ar", 150)]);
     let mut wrong = Vec::new();

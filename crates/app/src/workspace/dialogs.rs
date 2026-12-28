@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The dialogs the window opens over its tabs: Arke's own network sign-in and connect dialog, and
+//! The dialogs the window opens over its tabs: Atheer's own network sign-in and connect dialog, and
 //! the password of an archive being extracted (#346) or looked into (#515), asked for one archive
 //! after another when several want one (#407).
 
@@ -203,7 +203,7 @@ struct NetDialogSlot {
 }
 
 impl Workspace {
-    /// Opens Arke's network login/connect dialog.
+    /// Opens Atheer's network login/connect dialog.
     pub(crate) fn open_net_dialog(
         &mut self,
         kind: NetDialogKind,
@@ -459,13 +459,13 @@ impl Workspace {
                 let Some(slot) = self.dialogs.duplicates.as_ref() else {
                     return;
                 };
-                let Some((folder, name)) = arke_core::path::folder_and_name(path) else {
+                let Some((folder, name)) = atheer_core::path::folder_and_name(path) else {
                     return;
                 };
                 let pane = slot.pane.clone();
                 let select: Arc<str> = Arc::from(name);
                 pane.update(cx, |pane, cx| {
-                    pane.navigate_selecting(folder, arke_core::NavKind::New, Some(select), cx);
+                    pane.navigate_selecting(folder, atheer_core::NavKind::New, Some(select), cx);
                 });
             }
             DuplicatesEvent::Closed => {
@@ -655,7 +655,7 @@ impl Workspace {
                         None => path,
                     };
                     view.update(cx, |v, cx| {
-                        v.navigate(path, arke_core::NavKind::New, cx);
+                        v.navigate(path, atheer_core::NavKind::New, cx);
                     });
                 }
                 // Connected all the same; the error line says what didn't work (after the
@@ -696,7 +696,7 @@ impl Workspace {
                     Some((view, path)) => (view, reopen_path_after_sign_in(path, &place.url)),
                     None => (self.active_view().clone(), url),
                 };
-                view.update(cx, |v, cx| v.navigate(path, arke_core::NavKind::New, cx));
+                view.update(cx, |v, cx| v.navigate(path, atheer_core::NavKind::New, cx));
             }
         }
         cx.notify();

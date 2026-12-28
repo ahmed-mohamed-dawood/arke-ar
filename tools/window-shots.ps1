@@ -1,4 +1,4 @@
-# Starts a built Arke (target\debug\atheer.exe) with a throwaway profile and takes screenshots of its
+# Starts a built Atheer (target\debug\atheer.exe) with a throwaway profile and takes screenshots of its
 # window with 24 px around it: active, then inactive (Notepad in front, out of the way), plus the
 # whole screen. Logs the pixel colours across the four edges, outside to inside, so the top edge
 # can be compared with the border DWM draws on the other three. Used by window-shots.yml.
@@ -62,29 +62,29 @@ public static class W {
 [W]::SetProcessDPIAware() | Out-Null
 
 # A profile of its own, so nothing of a real one is read or written.
-$profileDir = Join-Path $env:RUNNER_TEMP 'arke-profile'
-New-Item -ItemType Directory -Force "$profileDir\Roaming\Arke", "$profileDir\Local" | Out-Null
+$profileDir = Join-Path $env:RUNNER_TEMP 'atheer-profile'
+New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\Local" | Out-Null
 # Written as text, not through ConvertTo-Json: the nested arrays have to come out exactly as the
 # settings reader takes them (a smart folder is three strings, a limit is a folder and a byte count).
 $settingsJson = @"
 {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
- "open_folders_in_arke":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
+ "open_folders_in_atheer":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
  "window":{"x":120,"y":110,"width":900,"height":760,"maximized":false},
  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"],
  "smart_folders":[["PDFs","C:\\Windows","ext:dll"]],
  "folder_limits":[["C:\\Windows",1073741824]]}
 "@
-[IO.File]::WriteAllText("$profileDir\Roaming\Arke\settings.json", $settingsJson)
+[IO.File]::WriteAllText("$profileDir\Roaming\Atheer\settings.json", $settingsJson)
 Log "settings: $settingsJson"
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
-$env:ARKE_NO_FOLDER_HANDLER = '1'; $env:ARKE_UNINSTALL_SANDBOX = '1'
+$env:ATHEER_NO_FOLDER_HANDLER = '1'; $env:ATHEER_UNINSTALL_SANDBOX = '1'
 
 $proc = Start-Process $exe 'C:\Windows' -PassThru -RedirectStandardOutput "$out\app-out.log" -RedirectStandardError "$out\app-err.log"
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 500; $window = [W]::WindowOf([uint32]$proc.Id)
 }
-if ($window -eq [IntPtr]::Zero) { Log 'no Arke window'; exit 1 }
+if ($window -eq [IntPtr]::Zero) { Log 'no Atheer window'; exit 1 }
 Start-Sleep 6
 Log "consoles minimized: $([W]::HideConsoles())"
 Start-Sleep 1
@@ -142,7 +142,7 @@ if ($Shots -eq 'features') {
   for ($i = 0; $i -lt 120 -and $dwin -eq [IntPtr]::Zero; $i++) {
     Start-Sleep -Milliseconds 500; $dwin = [W]::WindowOf([uint32]$drive.Id)
   }
-  if ($dwin -eq [IntPtr]::Zero) { Log 'no Arke window for the drive run' }
+  if ($dwin -eq [IntPtr]::Zero) { Log 'no Atheer window for the drive run' }
   else {
     Start-Sleep 6; [W]::HideConsoles() | Out-Null
     [W]::SetForegroundWindow($dwin) | Out-Null; Start-Sleep 2
@@ -152,7 +152,7 @@ if ($Shots -eq 'features') {
 }
 Stop-Process -Id $notepad.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-Copy-Item "$profileDir\Local\Arke\arke.log" $out -ErrorAction SilentlyContinue
-Get-Content "$profileDir\Roaming\Arke\settings.json" -ErrorAction SilentlyContinue | Add-Content "$out\settings-after.txt"
-Copy-Item "$profileDir\Roaming\Arke\settings.json" $out -ErrorAction SilentlyContinue
+Copy-Item "$profileDir\Local\Atheer\atheer.log" $out -ErrorAction SilentlyContinue
+Get-Content "$profileDir\Roaming\Atheer\settings.json" -ErrorAction SilentlyContinue | Add-Content "$out\settings-after.txt"
+Copy-Item "$profileDir\Roaming\Atheer\settings.json" $out -ErrorAction SilentlyContinue
 Log 'done'

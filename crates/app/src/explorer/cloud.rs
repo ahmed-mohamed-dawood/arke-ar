@@ -28,8 +28,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::Gen;
-use arke_core::entry::{CloudSync, Entry, EntryKind, unsynced_by_attributes};
+use atheer_core::Gen;
+use atheer_core::entry::{CloudSync, Entry, EntryKind, unsynced_by_attributes};
 use gpui::{Context, Task, Window};
 
 use super::{AppEvent, Explorer, spawn_thread};
@@ -595,11 +595,11 @@ impl Explorer {
                 .collect();
             let upserts = changed_cloud_attributes(&entries, &now, show_hidden);
             if !upserts.is_empty() {
-                let delta = arke_core::Delta {
+                let delta = atheer_core::Delta {
                     upserts,
                     removed: Vec::new(),
                 };
-                let _ = tx.send(AppEvent::Io(arke_core::IoEvent::Delta {
+                let _ = tx.send(AppEvent::Io(atheer_core::IoEvent::Delta {
                     generation,
                     delta,
                 }));
@@ -794,11 +794,11 @@ impl Explorer {
                 .map_or_default(|listed| cloud_attribute_changes(&entries, listed, show_hidden));
             let changed = listed.is_some_and(|listed| items_changed(&entries, listed, show_hidden));
             if !changed && !updated.is_empty() {
-                let delta = arke_core::Delta {
+                let delta = atheer_core::Delta {
                     upserts: updated,
                     removed: Vec::new(),
                 };
-                let _ = tx.send(AppEvent::Io(arke_core::IoEvent::Delta {
+                let _ = tx.send(AppEvent::Io(atheer_core::IoEvent::Delta {
                     generation,
                     delta,
                 }));
@@ -853,7 +853,7 @@ impl Explorer {
         }
         // The hint may be an upload ending: the items marked uploading are read again. Not every
         // drawn item: each read asks the sync client, and one that answers with another hint kept
-        // Arke and itself busy every few seconds, slowing the programs opening files there
+        // Atheer and itself busy every few seconds, slowing the programs opening files there
         // (#1059). Items that came or went reload the folder, whose scan reads them all.
         self.reread_pending_items();
         cx.notify();
@@ -944,7 +944,7 @@ fn names_in(dir: &Path, paths: &[PathBuf]) -> Vec<Arc<str>> {
         .iter()
         .filter(|p| {
             p.parent()
-                .is_some_and(|parent| arke_core::path::same(parent, dir))
+                .is_some_and(|parent| atheer_core::path::same(parent, dir))
         })
         .filter_map(|p| p.file_name())
         .map(|name| Arc::from(name.to_string_lossy().as_ref()))

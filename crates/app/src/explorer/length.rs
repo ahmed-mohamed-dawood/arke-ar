@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use arke_core::Entry;
+use atheer_core::Entry;
 use gpui::SharedString;
 
 use super::Explorer;
@@ -43,7 +43,7 @@ impl Explorer {
             .filter(|&ms| ms > 0)
             .map_or_else(
                 || SharedString::from(""),
-                |ms| arke_core::media_info::format_duration(ms).into(),
+                |ms| atheer_core::media_info::format_duration(ms).into(),
             )
     }
 

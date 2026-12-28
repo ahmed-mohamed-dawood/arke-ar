@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The trash, as the freedesktop.org Trash specification 1.0 lays it out (the Recycle Bin of
-//! Arke's pages), so what Arke deletes shows in the desktop's file manager and the other way
+//! Atheer's pages), so what Atheer deletes shows in the desktop's file manager and the other way
 //! round.
 //!
 //! The home trash is `$XDG_DATA_HOME/Trash`; a file on another file system goes to that file

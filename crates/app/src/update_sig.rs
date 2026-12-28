@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Update signatures (#249): every file Arke downloads to update itself, and the notes it shows
+//! Update signatures (#249): every file Atheer downloads to update itself, and the notes it shows
 //! about an update, comes with a minisign signature (`<file>.minisig`) made by the release
-//! workflow (`cargo xtask publish`). Arke installs or shows it only when the signature is from one
+//! workflow (`cargo xtask publish`). Atheer installs or shows it only when the signature is from one
 //! of the keys built in here.
 //!
 //! A `.sha256` next to the file only proves the download wasn't cut short: whoever can change the
@@ -12,7 +12,7 @@
 //! user send downloads through a route of their own (a mirror, a proxy) without trusting it.
 //!
 //! The signature's trusted comment, which the key signs too, names the file and the version
-//! (`file:atheer-0.9.0.exe version:0.9.0`). Both are checked against what Arke asked for, so a
+//! (`file:atheer-0.9.0.exe version:0.9.0`). Both are checked against what Atheer asked for, so a
 //! signed older release (or another signed file) can't be passed off as the new version.
 
 use minisign_verify::{PublicKey, Signature};
@@ -34,7 +34,7 @@ const KEYS: [&str; 2] = [
 /// Why a download wasn't accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub(crate) enum SigError {
-    /// The signature isn't one of Arke's keys over these bytes (or isn't a signature at all).
+    /// The signature isn't one of Atheer's keys over these bytes (or isn't a signature at all).
     #[error("bad signature")]
     Invalid,
     /// A valid signature, but for another file or version.
@@ -42,7 +42,7 @@ pub(crate) enum SigError {
     Mismatch,
 }
 
-/// Whether `signature` (a `.minisig` file's text) is Arke's signature over `data` for the release
+/// Whether `signature` (a `.minisig` file's text) is Atheer's signature over `data` for the release
 /// asset `asset` of `version`.
 pub(crate) fn verify(
     data: &[u8],
@@ -53,7 +53,7 @@ pub(crate) fn verify(
     verify_with(&KEYS, data, signature, asset, version)
 }
 
-/// [`verify`] with `keys` for Arke's (tests sign with a key of their own).
+/// [`verify`] with `keys` for Atheer's (tests sign with a key of their own).
 pub(crate) fn verify_with(
     keys: &[&str],
     data: &[u8],
@@ -126,10 +126,10 @@ pub(crate) mod tests {
     #[test]
     fn a_signed_download_passes() {
         let key = TestKey::new();
-        let sig = key.sign(b"new arke", "atheer-0.9.0.exe", "0.9.0");
+        let sig = key.sign(b"new atheer", "atheer-0.9.0.exe", "0.9.0");
         let public = key.public();
         assert_eq!(
-            verify_with(&[&public], b"new arke", &sig, "atheer-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"new atheer", &sig, "atheer-0.9.0.exe", "0.9.0"),
             Ok(())
         );
     }
@@ -139,17 +139,17 @@ pub(crate) mod tests {
     fn anything_else_is_refused() {
         let key = TestKey::new();
         let other = TestKey::new();
-        let sig = key.sign(b"new arke", "atheer-0.9.0.exe", "0.9.0");
+        let sig = key.sign(b"new atheer", "atheer-0.9.0.exe", "0.9.0");
         let public = key.public();
         assert_eq!(
-            verify_with(&[&public], b"new arkE", &sig, "atheer-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"new atheer", &sig, "atheer-0.9.0.exe", "0.9.0"),
             Err(SigError::Invalid)
         );
-        let forged = other.sign(b"new arke", "atheer-0.9.0.exe", "0.9.0");
+        let forged = other.sign(b"new atheer", "atheer-0.9.0.exe", "0.9.0");
         assert_eq!(
             verify_with(
                 &[&public],
-                b"new arke",
+                b"new atheer",
                 &forged,
                 "atheer-0.9.0.exe",
                 "0.9.0"
@@ -159,7 +159,7 @@ pub(crate) mod tests {
         assert_eq!(
             verify_with(
                 &[&public],
-                b"new arke",
+                b"new atheer",
                 "<html>404</html>",
                 "atheer-0.9.0.exe",
                 "0.9.0"
@@ -173,9 +173,9 @@ pub(crate) mod tests {
     fn a_signature_for_another_version_or_file_is_refused() {
         let key = TestKey::new();
         let public = key.public();
-        let old = key.sign(b"old arke", "atheer-0.8.1.exe", "0.8.1");
+        let old = key.sign(b"old atheer", "atheer-0.8.1.exe", "0.8.1");
         assert_eq!(
-            verify_with(&[&public], b"old arke", &old, "atheer-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"old atheer", &old, "atheer-0.9.0.exe", "0.9.0"),
             Err(SigError::Mismatch)
         );
         let setup = key.sign(b"setup", "atheer-0.9.0-setup.exe", "0.9.0");
@@ -201,16 +201,16 @@ pub(crate) mod tests {
     }
 
     /// A published release, downloaded whole (`gh release download`) into
-    /// `ARKE_TEST_RELEASE_DIR`, of `ARKE_TEST_RELEASE_VERSION`: every file with a `.minisig`
-    /// passes what an update checks, with the key built into Arke.
+    /// `ATHEER_TEST_RELEASE_DIR`, of `ATHEER_TEST_RELEASE_VERSION`: every file with a `.minisig`
+    /// passes what an update checks, with the key built into Atheer.
     #[test]
     #[ignore = "needs a downloaded release"]
     fn live_release_is_signed() {
         let dir = std::path::PathBuf::from(
-            std::env::var_os("ARKE_TEST_RELEASE_DIR").expect("ARKE_TEST_RELEASE_DIR"),
+            std::env::var_os("ATHEER_TEST_RELEASE_DIR").expect("ATHEER_TEST_RELEASE_DIR"),
         );
         let version =
-            std::env::var("ARKE_TEST_RELEASE_VERSION").expect("ARKE_TEST_RELEASE_VERSION");
+            std::env::var("ATHEER_TEST_RELEASE_VERSION").expect("ATHEER_TEST_RELEASE_VERSION");
         let mut checked = Vec::new();
         for entry in std::fs::read_dir(&dir).unwrap().flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();

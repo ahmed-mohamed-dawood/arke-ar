@@ -15,7 +15,7 @@
   2. robocopy over the same tree: the reference program.
   3. Mova's engine over the same tree: ours.
 
-  Mova's number comes from `cargo test -p arke-platform copy_speed -- --ignored`, which runs the
+  Mova's number comes from `cargo test -p atheer-platform copy_speed -- --ignored`, which runs the
   real copy engine on the real drive. Without a Rust toolchain that line says so instead of a
   number.
 #>
@@ -137,7 +137,7 @@ try {
     Push-Location (Join-Path $PSScriptRoot "..\..")
     try {
       $sw = [Diagnostics.Stopwatch]::StartNew()
-      cargo test -p arke-platform --release copy_speed -- --ignored --nocapture 2>&1 | ForEach-Object { Say "  $_" }
+      cargo test -p atheer-platform --release copy_speed -- --ignored --nocapture 2>&1 | ForEach-Object { Say "  $_" }
       $sw.Stop()
     } finally { Pop-Location }
     $measured = if (Test-Path $env:MOVA_BENCH_OUT) { Get-Content $env:MOVA_BENCH_OUT -Raw } else { "" }

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The folders pinned to Quick Access in File Explorer, read for Arke's favorites
-//! (`quick_access.rs`, #45). Read only: Arke never changes them.
+//! The folders pinned to Quick Access in File Explorer, read for Atheer's favorites
+//! (`quick_access.rs`, #45). Read only: Atheer never changes them.
 
 use std::path::PathBuf;
 

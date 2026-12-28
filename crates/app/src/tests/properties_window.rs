@@ -5,7 +5,7 @@
 //! GPUI tests for the Properties window (`properties.rs`): what it shows for one item, several
 //! items, folders and drives, and that every change applies at once and reports failures.
 
-use arke_core::format::format_size;
+use atheer_core::format::format_size;
 use gpui::Modifiers;
 
 use super::screen::Screen;
@@ -21,7 +21,7 @@ pub(super) fn at(secs: u64) -> SystemTime {
 
 pub(super) fn services(fs: &Arc<FakeFs>, shell: &Arc<FakeShell>) -> Services {
     Services {
-        fs: Arc::clone(fs) as Arc<dyn arke_core::fs::Fs>,
+        fs: Arc::clone(fs) as Arc<dyn atheer_core::fs::Fs>,
         shell: Arc::clone(shell) as Arc<dyn Shell>,
         remotes: crate::remote_shell::test_remotes(),
     }
@@ -43,7 +43,7 @@ pub(super) fn props_with<'a>(
     services: Services,
     targets: &[(&str, bool)],
 ) -> (Entity<Properties>, &'a mut VisualTestContext) {
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -1095,7 +1095,7 @@ fn plain_click_still_opens_in_single_click_mode(cx: &mut TestAppContext) {
     wait_shell_in(cx, "a.txt opened", || !shell.opened.lock().is_empty());
 }
 
-/// The folder background menu has Arke's own Properties, for the folder shown (as Alt+Enter with
+/// The folder background menu has Atheer's own Properties, for the folder shown (as Alt+Enter with
 /// nothing selected); Windows' one under "Show more options" opened Explorer's dialog.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

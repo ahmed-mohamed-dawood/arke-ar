@@ -12,7 +12,7 @@
 
 use std::path::{Path, PathBuf};
 
-use arke_core::picture_turn::{Turn, encode, turn, writable_format};
+use atheer_core::picture_turn::{Turn, encode, turn, writable_format};
 use rust_i18n::t;
 
 /// Most of a picture this will read to turn it. Bigger ones are refused with the reason rather
@@ -24,9 +24,9 @@ const SUFFIX: &str = " (turned)";
 
 /// `path` turned and written beside it: the file made, or why it wasn't made.
 pub fn save(path: &Path, by: Turn) -> Result<PathBuf, String> {
-    // A picture on a server or in the cloud isn't Arke's to write beside, and turning it would
+    // A picture on a server or in the cloud isn't Atheer's to write beside, and turning it would
     // fetch all of it.
-    if arke_core::site::off_disk(path) || arke_core::fs::is_network_path(path) {
+    if atheer_core::site::off_disk(path) || atheer_core::fs::is_network_path(path) {
         return Err(t!("error.turn_off_disk").into_owned());
     }
     let format = writable_format(path).ok_or_else(|| t!("error.turn_no_encoder").into_owned())?;
@@ -37,7 +37,7 @@ pub fn save(path: &Path, by: Turn) -> Result<PathBuf, String> {
         return Err(t!("error.turn_too_big").into_owned());
     }
     let bytes = std::fs::read(path).map_err(|e| t!("error.turn_read", error = e).into_owned())?;
-    let picture = arke_core::thumbs::load_any_image(&bytes)
+    let picture = atheer_core::thumbs::load_any_image(&bytes)
         .map_err(|e| t!("error.turn_decode", error = e).into_owned())?;
     let written = encode(&turn(&picture, by), format)?;
     let folder = path.parent().unwrap_or_else(|| Path::new("."));
@@ -48,7 +48,7 @@ pub fn save(path: &Path, by: Turn) -> Result<PathBuf, String> {
     let extension = path
         .extension()
         .map_or_else(|| "png".to_owned(), |e| e.to_string_lossy().into_owned());
-    let name = arke_core::path::unique_file_name(&format!("{stem}{SUFFIX}"), &extension, |taken| {
+    let name = atheer_core::path::unique_file_name(&format!("{stem}{SUFFIX}"), &extension, |taken| {
         folder.join(taken).exists()
     });
     let destination = folder.join(&name);

@@ -861,7 +861,7 @@ pub(super) fn row_text(row: &ShownRow, inside: &Inside) -> SharedString {
         return row.label.clone();
     }
     let is_row = |shown: &&Shown| matches!(shown, Shown::Row(_));
-    let count = arke_core::format::format_count(inside.rows.iter().filter(is_row).count());
+    let count = atheer_core::format::format_count(inside.rows.iter().filter(is_row).count());
     t!("menuorder.group_row", name = row.label, count = count)
         .into_owned()
         .into()

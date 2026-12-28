@@ -5,7 +5,7 @@
 //! Files another program unlocks only while it is dragging them (#482).
 //!
 //! WeChat keeps the files it received read-only, and a file dragged out of a chat into File
-//! Explorer arrives writable all the same. File Explorer copies before the drop returns; Arke's
+//! Explorer arrives writable all the same. File Explorer copies before the drop returns; Atheer's
 //! copy runs in the background after it, when the file is read-only again, and took that along.
 //! So which files could be written to is noted as they are dropped, and their copies are left the
 //! same.
@@ -106,7 +106,7 @@ mod tests {
     #[test]
     fn a_file_locked_again_after_the_drop_is_copied_writable() {
         let guard = tempfile::Builder::new()
-            .prefix("arke-writable-test-")
+            .prefix("atheer-writable-test-")
             .tempdir()
             .unwrap();
         let (from, to) = (guard.path().join("from"), guard.path().join("to"));

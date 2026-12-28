@@ -29,7 +29,7 @@ fn search<'a>(
         final_hits(v).len() == count
     });
     view.update(cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Name, cx);
+        v.click_search_header(atheer_core::SearchColumn::Name, cx);
     });
     cx.run_until_parked();
     (view, cx)
@@ -576,7 +576,7 @@ fn open_file_location_in_new_tab_stops_at_the_limit(cx: &mut TestAppContext) {
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn more_matches_than_listed_are_counted_and_the_listed_ones_work(cx: &mut TestAppContext) {
-    use arke_core::search::MAX_HITS;
+    use atheer_core::search::MAX_HITS;
     let many = MAX_HITS + 1;
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\s", vec![dir("many"), file("other.md", 1)]);
@@ -607,7 +607,7 @@ fn more_matches_than_listed_are_counted_and_the_listed_ones_work(cx: &mut TestAp
 
     // Sorted by name, the hits keep their paths and entries.
     view.update(cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Name, cx);
+        v.click_search_header(atheer_core::SearchColumn::Name, cx);
     });
     cx.run_until_parked();
     let hits = view.update(cx, |v, _| final_hits(v));

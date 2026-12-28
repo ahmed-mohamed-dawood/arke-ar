@@ -18,7 +18,7 @@ use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::PCWSTR;
 
 use crate::error::PlatformError;
-use arke_core::wide;
+use atheer_core::wide;
 
 /// Starts `program` (a program, a batch script, or a shortcut, which Windows follows) with
 /// `files` as its arguments, in the program's folder, as File Explorer does for files dropped on
@@ -41,7 +41,7 @@ pub(super) fn start(
     dir: Option<&Path>,
     quiet: bool,
 ) -> Result<(), PlatformError> {
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!atheer_core::fs::is_ui_thread());
     let file = wide(program);
     let params = wide(args);
     let dir = dir.map(|p| wide(p.as_os_str()));

@@ -138,7 +138,7 @@ impl Workspace {
         SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(|st| st.forget_remote_place(url), cx);
         });
-        let Some(gone) = arke_core::remote::RemoteUrl::from_path(url) else {
+        let Some(gone) = atheer_core::remote::RemoteUrl::from_path(url) else {
             return;
         };
         let still_used = SettingsStore::global(cx)
@@ -146,7 +146,7 @@ impl Workspace {
             .settings
             .remote_places
             .iter()
-            .filter_map(|p| arke_core::remote::RemoteUrl::from_path(&p.url))
+            .filter_map(|p| atheer_core::remote::RemoteUrl::from_path(&p.url))
             .any(|u| u.same_origin(&gone));
         if !still_used {
             let remotes = Arc::clone(&self.services.remotes);
@@ -526,8 +526,8 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Moves every tab showing a folder on `drive` to the user folder, so nothing in Arke keeps
-    /// the drive busy. Used by Arke's own eject and when Windows asks to remove the drive.
+    /// Moves every tab showing a folder on `drive` to the user folder, so nothing in Atheer keeps
+    /// the drive busy. Used by Atheer's own eject and when Windows asks to remove the drive.
     pub(crate) fn leave_drive(&mut self, drive: &Path, cx: &mut Context<Self>) {
         let home = super::super::home();
         let views: Vec<_> = self
@@ -550,21 +550,21 @@ impl Workspace {
                     if covered {
                         v.leave_removed_drive(home, cx);
                     } else {
-                        v.navigate_unlocked(home, arke_core::NavKind::New, cx);
+                        v.navigate_unlocked(home, atheer_core::NavKind::New, cx);
                     }
                 });
             }
         }
     }
 
-    /// Moves tabs on this drive to the user folder first (Arke's own watchers must not block the eject),
+    /// Moves tabs on this drive to the user folder first (Atheer's own watchers must not block the eject),
     /// then asks Windows to eject. Reports who holds the drive if it is in use.
     fn eject_drive(&mut self, drive: PathBuf, cx: &mut Context<Self>) {
         self.eject_drive_by(drive, false, cx);
     }
 
-    /// [`Self::eject_drive`], by Arke (`windows` false) or by the shell's own eject verb, as File
-    /// Explorer's menu does (`windows`). Arke never forces an eject: refused because a program
+    /// [`Self::eject_drive`], by Atheer (`windows` false) or by the shell's own eject verb, as File
+    /// Explorer's menu does (`windows`). Atheer never forces an eject: refused because a program
     /// holds the drive, the notice offers Retry and "Eject with Windows", where Windows asks itself
     /// whether to force it. After Windows' own eject the drive is either gone (ejected) or still
     /// there (its dialog was cancelled, which it doesn't report): only the first is said.
@@ -700,7 +700,7 @@ impl Workspace {
         .detach();
     }
 
-    /// Windows' own map/disconnect network drive dialog, used when chosen from Arke's dialog.
+    /// Windows' own map/disconnect network drive dialog, used when chosen from Atheer's dialog.
     /// It has "Reconnect at sign-in", which is left for the user to decide there.
     pub(in crate::workspace) fn system_drive_dialog(
         &mut self,
@@ -732,8 +732,8 @@ impl Workspace {
 
 /// Whether `path` is on the drive whose root is `drive` (letters in any case).
 fn on_drive(path: &Path, drive: &Path) -> bool {
-    arke_core::watches::volume_key(path)
-        .is_some_and(|v| arke_core::watches::volume_key(drive) == Some(v))
+    atheer_core::watches::volume_key(path)
+        .is_some_and(|v| atheer_core::watches::volume_key(drive) == Some(v))
 }
 
 #[cfg(test)]

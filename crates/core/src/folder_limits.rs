@@ -116,7 +116,7 @@ pub fn crossings(
 }
 
 /// The bytes a size in a text like `5gb` or `700 mb` means, as the limit is typed in the settings.
-/// The units are the ones sizes are written in everywhere else in Arke (`kb`, `mb`, `gb`, `tb`),
+/// The units are the ones sizes are written in everywhere else in Atheer (`kb`, `mb`, `gb`, `tb`),
 /// and a number with no unit is bytes. `None` for something that isn't a size.
 #[must_use]
 pub fn parse_size(text: &str) -> Option<u64> {

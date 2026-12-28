@@ -15,7 +15,7 @@ fn bounds(cx: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> 
         .unwrap_or_else(|| panic!("{selector} should be drawn"))
 }
 
-/// The error for an archive Arke can't read has two buttons, which used to share the message's
+/// The error for an archive Atheer can't read has two buttons, which used to share the message's
 /// row and leave it a narrow column clamped at four lines ("…WavPack, which Ar"). The buttons now
 /// move below and the message spans the toast. "Copied" keeps Close beside it, one line tall.
 #[gpui::test]
@@ -27,7 +27,7 @@ fn a_long_error_gets_the_whole_width_and_a_short_notice_stays_on_one_line(cx: &m
     view.update(cx, |v, cx| {
         v.notice.text = Some("Copied".to_owned());
         v.error = Some(
-            "Couldn't extract wavpack.zip: Compressed with WavPack, which Arke can't read"
+            "Couldn't extract wavpack.zip: Compressed with WavPack, which Atheer can't read"
                 .to_owned(),
         );
         v.error_action = Some(crate::explorer::ErrorAction::OpenDefault(PathBuf::from(
@@ -181,7 +181,7 @@ fn the_progress_toast_gives_the_time_left_and_speed_a_line_of_their_own(cx: &mut
     );
 
     let mut wrong = Vec::new();
-    for locale in arke_lang::codes() {
+    for locale in atheer_lang::codes() {
         rust_i18n::set_locale(locale);
         set_done(&view, cx, 1_226);
         let text = bounds(cx, "toast-ops-text");
@@ -222,7 +222,7 @@ fn the_progress_toast_gives_the_time_left_and_speed_a_line_of_their_own(cx: &mut
             t!("ops.eta", time = time).into_owned(),
             t!(
                 "ops.rate_bytes",
-                size = arke_core::format::format_size(999 << 20)
+                size = atheer_core::format::format_size(999 << 20)
             )
             .into_owned(),
         ]

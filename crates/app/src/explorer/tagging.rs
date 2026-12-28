@@ -29,8 +29,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-use arke_core::tags::{Tag, TagColor, TagId, TagItems, row_key};
-use arke_core::{Entry, Gen};
+use atheer_core::tags::{Tag, TagColor, TagId, TagItems, row_key};
+use atheer_core::{Entry, Gen};
 use gpui::{App, Context, SharedString, Window};
 use rust_i18n::t;
 
@@ -267,12 +267,12 @@ impl Explorer {
     }
 
     /// `delta` brings items to the folder shown, maybe with tags of their own.
-    pub(super) fn tags_appeared(&self, delta: &arke_core::Delta, cx: &mut Context<Self>) {
+    pub(super) fn tags_appeared(&self, delta: &atheer_core::Delta, cx: &mut Context<Self>) {
         if let (true, Some(folder), Some(store)) = (
             crate::tags::on(cx) && !delta.upserts.is_empty(),
             self.current_path(),
             TagStore::try_global(cx),
-        ) && !arke_core::site::off_disk(folder)
+        ) && !atheer_core::site::off_disk(folder)
         {
             let paths = delta.upserts.iter().map(|entry| folder.join(&*entry.name));
             let paths = paths.collect();
@@ -342,7 +342,7 @@ impl Explorer {
         let part = glow.since.map_or(1., |since| {
             (since.elapsed().as_secs_f32() / crate::motion::FAST.as_secs_f32()).min(1.)
         });
-        let folder = arke_core::path::key(root);
+        let folder = atheer_core::path::key(root);
         let mut inside = self.tagging.inside.borrow_mut();
         let of = (items.revision(), glow.now.clone());
         if inside.of != of {
@@ -354,7 +354,7 @@ impl Explorer {
         entries
             .map(|entry| {
                 let key = if folder.is_empty() {
-                    arke_core::path::key(Path::new(&*entry.name))
+                    atheer_core::path::key(Path::new(&*entry.name))
                 } else {
                     row_key(&folder, &entry.name)
                 };
@@ -411,7 +411,7 @@ impl Explorer {
             return None;
         }
         let items = TagStore::try_global(cx)?.read(cx).items();
-        let folder = arke_core::path::key(root);
+        let folder = atheer_core::path::key(root);
         items.directly_in(&folder).next()?;
         Some(FolderTags {
             folder,
@@ -427,7 +427,7 @@ impl Explorer {
             return None;
         }
         let store = TagStore::try_global(cx)?;
-        let has = store.read(cx).items().of(&arke_core::path::key(path));
+        let has = store.read(cx).items().of(&atheer_core::path::key(path));
         if has.is_empty() {
             return None;
         }

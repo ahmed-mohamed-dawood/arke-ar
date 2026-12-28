@@ -16,7 +16,7 @@
 //! - They are asked again when the listing changes, when a program tells the shell that an item
 //!   looks different, and when the window is come back to. What was known stays until then.
 //! - Marks for Git and Subversion are not asked for in a working copy, nor shown on one seen from
-//!   the folder it is in: Arke reads those itself (`version_marks.rs`).
+//!   the folder it is in: Atheer reads those itself (`version_marks.rs`).
 
 use std::collections::HashMap;
 use std::ops::Range;
@@ -24,7 +24,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::Entry;
+use atheer_core::Entry;
 use gpui::{Context, RenderImage, SharedString, Task};
 
 use super::{Explorer, spawn_thread};
@@ -159,7 +159,7 @@ struct Question {
 }
 
 impl ProgramMarks {
-    /// The programs whose marks are shown on an item; `ours`: Arke has one of version control.
+    /// The programs whose marks are shown on an item; `ours`: Atheer has one of version control.
     fn shown(&self, ours: bool) -> impl Iterator<Item = &Program> {
         self.programs
             .iter()
@@ -359,7 +359,7 @@ impl Explorer {
         if self.current_path() != Some(dir.as_path()) || !self.media_ok(&dir, cx) {
             return;
         }
-        // Known only once Arke has looked for one.
+        // Known only once Atheer has looked for one.
         let in_working_copy = self.version_marks.is_working_copy();
         let round = self.program_marks.round;
         // The list may ask for rows past the end.

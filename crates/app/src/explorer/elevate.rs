@@ -18,7 +18,7 @@
 //!   in the same dialog as any other (`conflicts.rs`, `conflict_dialog.rs`), on the job's thread
 //!   before anything runs; the platform layer stops the engine if a name is taken after that.
 //! - A compression or extraction asks on its card too, before it does anything: it is made as the
-//!   user in a folder of Arke's own, and only moved as administrator (`menu/archive/admin.rs`).
+//!   user in a folder of Atheer's own, and only moved as administrator (`menu/archive/admin.rs`).
 //!   So does a copy or move out of an open archive (`remote_shell/unpack.rs`); a move then
 //!   deletes from the archive, as the user, only what got there.
 //! - The operation itself runs like any other job (`ops.rs`, `Explorer::run_elevated`), with
@@ -27,8 +27,8 @@
 
 use std::path::{Path, PathBuf};
 
-use arke_core::failure::FailReason;
-use arke_core::format::format_count;
+use atheer_core::failure::FailReason;
+use atheer_core::format::format_count;
 use gpui::Context;
 use rust_i18n::t;
 
@@ -36,7 +36,7 @@ use super::Explorer;
 use crate::op_center::{AdminAsk, AdminPhase, OpCenter};
 use crate::shell::{FileOp, ShellError};
 
-/// What is told when the disk of `folder`, one of Arke's own that something is made in before it
+/// What is told when the disk of `folder`, one of Atheer's own that something is made in before it
 /// is put in place as administrator, is full: that disk, not the one the user chose.
 pub(crate) fn no_room(folder: &Path) -> std::io::Error {
     let drive = folder.ancestors().last().unwrap_or(folder);
@@ -50,7 +50,7 @@ pub(crate) fn no_room(folder: &Path) -> std::io::Error {
 /// use, gone or with a path too long fails the same way as administrator. Whether the places are
 /// ones elevation can help with is `Shell::can_elevate`'s to say.
 pub(crate) fn elevation_of(op: &FileOp, error: &ShellError) -> Option<FileOp> {
-    use arke_core::failure::{from_hresult, from_io};
+    use atheer_core::failure::{from_hresult, from_io};
     let denied: Vec<&Path> = match error {
         ShellError::Items { failed } => failed
             .iter()
@@ -76,7 +76,7 @@ fn roots_with(op: &FileOp, failed: &[&Path]) -> Option<FileOp> {
     // A failure reported by name alone (the engine gave no path) still finds its item.
     let hit = |path: &Path| {
         denied.iter().any(|d| {
-            arke_core::path::is_within(d, path)
+            atheer_core::path::is_within(d, path)
                 || (d.parent().is_none_or(|p| p.as_os_str().is_empty())
                     && path
                         .file_name()

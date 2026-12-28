@@ -13,7 +13,7 @@
 //! (`move_pin`), the pinned commands in Settings › Context menu (`menuprefs.rs`), and the details
 //! columns in Settings › Browsing (`settings_panel/sorting.rs`, #2229).
 
-use arke_core::format::format_count;
+use atheer_core::format::format_count;
 use gpui::{App, KeyBinding, actions};
 use rust_i18n::t;
 

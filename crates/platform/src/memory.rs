@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The system's word that memory is short, for the parts of Arke that can give some back.
+//! The system's word that memory is short, for the parts of Atheer that can give some back.
 //!
 //! [`on_low_memory`] registers a listener. The first one starts a thread of its own that waits for
 //! the system's low-memory signal (Windows: `CreateMemoryResourceNotification`); every listener

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The places that list Arke's languages and can't be made from the list in `arke_lang`, each
+//! The places that list Atheer's languages and can't be made from the list in `atheer_lang`, each
 //! checked against it. A new language that one of them lacks is reported by name, here and in
 //! `cargo xtask i18n check`, instead of being found by a user.
 //!
@@ -12,11 +12,11 @@
 //! - **`.typos.toml`.** The rule that stops the spell checker from reading the locale files'
 //!   lines lists every language but English (which it should check) and the Chinese ones (no
 //!   words it reads). `cargo xtask i18n add` writes the line.
-//! - **The changelogs.** Release notes are written in `arke_notes::LANGS` only: English and the
+//! - **The changelogs.** Release notes are written in `atheer_notes::LANGS` only: English and the
 //!   two Chinese ones, a decision of its own that a new UI language doesn't change. They have to
 //!   be languages of the list.
 //! - **The installer.** Inno Setup has the languages of its own translation files
-//!   (`installer/arke.iss`), each added only when this Inno Setup has the file. Each is named as
+//!   (`installer/atheer.iss`), each added only when this Inno Setup has the file. Each is named as
 //!   a language of the list, as its code in lower case without the dash (`zhtw`, `ptbr`).
 //! - **The Windows Explorer menu words, the access letters of each menu row** are texts, not
 //!   places: they are in `locales/menus.yml` and checked with the menus' table by the app's
@@ -25,7 +25,7 @@
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
-use arke_lang::LANGS;
+use atheer_lang::LANGS;
 
 /// Languages the `.typos.toml` rule leaves out, and why.
 const NOT_IN_TYPOS: [&str; 1] = ["en"];
@@ -46,7 +46,7 @@ pub(super) fn problems(root: &Path) -> Result<Vec<String>> {
 
 /// The README of a language.
 fn readme_name(code: &str) -> String {
-    if code == arke_lang::FALLBACK {
+    if code == atheer_lang::FALLBACK {
         "README.md".to_owned()
     } else {
         format!("README.{code}.md")
@@ -135,7 +135,7 @@ fn typos(root: &Path, found: &mut Vec<String>) -> Result<()> {
         }
     }
     for name in listed {
-        if arke_lang::find(name).is_none() {
+        if atheer_lang::find(name).is_none() {
             found.push(format!(".typos.toml: {name} is not a language of the list"));
         }
     }
@@ -143,17 +143,17 @@ fn typos(root: &Path, found: &mut Vec<String>) -> Result<()> {
 }
 
 fn changelogs(found: &mut Vec<String>) {
-    for code in arke_notes::LANGS {
-        if arke_lang::find(code).is_none() {
+    for code in atheer_notes::LANGS {
+        if atheer_lang::find(code).is_none() {
             found.push(format!(
-                "arke_notes::LANGS: {code} is not a language of the list"
+                "atheer_notes::LANGS: {code} is not a language of the list"
             ));
         }
     }
 }
 
 fn installer(root: &Path, found: &mut Vec<String>) -> Result<()> {
-    let text = read(root, "installer/arke.iss")?;
+    let text = read(root, "installer/atheer.iss")?;
     let mut in_languages = false;
     for line in text.lines() {
         if line.starts_with('[') {
@@ -165,7 +165,7 @@ fn installer(root: &Path, found: &mut Vec<String>) -> Result<()> {
                 .any(|lang| lang.code.to_ascii_lowercase().replace('-', "") == name);
             if !known {
                 found.push(format!(
-                    "installer/arke.iss: language {name} is not one of the list"
+                    "installer/atheer.iss: language {name} is not one of the list"
                 ));
             }
         }
@@ -188,7 +188,7 @@ mod tests {
         }
         write(".typos.toml", typos);
         std::fs::create_dir_all(dir.path().join("installer")).unwrap();
-        write("installer/arke.iss", iss);
+        write("installer/atheer.iss", iss);
         dir
     }
 

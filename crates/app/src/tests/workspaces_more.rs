@@ -136,7 +136,7 @@ fn tree_fs() -> Arc<FakeFs> {
 }
 
 fn sep(parts: &[&str]) -> String {
-    parts.join(&arke_core::tree::SEP.to_string())
+    parts.join(&atheer_core::tree::SEP.to_string())
 }
 
 /// The folders expanded in the Details list are saved with the workspace and expanded again when

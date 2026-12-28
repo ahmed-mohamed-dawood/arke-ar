@@ -8,8 +8,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::NavKind;
-use arke_core::path::shown_text;
+use atheer_core::NavKind;
+use atheer_core::path::shown_text;
 use gpui::{App, Context, Entity, SharedString, Window, prelude::*};
 use rust_i18n::t;
 

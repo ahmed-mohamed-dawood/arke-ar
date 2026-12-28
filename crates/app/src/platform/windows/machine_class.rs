@@ -2,33 +2,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke's COM class for programs running as administrator (#451, #629): the machine-wide
-//! registration (`arke_core::folder_handler::machine`) for every copy the installer didn't install
+//! Atheer's COM class for programs running as administrator (#451, #629): the machine-wide
+//! registration (`atheer_core::folder_handler::machine`) for every copy the installer didn't install
 //! for all users, written with administrator approval.
 //!
-//! - Turning "Open folders in Arke" on asks once for approval (UAC) when the machine-wide class
-//!   doesn't reach this Arke. Declined, the setting is on all the same; only programs running as
+//! - Turning "Open folders in Atheer" on asks once for approval (UAC) when the machine-wide class
+//!   doesn't reach this Atheer. Declined, the setting is on all the same; only programs running as
 //!   administrator keep opening File Explorer, and Settings says so in the setting's row, with a
 //!   "Fix" button that asks again ([`fix`]).
-//! - Turning it off, or removing Arke, asks once to remove what Arke wrote for this exe. Declined,
+//! - Turning it off, or removing Atheer, asks once to remove what Atheer wrote for this exe. Declined,
 //!   it stays: on its own it opens nothing, as only the folder verbs of an account with the setting
 //!   on name the class, and [`run_job`] copes with it next time.
 //! - An all-users install already has the installer's registration: nothing is asked or changed.
-//! - Arke itself never runs as administrator. A separate, short run of the same exe does the
+//! - Atheer itself never runs as administrator. A separate, short run of the same exe does the
 //!   writing ([`run_cli`]): `atheer.exe --register-elevated "<exe>"` or `--unregister-elevated
 //!   "<exe>"`. It accepts exactly one argument, which must name its own exe, writes or deletes
-//!   only the keys of Arke's class, and exits.
+//!   only the keys of Atheer's class, and exits.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::folder_handler::Registry;
-use arke_core::folder_handler::machine::{self, Machine};
+use atheer_core::folder_handler::Registry;
+use atheer_core::folder_handler::machine::{self, Machine};
 use gpui::{App, BorrowAppContext as _, Global};
 
 /// `atheer.exe --register-elevated "<exe>"`: registers the class machine-wide for `<exe>`.
 pub(crate) const REGISTER_ARG: &str = "--register-elevated";
-/// `atheer.exe --unregister-elevated "<exe>"`: removes what Arke registered for `<exe>`.
+/// `atheer.exe --unregister-elevated "<exe>"`: removes what Atheer registered for `<exe>`.
 pub(crate) const UNREGISTER_ARG: &str = "--unregister-elevated";
 
 /// The elevated run's exit code when it refused its arguments.
@@ -36,7 +36,7 @@ const REFUSED: u8 = 2;
 /// The elevated run's exit code when a registry call failed.
 const FAILED: u8 = 1;
 
-/// The machine-wide class as this Arke sees it, and changing it with approval. Tests use a fake.
+/// The machine-wide class as this Atheer sees it, and changing it with approval. Tests use a fake.
 pub(crate) trait MachineClass: Send + Sync {
     /// What is registered now. Reads only; no prompt.
     fn status(&self) -> Machine;
@@ -47,7 +47,7 @@ pub(crate) trait MachineClass: Send + Sync {
 
 /// The real thing: `HKEY_LOCAL_MACHINE`, changed by an elevated run of the exe.
 pub(crate) struct SystemMachine {
-    /// The exe; `None` for this one wherever it is now (`paths::own_exe`), so the resident Arke's
+    /// The exe; `None` for this one wherever it is now (`paths::own_exe`), so the resident Atheer's
     /// worker follows it when it is renamed or moved while it runs (`exe_follow.rs`).
     exe: Option<PathBuf>,
 }
@@ -108,14 +108,14 @@ impl MachineClass for SystemMachine {
 pub(crate) enum Job {
     /// Find out what is there (startup with the setting on): never asks for approval.
     Check,
-    /// The setting was turned on, or "Fix" pressed: register when it doesn't reach this Arke.
+    /// The setting was turned on, or "Fix" pressed: register when it doesn't reach this Atheer.
     Register,
-    /// The setting was turned off: remove what Arke wrote for this exe.
+    /// The setting was turned off: remove what Atheer wrote for this exe.
     Unregister,
 }
 
 /// The job after the folder handler went from `last` (`None`: this is the run's first, at
-/// startup) to `now`. Only a change made while Arke runs asks for approval; startup only looks.
+/// startup) to `now`. Only a change made while Atheer runs asks for approval; startup only looks.
 pub(crate) const fn job_after(last: Option<bool>, now: bool) -> Option<Job> {
     match (last, now) {
         (None, true) => Some(Job::Check),
@@ -126,7 +126,7 @@ pub(crate) const fn job_after(last: Option<bool>, now: bool) -> Option<Job> {
 }
 
 /// Does `job`, asking for approval only when it changes something. Returns whether programs
-/// running as administrator still miss this Arke afterwards, and "Fix" would change that.
+/// running as administrator still miss this Atheer afterwards, and "Fix" would change that.
 /// Blocking.
 pub(crate) fn run_job(machine: &dyn MachineClass, job: Job) -> bool {
     let now = machine.status();
@@ -145,7 +145,7 @@ pub(crate) fn run_job(machine: &dyn MachineClass, job: Job) -> bool {
 /// What Settings shows about it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Status {
-    /// Programs running as administrator miss this Arke, and "Fix" would change that.
+    /// Programs running as administrator miss this Atheer, and "Fix" would change that.
     pub(crate) missing: bool,
     /// A job runs (an approval prompt may be up).
     pub(crate) busy: bool,
@@ -225,7 +225,7 @@ pub(crate) fn set_for_test(status: Status, cx: &mut App) -> flume::Receiver<Job>
     queue
 }
 
-/// Removing Arke: removes what Arke registered machine-wide for `exe` (one approval prompt when
+/// Removing Atheer: removes what Atheer registered machine-wide for `exe` (one approval prompt when
 /// there is something). Declined, it stays (see the module's notes). Blocking.
 pub(crate) fn remove_for_uninstall(exe: &Path) {
     let _ = run_job(&SystemMachine::new(exe.to_path_buf()), Job::Unregister);
@@ -236,7 +236,7 @@ pub(crate) fn remove_for_uninstall(exe: &Path) {
 pub(crate) enum Elevated {
     /// Register the class for this exe.
     Register(PathBuf),
-    /// Remove what Arke registered for this exe.
+    /// Remove what Atheer registered for this exe.
     Unregister(PathBuf),
 }
 
@@ -307,7 +307,7 @@ fn perform(reg: &dyn Registry, job: &Elevated) -> u8 {
 /// `atheer.exe --register-elevated "<exe>"` and `--unregister-elevated "<exe>"`, started elevated by
 /// [`SystemMachine::change`]; `None` for any other command line. Exits 0 when done,
 /// [`REFUSED`] for arguments [`parse`] refuses, [`FAILED`] when the registry refused. Writes no
-/// log (it runs before Arke's log is opened); the Arke that started it logs the exit code.
+/// log (it runs before Atheer's log is opened); the Atheer that started it logs the exit code.
 pub(crate) fn run_cli(args: &[String]) -> Option<std::process::ExitCode> {
     let flag = args.get(1)?;
     if flag != REGISTER_ARG && flag != UNREGISTER_ARG {
@@ -326,11 +326,11 @@ pub(crate) fn run_cli(args: &[String]) -> Option<std::process::ExitCode> {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
-    use arke_core::folder_handler::MemoryRegistry;
+    use atheer_core::folder_handler::MemoryRegistry;
     use parking_lot::Mutex;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    const EXE: &str = r"D:\APP\Tool\Arke\atheer.exe";
+    const EXE: &str = r"D:\APP\Tool\Atheer\atheer.exe";
     const SERVER: &str =
         r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
 
@@ -354,9 +354,9 @@ pub(super) mod tests {
             "letter case aside"
         );
         let other_program = r"C:\Windows\System32\cmd.exe";
-        let round_about = r"D:\APP\Tool\Arke\..\Arke\atheer.exe";
-        let script = r"D:\APP\Tool\Arke\arke.bat";
-        let injected = r#"D:\APP\Tool\Arke\atheer.exe" --x ""#;
+        let round_about = r"D:\APP\Tool\Atheer\..\Atheer\atheer.exe";
+        let script = r"D:\APP\Tool\Atheer\atheer.bat";
+        let injected = r#"D:\APP\Tool\Atheer\atheer.exe" --x ""#;
         for (list, why) in [
             (&["atheer.exe", REGISTER_ARG][..], Refused::Arguments),
             (
@@ -452,7 +452,7 @@ pub(super) mod tests {
         }
     }
 
-    /// Turning on asks once; declined, programs running as administrator still miss Arke (the
+    /// Turning on asks once; declined, programs running as administrator still miss Atheer (the
     /// line shows), and approved, they don't. Turning off asks once to remove it. A check never
     /// asks, and nothing is asked when there is nothing to change.
     #[test]
@@ -466,7 +466,7 @@ pub(super) mod tests {
         assert_eq!(
             fake.asked.lock().len(),
             1,
-            "nothing of Arke's to remove: not asked"
+            "nothing of Atheer's to remove: not asked"
         );
 
         fake.approve.store(true, Ordering::SeqCst);
@@ -486,9 +486,9 @@ pub(super) mod tests {
         let class = r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
         let app_id = r"Software\Classes\AppID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
         fake.reg
-            .put(class, "AppID", arke_core::folder_handler::ARKE_CLSID);
+            .put(class, "AppID", atheer_core::folder_handler::ATHEER_CLSID);
         fake.reg.put(app_id, "RunAs", machine::RUN_AS);
-        for exe in [EXE, r"C:\Program Files\Arke\atheer.exe"] {
+        for exe in [EXE, r"C:\Program Files\Atheer\atheer.exe"] {
             fake.reg.put(SERVER, "", &format!("\"{exe}\""));
             assert!(!run_job(&fake, Job::Register), "{exe}");
             assert!(!run_job(&fake, Job::Unregister), "{exe}");
@@ -508,7 +508,7 @@ pub(super) mod tests {
     }
 
     /// The worker runs a job and Settings' status follows: busy while it runs, then whether
-    /// programs running as administrator still miss Arke.
+    /// programs running as administrator still miss Atheer.
     #[gpui::test]
     fn the_status_follows_the_worker(cx: &mut gpui::TestAppContext) {
         // The worker is a real thread; its statuses wake the app from outside the test executor.

@@ -6,7 +6,7 @@
 //! deleted or renamed comes and goes, nothing else asks the index again, and everything on screen
 //! stays where it is.
 
-use arke_core::fs::WatchEvent;
+use atheer_core::fs::WatchEvent;
 use gpui::WindowVisibility;
 
 use super::*;
@@ -37,7 +37,7 @@ impl<'a> Pc<'a> {
         wait_until(cx, &view, "load", loaded(r"C:\t"));
         cx.update(|_, cx| {
             GlobalSearch::init(
-                Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
+                Arc::clone(&fs) as Arc<dyn atheer_core::Fs>,
                 shell as Arc<dyn Shell>,
                 Roots::Fixed(vec![PathBuf::from(r"C:\")]),
                 None,
@@ -109,7 +109,7 @@ impl<'a> Pc<'a> {
             .update(|_, cx| GlobalSearch::local_service(cx))
             .unwrap();
         wait_shell("the index has it", || {
-            let clock = arke_core::index_query::Clock::default();
+            let clock = atheer_core::index_query::Clock::default();
             index.search(query, clock, 100, false).len() == count
         });
     }
@@ -252,7 +252,7 @@ fn everything_stays_in_place_when_rows_come_in_above(cx: &mut TestAppContext) {
         (cursor, selected)
     };
     pc.view.update(pc.cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Name, cx);
+        v.click_search_header(atheer_core::SearchColumn::Name, cx);
         v.select_index(150, cx);
     });
     pc.cx.run_until_parked();
@@ -309,7 +309,7 @@ fn sorted_by_date_the_newest_of_all_matches_are_listed(cx: &mut TestAppContext) 
     );
 
     pc.view.update(pc.cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Modified, cx);
+        v.click_search_header(atheer_core::SearchColumn::Modified, cx);
     });
     wait_until(pc.cx, &pc.view, "the newest", |v| {
         let hits = final_hits(v);
@@ -317,7 +317,7 @@ fn sorted_by_date_the_newest_of_all_matches_are_listed(cx: &mut TestAppContext) 
     });
     pc.settle();
     pc.view.update(pc.cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Modified, cx);
+        v.click_search_header(atheer_core::SearchColumn::Modified, cx);
     });
     wait_until(pc.cx, &pc.view, "the oldest", |v| {
         let hits = final_hits(v);
@@ -325,7 +325,7 @@ fn sorted_by_date_the_newest_of_all_matches_are_listed(cx: &mut TestAppContext) 
     });
     pc.settle();
     pc.view.update(pc.cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Modified, cx);
+        v.click_search_header(atheer_core::SearchColumn::Modified, cx);
     });
     pc.settle();
     assert!(!pc.view.update(pc.cx, |v, _| has(v)), "by match again");
@@ -335,7 +335,7 @@ fn sorted_by_date_the_newest_of_all_matches_are_listed(cx: &mut TestAppContext) 
     pc.settle();
     let before = pc.queries();
     pc.view.update(pc.cx, |v, cx| {
-        v.click_search_header(arke_core::SearchColumn::Modified, cx);
+        v.click_search_header(atheer_core::SearchColumn::Modified, cx);
     });
     pc.settle();
     assert_eq!(pc.queries(), before, "all are listed already");
@@ -412,7 +412,7 @@ fn a_search_out_of_sight_waits(cx: &mut TestAppContext) {
     );
 }
 
-/// A file deleted by Arke leaves at once, and comes back once it is made again at the same place.
+/// A file deleted by Atheer leaves at once, and comes back once it is made again at the same place.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_file_deleted_and_made_again_comes_back(cx: &mut TestAppContext) {

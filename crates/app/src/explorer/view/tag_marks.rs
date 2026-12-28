@@ -12,7 +12,7 @@
 //!   be, and "+2". It does nothing under the pointer: tiles are crossed all the time.
 //! - A folder lit only for what it holds gets a hollow bookmark, and how many.
 
-use arke_core::tags::{Tag, TagColor};
+use atheer_core::tags::{Tag, TagColor};
 use gpui::{Context, Div, Pixels, SharedString, Svg, div, prelude::*, svg};
 
 use super::super::Explorer;

@@ -21,8 +21,8 @@ use std::time::{Duration, Instant};
 
 use crate::proto::{self, Agreed, Reply, Request};
 use crate::sec::{OwnedHandle, SecurityDescriptor, is_plain_sid, token_user_sid};
-use arke_core::journal::Cursor;
-use arke_core::wide;
+use atheer_core::journal::Cursor;
+use atheer_core::wide;
 use windows::Win32::Foundation::{ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE};
 use windows::Win32::Security::{RevertToSelf, SECURITY_ATTRIBUTES, TOKEN_QUERY};
 use windows::Win32::Storage::FileSystem::{
@@ -45,7 +45,7 @@ use crate::usn::{ReadError, Volume, Wait, Waiter};
 
 /// While reading the MFT for a listing, how often to look whether the client is still there.
 const CLIENT_CHECK: Duration = Duration::from_millis(100);
-/// Max concurrent connections (one per drive from Arke, plus short cursor queries).
+/// Max concurrent connections (one per drive from Atheer, plus short cursor queries).
 const MAX_CLIENTS: usize = 16;
 /// Journal poll interval when there are no new changes and waiting reads aren't available.
 const POLL: Duration = Duration::from_millis(300);
@@ -350,7 +350,7 @@ impl Server {
         privacy: &Privacy,
     ) -> io::Result<()> {
         let _one = self.listing.lock();
-        // A client that has given up (Arke counted the folder another way, the window closed)
+        // A client that has given up (Atheer counted the folder another way, the window closed)
         // closes the pipe: stop reading instead of reading the whole MFT for nobody.
         let checked = std::cell::Cell::new(Instant::now());
         let gone = || {
@@ -615,10 +615,10 @@ mod tests {
     use super::*;
     use crate::client::ServiceJournal;
     use crate::sec::current_user_sid;
-    use arke_core::journal::{Journal, JournalEvent};
+    use atheer_core::journal::{Journal, JournalEvent};
 
     fn test_pipe(tag: &str) -> String {
-        format!(r"\\.\pipe\arke-indexd-test.{tag}.{}", std::process::id())
+        format!(r"\\.\pipe\atheer-indexd-test.{tag}.{}", std::process::id())
     }
 
     fn start(tag: &str, allowed: Vec<String>, owner_access: bool) -> (Arc<Server>, String) {
@@ -684,7 +684,7 @@ mod tests {
         };
         assert!(privacy.allows(&home.join(r"Desktop\a.txt")));
 
-        // MFT listing: without admin it's unsupported (Arke walks instead); with admin the
+        // MFT listing: without admin it's unsupported (Atheer walks instead); with admin the
         // user's own profile shows up.
         let mut found_home = false;
         let listed = journal.list(Path::new(r"C:\"), &mut |batch| {
@@ -884,7 +884,7 @@ mod tests {
         });
     }
 
-    /// This Arke with a service of version 1, as at a start that resumes a saved index: the
+    /// This Atheer with a service of version 1, as at a start that resumes a saved index: the
     /// journal position (the newer Hello refused, asked again in version 1), then following,
     /// which catches up; later connections go straight to version 1 and answer at once.
     #[test]
@@ -925,16 +925,16 @@ mod tests {
         drop(guard);
     }
 
-    /// The whole index over a service of version 1, as on a PC that updated Arke but not the
+    /// The whole index over a service of version 1, as on a PC that updated Atheer but not the
     /// service: built once, then started again from the saved index and its log with a journal
     /// position. It follows the journal, an exclusion set then is brought in line, and it doesn't
     /// stay updating.
     #[test]
     fn an_index_resumes_over_a_version_1_service() {
-        use arke_core::entry::{Entry, EntryKind};
-        use arke_core::fake::FakeFs;
-        use arke_core::index_query::Clock;
-        use arke_core::index_service::{IndexOptions, IndexService};
+        use atheer_core::entry::{Entry, EntryKind};
+        use atheer_core::fake::FakeFs;
+        use atheer_core::index_query::Clock;
+        use atheer_core::index_service::{IndexOptions, IndexService};
 
         let pipe = test_pipe("v1-resume");
         start_version_1(&pipe);
@@ -961,14 +961,14 @@ mod tests {
             skip_build_dirs: false,
             passive: false,
             excluded: Vec::new(),
-            defaults: arke_core::index::DefaultExclusions::default(),
+            defaults: atheer_core::index::DefaultExclusions::default(),
             max_items: None,
             incremental: false,
             private_bytes: || None,
             searches: Arc::default(),
         };
         let start =
-            || IndexService::start(Arc::clone(&fs) as Arc<dyn arke_core::fs::Fs>, opts(), || {});
+            || IndexService::start(Arc::clone(&fs) as Arc<dyn atheer_core::fs::Fs>, opts(), || {});
         let wait = |what: &str, ok: &dyn Fn() -> bool| {
             let started = Instant::now();
             while !ok() {

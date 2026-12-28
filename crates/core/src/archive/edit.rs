@@ -988,14 +988,14 @@ impl Temp {
             options.attributes(old.meta.file_attributes() & KEPT);
         }
         Self::create(&options, |n| {
-            let name = format!(".arke-{}-{n}.zip.partial", std::process::id());
+            let name = format!(".atheer-{}-{n}.zip.partial", std::process::id());
             old.path.with_file_name(name)
         })
         .map_err(|(path, source)| ArchiveError::Create { path, source })
     }
 
     /// Makes the first of the files `name` gives for 0, 1, 2... that isn't there yet, with
-    /// `options` that only make new ones. One that is there stays: whoever made it, Arke before a
+    /// `options` that only make new ones. One that is there stays: whoever made it, Atheer before a
     /// crash or another program, it isn't this job's. The path that failed comes with the error.
     pub(super) fn create(
         options: &OpenOptions,

@@ -10,7 +10,7 @@
 
 use std::path::{Path, PathBuf};
 
-use arke_core::thumbs::Thumbnail;
+use atheer_core::thumbs::Thumbnail;
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 // The monitors are GDI's in windows-rs, not the window manager's
 use windows::Win32::Graphics::Gdi::{

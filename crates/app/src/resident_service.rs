@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The resident Arke: a launch handing its request over to it, the requests it answers, and
+//! The resident Atheer: a launch handing its request over to it, the requests it answers, and
 //! quitting with the last window when it shouldn't stay.
 
 use std::time::Instant;
@@ -114,7 +114,7 @@ pub(crate) fn start_resident_service(
             cx.update(crate::platform::sys::apply_activation_token);
             let handled = cx.update(|cx| match request {
                 // The installer "Update as administrator" started asks this too, before it puts
-                // the new version in. Arke stays and starts the new version itself once the
+                // the new version in. Atheer stays and starts the new version itself once the
                 // installer has ended: one the installer started would run as administrator
                 // (#2165). A running program file can be renamed, so the installer goes on.
                 Request::Quit if crate::update::admin_setup_running(cx) => {

@@ -500,7 +500,7 @@ impl Staging {
         // Several may be taken out at a time, each through a place of its own.
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let name = format!(".arke-tar-{}-{n}", std::process::id());
+        let name = format!(".atheer-tar-{}-{n}", std::process::id());
         Self(match dest {
             Dest::Folder(dest, _) => dest.join(name),
             Dest::Placed(placing) => placing.beside.join(name),
@@ -1312,7 +1312,7 @@ mod tests {
     }
 
     /// Through the tar.exe and the archiveint.dll of this Windows: the DLL doesn't mind a wrong
-    /// checksum, Arke does.
+    /// checksum, Atheer does.
     #[test]
     fn this_windows_refuses_a_damaged_rar() {
         let dir = tempfile::tempdir().unwrap();

@@ -17,11 +17,11 @@ impl Workspace {
     /// Saves the sidebar width the drag ended on (if one was under way).
     pub(crate) fn finish_sidebar_drag(&mut self, cx: &mut Context<Self>) {
         if !std::mem::take(&mut self.dividers.sidebar) {
-            log::debug!(target: "arke::splitter", "sidebar-edge: no drag under way");
+            log::debug!(target: "atheer::splitter", "sidebar-edge: no drag under way");
             return;
         }
         let width = theme::sidebar_base();
-        log::debug!(target: "arke::splitter", "sidebar-edge: drag ended, width {width} saved");
+        log::debug!(target: "atheer::splitter", "sidebar-edge: drag ended, width {width} saved");
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.sidebar_width = width, cx));
         cx.notify();
     }
@@ -80,7 +80,7 @@ impl Workspace {
                 .on_start(cx.listener(|this, _: &MouseDownEvent, _, cx| {
                     this.dividers.sidebar = true;
                     this.dividers.sidebar_from = theme::sidebar_base();
-                    log::debug!(target: "arke::splitter", "sidebar-edge: dragging");
+                    log::debug!(target: "atheer::splitter", "sidebar-edge: dragging");
                     cx.notify();
                 }))
                 .on_double_click(cx.listener(|_, _: &MouseDownEvent, _, cx| {
@@ -90,7 +90,7 @@ impl Workspace {
                     // Right to left the sidebar is on the right: its width is what is left of the
                     // pointer, so the edge is read from the layout's start.
                     let x =
-                        arke_ui::direction::from_start(e.position.x, window.viewport_size().width);
+                        atheer_ui::direction::from_start(e.position.x, window.viewport_size().width);
                     this.drag_sidebar_edge(x, window, cx);
                 }))
                 .on_end(cx.listener(|this, _: &DragEnd, _, cx| this.finish_sidebar_drag(cx)))
@@ -110,7 +110,7 @@ impl Workspace {
         let collapse = base < theme::SIDEBAR_COLLAPSE_BELOW;
         if collapse != theme::sidebar_collapsed() {
             log::debug!(
-                target: "arke::splitter",
+                target: "atheer::splitter",
                 "sidebar-edge: {} at {base}",
                 if collapse { "collapses" } else { "expands" }
             );

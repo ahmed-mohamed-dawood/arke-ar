@@ -3,9 +3,9 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Windows' recent items change when a program opens a file or File Explorer pins a folder, not
-//! when Arke's window is activated: the Recent folder (the recent files' shortcuts, which Home
+//! when Atheer's window is activated: the Recent folder (the recent files' shortcuts, which Home
 //! lists) and Quick Access's pins (which join the favorites, `quick_access.rs`) are watched, so
-//! coming back to Arke reads them again only when they changed, not at every Alt+Tab.
+//! coming back to Atheer reads them again only when they changed, not at every Alt+Tab.
 //!
 //! Until the watch is up, or where there is none (no such folder, a watch that couldn't start),
 //! they are read at every activation, as before.
@@ -13,7 +13,7 @@
 use std::ffi::OsString;
 use std::sync::Arc;
 
-use arke_core::fs::WatchEvent;
+use atheer_core::fs::WatchEvent;
 use gpui::{App, Global};
 
 use crate::explorer::Services;

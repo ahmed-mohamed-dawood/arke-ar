@@ -13,11 +13,11 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::Entry;
-use arke_core::archive::{ArchiveListing, archive_kind};
-use arke_core::filetype::{FileKind, known_kind};
-use arke_core::format::{format_size, type_label};
-use arke_core::text::TextEncoding;
+use atheer_core::Entry;
+use atheer_core::archive::{ArchiveListing, archive_kind};
+use atheer_core::filetype::{FileKind, known_kind};
+use atheer_core::format::{format_size, type_label};
+use atheer_core::text::TextEncoding;
 use gpui::{
     AnyElement, Bounds, ClickEvent, Context, MouseDownEvent, MouseMoveEvent, ObjectFit, Pixels,
     Point, SharedString, Window, div, img, prelude::*, px,
@@ -62,7 +62,7 @@ pub(crate) struct PreviewProps {
     pub(crate) show_hidden: bool,
     /// The version of the hiding rules the list was made by (dot names, protected files).
     pub(crate) hidden_rules: u32,
-    pub(crate) sort: arke_core::SortSpec,
+    pub(crate) sort: atheer_core::SortSpec,
     /// The cursor's place in the list and the list's length, for Quick Look's bottom bar.
     pub(crate) position: (Option<usize>, usize),
     /// The list's items sit side by side: Left and Right go to the next one, not to a page.
@@ -81,7 +81,7 @@ pub(crate) struct PreviewIcon {
     pub(crate) path: Option<PathBuf>,
     /// The item's icon, once loaded.
     pub(crate) image: Option<Arc<gpui::RenderImage>>,
-    /// With Arke's icons, the default app's icon that the type icon wears in a corner (#280).
+    /// With Atheer's icons, the default app's icon that the type icon wears in a corner (#280).
     pub(crate) badge: Option<Arc<gpui::RenderImage>>,
 }
 
@@ -105,7 +105,7 @@ pub(in crate::explorer) fn preview_icon_size() -> Pixels {
     crate::theme::scaled_px(128.)
 }
 
-/// How big the preview draws Arke's icon for an item with nothing to preview.
+/// How big the preview draws Atheer's icon for an item with nothing to preview.
 pub(in crate::explorer) fn nothing_icon_size() -> Pixels {
     crate::theme::scaled_px(64.)
 }
@@ -301,7 +301,7 @@ pub(crate) struct Previewer {
     /// Recently rendered PDF pages, so paging back and moving between files is instant.
     pub(super) pdf_cache: PdfCache,
     /// The previewed video's or audio file's details, and the read they came from.
-    pub(super) media: Option<(u64, arke_core::media_info::MediaDetails)>,
+    pub(super) media: Option<(u64, atheer_core::media_info::MediaDetails)>,
     /// The previewed program's version, and the read it came from.
     pub(super) program: Option<(u64, crate::shell::ProgramVersion)>,
     /// The video Quick Look plays (#37), its sound, and the change to the sound about to be
@@ -337,13 +337,13 @@ pub(crate) struct Previewer {
     pub(super) look_card_press: bool,
     /// A text preview's own encoding (#23), for the file it was chosen for: the one guessed is
     /// the default, and another file starts from its own guess.
-    pub(super) text_encoding: Option<(PathBuf, arke_core::text::TextEncoding)>,
+    pub(super) text_encoding: Option<(PathBuf, atheer_core::text::TextEncoding)>,
     /// Whether a text preview wraps (#23), for the file it was chosen for: `None` for what the
     /// file's type asks (a table stays on one line).
     pub(super) text_wrap: Option<(PathBuf, bool)>,
     /// How a picture preview is turned (#22), for the file it was turned for: `None` for as the
     /// file is.
-    pub(super) picture_turn: Option<(PathBuf, arke_core::picture_turn::Turn)>,
+    pub(super) picture_turn: Option<(PathBuf, atheer_core::picture_turn::Turn)>,
     /// The size of everything in the folder on screen, worked out in the background.
     pub(super) folder_total: super::folder_total::FolderTotal,
     /// The picture shown before the item now loading: Quick Look keeps drawing it while the next
@@ -567,7 +567,7 @@ impl PreviewPane {
     /// actions don't fit side by side (a narrow pane, a long name), the actions move to a line of
     /// their own and the name gets the whole width, wrapping instead of being cut.
     pub(super) fn pane_title(&self, preview: &Preview, cx: &mut Context<Self>) -> AnyElement {
-        // A shortcut or link has no icon of Arke's that says what it opens: its own, as in the list.
+        // A shortcut or link has no icon of Atheer's that says what it opens: its own, as in the list.
         let own = &self.props.icon;
         let leads = known_kind(&preview.path, &preview.entry) == FileKind::Shortcut
             || crate::media::is_file_link(&preview.entry);
@@ -610,7 +610,7 @@ impl PreviewPane {
                             .font_weight(theme::FW_STRONG)
                             .text_size(theme::fs_15())
                             .child(SharedString::from(
-                                arke_core::tree::leaf(&preview.entry.name).to_owned(),
+                                atheer_core::tree::leaf(&preview.entry.name).to_owned(),
                             )),
                     ),
             )
@@ -987,14 +987,14 @@ impl PreviewPane {
         if let PreviewBody::Pdf(view) = &preview.body {
             rows.push((
                 t!("preview.pages").to_string(),
-                arke_core::format::format_count(view.render.pages as usize),
+                atheer_core::format::format_count(view.render.pages as usize),
             ));
         }
         rows.extend(super::office::details(&preview.body));
         rows.push((
             t!("col.location").to_string(),
-            arke_core::path::folder_of(&preview.path)
-                .map_or_default(|folder| arke_core::path::shown_text(&folder)),
+            atheer_core::path::folder_of(&preview.path)
+                .map_or_default(|folder| atheer_core::path::shown_text(&folder)),
         ));
         rows
     }
@@ -1049,7 +1049,7 @@ impl PreviewPane {
         &mut self,
         path: PathBuf,
         entry: Entry,
-        turn: Option<arke_core::picture_turn::Turn>,
+        turn: Option<atheer_core::picture_turn::Turn>,
         cx: &mut Context<Self>,
     ) {
         self.previewer.picture_turn = turn.map(|turn| (path.clone(), turn));
@@ -1061,7 +1061,7 @@ impl PreviewPane {
     pub(super) fn save_turned(
         &mut self,
         path: PathBuf,
-        turn: arke_core::picture_turn::Turn,
+        turn: atheer_core::picture_turn::Turn,
         _cx: &mut Context<Self>,
     ) {
         let tx = self.events_tx.clone();
@@ -1092,7 +1092,7 @@ impl PreviewPane {
         &mut self,
         path: PathBuf,
         entry: Entry,
-        encoding: arke_core::text::TextEncoding,
+        encoding: atheer_core::text::TextEncoding,
         cx: &mut Context<Self>,
     ) {
         self.previewer.text_encoding = Some((path.clone(), encoding));
@@ -1139,7 +1139,7 @@ impl PreviewPane {
 
     /// For an item with nothing to preview, the icon the list draws for it (#1138), once the
     /// pane handed it over ([`PreviewProps::icon`]): a program's own icon, Windows' icon for its
-    /// type, or Arke's with the default app's in its corner. `None` to draw the plain body.
+    /// type, or Atheer's with the default app's in its corner. `None` to draw the plain body.
     fn own_icon(&self, preview: &Preview) -> Option<AnyElement> {
         let icon = &self.props.icon;
         if !matches!(preview.body, PreviewBody::Nothing)
@@ -1432,7 +1432,7 @@ impl PreviewPane {
                         .child(
                             t!(
                                 "preview.more_items",
-                                count = arke_core::format::format_count(more)
+                                count = atheer_core::format::format_count(more)
                             )
                             .into_owned(),
                         ),
@@ -1465,10 +1465,10 @@ impl PreviewPane {
                 // Names are drawn on one line: a line feed in one would overlap the next row (#1955).
                 let (dir, name) = match item.path.rsplit_once('/') {
                     Some((dir, name)) => (
-                        Some(format!("{}/", arke_core::archive::one_line(dir))),
-                        arke_core::archive::one_line(name).into_owned(),
+                        Some(format!("{}/", atheer_core::archive::one_line(dir))),
+                        atheer_core::archive::one_line(name).into_owned(),
                     ),
-                    None => (None, arke_core::archive::one_line(&item.path).into_owned()),
+                    None => (None, atheer_core::archive::one_line(&item.path).into_owned()),
                 };
                 let side = theme::icon() * scale;
                 let icon = if item.is_dir {
@@ -1536,7 +1536,7 @@ impl PreviewPane {
                         .child(if listing.complete {
                             t!(
                                 "preview.more_items",
-                                count = arke_core::format::format_count(more)
+                                count = atheer_core::format::format_count(more)
                             )
                             .into_owned()
                         } else {
@@ -1740,7 +1740,7 @@ impl PreviewPane {
                                 .font_weight(theme::FW_STRONG)
                                 .text_size(theme::fs_15())
                                 .child(SharedString::from(
-                                    arke_core::tree::leaf(&preview.entry.name).to_owned(),
+                                    atheer_core::tree::leaf(&preview.entry.name).to_owned(),
                                 )),
                         ),
                 )
@@ -1996,7 +1996,7 @@ impl PreviewPane {
                 .quiet()
                 .expanded(!hidden)
                 // Down while the details show; up, toward where they come back, while folded.
-                .turn(arke_ui::direction::rotation(if hidden {
+                .turn(atheer_ui::direction::rotation(if hidden {
                     -std::f32::consts::FRAC_PI_2
                 } else {
                     std::f32::consts::FRAC_PI_2
@@ -2109,8 +2109,8 @@ pub(super) fn wrappable_path(path: &str) -> String {
 }
 
 /// A video's or audio file's own details (#574), as File Explorer has them.
-fn media_rows(media: &arke_core::media_info::MediaDetails) -> Vec<(String, String)> {
-    use arke_core::media_info::{format_bitrate, format_duration, format_frame_rate};
+fn media_rows(media: &atheer_core::media_info::MediaDetails) -> Vec<(String, String)> {
+    use atheer_core::media_info::{format_bitrate, format_duration, format_frame_rate};
     let size = media.resolution().map(|(w, h)| format!("{w} × {h}"));
     [
         ("preview.dimensions", size),

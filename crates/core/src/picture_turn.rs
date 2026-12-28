@@ -5,7 +5,7 @@
 //! Turning a picture (#22): right, left, or half a turn, and writing it back re-encoded.
 //!
 //! The preview turns the picture it shows with [`turn`]; saving turns the file itself, which
-//! means encoding it again in its own format ([`writable_format`], [`encode`]). A format Arke
+//! means encoding it again in its own format ([`writable_format`], [`encode`]). A format Atheer
 //! can read but not write (HEIC, AVIF, a camera's raw) has no encoder: the preview can show it
 //! turned, and says why it can't be saved that way.
 
@@ -93,8 +93,8 @@ impl crate::thumbs::Thumbnail {
     }
 }
 
-/// The format a file's name says it is, when Arke can write one back: what saving a turned
-/// picture needs. `None` for a picture Arke only reads, or for a name that says nothing.
+/// The format a file's name says it is, when Atheer can write one back: what saving a turned
+/// picture needs. `None` for a picture Atheer only reads, or for a name that says nothing.
 pub fn writable_format(path: &Path) -> Option<ImageFormat> {
     let extension = path.extension()?.to_str()?.to_lowercase();
     let format = match extension.as_str() {
@@ -161,7 +161,7 @@ mod tests {
         assert_eq!(there_and_back.to_rgba8(), picture.to_rgba8());
     }
 
-    /// Only the formats Arke can write are offered to be saved in.
+    /// Only the formats Atheer can write are offered to be saved in.
     #[test]
     fn only_writable_formats_are_offered() {
         assert_eq!(writable_format(Path::new("a.PNG")), Some(ImageFormat::Png));

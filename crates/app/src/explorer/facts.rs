@@ -6,7 +6,7 @@
 //! packed size and the ratio (the columns a zip has, as in File Explorer), what needs the password
 //! (the lock after the name) and how much is in a subfolder (the Size column, without a walk).
 //!
-//! All of it comes from the index the listing came from ([`arke_core::Fs::archive_facts`]), asked
+//! All of it comes from the index the listing came from ([`atheer_core::Fs::archive_facts`]), asked
 //! on a background thread once a folder is listed and again when its listing changes. Drawing
 //! looks a row up by name. Outside archives nothing is asked or kept.
 
@@ -14,11 +14,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::archive::{ArchiveKind, Unchangeable, archive_kind};
-use arke_core::archive_fs::{FolderFacts, ItemFacts};
-use arke_core::archive_path::{ArchivePath, holding_file, in_archive, is_archive_root};
-use arke_core::format::format_size_column;
-use arke_core::{Entry, EntryKind, Gen, tree};
+use atheer_core::archive::{ArchiveKind, Unchangeable, archive_kind};
+use atheer_core::archive_fs::{FolderFacts, ItemFacts};
+use atheer_core::archive_path::{ArchivePath, holding_file, in_archive, is_archive_root};
+use atheer_core::format::format_size_column;
+use atheer_core::{Entry, EntryKind, Gen, tree};
 use gpui::Context;
 use rust_i18n::t;
 
@@ -72,7 +72,7 @@ pub(crate) fn fixed_by_path(path: &Path) -> Option<Unchangeable> {
     if !in_archive(path) {
         return None;
     }
-    arke_core::archive_service::fixed_by_name(&ArchivePath::from_path(path)?)
+    atheer_core::archive_service::fixed_by_name(&ArchivePath::from_path(path)?)
 }
 
 /// Whether the archive `place` is in is a zip.
@@ -185,7 +185,7 @@ impl Explorer {
     }
 
     /// What an archive without items to show says instead: its title, and at the top of one whether
-    /// there is something Arke leaves out; else, in a zip, how to put something in, as any folder.
+    /// there is something Atheer leaves out; else, in a zip, how to put something in, as any folder.
     pub(crate) fn empty_archive_texts(&self, cx: &gpui::App) -> (String, Option<String>) {
         let here = self.current_path();
         let fixed = here.is_some_and(|here| self.fixed_archive(here).is_some());

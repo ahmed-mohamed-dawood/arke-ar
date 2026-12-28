@@ -5,16 +5,16 @@
 //! Thumbnail and system icon cache, one per app, shared by all tabs and windows.
 //!
 //! - Thumbnails: up to 3 background threads read via `Fs::read` and decode with
-//!   `arke_core::thumbs` (a loader's threads start with work and end after a while without any,
-//!   `arke_core::loader`).
-//!   Each result is also kept compressed ([`arke_core::thumb_cache`]) in memory and on disk, so
+//!   `atheer_core::thumbs` (a loader's threads start with work and end after a while without any,
+//!   `atheer_core::loader`).
+//!   Each result is also kept compressed ([`atheer_core::thumb_cache`]) in memory and on disk, so
 //!   seeing it again costs a 0.1–0.2 ms decode instead of reading the original.
 //! - Design files (PSD, PSB, AI) get the thumbnail they carry, on the same threads
-//!   (`arke_core::design`, #365); one without falls back to its type's icon.
+//!   (`atheer_core::design`, #365); one without falls back to its type's icon.
 //! - Office documents and types with a thumbnail provider registered in Windows (found out per
 //!   extension in the background, `type_facts.rs`) get Windows' thumbnail, made in the
 //!   thumbnail host like a video's frame (#777); one Windows makes none for keeps its icon.
-//! - An image or PDF Arke can't make a thumbnail of itself (an unusual TIFF, one too big to
+//! - An image or PDF Atheer can't make a thumbnail of itself (an unusual TIFF, one too big to
 //!   decode, an encrypted PDF) gets Windows' the same way (#751, #824).
 //! - Photos and videos on a phone get the small picture the phone has of them, one at a time
 //!   (#1009); the files themselves aren't read.
@@ -23,14 +23,14 @@
 //!   #1660); every other shortcut keeps its icon.
 //! - System icons: 1 background thread (COM STA), only for `.exe`, `.lnk`, `.ico`, and folders'
 //!   custom icons from their `desktop.ini` (#274); the same read tells Windows' own folders
-//!   (Desktop, Downloads...) apart, which get Arke's icons for them (#915).
-//! - Type icons, one per extension (no file read): Windows' for types Arke has no icon for, and
-//!   the default app's icon that Arke's own type icons wear in a corner (#280,
+//!   (Desktop, Downloads...) apart, which get Atheer's icons for them (#915).
+//! - Type icons, one per extension (no file read): Windows' for types Atheer has no icon for, and
+//!   the default app's icon that Atheer's own type icons wear in a corner (#280,
 //!   [`MediaKey::app_badge`]). On the same thread as the system icons.
 //! - Both only on local fixed drives (cached per drive letter, on unix per mount point; the check
 //!   itself runs in the background).
 //! - A big JPEG's thumbnail is often the preview its EXIF block carries, read with the file's
-//!   first 128 KB alone (`arke_core::thumbs::picture_thumbnail`). On a spinning disk the thumbnail
+//!   first 128 KB alone (`atheer_core::thumbs::picture_thumbnail`). On a spinning disk the thumbnail
 //!   and folder picture threads read one file at a time ([`DiskTurns`]), still decoding side by
 //!   side; off Windows, so do the desktop's thumbnailers of videos and PDFs.
 //! - There a JPEG whose thumbnail is bigger than its EXIF preview (extra large icons and up, the
@@ -38,7 +38,7 @@
 //!   every photo wanted gets its preview before any is read whole ([`MediaKind::Preview`]). A
 //!   solid-state disk reads the photos at once instead.
 //! - The visible tab calls [`MediaStore::want`] every frame with visible items first; requests
-//!   scrolled away are dropped before work starts (`arke_core::loader`).
+//!   scrolled away are dropped before work starts (`atheer_core::loader`).
 //! - Decoded images have a small budget: least recently used ones are freed and removed from the GPU
 //!   atlas, but never the ones on screen or one page around it, in any window or pane, nor a
 //!   picture of another size standing in for one (`media_budget.rs` has the rules). Scrolling back
@@ -52,17 +52,17 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::Entry;
-use arke_core::filetype::{
+use atheer_core::Entry;
+use atheer_core::filetype::{
     FileKind, MAX_THUMBNAIL_SOURCE, can_audio_thumbnail, can_design_thumbnail,
     can_device_thumbnail, can_handler_thumbnail, can_office_thumbnail, can_oversized_thumbnail,
     can_pdf_thumbnail, can_raw_thumbnail, can_shell_archive_thumbnail, can_shell_image_thumbnail,
     can_thumbnail, can_video_thumbnail, design_file, is_svg_extension, maybe_transport_stream,
     sniffed_kind, wants_system_icon, wants_type_icon, wants_url_icon,
 };
-use arke_core::loader::Loader;
-use arke_core::thumb_cache::{ThumbCache, ThumbKey};
-use arke_core::thumbs::{
+use atheer_core::loader::Loader;
+use atheer_core::thumb_cache::{ThumbCache, ThumbKey};
+use atheer_core::thumbs::{
     PICTURE_HEAD, SOURCE_SIZES, Thumbnail, decode_thumbnail, exif_preview_unscaled,
     picture_thumbnail,
 };
@@ -94,7 +94,7 @@ const TYPE_ICON_PREFIX: &str = "*.";
 const CACHE_BUDGET: usize = 16 * 1024 * 1024;
 /// Compressed thumbnails in memory: 5–15 KB each, so several thousand.
 const COMPRESSED_BUDGET: usize = 48 * 1024 * 1024;
-/// The disk cache folder's cap (`%LOCALAPPDATA%\Arke\thumbs`): tens of thousands of thumbnails.
+/// The disk cache folder's cap (`%LOCALAPPDATA%\Atheer\thumbs`): tens of thousands of thumbnails.
 const DISK_CAP: u64 = 256 * 1024 * 1024;
 /// Time per frame for decoding compressed thumbnails on the UI thread (the rest go to the loader).
 const SYNC_DECODE: Duration = Duration::from_millis(3);
@@ -115,7 +115,7 @@ pub(crate) fn thumb_cache() -> &'static ThumbCache {
     CACHE.get_or_init(|| {
         // The compressed thumbnails in memory are given back with the rest when memory is wanted;
         // the disk cache stays, so they come back from it.
-        arke_core::droppable::register("compressed thumbnails", || {
+        atheer_core::droppable::register("compressed thumbnails", || {
             thumb_cache().release_memory();
         });
         let dir = crate::paths::thumbs_dir().filter(|_| !cfg!(test));
@@ -141,7 +141,7 @@ pub(crate) enum MediaKind {
     FolderPictures,
     /// The small picture a phone has of one of its photos or videos (#1009).
     Device,
-    /// The icon of the app that opens a type by default, which Arke's own type icons wear in a
+    /// The icon of the app that opens a type by default, which Atheer's own type icons wear in a
     /// corner (#280): one per extension and size, read by the system icon thread from Windows'
     /// associations only (no file of that type is read).
     AppBadge,
@@ -207,7 +207,7 @@ pub(crate) fn is_small_art(image: &RenderImage) -> bool {
 pub(crate) struct ItemPicture {
     pub(crate) image: Arc<RenderImage>,
     /// It is the file's own icon (a program's, a shortcut's), which fills a tile as a thumbnail
-    /// does (#2315); the icon of a type or of a folder keeps the size of Arke's icons.
+    /// does (#2315); the icon of a type or of a folder keeps the size of Atheer's icons.
     pub(crate) own_icon: bool,
 }
 
@@ -273,7 +273,7 @@ fn remember(files: &mut HashSet<FileVersion>, key: &MediaKey) {
     files.insert((key.path.clone(), key.modified, key.size));
 }
 
-/// Images and PDFs Arke couldn't make a thumbnail of this run: Windows is asked instead (#751),
+/// Images and PDFs Atheer couldn't make a thumbnail of this run: Windows is asked instead (#751),
 /// by the loader that waits for the thumbnail host, so the others' threads don't.
 static ASK_WINDOWS: LazyLock<Mutex<HashSet<FileVersion>>> = LazyLock::new(Mutex::default);
 
@@ -311,14 +311,14 @@ const LINK_HOPS: usize = 8;
 
 /// Whether `entry` is a symbolic link to a file, which shows what it leads to (#1854).
 pub(crate) const fn is_file_link(entry: &Entry) -> bool {
-    matches!(entry.kind, arke_core::EntryKind::Link { is_dir: false })
+    matches!(entry.kind, atheer_core::EntryKind::Link { is_dir: false })
 }
 
 /// The file the symbolic link at `link` leads to, if it may be read for its picture
 /// ([`read_link_target`]). Background thread.
 pub(crate) fn link_leads_to(
     shell: &dyn crate::shell::Shell,
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     link: &Path,
 ) -> Option<(PathBuf, Entry)> {
     read_link_target(shell, fs, link)
@@ -332,10 +332,10 @@ pub(crate) fn link_leads_to(
 /// online-only is told by its name, which gives its type's icon. Background thread.
 fn read_link_target(
     shell: &dyn crate::shell::Shell,
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     link: &Path,
 ) -> Option<ShortcutTarget> {
-    use arke_core::EntryKind;
+    use atheer_core::EntryKind;
     let mut path = fs.read_link(link).ok()?;
     for _ in 0..LINK_HOPS {
         if !shell.is_fixed_disk(&path) {
@@ -379,7 +379,7 @@ const SHORTCUTS_MAX: usize = 4096;
 /// one that isn't a file with a thumbnail. Background thread.
 fn read_shortcut_target(
     shell: &dyn crate::shell::Shell,
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     link: &Path,
 ) -> Option<ShortcutTarget> {
     let (path, is_dir) = shell.shortcut_target(link)?;
@@ -387,7 +387,7 @@ fn read_shortcut_target(
         return None;
     }
     let entry = fs.stat(&path).ok()?;
-    (entry.kind == arke_core::EntryKind::File && entry.size > 0 && !entry.is_cloud_placeholder())
+    (entry.kind == atheer_core::EntryKind::File && entry.size > 0 && !entry.is_cloud_placeholder())
         .then_some(ShortcutTarget {
             path,
             entry,
@@ -407,12 +407,12 @@ fn read_shortcut_target(
 ///   doesn't answer never holds every thread that reads pictures: the local disks keep one.
 /// - Only what the views want now: what scrolled away is let go before it starts, as everywhere.
 ///   A picture read whole (a JPEG bigger than its EXIF preview, a PNG) is read in growing pieces
-///   and let go between two of them once it scrolled away ([`arke_core::fs::read_rest`]). Camera
+///   and let go between two of them once it scrolled away ([`atheer_core::fs::read_rest`]). Camera
 ///   raw and design files are read only where their preview is, whatever their size, and
 ///   Windows' providers (videos, audio files, Office documents, PDFs) read only what they need, in
 ///   a host process that ends the attempt after a while.
-/// - A thumbnail already in Arke's cache reads nothing over the line: it doesn't wait for a turn.
-/// - Nothing while Arke copies from or to the place ([`crate::op_queue::transfers_at`]): the copy
+/// - A thumbnail already in Atheer's cache reads nothing over the line: it doesn't wait for a turn.
+/// - Nothing while Atheer copies from or to the place ([`crate::op_queue::transfers_at`]): the copy
 ///   has the line.
 /// - Not the icons of programs and shortcuts, which are read from each file (shortcuts from what
 ///   they point at too): they keep the type's icon, as with thumbnails off.
@@ -428,7 +428,7 @@ const fn network_share(threads: usize) -> usize {
 }
 
 /// Files whose type the lane never reads over the network, by extension, as logged once.
-static NET_NEVER_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
+static NET_NEVER_LOGGED: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
 /// Whether making `key` reads a file (a thumbnail, a frame, a page, a program's own icon), which
 /// is what the network lane carries: not the icons of a type, which no file is read for, nor a
@@ -538,7 +538,7 @@ impl NetLane {
 /// icon size shouldn't ask the phone again.
 const DEVICE_PX: u32 = 384;
 
-/// The layout of the prints on a folder's icon ([`arke_core::folder_pictures`]), part of the key
+/// The layout of the prints on a folder's icon ([`atheer_core::folder_pictures`]), part of the key
 /// its picture is kept under in the thumbnail cache: raised when the layout changes, so a picture
 /// kept on disk by an older version isn't shown. 0 was #324's smaller prints; 1 the bigger ones
 /// that videos may show in (#1001); 2 has the type of a file where there is no picture (#2185).
@@ -551,7 +551,7 @@ const PROVIDER_PICTURE: u64 = 1 << 63;
 
 /// Whether `path` is a video or music by its extension.
 fn is_clip(path: &Path) -> bool {
-    use arke_core::filetype::{FileKind, kind_for_extension};
+    use atheer_core::filetype::{FileKind, kind_for_extension};
     path.extension().is_some_and(|ext| {
         let ext = ext.to_string_lossy().to_lowercase();
         matches!(kind_for_extension(&ext), FileKind::Video | FileKind::Audio)
@@ -566,7 +566,7 @@ impl MediaKey {
         Self::sized(
             dir,
             entry,
-            thumbnails.then_some(arke_core::thumbs::THUMBNAIL_SIZE),
+            thumbnails.then_some(atheer_core::thumbs::THUMBNAIL_SIZE),
         )
     }
 
@@ -686,7 +686,7 @@ impl MediaKey {
     pub(crate) fn unread(dir: &Path, entry: &Entry, thumbnails: bool) -> Option<Self> {
         if thumbnails
             && can_device_thumbnail(entry)
-            && arke_core::remote::RemoteUrl::from_path(dir).is_some_and(|url| url.scheme.is_mtp())
+            && atheer_core::remote::RemoteUrl::from_path(dir).is_some_and(|url| url.scheme.is_mtp())
         {
             let path = dir.join(&*entry.name);
             if !has_no_preview(&path, entry) {
@@ -723,7 +723,7 @@ impl MediaKey {
     /// anywhere, a network share included) or an online-only cloud folder (listing it downloads).
     /// None with the system's icons, which have no front for them to be tucked behind.
     pub(crate) fn shows_pictures(entry: &Entry) -> bool {
-        entry.kind == arke_core::EntryKind::Dir
+        entry.kind == atheer_core::EntryKind::Dir
             && !system_look::is_on()
             && !entry.is_cloud_placeholder()
             && !crate::localized::may_have_name(entry.attributes)
@@ -761,11 +761,11 @@ impl MediaKey {
     }
 
     /// Key for the icon a favorite file has of its own, drawn at `px` physical pixels: a
-    /// program's, a shortcut's or an icon file's ([`arke_core::filetype::has_own_icon`]). `None`
+    /// program's, a shortcut's or an icon file's ([`atheer_core::filetype::has_own_icon`]). `None`
     /// for the rest, which show their type's.
     pub(crate) fn favorite_file_icon(path: &Path, px: u32) -> Option<Self> {
         let ext = path.extension()?.to_string_lossy().to_lowercase();
-        arke_core::filetype::has_own_icon(&ext).then(|| Self {
+        atheer_core::filetype::has_own_icon(&ext).then(|| Self {
             path: path.to_path_buf(),
             modified: None,
             size: 0,
@@ -806,10 +806,10 @@ impl MediaKey {
         }
     }
 
-    /// Key for the icon of the app that opens files of `entry`'s type, as Arke's own type icon
+    /// Key for the icon of the app that opens files of `entry`'s type, as Atheer's own type icon
     /// wears it in a corner (#280), `px` physical pixels wide: one per extension and size, shared
     /// by every file of that type, and read from Windows' associations alone, so also on network
-    /// shares. `None` for a file whose icon isn't Arke's own (folders, types Arke has no icon for,
+    /// shares. `None` for a file whose icon isn't Atheer's own (folders, types Atheer has no icon for,
     /// which show Windows' icon and with it the app's already), for programs (they open
     /// themselves) and files that show their own icon, and without an extension. None at all with
     /// the system's icons.
@@ -817,10 +817,10 @@ impl MediaKey {
         if system_look::is_on() {
             return None;
         }
-        let kind = arke_core::filetype::file_kind(entry);
-        let arke_icon =
+        let kind = atheer_core::filetype::file_kind(entry);
+        let atheer_icon =
             !matches!(kind, FileKind::Folder | FileKind::Executable) && !wants_type_icon(entry);
-        (arke_icon && !wants_system_icon(entry) && !entry.extension().is_empty())
+        (atheer_icon && !wants_system_icon(entry) && !entry.extension().is_empty())
             .then(|| Self::of_type(entry.extension(), MediaKind::AppBadge, px))
     }
 
@@ -904,7 +904,7 @@ impl MediaKey {
 enum MediaEvent {
     Loaded(MediaKey, Option<Thumbnail>),
     /// A folder's `desktop.ini` says it is one of Windows' own folders (#915): it has no picture,
-    /// and the list draws Arke's icon for that folder.
+    /// and the list draws Atheer's icon for that folder.
     Known(MediaKey, KnownFolder),
     /// The thumbnail host couldn't be asked: nothing is kept, so the item is asked again the next
     /// time it's wanted (by then the host may start).
@@ -960,7 +960,7 @@ pub(crate) struct MediaStore {
     net_poll: bool,
     /// The thumbnails the network lane let through as of the last [`Self::apply_wanted`], those
     /// under way included: their files are on the network, so the thumbnail loader reads them in
-    /// pieces it can let go of ([`arke_core::fs::read_rest`]); every other file is read whole.
+    /// pieces it can let go of ([`atheer_core::fs::read_rest`]); every other file is read whole.
     net_thumbs: Arc<Mutex<HashSet<MediaKey>>>,
     /// Icons to read again ([`MediaStore::reread_icons`]), each shown as it was until then. True
     /// for one that was being read at the time: that read may have seen the files as they were
@@ -995,7 +995,7 @@ pub(crate) struct MediaStore {
 
 /// Drive root (`C:\`, the letter in capitals, so `c:\` and `\\?\C:\` share one probe); `None` for
 /// UNC or relative paths (never thumbnailed unless they are a network location,
-/// [`arke_core::path::is_unc`]).
+/// [`atheer_core::path::is_unc`]).
 #[cfg(windows)]
 pub(crate) fn drive_root(path: &Path) -> Option<PathBuf> {
     match path.components().next()? {
@@ -1034,7 +1034,7 @@ fn is_network_location(
     match volume {
         Some(root) => local_disk.get(root) == Some(&false),
         // `\\server\share` or `\\?\UNC\server\share`: always one, no probe needed.
-        None => arke_core::path::is_unc(dir),
+        None => atheer_core::path::is_unc(dir),
     }
 }
 
@@ -1059,7 +1059,7 @@ enum FolderLook {
     /// The icon it names (#274).
     Icon(Thumbnail),
     /// It is one of the folders Windows makes (Desktop, Downloads...), by the icon or name
-    /// Windows wrote for it: drawn with Arke's own icon for that folder (#915).
+    /// Windows wrote for it: drawn with Atheer's own icon for that folder (#915).
     Known(KnownFolder),
 }
 
@@ -1073,10 +1073,10 @@ pub(crate) struct Favorite<'a> {
 
 /// The look of the folder `dir`, its icon at `px`, as its `desktop.ini` says (#274, #915);
 /// `None` when it says nothing the list shows, the folder isn't one Windows reads a
-/// `desktop.ini` for, or it names an icon Windows gives a folder of its own that Arke has no icon
+/// `desktop.ini` for, or it names an icon Windows gives a folder of its own that Atheer has no icon
 /// for (those keep the plain folder). Reads the disk: background thread. Nothing is ever written.
 fn folder_look(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     shell: &dyn crate::shell::Shell,
     dir: &Path,
     px: u32,
@@ -1096,7 +1096,7 @@ fn folder_look(
     let file = crate::localized::icon_file(dir, &spec.file, expand);
     if crate::localized::is_windows_default(&file, spec.index, &windows) {
         let known = crate::localized::known_by_icon(&file, spec.index);
-        // With the system's icons, one Arke has none for (Contacts, Saved Games) is read too.
+        // With the system's icons, one Atheer has none for (Contacts, Saved Games) is read too.
         if known.is_some() || !system_look::is_on() {
             return known.map(FolderLook::Known);
         }
@@ -1129,13 +1129,13 @@ fn is_url_path(path: &Path) -> bool {
 /// data as a folder's custom icon is. `None` when it names none or the icon can't be read: the
 /// shortcut keeps its type's icon. Reads the disk: background thread.
 fn url_look(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     shell: &dyn crate::shell::Shell,
     path: &Path,
     px: u32,
 ) -> Option<Thumbnail> {
     let bytes = fs.read(path, MAX_URL_FILE).ok()?;
-    let spec = arke_core::url_shortcut::icon_of(&bytes, &|b| shell.decode_ansi(b))?;
+    let spec = atheer_core::url_shortcut::icon_of(&bytes, &|b| shell.decode_ansi(b))?;
     let dir = path.parent()?;
     let file = crate::localized::icon_file(dir, &spec.file, |text| shell.expand_env(text));
     let icon = shell.icon_resource(&file, spec.index, px);
@@ -1152,18 +1152,18 @@ fn url_look(
 
 /// Cases of [`url_look`]'s log line already logged in this run: the grid asks for every shortcut
 /// in a folder.
-static URL_ICONS_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
+static URL_ICONS_LOGGED: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
 /// The pictures on the icon of the folder `dir`, at `px`: one read of its listing, then the
 /// thumbnails of its first pictures, or of its videos (#1001; a frame Windows makes in the
 /// thumbnail host, as for the grid). Those the grid made for the same size are taken from the
 /// cache, the others made and kept for it, reading as the grid does (`picture_thumbnail`, taking
-/// turns on a spinning disk); laid out by [`arke_core::folder_pictures::compose`]. Without any it
+/// turns on a spinning disk); laid out by [`atheer_core::folder_pictures::compose`]. Without any it
 /// is the type of a file in it, or nothing for an empty folder (#2185).
 /// `None` when it can't be read or holds nothing but folders and hidden files. Reads the disk:
 /// background thread. Nothing is ever written but the thumbnail cache.
 fn folder_pictures(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     shell: &dyn crate::shell::Shell,
     svg: &gpui::SvgRenderer,
     turns: &DiskTurns,
@@ -1174,13 +1174,13 @@ fn folder_pictures(
     FOLDER_PICTURE_READS.lock().push(dir.to_path_buf());
     let listing = fs.read_dir(dir).ok()?;
     let mut photos = Vec::new();
-    let inside = arke_core::folder_pictures::Inside::of(listing);
+    let inside = atheer_core::folder_pictures::Inside::of(listing);
     if inside.empty {
-        return Some(arke_core::folder_pictures::compose_empty(px));
+        return Some(atheer_core::folder_pictures::compose_empty(px));
     }
     let tried = inside.pictures.len();
     for entry in &inside.pictures {
-        if photos.len() == arke_core::folder_pictures::MAX_PICTURES {
+        if photos.len() == atheer_core::folder_pictures::MAX_PICTURES {
             break;
         }
         let path = dir.join(&*entry.name);
@@ -1191,7 +1191,7 @@ fn folder_pictures(
             px,
         };
         let photo = thumb_cache().load(&key, || {
-            if arke_core::folder_pictures::is_video(entry) {
+            if atheer_core::folder_pictures::is_video(entry) {
                 // None when the host can't be asked or Windows has no frame: the next one is
                 // taken instead.
                 return match shell.video_thumbnail(&path, px.max(1)) {
@@ -1219,15 +1219,15 @@ fn folder_pictures(
             dir.display()
         );
     }
-    arke_core::folder_pictures::compose(&photos, px).or_else(|| {
-        let side = arke_core::folder_pictures::type_side(px)?;
+    atheer_core::folder_pictures::compose(&photos, px).or_else(|| {
+        let side = atheer_core::folder_pictures::type_side(px)?;
         let icon = crate::file_icons::drawn_type(inside.typed()?, side, svg)?;
-        arke_core::folder_pictures::compose_type(&icon, px)
+        atheer_core::folder_pictures::compose_type(&icon, px)
     })
 }
 
 /// Folders [`folder_pictures`] logged as holding pictures or videos yet showing none this run.
-static FOLDER_PICTURES_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
+static FOLDER_PICTURES_LOGGED: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
 /// The default apps' icons read this run, by extension and the size asked (#280), for the system
 /// icon loader alone: a badge evicted with the decoded pictures and wanted again is taken from
@@ -1267,7 +1267,7 @@ impl AppIcons {
 /// thumbnail cache: the photo's thumbnail is, once it is read. The full read later finds the head
 /// in the page cache. Background thread.
 fn load_preview(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     turns: &DiskTurns,
     preview: &MediaKey,
     tx: &flume::Sender<MediaEvent>,
@@ -1638,10 +1638,10 @@ impl MediaStore {
                         .and_then(|ext| ext.to_str())
                         .map_or_else(String::new, str::to_ascii_lowercase);
                     let design = design_file(&ext);
-                    let raw = arke_core::raw::is_raw_extension(&ext);
+                    let raw = atheer_core::raw::is_raw_extension(&ext);
                     let thumb = thumb_cache().load(&key.thumb_key(), || match design {
                         // Only the part that holds the picture is read, however big the file is.
-                        Some(design) => arke_core::thumbs::design_thumbnail(
+                        Some(design) => atheer_core::thumbs::design_thumbnail(
                             fs.as_ref(),
                             &key.path,
                             design,
@@ -1649,7 +1649,7 @@ impl MediaStore {
                         ),
                         // A camera raw file: the preview it carries (#333), the same way.
                         None if raw => {
-                            arke_core::thumbs::raw_thumbnail(fs.as_ref(), &key.path, key.px.max(1))
+                            atheer_core::thumbs::raw_thumbnail(fs.as_ref(), &key.path, key.px.max(1))
                         }
                         // An SVG is drawn as vectors at the size asked for, in this same thread.
                         None if is_svg_extension(&ext) => {
@@ -1706,7 +1706,7 @@ impl MediaStore {
                         remember_no_preview(key);
                         if design.is_some() {
                             // No thumbnail of its own: the provider of the type, if there is one,
-                            // is asked from now on, as for a picture Arke can't decode.
+                            // is asked from now on, as for a picture Atheer can't decode.
                             remember(&mut ASK_WINDOWS.lock(), key);
                         }
                     }
@@ -2027,7 +2027,7 @@ impl MediaStore {
     /// wanted (the ones on screen right away): what they are made of can change without the item
     /// they belong to changing. A folder keeps its date when its `desktop.ini` or the `.ico` that
     /// names is written over, so an icon read too early, or not there yet, stayed as it was until
-    /// Arke was started again (#2364). What is shown stays until the new icon comes.
+    /// Atheer was started again (#2364). What is shown stays until the new icon comes.
     pub(crate) fn reread_icons(cx: &mut App) {
         system_look::reread(|_| true, cx);
         let Some(store) = Self::existing(cx) else {
@@ -2302,7 +2302,7 @@ impl MediaStore {
 
     /// Windows: drives came or went. What each drive letter seen so far is gets asked again,
     /// since the letter may be another disk now: a USB disk plugged in where there was none, or
-    /// one still mounting when first asked, had no thumbnails until Arke restarted (#1380). Each
+    /// one still mounting when first asked, had no thumbnails until Atheer restarted (#1380). Each
     /// keeps what it had until the answer comes, so nothing shown blinks.
     #[cfg(windows)]
     pub(crate) fn drives_changed(cx: &mut App) {
@@ -2437,7 +2437,7 @@ impl MediaStore {
             }
             if let Some(thumb) = thumb_cache()
                 .in_memory(&key.thumb_key())
-                .and_then(|bytes| arke_core::thumb_cache::decode(&bytes))
+                .and_then(|bytes| atheer_core::thumb_cache::decode(&bytes))
             {
                 self.drop_preview(key, cx);
                 self.insert(key.clone(), Some(thumb));
@@ -2509,7 +2509,7 @@ impl MediaStore {
         px: u32,
         cx: &mut Context<Self>,
     ) -> Option<MediaKey> {
-        if entry.kind != arke_core::EntryKind::File
+        if entry.kind != atheer_core::EntryKind::File
             || entry.extension() != "lnk"
             || entry.is_cloud_placeholder()
         {
@@ -2771,7 +2771,7 @@ fn is_mod_path(path: &Path) -> bool {
 /// and remembered by [`sniffed_kind`] so the preview and Quick Look know it too. Background
 /// thread.
 fn is_ts_stream(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     path: &Path,
     modified: Option<SystemTime>,
     size: u64,
@@ -2779,7 +2779,7 @@ fn is_ts_stream(
     let name = path
         .file_name()
         .map_or_default(|n| n.to_string_lossy().into_owned());
-    let entry = Entry::new(name, arke_core::EntryKind::File, size, modified, 0);
+    let entry = Entry::new(name, atheer_core::EntryKind::File, size, modified, 0);
     sniffed_kind(fs, path, &entry) == FileKind::Video
 }
 
@@ -2878,7 +2878,7 @@ mod dark_mono_tests {
 #[cfg(test)]
 mod icon_fit_tests {
     use super::{MediaKey, MediaKind, fit_icon, icon_request_px, icon_source_px};
-    use arke_core::thumbs::Thumbnail;
+    use atheer_core::thumbs::Thumbnail;
     use std::path::PathBuf;
 
     /// `side` x `side`, opaque `ink` in the first `stripe` columns, transparent elsewhere.
@@ -2990,16 +2990,16 @@ mod icon_fit_tests {
 #[cfg(test)]
 mod app_badge_tests {
     use super::{MediaKey, MediaKind};
-    use arke_core::{Entry, EntryKind};
+    use atheer_core::{Entry, EntryKind};
     use std::path::PathBuf;
 
     fn file(name: &str) -> Entry {
         Entry::new(name, EntryKind::File, 10, None, 0)
     }
 
-    /// The default app's badge is one per type and size, for Arke's own type icons only (#280).
+    /// The default app's badge is one per type and size, for Atheer's own type icons only (#280).
     #[test]
-    fn only_arke_type_icons_get_the_apps_badge() {
+    fn only_atheer_type_icons_get_the_apps_badge() {
         let badge = |name: &str| MediaKey::app_badge(&file(name), 20);
         let txt = badge("notes.txt").expect("a text file's app");
         assert_eq!(txt.kind, MediaKind::AppBadge);
@@ -3022,7 +3022,7 @@ mod app_badge_tests {
 #[cfg(test)]
 mod folder_picture_tests {
     use super::{MediaKey, MediaKind, remember_no_preview};
-    use arke_core::{Entry, EntryKind};
+    use atheer_core::{Entry, EntryKind};
     use std::path::{Path, PathBuf};
     use std::time::{Duration, SystemTime};
 
@@ -3073,7 +3073,7 @@ mod folder_picture_tests {
 #[cfg(all(test, windows))]
 mod network_location_tests {
     use super::drive_root;
-    use arke_core::path::is_unc;
+    use atheer_core::path::is_unc;
     use std::collections::HashMap;
     use std::path::{Path, PathBuf};
 
@@ -3202,7 +3202,7 @@ mod svg_thumbnail_tests {
     use gpui::SvgRenderer;
     use std::sync::Arc;
 
-    fn render(svg: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn render(svg: &str, px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         render_svg_thumbnail(&SvgRenderer::new(Arc::new(())), svg.as_bytes(), px)
     }
 
@@ -3233,7 +3233,7 @@ mod svg_thumbnail_tests {
 #[cfg(test)]
 mod preview_tests {
     use super::{MediaKey, MediaKind, with_previews};
-    use arke_core::{Entry, EntryKind};
+    use atheer_core::{Entry, EntryKind};
     use std::path::Path;
 
     /// The thumbnail key of the file `name` of `size` bytes, at `px`.
@@ -3339,12 +3339,12 @@ mod mount_root_tests {
     }
 }
 
-/// Which loader a picture type goes to: Arke's own decoders where it has them, Windows' thumbnail
+/// Which loader a picture type goes to: Atheer's own decoders where it has them, Windows' thumbnail
 /// providers (in the thumbnail host) for what it can't decode (#1392, #1339).
 #[cfg(test)]
 mod shell_fallback_tests {
     use super::{MediaKey, MediaKind};
-    use arke_core::{Entry, EntryKind};
+    use atheer_core::{Entry, EntryKind};
     use std::path::Path;
 
     const ONLINE_ONLY: u32 = 0x40_0000;
@@ -3355,7 +3355,7 @@ mod shell_fallback_tests {
     }
 
     #[test]
-    fn pictures_arke_cant_decode_ask_windows() {
+    fn pictures_atheer_cant_decode_ask_windows() {
         for name in ["a.heic", "b.HEIF", "c.avif"] {
             assert_eq!(route(name, 1000, 0, true), Some(MediaKind::Video), "{name}");
             assert_eq!(route(name, 1000, 0, false), None, "{name}: no thumbnails");
@@ -3376,7 +3376,7 @@ mod shell_fallback_tests {
     }
 
     #[test]
-    fn what_arke_decodes_keeps_its_own_path() {
+    fn what_atheer_decodes_keeps_its_own_path() {
         for name in ["a.png", "b.jpg", "c.webp", "d.svg"] {
             assert_eq!(
                 route(name, 1000, 0, true),

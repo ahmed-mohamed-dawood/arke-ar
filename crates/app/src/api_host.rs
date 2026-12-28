@@ -8,7 +8,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::takeover::Target;
+use atheer_core::takeover::Target;
 use gpui::App;
 
 use crate::app_windows::{bring_to_front, last_window};
@@ -113,17 +113,17 @@ fn apply_api(cx: &mut App, services: &Services, action: api::Action) {
     }
 }
 
-/// `atheer.exe --api <json>`: asks the resident Arke and prints its reply. With no Arke running,
+/// `atheer.exe --api <json>`: asks the resident Atheer and prints its reply. With no Atheer running,
 /// `state` and `commands` are answered here; `open` and `run` start one in the background first.
 pub(crate) fn run_api_cli(json: &str) -> std::process::ExitCode {
     // A GUI program has no console of its own: write to the one it was started from.
     bench_index::console::attach();
     rust_i18n::set_locale(&platform::sys::ui_locale());
-    arke_ui::direction::follow_locale(&platform::sys::ui_locale());
+    atheer_ui::direction::follow_locale(&platform::sys::ui_locale());
     api::print_reply(&api_cli_reply(json))
 }
 
-/// How long `atheer.exe --api` waits for an Arke it started to answer.
+/// How long `atheer.exe --api` waits for an Atheer it started to answer.
 const API_START_TIMEOUT: Duration = Duration::from_secs(20);
 
 fn api_cli_reply(json: &str) -> Vec<u8> {
@@ -142,7 +142,7 @@ fn api_cli_reply(json: &str) -> Vec<u8> {
     if local.action.is_none() {
         return local.reply;
     }
-    if !start_background_arke() {
+    if !start_background_atheer() {
         return api_unavailable();
     }
     let deadline = Instant::now() + API_START_TIMEOUT;
@@ -163,9 +163,9 @@ fn api_unavailable() -> Vec<u8> {
     ))
 }
 
-/// Starts Arke in the background (`--background`, no window) for an API request that needs one.
+/// Starts Atheer in the background (`--background`, no window) for an API request that needs one.
 /// It gets no console handles, so a script reading this command's output isn't held open by it.
-fn start_background_arke() -> bool {
+fn start_background_atheer() -> bool {
     let Ok(exe) = crate::paths::own_exe() else {
         return false;
     };

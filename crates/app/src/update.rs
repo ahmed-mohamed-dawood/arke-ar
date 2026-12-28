@@ -7,8 +7,8 @@
 //!
 //! - Channels: stable sees stable only; RC sees RC and stable; nightly sees everything. Versions
 //!   compare by SemVer (`0.2.0-nightly.20261110` < `0.2.0-rc.1` < `0.2.0`).
-//! - Downloads go to `%LOCALAPPDATA%\Arke\updates` and are installed only with a valid signature
-//!   from Arke's update key (`update_sig.rs`); the notes shown about an update are signed too.
+//! - Downloads go to `%LOCALAPPDATA%\Atheer\updates` and are installed only with a valid signature
+//!   from Atheer's update key (`update_sig.rs`); the notes shown about an update are signed too.
 //! - Swap: a running exe can be renamed on Windows, so `atheer.exe` -> `atheer.exe.old` and the new one
 //!   becomes `atheer.exe`, rolled back on failure. Then start the new one
 //!   (`--after-update <old pid>`, which waits for this process to exit before taking over
@@ -129,7 +129,7 @@ pub(crate) enum UpdateError {
     /// The download does not match its published SHA-256.
     #[error("{}", t!("update.bad_hash"))]
     BadHash,
-    /// The download has no signature from Arke's update key, or one for another file or version
+    /// The download has no signature from Atheer's update key, or one for another file or version
     /// (`update_sig.rs`): not installed.
     #[error("{}", t!("update.bad_signature"))]
     BadSignature,
@@ -179,7 +179,7 @@ const TARBALL_EXTENSION: &str = ".tar.gz";
 const TARBALL_PROGRAM: &str = "atheer.app/bin/atheer";
 
 /// The video host inside a release tarball, which goes beside the program (`video_host.rs`).
-const TARBALL_VIDEO_HOST: &str = "atheer.app/bin/arke-video-host";
+const TARBALL_VIDEO_HOST: &str = "atheer.app/bin/atheer-video-host";
 
 /// Whether a downloaded update is a release tarball rather than the program itself.
 pub(crate) fn is_tarball(path: &Path) -> bool {
@@ -187,7 +187,7 @@ pub(crate) fn is_tarball(path: &Path) -> bool {
         .is_some_and(|name| name.to_string_lossy().ends_with(TARBALL_EXTENSION))
 }
 
-/// Added to the asset name for the installer (`installer/arke.iss`): `atheer-<version>-setup.exe`,
+/// Added to the asset name for the installer (`installer/atheer.iss`): `atheer-<version>-setup.exe`,
 /// `atheer-<version>-arm64-setup.exe`.
 const SETUP_SUFFIX: &str = "-setup";
 
@@ -517,7 +517,7 @@ pub(crate) fn download_to(
                 })?;
             }
         }
-        // Nothing is installed without Arke's signature for this very file and version.
+        // Nothing is installed without Atheer's signature for this very file and version.
         let signature = if direct {
             signature_direct(&release.sig_url)?
         } else {
@@ -546,7 +546,7 @@ pub(crate) fn download_to(
             .next()
             .unwrap_or_default()
             .to_lowercase();
-        let actual = arke_core::format::hex(&Sha256::digest(&bytes));
+        let actual = atheer_core::format::hex(&Sha256::digest(&bytes));
         if actual != expected {
             let _ = std::fs::remove_file(&part);
             return Err(UpdateError::BadHash);
@@ -580,7 +580,7 @@ pub(crate) struct Checked {
 }
 
 /// Checks the download `file` against the signature kept with it, right before it goes in or runs
-/// (and at startup, for one kept from before), as when it was downloaded: Arke's own, for the
+/// (and at startup, for one kept from before), as when it was downloaded: Atheer's own, for the
 /// version its name says. A file that doesn't pass is deleted. Reads the whole file: background
 /// thread.
 pub(crate) fn check_download(file: &Path) -> Result<Checked, UpdateError> {
@@ -677,7 +677,7 @@ impl SwapSteps for DiskSteps {
 
 /// Puts `new_exe` where `exe` is, keeping the old one as `.old`. The slow copy goes to a file next
 /// to it first, so what's left between the two renames is a moment, not the copy: this also runs
-/// while Windows shuts down, which may end Arke at any point. A release tarball gives its program
+/// while Windows shuts down, which may end Atheer at any point. A release tarball gives its program
 /// ([`TARBALL_PROGRAM`]) and the video host beside it ([`TARBALL_VIDEO_HOST`]); the rest of it
 /// (icons, menu entry, license texts) is install.sh's.
 ///
@@ -755,7 +755,7 @@ fn swap_in_with(steps: &dyn SwapSteps, new_exe: &Path, exe: &Path) -> Result<(),
 /// The SHA-256 of a file's bytes, or `None` when it can't be read.
 fn digest(path: &Path) -> Option<String> {
     let bytes = std::fs::read(path).ok()?;
-    Some(arke_core::format::hex(&Sha256::digest(&bytes)))
+    Some(atheer_core::format::hex(&Sha256::digest(&bytes)))
 }
 
 /// After a step of an update failed: makes sure the program `exe` is there. When it is gone, the
@@ -794,9 +794,9 @@ fn keep_program(steps: &dyn SwapSteps, exe: &Path) -> bool {
     }
 }
 
-/// The program `exe` is gone for good ([`keep_program`]). When it is this very Arke's and folders
-/// open in it, File Explorer opens them again, as removing Arke does; the setting stays on, so the
-/// next Arke that starts (installed again) registers itself again. Any other path (tests use
+/// The program `exe` is gone for good ([`keep_program`]). When it is this very Atheer's and folders
+/// open in it, File Explorer opens them again, as removing Atheer does; the setting stays on, so the
+/// next Atheer that starts (installed again) registers itself again. Any other path (tests use
 /// folders of their own) is left alone.
 fn program_lost(exe: &Path) {
     if crate::paths::own_exe().ok().as_deref() != Some(exe) {
@@ -809,8 +809,8 @@ fn program_lost(exe: &Path) {
 /// the same protocol. A host running meanwhile keeps the file it started from. A tarball without
 /// one leaves things as they are, and a failure costs only videos (logged).
 fn swap_in_video_host(tarball: &Path, exe: &Path) {
-    let host = exe.with_file_name("arke-video-host");
-    let staged = exe.with_file_name("arke-video-host.new");
+    let host = exe.with_file_name("atheer-video-host");
+    let staged = exe.with_file_name("atheer-video-host.new");
     let placed = extract_program(tarball, TARBALL_VIDEO_HOST, &staged)
         .and_then(|()| std::fs::rename(&staged, &host));
     match placed {
@@ -827,7 +827,7 @@ fn extract_program(tarball: &Path, member: &str, to: &Path) -> std::io::Result<(
     let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(file));
     for entry in archive.entries()? {
         let mut entry = entry?;
-        // `tar` run as `tar -C dir -czf x .` names it `./atheer.app/bin/arke`.
+        // `tar` run as `tar -C dir -czf x .` names it `./atheer.app/bin/atheer`.
         let is_program = entry.header().entry_type().is_file()
             && entry
                 .path()?
@@ -877,7 +877,7 @@ fn free_old(old: &Path) {
 }
 
 /// Deletes what earlier updates left of the program `exe`: `.old` and what [`free_old`] moved
-/// aside, and `.kept` by the installer (`installer/arke.iss`). What still runs stays until the
+/// aside, and `.kept` by the installer (`installer/atheer.iss`). What still runs stays until the
 /// next start.
 fn delete_old(exe: &Path) {
     let (Some(dir), Some(name)) = (exe.parent(), exe.file_name().and_then(|n| n.to_str())) else {
@@ -917,13 +917,13 @@ pub(crate) fn clean_up_old() -> Option<PathBuf> {
 /// The versions newer than this one whose installer failed here, as found at startup.
 static FAILED_SETUPS: parking_lot::Mutex<Vec<String>> = parking_lot::Mutex::new(Vec::new());
 
-/// Whether the installer of `version` failed before this Arke started.
+/// Whether the installer of `version` failed before this Atheer started.
 pub(crate) fn setup_failed_on(version: &str) -> bool {
     FAILED_SETUPS.lock().iter().any(|v| v == version)
 }
 
 /// The version a mark in the updates folder says the installer failed on: the download's name and
-/// `.failed` (`installer/arke.iss`, `AfterFailure`).
+/// `.failed` (`installer/atheer.iss`, `AfterFailure`).
 fn failed_number<'a>(name: &'a str, suffix: &str) -> Option<&'a str> {
     downloaded_number(name.strip_suffix(".failed")?, suffix)
 }
@@ -1061,7 +1061,7 @@ pub(crate) fn wait_for_previous(args: &[String]) {
 
 // ───────────────────────── Package managers ─────────────────────────
 
-/// Package manager that installed this copy. It owns the exe, so Arke must not replace it.
+/// Package manager that installed this copy. It owns the exe, so Atheer must not replace it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PackageManager {
     Scoop,
@@ -1098,36 +1098,36 @@ impl PackageManager {
         }
     }
 
-    /// Command that updates Arke through this package manager.
+    /// Command that updates Atheer through this package manager.
     pub(crate) const fn update_command(self) -> &'static str {
         match self {
-            Self::Scoop => "scoop update arke",
-            Self::Winget => "winget upgrade Koimsurai.Arke",
-            Self::Apt => "sudo apt install --only-upgrade arke",
-            Self::Dnf => "sudo dnf upgrade arke",
-            Self::Zypper => "sudo zypper update arke",
+            Self::Scoop => "scoop update atheer",
+            Self::Winget => "winget upgrade Koimsurai.Atheer",
+            Self::Apt => "sudo apt install --only-upgrade atheer",
+            Self::Dnf => "sudo dnf upgrade atheer",
+            Self::Zypper => "sudo zypper update atheer",
             Self::Pacman => "sudo pacman -Syu",
-            Self::Nix => "nix profile upgrade arke",
+            Self::Nix => "nix profile upgrade atheer",
             Self::NixOs => "sudo nixos-rebuild switch --upgrade",
             // The usual AUR helpers (yay, paru) take pacman's options.
             Self::Aur => "yay -Syu",
         }
     }
 
-    /// Command that removes Arke through this package manager.
+    /// Command that removes Atheer through this package manager.
     #[cfg_attr(
         not(windows),
         expect(dead_code, reason = "only Windows' uninstall page shows it")
     )]
     pub(crate) const fn uninstall_command(self) -> &'static str {
         match self {
-            Self::Scoop => "scoop uninstall arke",
-            Self::Winget => "winget uninstall Koimsurai.Arke",
-            Self::Apt => "sudo apt remove arke",
-            Self::Dnf => "sudo dnf remove arke",
-            Self::Zypper => "sudo zypper remove arke",
-            Self::Pacman => "sudo pacman -R arke",
-            Self::Nix => "nix profile remove arke",
+            Self::Scoop => "scoop uninstall atheer",
+            Self::Winget => "winget uninstall Koimsurai.Atheer",
+            Self::Apt => "sudo apt remove atheer",
+            Self::Dnf => "sudo dnf remove atheer",
+            Self::Zypper => "sudo zypper remove atheer",
+            Self::Pacman => "sudo pacman -R atheer",
+            Self::Nix => "nix profile remove atheer",
             Self::NixOs => "sudo nixos-rebuild switch",
             Self::Aur => "sudo pacman -R atheer-bin",
         }
@@ -1161,12 +1161,12 @@ pub(crate) fn package_manager() -> Option<PackageManager> {
     })
 }
 
-/// Arke's own package repositories (github.com/Koimsurai/arke-packages): how to add them.
-pub(crate) const REPOSITORY_URL: &str = "https://github.com/Koimsurai/arke-packages#readme";
+/// Atheer's own package repositories (github.com/Koimsurai/atheer-packages): how to add them.
+pub(crate) const REPOSITORY_URL: &str = "https://github.com/Koimsurai/atheer-packages#readme";
 
-/// Whether this Arke is one of its releases' own packages, installed with no Arke package
+/// Whether this Atheer is one of its releases' own packages, installed with no Atheer package
 /// repository set up: its package manager then never sees a new version. A distribution's own
-/// package (built with `ARKE_PACKAGED_BY`) comes from that distribution's repository. Cached.
+/// package (built with `ATHEER_PACKAGED_BY`) comes from that distribution's repository. Cached.
 pub(crate) fn repository_missing() -> bool {
     static MISSING: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *MISSING.get_or_init(|| {
@@ -1175,11 +1175,11 @@ pub(crate) fn repository_missing() -> bool {
     })
 }
 
-/// Whether `manager`'s configuration under `root` names Arke's package repositories, as their
+/// Whether `manager`'s configuration under `root` names Atheer's package repositories, as their
 /// instructions add them. `true` for a manager they don't serve.
 fn has_repository(manager: PackageManager, root: &Path) -> bool {
     let names = |file: &Path| {
-        std::fs::read_to_string(file).is_ok_and(|text| text.contains("arke-packages"))
+        std::fs::read_to_string(file).is_ok_and(|text| text.contains("atheer-packages"))
     };
     let any_in = |dir: &str| {
         std::fs::read_dir(root.join(dir))
@@ -1214,12 +1214,12 @@ fn nix_profiles(home: Option<&Path>) -> Vec<PathBuf> {
     ]
 }
 
-/// Who updates an Arke from the Nix store: NixOS's configuration, unless the program is the one
+/// Who updates an Atheer from the Nix store: NixOS's configuration, unless the program is the one
 /// a user's profile (`profiles`) runs, or the system isn't NixOS (`nixos`).
 fn nix_install(exe: &Path, nixos: bool, profiles: &[PathBuf]) -> PackageManager {
     let exe = std::fs::canonicalize(exe).unwrap_or_else(|_| exe.to_path_buf());
     let in_profile = profiles.iter().any(|profile| {
-        std::fs::canonicalize(profile.join("bin/arke")).is_ok_and(|program| program == exe)
+        std::fs::canonicalize(profile.join("bin/atheer")).is_ok_and(|program| program == exe)
     });
     if nixos && !in_profile {
         PackageManager::NixOs
@@ -1228,18 +1228,18 @@ fn nix_install(exe: &Path, nixos: bool, profiles: &[PathBuf]) -> PackageManager 
     }
 }
 
-/// Set when Arke is compiled for a distribution's own package (`ARKE_PACKAGED_BY=rpm cargo build
-/// ...`): its updates come from that package manager, never from Arke. The packages Arke's
+/// Set when Atheer is compiled for a distribution's own package (`ATHEER_PACKAGED_BY=rpm cargo build
+/// ...`): its updates come from that package manager, never from Atheer. The packages Atheer's
 /// releases have carry the same program as the tarball and say so with [`PACKAGED_BY_FILE`]
 /// instead. One of the words [`package_manager_named`] reads.
-const PACKAGED_BY: Option<&str> = option_env!("ARKE_PACKAGED_BY");
+const PACKAGED_BY: Option<&str> = option_env!("ATHEER_PACKAGED_BY");
 
 /// The file a package puts next to its program's `share` folder to name its kind
-/// (`/usr/share/arke/packaged-by` for `/usr/bin/arke`; `packaging/linux/nfpm.yaml` writes it).
+/// (`/usr/share/atheer/packaged-by` for `/usr/bin/atheer`; `packaging/linux/nfpm.yaml` writes it).
 /// A tarball install has none and updates itself.
-const PACKAGED_BY_FILE: &str = "share/arke/packaged-by";
+const PACKAGED_BY_FILE: &str = "share/atheer/packaged-by";
 
-/// The package manager for `exe` on Linux: the one Arke was compiled for (`built`), else the one
+/// The package manager for `exe` on Linux: the one Atheer was compiled for (`built`), else the one
 /// named in the [`PACKAGED_BY_FILE`] of its prefix. `zypper` tells openSUSE's `.rpm` from
 /// Fedora's.
 fn packaged_by(exe: &Path, built: Option<&str>, zypper: bool) -> Option<PackageManager> {
@@ -1481,7 +1481,7 @@ fn restart_into(exe: &Path, cx: &mut App) {
         .spawn();
     match spawned {
         Ok(_) => crate::update_quiet::quit(crate::update_quiet::QuitReason::Update, cx),
-        // The exe was already swapped: put the old one back, or Arke's next start (or the next
+        // The exe was already swapped: put the old one back, or Atheer's next start (or the next
         // folder opened) would run what can't start.
         Err(e) => {
             let message = match roll_back(exe) {
@@ -1509,16 +1509,16 @@ pub(crate) fn release_setup() {
 }
 
 /// Whether the downloaded `file` is an installer that can't go in without administrator approval:
-/// Arke's folder can't be written as this user (#2165, a per-user install put under a Program
+/// Atheer's folder can't be written as this user (#2165, a per-user install put under a Program
 /// Files folder, or an install for all users). It goes in only by "Update as administrator"
-/// ([`update_as_admin`]), never by itself or as Arke quits. The folder was looked at on a
+/// ([`update_as_admin`]), never by itself or as Atheer quits. The folder was looked at on a
 /// background thread when the download finished or was found at startup.
 pub(crate) fn needs_admin(file: &Path, cx: &App) -> bool {
     is_setup(file) && !crate::update_quiet::host(cx).installs_silently()
 }
 
 /// Set while the installer started by [`update_as_admin`] runs: the `--quit` it sends doesn't close
-/// Arke, which starts the new version itself once the installer ends
+/// Atheer, which starts the new version itself once the installer ends
 /// ([`crate::resident_service`]).
 #[derive(Default)]
 struct AdminSetup {
@@ -1594,11 +1594,11 @@ fn run_as_admin(file: &Path, cx: &mut App) {
     .detach();
 }
 
-/// Run the installer without its wizard. Arke stays open: the installer closes it once it starts
-/// installing (`arke --quit`, then Windows) and starts the new version when done. Windows first
-/// asks for approval when Arke is installed for all users; if that's declined the installer exits
-/// without changing anything, and Arke, still open, says the update didn't happen. Quitting right
-/// away would leave the user with no Arke and nothing to say why.
+/// Run the installer without its wizard. Atheer stays open: the installer closes it once it starts
+/// installing (`atheer --quit`, then Windows) and starts the new version when done. Windows first
+/// asks for approval when Atheer is installed for all users; if that's declined the installer exits
+/// without changing anything, and Atheer, still open, says the update didn't happen. Quitting right
+/// away would leave the user with no Atheer and nothing to say why.
 fn run_setup(exe: &Path, cx: &mut App) {
     use crate::update_quiet::Host as _;
     use std::sync::atomic::Ordering;
@@ -1631,17 +1631,17 @@ fn run_setup(exe: &Path, cx: &mut App) {
     .detach();
 }
 
-/// The installer's flags for an update: no wizard, no questions (`installer/arke.iss`).
+/// The installer's flags for an update: no wizard, no questions (`installer/atheer.iss`).
 pub(crate) const SETUP_SILENT: [&str; 3] = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
 /// With [`SETUP_SILENT`] for a per-user install: no RedirectionGuard. Inno Setup would pass it on
-/// to the Arke it starts, which then couldn't open junctions a standard user made (#406), and a
+/// to the Atheer it starts, which then couldn't open junctions a standard user made (#406), and a
 /// Setup that runs as the user without approval has nothing for it to guard. An all-users install's
-/// Setup runs elevated and keeps it (Inno Setup 6.7.4 doesn't pass it on to the Arke it starts as
+/// Setup runs elevated and keeps it (Inno Setup 6.7.4 doesn't pass it on to the Atheer it starts as
 /// the user).
 pub(crate) const SETUP_NO_REDIRECTION_GUARD: &str = "/NOREDIRECTIONGUARD";
 
 /// What [`run_setup`] and a background update pass the installer: [`SETUP_SILENT`], and
-/// [`SETUP_NO_REDIRECTION_GUARD`] when Arke is installed for this user (`per_user`).
+/// [`SETUP_NO_REDIRECTION_GUARD`] when Atheer is installed for this user (`per_user`).
 pub(crate) fn setup_flags(per_user: bool) -> Vec<&'static str> {
     let mut flags = SETUP_SILENT.to_vec();
     if per_user {
@@ -1683,13 +1683,13 @@ pub(crate) fn setup_args(setup: &Path, per_user: bool, elevated: bool) -> Vec<&'
     flags
 }
 
-/// Where the installer keeps its log when it fails (`installer/arke.iss`, `AfterFailure`):
-/// `setup-failed.log` beside Arke's own log.
+/// Where the installer keeps its log when it fails (`installer/atheer.iss`, `AfterFailure`):
+/// `setup-failed.log` beside Atheer's own log.
 pub(crate) fn setup_failed_log() -> Option<PathBuf> {
     crate::crashlog::log_path().map(|log| log.with_file_name("setup-failed.log"))
 }
 
-/// The installer starts Arke again when it is done, with the tabs that were open.
+/// The installer starts Atheer again when it is done, with the tabs that were open.
 pub(crate) const SETUP_LAUNCH: &str = "/LAUNCH";
 /// With [`SETUP_LAUNCH`]: in the background instead, no window (`--background`).
 pub(crate) const SETUP_BACKGROUND: &str = "/BACKGROUND";
@@ -1855,7 +1855,7 @@ pub(crate) fn auto_changed(cx: &mut App) {
 
 /// The version a pre-release will become (`0.12.0` for `0.12.0-rc.2`), when `current` is a
 /// pre-release and `channel` is Stable: a stable check found nothing newer, so this test version
-/// is ahead of the stable releases, and Arke has no downgrade to offer (it follows the stable
+/// is ahead of the stable releases, and Atheer has no downgrade to offer (it follows the stable
 /// channel again once that release is out).
 pub(crate) fn ahead_of_stable(channel: Channel, current: &str) -> Option<String> {
     let version = Version::parse(current)?;
@@ -1867,7 +1867,7 @@ pub(crate) fn ahead_of_stable(channel: Channel, current: &str) -> Option<String>
 }
 
 /// Least time between two automatic checks. A release can follow another within hours (0.10.0
-/// and 0.10.1 came out the same day), so Arke looks about once an hour, as VS Code does; just
+/// and 0.10.1 came out the same day), so Atheer looks about once an hour, as VS Code does; just
 /// under the hour, so the hourly timer in `lib.rs` isn't skipped by a few seconds' drift. When
 /// many people share one address the API limit falls back to the releases feed (`check`).
 const CHECK_EVERY_SECS: u64 = 50 * 60;
@@ -1892,7 +1892,7 @@ pub(crate) fn auto_check(cx: &mut App) {
     }
 }
 
-/// A package manager upgraded Arke while this process kept running in the background (#1920): the
+/// A package manager upgraded Atheer while this process kept running in the background (#1920): the
 /// new program is on disk, but this one still shows the old version. It is told as a downloaded
 /// update waiting for a restart is ([`UpdateState::Ready`]): the sidebar badge, and Settings >
 /// About with "Restart", which starts the new program and quits this one ([`restart`]). Looked at on
@@ -1932,7 +1932,7 @@ pub(crate) fn landed_while_resident(cx: &mut App) {
     .detach();
 }
 
-/// The version `exe` says it is (`arke --version` prints `arke 0.13.2`), as far as it tells.
+/// The version `exe` says it is (`atheer --version` prints `atheer 0.13.2`), as far as it tells.
 fn program_version(exe: &Path) -> String {
     std::process::Command::new(exe)
         .arg("--version")
@@ -2018,16 +2018,16 @@ mod tests {
             package_manager_for(Path::new(p), &roots)
         };
         assert_eq!(
-            pm(r"C:\Users\me\scoop\apps\arke\current\atheer.exe", &[]),
+            pm(r"C:\Users\me\scoop\apps\atheer\current\atheer.exe", &[]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
-            pm(r"D:\Tools\apps\arke\0.2.0\atheer.exe", &[r"D:\Tools\"]),
+            pm(r"D:\Tools\apps\atheer\0.2.0\atheer.exe", &[r"D:\Tools\"]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
             pm(
-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\atheer.exe",
+                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Atheer_x\atheer.exe",
                 &[]
             ),
             Some(PackageManager::Winget)
@@ -2119,7 +2119,7 @@ mod tests {
             format!(
                 "<entry>\n<id>tag:github.com,2008:Repository/1/{tag}</id>\n\
                  <link rel=\"alternate\" type=\"text/html\" \
-                 href=\"https://github.com/o/r/releases/tag/{tag}\"/>\n<title>Arke {tag}</title>\n\
+                 href=\"https://github.com/o/r/releases/tag/{tag}\"/>\n<title>Atheer {tag}</title>\n\
                  <content type=\"html\">{content}</content>\n</entry>\n"
             )
         };
@@ -2239,18 +2239,18 @@ mod tests {
         );
     }
 
-    /// Against the real releases: `cargo nextest run -p arke-app --run-ignored only live_`.
+    /// Against the real releases: `cargo nextest run -p atheer-app --run-ignored only live_`.
     /// The feed picks what the API picks, with the same files.
     #[test]
     #[ignore = "network"]
     fn live_channels() {
         let json = crate::platform::http::get_text(
-            "https://api.github.com/repos/Koimsurai/Arke/releases?per_page=30",
+            "https://api.github.com/repos/ahmed-mohamed-dawood/atheer/releases?per_page=30",
             &["Accept: application/vnd.github+json"],
         )
         .unwrap();
         let feed =
-            crate::platform::http::get_text("https://github.com/Koimsurai/Arke/releases.atom", &[])
+            crate::platform::http::get_text("https://github.com/ahmed-mohamed-dawood/atheer/releases.atom", &[])
                 .unwrap();
         for (current, channel) in [
             (v("0.3.0"), Channel::Stable),
@@ -2259,7 +2259,7 @@ mod tests {
         ] {
             let api = pick_for(&json, channel, &current, "-setup.exe").unwrap();
             let from_feed =
-                pick_from_feed_for(&feed, "Koimsurai/Arke", channel, &current, "-setup.exe")
+                pick_from_feed_for(&feed, "ahmed-mohamed-dawood/atheer", channel, &current, "-setup.exe")
                     .unwrap();
             assert_eq!(
                 (&from_feed.version, &from_feed.exe_url, &from_feed.sha_url),
@@ -2271,7 +2271,7 @@ mod tests {
         assert!(pick(&json, Channel::Stable, &v("0.3.0")).is_none_or(|r| !r.version.contains('-')));
         let latest = pick_from_feed_for(
             &feed,
-            "Koimsurai/Arke",
+            "ahmed-mohamed-dawood/atheer",
             Channel::Stable,
             &v("0.5.2"),
             ".exe",
@@ -2283,15 +2283,15 @@ mod tests {
     }
 
     /// #249 against the real releases, through an HTTP proxy as the download route
-    /// (`ARKE_TEST_PROXY=127.0.0.1:18080`): the 0.8.1 installer comes through the route whole.
+    /// (`ATHEER_TEST_PROXY=127.0.0.1:18080`): the 0.8.1 installer comes through the route whole.
     /// 0.8.1 predates update signatures, so its `.sha256` stands in for them here.
     #[test]
     #[ignore = "network"]
     fn live_download_through_a_proxy() {
-        let proxy = std::env::var("ARKE_TEST_PROXY").expect("ARKE_TEST_PROXY=host:port");
+        let proxy = std::env::var("ATHEER_TEST_PROXY").expect("ATHEER_TEST_PROXY=host:port");
         crate::update_route::set(&proxy);
         let url =
-            "https://github.com/Koimsurai/Arke/releases/download/v0.8.1/atheer-0.8.1-setup.exe";
+            "https://github.com/ahmed-mohamed-dawood/atheer/releases/download/v0.8.1/atheer-0.8.1-setup.exe";
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("atheer-live-route.exe");
         let mut file = std::fs::OpenOptions::new()
@@ -2317,7 +2317,7 @@ mod tests {
         .unwrap();
         let bytes = std::fs::read(&path).unwrap();
         crate::update_route::set("");
-        let actual = arke_core::format::hex(&Sha256::digest(&bytes));
+        let actual = atheer_core::format::hex(&Sha256::digest(&bytes));
         assert_eq!(
             sha.split_whitespace().next().map(str::to_ascii_lowercase),
             Some(actual),
@@ -2501,7 +2501,7 @@ mod tests {
     fn packages_name_their_package_manager() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let usr = tmp_dir.path().join("usr");
-        let exe = usr.join("bin").join("arke");
+        let exe = usr.join("bin").join("atheer");
         std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         std::fs::write(&exe, b"").unwrap();
         // A tarball install has no such file: it updates itself.
@@ -2521,7 +2521,7 @@ mod tests {
         std::fs::write(&marker, "something else").unwrap();
         assert_eq!(packaged_by(&exe, None, false), None);
         // Compiled for a distribution's package: no file needed.
-        let elsewhere = tmp_dir.path().join("opt").join("bin").join("arke");
+        let elsewhere = tmp_dir.path().join("opt").join("bin").join("atheer");
         assert_eq!(
             packaged_by(&elsewhere, Some("pacman"), false),
             Some(PackageManager::Pacman)
@@ -2533,7 +2533,7 @@ mod tests {
         // In the Nix store: read-only, so Nix's even with no file saying so.
         assert_eq!(
             packaged_by(
-                Path::new("/nix/store/0abc-atheer-0.13.0/bin/arke"),
+                Path::new("/nix/store/0abc-atheer-0.13.0/bin/atheer"),
                 None,
                 false
             ),
@@ -2545,7 +2545,7 @@ mod tests {
         );
     }
 
-    /// Arke's repositories are found where their instructions put them, for each package manager.
+    /// Atheer's repositories are found where their instructions put them, for each package manager.
     #[test]
     fn a_set_up_repository_is_found() {
         let tmp_dir = tempfile::tempdir().unwrap();
@@ -2577,9 +2577,9 @@ mod tests {
         );
         assert!(!has_repository(PackageManager::Pacman, root));
         assert!(!has_repository(PackageManager::Apt, root));
-        let site = "https://koimsurai.github.io/arke-packages";
+        let site = "https://koimsurai.github.io/atheer-packages";
         write(
-            "etc/apt/sources.list.d/arke.sources",
+            "etc/apt/sources.list.d/atheer.sources",
             &format!("URIs: {site}/deb\n"),
         );
         write(
@@ -2592,7 +2592,7 @@ mod tests {
         );
         write(
             "etc/pacman.conf",
-            &format!("[arke]\nServer = {site}/arch/rc/$arch\n"),
+            &format!("[atheer]\nServer = {site}/arch/rc/$arch\n"),
         );
         for manager in managers {
             assert!(has_repository(manager, root), "{manager:?} set up");
@@ -2600,22 +2600,22 @@ mod tests {
         assert!(has_repository(PackageManager::Nix, root));
     }
 
-    /// On NixOS an Arke from the store is the system configuration's, unless a user's profile
+    /// On NixOS an Atheer from the store is the system configuration's, unless a user's profile
     /// runs it; elsewhere Nix installs only into profiles.
     #[cfg(unix)]
     #[test]
     fn nixos_tells_a_profile_from_the_system() {
         let tmp_dir = tempfile::tempdir().unwrap();
-        let store = tmp_dir.path().join("store").join("0abc-arke").join("bin");
+        let store = tmp_dir.path().join("store").join("0abc-atheer").join("bin");
         std::fs::create_dir_all(&store).unwrap();
-        let exe = store.join("arke");
+        let exe = store.join("atheer");
         std::fs::write(&exe, b"").unwrap();
         let profile = tmp_dir.path().join("profile");
         let profiles = [profile.clone()];
         assert_eq!(nix_install(&exe, true, &profiles), PackageManager::NixOs);
         assert_eq!(nix_install(&exe, false, &profiles), PackageManager::Nix);
         std::fs::create_dir_all(profile.join("bin")).unwrap();
-        std::os::unix::fs::symlink(&exe, profile.join("bin/arke")).unwrap();
+        std::os::unix::fs::symlink(&exe, profile.join("bin/atheer")).unwrap();
         assert_eq!(nix_install(&exe, true, &profiles), PackageManager::Nix);
         assert_eq!(nix_profiles(None), Vec::<PathBuf>::new());
     }
@@ -2632,9 +2632,9 @@ mod tests {
             let gz = flate2::write::GzEncoder::new(file, flate2::Compression::fast());
             let mut builder = tar::Builder::new(gz);
             for (path, data) in [
-                ("./atheer.app/share/doc/arke/LICENSE", &b"license"[..]),
-                ("./atheer.app/bin/arke", &b"new program"[..]),
-                ("./atheer.app/bin/arke-video-host", &b"new host"[..]),
+                ("./atheer.app/share/doc/atheer/LICENSE", &b"license"[..]),
+                ("./atheer.app/bin/atheer", &b"new program"[..]),
+                ("./atheer.app/bin/atheer-video-host", &b"new host"[..]),
             ] {
                 let mut header = tar::Header::new_gnu();
                 header.set_size(data.len() as u64);
@@ -2644,15 +2644,15 @@ mod tests {
             }
             builder.into_inner().unwrap().finish().unwrap();
         }
-        let exe = dir.join("arke");
-        let host = dir.join("arke-video-host");
+        let exe = dir.join("atheer");
+        let host = dir.join("atheer-video-host");
         std::fs::write(&exe, b"old program").unwrap();
         std::fs::write(&host, b"old host").unwrap();
         swap_in(&tarball, &exe).unwrap();
         assert_eq!(std::fs::read(&exe).unwrap(), b"new program");
         assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"old program");
         assert_eq!(std::fs::read(&host).unwrap(), b"new host");
-        assert!(!dir.join("arke-video-host.new").exists());
+        assert!(!dir.join("atheer-video-host.new").exists());
         // The download goes once it is in (`install`), not here.
         assert!(tarball.exists());
         #[cfg(unix)]
@@ -2679,7 +2679,7 @@ mod tests {
             Err(UpdateError::Replace(_))
         ));
         assert_eq!(std::fs::read(&exe).unwrap(), b"new program");
-        assert!(!dir.join("arke.new").exists());
+        assert!(!dir.join("atheer.new").exists());
     }
 
     #[test]
@@ -2988,7 +2988,7 @@ mod tests {
 
         let good = signed(
             "atheer-0.9.0.exe",
-            b"new arke",
+            b"new atheer",
             ("atheer-0.9.0.exe", "0.9.0"),
         );
         let held = check_download_with(&good, ".exe", &verify).unwrap();
@@ -2999,7 +2999,7 @@ mod tests {
             assert!(std::fs::remove_file(&good).is_err());
         }
         // Others may still read it, as Windows does to run it.
-        assert_eq!(std::fs::read(&good).unwrap(), b"new arke");
+        assert_eq!(std::fs::read(&good).unwrap(), b"new atheer");
         drop(held);
         let setup = signed(
             "atheer-0.9.0-setup.exe",
@@ -3029,7 +3029,7 @@ mod tests {
         // Signed, but for another version than its name says.
         let renamed = signed(
             "atheer-2.0.0.exe",
-            b"new arke",
+            b"new atheer",
             ("atheer-0.9.0.exe", "0.9.0"),
         );
         assert!(check_download_with(&renamed, ".exe", &verify).is_err());

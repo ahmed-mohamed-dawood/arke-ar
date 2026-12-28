@@ -309,7 +309,7 @@ impl Explorer {
                 },
                 |b| {
                     gpui::point(
-                        if arke_ui::direction::is_rtl() {
+                        if atheer_ui::direction::is_rtl() {
                             b.right()
                         } else {
                             b.left()
@@ -324,8 +324,8 @@ impl Explorer {
         }
         if m.shift && m.alt && !m.control && !m.platform {
             let to = match key {
-                "left" if arke_ui::direction::is_rtl() => Some(KeyMove::Later),
-                "right" if arke_ui::direction::is_rtl() => Some(KeyMove::Earlier),
+                "left" if atheer_ui::direction::is_rtl() => Some(KeyMove::Later),
+                "right" if atheer_ui::direction::is_rtl() => Some(KeyMove::Earlier),
                 "left" => Some(KeyMove::Earlier),
                 "right" => Some(KeyMove::Later),
                 "home" => Some(KeyMove::First),
@@ -414,7 +414,7 @@ impl FlyoutKeys {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Choice {
     /// Sort: a column.
-    SortBy(arke_core::SortColumn),
+    SortBy(atheer_core::SortColumn),
     /// Sort: ascending (`true`) or descending.
     SortOrder(bool),
     /// Sort: where folders go (#309).
@@ -422,7 +422,7 @@ pub(super) enum Choice {
     /// Sort: not grouped.
     GroupOff,
     /// Sort: grouped by a column, or by the sort's (`None`, #402).
-    GroupBy(Option<arke_core::SortColumn>),
+    GroupBy(Option<atheer_core::SortColumn>),
     /// Sort: folders as a group of their own (#995).
     FoldersOwnGroup,
     /// Sort: the segment that opens the other columns to group by.

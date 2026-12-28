@@ -39,18 +39,18 @@ pub struct KnownFolders {
     pub temp: Vec<PathBuf>,
     /// `%USERPROFILE%`.
     pub profile: Option<PathBuf>,
-    /// Arke's own folders (settings, the log, caches, this index itself), as the app's paths name
-    /// them: what Arke writes all the time while it runs is not a change to index.
-    pub arke: Vec<PathBuf>,
+    /// Atheer's own folders (settings, the log, caches, this index itself), as the app's paths name
+    /// them: what Atheer writes all the time while it runs is not a change to index.
+    pub atheer: Vec<PathBuf>,
 }
 
 impl KnownFolders {
-    /// This user's system folders, from the environment (Windows; none elsewhere), with Arke's
-    /// own folders `arke` (on every system).
-    pub fn of_this_user(arke: Vec<PathBuf>) -> Self {
+    /// This user's system folders, from the environment (Windows; none elsewhere), with Atheer's
+    /// own folders `atheer` (on every system).
+    pub fn of_this_user(atheer: Vec<PathBuf>) -> Self {
         if !cfg!(windows) {
             return Self {
-                arke,
+                atheer,
                 ..Self::default()
             };
         }
@@ -66,7 +66,7 @@ impl KnownFolders {
             windows: var("SystemRoot").or_else(|| var("windir")),
             temp: ["TEMP", "TMP"].into_iter().filter_map(var).collect(),
             profile: var("USERPROFILE"),
-            arke,
+            atheer,
         }
     }
 
@@ -219,7 +219,7 @@ impl DefaultExclusions {
                     r"Microsoft\Windows\Containers",
                 )]),
             ),
-            DefaultRule::new("arke", Finds::Itself, known.arke.clone()),
+            DefaultRule::new("atheer", Finds::Itself, known.atheer.clone()),
         ];
         rules.into_iter().filter(|r| !r.places.is_empty()).collect()
     }
@@ -318,9 +318,9 @@ mod tests {
             windows: Some(PathBuf::from(r"C:\Windows")),
             temp: vec![PathBuf::from(r"C:\Users\me\AppData\Local\Temp")],
             profile: Some(PathBuf::from(r"C:\Users\me")),
-            arke: vec![
-                PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke"),
-                PathBuf::from(r"C:\Users\me\AppData\Local\Arke"),
+            atheer: vec![
+                PathBuf::from(r"C:\Users\me\AppData\Roaming\Atheer"),
+                PathBuf::from(r"C:\Users\me\AppData\Local\Atheer"),
             ],
         }
     }
@@ -373,28 +373,28 @@ mod tests {
         assert!(!shared.excludes(Path::new(r"D:\")));
     }
 
-    /// Arke's own folders (its settings, log, caches and this index) are left out: what it writes
-    /// there while it runs is no change to index. A folder of the user's named Arke isn't.
+    /// Atheer's own folders (its settings, log, caches and this index) are left out: what it writes
+    /// there while it runs is no change to index. A folder of the user's named Atheer isn't.
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn arkes_own_folders_are_left_out() {
         let rules = DefaultExclusions::new(&known(), &[]);
         let out = |p: &str| rules.excludes(Path::new(p));
-        assert!(out(r"C:\Users\me\AppData\Roaming\Arke"));
-        assert!(out(r"c:\users\me\appdata\local\arke"));
-        assert!(!out(r"D:\Projects\Arke"));
+        assert!(out(r"C:\Users\me\AppData\Roaming\Atheer"));
+        assert!(out(r"c:\users\me\appdata\local\atheer"));
+        assert!(!out(r"D:\Projects\Atheer"));
         assert_eq!(
             rules
-                .rule_of(Path::new(r"C:\Users\me\AppData\Local\Arke"))
+                .rule_of(Path::new(r"C:\Users\me\AppData\Local\Atheer"))
                 .map(|r| r.id),
-            Some("arke")
+            Some("atheer")
         );
         // Added back like any other.
-        let back = DefaultExclusions::new(&known(), &["arke".to_owned()]);
-        assert!(!back.excludes(Path::new(r"C:\Users\me\AppData\Roaming\Arke")));
+        let back = DefaultExclusions::new(&known(), &["atheer".to_owned()]);
+        assert!(!back.excludes(Path::new(r"C:\Users\me\AppData\Roaming\Atheer")));
         // Known on every system, from the app's own paths.
         let only = KnownFolders {
-            arke: vec![PathBuf::from(r"C:\data")],
+            atheer: vec![PathBuf::from(r"C:\data")],
             ..KnownFolders::default()
         };
         assert_eq!(DefaultExclusions::all(&only).len(), 1);

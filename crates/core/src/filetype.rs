@@ -184,7 +184,7 @@ pub fn wants_url_icon(entry: &Entry) -> bool {
 /// formats people tell by their program's icon (CAD, 3D), get the icon Windows has for the type,
 /// from the program registered for it, as in File Explorer. Looked up by extension only, so it
 /// reads nothing (cloud placeholders and network files included). Where no program is
-/// registered, Arke's own picture shows, with the extension on it.
+/// registered, Atheer's own picture shows, with the extension on it.
 pub fn wants_type_icon(entry: &Entry) -> bool {
     is_other_type(entry) && Look::of_extension(entry.extension()).is_none_or(|l| l.system_first)
 }
@@ -447,9 +447,9 @@ fn remember_kind(key: SeenKey, kind: FileKind) {
     seen.insert(key, kind);
 }
 
-/// [`sniffed_kind`] for the preview, which also looks into a file of a type Arke has no kind for
+/// [`sniffed_kind`] for the preview, which also looks into a file of a type Atheer has no kind for
 /// (`.ahk`, `.csproj`, a program's own; #1037): its content says whether it is text or something
-/// else Arke shows. The list doesn't, whose icons go by the type. Background threads only.
+/// else Atheer shows. The list doesn't, whose icons go by the type. Background threads only.
 pub fn preview_kind(fs: &dyn Fs, path: &Path, entry: &Entry) -> FileKind {
     if !is_unknown_type(entry) {
         return sniffed_kind(fs, path, entry);
@@ -464,7 +464,7 @@ pub fn preview_kind(fs: &dyn Fs, path: &Path, entry: &Entry) -> FileKind {
     })
 }
 
-/// A file of a type Arke has no kind for, whose content may tell. Like [`maybe_untyped`], never an
+/// A file of a type Atheer has no kind for, whose content may tell. Like [`maybe_untyped`], never an
 /// online-only file.
 pub fn is_unknown_type(entry: &Entry) -> bool {
     is_other_type(entry) && !entry.is_cloud_placeholder() && entry.size > 0
@@ -496,7 +496,7 @@ pub fn can_audio_thumbnail(entry: &Entry) -> bool {
         && kind_for_extension(entry.extension()) == FileKind::Audio
 }
 
-/// A design file that carries a picture of itself (#365), read by `arke_core::design` without
+/// A design file that carries a picture of itself (#365), read by `atheer_core::design` without
 /// asking Windows' thumbnail handlers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DesignFile {
@@ -546,7 +546,7 @@ pub fn can_pdf_thumbnail(entry: &Entry) -> bool {
 /// keeps its icon.
 pub const MAX_OVERSIZED_SOURCE: u64 = 1024 * 1024 * 1024;
 
-/// An image or PDF too big for Arke to make a thumbnail of itself gets Windows' thumbnail, as File
+/// An image or PDF too big for Atheer to make a thumbnail of itself gets Windows' thumbnail, as File
 /// Explorer shows it, made in the thumbnail host like a video's. Not cloud placeholders: making
 /// one reads the file.
 pub fn can_oversized_thumbnail(entry: &Entry) -> bool {
@@ -579,21 +579,21 @@ fn is_decodable_image_extension(ext: &str) -> bool {
     )
 }
 
-/// Whether `ext` (lowercase, no dot) is a picture format Arke has no decoder for, so only Windows
+/// Whether `ext` (lowercase, no dot) is a picture format Atheer has no decoder for, so only Windows
 /// can make its thumbnail and preview: through the provider registered for it (the Store's image
 /// extensions, or a program that installs one), as File Explorer does (#1392). JPEG XL is one of
-/// them (#1657), whose size Arke does read from the file's start ([`is_jxl_extension`]).
+/// them (#1657), whose size Atheer does read from the file's start ([`is_jxl_extension`]).
 pub fn is_shell_image_extension(ext: &str) -> bool {
     matches!(ext, "heic" | "heif" | "avif") || is_jxl_extension(ext)
 }
 
-/// Whether `ext` (lowercase, no dot) is JPEG XL, whose pixel size `arke_core::photo_header` reads
-/// from the codestream's header though Arke can't decode the picture (#1661).
+/// Whether `ext` (lowercase, no dot) is JPEG XL, whose pixel size `atheer_core::photo_header` reads
+/// from the codestream's header though Atheer can't decode the picture (#1661).
 pub fn is_jxl_extension(ext: &str) -> bool {
     ext == "jxl"
 }
 
-/// A picture Arke can't decode (see [`is_shell_image_extension`]) gets Windows' thumbnail, made in
+/// A picture Atheer can't decode (see [`is_shell_image_extension`]) gets Windows' thumbnail, made in
 /// the thumbnail host like a video's; with no provider registered it keeps its icon. Not cloud
 /// placeholders: making one reads the file. The limit is the one for oversized pictures.
 pub fn can_shell_image_thumbnail(entry: &Entry) -> bool {
@@ -626,7 +626,7 @@ pub fn can_raw_thumbnail(entry: &Entry) -> bool {
         && crate::raw::is_raw_extension(entry.extension())
 }
 
-/// Pictures whose size and day the photo wall reads from their header (#289): the formats Arke
+/// Pictures whose size and day the photo wall reads from their header (#289): the formats Atheer
 /// decodes, camera raw files and JPEG XL (#1661). Only a few small reads at the start, whatever
 /// the size; never a cloud placeholder.
 pub fn can_read_photo_header(entry: &Entry) -> bool {
@@ -748,7 +748,7 @@ mod tests {
     }
 
     /// Camera raw files are pictures, thumbnailed from the preview they carry (#333); the photo
-    /// wall reads the header of raw files and of the formats Arke decodes (#289).
+    /// wall reads the header of raw files and of the formats Atheer decodes (#289).
     #[test]
     fn raw_files_are_pictures_with_their_own_preview() {
         for name in [
@@ -774,7 +774,7 @@ mod tests {
     }
 
     /// Office documents ask Windows for a thumbnail; not empty ones, cloud placeholders or PDFs
-    /// (which Arke renders itself).
+    /// (which Atheer renders itself).
     #[test]
     fn office_documents_ask_windows() {
         assert!(can_office_thumbnail(&file("Report.DOCX", 1000)));
@@ -920,7 +920,7 @@ mod tests {
         assert_eq!(sniffed_kind(fs.as_ref(), &named, &entry), FileKind::Text);
     }
 
-    /// A type Arke has no kind for is told by its content where the preview reads it (#1037), and
+    /// A type Atheer has no kind for is told by its content where the preview reads it (#1037), and
     /// only there; one it knows never is.
     #[test]
     fn the_preview_looks_into_types_it_does_not_know() {
@@ -1136,7 +1136,7 @@ mod tests {
         assert!(!wants_system_icon(&dir));
     }
 
-    /// Images and PDFs over Arke's own size limits go to Windows instead, up to a ceiling.
+    /// Images and PDFs over Atheer's own size limits go to Windows instead, up to a ceiling.
     #[test]
     fn oversized_images_and_pdfs_ask_windows() {
         let asks = |name: &str, size: u64| can_oversized_thumbnail(&file(name, size));
@@ -1189,15 +1189,15 @@ mod tests {
         assert!(!can_shell_image_thumbnail(&heic_offline));
     }
 
-    /// HEIC, HEIF and AVIF are pictures Arke can't decode: Windows is asked for them (#1392), and
-    /// never for the formats Arke draws itself, so those aren't slowed by a second attempt.
+    /// HEIC, HEIF and AVIF are pictures Atheer can't decode: Windows is asked for them (#1392), and
+    /// never for the formats Atheer draws itself, so those aren't slowed by a second attempt.
     #[test]
     fn undecodable_pictures_ask_windows() {
         for name in ["a.heic", "B.HEIF", "c.avif"] {
             let entry = file(name, 1000);
             assert_eq!(file_kind(&entry), FileKind::Image, "{name}");
             assert!(can_shell_image_thumbnail(&entry), "{name}");
-            assert!(!can_thumbnail(&entry), "{name}: Arke has no decoder");
+            assert!(!can_thumbnail(&entry), "{name}: Atheer has no decoder");
             assert!(!can_oversized_thumbnail(&entry), "{name}: not asked twice");
         }
         for name in [
@@ -1226,7 +1226,7 @@ mod tests {
             assert_eq!(file_kind(&entry), FileKind::Image, "{name}");
             assert!(can_shell_image_thumbnail(&entry), "{name}");
             assert!(can_read_photo_header(&entry), "{name}");
-            assert!(!can_thumbnail(&entry), "{name}: Arke has no decoder");
+            assert!(!can_thumbnail(&entry), "{name}: Atheer has no decoder");
             assert!(!can_oversized_thumbnail(&entry), "{name}: not asked twice");
         }
         assert!(!can_read_photo_header(&file("empty.jxl", 0)));

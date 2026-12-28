@@ -5,12 +5,12 @@
 //! A command for tests that makes every window draw again from nothing, so a picture taken before
 //! and one taken after can be compared: a difference is something that was drawn from an old state.
 //!
-//! It is hidden. It exists only in a process started with `ARKE_TEST_COMMANDS` set (the sender
-//! and the Arke it asks both need it), is no command of the palette or a setting, and is asked for
+//! It is hidden. It exists only in a process started with `ATHEER_TEST_COMMANDS` set (the sender
+//! and the Atheer it asks both need it), is no command of the palette or a setting, and is asked for
 //! through the integration API's channel (it is not in `docs/integration.md`):
 //!
 //! ```text
-//! set ARKE_TEST_COMMANDS=1
+//! set ATHEER_TEST_COMMANDS=1
 //! atheer.exe --api {"v":1,"cmd":"fresh_redraw"}
 //! ```
 //!
@@ -41,7 +41,7 @@ use gpui::App;
 use crate::workspace::Workspace;
 
 /// The environment variable that turns the test commands on.
-const ENV: &str = "ARKE_TEST_COMMANDS";
+const ENV: &str = "ATHEER_TEST_COMMANDS";
 
 /// Whether this process takes the test commands.
 pub(crate) fn enabled() -> bool {

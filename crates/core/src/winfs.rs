@@ -22,7 +22,7 @@
 //!   info, large fetch) and no allocation per file.
 //! - [`read_dir`]: folder listings, the same entries as std's but fetched in large batches (one
 //!   round trip to a file server per few hundred entries instead of a few dozen), on this PC's
-//!   drives without a call per entry ([`by_handle`]). `ARKE_OLD_LISTING=1` keeps to
+//!   drives without a call per entry ([`by_handle`]). `ATHEER_OLD_LISTING=1` keeps to
 //!   `FindFirstFileExW` ([`crate::fs::old_listing`]), and [`check`] compares the two.
 //! - [`is_network`]: whether a path is on a file server, from the drive type Windows records.
 
@@ -224,7 +224,7 @@ fn open_dir(path: &Path) -> io::Result<Handle> {
 }
 
 /// `ReadDirectoryChangesExW`, looked up at run time: kernel32 has it from Windows 10 1709 on, and
-/// a static import of a missing function would keep Arke from starting at all.
+/// a static import of a missing function would keep Atheer from starting at all.
 type ReadChangesEx = unsafe extern "system" fn(
     HANDLE,
     *mut core::ffi::c_void,
@@ -1553,20 +1553,20 @@ mod tests {
     }
 
     /// What listing a folder costs against std, and that both say the same of it: the folder
-    /// `ARKE_LIST_DIR` names (`cargo nextest run --release --workspace -E
+    /// `ATHEER_LIST_DIR` names (`cargo nextest run --release --workspace -E
     /// "test(folder_listing_speed)" --run-ignored all --no-capture`). Also worth running on a
     /// OneDrive folder, an exFAT disk and a subst drive. This crate's tests count every
     /// allocation, which costs the threads that help with a big folder the most: for real numbers
-    /// take `arke --bench list`.
+    /// take `atheer --bench list`.
     #[test]
-    #[ignore = "benchmark: lists the folder in ARKE_LIST_DIR"]
+    #[ignore = "benchmark: lists the folder in ATHEER_LIST_DIR"]
     #[expect(
         clippy::print_stdout,
         reason = "a benchmark run by hand prints its timings"
     )]
     fn folder_listing_speed() {
         const ROUNDS: usize = 15;
-        let dir = PathBuf::from(std::env::var_os("ARKE_LIST_DIR").expect("ARKE_LIST_DIR"));
+        let dir = PathBuf::from(std::env::var_os("ATHEER_LIST_DIR").expect("ATHEER_LIST_DIR"));
         assert_eq!(rows(&dir), std_rows(&dir));
         let median = |name: &str, list: &dyn Fn() -> Vec<Entry>| {
             let mut took: Vec<Duration> = (0..ROUNDS)
@@ -1582,7 +1582,7 @@ mod tests {
             println!("{name}: {:.2?}", took[ROUNDS / 2]);
         };
         println!("{} items", list_of(&dir).len());
-        median("arke", &|| list_of(&dir));
+        median("atheer", &|| list_of(&dir));
         median("FindFirstFileExW", &|| {
             find_dir(&wide(dir.join("*")), volume_of(&dir))
                 .unwrap()
@@ -1855,7 +1855,7 @@ mod tests {
         let changes = Sink::Changes(Arc::new(Box::new(|_| {}) as ChangeCallback));
         let here = tempfile::tempdir().unwrap();
         let dir = open_dir(here.path()).unwrap();
-        let root = Path::new(r"\\arke-2517\vol\docs");
+        let root = Path::new(r"\\atheer-2517\vol\docs");
         assert!(is_network(root));
         let first = |path: &Path, network| {
             Records::first(&changes, path, || may_ask_extended(path, &dir, network))
@@ -2030,7 +2030,7 @@ mod tests {
     /// describe is what stat says, and a deleted file needs no lookup. Closing returns at once.
     #[test]
     fn described_changes_match_stat() {
-        let dir = std::env::temp_dir().join(format!("arke-winfs-ex-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("atheer-winfs-ex-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let seen: Arc<Mutex<Vec<Change>>> = Arc::default();
@@ -2093,7 +2093,7 @@ mod tests {
     /// the folder was opened with (#645).
     #[test]
     fn a_folder_past_260_characters_is_watched() {
-        let base = std::env::temp_dir().join(format!("arke-winfs-long-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("atheer-winfs-long-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let dir = base.join("a".repeat(200)).join("b".repeat(100));
         assert!(dir.as_os_str().len() > 260);

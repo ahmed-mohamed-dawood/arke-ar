@@ -155,7 +155,7 @@ pub(crate) struct SettingsPanel {
     /// The window it is in: its title bar's drag areas and tab strip are the window's.
     workspace: WeakEntity<Workspace>,
     /// The window's file system, which the background image's thumbnail is read from.
-    fs: Arc<dyn arke_core::Fs>,
+    fs: Arc<dyn atheer_core::Fs>,
     /// The window's shell, which writes dates the way the file list does (About › Last checked).
     shell: Arc<dyn crate::shell::Shell>,
     pub(super) focus: FocusHandle,
@@ -252,7 +252,7 @@ pub(crate) struct SettingsPanel {
     slider_drags: Rc<RefCell<HashMap<&'static str, Rc<Cell<bool>>>>>,
     /// The details columns' labels while one is dragged or moved by key (#2229).
     column_moves: sorting::ColumnMoves,
-    /// "Remove Arke from this PC" confirmation, when open.
+    /// "Remove Atheer from this PC" confirmation, when open.
     #[cfg(windows)]
     pub(super) uninstall: Option<super::uninstall_page::UninstallAsk>,
     /// The confirmation, cancelled and fading out.
@@ -260,7 +260,7 @@ pub(crate) struct SettingsPanel {
     pub(super) uninstall_closing:
         Option<crate::motion::Leaving<super::uninstall_page::UninstallAsk>>,
     /// Whether Windows sends the taskbar's File Explorer icon straight to File Explorer, read once
-    /// when the page opens (#1281); Integration says so under "Open folders in Arke".
+    /// when the page opens (#1281); Integration says so under "Open folders in Atheer".
     pub(super) direct_launch: bool,
     /// The search box in the title bar and what it found (#400).
     search: search::Search,
@@ -365,7 +365,7 @@ impl Browse {
                 "*.json",
                 downloads,
             ),
-            // The themes already imported live in Arke's themes folder, so start there.
+            // The themes already imported live in Atheer's themes folder, so start there.
             Self::ThemeFile => (
                 t!("settings.theme_import_title"),
                 t!("settings.filter_themes"),
@@ -386,7 +386,7 @@ impl Browse {
 /// A theme becomes the interface's: the file is remembered (its colours are applied from it at the
 /// start and on every change, `follow_settings::follow_theme`), and its dock block is written into
 /// the dock's own settings, which the dock reads as it draws.
-fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mut App) {
+fn apply_theme_file(theme: &atheer_core::theme_file::Theme, kept: PathBuf, cx: &mut App) {
     let split = crate::settings::DockSplit::from_theme(&theme.dock.split);
     let place = crate::settings::DockPlace::from_theme(&theme.dock.align);
     let glass = crate::settings::DockTheme::from_theme(&theme.dock.glass);
@@ -408,7 +408,7 @@ fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mu
         s.dock_place = place;
         s.dock_theme = glass;
         s.dock_opacity = opacity;
-        // An empty row would leave the dock with nothing to draw: the file said no id Arke knows.
+        // An empty row would leave the dock with nothing to draw: the file said no id Atheer knows.
         if !order.is_empty() {
             s.dock_order = order;
         }
@@ -429,7 +429,7 @@ fn nav_w_compact() -> gpui::Pixels {
     crate::theme::scaled_px(56.)
 }
 
-/// The line that sets the last category, about Arke itself, apart from the settings.
+/// The line that sets the last category, about Atheer itself, apart from the settings.
 fn nav_line() -> AnyElement {
     div()
         .flex_none()
@@ -577,7 +577,7 @@ pub(super) struct Page<'a> {
     pub(super) window: &'a Window,
 }
 
-/// The General page, where the settings' backup is: the "Import Arke settings" context menu
+/// The General page, where the settings' backup is: the "Import Atheer settings" context menu
 /// opens it.
 pub(super) const GENERAL: usize = 0;
 
@@ -758,17 +758,17 @@ impl Workspace {
         cx.notify();
     }
 
-    /// A theme file the user picked: read and checked on a thread of its own, kept in Arke's
+    /// A theme file the user picked: read and checked on a thread of its own, kept in Atheer's
     /// themes folder under the id it carries (so it can be applied again after the downloaded
     /// file is gone), and made the interface's. Its dock block becomes the dock's settings, which
     /// the dock reads as it draws. A file the reader refuses is said in the row, not applied.
     fn import_theme(&self, path: PathBuf, cx: &mut Context<Self>) {
-        let (tx, rx) = flume::bounded::<Result<(arke_core::theme_file::Read, PathBuf), String>>(1);
+        let (tx, rx) = flume::bounded::<Result<(atheer_core::theme_file::Read, PathBuf), String>>(1);
         crate::explorer::spawn_thread("theme-import", move || {
             let result = std::fs::read_to_string(&path)
                 .map_err(|err| format!("{path}: {err}", path = path.display()))
                 .and_then(|text| {
-                    let read = arke_core::theme_file::read(&text)
+                    let read = atheer_core::theme_file::read(&text)
                         .map_err(|err| appearance::theme_error(&err))?;
                     // Kept as the site gave it, under the id it carries.
                     let kept = match crate::platform::themes_dir() {
@@ -879,16 +879,16 @@ impl Workspace {
         }
     }
 
-    /// Shows `path`, selected, in Arke (not in File Explorer: someone who opens folders in Arke
-    /// expects Arke here too). It goes through the same call as every other "show in Arke": a tab
+    /// Shows `path`, selected, in Atheer (not in File Explorer: someone who opens folders in Atheer
+    /// expects Atheer here too). It goes through the same call as every other "show in Atheer": a tab
     /// already showing the folder comes forward, else a new tab opens, and Settings stays where it
     /// is (#2045).
     fn reveal_in_tab(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((folder, name)) = arke_core::path::folder_and_name(path) else {
+        let Some((folder, name)) = atheer_core::path::folder_and_name(path) else {
             return;
         };
         self.open_external(
-            arke_core::takeover::Target::Folder(folder),
+            atheer_core::takeover::Target::Folder(folder),
             vec![Arc::from(name)],
             window,
             cx,
@@ -977,7 +977,7 @@ impl SettingsPanel {
     )]
     fn new(
         workspace: WeakEntity<Workspace>,
-        (fs, shell): (Arc<dyn arke_core::Fs>, Arc<dyn crate::shell::Shell>),
+        (fs, shell): (Arc<dyn atheer_core::Fs>, Arc<dyn crate::shell::Shell>),
         dropdown_window: Rc<Cell<Option<gpui::AnyWindowHandle>>>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -2045,7 +2045,7 @@ impl SettingsPanel {
 mod tests {
     use super::*;
 
-    /// The "Import Arke settings" menu opens General, where the backup is.
+    /// The "Import Atheer settings" menu opens General, where the backup is.
     #[test]
     fn the_import_opens_the_page_with_the_backup() {
         assert_eq!(PAGES[GENERAL].id, registry::PageId::General);

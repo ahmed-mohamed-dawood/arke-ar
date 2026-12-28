@@ -67,7 +67,7 @@ fn hung_network_share_never_blocks_ui(cx: &mut TestAppContext) {
         assert_eq!(
             v.history
                 .back_target()
-                .and_then(arke_core::Location::as_folder),
+                .and_then(atheer_core::Location::as_folder),
             Some(Path::new(r"C:\home"))
         );
     });
@@ -407,7 +407,7 @@ fn lost_watch_changes_relist_the_folder(cx: &mut TestAppContext) {
     for i in 0..5000 {
         fs.add_file(dir_path, &format!("extracted-{i:04}.txt"), 1);
     }
-    fs.emit(dir_path, &arke_core::fs::WatchEvent::Rescan);
+    fs.emit(dir_path, &atheer_core::fs::WatchEvent::Rescan);
     wait_until(cx, &view, "relisted", |v| names(v).len() == 5003);
     watching(&fs);
     fs.add_file(dir_path, "later.txt", 1);
@@ -519,7 +519,7 @@ fn opening_files_and_loading_places_run_off_ui_thread(cx: &mut TestAppContext) {
     );
 }
 
-/// A file opens in the view's order, so Photos' previous and next follow Arke's sort.
+/// A file opens in the view's order, so Photos' previous and next follow Atheer's sort.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn opened_files_carry_the_view_sort(cx: &mut TestAppContext) {

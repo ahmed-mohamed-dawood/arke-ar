@@ -5,7 +5,7 @@
 //! Ctrl+T: "go to" (like Arc's new tab bar).
 //!
 //! Candidates are recent folders, known locations and open tabs, fuzzy-matched as paths
-//! (`arke_core::filter::rank_paths`, pure computation). When the query looks like a path (`:`, `\`,
+//! (`atheer_core::filter::rank_paths`, pure computation). When the query looks like a path (`:`, `\`,
 //! `%`, `~`, ...), the first row is "go to this path". The filesystem is never touched; navigation
 //! handles missing paths.
 //!
@@ -22,7 +22,7 @@ use rust_i18n::t;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::filter::rank_paths;
+use atheer_core::filter::rank_paths;
 use gpui::{
     App, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable, HighlightStyle,
     KeyBinding, SharedString, StyledText, Subscription, Window, actions, div, prelude::*, svg,
@@ -223,7 +223,7 @@ impl LocationPalette {
         if query.is_empty() {
             rows.push(Row {
                 candidate: Candidate {
-                    label: arke_core::path::shown_text(&self.current),
+                    label: atheer_core::path::shown_text(&self.current),
                     icon: None,
                     target: Target::Path(self.current.clone()),
                     source: Source::Current,
@@ -248,10 +248,10 @@ impl LocationPalette {
             });
         } else if looks_like_path(query) {
             let expanded = self.shell.expand_env(query);
-            if let Some(path) = arke_core::path::resolve_input(&self.current, &expanded) {
+            if let Some(path) = atheer_core::path::resolve_input(&self.current, &expanded) {
                 rows.push(Row {
                     candidate: Candidate {
-                        label: arke_core::path::shown_text(&path),
+                        label: atheer_core::path::shown_text(&path),
                         icon: None,
                         target: Target::Path(path),
                         source: Source::Typed,
@@ -516,7 +516,7 @@ fn styled(
 
 /// Query looks like a path: absolute, env var, home, relative, or containing separators.
 fn looks_like_path(query: &str) -> bool {
-    if arke_core::index_query::has_filter_syntax(query) {
+    if atheer_core::index_query::has_filter_syntax(query) {
         return false;
     }
     query.contains(':')

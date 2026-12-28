@@ -3,13 +3,13 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Windows' own icons for folders, known folders, file types and drives, for the list and the
-//! sidebar when they are chosen over Arke's (#500). Background threads: the shell reads its icon
+//! sidebar when they are chosen over Atheer's (#500). Background threads: the shell reads its icon
 //! files, and a drive's look needs the drive.
 
 use std::ffi::OsStr;
 use std::path::Path;
 
-use arke_core::thumbs::Thumbnail;
+use atheer_core::thumbs::Thumbnail;
 use windows::Win32::Storage::FileSystem::{
     FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_FLAGS_AND_ATTRIBUTES,
 };
@@ -106,7 +106,7 @@ mod tests {
             assert!(drive(Path::new(r"C:\"), px).is_some(), "the drive's");
         }
         let blank = of_type("", 32).expect("the blank document");
-        assert_eq!(Some(blank), of_type("arke-unregistered-type", 32));
+        assert_eq!(Some(blank), of_type("atheer-unregistered-type", 32));
         assert_ne!(folder(32), of_type("", 32));
         // Its own, not the plain folder's.
         let desktop = known_folder(&FOLDERID_Desktop, 32).expect("the desktop's");

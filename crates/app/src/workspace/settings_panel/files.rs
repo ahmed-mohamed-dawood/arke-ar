@@ -133,7 +133,7 @@ fn thumbnail_controls(s: &Settings, cx: &mut Context<SettingsPanel>) -> AnyEleme
     else {
         return toggle;
     };
-    let size = arke_core::format::format_size_base(bytes, s.decimal_sizes);
+    let size = atheer_core::format::format_size_base(bytes, s.decimal_sizes);
     let clear = text_button(
         "clear-thumbnail-cache",
         t!("settings.clear_thumbnail_cache", size = size),
@@ -331,7 +331,7 @@ pub(super) const PREVIEW_PLACEHOLDER: &str = if cfg!(windows) {
     "program {file}"
 };
 
-/// The program Space hands an item to instead of Arke's own Quick Look.
+/// The program Space hands an item to instead of Atheer's own Quick Look.
 pub(super) fn external_preview(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let input = &p.panel.preview_input;
     let focused = input.focus_handle(cx).is_focused(p.window);
@@ -359,7 +359,7 @@ pub(super) fn external_preview_switch(p: &Page<'_>, cx: &mut Context<SettingsPan
     )
 }
 
-/// The program copies and moves go to instead of Arke's engine.
+/// The program copies and moves go to instead of Atheer's engine.
 pub(super) fn external_copy(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let input = &p.panel.copy_input;
     let focused = input.focus_handle(cx).is_focused(p.window);

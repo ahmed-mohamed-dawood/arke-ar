@@ -540,14 +540,14 @@ fn folders_dropped_on_the_split_button_open_side_by_side(cx: &mut TestAppContext
 fn a_new_window_opens_split_as_the_last_one_was(cx: &mut TestAppContext) {
     let (ws, vcx) = window(cx, ABC, 1400.);
     let services = Services {
-        fs: folders(ABC) as Arc<dyn arke_core::fs::Fs>,
+        fs: folders(ABC) as Arc<dyn atheer_core::fs::Fs>,
         shell: Arc::new(FakeShell::default()),
         remotes: crate::remote_shell::test_remotes(),
     };
     let cx = &mut vcx.cx;
     let open = |cx: &mut TestAppContext| {
         let asked = crate::app_windows::Asked {
-            target: arke_core::takeover::Target::Folder(p(r"C:\b")),
+            target: atheer_core::takeover::Target::Folder(p(r"C:\b")),
             select: Vec::new(),
         };
         let now = std::time::Instant::now();

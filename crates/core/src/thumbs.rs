@@ -211,7 +211,7 @@ pub fn decode_thumbnail(bytes: &[u8], max_side: u32) -> Result<Thumbnail, Decode
     decode_photo(bytes, max_side).map(|p| p.image)
 }
 
-/// Decodes a whole picture of a known format that Arke or Windows made. For the user's own files
+/// Decodes a whole picture of a known format that Atheer or Windows made. For the user's own files
 /// use [`decode_photo`], which limits memory.
 ///
 /// The other crates call this rather than the `image` crate: each crate that decodes a picture
@@ -1655,8 +1655,8 @@ mod tests {
     }
 
     /// Peak memory while three threads (as many as the thumbnail loader runs) make 256 px grid
-    /// thumbnails of the JPEGs in `ARKE_PHOTOS` (default `%TEMP%\arke-test-d1-photos`). Run with
-    /// `cargo nextest run -p arke-core --run-ignored only --no-capture -E 'test(thumbnail_peak_memory)'`.
+    /// thumbnails of the JPEGs in `ATHEER_PHOTOS` (default `%TEMP%\atheer-test-d1-photos`). Run with
+    /// `cargo nextest run -p atheer-core --run-ignored only --no-capture -E 'test(thumbnail_peak_memory)'`.
     #[cfg(windows)]
     #[test]
     #[ignore = "benchmark: decodes a folder of photos of your own"]
@@ -1666,8 +1666,8 @@ mod tests {
     )]
     fn thumbnail_peak_memory() {
         use std::sync::atomic::{AtomicUsize, Ordering};
-        let dir = std::env::var_os("ARKE_PHOTOS").map_or_else(
-            || std::env::temp_dir().join("arke-test-d1-photos"),
+        let dir = std::env::var_os("ATHEER_PHOTOS").map_or_else(
+            || std::env::temp_dir().join("atheer-test-d1-photos"),
             std::path::PathBuf::from,
         );
         let files: Vec<std::path::PathBuf> = std::fs::read_dir(&dir)

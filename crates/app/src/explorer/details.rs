@@ -25,7 +25,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use arke_core::{Entry, Gen, SearchColumn};
+use atheer_core::{Entry, Gen, SearchColumn};
 use gpui::{
     AnyElement, ClickEvent, Context, IntoElement, MouseButton, MouseDownEvent, Pixels,
     SharedString, Window, div, prelude::*, px, svg,
@@ -439,7 +439,7 @@ impl Explorer {
                     .flex_none()
                     .text_color(theme::text_muted())
                     .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                        arke_ui::direction::rotation(if s.ascending {
+                        atheer_ui::direction::rotation(if s.ascending {
                             -std::f32::consts::FRAC_PI_2
                         } else {
                             std::f32::consts::FRAC_PI_2
@@ -469,7 +469,7 @@ impl Explorer {
                 .flex_none()
                 .text_color(theme::text_muted())
                 .with_transformation(gpui::Transformation::rotate(gpui::radians(
-                    arke_ui::direction::rotation(if ascending {
+                    atheer_ui::direction::rotation(if ascending {
                         -std::f32::consts::FRAC_PI_2
                     } else {
                         std::f32::consts::FRAC_PI_2
@@ -742,7 +742,7 @@ impl Explorer {
                 let text = super::view::cells::size_text(entry, self.folder_size(&entry.name)).0;
                 text_w(&text, theme::fs_14())
             }
-            Col::Type => text_w(&arke_core::format::type_label(entry), theme::fs_12()),
+            Col::Type => text_w(&atheer_core::format::type_label(entry), theme::fs_12()),
             Col::Extension => text_w(&shown_extension(entry), theme::fs_12()),
             // Permissions are always nine letters, in the monospace font: the column's own width.
             Col::Attributes if entry.mode != 0 => theme::col_permissions(),
@@ -834,7 +834,7 @@ impl Explorer {
                     Col::Size => {
                         size_cell(entry, self.folder_size(&entry.name), width).into_any_element()
                     }
-                    Col::Type => text_cell(col, width, arke_core::format::type_label(entry)),
+                    Col::Type => text_cell(col, width, atheer_core::format::type_label(entry)),
                     Col::Extension => text_cell(col, width, shown_extension(entry)),
                     // In the UI font a dash is narrow, and `rw-------` reads as a short smudge.
                     Col::Attributes if entry.mode != 0 => {
@@ -990,7 +990,7 @@ impl Explorer {
             .collect();
         // The header is a row the engine runs from the right there, so a column's left edge is
         // the mirror of its place in a left-to-right header.
-        if arke_ui::direction::is_rtl() {
+        if atheer_ui::direction::is_rtl() {
             for (_, at, width) in &mut cells {
                 *at = list.right() - (*at - list.left()) - *width;
             }
@@ -1177,7 +1177,7 @@ impl Explorer {
                 {
                     this.size_column(
                         col,
-                        Some(start + arke_ui::direction::along_x(e.position.x - from)),
+                        Some(start + atheer_ui::direction::along_x(e.position.x - from)),
                         cx,
                     );
                     cx.notify();
@@ -1193,7 +1193,7 @@ impl Explorer {
     }
 }
 
-/// The shortcut arrow where Arke draws it (symlinks, junctions, and a shortcut that shows its
+/// The shortcut arrow where Atheer draws it (symlinks, junctions, and a shortcut that shows its
 /// target's thumbnail), over the icon's bottom-left corner, `icon` being the icon's size. It looks
 /// like the shell's overlay, which the icons of `.lnk` files have in them: the same shape, colors,
 /// corner and size, so the two don't differ side by side.
@@ -1208,7 +1208,7 @@ pub(crate) fn with_link_badge(visual: AnyElement, icon: Pixels) -> AnyElement {
 
 /// [`with_link_badge`]'s arrow, in the bottom-left corner of what it is put in.
 pub(super) fn link_arrow(icon: Pixels) -> gpui::Div {
-    let overlay = arke_core::thumbs::link_overlay_side(f32::from(icon));
+    let overlay = atheer_core::thumbs::link_overlay_side(f32::from(icon));
     // Two fifths, as Windows' arrow has of its overlay, and the blank edge of these drawings.
     let size = px(overlay * 0.41 * 16. / 14.).max(crate::theme::scaled_px(9.));
     let layer = |path: Icon, color: gpui::Rgba| {

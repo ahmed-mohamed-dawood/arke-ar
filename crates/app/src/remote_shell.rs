@@ -18,7 +18,7 @@
 //! - Phones and other portable devices go the same way, as far as each says it allows; what it
 //!   doesn't is refused before anything is asked or written (`phone`, #737).
 //!
-//! It is also where places in archives ([`arke_core::archive_path`]) stop: every call with a path
+//! It is also where places in archives ([`atheer_core::archive_path`]) stop: every call with a path
 //! asks whether that is one on this PC's file system before the Windows shell sees it. What comes
 //! out of an archive does so in `unpack`, and file operations with one are in `archive_ops`.
 
@@ -36,14 +36,14 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, SystemTime};
 
-use arke_core::archive_fs::ArchiveFs as _;
-use arke_core::archive_path::{ArchivePath, in_archive};
-use arke_core::archive_service::Archives;
-use arke_core::failure::FailReason;
-use arke_core::remote::RemoteUrl;
-use arke_core::site::{Site, off_disk, site_of};
-use arke_core::{Entry, EntryKind};
-use arke_remote::{RemoteError, Remotes, TransferSink};
+use atheer_core::archive_fs::ArchiveFs as _;
+use atheer_core::archive_path::{ArchivePath, in_archive};
+use atheer_core::archive_service::Archives;
+use atheer_core::failure::FailReason;
+use atheer_core::remote::RemoteUrl;
+use atheer_core::site::{Site, off_disk, site_of};
+use atheer_core::{Entry, EntryKind};
+use atheer_remote::{RemoteError, Remotes, TransferSink};
 use parking_lot::Mutex;
 use rust_i18n::t;
 
@@ -111,9 +111,9 @@ pub(crate) fn free_name(name: &str, is_dir: bool, taken: &HashSet<String>) -> St
     let exists = |n: &str| taken.contains(n);
     match name.rsplit_once('.') {
         Some((stem, ext)) if !is_dir && !stem.is_empty() => {
-            arke_core::path::unique_file_name(stem, ext, exists)
+            atheer_core::path::unique_file_name(stem, ext, exists)
         }
-        _ => arke_core::path::unique_name(name, exists),
+        _ => atheer_core::path::unique_name(name, exists),
     }
 }
 
@@ -252,7 +252,7 @@ fn same_size(local: &Path, size: u64) -> Result<(), RemoteError> {
 fn own_place(entry: &Entry, dir: &Path, taken: &mut HashSet<String>) -> PathBuf {
     loop {
         let name = free_name(
-            &arke_remote::hub::local_name(&entry.name),
+            &atheer_remote::hub::local_name(&entry.name),
             entry.is_dir_like(),
             taken,
         );
@@ -320,7 +320,7 @@ fn beside(url: &RemoteUrl, what: &str) -> Result<RemoteUrl, RemoteError> {
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis());
     let folder = url.parent().ok_or(RemoteError::NotFound)?;
-    Ok(folder.join(&format!("arke-{what}-{stamp}-{n}.tmp")))
+    Ok(folder.join(&format!("atheer-{what}-{stamp}-{n}.tmp")))
 }
 
 /// Puts `new`, already on the server, in the place of what is at `url`. That is renamed out of
@@ -335,7 +335,7 @@ fn swap_in(remotes: &Remotes, new: &RemoteUrl, url: &RemoteUrl) -> Result<(), Re
         return Err(e);
     }
     // Not stopped by a cancel: half of the old folder would stay under its odd name.
-    remotes.delete(&old, &arke_remote::hub::NoProgress)
+    remotes.delete(&old, &atheer_remote::hub::NoProgress)
 }
 
 /// Writes to `url` with `put`; with something there to replace (`replace`), to a name beside it
@@ -356,14 +356,14 @@ fn put_remote(
             .phone_access(url)
             .is_some_and(|access| !access.rename)
     {
-        remotes.delete(url, &arke_remote::hub::NoProgress)?;
+        remotes.delete(url, &atheer_remote::hub::NoProgress)?;
         return put(url);
     }
     let part = beside(url, "new")?;
     let result = put(&part).and_then(|whole| swap_in(remotes, &part, url).map(|()| whole));
     if result.is_err() {
         // Nothing there any more when it took its place.
-        let _ = remotes.delete(&part, &arke_remote::hub::NoProgress);
+        let _ = remotes.delete(&part, &atheer_remote::hub::NoProgress);
     }
     result
 }
@@ -594,7 +594,7 @@ pub(crate) fn list_virtual(sites: Sites<'_>, sources: &[PathBuf]) -> Result<List
         }
         let entry = sites.stat(&url)?;
         let name = free_name(
-            &arke_remote::hub::local_name(&entry.name),
+            &atheer_remote::hub::local_name(&entry.name),
             entry.is_dir_like(),
             &taken,
         );
@@ -646,7 +646,7 @@ fn list_tree(
             });
             for child in sites.list(url)? {
                 let name = free_name(
-                    &arke_remote::hub::local_name(&child.name),
+                    &atheer_remote::hub::local_name(&child.name),
                     child.is_dir_like(),
                     &taken,
                 );
@@ -729,13 +729,13 @@ impl RemoteItems {
     /// so a folder stays where there are any. Background thread.
     #[cfg(windows)]
     pub(crate) fn delete_moved(&self, places: &[&ArchivePath]) -> Result<(), RemoteError> {
-        use arke_core::archive::ZipChange;
+        use atheer_core::archive::ZipChange;
         let (Some(archives), Some(first)) = (&self.archives, places.first()) else {
             return Ok(());
         };
         let never = std::sync::atomic::AtomicBool::new(false);
-        let job = arke_core::archive_service::Job::quiet(&never);
-        let plan = &mut |tree: &arke_core::archive::ArchiveTree| {
+        let job = atheer_core::archive_service::Job::quiet(&never);
+        let plan = &mut |tree: &atheer_core::archive::ArchiveTree| {
             let left_out = tree.left_out();
             let links = left_out.links + left_out.unsafe_names > 0;
             let items = places.iter().filter_map(|place| tree.find(place.inner()));
@@ -927,9 +927,9 @@ impl RemoteItems {
         let archives = self.archives.as_ref().ok_or(RemoteError::NotFound)?;
         let meter = unpack::Meter::new(progress);
         let report = |now| meter.report(now);
-        let job = arke_core::archive_service::Job {
+        let job = atheer_core::archive_service::Job {
             progress: &report,
-            ..arke_core::archive_service::Job::quiet(&progress.cancel)
+            ..atheer_core::archive_service::Job::quiet(&progress.cancel)
         };
         archives
             .take_out(&packed, &|_| {}, &job)
@@ -1021,7 +1021,7 @@ const CACHE_MAX_AGE: Duration = Duration::from_hours(24);
 /// Deletes what earlier runs left in the download cache `dir` (#529): staging folders older
 /// than [`CACHE_MAX_AGE`] (copies made for the clipboard or a drag out), and downloaded copies
 /// (opened files, previews) not used for as long and not open in a program now. Only touches
-/// the folders Arke makes there. Background thread.
+/// the folders Atheer makes there. Background thread.
 pub(crate) fn prune_cache(dir: &Path, now: SystemTime) {
     let Ok(read) = std::fs::read_dir(dir) else {
         return;
@@ -1117,12 +1117,12 @@ fn in_use(path: &Path) -> bool {
 /// HTTP that always fails (WinHTTP unavailable, tests).
 struct NoHttp;
 
-impl arke_remote::dav::Transport for NoHttp {
+impl atheer_remote::dav::Transport for NoHttp {
     fn send(
         &self,
-        _: arke_remote::dav::Request<'_>,
+        _: atheer_remote::dav::Request<'_>,
         _: &mut dyn std::io::Write,
-        _: arke_remote::dav::Progress<'_>,
+        _: atheer_remote::dav::Progress<'_>,
     ) -> Result<u16, RemoteError> {
         Err(RemoteError::Server("HTTP is unavailable".into()))
     }
@@ -1130,28 +1130,28 @@ impl arke_remote::dav::Transport for NoHttp {
 
 /// Windows' phones and other devices, or in a `demo-devices` build a made-up one
 /// ([`crate::demo_phone`]).
-fn system_portable() -> Arc<dyn arke_remote::mtp::Portable> {
-    let system: Arc<dyn arke_remote::mtp::Portable> =
+fn system_portable() -> Arc<dyn atheer_remote::mtp::Portable> {
+    let system: Arc<dyn atheer_remote::mtp::Portable> =
         Arc::new(crate::platform::sys::SystemPortable::new());
     #[cfg(feature = "demo-devices")]
     let system = crate::demo_phone::portable(system);
     system
 }
 
-/// The app's remote hub: host keys in `%APPDATA%\Arke\known_hosts`, downloads
-/// under `%TEMP%\Arke\remote`, passwords in Credential Manager. Applies the saved locations' key
+/// The app's remote hub: host keys in `%APPDATA%\Atheer\known_hosts`, downloads
+/// under `%TEMP%\Atheer\remote`, passwords in Credential Manager. Applies the saved locations' key
 /// files. Touches no network.
 pub(crate) fn start(
     store: &gpui::Entity<crate::settings::SettingsStore>,
     cx: &gpui::App,
 ) -> Arc<Remotes> {
     let known_hosts = crate::paths::known_hosts_file();
-    let transport: Arc<dyn arke_remote::dav::Transport> =
+    let transport: Arc<dyn atheer_remote::dav::Transport> =
         match crate::platform::sys::webdav_transport() {
             Some(http) => http,
             None => Arc::new(NoHttp),
         };
-    let remotes = Remotes::new(arke_remote::RemotesConfig {
+    let remotes = Remotes::new(atheer_remote::RemotesConfig {
         known_hosts,
         cache_dir: crate::paths::remote_cache_dir(),
         secrets: Arc::new(crate::platform::sys::SystemSecrets),
@@ -1168,7 +1168,7 @@ pub(crate) fn start(
     }
     // Passwords saved by host alone, before 0.12.3, go under their location's name.
     crate::explorer::spawn_thread("remote-saved-passwords", move || {
-        use arke_remote::creds::SecretStore as _;
+        use atheer_remote::creds::SecretStore as _;
         crate::platform::sys::SystemSecrets.adopt_host_passwords(&places);
     });
     for origin in &store.read(cx).settings.insecure_http {
@@ -1202,9 +1202,9 @@ pub(crate) fn start(
 /// Where [`changed_elsewhere`] sends folders, for the UI ([`start`]).
 static CHANGED: std::sync::OnceLock<flume::Sender<PathBuf>> = std::sync::OnceLock::new();
 
-/// A remote folder changed outside Arke's own operations: a program moved cut items out of it
+/// A remote folder changed outside Atheer's own operations: a program moved cut items out of it
 /// (#529). Servers send no change notifications, so the panes showing it relist, as after an
-/// operation of Arke's. Any thread.
+/// operation of Atheer's. Any thread.
 #[cfg_attr(
     not(windows),
     expect(
@@ -1247,7 +1247,7 @@ pub(crate) fn allow_redirect(remotes: &Remotes, path: &Path, server: &str, cx: &
     let origin = url.origin();
     log::info!(
         "redirects from {} allowed to {server}",
-        arke_remote::redirect::shown_server(&origin)
+        atheer_remote::redirect::shown_server(&origin)
     );
     crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
         s.update(|st| st.set_dav_redirect(&origin, server, true), cx);
@@ -1257,25 +1257,25 @@ pub(crate) fn allow_redirect(remotes: &Remotes, path: &Path, server: &str, cx: &
 /// A hub for tests: keys in memory, nothing remembered, no HTTP.
 #[cfg(test)]
 pub(crate) fn test_remotes() -> Arc<Remotes> {
-    Remotes::new(arke_remote::RemotesConfig {
+    Remotes::new(atheer_remote::RemotesConfig {
         known_hosts: None,
-        cache_dir: std::env::temp_dir().join(format!("arke-test-remote-{}", std::process::id())),
-        secrets: Arc::new(arke_remote::creds::NoSecrets),
+        cache_dir: std::env::temp_dir().join(format!("atheer-test-remote-{}", std::process::id())),
+        secrets: Arc::new(atheer_remote::creds::NoSecrets),
         transport: Arc::new(NoHttp),
-        portable: Arc::new(arke_remote::mtp::NoDevices),
+        portable: Arc::new(atheer_remote::mtp::NoDevices),
     })
 }
 
 /// A hub for tests with these phones, its download cache in `cache_dir`.
 #[cfg(test)]
 pub(crate) fn test_remotes_with(
-    portable: Arc<dyn arke_remote::mtp::Portable>,
+    portable: Arc<dyn atheer_remote::mtp::Portable>,
     cache_dir: PathBuf,
 ) -> Arc<Remotes> {
-    Remotes::new(arke_remote::RemotesConfig {
+    Remotes::new(atheer_remote::RemotesConfig {
         known_hosts: None,
         cache_dir,
-        secrets: Arc::new(arke_remote::creds::NoSecrets),
+        secrets: Arc::new(atheer_remote::creds::NoSecrets),
         transport: Arc::new(NoHttp),
         portable,
     })
@@ -1293,7 +1293,7 @@ pub(crate) struct RemoteShell {
     clip: Mutex<Option<ClipRecord>>,
 }
 
-/// Remote items Arke put on the clipboard: pasted inside Arke, the originals are copied or moved
+/// Remote items Atheer put on the clipboard: pasted inside Atheer, the originals are copied or moved
 /// straight from the server (with progress), whatever other programs are given.
 #[derive(Clone)]
 struct ClipRecord {
@@ -1526,7 +1526,7 @@ impl RemoteShell {
                 .transpose()?;
             let to_server = remote(&item.folder);
             let own = match &entry {
-                Some(e) if to_server.is_none() => arke_remote::hub::local_name(&e.name),
+                Some(e) if to_server.is_none() => atheer_remote::hub::local_name(&e.name),
                 Some(e) => e.name.to_string(),
                 None => item
                     .source
@@ -1540,7 +1540,7 @@ impl RemoteShell {
                 Landing::Renamed(name) => name.clone(),
                 Landing::Duplicate => {
                     let taken = names
-                        .entry(arke_core::path::key(&item.folder))
+                        .entry(atheer_core::path::key(&item.folder))
                         .or_insert_with(|| self.names_in(&item.folder));
                     let name = free_name(&own, is_dir, taken);
                     taken.insert(name.to_lowercase());
@@ -1558,7 +1558,7 @@ impl RemoteShell {
                 && found.as_ref().is_some_and(|now| {
                     replaced.iter().any(|seen| {
                         seen.is_undated(now)
-                            && arke_core::path::key(&seen.path) == arke_core::path::key(&target)
+                            && atheer_core::path::key(&seen.path) == atheer_core::path::key(&target)
                     })
                 });
             if !undated_same && !SettledOp::may_write(replaced, None, &target, found.as_ref()) {
@@ -1695,7 +1695,7 @@ impl Shell for RemoteShell {
     fn disk_spaces(&self, roots: &[PathBuf]) -> Vec<(PathBuf, (u64, u64))> {
         self.inner.disk_spaces(roots)
     }
-    fn open(&self, path: &Path, sort: Option<arke_core::SortSpec>) -> Result<(), ShellError> {
+    fn open(&self, path: &Path, sort: Option<atheer_core::SortSpec>) -> Result<(), ShellError> {
         if let Some(url) = remote(path) {
             let local = self.remotes.fetch(&url, OPEN_MAX).map_err(|e| match e {
                 // The user is asked before it goes on there (#381, #1404).
@@ -1711,7 +1711,7 @@ impl Shell for RemoteShell {
     fn open_many(
         &self,
         paths: &[PathBuf],
-        sort: Option<arke_core::SortSpec>,
+        sort: Option<atheer_core::SortSpec>,
     ) -> Vec<(PathBuf, ShellError)> {
         // Remote files are downloaded and opened one by one. (Those in archives were unpacked all
         // at once before: `local_copies`.)
@@ -1729,9 +1729,9 @@ impl Shell for RemoteShell {
         );
         failed
     }
-    fn opens_with_arke(&self, path: &Path) -> bool {
+    fn opens_with_atheer(&self, path: &Path) -> bool {
         // By its type: a downloaded copy of it would open the same way.
-        self.inner.opens_with_arke(path)
+        self.inner.opens_with_atheer(path)
     }
     fn opens_as_folder(&self, path: &Path) -> bool {
         // By its type, as above.
@@ -1894,7 +1894,7 @@ impl Shell for RemoteShell {
     }
     fn drag_image(
         &self,
-        base: Option<arke_core::thumbs::Thumbnail>,
+        base: Option<atheer_core::thumbs::Thumbnail>,
         request: &DragImageRequest,
     ) -> Option<DragImage> {
         if off_disk(&request.path) {
@@ -1992,7 +1992,7 @@ impl Shell for RemoteShell {
             return self.inner.set_clipboard_files(files);
         }
         // Other programs get virtual files, read from the server as they paste, or else local
-        // copies; inside Arke, a paste transfers the originals.
+        // copies; inside Atheer, a paste transfers the originals.
         let seq = match self.set_virtual(files)? {
             Some(seq) => seq,
             None => self.set_staged(files)?,
@@ -2094,36 +2094,36 @@ impl Shell for RemoteShell {
     fn has_recycle_bin(&self, path: &Path) -> bool {
         !off_disk(path) && self.inner.has_recycle_bin(path)
     }
-    fn file_icon(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn file_icon(&self, path: &Path, size: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         if off_disk(path) {
             return None;
         }
         self.inner.file_icon(path, size)
     }
-    fn file_icon_again(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn file_icon_again(&self, path: &Path, size: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         if off_disk(path) {
             return None;
         }
         self.inner.file_icon_again(path, size)
     }
-    fn type_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn type_icon(&self, ext: &str, px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         self.inner.type_icon(ext, px)
     }
     fn system_icon(
         &self,
         of: &crate::shell::SystemIcon,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<atheer_core::thumbs::Thumbnail> {
         self.inner.system_icon(of, px)
     }
-    fn app_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn app_icon(&self, ext: &str, px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         self.inner.app_icon(ext, px)
     }
     fn video_thumbnail(
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<atheer_core::thumbs::Thumbnail>, ShellError> {
         if off_disk(path) {
             return Ok(None);
         }
@@ -2145,7 +2145,7 @@ impl Shell for RemoteShell {
     fn media_details(
         &self,
         path: &Path,
-    ) -> Result<Option<arke_core::media_info::MediaDetails>, ShellError> {
+    ) -> Result<Option<atheer_core::media_info::MediaDetails>, ShellError> {
         if off_disk(path) {
             return Ok(None);
         }
@@ -2206,7 +2206,7 @@ impl Shell for RemoteShell {
         path: &Path,
         index: i32,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<atheer_core::thumbs::Thumbnail> {
         if off_disk(path) {
             return None;
         }
@@ -2513,7 +2513,7 @@ impl Shell for RemoteShell {
         &self,
         path: &Path,
         id: &str,
-        sort: Option<arke_core::SortSpec>,
+        sort: Option<atheer_core::SortSpec>,
     ) -> Result<bool, ShellError> {
         on_disk(path)?;
         self.inner.open_with_type_app(path, id, sort)
@@ -2562,7 +2562,7 @@ impl Shell for RemoteShell {
     fn solid_state(&self, path: &Path) -> bool {
         !off_disk(path) && self.inner.solid_state(path)
     }
-    fn net_probe(&self) -> Option<Arc<dyn arke_core::net::NetProbe>> {
+    fn net_probe(&self) -> Option<Arc<dyn atheer_core::net::NetProbe>> {
         self.inner.net_probe()
     }
     fn net_connect(&self, request: &NetConnect) -> Result<Option<u32>, ShellError> {
@@ -2625,7 +2625,7 @@ impl Shell for RemoteShell {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<atheer_core::thumbs::Thumbnail>, ShellError> {
         if off_disk(path) {
             return Ok(None);
         }
@@ -2649,7 +2649,7 @@ impl Shell for RemoteShell {
         &self,
         dir: &Path,
         items: &[(Arc<str>, bool)],
-    ) -> Vec<(Arc<str>, arke_core::entry::CloudSync)> {
+    ) -> Vec<(Arc<str>, atheer_core::entry::CloudSync)> {
         if off_disk(dir) {
             return Vec::new();
         }
@@ -2673,7 +2673,7 @@ impl Shell for RemoteShell {
 /// The phones connected now, as last read ([`refresh_phones`]). Reading them takes WPD a moment
 /// (the first time, while it starts), so the sidebar never waits for it: it takes this list and
 /// is reloaded once a new one is in.
-static PHONES: parking_lot::Mutex<Vec<arke_remote::mtp::Device>> =
+static PHONES: parking_lot::Mutex<Vec<atheer_remote::mtp::Device>> =
     parking_lot::Mutex::new(Vec::new());
 
 /// The phones in [`PHONES`] as places under This PC (#292).
@@ -2743,7 +2743,7 @@ fn read_phones(remotes: Arc<Remotes>, again: &'static [Duration], cx: &mut gpui:
 }
 
 /// Takes `devices` as the phones connected now; whether that changed them.
-fn keep_phones(devices: Vec<arke_remote::mtp::Device>) -> bool {
+fn keep_phones(devices: Vec<atheer_remote::mtp::Device>) -> bool {
     let mut phones = PHONES.lock();
     let changed = *phones != devices;
     if changed {
@@ -2756,7 +2756,7 @@ fn keep_phones(devices: Vec<arke_remote::mtp::Device>) -> bool {
     changed
 }
 
-/// The names of the phones connected since Arke started, by key: a tab on one that was pulled out
+/// The names of the phones connected since Atheer started, by key: a tab on one that was pulled out
 /// keeps its name.
 static PHONE_NAMES: parking_lot::Mutex<std::collections::BTreeMap<String, String>> =
     parking_lot::Mutex::new(std::collections::BTreeMap::new());
@@ -2789,7 +2789,7 @@ mod unpacking;
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use arke_remote::testing_mtp::{FakeDevices, Node};
+    use atheer_remote::testing_mtp::{FakeDevices, Node};
 
     const DAY: Duration = Duration::from_hours(24);
 
@@ -2811,11 +2811,11 @@ pub(crate) mod tests {
             )]),
         );
         let cache = tempfile::Builder::new()
-            .prefix("arke-stage-test-")
+            .prefix("atheer-stage-test-")
             .tempdir()
             .unwrap();
         let remotes = test_remotes_with(
-            Arc::clone(&devices) as Arc<dyn arke_remote::mtp::Portable>,
+            Arc::clone(&devices) as Arc<dyn atheer_remote::mtp::Portable>,
             cache.path().to_path_buf(),
         );
         (devices, remotes, cache)
@@ -2827,9 +2827,9 @@ pub(crate) mod tests {
 
     /// The test SFTP server on `root`, signed in to: its address and the hub.
     pub(crate) fn server(root: &Path, cache: &Path) -> (RemoteUrl, Arc<Remotes>) {
-        use arke_remote::testing::{PASSWORD, USER, serve_sftp};
+        use atheer_remote::testing::{PASSWORD, USER, serve_sftp};
         let port = serve_sftp(root.to_path_buf(), 5);
-        let remotes = test_remotes_with(Arc::new(arke_remote::mtp::NoDevices), cache.to_path_buf());
+        let remotes = test_remotes_with(Arc::new(atheer_remote::mtp::NoDevices), cache.to_path_buf());
         let url =
             RemoteUrl::from_path(Path::new(&format!("sftp://{USER}@127.0.0.1:{port}/"))).unwrap();
         match remotes.list(&url) {
@@ -2869,7 +2869,7 @@ pub(crate) mod tests {
         );
         let tmp = tempfile::tempdir().unwrap();
         let remotes = test_remotes_with(
-            devices as Arc<dyn arke_remote::mtp::Portable>,
+            devices as Arc<dyn atheer_remote::mtp::Portable>,
             tmp.path().join("cache"),
         );
         let url = RemoteUrl::from_path(Path::new("mtp://phone/Dir")).unwrap();
@@ -2886,7 +2886,7 @@ pub(crate) mod tests {
     }
 
     /// A phone's top goes by the name the phone gives itself, also once it was pulled out; one not
-    /// seen yet by its key without the part only Arke needs. Its folders keep their own names.
+    /// seen yet by its key without the part only Atheer needs. Its folders keep their own names.
     #[test]
     fn a_phone_goes_by_its_name() {
         let name = |path: &str| phone_name(Path::new(path));
@@ -2894,7 +2894,7 @@ pub(crate) mod tests {
             name("mtp://pixel-8-pro-f519e4").as_deref(),
             Some("pixel-8-pro")
         );
-        keep_phones(vec![arke_remote::mtp::Device {
+        keep_phones(vec![atheer_remote::mtp::Device {
             key: "pixel-8-pro-f519e4".into(),
             name: "Pixel 8 Pro".into(),
         }]);
@@ -2926,7 +2926,7 @@ pub(crate) mod tests {
         let write = |to: &RemoteUrl, text: &str| {
             let mut bytes = text.as_bytes();
             let len = bytes.len() as u64;
-            remotes.upload_file(Path::new(""), to, &mut bytes, len, &arke_remote::NoProgress)
+            remotes.upload_file(Path::new(""), to, &mut bytes, len, &atheer_remote::NoProgress)
         };
         let failed = put_remote(&remotes, &a, true, |to| {
             write(to, "half")?;
@@ -2952,12 +2952,12 @@ pub(crate) mod tests {
         std::fs::create_dir(&here).unwrap();
         let dest = here.join("a.txt");
         std::fs::write(&dest, "mine").unwrap();
-        let gone = remotes.download_file(&url.join("gone.txt"), &dest, &arke_remote::NoProgress);
+        let gone = remotes.download_file(&url.join("gone.txt"), &dest, &atheer_remote::NoProgress);
         assert!(gone.is_err());
         assert_eq!(std::fs::read(&dest).unwrap(), b"mine");
         assert_eq!(names(&here), ["a.txt"]);
         remotes
-            .download_file(&a, &dest, &arke_remote::NoProgress)
+            .download_file(&a, &dest, &atheer_remote::NoProgress)
             .unwrap();
         assert_eq!(std::fs::read(&dest).unwrap(), b"other");
         assert_eq!(names(&here), ["a.txt"]);
@@ -3059,12 +3059,12 @@ pub(crate) mod tests {
     }
 
     /// At start, old staging folders and old downloads go; recent ones, a download open in a
-    /// program and folders Arke doesn't make stay (#529).
+    /// program and folders Atheer doesn't make stay (#529).
     #[test]
     #[cfg_attr(not(windows), ignore = "Windows creation times and sharing modes")]
     fn old_copies_are_pruned_and_recent_or_open_ones_kept() {
         let dir = tempfile::Builder::new()
-            .prefix("arke-prune-test-")
+            .prefix("atheer-prune-test-")
             .tempdir()
             .unwrap();
         let root = dir.path();
@@ -3104,7 +3104,7 @@ pub(crate) mod tests {
         assert!(!old.exists(), "an old download goes");
         assert!(open.exists(), "a download open in a program stays");
         assert!(fresh.exists());
-        assert!(foreign.exists(), "folders Arke doesn't make are left alone");
+        assert!(foreign.exists(), "folders Atheer doesn't make are left alone");
 
         drop(held);
         prune_cache(root, now + 2 * DAY);
@@ -3129,7 +3129,7 @@ pub(crate) mod tests {
     /// A connected phone shows under This PC, opening its `mtp://` location (#292).
     #[test]
     fn phones_are_places_under_this_pc() {
-        *PHONES.lock() = vec![arke_remote::mtp::Device {
+        *PHONES.lock() = vec![atheer_remote::mtp::Device {
             key: "pixel-7-3fa2c1".into(),
             name: "Pixel 7".into(),
         }];
@@ -3138,7 +3138,7 @@ pub(crate) mod tests {
         assert_eq!(places[0].label, "Pixel 7");
         assert_eq!(places[0].path, PathBuf::from("mtp://pixel-7-3fa2c1"));
         assert_eq!(places[0].kind, crate::shell::PlaceKind::Phone);
-        assert!(arke_core::remote::is_remote(&places[0].path));
+        assert!(atheer_core::remote::is_remote(&places[0].path));
         PHONES.lock().clear();
         assert!(phone_places().is_empty());
     }

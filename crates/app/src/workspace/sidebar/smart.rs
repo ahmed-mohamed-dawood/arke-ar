@@ -7,7 +7,7 @@
 //! A row opens its search in a tab: a tab on the folder the search runs under, with the query in
 //! its search box, as if it had been typed there. Its menu renames it, types a new query for it,
 //! or forgets it, the way a favorite's menu does. The rules of a search are
-//! `arke_core::smart_folder`; the rows are only how one is reached. A section with nothing saved
+//! `atheer_core::smart_folder`; the rows are only how one is reached. A section with nothing saved
 //! draws nothing at all, heading and all, so a window that never made one looks as it always did.
 
 use gpui::{
@@ -47,7 +47,7 @@ impl Sidebar {
     fn render_smart_row(
         &self,
         at: usize,
-        folder: &arke_core::smart_folder::SmartFolder,
+        folder: &atheer_core::smart_folder::SmartFolder,
         boxed: Option<gpui::Entity<crate::text_input::TextInput>>,
     ) -> AnyElement {
         let label: SharedString = folder.label().to_owned().into();

@@ -35,7 +35,7 @@ pub(super) fn crumbs(cx: &mut VisualTestContext) -> Vec<String> {
         .collect()
 }
 
-/// #1627: a web page's address goes to the browser, as in File Explorer, as it was typed. Arke
+/// #1627: a web page's address goes to the browser, as in File Explorer, as it was typed. Atheer
 /// doesn't take it for a WebDAV folder, and asks that site for nothing, also while it is typed. A
 /// saved WebDAV server's address and one with a user name still open here.
 #[gpui::test]
@@ -79,7 +79,7 @@ fn a_web_address_opens_in_the_browser(cx: &mut TestAppContext) {
     view.read_with(cx, |v, _| {
         let from = v.suggestions_from();
         assert!(
-            !from.is_some_and(arke_core::remote::is_remote),
+            !from.is_some_and(atheer_core::remote::is_remote),
             "asked the site for its folders: {from:?}"
         );
     });
@@ -520,7 +520,7 @@ fn path_bar_file_path_opens_file_and_selects_it(cx: &mut TestAppContext) {
         assert_eq!(
             v.history
                 .back_target()
-                .and_then(arke_core::Location::as_folder),
+                .and_then(atheer_core::Location::as_folder),
             Some(Path::new(r"C:\home"))
         );
     });

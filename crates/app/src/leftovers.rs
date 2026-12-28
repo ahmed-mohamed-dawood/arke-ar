@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! "Dead shortcuts and unfinished downloads": scans the folder a pane shows
-//! ([`arke_core::leftovers`]) for shortcuts whose target is gone and for `.part`/`.tmp` files that
+//! ([`atheer_core::leftovers`]) for shortcuts whose target is gone and for `.part`/`.tmp` files that
 //! never finished, lists them for a look, and moves them to the Recycle Bin when the user says so.
 //!
 //! The `.lnk` targets are read through the shell (`Shell::shortcut_target`, which reads the data
@@ -20,9 +20,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::format::format_size;
-use arke_core::fs::Fs;
-use arke_core::leftovers::{self, LeftoverKind, Leftovers};
+use atheer_core::format::format_size;
+use atheer_core::fs::Fs;
+use atheer_core::leftovers::{self, LeftoverKind, Leftovers};
 use gpui::{
     AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding,
     SharedString, UniformListScrollHandle, Window, actions, div, prelude::*, uniform_list,
@@ -121,7 +121,7 @@ impl LeftoversDialog {
         let shell = Arc::clone(&self.shell);
         let root = self.root.clone();
         let (tx, rx) = flume::bounded(1);
-        arke_platform::spawn_thread("leftovers", move || {
+        atheer_platform::spawn_thread("leftovers", move || {
             let resolve = |path: &Path| shell.shortcut_target(path).map(|(target, _)| target);
             let _ = tx.send(leftovers::scan(fs.as_ref(), &root, &resolve));
         });
@@ -162,7 +162,7 @@ impl LeftoversDialog {
         cx.notify();
         let shell = Arc::clone(&self.shell);
         let (tx, rx) = flume::bounded(1);
-        arke_platform::spawn_thread("leftovers-delete", move || {
+        atheer_platform::spawn_thread("leftovers-delete", move || {
             let result = shell.file_op(
                 &FileOp::Delete {
                     paths,

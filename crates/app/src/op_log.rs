@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The operations log at `%LOCALAPPDATA%\Arke\operations.log`: one line for each operation that
-//! changed files, kept after Arke closes, so what happened to a folder can be read back days
+//! The operations log at `%LOCALAPPDATA%\Atheer\operations.log`: one line for each operation that
+//! changed files, kept after Atheer closes, so what happened to a folder can be read back days
 //! later and the way back is known.
 //!
 //! A line is JSON, one object per operation, holding the verb, the kind of way back and every item
@@ -11,7 +11,7 @@
 //! the name it gets back, or the items the operation made. Nothing is written on the thread that
 //! did the operation: the lines go to a writer thread, as the log file's do ([`crate::crashlog`]).
 //!
-//! The file is cut at [`MAX_LOG`] when Arke starts: what is there becomes `operations.old.log`
+//! The file is cut at [`MAX_LOG`] when Atheer starts: what is there becomes `operations.old.log`
 //! (replacing the one before it) and a new file starts, so a report still has what came just
 //! before and a folder used for years never grows a log of gigabytes.
 
@@ -26,7 +26,7 @@ use crate::shell::{PutBack, Undo};
 const MAX_LOG: u64 = 2 * 1024 * 1024;
 
 /// How many of the operations in the log the undo history starts with: enough to take back the
-/// last few things done before Arke was closed, without turning Ctrl+Z into a walk through weeks.
+/// last few things done before Atheer was closed, without turning Ctrl+Z into a walk through weeks.
 pub(crate) const KEEP: usize = 10;
 
 /// Where the log is, once the app has opened it.
@@ -282,7 +282,7 @@ mod tests {
     /// is left alone, and so is one that isn't there.
     #[test]
     fn the_log_is_cut_when_it_is_over_its_size() {
-        let folder = std::env::temp_dir().join(format!("arke-op-log-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("atheer-op-log-{}", std::process::id()));
         std::fs::create_dir_all(&folder).expect("a folder of its own");
         let path = folder.join("operations.log");
         let old = path.with_extension("old.log");
@@ -305,7 +305,7 @@ mod tests {
     /// A folder of this test's own, so the log's tests never write to each other's files.
     fn temp_dir(name: &str) -> PathBuf {
         let folder =
-            std::env::temp_dir().join(format!("arke-op-read-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("atheer-op-read-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).expect("a folder of its own");
         folder
     }

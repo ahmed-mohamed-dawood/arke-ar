@@ -39,7 +39,7 @@ pub enum HttpError {
 
 impl HttpError {
     /// The WinHTTP or Win32 code behind a [`HttpError::System`], when its text named one:
-    /// [`arke_remote::http::error_text`] leaves it as `(12002)` after the system's own sentence,
+    /// [`atheer_remote::http::error_text`] leaves it as `(12002)` after the system's own sentence,
     /// or as `0x80072EE2` when the system had no sentence for it. `None` for every other kind of
     /// failure, and for a system failure whose text carried no code.
     #[must_use]
@@ -69,7 +69,7 @@ impl HttpError {
 #[cfg(windows)]
 impl From<windows::core::Error> for HttpError {
     fn from(error: windows::core::Error) -> Self {
-        Self::System(arke_remote::http::error_text(&error))
+        Self::System(atheer_remote::http::error_text(&error))
     }
 }
 

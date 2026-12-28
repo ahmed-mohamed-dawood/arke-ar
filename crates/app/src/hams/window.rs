@@ -458,12 +458,12 @@ impl Hams {
     }
 
     /// The screen he is on: the monitor's rectangle and its scale.
-    fn screen(&self) -> Option<arke_platform::dock::system::Screen> {
-        arke_platform::dock::system::screen(self.hwnd)
+    fn screen(&self) -> Option<atheer_platform::dock::system::Screen> {
+        atheer_platform::dock::system::screen(self.hwnd)
     }
 
     /// Where he stands when nothing is happening: the corner of the work area.
-    fn home(&self, screen: &arke_platform::dock::system::Screen) -> Point<Pixels> {
+    fn home(&self, screen: &atheer_platform::dock::system::Screen) -> Point<Pixels> {
         let side = SIDE * screen.scale;
         let edge = EDGE * screen.scale;
         point(
@@ -473,7 +473,7 @@ impl Hams {
     }
 
     /// The rectangle the bubble takes, in device pixels, for the anchor he is at.
-    fn bubble_rect(&self, screen: &arke_platform::dock::system::Screen, own: Rect) -> Option<Rect> {
+    fn bubble_rect(&self, screen: &atheer_platform::dock::system::Screen, own: Rect) -> Option<Rect> {
         let anchor = self.anchor?;
         let gap = whole(BUBBLE_GAP * screen.scale);
         let wide = whole(BUBBLE_W * screen.scale);
@@ -561,9 +561,9 @@ impl Hams {
             self.wanted = Some(want);
             return;
         }
-        let placed = arke_platform::dock::system::place(
+        let placed = atheer_platform::dock::system::place(
             self.hwnd,
-            arke_platform::dock::layout::Rect::new(want.left, want.top, want.right, want.bottom),
+            atheer_platform::dock::layout::Rect::new(want.left, want.top, want.right, want.bottom),
         );
         if !placed {
             // The shell did not take it: ask again on the next turn of the loop.
@@ -604,9 +604,9 @@ impl Hams {
             None => Vec::new(),
         };
         let parts =
-            arke_platform::dock::hit::parts(own, ROUND, &bubbles, want.width(), want.height());
-        arke_platform::dock::hit::set_region(self.hwnd, &parts);
-        arke_platform::dock::system::set_visible(self.hwnd, true);
+            atheer_platform::dock::hit::parts(own, ROUND, &bubbles, want.width(), want.height());
+        atheer_platform::dock::hit::set_region(self.hwnd, &parts);
+        atheer_platform::dock::system::set_visible(self.hwnd, true);
         cx.notify();
     }
 
@@ -842,6 +842,6 @@ pub(crate) const STORY: &[&str] = &[
     "أحمد داود، ١٨ سنة، طالب نظم معلومات الأعمال في NCI. بيبني تطبيقات ومواقع من وهو في ثانوي صناعي — قسم التركيبات الكهربائية.",
     "أصعب حاجة كانت العربي: ويندوز كله متبني من الشمال لليمين، وكل شاشة لازم تتعكس من غير ما تبوظ.",
     "وبعدها الأداء: أثير لازم يشتغل ناعم على جهاز قديم — i7 جيل تالت وكرت ٢ جيجا. مفيش رفاهية.",
-    "أثير مبني على مشروع Arke المفتوح لصاحبه كويمسوراي، تحت ترخيص AGPL-3.0. الترخيص وحقوق المؤلف الأصلي محفوظين بالكامل، وده مبدأ مش إجراء.",
+    "أثير مبني على مشروع Atheer المفتوح لصاحبه كويمسوراي، تحت ترخيص AGPL-3.0. الترخيص وحقوق المؤلف الأصلي محفوظين بالكامل، وده مبدأ مش إجراء.",
     "وآخر حاجة: البرنامج ده مش شركة. شخص واحد بيبنيه، وكل نسخة بتطلع أحسن من اللي قبلها.",
 ];

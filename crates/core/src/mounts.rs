@@ -5,7 +5,7 @@
 //! The system's mounts (`/proc/self/mountinfo`), read in one place for everything that needs them:
 //! the index walk and the tree watcher (which folders of a mounted file system to go into), the
 //! platform layer (which mounts are drives) and the change service (which file system a root is
-//! on, and where Arke sees a changed item).
+//! on, and where Atheer sees a changed item).
 //!
 //! btrfs gives every subvolume a device number (`st_dev`) of its own, so on a default layout
 //! (`/` is the subvolume `@`, `/home` the subvolume `@home`) a folder's device says nothing about
@@ -136,9 +136,9 @@ impl Mounts {
             .map(|(_, m)| m)
     }
 
-    /// Where Arke sees the item at `inner` inside the file system of `fs`: under the mount of that
+    /// Where Atheer sees the item at `inner` inside the file system of `fs`: under the mount of that
     /// file system whose root holds it most closely. `None` when no mount shows it (a btrfs
-    /// snapshot nobody mounted). `ours` holds the service's own mounts, which Arke doesn't see.
+    /// snapshot nobody mounted). `ours` holds the service's own mounts, which Atheer doesn't see.
     pub fn visible(&self, fs: &Mount, inner: &Path, ours: impl AsRef<Path>) -> Option<PathBuf> {
         let ours = ours.as_ref();
         let mount = self
@@ -428,18 +428,18 @@ mod tests {
     }
 
     #[test]
-    fn a_change_seen_at_the_top_level_lands_under_the_subvolume_arke_sees() {
+    fn a_change_seen_at_the_top_level_lands_under_the_subvolume_atheer_sees() {
         let m = Mounts::parse(
             b"\
 22 1 0:31 /root / rw - btrfs /dev/nvme0n1p3 rw,subvol=/root
 40 22 0:31 /home /home rw - btrfs /dev/nvme0n1p3 rw,subvol=/home
-50 22 0:52 / /run/arke-indexd/top/0 ro - btrfs /dev/nvme0n1p3 ro,subvolid=5
+50 22 0:52 / /run/atheer-indexd/top/0 ro - btrfs /dev/nvme0n1p3 ro,subvolid=5
 ",
         );
-        let ours = "/run/arke-indexd/top";
+        let ours = "/run/atheer-indexd/top";
         let top = &m.0[2];
         let inner = top
-            .inner(Path::new("/run/arke-indexd/top/0/home/me/docs"))
+            .inner(Path::new("/run/atheer-indexd/top/0/home/me/docs"))
             .unwrap();
         assert_eq!(inner, Path::new("/home/me/docs"));
         assert_eq!(
@@ -448,7 +448,7 @@ mod tests {
         );
         let inner = top
             .inner(Path::new(
-                "/run/arke-indexd/top/0/.snapshots/1/snapshot/etc",
+                "/run/atheer-indexd/top/0/.snapshots/1/snapshot/etc",
             ))
             .unwrap();
         assert_eq!(m.visible(top, &inner, ours), None);

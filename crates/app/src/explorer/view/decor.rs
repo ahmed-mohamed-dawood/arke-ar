@@ -22,13 +22,13 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::Entry;
-use arke_core::entry::CloudStatus;
-use arke_core::filetype::FileKind;
-use arke_core::index_query::{Clock, Query};
-use arke_core::name_words::NameWords;
-use arke_core::tags::Tag;
-use arke_core::vcs::VcsStatus;
+use atheer_core::Entry;
+use atheer_core::entry::CloudStatus;
+use atheer_core::filetype::FileKind;
+use atheer_core::index_query::{Clock, Query};
+use atheer_core::name_words::NameWords;
+use atheer_core::tags::Tag;
+use atheer_core::vcs::VcsStatus;
 use gpui::{
     AnyElement, App, Context, Div, ObjectFit, Pixels, RenderImage, SharedString, Stateful, div,
     img, prelude::*, svg,
@@ -112,7 +112,7 @@ impl CloudMarks {
 
 /// Whether `entry` is named by its path: it is in a folder below the one listed or searched.
 fn is_nested(entry: &Entry) -> bool {
-    arke_core::tree::parent(&entry.name).is_some()
+    atheer_core::tree::parent(&entry.name).is_some()
 }
 
 /// The icon an item is drawn with.
@@ -121,16 +121,16 @@ enum ItemIcon {
     Share,
     /// A folder with the first pictures it holds (#324).
     Pictures(Arc<RenderImage>),
-    /// One of the user's own folders (Desktop, Downloads...), with Arke's icon for it (#915).
+    /// One of the user's own folders (Desktop, Downloads...), with Atheer's icon for it (#915).
     Known(KnownFolder),
     /// A thumbnail, the icon Windows has for its type, or the one the user gave the folder.
     Own(Arc<RenderImage>),
     /// The icon in the file itself, a program's or a shortcut's, drawn as big as a thumbnail
     /// (#2315).
     OwnIcon(Arc<RenderImage>),
-    /// Arke's icon for the type of what a symbolic link leads to (#1854).
+    /// Atheer's icon for the type of what a symbolic link leads to (#1854).
     Target(Entry),
-    /// Arke's icon for its type.
+    /// Atheer's icon for its type.
     Type,
 }
 
@@ -305,7 +305,7 @@ impl Explorer {
         }
         hits.iter()
             .map(|hit| {
-                let name: Arc<str> = Arc::from(arke_core::tree::leaf(&hit.name));
+                let name: Arc<str> = Arc::from(atheer_core::tree::leaf(&hit.name));
                 root.join(&*hit.name)
                     .parent()
                     .is_some_and(|dir| self.cut_flags_in(dir, &[name], cx) == [true])
@@ -368,7 +368,7 @@ impl Explorer {
 /// The bytes of `shown`, `entry`'s name as shown, that have `words`. They are looked for in the
 /// whole name, as the search did: a word may run into an extension that is hidden.
 fn found_in(words: &NameWords, entry: &Entry, shown: &str) -> Vec<Range<usize>> {
-    let whole = arke_core::tree::leaf(entry.shown_name());
+    let whole = atheer_core::tree::leaf(entry.shown_name());
     if !whole.starts_with(shown) {
         return words.find(shown);
     }
@@ -520,7 +520,7 @@ impl Decoration {
 
     /// The item's icon, `icon` wide, or its thumbnail, `image` wide, on a display scaled by
     /// `scale`: with the shortcut arrow of a symlink or junction, and the icon of the app that
-    /// opens it on one of Arke's own type icons (#280).
+    /// opens it on one of Atheer's own type icons (#280).
     pub(in crate::explorer) fn visual(
         &self,
         entry: &Entry,
@@ -719,7 +719,7 @@ pub(crate) mod drawn {
 
     /// `mark` was drawn of the item named `name` (a nested row's path stands for its file).
     pub(in crate::explorer) fn mark(name: &str, mark: impl Into<String>) {
-        let item = arke_core::tree::leaf(name).to_owned();
+        let item = atheer_core::tree::leaf(name).to_owned();
         DRAWN.with_borrow_mut(|drawn| drawn.entry(item).or_default().insert(mark.into()));
     }
 

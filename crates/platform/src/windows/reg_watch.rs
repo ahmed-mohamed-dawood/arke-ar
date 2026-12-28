@@ -10,7 +10,7 @@
 
 use std::sync::Arc;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE, WAIT_EVENT, WAIT_OBJECT_0};
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_NOTIFY, REG_NOTIFY_CHANGE_LAST_SET, REG_NOTIFY_CHANGE_NAME,

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! "Continue as administrator" on Linux (#586): Arke's side of running an operation as root.
-//! The system's permission prompt is polkit's: Arke starts its own program as the helper
-//! (`arke_platform::linux::admin`, which checks and runs the request) through `pkexec`, whose
+//! "Continue as administrator" on Linux (#586): Atheer's side of running an operation as root.
+//! The system's permission prompt is polkit's: Atheer starts its own program as the helper
+//! (`atheer_platform::linux::admin`, which checks and runs the request) through `pkexec`, whose
 //! authentication agent (GNOME Shell's, KDE's, ...) asks for an administrator's password.
 //!
 //! - The packages install a polkit action for the helper ([`print_policy`], `bundle.sh`): the
@@ -17,7 +17,7 @@
 //!   ([`ShellError::NoAdminPrompt`]): nothing is left waiting.
 //! - A delete to the trash isn't run as root: root's trash isn't the user's, and an item put in
 //!   the user's trash by root couldn't be restored or emptied without root again. Its items come
-//!   back as having no trash, so Arke asks about deleting them for good, as GNOME Files does in
+//!   back as having no trash, so Atheer asks about deleting them for good, as GNOME Files does in
 //!   `admin://`; that delete, refused in turn, asks for permission on its own card.
 
 use std::io::{self, BufReader, Write};
@@ -27,16 +27,16 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use arke_core::failure::FailReason;
-use arke_platform::linux::admin::{self, FromHelper, ToHelper};
-use arke_platform::linux::mounts;
+use atheer_core::failure::FailReason;
+use atheer_platform::linux::admin::{self, FromHelper, ToHelper};
+use atheer_platform::linux::mounts;
 use parking_lot::Mutex;
 use rust_i18n::t;
 
 use crate::shell::{FileOp, ItemFailure, OpOutcome, OpProgress, SettledOp, ShellError};
 
-/// `arke --polkit-policy`: prints the polkit action the packages install
-/// (`/usr/share/polkit-1/actions/io.github.koimsurai.Arke.policy`), in every language Arke has.
+/// `atheer --polkit-policy`: prints the polkit action the packages install
+/// (`/usr/share/polkit-1/actions/io.github.koimsurai.Atheer.policy`), in every language Atheer has.
 pub(super) const POLICY_ARG: &str = "--polkit-policy";
 
 /// Where `pkexec` is: the system's own, never one found on the `PATH`. NixOS keeps its setuid
@@ -46,7 +46,7 @@ const PKEXEC: [&str; 3] = ["/usr/bin/pkexec", "/bin/pkexec", "/run/wrappers/bin/
 const POLL: Duration = Duration::from_millis(100);
 /// The most of `pkexec`'s and the helper's error output kept, for telling why it ended.
 const ERRORS_KEPT: usize = 16 * 1024;
-/// How long a cancelled helper has to stop before Arke stops waiting for it. It stops before
+/// How long a cancelled helper has to stop before Atheer stops waiting for it. It stops before
 /// its next item, but an item can hang (a share mounted inside a folder that stopped answering)
 /// and the user can't stop a process of root's.
 const ABANDON_AFTER: Duration = Duration::from_secs(30);
@@ -55,10 +55,10 @@ fn pkexec() -> Option<&'static Path> {
     PKEXEC.iter().map(Path::new).find(|p| p.is_file())
 }
 
-/// Arke's program, for `pkexec` to run as root: `None` when someone other than root and the
+/// Atheer's program, for `pkexec` to run as root: `None` when someone other than root and the
 /// user could change it, or a folder above it ([`admin::trusted_program`]), since they would
 /// then run what they like as root the next time the user says yes. Also `None` once it was
-/// replaced on disk (an update while Arke runs): the new one is another version.
+/// replaced on disk (an update while Atheer runs): the new one is another version.
 fn program() -> Option<PathBuf> {
     let program = std::env::current_exe().ok()?;
     if admin::trusted_program(&program, admin::current_uid()) {
@@ -91,9 +91,9 @@ pub(super) fn print_policy() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// What Arke's program does first: with [`admin::HELPER_ARG`], it is the helper (which refuses
+/// What Atheer's program does first: with [`admin::HELPER_ARG`], it is the helper (which refuses
 /// to run unless `pkexec` started it as root); started by `pkexec` for anything else, it runs
-/// nothing as root. `None`: neither, Arke starts as usual.
+/// nothing as root. `None`: neither, Atheer starts as usual.
 pub(super) fn helper(args: &[String]) -> Option<ExitCode> {
     if args.get(1).map(String::as_str) == Some(admin::HELPER_ARG) {
         return Some(admin::run_helper());
@@ -108,13 +108,13 @@ pub(super) fn helper(args: &[String]) -> Option<ExitCode> {
     }
     std::env::var_os("PKEXEC_UID").is_some().then(|| {
         let _ = io::stderr().write_all(
-            b"arke: started by pkexec, it runs only --admin-helper and --indexd install|uninstall\n",
+            b"atheer: started by pkexec, it runs only --admin-helper and --indexd install|uninstall\n",
         );
         ExitCode::from(2)
     })
 }
 
-/// Runs Arke's program `exe` with `args` as root (the search service's setup, `--indexd
+/// Runs Atheer's program `exe` with `args` as root (the search service's setup, `--indexd
 /// install`): `pkexec` asks for permission, with its own words, and this waits for it to end.
 /// Its exit code; a "no" or a closed prompt is `PermissionDenied`, no `pkexec` or a program
 /// others could change `Unsupported`.
@@ -125,7 +125,7 @@ pub(super) fn run_program(exe: &Path, args: &str) -> io::Result<u32> {
     if exe.canonicalize().ok() != program.canonicalize().ok() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "only Arke's own program runs as root",
+            "only Atheer's own program runs as root",
         ));
     }
     let status = Command::new(pkexec)
@@ -146,15 +146,15 @@ pub(super) fn run_program(exe: &Path, args: &str) -> io::Result<u32> {
 }
 
 /// Whether an operation on `paths` refused for lack of permission could go through as root, as
-/// far as can be told without reading anything (it is asked on the UI thread): Arke isn't root
+/// far as can be told without reading anything (it is asked on the UI thread): Atheer isn't root
 /// already, and the paths are on this disk, not a remote place's or an archive's. The rest, which
-/// needs the disk (`pkexec` there, Arke's program safe to run as root, no share or FUSE mount on
+/// needs the disk (`pkexec` there, Atheer's program safe to run as root, no share or FUSE mount on
 /// the way), is checked by [`run`] on the job's thread before anything asks for permission.
 pub(super) fn can_elevate(paths: &[PathBuf]) -> bool {
     !admin::is_root()
         && paths
             .iter()
-            .all(|path| path.is_absolute() && !arke_core::site::off_disk(path))
+            .all(|path| path.is_absolute() && !atheer_core::site::off_disk(path))
 }
 
 /// The paths of `op` as the explorer offers it for elevation, for the checks [`can_elevate`]
@@ -202,11 +202,11 @@ fn on_local_disks(path: &Path, all: &[mounts::Mount]) -> bool {
 /// Runs `op` as root: `pkexec` asks for permission, then the helper runs it, its progress going
 /// to `progress`; setting `progress.cancel` stops it before the next item (or, while the prompt
 /// is up, ends the prompt). Before anything asks: paths administrator permission doesn't reach
-/// fail as refused ([`out_of_reach`]), and without `pkexec`, or with a program of Arke's others
+/// fail as refused ([`out_of_reach`]), and without `pkexec`, or with a program of Atheer's others
 /// could change ([`program`]), it fails as [`ShellError::NoAdminPrompt`]. Background thread.
 pub(super) fn run(op: &SettledOp, progress: &Arc<OpProgress>) -> Result<OpOutcome, ShellError> {
     debug_assert!(
-        !arke_core::fs::is_ui_thread(),
+        !atheer_core::fs::is_ui_thread(),
         "an operation as administrator must not run on the UI thread"
     );
     match &op.op {
@@ -237,7 +237,7 @@ pub(super) fn run(op: &SettledOp, progress: &Arc<OpProgress>) -> Result<OpOutcom
         return Err(ShellError::NoAdminPrompt);
     };
     let mut command = Command::new(pkexec);
-    // No prompt in the terminal Arke may have been started from: the desktop's agent or none.
+    // No prompt in the terminal Atheer may have been started from: the desktop's agent or none.
     command
         .arg("--disable-internal-agent")
         .arg(program)
@@ -245,7 +245,7 @@ pub(super) fn run(op: &SettledOp, progress: &Arc<OpProgress>) -> Result<OpOutcom
     run_with(command, request, progress, ABANDON_AFTER)
 }
 
-/// Runs `request` in the helper `command` starts (`pkexec` and Arke's program, or a test's
+/// Runs `request` in the helper `command` starts (`pkexec` and Atheer's program, or a test's
 /// stand-in): waits for it to say it runs, sends the request and the cancel, passes progress on
 /// and returns how it ended. Once cancelled, it waits `abandon_after` for the helper to stop.
 fn run_with(
@@ -326,7 +326,7 @@ fn run_with(
             Err(flume::RecvTimeoutError::Disconnected) => break None,
         }
     };
-    // The end of its input tells the helper Arke is done with it.
+    // The end of its input tells the helper Atheer is done with it.
     drop(stdin);
     let status = child.wait();
     let _ = error_reader.join();
@@ -338,7 +338,7 @@ fn run_with(
     }
 }
 
-/// Stops waiting for a helper that didn't stop when cancelled: it runs as root, so Arke can't
+/// Stops waiting for a helper that didn't stop when cancelled: it runs as root, so Atheer can't
 /// end it. Its input is closed (it stops once its item lets it), and a thread waits for it to
 /// end, so it doesn't stay a zombie. The job ends, saying the operation may still finish.
 fn abandon(mut child: std::process::Child, stdin: std::process::ChildStdin) -> ShellError {
@@ -455,7 +455,7 @@ fn read_reports(stdout: std::process::ChildStdout) -> io::Result<flume::Receiver
 
 /// How the run ended when the helper never said it runs: the user said no or closed the prompt
 /// (`pkexec` 126, or 127 "Not authorized"), which changes nothing and is asked again; no agent to
-/// ask with, a failure; or Arke stopped the prompt (`killed`).
+/// ask with, a failure; or Atheer stopped the prompt (`killed`).
 fn ended_before_ready(
     status: ExitStatus,
     errors: &str,
@@ -494,14 +494,14 @@ mod tests {
         reason = "ends the harness's line so reports start on their own"
     )]
     fn helper_child() {
-        if std::env::var_os("ARKE_ADMIN_HELPER_CHILD").is_some() {
+        if std::env::var_os("ATHEER_ADMIN_HELPER_CHILD").is_some() {
             println!();
             let code = admin::serve_stdio(admin::current_uid());
             std::process::exit(i32::from(code != ExitCode::SUCCESS));
         }
     }
 
-    /// This test binary as the helper ([`helper_child`]), in place of `pkexec` and Arke.
+    /// This test binary as the helper ([`helper_child`]), in place of `pkexec` and Atheer.
     fn helper_command() -> Command {
         let mut command = Command::new(std::env::current_exe().unwrap());
         command
@@ -513,7 +513,7 @@ mod tests {
                 "--test-threads",
                 "1",
             ])
-            .env("ARKE_ADMIN_HELPER_CHILD", "1");
+            .env("ATHEER_ADMIN_HELPER_CHILD", "1");
         command
     }
 
@@ -797,7 +797,7 @@ mod tests {
     }
 
     /// A delete to the trash never asks: there is no trash for root, so its items come back as
-    /// having none, for Arke to ask about deleting them for good.
+    /// having none, for Atheer to ask about deleting them for good.
     #[test]
     fn a_delete_to_the_trash_asks_about_deleting_for_good() {
         let op = SettledOp::plain(FileOp::Delete {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! "Empty folders": scans the folder a pane shows ([`arke_core::empty_folders`]), lists the
+//! "Empty folders": scans the folder a pane shows ([`atheer_core::empty_folders`]), lists the
 //! folders that hold nothing and the ones that hold nothing but folders that are going too, and
 //! moves them to the Recycle Bin once the user has seen the list.
 //!
@@ -20,8 +20,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use arke_core::empty_folders::{self, EmptyFolders};
-use arke_core::fs::Fs;
+use atheer_core::empty_folders::{self, EmptyFolders};
+use atheer_core::fs::Fs;
 use gpui::{
     AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding,
     SharedString, UniformListScrollHandle, Window, actions, div, prelude::*, uniform_list,
@@ -125,7 +125,7 @@ impl EmptyFoldersDialog {
         let root = self.root.clone();
         let cancel = Arc::clone(&self.cancel);
         let (tx, rx) = flume::bounded(1);
-        arke_platform::spawn_thread("empty-folders", move || {
+        atheer_platform::spawn_thread("empty-folders", move || {
             let _ = tx.send(empty_folders::scan(fs.as_ref(), &root, &cancel));
         });
         cx.spawn(async move |this, cx| {
@@ -168,7 +168,7 @@ impl EmptyFoldersDialog {
         cx.notify();
         let shell = Arc::clone(&self.shell);
         let (tx, rx) = flume::bounded(1);
-        arke_platform::spawn_thread("empty-folders-delete", move || {
+        atheer_platform::spawn_thread("empty-folders-delete", move || {
             let result = shell.file_op(
                 &FileOp::Delete {
                     paths,

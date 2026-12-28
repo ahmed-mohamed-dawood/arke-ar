@@ -2,24 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Videos playing in Quick Look (#37) are decoded in a separate process, never in Arke's: the
+//! Videos playing in Quick Look (#37) are decoded in a separate process, never in Atheer's: the
 //! decoders the system picks may be anyone's, and one that crashes or hangs must cost only its
 //! video.
 //!
-//! - Windows: `atheer.exe --video-host` runs Media Foundation's media engine (`arke_platform`'s
+//! - Windows: `atheer.exe --video-host` runs Media Foundation's media engine (`atheer_platform`'s
 //!   `windows/video.rs`), which decodes on the GPU and plays the sound; each new frame is copied
-//!   into a ring of textures shared with Arke, which GPUI draws as a surface
+//!   into a ring of textures shared with Atheer, which GPUI draws as a surface
 //!   (`gpui::SharedTexture`). Decoders Windows picks (Store codec extensions, codec packs) never
-//!   load into Arke.
-//! - Linux: `arke-video-host`, a program of its own next to `arke` (`crates/video-host`), plays
+//!   load into Atheer.
+//! - Linux: `atheer-video-host`, a program of its own next to `atheer` (`crates/video-host`), plays
 //!   with GStreamer and its sound sink; each new frame is copied into a ring of NV12 pictures in
-//!   shared memory (`arke_video::ring`), whose descriptor comes over the host's output, a socket,
+//!   shared memory (`atheer_video::ring`), whose descriptor comes over the host's output, a socket,
 //!   with the `opened` report. GPUI draws it as a surface too (`gpui::SharedFrames`,
-//!   `platform/linux/video.rs`). Arke itself never links GStreamer, so it starts where it isn't
+//!   `platform/linux/video.rs`). Atheer itself never links GStreamer, so it starts where it isn't
 //!   installed: without the program, or when it can't start for want of GStreamer, Quick Look
 //!   shows videos as it does without a player ([`available`]).
 //!
-//! The protocol is `arke_video::protocol`'s, the host's loop `arke_video::host`'s.
+//! The protocol is `atheer_video::protocol`'s, the host's loop `atheer_video::host`'s.
 //!
 //! - Each video plays in a host of its own, so two Quick Looks (two panes, two windows) play at
 //!   once, and a decoder that crashes or hangs costs only its own video. A host is started when a
@@ -27,15 +27,15 @@
 //!   host stays as a spare for the next video and exits after [`IDLE`] unused, any other ends. So
 //!   the processes cost memory only while videos are open, and for a minute after.
 //! - A host that crashes, or doesn't answer an open within [`OPEN_TIMEOUT`], ends that video with
-//!   an error: Quick Look falls back to the video's poster frame, and Arke carries on. Quick Look
+//!   an error: Quick Look falls back to the video's poster frame, and Atheer carries on. Quick Look
 //!   also gives up on a video that stops making progress while it plays (see
 //!   `explorer/preview/video.rs`), and [`VideoSession::abandon`] then ends its host instead of
 //!   keeping it.
-//! - Hosts end when Arke ends: on Windows they belong to a job object; on Linux a host whose input
+//! - Hosts end when Atheer ends: on Windows they belong to a job object; on Linux a host whose input
 //!   closes leaves even when its player is stuck.
 //!
-//! The handles in `opened` and `resized` are Arke's to close ([`VideoSession`] does it once the
-//! video, or that ring, is done with), also for one that arrives after Arke moved on.
+//! The handles in `opened` and `resized` are Atheer's to close ([`VideoSession`] does it once the
+//! video, or that ring, is done with), also for one that arrives after Atheer moved on.
 
 use std::io::Write;
 #[cfg(not(target_os = "linux"))]
@@ -46,8 +46,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-pub(crate) use arke_video::protocol::{Command, PlayState, Report};
-use arke_video::protocol::{decode, encode};
+pub(crate) use atheer_video::protocol::{Command, PlayState, Report};
+use atheer_video::protocol::{decode, encode};
 use parking_lot::Mutex;
 
 /// Starts atheer.exe as the video host only: no window, no tray, no settings (Windows; Linux's host
@@ -68,9 +68,9 @@ const OPEN_TIMEOUT: Duration = Duration::from_millis(1500);
 const SPAWN_COOLDOWN: Duration = Duration::from_secs(60);
 /// How long a closing video's host has to say it closed before it is ended instead of kept.
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
-/// Linux's host program, next to Arke's.
+/// Linux's host program, next to Atheer's.
 #[cfg(target_os = "linux")]
-const HOST_PROGRAM: &str = "arke-video-host";
+const HOST_PROGRAM: &str = "atheer-video-host";
 
 // ───────────────────────── Host side ─────────────────────────
 
@@ -79,20 +79,20 @@ const HOST_PROGRAM: &str = "arke-video-host";
 struct WindowsPlayer(crate::platform::sys::VideoPlayer);
 
 #[cfg(all(windows, not(test)))]
-impl arke_video::host::Player for WindowsPlayer {
+impl atheer_video::host::Player for WindowsPlayer {
     fn open(
-        request: &arke_video::host::OpenRequest<'_>,
-    ) -> Result<(Self, arke_video::host::Opened), arke_video::host::OpenError> {
+        request: &atheer_video::host::OpenRequest<'_>,
+    ) -> Result<(Self, atheer_video::host::Opened), atheer_video::host::OpenError> {
         let request = crate::platform::sys::VideoOpenRequest {
             path: request.path,
             adapter_luid: request.adapter_luid,
-            arke_pid: request.arke_pid,
+            atheer_pid: request.atheer_pid,
             max_width: request.max_width,
             max_height: request.max_height,
         };
         let (player, opened) = crate::platform::sys::VideoPlayer::open(&request)
-            .map_err(|e| arke_video::host::OpenError::CantPlay(e.to_string()))?;
-        let opened = arke_video::host::Opened {
+            .map_err(|e| atheer_video::host::OpenError::CantPlay(e.to_string()))?;
+        let opened = atheer_video::host::Opened {
             width: opened.width,
             height: opened.height,
             duration: opened.duration,
@@ -123,9 +123,9 @@ impl arke_video::host::Player for WindowsPlayer {
     fn position(&self) -> f64 {
         self.0.position()
     }
-    fn events(&mut self) -> Vec<arke_video::host::Event> {
+    fn events(&mut self) -> Vec<atheer_video::host::Event> {
         use crate::platform::sys::VideoEvent;
-        use arke_video::host::Event;
+        use atheer_video::host::Event;
         self.0
             .events()
             .into_iter()
@@ -151,20 +151,20 @@ impl arke_video::host::Player for WindowsPlayer {
     }
 }
 
-/// Entry point of `atheer.exe --video-host`: plays what Arke asks until Arke closes its input, or
+/// Entry point of `atheer.exe --video-host`: plays what Atheer asks until Atheer closes its input, or
 /// for [`IDLE`] nothing is open. Test builds play with a fake player; on Linux the host is
-/// `arke-video-host`, and Arke itself plays nothing.
+/// `atheer-video-host`, and Atheer itself plays nothing.
 pub(crate) fn run() {
     crate::platform::sys::precise_video_timer();
     #[cfg(all(windows, not(test)))]
-    arke_video::host::serve::<WindowsPlayer>(IDLE, arke_video::host::stdout());
+    atheer_video::host::serve::<WindowsPlayer>(IDLE, atheer_video::host::stdout());
     #[cfg(test)]
-    arke_video::host::serve::<tests::FakePlayer>(IDLE, arke_video::host::stdout());
+    atheer_video::host::serve::<tests::FakePlayer>(IDLE, atheer_video::host::stdout());
     #[cfg(all(not(windows), not(test)))]
     log::info!("{HOST_ARG}: videos play in their own program here");
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Atheer side ─────────────────────────
 
 /// A video opened in a host, as Quick Look holds it: commands go in, reports come out (only this
 /// session's). Dropping it closes the video in the host and closes the handles it was given.
@@ -305,7 +305,7 @@ static BLOCKED_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
 
 /// Whether videos can be played here, as far as is known: the host program is installed next to
-/// Arke's, and no host found what it plays with missing (GStreamer). Says so in the log once
+/// Atheer's, and no host found what it plays with missing (GStreamer). Says so in the log once
 /// when not. Reads no file after the first call.
 #[cfg(target_os = "linux")]
 pub(crate) fn available() -> bool {
@@ -324,14 +324,14 @@ pub(crate) fn available() -> bool {
     installed && !UNAVAILABLE.load(Ordering::Relaxed)
 }
 
-/// Linux's host program: `arke-video-host` next to the running program.
+/// Linux's host program: `atheer-video-host` next to the running program.
 #[cfg(target_os = "linux")]
 fn host_program() -> Option<std::path::PathBuf> {
     Some(std::env::current_exe().ok()?.with_file_name(HOST_PROGRAM))
 }
 
 /// Opens `path` in a video host, on a thread of its own: the caller gets the session at once and
-/// hears from it through its reports. `adapter` is the LUID of the adapter Arke renders with (0:
+/// hears from it through its reports. `adapter` is the LUID of the adapter Atheer renders with (0:
 /// unknown, and the video falls back; always 0 on Linux); `max` the largest frame worth making,
 /// in device pixels.
 pub(crate) fn open(path: &Path, adapter: u64, max: (u32, u32)) -> VideoSession {
@@ -375,7 +375,7 @@ struct Drive {
     commands: flume::Receiver<Command>,
     reports: flume::Sender<Report>,
     abandoned: Arc<AtomicBool>,
-    /// Arke's adapter, to say in the log whether the decoder got it.
+    /// Atheer's adapter, to say in the log whether the decoder got it.
     adapter: u64,
     /// The file, for the log.
     shown: String,
@@ -505,7 +505,7 @@ fn drive(d: &Drive) {
 }
 
 /// Logs the host's answer to the open, once per session, so a report says what happened: the
-/// size, the length, whether there's sound and whether the decoder got Arke's adapter, or why it
+/// size, the length, whether there's sound and whether the decoder got Atheer's adapter, or why it
 /// can't play. Returns whether `report` is that answer.
 fn log_answer(d: &Drive, report: &Report) -> bool {
     match report {
@@ -520,9 +520,9 @@ fn log_answer(d: &Drive, report: &Report) -> bool {
             let length =
                 duration.map_or_else(|| "length unknown".to_owned(), |s| format!("{s:.1} s"));
             let whose = if *adapter == d.adapter {
-                "Arke's"
+                "Atheer's"
             } else {
-                "not Arke's"
+                "not Atheer's"
             };
             log::info!(
                 "video {}: opened, {width} x {height}, {length}, sound: {has_audio}, adapter \
@@ -562,7 +562,7 @@ fn start(open: &Command, spare: bool) -> Result<Host, StartError> {
     }
     let mut host = match spawn() {
         Ok(host) => host,
-        // The program isn't there (Linux, removed since Arke started): it won't be.
+        // The program isn't there (Linux, removed since Atheer started): it won't be.
         Err(err) if cfg!(target_os = "linux") && err.kind() == std::io::ErrorKind::NotFound => {
             return Err(StartError::Unavailable(format!(
                 "the video host can't start: {err}"
@@ -647,7 +647,7 @@ fn host_command() -> std::io::Result<Process> {
                 "--test-threads",
                 "1",
             ])
-            .env("ARKE_VIDEO_HOST_CHILD", "1");
+            .env("ATHEER_VIDEO_HOST_CHILD", "1");
         return Ok(command);
     }
     #[cfg(target_os = "linux")]
@@ -665,7 +665,7 @@ fn host_command() -> std::io::Result<Process> {
 }
 
 fn spawn() -> std::io::Result<Host> {
-    if std::env::var_os("ARKE_TEST_HOST_BLOCKED").is_some() {
+    if std::env::var_os("ATHEER_TEST_HOST_BLOCKED").is_some() {
         return Err(std::io::Error::other("blocked (test)"));
     }
     let mut command = host_command()?;
@@ -676,14 +676,14 @@ fn spawn() -> std::io::Result<Host> {
     // the render node directly.
     #[cfg(target_os = "linux")]
     command.env_remove("WAYLAND_DISPLAY").env_remove("DISPLAY");
-    // Linux: when Arke's log takes debug lines, so does the host's (which decoder plays the
+    // Linux: when Atheer's log takes debug lines, so does the host's (which decoder plays the
     // video...), read from its error output.
     #[cfg(target_os = "linux")]
     let log_host = !cfg!(test) && log::log_enabled!(log::Level::Debug);
     #[cfg(target_os = "linux")]
     if log_host {
         command
-            .env("ARKE_VIDEO_HOST_LOG", "debug")
+            .env("ATHEER_VIDEO_HOST_LOG", "debug")
             .stderr(Stdio::piped());
     }
     // Linux: the host's output is a socket, so the descriptors of its frames can go with its
@@ -701,7 +701,7 @@ fn spawn() -> std::io::Result<Host> {
     // The host's end of the socket, which only the host may hold, or its end is never seen.
     drop(command);
     let mut child = spawned?;
-    crate::platform::sys::end_with_arke(&child);
+    crate::platform::sys::end_with_atheer(&child);
     #[cfg(target_os = "linux")]
     if let Some(stderr) = child.stderr.take() {
         let id = child.id();
@@ -721,7 +721,7 @@ fn spawn() -> std::io::Result<Host> {
     };
     let (tx, reports) = flume::unbounded();
     #[cfg(target_os = "linux")]
-    let read = move || read_reports(arke_video::wire::Receiver::new(ours.into()), &tx);
+    let read = move || read_reports(atheer_video::wire::Receiver::new(ours.into()), &tx);
     #[cfg(not(target_os = "linux"))]
     let read = {
         let Some(stdout) = child.stdout.take() else {
@@ -757,7 +757,7 @@ fn pass_on(tx: &flume::Sender<Report>, report: Report) {
 /// Linux: reads the host's reports from its socket, with the descriptors that came with them in
 /// place of the host's numbers for them.
 #[cfg(target_os = "linux")]
-fn read_reports(mut from: arke_video::wire::Receiver, tx: &flume::Sender<Report>) {
+fn read_reports(mut from: atheer_video::wire::Receiver, tx: &flume::Sender<Report>) {
     use std::os::fd::IntoRawFd as _;
 
     while let Ok(Some(line)) = from.next_line() {
@@ -791,7 +791,7 @@ pub(crate) mod tests {
     use std::cell::Cell;
     use std::path::PathBuf;
 
-    use arke_video::host::{Event, OpenError, OpenRequest, Opened, Player};
+    use atheer_video::host::{Event, OpenError, OpenRequest, Opened, Player};
 
     use super::*;
 
@@ -804,7 +804,7 @@ pub(crate) mod tests {
         reason = "ends the harness's line so reports start on their own"
     )]
     fn host_child() {
-        if std::env::var_os("ARKE_VIDEO_HOST_CHILD").is_some() {
+        if std::env::var_os("ATHEER_VIDEO_HOST_CHILD").is_some() {
             println!();
             run();
             std::process::exit(0);
@@ -824,7 +824,7 @@ pub(crate) mod tests {
         frames: usize,
         pending: Vec<Event>,
         #[cfg(target_os = "linux")]
-        ring: Option<arke_video::ring::Writer>,
+        ring: Option<atheer_video::ring::Writer>,
     }
 
     impl Player for FakePlayer {
@@ -850,7 +850,7 @@ pub(crate) mod tests {
             #[cfg(target_os = "linux")]
             let ring = name
                 .starts_with("frames")
-                .then(|| arke_video::ring::Writer::new(64, 36))
+                .then(|| atheer_video::ring::Writer::new(64, 36))
                 .transpose()
                 .map_err(|e| OpenError::CantPlay(e.to_string()))?;
             #[cfg(target_os = "linux")]
@@ -928,7 +928,7 @@ pub(crate) mod tests {
                 return ring
                     .write(
                         self.position.get(),
-                        arke_video::ring::Color::default(),
+                        atheer_video::ring::Color::default(),
                         |p| {
                             p.y.fill(value);
                             p.cb_cr.fill(128);
@@ -1067,7 +1067,7 @@ pub(crate) mod tests {
         assert!(UNAVAILABLE.swap(false, Ordering::Relaxed));
     }
 
-    /// Linux: the ring's descriptor comes with the `opened` report, as a descriptor of Arke's
+    /// Linux: the ring's descriptor comes with the `opened` report, as a descriptor of Atheer's
     /// own (not the host's number), and the frames the host writes into it read back here.
     #[cfg(target_os = "linux")]
     #[test]
@@ -1088,7 +1088,7 @@ pub(crate) mod tests {
         video.keep_handles(&[handle]);
         // SAFETY: the session keeps the descriptor open until it is dropped, after this.
         let fd = unsafe { BorrowedFd::borrow_raw(handle as i32) };
-        let ring = arke_video::ring::Reader::open(fd).unwrap();
+        let ring = atheer_video::ring::Reader::open(fd).unwrap();
         video.send(Command::Play);
         let mut seen = Vec::new();
         reports_until(&video, "frames", |r| {

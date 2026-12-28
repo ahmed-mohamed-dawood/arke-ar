@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use arke_core::{History, NavKind, NavPage};
+use atheer_core::{History, NavKind, NavPage};
 use gpui::{App, Context, Entity, Focusable, KeyDownEvent, Window};
 
 use super::sides::{Pair, Slot};
@@ -707,7 +707,7 @@ impl Workspace {
                 self.show_recycle(true, window, cx);
                 let view = self.active_view().clone();
                 if view.update(cx, |e, _| {
-                    e.enter_page(arke_core::NavPage::RecycleBin, true)
+                    e.enter_page(atheer_core::NavPage::RecycleBin, true)
                 }) {
                     self.note_navigation(view.entity_id(), cx);
                 }
@@ -802,7 +802,7 @@ impl Workspace {
                     .view()
                     .read(cx)
                     .display_path()
-                    .map(arke_core::path::key)?;
+                    .map(atheer_core::path::key)?;
                 Some((self.is_right(ix), key))
             })
             .collect();
@@ -956,7 +956,7 @@ impl Workspace {
         self.active_view()
             .read(cx)
             .display_path()
-            .filter(|path| !arke_core::site::off_disk(path))
+            .filter(|path| !atheer_core::site::off_disk(path))
             .map(Path::to_path_buf)
     }
 

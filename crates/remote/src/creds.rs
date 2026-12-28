@@ -3,12 +3,12 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Saved passwords: Windows Credential Manager, generic credential
-//! `Arke:<scheme>://<user>@<host>:<port>`, written only when the user ticks "Remember". Never in
-//! settings or any file of Arke's.
+//! `Atheer:<scheme>://<user>@<host>:<port>`, written only when the user ticks "Remember". Never in
+//! settings or any file of Atheer's.
 
-use arke_core::remote::RemoteUrl;
+use atheer_core::remote::RemoteUrl;
 #[cfg(windows)]
-use arke_core::wide;
+use atheer_core::wide;
 
 /// Where remembered secrets live.
 pub trait SecretStore: Send + Sync + 'static {
@@ -35,7 +35,7 @@ impl SecretStore for NoSecrets {
     fn forget(&self, _: &RemoteUrl) {}
 }
 
-/// Credential Manager target name: `Arke:<scheme>://<user>@<host>:<port>`, so a password is only
+/// Credential Manager target name: `Atheer:<scheme>://<user>@<host>:<port>`, so a password is only
 /// read back for the location it was saved for.
 pub fn target_name(url: &RemoteUrl) -> String {
     let host = if url.host.contains(':') {
@@ -88,18 +88,18 @@ pub fn owners_of_host_passwords(places: &[RemoteUrl]) -> Vec<&RemoteUrl> {
     owners
 }
 
-/// Prefix of every target name Arke writes (`Arke:...`).
-pub const TARGET_PREFIX: &str = "Arke:";
+/// Prefix of every target name Atheer writes (`Atheer:...`).
+pub const TARGET_PREFIX: &str = "Atheer:";
 
-/// Whether a Credential Manager target name is one of Arke's (case as Windows compares them).
+/// Whether a Credential Manager target name is one of Atheer's (case as Windows compares them).
 #[must_use]
-pub fn is_arke_target(name: &str) -> bool {
+pub fn is_atheer_target(name: &str) -> bool {
     name.get(..TARGET_PREFIX.len())
         .is_some_and(|p| p.eq_ignore_ascii_case(TARGET_PREFIX))
         && name.len() > TARGET_PREFIX.len()
 }
 
-/// Deletes every saved Arke password (uninstall). Returns how many were removed.
+/// Deletes every saved Atheer password (uninstall). Returns how many were removed.
 ///
 /// # Errors
 /// Listing the saved credentials failed (other than there being none).
@@ -139,7 +139,7 @@ pub fn forget_all() -> windows::core::Result<usize> {
         // SAFETY: TargetName is a NUL-terminated string inside the list, valid until CredFree.
         let name = unsafe { cred.TargetName.to_string() };
         if let Ok(name) = name
-            && is_arke_target(&name)
+            && is_atheer_target(&name)
         {
             targets.push(name);
         }
@@ -313,8 +313,8 @@ impl SecretStore for CredentialManager {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_arke_target, owners_of_host_passwords, target_name};
-    use arke_core::remote::RemoteUrl;
+    use super::{is_atheer_target, owners_of_host_passwords, target_name};
+    use atheer_core::remote::RemoteUrl;
 
     fn url(text: &str) -> RemoteUrl {
         RemoteUrl::parse_input(text).unwrap()
@@ -326,7 +326,7 @@ mod tests {
     fn a_password_is_saved_for_its_location() {
         assert_eq!(
             target_name(&url("sftp://bob@NAS.local/home")),
-            "Arke:sftp://bob@nas.local:22"
+            "Atheer:sftp://bob@nas.local:22"
         );
         let names = [
             target_name(&url("sftp://bob@nas.local")),
@@ -335,14 +335,14 @@ mod tests {
             target_name(&url("davs://bob@nas.local")),
         ];
         for (i, a) in names.iter().enumerate() {
-            assert!(is_arke_target(a), "{a}");
+            assert!(is_atheer_target(a), "{a}");
             for b in &names[i + 1..] {
                 assert_ne!(a, b);
             }
         }
         assert_eq!(
             target_name(&url("sftp://bob@[::1]:2222")),
-            "Arke:sftp://bob@[::1]:2222"
+            "Atheer:sftp://bob@[::1]:2222"
         );
     }
 
@@ -362,7 +362,7 @@ mod tests {
             .into_iter()
             .map(target_name)
             .collect();
-        assert_eq!(owners, ["Arke:sftp://bob@solo.local:22"]);
+        assert_eq!(owners, ["Atheer:sftp://bob@solo.local:22"]);
     }
 
     #[cfg(windows)]
@@ -382,12 +382,12 @@ mod tests {
     }
 
     #[test]
-    fn only_arke_targets_are_forgotten() {
-        assert!(is_arke_target("Arke:nas.local"));
-        assert!(is_arke_target("arke:files.example.com"));
-        assert!(!is_arke_target("Arke:"));
-        assert!(!is_arke_target("Arkey:host"));
-        assert!(!is_arke_target("git:https://github.com"));
-        assert!(!is_arke_target("Ark"));
+    fn only_atheer_targets_are_forgotten() {
+        assert!(is_atheer_target("Atheer:nas.local"));
+        assert!(is_atheer_target("atheer:files.example.com"));
+        assert!(!is_atheer_target("Atheer:"));
+        assert!(!is_atheer_target("Arkey:host"));
+        assert!(!is_atheer_target("git:https://github.com"));
+        assert!(!is_atheer_target("Ark"));
     }
 }

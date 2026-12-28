@@ -92,12 +92,12 @@ pub(super) fn phase(phase: impl FnOnce() -> Phase) {
     }
 }
 
-/// Debug builds: with `ARKE_TEST_MENU_STALL` set to `ext:secs`, a menu for an item with that
+/// Debug builds: with `ATHEER_TEST_MENU_STALL` set to `ext:secs`, a menu for an item with that
 /// extension takes that many seconds more, as one held up by a hung extension, to test what
 /// happens then.
 pub(super) fn stall_for_testing(paths: &[std::path::PathBuf]) {
     #[cfg(debug_assertions)]
-    if let Some((ext, secs)) = std::env::var("ARKE_TEST_MENU_STALL").ok().and_then(|v| {
+    if let Some((ext, secs)) = std::env::var("ATHEER_TEST_MENU_STALL").ok().and_then(|v| {
         v.split_once(':')
             .map(|(e, s)| (e.to_owned(), s.parse().ok()))
     }) && paths
@@ -119,7 +119,7 @@ pub struct StuckRead {
     /// Where it is, for the log.
     pub phase: String,
     /// File names of the modules with code on the reading thread's stack, innermost first, the
-    /// ones every read goes through (and Arke's own) left out.
+    /// ones every read goes through (and Atheer's own) left out.
     pub modules: Vec<String>,
 }
 

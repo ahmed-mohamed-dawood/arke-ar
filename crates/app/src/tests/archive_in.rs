@@ -7,7 +7,7 @@
 //! originals of a move go.
 //!
 //! Nothing here adds to a protected zip: anti-ransomware tools quarantine a test process that
-//! encrypts files. `arke_core`'s own tests do that in memory.
+//! encrypts files. `atheer_core`'s own tests do that in memory.
 
 use std::collections::BTreeMap;
 
@@ -17,11 +17,11 @@ use super::*;
 use crate::explorer::DraggedFiles;
 use crate::explorer::drop_policy::{Label, Op, Role, Target, Transfer};
 use crate::shell::{ClipboardData, Landing, Placed, Seen, SettledOp, Undo};
-use arke_core::archive::Unchangeable;
-use arke_core::archive_fs::ArchiveFs;
-use arke_core::archive_path::ArchivePath;
-use arke_core::fs::{DirIter, WatchCallback};
-use arke_core::{DirService, Fs, IoEvent, ListOptions, RealFs};
+use atheer_core::archive::Unchangeable;
+use atheer_core::archive_fs::ArchiveFs;
+use atheer_core::archive_path::ArchivePath;
+use atheer_core::fs::{DirIter, WatchCallback};
+use atheer_core::{DirService, Fs, IoEvent, ListOptions, RealFs};
 
 /// A folder row of the list, as a place to let go on.
 const ROW: Target = Target::Folder(Role::ListRow);
@@ -540,7 +540,7 @@ fn a_change_before_the_watch_is_open_is_listed_too() {
     let (asked, about_to_open) = flume::unbounded();
     let (let_open, open) = flume::unbounded();
     let disk = Arc::new(LateWatch { asked, open });
-    let fs = arke_remote::RoutingFs::new(disk, Arc::clone(&world.remotes));
+    let fs = atheer_remote::RoutingFs::new(disk, Arc::clone(&world.remotes));
     let (told, events) = flume::unbounded();
     let pane = DirService::new(
         Arc::new(fs.with_archives(world.archives())),

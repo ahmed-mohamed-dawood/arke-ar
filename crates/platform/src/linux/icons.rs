@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use arke_core::thumbs::Thumbnail;
+use atheer_core::thumbs::Thumbnail;
 
 use super::user_dirs::{UserDir, user_dir};
 
@@ -456,7 +456,7 @@ pub fn render(path: &Path, px: u32) -> Option<Thumbnail> {
     if svg {
         return render_svg(&bytes, if px == 0 { LARGEST } else { px });
     }
-    let image = arke_core::thumbs::load_any_image(&bytes).ok()?.into_rgba8();
+    let image = atheer_core::thumbs::load_any_image(&bytes).ok()?.into_rgba8();
     let (width, height) = image.dimensions();
     Some(Thumbnail {
         width,

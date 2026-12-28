@@ -53,12 +53,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::EntryKind;
-use arke_core::archive_path::in_archive;
-use arke_core::dirsize::DirSize;
-use arke_core::fs::{Fs, WatchEvent};
-use arke_core::path::{child_key, key, key_within};
-use arke_core::site::off_disk;
+use atheer_core::EntryKind;
+use atheer_core::archive_path::in_archive;
+use atheer_core::dirsize::DirSize;
+use atheer_core::fs::{Fs, WatchEvent};
+use atheer_core::path::{child_key, key, key_within};
+use atheer_core::site::off_disk;
 use gpui::{App, Context, Global};
 use parking_lot::Mutex;
 
@@ -491,13 +491,13 @@ impl SharedSizes {
                 None
             }
         };
-        let walk = arke_core::dirsize::SizeWalk {
+        let walk = atheer_core::dirsize::SizeWalk {
             cancel,
             turn: turn.reads(),
             known: &known,
         };
         let size =
-            arke_core::dirsize::dir_size_tree_with(fs, path, SEED_DEPTH, &walk, &mut |sub| {
+            atheer_core::dirsize::dir_size_tree_with(fs, path, SEED_DEPTH, &walk, &mut |sub| {
                 under_way.put(&sub.path, sub.size, sub.modified);
             });
         drop(turn);
@@ -1035,7 +1035,7 @@ impl Explorer {
         if self.folder_sizes.waiting.is_empty() {
             return;
         }
-        let names: Vec<Arc<str>> = if self.sort.uses(arke_core::SortColumn::Size) {
+        let names: Vec<Arc<str>> = if self.sort.uses(atheer_core::SortColumn::Size) {
             // In the list's order (the worker takes one at a time): a map's order was random, so
             // a slow folder could come first and hold up the rest at random.
             let in_list: Vec<Arc<str>> = self.model.as_ref().map_or_default(|m| {
@@ -1052,7 +1052,7 @@ impl Explorer {
                 .folder_sizes
                 .waiting
                 .keys()
-                .filter(|n| !listed.contains(n) && arke_core::tree::parent(n).is_none())
+                .filter(|n| !listed.contains(n) && atheer_core::tree::parent(n).is_none())
                 .cloned()
                 .collect();
             drop(listed);
@@ -1076,7 +1076,7 @@ impl Explorer {
     /// waiting get computed next.
     pub(super) fn folder_sizes_shown(
         &mut self,
-        entries: &[arke_core::Entry],
+        entries: &[atheer_core::Entry],
         range: std::ops::Range<usize>,
         cx: &mut Context<Self>,
     ) {
@@ -1112,7 +1112,7 @@ impl Explorer {
             // times as long (42.7 s against 13.8 s, 12-18). Its row asks again once drawn after.
             if dir
                 .as_ref()
-                .is_some_and(|d| arke_core::watches::held(&d.join(&*name)))
+                .is_some_and(|d| atheer_core::watches::held(&d.join(&*name)))
             {
                 continue;
             }
@@ -1232,7 +1232,7 @@ impl Explorer {
         let mut changed = false;
         for entry in entries
             .iter()
-            .filter(|e| e.kind == EntryKind::Dir && arke_core::tree::parent(&e.name).is_some())
+            .filter(|e| e.kind == EntryKind::Dir && atheer_core::tree::parent(&e.name).is_some())
         {
             if self.folder_sizes.seen.get(&entry.name) == Some(&entry.modified) {
                 continue;
@@ -1443,7 +1443,7 @@ impl Explorer {
     /// What the Size column shows for a search hit that is a folder: the size the app knows from
     /// a list that worked it out, in this tab or another. Nothing is walked for a hit, as a
     /// search can find folders all over the disks, anew with every character typed.
-    pub(super) fn hit_size(&self, hit: &arke_core::SearchHit) -> FolderSize {
+    pub(super) fn hit_size(&self, hit: &atheer_core::SearchHit) -> FolderSize {
         let Some(shared) = &self.folder_sizes.shared else {
             return FolderSize::Unknown;
         };
@@ -1463,8 +1463,8 @@ impl Explorer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::Entry;
-    use arke_core::fake::FakeFs;
+    use atheer_core::Entry;
+    use atheer_core::fake::FakeFs;
 
     /// Sizes on solid-state disks: walks don't wait for each other.
     fn test_shared() -> Arc<SharedSizes> {
