@@ -1,0 +1,27 @@
+diff --git a/crates/core/src/collate.rs b/crates/core/src/collate.rs
+index e453dbae..cf25477e 100644
+--- a/crates/core/src/collate.rs
++++ b/crates/core/src/collate.rs
+@@ -232,11 +232,11 @@ mod tests {
+                 "الإعدادات",
+                 "البريد",
+                 "الحاسبة",
+-                "الطرفية",
+                 "الصور",
++                "الطرفية",
+                 "المتصفح",
+-                "الملفات",
+                 "الملاحظات",
++                "الملفات",
+             ]
+         );
+         let mut groups: Vec<char> = Vec::new();
+@@ -246,7 +246,7 @@ mod tests {
+                 groups.push(letter);
+             }
+         }
+-        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ط', 'ص', 'م']);
++        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ص', 'ط', 'م']);
+         // Anything that is not a letter is one group, and it stands first.
+         assert_eq!(group_letter("7-Zip"), '#');
+         assert_eq!(group_letter(""), '#');
