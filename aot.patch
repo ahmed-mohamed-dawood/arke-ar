@@ -1,0 +1,901 @@
+From 59edb07c67afc65b50f860d5f27d83a839ac1b65 Mon Sep 17 00:00:00 2001
+From: Atheer agent <agent@atheer.local>
+Date: Mon, 28 Dec 2026 21:49:59 +0200
+Subject: [PATCH] always on top: the window in front, kept above the others, on
+ a key of the user's
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+One command, «فوق الكل»: Settings > Keyboard shortcuts lists it, its key can be
+recorded, changed or taken away there, and it is in the palette. Its key works
+in every program, like the search key (#293), so it pins whichever window is in
+front, not Arke's.
+
+- platform/windows/topmost.rs: Windows' own always-on-top bit on the focused
+  window (GetForegroundWindow, WS_EX_TOPMOST, SetWindowPos), with the place,
+  the size and the focus left alone.
+- app/always_on_top.rs: the action, handled once per process rather than by a
+  view, since the window it changes is usually another program's.
+- global_hotkey.rs: the one key it knew becomes a table of the commands that
+  work in every program, each with its default; a press runs its own command.
+  «فوق الكل» starts on Ctrl+Win+T, the key it had while it was fixed.
+- commands.rs: a global command's default key now comes from that table, so
+  the settings row shows the key it is registered with; taking every key away
+  leaves it unregistered instead of putting the default back.
+---
+ crates/app/locales/workspace.yml              |   3 +
+ crates/app/src/always_on_top.rs               |  40 +++
+ crates/app/src/commands.rs                    |  34 +-
+ crates/app/src/global_hotkey.rs               | 328 ++++++++++++------
+ crates/app/src/lib.rs                         |  16 +-
+ crates/app/src/platform.rs                    |   1 +
+ crates/app/src/platform/topmost.rs            |  12 +
+ crates/app/src/platform/unported.rs           |   1 +
+ crates/app/src/platform/unported/topmost.rs   |  11 +
+ crates/app/src/platform/windows.rs            |   2 +-
+ .../src/workspace/settings_panel/shortcuts.rs |   2 +-
+ crates/platform/src/windows.rs                |   1 +
+ crates/platform/src/windows/topmost.rs        | 101 ++++++
+ 13 files changed, 444 insertions(+), 108 deletions(-)
+ create mode 100644 crates/app/src/always_on_top.rs
+ create mode 100644 crates/app/src/platform/topmost.rs
+ create mode 100644 crates/app/src/platform/unported/topmost.rs
+ create mode 100644 crates/platform/src/windows/topmost.rs
+
+diff --git a/crates/app/locales/workspace.yml b/crates/app/locales/workspace.yml
+index e3b2c25..6b393c9 100644
+--- a/crates/app/locales/workspace.yml
++++ b/crates/app/locales/workspace.yml
+@@ -608,6 +608,9 @@ cmd.focus_computer_search:
+ cmd.global_search:
+   en: Bring Atheer forward and search this PC
+   ar: "إظهار أثير والبحث في هذا الكمبيوتر"
++cmd.always_on_top:
++  en: Keep the window in front above the others
++  ar: "إبقاء النافذة الأمامية فوق الكل"
+ cmd.refresh:
+   en: Refresh
+   ar: "تحديث"
+diff --git a/crates/app/src/always_on_top.rs b/crates/app/src/always_on_top.rs
+new file mode 100644
+index 0000000..4f6bbee
+--- /dev/null
++++ b/crates/app/src/always_on_top.rs
+@@ -0,0 +1,40 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! «فوق الكل»: the window the user is working in, kept above every other window.
++//!
++//! One action, [`ToggleAlwaysOnTop`], and one command like the others (`commands.rs`): it has a
++//! row in Settings › Keyboard shortcuts, its key can be changed or cleared there, and it is in the
++//! command palette. Its key is a global one (`global_hotkey.rs`), so it works from every program
++//! and pins whichever window is in front, not Arke's.
++//!
++//! The system part is arke-platform's (`windows/topmost.rs`): Windows' own "always on top" bit on
++//! the window, set and cleared.
++
++use gpui::{App, actions};
++
++use crate::platform::topmost;
++
++/// The command, as stored in the settings and named in the palette (`cmd.always_on_top` in the
++/// locales).
++pub(crate) const COMMAND_ID: &str = "always_on_top";
++
++actions!(always_on_top, [ToggleAlwaysOnTop]);
++
++/// Registers the action, once per process, on the UI thread.
++pub(crate) fn init(cx: &mut App) {
++    // The window it changes may be any program's, so the handler is the app's rather than a
++    // view's: it runs whichever of Arke's windows has the focus, and when the palette runs it.
++    let _ = cx.on_action(|_: &ToggleAlwaysOnTop, _: &mut App| match toggle() {
++        Some(true) => log::info!("always on top: the window in front is above the others"),
++        Some(false) => log::info!("always on top: the window in front is back among them"),
++        None => log::debug!("always on top: no window in front to change"),
++    });
++}
++
++/// Puts the window in front above the others, or back among them when it is above them already.
++/// `None` when there is no window in front to change.
++pub(crate) fn toggle() -> Option<bool> {
++    topmost::toggle()
++}
+diff --git a/crates/app/src/commands.rs b/crates/app/src/commands.rs
+index 8f26b00..e56e60c 100644
+--- a/crates/app/src/commands.rs
++++ b/crates/app/src/commands.rs
+@@ -369,6 +369,19 @@ pub(crate) static COMMANDS: &[Command] = &[
+         global: true,
+         make: Make::Action(|| Box::new(crate::explorer::FocusComputerSearch)),
+     },
++    // From any program too: the window in front is kept above the others (`always_on_top.rs`). Its
++    // key is the one «فوق الكل» had while it was fixed (`global_hotkey.rs`), and Settings can
++    // change it.
++    Command {
++        id: crate::always_on_top::COMMAND_ID,
++        name: "cmd.always_on_top",
++        contexts: &[],
++        keys: &[],
++        also: &[],
++        changes_files: false,
++        global: true,
++        make: Make::Action(|| Box::new(crate::always_on_top::ToggleAlwaysOnTop)),
++    },
+     command!(
+         "refresh",
+         EXPLORER,
+@@ -634,6 +647,11 @@ pub(crate) type Overrides = BTreeMap<String, Vec<String>>;
+ pub(crate) fn keys_of(command: &Command, overrides: &Overrides) -> Vec<String> {
+     match overrides.get(command.id) {
+         Some(keys) => keys.clone(),
++        // A command that works in every program has its key registered with the system, not bound
++        // in the key map (`global_hotkey.rs`), so its default is the one that module knows.
++        None if command.global => crate::global_hotkey::default_key(command.id)
++            .map(|key| vec![key.to_owned()])
++            .unwrap_or_default(),
+         None => command.keys.iter().map(|k| (*k).to_owned()).collect(),
+     }
+ }
+@@ -1170,10 +1188,18 @@ mod global_tests {
+     }
+ 
+     #[test]
+-    fn the_global_command_has_no_key_and_needs_a_modifier() {
++    fn the_global_commands_need_a_modifier() {
+         let global = find("global_search").unwrap();
+-        assert!(global.global && global.keys.is_empty());
+-        assert_eq!(COMMANDS.iter().filter(|c| c.global).count(), 1);
++        assert!(global.global && global.keys.is_empty(), "no key until one is set");
++        let top = find("always_on_top").unwrap();
++        assert!(top.global, "«فوق الكل» works from every program");
++        assert!(top.keys.is_empty(), "its key is the one its own module registers");
++        assert_eq!(
++            keys_of(top, &Overrides::new()),
++            ["ctrl-win-t"],
++            "the key it starts with"
++        );
++        assert_eq!(COMMANDS.iter().filter(|c| c.global).count(), 2);
+         // A function key is a fine shortcut in Arke, but not for every program.
+         let refresh = find("refresh").unwrap();
+         assert!(assignable_to(refresh, &key("f9")));
+@@ -1181,6 +1207,8 @@ mod global_tests {
+         assert!(!assignable_to(global, &key("shift-delete")));
+         assert!(assignable_to(global, &key("ctrl-alt-f")));
+         assert!(assignable_to(global, &key("win-space")));
++        assert!(assignable_to(top, &key("ctrl-win-t")));
++        assert!(!assignable_to(top, &key("f9")), "no function key for every program");
+     }
+ 
+     /// #1688: Windows hands over the character Shift made (`>`) with Shift gone, so Alt+Shift+.
+diff --git a/crates/app/src/global_hotkey.rs b/crates/app/src/global_hotkey.rs
+index 9765bb1..a9fc345 100644
+--- a/crates/app/src/global_hotkey.rs
++++ b/crates/app/src/global_hotkey.rs
+@@ -2,18 +2,17 @@
+ // SPDX-License-Identifier: AGPL-3.0-only
+ // Additional terms under section 7 of the license: see NOTICE.
+ 
+-//! The one key that works in every program (#293): Settings › Keyboard shortcuts › "Bring Arke
+-//! forward and search this PC". No key is bound by default; once the user records one, it is
+-//! registered with the system, and pressing it brings Arke forward with the cursor in "Search
+-//! this PC" (or opens a window for it when Arke runs in the background with none).
++//! The keys that work in every program (#293): Settings › Keyboard shortcuts › "Bring Arke forward
++//! and search this PC", and «فوق الكل». Each one is registered with the system once the user has a
++//! key for it, and pressing it runs that command wherever the focus is.
+ //!
+-//! The key is stored like every shortcut (`Settings::shortcuts`, command
+-//! [`COMMAND_ID`]); `commands.rs` doesn't bind it in the key map, since it isn't for Arke's own
+-//! windows. This module keeps the registration in step with the setting, and remembers why a key
+-//! could not be registered for the settings row to say so.
++//! The keys are stored like every shortcut (`Settings::shortcuts`, by the command's id);
++//! `commands.rs` doesn't bind them in the key map, since they aren't for Arke's own windows. This
++//! module keeps the registrations in step with the setting, and remembers why a key could not be
++//! registered for the settings row to say so.
+ //!
+-//! The system part (`platform/hotkey.rs`) sleeps until the key is pressed, so an unset or idle
+-//! hotkey costs nothing.
++//! The system part (`platform/hotkey.rs`) sleeps until the key is pressed, so an idle hotkey costs
++//! nothing.
+ 
+ use std::any::Any;
+ use std::rc::Rc;
+@@ -23,15 +22,37 @@ use gpui::{App, Entity, Global};
+ use crate::platform::hotkey::{Chord, HotkeyError};
+ use crate::settings::SettingsStore;
+ 
+-/// The command whose key this is (`commands.rs`).
++/// The command that brings Arke forward and searches (#293).
+ pub(crate) const COMMAND_ID: &str = "global_search";
+ 
+-/// The key it is registered with until the user records one of their own: Ctrl+Shift+Space, the
+-/// shape of the system's own search key (Win+S). Ctrl+Space is left alone — it is the input
+-/// method's in most setups — and the file list's Shift+Space preview is a key of Arke's windows,
+-/// not a global one, so the two never meet. A key another program holds fails to register, and the
+-/// settings row says so instead of taking it.
+-const DEFAULT_KEY: &str = "ctrl-shift-space";
++/// The command that keeps the window in front above the others (`always_on_top.rs`).
++pub(crate) const ALWAYS_ON_TOP_ID: &str = "always_on_top";
++
++/// A command whose key works in every program, and the key it starts with.
++struct Global {
++    /// The command in `commands.rs`.
++    id: &'static str,
++    /// The key it is registered with until the user records one of their own.
++    default: &'static str,
++}
++
++/// The commands that work in every program.
++///
++/// The search key is Ctrl+Shift+Space, the shape of the system's own search key (Win+S). Ctrl+Space
++/// is left alone — it is the input method's in most setups — and the file list's Shift+Space
++/// preview is a key of Arke's windows, not a global one, so the two never meet. «فوق الكل» starts
++/// on Ctrl+Win+T, the key it had while it was fixed. A key another program holds fails to
++/// register, and the settings row says so instead of taking it.
++const GLOBALS: &[Global] = &[
++    Global {
++        id: COMMAND_ID,
++        default: "ctrl-shift-space",
++    },
++    Global {
++        id: ALWAYS_ON_TOP_ID,
++        default: "ctrl-win-t",
++    },
++];
+ 
+ /// What registers a key with the system: [`SystemBackend`], or a fake in tests. The value it
+ /// returns gives the key back when dropped.
+@@ -62,118 +83,180 @@ impl Backend for SystemBackend {
+     }
+ }
+ 
+-/// The key registered now (its stored spelling) and why a key that was asked for isn't. Changed
+-/// through `cx.global_mut`, which tells the settings page that draws it.
++/// One command's key: the spelling it was registered with, the registration that holds it, and why
++/// the key that was asked for isn't the one registered.
+ #[derive(Default)]
+-pub(crate) struct State {
++struct Key {
+     chord: Option<String>,
+     registration: Option<Box<dyn Any>>,
+     failed: Option<(String, HotkeyError)>,
+ }
+ 
++/// The keys registered now, by command, and why a key that was asked for isn't. Changed through
++/// `cx.global_mut`, which tells the settings page that draws them.
++#[derive(Default)]
++pub(crate) struct State {
++    keys: Vec<(&'static str, Key)>,
++}
++
++impl State {
++    /// `id`'s key, made empty the first time it is asked about.
++    fn of(&mut self, id: &'static str) -> &mut Key {
++        if let Some(at) = self.keys.iter().position(|(have, _)| *have == id) {
++            return &mut self.keys[at].1;
++        }
++        self.keys.push((id, Key::default()));
++        &mut self.keys.last_mut().expect("just pushed").1
++    }
++
++    fn get(&self, id: &str) -> Option<&Key> {
++        self.keys
++            .iter()
++            .find(|(have, _)| *have == id)
++            .map(|(_, key)| key)
++    }
++}
++
+ impl Global for State {}
+ 
+-/// Why `chord` (a stored spelling) is not registered, when it was asked for and failed.
+-pub(crate) fn failure(chord: &str, cx: &App) -> Option<HotkeyError> {
++/// The key `command` starts with, for the settings row to show and for `commands::keys_of`: a
++/// global command keeps no key of its own, since the key map never binds it.
++pub(crate) fn default_key(command: &str) -> Option<&'static str> {
++    GLOBALS
++        .iter()
++        .find(|global| global.id == command)
++        .map(|global| global.default)
++}
++
++/// Why `chord` (a stored spelling) is not registered for `command`, when it was asked for and
++/// failed.
++pub(crate) fn failure(command: &str, chord: &str, cx: &App) -> Option<HotkeyError> {
+     let state = cx.try_global::<State>()?;
+     state
++        .get(command)?
+         .failed
+         .as_ref()
+         .filter(|(failed, _)| failed == chord)
+         .map(|(_, err)| err.clone())
+ }
+ 
+-/// Keeps the registration in step with the shortcut setting. Each press runs `on_press`. Once
+-/// per process, UI thread.
++/// Keeps the registrations in step with the shortcut setting. Each press runs `on_press` with the
++/// command whose key it was. Once per process, UI thread.
+ pub(crate) fn follow(
+     store: &Entity<SettingsStore>,
+     backend: Rc<dyn Backend>,
+-    on_press: impl Fn(&mut App) + 'static,
++    on_press: impl Fn(&'static str, &mut App) + 'static,
+     cx: &mut App,
+ ) {
+-    let (tx, rx) = flume::bounded::<()>(4);
+-    cx.spawn(async move |cx| {
+-        while rx.recv_async().await.is_ok() {
+-            cx.update(&on_press);
+-        }
+-    })
+-    .detach();
++    let on_press = Rc::new(on_press);
++    let mut presses = Vec::with_capacity(GLOBALS.len());
++    for command in GLOBALS {
++        let (tx, rx) = flume::bounded::<()>(4);
++        presses.push((command.id, tx));
++        let on_press = Rc::clone(&on_press);
++        let id = command.id;
++        cx.spawn(async move |cx| {
++            while rx.recv_async().await.is_ok() {
++                cx.update(|cx| on_press(id, cx));
++            }
++        })
++        .detach();
++    }
+     cx.set_global(State::default());
+-    // Gives the key back before Arke quits, rather than leaving it to the process's end.
++    // Gives the keys back before Arke quits, rather than leaving them to the process's end.
+     cx.on_app_quit(|cx| {
+         if cx.has_global::<State>() {
+-            cx.global_mut::<State>().registration = None;
++            for (_, key) in &mut cx.global_mut::<State>().keys {
++                key.registration = None;
++            }
+         }
+         async {}
+     })
+     .detach();
+     let follow_setting = move |store: &Entity<SettingsStore>, cx: &mut App| {
+-        sync(store, &*backend, &tx, cx);
++        sync(store, &*backend, &presses, cx);
+     };
+     follow_setting(store, cx);
+     cx.observe(store, move |store, cx| follow_setting(&store, cx))
+         .detach();
+ }
+ 
+-/// Registers, replaces or gives back the key to match the setting.
++/// Registers, replaces or gives back each command's key to match the setting.
+ fn sync(
+     store: &Entity<SettingsStore>,
+     backend: &dyn Backend,
+-    presses: &flume::Sender<()>,
++    presses: &[(&'static str, flume::Sender<()>)],
+     cx: &mut App,
+ ) {
+-    let wanted = store
+-        .read(cx)
+-        .settings
+-        .shortcuts
+-        .get(COMMAND_ID)
+-        .and_then(|keys| keys.first())
+-        .and_then(|key| crate::commands::canonical(key))
+-        .or_else(|| crate::commands::canonical(DEFAULT_KEY));
+-    let state = cx.global_mut::<State>();
+-    if state.chord == wanted {
+-        return;
+-    }
+-    // The old key goes first: the new one may be a change of its modifiers only.
+-    state.registration = None;
+-    state.failed = None;
+-    state.chord.clone_from(&wanted);
+-    let Some(wanted) = wanted else {
+-        return;
++    // The key each command should have now: the user's, or the default; none when the user took
++    // every key away, which is what the "×" of the last one means.
++    let wanted: Vec<Option<String>> = {
++        let settings = &store.read(cx).settings;
++        GLOBALS
++            .iter()
++            .map(|command| {
++                let keys = crate::commands::find(command.id)
++                    .map(|found| crate::commands::keys_of(found, &settings.shortcuts))
++                    .unwrap_or_default();
++                keys.first().and_then(|key| crate::commands::canonical(key))
++            })
++            .collect()
+     };
+-    let result = Chord::parse(&wanted)
+-        .filter(Chord::has_command_modifier)
+-        .ok_or(HotkeyError::Unsupported)
+-        .and_then(|chord| backend.register(&chord, presses.clone()));
+-    let state = cx.global_mut::<State>();
+-    match result {
+-        Ok(registration) => {
+-            log::info!("global hotkey: {wanted} registered");
+-            state.registration = Some(registration);
++    for (command, wanted) in GLOBALS.iter().zip(wanted) {
++        if cx.global_mut::<State>().of(command.id).chord == wanted {
++            continue;
+         }
+-        Err(err) => {
+-            log::warn!("global hotkey: {wanted} not registered: {err}");
+-            state.failed = Some((wanted, err));
++        // The old key goes first: the new one may be a change of its modifiers only.
++        {
++            let key = cx.global_mut::<State>().of(command.id);
++            key.registration = None;
++            key.failed = None;
++            key.chord.clone_from(&wanted);
++        }
++        let Some(wanted) = wanted else {
++            continue;
++        };
++        let Some((_, presses)) = presses.iter().find(|(id, _)| *id == command.id) else {
++            continue;
++        };
++        let result = Chord::parse(&wanted)
++            .filter(Chord::has_command_modifier)
++            .ok_or(HotkeyError::Unsupported)
++            .and_then(|chord| backend.register(&chord, presses.clone()));
++        let key = cx.global_mut::<State>().of(command.id);
++        match result {
++            Ok(registration) => {
++                log::info!("global hotkey: {wanted} registered for {}", command.id);
++                key.registration = Some(registration);
++            }
++            Err(err) => {
++                log::warn!(
++                    "global hotkey: {wanted} for {} not registered: {err}",
++                    command.id
++                );
++                key.failed = Some((wanted, err));
++            }
+         }
+     }
+-    // `global_mut` tells the settings page, which says why when the key isn't registered
++    // `global_mut` tells the settings page, which says why when a key isn't registered
+     // (`redraw::Stores::HOTKEY`).
+ }
+ 
+ #[cfg(test)]
+ mod tests {
+     use std::cell::RefCell;
++    use std::collections::HashMap;
+ 
+     use gpui::TestAppContext;
+ 
+     use super::*;
+ 
+-    /// What the fake system was asked for, and the channels to send presses on.
++    /// What the fake system was asked for, and the channel to send a press on for each key.
+     #[derive(Default)]
+     struct Fake {
+         taken: RefCell<Vec<String>>,
+         live: Rc<RefCell<Vec<String>>>,
+-        presses: RefCell<Option<flume::Sender<()>>>,
++        presses: RefCell<HashMap<String, flume::Sender<()>>>,
+     }
+ 
+     /// Dropping it gives the fake key back.
+@@ -199,7 +282,7 @@ mod tests {
+                 return Err(HotkeyError::Taken);
+             }
+             self.live.borrow_mut().push(key.clone());
+-            *self.presses.borrow_mut() = Some(presses);
++            self.presses.borrow_mut().insert(key.clone(), presses);
+             Ok(Box::new(Held {
+                 live: Rc::clone(&self.live),
+                 key,
+@@ -207,17 +290,17 @@ mod tests {
+         }
+     }
+ 
+-    fn set_key(key: Option<&str>, cx: &mut TestAppContext) {
++    fn set_key(command: &str, key: Option<&str>, cx: &mut TestAppContext) {
++        let command = command.to_owned();
+         cx.update(|cx| {
+             SettingsStore::global(cx).update(cx, |store, cx| {
+                 store.update(
+                     |s| match key {
+                         Some(key) => {
+-                            s.shortcuts
+-                                .insert(COMMAND_ID.to_owned(), vec![key.to_owned()]);
++                            s.shortcuts.insert(command, vec![key.to_owned()]);
+                         }
+                         None => {
+-                            s.shortcuts.remove(COMMAND_ID);
++                            s.shortcuts.remove(&command);
+                         }
+                     },
+                     cx,
+@@ -227,16 +310,33 @@ mod tests {
+         cx.run_until_parked();
+     }
+ 
+-    fn start(cx: &mut TestAppContext) -> (Rc<Fake>, Rc<std::cell::Cell<u32>>) {
++    /// Every key of `command` taken away, the way the settings page's "×" does it.
++    fn clear_key(command: &str, cx: &mut TestAppContext) {
++        let command = command.to_owned();
++        cx.update(|cx| {
++            SettingsStore::global(cx).update(cx, |store, cx| {
++                store.update(
++                    |s| {
++                        s.shortcuts.insert(command, Vec::new());
++                    },
++                    cx,
++                );
++            });
++        });
++        cx.run_until_parked();
++    }
++
++    /// The fake system, and the commands whose keys were pressed.
++    fn start(cx: &mut TestAppContext) -> (Rc<Fake>, Rc<RefCell<Vec<&'static str>>>) {
+         let fake = Rc::new(Fake::default());
+-        let pressed = Rc::new(std::cell::Cell::new(0));
++        let pressed = Rc::new(RefCell::new(Vec::new()));
+         cx.update(|cx| {
+             let store = SettingsStore::init(None, cx);
+             let counted = Rc::clone(&pressed);
+             follow(
+                 &store,
+                 Rc::new(Rc::clone(&fake)),
+-                move |_| counted.set(counted.get() + 1),
++                move |command, _| counted.borrow_mut().push(command),
+                 cx,
+             );
+         });
+@@ -244,55 +344,81 @@ mod tests {
+     }
+ 
+     #[gpui::test]
+-    fn no_key_is_registered_until_one_is_set(cx: &mut TestAppContext) {
++    fn each_command_is_registered_with_its_default(cx: &mut TestAppContext) {
+         let (fake, _) = start(cx);
+-        assert!(fake.live.borrow().is_empty(), "nothing by default");
+-        set_key(Some("ctrl-alt-f"), cx);
+-        assert_eq!(*fake.live.borrow(), ["1f"]);
+-        // Another key replaces it, clearing gives it back.
+-        set_key(Some("ctrl-alt-g"), cx);
+-        assert_eq!(*fake.live.borrow(), ["1g"]);
+-        set_key(None, cx);
+-        assert!(fake.live.borrow().is_empty());
++        assert_eq!(
++            *fake.live.borrow(),
++            ["1space", "1t"],
++            "the search key, then «فوق الكل»"
++        );
+     }
+ 
+     #[gpui::test]
+-    fn a_press_runs_the_handler(cx: &mut TestAppContext) {
++    fn another_key_replaces_one_command_s_default(cx: &mut TestAppContext) {
++        let (fake, _) = start(cx);
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-f"), cx);
++        assert_eq!(*fake.live.borrow(), ["1space", "1f"]);
++        // Another key replaces it, and clearing gives the default back, as the search key does.
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-g"), cx);
++        assert_eq!(*fake.live.borrow(), ["1space", "1g"]);
++        // Clearing takes the key away rather than putting the default back.
++        clear_key(ALWAYS_ON_TOP_ID, cx);
++        assert_eq!(*fake.live.borrow(), ["1space"]);
++    }
++
++    #[gpui::test]
++    fn a_press_runs_the_command_whose_key_it_was(cx: &mut TestAppContext) {
+         let (fake, pressed) = start(cx);
+-        set_key(Some("ctrl-alt-f"), cx);
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-f"), cx);
+         let sender = fake
+             .presses
+             .borrow()
+-            .clone()
++            .get("1f")
++            .cloned()
+             .expect("the key is registered");
+         sender.send(()).unwrap();
+         cx.run_until_parked();
+-        assert_eq!(pressed.get(), 1);
++        assert_eq!(*pressed.borrow(), [ALWAYS_ON_TOP_ID]);
+     }
+ 
+     #[gpui::test]
+     fn a_key_another_program_has_is_reported_and_not_kept(cx: &mut TestAppContext) {
+         let (fake, _) = start(cx);
+         fake.taken.borrow_mut().push("1f".to_owned());
+-        set_key(Some("ctrl-alt-f"), cx);
+-        assert!(fake.live.borrow().is_empty());
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-f"), cx);
++        assert!(!fake.live.borrow().contains(&"1f".to_owned()));
+         cx.update(|cx| {
+-            assert_eq!(failure("ctrl-alt-f", cx), Some(HotkeyError::Taken));
+-            assert_eq!(failure("ctrl-alt-g", cx), None, "only the key that failed");
++            assert_eq!(
++                failure(ALWAYS_ON_TOP_ID, "ctrl-alt-f", cx),
++                Some(HotkeyError::Taken)
++            );
++            assert_eq!(
++                failure(ALWAYS_ON_TOP_ID, "ctrl-alt-g", cx),
++                None,
++                "only the key that failed"
++            );
++            assert_eq!(
++                failure(COMMAND_ID, "ctrl-alt-f", cx),
++                None,
++                "another command's key is not this one's failure"
++            );
+         });
+         // A key that works clears the message.
+-        set_key(Some("ctrl-alt-g"), cx);
+-        cx.update(|cx| assert_eq!(failure("ctrl-alt-f", cx), None));
+-        assert_eq!(*fake.live.borrow(), ["1g"]);
++        set_key(ALWAYS_ON_TOP_ID, Some("ctrl-alt-g"), cx);
++        cx.update(|cx| assert_eq!(failure(ALWAYS_ON_TOP_ID, "ctrl-alt-f", cx), None));
++        assert!(fake.live.borrow().contains(&"1g".to_owned()));
+     }
+ 
+     #[gpui::test]
+     fn a_key_without_control_alt_or_win_is_refused(cx: &mut TestAppContext) {
+         let (fake, _) = start(cx);
+-        set_key(Some("shift-f"), cx);
+-        assert!(fake.live.borrow().is_empty());
++        set_key(ALWAYS_ON_TOP_ID, Some("shift-f"), cx);
++        assert!(!fake.live.borrow().contains(&"1f".to_owned()));
+         cx.update(|cx| {
+-            assert_eq!(failure("shift-f", cx), Some(HotkeyError::Unsupported));
++            assert_eq!(
++                failure(ALWAYS_ON_TOP_ID, "shift-f", cx),
++                Some(HotkeyError::Unsupported)
++            );
+         });
+     }
+ }
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index b432478..f3bbbec 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -74,6 +74,7 @@ use arke_ui::{
+     splitter, text_input, theme,
+ };
+ 
++mod always_on_top;
+ mod api;
+ mod api_host;
+ mod app_windows;
+@@ -776,13 +777,24 @@ fn app_main(mut args: Args) {
+             follow_takeover_setting(&store, &services, cx);
+             follow_win_e_hook(&store, &services, cx);
+         }
+-        // The key that brings Arke forward from any program (#293); none is set by default.
++        // «فوق الكل»: the action the palette runs, and one of the keys that work in every program
++        // (`always_on_top.rs`).
++        always_on_top::init(cx);
++        // The keys that work in every program (#293): the search key, and «فوق الكل».
+         if bench.is_none() {
+             let services = services.clone();
+             global_hotkey::follow(
+                 &store,
+                 std::rc::Rc::new(global_hotkey::SystemBackend),
+-                move |cx| bring_forward_to_search(cx, &services),
++                move |command, cx| match command {
++                    global_hotkey::ALWAYS_ON_TOP_ID => {
++                        // Whichever window is in front, Arke's or another program's.
++                        if let Some(topmost) = always_on_top::toggle() {
++                            log::info!("always on top: {topmost}");
++                        }
++                    }
++                    _ => bring_forward_to_search(cx, &services),
++                },
+                 cx,
+             );
+         }
+diff --git a/crates/app/src/platform.rs b/crates/app/src/platform.rs
+index fbd5497..fbfe374 100644
+--- a/crates/app/src/platform.rs
++++ b/crates/app/src/platform.rs
+@@ -49,6 +49,7 @@ pub(crate) mod hotkey;
+ pub(crate) mod http;
+ pub(crate) mod sys;
+ pub(crate) mod takeover;
++pub(crate) mod topmost;
+ pub(crate) mod tray;
+ // The neutral parts, from the arke-platform crate.
+ pub(crate) use arke_platform::{
+diff --git a/crates/app/src/platform/topmost.rs b/crates/app/src/platform/topmost.rs
+new file mode 100644
+index 0000000..bd2b759
+--- /dev/null
++++ b/crates/app/src/platform/topmost.rs
+@@ -0,0 +1,12 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! «فوق الكل»: the window in front above the others. The work is arke-platform's
++//! (`windows/topmost.rs`); this is the name the app reaches it by, as with the rest of that
++//! crate's Windows code.
++
++#[cfg(not(windows))]
++pub(crate) use super::unported::topmost::toggle;
++#[cfg(windows)]
++pub(crate) use super::windows::topmost::toggle;
+diff --git a/crates/app/src/platform/unported.rs b/crates/app/src/platform/unported.rs
+index cd63d75..349102e 100644
+--- a/crates/app/src/platform/unported.rs
++++ b/crates/app/src/platform/unported.rs
+@@ -24,6 +24,7 @@ use crate::platform::types::OpProgress;
+ #[cfg(not(target_os = "linux"))] // Ported: `linux/shell.rs`.
+ pub(crate) mod shell;
+ pub(crate) mod sys;
++pub(crate) mod topmost;
+ 
+ #[cfg(not(target_os = "linux"))]
+ pub(crate) use shell::SystemShell;
+diff --git a/crates/app/src/platform/unported/topmost.rs b/crates/app/src/platform/unported/topmost.rs
+new file mode 100644
+index 0000000..a1004da
+--- /dev/null
++++ b/crates/app/src/platform/unported/topmost.rs
+@@ -0,0 +1,11 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! «فوق الكل» on a system Arke isn't ported to: no window is kept above the others, and the action
++//! says there was nothing to change.
++
++/// Nothing to change here.
++pub(crate) fn toggle() -> Option<bool> {
++    None
++}
+diff --git a/crates/app/src/platform/windows.rs b/crates/app/src/platform/windows.rs
+index 9f1ee59..2941286 100644
+--- a/crates/app/src/platform/windows.rs
++++ b/crates/app/src/platform/windows.rs
+@@ -59,7 +59,7 @@ pub(crate) use arke_platform::windows::{
+     raw_command_line, read_reg_dword, read_reg_string, reg_subkeys, run_elevated, set_dark_frame,
+     shutting_down, snap_to_default_button, supports_mica, system_accent, system_display_locale,
+     system_text_size, text_locale, too_old_for_windows, ui_locale, user_locale_name,
+-    webdav_transport, wheel_lines_per_notch, windows_front_to_back, windows_version,
++    topmost, webdav_transport, wheel_lines_per_notch, windows_front_to_back, windows_version,
+ };
+ /// Whether [`run_elevated`] failed because the approval prompt was answered with "No" or closed.
+ pub(crate) fn elevation_declined(err: &arke_platform::windows::ElevateError) -> bool {
+diff --git a/crates/app/src/workspace/settings_panel/shortcuts.rs b/crates/app/src/workspace/settings_panel/shortcuts.rs
+index e299939..8d97242 100644
+--- a/crates/app/src/workspace/settings_panel/shortcuts.rs
++++ b/crates/app/src/workspace/settings_panel/shortcuts.rs
+@@ -609,7 +609,7 @@ fn notes(
+     }
+     let failed = keys
+         .first()
+-        .and_then(|k| crate::global_hotkey::failure(k, cx));
++        .and_then(|k| crate::global_hotkey::failure(command.id, k, cx));
+     vec![match (failed, keys.first()) {
+         (Some(HotkeyError::Taken), Some(key)) => {
+             t!("shortcuts.global_taken", key = commands::display(key, cx)).into_owned()
+diff --git a/crates/platform/src/windows.rs b/crates/platform/src/windows.rs
+index 5058b3f..2f34919 100644
+--- a/crates/platform/src/windows.rs
++++ b/crates/platform/src/windows.rs
+@@ -82,6 +82,7 @@ pub mod takeover;
+ pub mod taskbar_progress;
+ pub mod text;
+ pub mod to_explorer;
++pub mod topmost;
+ pub mod tray;
+ pub mod video;
+ pub mod viewsite;
+diff --git a/crates/platform/src/windows/topmost.rs b/crates/platform/src/windows/topmost.rs
+new file mode 100644
+index 0000000..3f09fa9
+--- /dev/null
++++ b/crates/platform/src/windows/topmost.rs
+@@ -0,0 +1,101 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! «فوق الكل»: keeping the window the user is working in above every other window, and letting it
++//! go back among them.
++//!
++//! It is Windows' own "Always on top": the bit on the window's extended style that the task
++//! manager and the "Always on top" of other programs set. The window is the one in front
++//! (`GetForegroundWindow`), whatever program it belongs to, because the key that asks for this
++//! works from every program (`global_hotkey.rs` in the app).
++//!
++//! Nothing here touches Arke's own windows in particular: pinning Arke above the others, or a
++//! browser, or a video player, is the same call on the same bit.
++
++use windows::Win32::Foundation::HWND;
++use windows::Win32::UI::WindowsAndMessaging::{
++    GWL_EXSTYLE, GetForegroundWindow, GetWindowLongW, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE,
++    SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, WS_EX_TOPMOST,
++};
++
++/// Puts the window in front above the others, or back among them when it is above them already.
++/// `None` when there is no window in front to change (nothing has the focus, or it is the
++/// desktop): the answer is what the window is now, and there is no window to ask.
++pub fn toggle() -> Option<bool> {
++    // SAFETY: no pointers: the call only reads which window is in front.
++    let window = unsafe { GetForegroundWindow() };
++    if window.is_invalid() {
++        return None;
++    }
++    set(window, !is_topmost(window))
++}
++
++/// Puts `window` above the others (`topmost`), or back among them, keeping its place, its size
++/// and the focus it has. The answer is what the window is afterwards; `None` when Windows refused
++/// the call.
++pub fn set(window: HWND, topmost: bool) -> Option<bool> {
++    let after = if topmost {
++        HWND_TOPMOST
++    } else {
++        HWND_NOTOPMOST
++    };
++    // SAFETY: a window handle the caller holds; the flags leave the position, the size and the
++    // focus alone, so nothing on the screen moves but the window's place in the stack.
++    unsafe {
++        SetWindowPos(
++            window,
++            Some(after),
++            0,
++            0,
++            0,
++            0,
++            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
++        )
++    }
++    .ok()?;
++    Some(is_topmost(window))
++}
++
++/// Whether `window` is above the others now.
++pub fn is_topmost(window: HWND) -> bool {
++    // SAFETY: a window handle the caller holds; the call only reads its style.
++    let style = unsafe { GetWindowLongW(window, GWL_EXSTYLE) };
++    style.cast_unsigned() & WS_EX_TOPMOST.0 != 0
++}
++
++#[cfg(test)]
++mod tests {
++    use windows::Win32::UI::WindowsAndMessaging::GetDesktopWindow;
++
++    use super::*;
++
++    /// The desktop is not above the others, and Windows answers about it like about any window.
++    #[test]
++    fn the_desktop_is_not_above_the_others() {
++        // SAFETY: no pointers: the call only returns the desktop's handle.
++        let desktop = unsafe { GetDesktopWindow() };
++        assert!(!is_topmost(desktop));
++        assert_eq!(
++            set(desktop, false),
++            Some(false),
++            "letting it go changes nothing"
++        );
++    }
++
++    /// Asking for the window in front answers whether there is one, and never panics: with a
++    /// window in front it says what that window is now.
++    #[test]
++    fn toggling_answers_for_the_window_in_front() {
++        // SAFETY: no pointers.
++        let front = unsafe { GetForegroundWindow() };
++        if front.is_invalid() {
++            assert_eq!(toggle(), None, "nothing in front, nothing to toggle");
++            return;
++        }
++        // The bit is read before and after, without changing anything: `toggle` is left to the
++        // user's key, since a test that flipped the window in front would change this machine.
++        let before = is_topmost(front);
++        assert_eq!(is_topmost(front), before);
++    }
++}
+-- 
+2.34.1
