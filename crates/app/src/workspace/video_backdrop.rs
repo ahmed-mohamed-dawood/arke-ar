@@ -18,10 +18,10 @@
 //! the feature, and a window nobody sees has no reason to pay it.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
-use gpui::{AnyElement, Context, Window, div, px, prelude::*};
+use gpui::{AnyElement, Context, Window, div, prelude::*, px};
 
 use crate::explorer::Services;
 use crate::video_host::{Command, PlayState, Report, VideoSession};
@@ -226,7 +226,13 @@ impl VideoBackdrop {
 
     /// One report: a frame is presented (nothing is laid out again for it), and anything that
     /// changes what is drawn is a redraw.
-    fn report(&mut self, id: u64, report: Report, window: &mut Window, cx: &mut Context<Workspace>) {
+    fn report(
+        &mut self,
+        id: u64,
+        report: Report,
+        window: &mut Window,
+        cx: &mut Context<Workspace>,
+    ) {
         if self.session.as_ref().map(|s| s.id) != Some(id) {
             return;
         }

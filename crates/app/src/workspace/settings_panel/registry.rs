@@ -127,6 +127,11 @@ pub(super) const PAGES: [PageDef; 14] = [
         icon: Icon::WindowStart,
     },
     PageDef {
+        id: PageId::Widgets,
+        title: "widgets.title",
+        icon: Icon::ViewGrid,
+    },
+    PageDef {
         id: PageId::About,
         title: "settings.about",
         icon: Icon::Info,
@@ -699,7 +704,13 @@ pub(super) static ROWS: &[Row] = &[
         "settings.themes",
         appearance::themes,
     )
-    .words(&["themes", "dock theme", "glass", "transparent", "apply to dock"]),
+    .words(&[
+        "themes",
+        "dock theme",
+        "glass",
+        "transparent",
+        "apply to dock",
+    ]),
     // Which dark theme Dark and System use; a setting of its own, reset on its own.
     Row::new(
         (P::Appearance, G::Colors, 20),
@@ -1984,6 +1995,9 @@ pub(super) fn draw_page(
     p: &Page<'_>,
     cx: &mut Context<SettingsPanel>,
 ) -> Vec<AnyElement> {
+    if page == PageId::Widgets {
+        return crate::widgets::page(p.s, p.window, cx);
+    }
     let mut out = Vec::new();
     for group in GROUPS.iter().filter(|g| g.page == page) {
         let mut members: Vec<&'static Row> = ROWS.iter().filter(|r| r.group == group.id).collect();

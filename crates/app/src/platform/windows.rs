@@ -2154,7 +2154,8 @@ impl Shell for WinShell {
     }
 
     fn share_on_network(&self, folder: &Path, owner: Option<WindowRef>) -> Result<(), ShellError> {
-        atheer_platform::windows::network_share::share_folder(folder, owner).map_err(ShellError::from)
+        atheer_platform::windows::network_share::share_folder(folder, owner)
+            .map_err(ShellError::from)
     }
 
     fn fill_shell_submenu(

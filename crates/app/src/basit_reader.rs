@@ -140,7 +140,8 @@ impl LocalReader for Basit {
             summary: String::new(),
             items,
 
-            choices: Vec::new(),})
+            choices: Vec::new(),
+        })
     }
 }
 
@@ -219,8 +220,28 @@ fn name_asked(said: &str) -> Option<(String, bool)> {
     const FOLDER_WORDS: [&str; 5] = ["فولدر", "فولدر", "مجلد", "folder", "directory"];
     const FILE_WORDS: [&str; 2] = ["ملف", "file"];
     const NOISE: [&str; 22] = [
-        "افتح", "فتح", "روح", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
-        "اسمها", "باسم", "اسم", "اللي", "بتاع", "open", "go", "to", "folder", "file", "named",
+        "افتح",
+        "فتح",
+        "روح",
+        "اذهب",
+        "لي",
+        "على",
+        "فولدر",
+        "فولدر",
+        "مجلد",
+        "ملف",
+        "اسمه",
+        "اسمها",
+        "باسم",
+        "اسم",
+        "اللي",
+        "بتاع",
+        "open",
+        "go",
+        "to",
+        "folder",
+        "file",
+        "named",
     ];
     let folders_only = FOLDER_WORDS.iter().any(|word| said.contains(word));
     let files_only = FILE_WORDS.iter().any(|word| said.contains(word));

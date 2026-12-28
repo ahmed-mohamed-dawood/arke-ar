@@ -401,7 +401,6 @@ pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
-
 /// How solid that glass is.
 pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(

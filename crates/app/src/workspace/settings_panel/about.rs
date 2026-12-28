@@ -26,25 +26,25 @@ use crate::theme;
 /// so the Arabic page (photo on the left) uses the original and the English page (photo on the right)
 /// uses the mirror. Dark takes the grayscale of the same frame; the grey is baked into the file, not
 /// filtered at draw time.
-static AUTHOR_AR: LazyLock<Arc<Image>> = LazyLock::new(|| {
-    png(include_bytes!("../../../assets/brand/atheer-author-ar.png"))
-});
+static AUTHOR_AR: LazyLock<Arc<Image>> =
+    LazyLock::new(|| png(include_bytes!("../../../assets/brand/atheer-author-ar.png")));
 static AUTHOR_AR_BW: LazyLock<Arc<Image>> = LazyLock::new(|| {
-    png(include_bytes!("../../../assets/brand/atheer-author-ar-bw.png"))
+    png(include_bytes!(
+        "../../../assets/brand/atheer-author-ar-bw.png"
+    ))
 });
-static AUTHOR_EN: LazyLock<Arc<Image>> = LazyLock::new(|| {
-    png(include_bytes!("../../../assets/brand/atheer-author-en.png"))
-});
+static AUTHOR_EN: LazyLock<Arc<Image>> =
+    LazyLock::new(|| png(include_bytes!("../../../assets/brand/atheer-author-en.png")));
 static AUTHOR_EN_BW: LazyLock<Arc<Image>> = LazyLock::new(|| {
-    png(include_bytes!("../../../assets/brand/atheer-author-en-bw.png"))
+    png(include_bytes!(
+        "../../../assets/brand/atheer-author-en-bw.png"
+    ))
 });
 /// Atheer's mark, rendered from its own SVG (the one in the design) at 2x.
-static GLOW: LazyLock<Arc<Image>> = LazyLock::new(|| png(include_bytes!(
-    "../../../assets/brand/atheer-glow.png"
-)));
-static MARK: LazyLock<Arc<Image>> = LazyLock::new(|| png(include_bytes!(
-    "../../../assets/brand/atheer-96.png"
-)));
+static GLOW: LazyLock<Arc<Image>> =
+    LazyLock::new(|| png(include_bytes!("../../../assets/brand/atheer-glow.png")));
+static MARK: LazyLock<Arc<Image>> =
+    LazyLock::new(|| png(include_bytes!("../../../assets/brand/atheer-96.png")));
 
 fn png(bytes: &'static [u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))
@@ -253,11 +253,7 @@ fn glow(size: gpui::Pixels, strength: f32) -> AnyElement {
         .absolute()
         .top(theme::scaled_px(-f32::from(size) / 2.0))
         .left(theme::scaled_px(-f32::from(size) / 2.0))
-        .child(
-            img(GLOW.clone())
-                .size(size)
-                .opacity(strength),
-        )
+        .child(img(GLOW.clone()).size(size).opacity(strength))
         .into_any_element()
 }
 
@@ -564,17 +560,13 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         )
         .child(update_progress(cx))
         .child(div().flex_1())
-        .child(
-            div()
-                .flex()
-                .child(text_button(
-                    "about-reopen-welcome",
-                    t!("settings.about_reopen").into_owned(),
-                    cx.listener(|_, _: &ClickEvent, window, cx| {
-                        super::super::welcome::open_guide(window.focused(cx), window, cx);
-                    }),
-                )),
-        )
+        .child(div().flex().child(text_button(
+            "about-reopen-welcome",
+            t!("settings.about_reopen").into_owned(),
+            cx.listener(|_, _: &ClickEvent, window, cx| {
+                super::super::welcome::open_guide(window.focused(cx), window, cx);
+            }),
+        )))
         .child(
             div()
                 .text_size(theme::fs_12())
@@ -594,11 +586,7 @@ fn source_card() -> AnyElement {
                 .flex()
                 .items_center()
                 .gap(theme::s_8())
-                .child(pill(
-                    "AGPL-3.0".to_owned(),
-                    theme::text(),
-                    theme::line(),
-                ))
+                .child(pill("AGPL-3.0".to_owned(), theme::text(), theme::line()))
                 .child(
                     div()
                         .text_size(theme::fs_12())
@@ -658,7 +646,11 @@ fn preview() -> AnyElement {
             .h(theme::scaled_px(26.))
             .rounded(theme::scaled_px(5.))
             .border_1()
-            .border_color(if lit { theme::accent_default() } else { theme::line() })
+            .border_color(if lit {
+                theme::accent_default()
+            } else {
+                theme::line()
+            })
             .bg(theme::surface())
     };
     div()

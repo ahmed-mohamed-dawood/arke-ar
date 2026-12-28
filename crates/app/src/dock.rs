@@ -306,10 +306,7 @@ pub(crate) fn is_open(cx: &mut App) -> bool {
 /// What a right click on the icon at `ix` offers, and where its list stands on the screen: over
 /// that icon, on the same edge the row is drawn from. `None` while the dock has no window, and for
 /// a place in the row that holds no app.
-pub(crate) fn menu_at(
-    ix: usize,
-    cx: &mut App,
-) -> Option<(Bounds<gpui::Pixels>, Vec<MenuChoice>)> {
+pub(crate) fn menu_at(ix: usize, cx: &mut App) -> Option<(Bounds<gpui::Pixels>, Vec<MenuChoice>)> {
     let handle = cx.default_global::<Open>().0?;
     handle
         .update(cx, |dock, window, _| {
@@ -345,10 +342,7 @@ pub(crate) fn menu_at(
             // a window of its own, and where it stands is where it stands on the desktop.
             let scale = window.scale_factor();
             let bounds = Bounds::new(
-                Point::new(
-                    px(at.left as f32 / scale),
-                    px(at.top as f32 / scale),
-                ),
+                Point::new(px(at.left as f32 / scale), px(at.top as f32 / scale)),
                 size(
                     px((at.right - at.left) as f32 / scale),
                     px((at.bottom - at.top) as f32 / scale),
@@ -2608,7 +2602,11 @@ impl Render for Dock {
                         .items_center()
                         .gap(px(layout::ICON_GAP))
                         .children(children);
-                    zone = if flex { zone.flex_1().min_w_0() } else { zone.flex_none() };
+                    zone = if flex {
+                        zone.flex_1().min_w_0()
+                    } else {
+                        zone.flex_none()
+                    };
                     if end { zone.justify_end() } else { zone }
                 };
                 let (buttons, apps, clock) = (left_zone, row, right_zone);
@@ -2729,7 +2727,6 @@ impl Dock {
     fn decoration_layer(&self) -> Option<AnyElement> {
         None
     }
-
 }
 
 /// The picture that follows the pointer while an icon is dragged along the row: the app itself,

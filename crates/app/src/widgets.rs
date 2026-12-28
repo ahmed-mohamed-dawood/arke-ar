@@ -1,0 +1,945 @@
+//! Desktop widgets: a glass box on the desktop in place of a folder icon.
+//!
+//! A widget is a small, frameless window that sits on the desktop (bottom of the z-order, never
+//! activated) and shows what its folder holds: the glass box draws the first four icons as a 2×2
+//! preview, and opens the folder's grid on a click or after the pointer rests on it
+//! (`hover_ms`). The files stay where they are: a widget is a window onto a real folder, never a
+//! library of its own, and what it holds is `WidgetCfg` in `settings.json`.
+//!
+//! The look of the window itself is the system's material - the glass is DWM's blur behind a
+//! translucent plate (`WindowBackgroundAppearance::Blurred`), so it costs the CPU nothing to
+//! keep; the plate, the sheen and the icons are drawn as GPUI elements. No GPU effect is needed
+//! on the GTX 660 (#widgets).
+//!
+//! Every widget is one window of its own (`WidgetView`), so the desktop keeps its clicks
+//! everywhere the widget is not, and opening one widget never redraws another.
+//!
+//! The kinds are chosen in Settings › Widgets (`page`): the glass box and the capsule are drawn
+//! here; the rest of the kinds are listed and come in later batches (`WidgetKind::ready`).
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use arke_core::file_look::Look;
+use arke_core::filetype::{FileKind, kind_for_extension};
+use gpui::{
+    AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Global, InteractiveElement,
+    MouseButton, MouseDownEvent, Pixels, Render, SharedString, StatefulInteractiveElement as _,
+    Window, WindowBackgroundAppearance, WindowBounds, WindowDecorations, WindowKind, WindowOptions,
+    div, point, prelude::*, px, size,
+};
+use rust_i18n::t;
+use serde::{Deserialize, Serialize};
+
+use crate::settings::{Settings, SettingsStore};
+use crate::theme;
+
+/// Icons drawn in the collapsed 2×2 preview.
+const PREVIEW: usize = 4;
+/// Items read for the opened grid; the rest of the folder is reached by opening it.
+const GRID_MAX: usize = 24;
+/// The smallest the opened grid gets, whatever the widget's own size.
+const OPEN_MIN_W: f32 = 420.;
+const OPEN_MIN_H: f32 = 380.;
+
+/// What a widget shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum WidgetKind {
+    /// A glass box on the desktop with the folder's first four icons in it.
+    #[default]
+    DeskBox,
+    /// A thin bar that unfolds into the folder's stacks.
+    Capsule,
+    /// The whole screen of applications, with a search.
+    Launchpad,
+    /// One box holding more than one folder, as tabs.
+    Tabs,
+    /// A floating panel of live information (clock, date).
+    Panel,
+    /// A quick note, saved as it is typed.
+    Notes,
+    /// The machine's own state: processor, memory, disk.
+    Status,
+    /// The files worked on today.
+    Recent,
+}
+
+impl WidgetKind {
+    /// Every kind, in the order Settings lists them.
+    pub(crate) const ALL: [Self; 8] = [
+        Self::DeskBox,
+        Self::Capsule,
+        Self::Launchpad,
+        Self::Tabs,
+        Self::Panel,
+        Self::Notes,
+        Self::Status,
+        Self::Recent,
+    ];
+
+    /// Whether this kind is drawn already; the others are listed in Settings and come in the
+    /// next batches.
+    pub(crate) fn ready(self) -> bool {
+        matches!(self, Self::DeskBox | Self::Capsule)
+    }
+
+    /// The kind's name (a locale key).
+    pub(crate) fn title(self) -> &'static str {
+        match self {
+            Self::DeskBox => "widgets.kind_desk_box",
+            Self::Capsule => "widgets.kind_capsule",
+            Self::Launchpad => "widgets.kind_launchpad",
+            Self::Tabs => "widgets.kind_tabs",
+            Self::Panel => "widgets.kind_panel",
+            Self::Notes => "widgets.kind_notes",
+            Self::Status => "widgets.kind_status",
+            Self::Recent => "widgets.kind_recent",
+        }
+    }
+
+    /// One line on what it shows (a locale key).
+    pub(crate) fn desc(self) -> &'static str {
+        match self {
+            Self::DeskBox => "widgets.kind_desk_box_desc",
+            Self::Capsule => "widgets.kind_capsule_desc",
+            Self::Launchpad => "widgets.kind_launchpad_desc",
+            Self::Tabs => "widgets.kind_tabs_desc",
+            Self::Panel => "widgets.kind_panel_desc",
+            Self::Notes => "widgets.kind_notes_desc",
+            Self::Status => "widgets.kind_status_desc",
+            Self::Recent => "widgets.kind_recent_desc",
+        }
+    }
+
+    /// The size a widget of this kind opens at (logical pixels at 100%).
+    fn size(self) -> (f32, f32) {
+        match self {
+            Self::DeskBox => (248., 216.),
+            Self::Capsule => (232., 64.),
+            Self::Launchpad => (280., 200.),
+            Self::Tabs => (268., 232.),
+            Self::Panel => (240., 160.),
+            Self::Notes => (268., 216.),
+            Self::Status => (268., 180.),
+            Self::Recent => (268., 216.),
+        }
+    }
+}
+
+/// The material the window itself is made of.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum WidgetLook {
+    /// The system's blur behind a translucent plate (the glass of the guide).
+    #[default]
+    Glass,
+    /// Mica, where Windows has it (11); the plain plate elsewhere.
+    Mica,
+    /// A denser, darker plate over the blur.
+    Acrylic,
+}
+
+impl WidgetLook {
+    pub(crate) const ALL: [Self; 3] = [Self::Glass, Self::Mica, Self::Acrylic];
+
+    pub(crate) fn title(self) -> &'static str {
+        match self {
+            Self::Glass => "widgets.look_glass",
+            Self::Mica => "widgets.look_mica",
+            Self::Acrylic => "widgets.look_acrylic",
+        }
+    }
+}
+
+/// What opens the widget.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum WidgetOpen {
+    /// The pointer rests on it for [`WidgetCfg::hover_ms`].
+    #[default]
+    Hover,
+    /// A click.
+    Click,
+}
+
+impl WidgetOpen {
+    pub(crate) const ALL: [Self; 2] = [Self::Hover, Self::Click];
+
+    pub(crate) fn title(self) -> &'static str {
+        match self {
+            Self::Hover => "widgets.open_hover",
+            Self::Click => "widgets.open_click",
+        }
+    }
+}
+
+/// One widget, as the settings file keeps it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct WidgetCfg {
+    pub(crate) kind: WidgetKind,
+    /// Shown on the desktop.
+    pub(crate) enabled: bool,
+    /// The folder it shows; empty is the desktop's own folder.
+    pub(crate) folder: String,
+    pub(crate) look: WidgetLook,
+    /// How solid the plate is, in percent (the rest shows the blur behind it).
+    pub(crate) opacity: u8,
+    pub(crate) open: WidgetOpen,
+    /// How long the pointer rests before a hover opens it, in milliseconds.
+    pub(crate) hover_ms: u32,
+    /// Where it sits on the desktop, and how big it is (logical pixels at 100%).
+    pub(crate) x: f32,
+    pub(crate) y: f32,
+    pub(crate) w: f32,
+    pub(crate) h: f32,
+}
+
+impl WidgetCfg {
+    /// A widget of `kind`, on the desktop's folder, at the place it is given.
+    fn new(kind: WidgetKind, x: f32, y: f32) -> Self {
+        let (w, h) = kind.size();
+        Self {
+            kind,
+            enabled: true,
+            folder: String::new(),
+            look: WidgetLook::default(),
+            opacity: 78,
+            open: WidgetOpen::default(),
+            hover_ms: 150,
+            x,
+            y,
+            w,
+            h,
+        }
+    }
+
+    /// The folder it shows, or the desktop's when it was not given one.
+    pub(crate) fn dir(&self) -> PathBuf {
+        if self.folder.is_empty() {
+            desktop_folder()
+        } else {
+            PathBuf::from(&self.folder)
+        }
+    }
+
+    /// The plate's solidity as a fraction.
+    fn plate(&self) -> f32 {
+        f32::from(self.opacity.min(100)) / 100.
+    }
+}
+
+/// The desktop's own folder: the shell's known folder, so a redirected desktop is found too.
+pub(crate) fn desktop_folder() -> PathBuf {
+    #[cfg(windows)]
+    if let Some(path) = known_desktop() {
+        return path;
+    }
+    crate::platform::paths::home().join("Desktop")
+}
+
+#[cfg(windows)]
+fn known_desktop() -> Option<PathBuf> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{FOLDERID_Desktop, KF_FLAG_DONT_VERIFY, SHGetKnownFolderPath};
+    // SAFETY: FOLDERID_Desktop is a valid GUID constant. KF_FLAG_DONT_VERIFY skips the existence
+    // check, so a desktop redirected to a network share doesn't hit the network. Freed below.
+    let pwstr =
+        unsafe { SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DONT_VERIFY, None) }.ok()?;
+    // SAFETY: pwstr is the NUL-terminated string the shell just returned, not yet freed.
+    let path = unsafe { pwstr.to_string() }.ok().map(PathBuf::from);
+    // SAFETY: allocated by the shell with the COM task allocator; freed once, here.
+    unsafe { CoTaskMemFree(Some(pwstr.0 as *const _)) };
+    path
+}
+
+/// The widgets a fresh profile has: the glass box and the capsule, on the desktop.
+pub(crate) fn defaults() -> Vec<WidgetCfg> {
+    vec![
+        WidgetCfg::new(WidgetKind::DeskBox, 72., 72.),
+        WidgetCfg::new(WidgetKind::Capsule, 72., 312.),
+    ]
+}
+
+/// The windows open, by kind, so a settings change closes and opens only what it must.
+#[derive(Default)]
+struct Open(HashMap<WidgetKind, AnyWindowHandle>);
+
+impl Global for Open {}
+
+/// Opens the widgets the settings ask for, and closes those it no longer does.
+pub(crate) fn sync(cx: &mut App) {
+    let wanted: Vec<WidgetCfg> = SettingsStore::global(cx).read(cx).settings.widgets.clone();
+    let mut open = cx.default_global::<Open>().0.clone();
+    // Closed: the kind is off, or it is no longer ready.
+    for (kind, handle) in open.clone() {
+        let still = wanted
+            .iter()
+            .any(|w| w.kind == kind && w.enabled && kind.ready());
+        if !still {
+            let _ = handle.update(cx, |_, window, _| window.remove_window());
+            open.remove(&kind);
+        }
+    }
+    for cfg in wanted {
+        if !cfg.enabled || !cfg.kind.ready() || open.contains_key(&cfg.kind) {
+            continue;
+        }
+        if let Some(handle) = open_one(cx, cfg.clone()) {
+            open.insert(cfg.kind, handle);
+        }
+    }
+    cx.default_global::<Open>().0 = open;
+}
+
+/// Opens one widget's window; `None` when the system refused it.
+fn open_one(cx: &mut App, cfg: WidgetCfg) -> Option<AnyWindowHandle> {
+    let bounds = Bounds::new(point(px(cfg.x), px(cfg.y)), size(px(cfg.w), px(cfg.h)));
+    let background = match cfg.look {
+        WidgetLook::Glass => WindowBackgroundAppearance::Blurred,
+        WidgetLook::Mica => WindowBackgroundAppearance::MicaBackdrop,
+        WidgetLook::Acrylic => WindowBackgroundAppearance::Transparent,
+    };
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        titlebar: None,
+        focus: false,
+        kind: WindowKind::Normal,
+        is_movable: false,
+        is_resizable: false,
+        is_minimizable: false,
+        window_decorations: Some(WindowDecorations::Client),
+        window_background: background,
+        ..Default::default()
+    };
+    let opened = cx.open_window(options, move |window, cx| {
+        #[cfg(windows)]
+        if let Some(handle) = crate::shell::window_ref(window) {
+            desk::adopt(handle.raw());
+        }
+        let view = cx.new(|cx| WidgetView::new(cfg, cx));
+        view.update(cx, |view, _| view.window = Some(window.window_handle()));
+        view
+    });
+    match opened {
+        Ok(handle) => Some(handle.into()),
+        Err(err) => {
+            log::warn!("cannot open a widget window: {err:#}");
+            None
+        }
+    }
+}
+
+/// One item of the folder a widget shows.
+#[derive(Clone)]
+struct Entry {
+    name: SharedString,
+    look: Look,
+    dir: bool,
+}
+
+/// The folder's first `limit` items, and how many it holds.
+fn read_entries(dir: &Path, limit: usize) -> (Vec<Entry>, usize) {
+    let Ok(reading) = std::fs::read_dir(dir) else {
+        return (Vec::new(), 0);
+    };
+    let mut items = Vec::new();
+    let mut total = 0;
+    for entry in reading.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        // What Windows hides by default is not shown in the preview either.
+        if name.starts_with('.') {
+            continue;
+        }
+        let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        total += 1;
+        if items.len() >= limit {
+            continue;
+        }
+        let path = entry.path();
+        let ext = path
+            .extension()
+            .map(|ext| ext.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        let look = if is_dir {
+            Look::of(FileKind::Folder, "")
+        } else {
+            Look::of(kind_for_extension(&ext), &ext)
+        };
+        items.push(Entry {
+            name: name.into(),
+            look,
+            dir: is_dir,
+        });
+    }
+    items.sort_by(|a, b| {
+        b.dir
+            .cmp(&a.dir)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+    (items, total)
+}
+
+/// A widget's window: the plate, the preview, and the grid it opens into.
+struct WidgetView {
+    cfg: WidgetCfg,
+    entries: Vec<Entry>,
+    total: usize,
+    expanded: bool,
+    hovering: bool,
+    /// Counts the rests of the pointer, so a rest that was left and started again never opens.
+    rest: u64,
+    timer: Option<gpui::Task<()>>,
+    window: Option<AnyWindowHandle>,
+}
+
+impl WidgetView {
+    fn new(cfg: WidgetCfg, _cx: &mut Context<Self>) -> Self {
+        let (entries, total) = read_entries(&cfg.dir(), GRID_MAX);
+        Self {
+            cfg,
+            entries,
+            total,
+            expanded: false,
+            hovering: false,
+            rest: 0,
+            timer: None,
+            window: None,
+        }
+    }
+
+    /// The size the window takes when it opens, and when it folds back.
+    fn size_of(&self, open: bool) -> (f32, f32) {
+        if open {
+            (self.cfg.w.max(OPEN_MIN_W), self.cfg.h.max(OPEN_MIN_H))
+        } else {
+            (self.cfg.w, self.cfg.h)
+        }
+    }
+
+    /// Opens or folds the widget; the window grows and shrinks with it.
+    fn set_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.expanded == open {
+            return;
+        }
+        self.expanded = open;
+        let (w, h) = self.size_of(open);
+        window.resize(size(px(w), px(h)));
+        cx.notify();
+    }
+
+    /// The pointer came on the widget, or left it.
+    fn pointer(&mut self, on: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.hovering == on {
+            return;
+        }
+        self.hovering = on;
+        self.rest = self.rest.wrapping_add(1);
+        self.timer = None;
+        if !on {
+            self.set_open(false, window, cx);
+            return;
+        }
+        if self.cfg.open == WidgetOpen::Click {
+            return;
+        }
+        let rest = self.rest;
+        let wait = Duration::from_millis(u64::from(self.cfg.hover_ms));
+        let target = self.size_of(true);
+        let handle = self.window;
+        self.timer = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(wait).await;
+            let still = this
+                .update(cx, |this, cx| {
+                    if this.rest != rest || !this.hovering || this.expanded {
+                        return false;
+                    }
+                    this.expanded = true;
+                    cx.notify();
+                    true
+                })
+                .unwrap_or(false);
+            if still && let Some(handle) = handle {
+                let _ = handle.update(cx, |_, window, _| {
+                    window.resize(size(px(target.0), px(target.1)));
+                });
+            }
+        }));
+    }
+
+    /// A click on the widget.
+    fn clicked(&mut self, _: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.cfg.open == WidgetOpen::Click {
+            let open = !self.expanded;
+            self.set_open(open, window, cx);
+        }
+    }
+
+    /// The folder's name, or "Desktop" when it shows the desktop's own.
+    fn title(&self) -> SharedString {
+        if self.cfg.folder.is_empty() {
+            return t!("widgets.desktop").into();
+        }
+        let dir = PathBuf::from(&self.cfg.folder);
+        dir.file_name()
+            .map(|name| SharedString::from(name.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| t!("widgets.desktop").into())
+    }
+
+    /// The plate: the material the window asked the system for, with the chosen solidity.
+    fn plate(&self) -> gpui::Rgba {
+        match self.cfg.look {
+            WidgetLook::Glass => theme::card().opacity(self.cfg.plate() * 0.55),
+            WidgetLook::Mica => theme::paper().opacity(self.cfg.plate() * 0.75),
+            WidgetLook::Acrylic => theme::paper().opacity(self.cfg.plate()),
+        }
+    }
+
+    fn header(&self) -> AnyElement {
+        let count = if self.total == 1 {
+            t!("widgets.one_item").to_string()
+        } else {
+            t!("widgets.items", count = self.total).to_string()
+        };
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .w_full()
+            .gap(theme::s_8())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_6())
+                    .min_w(px(0.))
+                    .child(
+                        div()
+                            .text_size(theme::fs_13())
+                            .text_color(theme::text())
+                            .truncate()
+                            .child(self.title()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text_muted())
+                    .child(SharedString::from(count)),
+            )
+            .into_any_element()
+    }
+
+    /// One item: its icon over its name.
+    fn tile(entry: &Entry, side: Pixels, width: Pixels) -> AnyElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(theme::s_4())
+            .w(width)
+            .child(crate::file_icons::icon(entry.look, side))
+            .child(
+                div()
+                    .w_full()
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text_muted())
+                    .truncate()
+                    .child(entry.name.clone()),
+            )
+            .into_any_element()
+    }
+
+    /// The 2×2 preview of the folded glass box.
+    fn preview(&self) -> AnyElement {
+        let side = theme::scaled_px(30.);
+        let width = theme::scaled_px(76.);
+        let mut cells = Vec::with_capacity(PREVIEW);
+        for entry in self.entries.iter().take(PREVIEW) {
+            cells.push(Self::tile(entry, side, width));
+        }
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(theme::s_8())
+            .w_full()
+            .children(cells)
+            .into_any_element()
+    }
+
+    /// The folder's grid, in the opened window.
+    fn grid(&self) -> AnyElement {
+        let side = theme::scaled_px(34.);
+        let width = theme::scaled_px(84.);
+        let mut cells = Vec::with_capacity(self.entries.len());
+        for entry in &self.entries {
+            cells.push(Self::tile(entry, side, width));
+        }
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(theme::s_8())
+            .w_full()
+            .children(cells)
+            .into_any_element()
+    }
+
+    /// The thin bar of the capsule, folded.
+    fn capsule(&self) -> AnyElement {
+        let mut icons = Vec::new();
+        for entry in self.entries.iter().take(5) {
+            icons.push(crate::file_icons::icon(entry.look, theme::scaled_px(20.)));
+        }
+        div()
+            .flex()
+            .items_center()
+            .gap(theme::s_8())
+            .w_full()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_6())
+                    .min_w(px(0.))
+                    .child(
+                        div()
+                            .text_size(theme::fs_13())
+                            .text_color(theme::text())
+                            .truncate()
+                            .child(self.title()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_4())
+                    .children(icons),
+            )
+            .into_any_element()
+    }
+}
+
+impl Render for WidgetView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let body = if self.expanded {
+            self.grid()
+        } else if self.cfg.kind == WidgetKind::Capsule {
+            self.capsule()
+        } else {
+            self.preview()
+        };
+        let folded = !self.expanded;
+        let round = if self.cfg.kind == WidgetKind::Capsule && folded {
+            theme::R_FULL
+        } else {
+            theme::scaled_px(18.)
+        };
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .gap(theme::s_8())
+            .p(theme::s_12())
+            .rounded(round)
+            .bg(self.plate())
+            .border_1()
+            .border_color(theme::line().opacity(0.7))
+            .shadow(theme::elev_float())
+            .overflow_hidden()
+            .when(!(self.cfg.kind == WidgetKind::Capsule && folded), |this| {
+                this.child(self.header())
+            })
+            .child(div().flex_1().w_full().overflow_hidden().child(body))
+            .id(SharedString::from(format!("widget-{:?}", self.cfg.kind)))
+            .on_hover(cx.listener(|this, on: &bool, window, cx| {
+                this.pointer(*on, window, cx);
+            }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                    this.clicked(event, window, cx);
+                }),
+            )
+    }
+}
+
+// --- Settings › Widgets ----------------------------------------------------------------
+
+/// One widget's row: what it is, whether it is on, and how it looks and opens.
+fn card(cfg: &WidgetCfg, _cx: &mut App) -> AnyElement {
+    let kind = cfg.kind;
+    let ready = kind.ready();
+    let enabled = cfg.enabled && ready;
+    let switch =
+        crate::components::Switch::new(SharedString::from(format!("widget-{kind:?}")), enabled)
+            .disabled(!ready)
+            .on_toggle(move |_, _window, cx: &mut App| {
+                SettingsStore::global(cx).update(cx, |store, cx| {
+                    store.update(
+                        |settings| {
+                            if let Some(w) = settings.widgets.iter_mut().find(|w| w.kind == kind) {
+                                w.enabled = !w.enabled;
+                            }
+                        },
+                        cx,
+                    );
+                });
+                sync(cx);
+            });
+    let mut looks = Vec::new();
+    for look in WidgetLook::ALL {
+        looks.push(pill(
+            t!(look.title()).to_string(),
+            cfg.look == look,
+            !ready,
+            move |cx: &mut App| {
+                SettingsStore::global(cx).update(cx, |store, cx| {
+                    store.update(
+                        |settings| {
+                            if let Some(w) = settings.widgets.iter_mut().find(|w| w.kind == kind) {
+                                w.look = look;
+                            }
+                        },
+                        cx,
+                    );
+                });
+                sync(cx);
+            },
+        ));
+    }
+    let mut opens = Vec::new();
+    for open in WidgetOpen::ALL {
+        opens.push(pill(
+            t!(open.title()).to_string(),
+            cfg.open == open,
+            !ready,
+            move |cx: &mut App| {
+                SettingsStore::global(cx).update(cx, |store, cx| {
+                    store.update(
+                        |settings| {
+                            if let Some(w) = settings.widgets.iter_mut().find(|w| w.kind == kind) {
+                                w.open = open;
+                            }
+                        },
+                        cx,
+                    );
+                });
+            },
+        ));
+    }
+    let mut delays = Vec::new();
+    for ms in [120u32, 150, 300, 600] {
+        delays.push(pill(
+            format!("{ms} ms"),
+            cfg.hover_ms == ms,
+            !ready || cfg.open != WidgetOpen::Hover,
+            move |cx: &mut App| {
+                SettingsStore::global(cx).update(cx, |store, cx| {
+                    store.update(
+                        |settings| {
+                            if let Some(w) = settings.widgets.iter_mut().find(|w| w.kind == kind) {
+                                w.hover_ms = ms;
+                            }
+                        },
+                        cx,
+                    );
+                });
+            },
+        ));
+    }
+    let desc = if ready {
+        t!(kind.desc()).to_string()
+    } else {
+        format!("{} \u{00b7} {}", t!(kind.desc()), t!("widgets.soon"))
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap(theme::s_12())
+        .p(theme::s_16())
+        .rounded(theme::r_paper())
+        .bg(theme::card())
+        .border_1()
+        .border_color(theme::line())
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(theme::s_12())
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(theme::s_2())
+                        .min_w(px(0.))
+                        .child(
+                            div()
+                                .text_size(theme::fs_14())
+                                .text_color(theme::text())
+                                .child(SharedString::from(t!(kind.title()).to_string())),
+                        )
+                        .child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_muted())
+                                .child(SharedString::from(desc)),
+                        ),
+                )
+                .child(switch),
+        )
+        .when(ready, |this| {
+            this.child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .child(label("widgets.look"))
+                    .children(looks),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .child(label("widgets.open"))
+                    .children(opens),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .child(label("widgets.delay"))
+                    .children(delays),
+            )
+        })
+        .into_any_element()
+}
+
+/// A row's small heading before its choices.
+fn label(key: &'static str) -> AnyElement {
+    div()
+        .text_size(theme::fs_12())
+        .text_color(theme::text_muted())
+        .child(SharedString::from(t!(key).to_string()))
+        .into_any_element()
+}
+
+/// One choice, lit when it is the one in use.
+fn pill<F>(text: String, chosen: bool, disabled: bool, pick: F) -> AnyElement
+where
+    F: Fn(&mut App) + 'static,
+{
+    div()
+        .px(theme::s_12())
+        .py(theme::s_4())
+        .rounded(theme::R_FULL)
+        .border_1()
+        .border_color(if chosen {
+            theme::here_line()
+        } else {
+            theme::line()
+        })
+        .bg(if chosen {
+            theme::selection()
+        } else {
+            theme::surface()
+        })
+        .opacity(if disabled { 0.5 } else { 1. })
+        .text_size(theme::fs_12())
+        .text_color(if chosen {
+            theme::text()
+        } else {
+            theme::text_muted()
+        })
+        .child(SharedString::from(text))
+        .when(!disabled, |this| {
+            this.cursor_pointer().on_mouse_down(
+                MouseButton::Left,
+                move |_: &MouseDownEvent, _window, cx| {
+                    pick(cx);
+                },
+            )
+        })
+        .into_any_element()
+}
+
+/// The Settings › Widgets page.
+pub(crate) fn page(s: &Settings, _window: &Window, cx: &mut App) -> Vec<AnyElement> {
+    let mut out = Vec::new();
+    out.push(
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::s_4())
+            .child(
+                div()
+                    .text_size(theme::fs_20())
+                    .text_color(theme::text())
+                    .child(SharedString::from(t!("widgets.title").to_string())),
+            )
+            .child(
+                div()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text_muted())
+                    .child(SharedString::from(t!("widgets.intro").to_string())),
+            )
+            .into_any_element(),
+    );
+    for kind in WidgetKind::ALL {
+        let cfg = s
+            .widgets
+            .iter()
+            .find(|w| w.kind == kind)
+            .cloned()
+            .unwrap_or_else(|| {
+                let mut cfg = WidgetCfg::new(kind, 72., 72.);
+                cfg.enabled = false;
+                cfg
+            });
+        out.push(card(&cfg, cx));
+    }
+    out
+}
+
+// --- The desktop's own z-order ---------------------------------------------------------
+
+#[cfg(windows)]
+mod desk {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, GetWindowLongPtrW, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SetWindowLongPtrW, SetWindowPos, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    };
+
+    /// Keeps a widget's window off the taskbar, out of the way of the keyboard, and at the
+    /// bottom of the z-order: on the desktop, under the windows the user works in.
+    pub(super) fn adopt(raw: isize) {
+        let hwnd = HWND(raw as *mut core::ffi::c_void);
+        // SAFETY: `raw` is the window handle GPUI just made for this widget, alive for as long as
+        // the window is.
+        unsafe {
+            let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            let wanted = style | (WS_EX_TOOLWINDOW.0 as isize) | (WS_EX_NOACTIVATE.0 as isize);
+            if wanted != style {
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, wanted);
+            }
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_BOTTOM),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+        }
+    }
+}

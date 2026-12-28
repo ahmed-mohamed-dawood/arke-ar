@@ -2652,3 +2652,95 @@ settings.sync_day_7:
 settings.sync_overlaps:
   en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
   ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."
+
+# --- Desktop widgets (Settings > Widgets, `widgets.rs`) ---
+widgets.title:
+  en: Widgets
+  ar: "الويدجت"
+widgets.intro:
+  en: "Glass boxes, capsules and panels that sit on the desktop and show a real folder. The files stay where they are."
+  ar: "صناديق زجاجية وكبسولات ولوحات على سطح المكتب بتعرض فولدر حقيقي. الملفات بتفضل في مكانها."
+widgets.soon:
+  en: "Coming in the next batch"
+  ar: "في الدفعة الجاية"
+widgets.look:
+  en: Material
+  ar: "الشكل"
+widgets.open:
+  en: Opens
+  ar: "الفتح"
+widgets.delay:
+  en: Hover delay
+  ar: "تأخير المرور"
+widgets.look_glass:
+  en: Glass
+  ar: "زجاج"
+widgets.look_mica:
+  en: Mica
+  ar: "ميكا"
+widgets.look_acrylic:
+  en: Acrylic
+  ar: "أكريليك"
+widgets.open_hover:
+  en: On hover
+  ar: "بمرور الماوس"
+widgets.open_click:
+  en: On click
+  ar: "بالكليك"
+widgets.desktop:
+  en: Desktop
+  ar: "سطح المكتب"
+widgets.items:
+  en: "%{count} items"
+  ar: "%{count} عنصر"
+widgets.one_item:
+  en: "1 item"
+  ar: "عنصر واحد"
+widgets.kind_desk_box:
+  en: Glass box
+  ar: "صندوق زجاجي"
+widgets.kind_desk_box_desc:
+  en: "The folder's first four icons in a 2x2 preview, opening into the folder's grid."
+  ar: "أول ٤ أيقونات من الفولدر في معاينة ٢×٢، وتفتح شبكة الفولدر كاملة."
+widgets.kind_capsule:
+  en: Capsule
+  ar: "كبسولة"
+widgets.kind_capsule_desc:
+  en: "A thin bar that unfolds into the folder's items."
+  ar: "شريط رفيع بيتفرد على محتويات الفولدر."
+widgets.kind_launchpad:
+  en: Launchpad
+  ar: "لانش باد"
+widgets.kind_launchpad_desc:
+  en: "The whole screen of applications, with a search."
+  ar: "شاشة كاملة بكل التطبيقات مع بحث فوري."
+widgets.kind_tabs:
+  en: Tabs group
+  ar: "مجموعة تبويبات"
+widgets.kind_tabs_desc:
+  en: "More than one folder in one box, as tabs."
+  ar: "أكتر من فولدر جوه صندوق واحد بتبويبات."
+widgets.kind_panel:
+  en: Floating panel
+  ar: "لوحة عائمة"
+widgets.kind_panel_desc:
+  en: "Live information: the clock, the date."
+  ar: "معلومات حية: الساعة والتاريخ."
+widgets.kind_notes:
+  en: Quick note
+  ar: "مفكرة سريعة"
+widgets.kind_notes_desc:
+  en: "Write at once; it saves itself."
+  ar: "تكتب على طول، وبيتحفظ لوحده."
+widgets.kind_status:
+  en: Live status
+  ar: "الحالة الحية"
+widgets.kind_status_desc:
+  en: "Processor, memory and disk, drawn calmly."
+  ar: "المعالج والذاكرة والمساحة، بشكل هادي."
+widgets.kind_recent:
+  en: Recent files
+  ar: "آخر الملفات"
+widgets.kind_recent_desc:
+  en: "The files worked on today."
+  ar: "الملفات اللي اشتغلت عليها النهاردة."

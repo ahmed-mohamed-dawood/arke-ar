@@ -131,7 +131,8 @@ impl IInitializeCommand_Impl for FolderOpen_Impl {
         if !verb.is_null() {
             // SAFETY: a NUL-terminated string that lives for the call.
             let verb = unsafe { verb.to_string() }.unwrap_or_default();
-            let new_window = verb.eq_ignore_ascii_case(atheer_core::folder_handler::NEW_WINDOW_VERB);
+            let new_window =
+                verb.eq_ignore_ascii_case(atheer_core::folder_handler::NEW_WINDOW_VERB);
             self.new_window.store(new_window, Ordering::Relaxed);
             self.called_as.lock().verb = verb;
         }

@@ -1266,7 +1266,8 @@ pub(crate) struct Explorer {
     pub(crate) pane: PaneInfo,
     /// Dual pane folder compare: how this pane's items differ from the other side's, by name.
     /// Dropped on navigation.
-    pub(crate) compare: Option<Arc<std::collections::HashMap<Arc<str>, atheer_core::compare::Mark>>>,
+    pub(crate) compare:
+        Option<Arc<std::collections::HashMap<Arc<str>, atheer_core::compare::Mark>>>,
     /// What the last presses and clicks on items left for the next one: a selection to narrow
     /// on release, a slow second click's rename, point to select's timer.
     press: Press,

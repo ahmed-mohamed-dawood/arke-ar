@@ -95,7 +95,11 @@ fn looks() -> [Look; 5] {
             dock: DockTheme::Light,
         },
         Look {
-            ids: ["theme-window-system", "theme-dock-system", "theme-both-system"],
+            ids: [
+                "theme-window-system",
+                "theme-dock-system",
+                "theme-both-system",
+            ],
             name: t!("settings.themes_system"),
             theme: Some(ThemeMode::System),
             material: Some(Material::Mica),
@@ -510,7 +514,9 @@ pub(super) fn prank_hams(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
         Icon::Bolt,
         t!("settings.prank_hams"),
         Some(t!("settings.prank_hams_desc")),
-        switch("prank-hams", p.s.prank_hams, |st| st.prank_hams = !st.prank_hams),
+        switch("prank-hams", p.s.prank_hams, |st| {
+            st.prank_hams = !st.prank_hams
+        }),
     )
 }
 
@@ -689,9 +695,13 @@ pub(super) fn background_video(p: &Page<'_>, cx: &mut Context<SettingsPanel>) ->
                                     )),
                             ),
                     )
-                    .child(switch("background-video-paused", s.background_video_paused, |st| {
-                        st.background_video_paused = !st.background_video_paused;
-                    })),
+                    .child(switch(
+                        "background-video-paused",
+                        s.background_video_paused,
+                        |st| {
+                            st.background_video_paused = !st.background_video_paused;
+                        },
+                    )),
             )
             .child(
                 div()
@@ -1378,7 +1388,10 @@ fn background_body(
                         .flex()
                         .items_center()
                         .gap(theme::s_12())
-                        .child(opacity_slider(opacity, page.slider_drag("background-opacity")))
+                        .child(opacity_slider(
+                            opacity,
+                            page.slider_drag("background-opacity"),
+                        ))
                         .child(
                             div()
                                 .w(crate::theme::width_for_text(40.))
@@ -1424,7 +1437,11 @@ fn background_body(
                 .gap(theme::s_6())
                 .rounded_full()
                 .border_1()
-                .border_color(if active { theme::signal() } else { theme::line() })
+                .border_color(if active {
+                    theme::signal()
+                } else {
+                    theme::line()
+                })
                 .px(theme::s_10())
                 .py(theme::s_4())
                 .child(
@@ -1520,7 +1537,11 @@ fn background_body(
                     .id(id)
                     .rounded_full()
                     .border_1()
-                    .border_color(if active { theme::signal() } else { theme::line() })
+                    .border_color(if active {
+                        theme::signal()
+                    } else {
+                        theme::line()
+                    })
                     .px(theme::s_10())
                     .py(theme::s_4())
                     .cursor_pointer()
@@ -1540,8 +1561,10 @@ fn background_body(
                                 });
                                 return;
                             }
-                            if let Some(kept) =
-                                st.background_library.iter_mut().find(|kept| kept.path == path)
+                            if let Some(kept) = st
+                                .background_library
+                                .iter_mut()
+                                .find(|kept| kept.path == path)
                             {
                                 kept.scope = value;
                             }
@@ -1556,7 +1579,13 @@ fn background_body(
             .flex_col()
             .gap(theme::s_8())
             .child(t!("settings.background_scope").into_owned())
-            .child(div().flex().items_center().gap(theme::s_8()).children(pills))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .children(pills),
+            )
     });
 
     div()

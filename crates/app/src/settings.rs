@@ -1466,6 +1466,9 @@ pub(crate) struct Settings {
     /// file instead of listing a folder, and they stay in the list, off the tiles. Kept apart so
     /// the sidebar never asks the disk which favorite is a file.
     pub(crate) favorite_files: Vec<PathBuf>,
+    /// The desktop widgets (`widgets.rs`): one entry per kind, with whether it is shown, the
+    /// folder it shows, its material and how it opens.
+    pub(crate) widgets: Vec<crate::widgets::WidgetCfg>,
     /// Pinned folders on the tiles (at most [`FAVORITES_MAX`]). `None` means the defaults
     /// (Desktop, Downloads, Documents, Pictures, Music, Videos).
     pub(crate) favorites: Option<Vec<PathBuf>>,
@@ -2041,6 +2044,7 @@ impl Default for Settings {
             favorites: None,
             quick_access_seen: None,
             recycle_pinned: true,
+            widgets: crate::widgets::defaults(),
             hams_guide_seen: false,
             hams_motion: true,
             tab_layout: TabLayout::default(),
@@ -6129,7 +6133,8 @@ mod tests {
             r#"{"version": 4, "recent": [], "open_folders_in_atheer": true, "keep_running": false}"#,
         );
         assert!(old.keep_running && old.folders_open_in_atheer());
-        let since = read(r#"{"version": 4, "open_folders_in_atheer": true, "keep_running": false}"#);
+        let since =
+            read(r#"{"version": 4, "open_folders_in_atheer": true, "keep_running": false}"#);
         assert!(!since.keep_running && since.open_folders_in_atheer);
         let unused = read(r#"{"version": 4, "recent": [], "keep_running": false}"#);
         assert!(!unused.keep_running, "nothing needs it");

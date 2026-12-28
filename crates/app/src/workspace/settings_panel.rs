@@ -720,14 +720,14 @@ impl Workspace {
         match what {
             Browse::BackgroundVideo => set(cx, |s| s.background_video = Some(path)),
             Browse::BackgroundImage => set(cx, |s| {
-            if !s.background_library.iter().any(|kept| kept.path == path) {
-                s.background_library.push(crate::settings::Wallpaper {
-                    path: path.clone(),
-                    scope: crate::settings::BackdropScope::Both,
-                });
-            }
-            s.background_image = Some(path);
-        }),
+                if !s.background_library.iter().any(|kept| kept.path == path) {
+                    s.background_library.push(crate::settings::Wallpaper {
+                        path: path.clone(),
+                        scope: crate::settings::BackdropScope::Both,
+                    });
+                }
+                s.background_image = Some(path);
+            }),
             Browse::OpenWithProgram => set(cx, |s| {
                 if !s.open_with_extra.contains(&path) {
                     s.open_with_extra.push(path);
@@ -763,7 +763,8 @@ impl Workspace {
     /// file is gone), and made the interface's. Its dock block becomes the dock's settings, which
     /// the dock reads as it draws. A file the reader refuses is said in the row, not applied.
     fn import_theme(&self, path: PathBuf, cx: &mut Context<Self>) {
-        let (tx, rx) = flume::bounded::<Result<(atheer_core::theme_file::Read, PathBuf), String>>(1);
+        let (tx, rx) =
+            flume::bounded::<Result<(atheer_core::theme_file::Read, PathBuf), String>>(1);
         crate::explorer::spawn_thread("theme-import", move || {
             let result = std::fs::read_to_string(&path)
                 .map_err(|err| format!("{path}: {err}", path = path.display()))
@@ -993,9 +994,7 @@ impl SettingsPanel {
         subscriptions.push(cx.subscribe_in(&accent_input, window, Self::on_accent_input));
         // The update check answers on another thread and keeps its answer in a global: the page
         // shows it the moment it changes, rather than when something else happens to repaint.
-        subscriptions.push(
-            cx.observe_global::<crate::update::UpdateState>(|_, cx| cx.notify()),
-        );
+        subscriptions.push(cx.observe_global::<crate::update::UpdateState>(|_, cx| cx.notify()));
         let image_input = cx.new(|cx| {
             let mut input =
                 TextInput::new(t!("settings.background_path").to_string(), cx).key_stop();

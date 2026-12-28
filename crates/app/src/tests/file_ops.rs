@@ -1069,8 +1069,10 @@ fn extract_here_asks_about_names_taken(cx: &mut TestAppContext) {
     }
     std::fs::write(sandbox.join("readme.txt"), "user").unwrap();
     // Another computer's Atheer may be at work in the same folder on the network.
-    let other_computers =
-        sandbox.join(format!(".atheer-extract-00000000000000aa-{}-0", u32::MAX - 3));
+    let other_computers = sandbox.join(format!(
+        ".atheer-extract-00000000000000aa-{}-0",
+        u32::MAX - 3
+    ));
     std::fs::create_dir(&other_computers).unwrap();
     std::fs::write(other_computers.join("readme.txt"), "half").unwrap();
     let shell = Arc::new(FakeShell::default());

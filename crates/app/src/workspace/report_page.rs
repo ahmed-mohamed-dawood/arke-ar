@@ -201,7 +201,9 @@ fn environment() -> String {
 /// Where this copy came from, so a report about a package made elsewhere can be told apart: the
 /// package manager that owns it, or Atheer's own download, which updates itself.
 fn installed_from(manager: Option<crate::update::PackageManager>) -> &'static str {
-    manager.map_or("Atheer's download (updates itself)", |manager| manager.name())
+    manager.map_or("Atheer's download (updates itself)", |manager| {
+        manager.name()
+    })
 }
 
 /// The system's version for the report and the issue form's version field: Windows' build, or on
@@ -763,7 +765,12 @@ impl Workspace {
                         let dir = dir.to_path_buf();
                         let _ = this.update(cx, |ws, cx| {
                             ws.active_view().clone().update(cx, |v, cx| {
-                                v.navigate_selecting(dir, atheer_core::NavKind::New, Some(name), cx);
+                                v.navigate_selecting(
+                                    dir,
+                                    atheer_core::NavKind::New,
+                                    Some(name),
+                                    cx,
+                                );
                             });
                         });
                     }

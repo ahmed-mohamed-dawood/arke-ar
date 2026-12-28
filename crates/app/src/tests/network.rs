@@ -444,7 +444,10 @@ fn a_typed_share_is_mounted_and_opened_in_its_folder(cx: &mut TestAppContext) {
     wait_until(cx, &view, "the share's folder", loaded(films));
     let asked = shell.net_connects.lock().clone();
     assert_eq!(asked.len(), 1);
-    let parts = asked[0].share.to_str().and_then(atheer_core::net::smb_parts);
+    let parts = asked[0]
+        .share
+        .to_str()
+        .and_then(atheer_core::net::smb_parts);
     assert_eq!(
         parts.map(|(server, share, _)| (server, share)),
         Some(("nas".into(), "media".into()))

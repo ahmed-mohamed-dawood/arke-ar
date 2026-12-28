@@ -847,7 +847,8 @@ impl Env for Live {
     fn search(&self, search: &Search) -> Result<Found, ApiError> {
         let (query, limit) = (search.text(), search.limit);
         if let Some(folder) = &search.folder {
-            let index: atheer_core::search::TreeSource = Arc::new(crate::global_search::indexed_tree);
+            let index: atheer_core::search::TreeSource =
+                Arc::new(crate::global_search::indexed_tree);
             return Ok(search_below(
                 Arc::new(atheer_core::fs::RealFs),
                 Some(index),
@@ -2114,8 +2115,10 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn a_folder_is_searched_with_all_that_is_below_it() {
-        let file = |name: &str| atheer_core::Entry::new(name, atheer_core::EntryKind::File, 7, None, 0);
-        let dir = |name: &str| atheer_core::Entry::new(name, atheer_core::EntryKind::Dir, 0, None, 0);
+        let file =
+            |name: &str| atheer_core::Entry::new(name, atheer_core::EntryKind::File, 7, None, 0);
+        let dir =
+            |name: &str| atheer_core::Entry::new(name, atheer_core::EntryKind::Dir, 0, None, 0);
         let fs = atheer_core::fake::FakeFs::new();
         fs.insert_dir(
             r"D:\Work",
@@ -2328,7 +2331,10 @@ mod tests {
     fn existing_and_missing_paths_probe() {
         let here = std::env::current_dir().unwrap();
         assert_eq!(probe(&here), Probe::Folder);
-        assert_eq!(probe(&here.join("atheer-api-no-such-thing")), Probe::Missing);
+        assert_eq!(
+            probe(&here.join("atheer-api-no-such-thing")),
+            Probe::Missing
+        );
         assert_eq!(probe(Path::new("sftp://host/x")), Probe::Unknown);
     }
 

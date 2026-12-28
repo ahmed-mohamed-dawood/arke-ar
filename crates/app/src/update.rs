@@ -2249,18 +2249,25 @@ mod tests {
             &["Accept: application/vnd.github+json"],
         )
         .unwrap();
-        let feed =
-            crate::platform::http::get_text("https://github.com/ahmed-mohamed-dawood/atheer/releases.atom", &[])
-                .unwrap();
+        let feed = crate::platform::http::get_text(
+            "https://github.com/ahmed-mohamed-dawood/atheer/releases.atom",
+            &[],
+        )
+        .unwrap();
         for (current, channel) in [
             (v("0.3.0"), Channel::Stable),
             (v("0.3.0"), Channel::Rc),
             (v("0.5.2"), Channel::Stable),
         ] {
             let api = pick_for(&json, channel, &current, "-setup.exe").unwrap();
-            let from_feed =
-                pick_from_feed_for(&feed, "ahmed-mohamed-dawood/atheer", channel, &current, "-setup.exe")
-                    .unwrap();
+            let from_feed = pick_from_feed_for(
+                &feed,
+                "ahmed-mohamed-dawood/atheer",
+                channel,
+                &current,
+                "-setup.exe",
+            )
+            .unwrap();
             assert_eq!(
                 (&from_feed.version, &from_feed.exe_url, &from_feed.sha_url),
                 (&api.version, &api.exe_url, &api.sha_url),
@@ -2290,8 +2297,7 @@ mod tests {
     fn live_download_through_a_proxy() {
         let proxy = std::env::var("ATHEER_TEST_PROXY").expect("ATHEER_TEST_PROXY=host:port");
         crate::update_route::set(&proxy);
-        let url =
-            "https://github.com/ahmed-mohamed-dawood/atheer/releases/download/v0.8.1/atheer-0.8.1-setup.exe";
+        let url = "https://github.com/ahmed-mohamed-dawood/atheer/releases/download/v0.8.1/atheer-0.8.1-setup.exe";
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("atheer-live-route.exe");
         let mut file = std::fs::OpenOptions::new()

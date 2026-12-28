@@ -404,14 +404,15 @@ pub(crate) fn still(pose: Pose, palette: Palette, side: Pixels) -> AnyElement {
 }
 
 /// Hams in `cycle`, `since` the loop started.
-pub(crate) fn looping(
-    cycle: Cycle,
-    since: Duration,
-    palette: Palette,
-    side: Pixels,
-) -> AnyElement {
+pub(crate) fn looping(cycle: Cycle, since: Duration, palette: Palette, side: Pixels) -> AnyElement {
     let step = cycle.at(since);
-    picture(1_000 + index_cycle(cycle), step, cycle_svg(cycle, step), palette, side)
+    picture(
+        1_000 + index_cycle(cycle),
+        step,
+        cycle_svg(cycle, step),
+        palette,
+        side,
+    )
 }
 
 fn picture(
@@ -437,7 +438,11 @@ fn render(
     px: i32,
     renderer: &SvgRenderer,
 ) -> Option<Arc<RenderImage>> {
-    let text = if hidden { shadow(drawing) } else { drawing.to_owned() };
+    let text = if hidden {
+        shadow(drawing)
+    } else {
+        drawing.to_owned()
+    };
     let side = gpui::DevicePixels(px);
     renderer
         .parse_svg(text.as_bytes())
@@ -464,7 +469,9 @@ fn drawn(
             cx.drop_image(image, Some(window));
         }
     }
-    cx.default_global::<Drawn>().0.insert(key, Arc::clone(&image));
+    cx.default_global::<Drawn>()
+        .0
+        .insert(key, Arc::clone(&image));
     Some(image)
 }
 

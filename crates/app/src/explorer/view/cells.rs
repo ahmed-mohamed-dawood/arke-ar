@@ -805,7 +805,10 @@ pub(crate) fn location_box(width: Pixels) -> gpui::Div {
 
 /// Where a search hit is, as its Location column shows it. `base` is the folder searched when
 /// that isn't the one shown ("Search in this folder").
-pub(in crate::explorer) fn hit_location(base: Option<&Path>, hit: &atheer_core::SearchHit) -> String {
+pub(in crate::explorer) fn hit_location(
+    base: Option<&Path>,
+    hit: &atheer_core::SearchHit,
+) -> String {
     let parent = Path::new(&*hit.rel)
         .parent()
         .filter(|p| !p.as_os_str().is_empty());

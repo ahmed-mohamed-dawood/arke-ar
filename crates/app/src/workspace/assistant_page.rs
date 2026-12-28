@@ -465,8 +465,6 @@ impl Host for ListingHost {
             }
         }
     }
-
-
 }
 
 fn not_ready() -> String {

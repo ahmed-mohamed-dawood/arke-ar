@@ -78,8 +78,8 @@ mod api;
 mod api_host;
 mod app_windows;
 mod archive_password;
-mod basit_reader;
 mod assets;
+mod basit_reader;
 mod bench;
 mod bench_index;
 mod bench_list;
@@ -216,6 +216,7 @@ mod update_route;
 mod update_sig;
 mod video_host;
 mod whats_new;
+mod widgets;
 mod window_motion;
 mod window_place;
 mod workspace;
@@ -346,7 +347,9 @@ pub fn run() -> std::process::ExitCode {
             // Home, This PC and Quick access are where File Explorer starts from Start or the
             // taskbar: File Explorer started on purpose stays File Explorer unless Win+E is meant to
             // open Atheer too.
-            atheer_core::takeover::Route::Atheer(Target::Home) if !settings::home_opens_atheer() => {
+            atheer_core::takeover::Route::Atheer(Target::Home)
+                if !settings::home_opens_atheer() =>
+            {
                 hand_to_explorer(target);
                 return std::process::ExitCode::SUCCESS;
             }
@@ -898,6 +901,14 @@ fn app_main(mut args: Args) {
             }
         }
         if !benchmarking {
+            // The desktop widgets the settings ask for. Read again once the settings file has
+            // been read, so the first frames of a fresh start are not the defaults.
+            widgets::sync(cx);
+            cx.spawn(async move |cx| {
+                cx.background_executor().timer(Duration::from_secs(3)).await;
+                cx.update(widgets::sync);
+            })
+            .detach();
             // After the first window: gives caches back when the system is short of memory.
             low_memory::watch(cx);
             // The quarantine bin empties what has been in it longer than the setting keeps it

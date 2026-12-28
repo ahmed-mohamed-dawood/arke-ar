@@ -446,7 +446,10 @@ impl WelcomePage {
     /// A way of working's name, and what is most different about it.
     fn source_words(&self, source: Option<Source>) -> (Cow<'static, str>, Cow<'static, str>) {
         match source {
-            None if self.unchanged => (t!("welcome.source_atheer"), t!("welcome.source_atheer_desc")),
+            None if self.unchanged => (
+                t!("welcome.source_atheer"),
+                t!("welcome.source_atheer_desc"),
+            ),
             None => (t!("welcome.source_now"), t!("welcome.source_keep")),
             Some(source) => (
                 source.label(),

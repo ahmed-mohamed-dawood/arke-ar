@@ -85,7 +85,8 @@ impl Seen {
         let (width, height) = self.size;
         let size = (width > 0 && height > 0)
             .then(|| super::dimensions::dimensions_text(self.size).to_string());
-        let length = (self.millis > 0).then(|| atheer_core::media_info::format_duration(self.millis));
+        let length =
+            (self.millis > 0).then(|| atheer_core::media_info::format_duration(self.millis));
         let bitrate =
             (self.bitrate > 0).then(|| atheer_core::media_info::format_bitrate(self.bitrate));
         size.into_iter().chain(length).chain(bitrate).collect()

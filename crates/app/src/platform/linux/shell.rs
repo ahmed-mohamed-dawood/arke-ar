@@ -270,7 +270,8 @@ fn note_opened(entry: &DesktopEntry, files: &[PathBuf]) {
         .iter()
         .filter(|p| records_as_recent(p, &std::env::temp_dir()))
     {
-        if let Err(err) = atheer_platform::linux::recent::add(path, &db.type_of(path), &entry.exec) {
+        if let Err(err) = atheer_platform::linux::recent::add(path, &db.type_of(path), &entry.exec)
+        {
             log::debug!("recent files: {} not added: {err}", path.display());
         }
     }

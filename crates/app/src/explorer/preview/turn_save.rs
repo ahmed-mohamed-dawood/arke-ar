@@ -48,9 +48,10 @@ pub fn save(path: &Path, by: Turn) -> Result<PathBuf, String> {
     let extension = path
         .extension()
         .map_or_else(|| "png".to_owned(), |e| e.to_string_lossy().into_owned());
-    let name = atheer_core::path::unique_file_name(&format!("{stem}{SUFFIX}"), &extension, |taken| {
-        folder.join(taken).exists()
-    });
+    let name =
+        atheer_core::path::unique_file_name(&format!("{stem}{SUFFIX}"), &extension, |taken| {
+            folder.join(taken).exists()
+        });
     let destination = folder.join(&name);
     // Beside it, then renamed: a failed write leaves nothing, and never half a picture.
     let temporary = folder.join(format!(".{name}.writing"));

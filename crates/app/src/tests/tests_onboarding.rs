@@ -275,7 +275,11 @@ fn tab_goes_through_the_step(cx: &mut TestAppContext) {
         stops.push(at.expect("something has the keyboard").1);
     }
     let atheer = t!("welcome.source_atheer").into_owned();
-    assert_eq!(stops.iter().filter(|s| **s == atheer).count(), 1, "{stops:?}");
+    assert_eq!(
+        stops.iter().filter(|s| **s == atheer).count(),
+        1,
+        "{stops:?}"
+    );
     for name in [t!("welcome.skip"), t!("welcome.sum_look")] {
         assert!(stops.contains(&name.into_owned()), "{stops:?}");
     }
