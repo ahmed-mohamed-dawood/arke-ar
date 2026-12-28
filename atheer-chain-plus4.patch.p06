@@ -1,0 +1,723 @@
++                    }),
++                ))
++                .child(text_button(
++                    down,
++                    "\u{2193}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, 1);
++                    }),
++                ))
++                .into_any_element(),
++        );
++    }
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_row"),
++        Some(t!("settings.dock_row_desc")),
++        div()
++            .flex()
++            .flex_col()
++            .gap(px(6.0))
++            .children(lines)
++            .into_any_element(),
++    )
++}
++
++/// Moves a line of the dock's row up (`delta` -1) or down (`+1`): the row is written back as a
++/// list, so the order is the user's from then on.
++fn move_dock_entry(cx: &mut Context<SettingsPanel>, ix: usize, delta: i32) {
++    set(cx, &move |st: &mut Settings| {
++        let mut row = st.dock_row();
++        if row.is_empty() {
++            return;
++        }
++        let to = (ix as i32 + delta).clamp(0, row.len() as i32 - 1) as usize;
++        if to != ix {
++            row.swap(ix, to);
++        }
++        st.dock_entries = row;
++    });
++}
++
++/// The Start button at the start of the row and the power button at its end.
++pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_start"),
++        Some(t!("settings.dock_start_desc")),
++        switch("dock-start", p.s.dock_start, |st: &mut Settings| {
++            st.dock_start = !st.dock_start;
++        }),
++    )
++}
++
+ /// What the dock's bar is made of.
+ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+@@ -274,27 +379,25 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
++/// one that is running and says what the other would need, rather than offering a choice that
++/// would do nothing when picked.
++pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+-        t!("settings.dock_glass"),
+-        Some(t!("settings.dock_glass_desc")),
+-        choice_with(
+-            "dock-glass",
+-            &[
+-                (DockGlass::Theme, t!("settings.dock_glass_theme")),
+-                (DockGlass::Clear, t!("settings.dock_glass_clear")),
+-                (DockGlass::Dark, t!("settings.dock_glass_dark")),
+-                (DockGlass::Light, t!("settings.dock_glass_light")),
+-                (DockGlass::None, t!("settings.dock_glass_none")),
+-            ],
+-            p.s.dock_glass,
+-            |glass: DockGlass, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_glass = glass)
+-            },
+-            None,
+-            p.ui,
+-        ),
++        t!("settings.dock_kind"),
++        Some(t!("settings.dock_kind_desc")),
++        div()
++            .flex()
++            .items_center()
++            .gap(crate::theme::s_8())
++            .child(
++                div()
++                    .text_size(crate::theme::fs_12())
++                    .text_color(crate::theme::text())
++                    .child(t!("settings.dock_kind_atheer")),
++            )
++            .into_any_element(),
+     )
+ }
+ 
+@@ -312,7 +415,9 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+             format!("{}%", p.s.dock_opacity),
+             p.panel.slider_drag("dock-opacity"),
+             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
++                set(cx, &move |st: &mut Settings| {
++                    st.dock_opacity = opacity as u8
++                })
+             }),
+         ),
+     )
+diff --git a/crates/core/src/collate.rs b/crates/core/src/collate.rs
+index da6c240..e453dba 100644
+--- a/crates/core/src/collate.rs
++++ b/crates/core/src/collate.rs
+@@ -64,6 +64,35 @@ fn without_article(text: &str) -> Option<&str> {
+     (letter && !matches!(next, 'ا' | 'ل')).then_some(rest)
+ }
+ 
++/// A name's place in an alphabetical list: the bytes to sort by, as the user's Windows orders
++/// them, with the definite article and the hamza forms folded the way a person reads them
++/// ([`sort_form`]). The Start menu's programs are one such list.
++pub fn alphabet_key(name: &str) -> Arc<[u8]> {
++    key(name)
++}
++
++/// Where a group stands among the others: the ones that are not letters first, then Arabic, then
++/// Latin — the order the rail is read in, and the order the list is sorted by.
++pub fn group_rank(letter: char) -> u8 {
++    match letter {
++        '#' => 0,
++        '\u{0600}'..='\u{06FF}' => 1,
++        _ => 2,
++    }
++}
++
++/// The letter an alphabetical list stands `name` under: its first letter once folded, the hamza
++/// forms of alef under «أ», a Latin letter upper-cased, and «#» for anything that is not a letter.
++pub fn group_letter(name: &str) -> char {
++    match sort_form(name).chars().next() {
++        // The folded alef is every one of آ أ إ ا: one group, written the way it is read.
++        Some('\u{0627}') => 'أ',
++        Some(letter) if letter.is_ascii_alphabetic() => letter.to_ascii_uppercase(),
++        Some(letter) if letter.is_alphabetic() => letter,
++        _ => '#',
++    }
++}
++
+ /// The sort key for `name` in language `locale` (`zh-CN`), for tests that need one language's
+ /// order whatever the machine's is.
+ #[cfg(all(test, windows))]
+@@ -182,6 +211,48 @@ mod tests {
+     use crate::entry::EntryKind;
+     use crate::sort::{SortColumn, SortSpec};
+ 
++    /// The programs of a Start menu, as a person reads them: the article folded away, the hamza
++    /// forms under one letter, and the groups the rail shows coming out of the order itself.
++    #[test]
++    fn alphabet_order_and_groups() {
++        let mut names = vec![
++            "الملفات",
++            "الحاسبة",
++            "الطرفية",
++            "الصور",
++            "الملاحظات",
++            "البريد",
++            "الإعدادات",
++            "المتصفح",
++        ];
++        names.sort_by_key(|name| alphabet_key(name));
++        assert_eq!(
++            names,
++            vec![
++                "الإعدادات",
++                "البريد",
++                "الحاسبة",
++                "الطرفية",
++                "الصور",
++                "المتصفح",
++                "الملفات",
++                "الملاحظات",
++            ]
++        );
++        let mut groups: Vec<char> = Vec::new();
++        for name in &names {
++            let letter = group_letter(name);
++            if groups.last() != Some(&letter) {
++                groups.push(letter);
++            }
++        }
++        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ط', 'ص', 'م']);
++        // Anything that is not a letter is one group, and it stands first.
++        assert_eq!(group_letter("7-Zip"), '#');
++        assert_eq!(group_letter(""), '#');
++        assert!(group_rank('#') < group_rank('أ'));
++    }
++
+     fn file(name: &str) -> Entry {
+         Entry::new(name, EntryKind::File, 0, None, 0)
+     }
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index a03f9fa..690e857 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -153,6 +153,19 @@ pub fn px(logical: f32, scale: f32) -> i32 {
+     (logical * scale).round() as i32
+ }
+ 
++/// The lowest line a dock may reach, in device px: the taskbar's own top while it shows, and the
++/// screen's edge when it does not. `work` is the shell's work area, which leaves out both the
++/// taskbar and the strip the dock keeps for itself, so the strip is given back to reach the
++/// taskbar's line. A taskbar that is hidden or gone reserves nothing, and a work area still ending
++/// where it was is the line it left behind: the dock stands on the screen's edge instead of on a
++/// line nothing is standing on. Pure.
++pub fn floor(work: Rect, strip: i32, monitor: Rect, taskbar_away: bool) -> i32 {
++    if taskbar_away {
++        return monitor.bottom;
++    }
++    (work.bottom + strip.max(0)).min(monitor.bottom)
++}
++
+ /// The width of the glass for these item sizes (design px, in order) and this many thin
+ /// separators: the padding on both sides, the items, and a gap between every two neighbouring
+ /// items (separators are items too). Pure.
+@@ -203,6 +216,35 @@ pub fn magnified(centers: &[f32], pointer: f32, rest: f32, max: f32, reach: f32)
+         .collect()
+ }
+ 
++/// How much of the pointer's growth an icon `cells` from it takes: the whole of it under the
++/// pointer, a cosine falloff beside it, and nothing at `reach` or past it. This is what makes a
++/// dock read as a curve — the icon under the pointer grows, the ones beside it grow less, and the
++/// row changes nothing at the boundary between two cells because the curve is continuous. Pure.
++pub fn falloff(cells: f32, reach: f32) -> f32 {
++    if reach <= 0.0 {
++        return 0.0;
++    }
++    let distance = cells.abs();
++    if distance >= reach {
++        return 0.0;
++    }
++    0.5 * (1.0 + (core::f32::consts::PI * distance / reach).cos())
++}
++
++/// The cell whose centre is nearest `pointer` (design px along the row): where a dragged icon
++/// would land. `None` for an empty row. Pure.
++pub fn nearest(centres: &[f32], pointer: f32) -> Option<usize> {
++    centres
++        .iter()
++        .enumerate()
++        .min_by(|(_, a), (_, b)| {
++            (*a - pointer)
++                .abs()
++                .total_cmp(&(*b - pointer).abs())
++        })
++        .map(|(ix, _)| ix)
++}
++
+ /// Where the glass stands across the work area.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub enum Across {
+@@ -403,6 +445,46 @@ mod tests {
+     /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
+     const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+ 
++    #[test]
++    fn a_dock_stands_on_the_taskbars_line_and_on_the_screens_edge_when_it_goes() {
++        // A 1080-tall screen with Windows' 40 px taskbar at the bottom, and the dock's own 84 px
++        // strip taken out of the work area as well: it ends at 956.
++        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
++        let work = Rect::from_xywh(0, 0, 1920, 956);
++        assert_eq!(floor(work, 84, monitor, false), 1040, "the taskbar's own top");
++        // The taskbar goes, and the work area still ends where it was: the dock stands on the
++        // screen's edge instead of on the line the taskbar left behind.
++        assert_eq!(floor(work, 84, monitor, true), 1080, "the screen's edge");
++        // A work area that already reaches the screen's edge is the same line either way.
++        let full = Rect::from_xywh(0, 0, 1920, 996);
++        assert_eq!(floor(full, 84, monitor, false), 1080, "the strip given back");
++        assert_eq!(floor(full, 84, monitor, true), 1080, "and with the taskbar gone");
++    }
++
++    #[test]
++    fn a_dragged_icon_lands_in_the_cell_nearest_the_pointer() {
++        // Three cells of 44 with 10 between them, 12 of padding: centres at 34, 88, 142.
++        let centres = centers(&[44.0, 44.0, 44.0], 12.0, 10.0);
++        assert_eq!(nearest(&centres, 0.0), Some(0), "before the first");
++        assert_eq!(nearest(&centres, 88.0), Some(1), "on the second");
++        assert_eq!(nearest(&centres, 120.0), Some(1), "past it, nearer to it");
++        assert_eq!(nearest(&centres, 130.0), Some(2), "nearer the third");
++        assert_eq!(nearest(&[], 10.0), None, "no cells, no place");
++    }
++
++    #[test]
++    fn the_growth_beside_the_pointer_falls_away_with_the_distance() {
++        assert_eq!(falloff(0.0, 2.5), 1.0, "the icon under the pointer");
++        assert_eq!(falloff(2.5, 2.5), 0.0, "at the reach: its own size");
++        assert_eq!(falloff(3.0, 2.5), 0.0, "and nothing past it");
++        // Half way is half the growth, and the same on both sides of the pointer.
++        assert!((falloff(1.25, 2.5) - 0.5).abs() < 0.001, "half way is half");
++        assert_eq!(falloff(-1.25, 2.5), falloff(1.25, 2.5), "either side");
++        // The third icon away is barely grown: the row is a curve, not two steps.
++        let near = falloff(2.0, 2.5);
++        assert!(near > 0.0 && near < 0.2, "barely grown: {near}");
++    }
++
+     #[test]
+     fn the_icon_under_the_pointer_is_the_largest() {
+         // Three icons of 28, ten apart, twelve of padding: centres at 26, 64, 102.
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 5be0305..440c189 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -190,6 +190,25 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
+     items
+ }
+ 
++/// The row in the order the user dragged it into: the apps `saved` names come first, in that
++/// order, and the ones it does not name follow in the order they came in — a program opened since
++/// the order was written is not dropped from the row, and an app that is gone does not leave a
++/// hole. A name is the program's path, which is what the dock already keeps an icon under. Pure.
++pub fn ordered(items: Vec<Item>, saved: &[String]) -> Vec<Item> {
++    if saved.is_empty() {
++        return items;
++    }
++    let rank = |item: &Item| -> Option<usize> {
++        let path = item.target.as_ref()?.display().to_string();
++        saved.iter().position(|key| key.eq_ignore_ascii_case(&path))
++    };
++    let (mut known, rest): (Vec<Item>, Vec<Item>) =
++        items.into_iter().partition(|item| rank(item).is_some());
++    known.sort_by_key(|item| rank(item));
++    known.extend(rest);
++    known
++}
++
+ /// What an item with no pin of its own is called: its program's name without the extension.
+ ///
+ /// Both separators are split on, so a Windows path is read the same on every system the tests run
+@@ -444,6 +463,46 @@ mod tests {
+         assert!(!same_app(&key(Some("App.One"), None), &key(None, None)));
+     }
+ 
++    #[test]
++    fn the_row_keeps_the_order_it_was_dragged_into() {
++        let pins = [
++            Pinned {
++                name: "One".to_owned(),
++                target: PathBuf::from("C:\\Apps\\one.exe"),
++                shortcut: None,
++                aumid: None,
++            },
++            Pinned {
++                name: "Two".to_owned(),
++                target: PathBuf::from("C:\\Apps\\two.exe"),
++                shortcut: None,
++                aumid: None,
++            },
++            Pinned {
++                name: "Three".to_owned(),
++                target: PathBuf::from("C:\\Apps\\three.exe"),
++                shortcut: None,
++                aumid: None,
++            },
++        ];
++        let row = merge(&pins, &[]);
++        // Two dragged in front of One, and a program that is not in the order at all.
++        let saved = vec![
++            "c:\\apps\\two.exe".to_owned(),
++            "C:\\Apps\\one.exe".to_owned(),
++        ];
++        let mut row = ordered(row, &saved);
++        assert_eq!(
++            row.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(),
++            vec!["Two", "One", "Three"],
++            "the saved order first, the rest after it"
++        );
++        // A name that is no longer open leaves no hole.
++        row = ordered(row, &["C:\\Apps\\gone.exe".to_owned()]);
++        assert_eq!(row.len(), 3);
++        assert_eq!(row[0].name, "Two", "nothing to rank: the order as it came");
++    }
++
+     #[test]
+     fn a_window_with_an_id_of_its_own_joins_the_pin_with_the_same_one() {
+         // the frame host: the window's program matches no pin, but its ID does
+@@ -452,6 +511,7 @@ mod tests {
+             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+             shortcut: None,
+             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++            icon: None,
+         }];
+         let windows = [Running {
+             window: 41,
+diff --git a/crates/platform/src/dock/preview.rs b/crates/platform/src/dock/preview.rs
+index cfc5b1f..b44ff3f 100644
+--- a/crates/platform/src/dock/preview.rs
++++ b/crates/platform/src/dock/preview.rs
+@@ -68,12 +68,35 @@ pub fn is_blank(thumbnail: &Thumbnail) -> bool {
+ /// Which item of the row the pointer is over: the index into `sizes` (design pixels, in the order
+ /// the row is drawn), or `None` when it is outside the glass. The pointer counts only on the glass
+ /// itself, so the dock's window margins keep letting it through. Pure.
+-pub fn hovered(glass: Rect, sizes: &[f32], scale: f32, x: i32, y: i32) -> Option<usize> {
++pub fn hovered(
++    glass: Rect,
++    sizes: &[f32],
++    scale: f32,
++    x: i32,
++    y: i32,
++    from_right: bool,
++) -> Option<usize> {
+     if !glass.contains(x, y) {
+         return None;
+     }
+     let gap = layout::px(layout::ICON_GAP, scale);
+-    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
++    let padding = layout::px(layout::DOCK_PADDING, scale);
++    // The row is laid out from its start edge, and the start edge of an Arabic layout is the
++    // right one: measured from the left, every cell answered for its mirror image, and the cells
++    // are not all the same width (a clock and buttons stand beside the icons), so the answer was
++    // the wrong one near either end.
++    if from_right {
++        let mut right = glass.right - padding;
++        for (ix, size) in sizes.iter().enumerate() {
++            let wide = layout::px(*size, scale);
++            if x < right && x >= right - wide {
++                return Some(ix);
++            }
++            right -= wide + gap;
++        }
++        return None;
++    }
++    let mut left = glass.left + padding;
+     for (ix, size) in sizes.iter().enumerate() {
+         let wide = layout::px(*size, scale);
+         if x >= left && x < left + wide {
+@@ -95,18 +118,34 @@ pub fn popup_at(
+     size: (u32, u32),
+     gap: f32,
+     monitor: Rect,
++    from_right: bool,
+ ) -> Rect {
+     let (wide, tall) = (size.0 as i32, size.1 as i32);
+     let step = layout::px(layout::ICON_GAP, scale);
+-    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
++    let padding = layout::px(layout::DOCK_PADDING, scale);
+     let mut centre = glass.left + glass.width() / 2;
+-    for (ix, item) in sizes.iter().enumerate() {
+-        let item_wide = layout::px(*item, scale);
+-        if ix == row {
+-            centre = left + item_wide / 2;
+-            break;
++    // The same edge the row is drawn from (`hovered`): a popup measured from the left stood over
++    // the mirror image of the icon it was asked for in an Arabic layout.
++    if from_right {
++        let mut right = glass.right - padding;
++        for (ix, item) in sizes.iter().enumerate() {
++            let item_wide = layout::px(*item, scale);
++            if ix == row {
++                centre = right - item_wide / 2;
++                break;
++            }
++            right -= item_wide + step;
++        }
++    } else {
++        let mut left = glass.left + padding;
++        for (ix, item) in sizes.iter().enumerate() {
++            let item_wide = layout::px(*item, scale);
++            if ix == row {
++                centre = left + item_wide / 2;
++                break;
++            }
++            left += item_wide + step;
+         }
+-        left += item_wide + step;
+     }
+     let x = (centre - wide / 2).clamp(monitor.left, (monitor.right - wide).max(monitor.left));
+     let y = glass.top - layout::px(gap, scale) - tall;
+@@ -156,23 +195,38 @@ mod tests {
+         // three 44 px icons, 10 px apart, 12 px of padding: 12 + 44 + 10 + 44 + 10 + 44 + 12 = 176
+         let sizes = [44.0, 44.0, 44.0];
+         let first = 600 + 12;
+-        assert_eq!(hovered(glass, &sizes, 1.0, first + 1, 930), Some(0));
++        assert_eq!(hovered(glass, &sizes, 1.0, first + 1, 930, false), Some(0));
+         assert_eq!(
+-            hovered(glass, &sizes, 1.0, first + 44 + 10 + 5, 930),
++            hovered(glass, &sizes, 1.0, first + 44 + 10 + 5, 930, false),
+             Some(1)
+         );
+         assert_eq!(
+-            hovered(glass, &sizes, 1.0, first + 44 + 10 + 44 + 10 + 5, 930),
++            hovered(glass, &sizes, 1.0, first + 44 + 10 + 44 + 10 + 5, 930, false),
+             Some(2)
+         );
+         // the padding is not an item, and neither is outside the glass
+-        assert_eq!(hovered(glass, &sizes, 1.0, first - 2, 930), None);
++        assert_eq!(hovered(glass, &sizes, 1.0, first - 2, 930, false), None);
+         assert_eq!(
+-            hovered(glass, &sizes, 1.0, first + 1, 890),
++            hovered(glass, &sizes, 1.0, first + 1, 890, false),
+             None,
+             "above the glass"
+         );
+-        assert_eq!(hovered(glass, &sizes, 1.0, glass.right + 1, 930), None);
++        assert_eq!(hovered(glass, &sizes, 1.0, glass.right + 1, 930, false), None);
++    }
++
++    #[test]
++    fn the_pointer_finds_the_item_it_is_over_from_the_right_too() {
++        // A clock and two icons, so the row is not symmetric: 72 + 10 + 44 + 10 + 44 across 300,
++        // 12 of padding at both ends.
++        let glass = Rect::from_xywh(600, 900, 300, 72);
++        let sizes = [72.0, 44.0, 44.0];
++        // From the start edge of an Arabic layout: the clock is the rightmost cell, 888 to 816.
++        assert_eq!(hovered(glass, &sizes, 1.0, 880, 930, true), Some(0), "the clock");
++        assert_eq!(hovered(glass, &sizes, 1.0, 780, 930, true), Some(1), "an icon");
++        assert_eq!(hovered(glass, &sizes, 1.0, 730, 930, true), Some(2), "and the last one");
++        // Measured from the left, the same point is past the row's last cell: that is how the
++        // mirror answered for a cell the pointer was not on.
++        assert_eq!(hovered(glass, &sizes, 1.0, 880, 930, false), None, "not from the left");
+     }
+ 
+     #[test]
+@@ -180,7 +234,7 @@ mod tests {
+         let monitor = Rect::from_xywh(0, 0, 1920, 1080);
+         let glass = Rect::from_xywh(800, 1000, 300, 72);
+         let sizes = [44.0, 44.0, 44.0];
+-        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor);
++        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, false);
+         assert_eq!(popup.width(), 220);
+         assert_eq!(popup.height(), 160);
+         assert_eq!(popup.bottom, glass.top - 8, "above the glass");
+@@ -188,10 +242,25 @@ mod tests {
+         assert_eq!(popup.left + popup.width() / 2, 800 + 12 + 44 + 10 + 22);
+         // the first icon's popup would hang off the left edge, so it is pushed in
+         let left = Rect::from_xywh(4, 1000, 300, 72);
+-        let popup = popup_at(left, 0, &sizes, 1.0, (220, 160), 8.0, monitor);
++        let popup = popup_at(left, 0, &sizes, 1.0, (220, 160), 8.0, monitor, false);
+         assert_eq!(popup.left, 0, "no further left than the screen");
+     }
+ 
++    #[test]
++    fn the_popup_stands_over_its_item_from_the_right_too() {
++        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
++        let glass = Rect::from_xywh(800, 1000, 300, 72);
++        let sizes = [72.0, 44.0, 44.0];
++        // The clock is first from the right, 1088 down to 1016; the icon beside it runs 1006 to
++        // 962, so its middle is 984.
++        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, true);
++        assert_eq!(popup.left + popup.width() / 2, 984, "over the first icon");
++        assert_eq!(popup.bottom, glass.top - 8, "above the glass");
++        // The same row measured from the left puts it over another cell entirely.
++        let from_left = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, false);
++        assert_ne!(from_left.left, popup.left, "not the same cell");
++    }
++
+     #[test]
+     fn a_picture_of_one_colour_is_not_worth_showing() {
+         let black = Thumbnail {
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 2bb6d64..39971d7 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -80,6 +80,9 @@ pub fn raise(hwnd: isize) {}
+ pub fn frameless(hwnd: isize) -> bool {
+     false
+ }
++pub fn run(program: &str, args: &str) -> bool {
++    false
++}
+ pub fn window_rect(hwnd: isize) -> Option<Rect> {
+     None
+ }
+diff --git a/crates/platform/src/windows/dock.rs b/crates/platform/src/windows/dock.rs
+index 3f11199..c54f27c 100644
+--- a/crates/platform/src/windows/dock.rs
++++ b/crates/platform/src/windows/dock.rs
+@@ -23,6 +23,7 @@
+ 
+ pub mod appbar;
+ pub mod apps;
++pub mod backdrop;
+ pub mod hit;
+ pub mod island;
+ pub mod pins;
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index 6853da8..d11366b 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -14,7 +14,7 @@
+ use std::os::windows::ffi::OsStrExt;
+ use std::path::{Path, PathBuf};
+ 
+-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT};
++use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT, WPARAM};
+ use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
+ use windows::Win32::System::Threading::{
+     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+@@ -23,8 +23,8 @@ use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecut
+ use windows::Win32::UI::WindowsAndMessaging::{
+     BringWindowToTop, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW,
+     GetWindowRect, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
+-    IsWindowVisible, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow, ShowWindow,
+-    WS_EX_TOOLWINDOW,
++    IsWindowVisible, PostMessageW, SW_MINIMIZE, SW_RESTORE, SW_SHOWNORMAL, SetForegroundWindow,
++    ShowWindow, WM_CLOSE, WS_EX_TOOLWINDOW,
+ };
+ use windows::core::BOOL;
+ 
+@@ -231,6 +231,17 @@ pub fn minimize(hwnd: isize) {
+     let _ = unsafe { ShowWindow(hwnd_of(hwnd), SW_MINIMIZE) };
+ }
+ 
++/// Closes a window: the same request its own close button makes (`WM_CLOSE`), so a program with
++/// something unsaved asks first and nothing is thrown away. Posted, not sent: the window's own
++/// thread answers it, and the dock is not the one to wait for that.
++pub fn close(hwnd: isize) {
++    // SAFETY: hwnd is a window of another process; posting a message to it changes nothing here,
++    // and a window that has gone by the time it arrives is not an error worth reporting.
++    unsafe {
++        let _ = PostMessageW(hwnd_of(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
++    }
++}
++
+ /// Starts a program: the shortcut when there is one (it carries the arguments and the working
+ /// folder the user pinned), else the program itself. Returns whether Windows started it.
+ ///
+@@ -310,3 +321,35 @@ pub fn frameless(window: isize) -> bool {
+     let style = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32;
+     style & (WS_CAPTION.0 | WS_THICKFRAME.0) == 0
+ }
++
++/// Runs `program` with `args` through the shell: `ShellExecuteExW` with the program as its file
++/// and the arguments as its parameters, the same call [`launch`] makes. For the dock's Start
++/// button and power commands, whose program is a name on the `PATH` (`explorer.exe`,
++/// `shutdown.exe`) rather than a file the dock holds. `false` when the shell refused it.
++///
++/// Call it off the UI thread: with `SEE_MASK_NOASYNC` the shell finishes the work before it
++/// returns, and while it works it runs this thread's message loop — which, on the thread that
++/// owns the dock's window, re-enters gpui in the middle of the click that asked for it.
++pub fn run(program: &str, args: &str) -> bool {
++    use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
++    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
++    let file: Vec<u16> = program.encode_utf16().chain(std::iter::once(0)).collect();
++    let params: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
++    let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
++    let mut info = SHELLEXECUTEINFOW {
++        cbSize: core::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
++        fMask: SEE_MASK_NOASYNC,
++        lpVerb: windows::core::PCWSTR(verb.as_ptr()),
++        lpFile: windows::core::PCWSTR(file.as_ptr()),
++        lpParameters: windows::core::PCWSTR(params.as_ptr()),
++        nShow: SW_SHOWNORMAL.0,
++        ..Default::default()
++    };
++    // SAFETY: `info` is filled in and its strings outlive the call.
++    let started = unsafe { ShellExecuteExW(&raw mut info) }.is_ok();
++    if com.is_ok() {
++        // SAFETY: this thread started COM above, and nothing of its own is left running.
++        unsafe { CoUninitialize() };
++    }
++    started
++}
+diff --git a/crates/platform/src/windows/dock/backdrop.rs b/crates/platform/src/windows/dock/backdrop.rs
+new file mode 100644
+index 0000000..9b3d954
+--- /dev/null
++++ b/crates/platform/src/windows/dock/backdrop.rs
+@@ -0,0 +1,122 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The blur behind the dock's bar, asked for once.
++//!
++//! A dock that is a strip of glass over the desktop wants two things at the same time: to be seen
++//! through, and for what is behind it to be soft. On Windows 11 the window's own backdrop gives
++//! both (the window is made with it, `WindowBackgroundAppearance`), and this asks for nothing. On
++//! Windows 10 there is no such backdrop — the attribute arrived in build 22621 — and the route is
++//! the accent policy that every app used before Mica: `SetWindowCompositionAttribute` with the
++//! acrylic state, and the plain blur state when even that is refused.
++//!
++//! It is applied once, when the window is adopted, and never again: a window whose material
++//! changes while it is up is a window Windows rebuilds, which is what made the dock flash white,
++//! then black. The answer is logged, because whether a window with no redirection bitmap takes an
++//! accent is a question only the machine answers.
++
++use windows::Win32::Foundation::HWND;
++use windows::core::BOOL;
++use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
++use windows::core::PCSTR;
++
++/// What the bar ended up with.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Backdrop {
++    /// Windows 11's own backdrop, which the window was made with.
++    Native,
++    /// The acrylic accent: a blur with a grain to it, the Windows 10 route.
++    Acrylic,
++    /// The plain blur behind: the same idea, cheaper, and the one to keep when the acrylic makes
++    /// the bar stutter while an icon grows.
++    Blur,
++    /// Neither was taken: the bar stays transparent, exactly as it is without this.
++    None,
++}
++
++/// Asks for the bar's blur, once, on the thread that owns the window.
++pub fn apply(hwnd: isize) -> Backdrop {
++    let build = crate::windows::windows_version().map_or(0, |(_, _, build)| build);
++    if build >= 22_621 {
++        return Backdrop::Native;
++    }
++    let h = HWND(hwnd as *mut std::ffi::c_void);
++    // The acrylic first: it is the one that looks like glass. The colour is left black and all but
++    // clear — the bar's own fill is drawn by the app, and a tint here would be a second one.
++    if accent(h, ACRYLIC, (0, 0, 0, 0)) {
++        return Backdrop::Acrylic;
++    }
++    if accent(h, BLUR, (0, 0, 0, 0)) {
++        return Backdrop::Blur;
++    }
++    Backdrop::None
++}
++
