@@ -873,6 +873,10 @@ fn app_main(mut args: Args) {
             // The services a window is opened with, for the dock's search button: the dock is a
             // window of its own and can be up with every Arke window closed.
             crate::dock::set_services(services.clone());
+        // From here on the dock is watched: a dock that goes away comes back, and one that cannot
+        // be opened gives the taskbar back rather than leaving the machine with neither.
+        #[cfg(windows)]
+        crate::dock::watch_dog(cx);
             crate::dock::set_open(true, cx);
             if !crate::dock::is_open(cx) {
                 // No dock: the taskbar has nothing to make room for.

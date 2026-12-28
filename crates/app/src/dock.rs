@@ -30,7 +30,7 @@ use arke_platform::dock::model::{self, Click, Item, Pinned};
 use arke_platform::dock::preview;
 use arke_platform::dock::stay;
 use arke_platform::dock::system;
-use gpui::{
+use gpui::{MouseButton, MouseDownEvent,
     AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render,
     RenderImage, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
     img, prelude::*, px, size,
@@ -206,6 +206,50 @@ pub(crate) fn set_open(open: bool, cx: &mut App) {
     // The window goes; this copy stays, as it does with any window closed (the dock is one of
     // Arke's windows, not a program of its own).
     let _ = handle.update(cx, |_, window, _| window.remove_window());
+}
+
+/// How often the dock checks that it is still there.
+const DOG_EVERY: Duration = Duration::from_secs(2);
+
+/// Keeps the dock alive, and never leaves a machine with no bar at all.
+///
+/// Every [`DOG_EVERY`] it asks whether a dock the settings ask for is open, and opens it again
+/// when it is not: a window that was closed by something else, a start that came before the
+/// settings had loaded, a shell that took the window away. A dock that cannot be opened at all
+/// gives the Windows taskbar back ([`crate::dock_taskbar::put_back`]) — the worst case is then the
+/// bar the machine started with, which is what the user can still work in, not a screen with
+/// neither.
+///
+/// What it cannot see is a dock whose window is open but whose thread has stopped answering: that
+/// one is Windows' own "not responding", and the answer to it is a second process watching this
+/// one, which is not this.
+pub(crate) fn watch_dog(cx: &mut App) {
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(DOG_EVERY).await;
+            let wanted = cx
+                .update(|cx| {
+                    crate::settings::SettingsStore::global(cx)
+                        .read(cx)
+                        .settings
+                        .dock_on
+                })
+                .unwrap_or(false);
+            if !wanted {
+                continue;
+            }
+            if cx.update(|cx| is_open(cx)).unwrap_or(true) {
+                continue;
+            }
+            log::warn!("dock: it is not open and the settings ask for it; opening it again");
+            let _ = cx.update(|cx| set_open(true, cx));
+            if !cx.update(|cx| is_open(cx)).unwrap_or(true) {
+                log::error!("dock: it could not be opened again; the Windows taskbar goes back");
+                let _ = cx.update(|cx| crate::dock_taskbar::put_back());
+            }
+        }
+    })
+    .detach();
 }
 
 /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
@@ -433,6 +477,24 @@ impl Dock {
             .map(|path| {
                 let dir = path.is_dir();
                 (path, dir)
+    /// A middle click on an app: another copy of it. The taskbar opens one for a program that
+    /// takes one, and so does this; a program that keeps a single copy brings its window forward
+    /// instead, which is what the program itself does with a second start.
+    fn middle(&mut self, ix: usize, _cx: &mut Context<Self>) {
+        let Some(item) = self.items.get(ix) else {
+            return;
+        };
+        let Some(target) = item.target.clone() else {
+            return;
+        };
+        let shortcut = item.shortcut.clone();
+        // Off the UI thread, for `clicked`'s reason: the shell pumps this thread's messages while
+        // it works.
+        crate::explorer::spawn_thread("dock-launch", move || {
+            let _ = system::launch(&target, shortcut.as_deref());
+        });
+    }
+
             })
             .collect();
         let added = crate::shelf::ShelfStore::global(cx).update(cx, |s, cx| s.add(targets, cx));
@@ -453,8 +515,12 @@ impl Dock {
         // ends with the glass, so everything past its edges was not drawn at all, and the row read
         // as four or five icons in a capsule with the rest cut off.
         let needed = layout::middle_width(&sizes, 0);
+        // The width the user set is the width, not the narrowest the glass goes: a value under the
+        // row used to be raised to the row's own width and the slider then did nothing at all until
+        // it passed it. What does not fit shrinks the icons (`icon_side`), and past the smallest an
+        // icon is drawn the row is what the glass cuts.
         let width = if self.look.width > 0.0 {
-            self.look.width.max(needed)
+            self.look.width
         } else {
             needed
         };
@@ -1661,20 +1727,16 @@ fn clock_now() -> (String, String) {
 /// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
 fn glass_fill(look: &Look) -> gpui::Rgba {
     use crate::settings::DockGlass;
-    match look.glass {
-        // The bar is the app's paper, the one the file list and the pages stand on, so the
-        // theme's colour and the background tint reach it as they reach everything else. It used
-        // to be `theme::overlay()` — the colour of menus and tooltips, which carries none of the
-        // tint — and the bar read as a lighter strip of its own. The percent still thins it.
-        DockGlass::Theme => theme::at_opacity(theme::paper(), look.opacity),
-        // The same three glasses the explorer's window is made of, from the same numbers: one
-        // setting, both surfaces, so the bar is never a different material from the window.
-        DockGlass::Clear => theme::glass_fill(theme::Glass::Clear, look.opacity),
-        DockGlass::Dark => theme::glass_fill(theme::Glass::Dark, look.opacity),
-        DockGlass::Light => theme::glass_fill(theme::Glass::White, look.opacity),
-        // Nothing: the same glass at no opacity, so no colour of its own is made up here.
-        DockGlass::None => theme::dock_glass(true, 0),
-    }
+    // The bar's own glass, from its own setting: the app window's glass is the appearance tab's
+    // and is not read here, so a dock setting cannot repaint the window (`look.rs`).
+    let kind = match look.glass {
+        DockGlass::Theme => 0,
+        DockGlass::Clear => 1,
+        DockGlass::Dark => 2,
+        DockGlass::Light => 3,
+        DockGlass::None => 4,
+    };
+    theme::dock_bar(kind, look.opacity)
 }
 
 /// The app's background picture, drawn inside the bar: the same picture, at the same opacity and
@@ -1683,6 +1745,13 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
 /// glass of its own (the picture belongs to the theme's paper, not to a glass the user chose) or
 /// when there is no picture.
 fn backdrop_layer(look: &Look) -> Option<AnyElement> {
+    // Only the paper bar takes the app's picture: over a glass of the user's the picture is a
+    // slab of its own and the desktop behind the bar is never seen, which is the thing the glass
+    // setting was asked for.
+    if look.glass != crate::settings::DockGlass::Theme {
+        return None;
+    }
+
     // Behind a glass of the user's the picture would sit on top of the glass rather than under
     // it (the window draws it under everything, the bar's copy is a child of the fill), so a
     // glass carries none of it: what shows through the bar is what shows through the window.
@@ -1714,6 +1783,16 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
 
 impl Render for Dock {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The blur behind the bar is the window's: an acrylic backdrop for a glass of the user's,
+        // plain transparency for the paper bar and for no glass. A machine that refuses the
+        // backdrop keeps plain transparency, which is still the desktop seen through the bar — no
+        // colour is painted in its place.
+        window.set_background_appearance(match self.look.glass {
+            crate::settings::DockGlass::Clear
+            | crate::settings::DockGlass::Dark
+            | crate::settings::DockGlass::Light => gpui::WindowBackgroundAppearance::AcrylicBackdrop,
+            _ => gpui::WindowBackgroundAppearance::Transparent,
+        });
         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
         // made in. See `fit_view`.
         self.fit_view(window, cx);
@@ -1758,6 +1837,13 @@ impl Render for Dock {
                 .on_click(
                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
                         this.clicked(ix, cx)
+                    }),
+                )
+                // A middle click opens another copy of the program, as the taskbar's does.
+                .on_mouse_down(
+                    MouseButton::Middle,
+                    cx.listener(move |this: &mut Dock, _: &MouseDownEvent, _window, cx| {
+                        this.middle(ix, cx);
                     }),
                 );
             cell = match picture {
@@ -1928,6 +2014,10 @@ impl Render for Dock {
                     .into_any_element(),
             );
         }
+        // The decoration layer: over every bar, under the preview. Nothing is drawn in it yet.
+        if let Some(decoration) = self.decoration_layer() {
+            layers.push(decoration);
+        }
         if let Some(preview) = self.preview_layer() {
             layers.push(preview);
         }
@@ -1936,6 +2026,17 @@ impl Render for Dock {
 }
 
 impl Dock {
+    /// The dock's decoration layer: where a seasonal decoration is drawn — a Christmas tree in
+    /// December, lanterns in Ramadan, the Eid decoration — over the glass and under the preview.
+    ///
+    /// Nothing is drawn here today. The layer is the place for it: it is laid over every bar of a
+    /// split dock, it moves and swells with the dock, and it is inside the window's region, so a
+    /// decoration drawn here is clipped and hit-tested like the rest of the dock and needs no
+    /// window, no region and no second view of its own.
+    fn decoration_layer(&self) -> Option<AnyElement> {
+        None
+    }
+
     /// The preview's own layer: the window's picture over the line under it, coming in with a
     /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
     fn preview_layer(&self) -> Option<AnyElement> {
