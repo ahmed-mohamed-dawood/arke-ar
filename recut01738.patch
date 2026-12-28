@@ -1,0 +1,98 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 5dc9745..146bdc9 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1209,11 +1209,14 @@ settings.dock_kind:
+   en: "Which dock"
+   ar: "أنهي دوك"
+ settings.dock_kind_desc:
+-  en: "Arke's own dock, or OpenTaskbar's. OpenTaskbar needs a build that carries it: this one does not, so the choice is shown but not offered yet."
+-  ar: "دوك أثير، أو دوك OpenTaskbar. التاني محتاج نسخة فيها الدوك بتاعه: النسخة دي مش فيها، فالإختيار ظاهر بس مش متاح لسه."
++  en: "Atheer's own bar above the taskbar, or the Windows taskbar on its own. The one you pick is the one that runs."
++  ar: "دوك أثير فوق شريط المهام، أو شريط مهام ويندوز لوحده. اللي تختاره هو اللي بيشتغل."
+ settings.dock_kind_atheer:
+-  en: "Arke's dock (the one you have)"
+-  ar: "دوك أثير (اللي عندك)"
++  en: "Atheer's dock"
++  ar: "دوك أثير"
++settings.dock_kind_taskbar:
++  en: "The Windows taskbar"
++  ar: "شريط مهام ويندوز"
+ settings.dock_width:
+   en: "Dock width"
+   ar: "عرض الدوك"
+diff --git a/crates/app/src/dock_preview.rs b/crates/app/src/dock_preview.rs
+index c3f0384..3910c59 100644
+--- a/crates/app/src/dock_preview.rs
++++ b/crates/app/src/dock_preview.rs
+@@ -14,9 +14,9 @@ use std::time::Duration;
+ use arke_platform::dock::layout;
+ use arke_ui::theme;
+ use gpui::{
+-    AnyElement, App, AppContext, Bounds, Context, IntoElement, ParentElement, Point, Render,
+-    RenderImage, Styled, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions,
+-    div, img, prelude::*, px, size,
++    AnimationExt as _, AnyElement, App, AppContext, Bounds, Context, IntoElement, ParentElement,
++    Point, Render, RenderImage, Styled, Window, WindowBackgroundAppearance, WindowBounds,
++    WindowKind, WindowOptions, div, img, prelude::*, px, size,
+ };
+ 
+ /// How long the preview takes to come in, and how far it rises while it does, design px.
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index db605bc..431f4e3 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -251,8 +251,8 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+ fn glow(size: gpui::Pixels, strength: f32) -> AnyElement {
+     div()
+         .absolute()
+-        .top(theme::scaled_px(-size.0 / 2.0))
+-        .left(theme::scaled_px(-size.0 / 2.0))
++        .top(theme::scaled_px(-f32::from(size) / 2.0))
++        .left(theme::scaled_px(-f32::from(size) / 2.0))
+         .child(
+             img(GLOW.clone())
+                 .size(size)
+@@ -308,7 +308,7 @@ fn frame(id: &'static str) -> gpui::Div {
+         .gap(theme::s_12())
+ }
+ 
+-fn card_title(icon: &'static str, title: &str) -> AnyElement {
++fn card_title(icon: &'static str, title: impl Into<String>) -> AnyElement {
+     div()
+         .flex()
+         .items_center()
+@@ -318,7 +318,7 @@ fn card_title(icon: &'static str, title: &str) -> AnyElement {
+                 .text_size(theme::fs_13())
+                 .font_weight(theme::FW_STRONG)
+                 .text_color(theme::text())
+-                .child(readable(title.to_owned())),
++                .child(readable(title.into())),
+         )
+         .child(
+             div()
+@@ -330,7 +330,7 @@ fn card_title(icon: &'static str, title: &str) -> AnyElement {
+         .into_any_element()
+ }
+ 
+-fn item(glyph: &'static str, title: &str, sub: &str) -> AnyElement {
++fn item(glyph: &'static str, title: impl Into<String>, sub: impl Into<String>) -> AnyElement {
+     div()
+         .flex()
+         .gap(theme::s_8())
+@@ -352,13 +352,13 @@ fn item(glyph: &'static str, title: &str, sub: &str) -> AnyElement {
+                         .text_size(theme::fs_13())
+                         .font_weight(theme::FW_STRONG)
+                         .text_color(theme::text())
+-                        .child(readable(title.to_owned())),
++                        .child(readable(title.into())),
+                 )
+                 .child(
+                     div()
+                         .text_size(theme::fs_12())
+                         .text_color(theme::text_muted())
+-                        .child(readable(sub.to_owned())),
++                        .child(readable(sub.into())),
+                 ),
+         )
+         .into_any_element()
