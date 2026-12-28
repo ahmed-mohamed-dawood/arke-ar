@@ -1,0 +1,799 @@
+                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
+                     other => {
+                         // The search button is the row's one cell that answers a click: the dock
+-                        // never takes the keyboard, so it hands the search to Arke's own window
+-                        // (`open_search`), exactly as the global hotkey does.
++                        // never takes the keyboard, so it hands the search to a list of its own
++                        // (`dock_search`), which rises over the bar and closes with Escape.
+                         let cell = if *other == crate::settings::DockSlot::Search {
+                             // `.id` first: `on_click` is a stateful element's.
+                             Some(
+@@ -1847,12 +2297,14 @@ impl Render for Dock {
+                                     .justify_center()
+                                     .child(search_glyph())
+                                     .on_click(cx.listener(
+-                                        |_: &mut Dock, _: &ClickEvent, _window, cx| open_search(cx),
++                                        |_: &mut Dock, _: &ClickEvent, _window, cx| {
++                                            crate::dock_search::open(cx)
++                                        },
+                                     ))
+                                     .into_any_element(),
+                             )
+                         } else {
+-                            item_cell(*other, &self.clock, side, px(h))
++                            self.row_cell(*other, side, px(h), cx)
+                         };
+                         if let Some(cell) = cell {
+                             if self.look.full_width && *other == crate::settings::DockSlot::Clock {
+@@ -1931,11 +2383,22 @@ impl Render for Dock {
+                     .justify_center()
+                     .gap(px(layout::ICON_GAP))
+                     .px(px(layout::DOCK_PADDING))
++                    // A right click on the bar itself is the dock's own menu: the one thing there
++                    // is to choose for the dock alone is its theme, and it is chosen here, where
++                    // the change is seen.
++                    .on_mouse_down(
++                        gpui::MouseButton::Right,
++                        cx.listener(|_, _, _, cx| crate::dock_theme_picker::open(cx)),
++                    )
+                     .children(backdrop_layer(&self.look))
+                     .child(body)
+                     .into_any_element(),
+             );
+         }
++        // The decoration layer: over every bar, under the preview. Nothing is drawn in it yet.
++        if let Some(decoration) = self.decoration_layer() {
++            layers.push(decoration);
++        }
+         if let Some(preview) = self.preview_layer() {
+             layers.push(preview);
+         }
+@@ -1944,6 +2407,17 @@ impl Render for Dock {
+ }
+ 
+ impl Dock {
++    /// The dock's decoration layer: where a seasonal decoration is drawn — a Christmas tree in
++    /// December, lanterns in Ramadan, the Eid decoration — over the glass and under the preview.
++    ///
++    /// Nothing is drawn here today. The layer is the place for it: it is laid over every bar of a
++    /// split dock, it moves and swells with the dock, and it is inside the window's region, so a
++    /// decoration drawn here is clipped and hit-tested like the rest of the dock and needs no
++    /// window, no region and no second view of its own.
++    fn decoration_layer(&self) -> Option<AnyElement> {
++        None
++    }
++
+     /// The preview's own layer: the window's picture over the line under it, coming in with a
+     /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
+     fn preview_layer(&self) -> Option<AnyElement> {
+@@ -2014,17 +2488,3 @@ impl Dock {
+         )
+     }
+ }
+-
+-
+-/// The services a window is opened with, for the dock's own buttons: the dock is a window of its
+-/// own and holds none of them. Set once at start, on the UI thread (`lib.rs`).
+-thread_local! {
+-    static SERVICES: std::cell::RefCell<Option<crate::explorer::Services>> =
+-        const { std::cell::RefCell::new(None) };
+-}
+-
+-/// Keeps the services the dock opens a window with (`lib.rs`, once the app is up). A button of the
+-/// dock that has to bring an Arke window up — the search — has no window of its own to ask.
+-pub(crate) fn set_services(services: crate::explorer::Services) {
+-    SERVICES.with(|slot| *slot.borrow_mut() = Some(services));
+-}
+diff --git a/crates/app/src/dock_search.rs b/crates/app/src/dock_search.rs
+new file mode 100644
+index 0000000..205541c
+--- /dev/null
++++ b/crates/app/src/dock_search.rs
+@@ -0,0 +1,277 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's own search: the lens opens this list, which rises from the dock's bar and closes
++//! again with Escape. Arke's search window is not opened, no tab is made and nothing of the
++//! workspace is touched, so a click on the lens costs the user nothing they were doing.
++//!
++//! The list is typed into, so this window does take the keyboard — the dock's own window never
++//! does. Rows come from the same "this PC" index Arke's search box uses
++//! ([`GlobalSearch::search`]), so the two find the same items; when that index is off the lens
++//! falls back to Arke's search box, where it is turned on.
++
++use std::path::PathBuf;
++
++use arke_core::index::IndexHit;
++use arke_core::index_query::BestBy;
++use arke_ui::text_input::{InputEvent, TextInput};
++use arke_ui::theme;
++use gpui::{
++    App, AppContext, Bounds, Context, Entity, Focusable, IntoElement, ParentElement, Point, Render,
++    Styled, Task, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
++    prelude::*, px, size,
++};
++
++use crate::global_search::GlobalSearch;
++
++/// The rows the list shows at once.
++const ROWS: usize = 8;
++/// The list's width, the height of one row, and of the box the query is typed in.
++const WIDTH: f32 = 460.0;
++const ROW: f32 = 34.0;
++const FIELD: f32 = 40.0;
++/// Said at the bottom of an empty list while the "this PC" index is off, and the switch that
++/// turns it on beside it. The list never hands the user to another window to fix this.
++const OFF_NOTE: &str = "شغّل فهرس الجهاز عشان تلاقي أي حاجة";
++const OFF_SWITCH: &str = "شغّله";
++
++/// The room around the list's own edges, and between the bar and the list.
++const PAD: f32 = 8.0;
++const GAP: f32 = 10.0;
++
++/// The one list that is open, if any: a second click on the lens closes the first.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<DockSearch>>);
++
++impl gpui::Global for Open {}
++
++/// Whether the list is up. UI thread.
++#[must_use]
++pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
++}
++
++/// Closes the list, if it is open: a second click on the lens, or the dock going away.
++pub(crate) fn close(cx: &mut App) {
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Opens the list over the dock's bar, or closes it when it is already up. The list opens even
++/// with the "this PC" index off: an empty list says why it is empty and offers the switch, and no
++/// dead end here hands the user to Arke's own window.
++pub(crate) fn open(cx: &mut App) {
++    if is_open(cx) {
++        close(cx);
++        return;
++    }
++    let Some(bar) = crate::dock::bar_bounds(cx) else {
++        return;
++    };
++    let height = PAD * 2.0 + FIELD + 4.0 + ROWS as f32 * ROW + (ROWS as f32 - 1.0) * 2.0;
++    let bounds = Bounds::new(
++        Point::new(
++            bar.origin.x + bar.size.width / 2.0 - px(WIDTH / 2.0),
++            bar.origin.y - px(height + GAP),
++        ),
++        size(px(WIDTH), px(height)),
++    );
++    let options = WindowOptions {
++        window_bounds: Some(WindowBounds::Windowed(bounds)),
++        titlebar: None,
++        // Typed into: this one takes the keyboard, unlike the dock's own window.
++        focus: true,
++        kind: WindowKind::PopUp,
++        is_movable: false,
++        is_resizable: false,
++        is_minimizable: false,
++        window_background: WindowBackgroundAppearance::Transparent,
++        ..Default::default()
++    };
++    match cx.open_window(options, |window, cx| {
++        cx.new(|cx| DockSearch::new(window, cx))
++    }) {
++        Ok(handle) => cx.set_global(Open(Some(handle))),
++        Err(err) => log::error!("the dock's search could not be opened: {err:#}"),
++    }
++}
++
++pub(crate) struct DockSearch {
++    input: Entity<TextInput>,
++    /// The names that matched, as the index ranked them.
++    hits: Vec<IndexHit>,
++    /// The row Enter opens: the one under the pointer, or the first.
++    chosen: usize,
++    /// The query in flight; dropping it stops a query the next key made pointless.
++    asked: Option<Task<()>>,
++    /// The index is off: the list says so, and offers the switch, instead of looking broken.
++    off: bool,
++}
++
++impl DockSearch {
++    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
++        let input = cx.new(|cx| TextInput::new("Search this PC", cx));
++        let focus = input.read(cx).focus_handle(cx);
++        cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
++            InputEvent::Changed => this.ask(cx),
++            InputEvent::Confirm => this.open_chosen(cx),
++            InputEvent::Cancel => window.remove_window(),
++        })
++        .detach();
++        window.focus(&focus, cx);
++        Self {
++            input,
++            hits: Vec::new(),
++            chosen: 0,
++            asked: None,
++            off: GlobalSearch::global(cx).is_none(),
++        }
++    }
++
++    /// Asks the index for the box's text. The answer lands on this view when it is ready, and a
++    /// newer question replaces an older one.
++    fn ask(&mut self, cx: &mut Context<Self>) {
++        let query = self.input.read(cx).query_text();
++        self.chosen = 0;
++        if query.trim().is_empty() {
++            self.hits.clear();
++            self.asked = None;
++            cx.notify();
++            return;
++        }
++        let asked = GlobalSearch::global(cx)
++            .and_then(|engine| engine.read(cx).search(query, ROWS, true, BestBy::Match, cx));
++        self.asked = asked.map(|found| {
++            cx.spawn(async move |this, cx| {
++                let found = found.await;
++                this.update(cx, |this, cx| {
++                    this.hits = found.exact;
++                    if let Some(similar) = found.similar {
++                        this.hits.extend(similar);
++                    }
++                    this.hits.truncate(ROWS);
++                    this.chosen = 0;
++                    cx.notify();
++                })
++                .ok();
++            })
++        });
++        cx.notify();
++    }
++
++    /// Opens the chosen row with whatever runs it, and closes the list: the click's answer is the
++    /// item itself, not a window in the way of it.
++    fn open_chosen(&mut self, cx: &mut Context<Self>) {
++        let Some(hit) = self.hits.get(self.chosen) else {
++            return;
++        };
++        let target: PathBuf = hit.path.clone();
++        let _ = arke_platform::dock::system::launch(&target, None);
++        close(cx);
++    }
++
++    /// One row: the name, and under it the folder it lives in.
++    fn row(&self, index: usize, hit: &IndexHit, cx: &mut Context<Self>) -> impl IntoElement {
++        let name = hit.path.file_name().map_or_else(
++            || hit.path.display().to_string(),
++            |name| name.to_string_lossy().into_owned(),
++        );
++        let folder = hit
++            .path
++            .parent()
++            .map(|folder| folder.display().to_string())
++            .unwrap_or_default();
++        div()
++            .id(("dock-search-row", index))
++            .flex()
++            .flex_col()
++            .justify_center()
++            .h(px(ROW))
++            .px(px(12.0))
++            .rounded(px(8.0))
++            .when(index == self.chosen, |row| {
++                row.bg(theme::at_opacity(theme::text(), 8))
++            })
++            .hover(|row| row.bg(theme::at_opacity(theme::text(), 8)))
++            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
++                if *over && this.chosen != index {
++                    this.chosen = index;
++                    cx.notify();
++                }
++            }))
++            .on_click(cx.listener(move |this, _, _, cx| {
++                this.chosen = index;
++                this.open_chosen(cx);
++            }))
++            .child(div().text_sm().text_color(theme::text()).child(name))
++            .child(
++                div()
++                    .text_xs()
++                    .text_color(theme::text_muted())
++                    .child(folder),
++            )
++    }
++}
++
++impl Render for DockSearch {
++    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let mut list = div().flex().flex_col().gap(px(2.0)).w_full();
++        for (index, hit) in self.hits.iter().enumerate() {
++            list = list.child(self.row(index, hit, cx));
++        }
++        if self.off {
++            list = list.child(
++                div()
++                    .flex()
++                    .items_center()
++                    .gap(px(8.0))
++                    .h(px(ROW))
++                    .px(px(12.0))
++                    .child(
++                        div()
++                            .text_xs()
++                            .text_color(theme::text_muted())
++                            .child(OFF_NOTE),
++                    )
++                    .child(
++                        div()
++                            .id("dock-search-enable")
++                            .text_xs()
++                            .px(px(8.0))
++                            .py(px(3.0))
++                            .rounded(px(6.0))
++                            .bg(theme::at_opacity(theme::text(), 10))
++                            .text_color(theme::text())
++                            .hover(|cell| cell.bg(theme::at_opacity(theme::text(), 16)))
++                            .on_click(cx.listener(|this, _, _, cx| {
++                                GlobalSearch::enable(cx);
++                                this.off = false;
++                                this.ask(cx);
++                            }))
++                            .child(OFF_SWITCH),
++                    ),
++            );
++        }
++        div()
++            .flex()
++            .flex_col()
++            .w_full()
++            .h_full()
++            .p(px(PAD))
++            .gap(px(4.0))
++            .rounded(px(12.0))
++            .bg(theme::paper())
++            .child(
++                div()
++                    .h(px(FIELD))
++                    .px(px(12.0))
++                    .flex()
++                    .items_center()
++                    .child(self.input.clone()),
++            )
++            .child(list)
++    }
++}
+diff --git a/crates/app/src/dock_theme_picker.rs b/crates/app/src/dock_theme_picker.rs
+new file mode 100644
+index 0000000..80d7797
+--- /dev/null
++++ b/crates/app/src/dock_theme_picker.rs
+@@ -0,0 +1,133 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's own theme picker: a right click on the bar opens this list above it, and a click on
++//! a name gives the dock that theme and nothing else. The window's theme is the Appearance page's,
++//! and this list never touches it — one theme concept, two surfaces, each chosen where it is seen.
++
++use arke_ui::theme;
++use gpui::{
++    App, AppContext, Bounds, Context, IntoElement, ParentElement, Point, Render, Styled, Window,
++    WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, prelude::*, px, size,
++};
++use rust_i18n::t;
++
++use crate::settings::{DockTheme, SettingsStore};
++
++/// The list's width, the height of one row, and the room around them.
++const WIDTH: f32 = 230.0;
++const ROW: f32 = 34.0;
++const PAD: f32 = 8.0;
++/// The gap between the dock's bar and the list.
++const GAP: f32 = 10.0;
++
++/// The themes the dock can be given, in the order the list shows them.
++fn choices() -> [(DockTheme, String); 5] {
++    [
++        (DockTheme::Follow, t!("settings.themes_system").to_string()),
++        (DockTheme::Dark, t!("settings.themes_dark").to_string()),
++        (DockTheme::Light, t!("settings.themes_light").to_string()),
++        (DockTheme::Clear, t!("settings.themes_clear").to_string()),
++        (DockTheme::None, t!("settings.themes_none").to_string()),
++    ]
++}
++
++/// The one list that is open, if any: a second right click closes the first.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<Picker>>);
++
++impl gpui::Global for Open {}
++
++/// Closes the list, if it is up.
++pub(crate) fn close(cx: &mut App) {
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Opens the list over the dock's bar, or closes it when it is already up.
++pub(crate) fn open(cx: &mut App) {
++    if cx.default_global::<Open>().0.is_some() {
++        close(cx);
++        return;
++    }
++    let Some(bar) = crate::dock::bar_bounds(cx) else {
++        return;
++    };
++    let height = PAD * 2.0 + ROW * 5.0 + 4.0 * 2.0;
++    let bounds = Bounds::new(
++        Point::new(
++            bar.origin.x + bar.size.width / 2.0 - px(WIDTH / 2.0),
++            bar.origin.y - px(height + GAP),
++        ),
++        size(px(WIDTH), px(height)),
++    );
++    let options = WindowOptions {
++        window_bounds: Some(WindowBounds::Windowed(bounds)),
++        titlebar: None,
++        // Clicked, not typed into, so it takes no keyboard: the dock's own rule.
++        focus: false,
++        kind: WindowKind::PopUp,
++        is_movable: false,
++        is_resizable: false,
++        is_minimizable: false,
++        window_background: WindowBackgroundAppearance::Transparent,
++        ..Default::default()
++    };
++    match cx.open_window(options, |_, cx| cx.new(Picker::new)) {
++        Ok(handle) => cx.set_global(Open(Some(handle))),
++        Err(err) => log::error!("the dock's theme list could not be opened: {err:#}"),
++    }
++}
++
++struct Picker;
++
++impl Picker {
++    fn new(cx: &mut Context<Self>) -> Self {
++        Self
++    }
++}
++
++impl Render for Picker {
++    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let now = SettingsStore::global(cx).read(cx).settings.dock_theme;
++        let mut list = div().flex().flex_col().gap(px(2.0)).w_full();
++        for (index, (dock, name)) in choices().into_iter().enumerate() {
++            let chosen = dock == now;
++            list = list.child(
++                div()
++                    .id(("dock-theme", index))
++                    .flex()
++                    .items_center()
++                    .justify_between()
++                    .h(px(ROW))
++                    .px(px(12.0))
++                    .rounded(px(8.0))
++                    .when(chosen, |row| row.bg(theme::at_opacity(theme::text(), 10)))
++                    .hover(|row| row.bg(theme::at_opacity(theme::text(), 8)))
++                    .on_click(cx.listener(move |_, _, _, cx| {
++                        SettingsStore::global(cx)
++                            .update(cx, |store, cx| store.update(|s| s.dock_theme = dock, cx));
++                        close(cx);
++                    }))
++                    .child(
++                        div()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text())
++                            .child(name),
++                    ),
++            );
++        }
++        div()
++            .flex()
++            .flex_col()
++            .w_full()
++            .h_full()
++            .p(px(PAD))
++            .rounded(px(12.0))
++            .bg(theme::paper())
++            .child(list)
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 42ac3f8..253b7db 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -106,7 +106,9 @@ mod disk_turns;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
++mod dock_search;
+ mod dock_taskbar;
++mod dock_theme_picker;
+ mod drive_check;
+ mod drive_looks;
+ mod droppable;
+@@ -870,9 +872,6 @@ fn app_main(mut args: Args) {
+         if show_dock {
+             // The taskbar goes out of the dock's way first, so the two are never both in it.
+             crate::dock_taskbar::put_aside(cx);
+-            // The services a window is opened with, for the dock's search button: the dock is a
+-            // window of its own and can be up with every Arke window closed.
+-            crate::dock::set_services(services.clone());
+             crate::dock::set_open(true, cx);
+             if !crate::dock::is_open(cx) {
+                 // No dock: the taskbar has nothing to make room for.
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 1e02b50..3f557ed 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -447,8 +447,18 @@ pub(crate) enum DockSlot {
+     Apps,
+     /// The search button.
+     Search,
+-    /// Arke's own start button.
++    /// The calendar button: opens the calendar.
++    Calendar,
++    /// Arke's own start button: opens Windows' Start menu.
+     Start,
++    /// The power button: opens the three commands below it in the row.
++    Power,
++    /// Shut the machine down.
++    Shutdown,
++    /// Restart it.
++    Restart,
++    /// Put it to sleep.
++    Sleep,
+     /// The time and the date.
+     Clock,
+     /// Whether the machine is online.
+@@ -461,6 +471,168 @@ pub(crate) enum DockSlot {
+     Battery,
+     /// How busy the processor is.
+     Cpu,
++    /// The shelf: what was dropped on the dock, standing still while the row moves.
++    Shelf,
++    /// The Recycle Bin.
++    RecycleBin,
++    /// Show desktop.
++    Desktop,
++}
++
++impl DockSlot {
++    /// Every slot the row can hold, in the order a new settings file lists them. A slot added here
++    /// is in the settings page at once: the row is a list of entries (`DockEntry`), and nothing
++    /// has to be added for a new one beyond its own drawing.
++    pub(crate) const fn all() -> &'static [DockSlot] {
++        &[
++            DockSlot::Apps,
++            DockSlot::Start,
++            DockSlot::Search,
++            DockSlot::Calendar,
++            DockSlot::Clock,
++            DockSlot::Power,
++            DockSlot::Network,
++            DockSlot::Volume,
++            DockSlot::Language,
++            DockSlot::Battery,
++            DockSlot::Cpu,
++            DockSlot::Shelf,
++            DockSlot::RecycleBin,
++            DockSlot::Desktop,
++        ]
++    }
++
++    /// The name the settings page shows for it.
++    pub(crate) const fn label(self) -> &'static str {
++        match self {
++            DockSlot::Apps => "dock.slot_apps",
++            DockSlot::Start => "dock.start",
++            DockSlot::Search => "dock.slot_search",
++            DockSlot::Calendar => "dock.slot_calendar",
++            DockSlot::Clock => "settings.dock_clock",
++            DockSlot::Power => "dock.power",
++            DockSlot::Network => "dock.slot_network",
++            DockSlot::Volume => "dock.slot_volume",
++            DockSlot::Language => "dock.slot_language",
++            DockSlot::Battery => "dock.slot_battery",
++            DockSlot::Cpu => "dock.slot_cpu",
++            DockSlot::Shelf => "dock.slot_shelf",
++            DockSlot::RecycleBin => "dock.slot_recycle",
++            DockSlot::Desktop => "dock.slot_desktop",
++            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => "dock.power",
++        }
++    }
++}
++
++/// One entry of the dock's row: which slot it is, whether the row shows it, and that slot's own
++/// options. The row is a list of these, so a slot added later needs no switch of its own: it is
++/// one entry here, and the settings page shows it with the rest — hidden or shown, moved up or
++/// down, and with its own options under it.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++pub(crate) struct DockEntry {
++    /// The slot.
++    pub(crate) slot: DockSlot,
++    /// Whether the row shows it.
++    #[serde(default = "on_by_default")]
++    pub(crate) shown: bool,
++    /// The slot's own options, by name: the clock's `date`, the network's `label`. A slot reads the
++    /// ones it knows and ignores the rest, so an option added later costs nothing.
++    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
++    pub(crate) options: std::collections::BTreeMap<String, bool>,
++}
++
++/// A switch that is on unless the file says otherwise.
++const fn on_by_default() -> bool {
++    true
++}
++
++impl DockEntry {
++    /// The entry of a slot, shown, with no options of its own.
++    pub(crate) fn shown(slot: DockSlot) -> DockEntry {
++        DockEntry {
++            slot,
++            shown: true,
++            options: std::collections::BTreeMap::new(),
++        }
++    }
++
++    /// One of the slot's options, `fallback` when it was never set.
++    pub(crate) fn option(&self, name: &str, fallback: bool) -> bool {
++        self.options.get(name).copied().unwrap_or(fallback)
++    }
++}
++
++impl Settings {
++    /// The dock's row as it stands: the entries the file holds, and for a file written before the
++    /// row was a list, the row those settings describe. Read on the UI thread, cheap.
++    ///
++    /// The migration is the one place an older file is understood: `dock_order` gives the order,
++    /// and the switches that came with it (`dock_clock`, `dock_start`, `dock_search`,
++    /// `dock_calendar`, `dock_date`) give what is shown. Every slot the row can hold is an entry,
++    /// so a slot added later is in the list with its default and nothing else has to change.
++    pub(crate) fn dock_row(&self) -> Vec<DockEntry> {
++        if !self.dock_entries.is_empty() {
++            return self.dock_entries.clone();
++        }
++        let mut row: Vec<DockEntry> = Vec::with_capacity(DockSlot::all().len());
++        // The order the file asked for first: the slots it names, with what each one's switch
++        // said. `Apps` is always there, and the clock is not part of the order (it is
++        // `dock_clock`), which is how the row was built before it was a list.
++        for slot in &self.dock_order {
++            let mut entry = DockEntry::shown(*slot);
++            entry.shown = match slot {
++                DockSlot::Start => self.dock_start,
++                DockSlot::Search => self.dock_search,
++                DockSlot::Calendar => self.dock_calendar,
++                DockSlot::Power => self.dock_start,
++                DockSlot::Clock => self.dock_clock,
++                _ => true,
++            };
++            if *slot == DockSlot::Clock {
++                entry.options.insert("date".to_owned(), self.dock_date);
++            }
++            if !row.iter().any(|held| held.slot == *slot) {
++                row.push(entry);
++            }
++        }
++        // Then the rest, in the order a new file lists them: what the old file did not name is
++        // off unless it is one of the two the dock always had.
++        for slot in DockSlot::all() {
++            if row.iter().any(|held| held.slot == *slot) {
++                continue;
++            }
++            let shown = match slot {
++                DockSlot::Apps | DockSlot::Clock => true,
++                DockSlot::Start | DockSlot::Power => self.dock_start,
++                DockSlot::Search => self.dock_search,
++                DockSlot::Calendar => self.dock_calendar,
++                _ => false,
++            };
++            let mut entry = DockEntry::shown(*slot);
++            entry.shown = shown;
++            if *slot == DockSlot::Clock {
++                entry.options.insert("date".to_owned(), self.dock_date);
++            }
++            row.push(entry);
++        }
++        row
++    }
++
++    /// Whether the row shows `slot`, from [`Self::dock_row`].
++    pub(crate) fn dock_shows(&self, slot: DockSlot) -> bool {
++        self.dock_row()
++            .into_iter()
++            .find(|entry| entry.slot == slot)
++            .is_some_and(|entry| entry.shown)
++    }
++
++    /// One of a slot's options, from [`Self::dock_row`].
++    pub(crate) fn dock_option(&self, slot: DockSlot, name: &str, fallback: bool) -> bool {
++        self.dock_row()
++            .into_iter()
++            .find(|entry| entry.slot == slot)
++            .map_or(fallback, |entry| entry.option(name, fallback))
++    }
+ }
+ 
+ /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
+@@ -475,6 +647,20 @@ pub(crate) enum DockSplit {
+     Three,
+ }
+ 
++/// Where the icons stand inside a bar that fills the screen: against its start, in its middle, or
++/// against its end. A capsule is as wide as its row, so the three are the same there.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum DockAlign {
++    /// Against the bar's start.
++    Start,
++    /// In the bar's middle, as the taskbar's icons are.
++    #[default]
++    Center,
++    /// Against the bar's end.
++    End,
++}
++
+ /// What stands in each island of a split dock (the theme file's `dock.parts`). The default is the
+ /// site's own: start and search at the start, the apps in the middle, the clock at the end.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+@@ -494,13 +680,21 @@ impl DockSlot {
+         Some(match id {
+             "apps" => DockSlot::Apps,
+             "search" => DockSlot::Search,
++            "calendar" => DockSlot::Calendar,
+             "start" => DockSlot::Start,
++            "power" => DockSlot::Power,
++            "shutdown" => DockSlot::Shutdown,
++            "restart" => DockSlot::Restart,
++            "sleep" => DockSlot::Sleep,
+             "clock" => DockSlot::Clock,
+             "network" => DockSlot::Network,
+             "volume" => DockSlot::Volume,
+             "language" => DockSlot::Language,
+             "battery" => DockSlot::Battery,
+             "cpu" => DockSlot::Cpu,
++            "shelf" => DockSlot::Shelf,
++            "recycle_bin" => DockSlot::RecycleBin,
++            "desktop" => DockSlot::Desktop,
+             _ => return None,
+         })
+     }
+@@ -510,13 +704,21 @@ impl DockSlot {
+         match self {
+             DockSlot::Apps => "apps",
+             DockSlot::Search => "search",
++            DockSlot::Calendar => "calendar",
+             DockSlot::Start => "start",
++            DockSlot::Power => "power",
++            DockSlot::Shutdown => "shutdown",
++            DockSlot::Restart => "restart",
++            DockSlot::Sleep => "sleep",
+             DockSlot::Clock => "clock",
+             DockSlot::Network => "network",
+             DockSlot::Volume => "volume",
+             DockSlot::Language => "language",
+             DockSlot::Battery => "battery",
+             DockSlot::Cpu => "cpu",
++            DockSlot::Shelf => "shelf",
++            DockSlot::RecycleBin => "recycle_bin",
++            DockSlot::Desktop => "desktop",
+         }
+     }
+ }
+@@ -544,15 +746,16 @@ impl DockPlace {
+     }
+ }
+ 
+-impl DockGlass {
+-    /// The theme's `glass`: the app's own overlay, a clear glass, a dark one, a light one, or none. Pure.
+-    pub(crate) fn from_theme(word: &str) -> DockGlass {
++impl DockTheme {
++    /// The theme's `glass`: the app's own theme, a clear one, a dark one, a light one, or none.
