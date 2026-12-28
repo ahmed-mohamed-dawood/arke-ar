@@ -22,55 +22,33 @@ use super::{Page, SettingsPanel};
 use crate::build_info::{self, Channel};
 use crate::theme;
 
-/// The author's portrait, dark and light: the same photograph, both mirrored, one grayscale for
-/// the dark theme and one in colour for the light theme.
-static AUTHOR_DARK: LazyLock<Arc<Image>> = LazyLock::new(|| {
-    png(include_bytes!("../../../assets/brand/atheer-author-dark.png"))
+/// The author's portrait: one photograph, cut out, in four variants. He faces the middle of the card,
+/// so the Arabic page (photo on the left) uses the original and the English page (photo on the right)
+/// uses the mirror. Dark takes the grayscale of the same frame; the grey is baked into the file, not
+/// filtered at draw time.
+static AUTHOR_AR: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    png(include_bytes!("../../../assets/brand/atheer-author-ar.png"))
 });
-static AUTHOR_LIGHT: LazyLock<Arc<Image>> = LazyLock::new(|| {
-    png(include_bytes!("../../../assets/brand/atheer-author-light.png"))
+static AUTHOR_AR_BW: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    png(include_bytes!("../../../assets/brand/atheer-author-ar-bw.png"))
+});
+static AUTHOR_EN: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    png(include_bytes!("../../../assets/brand/atheer-author-en.png"))
+});
+static AUTHOR_EN_BW: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    png(include_bytes!("../../../assets/brand/atheer-author-en-bw.png"))
 });
 /// Atheer's mark, rendered from its own SVG (the one in the design) at 2x.
+static GLOW: LazyLock<Arc<Image>> = LazyLock::new(|| png(include_bytes!(
+    "../../../assets/brand/atheer-glow.png"
+)));
 static MARK: LazyLock<Arc<Image>> = LazyLock::new(|| png(include_bytes!(
-    "../../../assets/brand/atheer-mark-96.png"
+    "../../../assets/brand/atheer-96.png"
 )));
 
 fn png(bytes: &'static [u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))
 }
-
-/// The app's name, on this page only.
-const APP_NAME: &str = "أثير";
-const TAGLINE: &str = "مستكشف ملفات سريع لويندوز";
-const AUTHOR: &str = "أحمد داود";
-const AUTHOR_ROLE: &str = "مطوّر ومشرف مشروع أثير";
-const AUTHOR_LINE: &str = "تجربة عربية RTL لويندوز · rzzx08 · Lead Developer";
-
-// The page's own words: Arabic in every build, whatever the UI language is, because this page is
-// Atheer's own.
-const CHECK_UPDATES: &str = "تحقق من التحديثات";
-const STAR_GITHUB: &str = "ضع نجمة لـ أثير على GitHub";
-const CREDIT_LINE: &str = "أحمد داود · © 2026 أحمد داود (التطويرات والتعديلات في أثير) · حقوق النسخة الأصلية © Koimsurai · تراخيص AGPL-3.0 دون أي ضمان";
-const CHANGED_TITLE: &str = "ما الجديد في أثير";
-const CHANGED_1: &str = "واجهة عربية RTL كاملة";
-const CHANGED_1_SUB: &str = "تجربة من اليمين للشمال متطابقة";
-const CHANGED_2: &str = "تبويبات سريعة وبحث عربي ذكي";
-const CHANGED_2_SUB: &str = "نظام تابات وبحث سريع الاستجابة";
-const CHANGED_3: &str = "أداء وإصلاحات الاختصارات";
-const CHANGED_3_SUB: &str = "إصلاحات جوهرية وتحسين";
-const SEE_ALL: &str = "عرض جميع مميزات أثير";
-const UPDATES_TITLE: &str = "التحديثات والتشخيص";
-const CHANNEL_LABEL: &str = "فئة الإصدار";
-const LAST_CHECK: &str = "محدّث · فحصنا النهاردة";
-const AUTO_LABEL: &str = "أظهر الجديد بعد التحديث";
-const AUTO_DESC: &str = "يفتح ملخص المميزات مرة واحدة بعد التحديث";
-const REOPEN_WELCOME: &str = "إعادة فتح صفحة الترحيب";
-const ROUTE_LABEL: &str = "مسار التنزيل: الافتراضي (GitHub مباشرة)";
-const SOURCE_TITLE: &str = "المصدر والحقوق";
-const BUILT_ON: &str = "مبني على مشروع Koimsurai";
-const SOURCE_CODE: &str = "الشيفرة المصدرية";
-const LICENSES: &str = "التراخيص";
-
 
 // Hero card: 241 px tall at 100%, as the design measured it.
 fn hero_h() -> gpui::Pixels {
@@ -85,38 +63,33 @@ fn card_r() -> gpui::Pixels {
 
 /// The hero: the mark, the name, the tagline, the three pills, the two buttons, and the author's
 /// portrait on the card's left edge with the name written over its lower half.
-pub(super) fn hero(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let channel = build_info::built_channel().unwrap_or(Channel::Stable);
+    let rtl = arke_ui::direction::is_rtl();
 
-    let card = div()
-        .debug_selector(|| "about-hero".to_owned())
-        .relative()
-        .w_full()
-        .h(hero_h())
-        .rounded(card_r())
-        .bg(theme::card())
-        .border_1()
-        .border_color(theme::line())
-        .overflow_hidden();
-
-    let side = div()
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .right_0()
+    // The Atheer half: the identity, what the program is, and the two things a reader does here.
+    let identity = div()
+        .flex_1()
+        .min_w_0()
+        .h_full()
         .flex()
         .flex_col()
         .justify_center()
         .items_start()
         .gap(theme::s_12())
-        .pr(theme::scaled_px(28.))
-        .pl(theme::scaled_px(24.))
+        .px(theme::scaled_px(28.))
         .child(
             div()
                 .flex()
                 .items_center()
                 .gap(theme::s_16())
-                .child(img(MARK.clone()).size(theme::scaled_px(62.)).flex_none())
+                .child(
+                    div()
+                        .relative()
+                        .flex_none()
+                        .child(glow(theme::scaled_px(150.), 0.55))
+                        .child(img(MARK.clone()).size(theme::scaled_px(62.))),
+                )
                 .child(
                     div()
                         .flex()
@@ -127,13 +100,13 @@ pub(super) fn hero(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                                 .text_size(theme::scaled_px(34.))
                                 .font_weight(theme::FW_STRONG)
                                 .text_color(theme::text())
-                                .child(readable(APP_NAME)),
+                                .child(readable(t!("settings.about_name").into_owned())),
                         )
                         .child(
                             div()
                                 .text_size(theme::scaled_px(18.))
                                 .text_color(theme::text_muted())
-                                .child(readable(TAGLINE)),
+                                .child(readable(t!("settings.about_tagline").into_owned())),
                         ),
                 ),
         )
@@ -165,7 +138,7 @@ pub(super) fn hero(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                 .gap(theme::s_12())
                 .child(primary_button(
                     "about-check-updates",
-                    CHECK_UPDATES.to_owned(),
+                    t!("settings.about_check").into_owned(),
                     cx.listener(|_, _: &ClickEvent, _, cx| {
                         crate::update::start_check(
                             build_info::built_channel().unwrap_or(Channel::Stable),
@@ -175,68 +148,117 @@ pub(super) fn hero(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                 ))
                 .child(text_button(
                     "about-star",
-                    STAR_GITHUB,
+                    t!("settings.about_star"),
                     |_, _, cx| {
                         super::super::update_page::open_url(build_info::SOURCE_URL, cx);
                     },
                 )),
-        );
+        )
+        // What the check is doing, or what it found: the button looked dead because the answer
+        // never came back to the page. The state was always there (`update::UpdateState`) and the
+        // panel repaints when it changes (`SettingsPanel::new` watches the global).
+        .child(update_line(cx));
 
-    // The portrait: the card's left edge, taller than the card so the head is cut by the top and
-    // the shoulders by the bottom, exactly as the design crops it.
-    let portrait = div()
+    // The photo half: the cut-out, its glow, and the name written over it in four layers. The head
+    // stands above the card's top edge — the card does not clip, so nothing has to be cut for it.
+    let author = div()
         .absolute()
-        .top_0()
-        .bottom_0()
-        .left(theme::scaled_px(-45.))
-        .w(theme::scaled_px(430.))
+        .left(theme::scaled_px(18.))
+        .right(theme::scaled_px(18.))
+        .bottom(theme::scaled_px(14.))
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .items_end()
+        .gap(theme::scaled_px(2.))
         .child(
-            img(if theme::is_dark() {
-                AUTHOR_DARK.clone()
-            } else {
-                AUTHOR_LIGHT.clone()
-            })
-            .size_full()
-            .object_fit(gpui::ObjectFit::Cover),
+            div()
+                .text_size(theme::scaled_px(22.))
+                .font_weight(theme::FW_STRONG)
+                .text_color(theme::text())
+                .child(readable(t!("settings.about_author").into_owned())),
         )
         .child(
             div()
-                .absolute()
-                .left_0()
-                .right_0()
-                .bottom_0()
-                .flex()
-                .flex_col()
-                .gap(theme::s_4())
-                .p(theme::s_16())
-                .child(
-                    div()
-                        .flex()
-                        .items_baseline()
-                        .gap(theme::s_8())
-                        .child(
-                            div()
-                                .text_size(theme::scaled_px(22.))
-                                .font_weight(theme::FW_STRONG)
-                                .text_color(theme::text())
-                                .child(readable(AUTHOR)),
-                        )
-                        .child(
-                            div()
-                                .text_size(theme::scaled_px(14.))
-                                .text_color(theme::text_muted())
-                                .child(readable(AUTHOR_ROLE)),
-                        ),
-                )
-                .child(
-                    div()
-                        .text_size(theme::scaled_px(12.5))
-                        .text_color(theme::text_muted())
-                        .child(readable(AUTHOR_LINE)),
-                ),
+                .text_size(theme::scaled_px(14.))
+                .text_color(theme::text_muted())
+                .child(readable(t!("settings.about_role").into_owned())),
+        )
+        .child(
+            div()
+                .text_size(theme::scaled_px(12.))
+                .text_color(theme::text_muted())
+                .child(readable(t!("settings.about_author_line").into_owned())),
+        )
+        .child(
+            div()
+                .text_size(theme::scaled_px(12.))
+                .text_color(theme::text_subtle())
+                .child(readable(t!("settings.about_author_meta").into_owned())),
         );
 
-    card.child(side).child(portrait).into_any_element()
+    let photo = div()
+        .relative()
+        .flex_none()
+        .w(theme::scaled_px(430.))
+        .h_full()
+        .flex()
+        .items_end()
+        .justify_center()
+        .child(
+            div()
+                .absolute()
+                .bottom(theme::scaled_px(-40.))
+                .child(glow(theme::scaled_px(430.), 0.75)),
+        )
+        .child(
+            img(match (rtl, theme::is_dark()) {
+                (true, true) => AUTHOR_AR_BW.clone(),
+                (true, false) => AUTHOR_AR.clone(),
+                (false, true) => AUTHOR_EN_BW.clone(),
+                (false, false) => AUTHOR_EN.clone(),
+            })
+            .h(theme::scaled_px(262.))
+            .flex_none(),
+        )
+        .child(author);
+
+    let mut card = div()
+        .debug_selector(|| "about-hero".to_owned())
+        .relative()
+        .w_full()
+        .h(hero_h())
+        .rounded(card_r())
+        .bg(theme::card())
+        .border_1()
+        .border_color(theme::line())
+        .flex()
+        .flex_row()
+        .items_center();
+    // The Atheer half comes first in the reading order and the photo second; a right-to-left layout
+    // mirrors that, which is exactly the mirror the page is asked for.
+    card = if rtl {
+        card.child(photo).child(identity)
+    } else {
+        card.child(identity).child(photo)
+    };
+    card.into_any_element()
+}
+
+/// The soft light behind the photo and behind the mark: one warm radial image, drawn at whatever
+/// size the caller asks for. `gpui-pre` has no radial gradient (`color.rs` has the linear one), so
+/// the light is an asset, not a shader.
+fn glow(size: gpui::Pixels, strength: f32) -> AnyElement {
+    div()
+        .absolute()
+        .top(theme::scaled_px(-size.0 / 2.0))
+        .left(theme::scaled_px(-size.0 / 2.0))
+        .child(
+            img(GLOW.clone())
+                .size(size)
+                .opacity(strength),
+        )
+        .into_any_element()
 }
 
 /// The three cards, side by side: what changed, the updates and diagnostics, the source and
@@ -266,7 +288,7 @@ pub(super) fn footer(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
         .justify_center()
         .text_size(theme::fs_12())
         .text_color(theme::text_muted())
-        .child(readable(CREDIT_LINE.to_owned()))
+        .child(readable(t!("settings.about_credit").into_owned()))
         .into_any_element()
 }
 
@@ -382,7 +404,7 @@ fn primary_button(
 /// list (What's New).
 fn changes_card() -> AnyElement {
     frame("about-changes")
-        .child(card_title("✦", CHANGED_TITLE))
+        .child(card_title("✦", t!("settings.about_changed").into_owned()))
         .child(
             div()
                 .flex()
@@ -390,18 +412,18 @@ fn changes_card() -> AnyElement {
                 .gap(theme::s_12())
                 .child(item(
                     "Aa",
-                    CHANGED_1,
-                    CHANGED_1_SUB,
+                    t!("settings.about_c1").into_owned(),
+                    t!("settings.about_c1s").into_owned(),
                 ))
                 .child(item(
                     "▤",
-                    CHANGED_2,
-                    CHANGED_2_SUB,
+                    t!("settings.about_c2").into_owned(),
+                    t!("settings.about_c2s").into_owned(),
                 ))
                 .child(item(
                     "ϟ",
-                    CHANGED_3,
-                    CHANGED_3_SUB,
+                    t!("settings.about_c3").into_owned(),
+                    t!("settings.about_c3s").into_owned(),
                 )),
         )
         .child(div().flex_1())
@@ -412,18 +434,90 @@ fn changes_card() -> AnyElement {
                 .gap(theme::s_4())
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
-                .child(readable(SEE_ALL.to_owned()))
+                .child(readable(t!("settings.about_see_all").into_owned()))
                 .child(readable("‹".to_owned())),
         )
         .into_any_element()
 }
 
+/// The line under "check for updates": what the check is doing now, or what it found — the same
+/// words the Update page uses, because it is the same answer (`update::UpdateState`). A failure is
+/// shown in its own words rather than as "failed", and a version that is found is named.
+fn update_line(cx: &mut Context<SettingsPanel>) -> AnyElement {
+    use crate::update::UpdateState;
+    let state = UpdateState::get(cx);
+    let text = match &state {
+        // Nothing has been asked yet: the card below says when the last check was.
+        UpdateState::Idle => return div().into_any_element(),
+        UpdateState::Failed(why) => why.clone(),
+        UpdateState::Available(release) => {
+            t!("update.available", version = release.version).to_string()
+        }
+        UpdateState::Downloading(release, got, total) => {
+            super::super::update_page::downloading_text(&release.version, *got, *total)
+        }
+        other => {
+            let admin = super::super::update_page::needs_admin(other, cx);
+            super::super::update_page::summary(other, admin)
+        }
+    };
+    div()
+        .mt(theme::s_8())
+        .text_size(theme::fs_11())
+        .text_color(theme::text_muted())
+        .child(text)
+        .into_any_element()
+}
+
 /// "Updates and diagnostics": the channel, the last check, the What's New switch, the setup
 /// guide's button, and where the update comes from.
+/// What the card says while an update is on its way: the percentage while it downloads, and the
+/// button that puts it in once it is here. Other states say nothing here — the line under the check
+/// button already says "up to date" or names the version that is available.
+fn update_progress(cx: &mut Context<SettingsPanel>) -> AnyElement {
+    use crate::update::{self, UpdateState};
+    let state = UpdateState::get(cx);
+    let admin = super::super::update_page::needs_admin(&state, cx);
+    match &state {
+        UpdateState::Downloading(release, got, total) => div()
+            .text_size(theme::fs_12())
+            .text_color(theme::text_muted())
+            .child(readable(super::super::update_page::found_downloading_text(
+                &release.version,
+                *got,
+                *total,
+            )))
+            .into_any_element(),
+        UpdateState::Ready(_, exe) => {
+            let exe = exe.clone();
+            let label = super::super::update_page::restart_label(admin).into_owned();
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_muted())
+                        .child(readable(super::super::update_page::summary(&state, admin))),
+                )
+                .child(primary_button(
+                    "about-restart",
+                    label,
+                    cx.listener(move |_, _: &ClickEvent, _, cx| {
+                        let _ = update::restart(&exe, cx);
+                    }),
+                ))
+                .into_any_element()
+        }
+        _ => div().into_any_element(),
+    }
+}
+
 fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let channel = build_info::built_channel().unwrap_or(Channel::Stable);
     frame("about-updates")
-        .child(card_title("⟳", UPDATES_TITLE))
+        .child(card_title("⟳", t!("settings.about_updates").into_owned()))
         .child(
             div()
                 .flex()
@@ -433,7 +527,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     div()
                         .text_size(theme::fs_13())
                         .text_color(theme::text())
-                        .child(readable(CHANNEL_LABEL.to_owned())),
+                        .child(readable(t!("settings.about_channel").into_owned())),
                 )
                 .child(pill(
                     channel.label().into_owned(),
@@ -445,7 +539,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             div()
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
-                .child(readable(LAST_CHECK.to_owned())),
+                .child(readable(t!("settings.about_last_check").into_owned())),
         )
         .child(
             div()
@@ -456,7 +550,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     div()
                         .text_size(theme::fs_13())
                         .text_color(theme::text())
-                        .child(readable(AUTO_LABEL.to_owned())),
+                        .child(readable(t!("settings.about_auto").into_owned())),
                 )
                 .child(switch("whats-new-auto", p.s.whats_new_auto, |st| {
                     st.whats_new_auto = !st.whats_new_auto;
@@ -466,15 +560,16 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             div()
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
-                .child(readable(AUTO_DESC.to_owned())),
+                .child(readable(t!("settings.about_auto_desc").into_owned())),
         )
+        .child(update_progress(cx))
         .child(div().flex_1())
         .child(
             div()
                 .flex()
                 .child(text_button(
                     "about-reopen-welcome",
-                    REOPEN_WELCOME,
+                    t!("settings.about_reopen").into_owned(),
                     cx.listener(|_, _: &ClickEvent, window, cx| {
                         super::super::welcome::open_guide(window.focused(cx), window, cx);
                     }),
@@ -484,7 +579,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             div()
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
-                .child(readable(ROUTE_LABEL.to_owned())),
+                .child(readable(t!("settings.about_route").into_owned())),
         )
         .into_any_element()
 }
@@ -493,7 +588,7 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
 /// the two links.
 fn source_card() -> AnyElement {
     frame("about-source")
-        .child(card_title("▣", SOURCE_TITLE))
+        .child(card_title("▣", t!("settings.about_source").into_owned()))
         .child(
             div()
                 .flex()
@@ -508,7 +603,7 @@ fn source_card() -> AnyElement {
                     div()
                         .text_size(theme::fs_12())
                         .text_color(theme::text_muted())
-                        .child(readable(BUILT_ON.to_owned())),
+                        .child(readable(t!("settings.about_built_on").into_owned())),
                 ),
         )
         .child(preview())
@@ -520,14 +615,14 @@ fn source_card() -> AnyElement {
                 .gap(theme::s_8())
                 .child(link_row(
                     "about-source-code",
-                    SOURCE_CODE.to_owned(),
+                    t!("settings.about_source_code").into_owned(),
                     |_, _, cx| {
                         super::super::update_page::open_url(build_info::SOURCE_URL, cx);
                     },
                 ))
                 .child(link_row(
                     "about-licenses",
-                    LICENSES.to_owned(),
+                    t!("settings.about_licenses").into_owned(),
                     |_, _, _| open_licenses(),
                 )),
         )
