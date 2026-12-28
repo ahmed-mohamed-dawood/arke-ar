@@ -1,0 +1,417 @@
+From e0cf9ba8cad85a3b5547f7bc2abcac21cecb4466 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:44:22 +0200
+Subject: [PATCH 1/7] tests: K-shared-state
+
+---
+ crates/app/src/tests/source_checks.rs | 60 +++++++++++++++++++++++++++
+ 1 file changed, 60 insertions(+)
+
+diff --git a/crates/app/src/tests/source_checks.rs b/crates/app/src/tests/source_checks.rs
+index 3c2b9d44..62200609 100644
+--- a/crates/app/src/tests/source_checks.rs
++++ b/crates/app/src/tests/source_checks.rs
+@@ -1733,7 +1733,67 @@ const SHARED_STATE: &[(&str, &str)] = &[
+     (
+         "workspace/tabghost.rs SHOWN",
+         "a tab drag; GPUI refreshes the window on every move of a drag",
++    ),    (
++        "brand.rs CUTOUT",
++        "the logo with its background taken out, decoded once; never changes",
+     ),
++    (
++        "op_log.rs LOG_PATH",
++        "where the operation log is, once the app has opened it; a OnceLock",
++    ),
++    (
++        "op_log.rs QUEUE",
++        "the writer thread's queue; never drawn",
++    ),
++    (
++        "op_log.rs RECENT",
++        "the operations in the log when it was opened; read once, never drawn",
++    ),
++    (
++        "prefs.rs ICON_COLOR",
++        "set through prefs::set_icon_color, which calls note_change(cx) and redraws every window",
++    ),
++    (
++        "prefs.rs PREVIEW_COLLAPSED",
++        "set through prefs::set_preview_collapsed, which calls note_change(cx) and redraws every window",
++    ),
++    (
++        "window_motion.rs PLAYING",
++        "the motion being drawn for a window; start() and stop() bracket it and GPUI's own animation in dressed() redraws the frames it covers",
++    ),
++    (
++        "window_motion.rs MAXIMIZED",
++        "whether each window was maximized when it last drew; written from the view's own hook",
++    ),
++    (
++        "window_motion.rs HOOKED",
++        "which windows have their close hook registered; a set, never drawn",
++    ),
++    (
++        "workspace/sidebar/layout.rs SAID",
++        "a once-a-run flag so the notice about a smart folder is said once; never drawn",
++    ),
++    (
++        "workspace/sidebar/tags.rs COUNTS",
++        "counts cached from TagStore, keyed on the store's revision; TagStore notifies and the cache only saves the walk",
++    ),
++    (
++        "workspace/video_backdrop.rs NEXT_RING",
++        "names each ring of frames so two are never taken for one another; a counter",
++    ),
++    (
++        "workspace/prank.rs RUNS",
++        "how many shows this run has played; a counter",
++    ),
++    (
++        "workspace/prank.rs ESCAPES",
++        "the Esc presses counted; input bookkeeping",
++    ),
++    (
++        "workspace/prank.rs LAST_ESC",
++        "when the last Esc came; input bookkeeping",
++    ),
++
+ ];
+ 
+ /// Every static in the app's code outside tests that can change at run time (interior
+-- 
+2.34.1
+
+
+From eb5fd51173f03eb31e936e5679007a49826d00fc Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:44:22 +0200
+Subject: [PATCH 2/7] tests: L-components
+
+---
+ crates/app/src/tests/source_checks.rs | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/crates/app/src/tests/source_checks.rs b/crates/app/src/tests/source_checks.rs
+index 62200609..f8afd13e 100644
+--- a/crates/app/src/tests/source_checks.rs
++++ b/crates/app/src/tests/source_checks.rs
+@@ -273,6 +273,9 @@ fn code_stays_in_its_layer() {
+ 
+ /// The controls that stay local ("file function"), each with why it isn't a component.
+ const STAYS_LOCAL: &[&str] = &[
++    // Settings › About's mark: a picture of the app's logo in the colour the person chose,
++    // not a control. It is named for the card it sits on.
++    "brand.rs about_card_mark",
+     // The About page's three cards: the page's own layout, drawn with `frame()` from the same
+     // file, with no control in them (the buttons inside are `primary_button`/`text_button`).
+     "workspace/settings_panel/about.rs cards",
+@@ -335,6 +338,7 @@ const STAYS_LOCAL: &[&str] = &[
+     "explorer/op_view.rs button",
+     // Shorthands for `op_view::text_button`, which draws a subtle Button.
+     "explorer/op_view.rs failures_toggle",
++    "explorer/op_view.rs explain_button",
+     "explorer/op_view.rs clear_button",
+     "explorer/op_view.rs cancel_button",
+     "explorer/op_view.rs retry_button",
+@@ -383,6 +387,9 @@ const STAYS_LOCAL: &[&str] = &[
+     "properties/cards.rs security_card",
+     "properties/cards.rs space_card",
+     "properties/cards.rs space_card_counting",
++    // The drive page's card, built from the same local `card` as the others: it reports its
++    // height for the window's two-column layout.
++    "properties/cards.rs health_card",
+     // Navigation rows at the sidebar's foot (Home, Settings): a sidebar row's look, with the
+     // current place's selection.
+     "workspace/home_page.rs render_home_button",
+@@ -395,11 +402,22 @@ const STAYS_LOCAL: &[&str] = &[
+     // dropdown); `card` is a settings row, not the Card component.
+     "workspace/report_page.rs report_card",
+     "workspace/settings_panel/rows.rs card",
++    // The settings pages' card: a raised fill, the card corner, dividers between its rows and
++    // their icon and trailing columns lined up; `card` above is a settings row.
++    "workspace/settings_panel/rows.rs card_surface",
++    // A heading and its cards, one under the other a `card_gap` apart: the page's layout, and
++    // each card is `card_surface`.
++    "workspace/settings_panel/rows.rs group_cards",
++    // The words of a link row (a semibold title over a muted second line), not a control.
++    "workspace/settings_panel/rows.rs card_row_text",
+     "workspace/settings_panel/appearance.rs font_card",
+     "workspace/settings_panel/search_page.rs search_history_card",
+     "workspace/update_page.rs update_card",
+     // Columns as toggled chips filled with the accent: no component has that look.
+     "workspace/settings_panel/sorting.rs column_toggles",
++    // A line of the form: its title, then its chips in a wrapping row; each chip is a
++    // components Button (`chip`).
++    "workspace/settings_panel/sync_jobs.rs chips_line",
+     // Shorthands for `switch_with`, which draws the Switch component.
+     "workspace/settings_panel/rows.rs switch",
+     "workspace/settings_panel/rows.rs flyout_switch",
+-- 
+2.34.1
+
+
+From c339e3b81d00caf3c9b754a141bae69d4baa7d9c Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:44:22 +0200
+Subject: [PATCH 3/7] tests: M-globals
+
+---
+ crates/app/src/tests/source_checks.rs | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/crates/app/src/tests/source_checks.rs b/crates/app/src/tests/source_checks.rs
+index f8afd13e..cb75ca52 100644
+--- a/crates/app/src/tests/source_checks.rs
++++ b/crates/app/src/tests/source_checks.rs
+@@ -2096,7 +2096,23 @@ const NOT_DRAWN: &[(&str, &str)] = &[
+     (
+         "workspace/whats_new_page.rs StartupDone",
+         "What's new was decided on at startup; never drawn",
++    ),    (
++        "shelf.rs ShelfUndo",
++        "the clear-all offer: set and removed in the shelf's own handlers (clear_shelf_all, put_back_on_shelf, clear_shelf_all_asked), each of which calls cx.notify() on the workspace that draws it",
++    ),
++    (
++        "smart_assist.rs SmartAssist",
++        "the assistant's state is changed in place through its own Mutex, Cell and RefCell (change, set_explanation, say), never through cx.set_global, so a view following it could not be told; the page that writes it refreshes (say calls cx.refresh_windows())",
++    ),
++    (
++        "smart_assist.rs Said",
++        "set through smart_assist::say, which writes a RefCell and then calls cx.refresh_windows(); the write itself cannot notify, and does not need to",
++    ),
++    (
++        "workspace/shelf_view/card.rs ShelfClearAsked",
++        "a clear-all press waiting for its second: set and removed in the shelf card's own handlers, each of which calls cx.notify() on the workspace that draws it",
+     ),
++
+ ];
+ 
+ /// Every GPUI global in the app's code outside tests (`impl Global for T`) is followed by the
+-- 
+2.34.1
+
+
+From 6e458da4b66ef6ed9d18eb30a4191c823b1fa683 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:44:22 +0200
+Subject: [PATCH 4/7] tests: N-smart-assist
+
+---
+ crates/app/src/tests.rs | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/crates/app/src/tests.rs b/crates/app/src/tests.rs
+index a96eedd7..902bba16 100644
+--- a/crates/app/src/tests.rs
++++ b/crates/app/src/tests.rs
+@@ -3020,6 +3020,11 @@ fn setup_workspace_services(
+     cx.executor().allow_parking();
+     cx.update(|cx| {
+         crate::commands::init(&crate::settings::SettingsStore::global(cx), cx);
++        // The assistant the window's own startup installs (lib.rs), with no folder of its own:
++        // nothing is read and no socket is opened until something asks for it. The settings
++        // pages read it while they draw (`SmartAssist::global`), so a window without it panics
++        // on the first settings page.
++        crate::smart_assist::SmartAssist::init(cx, None);
+     });
+     cx.add_window_view(move |window, cx| {
+         Workspace::new(
+-- 
+2.34.1
+
+
+From 119499e2209cd01ee404fc2bbc36fd5ac97d2fdb Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:44:22 +0200
+Subject: [PATCH 5/7] tests: O-settings
+
+---
+ crates/app/src/settings/read.rs | 56 +++++++++++++++++++++++++++++++++
+ 1 file changed, 56 insertions(+)
+
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index f60c45d5..bc51cd56 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -223,6 +223,9 @@ settings! {
+         search_network_auto
+         dav_redirects place_names favorite_names favorite_icons sidebar_collapsed
+         sidebar_peek sidebar_follow
++        // Fields of `Settings` that the lists left out: their key stayed in `other` and was
++        // written back from there, so a file this version wrote did not read back as itself.
++        hams_guide_seen hams_motion
+         layout_tip_seen font font_weight text_size background_image background_opacity
+         background_video background_video_paused background_video_pause_unfocused
+         background_video_fps
+@@ -262,6 +265,9 @@ settings! {
+         remote_places insecure_http hidden_places place_order tags column_order
+         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
+         home_hidden home_folded
++        // The dock's own order of its apps: a list, read as one so an app this version does not
++        // know keeps its place. It was out of every list, so the order in the file was never read.
++        dock_apps
+         menu_hidden menu_order menu_layout menu_pinned recent_commands open_with_extra
+         smart_folders folder_limits sync_jobs;
+     unset_or_lists:
+@@ -271,3 +277,53 @@ settings! {
+     commands:
+         commands;
+ }
++
++#[cfg(test)]
++mod tests {
++    /// Every field of [`Settings`] is read by one of the lists above.
++    ///
++    /// The macro takes the struct apart by hand, and its `..` lets a field no list names go on
++    /// compiling: the field keeps its default for ever, and its key is written back from `other`
++    /// instead of being read (`hams_motion`, and `dock_apps`, whose order was never read at all).
++    /// The lists name fields as bare words, so the source is the only place to check it.
++    #[test]
++    fn every_field_of_settings_is_read() {
++        let settings = include_str!("../settings.rs");
++        let start = settings
++            .find("pub(crate) struct Settings {")
++            .expect("Settings");
++        let body = &settings[start..];
++        let body = &body[..body.find("\n}\n").expect("the end of Settings")];
++        let fields: Vec<&str> = body
++            .lines()
++            .filter_map(|line| line.strip_prefix("    pub(crate) "))
++            .filter_map(|field| field.split(':').next())
++            .filter(|name| {
++                !name.is_empty()
++                    && name
++                        .chars()
++                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
++            })
++            .collect();
++        assert!(fields.len() > 100, "found too few fields: {}", fields.len());
++
++        let source = include_str!("read.rs");
++        let lists = &source[source.find("settings! {").expect("the lists")..];
++        let lists = &lists[..lists.find("\n}\n").expect("the end of the lists")];
++        // The words, without the comments: a comment that names a field would hide it.
++        let named: std::collections::HashSet<&str> = lists
++            .lines()
++            .map(|line| line.split("//").next().unwrap_or_default())
++            .flat_map(|line| {
++                line.split(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'))
++            })
++            .collect();
++        // `other` and `kept` are not settings, and `version` is read by name beside the lists.
++        let missing: Vec<&&str> = fields
++            .iter()
++            .filter(|field| !named.contains(**field))
++            .filter(|field| !matches!(**field, "other" | "kept" | "version"))
++            .collect();
++        assert!(missing.is_empty(), "fields no list reads: {missing:?}");
++    }
++}
+-- 
+2.34.1
+
+
+From cbd238a0118391cbb3f64181e579fbab95fea160 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:44:22 +0200
+Subject: [PATCH 6/7] tests: P-sidebar-and-migration-tests
+
+---
+ crates/app/src/layout.rs   | 6 +++++-
+ crates/app/src/settings.rs | 6 +++++-
+ 2 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/crates/app/src/layout.rs b/crates/app/src/layout.rs
+index 61101055..260334e7 100644
+--- a/crates/app/src/layout.rs
++++ b/crates/app/src/layout.rs
+@@ -1070,6 +1070,8 @@ mod tests {
+                 Item::ThisPc,
+                 Item::Favorites,
+                 Item::Network,
++                Item::Smart,
++                Item::Tags,
+                 Item::Tabs
+             ]
+         );
+@@ -1132,7 +1134,9 @@ mod tests {
+                 "shelf",
+                 "this_pc",
+                 "tabs",
+-                "network"
++                "network",
++                "smart_folders",
++                "tags"
+             ]
+         );
+         // The pane bar's two segments are one stored list, each ordered by its own keys.
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index f0ab5d35..bf1d36fc 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -6028,7 +6028,11 @@ mod tests {
+         assert!(current.single_window);
+         assert_eq!(current.menu_pin_owners["x"], "-");
+         assert!(current.other.is_empty(), "the old key is still dropped");
+-        assert_eq!(read(br#"{"version": 7}"#).version, 7);
++        // A file of this version keeps its number; only an older one is migrated.
++        assert_eq!(
++            read(format!(r#"{{"version": {SETTINGS_VERSION}}}"#).as_bytes()).version,
++            SETTINGS_VERSION
++        );
+         assert_eq!(
+             Settings::default().version,
+             SETTINGS_VERSION,
+-- 
+2.34.1
+
+
+From 2528c4b124a7f305876f2743d54b4bec38fed03f Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Tue, 29 Dec 2026 00:44:22 +0200
+Subject: [PATCH 7/7] tests: Q-arrange-sidebar-sections
+
+---
+ crates/app/src/tests/arrange.rs | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/crates/app/src/tests/arrange.rs b/crates/app/src/tests/arrange.rs
+index 5a7b1be8..8d08d7f0 100644
+--- a/crates/app/src/tests/arrange.rs
++++ b/crates/app/src/tests/arrange.rs
+@@ -261,13 +261,15 @@ fn shift_alt_moves_a_sidebar_section_and_says_where(cx: &mut TestAppContext) {
+             "recycle_bin",
+             "shelf",
+             "network",
++            "smart_folders",
++            "tags",
+             "tabs"
+         ]
+     );
+     assert_eq!(cursor(cx).as_deref(), Some("section-this-pc-header"));
+ 
+     // The Shelf and the Recycle Bin, in the bottom row, aren't among them.
+-    assert!(told(cx, &crate::layout::moved_text(Item::ThisPc, 1, 5)));
++    assert!(told(cx, &crate::layout::moved_text(Item::ThisPc, 1, 7)));
+     assert!(drawn(cx, "sidebar-foot") && current(cx).sidebar_foot.is_none());
+     // Back down: the built-in order again, nothing stored.
+     cx.simulate_keystrokes("alt-shift-down");
+@@ -289,11 +291,13 @@ fn shift_alt_moves_a_sidebar_section_and_says_where(cx: &mut TestAppContext) {
+             "recycle_bin",
+             "shelf",
+             "this_pc",
++            "network",
++            "smart_folders",
+             "tabs",
+-            "network"
++            "tags"
+         ]
+     );
+-    assert!(told(cx, &crate::layout::moved_text(Item::Tabs, 3, 5)));
++    assert!(told(cx, &crate::layout::moved_text(Item::Tabs, 5, 7)));
+     assert!(drawn(cx, "sidebar-places-below"));
+     assert!(bounds(cx, "network-header").top() > bounds(cx, "tabs-header").top());
+     // Right under the tabs, with the free room below it (#1091).
+-- 
+2.34.1
