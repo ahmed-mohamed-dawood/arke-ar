@@ -1,0 +1,96 @@
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index c33d8e6d..a5bd38b4 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! Settings › About and updates, drawn as Atheer's own page: a hero card with the author's
+ //! portrait, three cards under it, and the credit line at the bottom. One screen, no scrolling.
+ //!
+diff --git a/crates/core/tests/duplicates_real.rs b/crates/core/tests/duplicates_real.rs
+index ce0295fd..65700fed 100644
+--- a/crates/core/tests/duplicates_real.rs
++++ b/crates/core/tests/duplicates_real.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! A scan of a real folder: three files, two of them the same, one that differs.
+ //!
+ //! The unit tests in `duplicates` run on a fake file system, which says the logic is right but not
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 39971d76..4796ccd2 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! **A stand-in for the type checker, not for the product.** The dock's real system layer is
+ //! `crate::windows::dock::system`, which only exists on Windows; this file has the same names and
+ //! the same signatures and answers with nothing.
+diff --git a/crates/platform/src/dock/typecheck_taskbar_stub.rs b/crates/platform/src/dock/typecheck_taskbar_stub.rs
+index 0234c0da..45cbc26e 100644
+--- a/crates/platform/src/dock/typecheck_taskbar_stub.rs
++++ b/crates/platform/src/dock/typecheck_taskbar_stub.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! **A stand-in for the type checker, not for the product.** See `typecheck_stub.rs`; this is the
+ //! taskbar half of the same idea.
+ #![allow(dead_code)]
+diff --git a/crates/platform/src/queue.rs b/crates/platform/src/queue.rs
+index fd183b07..cfc9e67f 100644
+--- a/crates/platform/src/queue.rs
++++ b/crates/platform/src/queue.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! The operation queue: one line every file operation waits in (#52, #54).
+ //!
+ //! The engine's jobs (copies, moves, deletes, and whatever else is long enough to be worth a card)
+diff --git a/crates/platform/src/queue/claim.rs b/crates/platform/src/queue/claim.rs
+index 0f423ec3..51226071 100644
+--- a/crates/platform/src/queue/claim.rs
++++ b/crates/platform/src/queue/claim.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! What a job holds while it runs, and what that makes wait.
+ //!
+ //! A job touches physical drives and items. Two jobs are in each other's way when one's items are
+diff --git a/crates/platform/src/queue/txn.rs b/crates/platform/src/queue/txn.rs
+index 63892964..028daf08 100644
+--- a/crates/platform/src/queue/txn.rs
++++ b/crates/platform/src/queue/txn.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! Transactional file operations (#53): the stages a copy or a move goes through, and the two
+ //! rules that keep a failure from costing data.
+ //!
+diff --git a/crates/platform/src/windows/copy_speed.rs b/crates/platform/src/windows/copy_speed.rs
+index 7360ef42..379f8cb4 100644
+--- a/crates/platform/src/windows/copy_speed.rs
++++ b/crates/platform/src/windows/copy_speed.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! A copy of a real folder, timed, for measuring this engine on a real machine (#2750).
+ //!
+ //! Ignored by default: it needs a folder to copy, somewhere to copy it to, and it writes gigabytes.
