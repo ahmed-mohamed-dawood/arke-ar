@@ -1,0 +1,96 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index a3ac1912..263f12e0 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -2440,24 +2440,9 @@ impl Render for Dock {
+                             .unwrap_or_default(),
+                         picture: picture.clone(),
+                     },
+-                    |dragged: &DraggedApp, _, _, _| {
+-                        let drag_ghost = div()
+-                            .size(px(layout::ICON_REST))
+-                            .rounded(px(12.0))
+-                            .flex()
+-                            .items_center()
+-                            .justify_center()
+-                            .bg(theme::paper());
+-                        let drag_ghost = match dragged.picture.clone() {
+-                            Some(picture) => drag_ghost.child(img(picture).size(px(layout::ICON_REST))),
+-                            None => drag_ghost.child(
+-                                div()
+-                                    .text_size(theme::fs_11())
+-                                    .text_color(theme::text())
+-                                    .child(dragged.name.clone()),
+-                            ),
+-                        };
+-                        drag_ghost
++                    |dragged: &DraggedApp, _offset, _window, cx| {
++                        let dragged = dragged.clone();
++                        cx.new(|_| DragGhost { dragged })
+                     },
+                 )
+                 // A right click on the icon is that app's own list: what it can do is about the
+@@ -2805,3 +2790,31 @@ impl Dock {
+         )
+     }
+ }
++
++/// The picture that follows the pointer while an icon is dragged along the row: the app itself,
++/// drawn as an entity because `on_drag`'s constructor answers with one.
++#[derive(Clone)]
++struct DragGhost {
++    dragged: DraggedApp,
++}
++
++impl Render for DragGhost {
++    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
++        let ghost = div()
++            .size(px(layout::ICON_REST))
++            .rounded(px(12.0))
++            .flex()
++            .items_center()
++            .justify_center()
++            .bg(theme::paper());
++        match self.dragged.picture.clone() {
++            Some(picture) => ghost.child(img(picture).size(px(layout::ICON_REST))),
++            None => ghost.child(
++                div()
++                    .text_size(theme::fs_11())
++                    .text_color(theme::text())
++                    .child(self.dragged.name.clone()),
++            ),
++        }
++    }
++}
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 69e7f7db..96db0d57 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -401,27 +401,6 @@ pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
+-/// one that is running and says what the other would need, rather than offering a choice that
+-/// would do nothing when picked.
+-pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+-    card(
+-        Icon::WindowStart,
+-        t!("settings.dock_kind"),
+-        Some(t!("settings.dock_kind_desc")),
+-        div()
+-            .flex()
+-            .items_center()
+-            .gap(crate::theme::s_8())
+-            .child(
+-                div()
+-                    .text_size(crate::theme::fs_12())
+-                    .text_color(crate::theme::text())
+-                    .child(t!("settings.dock_kind_atheer")),
+-            )
+-            .into_any_element(),
+-    )
+-}
+ 
+ /// How solid that glass is.
+ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
