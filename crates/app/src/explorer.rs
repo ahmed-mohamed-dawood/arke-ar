@@ -84,7 +84,7 @@ mod paste_data;
 mod path_bar;
 mod path_edit;
 pub(crate) mod photos;
-pub(crate) mod preview;
+mod preview;
 mod program_marks;
 mod reads;
 mod refresh_flash;

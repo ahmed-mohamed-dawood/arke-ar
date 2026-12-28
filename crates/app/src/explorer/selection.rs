@@ -829,28 +829,6 @@ impl Explorer {
         }
     }
 
-    /// The pictures of the folder shown, in the order the list has them: what Next and Previous
-    /// step through in the viewer (`crate::viewer`). `path` on its own when the folder shown isn't
-    /// its folder (a picture opened from Home, from a favorite in the sidebar, or from a search in
-    /// another folder): there is nothing of that folder's to step through here.
-    pub(crate) fn pictures_in_order(&self, path: &Path) -> Vec<PathBuf> {
-        let (Some(model), Some(view)) = (self.model.as_ref(), self.view()) else {
-            return vec![path.to_path_buf()];
-        };
-        if arke_core::path::parent(path).as_deref() != Some(model.path.as_path()) {
-            return vec![path.to_path_buf()];
-        }
-        let pictures: Vec<PathBuf> = view
-            .iter()
-            .filter(|entry| !entry.is_dir_like() && crate::viewer::is_picture_name(&entry.name))
-            .map(|entry| model.path.join(&*entry.name))
-            .collect();
-        if pictures.is_empty() {
-            return vec![path.to_path_buf()];
-        }
-        pictures
-    }
-
     /// Opens with the default app, in this view's sort order (Photos steps through the folder in
     /// it). ShellExecuteExW loads third-party shell extensions, so it runs on a dedicated STA
     /// thread. Shortcuts (`.lnk`) to folders open in Arke instead of Explorer, and so do archives
@@ -874,14 +852,6 @@ impl Explorer {
         }
         // Opened files rank first among same-name results in "This PC" search.
         crate::search_history::SearchHistory::record(&path, false, cx);
-        // A picture opens in Atheer's own viewer, in an Atheer window, instead of in the program
-        // Windows has for the type. The folder's pictures come with it, so Next and Previous walk
-        // them in the order the list shows.
-        if crate::viewer::is_picture(&path) {
-            let order = self.pictures_in_order(&path);
-            crate::viewer::open(path, order, &self.services, cx);
-            return;
-        }
         let shell = Arc::clone(&self.services.shell);
         let tx = self.events_tx.clone();
         let archive = as_folder(&path);
@@ -962,14 +932,6 @@ impl Explorer {
         }
         for path in &files {
             crate::search_history::SearchHistory::record(path, false, cx);
-        }
-        // Pictures all: Atheer's own viewer, the first of them shown, as one picture opens.
-        if files.iter().all(|path| crate::viewer::is_picture(path))
-            && let Some(first) = files.first().cloned()
-        {
-            let order = self.pictures_in_order(&first);
-            crate::viewer::open(first, order, &self.services, cx);
-            return;
         }
         let shell = Arc::clone(&self.services.shell);
         let tx = self.events_tx.clone();
