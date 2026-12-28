@@ -106,6 +106,7 @@ mod disk_turns;
 #[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock;
 #[cfg(any(windows, feature = "dock-typecheck"))]
+mod dock_search;
 mod dock_taskbar;
 mod drive_check;
 mod drive_looks;
