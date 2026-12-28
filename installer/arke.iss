@@ -126,6 +126,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "atheer.exe.new"; Flags: ignoreversion; AfterInstall: PutNewIn
+; The dock's program (`crates/app/src/opentaskbar.rs`): OpenTaskBar's own release build, which the
+; release workflow downloads at a pinned hash. It is not in the repository, so a setup made without
+; it leaves the line out (`skipifsourcedoesntexist`), and the app unpacks the copy built into the exe
+; instead.
+Source: "..\crates\app\assets\dock\OpenTaskBar.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [UninstallDelete]
 ; Setup only knows atheer.exe.new.

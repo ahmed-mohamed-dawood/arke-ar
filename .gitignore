@@ -2,3 +2,6 @@
 *.pdb
 /dist
 /dist-fast
+
+# The dock's program, downloaded by the release build (`bundled-dock` in crates/app/Cargo.toml)
+/crates/app/assets/dock/OpenTaskBar.exe

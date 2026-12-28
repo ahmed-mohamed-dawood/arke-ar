@@ -195,14 +195,16 @@ pub(crate) fn follow_autostart_setting(
     .detach();
 }
 
-/// The dock (`Settings::dock_on`): when on, its window opens above the taskbar and stays; when off
-/// it closes, and the taskbar comes back. The taskbar's own two switches are followed the same way
-/// while the dock runs. Windows only, where the dock is (`dock.rs`).
+/// The dock (`Settings::dock_on`): when on, OpenTaskBar is started above the taskbar, which is left
+/// exactly as it is; when off it is stopped cleanly and the taskbar comes back. The taskbar's own two
+/// switches are followed the same way while the dock Arke draws itself runs. Windows only.
 #[cfg(windows)]
 pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
     let mut applied: Option<bool> = None;
     // The taskbar switches as the taskbar was last moved for: custom, hide.
     let mut taskbar: Option<(bool, bool)> = None;
+    // The dock rows as OpenTaskBar's settings file last got them.
+    let mut mirrored: Option<crate::opentaskbar::Essentials> = None;
     cx.observe(store, move |store, cx| {
         let store = store.read(cx);
         // Before settings load the values are defaults; a copy started with `--dock` is showing
@@ -216,13 +218,25 @@ pub(crate) fn follow_dock_setting(store: &gpui::Entity<settings::SettingsStore>,
             store.settings.dock_taskbar_custom,
             store.settings.dock_hide_taskbar,
         );
+        // The dock's settings are its program's: a row turned while it is up is written to its file
+        // and the dock reads the file again, without a restart (`opentaskbar.rs`).
+        let essentials = crate::opentaskbar::Essentials::of(&store.settings);
         if applied != Some(wanted) {
             let first = applied.is_none();
             applied = Some(wanted);
             // A copy started with `--dock` is showing it already; the default is off.
             if !(first && !wanted) {
-                crate::dock::set_open(wanted, cx);
+                if crate::opentaskbar::BUILTIN_DOCK_ENABLED {
+                    crate::dock::set_open(wanted, cx);
+                } else {
+                    // Started with the rows' values already written for it, and stopped cleanly.
+                    crate::opentaskbar::set_running(wanted, &store.settings);
+                }
             }
+            mirrored = Some(essentials);
+        } else if wanted && mirrored != Some(essentials) {
+            mirrored = Some(essentials);
+            crate::opentaskbar::mirror(&store.settings);
         }
         // The taskbar follows its two switches while the dock runs: put back as it was and moved
         // again, so a switch turned with the dock up takes effect at once. This is also what moves

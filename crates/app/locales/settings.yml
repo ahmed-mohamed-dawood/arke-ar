@@ -1008,8 +1008,26 @@ settings.dock:
   en: Dock
   ar: "الدوك"
 settings.dock_desc:
-  en: "A floating bar of your pinned apps and the windows that are open, just above the taskbar. The taskbar moves out of its way while the dock is up, and comes back when it closes."
-  ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام مباشرة. شريط المهام بيتنحّى عن طريقه وهو شغال، ويرجع زي ما كان لما يتقفل."
+  en: "A floating bar of your pinned apps and the windows that are open, just above the taskbar. It runs OpenTaskBar, the open-source dock, which stands beside the Windows taskbar and leaves it as it is."
+  ar: "شريط عايم فيه تطبيقاتك المثبّتة والنوافذ المفتوحة، فوق شريط المهام مباشرة. شغّال بـ OpenTaskBar، الدوك المفتوح المصدر، اللي بيقف جنب شريط مهام ويندوز ويسيبه زي ما هو."
+settings.dock_settings:
+  en: "The dock's own settings"
+  ar: "إعدادات الدوك نفسها"
+settings.dock_settings_desc:
+  en: "Widgets, themes, monitors and the rest of what the dock can do are set in OpenTaskBar's own window."
+  ar: "الودجتس والثيمات والشاشات وباقي اللي الدوك بيعمله بتتظبط في نافذة OpenTaskBar نفسها."
+settings.dock_settings_open:
+  en: "Open"
+  ar: "افتح"
+settings.dock_restore:
+  en: "Windows taskbar back"
+  ar: "رجوع شريط مهام ويندوز"
+settings.dock_restore_desc:
+  en: "Puts Windows' own taskbar back and closes the dock: the same as the dock's own restore."
+  ar: "بيرجّع شريط مهام ويندوز ويقفل الدوك، زي الاسترجاع اللي جوه الدوك نفسه."
+settings.dock_restore_button:
+  en: "Restore"
+  ar: "استرجاع"
 settings.dock_place:
   en: "Where the dock stands"
   ar: "مكان الدوك"

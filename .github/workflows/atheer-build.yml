@@ -44,11 +44,27 @@ jobs:
         run: cargo xtask licenses
       - name: Check locale files
         run: cargo xtask i18n check
+      # The dock Arke ships (`crates/app/src/opentaskbar.rs`): OpenTaskBar's own release build, at a
+      # pinned version and hash, put where `bundled-dock` builds it into the exe from. The copy is
+      # not in the repository (`.gitignore`): this step is what puts it there.
+      - name: Fetch OpenTaskBar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/alztrk/opentaskbar/releases/download/v0.3.8-stable/OpenTaskbar-x64.exe'
+          $expected = '51369b698bdf75e00f6d9a4493430ac0c452bd0e8daead21affe5cb4eebcea36'
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'crates/app/assets/dock'
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          $out = Join-Path $dir 'OpenTaskBar.exe'
+          Invoke-WebRequest -Uri $url -OutFile $out
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $out).Hash.ToLowerInvariant()
+          if ($hash -cne $expected) { throw "OpenTaskBar-x64.exe failed its pinned SHA-256 check ($hash)." }
+          Write-Host 'OpenTaskBar v0.3.8-stable fetched and verified.'
       # The check comes before the build, on the same Windows runner: an import behind
       # cfg(windows) that names a module which is not there passes every Linux check and then
       # costs the whole build. A check is minutes; the build it saves is half an hour.
       - name: Check the app compiles for Windows
-        run: cargo check --locked --package arke-app --target x86_64-pc-windows-msvc
+        run: cargo check --locked --features bundled-dock --package arke-app --target x86_64-pc-windows-msvc
       - name: Select next stable version
         id: version
         shell: pwsh
@@ -85,7 +101,7 @@ jobs:
           ARKE_CHANNEL: stable
           ARKE_RELEASES_REPO: ahmed-mohamed-dawood/arke-ar
           ARKE_VERSION: ${{ steps.version.outputs.version }}
-        run: cargo build --locked --release --package arke-app --bin atheer
+        run: cargo build --locked --features bundled-dock --release --package arke-app --bin atheer
       - name: Check executable and embedded version
         shell: pwsh
         env:

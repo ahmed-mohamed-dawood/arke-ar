@@ -464,6 +464,36 @@ pub(super) fn dock_magnify(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
     )
 }
 
+/// OpenTaskBar's own settings window: everything the dock's program has that the rows above do not
+/// cover (widgets, themes, monitors, and the rest), set where it sets it.
+pub(super) fn dock_settings(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Settings,
+        t!("settings.dock_settings"),
+        Some(t!("settings.dock_settings_desc")),
+        text_button("dock-settings", t!("settings.dock_settings_open"), |_, _, _| {
+            if !crate::opentaskbar::open_settings() {
+                log::warn!("OpenTaskBar's settings window could not be opened");
+            }
+        }),
+    )
+}
+
+/// Windows' own taskbar back, and the dock closed: OpenTaskBar's `--restore`, which waits up to
+/// three seconds for a dock that is running, so it runs off the UI thread.
+pub(super) fn dock_restore(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Restore,
+        t!("settings.dock_restore"),
+        Some(t!("settings.dock_restore_desc")),
+        text_button("dock-restore", t!("settings.dock_restore_button"), |_, _, _| {
+            crate::explorer::spawn_thread("opentaskbar-restore", || {
+                crate::opentaskbar::restore_taskbar();
+            });
+        }),
+    )
+}
+
 pub(super) fn tray_icon(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
         Icon::Tray,

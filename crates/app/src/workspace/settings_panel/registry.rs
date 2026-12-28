@@ -1448,8 +1448,10 @@ pub(super) static ROWS: &[Row] = &[
         "settings.dock_taskbar_custom",
         startup::dock_taskbar_custom,
     )
-    // The dock is Windows only, and so is the taskbar it moves.
-    .when(|_| cfg!(windows))
+    // The taskbar the dock drawn in `dock.rs` moves out of its way; OpenTaskBar's dock stands
+    // beside it and leaves it alone, so these two have nothing to move and are not shown
+    // (`opentaskbar.rs`).
+    .when(|_| cfg!(windows) && crate::opentaskbar::BUILTIN_DOCK_ENABLED)
     .words(&["taskbar", "dock", "auto hide"])
     .holds(on_off!(dock_taskbar_custom)),
     Row::new(
@@ -1459,10 +1461,32 @@ pub(super) static ROWS: &[Row] = &[
         startup::dock_taskbar_hidden,
     )
     // Hiding it altogether is a choice inside "move it aside": with that off, this one means
-    // nothing.
-    .when(|p| cfg!(windows) && p.s.dock_taskbar_custom)
+    // nothing, and with OpenTaskBar's dock nothing moves the taskbar at all (`opentaskbar.rs`).
+    .when(|p| {
+        cfg!(windows)
+            && p.s.dock_taskbar_custom
+            && crate::opentaskbar::BUILTIN_DOCK_ENABLED
+    })
     .words(&["taskbar", "dock", "hide"])
     .holds(on_off!(dock_hide_taskbar)),
+    // OpenTaskBar's own settings window, and its restore: the dock's program has more than the
+    // rows here, and putting the taskbar back is its own action (`opentaskbar.rs`).
+    Row::new(
+        (P::Dock, G::Dock, 60),
+        "dock-settings",
+        "settings.dock_settings",
+        startup::dock_settings,
+    )
+    .words(&["dock", "opentaskbar", "settings", "widgets", "themes"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 61),
+        "dock-restore",
+        "settings.dock_restore",
+        startup::dock_restore,
+    )
+    .words(&["dock", "taskbar", "restore", "back"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
     // Sidebar and Home.
     Row::new(
         (P::SidebarHome, G::Sidebar, 10),
