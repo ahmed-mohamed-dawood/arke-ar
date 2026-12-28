@@ -1,0 +1,34 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 263f12e..ffe2645 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -86,7 +86,10 @@ const RUNNING_GAP: f32 = 5.0;
+ /// How far the pointer's growth carries along the row, in cells: the icon under the pointer is
+ /// the largest, the ones beside it take a share of it by their distance, and the ones past this
+ /// keep their own size. A dock is read by that curve, not by one icon standing alone.
+-const MAGNIFY_REACH: f32 = 2.5;
++const MAGNIFY_REACH: f32 = 1.2;
++/// The most a neighbour grows, as a share of the pointer's own growth: a hint of movement beside
++/// the icon, never a second icon growing.
++const NEIGHBOUR_GROWTH: f32 = 0.25;
+ /// The growth one step of the app's own spring is worth, as a share of an icon: `Swell` grows a
+ /// thing by a quarter, and the dock's curve is asked for as a share of that.
+ const SWELL_GROWTH: f32 = 0.25;
+@@ -2401,7 +2404,16 @@ impl Render for Dock {
+                     .position(|slot| *slot == Some(ix))
+                     .and_then(|at| centres.get(at).copied())
+                     .map_or(0.0, |centre| {
+-                        layout::falloff((centre - pointer).abs(), reach)
++                        let away = (centre - pointer).abs();
++                        // The icon under the pointer grows all the way; a neighbour grows a little
++                        // and nothing else moves. The falloff alone gave the immediate neighbour
++                        // 0.65 of the growth — at 150% that is nearly twice its size — and with a
++                        // reach of 2.5 cells the whole row grew and re-centred together.
++                        if away <= side / 2.0 {
++                            1.0
++                        } else {
++                            layout::falloff(away, reach).min(NEIGHBOUR_GROWTH)
++                        }
+                     }),
+                 None => 0.0,
+             };
