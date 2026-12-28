@@ -50,6 +50,7 @@ mod conflicts;
 mod dialog_keys;
 mod dividers;
 mod drag_threshold;
+mod editor_arabic;
 mod drive_check;
 mod drive_icons;
 mod edit_layout;

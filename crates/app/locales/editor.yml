@@ -1,0 +1,65 @@
+_version: 2
+# UI text: the editor's own window — the status bar, and the bar that asks about text not saved
+# yet before the window closes.
+
+cmd.edit_text:
+  en: "Open in the editor"
+  ar: "افتح في المحرر"
+
+editor.find_placeholder:
+  en: "Find"
+  ar: "ابحث"
+editor.replace_placeholder:
+  en: "Replace with"
+  ar: "استبدل بـ"
+editor.find_count:
+  en: "%{at} of %{total}"
+  ar: "%{at} من %{total}"
+editor.find_none:
+  en: "No matches"
+  ar: "لا نتائج"
+editor.find_next:
+  en: "Next"
+  ar: "التالي"
+editor.find_previous:
+  en: "Previous"
+  ar: "السابق"
+editor.replace_one:
+  en: "Replace"
+  ar: "استبدل"
+editor.replace_all:
+  en: "Replace all"
+  ar: "استبدل الكل"
+editor.close:
+  en: "Close"
+  ar: "إغلاق"
+editor.window_title:
+  en: "Daftar — %{name}"
+  ar: "دفتر — %{name}"
+editor.caret_position:
+  en: "Line %{line}, column %{column}"
+  ar: "سطر %{line}، عمود %{column}"
+editor.encoding:
+  en: "UTF-8"
+  ar: "UTF-8"
+editor.wrap_on:
+  en: "Wrap on"
+  ar: "اللف مفعّل"
+editor.wrap_off:
+  en: "Wrap off"
+  ar: "اللف متوقف"
+editor.unsaved:
+  en: "This text is not saved yet."
+  ar: "لم يُحفظ هذا النص بعد."
+editor.save_and_open:
+  en: "Save and open"
+  ar: "حفظ وفتح"
+editor.cancel:
+  en: "Cancel"
+  ar: "إلغاء"
+editor.save_and_close:
+  en: "Save and close"
+  ar: "حفظ وإغلاق"
+editor.close_without_saving:
+  en: "Close without saving"
+  ar: "إغلاق دون حفظ"

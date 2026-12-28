@@ -101,6 +101,7 @@ mod custom_commands;
 #[cfg(feature = "demo-devices")]
 mod demo_phone;
 mod disk_turns;
+mod editor;
 /// The dock (`--dock`): a floating bar of the taskbar's pins and the windows that are open, above
 /// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
 #[cfg(any(windows, feature = "dock-typecheck"))]

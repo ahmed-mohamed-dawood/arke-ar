@@ -247,6 +247,8 @@ actions!(
         OpenInSplit,
         /// Alt+Enter: the Properties window for the selection.
         ShowProperties,
+        /// Ctrl+E: the text file under the cursor, in the editor's own window.
+        EditText,
         OpenLocation,
         GoUp,
         GoBack,
@@ -349,6 +351,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("enter", OpenSelected, list),
         KeyBinding::new("ctrl-enter", OpenInNewTab, list),
         KeyBinding::new("alt-enter", ShowProperties, list),
+        KeyBinding::new("ctrl-e", EditText, list),
         KeyBinding::new("shift-enter", OpenLocation, list),
         KeyBinding::new("backspace", GoUp, list),
         // Grid view: move one cell left or right (no-op in details view).

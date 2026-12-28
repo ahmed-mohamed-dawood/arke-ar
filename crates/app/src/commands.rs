@@ -309,6 +309,7 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::workspace::ShelfMoveHere
     ),
     command!("clear_shelf", WORKSPACE, [], crate::workspace::ClearShelf),
+    command!("edit_text", EXPLORER, ["ctrl-e"], crate::explorer::EditText),
     command!(
         "go_up",
         EXPLORER_PAGES,

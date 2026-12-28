@@ -15,7 +15,7 @@ use gpui::{App, Context, KeyDownEvent, MouseDownEvent, Pixels, ScrollStrategy, W
 use super::enter::{EnterIn, as_folder, folder_shortcut_target, is_shortcut_file, opens_here};
 use super::{
     AppEvent, CursorFirst, CursorLast, CursorLeft, CursorNext, CursorPrev, CursorRight, Escape,
-    Explorer, ExplorerEvent, ExtendFirst, ExtendLast, ExtendLeft, ExtendNext, ExtendPageDown,
+    EditText, Explorer, ExplorerEvent, ExtendFirst, ExtendLast, ExtendLeft, ExtendNext, ExtendPageDown,
     ExtendPageUp, ExtendPrev, ExtendRight, GoUp, InvertSelection, MoveLeft, MoveRight,
     OpenInNewTab, OpenInSplit, OpenLocation, OpenSelected, SelectAll, SelectFirst, SelectLast,
     SelectNext, SelectPageDown, SelectPageUp, SelectPrev, ShowProperties, SpacePreview, Step,
@@ -780,6 +780,20 @@ impl Explorer {
             targets.push((path.to_path_buf(), true));
         }
         self.open_properties(targets, cx);
+    }
+
+    /// Ctrl+E: the text file under the cursor, in a window of its own. A folder, or nothing under
+    /// the cursor, does nothing: the editor is for files.
+    pub(super) fn edit_text(&mut self, _: &EditText, _: &mut Window, cx: &mut Context<Self>) {
+        let Some(path) = self
+            .current_cursor()
+            .and_then(|ix| self.path_at(ix))
+            .map(|(path, _)| path.to_path_buf())
+            .or_else(|| self.current_path().map(std::path::Path::to_path_buf))
+        else {
+            return;
+        };
+        crate::editor::window::open(self.services.clone(), path, cx);
     }
 
     /// Shift+Enter (search results): goes to the item's folder and selects it.
