@@ -105,6 +105,8 @@ mod disk_turns;
 /// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
 #[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock;
+mod dock_catalog;
+mod dock_pills;
 #[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock_taskbar;
 mod drive_check;

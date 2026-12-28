@@ -1,0 +1,418 @@
+[
+  {
+    "id": "graphite",
+    "name": "جرافيت",
+    "board": "#111215",
+    "panel": "#1b1c20",
+    "accent": "#e4e6ec",
+    "dark": true
+  },
+  {
+    "id": "black",
+    "name": "أسود",
+    "board": "#000000",
+    "panel": "#000000",
+    "accent": "#ffffff",
+    "dark": true
+  },
+  {
+    "id": "midnight",
+    "name": "منتصف الليل",
+    "board": "#0a1020",
+    "panel": "#131b30",
+    "accent": "#8ab4ff",
+    "dark": true
+  },
+  {
+    "id": "forest",
+    "name": "غابة",
+    "board": "#0b1410",
+    "panel": "#14211b",
+    "accent": "#7fdcab",
+    "dark": true
+  },
+  {
+    "id": "plum",
+    "name": "برقوق",
+    "board": "#150d1b",
+    "panel": "#20162a",
+    "accent": "#d6a8ff",
+    "dark": true
+  },
+  {
+    "id": "coffee",
+    "name": "قهوة",
+    "board": "#16100c",
+    "panel": "#231a14",
+    "accent": "#f2b98c",
+    "dark": true
+  },
+  {
+    "id": "cherry",
+    "name": "كرز",
+    "board": "#190c10",
+    "panel": "#27141a",
+    "accent": "#ff9fb2",
+    "dark": true
+  },
+  {
+    "id": "petrol",
+    "name": "بترول",
+    "board": "#081517",
+    "panel": "#0f2225",
+    "accent": "#6fdbe0",
+    "dark": true
+  },
+  {
+    "id": "olive",
+    "name": "زيتون",
+    "board": "#12140b",
+    "panel": "#1d2013",
+    "accent": "#cfd97a",
+    "dark": true
+  },
+  {
+    "id": "amber",
+    "name": "كهرمان",
+    "board": "#171207",
+    "panel": "#251d0e",
+    "accent": "#f6c65a",
+    "dark": true
+  },
+  {
+    "id": "steel",
+    "name": "فولاذ",
+    "board": "#10151b",
+    "panel": "#1a222b",
+    "accent": "#a9c7e6",
+    "dark": true
+  },
+  {
+    "id": "paper",
+    "name": "ورق",
+    "board": "#efeae0",
+    "panel": "#fbf8f2",
+    "accent": "#a8502c",
+    "dark": false
+  },
+  {
+    "id": "cloud",
+    "name": "سحاب",
+    "board": "#e6eaf2",
+    "panel": "#f8faff",
+    "accent": "#2a62e0",
+    "dark": false
+  },
+  {
+    "id": "mint",
+    "name": "نعناع",
+    "board": "#dcebe3",
+    "panel": "#f3faf6",
+    "accent": "#0f7550",
+    "dark": false
+  },
+  {
+    "id": "lavender",
+    "name": "لافندر",
+    "board": "#e6def3",
+    "panel": "#f8f4fe",
+    "accent": "#7246c8",
+    "dark": false
+  },
+  {
+    "id": "peach",
+    "name": "خوخ",
+    "board": "#f5e0d2",
+    "panel": "#fff6f0",
+    "accent": "#b84a20",
+    "dark": false
+  },
+  {
+    "id": "rose",
+    "name": "ورد",
+    "board": "#f5dde3",
+    "panel": "#fff4f6",
+    "accent": "#b8325a",
+    "dark": false
+  },
+  {
+    "id": "sand",
+    "name": "رمل",
+    "board": "#ece3d3",
+    "panel": "#faf5ea",
+    "accent": "#7d5a10",
+    "dark": false
+  },
+  {
+    "id": "sky",
+    "name": "سما",
+    "board": "#d9e9f5",
+    "panel": "#f2f9ff",
+    "accent": "#0b6799",
+    "dark": false
+  },
+  {
+    "id": "lemon",
+    "name": "ليمون",
+    "board": "#f2ecc4",
+    "panel": "#fffceb",
+    "accent": "#6f5b00",
+    "dark": false
+  },
+  {
+    "id": "sunset",
+    "name": "غروب",
+    "board": "#1c0e1c",
+    "panel": "#3a2010",
+    "accent": "#ffb27a",
+    "dark": true
+  },
+  {
+    "id": "aurora",
+    "name": "شفق",
+    "board": "#09161f",
+    "panel": "#0b2b33",
+    "accent": "#7fe3c4",
+    "dark": true
+  },
+  {
+    "id": "lagoon",
+    "name": "بحيرة",
+    "board": "#08142a",
+    "panel": "#10234c",
+    "accent": "#8ab4ff",
+    "dark": true
+  },
+  {
+    "id": "neon",
+    "name": "نيون",
+    "board": "#120a22",
+    "panel": "#32104a",
+    "accent": "#ff8fd0",
+    "dark": true
+  },
+  {
+    "id": "berry",
+    "name": "توت",
+    "board": "#180a14",
+    "panel": "#3a1226",
+    "accent": "#ff9fb2",
+    "dark": true
+  },
+  {
+    "id": "candy",
+    "name": "حلوى",
+    "board": "#f1e6f4",
+    "panel": "#ffe6f1",
+    "accent": "#b4307c",
+    "dark": false
+  },
+  {
+    "id": "lemonade",
+    "name": "ليموناضة",
+    "board": "#eaf0d6",
+    "panel": "#fff6cf",
+    "accent": "#7a5600",
+    "dark": false
+  },
+  {
+    "id": "slate",
+    "name": "أردواز",
+    "board": "#16181c",
+    "panel": "#212429",
+    "accent": "#9fb3c8",
+    "dark": true
+  },
+  {
+    "id": "ocean",
+    "name": "محيط",
+    "board": "#071a24",
+    "panel": "#0d2b3a",
+    "accent": "#5fc9e8",
+    "dark": true
+  },
+  {
+    "id": "emerald",
+    "name": "زمرد",
+    "board": "#0a1a14",
+    "panel": "#122b21",
+    "accent": "#4fd6a0",
+    "dark": true
+  },
+  {
+    "id": "wine",
+    "name": "نبيت",
+    "board": "#1a0a12",
+    "panel": "#2a1220",
+    "accent": "#e08aa8",
+    "dark": true
+  },
+  {
+    "id": "indigo",
+    "name": "نيلي",
+    "board": "#0d1030",
+    "panel": "#171c4a",
+    "accent": "#9aa8ff",
+    "dark": true
+  },
+  {
+    "id": "ash",
+    "name": "رماد",
+    "board": "#1a1a1a",
+    "panel": "#262626",
+    "accent": "#d0d0d0",
+    "dark": true
+  },
+  {
+    "id": "mocha",
+    "name": "موكا",
+    "board": "#181210",
+    "panel": "#261c18",
+    "accent": "#d8b49a",
+    "dark": true
+  },
+  {
+    "id": "pine",
+    "name": "صنوبر",
+    "board": "#0c1710",
+    "panel": "#15251a",
+    "accent": "#8fd6a8",
+    "dark": true
+  },
+  {
+    "id": "denim",
+    "name": "جينز",
+    "board": "#0f1826",
+    "panel": "#1a2739",
+    "accent": "#7fb0e8",
+    "dark": true
+  },
+  {
+    "id": "rust",
+    "name": "صدأ",
+    "board": "#1c100c",
+    "panel": "#2a1a14",
+    "accent": "#f0936a",
+    "dark": true
+  },
+  {
+    "id": "grape",
+    "name": "عنب",
+    "board": "#140f22",
+    "panel": "#201a35",
+    "accent": "#b79bff",
+    "dark": true
+  },
+  {
+    "id": "marine",
+    "name": "بحري",
+    "board": "#08181a",
+    "panel": "#0f272b",
+    "accent": "#66d8cf",
+    "dark": true
+  },
+  {
+    "id": "sunrise",
+    "name": "شروق",
+    "board": "#1d1208",
+    "panel": "#33200f",
+    "accent": "#ffc07a",
+    "dark": true
+  },
+  {
+    "id": "violet",
+    "name": "بنفسجي",
+    "board": "#150c1a",
+    "panel": "#22122a",
+    "accent": "#cf9bff",
+    "dark": true
+  },
+  {
+    "id": "jade",
+    "name": "يشم",
+    "board": "#0b1714",
+    "panel": "#132621",
+    "accent": "#6fd9b0",
+    "dark": true
+  },
+  {
+    "id": "cocoa",
+    "name": "كاكاو",
+    "board": "#1a1210",
+    "panel": "#281c18",
+    "accent": "#e0a98a",
+    "dark": true
+  },
+  {
+    "id": "frost",
+    "name": "صقيع",
+    "board": "#e8eef5",
+    "panel": "#f9fcff",
+    "accent": "#1f6fb2",
+    "dark": false
+  },
+  {
+    "id": "linen",
+    "name": "كتان",
+    "board": "#efe9dd",
+    "panel": "#fbf7ee",
+    "accent": "#8a6a20",
+    "dark": false
+  },
+  {
+    "id": "blush",
+    "name": "خدّ ورد",
+    "board": "#f7e2e6",
+    "panel": "#fff6f8",
+    "accent": "#b02f52",
+    "dark": false
+  },
+  {
+    "id": "moss",
+    "name": "طحلب",
+    "board": "#e4e8d8",
+    "panel": "#f6f8ec",
+    "accent": "#4a6b1f",
+    "dark": false
+  },
+  {
+    "id": "glacier",
+    "name": "مثلجة",
+    "board": "#dbe8f0",
+    "panel": "#f4fafe",
+    "accent": "#0d5a86",
+    "dark": false
+  },
+  {
+    "id": "ink",
+    "name": "حبر",
+    "board": "#0a0b0e",
+    "panel": "#14161b",
+    "accent": "#dfe3ea",
+    "dark": true
+  },
+  {
+    "id": "platinum",
+    "name": "بلاتين",
+    "board": "#1b1d21",
+    "panel": "#272a30",
+    "accent": "#c8ccd4",
+    "dark": true
+  },
+  {
+    "id": "amberlight",
+    "name": "كهرمان فاتح",
+    "board": "#f6ecd9",
+    "panel": "#fffaf0",
+    "accent": "#9a5a00",
+    "dark": false
+  },
+  {
+    "id": "nightshade",
+    "name": "عنب الليل",
+    "board": "#100b18",
+    "panel": "#1b1226",
+    "accent": "#b18cff",
+    "dark": true
+  }
+]

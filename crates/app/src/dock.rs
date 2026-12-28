@@ -932,6 +932,8 @@ impl Dock {
         let px_needed = (self.icon_side() * self.scale * 2.0).round().max(16.0) as u32;
         let mut icons: HashMap<String, Arc<RenderImage>> = HashMap::new();
         for item in &items {
+            // The type's icon, kept in case nothing better comes back for this item.
+            let mut generic_icon: Option<(String, Arc<RenderImage>)> = None;
             // The program's own file first: the sharpest and the quickest picture of it.
             if let Some(target) = item.target.as_deref() {
                 let key = target.display().to_string();
@@ -943,19 +945,35 @@ impl Dock {
                 // answers with its type's icon **and success**: that answer is dropped here, so
                 // the row falls through to the window's picture instead of drawing a blank page
                 // where the app's belongs.
-                if let Some(shot) = system::icon(target, item.icon.as_ref(), px_needed)
-                    && !system::is_generic(&shot, target, px_needed)
-                    && let Some(picture) = picture_of(shot)
-                {
-                    icons.insert(key, picture);
-                    continue;
+                // The shell answers with the program's own icon, or with its file type's icon and
+                // success. The type's icon is kept as a fallback instead of being thrown away: a
+                // pinned app that is not running has no window to ask, so dropping it left the row
+                // with a letter tile where the icon belongs.
+                if let Some(shot) = system::icon(target, item.icon.as_ref(), px_needed) {
+                    let generic = system::is_generic(&shot, target, px_needed);
+                    match picture_of(shot) {
+                        Some(picture) if !generic => {
+                            icons.insert(key, picture);
+                            continue;
+                        }
+                        Some(picture) => generic_icon = Some((key, picture)),
+                        None => log::warn!("dock: {target:?} came back as a picture GPUI cannot draw"),
+                    }
                 }
             }
             // Then the shell's picture of the app behind the window. A packaged app (WhatsApp,
             // Settings, Calendar) is hosted by `ApplicationFrameHost.exe`, whose file carries no
             // icon of the app's: its AppUserModelID names the package, and the package has a logo.
             let Some(window) = item.windows.first().copied() else {
-                log::info!("dock: no icon for {:?}: no program file and no window", item.name);
+                match generic_icon {
+                    Some((key, picture)) => {
+                        icons.insert(key, picture);
+                    }
+                    None => log::info!(
+                        "dock: no icon for {:?}: no program file and no window",
+                        item.name
+                    ),
+                }
                 continue;
             };
             let key = Self::icon_key(item, Some(window));
@@ -970,10 +988,15 @@ impl Dock {
                 Some(picture) => {
                     icons.insert(key, picture);
                 }
-                None => log::info!(
-                    "dock: no icon for {:?}: its program's file gave none and the shell has none for the window (aumid {aumid:?})",
-                    item.name
-                ),
+                None => match generic_icon {
+                    Some((key, picture)) => {
+                        icons.insert(key, picture);
+                    }
+                    None => log::info!(
+                        "dock: no icon for {:?}: its program's file gave none and the shell has none for the window (aumid {aumid:?})",
+                        item.name
+                    ),
+                },
             }
         }
         // The apps that were in the row a moment ago: the ones that were not are the ones
@@ -1528,14 +1551,26 @@ fn dock_look(cx: &mut gpui::App) -> Look {
                 .iter()
                 .copied()
                 .filter(|slot| *slot != crate::settings::DockSlot::Clock)
+                // A slot the user turned off in Settings draws nothing and leaves no gap: it keeps
+                // its place in the order, so turning it back on puts it where it was.
+                .filter(|slot| settings.slot_shown(*slot))
                 .collect();
-            if settings.dock_clock {
+            if settings.dock_clock && settings.slot_shown(crate::settings::DockSlot::Clock) {
                 order.push(crate::settings::DockSlot::Clock);
             }
             order
         },
         split: settings.dock_split,
-        parts: settings.dock_parts.clone(),
+        // The islands say the same thing the order does: a slot turned off is not in them either,
+        // or the island would keep the room for a cell that never comes.
+        parts: {
+            let parts = &settings.dock_parts;
+            crate::settings::DockParts {
+                start: settings.shown_slots(&parts.start),
+                center: settings.shown_slots(&parts.center),
+                end: settings.shown_slots(&parts.end),
+            }
+        },
     }
 }
 

@@ -1,0 +1,304 @@
+[
+  {
+    "id": "clock",
+    "style": "clock",
+    "group": "time",
+    "hue": 265,
+    "glyph": "",
+    "title": "الساعة",
+    "hint": "الوقت الحالي، بنمط ١٢ أو ٢٤ ساعة",
+    "default_visible": true
+  },
+  {
+    "id": "date",
+    "style": "date",
+    "group": "time",
+    "hue": 265,
+    "glyph": "",
+    "title": "التاريخ",
+    "hint": "تاريخ اليوم بالعربي، مع اسم اليوم",
+    "default_visible": false
+  },
+  {
+    "id": "hijri",
+    "style": "tile",
+    "group": "time",
+    "hue": 265,
+    "glyph": "",
+    "title": "التاريخ الهجري",
+    "hint": "التاريخ الهجري بجانب الميلادي",
+    "default_visible": false
+  },
+  {
+    "id": "world_clock",
+    "style": "tile",
+    "group": "time",
+    "hue": 210,
+    "glyph": "",
+    "title": "ساعة عالمية",
+    "hint": "وقت مدينة تانية تختارها",
+    "default_visible": false
+  },
+  {
+    "id": "timer",
+    "style": "tile",
+    "group": "time",
+    "hue": 150,
+    "glyph": "",
+    "title": "المؤقت",
+    "hint": "عدّاد تنازلي بتنبيه",
+    "default_visible": false
+  },
+  {
+    "id": "stopwatch",
+    "style": "tile",
+    "group": "time",
+    "hue": 150,
+    "glyph": "",
+    "title": "ساعة الإيقاف",
+    "hint": "عدّاد تصاعدي",
+    "default_visible": false
+  },
+  {
+    "id": "next_event",
+    "style": "tile",
+    "group": "time",
+    "hue": 40,
+    "glyph": "",
+    "title": "الموعد القادم",
+    "hint": "أقرب موعد في تقويمك",
+    "default_visible": false
+  },
+  {
+    "id": "weather",
+    "style": "weather",
+    "group": "weather",
+    "hue": 205,
+    "glyph": "",
+    "title": "الطقس",
+    "hint": "الحرارة وحالة الجو دلوقتي",
+    "default_visible": false,
+    "needs": "http"
+  },
+  {
+    "id": "forecast",
+    "style": "list",
+    "group": "weather",
+    "hue": 205,
+    "glyph": "",
+    "title": "توقعات ٣ أيام",
+    "hint": "أعلى وأدنى حرارة لثلاثة أيام",
+    "default_visible": false,
+    "needs": "http"
+  },
+  {
+    "id": "battery",
+    "style": "ring",
+    "group": "system",
+    "hue": 120,
+    "glyph": "",
+    "title": "البطارية",
+    "hint": "نسبة الشحن وحالة الشاحن",
+    "default_visible": false
+  },
+  {
+    "id": "power_plan",
+    "style": "tile",
+    "group": "system",
+    "hue": 120,
+    "glyph": "",
+    "title": "خطة الطاقة",
+    "hint": "موفّر أو متوازن أو أداء عالٍ",
+    "default_visible": false
+  },
+  {
+    "id": "network",
+    "style": "tile",
+    "group": "system",
+    "hue": 200,
+    "glyph": "",
+    "title": "الشبكة",
+    "hint": "متصل أو لا، ونوع الاتصال",
+    "default_visible": false
+  },
+  {
+    "id": "wifi",
+    "style": "tile",
+    "group": "system",
+    "hue": 200,
+    "glyph": "",
+    "title": "الواي فاي",
+    "hint": "اسم الشبكة وقوة الإشارة",
+    "default_visible": false
+  },
+  {
+    "id": "volume",
+    "style": "bar",
+    "group": "system",
+    "hue": 265,
+    "glyph": "",
+    "title": "الصوت",
+    "hint": "مستوى الصوت وكتم",
+    "default_visible": false
+  },
+  {
+    "id": "cpu",
+    "style": "graph",
+    "group": "system",
+    "hue": 0,
+    "glyph": "",
+    "title": "المعالج",
+    "hint": "استهلاك المعالج على آخر دقيقة",
+    "default_visible": false
+  },
+  {
+    "id": "ram",
+    "style": "bar",
+    "group": "system",
+    "hue": 0,
+    "glyph": "",
+    "title": "الذاكرة",
+    "hint": "الذاكرة المستخدمة من الكل",
+    "default_visible": false
+  },
+  {
+    "id": "disk",
+    "style": "ring",
+    "group": "system",
+    "hue": 0,
+    "glyph": "",
+    "title": "القرص",
+    "hint": "المساحة الحرة على قرص النظام",
+    "default_visible": false
+  },
+  {
+    "id": "gpu",
+    "style": "tile",
+    "group": "system",
+    "hue": 0,
+    "glyph": "",
+    "title": "كرت الشاشة",
+    "hint": "اسم الكرت واستهلاكه",
+    "default_visible": false
+  },
+  {
+    "id": "uptime",
+    "style": "tile",
+    "group": "system",
+    "hue": 0,
+    "glyph": "",
+    "title": "مدة التشغيل",
+    "hint": "من آخر إعادة تشغيل",
+    "default_visible": false
+  },
+  {
+    "id": "processes",
+    "style": "tile",
+    "group": "system",
+    "hue": 0,
+    "glyph": "",
+    "title": "العمليات",
+    "hint": "عدد العمليات الشغالة",
+    "default_visible": false
+  },
+  {
+    "id": "media",
+    "style": "media",
+    "group": "media",
+    "hue": 330,
+    "glyph": "",
+    "title": "الوسائط",
+    "hint": "التراك اللي شغال والفنان والغلاف",
+    "default_visible": false
+  },
+  {
+    "id": "media_controls",
+    "style": "controls",
+    "group": "media",
+    "hue": 330,
+    "glyph": "",
+    "title": "أزرار الوسائط",
+    "hint": "تشغيل وإيقاف والتالي",
+    "default_visible": false
+  },
+  {
+    "id": "apps",
+    "style": "apps",
+    "group": "apps",
+    "hue": 0,
+    "glyph": "",
+    "title": "أيقونات التطبيقات",
+    "hint": "المثبتة والنوافذ المفتوحة",
+    "default_visible": true
+  },
+  {
+    "id": "tray",
+    "style": "tray",
+    "group": "apps",
+    "hue": 0,
+    "glyph": "",
+    "title": "أيقونات التراى",
+    "hint": "أيقونات البرامج جنب الساعة",
+    "default_visible": false
+  },
+  {
+    "id": "search",
+    "style": "search",
+    "group": "tools",
+    "hue": 0,
+    "glyph": "",
+    "title": "بحث في الدوك",
+    "hint": "مربع بحث داخل الشريط",
+    "default_visible": true
+  },
+  {
+    "id": "quick",
+    "style": "quick",
+    "group": "tools",
+    "hue": 0,
+    "glyph": "",
+    "title": "الإعدادات السريعة",
+    "hint": "شبكة وصوت وسطوع في لوحة واحدة",
+    "default_visible": false
+  },
+  {
+    "id": "clipboard",
+    "style": "tile",
+    "group": "tools",
+    "hue": 0,
+    "glyph": "",
+    "title": "الحافظة",
+    "hint": "آخر اللي اتنسخ",
+    "default_visible": false
+  },
+  {
+    "id": "show_desktop",
+    "style": "button",
+    "group": "tools",
+    "hue": 0,
+    "glyph": "",
+    "title": "إظهار سطح المكتب",
+    "hint": "شريط رفيع في آخر الدوك",
+    "default_visible": false
+  },
+  {
+    "id": "notifications",
+    "style": "tile",
+    "group": "system",
+    "hue": 0,
+    "glyph": "",
+    "title": "الإشعارات",
+    "hint": "عدد الإشعارات غير المقروءة",
+    "default_visible": false
+  },
+  {
+    "id": "power",
+    "style": "button",
+    "group": "tools",
+    "hue": 0,
+    "glyph": "",
+    "title": "الطاقة",
+    "hint": "قفل وإعادة تشغيل وخروج",
+    "default_visible": false
+  }
+]

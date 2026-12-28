@@ -1384,6 +1384,20 @@ fn box_shrink(src: &[u8], from: (u32, u32), to: (u32, u32)) -> Vec<u8> {
 }
 
 pub(crate) fn to_render_image(t: Thumbnail) -> Option<Arc<RenderImage>> {
+    // A picture the renderer can draw is exactly four bytes a pixel. A shell answer that carries a
+    // stride, or nothing at all, used to come back as `None` from `from_raw` with no word about it,
+    // and the caller drew a letter where the icon belonged (the dock's tiles, #dock-images). Said
+    // out loud here, once, so a shell that pads its icons is visible in the log instead of silent.
+    let wanted = (t.width as usize).checked_mul(t.height as usize)?.checked_mul(4)?;
+    if t.width == 0 || t.height == 0 || t.rgba.len() != wanted {
+        log::warn!(
+            "picture: {}x{} came back with {} bytes, not {wanted}: not drawn",
+            t.width,
+            t.height,
+            t.rgba.len()
+        );
+        return None;
+    }
     let mut bgra = t.rgba;
     for p in bgra.as_chunks_mut::<4>().0 {
         p.swap(0, 2);

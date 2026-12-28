@@ -463,6 +463,38 @@ pub(crate) enum DockSlot {
     Cpu,
 }
 
+impl Settings {
+    /// Whether the dock draws this slot. A slot the user turned off stays in the order, with its
+    /// own settings, and draws nothing: turning it back on returns it where it was.
+    pub(crate) fn slot_shown(&self, slot: DockSlot) -> bool {
+        !self.dock_hidden.contains(&slot)
+    }
+
+    /// Turns a slot on or off. The order is left exactly as it is.
+    pub(crate) fn set_slot_shown(&mut self, slot: DockSlot, shown: bool) {
+        let hidden = self.dock_hidden.contains(&slot);
+        if shown && hidden {
+            self.dock_hidden.retain(|kept| *kept != slot);
+        } else if !shown && !hidden {
+            self.dock_hidden.push(slot);
+        }
+    }
+
+    /// One island's slots as they are drawn: the hidden ones left out, the order kept.
+    pub(crate) fn shown_slots(&self, slots: &[DockSlot]) -> Vec<DockSlot> {
+        slots
+            .iter()
+            .copied()
+            .filter(|slot| self.slot_shown(*slot))
+            .collect()
+    }
+
+    /// Every slot back on.
+    pub(crate) fn show_all_slots(&mut self) {
+        self.dock_hidden.clear();
+    }
+}
+
 /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
 /// theme file) — a start island, the apps, and an end island.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -488,6 +520,33 @@ pub(crate) struct DockParts {
 }
 
 impl DockSlot {
+    /// Every slot, in the order the picker lists them.
+    pub(crate) const ALL: [DockSlot; 9] = [
+        DockSlot::Apps,
+        DockSlot::Search,
+        DockSlot::Start,
+        DockSlot::Clock,
+        DockSlot::Network,
+        DockSlot::Volume,
+        DockSlot::Language,
+        DockSlot::Battery,
+        DockSlot::Cpu,
+    ];
+
+    /// The id the settings file and a theme file write for this slot.
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            DockSlot::Apps => "apps",
+            DockSlot::Search => "search",
+            DockSlot::Start => "start",
+            DockSlot::Clock => "clock",
+            DockSlot::Network => "network",
+            DockSlot::Volume => "volume",
+            DockSlot::Language => "language",
+            DockSlot::Battery => "battery",
+            DockSlot::Cpu => "cpu",
+        }
+    }
     /// A slot from the id a theme file writes (the site's nine), or `None` for an id this Arke does
     /// not draw — the site warns about those, and the dock leaves them out. Pure.
     pub(crate) fn from_theme_id(id: &str) -> Option<DockSlot> {
@@ -1780,6 +1839,11 @@ pub(crate) struct Settings {
     pub(crate) dock_split: DockSplit,
     /// What stands in each island of a split dock (`DockParts`).
     pub(crate) dock_parts: DockParts,
+    /// The slots the user turned off, by id. Kept apart from `dock_order` on purpose: turning a
+    /// slot back on returns it to the place the order already gives it, with its own settings,
+    /// instead of appending it to the end of the row.
+    #[serde(default)]
+    pub(crate) dock_hidden: Vec<DockSlot>,
     /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
     /// rewritten at every start so it follows a moved exe. No registry.
     pub(crate) start_menu: bool,
@@ -2011,6 +2075,7 @@ impl Default for Settings {
             dock_clock: true,
             dock_split: DockSplit::default(),
             dock_parts: DockParts::default(),
+            dock_hidden: Vec::new(),
             start_menu: false,
             start_menu_offered: false,
             onboarding_done: false,
