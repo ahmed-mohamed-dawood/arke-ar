@@ -1,0 +1,123 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 318242e..f681a47 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1140,11 +1140,14 @@ settings.dock_kind:
+   en: "Which dock"
+   ar: "أنهي دوك"
+ settings.dock_kind_desc:
+-  en: "Arke's own dock, or OpenTaskbar's. OpenTaskbar needs a build that carries it: this one does not, so the choice is shown but not offered yet."
+-  ar: "دوك أثير، أو دوك OpenTaskbar. التاني محتاج نسخة فيها الدوك بتاعه: النسخة دي مش فيها، فالإختيار ظاهر بس مش متاح لسه."
++  en: "Atheer's own bar above the taskbar, or the Windows taskbar on its own. The one you pick is the one that runs."
++  ar: "دوك أثير فوق شريط المهام، أو شريط مهام ويندوز لوحده. اللي تختاره هو اللي بيشتغل."
+ settings.dock_kind_atheer:
+-  en: "Arke's dock (the one you have)"
+-  ar: "دوك أثير (اللي عندك)"
++  en: "Atheer's dock"
++  ar: "دوك أثير"
++settings.dock_kind_taskbar:
++  en: "The Windows taskbar"
++  ar: "شريط مهام ويندوز"
+ settings.dock_width:
+   en: "Dock width"
+   ar: "عرض الدوك"
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 1d506ef..ad2bae2 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -625,17 +625,6 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .windows()
+     .holds(on_off!(autostart)),
+-    // The dock is Windows only (`dock.rs`): no row where there is none. It is the switch the two
+-    // rows under it hang on, so it is in the dock's own group, first.
+-    Row::new(
+-        (P::Dock, G::Dock, 5),
+-        "dock",
+-        "settings.dock",
+-        startup::dock,
+-    )
+-    .words(&["taskbar", "bar", "floating", "icons", "dock"])
+-    .when(|_| cfg!(windows))
+-    .holds(on_off!(dock_on)),
+     Row::new(
+         (P::General, G::Startup, 20),
+         "tray-icon",
+@@ -1344,8 +1333,10 @@ pub(super) static ROWS: &[Row] = &[
+         "settings.dock_kind",
+         startup::dock_kind,
+     )
+-    .words(&["dock", "opentaskbar", "which", "choice", "alternative"])
+-    .when(|p| cfg!(windows) && p.s.dock_on),
++    .words(&["dock", "taskbar", "which", "choice", "alternative"])
++    // Shown whichever dock is picked: it is the way back to the other one, and hiding it with the
++    // dock would leave a page with no way to bring the dock back.
++    .when(|p| cfg!(windows)),
+     Row::new(
+         (P::Dock, G::Dock, 6),
+         "dock-width",
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 96db0d5..97940a9 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -128,19 +128,6 @@ pub(super) fn autostart(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
+     ))
+ }
+ 
+-/// The dock: a floating bar of the taskbar's pins and the open windows, above the taskbar, which
+-/// it leaves exactly as it is (`dock.rs`). Shown or closed as soon as the switch is turned.
+-pub(super) fn dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+-    card(
+-        Icon::Window,
+-        t!("settings.dock"),
+-        Some(t!("settings.dock_desc")),
+-        switch("dock", p.s.dock_on, |st| {
+-            st.dock_on = !st.dock_on;
+-        }),
+-    )
+-}
+-
+ /// Where the dock stands: the middle, as it always has, or against one of the edges.
+ pub(super) fn dock_place(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+@@ -379,25 +366,25 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
+-/// one that is running and says what the other would need, rather than offering a choice that
+-/// would do nothing when picked.
+-pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++/// Which dock: Atheer's own bar, or the Windows taskbar on its own. It is the same switch as the
++/// dock's own (`Settings::dock_on`) — picked here in the words of what the choice means, and the
++/// dock opens or closes the moment it is picked (`follow_settings`), not on the next start.
++pub(super) fn dock_kind(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+         t!("settings.dock_kind"),
+         Some(t!("settings.dock_kind_desc")),
+-        div()
+-            .flex()
+-            .items_center()
+-            .gap(crate::theme::s_8())
+-            .child(
+-                div()
+-                    .text_size(crate::theme::fs_12())
+-                    .text_color(crate::theme::text())
+-                    .child(t!("settings.dock_kind_atheer")),
+-            )
+-            .into_any_element(),
++        choice_with(
++            "dock-kind",
++            &[
++                (true, t!("settings.dock_kind_atheer")),
++                (false, t!("settings.dock_kind_taskbar")),
++            ],
++            p.s.dock_on,
++            |on: bool, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_on = on),
++            None,
++            p.ui,
++        ),
+     )
+ }
+ 
