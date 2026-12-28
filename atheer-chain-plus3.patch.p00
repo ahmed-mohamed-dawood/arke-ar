@@ -1,0 +1,640 @@
+diff --git a/crates/app/assets/about/developer_portrait_color.png b/crates/app/assets/about/developer_portrait_color.png
+new file mode 100644
+index 0000000..eeca063
+Binary files /dev/null and b/crates/app/assets/about/developer_portrait_color.png differ
+diff --git a/crates/app/assets/about/developer_portrait_gray.png b/crates/app/assets/about/developer_portrait_gray.png
+new file mode 100644
+index 0000000..589c986
+Binary files /dev/null and b/crates/app/assets/about/developer_portrait_gray.png differ
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index ece90e4..95fecb9 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -5,6 +5,59 @@ _version: 2
+ # language to crates/lang and writes the texts to translate.
+ # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
+ 
++# ─── The dock's Start and power buttons
++dock.start:
++  en: Start
++  ar: "ابدأ"
++dock.power:
++  en: Power
++  ar: "الطاقة"
++dock.shutdown:
++  en: Shut down
++  ar: "إغلاق"
++dock.restart:
++  en: Restart
++  ar: "إعادة تشغيل"
++dock.sleep:
++  en: Sleep
++  ar: "سكون"
++dock.slot_apps:
++  en: Apps
++  ar: "الأيقونات"
++dock.slot_search:
++  en: Search
++  ar: "البحث"
++dock.slot_calendar:
++  en: Calendar
++  ar: "التقويم"
++dock.slot_network:
++  en: Network
++  ar: "الشبكة"
++dock.slot_volume:
++  en: Volume
++  ar: "الصوت"
++dock.slot_language:
++  en: Language
++  ar: "اللغة"
++dock.slot_battery:
++  en: Battery
++  ar: "البطارية"
++dock.slot_cpu:
++  en: Processor
++  ar: "المعالج"
++dock.slot_shelf:
++  en: Shelf
++  ar: "الرف"
++dock.slot_recycle:
++  en: Recycle Bin
++  ar: "سلة المحذوفات"
++dock.slot_desktop:
++  en: Show desktop
++  ar: "سطح المكتب"
++dock.confirm:
++  en: Click again
++  ar: "اضغط تاني"
++
+ # ─── Window menu (right-click the title bar)
+ window.minimize:
+   en: Minimize
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index f22364c..318242e 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1037,12 +1037,36 @@ settings.dock_split_one:
+ settings.dock_split_three:
+   en: "Three"
+   ar: "تلاتة"
+-settings.dock_glass:
+-  en: "Atheer's glass (window and dock)"
+-  ar: "زجاج أثير (النافذة والدوك)"
+-settings.dock_glass_desc:
+-  en: "One glass for the explorer's window and the dock's bar together: the app's own paper, a clear glass, a white one or a dark one. With the app's paper nothing of the desktop shows through."
+-  ar: "زجاج واحد لنافذة الإكسبلورر وشريط الدوك مع بعض: ورق أثير نفسه، زجاج شفاف، زجاج أبيض، أو زجاج داكن. مع ورق أثير مفيش حاجة من سطح المكتب بتبان."
++settings.themes:
++  en: "Themes"
++  ar: "الثيمات"
++settings.themes_desc:
++  en: "A theme is one look. The window and the dock each keep their own, so choosing one here never changes the other. Give a look to the window, to the dock, or to both."
++  ar: "الثيم شكل واحد. النافذة والدوك كل واحد بيحتفظ بثيمه، فاختيار حاجة هنا عمره ما بيغيّر التانية. دّي الشكل للنافذة، أو للدوك، أو للاتنين."
++settings.themes_dark:
++  en: "Dark"
++  ar: "داكن"
++settings.themes_light:
++  en: "Light"
++  ar: "فاتح"
++settings.themes_system:
++  en: "Follow Windows"
++  ar: "حسب ويندوز"
++settings.themes_clear:
++  en: "Clear"
++  ar: "شفاف"
++settings.themes_none:
++  en: "No glass"
++  ar: "بلا زجاج"
++settings.theme_apply_window:
++  en: "Window"
++  ar: "النافذة"
++settings.theme_apply_dock:
++  en: "Dock"
++  ar: "الدوك"
++settings.theme_apply_both:
++  en: "Both"
++  ar: "الاثنين"
+ settings.dock_glass_theme:
+   en: "Atheer's paper"
+   ar: "ورق أثير"
+@@ -1082,6 +1106,18 @@ settings.dock_full:
+ settings.dock_full_desc:
+   en: "The bar runs from one edge of the screen to the other: the apps in the middle, the clock and the date at the right, the rest of the row at the left. Off, it is a capsule as wide as its row."
+   ar: "الشريط يمتد من حرف الشاشة لحرفها: الأيقونات في النص، والساعة والتاريخ على اليمين، وباقي الصف على الشمال. ولما يكون مقفول، يفضل كبسولة بعرض اللي جواها."
++settings.dock_row:
++  en: "The row"
++  ar: "الصف"
++settings.dock_row_desc:
++  en: "Everything the dock can hold, in the order it is drawn. Switch a slot off to hide it, and move it up or down to change the order: a slot added later is in this list too."
++  ar: "كل اللي الدوك يقدر يشيله، بالترتيب اللي بيت رسم بيه. اقفل أي عنصر يختفي، وحرّكه فوق أو تحت يغيّر ترتيبه: وأي عنصر يتضاف بعدين هيبقى في القايمة دي كمان."
++settings.dock_start:
++  en: "Start and power buttons"
++  ar: "زرار ويندوز وزرار الطاقة"
++settings.dock_start_desc:
++  en: "A button at the start of the row that opens the Start menu, and one at its end with shut down, restart and sleep. Each command needs a second click on it to run."
++  ar: "زرار في أول الصف بيفتح قائمة ابدأ، وزرار في آخره فيه إغلاق وإعادة تشغيل وسكون. كل أمر محتاج كليك تاني عليه عشان ينفّذ."
+ settings.dock_clock:
+   en: "Clock"
+   ar: "الساعة"
+diff --git a/crates/app/src/brand.rs b/crates/app/src/brand.rs
+index 1d3b7e5..4c121fa 100644
+--- a/crates/app/src/brand.rs
++++ b/crates/app/src/brand.rs
+@@ -136,22 +136,38 @@ pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
+     img(LARGE[ix(shown())].clone()).size(size).flex_none()
+ }
+ 
+-static CUTOUT: LazyLock<Arc<Image>> = LazyLock::new(|| {
++/// His photograph in the light theme: the file's own colour.
++static PORTRAIT_COLOR: LazyLock<Arc<Image>> = LazyLock::new(|| {
+     png(include_bytes!(
+-        "../assets/about/developer_portrait_cutout.png"
++        "../assets/about/developer_portrait_color.png"
+     ))
+ });
+ 
+-/// The same photograph cut out of its background: the file the project already carries with a real
+-/// alpha channel, his hair and hood on it, and the shoulders fading into whatever card he stands on
+-/// (`assets/about/developer_portrait_cutout.png`). Nothing is drawn behind him: no paper, no frame,
+-/// no filter.
++/// His photograph in the dark theme: the same frame in grey, so the page does not put a warm face on
++/// a near-black card.
++static PORTRAIT_GRAY: LazyLock<Arc<Image>> = LazyLock::new(|| {
++    png(include_bytes!(
++        "../assets/about/developer_portrait_gray.png"
++    ))
++});
++
++/// His photograph on the About page. Both files are the same frame of the same photograph
++/// (`assets/about/developer_portrait_color.png` and `..._gray.png`): its black background is gone
++/// (only that background's alpha was cleared, the black shirt the hood encloses is still there), and
++/// the last band of the left, right and bottom edges is dissolved, so the hood and the shoulder melt
++/// into the card behind them instead of ending on a hard line. The pixels are the photograph's; only
++/// alpha was ramped, so nothing is cut, filtered or tinted. The light theme gets the colour, the dark
++/// one the grey.
+ ///
+-/// The file is drawn into the box it is given, so it is cut to that box's own shape (528x628, the
+-/// 264x314 it is drawn at, twice): `Img` in this version of gpui has no fit mode, and a picture of
+-/// another shape would be stretched.
+-pub(crate) fn author_cutout(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
+-    img(CUTOUT.clone()).w(width).h(height).flex_none()
++/// The file is drawn into the box it is given (528x628, the 264x314 it is drawn at, twice): `Img`
++/// in this version of gpui has no fit mode, and a picture of another shape would be stretched.
++pub(crate) fn author_portrait(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
++    let portrait = if theme::is_dark() {
++        PORTRAIT_GRAY.clone()
++    } else {
++        PORTRAIT_COLOR.clone()
++    };
++    img(portrait).w(width).h(height).flex_none()
+ }
+ 
+ /// About page mark, shown next to the app name and version. 62 px: the drawing sits within its
+@@ -215,6 +231,11 @@ pub(crate) struct Supplied {
+ /// A picture comes in the four shapes the interface can need it: the app's own right-to-left
+ /// layout and the left-to-right one (a name signed in Arabic, a window drawn with its sidebar
+ /// where that layout puts it), each in the dark theme and the light one.
++///
++/// The About page's foot is one line of words now (his name, the copyright, the licence and the
++/// way to the texts), so nothing draws this one: it stays with the assets, ready for the page that
++/// asks for a signature again.
++#[allow(dead_code)]
+ pub(crate) const SIGNATURE: Option<&'static Supplied> = Some(&Supplied {
+     rtl: (
+         include_bytes!("../assets/brand/signature.png"),
+@@ -242,11 +263,13 @@ pub(crate) const NOTICE_PICTURE: Option<&'static Supplied> = Some(&Supplied {
+ 
+ /// The signature's width over its height, and the notice picture's. The two are drawn at these
+ /// shapes, so a picture is asked for at one rather than stretched into it.
++#[allow(dead_code)]
+ pub(crate) const SIGNATURE_ASPECT: f32 = 5.;
+ pub(crate) const NOTICE_ASPECT: f32 = 2.;
+ 
+ /// [`SIGNATURE`] at `height`, as wide as its own shape makes it: `None` when it has not been
+ /// supplied, so the caller draws its words as the whole of the line.
++#[allow(dead_code)]
+ pub(crate) fn supplied(
+     picture: Option<&'static Supplied>,
+     aspect: f32,
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index f4e3633..466e4dd 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -30,12 +30,15 @@ use arke_platform::dock::model::{self, Click, Item, Pinned};
+ use arke_platform::dock::preview;
+ use arke_platform::dock::stay;
+ use arke_platform::dock::system;
++use arke_platform::dock::taskbar;
+ use gpui::{
+-    AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render,
+-    RenderImage, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
+-    img, prelude::*, px, size,
++    AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, MouseButton,
++    MouseDownEvent, Point, Render, RenderImage, Window, WindowBackgroundAppearance, WindowBounds,
++    WindowKind, WindowOptions, div, img, prelude::*, px, size,
+ };
+ 
++use rust_i18n::t;
++
+ use crate::theme;
+ 
+ /// How often the row is read again while the dock is open: a program opened, closed or renamed
+@@ -74,14 +77,32 @@ const PREVIEW_GAP: f32 = 8.0;
+ /// How long the preview takes to come in, and how far it rises while it does, design px.
+ const PREVIEW_IN: Duration = Duration::from_millis(120);
+ const PREVIEW_RISE: f32 = 8.0;
+-/// How much of the icons' growth the glass takes while the pointer is on the dock: the bar swells
+-/// with the icon, so an icon grown under the pointer still stands inside the glass, and the glass
+-/// is where the window's region ends (an icon past it would be cut off).
+-const BAR_SWELL: f32 = 0.45;
++/// The mark under an open app's icon: how wide it is, how tall, and how far under the icon it
++/// stands, design px. The dock says which apps are running the way the taskbar does, with a line
++/// under the icon instead of a whole second row of labels.
++const RUNNING_WIDTH: f32 = 12.0;
++const RUNNING_HEIGHT: f32 = 3.0;
++const RUNNING_GAP: f32 = 5.0;
++/// How far the pointer's growth carries along the row, in cells: the icon under the pointer is
++/// the largest, the ones beside it take a share of it by their distance, and the ones past this
++/// keep their own size. A dock is read by that curve, not by one icon standing alone.
++const MAGNIFY_REACH: f32 = 2.5;
++/// The growth one step of the app's own spring is worth, as a share of an icon: `Swell` grows a
++/// thing by a quarter, and the dock's curve is asked for as a share of that.
++const SWELL_GROWTH: f32 = 0.25;
+ /// How long an app takes to grow into the row after it arrives: the app's own base transition
+ /// (`motion`'s 180 ms, which a crate outside `arke-ui` cannot name), so a new icon comes in with
+ /// the same beat as every other surface.
+ const ARRIVE: Duration = Duration::from_millis(180);
++/// How long a power command stays armed: a second click after this starts over rather than
++/// shutting the machine down.
++const ARMED_FOR: Duration = Duration::from_secs(5);
++/// The side of a Start or power cell, design px: an icon's own, so the buttons stand in the row
++/// as the icons do.
++const BUTTON_SIDE: f32 = layout::ICON_REST;
++/// How wide a power command cell is, design px: its word, and the same again for «click again».
++const COMMAND_WIDTH: f32 = 96.0;
++
+ /// How often a full-screen application is looked for again while the dock is out of its way: the
+ /// shell's word that one is gone does not always come, and a dock that waited for it stayed gone.
+ const FULLSCREEN_EVERY: Duration = Duration::from_secs(1);
+@@ -107,6 +128,9 @@ pub(crate) struct Dock {
+     /// work area, and asking on every step of a slider is what made a height or a gap reach the
+     /// window late.
+     strip: i32,
++    /// The taskbar as it was when the strip was last asked for. A taskbar that goes away or comes
++    /// back is one the strip is asked about again, and `None` is a session with no taskbar at all.
++    strip_bar: Option<taskbar::State>,
+     /// The row: the pinned apps, then the apps that are open.
+     items: Vec<Item>,
+     /// One picture per program, by its path.
+@@ -165,6 +189,13 @@ pub(crate) struct Dock {
+     swell: crate::motion::Swell,
+     /// The key the bar's own swell is kept under in [`Self::swell`].
+     bar_key: gpui::SharedString,
++    /// Where the pointer is across the row, in design px from the row's start edge, and `None`
++    /// when it is not on the dock: an icon's size is a function of this, not of which icon the
++    /// pointer happens to be over.
++    pointer: Option<f32>,
++    /// [`Self::pointer`] as the last frame was drawn with: the loop sleeps while they are equal,
++    /// so a still pointer costs nothing and a moving one is a frame per move.
++    painted_pointer: Option<f32>,
+     /// Whether the pointer is on the dock now: the bar swells while it is, and settles back when
+     /// it goes.
+     hovering: bool,
+@@ -175,6 +206,11 @@ pub(crate) struct Dock {
+     checked: Option<std::time::Instant>,
+     /// When the dock was last put back above the other topmost windows.
+     raised: Option<std::time::Instant>,
++    /// Whether the power button is open: the row then carries its three commands instead of it.
++    power_open: bool,
++    /// The command whose second click is waited for, and since when: a shut-down is never one
++    /// click away.
++    armed: Option<(crate::settings::DockSlot, std::time::Instant)>,
+     /// The thread that draws a window's picture, and where its answers come back. `PrintWindow`
+     /// waits on the window it asks, and a window that does not answer held the dock's own thread:
+     /// the dock stopped drawing, and a window that stopped answering is one Windows greys out. The
+@@ -208,6 +244,48 @@ pub(crate) fn set_open(open: bool, cx: &mut App) {
+     let _ = handle.update(cx, |_, window, _| window.remove_window());
+ }
+ 
++/// How often the dock checks that it is still there.
++const DOG_EVERY: Duration = Duration::from_secs(2);
++
++/// Keeps the dock alive, and never leaves a machine with no bar at all.
++///
++/// Every [`DOG_EVERY`] it asks whether a dock the settings ask for is open, and opens it again
++/// when it is not: a window that was closed by something else, a start that came before the
++/// settings had loaded, a shell that took the window away. A dock that cannot be opened at all
++/// gives the Windows taskbar back ([`crate::dock_taskbar::put_back`]) — the worst case is then the
++/// bar the machine started with, which is what the user can still work in, not a screen with
++/// neither.
++///
++/// What it cannot see is a dock whose window is open but whose thread has stopped answering: that
++/// one is Windows' own "not responding", and the answer to it is a second process watching this
++/// one, which is not this.
++pub(crate) fn watch_dog(cx: &mut App) {
++    cx.spawn(async move |cx| {
++        loop {
++            cx.background_executor().timer(DOG_EVERY).await;
++            let wanted = cx.update(|cx| {
++                crate::settings::SettingsStore::global(cx)
++                    .read(cx)
++                    .settings
++                    .dock_on
++            });
++            if !wanted {
++                continue;
++            }
++            if cx.update(|cx| is_open(cx)) {
++                continue;
++            }
++            log::warn!("dock: it is not open and the settings ask for it; opening it again");
++            cx.update(|cx| set_open(true, cx));
++            if !cx.update(|cx| is_open(cx)) {
++                log::error!("dock: it could not be opened again; the Windows taskbar goes back");
++                cx.update(|cx| crate::dock_taskbar::put_back());
++            }
++        }
++    })
++    .detach();
++}
++
+ /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
+ /// for. UI thread.
+ #[must_use]
+@@ -215,6 +293,25 @@ pub(crate) fn is_open(cx: &mut App) -> bool {
+     cx.default_global::<Open>().0.is_some()
+ }
+ 
++/// Where the dock's bar is on the screen, in the dock window's own pixels: a window that belongs
++/// to the dock — its search — stands over it. `None` while the dock has no window.
++pub(crate) fn bar_bounds(cx: &mut App) -> Option<Bounds<gpui::Pixels>> {
++    let handle = cx.default_global::<Open>().0?;
++    handle
++        .update(cx, |dock, window, _| {
++            let scale = window.scale_factor();
++            let glass = dock.place.glass;
++            Bounds::new(
++                Point::new(px(glass.left as f32 / scale), px(glass.top as f32 / scale)),
++                size(
++                    px((glass.right - glass.left) as f32 / scale),
++                    px((glass.bottom - glass.top) as f32 / scale),
++                ),
++            )
++        })
++        .ok()
++}
++
+ /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
+ fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+     let options = WindowOptions {
+@@ -231,7 +328,14 @@ fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+         is_movable: false,
+         is_resizable: false,
+         is_minimizable: false,
+-        window_background: WindowBackgroundAppearance::Transparent,
++        // Acrylic, asked for once, here: the bar shows the desktop behind it and Windows blurs
++        // it. It is set at creation and never asked for again — a window whose material changes
++        // while it is up is a window Windows rebuilds, and that is the white-then-black flash.
++        // Whether this window type takes it is a question only a Windows machine answers: the
++        // dock's window has no redirection bitmap (its pixels are DirectComposition's,
++        // `island::adopt`), and the accent a backdrop is drawn with may have nothing to sit
++        // behind. `dock_styles` logs what the window actually is.
++        window_background: WindowBackgroundAppearance::AcrylicBackdrop,
+         ..Default::default()
+     };
+     match cx.open_window(options, |window, cx| cx.new(|cx| Dock::new(window, cx))) {
+@@ -249,7 +353,8 @@ impl Dock {
+         // The window pictures: asked for on this thread, drawn on another, read on the loop. A
+         // window that never answers costs the dock a preview, not its thread.
+         let (ask, asks) = std::sync::mpsc::channel::<(isize, u32, u32)>();
+-        let (answers, back) = std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
++        let (answers, back) =
++            std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
+         std::thread::Builder::new()
+             .name("dock-shot".to_owned())
+             .spawn(move || {
+@@ -279,8 +384,13 @@ impl Dock {
+                 gap: layout::MARGIN_BOTTOM,
+                 radius: layout::DEFAULT_RADIUS,
+                 magnify: 1.0,
++                start: true,
++                search: true,
++                calendar: true,
++                date: true,
++                align: crate::settings::DockAlign::Center,
+                 across: layout::Across::Middle,
+-                glass: crate::settings::DockGlass::Theme,
++                glass: crate::settings::DockTheme::Follow,
+                 opacity: 100,
+                 full_width: false,
+                 order: vec![
+@@ -295,6 +405,7 @@ impl Dock {
+             clock: clock_now(),
+             fullscreen: false,
+             strip: 0,
++            strip_bar: None,
+             popup: None,
+             hover_since: None,
+             showing: None,
+@@ -308,10 +419,14 @@ impl Dock {
+             pending: None,
+             swell: crate::motion::Swell::default(),
+             bar_key: "dock-bar".into(),
++            pointer: None,
++            painted_pointer: None,
+             hovering: false,
+             arrived: HashMap::new(),
+             checked: None,
+             raised: None,
++            power_open: false,
++            armed: None,
+             shots: Some(ask),
+             shots_back: Some(back),
+         };
+@@ -360,15 +475,11 @@ impl Dock {
+         }
+     }
+ 
+-    /// The glass's height as it is drawn: the height the user chose, and while the pointer is on
+-    /// the dock the swell the icons' growth needs ([`BAR_SWELL`]). Without it a grown icon stands
+-    /// over the glass's top edge, and the glass is where the window's region ends: the icon would
+-    /// be cut along it.
++    /// The glass's height as it is drawn: the height the user chose, always. The icons grow over
++    /// it rather than the bar growing under them — a bar that changed height under the pointer
++    /// moved the whole row up with it, and that rise was the only thing anyone saw move.
+     fn drawn_height(&self) -> f32 {
+-        let (grow, _) = self.swell.scale(&self.bar_key, self.hovering && self.grows());
+-        // The swell follows the growth the user asked for: a dock set not to grow does not swell
+-        // either, and one set to grow more gets the room for it.
+-        self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL * self.look.magnify)
++        self.look.height
+     }
+ 
+     /// Whether the pointer grows the icons at all: the setting is a share of the app's spring, and
+@@ -440,6 +551,24 @@ impl Dock {
+         cx.notify();
+     }
+ 
++    /// A middle click on an app: another copy of it. The taskbar opens one for a program that
++    /// takes one, and so does this; a program that keeps a single copy brings its window forward
++    /// instead, which is what the program itself does with a second start.
++    fn middle(&mut self, ix: usize, _cx: &mut Context<Self>) {
++        let Some(item) = self.items.get(ix) else {
++            return;
++        };
++        let Some(target) = item.target.clone() else {
++            return;
++        };
++        let shortcut = item.shortcut.clone();
++        // Off the UI thread, for `clicked`'s reason: the shell pumps this thread's messages while
++        // it works.
++        crate::explorer::spawn_thread("dock-launch", move || {
++            let _ = system::launch(&target, shortcut.as_deref());
++        });
++    }
++
+     /// Puts the window and its region where the row says: the glass is as wide as the items in it
+     /// (or the width the user chose), so a program opened or closed moves and resizes both, and
+     /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
+@@ -453,8 +582,12 @@ impl Dock {
+         // ends with the glass, so everything past its edges was not drawn at all, and the row read
+         // as four or five icons in a capsule with the rest cut off.
+         let needed = layout::middle_width(&sizes, 0);
++        // The width the user set is the width, not the narrowest the glass goes: a value under the
++        // row used to be raised to the row's own width and the slider then did nothing at all until
++        // it passed it. What does not fit shrinks the icons (`icon_side`), and past the smallest an
++        // icon is drawn the row is what the glass cuts.
+         let width = if self.look.width > 0.0 {
+-            self.look.width.max(needed)
++            self.look.width
+         } else {
+             needed
+         };
+@@ -465,31 +598,40 @@ impl Dock {
+         // makes a maximised window end above the dock instead of under it.
+         let thickness = layout::px(self.look.height + self.look.gap, screen.scale);
+         let band = appbar::wanted(screen.monitor, appbar::Edge::Bottom, thickness);
++        // The taskbar as it is now. A taskbar that is hidden or gone reserves nothing, and a work
++        // area that still ends at its old line is the line it left behind, not a taskbar the dock
++        // can stand on. Hiding it from the settings left the dock hanging above an edge that was
++        // no longer there, and nothing in the work area could say so: the strip this dock keeps is
++        // taken out of the work area too, so both answers looked the same.
++        let bar_now = taskbar::state();
++        let bar_away = bar_now.is_none_or(|state| state.hidden);
+         // The lowest line the dock may reach: the taskbar's own top while it shows, and the
+         // screen's edge when it does not. The shell's work area leaves out the taskbar **and** the
+         // strip this dock keeps, so the strip given back here leaves the taskbar's line — not the
+         // screen's. Standing on the screen's edge was what put the dock under the taskbar and cut
+         // the icons along its bottom. The strip is the one already kept, so the line is known
+         // without asking the shell again and the window still moves before it is placed.
+-        let floor = (screen.work.bottom + self.strip).min(screen.monitor.bottom);
++        let floor = layout::floor(screen.work, self.strip, screen.monitor, bar_away);
+         // The work area to stand on: the shell's own, ending at that line. Without the strip given
+         // back, every layout would find the work area shorter than the last one and climb.
+-        let work = layout::Rect::new(
+-            screen.work.left,
+-            screen.work.top,
+-            screen.work.right,
+-            floor,
+-        );
++        let work = layout::Rect::new(screen.work.left, screen.work.top, screen.work.right, floor);
+         // The height the room can hold: one the settings ask for that would reach past that line
+         // is cut to fit, so a small screen gets a shorter dock rather than one under the taskbar.
+         // The setting itself is left alone.
+         let room = (floor - screen.work.top) as f32 / screen.scale.max(0.01);
+-        let height = self.drawn_height().min((room - self.look.gap).max(MIN_HEIGHT));
++        let height = self
++            .drawn_height()
++            .min((room - self.look.gap).max(MIN_HEIGHT));
+         // The strip is kept for the dock so other windows end above it. The shell is asked only
+-        // when the strip is a different one from the strip it is already keeping.
+-        if !self.fullscreen && self.strip != thickness {
++        // when the strip is a different one from the strip it is already keeping, or when the
++        // taskbar changed under it: a strip left where a hidden taskbar's line was keeps every
++        // maximised window ending above nothing, and the dock with it.
++        if !self.fullscreen && (self.strip != thickness || self.strip_bar != bar_now) {
+             match system::reserve(self.hwnd, band) {
+-                Some(_) => self.strip = thickness,
++                Some(_) => {
++                    self.strip = thickness;
++                    self.strip_bar = bar_now;
++                }
+                 None => log::warn!("dock: the shell would not keep the strip {band:?}"),
+             }
+         }
+@@ -501,7 +643,7 @@ impl Dock {
+             // side it stands on have nothing to say about it: where the slots stand inside is
+             // the row's business, and a theme's split is three bars of a row, not of a screen.
+             vec![Bar {
+-                slots: self.look.order.clone(),
++                slots: self.row_slots(),
+                 glass: layout::island_full(across, screen.scale, height, self.look.gap),
+             }]
+         } else {
+@@ -516,16 +658,51 @@ impl Dock {
+                         self.look.across,
+                     );
+                     vec![Bar {
+-                        slots: self.look.order.clone(),
++                        slots: self.row_slots(),
+                         glass,
+                     }]
+                 }
+                 crate::settings::DockSplit::Three => {
+-                    let groups = [
++                    let mut groups = [
+                         self.look.parts.start.clone(),
+                         self.look.parts.center.clone(),
+                         self.look.parts.end.clone(),
+                     ];
++                    // The Start and power buttons stand at the two ends of a split dock's row as
++                    // they do in a single bar, unless the theme put them in an island itself.
++                    if self.look.start {
++                        if !groups
++                            .iter()
++                            .any(|g| g.contains(&crate::settings::DockSlot::Start))
++                        {
++                            groups[0].insert(0, crate::settings::DockSlot::Start);
++                        }
++                        if !groups
++                            .iter()
++                            .any(|g| g.contains(&crate::settings::DockSlot::Power))
++                        {
++                            groups[2].push(crate::settings::DockSlot::Power);
++                        }
++                    }
++                    // The three commands of an open power button are part of the row, wherever
++                    // the theme put the button: they follow it into its island.
++                    if self.power_open {
++                        for group in &mut groups {
++                            if let Some(ix) = group
++                                .iter()
++                                .position(|s| *s == crate::settings::DockSlot::Power)
++                            {
++                                group.splice(
++                                    ix + 1..ix + 1,
++                                    [
++                                        crate::settings::DockSlot::Shutdown,
++                                        crate::settings::DockSlot::Restart,
++                                        crate::settings::DockSlot::Sleep,
++                                    ],
++                                );
++                            }
++                        }
++                    }
+                     let widths = groups
+                         .each_ref()
+                         .map(|slots| layout::middle_width(&self.sizes_of(slots), 0));
+@@ -580,6 +757,7 @@ impl Dock {
+                 showing.size,
+                 PREVIEW_GAP,
+                 screen.monitor,
++                arke_ui::direction::is_rtl(),
+             )
+         });
+         let margin = layout::px(layout::EDGE_MARGIN, screen.scale);
+@@ -624,9 +802,7 @@ impl Dock {
+             place.glass,
+             place.window,
+             self.items.len(),
+-            self.look
