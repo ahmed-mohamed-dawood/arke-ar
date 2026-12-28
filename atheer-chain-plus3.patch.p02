@@ -1,0 +1,734 @@
+@@ -1704,8 +2151,16 @@ fn backdrop_layer(look: &Look) -> Option<AnyElement> {
+             .top_0()
+             .left_0()
+             .size_full()
++            // The glass no longer cuts what stands out of it (an icon grown under the pointer
++            // does), so the picture keeps the bar's corners here, where it is drawn.
++            .rounded(px(radius))
++            .overflow_hidden()
+             .opacity(opacity)
+-            .child(gpui::img(path).size_full().object_fit(gpui::ObjectFit::Cover))
++            .child(
++                gpui::img(path)
++                    .size_full()
++                    .object_fit(gpui::ObjectFit::Cover),
++            )
+             .into_any_element(),
+     )
+ }
+@@ -1722,6 +2177,11 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
+ 
+ impl Render for Dock {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        // The window stays transparent and is never toggled: Windows recreates the native window
++        // when a window's transparency changes, and a dock that asks for it again on every frame
++        // of a slider is a window being destroyed and made while the user drags — the app went
++        // white, then purple, then black under the pointer. The bar's own fill carries the glass
++        // (one fill per pixel, `glass_fill`), and nothing here asks the system for a material.
+         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
+         // made in. See `fit_view`.
+         self.fit_view(window, cx);
+@@ -1730,43 +2190,88 @@ impl Render for Dock {
+         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
+         // ones standing out of it, and the glass itself is never cut.
+         let side = self.icon_side();
++        // The row the pointer is measured against: its cells' centres from its start edge, which
++        // app stands in which cell, and how far the growth reaches. Empty while the pointer is
++        // away, and then every icon is drawn at its own size.
++        let reach = MAGNIFY_REACH * (side + layout::ICON_GAP);
++        let (pointer, centres, places) = match self.pointer.filter(|_| self.grows()) {
++            Some(pointer) => {
++                let sizes = if self.look.full_width {
++                    vec![side; self.items.len()]
++                } else {
++                    self.sizes()
++                };
++                let places: Vec<Option<usize>> = if self.look.full_width {
++                    (0..self.items.len()).map(Some).collect()
++                } else {
++                    self.row_items()
++                };
++                (
++                    Some(pointer),
++                    layout::centers(&sizes, layout::DOCK_PADDING, layout::ICON_GAP),
++                    places,
++                )
++            }
++            None => (None, Vec::new(), Vec::new()),
++        };
++        // The share of the growth the row has now: nothing while the pointer is away, the whole
++        // of it once it has been on the dock for a moment, eased on the app's own spring.
++        let entry = if self.hovering && self.grows() {
++            ((self.swell.scale(&self.bar_key, true).0 - 1.0) / SWELL_GROWTH).clamp(0.0, 1.0)
++        } else {
++            0.0
++        };
+         for ix in 0..self.items.len() {
+             let key = self.key_at(ix);
+-            let picture = key
+-                .as_ref()
+-                .and_then(|key| self.icons.get(key).cloned());
++            let picture = key.as_ref().and_then(|key| self.icons.get(key).cloned());
+             // What this app is drawn at now: its whole side, or less while it arrives in the row
+-            // (`entrance`), and larger while the pointer is on it (`Swell`, the spring the
+-            // sidebar's icons grow with).
++            // (`entrance`), and larger while the pointer is on it. The growth is the distance
++            // from the pointer, in cells, run through a cosine: an icon's size follows the
++            // pointer, so moving it along the row is a curve the eye follows, and crossing from
++            // one icon to the next changes nothing at the boundary because the curve is
++            // continuous there. A spring per icon (which is what was here) could not do that: it
++            // answered an event, so one icon popped and its neighbours never moved.
+             let entered = self.entrance(ix);
+-            let over =
+-                self.hovering && self.grows() && self.hover_since.is_some_and(|(held, _)| held == ix);
+-            let grown = key.as_ref().map_or(1.0, |key| {
+-                let spring = self
+-                    .swell
+-                    .scale(&gpui::SharedString::from(key.clone()), over)
+-                    .0;
+-                // The setting is a share of that spring, so 100% is the growth every other icon
+-                // in Arke has and 0% is a dock that does not move at all.
+-                1.0 + (spring - 1.0) * self.look.magnify
+-            });
++            let weight = match pointer {
++                Some(pointer) => places
++                    .iter()
++                    .position(|slot| *slot == Some(ix))
++                    .and_then(|at| centres.get(at).copied())
++                    .map_or(0.0, |centre| {
++                        layout::falloff((centre - pointer).abs(), reach)
++                    }),
++                None => 0.0,
++            };
++            let grown = 1.0 + entry * self.look.magnify * weight;
+             let cell_side = side * entered;
+             let icon = cell_side * grown;
+             // `.id` first: `on_click` is a stateful element's (an element without an id has no
+             // state to keep a listener in), and the id is the item's place in the row.
+             let mut cell = div()
+                 .id(ix)
++                // The mark under the icon stands in this cell's frame: absolute, so the icon keeps
++                // the middle of the cell whatever the mark's width is.
++                .relative()
+                 .flex_none()
+                 .w(px(cell_side))
+                 .h(px(side))
+                 .flex()
+-                .items_center()
++                // On the cell's floor: an icon that grew from the middle also grew down, and the
++                // window keeps four pixels under the bar. Growing up is the room the window has.
++                .items_end()
+                 .justify_center()
+                 .opacity(entered)
+                 .on_click(
+                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
+                         this.clicked(ix, cx)
+                     }),
++                )
++                // A middle click opens another copy of the program, as the taskbar's does.
++                .on_mouse_down(
++                    MouseButton::Middle,
++                    cx.listener(move |this: &mut Dock, _: &MouseDownEvent, _window, cx| {
++                        this.middle(ix, cx);
++                    }),
+                 );
+             cell = match picture {
+                 Some(picture) => cell.child(img(picture).size(px(icon))),
+@@ -1796,11 +2301,39 @@ impl Render for Dock {
+                         ),
+                 ),
+             };
++            // Which app is running, on the dock: a short line under the icon, as the taskbar marks
++            // one. A pin that is only a pin stays bare, and the line is the theme's own signal
++            // colour, so it reads in a dark theme and in a light one without a colour of its own.
++            if self.items.get(ix).is_some_and(|item| item.is_running()) {
++                // The icon grows downward while the pointer is on it (the cell keeps its own
++                // height), so the line goes down with it: a mark left at the resting line would
++                // end up under the middle of a grown icon.
++                let drop = (icon - side).max(0.0) / 2.0;
++                cell = cell.child(
++                    div()
++                        .absolute()
++                        .left(px(0.0))
++                        .right(px(0.0))
++                        .bottom(px(-(RUNNING_GAP + drop)))
++                        .flex()
++                        .justify_center()
++                        .child(
++                            div()
++                                .w(px(RUNNING_WIDTH * entered))
++                                .h(px(RUNNING_HEIGHT))
++                                .rounded(px(RUNNING_HEIGHT / 2.0))
++                                .bg(theme::signal()),
++                        ),
++                );
++            }
+             app_cells.push(cell.into_any_element());
+         }
+         // One glass per bar: the row the theme put in it, in its own order, on its own island.
+         let mut layers: Vec<AnyElement> = Vec::with_capacity(self.bars.len() + 1);
+-        for bar in &self.bars {
++        // The bars are copied out: a cell that takes a click needs the dock itself, and a bar
++        // borrowed from `self` while a listener asks for `&mut self` cannot both be held.
++        let bars = self.bars.clone();
++        for bar in &bars {
+             let [left, y, measured, h] = self.box_in_window(bar.glass);
+             // The width the row is about to ask for, from the slots themselves: a row that grew
+             // after the geometry was measured still stands whole, centred on the same middle.
+@@ -1832,8 +2365,8 @@ impl Render for Dock {
+                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
+                     other => {
+                         // The search button is the row's one cell that answers a click: the dock
+-                        // never takes the keyboard, so it hands the search to Arke's own window
+-                        // (`open_search`), exactly as the global hotkey does.
++                        // never takes the keyboard, so it hands the search to a list of its own
++                        // (`dock_search`), which rises over the bar and closes with Escape.
+                         let cell = if *other == crate::settings::DockSlot::Search {
+                             // `.id` first: `on_click` is a stateful element's.
+                             Some(
+@@ -1847,12 +2380,14 @@ impl Render for Dock {
+                                     .justify_center()
+                                     .child(search_glyph())
+                                     .on_click(cx.listener(
+-                                        |_: &mut Dock, _: &ClickEvent, _window, cx| open_search(cx),
++                                        |_: &mut Dock, _: &ClickEvent, _window, cx| {
++                                            crate::dock_search::open(cx)
++                                        },
+                                     ))
+                                     .into_any_element(),
+                             )
+                         } else {
+-                            item_cell(*other, &self.clock, side, px(h))
++                            self.row_cell(*other, side, px(h), cx)
+                         };
+                         if let Some(cell) = cell {
+                             if self.look.full_width && *other == crate::settings::DockSlot::Clock {
+@@ -1921,29 +2456,62 @@ impl Render for Dock {
+                     .w(px(w))
+                     .h(px(h))
+                     .rounded(px(radius))
+-                    .overflow_hidden()
+                     .bg(glass_fill(&self.look))
+                     .border_1()
+                     .border_color(theme::line())
+                     .flex()
+                     .flex_row()
+-                    .items_center()
++                    // The row stands on the glass's own padding, and the room the pointer's icon
++                    // needs is made above it: centred, the row moved up by half of every pixel
++                    // the bar grew by, and the icons read as jumping instead of growing.
++                    .items_end()
+                     .justify_center()
+                     .gap(px(layout::ICON_GAP))
+                     .px(px(layout::DOCK_PADDING))
+-                    .children(backdrop_layer(&self.look))
++                    .pb(px(layout::DOCK_PADDING))
++                    // A right click on the bar itself is the dock's own menu: the one thing there
++                    // is to choose for the dock alone is its theme, and it is chosen here, where
++                    // the change is seen.
++                    .on_mouse_down(
++                        gpui::MouseButton::Right,
++                        cx.listener(|_, _, _, cx| crate::dock_theme_picker::open(cx)),
++                    )
++                    .children(backdrop_layer(&self.look, radius))
+                     .child(body)
+                     .into_any_element(),
+             );
+         }
++        // The decoration layer: over every bar, under the preview. Nothing is drawn in it yet.
++        if let Some(decoration) = self.decoration_layer() {
++            layers.push(decoration);
++        }
+         if let Some(preview) = self.preview_layer() {
+             layers.push(preview);
+         }
+-        div().size_full().children(layers)
++        self.painted_pointer = self.pointer;
++        div()
++            .size_full()
++            .on_mouse_move(cx.listener(
++                |this: &mut Dock, event: &gpui::MouseMoveEvent, _window, cx| {
++                    this.pointer_moved(event.position, cx);
++                },
++            ))
++            .children(layers)
+     }
+ }
+ 
+ impl Dock {
++    /// The dock's decoration layer: where a seasonal decoration is drawn — a Christmas tree in
++    /// December, lanterns in Ramadan, the Eid decoration — over the glass and under the preview.
++    ///
++    /// Nothing is drawn here today. The layer is the place for it: it is laid over every bar of a
++    /// split dock, it moves and swells with the dock, and it is inside the window's region, so a
++    /// decoration drawn here is clipped and hit-tested like the rest of the dock and needs no
++    /// window, no region and no second view of its own.
++    fn decoration_layer(&self) -> Option<AnyElement> {
++        None
++    }
++
+     /// The preview's own layer: the window's picture over the line under it, coming in with a
+     /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
+     fn preview_layer(&self) -> Option<AnyElement> {
+@@ -2014,17 +2582,3 @@ impl Dock {
+         )
+     }
+ }
+-
+-
+-/// The services a window is opened with, for the dock's own buttons: the dock is a window of its
+-/// own and holds none of them. Set once at start, on the UI thread (`lib.rs`).
+-thread_local! {
+-    static SERVICES: std::cell::RefCell<Option<crate::explorer::Services>> =
+-        const { std::cell::RefCell::new(None) };
+-}
+-
+-/// Keeps the services the dock opens a window with (`lib.rs`, once the app is up). A button of the
+-/// dock that has to bring an Arke window up — the search — has no window of its own to ask.
+-pub(crate) fn set_services(services: crate::explorer::Services) {
+-    SERVICES.with(|slot| *slot.borrow_mut() = Some(services));
+-}
+diff --git a/crates/app/src/dock_search.rs b/crates/app/src/dock_search.rs
+new file mode 100644
+index 0000000..205541c
+--- /dev/null
++++ b/crates/app/src/dock_search.rs
+@@ -0,0 +1,277 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's own search: the lens opens this list, which rises from the dock's bar and closes
++//! again with Escape. Arke's search window is not opened, no tab is made and nothing of the
++//! workspace is touched, so a click on the lens costs the user nothing they were doing.
++//!
++//! The list is typed into, so this window does take the keyboard — the dock's own window never
++//! does. Rows come from the same "this PC" index Arke's search box uses
++//! ([`GlobalSearch::search`]), so the two find the same items; when that index is off the lens
++//! falls back to Arke's search box, where it is turned on.
++
++use std::path::PathBuf;
++
++use arke_core::index::IndexHit;
++use arke_core::index_query::BestBy;
++use arke_ui::text_input::{InputEvent, TextInput};
++use arke_ui::theme;
++use gpui::{
++    App, AppContext, Bounds, Context, Entity, Focusable, IntoElement, ParentElement, Point, Render,
++    Styled, Task, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
++    prelude::*, px, size,
++};
++
++use crate::global_search::GlobalSearch;
++
++/// The rows the list shows at once.
++const ROWS: usize = 8;
++/// The list's width, the height of one row, and of the box the query is typed in.
++const WIDTH: f32 = 460.0;
++const ROW: f32 = 34.0;
++const FIELD: f32 = 40.0;
++/// Said at the bottom of an empty list while the "this PC" index is off, and the switch that
++/// turns it on beside it. The list never hands the user to another window to fix this.
++const OFF_NOTE: &str = "شغّل فهرس الجهاز عشان تلاقي أي حاجة";
++const OFF_SWITCH: &str = "شغّله";
++
++/// The room around the list's own edges, and between the bar and the list.
++const PAD: f32 = 8.0;
++const GAP: f32 = 10.0;
++
++/// The one list that is open, if any: a second click on the lens closes the first.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<DockSearch>>);
++
++impl gpui::Global for Open {}
++
++/// Whether the list is up. UI thread.
++#[must_use]
++pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
++}
++
++/// Closes the list, if it is open: a second click on the lens, or the dock going away.
++pub(crate) fn close(cx: &mut App) {
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Opens the list over the dock's bar, or closes it when it is already up. The list opens even
++/// with the "this PC" index off: an empty list says why it is empty and offers the switch, and no
++/// dead end here hands the user to Arke's own window.
++pub(crate) fn open(cx: &mut App) {
++    if is_open(cx) {
++        close(cx);
++        return;
++    }
++    let Some(bar) = crate::dock::bar_bounds(cx) else {
++        return;
++    };
++    let height = PAD * 2.0 + FIELD + 4.0 + ROWS as f32 * ROW + (ROWS as f32 - 1.0) * 2.0;
++    let bounds = Bounds::new(
++        Point::new(
++            bar.origin.x + bar.size.width / 2.0 - px(WIDTH / 2.0),
++            bar.origin.y - px(height + GAP),
++        ),
++        size(px(WIDTH), px(height)),
++    );
++    let options = WindowOptions {
++        window_bounds: Some(WindowBounds::Windowed(bounds)),
++        titlebar: None,
++        // Typed into: this one takes the keyboard, unlike the dock's own window.
++        focus: true,
++        kind: WindowKind::PopUp,
++        is_movable: false,
++        is_resizable: false,
++        is_minimizable: false,
++        window_background: WindowBackgroundAppearance::Transparent,
++        ..Default::default()
++    };
++    match cx.open_window(options, |window, cx| {
++        cx.new(|cx| DockSearch::new(window, cx))
++    }) {
++        Ok(handle) => cx.set_global(Open(Some(handle))),
++        Err(err) => log::error!("the dock's search could not be opened: {err:#}"),
++    }
++}
++
++pub(crate) struct DockSearch {
++    input: Entity<TextInput>,
++    /// The names that matched, as the index ranked them.
++    hits: Vec<IndexHit>,
++    /// The row Enter opens: the one under the pointer, or the first.
++    chosen: usize,
++    /// The query in flight; dropping it stops a query the next key made pointless.
++    asked: Option<Task<()>>,
++    /// The index is off: the list says so, and offers the switch, instead of looking broken.
++    off: bool,
++}
++
++impl DockSearch {
++    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
++        let input = cx.new(|cx| TextInput::new("Search this PC", cx));
++        let focus = input.read(cx).focus_handle(cx);
++        cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
++            InputEvent::Changed => this.ask(cx),
++            InputEvent::Confirm => this.open_chosen(cx),
++            InputEvent::Cancel => window.remove_window(),
++        })
++        .detach();
++        window.focus(&focus, cx);
++        Self {
++            input,
++            hits: Vec::new(),
++            chosen: 0,
++            asked: None,
++            off: GlobalSearch::global(cx).is_none(),
++        }
++    }
++
++    /// Asks the index for the box's text. The answer lands on this view when it is ready, and a
++    /// newer question replaces an older one.
++    fn ask(&mut self, cx: &mut Context<Self>) {
++        let query = self.input.read(cx).query_text();
++        self.chosen = 0;
++        if query.trim().is_empty() {
++            self.hits.clear();
++            self.asked = None;
++            cx.notify();
++            return;
++        }
++        let asked = GlobalSearch::global(cx)
++            .and_then(|engine| engine.read(cx).search(query, ROWS, true, BestBy::Match, cx));
++        self.asked = asked.map(|found| {
++            cx.spawn(async move |this, cx| {
++                let found = found.await;
++                this.update(cx, |this, cx| {
++                    this.hits = found.exact;
++                    if let Some(similar) = found.similar {
++                        this.hits.extend(similar);
++                    }
++                    this.hits.truncate(ROWS);
++                    this.chosen = 0;
++                    cx.notify();
++                })
++                .ok();
++            })
++        });
++        cx.notify();
++    }
++
++    /// Opens the chosen row with whatever runs it, and closes the list: the click's answer is the
++    /// item itself, not a window in the way of it.
++    fn open_chosen(&mut self, cx: &mut Context<Self>) {
++        let Some(hit) = self.hits.get(self.chosen) else {
++            return;
++        };
++        let target: PathBuf = hit.path.clone();
++        let _ = arke_platform::dock::system::launch(&target, None);
++        close(cx);
++    }
++
++    /// One row: the name, and under it the folder it lives in.
++    fn row(&self, index: usize, hit: &IndexHit, cx: &mut Context<Self>) -> impl IntoElement {
++        let name = hit.path.file_name().map_or_else(
++            || hit.path.display().to_string(),
++            |name| name.to_string_lossy().into_owned(),
++        );
++        let folder = hit
++            .path
++            .parent()
++            .map(|folder| folder.display().to_string())
++            .unwrap_or_default();
++        div()
++            .id(("dock-search-row", index))
++            .flex()
++            .flex_col()
++            .justify_center()
++            .h(px(ROW))
++            .px(px(12.0))
++            .rounded(px(8.0))
++            .when(index == self.chosen, |row| {
++                row.bg(theme::at_opacity(theme::text(), 8))
++            })
++            .hover(|row| row.bg(theme::at_opacity(theme::text(), 8)))
++            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
++                if *over && this.chosen != index {
++                    this.chosen = index;
++                    cx.notify();
++                }
++            }))
++            .on_click(cx.listener(move |this, _, _, cx| {
++                this.chosen = index;
++                this.open_chosen(cx);
++            }))
++            .child(div().text_sm().text_color(theme::text()).child(name))
++            .child(
++                div()
++                    .text_xs()
++                    .text_color(theme::text_muted())
++                    .child(folder),
++            )
++    }
++}
++
++impl Render for DockSearch {
++    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let mut list = div().flex().flex_col().gap(px(2.0)).w_full();
++        for (index, hit) in self.hits.iter().enumerate() {
++            list = list.child(self.row(index, hit, cx));
++        }
++        if self.off {
++            list = list.child(
++                div()
++                    .flex()
++                    .items_center()
++                    .gap(px(8.0))
++                    .h(px(ROW))
++                    .px(px(12.0))
++                    .child(
++                        div()
++                            .text_xs()
++                            .text_color(theme::text_muted())
++                            .child(OFF_NOTE),
++                    )
++                    .child(
++                        div()
++                            .id("dock-search-enable")
++                            .text_xs()
++                            .px(px(8.0))
++                            .py(px(3.0))
++                            .rounded(px(6.0))
++                            .bg(theme::at_opacity(theme::text(), 10))
++                            .text_color(theme::text())
++                            .hover(|cell| cell.bg(theme::at_opacity(theme::text(), 16)))
++                            .on_click(cx.listener(|this, _, _, cx| {
++                                GlobalSearch::enable(cx);
++                                this.off = false;
++                                this.ask(cx);
++                            }))
++                            .child(OFF_SWITCH),
++                    ),
++            );
++        }
++        div()
++            .flex()
++            .flex_col()
++            .w_full()
++            .h_full()
++            .p(px(PAD))
++            .gap(px(4.0))
++            .rounded(px(12.0))
++            .bg(theme::paper())
++            .child(
++                div()
++                    .h(px(FIELD))
++                    .px(px(12.0))
++                    .flex()
++                    .items_center()
++                    .child(self.input.clone()),
++            )
++            .child(list)
++    }
++}
+diff --git a/crates/app/src/dock_theme_picker.rs b/crates/app/src/dock_theme_picker.rs
+new file mode 100644
+index 0000000..80d7797
+--- /dev/null
++++ b/crates/app/src/dock_theme_picker.rs
+@@ -0,0 +1,133 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's own theme picker: a right click on the bar opens this list above it, and a click on
++//! a name gives the dock that theme and nothing else. The window's theme is the Appearance page's,
++//! and this list never touches it — one theme concept, two surfaces, each chosen where it is seen.
++
++use arke_ui::theme;
++use gpui::{
++    App, AppContext, Bounds, Context, IntoElement, ParentElement, Point, Render, Styled, Window,
++    WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, prelude::*, px, size,
++};
++use rust_i18n::t;
++
++use crate::settings::{DockTheme, SettingsStore};
++
++/// The list's width, the height of one row, and the room around them.
++const WIDTH: f32 = 230.0;
++const ROW: f32 = 34.0;
++const PAD: f32 = 8.0;
++/// The gap between the dock's bar and the list.
++const GAP: f32 = 10.0;
++
++/// The themes the dock can be given, in the order the list shows them.
++fn choices() -> [(DockTheme, String); 5] {
++    [
++        (DockTheme::Follow, t!("settings.themes_system").to_string()),
++        (DockTheme::Dark, t!("settings.themes_dark").to_string()),
++        (DockTheme::Light, t!("settings.themes_light").to_string()),
++        (DockTheme::Clear, t!("settings.themes_clear").to_string()),
++        (DockTheme::None, t!("settings.themes_none").to_string()),
++    ]
++}
++
++/// The one list that is open, if any: a second right click closes the first.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<Picker>>);
++
++impl gpui::Global for Open {}
++
++/// Closes the list, if it is up.
++pub(crate) fn close(cx: &mut App) {
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Opens the list over the dock's bar, or closes it when it is already up.
++pub(crate) fn open(cx: &mut App) {
++    if cx.default_global::<Open>().0.is_some() {
++        close(cx);
++        return;
++    }
++    let Some(bar) = crate::dock::bar_bounds(cx) else {
++        return;
++    };
++    let height = PAD * 2.0 + ROW * 5.0 + 4.0 * 2.0;
++    let bounds = Bounds::new(
++        Point::new(
++            bar.origin.x + bar.size.width / 2.0 - px(WIDTH / 2.0),
++            bar.origin.y - px(height + GAP),
++        ),
++        size(px(WIDTH), px(height)),
++    );
++    let options = WindowOptions {
++        window_bounds: Some(WindowBounds::Windowed(bounds)),
++        titlebar: None,
++        // Clicked, not typed into, so it takes no keyboard: the dock's own rule.
++        focus: false,
++        kind: WindowKind::PopUp,
++        is_movable: false,
++        is_resizable: false,
++        is_minimizable: false,
++        window_background: WindowBackgroundAppearance::Transparent,
++        ..Default::default()
++    };
++    match cx.open_window(options, |_, cx| cx.new(Picker::new)) {
++        Ok(handle) => cx.set_global(Open(Some(handle))),
++        Err(err) => log::error!("the dock's theme list could not be opened: {err:#}"),
++    }
++}
++
++struct Picker;
++
++impl Picker {
++    fn new(cx: &mut Context<Self>) -> Self {
++        Self
++    }
++}
++
++impl Render for Picker {
++    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let now = SettingsStore::global(cx).read(cx).settings.dock_theme;
++        let mut list = div().flex().flex_col().gap(px(2.0)).w_full();
++        for (index, (dock, name)) in choices().into_iter().enumerate() {
++            let chosen = dock == now;
++            list = list.child(
++                div()
++                    .id(("dock-theme", index))
++                    .flex()
++                    .items_center()
++                    .justify_between()
++                    .h(px(ROW))
++                    .px(px(12.0))
++                    .rounded(px(8.0))
++                    .when(chosen, |row| row.bg(theme::at_opacity(theme::text(), 10)))
++                    .hover(|row| row.bg(theme::at_opacity(theme::text(), 8)))
++                    .on_click(cx.listener(move |_, _, _, cx| {
++                        SettingsStore::global(cx)
++                            .update(cx, |store, cx| store.update(|s| s.dock_theme = dock, cx));
++                        close(cx);
++                    }))
++                    .child(
++                        div()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text())
++                            .child(name),
++                    ),
++            );
++        }
++        div()
++            .flex()
++            .flex_col()
++            .w_full()
++            .h_full()
++            .p(px(PAD))
++            .rounded(px(12.0))
++            .bg(theme::paper())
++            .child(list)
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 42ac3f8..253b7db 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -106,7 +106,9 @@ mod disk_turns;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
++mod dock_search;
+ mod dock_taskbar;
++mod dock_theme_picker;
+ mod drive_check;
+ mod drive_looks;
+ mod droppable;
+@@ -870,9 +872,6 @@ fn app_main(mut args: Args) {
+         if show_dock {
+             // The taskbar goes out of the dock's way first, so the two are never both in it.
+             crate::dock_taskbar::put_aside(cx);
+-            // The services a window is opened with, for the dock's search button: the dock is a
+-            // window of its own and can be up with every Arke window closed.
+-            crate::dock::set_services(services.clone());
+             crate::dock::set_open(true, cx);
