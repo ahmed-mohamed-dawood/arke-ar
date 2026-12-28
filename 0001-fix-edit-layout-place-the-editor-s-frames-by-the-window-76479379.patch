@@ -1,0 +1,204 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: atheer <atheer@local>
+Date: Mon, 28 Dec 2026 11:25:00 +0200
+Subject: [PATCH] fix(edit-layout): place the editor's frames by the window column
+
+The layout editor draws its outlines, its bar frames and its hover label where the window
+drew the things they cover, and those bounds are the window's own: physical columns. The
+insets it wrote them into are not physical: the engine swaps inset.left and inset.right when
+the layout runs right to left (third_party/gpui-pre/src/taffy.rs, "the physical edges trade
+places"), so left is the layout's start edge. A frame measured at column 0 of a
+right-to-left window was therefore drawn at the far right of it, over the other pane.
+
+One helper places a window column, from right in a right-to-left layout, and over(), the
+bar frames and the hover label all go through it. The test splits a tab, opens the editor in
+a right-to-left window and checks the active pane's frame is drawn over that pane. Cut on
+ba784189 (v0.17.31).
+---
+diff --git a/crates/app/src/tests/edit_layout.rs b/crates/app/src/tests/edit_layout.rs
+index 8fcc3a2c..d96a2df7 100644
+--- a/crates/app/src/tests/edit_layout.rs
++++ b/crates/app/src/tests/edit_layout.rs
+@@ -755,6 +755,34 @@ fn a_split_tab_shows_both_panes_while_editing(cx: &mut TestAppContext) {
+     assert_eq!(ws.update(cx, |ws, _| ws.pane_views().len()), 2);
+ }
+ 
++/// Right to left the panes swap sides, and the editor's frame goes with the bar it covers: it is
++/// drawn over its own pane, not mirrored across the window. The bounds it works from are the
++/// window's, while `left` is the layout's start edge, so the frame has to be placed from `right`
++/// there.
++#[gpui::test]
++fn the_frame_stays_over_its_pane_right_to_left(cx: &mut TestAppContext) {
++    let (_ws, view, cx) = open(cx);
++    view.update(cx, |_, cx| cx.emit(ExplorerEvent::ToggleSplit));
++    settle(cx);
++    edit(cx);
++    arke_ui::direction::set_layout_direction(arke_ui::direction::LayoutDirection::Rtl);
++    for _ in 0..3 {
++        cx.update(|window, _| window.refresh());
++        settle(cx);
++    }
++    let frame = bounds(cx, "layout-pane-bar");
++    let list = view.update(cx, |v, _| v.list_bounds_for_test());
++    assert!(
++        frame.left() < list.right() && frame.right() > list.left(),
++        "the frame is drawn over the pane it belongs to: {frame:?} and {list:?}"
++    );
++    assert!(
++        (f32::from(frame.left()) - f32::from(list.left())).abs() <= 2.,
++        "it starts where the pane does: {frame:?} and {list:?}"
++    );
++    arke_ui::direction::set_layout_direction(arke_ui::direction::LayoutDirection::Ltr);
++}
++
+ /// The first time the editor opens, a tip says how it works, recorded as shown at once; closed,
+ /// the editor stays open, and it doesn't show again (Esc doesn't bring it back).
+ #[gpui::test]
+diff --git a/crates/app/src/workspace/edit_layout.rs b/crates/app/src/workspace/edit_layout.rs
+index 85688073..8cac748e 100644
+--- a/crates/app/src/workspace/edit_layout.rs
++++ b/crates/app/src/workspace/edit_layout.rs
+@@ -772,13 +772,26 @@ fn insertion(across: bool) -> Div {
+         .child(line)
+ }
+ 
++/// `el` at column `x` of the window as it is drawn. The bounds the editor works from are the
++/// window's own, while `left` is the layout's start edge, which is the right one in a
++/// right-to-left layout: there the same column is `right`.
++fn from_window_x<E: Styled>(el: E, x: Pixels) -> E {
++    if arke_ui::direction::is_rtl() {
++        el.right(x)
++    } else {
++        el.left(x)
++    }
++}
++
+ /// `el` laid over `bounds` of the window (the editor's layer covers it all).
+ fn over<E: Styled>(el: E, bounds: Bounds<Pixels>) -> E {
+-    el.absolute()
+-        .left(bounds.origin.x)
+-        .top(bounds.origin.y)
+-        .w(bounds.size.width)
+-        .h(bounds.size.height)
++    from_window_x(
++        el.absolute()
++            .top(bounds.origin.y)
++            .w(bounds.size.width)
++            .h(bounds.size.height),
++        bounds.origin.x,
++    )
+ }
+ 
+ /// The state a pane bar button shows in, when it shows only in some (a context button): the
+@@ -1675,34 +1688,36 @@ impl Paint {
+             .left()
+             .min(self.viewport.width - theme::scaled_px(220.))
+             .max(theme::s_4());
+-        let label = div()
+-            .debug_selector(|| "layout-hover-label".to_owned())
+-            .absolute()
+-            .left(left)
+-            .when(below, |d| d.top(at.bottom() + theme::s_6()))
+-            .when(!below, |d| {
+-                d.bottom(self.viewport.height - at.top() + theme::s_6())
+-            })
+-            .flex()
+-            .flex_col()
+-            .gap(theme::s_2())
+-            .px(theme::s_8())
+-            .py(theme::s_6())
+-            .rounded(theme::r_8())
+-            .bg(theme::overlay())
+-            .border_1()
+-            .border_color(theme::line_strong())
+-            .shadow(theme::elev_float())
+-            .whitespace_nowrap()
+-            .text_size(theme::fs_12())
+-            .text_color(theme::text())
+-            .child(name)
+-            .children(state.map(|state| {
+-                div()
+-                    .text_size(theme::fs_11())
+-                    .text_color(theme::signal())
+-                    .child(state)
+-            }));
++        let label = from_window_x(
++            div()
++                .debug_selector(|| "layout-hover-label".to_owned())
++                .absolute()
++                .when(below, |d| d.top(at.bottom() + theme::s_6()))
++                .when(!below, |d| {
++                    d.bottom(self.viewport.height - at.top() + theme::s_6())
++                })
++                .flex()
++                .flex_col()
++                .gap(theme::s_2())
++                .px(theme::s_8())
++                .py(theme::s_6())
++                .rounded(theme::r_8())
++                .bg(theme::overlay())
++                .border_1()
++                .border_color(theme::line_strong())
++                .shadow(theme::elev_float()),
++            left,
++        )
++        .whitespace_nowrap()
++        .text_size(theme::fs_12())
++        .text_color(theme::text())
++        .child(name)
++        .children(state.map(|state| {
++            div()
++                .text_size(theme::fs_11())
++                .text_color(theme::signal())
++                .child(state)
++        }));
+         Some(label.into_any_element())
+     }
+ 
+@@ -1941,25 +1956,27 @@ fn bar_button(item: Item, hidden: bool, state: bool) -> Div {
+ /// The editor's bar's frame over a pane's bar (`area`): the region's look on solid paper, so
+ /// the bar under it doesn't show through.
+ fn bar_frame(id: &'static str, area: Bounds<Pixels>) -> Stateful<Div> {
+-    div()
+-        .id(id)
+-        .debug_selector(move || id.to_owned())
+-        .absolute()
+-        .left(area.left())
+-        .top(area.top())
+-        .w(area.size.width)
+-        .min_h(area.size.height)
+-        .flex()
+-        .flex_wrap()
+-        .items_center()
+-        .gap(theme::s_4())
+-        .px(theme::s_6())
+-        .py(theme::s_2())
+-        .rounded(theme::r_8())
+-        .bg(theme::blend(theme::surface(), theme::signal(), 0.08))
+-        .border_1()
+-        .border_color(theme::signal_line())
+-        .shadow(theme::elev_1())
++    from_window_x(
++        div()
++            .id(id)
++            .debug_selector(move || id.to_owned())
++            .absolute()
++            .top(area.top())
++            .w(area.size.width)
++            .min_h(area.size.height)
++            .flex()
++            .flex_wrap()
++            .items_center()
++            .gap(theme::s_4())
++            .px(theme::s_6())
++            .py(theme::s_2())
++            .rounded(theme::r_8())
++            .bg(theme::blend(theme::surface(), theme::signal(), 0.08))
++            .border_1()
++            .border_color(theme::signal_line())
++            .shadow(theme::elev_1()),
++        area.left(),
++    )
+ }
+ 
+ /// The line between the editor's bar's actions and its view tools.
