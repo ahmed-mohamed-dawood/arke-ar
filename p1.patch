@@ -1,0 +1,41 @@
+diff --git a/crates/app/src/layout.rs b/crates/app/src/layout.rs
+index 61101055..260334e7 100644
+--- a/crates/app/src/layout.rs
++++ b/crates/app/src/layout.rs
+@@ -1070,6 +1070,8 @@ mod tests {
+                 Item::ThisPc,
+                 Item::Favorites,
+                 Item::Network,
++                Item::Smart,
++                Item::Tags,
+                 Item::Tabs
+             ]
+         );
+@@ -1132,7 +1134,9 @@ mod tests {
+                 "shelf",
+                 "this_pc",
+                 "tabs",
+-                "network"
++                "network",
++                "smart_folders",
++                "tags"
+             ]
+         );
+         // The pane bar's two segments are one stored list, each ordered by its own keys.
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index f0ab5d35..bf1d36fc 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -6028,7 +6028,11 @@ mod tests {
+         assert!(current.single_window);
+         assert_eq!(current.menu_pin_owners["x"], "-");
+         assert!(current.other.is_empty(), "the old key is still dropped");
+-        assert_eq!(read(br#"{"version": 7}"#).version, 7);
++        // A file of this version keeps its number; only an older one is migrated.
++        assert_eq!(
++            read(format!(r#"{{"version": {SETTINGS_VERSION}}}"#).as_bytes()).version,
++            SETTINGS_VERSION
++        );
+         assert_eq!(
+             Settings::default().version,
+             SETTINGS_VERSION,
