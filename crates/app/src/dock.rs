@@ -883,7 +883,18 @@ impl Dock {
                     p.height() + 2 * margin,
                 ),
             ),
-            None => place.window,
+            // No preview is up, so the window is the bar and the few pixels around it — not the
+            // room `layout::placement` keeps above it for a preview and for the icons' growth. On
+            // Windows 10 the accent blur fills the window and ignores its region, so that room was
+            // 208 px of acrylic standing over the desktop above the bar (the log's own numbers:
+            // window 1440×262 against a glass of 1440×50).
+            None => layout::Rect {
+                top: place
+                    .window
+                    .top
+                    .max(place.glass.top - layout::px(layout::EDGE_MARGIN, screen.scale)),
+                ..place.window
+            },
         };
         // Where it went and what it was measured from: the one line that says whether a dock in
         // the wrong place is the screen's rectangle or the scale (`system::screen`).
@@ -894,7 +905,7 @@ impl Dock {
         // the place the settings ask for, the height and the gap the dock drew with (the height
         // after the room above the taskbar cut it), the width the row needs against the width the
         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
-        log::info!(
+        log::debug!(
             "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} clock {} clock_text {:?} side {} slots {:?}",
             screen.work,
             screen.monitor,
@@ -1319,7 +1330,10 @@ impl Dock {
     /// window. A packaged app has no program of its own to name — the host it runs under is not it.
     fn icon_key(item: &Item, window: Option<isize>) -> String {
         item.target.as_deref().map_or_else(
-            || format!("window:{}", window.unwrap_or_default()),
+            // The name is part of the key: an item with no program file and no window of its own
+            // used to key as `window:0`, and every such item shared one spring. Two icons then
+            // grew together, one under the pointer and one somewhere else in the row.
+            || format!("window:{}:{}", window.unwrap_or_default(), item.name),
             |target| target.display().to_string(),
         )
     }
@@ -1557,6 +1571,14 @@ impl Dock {
                 slots.push(DockSlot::Power);
             }
         }
+        // Only the slots that are drawn: `row_cell` asks `item_width` for a cell's width and gives
+        // up when it has none, so a slot without a width is a place in the row that draws nothing.
+        // It still counted in `row_slots` while it counted for nothing in `sizes_of`, and the two
+        // lists have to be the same length: the pointer is matched against `sizes` and the cells are
+        // built from `row_slots`, so every such slot shifted the highlight one cell over and left
+        // the gap that split the bar. This can only drop a slot that draws nothing — a slot with a
+        // width is kept, and a slot without one has no cell to lose.
+        slots.retain(|slot| *slot == DockSlot::Apps || item_width(*slot).is_some());
         slots
     }
 
@@ -2085,7 +2107,10 @@ fn dock_look(cx: &mut gpui::App) -> Look {
         start: settings.dock_shows(crate::settings::DockSlot::Start),
         search: settings.dock_shows(crate::settings::DockSlot::Search),
         calendar: settings.dock_shows(crate::settings::DockSlot::Calendar),
-        date: settings.dock_option(crate::settings::DockSlot::Clock, "date", true),
+        // The date line under the clock is what the calendar switch moves: the row draws no
+        // calendar cell of its own, so a switch that only set `Calendar.shown` turned nothing.
+        date: settings.dock_option(crate::settings::DockSlot::Clock, "date", true)
+            && settings.dock_shows(crate::settings::DockSlot::Calendar),
         align: settings.dock_align,
         across: match settings.dock_place {
             DockPlace::Center => layout::Across::Middle,
@@ -2115,7 +2140,12 @@ fn dock_look(cx: &mut gpui::App) -> Look {
                     )
                 })
                 .collect();
-            if !order.contains(&crate::settings::DockSlot::Apps) {
+            // The apps row is the one slot the order is not allowed to lose — unless the user
+            // turned it off. It used to be put back whatever the switch said, so turning the icons
+            // off changed nothing at all.
+            if settings.dock_shows(crate::settings::DockSlot::Apps)
+                && !order.contains(&crate::settings::DockSlot::Apps)
+            {
                 order.insert(0, crate::settings::DockSlot::Apps);
             }
             order
