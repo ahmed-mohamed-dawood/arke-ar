@@ -1552,6 +1552,7 @@ fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
     use crate::settings::DockSlot;
     match slot {
         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
+        DockSlot::Search => Some(layout::SEARCH_WIDTH),
         _ => None,
     }
 }
@@ -1596,6 +1597,56 @@ fn item_cell(
         }
         _ => return None,
     })
+}
+
+/// The search button's picture: the ring of a magnifier with its handle under it, drawn from two
+/// boxes so it needs no image and no font glyph.
+fn search_glyph() -> AnyElement {
+    div()
+        .size(px(16.0))
+        .relative()
+        .child(
+            div()
+                .absolute()
+                .left(px(2.0))
+                .top(px(1.0))
+                .size(px(9.0))
+                .rounded(px(4.5))
+                .border_1()
+                .border_color(theme::text()),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(px(10.0))
+                .top(px(9.0))
+                .w(px(5.0))
+                .h(px(1.5))
+                .rounded(px(0.75))
+                .bg(theme::text()),
+        )
+        .into_any_element()
+}
+
+/// Opens Arke's own search box for the whole computer: the window comes to the front, its search
+/// is set to "this PC" and focused, and the dock stays where it is. The same call the global
+/// hotkey makes, so the button and the key do one thing.
+fn open_search(cx: &mut App) {
+    // Resident mode leaves the dock up with every Arke window closed: the services set at start
+    // (`set_services`) are what opens the first one, so the search has a box to fill.
+    if crate::app_windows::last_window(cx).is_none()
+        && let Some(services) = SERVICES.with(|slot| slot.borrow().clone())
+    {
+        let now = std::time::Instant::now();
+        crate::app_windows::open_in_front(cx, &services, None, None, now, now);
+    }
+    if let Some(host) = crate::app_windows::last_window(cx) {
+        let _ = host.update(cx, |workspace, window, cx| {
+            crate::app_windows::bring_to_front(window, None);
+            workspace.focus_computer_search(window, cx);
+        });
+    }
+    cx.activate(true);
 }
 
 /// The clock's two lines, in the machine's own time.
@@ -1772,7 +1823,30 @@ impl Render for Dock {
                 match slot {
                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
                     other => {
-                        if let Some(cell) = item_cell(*other, &self.clock, side, px(h)) {
+                        // The search button is the row's one cell that answers a click: the dock
+                        // never takes the keyboard, so it hands the search to Arke's own window
+                        // (`open_search`), exactly as the global hotkey does.
+                        let cell = if *other == crate::settings::DockSlot::Search {
+                            // `.id` first: `on_click` is a stateful element's.
+                            Some(
+                                div()
+                                    .id("dock-search")
+                                    .flex_none()
+                                    .w(px(layout::SEARCH_WIDTH))
+                                    .h(px(h))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(search_glyph())
+                                    .on_click(cx.listener(
+                                        |_: &mut Dock, _: &ClickEvent, _window, cx| open_search(cx),
+                                    ))
+                                    .into_any_element(),
+                            )
+                        } else {
+                            item_cell(*other, &self.clock, side, px(h))
+                        };
+                        if let Some(cell) = cell {
                             if self.look.full_width && *other == crate::settings::DockSlot::Clock {
                                 right_zone.push(cell);
                             } else if self.look.full_width {
