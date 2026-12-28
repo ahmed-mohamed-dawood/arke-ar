@@ -625,17 +625,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .windows()
     .holds(on_off!(autostart)),
-    // The dock is Windows only (`dock.rs`): no row where there is none. It is the switch the two
-    // rows under it hang on, so it is in the dock's own group, first.
-    Row::new(
-        (P::Dock, G::Dock, 5),
-        "dock",
-        "settings.dock",
-        startup::dock,
-    )
-    .words(&["taskbar", "bar", "floating", "icons", "dock"])
-    .when(|_| cfg!(windows))
-    .holds(on_off!(dock_on)),
     Row::new(
         (P::General, G::Startup, 20),
         "tray-icon",
@@ -1344,8 +1333,10 @@ pub(super) static ROWS: &[Row] = &[
         "settings.dock_kind",
         startup::dock_kind,
     )
-    .words(&["dock", "opentaskbar", "which", "choice", "alternative"])
-    .when(|p| cfg!(windows) && p.s.dock_on),
+    .words(&["dock", "taskbar", "which", "choice", "alternative"])
+    // Shown whichever dock is picked: it is the way back to the other one, and hiding it with the
+    // dock would leave a page with no way to bring the dock back.
+    .when(|p| cfg!(windows)),
     Row::new(
         (P::Dock, G::Dock, 6),
         "dock-width",
