@@ -68,12 +68,35 @@ pub fn is_blank(thumbnail: &Thumbnail) -> bool {
 /// Which item of the row the pointer is over: the index into `sizes` (design pixels, in the order
 /// the row is drawn), or `None` when it is outside the glass. The pointer counts only on the glass
 /// itself, so the dock's window margins keep letting it through. Pure.
-pub fn hovered(glass: Rect, sizes: &[f32], scale: f32, x: i32, y: i32) -> Option<usize> {
+pub fn hovered(
+    glass: Rect,
+    sizes: &[f32],
+    scale: f32,
+    x: i32,
+    y: i32,
+    from_right: bool,
+) -> Option<usize> {
     if !glass.contains(x, y) {
         return None;
     }
     let gap = layout::px(layout::ICON_GAP, scale);
-    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
+    let padding = layout::px(layout::DOCK_PADDING, scale);
+    // The row is laid out from its start edge, and the start edge of an Arabic layout is the
+    // right one: measured from the left, every cell answered for its mirror image, and the cells
+    // are not all the same width (a clock and buttons stand beside the icons), so the answer was
+    // the wrong one near either end.
+    if from_right {
+        let mut right = glass.right - padding;
+        for (ix, size) in sizes.iter().enumerate() {
+            let wide = layout::px(*size, scale);
+            if x < right && x >= right - wide {
+                return Some(ix);
+            }
+            right -= wide + gap;
+        }
+        return None;
+    }
+    let mut left = glass.left + padding;
     for (ix, size) in sizes.iter().enumerate() {
         let wide = layout::px(*size, scale);
         if x >= left && x < left + wide {
@@ -95,18 +118,34 @@ pub fn popup_at(
     size: (u32, u32),
     gap: f32,
     monitor: Rect,
+    from_right: bool,
 ) -> Rect {
     let (wide, tall) = (size.0 as i32, size.1 as i32);
     let step = layout::px(layout::ICON_GAP, scale);
-    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
+    let padding = layout::px(layout::DOCK_PADDING, scale);
     let mut centre = glass.left + glass.width() / 2;
-    for (ix, item) in sizes.iter().enumerate() {
-        let item_wide = layout::px(*item, scale);
-        if ix == row {
-            centre = left + item_wide / 2;
-            break;
+    // The same edge the row is drawn from (`hovered`): a popup measured from the left stood over
+    // the mirror image of the icon it was asked for in an Arabic layout.
+    if from_right {
+        let mut right = glass.right - padding;
+        for (ix, item) in sizes.iter().enumerate() {
+            let item_wide = layout::px(*item, scale);
+            if ix == row {
+                centre = right - item_wide / 2;
+                break;
+            }
+            right -= item_wide + step;
         }
-        left += item_wide + step;
+    } else {
+        let mut left = glass.left + padding;
+        for (ix, item) in sizes.iter().enumerate() {
+            let item_wide = layout::px(*item, scale);
+            if ix == row {
+                centre = left + item_wide / 2;
+                break;
+            }
+            left += item_wide + step;
+        }
     }
     let x = (centre - wide / 2).clamp(monitor.left, (monitor.right - wide).max(monitor.left));
     let y = glass.top - layout::px(gap, scale) - tall;
@@ -156,23 +195,38 @@ mod tests {
         // three 44 px icons, 10 px apart, 12 px of padding: 12 + 44 + 10 + 44 + 10 + 44 + 12 = 176
         let sizes = [44.0, 44.0, 44.0];
         let first = 600 + 12;
-        assert_eq!(hovered(glass, &sizes, 1.0, first + 1, 930), Some(0));
+        assert_eq!(hovered(glass, &sizes, 1.0, first + 1, 930, false), Some(0));
         assert_eq!(
-            hovered(glass, &sizes, 1.0, first + 44 + 10 + 5, 930),
+            hovered(glass, &sizes, 1.0, first + 44 + 10 + 5, 930, false),
             Some(1)
         );
         assert_eq!(
-            hovered(glass, &sizes, 1.0, first + 44 + 10 + 44 + 10 + 5, 930),
+            hovered(glass, &sizes, 1.0, first + 44 + 10 + 44 + 10 + 5, 930, false),
             Some(2)
         );
         // the padding is not an item, and neither is outside the glass
-        assert_eq!(hovered(glass, &sizes, 1.0, first - 2, 930), None);
+        assert_eq!(hovered(glass, &sizes, 1.0, first - 2, 930, false), None);
         assert_eq!(
-            hovered(glass, &sizes, 1.0, first + 1, 890),
+            hovered(glass, &sizes, 1.0, first + 1, 890, false),
             None,
             "above the glass"
         );
-        assert_eq!(hovered(glass, &sizes, 1.0, glass.right + 1, 930), None);
+        assert_eq!(hovered(glass, &sizes, 1.0, glass.right + 1, 930, false), None);
+    }
+
+    #[test]
+    fn the_pointer_finds_the_item_it_is_over_from_the_right_too() {
+        // A clock and two icons, so the row is not symmetric: 72 + 10 + 44 + 10 + 44 across 300,
+        // 12 of padding at both ends.
+        let glass = Rect::from_xywh(600, 900, 300, 72);
+        let sizes = [72.0, 44.0, 44.0];
+        // From the start edge of an Arabic layout: the clock is the rightmost cell, 888 to 816.
+        assert_eq!(hovered(glass, &sizes, 1.0, 880, 930, true), Some(0), "the clock");
+        assert_eq!(hovered(glass, &sizes, 1.0, 780, 930, true), Some(1), "an icon");
+        assert_eq!(hovered(glass, &sizes, 1.0, 730, 930, true), Some(2), "and the last one");
+        // Measured from the left, the same point is past the row's last cell: that is how the
+        // mirror answered for a cell the pointer was not on.
+        assert_eq!(hovered(glass, &sizes, 1.0, 880, 930, false), None, "not from the left");
     }
 
     #[test]
@@ -180,7 +234,7 @@ mod tests {
         let monitor = Rect::from_xywh(0, 0, 1920, 1080);
         let glass = Rect::from_xywh(800, 1000, 300, 72);
         let sizes = [44.0, 44.0, 44.0];
-        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor);
+        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, false);
         assert_eq!(popup.width(), 220);
         assert_eq!(popup.height(), 160);
         assert_eq!(popup.bottom, glass.top - 8, "above the glass");
@@ -188,8 +242,23 @@ mod tests {
         assert_eq!(popup.left + popup.width() / 2, 800 + 12 + 44 + 10 + 22);
         // the first icon's popup would hang off the left edge, so it is pushed in
         let left = Rect::from_xywh(4, 1000, 300, 72);
-        let popup = popup_at(left, 0, &sizes, 1.0, (220, 160), 8.0, monitor);
+        let popup = popup_at(left, 0, &sizes, 1.0, (220, 160), 8.0, monitor, false);
         assert_eq!(popup.left, 0, "no further left than the screen");
+    }
+
+    #[test]
+    fn the_popup_stands_over_its_item_from_the_right_too() {
+        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
+        let glass = Rect::from_xywh(800, 1000, 300, 72);
+        let sizes = [72.0, 44.0, 44.0];
+        // The clock is first from the right, 1088 down to 1016; the icon beside it runs 1006 to
+        // 962, so its middle is 984.
+        let popup = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, true);
+        assert_eq!(popup.left + popup.width() / 2, 984, "over the first icon");
+        assert_eq!(popup.bottom, glass.top - 8, "above the glass");
+        // The same row measured from the left puts it over another cell entirely.
+        let from_left = popup_at(glass, 1, &sizes, 1.0, (220, 160), 8.0, monitor, false);
+        assert_ne!(from_left.left, popup.left, "not the same cell");
     }
 
     #[test]

@@ -389,7 +389,7 @@ impl Browse {
 fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mut App) {
     let split = crate::settings::DockSplit::from_theme(&theme.dock.split);
     let place = crate::settings::DockPlace::from_theme(&theme.dock.align);
-    let glass = crate::settings::DockGlass::from_theme(&theme.dock.glass);
+    let glass = crate::settings::DockTheme::from_theme(&theme.dock.glass);
     let parts = theme
         .dock
         .parts
@@ -406,7 +406,7 @@ fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mu
         s.theme_file = Some(kept);
         s.dock_split = split;
         s.dock_place = place;
-        s.dock_glass = glass;
+        s.dock_theme = glass;
         s.dock_opacity = opacity;
         // An empty row would leave the dock with nothing to draw: the file said no id Arke knows.
         if !order.is_empty() {

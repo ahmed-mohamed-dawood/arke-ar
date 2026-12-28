@@ -23,6 +23,7 @@
 
 pub mod appbar;
 pub mod apps;
+pub mod backdrop;
 pub mod hit;
 pub mod island;
 pub mod pins;
