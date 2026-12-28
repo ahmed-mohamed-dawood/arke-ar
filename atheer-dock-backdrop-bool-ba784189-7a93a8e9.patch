@@ -1,0 +1,14 @@
+diff --git a/crates/platform/src/windows/dock/backdrop.rs b/crates/platform/src/windows/dock/backdrop.rs
+index b02b7cf..9b3d954 100644
+--- a/crates/platform/src/windows/dock/backdrop.rs
++++ b/crates/platform/src/windows/dock/backdrop.rs
+@@ -16,7 +16,8 @@
+ //! then black. The answer is logged, because whether a window with no redirection bitmap takes an
+ //! accent is a question only the machine answers.
+ 
+-use windows::Win32::Foundation::{BOOL, HWND};
++use windows::Win32::Foundation::HWND;
++use windows::core::BOOL;
+ use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
+ use windows::core::PCSTR;
+ 
