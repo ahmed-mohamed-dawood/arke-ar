@@ -1,0 +1,28 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index f23012f..43ead45 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -1808,18 +1808,11 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
+ 
+ impl Render for Dock {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+-        // The blur behind the bar is the window's: an acrylic backdrop for a glass of the user's,
+-        // plain transparency for the paper bar and for no glass. A machine that refuses the
+-        // backdrop keeps plain transparency, which is still the desktop seen through the bar — no
+-        // colour is painted in its place.
+-        window.set_background_appearance(match self.look.glass {
+-            crate::settings::DockGlass::Clear
+-            | crate::settings::DockGlass::Dark
+-            | crate::settings::DockGlass::Light => {
+-                gpui::WindowBackgroundAppearance::AcrylicBackdrop
+-            }
+-            _ => gpui::WindowBackgroundAppearance::Transparent,
+-        });
++        // The window stays transparent and is never toggled: Windows recreates the native window
++        // when a window's transparency changes, and a dock that asks for it again on every frame
++        // of a slider is a window being destroyed and made while the user drags — the app went
++        // white, then purple, then black under the pointer. The bar's own fill carries the glass
++        // (one fill per pixel, `glass_fill`), and nothing here asks the system for a material.
+         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
+         // made in. See `fit_view`.
+         self.fit_view(window, cx);
