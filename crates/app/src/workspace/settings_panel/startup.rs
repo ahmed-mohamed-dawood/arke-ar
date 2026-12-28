@@ -11,7 +11,7 @@
 use std::borrow::Cow;
 use std::path::Path;
 
-use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*};
+use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*, px};
 use rust_i18n::t;
 
 use super::rows::{
@@ -19,8 +19,8 @@ use super::rows::{
 };
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::a11y::A11yExt as _;
-use crate::keynav::KeyStop as _;
 use crate::assets::Icon;
+use crate::keynav::KeyStop as _;
 use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
 
 /// The locale keys of the start at login row and the application menu row: each system's own
@@ -252,6 +252,111 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
+/// The ids of the two buttons that move a line of the row, by the line's place: the list is at
+/// most as long as the slots the dock has, so a table of them is enough and every id is fixed.
+const MOVE_IDS: [(&str, &str); 16] = [
+    ("dock-up-0", "dock-down-0"),
+    ("dock-up-1", "dock-down-1"),
+    ("dock-up-2", "dock-down-2"),
+    ("dock-up-3", "dock-down-3"),
+    ("dock-up-4", "dock-down-4"),
+    ("dock-up-5", "dock-down-5"),
+    ("dock-up-6", "dock-down-6"),
+    ("dock-up-7", "dock-down-7"),
+    ("dock-up-8", "dock-down-8"),
+    ("dock-up-9", "dock-down-9"),
+    ("dock-up-10", "dock-down-10"),
+    ("dock-up-11", "dock-down-11"),
+    ("dock-up-12", "dock-down-12"),
+    ("dock-up-13", "dock-down-13"),
+    ("dock-up-14", "dock-down-14"),
+    ("dock-up-15", "dock-down-15"),
+];
+
+/// The dock's row, line by line: every slot the row can hold, whether it is shown, and the two
+/// buttons that move it. The row is a list of entries in the settings (`DockEntry`), so a slot
+/// added to the dock is here at once — hidden or shown, moved up or down — with nothing of its own
+/// to add.
+pub(super) fn dock_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let row = p.s.dock_row();
+    let mut lines: Vec<AnyElement> = Vec::with_capacity(row.len());
+    for (ix, entry) in row.iter().enumerate() {
+        let slot = entry.slot;
+        let shown = entry.shown;
+        let (up, down) = MOVE_IDS[ix.min(MOVE_IDS.len() - 1)];
+        let name = t!(slot.label()).to_string();
+        lines.push(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
+                .child(div().flex_1().min_w_0().child(name))
+                .child(switch(slot.theme_id(), shown, move |st: &mut Settings| {
+                    let mut row = st.dock_row();
+                    if let Some(entry) = row.iter_mut().find(|entry| entry.slot == slot) {
+                        entry.shown = !entry.shown;
+                    }
+                    st.dock_entries = row;
+                }))
+                .child(text_button(
+                    up,
+                    "\u{2191}",
+                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
+                        move_dock_entry(cx, ix, -1);
+                    }),
+                ))
+                .child(text_button(
+                    down,
+                    "\u{2193}",
+                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
+                        move_dock_entry(cx, ix, 1);
+                    }),
+                ))
+                .into_any_element(),
+        );
+    }
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_row"),
+        Some(t!("settings.dock_row_desc")),
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(6.0))
+            .children(lines)
+            .into_any_element(),
+    )
+}
+
+/// Moves a line of the dock's row up (`delta` -1) or down (`+1`): the row is written back as a
+/// list, so the order is the user's from then on.
+fn move_dock_entry(cx: &mut Context<SettingsPanel>, ix: usize, delta: i32) {
+    set(cx, &move |st: &mut Settings| {
+        let mut row = st.dock_row();
+        if row.is_empty() {
+            return;
+        }
+        let to = (ix as i32 + delta).clamp(0, row.len() as i32 - 1) as usize;
+        if to != ix {
+            row.swap(ix, to);
+        }
+        st.dock_entries = row;
+    });
+}
+
+/// The Start button at the start of the row and the power button at its end.
+pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_start"),
+        Some(t!("settings.dock_start_desc")),
+        switch("dock-start", p.s.dock_start, |st: &mut Settings| {
+            st.dock_start = !st.dock_start;
+        }),
+    )
+}
+
 /// What the dock's bar is made of.
 pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
@@ -312,7 +417,9 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
             format!("{}%", p.s.dock_opacity),
             p.panel.slider_drag("dock-opacity"),
             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
+                set(cx, &move |st: &mut Settings| {
+                    st.dock_opacity = opacity as u8
+                })
             }),
         ),
     )

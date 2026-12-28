@@ -2018,6 +2018,31 @@ pub fn at_opacity(colour: Rgba, percent: u8) -> Rgba {
     alpha(colour, colour.a * f32::from(percent.min(100)) / 100.0)
 }
 
+/// The dock's own bar, at `percent` of its own opacity. `kind` is the dock's glass as its settings
+/// number it: `0` the app's paper, `1` clear, `2` dark, `3` light, `4` none.
+///
+/// Made here rather than from the window's glass, because the two are not one surface any more:
+/// the bar used to be painted the app's paper whole, which is a slab of the theme's colour and not
+/// a glass at all — nothing of the desktop behind it showed, and the only thing the opacity slider
+/// changed was how much of that slab there was. These are the bar's own numbers, thin enough that
+/// what is behind the window is seen through it.
+pub fn dock_bar(kind: u8, percent: u8) -> Rgba {
+    let share = f32::from(percent.min(100)) / 100.;
+    // Not `alpha`: the function of that name is called below, and a local of the same name would
+    // be the thing that got called.
+    let (colour, strength) = match kind {
+        // The app's paper, thinned: the bar keeps the theme's colour and lets the desktop show.
+        0 => (paper(), 0.62),
+        // Little colour of its own, over a blurred desktop.
+        1 => (hex(0xf2f2f4), 0.30),
+        2 => (hex(0x1c1c1e), 0.55),
+        3 => (hex(0xf2f2f4), 0.55),
+        // Nothing: no fill at all, the icons alone over whatever is behind them.
+        _ => return alpha(hex(0x000000), 0.0),
+    };
+    alpha(colour, strength * share)
+}
+
 /// A glass's fill at `percent` of its opacity: the window's paper and the dock's bar are painted
 /// with this same one, so a theme reaches both at once and they read as one surface. The white and
 /// the dark are [`dock_glass`]'s own, not a second set of numbers that could drift from them. Pure.
