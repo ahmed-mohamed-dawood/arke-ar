@@ -1,0 +1,140 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index b4e8f44..526caf7 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -515,8 +515,12 @@ impl Dock {
+         // ends with the glass, so everything past its edges was not drawn at all, and the row read
+         // as four or five icons in a capsule with the rest cut off.
+         let needed = layout::middle_width(&sizes, 0);
++        // The width the user set is the width, not the narrowest the glass goes: a value under the
++        // row used to be raised to the row's own width and the slider then did nothing at all until
++        // it passed it. What does not fit shrinks the icons (`icon_side`), and past the smallest an
++        // icon is drawn the row is what the glass cuts.
+         let width = if self.look.width > 0.0 {
+-            self.look.width.max(needed)
++            self.look.width
+         } else {
+             needed
+         };
+@@ -1723,20 +1727,16 @@ fn clock_now() -> (String, String) {
+ /// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
+ fn glass_fill(look: &Look) -> gpui::Rgba {
+     use crate::settings::DockGlass;
+-    match look.glass {
+-        // The bar is the app's paper, the one the file list and the pages stand on, so the
+-        // theme's colour and the background tint reach it as they reach everything else. It used
+-        // to be `theme::overlay()` — the colour of menus and tooltips, which carries none of the
+-        // tint — and the bar read as a lighter strip of its own. The percent still thins it.
+-        DockGlass::Theme => theme::at_opacity(theme::paper(), look.opacity),
+-        // The same three glasses the explorer's window is made of, from the same numbers: one
+-        // setting, both surfaces, so the bar is never a different material from the window.
+-        DockGlass::Clear => theme::glass_fill(theme::Glass::Clear, look.opacity),
+-        DockGlass::Dark => theme::glass_fill(theme::Glass::Dark, look.opacity),
+-        DockGlass::Light => theme::glass_fill(theme::Glass::White, look.opacity),
+-        // Nothing: the same glass at no opacity, so no colour of its own is made up here.
+-        DockGlass::None => theme::dock_glass(true, 0),
+-    }
++    // The bar's own glass, from its own setting: the app window's glass is the appearance tab's
++    // and is not read here, so a dock setting cannot repaint the window (`look.rs`).
++    let kind = match look.glass {
++        DockGlass::Theme => 0,
++        DockGlass::Clear => 1,
++        DockGlass::Dark => 2,
++        DockGlass::Light => 3,
++        DockGlass::None => 4,
++    };
++    theme::dock_bar(kind, look.opacity)
+ }
+ 
+ /// The app's background picture, drawn inside the bar: the same picture, at the same opacity and
+@@ -1745,6 +1745,13 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
+ /// glass of its own (the picture belongs to the theme's paper, not to a glass the user chose) or
+ /// when there is no picture.
+ fn backdrop_layer(look: &Look) -> Option<AnyElement> {
++    // Only the paper bar takes the app's picture: over a glass of the user's the picture is a
++    // slab of its own and the desktop behind the bar is never seen, which is the thing the glass
++    // setting was asked for.
++    if look.glass != crate::settings::DockGlass::Theme {
++        return None;
++    }
++
+     // Behind a glass of the user's the picture would sit on top of the glass rather than under
+     // it (the window draws it under everything, the bar's copy is a child of the fill), so a
+     // glass carries none of it: what shows through the bar is what shows through the window.
+@@ -1776,6 +1783,16 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
+ 
+ impl Render for Dock {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        // The blur behind the bar is the window's: an acrylic backdrop for a glass of the user's,
++        // plain transparency for the paper bar and for no glass. A machine that refuses the
++        // backdrop keeps plain transparency, which is still the desktop seen through the bar — no
++        // colour is painted in its place.
++        window.set_background_appearance(match self.look.glass {
++            crate::settings::DockGlass::Clear
++            | crate::settings::DockGlass::Dark
++            | crate::settings::DockGlass::Light => gpui::WindowBackgroundAppearance::AcrylicBackdrop,
++            _ => gpui::WindowBackgroundAppearance::Transparent,
++        });
+         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
+         // made in. See `fit_view`.
+         self.fit_view(window, cx);
+diff --git a/crates/app/src/workspace/look.rs b/crates/app/src/workspace/look.rs
+index 28c8c87..0a737c1 100644
+--- a/crates/app/src/workspace/look.rs
++++ b/crates/app/src/workspace/look.rs
+@@ -107,15 +107,12 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
+         crate::settings::BackdropScope::Files => theme::BackdropScope::Files,
+         crate::settings::BackdropScope::Pages => theme::BackdropScope::Pages,
+     });
+-    // The window's glass: one setting, the explorer's window and the dock's bar, so the two are
+-    // never two different materials. The app's own paper until one is chosen.
+-    theme::set_glass(match look.dock_glass {
+-        crate::settings::DockGlass::Clear => theme::Glass::Clear,
+-        crate::settings::DockGlass::Light => theme::Glass::White,
+-        crate::settings::DockGlass::Dark => theme::Glass::Dark,
+-        // The app's paper, and the dock's own bar made of it: no glass either way.
+-        crate::settings::DockGlass::Theme | crate::settings::DockGlass::None => theme::Glass::Paper,
+-    });
++    // The window's glass is the appearance tab's, not the dock's. It used to follow the dock's
++    // choice — "one setting, both surfaces" — and the result was that touching a dock setting
++    // repainted this whole window: white, then purple, then black, the material changing under
++    // the user. A dock setting is the dock's; the window keeps the paper the appearance tab asks
++    // for.
++    theme::set_glass(theme::Glass::Paper);
+     // Material follows the setting; machines without Mica always get solid (Acrylic included).
+     //
+     // And only under a glass of the user's. Mica is not a colour of the app's: it is the desktop's
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index c369b69..8a0c211 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -2018,6 +2018,29 @@ pub fn at_opacity(colour: Rgba, percent: u8) -> Rgba {
+     alpha(colour, colour.a * f32::from(percent.min(100)) / 100.0)
+ }
+ 
++/// The dock's own bar, at `percent` of its own opacity. `kind` is the dock's glass as its settings
++/// number it: `0` the app's paper, `1` clear, `2` dark, `3` light, `4` none.
++///
++/// Made here rather than from the window's glass, because the two are not one surface any more:
++/// the bar used to be painted the app's paper whole, which is a slab of the theme's colour and not
++/// a glass at all — nothing of the desktop behind it showed, and the only thing the opacity slider
++/// changed was how much of that slab there was. These are the bar's own numbers, thin enough that
++/// what is behind the window is seen through it.
++pub fn dock_bar(kind: u8, percent: u8) -> Rgba {
++    let share = f32::from(percent.min(100)) / 100.;
++    let (colour, alpha) = match kind {
++        // The app's paper, thinned: the bar keeps the theme's colour and lets the desktop show.
++        0 => (paper(), 0.62),
++        // Little colour of its own, over a blurred desktop.
++        1 => (hex(0xf2f2f4), 0.30),
++        2 => (hex(0x1c1c1e), 0.55),
++        3 => (hex(0xf2f2f4), 0.55),
++        // Nothing: no fill at all, the icons alone over whatever is behind them.
++        _ => return alpha(hex(0x000000), 0.0),
++    };
++    alpha(colour, alpha * share)
++}
++
+ /// A glass's fill at `percent` of its opacity: the window's paper and the dock's bar are painted
+ /// with this same one, so a theme reaches both at once and they read as one surface. The white and
+ /// the dark are [`dock_glass`]'s own, not a second set of numbers that could drift from them. Pure.
