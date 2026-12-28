@@ -1,0 +1,45 @@
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 05d58f0..3f557ed 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1962,8 +1962,8 @@ pub(crate) struct Settings {
+     /// The glass's corner radius, design pixels: `DEFAULT_RADIUS` (24) unless the user changed it.
+     /// `0` is a square bar.
+     pub(crate) dock_radius: u16,
+-    /// The dock's own theme (`DockTheme`): what its bar is made of.
+-    #[serde(default, alias = "dock_glass")]
++    /// The dock's own theme (`DockTheme`): what its bar is made of. A file that still says
++    /// `dock_glass` is read as this, with the same value (`settings/read.rs`).
+     pub(crate) dock_theme: DockTheme,
+     /// How solid that glass is, percent: 100 as made, 0 gone.
+     pub(crate) dock_opacity: u8,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 57ed500..541a0a4 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -165,7 +165,15 @@ macro_rules! settings {
+     ) => {
+         /// The settings in `keys`: the defaults, with what the file holds on top. Also the keys
+         /// whose value can't be read.
+-        fn from_keys(keys: Map<String, Value>) -> (Settings, Vec<String>) {
++        fn from_keys(mut keys: Map<String, Value>) -> (Settings, Vec<String>) {
++            // A file written before the dock had a theme of its own said `dock_glass`, and its
++            // value means what `dock_theme` means now: the same five looks, `theme` being
++            // `follow`. Read under the new name, so a dock does not change look on an update.
++            if !keys.contains_key("dock_theme")
++                && let Some(old) = keys.remove("dock_glass")
++            {
++                keys.insert("dock_theme".to_owned(), old);
++            }
+             let mut file = File { keys, unread: Vec::new(), kept: BTreeMap::new() };
+             let mut settings = Settings::default();
+             let Settings {
+@@ -236,7 +244,7 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_radius dock_full_width dock_theme dock_glass dock_opacity dock_magnify dock_start dock_search
++        dock_radius dock_full_width dock_theme dock_opacity dock_magnify dock_start dock_search
+         dock_calendar dock_date dock_align dock_entries dock_order dock_clock dock_split
+         dock_parts
+         start_menu start_menu_offered
