@@ -153,6 +153,19 @@ pub fn px(logical: f32, scale: f32) -> i32 {
     (logical * scale).round() as i32
 }
 
+/// The lowest line a dock may reach, in device px: the taskbar's own top while it shows, and the
+/// screen's edge when it does not. `work` is the shell's work area, which leaves out both the
+/// taskbar and the strip the dock keeps for itself, so the strip is given back to reach the
+/// taskbar's line. A taskbar that is hidden or gone reserves nothing, and a work area still ending
+/// where it was is the line it left behind: the dock stands on the screen's edge instead of on a
+/// line nothing is standing on. Pure.
+pub fn floor(work: Rect, strip: i32, monitor: Rect, taskbar_away: bool) -> i32 {
+    if taskbar_away {
+        return monitor.bottom;
+    }
+    (work.bottom + strip.max(0)).min(monitor.bottom)
+}
+
 /// The width of the glass for these item sizes (design px, in order) and this many thin
 /// separators: the padding on both sides, the items, and a gap between every two neighbouring
 /// items (separators are items too). Pure.
@@ -201,6 +214,35 @@ pub fn magnified(centers: &[f32], pointer: f32, rest: f32, max: f32, reach: f32)
             rest + grow * weight
         })
         .collect()
+}
+
+/// How much of the pointer's growth an icon `cells` from it takes: the whole of it under the
+/// pointer, a cosine falloff beside it, and nothing at `reach` or past it. This is what makes a
+/// dock read as a curve — the icon under the pointer grows, the ones beside it grow less, and the
+/// row changes nothing at the boundary between two cells because the curve is continuous. Pure.
+pub fn falloff(cells: f32, reach: f32) -> f32 {
+    if reach <= 0.0 {
+        return 0.0;
+    }
+    let distance = cells.abs();
+    if distance >= reach {
+        return 0.0;
+    }
+    0.5 * (1.0 + (core::f32::consts::PI * distance / reach).cos())
+}
+
+/// The cell whose centre is nearest `pointer` (design px along the row): where a dragged icon
+/// would land. `None` for an empty row. Pure.
+pub fn nearest(centres: &[f32], pointer: f32) -> Option<usize> {
+    centres
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            (*a - pointer)
+                .abs()
+                .total_cmp(&(*b - pointer).abs())
+        })
+        .map(|(ix, _)| ix)
 }
 
 /// Where the glass stands across the work area.
@@ -402,6 +444,46 @@ mod tests {
 
     /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
     const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+
+    #[test]
+    fn a_dock_stands_on_the_taskbars_line_and_on_the_screens_edge_when_it_goes() {
+        // A 1080-tall screen with Windows' 40 px taskbar at the bottom, and the dock's own 84 px
+        // strip taken out of the work area as well: it ends at 956.
+        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
+        let work = Rect::from_xywh(0, 0, 1920, 956);
+        assert_eq!(floor(work, 84, monitor, false), 1040, "the taskbar's own top");
+        // The taskbar goes, and the work area still ends where it was: the dock stands on the
+        // screen's edge instead of on the line the taskbar left behind.
+        assert_eq!(floor(work, 84, monitor, true), 1080, "the screen's edge");
+        // A work area that already reaches the screen's edge is the same line either way.
+        let full = Rect::from_xywh(0, 0, 1920, 996);
+        assert_eq!(floor(full, 84, monitor, false), 1080, "the strip given back");
+        assert_eq!(floor(full, 84, monitor, true), 1080, "and with the taskbar gone");
+    }
+
+    #[test]
+    fn a_dragged_icon_lands_in_the_cell_nearest_the_pointer() {
+        // Three cells of 44 with 10 between them, 12 of padding: centres at 34, 88, 142.
+        let centres = centers(&[44.0, 44.0, 44.0], 12.0, 10.0);
+        assert_eq!(nearest(&centres, 0.0), Some(0), "before the first");
+        assert_eq!(nearest(&centres, 88.0), Some(1), "on the second");
+        assert_eq!(nearest(&centres, 120.0), Some(1), "past it, nearer to it");
+        assert_eq!(nearest(&centres, 130.0), Some(2), "nearer the third");
+        assert_eq!(nearest(&[], 10.0), None, "no cells, no place");
+    }
+
+    #[test]
+    fn the_growth_beside_the_pointer_falls_away_with_the_distance() {
+        assert_eq!(falloff(0.0, 2.5), 1.0, "the icon under the pointer");
+        assert_eq!(falloff(2.5, 2.5), 0.0, "at the reach: its own size");
+        assert_eq!(falloff(3.0, 2.5), 0.0, "and nothing past it");
+        // Half way is half the growth, and the same on both sides of the pointer.
+        assert!((falloff(1.25, 2.5) - 0.5).abs() < 0.001, "half way is half");
+        assert_eq!(falloff(-1.25, 2.5), falloff(1.25, 2.5), "either side");
+        // The third icon away is barely grown: the row is a curve, not two steps.
+        let near = falloff(2.0, 2.5);
+        assert!(near > 0.0 && near < 0.2, "barely grown: {near}");
+    }
 
     #[test]
     fn the_icon_under_the_pointer_is_the_largest() {

@@ -636,8 +636,12 @@ fn row_words(title: &str, desc: Option<&str>) -> Option<AnyElement> {
     Some(
         div()
             .id(id)
-            .absolute()
-            .inset_0()
+            // A node for the screen reader and nothing for the eye. It used to cover the whole row
+            // (`inset_0`), and a node that covers a row is a box laid over it: the first time the
+            // theme gave it a fill or a border it drew a small rounded rectangle over the page.
+            // Zero size, so the tree is built, nothing is laid out and nothing is painted.
+            .w(px(0.0))
+            .h(px(0.0))
             .a11y_text_only(move || spoken)
             .into_any_element(),
     )

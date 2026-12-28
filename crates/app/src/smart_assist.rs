@@ -382,6 +382,13 @@ impl SmartAssist {
             .map(|(_, lines)| lines.clone())
     }
 
+    /// Hands the card the plan the answer carried. The panel's steps come back on a thread that
+    /// holds the assistant itself, so this is the one place the window can file them: a plan left
+    /// in the answer alone is a note promising a card that never comes.
+    pub(crate) fn set_plan(&self, plan: Plan) {
+        *self.plan.borrow_mut() = Some(plan);
+    }
+
     /// The plan the card is showing.
     pub(crate) fn plan(&self) -> Option<Plan> {
         self.plan.borrow().clone()
