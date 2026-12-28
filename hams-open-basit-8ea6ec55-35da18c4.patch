@@ -1,0 +1,57 @@
+diff --git a/crates/app/src/hams/window.rs b/crates/app/src/hams/window.rs
+index d64280b..25feb4d 100644
+--- a/crates/app/src/hams/window.rs
++++ b/crates/app/src/hams/window.rs
+@@ -812,9 +812,15 @@ impl Render for Hams {
+             .size_full()
+             .on_click(cx.listener(|this, event: &gpui::ClickEvent, _window, cx| {
+                 // A left click is an answer; the right click that closes a bubble is not one.
+-                if event.standard_click() {
+-                    this.poke(cx);
++                if !event.standard_click() {
++                    return;
+                 }
++                // The first click answers him, the second one asks for بسيط.
++                if event.click_count() >= 2 {
++                    crate::workspace::open_assistant(cx);
++                    return;
++                }
++                this.poke(cx);
+             }))
+             .on_mouse_down(
+                 MouseButton::Right,
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index 830d9be..9b19739 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -619,8 +619,9 @@ impl Workspace {
+     }
+ 
+     /// Opens the assistant beside the list, in a column of the tab's own pane — the same edge
+-    /// the preview pane takes — and closes it again on a second press.
+-    pub(super) fn show_assistant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++    /// the preview pane takes — and closes it again on a second press. Reachable from outside the
++    /// workspace through [`super::open_assistant`], which the companion's double click uses.
++    pub(crate) fn show_assistant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+         // The first time it is opened: its settings, the model cache and the kept chat are read
+         // here, never at startup.
+         SmartAssist::global(cx).ready();
+diff --git a/crates/app/src/workspace.rs b/crates/app/src/workspace.rs
+index 149c960..b2b2158 100644
+--- a/crates/app/src/workspace.rs
++++ b/crates/app/src/workspace.rs
+@@ -976,3 +976,14 @@ impl Focusable for Workspace {
+             .unwrap_or_else(|| self.active_view().read(cx).focus_handle(cx))
+     }
+ }
++
++/// Opens the assistant beside the list, the way the sidebar's own button does, for the callers
++/// that are not the workspace itself: the companion's double click is one of them.
++pub(crate) fn open_assistant(cx: &mut App) {
++    let Some(window) = crate::app_windows::last_window(cx) else {
++        return;
++    };
++    let _ = window.update(cx, |workspace, window, cx| {
++        workspace.show_assistant(window, cx);
++    });
++}
