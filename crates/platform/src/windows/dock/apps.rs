@@ -310,3 +310,35 @@ pub fn frameless(window: isize) -> bool {
     let style = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32;
     style & (WS_CAPTION.0 | WS_THICKFRAME.0) == 0
 }
+
+/// Runs `program` with `args` through the shell: `ShellExecuteExW` with the program as its file
+/// and the arguments as its parameters, the same call [`launch`] makes. For the dock's Start
+/// button and power commands, whose program is a name on the `PATH` (`explorer.exe`,
+/// `shutdown.exe`) rather than a file the dock holds. `false` when the shell refused it.
+///
+/// Call it off the UI thread: with `SEE_MASK_NOASYNC` the shell finishes the work before it
+/// returns, and while it works it runs this thread's message loop — which, on the thread that
+/// owns the dock's window, re-enters gpui in the middle of the click that asked for it.
+pub fn run(program: &str, args: &str) -> bool {
+    use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
+    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    let file: Vec<u16> = program.encode_utf16().chain(std::iter::once(0)).collect();
+    let params: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
+    let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: core::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOASYNC,
+        lpVerb: windows::core::PCWSTR(verb.as_ptr()),
+        lpFile: windows::core::PCWSTR(file.as_ptr()),
+        lpParameters: windows::core::PCWSTR(params.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    // SAFETY: `info` is filled in and its strings outlive the call.
+    let started = unsafe { ShellExecuteExW(&raw mut info) }.is_ok();
+    if com.is_ok() {
+        // SAFETY: this thread started COM above, and nothing of its own is left running.
+        unsafe { CoUninitialize() };
+    }
+    started
+}
